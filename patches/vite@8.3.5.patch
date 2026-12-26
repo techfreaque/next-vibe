@@ -357,7 +357,7 @@ diff --git a/dist/node/module-runner.js b/dist/node/module-runner.js
  		let meta = mod.meta, moduleId = meta.id, importee = callstack.at(-1);
  		if (importee && mod.importers.add(importee), mod.evaluated && mod.promise) return this.processImport(await mod.promise, meta, metadata);
  		if (mod.promise) return mod.exports && (callstack.includes(moduleId) || this.isCircularRequest(mod, callstack)) ? this.processImport(mod.exports, meta, metadata) : this.processImport(await mod.promise, meta, metadata);
-@@ -1183,12 +1205,30 @@
+@@ -1183,12 +1205,31 @@
  		this.debug && (debugTimer = setTimeout(() => {
  			this.debug(`[module runner] module ${moduleId} takes over 2s to load.\n${`stack:\n${[...callstack, moduleId].reverse().map((p) => `  - ${p}`).join("\n")}`}`);
  		}, 2e3));
@@ -369,10 +369,11 @@ diff --git a/dist/node/module-runner.js b/dist/node/module-runner.js
 -			return mod.promise = promise, mod.evaluated = !1, this.processImport(await promise, meta, metadata);
 +			return this.processImport(await promise, meta, metadata);
 +		} catch (error) {
-+			// A cyclic SSR import can observe a partially initialized dependency.
-+			// The next import must evaluate again instead of replaying that rejection.
-+			if (mod.promise === promise && error?.name === "ReferenceError" &&
-+				/__vite_ssr_import_\d+__.*before initialization/.test(error.message)) {
++			// A cyclic SSR import can observe a partially initialized dependency, and
++			// a failed fetch from the host (runnerError) never ran the module. The next
++			// import must evaluate again instead of replaying that rejection.
++			if (mod.promise === promise && (error?.runnerError || error?.name === "ReferenceError" &&
++				/__vite_ssr_import_\d+__.*before initialization/.test(error.message))) {
 +				mod.promise = void 0;
 +				mod.exports = void 0;
 +			}
@@ -392,7 +393,7 @@ diff --git a/dist/node/module-runner.js b/dist/node/module-runner.js
  	}
  	async cachedModule(url, importer) {
  		let cached = this.concurrentModuleNodePromises.get(url);
-@@ -1196,7 +1236,9 @@
+@@ -1196,7 +1237,9 @@
  		else {
  			let cachedModule = this.evaluatedModules.getModuleByUrl(url);
  			cached = this.getModuleInformation(url, importer, cachedModule).finally(() => {
@@ -403,7 +404,7 @@ diff --git a/dist/node/module-runner.js b/dist/node/module-runner.js
  			}), this.concurrentModuleNodePromises.set(url, cached);
  		}
  		return cached;
-@@ -1214,6 +1256,13 @@
+@@ -1214,6 +1257,13 @@
  	}
  	async getModuleInformation(url, importer, cachedModule) {
  		if (this.closed) throw Error("Vite module runner has been closed.");
@@ -417,7 +418,7 @@ diff --git a/dist/node/module-runner.js b/dist/node/module-runner.js
  		await this.ensureBuiltins(), this.debug?.("[module runner] fetching", url);
  		let isCached = !!(typeof cachedModule == "object" && cachedModule.meta), fetchedModule = url.startsWith("data:") || this.isBuiltin?.(url) ? {
  			externalize: url,
-@@ -1226,12 +1275,39 @@
+@@ -1226,12 +1276,39 @@
  				startOffset: this.evaluator.startOffset
  			}
  		]);

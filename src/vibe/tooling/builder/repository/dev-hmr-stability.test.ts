@@ -8,6 +8,7 @@ import {
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { pathToFileURL } from "node:url";
 
 import { afterEach, describe, expect, it } from "bun:test";
 
@@ -565,6 +566,82 @@ describe("dev-hmr-stability", () => {
     fix2.resolve();
     expect(await waitRecover).toBe("entry-v2-fixed");
     reload2.resolve();
+  });
+
+  it("loads an entry again after its first module fetch failed", () => {
+    const resolveInstalled = createRequire(import.meta.url).resolve;
+    const source = patchNitroWorkerStabilitySource(
+      readFileSync(
+        join(
+          dirname(resolveInstalled("nitro/package.json")),
+          "dist/runtime/internal/vite/dev-worker.mjs",
+        ),
+        "utf8",
+      ),
+    );
+    expect(source).toContain("timeout: 0,");
+    expect(patchNitroWorkerStabilitySource(source)).toBe(source);
+    const dir = makeTempDir();
+    const nitroRequire = createRequire(resolveInstalled("nitro/package.json"));
+    writeFileSync(
+      join(dir, "worker.mjs"),
+      source.replace(
+        '"env-runner/vite"',
+        JSON.stringify(pathToFileURL(nitroRequire.resolve("env-runner/vite")).href),
+      ),
+    );
+    const fixture = join(dir, "host.mjs");
+    writeFileSync(
+      fixture,
+      `
+      import assert from "node:assert/strict";
+      import * as moduleRunner from ${JSON.stringify(import.meta.resolve("vite/module-runner"))};
+      import { fetch, ipc, setModuleRunner } from "./worker.mjs";
+      console.error = () => {};
+      setModuleRunner(moduleRunner);
+      let fetches = 0;
+      let failing = true;
+      ipc.onOpen({
+        sendMessage(message) {
+          if (message.event !== "vite:invoke") return;
+          const { id, name } = message.data;
+          let data = { result: [] };
+          if (name === "fetchModule") {
+            fetches++;
+            data = failing
+              ? { error: { name: "Error", message: "host did not answer" } }
+              : { result: { id: "/entry.js", url: "/entry.js", file: "/entry.js", invalidate: false,
+                  code: '__vite_ssr_exportName__("fetch", () => () => new Response("page"));' } };
+          }
+          queueMicrotask(() => ipc.onMessage({
+            type: "custom", event: "vite:invoke", viteEnv: message.viteEnv,
+            data: { name, id: id.replace("send:", "response:"), data },
+          }));
+        },
+      });
+      ipc.onMessage({ type: "custom", event: "nitro:vite-env", data: { name: "ssr", entry: "/entry.js" } });
+      const get = () => fetch(new Request("http://localhost/", { headers: { "x-vite-env": "ssr", accept: "application/json" } }));
+      const failed = await get();
+      assert.equal(failed.status, 500);
+      assert.match(await failed.text(), /host did not answer/);
+      failing = false;
+      const before = fetches;
+      const pages = await Promise.all([get(), get(), get()]);
+      for (const page of pages) assert.equal(await page.text(), "page");
+      assert.equal(fetches, before + 1);
+      assert.equal(await (await get()).text(), "page");
+      assert.equal(fetches, before + 1);
+      process.exit(0);
+      `,
+    );
+    const result = Bun.spawnSync({
+      cmd: [process.execPath, fixture],
+      timeout: 10_000,
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    expect(result.stderr.toString()).toBe("");
+    expect(result.exitCode).toBe(0);
   });
 
   it("collects each retired SSR module generation with one full GC per reload burst", () => {

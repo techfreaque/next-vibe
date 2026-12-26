@@ -1636,11 +1636,13 @@ class ViteCompiler {
       const ignoredWatchRoots = [
         ".tmp",
         ".dist",
+        ".dist-tanstack",
         ".next",
         ".tanstack",
         ".claude",
         ".git",
         "chat-data",
+        "data",
         "data.db",
         "dist",
         "node_modules",

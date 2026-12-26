@@ -109,7 +109,7 @@ describe("dev transform recovery", () => {
     const workerRunner = createWorkerRunner(env);
     runner = workerRunner;
 
-    // The importer's evaluation rejects and the runner caches the rejection.
+    // The importer's evaluation rejects.
     // The broken file itself never gets an evaluated node.
     await expect(readLabel(workerRunner, importerFile)).rejects.toThrow();
     expect(
@@ -123,10 +123,10 @@ describe("dev transform recovery", () => {
     writeFileSync(brokenFile, FIXED_SOURCE);
     env.moduleGraph.onFileChange(brokenFile);
 
-    // Root cause: a reload scoped to the changed file alone matches nothing
-    // in the worker, so the importer replays the stale parse error.
+    // The runner does not store the failed fetch, so the importer loads again
+    // even though a reload scoped to the changed file matches nothing.
     invalidateFiles(workerRunner, [brokenFile]);
-    await expect(readLabel(workerRunner, importerFile)).rejects.toThrow();
+    expect(await readLabel(workerRunner, importerFile)).toBe("fixed");
 
     // The recovery names the importers the host graph recorded for the
     // failed file; reloading those re-evaluates the fixed module.

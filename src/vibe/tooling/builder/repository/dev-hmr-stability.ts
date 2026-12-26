@@ -328,6 +328,35 @@ const WAIT_FOR_ENTRY_REPLACEMENT = `      if (await withTimeout(reloadPromise, d
       }
     }`;
 
+/**
+ * The runner asks the dev server for modules over local IPC. Vite's transport
+ * gives up on an answer after 60 s, but the only thing that delays one is a
+ * busy dev server, and a dead one ends this process through `disconnect`.
+ */
+const TRANSPORT_WAIT_ANCHOR =
+  "const transport = createViteTransport((data) => sendMessage?.(data), onMessage, name);";
+const TRANSPORT_WAIT_REPLACEMENT = `const transport = {
+      ...createViteTransport((data) => sendMessage?.(data), onMessage, name),
+      timeout: 0,
+    };`;
+
+/**
+ * An entry whose module fetch failed (Vite marks those errors `runnerError`)
+ * never ran, so its error says nothing about the code. Without an edit nothing
+ * reloaded it: every request got the same stored error until a dev restart
+ * (2026-12-26). Each request now loads the entry again. Modules that did
+ * evaluate are reused, and concurrent requests share one reload.
+ */
+const ENTRY_RETRY_MARKER = "if (this.entryError?.runnerError) {";
+const ENTRY_RETRY_ANCHOR = `    const deadline = Date.now() + reloadWaitTimeout;
+    let reloadPromise;`;
+const ENTRY_RETRY_REPLACEMENT = `    ${ENTRY_RETRY_MARKER}
+      this.entryRetry ??= this.reload([]).finally(() => {
+        this.entryRetry = undefined;
+      });
+    }
+${ENTRY_RETRY_ANCHOR}`;
+
 const BATCH_RELOAD_TOP_MARKER =
   "const rawFiles = Array.isArray(payload?.triggeredByFiles)";
 const BATCH_RELOAD_TOP_ANCHOR = `    // Vite sends platform paths, the evaluated modules are keyed by posix ones.
@@ -512,6 +541,8 @@ function collectRetiredGenerations() {
  *    even if the promise it waited on never settles.
  * 4. The Bun process runner reports its memory and reload wait counts.
  * 5. Each reload ends with a coalesced full GC of the retired generation.
+ * 6. Module fetches wait for a busy dev server, and an entry whose fetch did
+ *    fail is loaded again by the next request.
  */
 export function patchNitroWorkerStabilitySource(source: string): string {
   let out = source;
@@ -526,6 +557,10 @@ export function patchNitroWorkerStabilitySource(source: string): string {
     out.includes(WAIT_FOR_ENTRY_ANCHOR)
   ) {
     out = out.replace(WAIT_FOR_ENTRY_ANCHOR, WAIT_FOR_ENTRY_REPLACEMENT);
+  }
+  out = out.replace(TRANSPORT_WAIT_ANCHOR, () => TRANSPORT_WAIT_REPLACEMENT);
+  if (!out.includes(ENTRY_RETRY_MARKER) && out.includes(ENTRY_RETRY_ANCHOR)) {
+    out = out.replace(ENTRY_RETRY_ANCHOR, () => ENTRY_RETRY_REPLACEMENT);
   }
   if (
     !out.includes(BATCH_RELOAD_TOP_MARKER) &&

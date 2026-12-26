@@ -637,7 +637,8 @@ function isEntryPoint(): boolean {
 }
 
 /**
- * Bootstrap CLI entry: running this file directly regenerates everything from scratch.
+ * Bootstrap CLI entry: running this file directly regenerates everything from scratch
+ * (`--cached` keeps unchanged output, `--only=<key>,<key>` limits the run).
  * Calls the orchestrator directly (no endpoint definition / no generated-file
  * imports beyond the generators index) so it works even when the CLI is broken.
  */
@@ -646,7 +647,17 @@ if (isEntryPoint()) {
   // force: the gen-cache answers "did the INPUTS change" — meaningless on a
   // wiped tree, where a stale .tmp/gen-state.json would skip generators whose
   // output no longer exists. From-scratch means regenerate everything.
-  void GeneratorRunner.runGenerators({ logger, force: true }).then((r) => {
+  // The dev server passes --cached (see child-process.ts): its tree is complete.
+  const args = process.argv.slice(2);
+  const only = args
+    .find((arg) => arg.startsWith("--only="))
+    ?.slice("--only=".length)
+    .split(",");
+  void GeneratorRunner.runGenerators({
+    logger,
+    force: !args.includes("--cached"),
+    ...(only ? { only: new Set(only) } : {}),
+  }).then((r) => {
     logger.info(r.output.join("\n"));
     if (r.failed.length > 0) {
       logger.error(

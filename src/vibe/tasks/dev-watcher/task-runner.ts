@@ -9,7 +9,7 @@
 import "server-only";
 
 import { coreEnv } from "../../core/env";
-import { GeneratorRunner } from "../../core/generators/repository";
+import { runGeneratorsInChildProcess } from "../../core/generators/child-process";
 import type { LiveIndex } from "../../core/generators/shared/live-index";
 import {
   addDirectoryToLiveIndex,
@@ -83,11 +83,83 @@ const devWatcherTaskRunner: TaskRunner<TasksTranslationKey> = {
 // Smart watcher - live index + surgical generator dispatch
 // ---------------------------------------------------------------------------
 
+/**
+ * Generators of every watched area, except seeds: the dev server's database
+ * setup runs those itself.
+ */
+const STARTUP_GENERATORS: ReadonlySet<string> = new Set([
+  "endpoint-framework",
+  "remote-capabilities",
+  "tasks",
+  "email",
+  "prompt-fragments",
+  "skills",
+  "dataflow",
+  "tanstack-routes",
+  "next-app",
+  "native-indexes",
+]);
+
+/**
+ * Non-continuous mode: generate once on startup and again on 'r'. Nothing
+ * here needs the live index or a file watcher, so neither is built.
+ */
+const runOnceThenOnKey = async (
+  signal: AbortSignal,
+  logger: EndpointLogger,
+): Promise<void> => {
+  const only = STARTUP_GENERATORS;
+  await runGeneratorsInChildProcess({ logger, only, force: false, signal });
+  if (signal.aborted) {
+    return;
+  }
+  logger.debug(
+    "📌 One-shot mode (DEV_WATCHER_CONTINUOUS=false). Press 'r' to regenerate.",
+  );
+
+  let running = false;
+  await waitForRegenerationKeys(
+    process.stdin,
+    signal,
+    logger,
+    () => {
+      if (running) {
+        return;
+      }
+      running = true;
+      logger.debug("🔄 'r' pressed - re-running generators...");
+      void runGeneratorsInChildProcess({
+        logger,
+        only,
+        force: true,
+        signal,
+      }).finally(() => {
+        running = false;
+      });
+    },
+    () => {
+      // Raw input delivers Ctrl+C as a byte. Give shutdown handlers the signal
+      // directly where available, including on Windows.
+      if (process.listenerCount("SIGINT") > 0) {
+        process.emit("SIGINT", "SIGINT");
+      } else {
+        process.kill(process.pid, "SIGINT");
+      }
+    },
+  );
+  logger.debug("✅ One-shot watcher stopped");
+};
+
 const startSmartFileWatcher = async (
   signal: AbortSignal,
   logger: EndpointLogger,
   skipTanstack: boolean,
 ): Promise<void> => {
+  if (!tasksEnv.DEV_WATCHER_CONTINUOUS) {
+    await runOnceThenOnKey(signal, logger);
+    return;
+  }
+
   const fs = await import("node:fs");
 
   // Build the initial live index (full scan, runs once)
@@ -102,6 +174,7 @@ const startSmartFileWatcher = async (
   const DEBOUNCE_MS = 300;
   let debounceTimer: ReturnType<typeof setTimeout> | null = null;
   let changeCount = 0;
+  let generatorRun: Promise<boolean> = Promise.resolve(true);
 
   const runDirtyGenerators = async (): Promise<void> => {
     const { dirty } = liveIndex;
@@ -181,18 +254,16 @@ const startSmartFileWatcher = async (
       dirtyKeys.add("native-indexes");
     }
 
-    try {
-      await GeneratorRunner.runGenerators({
+    // One process at a time: two runs would write the same files.
+    generatorRun = generatorRun.then(() =>
+      runGeneratorsInChildProcess({
         logger,
-        live: liveIndex,
         only: dirtyKeys,
-        noCache: true,
-      });
-      logger.debug(`✅ Generators completed for change #${changeCount}`);
-    } catch (error) {
-      const errorMsg = parseError(error).message;
-      logger.error("Generator execution failed", new Error(errorMsg));
-    }
+        force: false,
+        signal,
+      }),
+    );
+    await generatorRun;
   };
 
   const debouncedRun = (): void => {
@@ -295,49 +366,6 @@ const startSmartFileWatcher = async (
     return;
   }
 
-  // In non-continuous mode: only run once on startup, then listen for 'r' to re-run
-  if (!tasksEnv.DEV_WATCHER_CONTINUOUS) {
-    logger.debug(
-      "📌 One-shot mode (DEV_WATCHER_CONTINUOUS=false). Press 'r' to regenerate.",
-    );
-
-    // Close all fs.watch watchers - we don't need them in one-shot mode
-    closeWatchers();
-
-    await waitForRegenerationKeys(
-      process.stdin,
-      signal,
-      logger,
-      () => {
-        logger.debug("🔄 'r' pressed - re-running generators...");
-        liveIndex.dirty.endpoints = true;
-        liveIndex.dirty.clientRoutes = true;
-        liveIndex.dirty.taskIndex = true;
-        liveIndex.dirty.emailTemplates = true;
-        liveIndex.dirty.seeds = false;
-        liveIndex.dirty.promptFragments = true;
-        liveIndex.dirty.skillsIndex = true;
-        liveIndex.dirty.graphSeedsIndex = true;
-        liveIndex.dirty.platformRoutes = true;
-        void runDirtyGenerators();
-      },
-      () => {
-        // Raw input delivers Ctrl+C as a byte. Give shutdown handlers the signal
-        // directly where available, including on Windows.
-        if (process.listenerCount("SIGINT") > 0) {
-          process.emit("SIGINT", "SIGINT");
-        } else {
-          process.kill(process.pid, "SIGINT");
-        }
-      },
-    );
-    if (debounceTimer) {
-      clearTimeout(debounceTimer);
-    }
-    logger.debug("✅ One-shot watcher stopped");
-    return;
-  }
-
   // Wait for abort signal (continuous mode)
   await new Promise<void>((resolve) => {
     let done = false;
@@ -387,7 +415,12 @@ const startPollingWatcher = async (
       const action = watchCount === 1 ? "Initial startup" : "Polling cycle";
       logger.info(`⏰ ${action} #${watchCount} - Running generators...`);
 
-      await GeneratorRunner.runGenerators({ logger });
+      await runGeneratorsInChildProcess({
+        logger,
+        only: STARTUP_GENERATORS,
+        force: false,
+        signal,
+      });
 
       logger.info(`✅ ${action} #${watchCount} completed`);
     } catch (error) {
