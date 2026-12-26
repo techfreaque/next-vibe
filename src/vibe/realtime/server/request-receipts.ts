@@ -342,3 +342,62 @@ export async function readSendAnswer(
     return null;
   }
 }
+
+/**
+ * How a stopped answer ended on the server. The browser reports a stop whose
+ * stream-finished never came some 15 s later, possibly to the other node, and
+ * the container log with the same facts rotates away under load (prod
+ * 9iT62UC1tmxkRtmx 12-26: neither node still had the line hours later).
+ */
+const stoppedRunSchema = z.object({
+  by: z.enum(["run", "orphan-reap"]),
+  finalState: z.string(),
+  superseded: z.boolean(),
+  /** Null: nothing was published, a newer run owns the thread. */
+  messagesPublishScheduled: z.boolean().nullable(),
+  messagesRelayed: z.boolean().nullable(),
+  at: z.number(),
+});
+export type StoppedRunReceipt = z.infer<typeof stoppedRunSchema>;
+
+function stoppedRunKey(threadId: string): string {
+  return `stopped-run:${threadId}`;
+}
+
+/** Evidence only; never fails the run. */
+export async function recordStoppedRun(
+  threadId: string,
+  receipt: StoppedRunReceipt,
+  store: RequestReceiptStore = defaultStore,
+): Promise<void> {
+  if (!REQUEST_ID_PATTERN.test(threadId)) {
+    return;
+  }
+  try {
+    await store.put(
+      stoppedRunKey(threadId),
+      JSON.stringify(receipt),
+      RECEIPT_TTL_MS,
+    );
+  } catch {
+    // The report then says that nothing was recorded.
+  }
+}
+
+/** The end of this thread's last stopped run, or null when none was kept. */
+export async function readStoppedRun(
+  threadId: string,
+  store: RequestReceiptStore = defaultStore,
+): Promise<StoppedRunReceipt | null> {
+  if (!REQUEST_ID_PATTERN.test(threadId)) {
+    return null;
+  }
+  try {
+    const raw = await store.get(stoppedRunKey(threadId));
+    return raw === null
+      ? null
+      : (stoppedRunSchema.safeParse(JSON.parse(raw)).data ?? null);
+  } catch {
+    return null;
+  }
+}

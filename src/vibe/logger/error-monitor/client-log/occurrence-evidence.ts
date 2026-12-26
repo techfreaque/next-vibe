@@ -51,6 +51,18 @@ const EVIDENCE_KEYS = [
   "connectedForMs",
   "lastFailedHandshakeCode",
   "lifecycleReason",
+  // A stop whose end never reached the page
+  "finishEvent",
+  "deliveryCheckOutcome",
+  "deliveryCheckMs",
+  "deliveryCheckEvents",
+  "serverStreamingStateAtTimeout",
+  "stoppedRun",
+  "stoppedRunFinalState",
+  "stoppedRunSuperseded",
+  "stoppedRunPublishScheduled",
+  "stoppedRunRelayed",
+  "stoppedRunAt",
   // A file or script that did not load
   "resource",
   "chunkUrl",

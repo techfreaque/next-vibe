@@ -49,6 +49,7 @@ import {
   edgeUploadReceipt,
   pendingWebsocketRetryUpgraded,
   requestReceiptEvidence,
+  stoppedRunEvidence,
   websocketReceiptEvidence,
 } from "./request-receipt-evidence";
 import {
@@ -237,6 +238,7 @@ export class ClientLogRepository {
       );
       return success({ ok: true });
     }
+    const stoppedRun = await stoppedRunEvidence(data.metadata);
     // Who hit it, from the verified JWT - ids and roles only, never PII.
     const metadata = [
       ...(data.metadata ?? []),
@@ -249,6 +251,7 @@ export class ClientLogRepository {
       ...(leadNetwork ? [leadNetwork] : []),
       ...(automatedClient ? [automatedClient] : []),
       ...(requestReceipt ? [requestReceipt] : []),
+      ...(stoppedRun ? [stoppedRun] : []),
       ...(incompleteResponse ? [incompleteResponse] : []),
       ...(imageReceipt ? [{ imageResponseReceipt: imageReceipt }] : []),
       ...(scriptReceipt ? [{ scriptResponseReceipt: scriptReceipt }] : []),

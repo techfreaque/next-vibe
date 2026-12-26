@@ -47,6 +47,8 @@ async function freePort(): Promise<number> {
 interface Line {
   port: number;
   cut: () => void;
+  /** Open connections go silent for good, and neither end hears a close. */
+  freeze: () => void;
   restore: () => void;
   close: () => void;
 }
@@ -54,6 +56,7 @@ interface Line {
 async function openLine(hubPort: number): Promise<Line> {
   let down = false;
   const ends = new Set<Socket>();
+  const pipes = new Set<() => void>();
   const relay = createServer((visitor) => {
     if (down) {
       visitor.destroy();
@@ -66,6 +69,12 @@ async function openLine(hubPort: number): Promise<Line> {
     ] as const) {
       ends.add(from);
       from.pipe(to);
+      const silence = (): void => {
+        from.unpipe(to);
+        from.resume();
+      };
+      pipes.add(silence);
+      from.on("close", () => pipes.delete(silence));
       from.on("error", () => to.destroy());
       from.on("close", () => {
         ends.delete(from);
@@ -86,6 +95,11 @@ async function openLine(hubPort: number): Promise<Line> {
   return {
     port,
     cut,
+    freeze: (): void => {
+      for (const silence of pipes) {
+        silence();
+      }
+    },
     restore: (): void => {
       down = false;
     },
@@ -290,6 +304,52 @@ describe("E2E: a job that ends unheard still shows as done", () => {
     });
     // Replayed by the hub from the page's cursor: no second read needed.
     expect(job.reads).toBe(readsBefore);
+    expect(pageErrors).toEqual([]);
+    await page.context().close();
+  }, 60_000);
+
+  it("when the open socket went silent and the user acts on the page", async () => {
+    const frames: string[] = [];
+    let sockets = 0;
+    const { page, job } = await openJobPage(async (target) => {
+      target.on("websocket", (socket) => {
+        sockets++;
+        socket.on("framesent", ({ payload }) => frames.push(`> ${payload}`));
+        socket.on("framereceived", ({ payload }) =>
+          frames.push(`< ${payload}`),
+        );
+      });
+    });
+    await page.waitForSelector('body[data-transport="websocket"]');
+    await page.waitForTimeout(1_000);
+
+    // On a live socket the check costs one question and one answer.
+    const before = frames.length;
+    await page.click("body");
+    await page.waitForSelector('body[data-check="answered"]');
+    const cost = frames.slice(before);
+    expect(cost.filter((frame) => frame.startsWith(">"))).toHaveLength(1);
+    expect(cost.filter((frame) => frame.startsWith("<"))).toHaveLength(1);
+    // An idle page asks nothing: only the hub's heartbeat every 20 s.
+    const idle = frames.length;
+    await page.waitForTimeout(6_000);
+    expect(frames.slice(idle).filter((f) => f.startsWith(">"))).toEqual([]);
+
+    line?.freeze();
+    complete(job);
+    await page.waitForTimeout(1_000);
+    expect(await page.getAttribute("body", "data-status")).toBe("pending");
+    expect(sockets).toBe(1);
+    const actedAt = Date.now();
+    await page.click("body");
+    await page.waitForSelector('body[data-status="completed"]', {
+      timeout: 30_000,
+    });
+    // The heartbeat deadline alone would take 65 s.
+    expect(Date.now() - actedAt).toBeLessThan(12_000);
+    expect(await page.getAttribute("body", "data-check")).toBe("socket-lost");
+    expect(sockets).toBe(2);
+    expect(job.reads).toBe(1);
     expect(pageErrors).toEqual([]);
     await page.context().close();
   }, 60_000);

@@ -295,6 +295,8 @@ let slowestSubscribeAckMs: number | null = null;
 const subscribeSentAt = new Map<string, number>();
 /** Gap between the last two hub heartbeats on the current socket. */
 let browserHeartbeatGapMs: number | null = null;
+/** Last hub heartbeat on the current socket. */
+let lastHeartbeatAt: number | null = null;
 let resumeProbe: {
   timer: ReturnType<typeof setTimeout>;
   pendingChannels: Set<string>;
@@ -2688,6 +2690,7 @@ function handleSubscribed(
   // A tab left on an older build reloads itself once idle (stale-build.ts).
   noteServerBuild(frame.serverBuild, logger);
   settleReconnectedSubscription(frame.channel, frame.complete);
+  settleDeliveryChecks(frame.channel, "answered", frame.complete);
   settleResumeProbeChannel(frame.channel);
   state.lastSeq = Math.max(state.lastSeq ?? 0, frame.cursor);
   if (resyncAfterAck.has(frame.channel)) {
@@ -2743,6 +2746,17 @@ function handleSubscribed(
   }
 }
 
+/** The endpoint event's own name; the wire name is the same for all of them. */
+function wireEventName(msg: WsWireMessage): string {
+  const data = msg.data;
+  return typeof data === "object" &&
+    data !== null &&
+    "eventName" in data &&
+    typeof data.eventName === "string"
+    ? data.eventName
+    : msg.event;
+}
+
 function dispatch(msg: WsWireMessage, logger: EndpointLogger): void {
   const state = channels.get(msg.channel);
   if (state && typeof msg.seq === "number" && msg.seq > 0) {
@@ -2750,6 +2764,9 @@ function dispatch(msg: WsWireMessage, logger: EndpointLogger): void {
       return; // already delivered (replay overlap)
     }
     state.lastSeq = Math.max(state.lastSeq ?? 0, msg.seq);
+    for (const check of deliveryChecks.get(msg.channel) ?? []) {
+      check.deliveredEvents.push(wireEventName(msg));
+    }
   }
   const handlers = state?.listeners.get(msg.event);
   if (handlers) {
@@ -3105,6 +3122,7 @@ function openSocket(
         browserHeartbeatGapMs = heartbeatAt - lastBrowserHeartbeatAt;
       }
       lastBrowserHeartbeatAt = heartbeatAt;
+      lastHeartbeatAt = heartbeatAt;
       return;
     }
     lastFrameAt = Date.now();
@@ -3160,6 +3178,10 @@ function openSocket(
       eventStreamRace = null;
     }
     clearResumeProbe();
+    for (const channel of [...deliveryChecks.keys()]) {
+      settleDeliveryChecks(channel, "socket-lost", null);
+    }
+    lastHeartbeatAt = null;
     clearSubscriptionRecovery();
     sharedWs = null;
     checkSocketHeartbeat = null;
@@ -3760,6 +3782,84 @@ function refreshHandshakeDeadline(
   handshakeTimer = setTimeout(expireIfPending, Math.max(0, remainingMs));
 }
 
+/** What a delivery check found on one channel. */
+export interface ChannelDeliveryCheck {
+  /**
+   * `answered`: the hub confirmed the channel on this socket. `socket-lost`:
+   * it closed or was replaced before an answer. `not-open`: nothing to check.
+   */
+  readonly outcome: "answered" | "socket-lost" | "not-open";
+  /** Names of the events that arrived between the question and the answer. */
+  readonly deliveredEvents: readonly string[];
+  /** False: the hub no longer holds every missed event, the owner reads. */
+  readonly complete: boolean | null;
+  readonly answerMs: number | null;
+}
+
+interface PendingDeliveryCheck {
+  startedAt: number;
+  deliveredEvents: string[];
+  settle: (check: ChannelDeliveryCheck) => void;
+}
+const deliveryChecks = new Map<string, PendingDeliveryCheck[]>();
+
+function settleDeliveryChecks(
+  channel: string,
+  outcome: "answered" | "socket-lost",
+  complete: boolean | null,
+): void {
+  const checks = deliveryChecks.get(channel);
+  deliveryChecks.delete(channel);
+  for (const check of checks ?? []) {
+    check.settle({
+      outcome,
+      deliveredEvents: check.deliveredEvents,
+      complete,
+      answerMs: outcome === "answered" ? Date.now() - check.startedAt : null,
+    });
+  }
+}
+
+/**
+ * Prove that this channel still delivers, before the page waits for an event
+ * on it. A phone can lose its connection without a close, and a page that
+ * stays visible would only notice at the heartbeat deadline: a Stop or a new
+ * answer then waited on a dead socket. Resubscribes from the last sequence
+ * received, like a page that comes back: a live socket answers with whatever
+ * was missed, and a silent one is replaced and resumes from the same cursor.
+ */
+export function confirmChannelDelivery(
+  channel: string,
+): Promise<ChannelDeliveryCheck> {
+  const state = channels.get(channel);
+  if (
+    !state?.acked ||
+    state.identityStale ||
+    sharedWs?.readyState !== WS_OPEN ||
+    pageUnloading ||
+    !isTabVisible()
+  ) {
+    return Promise.resolve({
+      outcome: "not-open",
+      deliveredEvents: [],
+      complete: null,
+      answerMs: null,
+    });
+  }
+  return new Promise((resolve) => {
+    const waiting = deliveryChecks.get(channel) ?? [];
+    waiting.push({
+      startedAt: Date.now(),
+      deliveredEvents: [],
+      settle: resolve,
+    });
+    deliveryChecks.set(channel, waiting);
+    if (waiting.length === 1 && !resumeProbe?.pendingChannels.has(channel)) {
+      probeSocket(new Map([[channel, state]]));
+    }
+  });
+}
+
 function clearResumeProbe(): void {
   if (resumeProbe) {
     clearTimeout(resumeProbe.timer);
@@ -3803,19 +3903,26 @@ export function resumeProbeDeadlineMs(
  * resubscribes from the same cursors.
  */
 function probeSocketAfterResume(): void {
+  if (resumeProbe === null) {
+    probeSocket(channels);
+  }
+}
+
+function probeSocket(targets: ReadonlyMap<string, ChannelState>): void {
   const ws = sharedWs;
   if (
     !ws ||
     ws.readyState !== WS_OPEN ||
-    channels.size === 0 ||
+    targets.size === 0 ||
     pageUnloading ||
-    !isTabVisible() ||
-    resumeProbe !== null
+    !isTabVisible()
   ) {
     return;
   }
-  const pendingChannels = new Set<string>();
-  for (const [channel, state] of channels) {
+  // A probe of other channels still waiting: the new one restarts its clock.
+  const pendingChannels = new Set(resumeProbe?.pendingChannels);
+  clearResumeProbe();
+  for (const [channel, state] of targets) {
     if (state.acked && !state.identityStale) {
       pendingChannels.add(channel);
       sendSubscribe(channel, state, "resume-probe");
@@ -4243,8 +4350,11 @@ export function hasChannelListener(channel: string): boolean {
  */
 export function describeChannelDelivery(channel: string): {
   socketOpen: boolean;
+  transport: RealtimeTransport;
   disconnectedForMs: number | null;
+  /** Without heartbeats, which prove the socket but carry nothing. */
   lastFrameAgeMs: number | null;
+  lastHeartbeatAgeMs: number | null;
   lastApplicationEventAgeMs: number | null;
   channelAcked: boolean | null;
   channelIdentityStale: boolean | null;
@@ -4255,10 +4365,13 @@ export function describeChannelDelivery(channel: string): {
   const state = channels.get(channel);
   return {
     socketOpen: sharedWs?.readyState === WS_OPEN,
+    transport: describeRealtimeTransport().transport,
     disconnectedForMs:
       disconnectedAt === null ? null : Math.max(0, now - disconnectedAt),
     lastFrameAgeMs:
       lastFrameAt === null ? null : Math.max(0, now - lastFrameAt),
+    lastHeartbeatAgeMs:
+      lastHeartbeatAt === null ? null : Math.max(0, now - lastHeartbeatAt),
     lastApplicationEventAgeMs:
       lastApplicationEventAt === null
         ? null
@@ -4291,6 +4404,8 @@ export function preWarmChannel(
 ): void {
   lastPreWarmAt = Date.now();
   getOrCreateChannel(channel, locale, logger, "prewarm", descriptor);
+  // The answer to this request arrives only as events on this channel.
+  void confirmChannelDelivery(channel);
 }
 
 /**

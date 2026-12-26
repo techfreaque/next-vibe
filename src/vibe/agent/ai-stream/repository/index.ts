@@ -35,6 +35,7 @@ import type { CoreTool } from "next-vibe/platforms/ai/tools-loader";
 import { Platform } from "next-vibe/platforms/platforms";
 import type { ResolvedRelayContext } from "next-vibe/realtime/core/relay-context";
 import { RemoteEventBridgeRepository } from "next-vibe/realtime/remote-event-bridge/repository";
+import { recordStoppedRun } from "next-vibe/realtime/server/request-receipts";
 import { isHumanActionRequiredFailure } from "next-vibe/tasks/watchdog/policy";
 import { RunningTaskRegistry } from "next-vibe/tasks/watchdog/registry";
 import type { NextRequest } from "next-vibe/ui/lib/request";
@@ -3360,6 +3361,14 @@ export class AiStreamRepository {
           announceDrainHandoff(drainHandoffTaskId(ownerRunId), user, logger);
         }
         if (abortReasonName === AbortReason.USER_CANCELLED) {
+          void recordStoppedRun(threadResultThreadId, {
+            by: "run",
+            finalState: clearResult.state,
+            superseded: clearResult.superseded === true,
+            messagesPublishScheduled: messagesDelivery?.delivered ?? null,
+            messagesRelayed: messagesDelivery?.relayed ?? null,
+            at: Date.now(),
+          });
           logger.info("[Cancel] Stopped stream finalized", {
             threadId: threadResultThreadId,
             runId: toolExecutionContext.streamRunId ?? null,

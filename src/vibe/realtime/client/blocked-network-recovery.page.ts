@@ -11,6 +11,7 @@ import { defaultLocale } from "../../core/i18n/core/config";
 import { recordBrowserEdgeResponse } from "../../logger/browser-transport-evidence";
 import type { EndpointLogger } from "../../logger/types";
 import {
+  confirmChannelDelivery,
   describeRealtimeTransport,
   onChannelResync,
   registerEventStreamTransport,
@@ -78,6 +79,13 @@ onChannelResync(
   },
   () => false,
 );
+
+// What a Stop or a new message does: its result arrives only as an event.
+body.addEventListener("click", () => {
+  void confirmChannelDelivery(channel).then((check) =>
+    show("check", check.outcome),
+  );
+});
 
 // Other traffic of an open page. It proves the path, and never shows the job.
 setInterval(() => {

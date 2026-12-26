@@ -19,6 +19,7 @@ import { REVIVAL_ALIAS as RESUME_STREAM_ALIAS } from "next-vibe/execute-tool/rev
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { recordStoppedRun } from "next-vibe/realtime/server/request-receipts";
 import { cronTasks } from "next-vibe/tasks/cron/db";
 import { CronTaskStatus } from "next-vibe/tasks/enum";
 
@@ -125,11 +126,19 @@ export class cancelRepository {
           if (cleared.superseded) {
             return;
           }
-          createMessagesEmitter(logger, user, {
+          const delivery = createMessagesEmitter(logger, user, {
             threadId,
             rootFolderId,
           })("stream-finished", {
             responseData: { streamingState: cleared.state },
+          });
+          await recordStoppedRun(threadId, {
+            by: "orphan-reap",
+            finalState: cleared.state,
+            superseded: false,
+            messagesPublishScheduled: delivery.delivered,
+            messagesRelayed: delivery.relayed,
+            at: Date.now(),
           });
         } catch (error) {
           logger.error("[Cancel] Orphaned-stream reap failed", {

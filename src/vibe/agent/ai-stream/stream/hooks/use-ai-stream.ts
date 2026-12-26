@@ -24,6 +24,8 @@ import {
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger, LoggerMetadata } from "next-vibe/logger/types";
 import {
+  type ChannelDeliveryCheck,
+  confirmChannelDelivery,
   describeChannelDelivery,
   hasChannelListener,
   preWarmChannel,
@@ -231,6 +233,29 @@ export interface ExecuteCancelStreamParams {
   describeThreadDelivery?: (threadId: string) => LoggerMetadata;
   /** The thread's streaming state on the server, or why it was not read. */
   readServerStreamingState?: (threadId: string) => Promise<string>;
+  /**
+   * Asks the hub for everything after the last event this page received on the
+   * thread's channel. Null: no mounted view listens on the thread.
+   */
+  confirmThreadDelivery?: (
+    threadId: string,
+  ) => Promise<ChannelDeliveryCheck | null>;
+}
+
+/**
+ * Which side lost a stop's stream-finished. The hub keeps the channel's events
+ * for replay, so its answer decides: `replayed` = it was published and never
+ * reached this page, `not-published` = the server never sent it.
+ */
+export function missedFinishVerdict(
+  check: ChannelDeliveryCheck | null,
+): "replayed" | "not-published" | "unknown" {
+  if (check?.deliveredEvents.includes("stream-finished")) {
+    return "replayed";
+  }
+  return check?.outcome === "answered" && check.complete === true
+    ? "not-published"
+    : "unknown";
 }
 
 /**
@@ -259,6 +284,8 @@ export async function executeCancelStream({
   hasThreadListener = (): boolean => true,
   describeThreadDelivery = (): LoggerMetadata => null,
   readServerStreamingState = async (): Promise<string> => "not-read",
+  confirmThreadDelivery = async (): Promise<ChannelDeliveryCheck | null> =>
+    null,
 }: ExecuteCancelStreamParams): Promise<void> {
   logger.info("Cancel stream requested by user", { threadId });
   const pendingAtStart = isPending(threadId);
@@ -395,17 +422,25 @@ export async function executeCancelStream({
     // thread's server state tell a missed event (server idle) from a run that
     // never finished (streaming / aborting).
     void (async (): Promise<void> => {
+      const delivery = await confirmThreadDelivery(threadId);
       const serverStreamingState = await readServerStreamingState(threadId);
       logger.warn(
         "Cancel safety timeout fired - force-clearing aborting state",
         {
           ...timeoutContext,
           serverStreamingStateAtTimeout: serverStreamingState,
+          finishEvent: missedFinishVerdict(delivery),
+          deliveryCheckOutcome: delivery?.outcome ?? "no-listening-view",
+          deliveryCheckMs: delivery?.answerMs ?? null,
+          deliveryCheckComplete: delivery?.complete ?? null,
+          deliveryCheckEvents: delivery?.deliveredEvents.join(",") ?? null,
         },
       );
     })();
   };
   const armStreamFinishedSafetyTimeout = (): void => {
+    // The rest of this Stop arrives as an event: prove the socket delivers.
+    void confirmThreadDelivery(threadId);
     clearSafetyTimeout();
     // If stream-finished already arrived over WS before the HTTP 200 body
     // finished reading, aborting is already cleared and no timer is needed.
@@ -766,13 +801,16 @@ export function useAIStream(): UseAIStreamReturn {
       // Pre-warm the WS channel BEFORE the POST so the connection is
       // established by the time the server starts emitting events.
       if (threadId) {
+        // An open thread view already listens on its own channel: confirm that
+        // one. Private threads use a user channel, which nobody subscribed here.
         preWarmChannel(
-          buildWsChannel(
-            messagesDefinitions.GET,
-            { threadId },
-            { rootFolderId: data.rootFolderId },
-            logger,
-          ),
+          listeningThreadChannel(threadId, user, logger)?.channel ??
+            buildWsChannel(
+              messagesDefinitions.GET,
+              { threadId },
+              { rootFolderId: data.rootFolderId },
+              logger,
+            ),
           locale,
           logger,
           {
@@ -1186,6 +1224,10 @@ export function useAIStream(): UseAIStreamReturn {
                 ...describeChannelDelivery(listening.channel),
               }
             : null;
+        },
+        confirmThreadDelivery: async (id) => {
+          const listening = listeningThreadChannel(id, user, logger);
+          return listening ? confirmChannelDelivery(listening.channel) : null;
         },
         readServerStreamingState: async (id) => {
           const listening = listeningThreadChannel(id, user, logger);

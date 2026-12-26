@@ -10,6 +10,7 @@ import "server-only";
 import { readEdgeRequestId } from "../../../realtime/core/proxy-timing";
 import {
   readRequestReceipt,
+  readStoppedRun,
   recordRequestReceipt,
   type RequestReceiptStore,
 } from "../../../realtime/server/request-receipts";
@@ -164,6 +165,41 @@ export async function requestReceiptEvidence(
       retryServerReceipt: { ...retryReceipt, serverReceiptRequestId: retry },
     }),
   };
+}
+
+/**
+ * A stop whose stream-finished never reached the page (the report names the
+ * missing acknowledgement): how the run ended on the server, or null for any
+ * other report.
+ */
+export async function stoppedRunEvidence(
+  metadata: ClientLogRequestOutput["metadata"],
+  store?: RequestReceiptStore,
+): Promise<Record<string, LoggerMetadata> | null> {
+  for (const entry of metadata ?? []) {
+    if (
+      entry === null ||
+      typeof entry !== "object" ||
+      Array.isArray(entry) ||
+      entry instanceof Date ||
+      entry["missingAck"] !== "stream-finished-ws-event" ||
+      typeof entry["threadId"] !== "string"
+    ) {
+      continue;
+    }
+    const run = await readStoppedRun(entry["threadId"], store);
+    return run
+      ? {
+          stoppedRun: run.by,
+          stoppedRunFinalState: run.finalState,
+          stoppedRunSuperseded: run.superseded,
+          stoppedRunPublishScheduled: run.messagesPublishScheduled,
+          stoppedRunRelayed: run.messagesRelayed,
+          stoppedRunAt: new Date(run.at).toISOString(),
+        }
+      : { stoppedRun: "none-recorded" };
+  }
+  return null;
 }
 
 /** Join the failed upgrade attempts, distinct from the original live socket. */

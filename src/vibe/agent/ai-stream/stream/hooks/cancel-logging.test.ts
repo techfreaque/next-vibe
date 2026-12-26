@@ -9,6 +9,7 @@ import {
   CANCEL_STREAM_FINISHED_SAFETY_MS,
   executeCancelStream,
   isStreamTransportAlreadyReported,
+  missedFinishVerdict,
   shouldAbortInFlightStreamPost,
   shouldLogCancelFailureAsError,
 } from "./use-ai-stream";
@@ -552,5 +553,43 @@ describe("executeCancelStream pre-request resend", () => {
     expect(useAIStreamStore.getState().isAborting(threadId)).toBe(false);
     expect(useAIStreamStore.getState().isPending(threadId)).toBe(true);
     useAIStreamStore.getState().reset();
+  });
+});
+
+describe("a stop whose stream-finished never came says which side lost it", () => {
+  const answered = {
+    outcome: "answered",
+    complete: true,
+    answerMs: 80,
+  } as const;
+
+  it("replayed: the hub had published it", () => {
+    expect(
+      missedFinishVerdict({
+        ...answered,
+        deliveredEvents: ["content-delta", "stream-finished"],
+      }),
+    ).toBe("replayed");
+  });
+
+  it("not-published: the hub holds every later event and none is the end", () => {
+    expect(missedFinishVerdict({ ...answered, deliveredEvents: [] })).toBe(
+      "not-published",
+    );
+  });
+
+  it("unknown: evicted events, a silent socket or no open view", () => {
+    expect(
+      missedFinishVerdict({ ...answered, complete: false, deliveredEvents: [] }),
+    ).toBe("unknown");
+    expect(
+      missedFinishVerdict({
+        outcome: "socket-lost",
+        complete: null,
+        answerMs: null,
+        deliveredEvents: [],
+      }),
+    ).toBe("unknown");
+    expect(missedFinishVerdict(null)).toBe("unknown");
   });
 });
