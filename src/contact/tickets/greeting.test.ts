@@ -37,4 +37,9 @@ describe("ticketReplyMailboxMarkdown", () => {
     const md = ticketReplyMailboxMarkdown({ ...base, body: "ok" }, t);
     expect(md.startsWith("Hallo Flow,")).toBe(true);
   });
+  test("names the ticket number, no raw placeholder", () => {
+    const md = ticketReplyMailboxMarkdown({ ...base, body: "ok" }, t);
+    expect(md).toContain("T-1 ");
+    expect(md).not.toContain("{{");
+  });
 });

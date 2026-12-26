@@ -84,7 +84,9 @@ export function ticketReplyMailboxMarkdown(
     input.body,
     "---",
     `[${t("email.reply.cta")}](${ticketPageUrl(input.ticketNumber, input.linkLocale, input.accessToken)})`,
-    t("email.reply.answerHint"),
+    t("email.reply.answerHint", {
+      ticketRef: formatTicketRef(input.ticketNumber),
+    }),
   ].join("\n\n");
 }
 
