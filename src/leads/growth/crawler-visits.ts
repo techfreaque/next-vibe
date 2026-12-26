@@ -15,6 +15,7 @@ import { clearTimeout, setTimeout } from "node:timers";
 import { lt, sql } from "drizzle-orm";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { checkoutTimeoutEvidence } from "next-vibe/database/checkout-evidence";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import type { BotFamily } from "../analytics/enum";
@@ -218,7 +219,7 @@ async function writeHourlyBuckets(
       });
   } catch (error) {
     logger?.warn("Failed to flush verified crawler visits", {
-      error: parseError(error).message,
+      ...crawlerWriteFailure(parseError(error)),
       buckets: batch.length,
     });
   }
@@ -246,7 +247,7 @@ async function writePageBuckets(
       });
   } catch (error) {
     logger?.warn("Failed to flush verified crawler page visits", {
-      error: parseError(error).message,
+      ...crawlerWriteFailure(parseError(error)),
       buckets: pages.length,
     });
   }
@@ -266,10 +267,23 @@ async function prunePageBuckets(
         ),
       );
   } catch (error) {
-    logger?.warn("Failed to prune verified crawler page visits", {
-      error: parseError(error).message,
-    });
+    logger?.warn(
+      "Failed to prune verified crawler page visits",
+      crawlerWriteFailure(parseError(error)),
+    );
   }
+}
+
+function crawlerWriteFailure(error: Error): {
+  error: string;
+  refusalDetail: {
+    pgCheckoutTimeout: ReturnType<typeof checkoutTimeoutEvidence>;
+  };
+} {
+  return {
+    error: error.message,
+    refusalDetail: { pgCheckoutTimeout: checkoutTimeoutEvidence(error) },
+  };
 }
 
 /** Clear buffered crawler visits without writing (for unit tests). */
