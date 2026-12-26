@@ -1197,21 +1197,26 @@ export class ServerStartRepository {
             );
             if (observedLagMs < EL_LAG_ERROR_MS) {
               if (hostCpuStealLag) {
-                // Keep one warning per box and UTC day, with the workload
-                // samples needed to check if local work amplified the pause.
+                // One warning per box and UTC day, with a timed sample for
+                // each recent pause and the latest full workload context.
                 const at = stall?.startedAt ?? windowStartedAt;
-                logger.warn(HOST_CPU_STEAL_VENDOR_WARNING, {
-                  vendor: loggerEnv.HOST_VENDOR ?? "unknown",
-                  box: loggerEnv.HOST_BOX_LABEL ?? hostname(),
-                  dayUtc: new Date(at).toISOString().slice(0, 10),
-                  stallStartedAt: new Date(at).toISOString(),
+                const stallStartedAt = new Date(at).toISOString();
+                const stealSample = {
+                  stallStartedAt,
                   lagMs: Math.round(observedLagMs),
                   windowHostCpuStealPct,
                   stallHostCpuStealPct,
                   stallPeakVcpuStealMs,
+                  stallThreadCpuMs: scheduler?.counters?.stallThreadCpuMs,
+                };
+                logger.warn(HOST_CPU_STEAL_VENDOR_WARNING, {
+                  vendor: loggerEnv.HOST_VENDOR ?? "unknown",
+                  box: loggerEnv.HOST_BOX_LABEL ?? hostname(),
+                  dayUtc: stallStartedAt.slice(0, 10),
+                  ...stealSample,
+                  occurrenceEvidence: stealSample,
                   hostCpuStealEvidence,
                   schedulerEvidence,
-                  stallThreadCpuMs: scheduler?.counters?.stallThreadCpuMs,
                   hostContainerCpu: await readHostContainerCpu(
                     at,
                     stall?.endedAt ?? windowEndedAt,
