@@ -2697,13 +2697,6 @@
       "when": 1798321561000,
       "tag": "20261226220500_contact_subject_keys",
       "breakpoints": true
-    },
-    {
-      "idx": 385,
-      "version": "7",
-      "when": 1798323058000,
-      "tag": "20261226221058_incognito_chat_viewers",
-      "breakpoints": true
     }
   ]
 }
