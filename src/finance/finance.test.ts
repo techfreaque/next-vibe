@@ -783,6 +783,23 @@ describe("detectProviderAnomalies", () => {
     });
     expect(out.map((a) => a.type)).toEqual([FinanceAlertType.BALANCE_DRAIN]);
   });
+  it("counts part of an hour as money spent, not as a projected hourly rate", () => {
+    const partial = { ...base, elapsedHours: 0.25, trailing: baselineAt(1) };
+    // $8 in 15 minutes is $32/h: no hour has cost that much yet.
+    expect(detectProviderAnomalies({ ...partial, spendUsd: 8 })).toEqual([]);
+    // $30 already passed the $25 hourly cap: a stolen key alerts at once.
+    expect(
+      detectProviderAnomalies({ ...partial, spendUsd: 30 }).map((a) => a.type),
+    ).toEqual([FinanceAlertType.SPEND_SPIKE]);
+    // The hour's last reading judges the same $8 against the baseline.
+    expect(
+      detectProviderAnomalies({
+        ...partial,
+        elapsedHours: 0.96,
+        spendUsd: 8,
+      }).map((a) => a.type),
+    ).toEqual([FinanceAlertType.BALANCE_DRAIN]);
+  });
   it("stays quiet on normal spend, on a quiet account and without baseline", () => {
     expect(
       detectProviderAnomalies({
@@ -1503,6 +1520,36 @@ function uncensoredDashboardDeps(
   };
 }
 
+/** The UTC day of NOW. */
+const LEDGER_DAY = {
+  from: new Date(Date.UTC(2031, 2, 4)),
+  to: new Date(Date.UTC(2031, 2, 5)),
+};
+
+/**
+ * Usage rows on this suite's day that a killed test run left in the dev DB
+ * (2026-12-21: six OpenRouter debits and their attempts) count as provider
+ * cost in every ledger window here.
+ */
+async function purgeLedgerDay(): Promise<void> {
+  await db
+    .delete(creditTransactions)
+    .where(
+      and(
+        gte(creditTransactions.createdAt, LEDGER_DAY.from),
+        lt(creditTransactions.createdAt, LEDGER_DAY.to),
+      ),
+    );
+  await db
+    .delete(providerGenerationAttempts)
+    .where(
+      and(
+        gte(providerGenerationAttempts.createdAt, LEDGER_DAY.from),
+        lt(providerGenerationAttempts.createdAt, LEDGER_DAY.to),
+      ),
+    );
+}
+
 async function purge(): Promise<void> {
   await db.delete(financeAlerts).where(gte(financeAlerts.createdAt, FUTURE));
   await db
@@ -1670,6 +1717,7 @@ describe("finance ingest (mocked externals)", () => {
       .where(lt(financeProviderSnapshots.bucketAt, FUTURE));
     await db.delete(financeThresholds);
     await purge();
+    await purgeLedgerDay();
   });
 
   beforeEach(async () => {
@@ -3154,6 +3202,70 @@ describe("finance ingest (mocked externals)", () => {
     }
   });
 
+  it("books provider spend once when an hour has four readings", async () => {
+    await seedPreviousReading(100);
+    // 11:30 -> 12:11, :26, :41, :56 -> 13:11, $1 of usage before each reading.
+    for (const minutes of [11, 26, 41, 56, 71]) {
+      observedAt = new Date(Date.UTC(2031, 2, 4, 12, minutes));
+      openRouterUsage += 1;
+      await ingest(IngestScope.BALANCES);
+    }
+    const rows = await db
+      .select({
+        bucketAt: financeProviderSnapshots.bucketAt,
+        spendUsd: financeProviderSnapshots.spendUsd,
+      })
+      .from(financeProviderSnapshots)
+      .where(
+        and(
+          eq(financeProviderSnapshots.provider, FinanceSource.OPENROUTER),
+          gte(
+            financeProviderSnapshots.bucketAt,
+            new Date(Date.UTC(2031, 2, 4, 12)),
+          ),
+        ),
+      )
+      .orderBy(financeProviderSnapshots.bucketAt);
+    expect(rows).toEqual([
+      { bucketAt: new Date(Date.UTC(2031, 2, 4, 12)), spendUsd: 4 },
+      { bucketAt: new Date(Date.UTC(2031, 2, 4, 13)), spendUsd: 1 },
+    ]);
+  });
+
+  it("mails one credits-used-up alert per outage and never swallows the next one", async () => {
+    const refuse = (minutes: number): ReturnType<
+      typeof FinanceRepository.raiseProviderExhausted
+    > =>
+      FinanceRepository.raiseProviderExhausted(
+        FinanceSource.VENICE,
+        new Date(NOW.getTime() + minutes * 60_000),
+        logger,
+        defaultLocale,
+      );
+    veniceBalance = 0.4;
+    // Both nodes see the first refusal at the same time.
+    await Promise.all([refuse(0), refuse(0)]);
+    expect(mails).toHaveLength(1);
+
+    // Small calls still pass near zero: same outage, also after a long hold.
+    veniceBalance = 0;
+    ledgerBreakdown = { ...EMPTY_LEDGER_BREAKDOWN, upstreamCostUsd: 0.4 };
+    expect(await refuse(3)).toBeNull();
+    expect(await refuse(61)).toBeNull();
+    expect(mails).toHaveLength(1);
+
+    // $5 topped up and used up within ten minutes: a new outage.
+    ledgerBreakdown = { ...EMPTY_LEDGER_BREAKDOWN, upstreamCostUsd: 5.4 };
+    expect((await refuse(71))?.delivery).toBe("sent");
+    expect(mails).toHaveLength(2);
+
+    // Nobody tops up: it repeats after the 12 hour repeat window.
+    ledgerBreakdown = EMPTY_LEDGER_BREAKDOWN;
+    expect(await refuse(80)).toBeNull();
+    expect((await refuse(71 + 12 * 60))?.delivery).toBe("sent");
+    expect(mails).toHaveLength(3);
+  });
+
   it("a dry run reports alerts but stores and sends nothing", async () => {
     await seedPreviousReading(100);
     openRouterUsage = 190;
@@ -4268,6 +4380,14 @@ describe("detectBalanceRunway", () => {
     expect(
       detectBalanceRunway(
         { ...input, balanceUsd: 10, spendUsd: 1.5, elapsedHours: 0.25 },
+        t,
+      ),
+    ).not.toBeNull();
+  });
+  it("still warns when missed runs stretch the window", () => {
+    expect(
+      detectBalanceRunway(
+        { ...input, balanceUsd: 1, spendUsd: 3, elapsedHours: 5 },
         t,
       ),
     ).not.toBeNull();

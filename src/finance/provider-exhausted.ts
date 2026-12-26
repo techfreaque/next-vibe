@@ -1,13 +1,9 @@
 /**
- * Immediate critical alert when a provider answers 402 insufficient_quota
- * (OpenUncensored 2026-12-25 16:35-17:22 UTC: balance -$0.05, users saw errors
- * for 47 minutes while the fixed low-balance floors had fired minutes before).
- *
- * One alert per incident: the first 402 raises it, further 402s of the same
- * provider stay quiet while they keep coming. An incident ends after
- * INCIDENT_GAP_MS without a 402; the next 402 is a new state change and
- * alerts again (unique dedup key per incident, never swallowed by the dedup
- * window).
+ * Immediate critical alert when a provider refuses a call because our credits
+ * are used up (OpenUncensored 2026-12-25 16:35-17:22 UTC: balance -$0.05,
+ * users saw errors for 47 minutes while the fixed low-balance floors had fired
+ * minutes before). FinanceRepository.raiseProviderExhausted decides whether
+ * the refusal starts a new outage.
  */
 
 import "server-only";
@@ -18,9 +14,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { ApiProvider } from "@/vibe/agent/models/models";
 
 import type { FinanceSourceValue } from "./enum";
-import { AlertSeverity, FinanceAlertType, FinanceSource } from "./enum";
-
-export const INCIDENT_GAP_MS = 30 * 60 * 1000;
+import { FinanceSource } from "./enum";
 
 const PROVIDER_SOURCES: Partial<
   Record<ApiProvider, typeof FinanceSourceValue>
@@ -36,22 +30,8 @@ const PROVIDER_SOURCES: Partial<
   [ApiProvider.OPENUNCENSORED]: FinanceSource.OPEN_UNCENSORED,
 };
 
-/** Last 402 seen per provider (this process). */
-const lastSeen = new Map<string, number>();
-
-/** True when this 402 starts a new incident for the provider. */
-export function startsExhaustionIncident(
-  provider: string,
-  now: number,
-): boolean {
-  const previous = lastSeen.get(provider);
-  lastSeen.set(provider, now);
-  return previous === undefined || now - previous > INCIDENT_GAP_MS;
-}
-
-export function resetExhaustionIncidents(): void {
-  lastSeen.clear();
-}
+/** Sources being checked right now: a burst of refusals needs one check. */
+const checking = new Set<typeof FinanceSourceValue>();
 
 export async function reportProviderCreditsExhausted(
   apiProvider: ApiProvider,
@@ -59,30 +39,15 @@ export async function reportProviderCreditsExhausted(
   now: Date = new Date(),
 ): Promise<void> {
   const source = PROVIDER_SOURCES[apiProvider];
-  if (
-    source === undefined ||
-    !startsExhaustionIncident(source, now.getTime())
-  ) {
+  if (source === undefined || checking.has(source)) {
     return;
   }
+  checking.add(source);
   try {
     const { FinanceRepository } = await import("./repository");
-    const thresholds = await FinanceRepository.loadThresholds();
-    await FinanceRepository.raiseAlerts(
-      [
-        {
-          type: FinanceAlertType.LOW_BALANCE,
-          severity: AlertSeverity.CRITICAL,
-          subject: source,
-          dedupKey: `low-balance:${source}:credits-exhausted:${now.toISOString()}`,
-          message: `${source} answered 402 insufficient_quota: the provider balance is used up and calls to it fail. Top up now; the route is held and new turns use the model's next route.`,
-          metadata: { provider: source, detectedAt: now.toISOString() },
-        },
-      ],
-      thresholds,
-      false,
+    await FinanceRepository.raiseProviderExhausted(
+      source,
       now,
-      undefined,
       logger,
       defaultLocale,
     );
@@ -91,5 +56,7 @@ export async function reportProviderCreditsExhausted(
       provider: source,
       error: error instanceof Error ? error.message : String(error),
     });
+  } finally {
+    checking.delete(source);
   }
 }

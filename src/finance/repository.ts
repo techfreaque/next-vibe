@@ -121,6 +121,7 @@ import {
   spendBetween,
   startOfUtcDay,
   startOfUtcHour,
+  startsNewOutage,
   THRESHOLD_FIELD,
   type Thresholds,
   type TrailingRate,
@@ -651,11 +652,9 @@ export class FinanceRepository {
       const pulled: RevenueEventInput[] = [];
 
       if (data.scope !== IngestScope.REVENUE) {
-        if (
-          !data.dryRun &&
-          startOfUtcHour(now).getUTCHours() === 0 &&
-          now.getUTCMinutes() < 15
-        ) {
+        // Any run of the midnight hour: the capture keeps the first good
+        // reading, so later runs only fill in a delayed or failed one.
+        if (!data.dryRun && startOfUtcHour(now).getUTCHours() === 0) {
           const apiKey = deps.apiKey(FinanceSource.OPEN_UNCENSORED);
           if (apiKey) {
             await FinanceRepository.captureOpenUncensoredBalance(
@@ -3079,7 +3078,7 @@ export class FinanceRepository {
           c.metadata.provider === FinanceSource.OPENROUTER)
       ) {
         out.push(
-          await FinanceRepository.raiseDailyReconciliationAlert(
+          await FinanceRepository.raiseClaimedAlert(
             c,
             dryRun,
             now,
@@ -3147,13 +3146,88 @@ export class FinanceRepository {
     return out;
   }
 
-  private static async raiseDailyReconciliationAlert(
+  /**
+   * A provider refused a call because our credits are used up. One alert per
+   * outage, across both nodes and restarts: the outage stays open until the
+   * wallet was funded again. The next refusal after that is a new outage and
+   * alerts at once, however soon it follows. An outage nobody fixes repeats
+   * after the normal repeat window.
+   */
+  static async raiseProviderExhausted(
+    source: typeof FinanceSourceValue,
+    now: Date,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<AlertReport | null> {
+    const keyPrefix = `low-balance:${source}:credits-exhausted:`;
+    const [last] = await db
+      .select({
+        id: financeAlerts.id,
+        createdAt: financeAlerts.createdAt,
+        metadata: financeAlerts.metadata,
+      })
+      .from(financeAlerts)
+      .where(sql`starts_with(${financeAlerts.dedupKey}, ${keyPrefix})`)
+      .orderBy(desc(financeAlerts.createdAt))
+      .limit(1);
+    const live = await FinanceRepository.readLiveBalance(source, now, logger);
+    const balanceUsd =
+      live && FinanceRepository.runwayBalance(source, live).balanceUsd;
+    const thresholds = await FinanceRepository.loadThresholds();
+    if (
+      last &&
+      isDuplicateAlert(last.createdAt, now, thresholds.alertDedupHours)
+    ) {
+      const alertBalance = last.metadata["balanceUsd"];
+      const usage = await FinanceRepository.deps.usageLedger.usageBreakdown(
+        PROVIDER_ADAPTERS.find((a) => a.source === source)?.apiProviders ?? [],
+        last.createdAt,
+        now,
+      );
+      if (
+        !startsNewOutage({
+          alertBalanceUsd:
+            typeof alertBalance === "number" ? alertBalance : null,
+          balanceUsd,
+          spentSinceUsd: usage.upstreamCostUsd + (usage.absorbedCostUsd ?? 0),
+          sinceAlertMs: now.getTime() - last.createdAt.getTime(),
+        })
+      ) {
+        return null;
+      }
+    }
+    return FinanceRepository.raiseClaimedAlert(
+      {
+        type: FinanceAlertType.LOW_BALANCE,
+        severity: AlertSeverity.CRITICAL,
+        subject: source,
+        // Both nodes see the same previous alert, so they claim the same key.
+        dedupKey: `${keyPrefix}${last?.id ?? "first"}`,
+        message: `${providerLabel(source)} refuses calls because our credits are used up${balanceUsd === null ? "" : ` (balance $${balanceUsd.toFixed(2)})`}. Top up now, or raise the API key's spend limit if the wallet still has credits.`,
+        metadata: {
+          provider: source,
+          balanceUsd: balanceUsd === null ? null : round2(balanceUsd),
+          detectedAt: now.toISOString(),
+        },
+      },
+      false,
+      now,
+      undefined,
+      logger,
+      locale,
+      "low-balance",
+    );
+  }
+
+  /** Insert the alert under a lock on its key first, then mail: one mail per key. */
+  private static async raiseClaimedAlert(
     candidate: AlertCandidate,
     dryRun: boolean,
     now: Date,
     userId: string | undefined,
     logger: EndpointLogger,
     locale: CountryLanguage,
+    scope?: "low-balance",
   ): Promise<AlertReport> {
     const claim = await db.transaction(async (tx) => {
       if (!dryRun) {
@@ -3183,6 +3257,7 @@ export class FinanceRepository {
       userId,
       logger,
       locale,
+      scope,
     );
     await db
       .update(financeAlerts)

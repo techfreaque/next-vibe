@@ -1,31 +1,37 @@
-import { beforeEach, describe, expect, it } from "bun:test";
+import { describe, expect, it } from "bun:test";
 
-import {
-  INCIDENT_GAP_MS,
-  resetExhaustionIncidents,
-  startsExhaustionIncident,
-} from "./provider-exhausted";
+import { startsNewOutage } from "./logic";
 
-describe("startsExhaustionIncident", () => {
-  beforeEach(resetExhaustionIncidents);
+const MINUTE_MS = 60_000;
 
-  it("alerts on the first 402 and stays quiet while they keep coming", () => {
-    expect(startsExhaustionIncident("open-uncensored", 0)).toBe(true);
-    expect(startsExhaustionIncident("open-uncensored", 60_000)).toBe(false);
-    expect(startsExhaustionIncident("open-uncensored", 20 * 60_000)).toBe(
-      false,
-    );
+describe("startsNewOutage", () => {
+  const open = {
+    alertBalanceUsd: 0.4,
+    balanceUsd: 0,
+    spentSinceUsd: 0.4,
+    sinceAlertMs: 90 * MINUTE_MS,
+  };
+
+  it("keeps an unfunded outage open however long it lasts", () => {
+    expect(startsNewOutage(open)).toBe(false);
   });
 
-  it("alerts again for a new incident after the gap", () => {
-    startsExhaustionIncident("open-uncensored", 0);
+  it("sees a top-up that is still in the wallet or already spent", () => {
+    expect(startsNewOutage({ ...open, balanceUsd: 5 })).toBe(true);
     expect(
-      startsExhaustionIncident("open-uncensored", INCIDENT_GAP_MS + 1),
+      startsNewOutage({
+        ...open,
+        spentSinceUsd: 5.4,
+        sinceAlertMs: 8 * MINUTE_MS,
+      }),
     ).toBe(true);
   });
 
-  it("tracks providers separately", () => {
-    startsExhaustionIncident("open-uncensored", 0);
-    expect(startsExhaustionIncident("venice", 1000)).toBe(true);
+  it("falls back to the time gap when a balance is unreadable", () => {
+    const unreadable = { ...open, balanceUsd: null };
+    expect(
+      startsNewOutage({ ...unreadable, sinceAlertMs: 20 * MINUTE_MS }),
+    ).toBe(false);
+    expect(startsNewOutage(unreadable)).toBe(true);
   });
 });

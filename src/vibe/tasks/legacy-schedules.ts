@@ -28,7 +28,8 @@ export const LEGACY_MINUTE_ZERO_SCHEDULES: Readonly<
   "signup-reminder": ["*/30 * * * *"],
 
   // Hourly
-  "finance-balances-hourly": ["0 * * * *"],
+  // Hourly at :11 until 2026-12-26, every 15 minutes since.
+  "finance-balances-hourly": ["0 * * * *", "11 * * * *"],
   "geo-ip-update": ["0 * * * *"],
   "payment-nowpayments-reconcile": ["0 * * * *"],
   "payment-expire-pending": ["0 * * * *"],

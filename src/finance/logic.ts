@@ -483,9 +483,9 @@ export function detectBalanceRunway(
     return null;
   }
   const perHour = spendUsd / elapsedHours;
-  // Rate, not window total: the balance task runs every 15 minutes, so a
-  // window can be shorter than an hour.
-  if (perHour < input.minSpikeUsd) {
+  // The rate covers windows shorter than an hour (the balance task runs every
+  // 15 minutes), the total covers windows stretched by missed runs.
+  if (Math.max(perHour, spendUsd) < input.minSpikeUsd) {
     return null;
   }
   const runwayHours = balanceUsd / perHour;
@@ -527,6 +527,33 @@ export function detectBalanceRunway(
       ...(input.liveBalanceUnavailable ? { liveBalanceUnavailable: true } : {}),
     },
   };
+}
+
+/** Without a readable balance, a refusal this long after the alert is a new outage. */
+const UNREADABLE_OUTAGE_GAP_MS = 30 * 60_000;
+
+/**
+ * Whether a credits-used-up refusal after an alert belongs to a new outage:
+ * the wallet was funded since that alert. Funding is what the balance rose
+ * plus what we spent meanwhile, so a top-up that is already used up again
+ * still counts. A served call is no proof: near an empty wallet small calls
+ * pass between refusals (OpenUncensored 2026-12-25 16:35-16:58 UTC).
+ */
+export function startsNewOutage(input: {
+  alertBalanceUsd: number | null;
+  balanceUsd: number | null;
+  spentSinceUsd: number;
+  sinceAlertMs: number;
+}): boolean {
+  const { alertBalanceUsd, balanceUsd, spentSinceUsd } = input;
+  if (alertBalanceUsd === null || balanceUsd === null) {
+    return input.sinceAlertMs > UNREADABLE_OUTAGE_GAP_MS;
+  }
+  const fundedUsd = balanceUsd - alertBalanceUsd + spentSinceUsd;
+  return (
+    fundedUsd >
+    Math.max(1, spentSinceUsd * FINANCE_CONFIG.providerLedgerTolerance)
+  );
 }
 
 /**
@@ -970,7 +997,11 @@ export function detectProviderAnomalies(input: {
   const trailingPerHour = input.trailing.perHourUsd;
   const hoursPerDay = FINANCE_CONFIG.dayMs / FINANCE_CONFIG.hourMs;
   const isDaily = input.spendDay !== undefined;
-  const comparedSpend = isDaily ? input.spendUsd : perHour;
+  // Part of an hour: only money already spent counts toward the hourly cap,
+  // never a rate projected from a few minutes. The drain check waits.
+  const isPartialHour =
+    !isDaily && input.elapsedHours < FINANCE_CONFIG.fullSpendWindowHours;
+  const comparedSpend = isDaily || isPartialHour ? input.spendUsd : perHour;
   const comparedCap = th.hourlySpendCapUsd * (isDaily ? hoursPerDay : 1);
   const comparedBaseline =
     trailingPerHour === null
@@ -1116,6 +1147,7 @@ export function detectProviderAnomalies(input: {
     });
   }
   if (
+    !isPartialHour &&
     comparedBaseline !== null &&
     comparedBaseline > 0 &&
     comparedSpend > comparedBaseline * th.drainMultiplier

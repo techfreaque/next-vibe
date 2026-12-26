@@ -77,6 +77,15 @@ export const FINANCE_CONFIG = {
    */
   balanceRunwayCriticalHours: 1.5,
 
+  /**
+   * Balances are read every 15 minutes, each against the previous hour's last
+   * reading, so a window grows from about 0.25 to 1 hour. The drain check
+   * compares with an hourly baseline and needs a full window: a single clip or
+   * a late ledger row in a 15 minute window reads as a 3x drain or a stolen key.
+   * Below 1 because cron start times drift by a few minutes.
+   */
+  fullSpendWindowHours: 0.9,
+
   /** Native-credit balances reach critical at half the warning threshold. */
   creditLowBalanceCriticalFraction: 0.5,
   /** uncensored.ai reaches critical at $3 with the default $10 warning floor. */
