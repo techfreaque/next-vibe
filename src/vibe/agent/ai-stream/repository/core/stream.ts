@@ -29,6 +29,7 @@ import {
 } from "../../../chat/db";
 import { ThreadStreamingState } from "../../../chat/enum";
 import type { MessagesWsEmit } from "../../../chat/threads/[threadId]/messages/emitter";
+import { EndLoopLedger } from "../loop/end-loop";
 import type { EmptyStepAfterTools } from "../loop/helpers";
 import { SearchProgressTracker } from "../loop/search-progress";
 import type { WakeUpPayload } from "../revival/revival";
@@ -128,17 +129,10 @@ export class ToolExecutionContextImpl {
    *  the AI-response turn boundary (finish-step with no pending tools). */
   stepHasToolsAwaitingConfirmation = false;
 
-  // Loop control - set to true when model requests to stop the tool loop
-  shouldStopLoop = false;
-  /** Consumer-side bookkeeping for a successful housekeeping rename. */
-  stepRenameRequestedEndLoop = false;
-  /** The step called a tool that acts (not rename/tool-help): a rename's
-   *  endLoop must not stop the loop before the model sees those results
-   *  (T-217). Reset at finish-step. */
-  stepActingCalls = 0;
-  /** The step's rename set the stop; undone when an acting call follows. */
-  stepRenameAppliedStop = false;
-  stepRejectedWork = false;
+  /** endLoop as the stream consumer sees the steps (loop/end-loop.ts). */
+  consumerEndLoop = new EndLoopLedger();
+  /** endLoop as the SDK callbacks see the steps (loop/end-loop.ts). */
+  sdkEndLoop = new EndLoopLedger();
 
   /** Consumer side: true once this turn streamed visible answer text
    *  (non-whitespace text-delta; reasoning does not count). A turn that ends
@@ -146,14 +140,8 @@ export class ToolExecutionContextImpl {
   turnHasAnswerText = false;
   /** Consumer-side step diagnostic, reset after finish-step. */
   stepHasAnswerText = false;
-  /** Consumer side: an endLoop tool call arrived before any answer text, so
-   *  the loop was NOT stopped - the SDK side forces one text-only answer step
-   *  instead (see onStepFinish / prepareStep). Cleared at that step's finish. */
-  endLoopAwaitingAnswer = false;
-  /** SDK side: endLoop was requested and the turn already has its answer, so
-   *  stopWhen ends the loop. */
-  sdkEndLoopStop = false;
-  sdkEndLoopOnlyRename = false;
+  /** SDK side: a silent endLoop was ignored, the next step is told why. */
+  turnStillOpenNote = false;
   /** SDK side: which stopWhen check ended the tool loop (turn-end evidence
    *  for a model mistake the model never read back). */
   sdkStopReason: string | null = null;
@@ -161,16 +149,14 @@ export class ToolExecutionContextImpl {
   toolLoopFailureEvidence(): {
     sdkStopReason: string | null;
     sdkLastStepOwesToolAnswer: boolean;
-    endLoopRequested: boolean;
-    endLoopAwaitingAnswer: boolean;
-    sdkEndLoopOnlyRename: boolean;
+    endLoopStopped: boolean;
+    turnOwesAnswer: boolean;
   } {
     return {
       sdkStopReason: this.sdkStopReason,
       sdkLastStepOwesToolAnswer: this.sdkLastStepCalledTools,
-      endLoopRequested: this.shouldStopLoop || this.sdkEndLoopStop,
-      endLoopAwaitingAnswer: this.endLoopAwaitingAnswer,
-      sdkEndLoopOnlyRename: this.sdkEndLoopOnlyRename,
+      endLoopStopped: this.sdkStopReason === "end-loop",
+      turnOwesAnswer: this.sdkEndLoop.owesAnswer(),
     };
   }
 
@@ -197,8 +183,8 @@ export class ToolExecutionContextImpl {
    * text (prod 2026-12-15: GPT-6.1 Terra on AI/ML API, Gemini 4 Argon).
    */
   emptyStepAfterTools: EmptyStepAfterTools | null = null;
-  /** SDK side: the next step is a forced text-only answer step (endLoop came
-   *  before any answer). Consumed by prepareStep. */
+  /** SDK side: the next step is a forced text-only answer step. Consumed by
+   *  prepareStep. */
   forceAnswerNextStep = false;
   /** SDK side: the forced answer step was already granted once this turn. */
   forcedAnswerStepUsed = false;

@@ -85,13 +85,7 @@ import {
   normalizeExecuteToolArgs,
   normalizeWaitingExecuteToolCall,
 } from "./execute-tool-args";
-import {
-  endLoopNeedsAnswerStep,
-  isAnswerHousekeepingCall,
-  isThreadRenameCall,
-  isValidToolResult,
-  sortObjectKeys,
-} from "./helpers";
+import { isValidToolResult, sortObjectKeys } from "./helpers";
 import type { StreamLoopState } from "./state";
 import {
   toolValidationNote,
@@ -392,24 +386,6 @@ export function toolValidationCause(
     : "refused";
 }
 
-/**
- * A step with rejected work must reach the model again: a housekeeping
- * rename's endLoop in the same step no longer ends the turn. Called from the
- * stream consumer (tool result) and from the SDK's stopWhen, which can run
- * before the consumer reached the rejected result. Prod T3WgBpmNrUKzS7oA
- * 12-19: generate_image refused next to a rename-thread endLoop, the turn
- * ended without another request and no turn-end flag said why (now
- * `sdkStopReason`).
- */
-export function noteStepRejectedWork(ctx: StreamLoopState["p"]["ctx"]): void {
-  ctx.stepRejectedWork = true;
-  if (ctx.stepRenameRequestedEndLoop) {
-    ctx.shouldStopLoop = false;
-    ctx.endLoopAwaitingAnswer = false;
-    ctx.stepRenameRequestedEndLoop = false;
-  }
-}
-
 async function logValidationFailure(
   state: StreamLoopState,
   call: ToolCall,
@@ -427,9 +403,7 @@ async function logValidationFailure(
 ): Promise<string> {
   const raw = call.rawArgs ?? call.args;
   const { wrappedToolName } = modelDispatchControls(call.toolName, raw);
-  if (!isThreadRenameCall(call.toolName, wrappedToolName)) {
-    noteStepRejectedWork(state.p.ctx);
-  }
+  state.p.ctx.consumerEndLoop.rejectCall(call.toolCallId);
   const wire = takeToolCallWireEvidence(
     call.toolCallId.split("::dup")[0] ?? "",
   );
@@ -665,7 +639,7 @@ async function logValidationFailure(
   // A clean call, or JSON the model left unfinished: either way the model gets
   // the error back (corrective SDK notice or tool result). Repaired arguments are
   // ours, not the model's. The silent rename counts the same way: a rejected
-  // rename never ends the loop (loop.ts endLoopCalls skips rejected calls), so
+  // rename never ends the loop (end-loop.ts), so
   // its error rides the next request. Prod 12-04..12-07 (EIiTX, jY786d,
   // l13mPh): excluding it logged every repaired rename as unexplained.
   if (
@@ -784,7 +758,7 @@ function reportOnDelivery(
           repeatedCalls: ctx.reachedRepeatedToolCall.repeatedCalls,
         }),
       },
-      endLoop: ctx.shouldStopLoop,
+      endLoop: ctx.sdkStopReason === "end-loop",
       sdkStopReason: ctx.sdkStopReason,
       renameRepairsExhausted: ctx.renameRepairsExhausted,
       awaitingConfirmation: ctx.stepHasToolsAwaitingConfirmation,
@@ -825,47 +799,10 @@ function reportOnDelivery(
   return true;
 }
 
+/** The call ran: an endLoop on it now counts (rule in end-loop.ts). */
 function applyEndLoop(state: StreamLoopState, call: ToolCall): void {
-  const { ctx } = state.p;
-  const { wrappedToolName } = modelDispatchControls(
-    call.toolName,
-    call.rawArgs ?? call.args,
-  );
-  const rename = isThreadRenameCall(call.toolName, wrappedToolName);
-  if (!isAnswerHousekeepingCall(call.toolName, wrappedToolName)) {
-    // An acting call in the step: a rename's endLoop must not cut the model
-    // off before it sees these results (T-217). Undo a stop the rename
-    // already applied earlier in this step.
-    ctx.stepActingCalls += 1;
-    if (ctx.stepRenameAppliedStop) {
-      ctx.stepRenameAppliedStop = false;
-      ctx.shouldStopLoop = false;
-      ctx.endLoopAwaitingAnswer = false;
-    }
-  }
-  if (call.callbackMode !== CallbackMode.END_LOOP) {
-    return;
-  }
-  if (rename && ctx.stepActingCalls > 0) {
-    return;
-  }
-  // A housekeeping rename cannot conclude a step with rejected work.
-  if (
-    rename &&
-    (ctx.stepRejectedWork || ctx.shouldStopLoop || ctx.endLoopAwaitingAnswer)
-  ) {
-    return;
-  }
-  ctx.stepRenameRequestedEndLoop = rename;
-  ctx.stepRenameAppliedStop = rename;
-  if (
-    !ctx.turnHasAnswerText &&
-    rename &&
-    endLoopNeedsAnswerStep(state.p.toolExecutionContext)
-  ) {
-    ctx.endLoopAwaitingAnswer = true;
-  } else {
-    ctx.shouldStopLoop = true;
+  if (call.callbackMode === CallbackMode.END_LOOP) {
+    state.p.ctx.consumerEndLoop.requestEndLoop(call.toolCallId);
   }
 }
 
@@ -929,10 +866,14 @@ export async function onToolCall(
           state,
           logger,
         );
+  const controls = modelDispatchControls(part.toolName, rawArgs);
+  ctx.consumerEndLoop.recordCall(
+    part.toolCallId,
+    part.toolName,
+    controls.wrappedToolName,
+  );
   const { callbackMode: callbackModeArg } =
-    part.validationIssues || nativeTool
-      ? {}
-      : modelDispatchControls(part.toolName, rawArgs);
+    part.validationIssues || nativeTool ? {} : controls;
 
   // All tool metadata comes from toolsConfig built during setup
   const toolConfig = toolsConfig.get(part.toolName);

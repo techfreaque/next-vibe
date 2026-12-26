@@ -170,6 +170,11 @@ authoritative context entry.
 
 Inline on both local and remote. Thread → `idle` after result.
 
+A silent call (`rename-thread`, `tool-help`) cannot declare the turn finished:
+its `endLoop` counts only once the answer is written after the last acting
+tool. Until then it is ignored and the loop goes on. The rule lives in
+`repository/loop/end-loop.ts`.
+
 ---
 
 ### `approve`

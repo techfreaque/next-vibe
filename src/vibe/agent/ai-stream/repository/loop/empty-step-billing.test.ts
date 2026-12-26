@@ -68,8 +68,6 @@ const EMPTY_STEP = {
   text: "",
   toolCallCount: 0,
   files: [],
-  requestedEndLoop: false,
-  endLoopOnlyRename: false,
   onlyRenameCalls: false,
   onlyHousekeepingCalls: false,
 };
@@ -766,7 +764,6 @@ describe("turn completion (models without tools)", () => {
     ctx.lastAssistantMessageId = crypto.randomUUID();
     ctx.sdkStopReason = "max-tool-calls";
     ctx.sdkLastStepCalledTools = true;
-    ctx.endLoopAwaitingAnswer = true;
 
     await complete(loop, run());
 
@@ -777,8 +774,8 @@ describe("turn completion (models without tools)", () => {
       streamFailureEvidence: {
         sdkStopReason: "max-tool-calls",
         sdkLastStepOwesToolAnswer: true,
-        endLoopRequested: false,
-        endLoopAwaitingAnswer: true,
+        endLoopStopped: false,
+        turnOwesAnswer: true,
       },
     });
   });

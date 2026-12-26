@@ -757,6 +757,95 @@ it("ends a visible answer plus a successful rename in one model step", async () 
   expect(dispatch.mock.calls.map(([data]) => data)).toEqual([rename]);
 });
 
+// Prod 2026-12-24..26 (41 turns, 19 users): the model wrote an introduction,
+// called a tool, then renamed the thread in a step of its own; the loop took
+// the introduction for the answer and ended the turn.
+const acting = { toolName: "self-instance-id", input: {}, callbackMode: "wait" };
+
+const unansweredRenames: {
+  name: string;
+  steps: Parameters<typeof makeRenameReplay>[0];
+  requests: number;
+}[] = [
+  {
+    name: "after a step with text and a tool",
+    steps: [{ answer: "I will save that.", args: acting }, { args: rename }],
+    requests: 3,
+  },
+  {
+    name: "after several tool steps",
+    steps: [
+      { answer: "I will save that.", args: acting },
+      { args: { ...acting, input: { step: 2 } } },
+      { args: rename },
+    ],
+    requests: 4,
+  },
+  {
+    name: "before any text",
+    steps: [{ args: rename }, { args: acting }],
+    requests: 3,
+  },
+  {
+    name: "in the same step as text and a tool",
+    steps: [
+      {
+        answer: "I will save that.",
+        args: acting,
+        additionalCalls: [{ toolName: "execute-tool", args: rename }],
+      },
+    ],
+    requests: 2,
+  },
+  {
+    name: "listed before the tool of its step",
+    steps: [
+      {
+        answer: "I will save that.",
+        args: rename,
+        additionalCalls: [{ toolName: "execute-tool", args: acting }],
+      },
+    ],
+    requests: 2,
+  },
+];
+
+it.each(unansweredRenames)("goes on to the answer when the rename comes $name", async ({ steps, requests }) => {
+  const { loop, replay, notice, requestBodies } = makeRenameReplay(steps);
+  loop.p.toolExecutionContext.headless = false;
+  await loop.run();
+
+  expect(replay).toHaveBeenCalledTimes(requests);
+  // The next step keeps its tools: the model may have more to do.
+  expect(requestBodies.at(-1)).not.toContain('"tool_choice":"none"');
+  expect(notice).not.toHaveBeenCalled();
+  expect(loop.p.ctx.sdkStopReason).toBeNull();
+  expect(loop.p.ctx.sdkEndLoop.owesAnswer()).toBe(false);
+});
+
+it("ends on the rename once the tool's result was answered", async () => {
+  const { loop, replay, notice } = makeRenameReplay([
+    { answer: "I will save that.", args: acting },
+    { answer: "Saved.", args: rename },
+  ]);
+  loop.p.toolExecutionContext.headless = false;
+  await loop.run();
+  expect(replay).toHaveBeenCalledTimes(2);
+  expect(notice).not.toHaveBeenCalled();
+  expect(loop.p.ctx.sdkStopReason).toBe("end-loop");
+});
+
+it("asks for text only after a second rename without a word", async () => {
+  const { loop, replay, requestBodies } = makeRenameReplay([
+    { args: rename },
+    { args: { ...rename, input: { title: "Trip plans" } } },
+  ]);
+  await loop.run();
+  expect(replay).toHaveBeenCalledTimes(3);
+  expect(requestBodies[1]).not.toContain('"tool_choice":"none"');
+  expect(requestBodies[2]).toContain('"tool_choice":"none"');
+});
+
 it("still answers when an ai-run maxTurns cap of 1 was spent on the silent rename", async () => {
   // Prod 2026-12-18: an ai-run sub-agent with maxTurns 1 renamed its new
   // thread (endLoop) in step 0; the cap stopped the owed answer step and the
@@ -3337,13 +3426,14 @@ it("names the repeated call that stopped delivery of the last validation error",
   );
 });
 
-it("asks for an answer once if the successful rename was preceded only by thinking", async () => {
+it("tells the model the turn is open if the rename was preceded only by thinking", async () => {
   const { loop, replay, requestBodies } = makeRenameReplay([
     { answer: "<think>Pick a title.</think>", args: rename },
   ]);
   await loop.run();
   expect(replay).toHaveBeenCalledTimes(2);
-  expect(requestBodies[1]).toContain("you have not written");
+  expect(requestBodies[1]).toContain("The turn is still open");
+  expect(requestBodies[1]).not.toContain('"tool_choice":"none"');
 });
 
 it("does not schedule a wall-clock turn timeout and still follows parent aborts", () => {

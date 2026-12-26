@@ -68,6 +68,17 @@ export const ANSWER_STEP_INSTRUCTIONS =
   "the thread.";
 
 /**
+ * Injected on the step after a silent call's endLoop was ignored because the
+ * turn still owes its answer (end-loop.ts). Tools stay enabled.
+ */
+export const TURN_STILL_OPEN_INSTRUCTIONS =
+  "The turn is still open: the user has not received your reply to their " +
+  "last message (text you wrote before a tool ran does not report its " +
+  "result, and thinking is not visible to the user). Finish any work that is " +
+  "left, then write your reply using the tool results above. If a tool " +
+  "failed, say so plainly. Do not mention renaming the thread.";
+
+/**
  * Injected on the single tool-free recovery step when a model finishes with
  * reasoning tokens and `finishReason: "stop"` but no visible reply
  * (prod 2026-12-23 H4g9I5BKynq7WET3 / n2JStfd_lW6WxvB9: Obliteratus on
@@ -298,43 +309,9 @@ export function needsReasoningOnlyAnswerRetry(input: {
 }
 
 /**
- * What a step's endLoop request means when every endLoop caller was the
- * silent rename. The rename is housekeeping: its endLoop must never cut the
- * model off from work it still owes. T-217 (2026-12-23): GLM 5.3 Flash
- * called cortex-edit / crop_image together with rename-thread(endLoop) in
- * one step; the loop stopped at that boundary, the turn ended after the
- * tools (TURN_ENDED_AFTER_TOOLS) and the announced next action never ran
- * until the user asked again.
- * - "continue": the step also called acting tools: the next step goes on
- *   normally and answers their results.
- * - "force-answer": nothing was written yet, one text-only answer step.
- * - "stop": the answer is written, the rename closes the turn.
- */
-export function renameEndLoopDecision(input: {
-  onlyHousekeepingCalls: boolean;
-  turnHasAnswerText: boolean;
-  forcedAnswerStepUsed: boolean;
-  needsAnswer: boolean;
-}): "continue" | "force-answer" | "stop" {
-  if (!input.onlyHousekeepingCalls) {
-    return "continue";
-  }
-  if (
-    !input.turnHasAnswerText &&
-    !input.forcedAnswerStepUsed &&
-    input.needsAnswer
-  ) {
-    return "force-answer";
-  }
-  return "stop";
-}
-
-/**
  * The silent per-turn rename (direct, via execute-tool, or relayed as
  * `<caller>__rename-thread`). It is housekeeping that rides the answer with
- * endLoop; when a model fires it BEFORE writing the answer, that endLoop must
- * not end the turn (prod 11-14..16: blank, billed turns on haiku, gpt, venice,
- * glm, minimax). Any other endLoop tool keeps its contract: the loop stops.
+ * endLoop; whether that endLoop ends the turn is decided in end-loop.ts.
  */
 export function isThreadRenameCall(
   toolName: string,

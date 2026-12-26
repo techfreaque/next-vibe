@@ -175,6 +175,7 @@ import {
   type RequestHoldOutcome,
   TurnCreditHolds,
 } from "./credit-holds";
+import { consumerEndLoopStops, endLoopVerdict } from "./end-loop";
 import { modelDispatchControls } from "./execute-tool-args";
 import { FallbackToolOutputs } from "./fallback-tool-outputs";
 import {
@@ -227,7 +228,6 @@ import {
   findUnansweredToolCalls,
 } from "./tool-pairing";
 import {
-  noteStepRejectedWork,
   onToolCall,
   onToolError,
   onToolResult,
@@ -339,29 +339,6 @@ function validationRejectedToolCalls(step: StepResult<ToolSet>): Set<string> {
       )
       .map((result) => result.toolCallId),
   );
-}
-
-/**
- * The step called a non-rename tool whose input was refused (validation
- * error result, invalid input, or a discovered tool's rejected input).
- */
-export function stepHasRejectedWork(
-  step: StepResult<ToolSet>,
-  fallbackRejected: (toolCallId: string) => boolean,
-): boolean {
-  const rejected = validationRejectedToolCalls(step);
-  return step.toolCalls.some((call) => {
-    const { wrappedToolName } = modelDispatchControls(
-      call.toolName,
-      WidgetDataSchema.safeParse(call.input).data,
-    );
-    return (
-      !isThreadRenameCall(call.toolName, wrappedToolName) &&
-      (rejected.has(call.toolCallId) ||
-        InvalidToolInputError.isInstance(call.error) ||
-        fallbackRejected(call.toolCallId))
-    );
-  });
 }
 
 function onlyRejectedRenames(step: StepResult<ToolSet>): boolean {
@@ -542,8 +519,6 @@ export class StreamLoop implements StreamLoopState {
       files: call.files,
       text: call.text,
       toolCallCount: call.toolCallCount,
-      requestedEndLoop: false,
-      endLoopOnlyRename: false,
       onlyRenameCalls: false,
       onlyHousekeepingCalls: false,
     });
@@ -2096,14 +2071,16 @@ export class StreamLoop implements StreamLoopState {
           return;
         }
         // Read here (SDK-typed) so steps.ts stays free of the SDK's
-        // untyped tool input: which calls of this step asked endLoop,
-        // and were they all the silent rename?
+        // untyped tool input: what each call of this step was and whether
+        // it asked endLoop (rule in end-loop.ts).
         const rejected = validationRejectedToolCalls(stepResult);
-        let rejectedWork = false;
+        if (stepNumber > 0) {
+          ctx.sdkEndLoop.finishStep();
+        }
         let onlyRenameCalls = stepResult.toolCalls.length > 0;
         let onlyHousekeepingCalls = onlyRenameCalls;
         const toolNames: string[] = [];
-        const endLoopRequests = stepResult.toolCalls.flatMap((call) => {
+        for (const call of stepResult.toolCalls) {
           const controls = modelDispatchControls(
             call.toolName,
             WidgetDataSchema.safeParse(call.input).data,
@@ -2118,20 +2095,21 @@ export class StreamLoop implements StreamLoopState {
             call.toolName,
             controls.wrappedToolName,
           );
+          ctx.sdkEndLoop.recordCall(
+            call.toolCallId,
+            call.toolName,
+            controls.wrappedToolName,
+          );
+          if (controls.callbackMode === CallbackMode.END_LOOP) {
+            ctx.sdkEndLoop.requestEndLoop(call.toolCallId);
+          }
           if (
             rejected.has(call.toolCallId) ||
             InvalidToolInputError.isInstance(call.error)
           ) {
-            rejectedWork ||= !rename;
-            return [];
+            ctx.sdkEndLoop.rejectCall(call.toolCallId);
           }
-          return controls.callbackMode === CallbackMode.END_LOOP
-            ? [rename]
-            : [];
-        });
-        const endLoopCalls = rejectedWork
-          ? endLoopRequests.filter((rename) => !rename)
-          : endLoopRequests;
+        }
         // Explicit fields, never a spread: the SDK's step result is a
         // class whose usage/text/files are prototype getters.
         this.onStepFinish({
@@ -2143,10 +2121,6 @@ export class StreamLoop implements StreamLoopState {
           text: stepResult.text,
           toolCallCount: stepResult.toolCalls.length,
           toolNames,
-          requestedEndLoop: endLoopCalls.length > 0,
-          endLoopOnlyRename:
-            endLoopCalls.length > 0 &&
-            endLoopCalls.every((isRename) => isRename),
           onlyRenameCalls,
           onlyHousekeepingCalls,
         });
@@ -2181,26 +2155,27 @@ export class StreamLoop implements StreamLoopState {
                 fallbackCalls,
                 streamAbortController.signal,
               );
-              // The consumer may not have reached this step's refused
-              // result yet: decide from the step itself, so a rename's
-              // endLoop cannot end a turn whose work was refused.
               const lastStep = steps.at(-1);
-              if (
-                lastStep &&
-                stepHasRejectedWork(lastStep, (id) =>
-                  this.fallbackToolOutputs.rejectedInput(id),
-                )
-              ) {
-                noteStepRejectedWork(ctx);
+              for (const id of fallbackCalls) {
+                if (this.fallbackToolOutputs.rejectedInput(id)) {
+                  ctx.sdkEndLoop.rejectCall(id);
+                }
               }
-              if (
-                ctx.sdkEndLoopOnlyRename &&
-                fallbackCalls.some((id) =>
-                  this.fallbackToolOutputs.rejectedInput(id),
-                )
-              ) {
-                ctx.sdkEndLoopStop = false;
-                ctx.forceAnswerNextStep = false;
+              const endLoop = endLoopVerdict(this, ctx.sdkEndLoop);
+              if (endLoop !== null && endLoop !== "stop") {
+                logger.info(
+                  "[AI Stream] endLoop ignored: the turn still owes its answer",
+                  {
+                    threadId: this.p.threadId,
+                    model: this.p.model,
+                    toolNames: ctx.sdkLastStepToolNames,
+                    next: endLoop,
+                  },
+                );
+              }
+              ctx.turnStillOpenNote = endLoop === "owes-answer";
+              if (endLoop === "force-answer") {
+                ctx.forceAnswerNextStep = true;
               }
               // endLoop / approve / wait: stop before the next AI turn starts.
               // The current step (tool calls + results) finishes naturally;
@@ -2211,22 +2186,21 @@ export class StreamLoop implements StreamLoopState {
               const { maxToolCalls, toolExecutionContext } = this.p;
               if (
                 streamAbortController.signal.aborted ||
-                ctx.shouldStopLoop ||
-                ctx.sdkEndLoopStop ||
+                endLoop === "stop" ||
                 ctx.stepHasToolsAwaitingConfirmation ||
                 toolExecutionContext.stepHasToolsAwaitingConfirmation ===
                   true ||
                 toolExecutionContext.waitingForRemoteResult === true
               ) {
+                // The consumer may have ended the loop on this same endLoop
+                // already: its abort keeps that reason.
                 ctx.sdkStopReason = streamAbortController.signal.aborted
-                  ? "aborted"
-                  : ctx.shouldStopLoop
+                  ? (ctx.sdkStopReason ?? "aborted")
+                  : endLoop === "stop"
                     ? "end-loop"
-                    : ctx.sdkEndLoopStop
-                      ? "sdk-end-loop"
-                      : toolExecutionContext.waitingForRemoteResult === true
-                        ? "remote-wait"
-                        : "awaiting-confirmation";
+                    : toolExecutionContext.waitingForRemoteResult === true
+                      ? "remote-wait"
+                      : "awaiting-confirmation";
                 return true;
               }
               // One repair attempt is enough for a housekeeping rename. If
@@ -2240,7 +2214,7 @@ export class StreamLoop implements StreamLoopState {
               ) {
                 if (
                   !endLoopNeedsAnswerStep(toolExecutionContext) ||
-                  ctx.sdkTurnHasAnswerText ||
+                  !ctx.sdkEndLoop.owesAnswer() ||
                   ctx.forcedAnswerStepUsed
                 ) {
                   ctx.renameRepairsExhausted = true;
@@ -2268,6 +2242,13 @@ export class StreamLoop implements StreamLoopState {
                 // rename in step 0 used the whole budget and the run ended
                 // without an answer (prod 2026-12-18). The forced step has
                 // tools disabled, so it cannot extend the run further.
+                if (
+                  steps.length >= maxToolCalls &&
+                  endLoop === "owes-answer" &&
+                  !ctx.forcedAnswerStepUsed
+                ) {
+                  ctx.forceAnswerNextStep = true;
+                }
                 if (
                   steps.length >= maxToolCalls &&
                   !(ctx.forceAnswerNextStep && !ctx.forcedAnswerStepUsed)
@@ -2312,7 +2293,6 @@ export class StreamLoop implements StreamLoopState {
                     part.type === "tool-result" || part.type === "tool-error",
                 ) &&
                 !ctx.forceAnswerNextStep &&
-                !ctx.endLoopAwaitingAnswer &&
                 ctx.pendingWakeUpInjections.length === 0 &&
                 !QueueRegistry.hasQueued(this.p.threadId) &&
                 isDrainRequested()
@@ -2391,7 +2371,7 @@ export class StreamLoop implements StreamLoopState {
           ctx.reachedTruncatedToolCall ||
           ctx.renameRepairsExhausted ||
           ctx.drainHandoffBudget ||
-          ctx.sdkEndLoopStop,
+          ctx.sdkStopReason === "end-loop",
         ),
       })
     ) {
@@ -2423,8 +2403,6 @@ export class StreamLoop implements StreamLoopState {
             text: primaryLastStep.text,
             toolCallCount: 0,
             toolNames: [],
-            requestedEndLoop: false,
-            endLoopOnlyRename: false,
             onlyRenameCalls: false,
             onlyHousekeepingCalls: false,
           });
@@ -2570,8 +2548,6 @@ export class StreamLoop implements StreamLoopState {
               text: stepResult.text,
               toolCallCount: 0,
               toolNames: [],
-              requestedEndLoop: false,
-              endLoopOnlyRename: false,
               onlyRenameCalls: false,
               onlyHousekeepingCalls: false,
             });
@@ -3265,7 +3241,7 @@ export class StreamLoop implements StreamLoopState {
       endPersistence?.();
       const gatewayStopping =
         ctx.stepHasToolsAwaitingConfirmation ||
-        ctx.shouldStopLoop ||
+        consumerEndLoopStops(this) ||
         Boolean(toolExecutionContext.waitingForRemoteResult);
       await this.creditHolds.finishNativeGatewayTool(
         part.toolCallId,
@@ -3346,21 +3322,7 @@ export class StreamLoop implements StreamLoopState {
           // Don't clear waitingForRemoteResult yet - onFinishStep reads it.
         }
 
-        // endLoop: defer abort to finish-step (same as approve).
-        // The step must fully complete (all parallel tool results received) before
-        // aborting - otherwise the abort fires mid-step and kills sibling tools.
-        // finish-step fires after all tool results in the step, before the AI SDK
-        // makes the next API call, so deferring there is always safe.
-        if (ctx.shouldStopLoop) {
-          logger.debug(
-            "[AI Stream] endLoop tool result received - deferring abort to finish-step",
-            {
-              toolName: part.toolName,
-              toolCallId: part.toolCallId,
-              pendingTools: ctx.pendingToolMessages.size,
-            },
-          );
-        }
+        // endLoop: decided at finish-step too, once every result is in.
       }
 
       return { shouldAbort: false };
@@ -4221,8 +4183,6 @@ export class StreamLoop implements StreamLoopState {
     text: string;
     toolCallCount: number;
     toolNames?: readonly string[];
-    requestedEndLoop: boolean;
-    endLoopOnlyRename: boolean;
     onlyRenameCalls: boolean;
     onlyHousekeepingCalls: boolean;
   }): void {

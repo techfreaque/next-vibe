@@ -35,15 +35,15 @@ import { canFundCompaction } from "../core/output-cost-cap";
 import { estimateRequestInputTokens } from "../core/request-input";
 import { QueueRegistry } from "../core/stream";
 import { injectPendingWakeUpResults } from "../revival/revival";
+import { consumerEndLoopStops } from "./end-loop";
 import { accruedModelCreditsForTask } from "./finalize";
 import {
   ANSWER_STEP_INSTRUCTIONS,
   emptyStepAfterTools,
-  endLoopNeedsAnswerStep,
   FINAL_STEP_INSTRUCTIONS,
-  renameEndLoopDecision,
   stepLeavesToolResultsToAnswer,
   stepProducedOutput,
+  TURN_STILL_OPEN_INSTRUCTIONS,
 } from "./helpers";
 import {
   absorbProviderCutStep,
@@ -92,46 +92,20 @@ export async function onFinishStep(
     });
   }
 
-  // endLoop + remote queue: if a remote task is still in-flight (waitingForRemoteResult),
-  // use REMOTE_TOOL_WAIT instead of LOOP_STOP so the thread enters "waiting" state and
-  // the pulse path executes the task, backfills the result, then transitions → "idle".
-  // The endLoop flag is preserved in wakeUpCallbackMode on the cron task; handleTaskCompletion
-  // inserts a deferred message and clears the waiting state without firing revival.
-  if (
-    ctx.shouldStopLoop &&
-    toolExecutionContext.waitingForRemoteResult &&
-    ctx.pendingToolMessages.size === 0
-  ) {
-    toolExecutionContext.waitingForRemoteResult = false;
-    logger.debug(
-      "[AI Stream] endLoop + remote queue - using REMOTE_TOOL_WAIT so pulse can backfill",
-    );
-    streamAbortController.abort(
-      new StreamAbortError(AbortReason.REMOTE_TOOL_WAIT),
-    );
-    return { shouldAbort: true };
-  }
-
-  // A rename+endLoop in a step without answer text (see onToolCall): the stop
-  // was deferred so the SDK runs a forced answer step. If answer text streamed
-  // AFTER the tool call within the same step, the step is answered after all:
-  // stop now, exactly like a normal endLoop.
-  if (ctx.endLoopAwaitingAnswer && ctx.pendingToolMessages.size === 0) {
-    ctx.endLoopAwaitingAnswer = false;
-    if (ctx.turnHasAnswerText) {
-      ctx.shouldStopLoop = true;
-    }
-  }
+  // Decide from the whole step, then close it. The SDK's stop predicate asks
+  // the same rule (end-loop.ts) for its own next request.
+  const endsLoop = consumerEndLoopStops(state);
+  ctx.consumerEndLoop.finishStep();
   ctx.stepHasAnswerText = false;
-  ctx.stepRejectedWork = false;
-  ctx.stepRenameRequestedEndLoop = false;
-  ctx.stepActingCalls = 0;
-  ctx.stepRenameAppliedStop = false;
 
-  // endLoop: abort only when no more tool-calls are pending (supports sequential tool calls).
-  // shouldStopLoop persists across steps - once set it stays true until abort.
-  // Only abort when pendingToolMessages is empty (all tool steps done, AI response turn next).
-  if (ctx.shouldStopLoop && ctx.pendingToolMessages.size === 0) {
+  // endLoop: abort once every tool of the step has its result. A remote task
+  // still in flight parks the turn below instead (REMOTE_TOOL_WAIT), so the
+  // result can be backfilled.
+  if (
+    endsLoop &&
+    ctx.pendingToolMessages.size === 0 &&
+    !toolExecutionContext.waitingForRemoteResult
+  ) {
     // The SDK's stop predicate already blocks the next model step. Finish
     // speech for this step while the turn's user cancellation signal is live.
     if (ttsHandler) {
@@ -149,6 +123,7 @@ export async function onFinishStep(
       "[AI Stream] Step complete - model requested loop stop via endLoop, aborting stream",
     );
 
+    ctx.sdkStopReason ??= "end-loop";
     streamAbortController.abort(new StreamAbortError(AbortReason.LOOP_STOP));
 
     return { shouldAbort: true };
@@ -320,6 +295,8 @@ export async function prepareStep(
   if (progressNote !== null) {
     state.p.ctx.pendingSearchProgressNote = null;
   }
+  const turnStillOpen = stepNumber > 0 && state.p.ctx.turnStillOpenNote;
+  state.p.ctx.turnStillOpenNote = false;
   const withFinalStepNote = (messages: ModelMessage[]): ModelMessage[] => [
     ...messages,
     ...(repeatNote !== null
@@ -327,6 +304,9 @@ export async function prepareStep(
       : []),
     ...(progressNote !== null
       ? [{ role: "system" as const, content: progressNote }]
+      : []),
+    ...(turnStillOpen && !isFinalStep
+      ? [{ role: "system" as const, content: TURN_STILL_OPEN_INSTRUCTIONS }]
       : []),
     ...(isFinalStep
       ? [{ role: "system" as const, content: FINAL_STEP_INSTRUCTIONS }]
@@ -464,6 +444,8 @@ export async function prepareStep(
     state.p.ctx.sdkTurnHasAnswerText = false;
     state.p.ctx.turnHasAnswerText = false;
     state.p.ctx.forcedAnswerStepUsed = false;
+    state.p.ctx.sdkEndLoop.startUserTurn(stepNumber);
+    state.p.ctx.consumerEndLoop.startUserTurn(stepNumber);
     // This step answers the user's message, not the tool results before it.
     state.p.ctx.sdkLastStepCalledTools = false;
     state.p.ctx.sdkLastStepHousekeepingAfterAnswer = null;
@@ -1048,10 +1030,6 @@ export function onStepFinish(
     toolCallCount: number;
     /** The tools those calls targeted (execute-tool's wrapped target). */
     toolNames?: readonly string[];
-    /** This step called a tool with callbackMode endLoop. */
-    requestedEndLoop: boolean;
-    /** Every endLoop call of this step was the silent rename-thread. */
-    endLoopOnlyRename: boolean;
     /** The step called tools and every one was the silent rename-thread. */
     onlyRenameCalls: boolean;
     /** The step called tools and every one was read-only housekeeping
@@ -1061,7 +1039,6 @@ export function onStepFinish(
 ): void {
   const { ctx, modelConfig } = state.p;
 
-  // SDK-ordered endLoop decision (onStepFinish -> stopWhen -> prepareStep).
   const answer = splitInlineThink(stepResult.text).text;
   const echoedRepeatNote = repeatedToolCallEcho(answer) === "echo";
   ctx.sdkTurnHasAnswerText ||= !echoedRepeatNote && answer.trim().length > 0;
@@ -1070,31 +1047,7 @@ export function onStepFinish(
     ctx.sdkLastStepCalledTools ||
     ctx.sdkLastStepHousekeepingAfterAnswer !== null;
   trackEmptyStepAfterTools(state, stepResult);
-  ctx.sdkEndLoopOnlyRename = stepResult.endLoopOnlyRename;
-  if (stepResult.requestedEndLoop) {
-    const renameDecision = stepResult.endLoopOnlyRename
-      ? renameEndLoopDecision({
-          onlyHousekeepingCalls: stepResult.onlyHousekeepingCalls,
-          turnHasAnswerText: ctx.sdkTurnHasAnswerText,
-          forcedAnswerStepUsed: ctx.forcedAnswerStepUsed,
-          needsAnswer: endLoopNeedsAnswerStep(state.p.toolExecutionContext),
-        })
-      : "stop";
-    if (renameDecision === "force-answer") {
-      ctx.forceAnswerNextStep = true;
-    } else if (renameDecision === "stop") {
-      ctx.sdkEndLoopStop = true;
-    } else {
-      state.p.logger.info(
-        "[AI Stream] Rename endLoop ignored: the step owes more work",
-        {
-          threadId: state.p.threadId,
-          model: state.p.model,
-          toolNames: stepResult.toolNames,
-        },
-      );
-    }
-  }
+  ctx.sdkEndLoop.recordText(ctx.sdkLastStepWroteAnswer);
   const inputTokens = stepResult.usage.inputTokens ?? 0;
   const outputTokens = stepResult.usage.outputTokens ?? 0;
   const { cachedInputTokens, cacheWriteTokens, hourWriteTokens } =
