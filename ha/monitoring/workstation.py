@@ -49,6 +49,7 @@ def pull(cfg):
     today = datetime.datetime.now(datetime.UTC).date()
     cutoff = today - datetime.timedelta(days=30)
     summary = []
+    failed_exports = []
     for node, host in cfg["nodes"].items():
         directory = Path(cfg["directory"]) / node
         directory.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -93,7 +94,8 @@ def pull(cfg):
                         stream.write(line)
                         count += 1
                     if proc.wait():
-                        sys.exit(f"{node} archive export failed for {date}")
+                        failed_exports.append(f"{node} archive export failed for {date}")
+                        break
                 os.replace(temp, output)
                 next_cursor = cursor.with_suffix(".tmp")
                 next_cursor.write_text(date)
@@ -102,12 +104,15 @@ def pull(cfg):
             finally:
                 temp.unlink(missing_ok=True)
             day += datetime.timedelta(days=1)
-        for file in directory.glob("*.jsonl.gz"):
-            match = re.fullmatch(r"(\d{4}-\d\d-\d\d)\.jsonl\.gz", file.name)
-            if match and datetime.date.fromisoformat(match[1]) < cutoff:
-                file.unlink()
+        else:
+            for file in directory.glob("*.jsonl.gz"):
+                match = re.fullmatch(r"(\d{4}-\d\d-\d\d)\.jsonl\.gz", file.name)
+                if match and datetime.date.fromisoformat(match[1]) < cutoff:
+                    file.unlink()
     if summary:
         daily_line(cfg, "Daily failure archive lines: " + ", ".join(summary))
+    if failed_exports:
+        sys.exit("\n".join(failed_exports))
 
 
 if __name__ == "__main__":

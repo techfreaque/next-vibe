@@ -18,6 +18,42 @@ spec.loader.exec_module(workstation)
 
 
 class Workstation(unittest.TestCase):
+    def test_failed_ssh_export_leaves_its_cursor_and_collects_other_node(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            archive = root / "archives"
+            today = datetime.datetime.now(datetime.UTC).date()
+            yesterday = (today - datetime.timedelta(days=1)).isoformat()
+            previous = (today - datetime.timedelta(days=2)).isoformat()
+            config = {
+                "directory": str(archive),
+                "nodes": {"s1": "s1.example.test", "s2": "s2.example.test"},
+                "ops_log": str(root / "ops"),
+            }
+            for node in config["nodes"]:
+                (archive / node).mkdir(parents=True)
+                (archive / node / "last-complete-day").write_text(previous)
+            ssh = root / "ssh"
+            ssh.write_text(
+                '#!/bin/sh\n'
+                'echo \'{"source":"edge","line":"failure"}\'\n'
+                'if [ "$5" = s1.example.test ]; then exit 255; fi\n'
+            )
+            ssh.chmod(0o700)
+
+            with patch.dict(os.environ, PATH=tmp + ":" + os.environ["PATH"]):
+                with self.assertRaisesRegex(
+                    SystemExit, f"s1 archive export failed for {yesterday}"
+                ):
+                    workstation.pull(config)
+
+            self.assertEqual((archive / "s1" / "last-complete-day").read_text(), previous)
+            self.assertFalse((archive / "s1" / f"{yesterday}.jsonl.gz").exists())
+            self.assertEqual((archive / "s2" / "last-complete-day").read_text(), yesterday)
+            with gzip.open(archive / "s2" / f"{yesterday}.jsonl.gz", "rt") as file:
+                self.assertEqual(json.load(file), {"source": "edge", "line": "failure"})
+            self.assertIn(f"s2 {yesterday}=1", (root / "ops").read_text())
+
     def test_partial_transfer_retries_and_mail_stays_on_configured_recipients(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
