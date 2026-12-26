@@ -325,6 +325,18 @@ export function unknownToolFields(
   const innerInput = value["input"] ?? null;
   if (
     properties &&
+    ["path", "startByte", "maxLines"].every((field) =>
+      Object.hasOwn(properties, field),
+    ) &&
+    schema.required?.includes("path") &&
+    !Object.hasOwn(value, "path")
+  ) {
+    return [
+      `${path}.path: Supply the full path of a file you can identify. Use a file path from the conversation or a Cortex result. If you only know the folder or filename, look it up with a Cortex list or search tool when available. Ask for the file if you cannot identify it.`,
+    ];
+  }
+  if (
+    properties &&
     ["path", "content", "createParents"].every((field) =>
       Object.hasOwn(properties, field),
     ) &&

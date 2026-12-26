@@ -1622,10 +1622,14 @@ export async function modelTargetIssues(
         'Send the complete file path and one edit form. With find, put the replacement text in replace. For a line range, use startLine, endLine, and newContent. Example: {"toolName":"cortex-edit","input":{"path":"/documents/notes/plan.md","find":"Draft","replace":"Final"}}',
       );
     } else if (
-      emptyModelInput(inputShape, missingRequiredFields, suppliedFields)
+      emptyModelInput(inputShape, missingRequiredFields, suppliedFields) &&
+      issues.length === 0
     ) {
       issues.push(emptyInputIssue(toolName, missingRequiredFields));
-    } else if (missingRequiredFields.length > 0) {
+    } else if (
+      missingRequiredFields.length > 0 &&
+      (issues.length === 0 || Object.keys(suppliedFields).length > 0)
+    ) {
       const searchInsteadOfFetch =
         endpoint.aliases?.includes(FETCH_URL_ALIAS) &&
         missingRequiredFields.includes("url") &&

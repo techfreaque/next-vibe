@@ -746,6 +746,28 @@ describe("model tool arguments", () => {
     );
   });
 
+  it("asks the model to identify the file before reading Cortex without a path", async () => {
+    const user: JwtPrivatePayloadType = {
+      isPublic: false,
+      id: crypto.randomUUID(),
+      leadId: crypto.randomUUID(),
+      roles: [UserRole.CUSTOMER],
+    };
+    const schema = toolInputToJsonSchema(z.object({
+      path: z.string(),
+      startByte: z.number().optional(),
+      maxLines: z.number().optional(),
+    }));
+    expect(unknownToolFields(schema, {}, "arguments")).toContainEqual(
+      expect.stringContaining("Use a file path from the conversation or a Cortex result"),
+    );
+    expect(await modelTargetIssues("cortex-read", {}, user)).toEqual([
+      expect.stringContaining("Ask for the file if you cannot identify it"),
+    ]);
+    expect(await modelTargetIssues("cortex-read", { path: "/documents/notes.md" }, user))
+      .toEqual([]);
+  });
+
   it("requires a destination before a Cortex Write with content can run", () => {
     const schema = toolInputToJsonSchema(z.object({
       path: z.string(),

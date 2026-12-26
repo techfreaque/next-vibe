@@ -2046,7 +2046,7 @@ it("rejects a Cortex read without a path before dispatch and links the failed ca
     expect.unreachable("missing rejected Cortex tool result");
   }
   expect(failed.error?.message).toContain(
-    'input is empty. cortex-read needs path. Send {"toolName":"cortex-read","input":{"path":...}}',
+    "Use a file path from the conversation or a Cortex result",
   );
 
   const warning = warnings.mock.calls.find(
