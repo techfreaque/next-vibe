@@ -14,7 +14,7 @@ import type { ResponseType } from "../../../core/route/response.schema";
 import { success } from "../../../core/route/response.schema";
 import type { JwtPayloadType } from "../../../identity/auth/types";
 import { EDGE_UPLOAD_RECEIPT_MESSAGE } from "../../../realtime/server/request-receipts";
-import { persistErrorLog } from "../../db-persist";
+import { OCCURRENCE_EVIDENCE_LOG_KEY, persistErrorLog } from "../../db-persist";
 import { isFileLoggingEnabled } from "../../debug";
 import { isForeignErrorSource } from "../../error-source";
 import { clientFileLog } from "../../file";
@@ -44,6 +44,7 @@ import {
   FOREIGN_SOURCE_FINGERPRINT_IGNORE_KEYS,
 } from "./fingerprint-keys";
 import { isNetworkFailureReport, leadNetworkEvidence } from "./lead-network";
+import { clientOccurrenceEvidence } from "./occurrence-evidence";
 import {
   edgeUploadReceipt,
   pendingWebsocketRetryUpgraded,
@@ -263,8 +264,13 @@ export class ClientLogRepository {
         : []),
     ];
 
+    const occurrence = clientOccurrenceEvidence(metadata);
+    const persisted = occurrence
+      ? [...metadata, { [OCCURRENCE_EVIDENCE_LOG_KEY]: occurrence }]
+      : metadata;
+
     // DB gets locale in metadata, file does not
-    persistErrorLog(level, message, undefined, metadata, locale, {
+    persistErrorLog(level, message, undefined, persisted, locale, {
       occurrences: findOccurrences(data.metadata),
       // The browser's stack/class name - fills error_logs.stack_trace/error_type
       stackTrace:
