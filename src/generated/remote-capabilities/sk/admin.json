@@ -152470,19 +152470,6 @@
                         "enums.grantReason.goodwill",
                         "enums.grantReason.feedback"
                       ]
-                    },
-                    "paymentReference": {
-                      "def": {
-                        "type": "optional",
-                        "innerType": {
-                          "def": {
-                            "type": "string",
-                            "checks": [{}, {}]
-                          },
-                          "type": "string"
-                        }
-                      },
-                      "type": "optional"
                     }
                   },
                   "catchall": {
@@ -652176,30 +652163,6 @@
                 "request": "data"
               },
               "schemaType": "primitive"
-            },
-            "currentPassword": {
-              "type": "form_field",
-              "fieldType": "password",
-              "label": "Aktuálne heslo",
-              "description": "Aby sme vedeli, že e-mailovú adresu meníš naozaj ty.",
-              "placeholder": "Tvoje aktuálne heslo",
-              "columns": 12,
-              "schema": {
-                "def": {
-                  "type": "optional",
-                  "innerType": {
-                    "def": {
-                      "type": "string"
-                    },
-                    "type": "string"
-                  }
-                },
-                "type": "optional"
-              },
-              "usage": {
-                "request": "data"
-              },
-              "schemaType": "primitive"
             }
           }
         },
@@ -742502,66 +742465,6 @@
             "response": true
           },
           "schemaType": "primitive"
-        },
-        "pinned": {
-          "type": "badge",
-          "text": "patch.response.pinned.text",
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "boolean"
-                },
-                "type": "boolean"
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "pinFits": {
-          "type": "badge",
-          "text": "patch.response.pinFits.text",
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "boolean"
-                },
-                "type": "boolean"
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "note": {
-          "type": "text",
-          "label": "Poznámka k pripnutiu",
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "string"
-                },
-                "type": "string"
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
         }
       },
       "type": "custom-widget",
@@ -748139,66 +748042,6 @@
                   }
                 },
                 "type": "nullable"
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "pinned": {
-          "type": "badge",
-          "text": "post.response.pinned.text",
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "boolean"
-                },
-                "type": "boolean"
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "pinFits": {
-          "type": "badge",
-          "text": "post.response.pinFits.text",
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "boolean"
-                },
-                "type": "boolean"
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "note": {
-          "type": "text",
-          "label": "Poznámka k pripnutiu",
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "string"
-                },
-                "type": "string"
               }
             },
             "type": "optional"
