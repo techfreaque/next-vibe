@@ -12,6 +12,7 @@ import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { startCliEventTap } from "next-vibe/realtime/core/cli-event-tap";
 import {
   createTestUser,
   deleteTestUser,
@@ -22,6 +23,7 @@ import { chatMessages, chatThreads } from "../../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../../chat/enum";
 import { messageMetadataSchema } from "../../../chat/message-schema";
 import { getStorageAdapter } from "../../../chat/storage";
+import messagesDefinitions from "../../../chat/threads/[threadId]/messages/definition";
 import { ChatModelId } from "../../models";
 import definitions from "../../stream/definition";
 import { scopedTranslation } from "../../stream/i18n";
@@ -76,6 +78,7 @@ describe("runAutoQueueBranch keeps the whole send while a reply runs", () => {
     extra: {
       attachments?: File[];
       audioInput?: { file: File; language?: "en" };
+      parentMessageId?: string;
     },
   ) => {
     if (!testUser?.success) {
@@ -89,6 +92,7 @@ describe("runAutoQueueBranch keeps the whole send while a reply runs", () => {
         threadId,
         rootFolderId: DefaultFolderId.PRIVATE,
         userMessageId,
+        parentMessageId: extra.parentMessageId,
         content: extra.audioInput ? "" : "what is in this picture?",
         attachments: extra.attachments ?? null,
         audioInput: extra.audioInput ?? { file: null },
@@ -100,6 +104,29 @@ describe("runAutoQueueBranch keeps the whole send while a reply runs", () => {
       fixtureScopeId: undefined,
     });
   };
+
+  it("publishes the stored parent when a queued send requests a missing parent", async () => {
+    const parentId = crypto.randomUUID();
+    const messageId = crypto.randomUUID();
+    await db.insert(chatMessages).values({
+      id: parentId,
+      threadId,
+      role: ChatMessageRole.ASSISTANT,
+      content: "Current answer",
+      isAI: true,
+    });
+    const tap = startCliEventTap({ endpoint: messagesDefinitions.GET, logger });
+    try {
+      expect((await send(messageId, { parentMessageId: crypto.randomUUID() }))?.success).toBe(true);
+      const [stored] = await db.select({ parentId: chatMessages.parentId })
+        .from(chatMessages)
+        .where(eq(chatMessages.id, messageId));
+      expect(stored?.parentId).toBe(parentId);
+      expect(tap.current()).toMatchObject({ messages: [{ id: messageId, parentId }] });
+    } finally {
+      tap.stop();
+    }
+  });
 
   const storedMetadata = async (messageId: string) => {
     const [row] = await db

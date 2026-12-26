@@ -684,6 +684,7 @@ export class MessagesRepository {
         "createUserMessage: parent not committed (interrupted stream?), using last committed message",
         {
           ...(await describeParentMiss(params.threadId, requestedParentId)),
+          userMessageWrite: metadata.isQueued ? "queued-send" : "direct-send",
           requestedParentId,
           resolvedParentId: lastCommitted?.id ?? null,
           messageId: params.messageId,
@@ -698,7 +699,7 @@ export class MessagesRepository {
     ): Promise<
       | {
           value:
-            | { authorId: string | null; authorName: string | null }
+            | Pick<ChatMessage, "authorId" | "authorName" | "parentId">
             | undefined;
         }
       | typeof PARENT_GONE
@@ -723,6 +724,7 @@ export class MessagesRepository {
           .returning({
             authorId: chatMessages.authorId,
             authorName: chatMessages.authorName,
+            parentId: chatMessages.parentId,
           });
         return row;
       });
@@ -748,13 +750,14 @@ export class MessagesRepository {
 
     // A resumed queue item can belong to a different participant than the
     // stream runner. Its existing row is authoritative.
-    const author =
+    const stored =
       insertedMessage ??
       (
         await db
           .select({
             authorId: chatMessages.authorId,
             authorName: chatMessages.authorName,
+            parentId: chatMessages.parentId,
           })
           .from(chatMessages)
           .where(
@@ -839,7 +842,15 @@ export class MessagesRepository {
     // The parent the row ACTUALLY got — callers must emit THIS, not the
     // requested one, or mirrors rebuild a different chain (and materialize a
     // phantom stub for a never-committed parent id).
-    return { resolvedParentId, landed: !!author, embedPromise, author };
+    return {
+      resolvedParentId: stored ? stored.parentId : resolvedParentId,
+      landed: !!stored,
+      embedPromise,
+      author: stored && {
+        authorId: stored.authorId,
+        authorName: stored.authorName,
+      },
+    };
   }
 
   /**

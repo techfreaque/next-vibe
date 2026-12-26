@@ -549,7 +549,7 @@ export async function runAutoQueueBranch(params: {
         });
     }
   } else {
-    await MessagesRepository.createUserMessage({
+    const stored = await MessagesRepository.createUserMessage({
       messageId: data.userMessageId,
       threadId: data.threadId,
       rootFolderId: data.rootFolderId,
@@ -563,6 +563,10 @@ export async function runAutoQueueBranch(params: {
       toolExecutionContext: queueEmbedContext,
       extraMetadata,
     });
+    if (!stored.landed) {
+      return null;
+    }
+    parentId = stored.resolvedParentId;
   }
 
   // Emit message-created so the frontend can confirm persistence.
