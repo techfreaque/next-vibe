@@ -4471,6 +4471,48 @@ describe("Quiet browser hedge", () => {
       const second = await service.fetchUrl(`https://${host}/second`, fixture);
       expect(second).toMatchObject({ ok: true, laneMemory: "browser-host" });
       expect(seen).toEqual(["browser", "request", "request", "browser"]);
+
+      const deadline = service.BROWSER_DEADLINE_MS;
+      Object.defineProperty(service, "BROWSER_DEADLINE_MS", {
+        value: 30,
+        configurable: true,
+      });
+      try {
+        const recover = (url: string) =>
+          service.fetchUrl(
+            url,
+            laneFetch(
+              () => Promise.resolve(Response.json({
+                data: "success",
+                solution: {
+                  currentUrl: url,
+                  statusCode: 200,
+                  verified: true,
+                  response: "<main>Verified request page</main>",
+                },
+              })),
+              hanging,
+              seen,
+            ),
+          );
+        expect(await recover(`https://${host}/third`)).toMatchObject({
+          ok: true,
+          laneMemory: "browser-host",
+          scraperAttempts: [
+            { mode: "browser", failureStage: "proxy-headers", deadlineFired: true },
+            { mode: "request", ok: true },
+          ],
+        });
+        expect(await recover(`https://${host}/fourth`)).toMatchObject({
+          ok: true,
+          laneMemory: "quiet-browser-host",
+        });
+      } finally {
+        Object.defineProperty(service, "BROWSER_DEADLINE_MS", {
+          value: deadline,
+          configurable: true,
+        });
+      }
     } finally {
       list.mockRestore();
       restore();

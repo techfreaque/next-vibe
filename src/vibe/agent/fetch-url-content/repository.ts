@@ -1697,10 +1697,13 @@ class FetchUrlService {
       // Prod 12-19 11:00Z (27 request-mode recoveries vs a 5.5/h mean): one
       // run polled ntfy.envs.net with a new ?since= each time, so the
       // per-URL preference never matched and every poll waited for the
-      // browser lane to fail first.
+      // browser lane to fail first. A browser-first host can hit the same
+      // deadline before starting its sequential request fallback
+      // (prod f3lwIC6ILHzhInFS).
       if (
         browserAttempt.cancelledByHedge === true ||
         requestAttempt.hedgeStartedAtMs !== undefined ||
+        this.isBrowserTransportDeadline(browserAttempt) ||
         this.isBrowserMissingTargetStatusFailure(browserAttempt)
       ) {
         await this.rememberQuietBrowserHost(url);
