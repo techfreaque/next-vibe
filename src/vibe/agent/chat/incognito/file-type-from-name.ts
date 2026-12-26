@@ -66,6 +66,7 @@ const MIME_BY_EXTENSION: Readonly<Partial<Record<string, string>>> = {
   ini: "text/plain",
   cfg: "text/plain",
   conf: "text/plain",
+  rc: "text/plain",
   diff: "text/plain",
   patch: "text/plain",
   css: "text/plain",
@@ -94,7 +95,9 @@ export function fileExtensionFromName(name: string): string | null {
 
 export function mimeTypeFromFileName(name: string): string | undefined {
   const ext = fileExtensionFromName(name);
-  return ext ? MIME_BY_EXTENSION[ext] : undefined;
+  return ext && Object.hasOwn(MIME_BY_EXTENSION, ext)
+    ? MIME_BY_EXTENSION[ext]
+    : undefined;
 }
 
 /**

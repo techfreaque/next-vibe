@@ -33,6 +33,7 @@ import { toast } from "next-vibe/ui/hooks/use-toast";
 import type { JSX } from "react";
 import { memo, useRef, useState } from "react";
 
+import { withDeclaredFileType } from "../../../chat/incognito/file-type-from-name";
 import { isAllowedFileType } from "../../../chat/incognito/file-utils";
 import { scopedTranslation as aiStreamScopedTranslation } from "../i18n";
 import { copyPickedFiles } from "./picked-file-copy";
@@ -80,8 +81,9 @@ export const FileUploadButton = memo(function FileUploadButton({
     const invalidFiles: string[] = [];
 
     for (const file of files) {
-      if (isAllowedFileType(file.type)) {
-        validFiles.push(file);
+      const typed = withDeclaredFileType(file);
+      if (typed && isAllowedFileType(typed.type)) {
+        validFiles.push(typed);
       } else {
         invalidFiles.push(file.name);
       }
@@ -145,7 +147,7 @@ export const FileUploadButton = memo(function FileUploadButton({
         type="file"
         multiple
         className="hidden"
-        accept={accept}
+        accept={`${accept},.rc`}
         onChange={handleFileSelect}
         disabled={disabled}
       />

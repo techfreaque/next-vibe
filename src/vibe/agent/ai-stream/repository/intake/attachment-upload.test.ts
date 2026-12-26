@@ -118,16 +118,16 @@ test("infers allowlisted MIME type from extension on server intake and reports e
     attachments: [
       new File(["# notes"], "notes.md", { type: "" }),
       new File(["a,b"], "table.csv", { type: "application/octet-stream" }),
+      new File(["color=auto"], "settings.rc"),
     ],
     logger,
     t,
   });
   expect(accepted.success).toBe(true);
   if (accepted.success) {
-    expect(accepted.data.attachmentMetadata?.map((a) => a.mimeType)).toEqual([
-      "text/markdown",
-      "text/csv",
-    ]);
+    expect(
+      accepted.data.attachmentMetadata?.map((a) => a.mimeType.split(";")[0]),
+    ).toEqual(["text/markdown", "text/csv", "text/plain"]);
   }
 
   const error = spyOn(logger, "error").mockImplementation(() => undefined);
