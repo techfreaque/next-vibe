@@ -415,6 +415,20 @@ export function unknownToolFields(
     }
     const hasStart = Object.hasOwn(value, "startLine");
     const hasEnd = Object.hasOwn(value, "endLine");
+    const startLine = value["startLine"];
+    const endLine = value["endLine"];
+    if (
+      typeof value["path"] === "string" &&
+      typeof startLine === "number" &&
+      typeof endLine === "number" &&
+      endLine < startLine &&
+      !Object.hasOwn(value, "find") &&
+      !Object.hasOwn(value, "replace")
+    ) {
+      return [
+        `${path}: The endLine must be at or after startLine. Recheck both line numbers against the file, or use find and replace with the exact text to edit.`,
+      ];
+    }
     if (
       typeof value["path"] === "string" &&
       hasStart !== hasEnd &&

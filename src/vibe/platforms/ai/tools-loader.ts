@@ -61,6 +61,7 @@ import { IMAGE_CROP_ALIAS } from "../../agent/image-crop/constants";
 import { IMAGE_GEN_ALIAS } from "../../agent/image-generation/constants";
 import { scopedTranslation as imageGenTranslation } from "../../agent/image-generation/i18n";
 import {
+  getBestImageGenModel,
   getImageGenRoutes,
   ImageGenModelId,
   imageGenModelsAcceptingReference,
@@ -79,12 +80,14 @@ import { VIDEO_FRAME_ALIAS } from "../../agent/video-frame/constants";
 import { VIDEO_GEN_ALIAS } from "../../agent/video-generation/constants";
 import { scopedTranslation as videoGenTranslation } from "../../agent/video-generation/i18n";
 import {
+  getBestVideoGenModel,
   getVideoGenModelById,
   getVideoGenRoutes,
   isRetiredVideoModel,
   videoFrameNeeds,
   videoGenModelDefinitions,
   VideoGenModelId,
+  type VideoGenModelOption,
   videoGenModelRequiresImage,
 } from "../../agent/video-generation/models";
 import { AGENT_VIEW_IMAGE_ALIAS } from "../../agent/view-image/constants";
@@ -1230,16 +1233,6 @@ function explicitVideoModelId(
   return z.enum(VideoGenModelId).safeParse(model ?? manual).data;
 }
 
-function imageOnlyVideoModelName(
-  model: WidgetData,
-  context: ToolExecutionContext | undefined,
-): string | undefined {
-  const chosen = explicitVideoModelId(model, context);
-  return chosen && videoGenModelRequiresImage(chosen)
-    ? getVideoGenModelById(chosen)?.name
-    : undefined;
-}
-
 function videoModelIssues(
   input: WidgetData,
   context?: Pick<ServerDefaultContext, "locale" | "toolExecutionContext">,
@@ -1776,7 +1769,7 @@ function buildToolCatalog(
     credits: number;
   }>,
   callbackModes: readonly CallbackModeValue[],
-  startFrameVideoModelName: string | undefined,
+  selectedVideoModel: VideoGenModelOption | undefined,
   textOnlyImageModelId: ImageGenModelId | undefined,
   unavailableModelIds: ReadonlySet<string>,
 ): string {
@@ -1792,6 +1785,10 @@ function buildToolCatalog(
       ? callbackModes
       : callbackModes.filter((mode) => mode !== CallbackMode.WAIT);
   const supportsCallbacks = catalogCallbackModes.length > 0;
+  const canDiscoverImageTool = localEntries.some(
+    ({ preferredName }) =>
+      preferredName === IMAGE_GEN_ALIAS || preferredName === TOOL_HELP_ALIAS,
+  );
   const hasAsyncCallbackModes = catalogCallbackModes.some(
     (mode) => mode === CallbackMode.DETACH || mode === CallbackMode.WAKE_UP,
   );
@@ -1812,6 +1809,11 @@ function buildToolCatalog(
     supportsCallbacks
       ? `Omit callbackMode for a synchronous result${hasAsyncCallbackModes ? "" : "; async modes are unavailable in this conversation"}. When needed, put it at the top level alongside toolName and input.${hasAsyncCallbackModes ? " Use async modes for long tasks whose result can arrive later." : ""} Choose from ${catalogCallbackModes.map((mode) => `${mode} (${modeDescriptions[mode]})`).join(", ")}.`
       : "Tool calls run synchronously in this conversation. Omit callbackMode.",
+    ...(textOnlyImageModelId && canDiscoverImageTool
+      ? [
+          `The selected image model (${textOnlyImageModelId}) accepts text only. For a reference-image edit, ask the user to approve a compatible model before calling generate_image.`,
+        ]
+      : []),
     "",
   ];
   for (const e of localEntries) {
@@ -1995,11 +1997,6 @@ function buildToolCatalog(
         );
       }
     } else if (e.preferredName === IMAGE_GEN_ALIAS) {
-      if (textOnlyImageModelId) {
-        lines.push(
-          `The selected image model (${textOnlyImageModelId}) accepts text only. For a reference-image edit, ask the user to approve a compatible model before calling generate_image.`,
-        );
-      }
       const shortPromptCaps = formatShortImagePromptLimits(unavailableModelIds);
       lines.push(
         "Describe the visual style in prompt. Set model to a listed image model when a specific generator is requested. Content controls follow the selected model and the user's consent. Omit style and nsfw fields.",
@@ -2049,14 +2046,23 @@ function buildToolCatalog(
       );
     } else if (e.preferredName === VIDEO_GEN_ALIAS) {
       const fieldPrefix = e.native ? "" : "input.";
+      const startFrameVideoModel =
+        selectedVideoModel && videoGenModelRequiresImage(selectedVideoModel.id)
+          ? selectedVideoModel
+          : undefined;
       lines.push(
-        startFrameVideoModelName
-          ? `The selected video model (${startFrameVideoModelName}) requires a first-frame image. Send ${fieldPrefix}prompt and ${fieldPrefix}frameReferences with the image URL and role "first". If the user gave only text, ask for a starting image or approval to use a model that supports text-to-video before calling.`
+        startFrameVideoModel
+          ? `The selected video model (${startFrameVideoModel.name}) requires a first-frame image. Send ${fieldPrefix}prompt and ${fieldPrefix}frameReferences with the image URL and role "first". If the user gave only text, ask for a starting image or approval to use a model that supports text-to-video before calling.`
           : e.native
             ? 'Call generate_video directly with {"prompt":"A goldfinch takes off from a garden fence."}. Send its fields at the top level and omit input.'
             : 'Example arguments: {"toolName":"generate_video","input":{"prompt":"A goldfinch takes off from a garden fence."}}.',
-        `Put the scene and motion in ${fieldPrefix}prompt, including when you start from an image. For image-to-video, include ${fieldPrefix}frameReferences as an array of objects with url and role. Use role "first" for the starting image. Always copy the full URL, chat attachment path, or Cortex path verbatim into ${fieldPrefix}frameReferences[].url: a bare file name alone is not a link. If you also set ${fieldPrefix}model, choose a model whose supportedFrameImages includes first_frame in the models tool. Send ${fieldPrefix}duration as a JSON number in seconds when the user asks for a length. It snaps to the nearest length the model supports. Set ${fieldPrefix}aspectRatio (for example "9:16" for a vertical clip) only when the user asks for a shape; it snaps to the nearest ratio the model supports. Omit resolution. Video settings supply it.`,
+        `Put the scene and motion in ${fieldPrefix}prompt, including when you start from an image. For image-to-video, include ${fieldPrefix}frameReferences as an array of objects with url and role. Use role "first" for the starting image. Always copy the full URL, chat attachment path, or Cortex path verbatim into ${fieldPrefix}frameReferences[].url: a bare file name alone is not a link. If you also set ${fieldPrefix}model, choose a model whose supportedFrameImages includes first_frame in the models tool. Send ${fieldPrefix}duration as a JSON number in seconds when the user asks for a length. It snaps to the nearest length the model supports. Set ${fieldPrefix}aspectRatio (for example "9:16" for a vertical clip) only when the user asks for a shape; it snaps to the nearest ratio the model supports. Omit resolution unless the user requests a size. For an explicit model, check supportedResolutions in the models tool before setting resolution.`,
       );
+      if (selectedVideoModel?.supportedResolutions?.length) {
+        lines.push(
+          `The selected video model (${selectedVideoModel.name}) supports these resolutions: ${selectedVideoModel.supportedResolutions.join(", ")}. Set ${fieldPrefix}resolution only when the user requests one of these sizes. If the requested size is unavailable, ask the user to approve a supported size or another model.`,
+        );
+      }
       if (
         localEntries.some(
           ({ preferredName }) => preferredName === THREAD_MEDIA_LIST_ALIAS,
@@ -2144,9 +2150,8 @@ export async function loadTools(params: {
     >();
 
     const permissionRoles = filterUserPermissionRoles(params.user.roles);
-    const unavailableModelIds = getUnavailableModelIds(
-      await getEnvAvailability(),
-    );
+    const availability = await getEnvAvailability();
+    const unavailableModelIds = getUnavailableModelIds(availability);
 
     // ── Local tools — build toolsMeta + catalog entries ───────────────────────
     stage = "local-endpoint-discovery";
@@ -2417,12 +2422,31 @@ export async function loadTools(params: {
     stage = "dispatch-json-schema";
     const executeToolSchema = await asSchema(executeTool.inputSchema)
       .jsonSchema;
+    const imageSelection =
+      params.toolExecutionContext.resolvedMediaSelections
+        ?.imageGenModelSelection;
+    const selectedImageModel = imageSelection
+      ? getBestImageGenModel(imageSelection, params.user, availability)?.id
+      : undefined;
+    const videoSelection =
+      params.toolExecutionContext.resolvedMediaSelections
+        ?.videoGenModelSelection;
+    const manualVideoModelId = explicitVideoModelId(
+      undefined,
+      params.toolExecutionContext,
+    );
+    const selectedVideoModel = videoSelection
+      ? (getBestVideoGenModel(videoSelection, params.user, availability) ??
+        (manualVideoModelId
+          ? getVideoGenModelById(manualVideoModelId)
+          : undefined))
+      : undefined;
     const catalogText = buildToolCatalog(
       localCatalogEntries,
       remoteCatalogEntries,
       toolCallbackModes(executeToolSchema),
-      imageOnlyVideoModelName(undefined, params.toolExecutionContext),
-      textOnlyImageModel(undefined, params.toolExecutionContext),
+      selectedVideoModel,
+      textOnlyImageModel(selectedImageModel, params.toolExecutionContext),
       unavailableModelIds,
     );
     const enrichedSystemPrompt = `${params.systemPrompt}\n\n${catalogText}`;

@@ -1148,6 +1148,22 @@ describe("model tool arguments", () => {
       expect(await modelTargetIssues("cortex-edit", invalidRange, account)).toEqual([
         expect.stringContaining("copy that line into find"),
       ]);
+      const reversedRange = {
+        ...editInput,
+        path: "/documents/example.md",
+        startLine: 10,
+        endLine: 6,
+      };
+      const reversed = await editSchema.validate?.(reversedRange);
+      expect(reversed).toMatchObject({ success: false });
+      if (reversed && !reversed.success) {
+        expect(reversed.error.message).toContain(
+          "The endLine must be at or after startLine",
+        );
+      }
+      expect(await modelTargetIssues("cortex-edit", reversedRange, account)).toEqual([
+        expect.stringContaining("The endLine must be at or after startLine"),
+      ]);
       expect(await editSchema.validate?.({ ...editInput, startLine: 1, endLine: 1 })).toMatchObject({
         success: true,
       });
@@ -1160,6 +1176,9 @@ describe("model tool arguments", () => {
     );
     expect(imageOnlyVideoTools.systemPrompt).toContain(
       "ask for a starting image or approval to use a model that supports text-to-video before calling",
+    );
+    expect(imageOnlyVideoTools.systemPrompt).toContain(
+      "The selected video model (Wan 2.2 Enhanced Uncensored) supports these resolutions: 480p, 720p.",
     );
     expect(imageOnlyVideoTools.systemPrompt).not.toContain(
       '{"toolName":"generate_video","input":{"prompt":"A goldfinch takes off from a garden fence."}}',
@@ -1310,7 +1329,7 @@ describe("model tool arguments", () => {
       "choose a model whose supportedFrameImages includes first_frame",
     );
     expect(accountTools.systemPrompt).toContain(
-      "it snaps to the nearest ratio the model supports. Omit resolution.",
+      "For an explicit model, check supportedResolutions in the models tool before setting resolution.",
     );
     expect(accountTools.systemPrompt).toContain("endLoop (stop the turn");
     expect(accountTools.systemPrompt).not.toContain("detach (");
@@ -1798,6 +1817,17 @@ describe("model tool arguments", () => {
     });
     expect(tools.systemPrompt).toContain(
       `The selected image model (${ImageGenModelId.CHROMA}) accepts text only. For a reference-image edit, ask the user to approve a compatible model before calling generate_image.`,
+    );
+    const discoveryTools = await loadTools({
+      requestedTools: ["tool-help"],
+      locale,
+      logger: createEndpointLogger(false, locale),
+      systemPrompt: "offline fixture",
+      toolExecutionContext,
+      user,
+    });
+    expect(discoveryTools.systemPrompt).toContain(
+      `The selected image model (${ImageGenModelId.CHROMA}) accepts text only.`,
     );
     const native = tools.tools?.[IMAGE_GEN_ALIAS];
     const wrapped = tools.tools?.["execute-tool"];
