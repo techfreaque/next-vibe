@@ -232,18 +232,22 @@ export class MojeekSearchRepository {
   ): Promise<ResponseType<{ results: MojeekSearchResult[] }>> {
     const url = this.buildRequestUrl(query, config, apiKey);
 
+    const startedAt = performance.now();
     const controller = new AbortController();
+    let response: Response | undefined;
+    let headersMs: number | undefined;
     const timeoutId = setTimeout(() => {
       controller.abort();
     }, this.TIMEOUT);
 
     try {
-      const response = await fetchImpl(url, {
+      response = await fetchImpl(url, {
         method: "GET",
         headers: { Accept: "application/json" },
         signal: controller.signal,
       });
 
+      headersMs = Math.round(performance.now() - startedAt);
       clearTimeout(timeoutId);
 
       if (!response.ok) {
@@ -286,11 +290,16 @@ export class MojeekSearchRepository {
       });
       return success({ results });
     } catch (error) {
-      clearTimeout(timeoutId);
-      const isTimeout = error instanceof Error && error.name === "AbortError";
-      const errorMessage =
-        error instanceof Error ? error.message : "Unknown error";
-      logger.error("Mojeek Search fetch error", { error: errorMessage });
+      const errorName = error instanceof Error ? error.name : null;
+      const isTimeout = controller.signal.aborted && errorName === "AbortError";
+      logger.error("Mojeek Search fetch error", {
+        stage: response ? "read-response" : "await-headers",
+        headersMs,
+        status: response?.status,
+        elapsedMs: Math.round(performance.now() - startedAt),
+        requestDeadlineExpired: controller.signal.aborted,
+        errorName,
+      });
       if (isTimeout) {
         return fail({
           message: t("get.errors.timeout.title"),
@@ -301,6 +310,8 @@ export class MojeekSearchRepository {
         message: t("get.errors.searchFailed.title"),
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
+    } finally {
+      clearTimeout(timeoutId);
     }
   }
 

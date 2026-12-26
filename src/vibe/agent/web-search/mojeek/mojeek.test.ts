@@ -5,9 +5,10 @@
 
 import "server-only";
 
+import { describe, expect, it, spyOn } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import type { JsonValue } from "next-vibe/core/utils/json";
 import { createEndpointLogger } from "next-vibe/logger/server";
-import { describe, expect, it } from "vitest";
 
 import { scopedTranslation } from "./i18n";
 import { MojeekSearchRepository } from "./repository";
@@ -16,21 +17,22 @@ const logger = createEndpointLogger(false, defaultLocale);
 const { t } = scopedTranslation.scopedT(defaultLocale);
 
 function fakeFetch(
-  body: object,
-  init: { ok?: boolean; status?: number } = {},
+  body: JsonValue,
+  init: { status?: number } = {},
 ): {
   impl: typeof globalThis.fetch;
   calls: { url: string; init: RequestInit | undefined }[];
 } {
   const calls: { url: string; init: RequestInit | undefined }[] = [];
-  const impl = ((url: string | URL | Request, reqInit?: RequestInit) => {
-    calls.push({ url: String(url), init: reqInit });
-    return Promise.resolve(
-      new Response(JSON.stringify(body), {
+  const impl = Object.assign(
+    async (url: string | URL | Request, reqInit?: RequestInit) => {
+      calls.push({ url: String(url), init: reqInit });
+      return Response.json(body, {
         status: init.status ?? 200,
-      }),
-    );
-  }) as typeof globalThis.fetch;
+      });
+    },
+    { preconnect: globalThis.fetch.preconnect },
+  );
   return { impl, calls };
 }
 
@@ -138,5 +140,44 @@ describe("Mojeek response parsing", () => {
       impl,
     );
     expect(result.success).toBe(false);
+  });
+
+  it("distinguishes an interrupted response body from the request deadline", async () => {
+    const logError = spyOn(logger, "error").mockImplementation(() => undefined);
+    const impl = Object.assign(
+      async () => {
+        const response = Response.json({});
+        spyOn(response, "json").mockRejectedValue(
+          new DOMException("Aborted", "AbortError"),
+        );
+        return response;
+      },
+      { preconnect: globalThis.fetch.preconnect },
+    );
+    try {
+      const result = await MojeekSearchRepository.fetchResults(
+        "q",
+        {},
+        "k",
+        logger,
+        t,
+        impl,
+      );
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(result.message).toBe(t("get.errors.searchFailed.title"));
+      }
+      expect(logError).toHaveBeenCalledWith(
+        "Mojeek Search fetch error",
+        expect.objectContaining({
+          stage: "read-response",
+          status: 200,
+          requestDeadlineExpired: false,
+          errorName: "AbortError",
+        }),
+      );
+    } finally {
+      logError.mockRestore();
+    }
   });
 });
