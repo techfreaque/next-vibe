@@ -358,7 +358,7 @@ export const translations: typeof enTranslations = {
       },
       free: {
         title: "Kostenlose Credits",
-        description: "{{count}} gratis jeden Monat, mit Newsletter {{max}}",
+        description: "{{count}} gratis im Monat, {{max}} mit Newsletter-Abo",
         descriptionGuest:
           "{{guest}} gratis jeden Monat. Mit Konto {{signedIn}}, mit Konto und Newsletter {{max}}.",
         adminDescription:

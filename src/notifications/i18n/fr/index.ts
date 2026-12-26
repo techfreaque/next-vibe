@@ -34,7 +34,7 @@ export const translations: typeof enTranslations = {
     },
     earning: {
       title: "Vous avez gagné {{amount}} crédits",
-      body: "Un gain de parrainage a passé sa période de blocage. Vous pouvez maintenant le dépenser.",
+      body: "Commission sur le paiement de votre filleul du {{date}}. Vous pouvez la dépenser.",
     },
     dreamerResult: {
       title: "{{name}} a un résultat",

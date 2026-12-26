@@ -36,7 +36,7 @@ export const translations: typeof enTranslations = {
     },
     earning: {
       title: "Você ganhou {{amount}} créditos",
-      body: "O prazo de retenção do ganho por indicação terminou. Você já pode usar esses créditos.",
+      body: "Comissão do pagamento da sua indicação em {{date}}. Já pode usar os créditos.",
     },
     dreamerResult: {
       title: "{{name}} tem um resultado",

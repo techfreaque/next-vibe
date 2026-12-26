@@ -36,7 +36,7 @@ export const translations: typeof enTranslations = {
     },
     earning: {
       title: "Anda mendapat {{amount}} kredit",
-      body: "Masa tunggu bonus referral sudah berakhir. Bonusnya kini bisa digunakan.",
+      body: "Komisi dari pembayaran referral Anda pada {{date}}. Kini bisa digunakan.",
     },
     dreamerResult: {
       title: "Hasil {{name}} siap",

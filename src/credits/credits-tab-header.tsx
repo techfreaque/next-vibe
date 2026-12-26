@@ -42,7 +42,7 @@ import {
   FREE_CREDIT_MAX_TOTAL,
   FREE_CREDIT_SIGNED_IN_TOTAL,
 } from "@/products/constants";
-import { formatCreditAmount } from "@/products/credit-money";
+import { formatCreditBalance } from "@/products/credit-money";
 import {
   getPricingParams,
   ProductIds,
@@ -210,7 +210,7 @@ export function CreditsTabHeaderContent({
   };
 
   const formatCredits = (amount: number): string =>
-    formatCreditAmount(amount, locale);
+    formatCreditBalance(amount, locale);
   const totalFormatted = data ? formatCredits(data.total) : "—";
   const totalLabel = data
     ? data.total === 1

@@ -34,7 +34,7 @@ export const translations = {
     },
     earning: {
       title: "You earned {{amount}} credits",
-      body: "A referral earning cleared its hold period and is now spendable.",
+      body: "Commission from your referral's payment on {{date}}. Now spendable.",
     },
     dreamerResult: {
       title: "{{name}} has a result",

@@ -34,7 +34,7 @@ export const translations: typeof enTranslations = {
     },
     earning: {
       title: "Hai guadagnato {{amount}} crediti",
-      body: "Un guadagno da invito ha superato il periodo di attesa ed è ora spendibile.",
+      body: "Commissione sul pagamento del tuo invitato del {{date}}. Ora è spendibile.",
     },
     dreamerResult: {
       title: "{{name}} ha un risultato",

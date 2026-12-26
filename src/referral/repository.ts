@@ -1026,7 +1026,10 @@ export class ReferralRepository {
               .update(referralEarnings)
               .set({ status: ReferralEarningStatus.CONFIRMED })
               .where(eq(referralEarnings.id, locked.id));
-            return { amountCents: locked.amountCents };
+            return {
+              amountCents: locked.amountCents,
+              earnedAt: locked.createdAt,
+            };
           });
           if (confirmed) {
             confirmedCount++;
@@ -1035,7 +1038,10 @@ export class ReferralRepository {
                 {
                   userId: earning.earnerUserId,
                   type: NotificationType.EARNING,
-                  params: { amount: confirmed.amountCents },
+                  params: {
+                    amount: confirmed.amountCents,
+                    date: confirmed.earnedAt,
+                  },
                   link: "/user/referral",
                   dedupeKey: `earning:${earning.id}`,
                   metadata: {

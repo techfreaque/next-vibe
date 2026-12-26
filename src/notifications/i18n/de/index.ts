@@ -34,7 +34,7 @@ export const translations: typeof enTranslations = {
     },
     earning: {
       title: "{{amount}} Credits verdient",
-      body: "Ein Empfehlungsverdienst hat die Sperrfrist überstanden und ist jetzt nutzbar.",
+      body: "Provision für die Zahlung deiner Empfehlung vom {{date}}. Jetzt nutzbar.",
     },
     dreamerResult: {
       title: "{{name}} hat ein Ergebnis",

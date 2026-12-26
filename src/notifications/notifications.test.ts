@@ -238,6 +238,8 @@ describe("Notifications", () => {
     expect(earnings).toHaveLength(1);
     expect(earnings[0]?.link).toBe("/user/referral");
     expect(earnings[0]?.title).toContain("1000");
+    // Body names the payment date so repeated amounts are told apart
+    expect(earnings[0]?.body).toContain(String(new Date().getFullYear()));
     expect(await rowsFor(owner.user.id).then((r) => r.filter((n) => n.type === NotificationType.EARNING))).toHaveLength(0);
   });
 });

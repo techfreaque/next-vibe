@@ -100,6 +100,20 @@ export function formatCreditAmount(
 }
 
 /**
+ * Display a balance or total: at most 2 decimals from 1 credit up (sub-cent
+ * dust like 1.280322 is noise in a balance), full precision below 1 credit so
+ * per-message costs stay readable.
+ */
+export function formatCreditBalance(
+  credits: number,
+  locale: CountryLanguage,
+): string {
+  return new Intl.NumberFormat(toIntlLocale(locale), {
+    maximumFractionDigits: Math.abs(credits) >= 1 ? 2 : CREDIT_DECIMAL_PLACES,
+  }).format(credits);
+}
+
+/**
  * How many messages at this per-message cost the signed-in free allowance covers.
  * null when the cost is zero (unlimited) or the allowance can't cover one message.
  */

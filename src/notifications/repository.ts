@@ -24,8 +24,8 @@ import type { NotificationsUnreadCountGetResponseOutput } from "./unread-count/d
 export interface NotifyParams {
   userId: string;
   type: typeof NotificationTypeValue;
-  /** Template params: `name` (subject), `amount` (credits or days) */
-  params: { name?: string; amount?: number };
+  /** Template params: `name` (subject), `amount` (credits or days), `date` (when the thing behind it happened) */
+  params: { name?: string; amount?: number; date?: Date };
   /** In-app href without locale prefix */
   link: string | null;
   /** Stable id of the thing that happened; same key = same notification */
@@ -37,10 +37,16 @@ function resolveCopy(
   type: typeof NotificationTypeValue,
   t: NotificationsT,
   params: NotifyParams["params"],
+  locale: string,
 ): { title: string; body: string | null } {
   const vars = {
     name: params.name ?? t("templates.fallbackTaskName"),
     amount: params.amount ?? 0,
+    date: params.date
+      ? new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(
+          params.date,
+        )
+      : "",
   };
   switch (type) {
     case NotificationType.TASK_COMPLETE:
@@ -56,7 +62,7 @@ function resolveCopy(
     case NotificationType.EARNING:
       return {
         title: t("templates.earning.title", vars),
-        body: t("templates.earning.body"),
+        body: t("templates.earning.body", vars),
       };
     case NotificationType.DREAMER_RESULT:
       return {
@@ -104,7 +110,7 @@ export class NotificationsRepository {
         return false;
       }
       const { t } = scopedTranslation.scopedT(recipient.locale);
-      const copy = resolveCopy(params.type, t, params.params);
+      const copy = resolveCopy(params.type, t, params.params, recipient.locale);
       const inserted = await db
         .insert(notifications)
         .values({

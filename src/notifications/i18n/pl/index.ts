@@ -34,7 +34,7 @@ export const translations: typeof enTranslations = {
     },
     earning: {
       title: "Zarabiasz {{amount}} kredytów",
-      body: "Zarobek z poleceń przeszedł okres wstrzymania i możesz go już wydać.",
+      body: "Prowizja od płatności Twojego polecenia z dnia {{date}}. Możesz ją już wydać.",
     },
     dreamerResult: {
       title: "{{name}} ma wynik",

@@ -31,7 +31,7 @@ export const translations: typeof enTranslations = {
     },
     earning: {
       title: "आपने {{amount}} क्रेडिट कमाए",
-      body: "एक रेफ़रल कमाई की होल्ड अवधि पूरी हो गई और अब खर्च की जा सकती है।",
+      body: "{{date}} को आपके रेफ़रल के भुगतान पर कमीशन। अब खर्च किया जा सकता है।",
     },
     dreamerResult: {
       title: "{{name}} का नतीजा आ गया",

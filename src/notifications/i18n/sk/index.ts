@@ -36,7 +36,7 @@ export const translations: typeof enTranslations = {
     },
     earning: {
       title: "Pripísané kredity: {{amount}}",
-      body: "Uplynula čakacia lehota na vyplatenie provízie za odporúčanie. Kredity už môžeš použiť.",
+      body: "Provízia za platbu tvojho odporúčania zo dňa {{date}}. Kredity už môžeš použiť.",
     },
     dreamerResult: {
       title: "Úloha {{name}} má výsledok",

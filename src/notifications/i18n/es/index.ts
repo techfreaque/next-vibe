@@ -34,7 +34,7 @@ export const translations: typeof enTranslations = {
     },
     earning: {
       title: "Has ganado {{amount}} créditos",
-      body: "Una ganancia por referido superó el periodo de retención y ya puedes gastarla.",
+      body: "Comisión por el pago de tu referido del {{date}}. Ya puedes gastarla.",
     },
     dreamerResult: {
       title: "{{name}} tiene un resultado",
