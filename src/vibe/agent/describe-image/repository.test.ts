@@ -798,8 +798,9 @@ it("tells the model a link that redirects to a sign-in page is not shared public
   );
 });
 
-it("tells the model a bot-challenged host blocks downloads, keeping the failure row (prod 3p4TDdNrl95ttPbo)", async () => {
+it("tells the model a bot-challenged host blocks downloads and counts it (prod 3p4TDdNrl95ttPbo, OyrAUFEwHrdel69T)", async () => {
   const logger = createEndpointLogger(false, "en-US");
+  const info = spyOn(logger, "info").mockImplementation(() => undefined);
   const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
   const { t } = scopedTranslation.scopedT("en-US");
   const dispatch = spyOn(ProviderFactory, "getProviderForModel");
@@ -854,10 +855,13 @@ it("tells the model a bot-challenged host blocks downloads, keeping the failure 
     expect(result.message).toContain("blocks automated downloads");
   }
   expect(dispatch).not.toHaveBeenCalled();
-  expect(warn).toHaveBeenCalledWith(
-    "[DescribeImage] Remote media could not be loaded",
+  expect(warn).not.toHaveBeenCalled();
+  expect(info).toHaveBeenCalledWith(
+    OperationalOutcome.REMOTE_MEDIA_ACCESS_BLOCKED,
     expect.objectContaining({
-      mediaDownload: expect.objectContaining({ botChallenge: true }),
+      tool: "describe-image",
+      host: "www.wallpapers.invalid",
+      botChallenge: true,
     }),
   );
 });

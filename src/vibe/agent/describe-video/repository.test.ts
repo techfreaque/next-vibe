@@ -647,7 +647,7 @@ it("tags still-image inputs with describe-video-still-image-input", async () => 
   });
 });
 
-it("counts foreign CDN HTTP 471 HTML blocks as blocked media instead of 404 (prod P34Hm9qYfoytqBZY)", async () => {
+it.each([471, 403])("counts foreign CDN HTTP %i HTML blocks as blocked media instead of 404 (prod P34Hm9qYfoytqBZY, V-1r8R7tdr1EzzD2)", async (status) => {
   const locale = "en-GLOBAL";
   const logger = createEndpointLogger(false, locale);
   const info = spyOn(logger, "info").mockImplementation(() => undefined);
@@ -675,7 +675,7 @@ it("counts foreign CDN HTTP 471 HTML blocks as blocked media instead of 404 (pro
     ok: false,
     evidence: {
       host: "pix-fl.example.invalid",
-      status: 471,
+      status,
       mimeType: "text/html",
       elapsedMs: 4,
       disposition: "http-failure",
@@ -706,7 +706,7 @@ it("counts foreign CDN HTTP 471 HTML blocks as blocked media instead of 404 (pro
     denialCode: "describe-video-remote-blocked",
     evidence: {
       disposition: "http-failure",
-      status: 471,
+      status,
       host: "pix-fl.example.invalid",
     },
   });
@@ -715,7 +715,7 @@ it("counts foreign CDN HTTP 471 HTML blocks as blocked media instead of 404 (pro
     expect.objectContaining({
       tool: "describe-video",
       host: "pix-fl.example.invalid",
-      status: 471,
+      status,
     }),
   );
   expect(warn).not.toHaveBeenCalled();

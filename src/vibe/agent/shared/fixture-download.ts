@@ -67,6 +67,30 @@ export type FixtureDownloadEvidence = {
   sharePageFollowed?: true;
 };
 
+/** Statuses a foreign CDN answers with an HTML page when it blocks fetchers. */
+const FOREIGN_BLOCK_STATUSES: ReadonlySet<number> = new Set([403, 471]);
+
+/**
+ * Another site refused our download: a bot challenge, or an HTML refusal page
+ * instead of the file. Nothing we send loads it, so every describe tool counts
+ * it and tells the user the site blocks downloads. Our own hosts never match.
+ */
+export function isBlockedByForeignHost(
+  evidence: FixtureDownloadEvidence,
+  requestedOwnPathKind: ReturnType<typeof describeOwnMediaPath>["ownPathKind"],
+): boolean {
+  if (requestedOwnPathKind !== null || evidence.terminalOwnPathKind) {
+    return false;
+  }
+  return (
+    evidence.botChallenge === true ||
+    (evidence.disposition === "http-failure" &&
+      evidence.status !== undefined &&
+      FOREIGN_BLOCK_STATUSES.has(evidence.status) &&
+      evidence.mimeType === "text/html")
+  );
+}
+
 /** Hosts whose pages are sign-in forms: a media link redirected there is private. */
 const SIGN_IN_HOSTS: ReadonlySet<string> = new Set([
   "accounts.google.com",

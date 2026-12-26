@@ -47,7 +47,10 @@ import {
 } from "../ai-stream/vision-models";
 import { getEnvAvailability } from "../env-availability";
 import { VISION_MINIMUM_BALANCE } from "../shared/constants";
-import { downloadVisionMedia } from "../shared/fixture-download";
+import {
+  downloadVisionMedia,
+  isBlockedByForeignHost,
+} from "../shared/fixture-download";
 import {
   blockedRemoteMediaAnswer,
   collectMediaFailure,
@@ -64,7 +67,10 @@ import {
   extractLanguageModelRequestId,
   mergeProviderJobIds,
 } from "../shared/provider-job-id";
-import { directShareMediaUrl } from "../shared/remote-media-reference";
+import {
+  describeOwnMediaPath,
+  directShareMediaUrl,
+} from "../shared/remote-media-reference";
 import {
   resolveActiveFavoriteConfig,
   resolveFavoriteConfig,
@@ -278,13 +284,12 @@ export class DescribeVideoRepository {
           status: downloaded.evidence.status ?? null,
           host: downloaded.evidence.host ?? null,
         };
-        const blockedByForeignHost =
-          Boolean(downloaded.evidence.botChallenge) ||
-          (!downloaded.evidence.terminalOwnPathKind &&
-            downloaded.evidence.disposition === "http-failure" &&
-            downloaded.evidence.status === 471 &&
-            downloaded.evidence.mimeType === "text/html");
-        if (blockedByForeignHost) {
+        if (
+          isBlockedByForeignHost(
+            downloaded.evidence,
+            describeOwnMediaPath(remoteUrl).ownPathKind,
+          )
+        ) {
           logger.info(OperationalOutcome.REMOTE_MEDIA_ACCESS_BLOCKED, {
             tool: "describe-video",
             host: downloaded.evidence.host ?? null,

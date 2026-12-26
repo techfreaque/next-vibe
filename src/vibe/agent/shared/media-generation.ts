@@ -441,7 +441,7 @@ export function rejectPrivateRemoteMedia(
  * The media host answered a bot challenge (fixture-download botChallenge):
  * no retry or header change loads it, so the model is told to ask for an
  * upload or another source instead of reading it as a missing file. The
- * caller has already logged the failed download.
+ * caller has already logged or counted the refused download.
  */
 export function blockedRemoteMediaAnswer(
   locale: CountryLanguage,

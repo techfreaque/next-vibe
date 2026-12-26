@@ -53,7 +53,10 @@ import {
   toVisionImageFormat,
 } from "../shared/compact-vision-image";
 import { VISION_MINIMUM_BALANCE } from "../shared/constants";
-import { downloadVisionMedia } from "../shared/fixture-download";
+import {
+  downloadVisionMedia,
+  isBlockedByForeignHost,
+} from "../shared/fixture-download";
 import {
   blockedRemoteMediaAnswer,
   rejectMissingRemoteImage,
@@ -362,19 +365,12 @@ export class DescribeImageRepository {
             expected: true,
           });
         }
-        const foreignHostBlockedHtml =
-          !evidence.botChallenge &&
-          ownPath.ownPathKind === null &&
-          !evidence.terminalOwnPathKind &&
-          evidence.disposition === "http-failure" &&
-          evidence.status === 403 &&
-          evidence.mimeType === "text/html";
-        if (foreignHostBlockedHtml) {
+        if (isBlockedByForeignHost(evidence, ownPath.ownPathKind)) {
           logger.info(OperationalOutcome.REMOTE_MEDIA_ACCESS_BLOCKED, {
             tool: "describe-image",
             host: evidence.host ?? null,
             status: evidence.status ?? null,
-            botChallenge: false,
+            botChallenge: evidence.botChallenge ?? false,
           });
           if (toolExecutionContext.callerToolCallId) {
             markToolFailureLogged(toolExecutionContext.callerToolCallId);
