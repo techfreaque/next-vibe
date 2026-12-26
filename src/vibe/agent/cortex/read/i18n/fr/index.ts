@@ -104,6 +104,8 @@ export const translations: typeof enTranslations = {
         description: "Rien à ce chemin",
         noMatch:
           "Aucun fichier à {{path}}, et aucun fichier nommé {{name}}. Appelle cortex-list avec le chemin {{folder}} pour voir ce qu'il contient, puis lis le chemin exact.",
+        noMatchNoList:
+          "Aucun fichier à {{path}}, et aucun fichier nommé {{name}}. Demande le chemin exact ou une copie du fichier.",
         candidates:
           "Aucun fichier à {{path}}. Fichiers nommés {{name}} : {{candidates}}. Relis avec le chemin complet du fichier voulu.",
       },

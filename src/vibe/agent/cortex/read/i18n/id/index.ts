@@ -103,6 +103,8 @@ export const translations: typeof enTranslations = {
         description: "Tidak ada file di jalur ini",
         noMatch:
           "Tidak ada file di {{path}} dan tidak ada file bernama {{name}}. Panggil cortex-list dengan jalur {{folder}} untuk melihat isinya, lalu baca jalur yang tepat.",
+        noMatchNoList:
+          "Tidak ada file di {{path}} dan tidak ada file bernama {{name}}. Minta jalur yang tepat atau salinan file.",
         candidates:
           "Tidak ada file di {{path}}. File bernama {{name}}: {{candidates}}. Baca lagi dengan jalur lengkap file yang dimaksud.",
       },

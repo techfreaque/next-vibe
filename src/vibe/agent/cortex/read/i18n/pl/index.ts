@@ -99,6 +99,8 @@ export const translations: typeof enTranslations = {
         description: "Nic pod tą ścieżką",
         noMatch:
           "Pod {{path}} nie ma pliku ani żadnego pliku o nazwie {{name}}. Wywołaj cortex-list ze ścieżką {{folder}}, żeby zobaczyć, co tam jest, a potem odczytaj dokładną ścieżkę.",
+        noMatchNoList:
+          "Pod {{path}} nie ma pliku ani żadnego pliku o nazwie {{name}}. Poproś o dokładną ścieżkę lub kopię pliku.",
         candidates:
           "Pod {{path}} nie ma pliku. Pliki o nazwie {{name}}: {{candidates}}. Odczytaj ponownie, podając pełną ścieżkę właściwego pliku.",
       },

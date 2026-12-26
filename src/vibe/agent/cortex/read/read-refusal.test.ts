@@ -302,7 +302,11 @@ it("distinguishes an absent file from an unavailable lookup in the HTTP log", as
   const request = new NextRequest("https://example.test/fixture");
   setHttpSecurityContext(logger, request.headers, undefined, request);
   const { t } = scopedTranslation.scopedT(defaultLocale);
-  const read = (): ReturnType<typeof CortexReadRepository.readFile> =>
+  const read = (
+    toolExecutionContext?: Parameters<
+      typeof CortexReadRepository.readFile
+    >[0]["toolExecutionContext"],
+  ): ReturnType<typeof CortexReadRepository.readFile> =>
     CortexReadRepository.readFile({
       userId: user.id,
       user,
@@ -310,6 +314,7 @@ it("distinguishes an absent file from an unavailable lookup in the HTTP log", as
       path: "/documents/absent.md",
       logger,
       t,
+      toolExecutionContext,
     });
   const node = spyOn(cortexRepository, "getNode").mockResolvedValue(null);
   const removed = spyOn(
@@ -317,6 +322,7 @@ it("distinguishes an absent file from an unavailable lookup in the HTTP log", as
     "getRemovedTemplatePaths",
   ).mockResolvedValue(new Set());
   const lookup = spyOn(cortexRepository, "findFilesByName")
+    .mockResolvedValueOnce([])
     .mockResolvedValueOnce([])
     .mockRejectedValueOnce(new Error("private diagnostic"));
   const logged = spyOn(logger, "error").mockImplementation(() => undefined);
@@ -332,6 +338,28 @@ it("distinguishes an absent file from an unavailable lookup in the HTTP log", as
       expect(httpFailureSource(missing)?.evidence).toEqual({
         reason: "no-filename-match",
         candidateCount: 0,
+        listToolCallable: true,
+      });
+    }
+    const restricted = await read({
+      ...makeHeadlessContext(undefined, undefined, "UTC"),
+      rootFolderId: DefaultFolderId.BACKGROUND,
+      availableToolsOverride: [
+        { toolId: "cortex-read", requiresConfirmation: false },
+      ],
+    });
+    expect(restricted).toMatchObject({
+      success: false,
+      message: t("get.errors.notFound.noMatchNoList", {
+        path: "/documents/absent.md",
+        name: "absent.md",
+      }),
+    });
+    if (!restricted.success) {
+      expect(httpFailureSource(restricted)?.evidence).toMatchObject({
+        reason: "no-filename-match",
+        candidateCount: 0,
+        listToolCallable: false,
       });
     }
     const failed = await read();

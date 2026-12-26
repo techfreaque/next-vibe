@@ -78,12 +78,17 @@ export class CortexReadRepository {
       | "virtual-target-missing"
       | "directory",
     candidateCount?: number,
+    listToolCallable?: boolean,
   ): ErrorResponseType {
     return withRouteFailureSource(
       fail({ message, errorType: ErrorResponseTypes.NOT_FOUND }),
       "handler-result",
       "cortex-read-target-not-found",
-      { reason, ...(candidateCount !== undefined ? { candidateCount } : {}) },
+      {
+        reason,
+        ...(candidateCount !== undefined && { candidateCount }),
+        ...(listToolCallable !== undefined && { listToolCallable }),
+      },
     );
   }
 
@@ -427,6 +432,7 @@ export class CortexReadRepository {
           maxBytes,
           fileProbe,
           includeMediaPreview,
+          toolExecutionContext,
           logger,
           t,
         });
@@ -503,6 +509,7 @@ export class CortexReadRepository {
     maxBytes,
     fileProbe,
     includeMediaPreview,
+    toolExecutionContext,
     logger,
     t,
   }: {
@@ -513,6 +520,7 @@ export class CortexReadRepository {
     mountPrefix: string | null;
     fileProbe: boolean;
     includeMediaPreview: boolean;
+    toolExecutionContext?: ToolExecutionContext;
     logger: EndpointLogger;
     t: CortexReadT;
   } & ReadLineRange): Promise<ResponseType<CortexReadResponseOutput>> {
@@ -582,16 +590,29 @@ export class CortexReadRepository {
       });
     }
     if (candidates.length === 0) {
-      // Name the folder to list: prod 2026-12-19, models read guessed memory
-      // names (/memories/context/<slug>.md) and got a bare "Not Found" back.
+      if (fileProbe) {
+        return CortexReadRepository.notFound(
+          t("get.errors.notFound.title"),
+          "no-filename-match",
+          0,
+        );
+      }
+      const canList = await CortexReadRepository.listToolCallable({
+        toolExecutionContext,
+        user,
+        logger,
+      });
       return CortexReadRepository.notFound(
-        t("get.errors.notFound.noMatch", {
-          path,
-          name,
-          folder: parentPath(path),
-        }),
+        canList
+          ? t("get.errors.notFound.noMatch", {
+              path,
+              name,
+              folder: parentPath(path),
+            })
+          : t("get.errors.notFound.noMatchNoList", { path, name }),
         "no-filename-match",
         0,
+        canList,
       );
     }
     return CortexReadRepository.notFound(

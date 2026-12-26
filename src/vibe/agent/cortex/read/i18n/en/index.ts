@@ -92,6 +92,8 @@ export const translations = {
         description: "Nothing at this path",
         noMatch:
           "There is no file at {{path}} and no file named {{name}}. Call cortex-list with path {{folder}} to see what is there, then read the exact path.",
+        noMatchNoList:
+          "There is no file at {{path}} and no file named {{name}}. Ask for the exact path or a copy of the file.",
         candidates:
           "There is no file at {{path}}. Files named {{name}}: {{candidates}}. Read again with the full path you mean.",
       },
