@@ -16,6 +16,7 @@ import "server-only";
 import { and, eq, inArray, or } from "drizzle-orm";
 import { ChatModelId } from "next-vibe/agent/ai-stream/models";
 import { WEB_SEARCH_ALIAS } from "next-vibe/agent/web-search/constants";
+import { getFreeTierCreditRatio } from "next-vibe/agent/models/models";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -108,10 +109,20 @@ describe("per-request credit holds", () => {
     return rows.map((row) => row.id);
   }
 
-  /** Credits the ledger debited for one model charge. */
-  async function debitedFor(messageId: string): Promise<number> {
+  /**
+   * Listed credits the ledger debited for one charge. Free credits are exempt
+   * from the paid price ramp, so a free row holds fewer than were listed;
+   * `freeRatio` 1 returns what actually left the balance.
+   */
+  async function debitedFor(
+    messageId: string,
+    freeRatio = getFreeTierCreditRatio(),
+  ): Promise<number> {
     const rows = await db
-      .select({ amount: creditTransactions.amount })
+      .select({
+        amount: creditTransactions.amount,
+        metadata: creditTransactions.metadata,
+      })
       .from(creditTransactions)
       .where(
         and(
@@ -119,7 +130,18 @@ describe("per-request credit holds", () => {
           eq(creditTransactions.type, CreditTransactionType.USAGE),
         ),
       );
-    return round6(rows.reduce((sum, row) => sum - row.amount, 0));
+    return round6(
+      rows.reduce(
+        (sum, row) =>
+          sum -
+          (row.metadata &&
+          "freeCreditsUsed" in row.metadata &&
+          row.metadata.freeCreditsUsed
+            ? row.amount / freeRatio
+            : row.amount),
+        0,
+      ),
+    );
   }
 
   async function settle(
@@ -272,7 +294,7 @@ describe("per-request credit holds", () => {
       const actual = round6(actuals[index] ?? 0);
       expect(charge.partial).toBe(false);
       expect(charge.deducted).toBe(actual);
-      expect(await debitedFor(charge.messageId)).toBe(actual);
+      expect(await debitedFor(charge.messageId)).toBeCloseTo(actual, 5);
     }
     // The debits deleted their holds in the same transaction.
     expect(
@@ -281,7 +303,10 @@ describe("per-request credit holds", () => {
       ),
     ).toBe(0);
 
-    const charged = round6(actuals.reduce((sum, actual) => sum + actual, 0));
+    let charged = 0;
+    for (const { messageId } of settled) {
+      charged += await debitedFor(messageId, 1);
+    }
     expect(await unheld()).toBeCloseTo(total - charged, 6);
     const ids = await walletIds();
     const wallets = await db
@@ -321,10 +346,8 @@ describe("per-request credit holds", () => {
     ]);
     expect(chargeA.partial).toBe(false);
     expect(chargeB.partial).toBe(false);
-    expect(await debitedFor(chargeA.messageId)).toBe(
-      round6(first.granted * 0.95),
-    );
-    expect(await debitedFor(chargeB.messageId)).toBe(second.granted);
+    expect(await debitedFor(chargeA.messageId)).toBeCloseTo(round6(first.granted * 0.95), 5);
+    expect(await debitedFor(chargeB.messageId)).toBeCloseTo(second.granted, 5);
     expect(await unheld()).toBeGreaterThanOrEqual(0);
   });
 
@@ -425,11 +448,11 @@ describe("per-request credit holds", () => {
       data: { partialDeduction: false },
     });
     if (speechCharge.success && speechCharge.data.messageId) {
-      expect(await debitedFor(speechCharge.data.messageId)).toBe(speechQuote);
+      expect(await debitedFor(speechCharge.data.messageId)).toBeCloseTo(speechQuote, 5);
     }
     const modelCharge = await settle(modelQuote, modelHold.holdId ? [modelHold.holdId] : []);
     expect(modelCharge.partial).toBe(false);
-    expect(await debitedFor(modelCharge.messageId)).toBe(modelQuote);
+    expect(await debitedFor(modelCharge.messageId)).toBeCloseTo(modelQuote, 5);
   });
 
   it("keeps model holds intact during feature settlement", async () => {
@@ -482,14 +505,14 @@ describe("per-request credit holds", () => {
       data: { deducted: featureQuote },
     });
     if (featureCharge.success && featureCharge.data.messageId) {
-      expect(await debitedFor(featureCharge.data.messageId)).toBe(featureQuote);
+      expect(await debitedFor(featureCharge.data.messageId)).toBeCloseTo(featureQuote, 5);
     }
     expect(await liveHolds(retryHolds)).toBe(0);
 
     const modelHolds = modelHold.holdId ? [modelHold.holdId] : [];
     const modelCharge = await settle(modelQuote, modelHolds);
     expect(modelCharge.partial).toBe(false);
-    expect(await debitedFor(modelCharge.messageId)).toBe(modelQuote);
+    expect(await debitedFor(modelCharge.messageId)).toBeCloseTo(modelQuote, 5);
   });
 
   it("preserves the memory write hold when a model's actual cost exceeds its hold", async () => {
@@ -515,7 +538,7 @@ describe("per-request credit holds", () => {
 
     const chatCharge = await settle(spendable, chatHolds);
     expect(chatCharge.partial).toBe(true);
-    expect(await debitedFor(chatCharge.messageId)).toBe(modelQuote);
+    expect(await debitedFor(chatCharge.messageId)).toBeCloseTo(modelQuote, 5);
     expect(await liveHolds(chatHolds)).toBe(0);
     expect(await liveHolds(memoryHolds)).toBe(1);
 
@@ -535,7 +558,7 @@ describe("per-request credit holds", () => {
       data: { deducted: memoryCost },
     });
     if (memoryCharge.success && memoryCharge.data.messageId) {
-      expect(await debitedFor(memoryCharge.data.messageId)).toBe(memoryCost);
+      expect(await debitedFor(memoryCharge.data.messageId)).toBeCloseTo(memoryCost, 5);
     }
     expect(await liveHolds(memoryHolds)).toBe(0);
   });
@@ -609,7 +632,10 @@ describe("per-request credit holds", () => {
         data: { deducted: featureCost },
       });
       if (settled.success && settled.data.messageId) {
-        expect(await debitedFor(settled.data.messageId)).toBe(featureCost);
+        expect(await debitedFor(settled.data.messageId)).toBeCloseTo(
+          featureCost,
+          5,
+        );
       }
       expect(await liveHolds([reserved.data.holdId])).toBe(0);
     } finally {

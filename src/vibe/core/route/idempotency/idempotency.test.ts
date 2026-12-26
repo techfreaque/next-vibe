@@ -26,6 +26,8 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { Platform } from "next-vibe/platforms/platforms";
 import { NextRequest } from "next-vibe/ui/lib/request";
 
+import { getFreeTierCreditRatio } from "next-vibe/agent/models/models";
+
 import { creditTransactions, creditWallets } from "@/credits/db";
 import { FEATURE_COSTS } from "@/products/repository-client";
 
@@ -138,7 +140,11 @@ describe("idempotency key: one run and one charge per user action", () => {
     expect(runs).toBe(1);
     const after = await charges();
     expect(after.length - before).toBe(1);
-    expect(after.at(-1)).toBe(-FEATURE_COSTS.RUN_CODE);
+    // This buyer pays from free credits, which are exempt from the price ramp.
+    expect(after.at(-1)).toBeCloseTo(
+      -FEATURE_COSTS.RUN_CODE * getFreeTierCreditRatio(),
+      5,
+    );
   });
 
   it("makes a repeat that arrives while the first runs wait for its answer", async () => {

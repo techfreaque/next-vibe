@@ -23,6 +23,8 @@ import { deleteTestUser } from "next-vibe/tooling/testing/testing-suite/test-use
 import { NextRequest } from "next-vibe/ui/lib/request";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
+import { getFreeTierCreditRatio } from "next-vibe/agent/models/models";
+
 import { scopedTranslation as creditTranslation } from "@/credits/i18n";
 import { PublicCapRepository } from "@/credits/public-cap/repository";
 import { CreditRepository } from "@/credits/repository";
@@ -57,6 +59,8 @@ import { SignupRepository } from "./repository";
 const logger = createEndpointLogger(false, defaultLocale);
 const { t } = scopedTranslation.scopedT(defaultLocale);
 const creditsT = creditTranslation.scopedT(defaultLocale).t;
+// Free credits are exempt from the paid price ramp: 3 listed credits cost less.
+const guestSpend = 3 * getFreeTierCreditRatio();
 const leadIds: string[] = [];
 const accountIds: string[] = [];
 const refIds: string[] = [];
@@ -357,7 +361,7 @@ describe("pending signup", () => {
     };
     // Subscribed at signup; the bonus waits for the welcome email's link
     const after = await CreditRepository.getBalance(accountUser, logger, creditsT, defaultLocale);
-    expect(after.success && after.data.free).toBe(40 - 3);
+    expect(after.success && after.data.free).toBeCloseTo(40 - guestSpend, 5);
     const [subscription] = await db
       .select()
       .from(newsletterSubscriptions)
@@ -369,7 +373,7 @@ describe("pending signup", () => {
       newsletterConfirmTranslation.scopedT(defaultLocale).t,
     );
     const confirmedBalance = await CreditRepository.getBalance(accountUser, logger, creditsT, defaultLocale);
-    expect(confirmedBalance.success && confirmedBalance.data.free).toBe(90 - 3);
+    expect(confirmedBalance.success && confirmedBalance.data.free).toBeCloseTo(90 - guestSpend, 5);
     expect((await act({ token: inbox[1].token })).success).toBe(false);
   }, 60000);
 
