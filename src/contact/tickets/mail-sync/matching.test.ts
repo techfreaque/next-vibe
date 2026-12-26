@@ -356,6 +356,24 @@ it("uses consistent references and tags and skips conflicting or foreign evidenc
   expect(await filedOn("consistent-thread")).toBe(login.id);
 });
 
+it("files a reply whose tag was typed without the # sign", async () => {
+  const invoice = await ticket("Invoice missing");
+  const login = await ticket("Cannot sign in", customer, 30);
+  const foreign = await ticket("Other customer issue", otherCustomer);
+  const typed = (ticketNumber: number): string =>
+    `[${formatTicketRef(ticketNumber)}]`;
+  const { data } = await sync([
+    { id: "typed-tag", subject: `${typed(invoice.ticketNumber)} Fixed` },
+    {
+      id: "typed-two-tags",
+      subject: `${typed(invoice.ticketNumber)} ${typed(login.ticketNumber)}`,
+    },
+    { id: "typed-foreign", subject: `${typed(foreign.ticketNumber)} Fixed` },
+  ]);
+  expect(data).toMatchObject({ listed: 3, repliesFiled: 1 });
+  expect(await filedOn("typed-tag")).toBe(invoice.id);
+});
+
 it("keeps the single-ticket fallback for requester and account addresses and only files linked inbound mail", async () => {
   const issue = await ticket("Question from the support form");
   const userId = crypto.randomUUID();

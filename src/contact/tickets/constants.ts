@@ -67,7 +67,11 @@ export function formatTicketSubjectTag(ticketNumber: number): string {
 }
 
 const TICKET_REF_PATTERN = /^(?:#?T-?)?(\d{1,9})$/iu;
-const SUBJECT_TAG_PATTERN = /\[#T-(\d{1,9})\]/iu;
+/**
+ * People type the tag by hand as "[T-109]". Two replies written that way were
+ * filed nowhere while the customer had several tickets open (T-110).
+ */
+const SUBJECT_TAG_PATTERN = /\[#?T-(\d{1,9})\]/iu;
 
 /** Ticket number from "T-123", "#T-123", "t123" or "123"; undefined otherwise. */
 export function parseTicketRef(value: string): number | undefined {
@@ -81,7 +85,7 @@ export function parseTicketRef(value: string): number | undefined {
     : undefined;
 }
 
-/** Ticket number from a mail subject carrying "[#T-123]". */
+/** Ticket number from a mail subject carrying "[#T-123]" or "[T-123]". */
 export function parseTicketSubjectTag(subject: string): number | undefined {
   const match = SUBJECT_TAG_PATTERN.exec(subject);
   return match?.[1] ? parseTicketRef(match[1]) : undefined;

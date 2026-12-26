@@ -153,7 +153,7 @@ class TicketIndex {
 
 function ticketSubjectNumbers(subject: string): number[] {
   const numbers = new Set<number>();
-  for (const part of subject.split(/(?=\[#)/u)) {
+  for (const part of subject.split(/(?=\[#?T-)/iu)) {
     const number = parseTicketSubjectTag(part);
     if (number !== undefined) {
       numbers.add(number);
