@@ -13,9 +13,13 @@
  *   2. run `vibe gen --force` there with Git history pinned to the export SHA
  *      (a second pass when the env index changed);
  *   3. diff the export against HEAD with a throwaway index (read-only on the repo);
- *   4. commit exactly those files with `git commit --only`. Tree files that hold
- *      other agents' uncommitted changes are restored afterwards (3-way merged
- *      with the new output when that merges cleanly).
+ *   4. commit exactly those files with `git commit --only`, reading them from the
+ *      export. The commit never reads the shared tree: a dev server rewrites
+ *      generated files there within a second, and that once committed another
+ *      agent's unapproved route;
+ *   5. bring the tree up to date. Files that hold other agents' uncommitted
+ *      changes keep them (3-way merged with the new output when that merges
+ *      cleanly).
  *
  * Runs are serialized by a lock file. If HEAD moved during generation and one of
  * the drifted files changed in between, the run starts over from the new HEAD.
@@ -37,7 +41,7 @@ import {
   unlinkSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, isAbsolute, join } from "node:path";
+import { dirname, isAbsolute, join, resolve as resolvePath } from "node:path";
 
 import type { EndpointLogger } from "../../logger/types";
 import {
@@ -291,7 +295,7 @@ export function parseStatusZ(
   return entries;
 }
 
-interface DriftScan {
+export interface DriftScan {
   sha: string;
   exportDir: string;
   files: { path: string; deleted: boolean }[];
@@ -571,7 +575,7 @@ export async function commitGeneratedDrift(
               .toString("utf-8")
               .trim();
       if (touched === "") {
-        return await commitDrift(repoRoot, sha, scan.data, logger);
+        return await commitDrift(repoRoot, gitDir, scan.data, logger);
       }
       logger.info(
         `vibe gen --commit: HEAD moved to ${now.slice(0, 10)} and changed drifted files, retrying`,
@@ -596,53 +600,40 @@ export async function commitGeneratedDrift(
   }
 }
 
-/** Step 4: write the output into the tree, `git commit --only` it, restore uncommitted work. */
-async function commitDrift(
+/**
+ * Step 4 and 5: commit the export's files, then bring the tree up to date.
+ * Exported for the test.
+ */
+export async function commitDrift(
   repoRoot: string,
-  sha: string,
+  gitDir: string,
   scan: DriftScan,
   logger: EndpointLogger,
 ): Promise<ResponseType<GenCommitResult>> {
-  const restores: { path: string; content: Buffer | null }[] = [];
-  const originals: { path: string; content: Buffer | null }[] = [];
-  const files: GenCommitFile[] = [];
-  const newPaths: string[] = [];
-  const scratchDir = `${scan.exportDir}.merge`;
-
+  const { sha, exportDir } = scan;
+  const outputs: {
+    path: string;
+    base: Buffer | null;
+    next: Buffer | null;
+    generator: string;
+  }[] = [];
   for (const { path, deleted } of scan.files) {
-    const next = deleted ? null : readBufferOrNull(join(scan.exportDir, path));
+    const next = deleted ? null : readBufferOrNull(join(exportDir, path));
+    if (!deleted && next === null) {
+      return failInline({
+        message: `Generated file is missing in the export: ${path}`,
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      });
+    }
     const base = await showAt(repoRoot, sha, path);
-    const tree = readBufferOrNull(join(repoRoot, path));
     const generator = generatorFromContent(
       path,
       (next ?? base ?? Buffer.alloc(0)).toString("utf-8"),
     );
-
-    let treeState: GenCommitFile["tree"] = "updated";
-    if (!sameBytes(tree, next) && !sameBytes(tree, base)) {
-      // The tree holds uncommitted work on this file: keep it on top.
-      const merged =
-        tree !== null && next !== null
-          ? await mergeOnto(scratchDir, repoRoot, tree, base, next)
-          : null;
-      // A line merge can still yield invalid JSON: keep the tree file then.
-      const usable =
-        merged !== null && (!path.endsWith(".json") || parsesAsJson(merged))
-          ? merged
-          : null;
-      restores.push({ path, content: usable ?? tree });
-      treeState = "kept";
-    }
-    originals.push({ path, content: tree });
-    writeTreeFile(repoRoot, path, next);
-    if (base === null && next !== null) {
-      newPaths.push(path);
-    }
-    files.push({ path, generator, deleted: next === null, tree: treeState });
+    outputs.push({ path, base, next, generator });
   }
-  rmSync(scratchDir, { recursive: true, force: true });
 
-  const summary = summarizeByGenerator(files);
+  const summary = summarizeByGenerator(outputs);
   const message = [
     `Regenerate output for ${sha.slice(0, 10)}`,
     "",
@@ -651,52 +642,170 @@ async function commitDrift(
     ...summary.map((line) => `- ${line}`),
   ].join("\n");
 
-  const paths = files.map((f) => f.path);
+  // The export is git's working tree here, so the commit holds the generated
+  // bytes whatever happens to the shared tree meanwhile. It is still the
+  // repository's own index and HEAD: git keeps both in step under its lock.
+  // A relative core.hooksPath would be looked up in the export, where the
+  // repository's hooks do not exist: name the directory.
+  const hooks = await git(repoRoot, ["rev-parse", "--git-path", "hooks"]);
+  if (hooks.code !== 0) {
+    return failInline({
+      message: `git hooks path not found: ${hooks.stderr.trim()}`,
+      errorType: ErrorResponseTypes.INTERNAL_ERROR,
+    });
+  }
+  const hooksPath = resolvePath(
+    repoRoot,
+    hooks.stdout.toString("utf-8").trim(),
+  );
+  const exportGit = [
+    "-c",
+    `core.hooksPath=${hooksPath}`,
+    "--literal-pathspecs",
+  ];
+  const gitFromExport = (args: string[]): Promise<CommandResult> =>
+    runCommand("git", [...exportGit, ...args], {
+      cwd: exportDir,
+      env: {
+        ...buildGateGitEnv(process.env),
+        GIT_DIR: gitDir,
+        GIT_WORK_TREE: exportDir,
+      },
+    });
+  // Literal pathspecs: generated paths hold glob characters
+  // (`src/app/api/[locale]/...`), which git would read as a pattern.
+  const newPaths = outputs
+    .filter(({ base, next }) => base === null && next !== null)
+    .map(({ path }) => path);
+  const stagedBefore = await git(repoRoot, [
+    "--literal-pathspecs",
+    "ls-files",
+    "-s",
+    "-z",
+    "--",
+    ...newPaths,
+  ]);
   if (newPaths.length > 0) {
-    // Literal pathspecs: generated paths hold glob characters
-    // (`src/app/api/[locale]/...`), which git would read as a pattern.
-    const added = await git(repoRoot, [
-      "--literal-pathspecs",
-      "add",
-      "--",
-      ...newPaths,
-    ]);
+    if (stagedBefore.code !== 0) {
+      return failInline({
+        message: `git ls-files failed: ${stagedBefore.stderr.trim()}`,
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      });
+    }
+    const added = await gitFromExport(["add", "--", ...newPaths]);
     if (added.code !== 0) {
-      for (const o of originals) {
-        writeTreeFile(repoRoot, o.path, o.content);
-      }
       return failInline({
         message: `git add failed: ${added.stderr.trim()}`,
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
     }
   }
-  const committed = await git(repoRoot, [
-    "--literal-pathspecs",
+  const committed = await gitFromExport([
     "commit",
     "--only",
     "-m",
     message,
     "--",
-    ...paths,
+    ...outputs.map(({ path }) => path),
   ]);
   if (committed.code !== 0) {
-    for (const o of originals) {
-      writeTreeFile(repoRoot, o.path, o.content);
-    }
+    const unstaged = await restoreIndexEntries(
+      repoRoot,
+      newPaths,
+      stagedBefore.stdout.toString("utf-8"),
+    );
     return failInline({
-      message: `git commit failed: ${committed.stderr.trim() || committed.stdout.toString("utf-8").trim()}`,
+      message: `git commit failed: ${committed.stderr.trim() || committed.stdout.toString("utf-8").trim()}${unstaged === null ? "" : `; new files stay staged: ${unstaged}`}`,
       errorType: ErrorResponseTypes.CONFLICT,
     });
   }
-  for (const r of restores) {
-    writeTreeFile(repoRoot, r.path, r.content);
-  }
-
   const head = await git(repoRoot, ["rev-parse", "HEAD"]);
   const commitSha = head.stdout.toString("utf-8").trim();
+
+  const scratchDir = `${exportDir}.merge`;
+  const files: GenCommitFile[] = [];
+  for (const { path, base, next, generator } of outputs) {
+    const tree = await updateTreeFile(repoRoot, scratchDir, path, base, next);
+    files.push({ path, generator, deleted: next === null, tree });
+  }
+  rmSync(scratchDir, { recursive: true, force: true });
+  // The commit took file times from the export: take them from the tree again,
+  // or the next `git status` has to read every file.
+  await git(repoRoot, ["update-index", "-q", "--refresh"]);
+
   logger.info(
     `vibe gen --commit: committed ${String(files.length)} generated files as ${commitSha.slice(0, 10)}`,
   );
   return success({ baseSha: sha, commitSha, files, summary });
+}
+
+/** Undo the `git add` of new files: back to what `ls-files -s -z` listed before. */
+async function restoreIndexEntries(
+  repoRoot: string,
+  paths: string[],
+  listedBefore: string,
+): Promise<string | null> {
+  if (paths.length === 0) {
+    return null;
+  }
+  const removed = await git(repoRoot, [
+    "update-index",
+    "--force-remove",
+    "--",
+    ...paths,
+  ]);
+  if (removed.code !== 0) {
+    return removed.error ?? removed.stderr.trim();
+  }
+  for (const record of listedBefore.split("\0")) {
+    // "<mode> <blob> <stage>\t<path>"
+    const tab = record.indexOf("\t");
+    if (tab === -1) {
+      continue;
+    }
+    const [mode, blob] = record.slice(0, tab).split(" ");
+    const restored = await git(repoRoot, [
+      "update-index",
+      "--add",
+      "--cacheinfo",
+      `${mode},${blob},${record.slice(tab + 1)}`,
+    ]);
+    if (restored.code !== 0) {
+      return restored.error ?? restored.stderr.trim();
+    }
+  }
+  return null;
+}
+
+/** Put the committed output into the tree, below any uncommitted work there. */
+async function updateTreeFile(
+  repoRoot: string,
+  scratchDir: string,
+  path: string,
+  base: Buffer | null,
+  next: Buffer | null,
+): Promise<GenCommitFile["tree"]> {
+  const abs = join(repoRoot, path);
+  const tree = readBufferOrNull(abs);
+  if (sameBytes(tree, next)) {
+    return "updated";
+  }
+  if (sameBytes(tree, base)) {
+    writeTreeFile(repoRoot, path, next);
+    return "updated";
+  }
+  const merged =
+    tree !== null && next !== null
+      ? await mergeOnto(scratchDir, repoRoot, tree, base, next)
+      : null;
+  // A line merge can still yield invalid JSON, and the file can have changed
+  // during the merge: keep the tree file then.
+  if (
+    merged !== null &&
+    (!path.endsWith(".json") || parsesAsJson(merged)) &&
+    sameBytes(readBufferOrNull(abs), tree)
+  ) {
+    writeTreeFile(repoRoot, path, merged);
+  }
+  return "kept";
 }
