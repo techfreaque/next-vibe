@@ -558,11 +558,6 @@ test.each([
     ".metadata",
     `${fileId}.json`,
   );
-  if (fileId === "corrupt-metadata") {
-    await fs.writeFile(metadataPath, "private fixture metadata");
-  } else {
-    await fs.mkdir(metadataPath);
-  }
   const { ChatFileRepository } = await import("./repository");
   const logger = createEndpointLogger(false, defaultLocale);
   const info = spyOn(logger, "info").mockImplementation(() => undefined);
@@ -603,6 +598,25 @@ test.each([
         fileExtension: ".png",
       },
     });
+    if (fileId === "corrupt-metadata") {
+      await fs.writeFile(metadataPath, "private fixture metadata");
+    } else {
+      await fs.mkdir(metadataPath);
+    }
+    info.mockClear();
+    const incompleteListing = await ChatFileRepository.getFile(
+      { threadId, filename: "missing-metadata.png" },
+      user,
+      logger,
+      defaultLocale,
+      "resolve-media-reference",
+    );
+    expect(incompleteListing.failure).toBe("attachment-no-thread-or-metadata");
+    expect(info).not.toHaveBeenCalled();
+    expect(error).toHaveBeenCalledWith(
+      "Chat file not found: no thread row and no file metadata",
+      expect.objectContaining({ namespaceListing: "failed" }),
+    );
     error.mockClear();
     const failed = await ChatFileRepository.getFile(
       { threadId, filename: `${fileId}.png` },
@@ -618,6 +632,7 @@ test.each([
     ]);
     expect(error.mock.calls).toHaveLength(2);
   } finally {
+    await fs.rm(metadataPath, { recursive: true, force: true });
     info.mockRestore();
     error.mockRestore();
   }

@@ -774,7 +774,9 @@ export class ChatFileRepository {
             // describe_image asked for a .jpg under a thread id with no row,
             // no tombstone and no stored reference.
             const namespaceFiles = await getStorageAdapter()
-              .listFilesByThread(data.threadId)
+              // An incomplete listing cannot establish that an incognito
+              // file expired or that a caller guessed a filename.
+              .listFilesByThread(data.threadId, { strict: true })
               .catch(() => null);
             ownNamespaceFiles = namespaceFiles;
             const namespaceEvidence = namespaceFiles && {
