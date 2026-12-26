@@ -32,6 +32,7 @@ import {
   TtsModelId,
   ttsModelOptions,
 } from "./models";
+import { PRIMARY_VOICE_CLONE_ROUTE } from "./voices/clone-models";
 
 function ttsRate(id: TtsModelId, apiProvider: ApiProvider): { creditCostPerCharacter: number; apiProvider: ApiProvider } {
   const option = ttsModelOptions.find((o) => o.id === id && o.apiProvider === apiProvider);
@@ -207,6 +208,21 @@ describe("STT charge per model", () => {
 });
 
 describe("OpenRouter audio funding", () => {
+  it("reserves each streamed chunk at the same cumulative precision used to settle it", () => {
+    const voice = PRIMARY_VOICE_CLONE_ROUTE;
+    const meter = new TtsChargeMeter();
+    const singleChunk = calculateTtsCreditCost(voice, 3);
+
+    expect(meter.estimateCatalogCharge(voice, 3)).toBe(singleChunk);
+    expect(meter.addChunk(voice, 3, undefined)).toBe(singleChunk);
+
+    const secondHold = meter.estimateCatalogCharge(voice, 3);
+    expect(secondHold).toBeGreaterThan(singleChunk);
+    expect(meter.estimateCatalogCharge(voice, 3)).toBe(secondHold);
+    expect(meter.addChunk(voice, 3, undefined)).toBe(secondHold);
+    expect(meter.total).toBe(calculateTtsCreditCost(voice, 6));
+  });
+
   it("includes the 1.134 funding factor in quotes and settled TTS and STT", () => {
     const voice = { apiProvider: ApiProvider.OPENROUTER, creditCostPerCharacter: 0.001 };
     const transcription = { apiProvider: ApiProvider.OPENROUTER, creditCostPerSecond: 0.01 };

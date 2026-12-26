@@ -31,11 +31,7 @@ import { readSpeechLanguagePreference } from "../../../chat/settings/speech-lang
 import { getStorageAdapter } from "../../../chat/storage/index";
 import type { MessagesWsEmit } from "../../../chat/threads/[threadId]/messages/emitter";
 import type { AgentEnvAvailability } from "../../../env-availability";
-import {
-  ApiProvider,
-  calculateTtsCreditCost,
-  ttsBilledCharacters,
-} from "../../../models/models";
+import { ApiProvider, ttsBilledCharacters } from "../../../models/models";
 import { UncensoredConsentRepository } from "../../../models/uncensored-consent/repository";
 import {
   checkMediaBalance,
@@ -343,7 +339,7 @@ export class StreamingTTSHandler {
     const reserve: ReserveVoiceCredits = async (model) => {
       await reservation.current?.releaseHold?.();
       reservation.current = undefined;
-      const estimate = calculateTtsCreditCost(
+      const estimate = this.chargeMeter.estimateCatalogCharge(
         model,
         ttsBilledCharacters(model, cleanText),
       );

@@ -16424,6 +16424,27 @@ export class TtsChargeMeter {
   private pendingUpstreamCostUsd = 0;
   private pendingFallbackCostUsd = 0;
 
+  /** Reserve the next chunk's catalog charge at the meter's current precision. */
+  estimateCatalogCharge(
+    option: Pick<ModelOptionTtsBased, "apiProvider" | "creditCostPerCharacter">,
+    characterCount: number,
+  ): number {
+    const catalogUsd =
+      option.creditCostPerCharacter *
+      Math.max(0, characterCount) *
+      CREDIT_VALUE_USD;
+    return this.creditsDue(
+      roundMediaCost(
+        this.unroundedCredits +
+          providerUsdToCredits(catalogUsd, option.apiProvider),
+      ),
+    );
+  }
+
+  private creditsDue(target: number): number {
+    return Math.max(0, toLedgerCredits(target - this.billed));
+  }
+
   /** Credits to deduct now for this chunk (0 while the total stays put). */
   addChunk(
     option: Pick<ModelOptionTtsBased, "apiProvider" | "creditCostPerCharacter">,
@@ -16450,9 +16471,9 @@ export class TtsChargeMeter {
     this.pendingUpstreamCostUsd += cost?.upstreamCostUsd ?? 0;
     this.pendingFallbackCostUsd += cost?.fallbackCostUsd ?? 0;
     const target = roundMediaCost(this.unroundedCredits);
-    const due = toLedgerCredits(target - this.billed);
+    const due = this.creditsDue(target);
     this.billed = target;
-    return Math.max(0, due);
+    return due;
   }
 
   /**
