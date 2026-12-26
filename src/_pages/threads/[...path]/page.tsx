@@ -276,6 +276,7 @@ export async function tanstackLoader({
       user,
       locale,
       logger,
+      initialRootFolderId,
     );
 
     if (!threadResponse.success) {
@@ -296,6 +297,20 @@ export async function tanstackLoader({
         });
         initialSubFolderId = initialThreadId;
         initialThreadId = null;
+      } else if (
+        threadResponse.errorType.errorKey ===
+          ErrorResponseTypes.NOT_FOUND.errorKey &&
+        folderResponse.errorType.errorKey ===
+          ErrorResponseTypes.NOT_FOUND.errorKey &&
+        getThreadIdForServerPrefetch(
+          initialRootFolderId,
+          initialThreadId,
+          user.isPublic,
+        )
+      ) {
+        // A UUID can name either resource here. Once both lookups confirm it
+        // is missing, the message prefetch would only repeat the thread miss.
+        notFound();
       }
     }
   }
@@ -412,6 +427,7 @@ export async function tanstackLoader({
                   messagesT,
                   logger,
                   locale,
+                  { platform: Platform.NEXT_PAGE },
                 ),
             )
           : Promise.resolve(null),
