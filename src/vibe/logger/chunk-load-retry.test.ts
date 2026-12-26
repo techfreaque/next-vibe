@@ -446,6 +446,44 @@ describe("chunk load retry", () => {
     }
   });
 
+  it("bypasses a cached script that did not register its webpack chunk", async () => {
+    const cached = {
+      chunkUrl: CHUNK_PATH,
+      chunkFailKind: "missing",
+      resourceOrigin: "same-origin",
+      resourceTimingInitiator: "script",
+      resourceTimingCandidateCount: 1,
+      responseStatus: 200,
+      deliveryType: "cache",
+    } satisfies ReturnType<typeof diagnostics.chunkLoadDiagnostics>;
+    const timings = spyOn(diagnostics, "chunkLoadDiagnostics").mockReturnValue(
+      cached,
+    );
+    try {
+      const urls: string[] = [];
+      const runtime: WebpackChunkRuntime = {
+        u: () => CHUNK_PATH,
+        e: (chunkId) => {
+          urls.push(runtime.u?.(chunkId) ?? "");
+          return urls.length === 1
+            ? Promise.reject(chunkError("missing"))
+            : Promise.resolve();
+        },
+      };
+      installChunkLoadRetry(runtime, readyEnvironment());
+      await expect(runtime.e(111787)).resolves.toBeUndefined();
+      expect(urls).toEqual([
+        CHUNK_PATH,
+        expect.stringContaining("?vibe-retry="),
+      ]);
+      expect(runtime.u?.(111787)).toBe(CHUNK_PATH);
+      timings.mockReturnValue({ ...cached, deliveryType: null });
+      expect(retryableChunkPath(chunkError("missing"))).toBeNull();
+    } finally {
+      timings.mockRestore();
+    }
+  });
+
   it("retries a partially received edge script that missed registration during suspension", async () => {
     const timings = spyOn(diagnostics, "chunkLoadDiagnostics").mockReturnValue({
       chunkUrl: CHUNK_PATH,

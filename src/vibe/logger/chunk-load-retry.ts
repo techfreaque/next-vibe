@@ -1,5 +1,5 @@
 /**
- * Recover a webpack chunk whose download got no HTTP answer.
+ * Recover a webpack chunk whose download got no usable script.
  *
  * Prod 2026-12-07 (`UKPfGQ4O2Dx4ztjM`, 24 of 102 rows that day): Chromium
  * tabs on the live build lose an app chunk with status 0 and no request
@@ -19,7 +19,8 @@
  * a gateway in the visitor's path timed it out (prod dHsTHhN_HuniknE9,
  * 2026-12-18 20:41: 504 after exactly 30 s over HTTP/1.1 while the document
  * came through our edge). That retry uses a cache-busting query so the
- * gateway cannot answer from a cached error. A visible
+ * gateway cannot answer from a cached error. Bypass the cache when a cached
+ * script fails to register its webpack chunk as well. A visible
  * loader timeout can retry when a unique timing shows no request started.
  * If a browser suspends the retry, let it make one foreground attempt.
  */
@@ -57,6 +58,21 @@ export function isGatewayChunkFailure(
     diagnostics.resourceOrigin === "same-origin" &&
     (diagnostics.edgeRequestId ?? null) === null &&
     (diagnostics.responseSource ?? null) === null
+  );
+}
+
+function isCachedMissingScript(
+  diagnostics: ReturnType<typeof chunkLoadDiagnostics>,
+): boolean {
+  // A reload reused the same cached HTTP 200 script after a syntax error,
+  // so webpack still found no registered module after reloading the page.
+  return (
+    diagnostics.chunkFailKind === "missing" &&
+    diagnostics.resourceOrigin === "same-origin" &&
+    diagnostics.resourceTimingInitiator === "script" &&
+    diagnostics.resourceTimingCandidateCount === 1 &&
+    diagnostics.responseStatus === 200 &&
+    diagnostics.deliveryType === "cache"
   );
 }
 
@@ -269,7 +285,10 @@ function pathForRetry(
   readyAtFailure: boolean,
 ): string | null {
   const status = diagnostics.responseStatus ?? null;
-  if (diagnostics.chunkUrl && isGatewayChunkFailure(diagnostics)) {
+  if (
+    diagnostics.chunkUrl &&
+    (isGatewayChunkFailure(diagnostics) || isCachedMissingScript(diagnostics))
+  ) {
     return diagnostics.chunkUrl;
   }
   if (!diagnostics.chunkUrl || (status !== null && status >= 400)) {
@@ -413,9 +432,11 @@ export function withChunkLoadRetry(
         const connectivityAtRetry = environment.getConnectivityEpoch?.();
         // webpack computes the script URL synchronously inside ensureChunk,
         // so the busting query applies to exactly this one download.
-        const restoreUrl = isGatewayChunkFailure(diagnostics)
-          ? bustNextLoad?.(key)
-          : undefined;
+        const restoreUrl =
+          isGatewayChunkFailure(diagnostics) ||
+          isCachedMissingScript(diagnostics)
+            ? bustNextLoad?.(key)
+            : undefined;
         let retryLoad: Promise<void>;
         try {
           retryLoad = ensureChunk(chunkId);
