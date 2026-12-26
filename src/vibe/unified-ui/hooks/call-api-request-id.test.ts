@@ -45,6 +45,7 @@ import logoutDefinition from "@/user/private/logout/definition";
 import signupDefinition from "@/user/public/signup/definition";
 
 import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
+import type { WidgetData } from "../../core/utils/json";
 import { IDEMPOTENCY_KEY_HEADER_NAME } from "../../core/route/idempotency/constants";
 import { ErrorResponseTypes } from "../../core/route/response.schema";
 import { coreClientEnv, platform } from "../../core/env-client";
@@ -4508,10 +4509,13 @@ describe("request id propagation", () => {
 
       const unloadRows: LogRow[] = [];
       const beforeUnload = sentHeaders.length;
+      // The drops of the earlier steps are nearer and would be matched first.
+      resetBrowserTransportEvidenceForTests();
       recordBrowserTransportFailure(
         "websocket",
         "ws-concurrent-drop-3",
-        Date.now() - 50,
+        // Outside the page lifecycle's teardown window: its own failure.
+        Date.now() - 1_500,
       );
       fetchFailures = 1;
       const unloadPromise = callApi<CreateApiEndpointAny>(
@@ -7766,7 +7770,7 @@ describe("request id propagation", () => {
     }
   });
 
-  it("counts an idempotent read lost right before pagehide while it waited to retry, and keeps the error beside a sibling transport drop", async () => {
+  it("counts an idempotent read lost right before pagehide while it waited to retry, and keeps the error after an earlier sibling transport drop", async () => {
     const documentDescriptor = Object.getOwnPropertyDescriptor(
       globalThis,
       "document",
@@ -7817,7 +7821,7 @@ describe("request id propagation", () => {
       roles: [],
     };
     const lose = async (
-      siblingDrop: boolean,
+      siblingDropBeforeMs: number | null,
     ): Promise<{ rows: LogRow[]; sent: number }> => {
       // The unloads of earlier steps keep their timestamps: start later.
       await new Promise((resolve) => setTimeout(resolve, 5));
@@ -7830,11 +7834,11 @@ describe("request id propagation", () => {
       resetBrowserTransportEvidenceForTests();
       const rows: LogRow[] = [];
       const before = sentHeaders.length;
-      if (siblingDrop) {
+      if (siblingDropBeforeMs !== null) {
         recordBrowserTransportFailure(
           "websocket",
           "ws-sibling-drop",
-          Date.now() - 50,
+          Date.now() - siblingDropBeforeMs,
         );
       }
       // A request that starts right after the network came back waits
@@ -7857,22 +7861,26 @@ describe("request id propagation", () => {
       return { rows, sent: sentHeaders.length - before };
     };
     try {
-      const alone = await lose(false);
-      expect(alone.sent).toBe(1);
-      expect(
-        alone.rows.filter((row) =>
-          row.message.startsWith("Endpoint transport failed"),
-        ),
-      ).toHaveLength(0);
-      expect(
-        alone.rows.filter(
-          (row) =>
-            row.level === "info" &&
-            row.message === OperationalOutcome.HTTP_READ_ABORTED_ON_PAGEHIDE,
-        ),
-      ).toHaveLength(1);
+      // Alone, and with the realtime socket the same navigation closed 22 ms
+      // earlier (prod oJ0W725RXJW9vOIk, GE0uyTcfWZPsgp-Z).
+      for (const siblingDropBeforeMs of [null, 22]) {
+        const torn = await lose(siblingDropBeforeMs);
+        expect(torn.sent).toBe(1);
+        expect(
+          torn.rows.filter((row) =>
+            row.message.startsWith("Endpoint transport failed"),
+          ),
+        ).toHaveLength(0);
+        expect(
+          torn.rows.filter(
+            (row) =>
+              row.level === "info" &&
+              row.message === OperationalOutcome.HTTP_READ_ABORTED_ON_PAGEHIDE,
+          ),
+        ).toHaveLength(1);
+      }
 
-      const beside = await lose(true);
+      const beside = await lose(1_500);
       expect(
         beside.rows.filter(
           (row) =>
@@ -7881,6 +7889,148 @@ describe("request id propagation", () => {
         ),
       ).toHaveLength(1);
     } finally {
+      setConcurrentDropRetryDelaysForTests();
+      if (documentDescriptor) {
+        Object.defineProperty(globalThis, "document", documentDescriptor);
+      } else {
+        Reflect.deleteProperty(globalThis, "document");
+      }
+      if (windowDescriptor) {
+        Object.defineProperty(globalThis, "window", windowDescriptor);
+      } else {
+        Reflect.deleteProperty(globalThis, "window");
+      }
+      if (navigatorDescriptor) {
+        Object.defineProperty(navigator, "onLine", navigatorDescriptor);
+      }
+    }
+  });
+
+  it("counts a read lost on a page return whose visitor left before the retry, and keeps a write's error", async () => {
+    const documentDescriptor = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "document",
+    );
+    const windowDescriptor = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "window",
+    );
+    const navigatorDescriptor = Object.getOwnPropertyDescriptor(
+      navigator,
+      "onLine",
+    );
+    const { callApi, setConcurrentDropRetryDelaysForTests } =
+      await import("./call-api");
+    const { OperationalOutcome } =
+      await import("../../logger/operational-outcomes");
+    const { pageLifecycle } = await import("../../logger/page-lifecycle");
+    setConcurrentDropRetryDelaysForTests([40, 40]);
+    const user = {
+      isPublic: true as const,
+      leadId: "00000000-0000-4000-8000-000000000002",
+      roles: [],
+    };
+    const leave = async (
+      endpoint: CreateApiEndpointAny,
+      requestData: WidgetData,
+      hideDuringRequest: boolean,
+    ): Promise<LogRow[]> => {
+      const pageEvents = new EventTarget();
+      const documentEvents = new EventTarget();
+      const doc = {
+        visibilityState: "hidden",
+        addEventListener: documentEvents.addEventListener.bind(documentEvents),
+        removeEventListener:
+          documentEvents.removeEventListener.bind(documentEvents),
+      };
+      Object.defineProperty(globalThis, "document", {
+        configurable: true,
+        value: doc,
+      });
+      Object.defineProperty(globalThis, "window", {
+        configurable: true,
+        value: {
+          location: {
+            origin: "http://localhost",
+            href: "http://localhost/en-GLOBAL/threads/incognito/abc",
+            pathname: "/en-GLOBAL/threads/incognito/abc",
+          },
+          addEventListener: pageEvents.addEventListener.bind(pageEvents),
+          removeEventListener: pageEvents.removeEventListener.bind(pageEvents),
+        },
+      });
+      Object.defineProperty(navigator, "onLine", {
+        configurable: true,
+        value: true,
+      });
+      pageLifecycle();
+      resetBrowserTransportEvidenceForTests();
+      const show = (visibilityState: "visible" | "hidden"): void => {
+        doc.visibilityState = visibilityState;
+        documentEvents.dispatchEvent(new Event("visibilitychange"));
+      };
+      show("visible");
+      const rows: LogRow[] = [];
+      const answer = Promise.withResolvers<Response>();
+      queuedResponses.push(answer.promise);
+      const pending = callApi<CreateApiEndpointAny>(
+        endpoint,
+        recordingLogger(rows),
+        user,
+        "en-GLOBAL",
+        requestData,
+        undefined,
+      );
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      if (hideDuringRequest) {
+        show("hidden");
+      }
+      answer.reject(new TypeError("Load failed"));
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      if (!hideDuringRequest) {
+        show("hidden");
+      }
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      // Later than the lifecycle's teardown window, so only the unseen retry
+      // decides the outcome.
+      const later = spyOn(Date, "now").mockReturnValue(Date.now() + 22_000);
+      try {
+        pageEvents.dispatchEvent(
+          Object.assign(new Event("pagehide"), { persisted: false }),
+        );
+        expect((await pending).success).toBe(false);
+      } finally {
+        later.mockRestore();
+      }
+      return rows;
+    };
+    const transportErrors = (rows: LogRow[]): LogRow[] =>
+      rows.filter((row) => row.message.startsWith("Endpoint transport failed"));
+    const leftUnseen = (rows: LogRow[]): LogRow[] =>
+      rows.filter(
+        (row) => row.message === OperationalOutcome.HTTP_READ_LEFT_UNSEEN,
+      );
+    try {
+      // uaFJD3Dx_KpOGALA: hid while the backoff ran. ripN_7Xp7DuiXG9M: hid
+      // while the request was in flight.
+      for (const hideDuringRequest of [false, true]) {
+        const rows = await leave(
+          creditsDefinition.GET,
+          undefined,
+          hideDuringRequest,
+        );
+        expect(transportErrors(rows)).toHaveLength(0);
+        expect(leftUnseen(rows)).toHaveLength(1);
+      }
+      const write = await leave(
+        signupDefinition.PATCH,
+        { token: "fixture-token" },
+        true,
+      );
+      expect(leftUnseen(write)).toHaveLength(0);
+      expect(transportErrors(write)).toHaveLength(1);
+    } finally {
+      queuedResponses.length = 0;
       setConcurrentDropRetryDelaysForTests();
       if (documentDescriptor) {
         Object.defineProperty(globalThis, "document", documentDescriptor);

@@ -691,29 +691,49 @@ export function setConcurrentDropRetryDelaysForTests(
     delaysMs ?? DEFAULT_CONCURRENT_DROP_RETRY_DELAYS_MS;
 }
 
-function hasConcurrentTransportDrop(
+function concurrentTransportDrops(
   at: number,
   ownRequestIds: ReadonlySet<string>,
   includeSiblingHttp: boolean,
-): boolean {
+): number[] {
+  const drops: number[] = [];
   const nearbyWs = nearbyBrowserTransportFailure("websocket", at);
   if (
     nearbyWs !== undefined &&
     Math.abs(nearbyWs.offsetMs) <= CONCURRENT_TRANSPORT_DROP_WINDOW_MS
   ) {
-    return true;
+    drops.push(at + nearbyWs.offsetMs);
   }
   if (!includeSiblingHttp) {
-    return false;
+    return drops;
   }
   // A sibling HTTP request failing within 2 s on the same origin indicates a
   // shared H2/TCP connection reset even on pages without a WebSocket drop
   // (prod `uaFJD3Dx_KpOGALA`: `e70079d0` failed 4 ms on H2 right after
   // sibling `a1ba9176` dropped).
   const nearbyHttp = nearbyBrowserTransportFailure("http", at, ownRequestIds);
-  return (
+  if (
     nearbyHttp !== undefined &&
     Math.abs(nearbyHttp.offsetMs) <= CONCURRENT_TRANSPORT_DROP_WINDOW_MS
+  ) {
+    drops.push(at + nearbyHttp.offsetMs);
+  }
+  return drops;
+}
+
+/**
+ * A sibling connection that dropped on its own, not with this page's unload.
+ * A navigation aborts the realtime socket and every fetch together: prod
+ * oJ0W725R, GE0uyTcf, nR1PgFvS, alnFnL96 (2026-12-24/26) lost the socket
+ * 4-22 ms before the read and pagehide followed the read by 3-13 ms. Such a
+ * sibling proves the teardown. Only one that fell outside the lifecycle's
+ * teardown window is evidence of a network fault before the page left.
+ */
+function droppedBeforeTeardown(siblingDrops: readonly number[]): boolean {
+  return siblingDrops.some(
+    (at) =>
+      pageLifecycle().lifecycleCause({ startedAt: at, failedAt: at })
+        ?.reason !== "teardown",
   );
 }
 
@@ -2231,7 +2251,7 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
           isIdempotentRead: boolean;
           isBrowserNetworkLoss: boolean;
           abortedReadBody: boolean;
-          concurrentTransportDrop: boolean;
+          siblingDrops: readonly number[];
           failedAt: number;
         };
       }
@@ -2341,7 +2361,7 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
         if (
           teardown?.abortedReadBody &&
           !previous.diag.lostResponseAdmitted &&
-          !teardown.concurrentTransportDrop &&
+          !droppedBeforeTeardown(teardown.siblingDrops) &&
           isReadTornDownByPageUnload({
             isIdempotentRead: teardown.isIdempotentRead,
             isBrowserNetworkLoss: teardown.isBrowserNetworkLoss,
@@ -2474,6 +2494,7 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
       }
     }
     const onlineAtFailure = browserOnline();
+    const hiddenAtFailure = currentVisibility() === "hidden";
     // Report hidden reads together with the outcome of the visible refetch.
     // A suspended tab may not run its timers until hours after the failure.
     // The same holds for a keepalive POST (final telemetry, vitals, tracking
@@ -2641,7 +2662,7 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
               isIdempotentRead: isIdempotentRead || retryablePreRequestLoss,
               isBrowserNetworkLoss: interruptedResponse,
               abortedReadBody,
-              concurrentTransportDrop: false,
+              siblingDrops: [],
               failedAt,
             },
           };
@@ -2678,7 +2699,8 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
       if (
         waitResult.outcome === "page-unloaded" &&
         !waitResult.sawVisibleBeforeUnload &&
-        diag.visibilityAtStart === "hidden" &&
+        (diag.visibilityAtStart === "hidden" ||
+          (endpoint.method === Methods.GET && hiddenAtFailure)) &&
         (isIdempotentRead || retryablePreRequestLoss) &&
         (interruptedResponse || abortedReadBody)
       ) {
@@ -2686,6 +2708,11 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
         // POST, prod eXKyDMbZgcowkIs_ 12-20 11:29: 17 ms no-request-start on a
         // hidden Android tab that froze and unloaded 87.7 s later without ever
         // returning visible) waited for the user's return and was never seen.
+        // So was a read that lost its connection after the tab hid: nothing
+        // was shown between the loss and the unload (prod ripN_7Xp7DuiXG9M:
+        // hidden 429 ms into an iOS WebView read, lost at 641 ms, unloaded
+        // 22 s later). A write started while visible stays an error: it was
+        // the user's action.
         diag.unloadedHiddenPendingRead = true;
         if (previous) {
           previous.diag.unloadedHiddenPendingRead = true;
@@ -2776,10 +2803,11 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
     if (interruptedResponse && typeof document !== "undefined") {
       recordBrowserTransportFailure("http", requestId, failedAt);
     }
-    const concurrentTransportDrop =
-      (isIdempotentRead || retryableTelemetryFailure) &&
-      interruptedResponse &&
-      hasConcurrentTransportDrop(failedAt, ownRequestIds, isIdempotentRead);
+    const siblingDrops =
+      (isIdempotentRead || retryableTelemetryFailure) && interruptedResponse
+        ? concurrentTransportDrops(failedAt, ownRequestIds, isIdempotentRead)
+        : [];
+    const concurrentTransportDrop = siblingDrops.length > 0;
     const stalledBeforeDispatch =
       (isIdempotentRead ||
         retryablePreRequestLoss ||
@@ -2860,11 +2888,11 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
       // failure, no request start, nothing seen by the visitor), so the unload
       // check above could not see it yet. The page lifecycle names the same
       // teardown window it uses for every other read. A sibling transport drop
-      // inside the same window (real network trouble) keeps the error.
+      // before that window (real network trouble) keeps the error.
       if (
         backoff.outcome === "page-unloaded" &&
         !diag.lostResponseAdmitted &&
-        !concurrentTransportDrop &&
+        !droppedBeforeTeardown(siblingDrops) &&
         isReadTornDownByPageUnload({
           isIdempotentRead:
             isIdempotentRead ||
@@ -2877,6 +2905,23 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
       ) {
         diag.unloadedReadTeardown = true;
         reportPrevious("pending");
+        reportFailure(result, diag, durationMs);
+        return result;
+      }
+      // A page that was hidden for a while comes back with dead pooled
+      // connections, so its first read fails at once and waits for the
+      // backoff before it is read again. The visitor left before that retry
+      // was due: nothing had settled the read, and no caller got its failure
+      // (prod uaFJD3Dx_KpOGALA: H2 read failed 17 ms after a 7 min absence,
+      // hidden again 667 ms later, unloaded at 1,017 ms).
+      if (
+        backoff.outcome === "page-unloaded" &&
+        endpoint.method === Methods.GET &&
+        diag.phase === "fetch" &&
+        requestTrigger === "after-page-resume" &&
+        !previous
+      ) {
+        diag.unloadedHiddenPendingRead = true;
         reportFailure(result, diag, durationMs);
         return result;
       }
@@ -2896,7 +2941,7 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
               retryableTelemetryFailure,
             isBrowserNetworkLoss: interruptedResponse,
             abortedReadBody,
-            concurrentTransportDrop,
+            siblingDrops,
             failedAt,
           },
         };
@@ -3157,11 +3202,20 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
   // These small writes have an effect that is still needed after the page
   // leaves. In particular, closing the favorites view must not undo a delete
   // that the user just submitted.
-  const isPageExitSafePost =
-    endpoint.method === Methods.POST &&
-    (endpoint.path.join("/") === "user/private/logout" ||
-      endpoint.path.join("/") === "vibe/agent/ai-stream/cancel" ||
-      endpoint.path.join("/") === "vibe/agent/skills/favorites/delete-batch");
+  // So must the receipt of a delivered incognito turn, and the request for
+  // another signup code: people switch to their mail app right after it (prod
+  // RLuIkiTysK3RUqY7: tab hidden 1.1 s in, request lost, no code sent).
+  const isPageExitSafeWrite =
+    (endpoint.method === Methods.POST &&
+      (endpoint.path.join("/") === "user/private/logout" ||
+        endpoint.path.join("/") === "vibe/agent/ai-stream/cancel" ||
+        endpoint.path.join("/") === "vibe/agent/ai-stream/resume" ||
+        endpoint.path.join("/") ===
+          "vibe/agent/skills/favorites/delete-batch")) ||
+    (endpoint.method === Methods.PATCH &&
+      endpoint.path.join("/") === "user/public/signup" &&
+      isJsonObject(requestData) &&
+      requestData["resend"] === true);
   if (isTrackingPost) {
     diag.trackingEngagementType = extractTrackingEngagementType(requestData);
   }
@@ -3303,7 +3357,7 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
         postBody.length < KEEPALIVE_MAX_BODY_CHARS &&
         !diag.retryTrackingWithoutKeepalive &&
         (isTelemetryBeacon ||
-          isPageExitSafePost ||
+          isPageExitSafeWrite ||
           currentVisibility() === "hidden")
       ) {
         options.keepalive = true;

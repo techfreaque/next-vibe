@@ -14,6 +14,7 @@ import {
 } from "next-vibe/ui/lib/dom";
 import { useWidgetUser } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { flushCacheWrites } from "next-vibe/unified-ui/hooks/coalesced-cache-writes";
+import { onNextNetworkReachable } from "next-vibe/unified-ui/hooks/network-reachable";
 import { buildKey } from "next-vibe/unified-ui/hooks/query-key-builder";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { useEffect } from "react";
@@ -35,6 +36,15 @@ const inFlightRecoveries = new Map<
   { result: Promise<boolean>; fromReplayGap: boolean }
 >();
 
+/**
+ * Mailbox reads lost before any HTTP response, per thread. Without another
+ * read the finished reply stays on the server until the visitor switches
+ * tabs. Twice per loss streak, like a query hook's lost read, so a mailbox
+ * that only ever fails at the transport cannot loop on other answers.
+ */
+const LOST_MAILBOX_READ_RETRIES = 2;
+const lostMailboxReads = new Map<string, number>();
+
 function hasLocalIncognitoRun(threadId: string): boolean {
   const { incognitoStreams, isAborting } = useAIStreamStore.getState();
   return incognitoStreams.has(threadId) || isAborting(threadId);
@@ -53,6 +63,8 @@ export async function recoverIncognitoThreadDelivery(params: {
   logger: EndpointLogger;
   locale: CountryLanguage;
   fromReplayGap: boolean;
+  /** A read already in flight is too old: read again once it settled. */
+  freshReadRequired?: boolean;
 }): Promise<boolean> {
   const { threadId, user, logger, locale, fromReplayGap } = params;
   if (!z.uuid().safeParse(threadId).success) {
@@ -61,6 +73,13 @@ export async function recoverIncognitoThreadDelivery(params: {
 
   const existing = inFlightRecoveries.get(threadId);
   if (existing) {
+    if (params.freshReadRequired) {
+      await existing.result;
+      return recoverIncognitoThreadDelivery({
+        ...params,
+        freshReadRequired: false,
+      });
+    }
     if (!fromReplayGap || existing.fromReplayGap) {
       return existing.result;
     }
@@ -99,13 +118,22 @@ export async function recoverIncognitoThreadDelivery(params: {
         { threadId },
         undefined,
         locale,
+        { refetchesOnReconnect: true },
       );
 
       // A transport failure leaves the mailbox state unknown. Clearing the
       // run here would remove Stop even if the server still has an active turn.
       if (!pending.success) {
+        const retries = lostMailboxReads.get(threadId) ?? 0;
+        if (pending.noHttpResponse && retries < LOST_MAILBOX_READ_RETRIES) {
+          lostMailboxReads.set(threadId, retries + 1);
+          onNextNetworkReachable(() => {
+            void recoverIncognitoThreadDelivery(params);
+          });
+        }
         return false;
       }
+      lostMailboxReads.delete(threadId);
 
       if (
         pending.data.deliveryId !== null ||
@@ -235,13 +263,17 @@ export function useIncognitoReplayRecovery(
       logger,
     );
 
-    const recover = (fromReplayGap: boolean): void => {
+    const recover = (
+      fromReplayGap: boolean,
+      freshReadRequired = false,
+    ): void => {
       void recoverIncognitoThreadDelivery({
         threadId,
         user,
         logger,
         locale,
         fromReplayGap,
+        freshReadRequired,
       });
     };
 
@@ -249,10 +281,13 @@ export function useIncognitoReplayRecovery(
     // returning to a thread whose turn finished while away).
     recover(false);
 
-    // 1. WS replay gap (>120 s disconnect or resume-reconcile).
+    // 1. WS replay gap (>120 s disconnect or resume-reconcile), or a channel
+    // that only went live long after the mount read above. The second one says
+    // nothing about a run started here, so an empty mailbox must not end it.
     const stopResync = onChannelResync(
       channel,
-      () => recover(true),
+      (request) =>
+        recover(!request.beforeFirstAck, request.beforeFirstAck === true),
       () => false,
     );
 

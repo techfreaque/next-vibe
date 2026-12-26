@@ -17,6 +17,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { markNetworkReachable } from "next-vibe/unified-ui/hooks/network-reachable";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { z } from "zod";
 
@@ -264,6 +265,30 @@ describe("recoverIncognitoThreadDelivery (T-170 client recovery)", () => {
       expect(mutateSpy).not.toHaveBeenCalled();
     } finally {
       useAIStreamStore.getState().removeIncognitoStream(threadId);
+    }
+  });
+
+  it("reads a mailbox the network lost again when another request gets an answer, twice at most", async () => {
+    const threadId = crypto.randomUUID();
+    fetchSpy = spyOn(apiClient, "fetch").mockResolvedValue({
+      ...failInline({
+        message: "Failed to fetch",
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      }),
+      noHttpResponse: true as const,
+    });
+    await recoverIncognitoThreadDelivery({
+      threadId,
+      user: guestUser,
+      logger,
+      locale: defaultLocale,
+      fromReplayGap: false,
+    });
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    for (const reads of [2, 3, 3]) {
+      markNetworkReachable();
+      await Bun.sleep(5);
+      expect(fetchSpy).toHaveBeenCalledTimes(reads);
     }
   });
 
