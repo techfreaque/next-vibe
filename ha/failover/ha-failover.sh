@@ -550,7 +550,7 @@ s2_role_ssh_alert_context() {
 }
 
 watch_s1() {
-  local r st
+  local r st peer_rc=0
   r="$(role)"
   if [ "$r" = "fenced" ]; then
     local c
@@ -563,7 +563,7 @@ watch_s1() {
     done
     return
   fi
-  st="$(peer_ssh state)"
+  st="$(peer_ssh state)" || peer_rc=$?
   case "$st" in
   *role=primary*)
     "$PEER_CMD" fence-local >/dev/null
@@ -576,7 +576,8 @@ Rejoin S1 as a standby: ha/README.md 'Rejoin after failover'."
     if [ ! -f "$STATE_DIR/peer-down-since" ]; then
       echo "$now" > "$STATE_DIR/peer-down-since"
       rm -f "$STATE_DIR/path-trace-followup"
-      path_trace "S2 role SSH probe over WireGuard failed"
+      log "S2 role SSH probe over WireGuard failed: peerProbeExit=$peer_rc"
+      path_trace "S2 role SSH over WireGuard unavailable"
     fi
     down=$((now - $(cat "$STATE_DIR/peer-down-since")))
     path_trace_followup "$down" "S2 role SSH probe still failing after ${down}s"

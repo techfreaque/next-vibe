@@ -125,6 +125,31 @@ class ConfigTests(unittest.TestCase):
 
 
 class PromotionTests(unittest.TestCase):
+    def test_s1_role_probe_records_exit_without_waiting_for_a_trace(self):
+        script = (BASE / "ha-failover.sh").read_text().split('case "${1:-status}" in')[0]
+        script += '''
+role() { echo primary; }
+peer_ssh() { return "$FIXTURE_PEER_EXIT"; }
+watch_s1
+watch_s1
+'''
+        with tempfile.TemporaryDirectory() as tmp:
+            for exit_code in (0, 124, 255):
+                with self.subTest(exit_code=exit_code):
+                    state = Path(tmp) / str(exit_code)
+                    env = {
+                        **os.environ,
+                        "HA_NODE_ENV": "/dev/null", "HA_NODE": "s1",
+                        "HA_PEER_WG": "192.0.2.1", "HA_PEER_PUBLIC": "192.0.2.1",
+                        "HA_SELF_PUBLIC": "192.0.2.2", "HA_STATE_DIR": str(state),
+                        "HA_PATH_TRACE_BIN": str(state / "unavailable"),
+                        "FIXTURE_PEER_EXIT": str(exit_code),
+                    }
+                    result = subprocess.run(
+                        ["bash", "-c", script], capture_output=True, text=True, env=env, check=True,
+                    )
+                    self.assertEqual(result.stdout.count(f"peerProbeExit={exit_code}"), 1)
+
     def run_planned(self, hold=True, proof="s1-fenced 123 4 F/123", replay=True, args=None):
         with tempfile.TemporaryDirectory() as tmp:
             work = Path(tmp)

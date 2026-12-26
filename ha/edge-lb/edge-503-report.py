@@ -67,10 +67,19 @@ REPORT_OCCURRENCE_FIELDS = (
 )
 RECEIPT_OCCURRENCE_FIELDS = (
     "upstreamReadiness", "upstreamReadinessDetail", "rendererProbe",
-    "probeFailure", "probePhase", "probeStatus", "probeCurlExit", "caddyCause",
+    "probeFailure", "probePhase", "probeStatus", "probeCurlExit", "probeStartedAt",
+    "curlExit", "failoverEvent", "peerProbe", "peerProbeExit", "readiness",
+    "dbPath", "dbProbe", "dbProbeStartedAt", "dbProbeConnectMs", "dbProbeQueryMs",
+    "dbProbeHostCpuStealPct", "dbProbeIoFullMs", "dbProbeMemFullMs", "dbProbePgTopWait",
+    "rendererProbeStartedAt", "rendererProbeBoundary", "rendererProbeMs",
+    "rendererMainThreadCpuPct", "hostCpuStealPct", "previousSampleAgeMs",
+    "caddyCause", "acmeSite",
     "dnsOriginS1", "dnsOriginS2",
     "responsePhase", "incomingRequestCanceled", "downstreamWriterClosed",
+    "targetClass", "httpProtocol", "requestClass", "requestTrigger",
+    "clientClass", "clientBuild", "durationBucket", "pageSection",
     "edgeHop", "edgeRequestId", "latestEdgeRequestId", "dockerCause", "causeAttribution",
+    "dockerExecRef", "dockerExecTerminalState", "dockerExecExitCode", "dockerExecEventLookup",
     "postgresApplication", "postgresSqlstate", "postgresDiagnostic",
     "postgresColumnContext", "lastStealPct",
 )

@@ -380,6 +380,7 @@ ROLLOUT_HANDOFF_BLOCKED = re.compile(
 )
 DOCKER_MSG = re.compile(r'\bmsg="([^"]{1,160})"')
 DOCKER_EXEC_REF = re.compile(r"\berror running exec ([0-9a-f]{4,64}) in container:")
+DOCKER_EXEC_EXIT = re.compile(rb"([0-9a-f]{64}) ([0-9]{1,3})")
 STDOUT_DIAGNOSTIC_ROLES = frozenset({"redis", "minio", "dns-health", "pdns", "wg-forward"})
 HA_JOURNAL_UNITS = (
     "ha-failover-watch.service",
@@ -443,6 +444,41 @@ ACME_HTTP_FAILURES = (
     ("x509:", "server-tls"),
     ("eof", "eof"),
 )
+ACME_OUTCOME_MESSAGES = {
+    "served key authentication": "Caddy served HTTP-01 challenge response",
+    "authorization finalized": "Caddy certificate authorization finalized",
+}
+
+
+def acme_site(identifier, domain):
+    if not isinstance(identifier, str) or not domain:
+        return None
+    name = identifier.lower()
+    if name == domain:
+        return "apex"
+    if name == "www." + domain:
+        return "www"
+    if name in ("s1." + domain, "s2." + domain):
+        return "origin"
+    if name.endswith("." + domain):
+        return "subdomain"
+    return None
+
+
+def acme_outcome_receipt(event):
+    message = event.get("msg")
+    if not isinstance(message, str) or message not in ACME_OUTCOME_MESSAGES:
+        return None
+    if message == "served key authentication" and event.get("challenge_type") == "http-01":
+        details = {"acmeChallenge": "http-01"}
+        if type(event.get("distributed")) is bool:
+            details["acmeDistributed"] = event["distributed"]
+        if event.get("blind") is True:
+            details["acmeBlind"] = True
+        return ACME_OUTCOME_MESSAGES[message], details
+    if message == "authorization finalized" and event.get("authz_status") == "valid":
+        return ACME_OUTCOME_MESSAGES[message], {"acmeAuthorization": "valid"}
+    return None
 
 
 def acme_http_retry_details(event):
@@ -1259,10 +1295,16 @@ def runtime_diagnostic_receipt(role, line, domain):
         if upload_receipt:
             return upload_receipt
         level = event.get("level")
+        logger = event.get("logger") if isinstance(event.get("logger"), str) else ""
+        if level == "info" and logger.startswith("tls.issuance.acme"):
+            site = acme_site(event.get("identifier"), domain)
+            outcome = acme_outcome_receipt(event) if site else None
+            if outcome:
+                message, details = outcome
+                return "info", message, {"acmeSite": site, **details}, None
         if level not in ("warn", "error", "fatal", "panic"):
             return None
         level = "warn" if level == "warn" else "error"
-        logger = event.get("logger") if isinstance(event.get("logger"), str) else ""
         request = event.get("request")
         host = request.get("host") if isinstance(request, dict) else None
         # A shared edge can serve other applications. Keep their requests and
@@ -1396,6 +1438,9 @@ def runtime_diagnostic_receipt(role, line, domain):
             error = event.get("error")
             if isinstance(error, str) and "no information found" in error.lower():
                 details["caddyCause"] = "no-challenge-info"
+            site = acme_site(event.get("identifier"), domain)
+            if site:
+                details["acmeSite"] = site
         elif message == "HTTP request failed; retrying":
             details = acme_http_retry_details(event)
         elif message == "deactivating authorization":
@@ -1525,7 +1570,10 @@ def collect_logs(db, name, start, end, role="app", cfg=None, before=None, *, arc
                     or role in STDOUT_DIAGNOSTIC_ROLES
                     or (
                         role == "caddy"
-                        and any(logger in line for logger in CLIENT_TRANSPORT_LOGGERS)
+                        and (
+                            any(logger in line for logger in CLIENT_TRANSPORT_LOGGERS)
+                            or any(message in line for message in ACME_OUTCOME_MESSAGES)
+                        )
                     )
                     or "⚠" in line
                     or LEVEL.search(ANSI.sub("", line))
@@ -1982,10 +2030,16 @@ def journal_diagnostic_receipt(entry, app_container):
                 "ha-failover-watch.service",
             )
         if "probe over wireguard failed" in lower or "peer probe failed" in lower:
+            details = {"haService": "ha-failover-watch", "failoverEvent": "peer-probe-failed"}
+            if "role ssh probe over wireguard failed" in lower:
+                details["peerProbe"] = "wireguard-role-ssh"
+                code = dict(READINESS_KV.findall(msg)).get("peerProbeExit", "")
+                if re.fullmatch(r"[0-9]{1,3}", code) and int(code) <= 255:
+                    details["peerProbeExit"] = int(code)
             return (
                 "warn",
                 "HA failover watch: peer probe failed",
-                host_incident_evidence({"haService": "ha-failover-watch", "failoverEvent": "peer-probe-failed"}),
+                host_incident_evidence(details),
                 "ha-failover-watch.service",
             )
         if re.search(r"\bfenc(?:e|ed|ing)\b", lower):
@@ -2167,6 +2221,19 @@ def journal_diagnostic_receipt(entry, app_container):
                 {"haService": "docker", "dockerCause": "oom"},
                 "docker.service",
             )
+        exec_ref = DOCKER_EXEC_REF.search(dmsg)
+        if exec_ref:
+            return (
+                "error",
+                "Docker daemon error",
+                {
+                    "haService": "docker",
+                    "dockerCause": "exec-failed",
+                    "dockerExecRef": exec_ref.group(1),
+                    "dockerExecTerminalState": "unknown",
+                },
+                "docker.service",
+            )
         return (
             "error",
             "Docker daemon error",
@@ -2341,6 +2408,22 @@ def shutdown_exit_follows(exits, raw_ts):
     return any(0 <= exit_us - ts_us <= READINESS_SHUTDOWN_WINDOW_US for exit_us in exits)
 
 
+def docker_exec_exit_codes(start, end):
+    # Read only terminal event fields. Other Docker event data can contain
+    # command arguments and container labels.
+    raw = command(
+        "docker", "events", "--since", str(start), "--until", str(end),
+        "--filter", "type=container", "--filter", "event=exec_die",
+        "--format", "{{.Actor.Attributes.execID}} {{.Actor.Attributes.exitCode}}",
+    )
+    exits = {}
+    for line in raw.splitlines():
+        match = DOCKER_EXEC_EXIT.fullmatch(line)
+        if match:
+            exits[match[1].decode("ascii")] = int(match[2])
+    return exits
+
+
 def collect_journald(db, private, env, cfg, start, end):
     """Collect HA systemd unit and kernel OOM diagnostics from host journald."""
     app_container = env["HA_APP_CONTAINER"]
@@ -2367,6 +2450,8 @@ def collect_journald(db, private, env, cfg, start, end):
     dns_upstreams = docker_dns_upstream_count() if dns_failures else None
     dns_reported = set()
     dns_rechecked = {}
+    exec_exits = None
+    exec_lookup_failed = False
     for line in raw.decode("utf-8", errors="replace").splitlines():
         if not line.strip():
             continue
@@ -2391,6 +2476,19 @@ def collect_journald(db, private, env, cfg, start, end):
         if not receipt:
             continue
         level, message, details, source_unit = receipt
+        exec_ref = details.get("dockerExecRef")
+        if exec_ref and len(exec_ref) == 64:
+            if exec_exits is None:
+                try:
+                    exec_exits = docker_exec_exit_codes(start, end)
+                except subprocess.SubprocessError:
+                    exec_lookup_failed = True
+                    exec_exits = {}
+            if exec_ref in exec_exits:
+                details["dockerExecTerminalState"] = "exit-event"
+                details["dockerExecExitCode"] = exec_exits[exec_ref]
+            elif exec_lookup_failed:
+                details["dockerExecEventLookup"] = "failed"
         if (
             message == "HA app readiness: renderer unavailable"
             and details.get("rendererProbe") in READINESS_STOPPING_PROBES

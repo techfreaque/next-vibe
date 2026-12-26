@@ -8,6 +8,7 @@ import json
 import multiprocessing
 from pathlib import Path
 import sqlite3
+import subprocess
 import tempfile
 import time
 import unittest
@@ -28,6 +29,97 @@ host = load("host-evidence")
 
 
 class Evidence(unittest.TestCase):
+    def test_acme_outcomes_are_archived_without_challenge_secrets(self):
+        challenge = {
+            "logger": "tls.issuance.acme",
+            "identifier": "www.example.test",
+            "level": "info",
+            "msg": "served key authentication",
+            "challenge_type": "http-01",
+            "distributed": False,
+            "remote": "192.0.2.3",
+            "uri": "/.well-known/acme-challenge/sensitive-token",
+        }
+        events = [
+            challenge,
+            {**challenge, "identifier": "other.example"},
+            {**challenge, "logger": "tls.issuance.acme.acme_client",
+             "msg": "authorization finalized", "authz_status": "valid"},
+            {**challenge, "level": "warn", "msg": "looking up info for HTTP challenge",
+             "error": "no information found to solve challenge for identifier: www.example.test"},
+        ]
+        stdout = "\n".join(f"2026-12-26T11:00:0{index}Z " + json.dumps(event)
+                           for index, event in enumerate(events))
+        proc = MagicMock(stdout=io.StringIO(stdout), stderr=io.StringIO(), **{"wait.return_value": 0})
+        with closing(sqlite3.connect(":memory:")) as db, patch.object(
+            host.subprocess, "Popen", return_value=proc,
+        ):
+            edge.spool(db)
+            db.execute("CREATE TABLE lines(day,source,line)")
+            host.collect_logs(db, "caddy", 1, 2, "caddy", {"node": "s1", "domain": "example.test"})
+            reports = [json.loads(row[0]) for row in db.execute("SELECT payload FROM reports")]
+            archive = [json.loads(row[0]) for row in db.execute("SELECT line FROM lines ORDER BY rowid")]
+        self.assertEqual([entry["message"] for entry in archive], [
+            "Caddy served HTTP-01 challenge response",
+            "Caddy certificate authorization finalized",
+            "Caddy HTTP challenge lookup",
+        ])
+        self.assertEqual([entry["hostRuntimeReceipt"] for entry in archive], [
+            {"acmeSite": "www", "acmeChallenge": "http-01", "acmeDistributed": False},
+            {"acmeSite": "www", "acmeAuthorization": "valid"},
+            {"acmeSite": "www", "caddyCause": "no-challenge-info"},
+        ])
+        self.assertEqual([report["level"] for report in reports], ["warn"])
+        for secret in ("sensitive-token", "192.0.2.3", "www.example.test"):
+            self.assertNotIn(secret, json.dumps([reports, archive]))
+
+    def test_journal_probe_history_preserves_the_failed_boundary(self):
+        samples = (
+            (
+                "ha-app-readiness@next-vibe-app.service",
+                "db=false app=ready readiness=v1-db-unavailable dbPath=remote "
+                "dbProbe=connect-timeout dbProbeConnectMs=1220 dbProbeIoFullMs=170",
+                {"dbPath": "remote", "dbProbe": "connect-timeout",
+                 "dbProbeConnectMs": "1220", "dbProbeIoFullMs": "170"},
+            ),
+            (
+                "ha-app-readiness@next-vibe-app.service",
+                "db=true app=unavailable rendererProbe=deadline "
+                "rendererProbeBoundary=response-headers rendererProbeMs=855 hostCpuStealPct=5",
+                {"rendererProbe": "deadline", "rendererProbeBoundary": "response-headers",
+                 "rendererProbeMs": "855", "hostCpuStealPct": "5"},
+            ),
+            (
+                "ha-failover-watch.service",
+                "app probe failing while its database answers: "
+                "probeStartedAt=2026-12-26T13:34:58.000Z curlExit=28 probePhase=response-transfer",
+                {"failoverEvent": "app-probe-failing", "probeStartedAt": "2026-12-26T13:34:58.000Z",
+                 "curlExit": 28, "probePhase": "response-transfer"},
+            ),
+            (
+                "ha-failover-watch.service",
+                "S2 role SSH probe over WireGuard failed: peerProbeExit=124",
+                {"failoverEvent": "peer-probe-failed", "peerProbe": "wireguard-role-ssh",
+                 "peerProbeExit": 124, "causeAttribution": "unverified"},
+            ),
+        )
+        for unit, line, expected in samples:
+            with self.subTest(unit=unit, line=line):
+                level, message, receipt, _ = host.journal_diagnostic_receipt(
+                    {"_SYSTEMD_UNIT": unit, "MESSAGE": line + " location=https://private.example/path"},
+                    "next-vibe-app",
+                )
+                timestamp = "2026-12-26T13:35:00Z"
+                report = edge.report_with_occurrence_evidence({
+                    "level": level, "message": message,
+                    "metadata": [{"lastSeen": timestamp, "hostRuntimeReceipt": receipt}],
+                })
+                history = report["metadata"][1]["occurrenceEvidence"]
+                self.assertEqual(history["lastSeen"], timestamp)
+                for key, value in expected.items():
+                    self.assertEqual(history[key], value)
+                self.assertNotIn("location", history)
+
     def test_delivery_preserves_allowlisted_evidence_from_each_report_window(self):
         windows = [
             {"lastSeen": "2026-12-26T13:35:45Z", "reason": "renderer-deadline"},
@@ -50,6 +142,9 @@ class Evidence(unittest.TestCase):
                         "reportedBy": "s1",
                         "hostRuntimeReceipt": {
                             "upstreamReadinessDetail": window["reason"],
+                            "requestClass": "rsc-navigation",
+                            "targetClass": "app-origin",
+                            "durationBucket": "over-500ms",
                             "notInHistory": "full diagnostic",
                         },
                     }],
@@ -63,6 +158,9 @@ class Evidence(unittest.TestCase):
                 "occurrences": 2,
                 "reportedBy": "s1",
                 "upstreamReadinessDetail": window["reason"],
+                "requestClass": "rsc-navigation",
+                "targetClass": "app-origin",
+                "durationBucket": "over-500ms",
             }
             for window in windows
         ])
@@ -1138,6 +1236,53 @@ class Evidence(unittest.TestCase):
         self.assertEqual(reset_receipt, (level, message, details, unit))
         other = {**entry, "MESSAGE": 'time="2026-12-19T16:07:04Z" level=error msg="Error running exec 86a5 in container: exec attach failed: OCI runtime exec failed"'}
         self.assertEqual(host.journal_diagnostic_receipt(other, "next-vibe-app")[1], "Docker daemon error")
+
+    def test_journal_exec_failures_match_only_exact_terminal_events(self):
+        exec_refs = ("a" * 64, "b" * 64, "c" * 64)
+        raw = "\n".join(
+            json.dumps({
+                "_SYSTEMD_UNIT": "docker.service",
+                "__REALTIME_TIMESTAMP": str((101 + index) * 1_000_000),
+                "MESSAGE": f'level=error msg="Error running exec {ref} in container: '
+                           'exec attach failed: write unix /run/docker.sock->@: broken pipe"',
+            })
+            for index, ref in enumerate(exec_refs)
+        ).encode()
+
+        for event_lookup_failed in (False, True):
+            with self.subTest(event_lookup_failed=event_lookup_failed):
+                def command(*args):
+                    if args[0] == "docker":
+                        if event_lookup_failed:
+                            raise subprocess.CalledProcessError(1, args)
+                        return f"{exec_refs[0]} 0\n{exec_refs[1]} 137\n{exec_refs[2][:-1]} 1\n".encode()
+                    return raw if "-u" in args else b""
+
+                with closing(sqlite3.connect(":memory:")) as db, patch.object(
+                    host, "command", side_effect=command,
+                ) as mocked:
+                    edge.spool(db)
+                    db.execute("CREATE TABLE lines(day,source,line)")
+                    host.collect_journald(db, db, {"HA_APP_CONTAINER": "app"}, {"node": "s1"}, 100, 120)
+                    reports = [json.loads(row[0]) for row in db.execute("SELECT payload FROM reports ORDER BY id")]
+
+                self.assertEqual(sum(call.args[0] == "docker" for call in mocked.call_args_list), 1)
+                self.assertEqual([report["level"] for report in reports], ["error"] * 3)
+                receipts = [
+                    edge.report_with_occurrence_evidence(report)["metadata"][1]["occurrenceEvidence"]
+                    for report in reports
+                ]
+                self.assertEqual([receipt["dockerExecRef"] for receipt in receipts], list(exec_refs))
+                self.assertEqual(
+                    [receipt.get("dockerExecExitCode") for receipt in receipts],
+                    [None, None, None] if event_lookup_failed else [0, 137, None],
+                )
+                self.assertEqual(
+                    [receipt["dockerExecTerminalState"] for receipt in receipts],
+                    ["unknown"] * 3 if event_lookup_failed else ["exit-event", "exit-event", "unknown"],
+                )
+                if event_lookup_failed:
+                    self.assertTrue(all(receipt["dockerExecEventLookup"] == "failed" for receipt in receipts))
 
     def test_admission_probe_writer_close_remains_reportable(self):
         event = {
@@ -2494,7 +2639,7 @@ class Evidence(unittest.TestCase):
         }
         self.assertEqual(
             host.runtime_diagnostic_receipt("caddy", json.dumps(challenge), domain),
-            ("warn", "Caddy HTTP challenge lookup", {"caddyCause": "no-challenge-info"}, None),
+            ("warn", "Caddy HTTP challenge lookup", {"caddyCause": "no-challenge-info", "acmeSite": "apex"}, None),
         )
         # Redis
         self.assertIsNone(
