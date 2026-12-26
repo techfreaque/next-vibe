@@ -12,7 +12,7 @@ import { join } from "node:path";
 import { isMainThread, Worker } from "node:worker_threads";
 
 import type { ParsedMail } from "mailparser";
-import { RunningTaskRegistry } from "next-vibe/tasks/watchdog/registry";
+import { beginPhase } from "next-vibe/tasks/watchdog/phase-tracker";
 
 import { getSrcDir } from "@/env/paths";
 
@@ -181,7 +181,7 @@ export async function parseMail(
     const { simpleParser } = await import("mailparser");
     return simpleParser(raw, options);
   }
-  const endPhase = RunningTaskRegistry.beginPhase("mail-parse:worker");
+  const endPhase = beginPhase("mail-parse:worker");
   try {
     const reply = await send({
       id: state.nextId++,

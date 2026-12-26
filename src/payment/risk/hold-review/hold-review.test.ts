@@ -115,7 +115,13 @@ void mock.module("../facts", () => ({
       blockedCardOwner && evidence?.cardIdentity === whopCardFingerprint(fixtureCard)
         ? [blockedCardOwner]
         : [];
-    return Promise.resolve({ count: deletedUserRefs.length, userIds: [], deletedUserRefs });
+    return Promise.resolve({
+      count: deletedUserRefs.length,
+      userIds: [],
+      strongCount: deletedUserRefs.length,
+      strongUserIds: [],
+      deletedUserRefs,
+    });
   },
 }));
 const mails: PlatformMailInput[] = [];

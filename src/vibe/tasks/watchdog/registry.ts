@@ -22,6 +22,12 @@ import { watchForAccessRevocation } from "../../identity/auth/account-access";
 import { users } from "../../identity/user/db";
 import { createEndpointLogger } from "../../logger/server";
 import { cronTasks } from "../cron/db";
+import {
+  activePhases,
+  beginPhase,
+  finishedRuns,
+  pushFinished,
+} from "./phase-tracker";
 
 interface RunningTaskEntry {
   controller: AbortController;
@@ -34,54 +40,13 @@ interface RunningTaskEntry {
   stopAccessWatch: () => void;
 }
 
-interface FinishedTaskEntry {
-  label: string;
-  startedAt: number;
-  endedAt: number;
-}
-
-/**
- * How many finished runs to remember. The event-loop lag probe samples on the
- * first tick AFTER a stall, so a run that caused the stall and then finished
- * (or whose bookkeeping blocked right after it unregistered) was invisible:
- * prod lag rows 2026-11-15 named no task although a cron run had ended a few
- * ms before the stall began.
- */
-const FINISHED_RING_SIZE = 60;
-
-interface PhaseEntry {
-  label: string;
-  startedAt: number;
-}
-
 declare global {
   var __vibeRunningTasks: Map<string, RunningTaskEntry> | undefined;
-  var __vibeFinishedTasks: FinishedTaskEntry[] | undefined;
-  var __vibeActivePhases: Map<number, PhaseEntry> | undefined;
-  var __vibePhaseSeq: number | undefined;
 }
 
 function entries(): Map<string, RunningTaskEntry> {
   globalThis.__vibeRunningTasks ??= new Map();
   return globalThis.__vibeRunningTasks;
-}
-
-function finished(): FinishedTaskEntry[] {
-  globalThis.__vibeFinishedTasks ??= [];
-  return globalThis.__vibeFinishedTasks;
-}
-
-function phases(): Map<number, PhaseEntry> {
-  globalThis.__vibeActivePhases ??= new Map();
-  return globalThis.__vibeActivePhases;
-}
-
-function pushFinished(entry: FinishedTaskEntry): void {
-  const ring = finished();
-  ring.push(entry);
-  if (ring.length > FINISHED_RING_SIZE) {
-    ring.splice(0, ring.length - FINISHED_RING_SIZE);
-  }
 }
 
 export class RunningTaskRegistry {
@@ -191,16 +156,7 @@ export class RunningTaskRegistry {
    * out; while it runs it is listed like any other phase.
    */
   static beginPhase(label: string, minRecordedMs = 0): () => void {
-    globalThis.__vibePhaseSeq = (globalThis.__vibePhaseSeq ?? 0) + 1;
-    const id = globalThis.__vibePhaseSeq;
-    const startedAt = Date.now();
-    phases().set(id, { label, startedAt });
-    return (): void => {
-      const endedAt = Date.now();
-      if (phases().delete(id) && endedAt - startedAt >= minRecordedMs) {
-        pushFinished({ label, startedAt, endedAt });
-      }
-    };
+    return beginPhase(label, minRecordedMs);
   }
 
   /** Abort a run held by this process. False = no local run (orphan / other process). */
@@ -229,14 +185,14 @@ export class RunningTaskRegistry {
   static activeSince(
     sinceMs: number,
   ): { label: string; startedAt: number; endedAt: number | null }[] {
-    const running = [...entries().values(), ...phases().values()].map(
+    const running = [...entries().values(), ...activePhases().values()].map(
       (entry) => ({
         label: entry.label,
         startedAt: entry.startedAt,
         endedAt: null,
       }),
     );
-    const ended = finished().filter((entry) => entry.endedAt >= sinceMs);
+    const ended = finishedRuns().filter((entry) => entry.endedAt >= sinceMs);
     return [...running, ...ended];
   }
 

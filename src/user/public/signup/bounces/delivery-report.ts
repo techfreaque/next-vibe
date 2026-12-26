@@ -1,6 +1,6 @@
 import "server-only";
 
-import { RunningTaskRegistry } from "next-vibe/tasks/watchdog/registry";
+import { beginPhase } from "next-vibe/tasks/watchdog/phase-tracker";
 
 import { parseMail } from "@/messenger/mail-parser/parse-mail";
 
@@ -197,9 +197,7 @@ export async function parseDeliveryReport(
   ) {
     return null;
   }
-  const endParse = RunningTaskRegistry.beginPhase(
-    "signup-bounce:parse-delivery-report",
-  );
+  const endParse = beginPhase("signup-bounce:parse-delivery-report");
   const parsed = await parseMail(raw, {
     keepDeliveryStatus: true,
     keepCidLinks: true,
