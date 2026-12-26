@@ -251,6 +251,43 @@ describe("content-policy failover", () => {
     ).toBeNull();
   });
 
+  it("tries an alternate route when the endpoint no longer knows the model (404, 410)", async () => {
+    for (const status of [404, 410]) {
+      const primary = fakeModel("primary", [apiError(status, "")]);
+      const alternate = fakeModel("alternate", ["ok"]);
+      const resolve = mock(() =>
+        Promise.resolve({ model: alternate, onFailover: () => undefined }),
+      );
+
+      await withContentRefusalFailover(primary, resolve).doStream(options);
+
+      expect(resolve).toHaveBeenCalledWith("model-unavailable", options);
+      expect(primary.calls).toBe(1);
+      expect(alternate.calls).toBe(1);
+    }
+  });
+
+  it("continues on the next route when our provider account is out of credits (402)", async () => {
+    const primary = fakeModel("primary", [
+      apiError(402, JSON.stringify({
+        error: {
+          message: "Your OpenUncensored credits are used up.",
+          code: "insufficient_quota",
+        },
+      })),
+    ]);
+    const alternate = fakeModel("alternate", ["ok"]);
+    const resolve = mock(() =>
+      Promise.resolve({ model: alternate, onFailover: () => undefined }),
+    );
+
+    await withContentRefusalFailover(primary, resolve).doStream(options);
+
+    expect(resolve).toHaveBeenCalledWith("insufficient-balance", options);
+    expect(primary.calls).toBe(1);
+    expect(alternate.calls).toBe(1);
+  });
+
   it("sends a refused request once to the next route and stays there", async () => {
     const nano = fakeModel("nano", [contentPolicy()]);
     const gab = fakeModel("gab", []);

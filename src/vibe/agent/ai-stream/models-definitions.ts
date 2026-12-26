@@ -8376,6 +8376,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     weaknesses: [ModelUtility.CODING, ModelUtility.ANALYSIS],
   },
   [ChatModelId.HERMES_4_405B]: {
+    enabled: false, // delisted: OpenRouter answers 404 "no provider serves this model anymore" for "nousresearch/hermes-4-405b" (verified 2026-12-26); page and stored picks resolve to the successor
     // Nous Research's Hermes 4 on Llama 3.1 405B, hybrid reasoning. Lightly
     // aligned open weights (steerable, fewer refusals than the labs), NOT
     // abliterated, so OPEN tier, not UNCENSORED. OpenRouter (checked
@@ -8411,6 +8412,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
       },
     ],
     utilities: [
+      ModelUtility.LEGACY,
       ModelUtility.CREATIVE,
       ModelUtility.ROLEPLAY,
       ModelUtility.CHAT,
@@ -11299,6 +11301,8 @@ export const chatModelSuccessors: Partial<Record<ChatModelId, ChatModelId>> = {
   [ChatModelId.DEEPSEEK_V4_1_FLASH_CORALBRICKS]:
     ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
   [ChatModelId.QWEN4_CREEKSIDE]: ChatModelId.QWEN_4_35B_UNCENSORED,
+  // No provider serves it anymore. Open and smart like GLM 5.3, not uncensored.
+  [ChatModelId.HERMES_4_405B]: ChatModelId.GLM_5_3,
   [ChatModelId.DEEPSEEK_V31]: ChatModelId.DEEPSEEK_V4_1_FLASH,
   [ChatModelId.DEEPSEEK_V32]: ChatModelId.DEEPSEEK_V4_1_FLASH,
   [ChatModelId.DEEPSEEK_V4_FLASH]: ChatModelId.DEEPSEEK_V4_1_FLASH,

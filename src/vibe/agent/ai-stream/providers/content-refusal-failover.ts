@@ -173,10 +173,17 @@ export function isRegionRefusal(
 
 // The provider rejected the selected model at its endpoint, even when its
 // catalog listed that route. Another route for the same model can still serve.
+// We only ever post to a provider's fixed completions URL, so a 404 or 410
+// there names the model, whatever the body says. Prod 2026-12-24..26
+// mybBkOE3mt8bD98p, n8shErEUiwyXocr3: NanoGPT answered its Ergo route with
+// 404 and 46 requests failed although OpenUncensored serves the same model.
 export function isUnsupportedModelRoute(
   status: number | undefined,
   body: string | undefined,
 ): boolean {
+  if (status === 404 || status === 410) {
+    return true;
+  }
   if (status !== 400 || body === undefined) {
     return false;
   }
@@ -196,12 +203,12 @@ export function classifyRouteRefusal(
   ) {
     return null;
   }
-  if (
-    error.statusCode === 402 &&
-    /can use up to \d+ credits based on its maximum output setting,?\s*but only \d+ credits are available|insufficient[ _-]balance/i.test(
-      error.responseBody,
-    )
-  ) {
+  // 402 is our own account at this provider: too little balance for this
+  // request, however the provider words it. The user's request is fine, so
+  // the next route takes it. Prod 2026-12-25 16:38-17:22: OpenUncensored's
+  // `insufficient_quota` matched none of the wordings listed here before and
+  // ended GLM 5.3 and Kimi K3.1 Pro Uncensored turns that had other routes.
+  if (error.statusCode === 402) {
     return "insufficient-balance";
   }
   if (
@@ -273,11 +280,11 @@ export function classifyRouteRefusal(
       return null;
     }
   }
-  if (error.statusCode !== 400) {
-    return null;
-  }
   if (isUnsupportedModelRoute(error.statusCode, error.responseBody)) {
     return "model-unavailable";
+  }
+  if (error.statusCode !== 400) {
+    return null;
   }
   try {
     return contentPolicyErrorSchema.safeParse(JSON.parse(error.responseBody))
