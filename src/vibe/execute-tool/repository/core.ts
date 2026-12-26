@@ -217,6 +217,22 @@ export class RouteExecutionExecutor {
         const gluedAliasHint = readAliasHint
           ? null
           : getGluedSuffixAliasHint(trimmedToolName);
+        const hasAngleBracket = /[<>]/.test(trimmedToolName);
+        // Retain catalog names only. A model may put its markup, a
+        // placeholder or user text in the name, so the raw segments stay out.
+        const angleBracketAliases = hasAngleBracket
+          ? [
+              ...new Set(
+                trimmedToolName
+                  .split(/[<>]/)
+                  .filter(
+                    (segment) =>
+                      /^[a-z][a-z0-9_-]*$/i.test(segment) &&
+                      typeof getFullPath(segment) === "string",
+                  ),
+              ),
+            ].slice(0, 4)
+          : undefined;
         return withRouteFailureSource(
           fail({
             message: readAliasHint
@@ -254,7 +270,12 @@ export class RouteExecutionExecutor {
             requestedToolHasNewline: /[\r\n]/.test(trimmedToolName),
             requestedToolStartsWithBrace: trimmedToolName.startsWith("{"),
             requestedToolHasBrace: trimmedToolName.includes("{"),
-            requestedToolHasAngleBracket: /[<>]/.test(trimmedToolName),
+            requestedToolHasAngleBracket: hasAngleBracket,
+            ...(angleBracketAliases && {
+              angleBracketAliasCandidates: angleBracketAliases,
+              angleBracketAtStart: /^[<>]/.test(trimmedToolName),
+              angleBracketAtEnd: /[<>]$/.test(trimmedToolName),
+            }),
             requestedToolHasThinkClose: trimmedToolName.includes("</think>"),
             requestedToolHasToolCallTag:
               /<\/?(?:tool_calls?|function_calls?)\b/i.test(trimmedToolName),

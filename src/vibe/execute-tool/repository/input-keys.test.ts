@@ -122,6 +122,33 @@ it("helps the caller discover registered tools after a local catalog miss", asyn
   }
 });
 
+it("keeps safe catalog evidence when a malformed tool name contains brackets", async () => {
+  const result = await RouteExecutionExecutor.executeGenericHandler({
+    toolName: "cortex-read<private fixture text>",
+    data: {},
+    user: admin,
+    locale: defaultLocale,
+    logger,
+    platform: Platform.AI,
+    toolExecutionContext: makeHeadlessContext(undefined, undefined, "UTC"),
+    preloadedHandler: null,
+  });
+  expect(result).toMatchObject({ success: false });
+  if (!result.success) {
+    const source = httpFailureSource(result);
+    expect(source).toMatchObject({
+      denialCode: "tool-route-not-in-local-catalog",
+      evidence: {
+        requestedToolHasAngleBracket: true,
+        angleBracketAtStart: false,
+        angleBracketAtEnd: true,
+        angleBracketAliasCandidates: ["cortex-read"],
+      },
+    });
+    expect(JSON.stringify(source)).not.toContain("private fixture text");
+  }
+});
+
 it("names the registered read tool for a '-get' guess of it", async () => {
   // prod 2026-12-18: "support-ticket-admin-get" for the read tool
   // "support-ticket-admin"; the refusal now names the tool to call.
