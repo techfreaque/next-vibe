@@ -90,9 +90,15 @@ export async function recoverIncognitoThreadDelivery(params: {
         locale,
       );
 
+      // A transport failure leaves the mailbox state unknown. Clearing the
+      // run here would remove Stop even if the server still has an active turn.
+      if (!pending.success) {
+        return false;
+      }
+
       if (
-        pending.success &&
-        (pending.data.deliveryId !== null || pending.data.messages.length > 0)
+        pending.data.deliveryId !== null ||
+        pending.data.messages.length > 0
       ) {
         flushCacheWrites(key);
         const delivered = pending.data.messages;

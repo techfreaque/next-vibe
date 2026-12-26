@@ -10,7 +10,11 @@ import {
 } from "bun:test";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
-import { success } from "next-vibe/core/route/response.schema";
+import {
+  ErrorResponseTypes,
+  failInline,
+  success,
+} from "next-vibe/core/route/response.schema";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
@@ -233,5 +237,33 @@ describe("recoverIncognitoThreadDelivery (T-170 client recovery)", () => {
     );
     expect(mutateSpy).not.toHaveBeenCalled();
     useAIStreamStore.getState().removeIncognitoStream(threadId);
+  });
+
+  it("keeps the active run when the replay-gap mailbox read fails", async () => {
+    const threadId = crypto.randomUUID();
+    useAIStreamStore.getState().addIncognitoStream(threadId);
+    fetchSpy = spyOn(apiClient, "fetch").mockResolvedValue(
+      failInline({
+        message: "Failed to fetch",
+        errorType: ErrorResponseTypes.HTTP_ERROR,
+      }),
+    );
+    mutateSpy = spyOn(apiClient, "mutate");
+
+    try {
+      const recovered = await recoverIncognitoThreadDelivery({
+        threadId,
+        user: guestUser,
+        logger,
+        locale: defaultLocale,
+        fromReplayGap: true,
+      });
+
+      expect(recovered).toBe(false);
+      expect(useAIStreamStore.getState().incognitoStreams.has(threadId)).toBe(true);
+      expect(mutateSpy).not.toHaveBeenCalled();
+    } finally {
+      useAIStreamStore.getState().removeIncognitoStream(threadId);
+    }
   });
 });
