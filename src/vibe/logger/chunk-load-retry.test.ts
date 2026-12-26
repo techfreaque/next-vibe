@@ -192,6 +192,7 @@ describe("chunk load retry", () => {
     try {
       const flaky = flakyEnsureChunk([chunkError("error"), chunkError("error")]);
       const gate: { open: (() => void) | null } = { open: null };
+      const freshUrls: number[] = [];
       const ensure = withChunkLoadRetry(flaky.ensureChunk, {
         ...readyEnvironment(),
         waitForTransport: async () => undefined,
@@ -199,6 +200,9 @@ describe("chunk load retry", () => {
           new Promise<void>((resolve) => {
             gate.open = resolve;
           }),
+      }, () => {
+        freshUrls.push(flaky.calls());
+        return () => undefined;
       });
       const load = ensure(111787);
       for (let i = 0; i < 10 && gate.open === null; i++) {
@@ -209,6 +213,8 @@ describe("chunk load retry", () => {
       gate.open?.();
       await expect(load).resolves.toBeUndefined();
       expect(flaky.calls()).toBe(3);
+      // Only the third download asks under a new URL.
+      expect(freshUrls).toEqual([2]);
       expect(await chunkRetryFor(CHUNK_PATH)?.settlement).toBe(true);
     } finally {
       timings.mockRestore();
@@ -365,10 +371,9 @@ describe("chunk load retry", () => {
     expect(flaky.calls()).toBe(4);
   });
 
-  it("leaves loader timeouts, missing chunks and other errors to chunk reload", async () => {
+  it("leaves loader timeouts and other errors to chunk reload", async () => {
     for (const failure of [
       chunkError("timeout"),
-      chunkError("missing"),
       new TypeError("Cannot read properties of undefined"),
     ]) {
       const flaky = flakyEnsureChunk([failure]);
@@ -477,7 +482,14 @@ describe("chunk load retry", () => {
         expect.stringContaining("?vibe-retry="),
       ]);
       expect(runtime.u?.(111787)).toBe(CHUNK_PATH);
-      timings.mockReturnValue({ ...cached, deliveryType: null });
+      // Firefox names neither a cache delivery nor a status (prod uHVkvhY3ZF2YEMH0).
+      timings.mockReturnValue({
+        ...cached,
+        deliveryType: null,
+        responseStatus: null,
+      });
+      expect(retryableChunkPath(chunkError("missing"))).toBe(CHUNK_PATH);
+      timings.mockReturnValue({ ...cached, responseStatus: 404 });
       expect(retryableChunkPath(chunkError("missing"))).toBeNull();
     } finally {
       timings.mockRestore();

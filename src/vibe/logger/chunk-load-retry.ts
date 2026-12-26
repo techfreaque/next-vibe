@@ -19,8 +19,8 @@
  * a gateway in the visitor's path timed it out (prod dHsTHhN_HuniknE9,
  * 2026-12-18 20:41: 504 after exactly 30 s over HTTP/1.1 while the document
  * came through our edge). That retry uses a cache-busting query so the
- * gateway cannot answer from a cached error. Bypass the cache when a cached
- * script fails to register its webpack chunk as well. A visible
+ * gateway cannot answer from a cached error. A script that loaded without
+ * registering its chunk gets the same new URL. A visible
  * loader timeout can retry when a unique timing shows no request started.
  * If a browser suspends the retry, let it make one foreground attempt.
  */
@@ -61,18 +61,20 @@ export function isGatewayChunkFailure(
   );
 }
 
-function isCachedMissingScript(
+/**
+ * The script's load event fired and webpack still found no registered chunk:
+ * whatever answered was not the script we built. The browser would serve the
+ * same body again (prod KlZ0uDyx1nTT9X85: a cached HTTP 200 of another media
+ * type survived the page reload; uHVkvhY3ZF2YEMH0: Firefox, 2 ms, no status),
+ * so only a download under a fresh URL can answer differently.
+ */
+function isUnregisteredScript(
   diagnostics: ReturnType<typeof chunkLoadDiagnostics>,
 ): boolean {
-  // A reload reused the same cached HTTP 200 script after a syntax error,
-  // so webpack still found no registered module after reloading the page.
   return (
     diagnostics.chunkFailKind === "missing" &&
     diagnostics.resourceOrigin === "same-origin" &&
-    diagnostics.resourceTimingInitiator === "script" &&
-    diagnostics.resourceTimingCandidateCount === 1 &&
-    diagnostics.responseStatus === 200 &&
-    diagnostics.deliveryType === "cache"
+    (diagnostics.responseStatus ?? 0) < 400
   );
 }
 
@@ -287,7 +289,7 @@ function pathForRetry(
   const status = diagnostics.responseStatus ?? null;
   if (
     diagnostics.chunkUrl &&
-    (isGatewayChunkFailure(diagnostics) || isCachedMissingScript(diagnostics))
+    (isGatewayChunkFailure(diagnostics) || isUnregisteredScript(diagnostics))
   ) {
     return diagnostics.chunkUrl;
   }
@@ -432,12 +434,12 @@ export function withChunkLoadRetry(
         const connectivityAtRetry = environment.getConnectivityEpoch?.();
         const bypassCache =
           isGatewayChunkFailure(diagnostics) ||
-          isCachedMissingScript(diagnostics);
-        const downloadAgain = (): Promise<void> => {
+          isUnregisteredScript(diagnostics);
+        const downloadAgain = (freshUrl = bypassCache): Promise<void> => {
           // A suspended retry did not replace the bad cache entry. Keep
           // bypassing it when the existing recovery resumes. webpack reads
           // the URL synchronously, so this applies to this download alone.
-          const restoreUrl = bypassCache ? bustNextLoad?.(key) : undefined;
+          const restoreUrl = freshUrl ? bustNextLoad?.(key) : undefined;
           try {
             return ensureChunk(chunkId);
           } finally {
@@ -467,7 +469,9 @@ export function withChunkLoadRetry(
             await environment.waitForReachable(Date.now());
             await waitUntilReady(environment);
             attempts = 2;
-            return downloadAgain();
+            // The network answers other requests while this URL was lost
+            // twice (prod I1DcYI0k5R2Ym9y6): ask under a new one.
+            return downloadAgain(true);
           }
           if (
             (environment.isReady() && !browserInterruptedRetry) ||
