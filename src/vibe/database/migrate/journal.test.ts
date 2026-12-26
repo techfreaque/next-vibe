@@ -5,6 +5,7 @@ import { Pool } from "pg";
 import { databaseEnv } from "../env";
 import {
   applyMissingMigrations,
+  BlockedMigrationsError,
   dateNewEntriesLast,
   type MigrationJournal,
   readJournaledMigrations,
@@ -134,6 +135,37 @@ describe.skipIf(!isPostgres)("applyMissingMigrations", () => {
     await pool.query("SELECT late, newer FROM t");
   });
 
+  it("names every entry that is there but not recorded, and changes nothing", async () => {
+    const run = (list: JournaledMigration[]): Promise<Error | null> =>
+      applyMissingMigrations(drizzle(pool), list).then(
+        () => null,
+        (error: Error) => error,
+      );
+    // Skipped by an older release and added by hand; renamed after it ran.
+    const byHand = migration("a2", 110, ["ALTER TABLE t ADD COLUMN late int"]);
+    const renamed = migration("b2", 210, ["ALTER TABLE t ADD COLUMN newer int"]);
+    const skipped = migration("b3", 220, ["ALTER TABLE t ADD COLUMN skipped int"]);
+    await pool.query(
+      "INSERT INTO __drizzle_migrations__ (hash, created_at) VALUES ('hash-old-name', 205)",
+    );
+    const list = [a, byHand, b, renamed, skipped, c];
+    const error = await run(list);
+    expect(error).toBeInstanceOf(BlockedMigrationsError);
+    const text = error?.message ?? "";
+    expect(text).toContain("drizzle/a2.sql (older than the newest applied one)");
+    expect(text).toContain("drizzle/b2.sql");
+    expect(text).not.toContain("b3.sql");
+    expect(text).toContain("1 recorded row(s) match no migration");
+    const columns = `SELECT 1 FROM information_schema.columns WHERE table_name = 't' AND column_name = 'skipped'`;
+    expect((await pool.query(columns)).rows).toHaveLength(0);
+    // The printed lines are the way out: the entry nobody applied still runs.
+    for (const line of text.matchAll(/INSERT INTO [^;]+;/g)) {
+      await pool.query(line[0]);
+    }
+    expect(await run(list)).toBeNull();
+    expect((await pool.query(columns)).rows).toHaveLength(1);
+  });
+
   it("leaves nothing behind when one statement fails", async () => {
     const good = migration("d", 400, ["CREATE TABLE kept (id int)"]);
     const bad = migration("e", 500, ["ALTER TABLE missing ADD COLUMN x int"]);
@@ -144,6 +176,6 @@ describe.skipIf(!isPostgres)("applyMissingMigrations", () => {
       `SELECT to_regclass('public.kept')::text AS kept,
         (SELECT count(*) FROM __drizzle_migrations__) AS count`,
     );
-    expect(rows).toEqual([{ kept: null, count: "3" }]);
+    expect(rows).toEqual([{ kept: null, count: "7" }]);
   });
 });

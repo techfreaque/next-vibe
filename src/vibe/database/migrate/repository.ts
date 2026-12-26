@@ -123,7 +123,7 @@ export class DatabaseMigrationRepository {
           try {
             await client.query(sql);
           } catch (execError) {
-            const msg = parseError(execError).message;
+            const msg = `drizzle/${file}: ${parseError(execError).message}. If this database already has everything in the file (it ran under another name, or was added by hand), record it and migrate again: INSERT INTO __drizzle_migrations__ (hash, created_at) VALUES ('${file}', ${String(Date.now())});`;
             logger.error(`PGlite migration failed on file: ${file}`, {
               error: msg,
             });

@@ -15,9 +15,11 @@ import { readMigrationFiles } from "drizzle-orm/migrator";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { z } from "zod";
 
+import { parseError } from "../../core/utils/parse-error";
 import {
-  findUnappliedMigrations,
+  type AppliedMigrationRow,
   type JournaledMigration,
+  matchMigrations,
 } from "./match";
 
 /** Keep in sync with drizzle.config.ts. */
@@ -66,9 +68,83 @@ export interface AppliedMigrations {
   late: string[];
 }
 
+/** What a statement answers when its object is already there. */
+const ALREADY_THERE = new Set([
+  "42701", // duplicate column
+  "42P06", // duplicate schema
+  "42P07", // duplicate table or index
+  "42710", // duplicate object (constraint, type, ...)
+  "42723", // duplicate function
+]);
+
+/** Lock contention: the caller retries the whole run. */
+const RETRYABLE = new Set(["55P03", "40P01"]);
+
+export interface BlockedMigration extends Omit<JournaledMigration, "sql"> {
+  /** What the database answered. */
+  reason: string;
+  /** Older than the newest entry the database has: skipped by older releases. */
+  late: boolean;
+}
+
+/**
+ * PostgreSQL's code for a failed statement. Read here and not through
+ * error-diagnostics: that module opens the server-only connection pool, and
+ * this one also runs in deploy scripts and client-reachable tooling.
+ */
+function postgresCode(error: Error): string | undefined {
+  const driver = error.cause instanceof Error ? error.cause : error;
+  return "code" in driver &&
+    typeof driver.code === "string" &&
+    /^[0-9A-Z]{5}$/.test(driver.code)
+    ? driver.code
+    : undefined;
+}
+
+const sqlText = (value: string): string => `'${value.replaceAll("'", "''")}'`;
+
+/**
+ * The entries that could not run, with the way out for whoever operates this
+ * database. Nothing is recorded as applied on their behalf: only a look at the
+ * schema can tell an entry that ran under another name from one that did not.
+ */
+export class BlockedMigrationsError extends Error {
+  constructor(
+    readonly blocked: readonly BlockedMigration[],
+    unknown: readonly AppliedMigrationRow[],
+  ) {
+    super(
+      [
+        `${blocked.length} migration(s) are not recorded in ${MIGRATIONS_TABLE} and could not run. Nothing was changed.`,
+        ...blocked.map(
+          ({ tag, reason, late }) =>
+            `- drizzle/${tag}.sql${late ? " (older than the newest applied one)" : ""}: ${reason}`,
+        ),
+        "Why: earlier releases skipped an entry dated before the newest applied one without a word, or this database ran the entry under another name, content or date before it was renamed, edited or squashed.",
+        ...(unknown.length > 0
+          ? [
+              `${unknown.length} recorded row(s) match no migration of this release (created_at ${unknown.map(({ createdAt }) => createdAt).join(", ")}).`,
+            ]
+          : []),
+        "What to do: back up the database, then compare each file above with your schema.",
+        "1. Everything in the file is already there: record it with its line below, then migrate again.",
+        ...blocked.map(
+          ({ hash, folderMillis, tag }) =>
+            `   INSERT INTO "${MIGRATIONS_TABLE}" (hash, created_at) VALUES (${sqlText(hash)}, ${folderMillis}); -- ${tag}`,
+        ),
+        "2. Only a part is there: run the missing statements of the file by hand, then record it as in 1.",
+        "3. Nothing is there: do not record it. Fix the reason shown and migrate again.",
+      ].join("\n"),
+    );
+    this.name = "BlockedMigrationsError";
+  }
+}
+
 /**
  * Apply every missing migration in journal order, in one transaction: a
- * failure leaves neither schema changes nor journal rows behind.
+ * failure leaves neither schema changes nor journal rows behind. An entry
+ * that is late or whose objects exist does not stop the run at once, so one
+ * attempt names all of them (BlockedMigrationsError).
  */
 export async function applyMissingMigrations(
   db: NodePgDatabase,
@@ -90,14 +166,37 @@ export async function applyMissingMigrations(
       createdAt: Number(row.created_at),
     }));
     const newest = Math.max(0, ...appliedRows.map((row) => row.createdAt));
-    const missing = findUnappliedMigrations(migrations, appliedRows);
+    const { missing, unknown } = matchMigrations(migrations, appliedRows);
+    const blocked: BlockedMigration[] = [];
     for (const migration of missing) {
-      for (const statement of migration.sql) {
-        await tx.execute(sql.raw(statement));
+      const late = migration.folderMillis <= newest;
+      try {
+        await tx.transaction(async (step) => {
+          for (const statement of migration.sql) {
+            await step.execute(sql.raw(statement));
+          }
+          await step.execute(
+            sql`INSERT INTO ${table} (hash, created_at) VALUES (${migration.hash}, ${migration.folderMillis})`,
+          );
+        });
+      } catch (error) {
+        const parsed = parseError(error);
+        const databaseCode = postgresCode(parsed);
+        if (databaseCode === undefined || RETRYABLE.has(databaseCode)) {
+          return await Promise.reject(parsed);
+        }
+        const { tag, hash, folderMillis } = migration;
+        const reason =
+          parsed.cause instanceof Error ? parsed.cause.message : parsed.message;
+        blocked.push({ tag, hash, folderMillis, reason, late });
+        // A new entry that fails for its own reason: later ones build on it.
+        if (!late && !ALREADY_THERE.has(databaseCode)) {
+          break;
+        }
       }
-      await tx.execute(
-        sql`INSERT INTO ${table} (hash, created_at) VALUES (${migration.hash}, ${migration.folderMillis})`,
-      );
+    }
+    if (blocked.length > 0) {
+      return await Promise.reject(new BlockedMigrationsError(blocked, unknown));
     }
     return {
       applied: missing.map((migration) => migration.tag),
