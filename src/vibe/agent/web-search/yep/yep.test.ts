@@ -311,9 +311,26 @@ describe("Yep response parsing", () => {
 
   it("logs Yep Search API error with retried=true and EXTERNAL_SERVICE_ERROR when the Retry-After retry also returns 503", async () => {
     const sleeps: number[] = [];
-    const { impl, calls } = fakeFetch(
-      { reason: "dependency_unavailable" },
-      { status: 503, headers: { "retry-after": "2" } },
+    const firstRequestId = "104db78d-5ab1-48cb-9767-bf05c6f7e600";
+    const retryRequestId = "01a2a276-a663-7f51-8f83-2739e940cc55";
+    let attempts = 0;
+    const impl: typeof globalThis.fetch = Object.assign(
+      () => {
+        attempts += 1;
+        return Promise.resolve(
+          Response.json(
+            { reason: "dependency_unavailable" },
+            {
+              status: 503,
+              headers: {
+                "retry-after": "2",
+                "x-request-id": attempts === 1 ? firstRequestId : retryRequestId,
+              },
+            },
+          ),
+        );
+      },
+      { preconnect: (): void => undefined },
     );
     const errors = spyOn(logger, "error").mockImplementation(() => undefined);
     try {
@@ -333,7 +350,7 @@ describe("Yep response parsing", () => {
       if (!result.success) {
         expect(result.errorType).toBe(ErrorResponseTypes.EXTERNAL_SERVICE_ERROR);
       }
-      expect(calls).toHaveLength(2);
+      expect(attempts).toBe(2);
       expect(sleeps).toEqual([2000]);
       expect(errors).toHaveBeenCalledWith(
         "Yep Search API error",
@@ -343,6 +360,13 @@ describe("Yep response parsing", () => {
             reason: "dependency_unavailable",
             retryAfterSeconds: 2,
             retried: true,
+            upstreamRequestId: retryRequestId,
+            firstFailure: {
+              upstreamRequestId: firstRequestId,
+              reason: "dependency_unavailable",
+              retryAfterSeconds: 2,
+              status: 503,
+            },
           }),
         }),
       );

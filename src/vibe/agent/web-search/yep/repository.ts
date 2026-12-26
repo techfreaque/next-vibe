@@ -342,6 +342,7 @@ export class YepSearchRepository {
                   : "unreadable",
                 retryAfterSeconds,
                 retried: attempt > 0,
+                firstFailure,
                 queryLength: query.length,
                 ...(reported?.reason === "malformed_request" && {
                   queryUtf8Bytes: Buffer.byteLength(query),
@@ -365,7 +366,15 @@ export class YepSearchRepository {
             await response.json(),
           );
           if (!parsedData.success) {
-            logger.error("Yep Search API invalid response", { query });
+            logger.error("Yep Search API invalid response", {
+              status: response.status,
+              phases: {
+                queryLength: query.length,
+                issueCount: parsedData.error.issues.length,
+                retried: attempt > 0,
+                firstFailure,
+              },
+            });
             return fail({
               message: t("get.errors.searchFailed.title"),
               errorType: ErrorResponseTypes.INTERNAL_ERROR,
@@ -394,6 +403,7 @@ export class YepSearchRepository {
         logger.error("Yep Search fetch error", {
           error: errorMessage,
           retried: attempt > 0,
+          firstFailure,
         });
         if (isTimeout) {
           return fail({
