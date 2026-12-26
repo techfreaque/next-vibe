@@ -1616,6 +1616,15 @@ export function renameToolFieldAliases(
     typeof result["find"] === "string" &&
     (typeof result["replace"] === "string" || result["replace"] === null)
   ) {
+    if (
+      result["newContent"] === null &&
+      typeof result["path"] === "string" &&
+      !Object.hasOwn(result, "startLine") &&
+      !Object.hasOwn(result, "endLine")
+    ) {
+      // The line-edit field is unset in this complete text edit.
+      result = without(result, "newContent");
+    }
     // kimi-k3 adds a note or hint alongside the full find/replace edit.
     // Neither field changes the explicit replacement.
     for (const field of ["replace_note", "replace_hint"]) {

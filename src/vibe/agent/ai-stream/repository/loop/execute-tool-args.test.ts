@@ -1418,6 +1418,20 @@ describe("renameToolFieldAliases", () => {
     }
   });
 
+  it("omits a null line-edit value from a complete Cortex text edit", () => {
+    const toolName = "cortex-edit";
+    const textEdit = { path: "/documents/notes.md", find: "draft", replace: "" };
+    const input = { ...textEdit, newContent: null };
+    expect(normalizeExecuteToolArgs({ toolName, input })).toEqual({
+      toolName,
+      input: textEdit,
+    });
+    const schemaFields = ["path", "find", "replace", "newContent", "startLine", "endLine"];
+    expect(renameToolFieldAliases(toolName, schemaFields, input)).toEqual(textEdit);
+    const mixed = { ...input, startLine: 3 };
+    expect(renameToolFieldAliases(toolName, schemaFields, mixed)).toBe(mixed);
+  });
+
   it("reads exact tool-help pagination values supplied as JSON strings", () => {
     const toolName = "tool-help";
     const input = { query: "video", page: "2", pageSize: "10" };
