@@ -4,6 +4,12 @@ route {
 	# The redacted failure log needs to distinguish stream opens from frame POSTs.
 	@receipted_method method GET HEAD POST PUT PATCH DELETE OPTIONS CONNECT
 	log_append @receipted_method edge_method {http.request.orig_method}
+	# The app's HTTP parser closes the connection on a method it does not know
+	# (scanners send DEBUG and TRACK), which the edge then reported as a failed
+	# origin and a user 503 (prod 2026-12-23 23:18:08). No route takes one.
+	@unknown_method not method GET HEAD POST PUT PATCH DELETE OPTIONS CONNECT
+	header @unknown_method Allow "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS"
+	respond @unknown_method 405
 	log_append edge_request_outcome {http.response.header.X-Ha-Request-Outcome}
 	@ws_close_trace path /ws
 	vars @ws_close_trace ws_close_hop public-edge
@@ -351,11 +357,20 @@ route {
 		}
 	}
 	handle @local_shed {
-		vars edge_phase peer-first-selection
-		import /data/ha-routing/probe-admission.caddy 127.0.0.1:19382 127.0.0.1:19381 /_ha/ready
-		reverse_proxy 127.0.0.1:19381 {
-			header_up X-Vibe-Edge-Last-Lane 1
-			stream_close_delay 10m
+		route {
+			vars edge_phase peer-first-selection
+			# A peer probe that times out or breaks is an error, not a response,
+			# so the local fallback below never runs. Selection stays pending
+			# until a lane is chosen and fresh-admission.caddy then asks this
+			# origin (prod 2026-12-23 21:01: a 12 s path loss gave visitors 503s
+			# from a shed edge whose own app was ready).
+			vars edge_selection_pending 1
+			import /data/ha-routing/probe-admission.caddy 127.0.0.1:19382 127.0.0.1:19381 /_ha/ready
+			vars edge_selection_pending 0
+			reverse_proxy 127.0.0.1:19381 {
+				header_up X-Vibe-Edge-Last-Lane 1
+				stream_close_delay 10m
+			}
 		}
 	}
 	# In steady state S1 owns the writer. Prefer it for requests the edge

@@ -19,6 +19,8 @@ reverse_proxy {args[0]} {
 	}
 	@admitted status 200
 	handle_response @admitted {
+		# The original request leaves here: never select for it again.
+		vars edge_selection_pending 0
 		import /data/ha-routing/attempt.caddy {args[0]} {args[1]}
 	}
 	handle_response {

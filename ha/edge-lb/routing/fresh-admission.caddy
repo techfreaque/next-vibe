@@ -15,6 +15,15 @@ route {
 		vars edge_other_lane 127.0.0.1:19382
 		vars @peer_first edge_first_lane 127.0.0.1:19382
 		vars @peer_first edge_other_lane 127.0.0.1:19381
+		# Ask the lane that did not just fail first. A probe that times out or
+		# breaks ends this error route, so a hung lane asked first would keep
+		# the ready one from ever being asked.
+		@peer_failed vars {rp.upstream.hostport} 127.0.0.1:19382
+		@local_failed vars {rp.upstream.hostport} 127.0.0.1:19381
+		vars @peer_failed edge_first_lane 127.0.0.1:19381
+		vars @peer_failed edge_other_lane 127.0.0.1:19382
+		vars @local_failed edge_first_lane 127.0.0.1:19382
+		vars @local_failed edge_other_lane 127.0.0.1:19381
 		@shed_lane vars_regexp edge_shed_lane .+
 		import /data/ha-routing/probe-admission.caddy {http.vars.edge_first_lane} {http.vars.edge_other_lane} /_ha/admit
 		vars edge_other_probe /_ha/admit

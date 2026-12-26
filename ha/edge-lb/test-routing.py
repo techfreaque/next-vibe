@@ -266,6 +266,15 @@ def run(caddy, work):
             (work / "peer-ingress.caddy").write_text(
                 s.replace(str(work / "public"), str(work / "peer-public"))
             )
+    # A second set whose peer lane accepts connections and never answers: the
+    # path to the other box is black-holed while keepalive connections stay up.
+    lost = work / "peer-lost"
+    lost.mkdir()
+    for source in work.glob("*.caddy"):
+        (lost / source.name).write_text(
+            source.read_text().replace(str(work), str(lost)).replace(address(peer_lane), address(hang_port))
+        )
+    lost_ingress = free_port()
     config = work / "Caddyfile"
     config.write_text(f"""{{ 
     admin off
@@ -322,6 +331,13 @@ http://:{s1_ingress} {{
         import {work}/fresh-admission.caddy
     }}
     import {work}/ingress.caddy {local_app} 192.0.2.1 s1
+}}
+http://:{lost_ingress} {{
+    bind 127.0.0.1
+    handle_errors 502 503 504 {{
+        import {lost}/fresh-admission.caddy
+    }}
+    import {lost}/ingress.caddy {local_app} 192.0.2.1 s1
 }}
 http://:{peer_ingress} {{
     bind 127.0.0.1
@@ -382,6 +398,12 @@ https://:{h2_ingress} {{
                 except OSError:
                     pass
                 time.sleep(.05)
+            own.calls.clear()
+            for method in ("DEBUG", "TRACK"):
+                response, _ = request("/Foobar-debug.aspx", method)
+                assert response.status == 405 and "GET" in response.getheader("Allow", ""), (method, response.status)
+            assert not own.calls and not peer.calls
+            print("PASS: the edge refuses a method the app's HTTP parser cannot read instead of reporting a failed origin.")
             upgraded_ws = "00000000-0000-4000-8000-000000000001"
             rejected_ws = "00000000-0000-4000-8000-000000000002"
             ws_headers = {
@@ -852,6 +874,26 @@ https://:{h2_ingress} {{
             assert response.getheader("X-HA-Shed") is None, response.getheaders()
             shed_marker.unlink()
             print("PASS: the steal-shed marker adds X-HA-Shed to readiness only, status unchanged.")
+            own.page_status = 200
+            for marker in ("shed.s1", "prefer-peer.s1"):
+                preference = lost / marker
+                preference.touch()
+                for method, body in (("GET", None), ("POST", "send-once")):
+                    own.calls.clear()
+                    path = f"/api/en-US/peer-lost?{marker}"
+                    response, answer = request(path, method, body, port=lost_ingress)
+                    assert response.status == 200 and response.getheader("X-HA-Upstream") == local_app, (
+                        marker, method, response.status, response.getheaders(), answer)
+                    assert own.calls == [(method, path)], (marker, method, own.calls)
+                own.ready = False
+                own.calls.clear()
+                response, _ = request(f"/api/en-US/peer-lost?{marker}", "POST", "never-send", port=lost_ingress)
+                assert response.status in (502, 503, 504) and not own.calls, (marker, response.status, own.calls)
+                own.ready = True
+                preference.rename(lost / f"done-{marker}")
+                time.sleep(2.2)
+            own.page_status = 503
+            print("PASS: a peer lane that never answers does not take a ready local origin down with it. Writes are dispatched once.")
             own.ready = False
             response, _ = request("/_ha/ready")
             assert response.status == 503 and response.getheader("X-HA-Upstream") == local_app
