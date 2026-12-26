@@ -2121,6 +2121,30 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
   }
 }
 
+/**
+ * A small write the person asked for right before leaving: sign out, stop a
+ * reply, delete favorites, send another signup code. It goes out with
+ * keepalive, so the page's unload does not explain its loss: the action did
+ * not happen, and the failure stays an error (prod 3e4e9qnqGcdAcT_q
+ * 2026-12-23: a delete that never left the browser, 8 ms before pagehide).
+ */
+function isUserActionWrite<TEndpoint extends CreateApiEndpointAny>(
+  endpoint: TEndpoint,
+  requestData: TEndpoint["types"]["RequestOutput"],
+): boolean {
+  const path = endpoint.path.join("/");
+  return (
+    (endpoint.method === Methods.POST &&
+      (path === "user/private/logout" ||
+        path === "vibe/agent/ai-stream/cancel" ||
+        path === "vibe/agent/skills/favorites/delete-batch")) ||
+    (endpoint.method === Methods.PATCH &&
+      path === "user/public/signup" &&
+      isJsonObject(requestData) &&
+      requestData["resend"] === true)
+  );
+}
+
 async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
   endpoint: TEndpoint,
   logger: EndpointLogger,
@@ -2587,6 +2611,9 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
       diag.phase === "fetch" &&
       interruptedResponse &&
       isNoRequestStartTiming(diag);
+    const endsWithPage =
+      (isIdempotentRead || retryablePreRequestLoss) &&
+      !isUserActionWrite(endpoint, requestData);
     // An idempotent read (or an automatic pre-request-aborted write whose
     // ResourceTiming proves zero bytes left the browser, e.g. a signup magic
     // link backgrounded before Android Chrome starts sending) interrupted
@@ -2659,7 +2686,7 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
             durationMs,
             waitedForVisibleMs,
             teardownCandidate: {
-              isIdempotentRead: isIdempotentRead || retryablePreRequestLoss,
+              isIdempotentRead: endsWithPage,
               isBrowserNetworkLoss: interruptedResponse,
               abortedReadBody,
               siblingDrops: [],
@@ -2681,7 +2708,7 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
       if (
         waitResult.outcome === "page-unloaded" &&
         isReadTornDownByPageUnload({
-          isIdempotentRead: isIdempotentRead || retryablePreRequestLoss,
+          isIdempotentRead: endsWithPage,
           isBrowserNetworkLoss: interruptedResponse,
           abortedReadBody,
           cause: readFailureLifecycle({ diag, failedAt, abortedReadBody }),
@@ -2701,7 +2728,7 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
         !waitResult.sawVisibleBeforeUnload &&
         (diag.visibilityAtStart === "hidden" ||
           (endpoint.method === Methods.GET && hiddenAtFailure)) &&
-        (isIdempotentRead || retryablePreRequestLoss) &&
+        endsWithPage &&
         (interruptedResponse || abortedReadBody)
       ) {
         // A hidden read or proven-unsent write (e.g. background ws-ticket
@@ -2741,7 +2768,7 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
       !diag.lostResponseAdmitted &&
       unloadedBeforeFailure &&
       isReadTornDownByPageUnload({
-        isIdempotentRead,
+        isIdempotentRead: isIdempotentRead && endsWithPage,
         isBrowserNetworkLoss: interruptedResponse,
         abortedReadBody,
         cause: readFailureLifecycle({ diag, failedAt, abortedReadBody }),
@@ -2884,7 +2911,7 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
       // The page left while this lost read or resendable write waited to
       // retry. The browser aborts in-flight requests as the navigation
       // commits, a few ms before pagehide reaches us (prod kFmo4r funnel
-      // beacon, lwG-7H stream resume, 3e4e9q: pagehide 7-8 ms after the
+      // beacon, lwG-7H stream resume: pagehide 7-8 ms after the
       // failure, no request start, nothing seen by the visitor), so the unload
       // check above could not see it yet. The page lifecycle names the same
       // teardown window it uses for every other read. A sibling transport drop
@@ -2894,10 +2921,7 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
         !diag.lostResponseAdmitted &&
         !droppedBeforeTeardown(siblingDrops) &&
         isReadTornDownByPageUnload({
-          isIdempotentRead:
-            isIdempotentRead ||
-            retryablePreRequestLoss ||
-            retryableTelemetryFailure,
+          isIdempotentRead: endsWithPage || retryableTelemetryFailure,
           isBrowserNetworkLoss: interruptedResponse,
           abortedReadBody,
           cause: readFailureLifecycle({ diag, failedAt, abortedReadBody }),
@@ -2935,10 +2959,7 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
           diag,
           durationMs,
           teardownCandidate: {
-            isIdempotentRead:
-              isIdempotentRead ||
-              retryablePreRequestLoss ||
-              retryableTelemetryFailure,
+            isIdempotentRead: endsWithPage || retryableTelemetryFailure,
             isBrowserNetworkLoss: interruptedResponse,
             abortedReadBody,
             siblingDrops,
@@ -3206,16 +3227,9 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
   // another signup code: people switch to their mail app right after it (prod
   // RLuIkiTysK3RUqY7: tab hidden 1.1 s in, request lost, no code sent).
   const isPageExitSafeWrite =
+    isUserActionWrite(endpoint, requestData) ||
     (endpoint.method === Methods.POST &&
-      (endpoint.path.join("/") === "user/private/logout" ||
-        endpoint.path.join("/") === "vibe/agent/ai-stream/cancel" ||
-        endpoint.path.join("/") === "vibe/agent/ai-stream/resume" ||
-        endpoint.path.join("/") ===
-          "vibe/agent/skills/favorites/delete-batch")) ||
-    (endpoint.method === Methods.PATCH &&
-      endpoint.path.join("/") === "user/public/signup" &&
-      isJsonObject(requestData) &&
-      requestData["resend"] === true);
+      endpoint.path.join("/") === "vibe/agent/ai-stream/resume");
   if (isTrackingPost) {
     diag.trackingEngagementType = extractTrackingEngagementType(requestData);
   }

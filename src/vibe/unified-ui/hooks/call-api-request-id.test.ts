@@ -7349,7 +7349,16 @@ describe("request id propagation", () => {
     },
   );
 
-  it("counts hidden pre-request-aborted retryPreRequestTransport writes unloaded within TEARDOWN_LEAD_MS (prod L7KiCp9pDG_hpTsA)", async () => {
+  // A lost status check ends with the page (prod L7KiCp9pDG_hpTsA). A write the
+  // person asked for did not happen, so its loss stays an error (3e4e9qnqGcdAcT_q).
+  it.each([
+    ["counts a status check", { token: "fixture-token" }, 0],
+    [
+      "keeps the error of a user's write",
+      { email: "someone@example.com", resend: true },
+      1,
+    ],
+  ])("%s lost before sending as the page unloads", async (_, body, errors) => {
     const originalIsBrowser = platform.isBrowser;
     platform.isBrowser = true;
     const documentDescriptor = Object.getOwnPropertyDescriptor(
@@ -7468,7 +7477,7 @@ describe("request id propagation", () => {
           roles: [],
         },
         "en-GLOBAL",
-        { token: "fixture-token" },
+        body,
         undefined,
         undefined,
         { retryPreRequestTransport: { idempotent: false } },
@@ -7482,13 +7491,13 @@ describe("request id propagation", () => {
         rows.filter((row) =>
           row.message.startsWith("Endpoint transport failed"),
         ),
-      ).toHaveLength(0);
-      expect(rows).toContainEqual(
-        expect.objectContaining({
-          level: "info",
-          message: OperationalOutcome.HTTP_READ_ABORTED_ON_PAGEHIDE,
-        }),
-      );
+      ).toHaveLength(errors);
+      expect(
+        rows.filter(
+          ({ message }) =>
+            message === OperationalOutcome.HTTP_READ_ABORTED_ON_PAGEHIDE,
+        ),
+      ).toHaveLength(errors === 0 ? 1 : 0);
     } finally {
       getEntriesByName.mockRestore();
       platform.isBrowser = originalIsBrowser;
