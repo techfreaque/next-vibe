@@ -128,6 +128,30 @@ it("answers a handshake with a wrong-length key before auth and counts it", asyn
       outcome: "websocket-retry-upgraded",
       ingressRequestId: edgeRequestId,
     });
+    // The HTTP fallbacks leave the same proof that a retry arrived.
+    for (const [query, outcome] of [
+      ["", "event-stream-opened"],
+      ["&lp=1", "long-poll-opened"],
+    ] as const) {
+      const streamRetryId = crypto.randomUUID();
+      const opening = new AbortController();
+      const opened = await fetch(
+        `http://127.0.0.1:${String(port)}/ws/events?requestId=${streamRetryId}&retry=1${query}`,
+        {
+          signal: opening.signal,
+          headers: {
+            cookie: `${LEAD_ID_COOKIE_NAME}=6c4d6f2e-1b7a-4c1e-9a55-2d1f6f0b9a11`,
+            "sec-fetch-site": "same-origin",
+            "x-vibe-edge-request-id": edgeRequestId,
+          },
+        },
+      );
+      expect(opened.status).toBe(200);
+      expect(
+        await readRequestReceipt(streamRetryId, undefined, "websocket"),
+      ).toMatchObject({ outcome, ingressRequestId: edgeRequestId });
+      opening.abort();
+    }
     expect(
       warn.mock.calls.filter(
         ([message]) => message === "[WS] Authenticated upgrade failed",

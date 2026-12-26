@@ -175,9 +175,79 @@ it("classifies an open event-stream read-failed TypeError right before pagehide 
     fakeWindow.dispatchEvent(
       Object.assign(new Event("pagehide"), { persisted: false }),
     );
+    const unloads = (): number =>
+      infos.filter((info) => info === OperationalOutcome.WS_CLOSED_ON_UNLOAD)
+        .length;
+    expect(errors).toEqual([]);
+    expect(unloads()).toBe(1);
+
+    const reopen = async (): Promise<FakeEventStreamSocket | undefined> => {
+      const opened = FakeEventStreamSocket.instances.length;
+      fakeWindow.dispatchEvent(
+        Object.assign(new Event("pageshow"), { persisted: true }),
+      );
+      // A stream that never opened makes the client try a WebSocket first.
+      for (
+        let i = 0;
+        i < 20 && FakeEventStreamSocket.instances.length === opened;
+        i++
+      ) {
+        jest.advanceTimersByTime(1_000);
+        await Promise.resolve();
+      }
+      expect(FakeEventStreamSocket.instances.length).toBe(opened + 1);
+      return FakeEventStreamSocket.instances.at(-1);
+    };
+
+    // End that outage and leave with a healthy stream, so that the next cut
+    // starts an episode of its own.
+    const recovered = await reopen();
+    recovered?.open();
+    recovered?.frame(
+      JSON.stringify({
+        type: "subscribed",
+        channel: "thread",
+        cursor: 1,
+        complete: true,
+      }),
+    );
+    fakeWindow.dispatchEvent(
+      Object.assign(new Event("pagehide"), { persisted: true }),
+    );
+    expect(unloads()).toBe(1);
+
+    // The stream still opening is cut 2 ms before the page unloads.
+    (await reopen())?.drop(1006, "event-stream-network:TypeError", false);
+    offsetMs += 2;
+    fakeWindow.dispatchEvent(
+      Object.assign(new Event("pagehide"), { persisted: false }),
+    );
+    expect(errors).toEqual([]);
+    expect(unloads()).toBe(2);
+
+    // Firefox cuts the stream when the navigation starts: our first
+    // reconnect is already pending when pagehide follows.
+    const reopened = await reopen();
+    reopened?.open();
+    reopened?.frame(
+      JSON.stringify({
+        type: "subscribed",
+        channel: "thread",
+        cursor: 1,
+        complete: true,
+      }),
+    );
+    jest.advanceTimersByTime(20_000);
+    const beforeRetry = FakeEventStreamSocket.instances.length;
+    reopened?.drop(1006, "event-stream-read-failed:TypeError", false);
+    jest.advanceTimersByTime(600);
+    expect(FakeEventStreamSocket.instances.length).toBe(beforeRetry + 1);
+    fakeWindow.dispatchEvent(
+      Object.assign(new Event("pagehide"), { persisted: false }),
+    );
     unregister();
     expect(errors).toEqual([]);
-    expect(infos).toContain(OperationalOutcome.WS_CLOSED_ON_UNLOAD);
+    expect(unloads()).toBe(3);
   } finally {
     dateNowSpy.mockRestore();
     jest.useRealTimers();

@@ -1012,6 +1012,7 @@ async function openEventStream(
   if (isCrossSiteStreamRequest(req, url)) {
     return new Response("Forbidden", { status: 403 });
   }
+  const receivedAt = Date.now();
   const suppliedRequestId = url.searchParams.get("requestId");
   const requestId =
     suppliedRequestId && WS_REQUEST_ID.test(suppliedRequestId)
@@ -1061,6 +1062,23 @@ async function openEventStream(
   const connectedAt = Date.now();
   const streamId = newEventStreamId();
   const longPoll = url.searchParams.get(EVENT_STREAM_LONG_POLL_PARAM) === "1";
+  if (clientRetry && requestId) {
+    // Without this an outage report cannot tell a stream request that never
+    // arrived from one we answered and the path held back.
+    void recordRequestReceipt(
+      requestId,
+      {
+        outcome: longPoll ? "long-poll-opened" : "event-stream-opened",
+        receivedBytes: null,
+        contentLength: null,
+        elapsedMs: connectedAt - receivedAt,
+        at: connectedAt,
+        ...(ingressRequestId ? { ingressRequestId } : {}),
+      },
+      undefined,
+      "websocket",
+    );
+  }
   const peerData: EventStreamPeer["data"] = {
     user: auth.user,
     socketAuthSource: auth.source,

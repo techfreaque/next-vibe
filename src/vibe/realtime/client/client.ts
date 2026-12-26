@@ -1546,6 +1546,10 @@ function handshakeRefusalForDrop(): WsHandshakeRefusal | null {
   return dropHandshakes.has(refusal.requestId.toLowerCase()) ? refusal : null;
 }
 
+/** The browser rejected the event stream itself, opening or already open. */
+const BROWSER_CUT_STREAM =
+  /^event-stream-(?:network|read-failed):(?:TypeError|AbortError)$/;
+
 function reportDrop(
   logger: EndpointLogger,
   dropReportTrigger: "deadline" | "pagehide" | "cookie-loss",
@@ -1656,15 +1660,14 @@ function reportDrop(
   if (
     dropReportTrigger === "pagehide" &&
     pendingDrop !== null &&
-    pendingDrop.connectedForMs !== null &&
     pendingDrop.online &&
     !pendingDrop.sawOfflineDuringDrop &&
-    dropReconnectCount === 0 &&
     failedHandshakesDuringDrop === 0 &&
-    ((pendingDrop.transport === "event-stream" &&
-      (pendingDrop.reason === "event-stream-read-failed:TypeError" ||
-        pendingDrop.reason === "event-stream-read-failed:AbortError")) ||
-      (pendingDrop.wasClean && pendingDrop.code === 1001)) &&
+    (BROWSER_CUT_STREAM.test(pendingDrop.reason ?? "") ||
+      (pendingDrop.connectedForMs !== null &&
+        dropReconnectCount === 0 &&
+        pendingDrop.wasClean &&
+        pendingDrop.code === 1001)) &&
     pageLifecycle().lifecycleCause({
       startedAt: pendingDrop.closedAtMs,
       failedAt: pendingDrop.closedAtMs,
@@ -1675,6 +1678,10 @@ function reportDrop(
     // TypeError/AbortError 1-20 ms before pagehide (prod VU0sKgSl7Ak0Lh7s,
     // L8Y-HbrfLLMjhvfl on r1226b 0eaca68d41), and Firefox sends a clean 1001
     // Going Away frame ~150 ms before pagehide (prod MCWjWm6o03IdaTI5).
+    // Firefox aborts the stream when the navigation starts, so our first
+    // reconnect can already be pending at pagehide (L8Y-HbrfLLMjhvfl on
+    // r1226c: read aborted 349 ms before it, retry 50 ms old). A stream still
+    // opening is aborted the same way (iT-2azRJU5o_pPou: 2 ms before it).
     logger.info(OperationalOutcome.WS_CLOSED_ON_UNLOAD, evidence);
     return;
   }
@@ -1783,6 +1790,8 @@ function resendPendingSubscriptions(recovery: SubscriptionRecovery): void {
   ) {
     return;
   }
+  // Over the event stream the resend would only queue behind a POST that hangs.
+  sharedWs.renewPendingSend?.();
   let resent = 0;
   for (const channel of recovery.pending) {
     const state = channels.get(channel);
@@ -1826,6 +1835,7 @@ function reportUnrestoredSubscriptions(recovery: SubscriptionRecovery): void {
         recovery.visibleWaitMs +
         (recovery.visibleSince === null ? 0 : now - recovery.visibleSince),
       subscriptionHiddenWaitMs: recovery.hiddenWaitMs,
+      streamSend: sharedWs?.sendEvidence?.() ?? null,
     },
   );
   clearSubscriptionRecovery();

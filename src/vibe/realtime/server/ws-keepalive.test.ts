@@ -401,6 +401,29 @@ describe("WS keepalive", () => {
       true,
     );
 
+    // An older tab never asked for the JSON heartbeat (prod PKYBMOA8Ygle0uG8).
+    const olderTab = {
+      ...silent,
+      browserHeartbeat: false,
+      lastBrowserHeartbeatWrite: undefined,
+      lastBrowserHeartbeatWriteAt: undefined,
+    };
+    const reapOlderTab = (
+      lastPingWrite: WsConnectionData["lastPingWrite"],
+    ): boolean =>
+      isAbandonedBrowserHandshake(
+        diagnoseWsClose(
+          { ...olderTab, lastPingWrite },
+          WS_HEARTBEAT_TIMEOUT_CODE,
+          WS_HEARTBEAT_TIMEOUT_REASON,
+          NOW,
+          0,
+        ),
+        publicEvidence,
+      );
+    expect(reapOlderTab("sent")).toBe(true);
+    expect(reapOlderTab("dropped")).toBe(false);
+
     // Any application frame, active/denied subscription, non-sent heartbeat,
     // backpressure, lag, non-public origin, non-browser, self-hub or connector
     // stays a warning.

@@ -149,8 +149,6 @@ it("does not count a device sleep with the tab in front as visible outage time",
     expect(restoredSuspendMs).toBeGreaterThanOrEqual(290_000);
 
     // An outage that lasts 20 s of awake, visible time is still the error.
-    // It began right after a wake, so the report first waits until the device
-    // stayed awake another 20 s.
     afterWake?.frame(
       JSON.stringify({
         type: "subscribed",
@@ -170,22 +168,20 @@ it("does not count a device sleep with the tab in front as visible outage time",
         }
       }
     };
+    // The socket opened after the wake, so the sleep did not cause this drop:
+    // no second budget. The trail still names the wake.
     failRetries(30);
-    expect(errors).toHaveLength(0);
-    failRetries(20);
-    // Still the error, and it names the wake the page lifecycle recorded.
-    expect(errors).toContainEqual(
-      expect.objectContaining({
-        message: "[WS Client] Connection did not recover by the outage deadline",
-        context: expect.objectContaining({
-          dropCause: "device-suspended",
-          lifecycle: expect.objectContaining({
-            reason: "device-sleep",
-            sleepDetectedBy: "clock-jump",
-          }),
-        }),
-      }),
-    );
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toMatchObject({
+      message: "[WS Client] Connection did not recover by the outage deadline",
+      context: {
+        dropCause: "silent-drop",
+        lifecycle: {
+          reason: null,
+          trail: [expect.stringMatching(/^device-wake@-/)],
+        },
+      },
+    });
   } finally {
     dateNowSpy.mockRestore();
     jest.useRealTimers();

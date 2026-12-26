@@ -326,7 +326,9 @@ export interface WsAbandonedHandshakeEvidence {
  * subscription recovery (20 s) and heartbeat deadlines (65 s). Keep any
  * socket with application traffic, denied subscriptions, a non-sent heartbeat
  * write, backpressure, server lag, non-public origin, non-browser handshake,
- * self-hub or connector at warn.
+ * self-hub or connector at warn. A tab from a build before the JSON heartbeat
+ * never asked for one, so there is no such write to judge; its protocol pings
+ * were all written and unanswered (prod PKYBMOA8Ygle0uG8).
  */
 export function isAbandonedBrowserHandshake(
   diagnosis: WsCloseDiagnosis,
@@ -348,6 +350,7 @@ export function isAbandonedBrowserHandshake(
     diagnosis.meta.heartbeatDelivery === "no-pong-received" &&
     diagnosis.meta.lastPingBackpressured === false &&
     (diagnosis.meta.heartbeatLagMs ?? 0) < 1000 &&
-    diagnosis.meta.browserHeartbeatWrite?.status === "sent"
+    (diagnosis.meta.browserHeartbeatWrite === undefined ||
+      diagnosis.meta.browserHeartbeatWrite.status === "sent")
   );
 }

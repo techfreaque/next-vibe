@@ -227,6 +227,88 @@ describe("event stream mode", () => {
     }
   });
 
+  it("repeats a frame POST lost on the network once and replaces one that hangs", async () => {
+    const original = globalThis.fetch;
+    const posts: { body: string; signal: AbortSignal | undefined }[] = [];
+    const answers: ("lost" | "hang" | "ok")[] = ["lost", "ok", "hang", "ok", "lost", "lost"];
+    const fakeFetch: typeof fetch = Object.assign(
+      (_input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+        if (init?.method !== "POST") {
+          return Promise.resolve(
+            new Response(
+              new ReadableStream<Uint8Array>({
+                start: (controller) => {
+                  controller.enqueue(
+                    new TextEncoder().encode(
+                      encodeEventStreamOpen({ streamId: "stream-0000000001" }),
+                    ),
+                  );
+                },
+              }),
+              { headers: { "Content-Type": "text/event-stream" } },
+            ),
+          );
+        }
+        posts.push({
+          body: String(init.body),
+          signal: init.signal ?? undefined,
+        });
+        const answer = answers[posts.length - 1];
+        if (answer === "ok") {
+          return Promise.resolve(new Response(null, { status: 204 }));
+        }
+        return new Promise((_, reject) => {
+          const lose = (): void => reject(new TypeError("Failed to fetch"));
+          if (answer === "lost") {
+            lose();
+          } else {
+            init.signal?.addEventListener("abort", lose);
+          }
+        });
+      },
+      { preconnect: original.preconnect },
+    );
+    globalThis.fetch = fakeFetch;
+    try {
+      const socket = new EventStreamSocket(URL_BASE);
+      const closed = new Promise((resolve) =>
+        socket.addEventListener("close", resolve),
+      );
+      await new Promise<void>((resolve) => {
+        socket.addEventListener("open", resolve);
+      });
+      socket.send("one");
+      await flush();
+      expect(posts.map((post) => post.body)).toEqual(['["one"]', '["one"]']);
+
+      socket.send("two");
+      await flush();
+      expect(posts).toHaveLength(3);
+      expect(socket.sendEvidence()).toMatchObject({
+        answeredPosts: 1,
+        lastPostStatus: 204,
+        repeatedPosts: 1,
+      });
+      expect(socket.sendEvidence().pendingPostMs).not.toBeNull();
+      socket.renewPendingSend();
+      await flush();
+      expect(posts[3]?.body).toBe('["two"]');
+      expect(socket.sendEvidence()).toMatchObject({
+        answeredPosts: 2,
+        pendingPostMs: null,
+      });
+
+      socket.send("three");
+      expect(await closed).toMatchObject({
+        code: 1006,
+        reason: "event-stream-post-network",
+      });
+      expect(posts).toHaveLength(6);
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+
   it("distinguishes a rejected fetch, rejected opening body, and opening EOF", async () => {
     const originalFetch = globalThis.fetch;
     try {

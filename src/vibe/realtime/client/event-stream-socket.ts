@@ -95,6 +95,10 @@ export interface RealtimeSocket {
   readonly readyState: number;
   send(data: string): void;
   close(code?: number, reason?: string): void;
+  /** Event stream only: ask again for a frame POST that has no answer yet. */
+  renewPendingSend?(): void;
+  /** Event stream only: how far the frame POSTs of this stream got. */
+  sendEvidence?(): StreamSendEvidence;
   addEventListener(type: "open" | "error", listener: () => void): void;
   addEventListener(
     type: "message",
@@ -116,8 +120,19 @@ export class EventStreamSocket implements RealtimeSocket {
   private state = CONNECTING;
   private streamId: string | null = null;
   private readonly abort = new AbortController();
-  private readonly outbox: string[] = [];
-  private posting = false;
+  private readonly sender = new StreamFrameSender(
+    () => this.url,
+    () => (this.state === OPEN ? this.streamId : null),
+    this.abort.signal,
+    (failure) => {
+      // A lost subscribe frame would leave a channel silent. Drop the stream
+      // instead: the client reconnects and resubscribes every channel from
+      // its cursor (404 = another node holds the stream, or it ended).
+      this.abort.abort();
+      recordStreamAbort(this.abort.signal, this.url, "event-stream-post");
+      this.fail(`event-stream-post-${failure}`);
+    },
+  );
   /** One set per event type; every listener gets the full event shape. */
   private readonly listeners = new Map<
     "open" | "error" | "message" | "close",
@@ -172,8 +187,15 @@ export class EventStreamSocket implements RealtimeSocket {
     if (this.state !== OPEN) {
       return;
     }
-    this.outbox.push(data);
-    void this.flush();
+    this.sender.send(data);
+  }
+
+  renewPendingSend(): void {
+    this.sender.renewPending();
+  }
+
+  sendEvidence(): StreamSendEvidence {
+    return this.sender.evidence();
   }
 
   close(code = 1000, reason = ""): void {
@@ -308,39 +330,6 @@ export class EventStreamSocket implements RealtimeSocket {
     );
   }
 
-  /** POST queued frames one request at a time, in order. */
-  private async flush(): Promise<void> {
-    if (this.posting || this.outbox.length === 0 || this.streamId === null) {
-      return;
-    }
-    this.posting = true;
-    const frames = this.outbox.splice(0, MAX_EVENT_STREAM_FRAMES_PER_POST);
-    const status = await postStreamFrames(
-      this.url,
-      this.streamId,
-      frames,
-      this.abort.signal,
-    );
-    this.posting = false;
-    if (this.state !== OPEN) {
-      return;
-    }
-    if (status === null || status < 200 || status >= 300) {
-      // A lost subscribe frame would leave a channel silent. Drop the stream
-      // instead: the client reconnects and resubscribes every channel from
-      // its cursor (404 = another node holds the stream, or it ended).
-      this.abort.abort();
-      recordStreamAbort(this.abort.signal, this.url, "event-stream-post");
-      this.fail(
-        status === null
-          ? "event-stream-post-network"
-          : `event-stream-post-http-${String(status)}`,
-      );
-      return;
-    }
-    void this.flush();
-  }
-
   private fail(reason: string): void {
     if (this.state === CLOSING || this.state === CLOSED) {
       return;
@@ -373,6 +362,110 @@ function streamFailureName(error: Error | DOMException | null): string {
     : error
       ? "other-error"
       : "non-error";
+}
+
+export type StreamSendEvidence = {
+  /** Age of the frame POST still waiting for its answer. */
+  pendingPostMs: number | null;
+  queuedFrames: number;
+  answeredPosts: number;
+  lastPostStatus: number | null;
+  repeatedPosts: number;
+};
+
+/**
+ * The upstream half of both event stream modes: one POST at a time, in order.
+ *
+ * Every frame we send names a wanted state (subscribe from a cursor,
+ * unsubscribe), so a POST without an answer may be sent again. One lost on a
+ * reused connection is repeated once; one that hangs is replaced when the
+ * client resends its subscriptions, which otherwise only queued behind it.
+ */
+class StreamFrameSender {
+  private readonly outbox: string[] = [];
+  private pending: { startedAt: number; attempt: AbortController } | null =
+    null;
+  private answeredPosts = 0;
+  private repeatedPosts = 0;
+  private lastPostStatus: number | null = null;
+
+  constructor(
+    private readonly streamUrl: () => string,
+    /** The open stream's id, null while it is not open. */
+    private readonly openStreamId: () => string | null,
+    private readonly streamSignal: AbortSignal,
+    private readonly onFailure: (failure: string) => void,
+  ) {}
+
+  send(data: string): void {
+    this.outbox.push(data);
+    void this.flush();
+  }
+
+  renewPending(): void {
+    this.pending?.attempt.abort();
+  }
+
+  evidence(): StreamSendEvidence {
+    return {
+      pendingPostMs: this.pending ? Date.now() - this.pending.startedAt : null,
+      queuedFrames: this.outbox.length,
+      answeredPosts: this.answeredPosts,
+      lastPostStatus: this.lastPostStatus,
+      repeatedPosts: this.repeatedPosts,
+    };
+  }
+
+  private async post(
+    streamId: string,
+    frames: string[],
+  ): Promise<{ status: number | null; renewed: boolean }> {
+    const attempt = new AbortController();
+    const stop = (): void => attempt.abort();
+    this.streamSignal.addEventListener("abort", stop, { once: true });
+    this.pending = { startedAt: Date.now(), attempt };
+    const status = await postStreamFrames(
+      this.streamUrl(),
+      streamId,
+      frames,
+      attempt.signal,
+    );
+    this.streamSignal.removeEventListener("abort", stop);
+    this.pending = null;
+    return { status, renewed: status === null && attempt.signal.aborted };
+  }
+
+  private async flush(): Promise<void> {
+    let streamId = this.openStreamId();
+    if (this.pending || this.outbox.length === 0 || streamId === null) {
+      return;
+    }
+    const frames = this.outbox.splice(0, MAX_EVENT_STREAM_FRAMES_PER_POST);
+    let networkFailures = 0;
+    let status: number | null = null;
+    while (streamId !== null) {
+      const result = await this.post(streamId, frames);
+      status = result.status;
+      streamId = this.openStreamId();
+      if (streamId === null) {
+        return;
+      }
+      if (status !== null) {
+        break;
+      }
+      if (!result.renewed && ++networkFailures > 1) {
+        break;
+      }
+      this.repeatedPosts++;
+    }
+    if (status === null || status < 200 || status >= 300) {
+      this.onFailure(status === null ? "network" : `http-${String(status)}`);
+      return;
+    }
+    this.answeredPosts++;
+    this.lastPostStatus = status;
+    void this.flush();
+  }
 }
 
 /** POST frames to a stream's sink; the HTTP status, or null on no answer. */
@@ -445,8 +538,19 @@ export class LongPollEventStreamSocket implements RealtimeSocket {
   private streamId: string | null = null;
   private ack = 0;
   private readonly abort = new AbortController();
-  private readonly outbox: string[] = [];
-  private posting = false;
+  private readonly sender = new StreamFrameSender(
+    () => this.url,
+    () => (this.state === OPEN ? this.streamId : null),
+    this.abort.signal,
+    (failure) => {
+      // A lost subscribe frame would leave a channel silent. Drop the stream
+      // instead: the client reconnects and resubscribes every channel from
+      // its cursor (404 = another node holds the stream, or it ended).
+      this.abort.abort();
+      recordStreamAbort(this.abort.signal, this.url, "long-poll-post");
+      this.fail(`long-poll-post-${failure}`);
+    },
+  );
   private readonly listeners = new Map<
     "open" | "error" | "message" | "close",
     Set<(event: AnyRealtimeEvent) => void>
@@ -499,8 +603,15 @@ export class LongPollEventStreamSocket implements RealtimeSocket {
     if (this.state !== OPEN) {
       return;
     }
-    this.outbox.push(data);
-    void this.flush();
+    this.sender.send(data);
+  }
+
+  renewPendingSend(): void {
+    this.sender.renewPending();
+  }
+
+  sendEvidence(): StreamSendEvidence {
+    return this.sender.evidence();
   }
 
   close(code = 1000, reason = ""): void {
@@ -527,8 +638,15 @@ export class LongPollEventStreamSocket implements RealtimeSocket {
     url: string,
   ): Promise<LongPollResponse | number | "network"> {
     const limit = new AbortController();
-    const timer = setTimeout(() => limit.abort(), LONG_POLL_REQUEST_LIMIT_MS);
-    const stop = (): void => limit.abort();
+    const cancel = (phase: string): void => {
+      limit.abort();
+      recordStreamAbort(limit.signal, this.url, phase);
+    };
+    const timer = setTimeout(
+      () => cancel("long-poll-limit"),
+      LONG_POLL_REQUEST_LIMIT_MS,
+    );
+    const stop = (): void => cancel("long-poll-close");
     this.abort.signal.addEventListener("abort", stop, { once: true });
     try {
       // oxlint-disable-next-line restricted/no-raw-fetch -- realtime transport (long-poll fallback of the WebSocket), not an endpoint call
@@ -616,35 +734,6 @@ export class LongPollEventStreamSocket implements RealtimeSocket {
       this.ack = frame.seq;
       this.emit("message", { data: frame.data });
     }
-  }
-
-  private async flush(): Promise<void> {
-    if (this.posting || this.outbox.length === 0 || this.streamId === null) {
-      return;
-    }
-    this.posting = true;
-    const frames = this.outbox.splice(0, MAX_EVENT_STREAM_FRAMES_PER_POST);
-    const status = await postStreamFrames(
-      this.url,
-      this.streamId,
-      frames,
-      this.abort.signal,
-    );
-    this.posting = false;
-    if (this.state !== OPEN) {
-      return;
-    }
-    if (status === null || status < 200 || status >= 300) {
-      this.abort.abort();
-      recordStreamAbort(this.abort.signal, this.url, "long-poll-post");
-      this.fail(
-        status === null
-          ? "long-poll-post-network"
-          : `long-poll-post-http-${String(status)}`,
-      );
-      return;
-    }
-    void this.flush();
   }
 
   private fail(reason: string): void {

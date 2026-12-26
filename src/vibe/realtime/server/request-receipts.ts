@@ -34,6 +34,10 @@ export type RequestReceiptOutcome =
   | "websocket-upgrade-refused"
   /** The listener accepted the reconnect upgrade, independently of browser delivery. */
   | "websocket-retry-upgraded"
+  /** The hub answered a reconnect over the HTTP event stream. */
+  | "event-stream-opened"
+  /** The hub answered a reconnect over the long-poll fallback. */
+  | "long-poll-opened"
   /** The edge saw the upload end early; it may never have reached an app node. */
   | "edge-upload-cut"
   /** The browser left while the response body was still being written. */
@@ -96,6 +100,8 @@ const receiptSchema = z.object({
     "websocket-upgrade-aborted",
     "websocket-upgrade-refused",
     "websocket-retry-upgraded",
+    "event-stream-opened",
+    "long-poll-opened",
     "edge-upload-cut",
     "client-left-during-response",
     "upstream-response-interrupted",
