@@ -217,6 +217,15 @@ export const translations = {
     },
   },
 
+  replyProtection: {
+    allowSecondReply: "Allow a second reply",
+    secondReplyReason: "Reason for the second reply",
+    answered: "Answered",
+    inReplyTo: "In-Reply-To Message-ID",
+    references: "References",
+    referencesDescription:
+      "Enter space-separated Message-IDs, oldest first. If In-Reply-To is empty, the last ID is the direct parent.",
+  },
   ops: {
     replyDraft: {
       title: "Save reply draft",
@@ -374,6 +383,14 @@ export const translations = {
   },
 
   errors: {
+    replyAlreadySent:
+      "A reply was already sent at {{time}} with subject “{{subject}}”.",
+    replyReserved:
+      "A reply with subject “{{subject}}” was reserved at {{time}}. Delivery is pending or could not be confirmed.",
+    secondReplyReasonRequired: "Enter a reason for allowing a second reply.",
+    invalidReplyHeaders: "Use valid Message-IDs in In-Reply-To and References.",
+    replyCheckFailed:
+      "Could not verify or reserve the reply. No mail was sent.",
     mailDeliveryFailed: "The mail server could not accept the message.",
     mailConnectionFailed: "Could not connect to the mailbox.",
     cannotReply: "This message needs a valid Message-ID and one reply address.",

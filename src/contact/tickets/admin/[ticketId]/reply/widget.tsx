@@ -13,6 +13,7 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
@@ -63,6 +64,14 @@ export function SupportTicketAdminReplyWidget({
         <SelectFieldWidget fieldName="kind" field={field.children.kind} />
         <SelectFieldWidget fieldName="status" field={field.children.status} />
       </Div>
+      <BooleanFieldWidget
+        fieldName="allowSecondReply"
+        field={field.children.allowSecondReply}
+      />
+      <TextFieldWidget
+        fieldName="secondReplyReason"
+        field={field.children.secondReplyReason}
+      />
       <SubmitButtonWidget<typeof definition.POST>
         field={{
           text: "widget.send",

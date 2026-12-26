@@ -24,6 +24,7 @@ export interface ComposeInput {
 export interface ComposedMessage {
   raw: Buffer;
   messageId: string;
+  inReplyTo?: string | undefined;
   from: string;
   to: string;
   subject: string;
@@ -83,5 +84,12 @@ export async function composeMessage(
         : { "Auto-Submitted": "auto-generated" },
   });
   const raw = await toBuffer(built.message);
-  return { raw, messageId, from: config.address, to, subject };
+  return {
+    raw,
+    messageId,
+    inReplyTo: input.reply?.messageId,
+    from: config.address,
+    to,
+    subject,
+  };
 }

@@ -421,7 +421,7 @@ export async function settleTicketFeedback(
     );
     await db
       .update(contactTicketMessages)
-      .set({ emailDelivered: delivered })
+      .set({ emailDelivered: delivered.success ? delivered.data : false })
       .where(eq(contactTicketMessages.id, grant.messageId));
     await sendCreditGrantAlert(
       {

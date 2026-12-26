@@ -1384,6 +1384,7 @@ export class SmtpRepository {
             senderName: resolvedSenderName,
             accountId: account.id,
             messageId: result.messageId,
+            inReplyTo: params.reply?.messageId,
             envelopeId: params.deliveryReportEnvelopeId,
             campaignType: params.selectionCriteria?.campaignType,
             emailJourneyVariant: params.selectionCriteria?.emailJourneyVariant,
@@ -1604,6 +1605,7 @@ export class SmtpRepository {
       senderName: string;
       accountId: string;
       messageId: string;
+      inReplyTo?: string | undefined;
       envelopeId?: string;
       campaignType: (typeof CampaignType)[keyof typeof CampaignType] | null;
       emailJourneyVariant: string | null;
@@ -1624,6 +1626,7 @@ export class SmtpRepository {
         senderName: emailData.senderName,
         accountId: emailData.accountId,
         messageId: emailData.messageId,
+        inReplyTo: emailData.inReplyTo,
         type: SmtpRepository.getEmailTypeFromCampaign(emailData.campaignType),
         status: MessageStatus.SENT,
         sentAt: new Date(),

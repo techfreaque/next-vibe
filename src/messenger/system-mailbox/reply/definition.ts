@@ -19,6 +19,7 @@ import {
   mailContentFields,
   mailDeliveryExample,
   mailDeliveryFields,
+  mailReplyOverrideFields,
   ticketFilingFields,
   uidValidityField,
 } from "../mail-fields";
@@ -57,6 +58,7 @@ const { POST } = createEndpoint({
       }),
       uidValidity: uidValidityField,
       ...mailContentFields,
+      ...mailReplyOverrideFields,
       ...mailDeliveryFields,
       ...ticketFilingFields,
     },

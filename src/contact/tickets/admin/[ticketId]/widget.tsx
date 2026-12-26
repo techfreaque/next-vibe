@@ -164,6 +164,8 @@ export function SupportTicketAdminWidget(): JSX.Element {
   const [replyKind, setReplyKind] = useState<ReplyKindValue>(
     TicketReplyKind.REPLY,
   );
+  const [allowSecondReply, setAllowSecondReply] = useState(false);
+  const [secondReplyReason, setSecondReplyReason] = useState("");
   const [pendingStatus, setPendingStatus] = useState<string | undefined>();
   const [updateError, setUpdateError] = useState<string | null>(null);
 
@@ -216,6 +218,11 @@ export function SupportTicketAdminWidget(): JSX.Element {
       {
         body,
         kind: replyKind,
+        ...(replyKind === TicketReplyKind.REPLY &&
+          allowSecondReply && {
+            allowSecondReply,
+            secondReplyReason,
+          }),
       },
       { ticketId: ticket.id },
       locale,
@@ -223,6 +230,8 @@ export function SupportTicketAdminWidget(): JSX.Element {
     if (!response.success) {
       return response.message;
     }
+    setAllowSecondReply(false);
+    setSecondReplyReason("");
     await refreshQueue();
     return null;
   };
@@ -450,20 +459,49 @@ export function SupportTicketAdminWidget(): JSX.Element {
       }
       onSend={sendMessage}
       extra={
-        <Div className="flex flex-row flex-wrap gap-1">
-          {REPLY_KINDS.map((kind) => (
-            <Button
-              key={kind}
-              type="button"
-              size="sm"
-              variant={kind === replyKind ? "secondary" : "ghost"}
-              aria-pressed={kind === replyKind}
-              className="h-7 px-2.5 text-xs"
-              onClick={() => setReplyKind(kind)}
-            >
-              {t(kind)}
-            </Button>
-          ))}
+        <Div className="flex flex-col gap-2">
+          <Div className="flex flex-row flex-wrap gap-1">
+            {REPLY_KINDS.map((kind) => (
+              <Button
+                key={kind}
+                type="button"
+                size="sm"
+                variant={kind === replyKind ? "secondary" : "ghost"}
+                aria-pressed={kind === replyKind}
+                className="h-7 px-2.5 text-xs"
+                onClick={() => setReplyKind(kind)}
+              >
+                {t(kind)}
+              </Button>
+            ))}
+          </Div>
+          {replyKind === TicketReplyKind.REPLY && (
+            <>
+              <Div className="flex flex-row items-center gap-2">
+                <Checkbox
+                  id="ticket-second-reply"
+                  checked={allowSecondReply}
+                  onCheckedChange={setAllowSecondReply}
+                />
+                <Label htmlFor="ticket-second-reply">
+                  {t("replyProtection.allowSecondReply")}
+                </Label>
+              </Div>
+              {allowSecondReply && (
+                <Div className="flex flex-col gap-1">
+                  <Label htmlFor="ticket-second-reply-reason">
+                    {t("replyProtection.secondReplyReason")}
+                  </Label>
+                  <Input
+                    id="ticket-second-reply-reason"
+                    value={secondReplyReason}
+                    onChangeText={setSecondReplyReason}
+                    maxLength={1000}
+                  />
+                </Div>
+              )}
+            </>
+          )}
         </Div>
       }
     />

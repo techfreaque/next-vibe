@@ -25,6 +25,7 @@ import { z } from "zod";
 import { MailListFolder, MailListFolderOptions } from "../enum";
 import { systemMailboxErrorTypes } from "../error-types";
 import { scopedTranslation } from "../i18n";
+import { answeredField } from "../mail-fields";
 
 const SystemMailInboxContainer = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.SystemMailInboxContainer })),
@@ -174,6 +175,7 @@ const { GET } = createEndpoint({
               label: "inbox.response.messages.unread",
               schema: z.boolean(),
             }),
+            answered: answeredField,
           },
         }),
       }),
@@ -205,6 +207,7 @@ const { GET } = createEndpoint({
             date: "2026-11-07T08:00:00.000Z",
             snippet: "Thanks, looks good.",
             unread: true,
+            answered: false,
           },
         ],
       },

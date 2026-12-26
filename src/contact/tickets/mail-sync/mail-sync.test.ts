@@ -795,8 +795,22 @@ describe("support ticket mail sync", () => {
       "<replied@example.com>",
     ]);
     const smtp = stubSmtp();
-    const adminReply = await SupportTicketRepository.replyAdmin(
+    const duplicate = await SupportTicketRepository.replyAdmin(
       { kind: TicketReplyKind.REPLY, body: "I can help with that." },
+      { ticketId: formatTicketRef(ticket.ticketNumber) },
+      adminCall(),
+      logger,
+      t,
+    );
+    expect(duplicate).toMatchObject({ success: false, errorType: { errorCode: 409 } });
+    expect(smtp).not.toHaveBeenCalled();
+    const adminReply = await SupportTicketRepository.replyAdmin(
+      {
+        kind: TicketReplyKind.REPLY,
+        body: "I can help with that.",
+        allowSecondReply: true,
+        secondReplyReason: "Adding help after the earlier clarification",
+      },
       { ticketId: formatTicketRef(ticket.ticketNumber) },
       adminCall(),
       logger,

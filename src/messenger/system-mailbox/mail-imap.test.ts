@@ -21,6 +21,9 @@ const connection = {
   password: "fixture-password",
 };
 let uidValidity = 7;
+let expectedFolder = "INBOX";
+let expectedReadOnly: boolean | undefined;
+let fetchedFlags: string[] = [];
 let openError: Error | null = null;
 let appendError: Error | null = null;
 let folders: Record<string, Folder> = {};
@@ -44,8 +47,8 @@ class FixtureImap extends EventEmitter {
       box: { uidvalidity: number; persistentUIDs: boolean },
     ) => void,
   ): void {
-    expect(name).toBe("INBOX");
-    expect(readOnly).toBe(openError !== null || fetchedRaw.size > 0);
+    expect(name).toBe(expectedFolder);
+    expect(readOnly).toBe(expectedReadOnly ?? (openError !== null || fetchedRaw.size > 0));
     done(openError, { uidvalidity: uidValidity, persistentUIDs: true });
   }
 
@@ -64,7 +67,7 @@ class FixtureImap extends EventEmitter {
         body.emit("data", raw);
         msg.emit("attributes", {
           uid,
-          flags: [],
+          flags: fetchedFlags,
           date: new Date("2026-12-14T10:29:00.000Z"),
         });
         msg.emit("end");
@@ -143,6 +146,9 @@ afterEach(() => {
   searches.length = 0;
   appends.length = 0;
   uidValidity = 7;
+  expectedFolder = "INBOX";
+  expectedReadOnly = undefined;
+  fetchedFlags = [];
   openError = null;
   appendError = null;
   searchUidsOverride = null;
@@ -435,4 +441,36 @@ it("filters the inbox by Message-ID before applying the mailbox limit", async ()
   expect(searches).toContainEqual(["ALL", ["HEADER", "MESSAGE-ID", messageId]]);
   expect(inbox.messages.map(({ uid }) => uid)).toEqual([42]);
   expect(writes).toEqual([]);
+});
+
+
+it("finds old Sent replies by direct parent and ignores references to ancestors", async () => {
+  const { findSentReply } = await import("./imap-ops");
+  const parent = "<inbound@example.test>";
+  expectedFolder = "Sent";
+  folders = { Sent: { attribs: ["\\Sent"], delimiter: "/", children: {} } };
+  searchUidsOverride = [42, 43];
+  fetchedRaw.set(42, Buffer.from(`Subject: Descendant\r\nIn-Reply-To: <child@example.test>\r\nReferences: ${parent} <child@example.test>\r\n\r\n`));
+  expect(await findSentReply(connection, parent)).toBeNull();
+  fetchedRaw.set(43, Buffer.from(`Subject: Earlier reply\r\nReferences: <root@example.test> ${parent}\r\n\r\n`));
+  expect(await findSentReply(connection, parent)).toEqual({
+    subject: "Earlier reply",
+    date: new Date("2026-12-14T10:29:00.000Z"),
+  });
+});
+
+it("marks the exact inbound mail and the valid forwarding UID Answered and exposes the flag", async () => {
+  const { markInboxAnswered, readInboxMessage, listInbox } = await import("./imap-ops");
+  const parent = "<inbound@example.test>";
+  fetchedRaw.set(42, Buffer.from(`Message-ID: ${parent}\r\nSubject: Inbound\r\n\r\nBody`));
+  fetchedRaw.set(43, Buffer.from("Message-ID: <another@example.test>\r\n\r\n"));
+  searchUidsOverride = [42, 43];
+  expectedReadOnly = false;
+  await markInboxAnswered(connection, parent, { uid: 44, uidValidity: 7 });
+  expect(writes).toEqual([{ uids: [42, 44], flags: "\\Answered" }]);
+  expectedReadOnly = true;
+  fetchedFlags = ["\\Answered"];
+  expect(await readInboxMessage(connection, 42)).toMatchObject({ answered: true, unread: true });
+  const inbox = await listInbox(connection, { limit: 2, unreadOnly: false });
+  expect(inbox.messages.find((message) => message.uid === 42)?.answered).toBe(true);
 });

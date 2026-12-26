@@ -110,13 +110,22 @@ export function SystemMailInboxContainer({
               title={message.subject || t("inbox.widget.noSubject")}
               subtitle={`${message.forwardedFrom ? t("inbox.response.messages.forwardedFrom", { sender: message.forwardedFrom }) : message.from} · ${message.date.slice(0, 16).replace("T", " ")}`}
               badges={
-                message.unread ? (
-                  <StatusPill
-                    status="unread"
-                    variant="info"
-                    label={t("inbox.widget.unread")}
-                  />
-                ) : null
+                <>
+                  {message.answered && (
+                    <StatusPill
+                      status="answered"
+                      variant="success"
+                      label={t("replyProtection.answered")}
+                    />
+                  )}
+                  {message.unread ? (
+                    <StatusPill
+                      status="unread"
+                      variant="info"
+                      label={t("inbox.widget.unread")}
+                    />
+                  ) : null}
+                </>
               }
               meta={`UID ${message.uid} · ${message.snippet}`}
               onClick={(): void => openMessage(message.uid, data.uidValidity)}

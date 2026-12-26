@@ -64,6 +64,14 @@ export default function ReplyWidget({
                 field={children.utmContent}
               />
             </Div>
+            <BooleanFieldWidget
+              fieldName="allowSecondReply"
+              field={children.allowSecondReply}
+            />
+            <TextFieldWidget
+              fieldName="secondReplyReason"
+              field={children.secondReplyReason}
+            />
             <FormAlertWidget field={{}} />
             <SubmitButtonWidget<typeof definition.POST>
               field={{

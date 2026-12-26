@@ -223,6 +223,15 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  replyProtection: {
+    allowSecondReply: "Autoriser une deuxième réponse",
+    secondReplyReason: "Motif de la deuxième réponse",
+    answered: "Répondu",
+    inReplyTo: "Identifiant du message In-Reply-To",
+    references: "References",
+    referencesDescription:
+      "Saisissez les identifiants des messages séparés par des espaces, du plus ancien au plus récent. Si In-Reply-To est vide, le dernier identifiant indique le message auquel vous répondez.",
+  },
   ops: {
     replyDraft: {
       title: "Enregistrer un brouillon de réponse",
@@ -382,6 +391,15 @@ export const translations: typeof enTranslations = {
   },
 
   errors: {
+    replyAlreadySent:
+      "Une réponse ayant pour objet « {{subject}} » a déjà été envoyée à {{time}}.",
+    replyReserved:
+      "Une réponse ayant pour objet « {{subject}} » a été réservée à {{time}}. Son envoi est en cours ou n’a pas pu être confirmé.",
+    secondReplyReasonRequired: "Indiquez le motif de la deuxième réponse.",
+    invalidReplyHeaders:
+      "Utilisez des identifiants de message valides dans In-Reply-To et References.",
+    replyCheckFailed:
+      "Impossible de vérifier ou de réserver l’envoi de la réponse. Aucun e-mail n’a été envoyé.",
     mailDeliveryFailed: "Le serveur de messagerie n’a pas accepté le message.",
     mailConnectionFailed: "Impossible de se connecter à la boîte de réception.",
     cannotReply:

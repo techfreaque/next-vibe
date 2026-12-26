@@ -55,6 +55,7 @@ export interface InboxMessageSummary {
   date: string;
   snippet: string;
   unread: boolean;
+  answered: boolean;
 }
 
 export interface InboxMessageAttachment {
@@ -461,6 +462,94 @@ function searchUids(
   });
 }
 
+/** IMAP HEADER searches are substring matches. Verify the direct parent. */
+export function findSentReply(
+  config: SystemMailboxConfig["imap"],
+  messageId: string,
+): Promise<{ subject: string; date: Date } | null> {
+  return withImap(
+    config,
+    async (imap) => {
+      const folder = await getSpecialUseFolder(imap, "Sent");
+      if (
+        folder === "Sent" &&
+        !(await listMailboxPaths(imap)).includes(folder)
+      ) {
+        return null;
+      }
+      await openMailFolder(imap, folder, true);
+      const candidates = await searchUids(imap, [
+        [
+          "OR",
+          ["HEADER", "IN-REPLY-TO", messageId],
+          ["HEADER", "REFERENCES", messageId],
+        ],
+      ]);
+      for (let start = 0; start < candidates.length; start += 50) {
+        const headers = await fetchRaw(
+          imap,
+          candidates.slice(start, start + 50),
+          "HEADER.FIELDS (SUBJECT DATE IN-REPLY-TO REFERENCES)",
+        );
+        for (const header of headers) {
+          const mail = await parseMail(header.raw, mailParserOptions);
+          const answersParent = mail.inReplyTo
+            ? mail.inReplyTo.split(/\s+/).includes(messageId)
+            : mailReferences(mail).at(-1) === messageId;
+          if (answersParent) {
+            return {
+              subject: mail.subject ?? "",
+              date: mail.date ?? header.receivedAt,
+            };
+          }
+        }
+      }
+      return null;
+    },
+    true,
+  );
+}
+
+export function markInboxAnswered(
+  config: SystemMailboxConfig["imap"],
+  messageId: string,
+  inbound?: { uid: number; uidValidity: number },
+): Promise<void> {
+  return withImap(
+    config,
+    async (imap) => {
+      const box = await openUidInbox(imap, false);
+      const matching = await searchUids(imap, [
+        ["HEADER", "MESSAGE-ID", messageId],
+      ]);
+      const headers = await fetchRaw(
+        imap,
+        matching,
+        "HEADER.FIELDS (MESSAGE-ID)",
+      );
+      const uids = new Set<number>();
+      for (const header of headers) {
+        const mail = await parseMail(header.raw, mailParserOptions);
+        if (mail.messageId === messageId) {
+          uids.add(header.uid);
+        }
+      }
+      // A reply to a forwarded original answers the forwarded inbox item too.
+      if (inbound && box.uidvalidity === inbound.uidValidity) {
+        uids.add(inbound.uid);
+      }
+      if (uids.size > 0) {
+        await new Promise<void>((resolve, reject) => {
+          imap.addFlags([...uids], "\\Answered", (error) =>
+            error ? reject(error) : resolve(),
+          );
+        });
+      }
+    },
+    true,
+  );
+}
+
 interface FetchedRaw {
   uid: number;
   flags: string[];
@@ -582,6 +671,7 @@ async function parseFull(
     messageId: parsed.messageId ?? "",
     snippet: makeSnippet(text),
     unread: !item.flags.includes("\\Seen"),
+    answered: item.flags.includes("\\Answered"),
     bodyText: text,
     replyAddress: replyTo?.length === 1 ? (replyTo[0]?.address ?? null) : null,
     references: mailReferences(parsed),
@@ -707,6 +797,7 @@ export function listInbox(
           date: m.date,
           snippet: m.snippet,
           unread: m.unread,
+          answered: m.answered,
         }));
       return {
         uidValidity: box.uidvalidity,

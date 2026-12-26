@@ -66,13 +66,22 @@ export function SystemMailMessageContainer({
         title={data?.subject || t("message.title")}
         backButton={<NavigateButtonWidget field={children.backButton} />}
         actions={
-          data?.unread ? (
-            <StatusPill
-              status="unread"
-              variant="info"
-              label={t("message.widget.unread")}
-            />
-          ) : null
+          <>
+            {data?.answered && (
+              <StatusPill
+                status="answered"
+                variant="success"
+                label={t("replyProtection.answered")}
+              />
+            )}
+            {data?.unread ? (
+              <StatusPill
+                status="unread"
+                variant="info"
+                label={t("message.widget.unread")}
+              />
+            ) : null}
+          </>
         }
       />
       {!responseOnly && (

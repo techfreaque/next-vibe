@@ -94,6 +94,13 @@ import {
   PLATFORM_SENDER,
   sendViaPlatformMailer,
 } from "./platform-send";
+import {
+  recordReplyDelivered,
+  type ReplyOverride,
+  type ReplyTarget,
+  reserveReply,
+  validateReplyOverride,
+} from "./reply-guard";
 import { lookupSystemMailboxSuppression } from "./suppression/lookup";
 
 const HOUR_MS = 3600000;
@@ -269,6 +276,7 @@ export const defaultSystemMailboxDeps: SystemMailboxDeps = {
       senderName: config.fromName,
       accountId: config.accountId,
       messageId: message.messageId,
+      inReplyTo: message.inReplyTo,
       type: MessageType.SYSTEM,
       status: MessageStatus.SENT,
       sentAt: new Date(),
@@ -503,7 +511,7 @@ export class SystemMailboxRepository {
 
   private static async deliver(
     config: SystemMailboxConfig,
-    input: ComposeInput,
+    input: ComposeInput & ReplyOverride & { replyTarget?: ReplyTarget },
     userId: string | undefined,
     logger: EndpointLogger,
     t: SystemMailboxT,
@@ -545,6 +553,26 @@ export class SystemMailboxRepository {
       }
 
       const message = await composeMessage(config, input, now);
+      const target =
+        input.replyTarget ??
+        (input.reply && {
+          id: input.reply.messageId,
+          messageId: input.reply.messageId,
+        });
+      if (target) {
+        const reserved = await reserveReply(
+          target,
+          config,
+          message.subject,
+          now,
+          input,
+          logger,
+          t,
+        );
+        if (!reserved.success) {
+          return reserved;
+        }
+      }
 
       try {
         await deps.sendRaw(config, message, logger);
@@ -570,6 +598,15 @@ export class SystemMailboxRepository {
         t,
       );
       const sentFolder = filed.success ? filed.data : null;
+      if (target) {
+        await recordReplyDelivered(
+          target,
+          config,
+          message.subject,
+          deps.now(),
+          logger,
+        );
+      }
 
       return success({
         messageId: message.messageId,
@@ -590,11 +627,13 @@ export class SystemMailboxRepository {
   }
 
   static async sendMarkdown(
-    input: MailContentInput & {
-      to: string;
-      subject: string;
-      reply?: ComposeInput["reply"];
-    },
+    input: MailContentInput &
+      ReplyOverride & {
+        replyTarget?: ReplyTarget;
+        to: string;
+        subject: string;
+        reply?: ComposeInput["reply"];
+      },
     userId: string | undefined,
     logger: EndpointLogger,
     t: SystemMailboxT,
@@ -625,13 +664,34 @@ export class SystemMailboxRepository {
    * mail as support's answer on that ticket (see recordMailboxReply).
    */
   static async sendMarkdownAsSupport(
-    input: MailContentInput & { to: string; subject: string },
+    input: MailContentInput &
+      ReplyOverride & {
+        to: string;
+        subject: string;
+        inReplyTo?: string | undefined;
+        references?: string | undefined;
+      },
     call: TicketAnswerCall,
     logger: EndpointLogger,
     t: SystemMailboxT,
   ): Promise<ResponseType<SystemMailboxSupportResult>> {
+    const references =
+      input.references?.trim().split(/\s+/).filter(Boolean) ?? [];
+    const parentId = input.inReplyTo?.trim() || references.at(-1);
+    const reply = parentId
+      ? buildReplyHeaders(parentId, references)
+      : undefined;
+    if (
+      (parentId && !reply) ||
+      references.some((id) => !buildReplyHeaders(id, []))
+    ) {
+      return fail({
+        message: t("errors.invalidReplyHeaders"),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      });
+    }
     const sent = await SystemMailboxRepository.sendMarkdown(
-      input,
+      { ...input, reply },
       call.user.id,
       logger,
       t,
@@ -645,6 +705,7 @@ export class SystemMailboxRepository {
         to: sent.data.toAddress,
         body: input.body,
         messageId: sent.data.messageId,
+        ...(reply && { parentMessageId: reply.messageId }),
       },
       call,
       logger,
@@ -657,7 +718,8 @@ export class SystemMailboxRepository {
    * support's answer on that ticket (see recordMailboxReply).
    */
   static async replyAsSupport(
-    input: MailContentInput & { messageUid: number; uidValidity: number },
+    input: MailContentInput &
+      ReplyOverride & { messageUid: number; uidValidity: number },
     call: TicketAnswerCall,
     logger: EndpointLogger,
     t: SystemMailboxT,
@@ -687,7 +749,8 @@ export class SystemMailboxRepository {
   }
 
   static async reply(
-    input: MailContentInput & { messageUid: number; uidValidity: number },
+    input: MailContentInput &
+      ReplyOverride & { messageUid: number; uidValidity: number },
     userId: string | undefined,
     logger: EndpointLogger,
     t: SystemMailboxT,
@@ -711,7 +774,14 @@ export class SystemMailboxRepository {
     }
     const sent = await SystemMailboxRepository.sendCorrespondence(
       configResult.data,
-      input,
+      {
+        ...input,
+        replyTarget: {
+          id: envelope.data.reply.messageId,
+          messageId: envelope.data.reply.messageId,
+          inboundUid: { uid: input.messageUid, uidValidity: input.uidValidity },
+        },
+      },
       envelope.data,
       userId,
       logger,
@@ -854,12 +924,16 @@ export class SystemMailboxRepository {
 
   private static async sendCorrespondence(
     config: SystemMailboxConfig,
-    input: MailContentInput,
+    input: MailContentInput & ReplyOverride & { replyTarget?: ReplyTarget },
     envelope: Pick<ComposeInput, "to" | "subject" | "reply">,
     userId: string | undefined,
     logger: EndpointLogger,
     t: SystemMailboxT,
   ): Promise<ResponseType<SystemMailboxSendResult>> {
+    const validatedOverride = validateReplyOverride(input, t);
+    if (!validatedOverride.success) {
+      return validatedOverride;
+    }
     const parsedTo = z.email().max(320).safeParse(envelope.to.trim());
     if (!parsedTo.success) {
       return fail({
@@ -914,6 +988,9 @@ export class SystemMailboxRepository {
         },
         {
           ...envelope,
+          ...(input.replyTarget && { replyTarget: input.replyTarget }),
+          allowSecondReply: input.allowSecondReply,
+          secondReplyReason: input.secondReplyReason,
           correspondence: true,
           to: parsedTo.data,
           ...(await renderMailContent(
@@ -1009,6 +1086,7 @@ export class SystemMailboxRepository {
       date,
       snippet,
       unread,
+      answered,
       uidValidity,
       to,
       messageId,
@@ -1022,6 +1100,7 @@ export class SystemMailboxRepository {
       date,
       snippet,
       unread,
+      answered,
       inboxUidValidity: uidValidity,
       to,
       messageId,

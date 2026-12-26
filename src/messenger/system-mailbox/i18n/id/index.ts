@@ -224,6 +224,15 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  replyProtection: {
+    allowSecondReply: "Izinkan balasan kedua",
+    secondReplyReason: "Alasan mengirim balasan kedua",
+    answered: "Sudah dibalas",
+    inReplyTo: "ID pesan In-Reply-To",
+    references: "References",
+    referencesDescription:
+      "Masukkan ID pesan yang dipisahkan spasi, mulai dari yang terlama. Jika In-Reply-To kosong, ID terakhir menunjukkan pesan yang dibalas.",
+  },
   ops: {
     replyDraft: {
       title: "Simpan draf balasan",
@@ -382,6 +391,15 @@ export const translations: typeof enTranslations = {
   },
 
   errors: {
+    replyAlreadySent:
+      "Balasan dengan subjek “{{subject}}” sudah dikirim pada {{time}}.",
+    replyReserved:
+      "Pengiriman balasan dengan subjek “{{subject}}” dicadangkan pada {{time}}. Pengiriman masih berlangsung atau belum dapat dikonfirmasi.",
+    secondReplyReasonRequired: "Masukkan alasan mengirim balasan kedua.",
+    invalidReplyHeaders:
+      "Gunakan ID pesan yang valid pada In-Reply-To dan References.",
+    replyCheckFailed:
+      "Balasan tidak dapat diperiksa atau dicadangkan. Tidak ada email yang dikirim.",
     mailDeliveryFailed: "Server email gagal menerima pesan.",
     mailConnectionFailed: "Gagal terhubung ke kotak surat.",
     cannotReply:

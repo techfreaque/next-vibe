@@ -223,6 +223,15 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  replyProtection: {
+    allowSecondReply: "Permitir uma segunda resposta",
+    secondReplyReason: "Motivo para enviar uma segunda resposta",
+    answered: "Respondido",
+    inReplyTo: "ID da mensagem em In-Reply-To",
+    references: "References",
+    referencesDescription:
+      "Insira os IDs das mensagens separados por espaços, começando pelo mais antigo. Se In-Reply-To estiver vazio, o último ID indica a mensagem à qual está a responder.",
+  },
   ops: {
     replyDraft: {
       title: "Salvar rascunho de resposta",
@@ -383,6 +392,16 @@ export const translations: typeof enTranslations = {
   },
 
   errors: {
+    replyAlreadySent:
+      "Já foi enviada uma resposta às {{time}} com o assunto «{{subject}}».",
+    replyReserved:
+      "Foi reservada uma resposta com o assunto «{{subject}}» às {{time}}. O envio está pendente ou não foi possível confirmá-lo.",
+    secondReplyReasonRequired:
+      "Indique o motivo para enviar uma segunda resposta.",
+    invalidReplyHeaders:
+      "Use IDs de mensagem válidos em In-Reply-To e References.",
+    replyCheckFailed:
+      "Não foi possível verificar ou reservar a resposta. Nenhum e-mail foi enviado.",
     mailDeliveryFailed: "O servidor de e-mail não aceitou a mensagem.",
     mailConnectionFailed: "Não foi possível conectar à caixa de e-mail.",
     cannotReply:

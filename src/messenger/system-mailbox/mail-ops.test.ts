@@ -1,12 +1,17 @@
+import { randomUUID } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 
+import { eq } from "drizzle-orm";
 import { simpleParser } from "mailparser";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { db } from "next-vibe/database";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { afterEach, describe, expect, it } from "vitest";
 
 import type { MessengerAccount } from "../accounts/db";
+import { emails } from "../messages/db";
+import { MessageStatus, MessageType } from "../messages/enum";
 import { isMailSinkActive, MAIL_SINK_DIR } from "../providers/email/mail-sink";
 import type { SystemMailboxEnvValues } from "./config";
 import { scopedTranslation } from "./i18n";
@@ -22,7 +27,7 @@ const address = "ops@example.com";
 const parent: InboxMessageFull = {
   uid: 42,
   uidValidity: 78,
-  messageId: "<parent@example.net>",
+  messageId: `<${randomUUID()}@example.net>`,
   references: ["<root@example.net>", "<root@example.net>"],
   replyAddress: "reply@example.net",
   to: address,
@@ -31,6 +36,7 @@ const parent: InboxMessageFull = {
   date: now.toISOString(),
   snippet: "Original text",
   unread: true,
+  answered: false,
   bodyText: "Original text",
   attachments: [],
 };
@@ -223,6 +229,81 @@ describe("Thea mail operations", () => {
     expect(result.data.toAddress).toBe("reply@example.net");
   });
 
+  it("refuses a legacy reply from the mailbox store even after delivery tracking updates it", async () => {
+    useLocalTestMailbox();
+    const messageId = `<${randomUUID()}@example.net>`;
+    const priorSubject = "Original answer";
+    const previousDate = new Date(now.getTime() - 60000);
+    await db.insert(emails).values({
+      subject: priorSubject,
+      recipientEmail: "reply@example.net",
+      senderEmail: address,
+      inReplyTo: messageId,
+      type: MessageType.SYSTEM,
+      status: MessageStatus.DELIVERED,
+      sentAt: previousDate,
+    });
+    try {
+      SystemMailboxRepository.deps.readMessage = async () => ({ ...parent, messageId });
+      const result = await SystemMailboxRepository.reply(
+        { messageUid: parent.uid, uidValidity: parent.uidValidity, body: "A duplicate", tagLinks: false },
+        undefined,
+        logger,
+        t,
+      );
+      expect(result).toMatchObject({
+        success: false,
+        message: t("errors.replyAlreadySent", { subject: priorSubject, time: previousDate.toISOString() }),
+        errorType: { errorCode: 409 },
+      });
+    } finally {
+      await db.delete(emails).where(eq(emails.inReplyTo, messageId));
+    }
+  });
+
+  it("allows only one concurrent reply and requires a reason to answer again", async () => {
+    useLocalTestMailbox();
+    const sent: string[] = [];
+    SystemMailboxRepository.deps.sendRaw = async (_config, message) => {
+      sent.push(message.subject);
+    };
+    const input = {
+      messageUid: parent.uid,
+      uidValidity: parent.uidValidity,
+      body: "Here is the answer.",
+      tagLinks: false,
+    };
+    const messageId = `<${randomUUID()}@example.net>`;
+    SystemMailboxRepository.deps.readMessage = async () => ({ ...parent, messageId });
+    const [uidReply, headerReply] = await Promise.all([
+      SystemMailboxRepository.reply(input, undefined, logger, t),
+      SystemMailboxRepository.sendMarkdown(
+        { ...input, subject: "From mail-send", to: "reply@example.net", reply: buildReplyHeaders(messageId, []) },
+        undefined,
+        logger,
+        t,
+      ),
+    ]);
+    expect([uidReply, headerReply].filter((result) => result.success)).toHaveLength(1);
+    expect(sent).toHaveLength(1);
+    const duplicate = await SystemMailboxRepository.reply(input, undefined, logger, t);
+    expect(duplicate).toMatchObject({
+      success: false,
+      message: t("errors.replyAlreadySent", { subject: sent[0] ?? "", time: now.toISOString() }),
+      errorType: { errorCode: 409 },
+    });
+    const missingReason = await SystemMailboxRepository.reply(
+      { ...input, allowSecondReply: true, secondReplyReason: " " }, undefined, logger, t,
+    );
+    expect(missingReason).toMatchObject({ success: false, message: t("errors.secondReplyReasonRequired") });
+    expect(sent).toHaveLength(1);
+    const override = await SystemMailboxRepository.reply(
+      { ...input, allowSecondReply: true, secondReplyReason: "Correcting my earlier answer" }, undefined, logger, t,
+    );
+    expect(override.success).toBe(true);
+    expect(sent).toHaveLength(2);
+  });
+
   it("blocks shared and CRM opt-outs, including when either lookup is unavailable", async () => {
     useLocalTestMailbox();
     const deps = SystemMailboxRepository.deps;
@@ -376,6 +457,7 @@ describe("Thea mail operations", () => {
 
 it("replies to the forwarded customer with the original thread headers", async () => {
   useLocalTestMailbox();
+  const originalMessageId = `<${randomUUID()}@example.net>`;
   SystemMailboxRepository.deps.readMessage = async () => ({
     ...parent,
     from: "Support <support@example.com>",
@@ -385,7 +467,7 @@ it("replies to the forwarded customer with the original thread headers", async (
     forwarded: {
       date: now,
       subject: "Account question",
-      messageId: "<original@example.net>",
+      messageId: originalMessageId,
       references: ["<ancestor@example.net>"],
     },
   });
@@ -403,7 +485,7 @@ it("replies to the forwarded customer with the original thread headers", async (
   expect(smtp).toMatchObject({
     to: { value: [{ address: "reply@example.net" }] },
     subject: "Re: Account question",
-    inReplyTo: "<original@example.net>",
-    references: ["<ancestor@example.net>", "<original@example.net>"],
+    inReplyTo: originalMessageId,
+    references: ["<ancestor@example.net>", originalMessageId],
   });
 });

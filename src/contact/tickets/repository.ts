@@ -52,6 +52,7 @@ import {
   neverContactMessage,
 } from "@/messenger/never-contact";
 import { buildReplyHeaders } from "@/messenger/system-mailbox/mail-content";
+import { recordReplyDelivered } from "@/messenger/system-mailbox/reply-guard";
 import { projectTasks } from "@/projects/db";
 
 import { type Contact, contacts } from "../db";
@@ -93,6 +94,7 @@ import type {
 } from "./auto-resolve/definition";
 import {
   formatTicketRef,
+  formatTicketSubjectTag,
   parseTicketRef,
   parseTicketSubjectTag,
   SUPPORT_TICKETS_AUTO_RESOLVE_TASK_ID,
@@ -115,7 +117,7 @@ import {
   type TicketAnswerCall,
   validLegacyFeedbackGrant,
 } from "./feedback-credits";
-import type { SupportTicketsT } from "./i18n";
+import { scopedTranslation, type SupportTicketsT } from "./i18n";
 import { linkedTicketWorkDone } from "./linked-work";
 import type {
   SupportTicketsListRequestOutput,
@@ -1136,6 +1138,7 @@ export class SupportTicketRepository {
     call: TicketAnswerCall,
     logger: EndpointLogger,
     t: SupportTicketsT,
+    viewerLocale: CountryLanguage = defaultLocale,
   ): Promise<ResponseType<SupportTicketAdminReplyResponseOutput>> {
     const admin = call.user;
     try {
@@ -1184,52 +1187,21 @@ export class SupportTicketRepository {
             : TicketAuthorType.USER;
 
       const now = new Date();
-      const message = await db.transaction(async (tx) => {
-        const [inserted] = await tx
-          .insert(contactTicketMessages)
-          .values({
-            contactId: contact.id,
-            authorType,
-            authorUserId,
-            authorName,
-            body: data.body,
-            createdAt: now,
-          })
-          .returning({ id: contactTicketMessages.id });
-        await tx
-          .update(contacts)
-          .set({
-            status: nextStatus,
-            updatedAt: now,
-            // The first support answer takes an unassigned ticket.
-            ...(kind === TicketReplyKind.REPLY &&
-              contact.assignedToUserId === null && {
-                assignedToUserId: admin.id,
-              }),
-            // Notes are internal: the customer's list order stays the same.
-            ...(kind !== TicketReplyKind.NOTE && { lastActivityAt: now }),
-          })
-          .where(eq(contacts.id, contact.id));
-        return inserted;
-      });
-      if (!message) {
-        return fail({
-          message: t("errors.messageNotSaved"),
-          errorType: ErrorResponseTypes.DATABASE_ERROR,
-        });
-      }
-
       const ticketRef = formatTicketRef(contact.ticketNumber);
       let emailDelivered: boolean | null = null;
+      let inAppReply: { id: string; subject: string } | undefined;
       if (kind === TicketReplyKind.REPLY) {
         const [parent] = await db
-          .select({ id: contactTicketMessages.sourceMessageId })
+          .select({
+            id: contactTicketMessages.id,
+            sourceMessageId: contactTicketMessages.sourceMessageId,
+            createdAt: contactTicketMessages.createdAt,
+          })
           .from(contactTicketMessages)
           .where(
             and(
               eq(contactTicketMessages.contactId, contact.id),
               eq(contactTicketMessages.authorType, TicketAuthorType.USER),
-              ne(contactTicketMessages.sourceMessageId, ""),
             ),
           )
           .orderBy(
@@ -1237,15 +1209,45 @@ export class SupportTicketRepository {
             desc(contactTicketMessages.id),
           )
           .limit(1);
+        const [previous] = await db
+          .select({ date: contactTicketMessages.createdAt })
+          .from(contactTicketMessages)
+          .where(
+            and(
+              eq(contactTicketMessages.contactId, contact.id),
+              eq(contactTicketMessages.authorType, TicketAuthorType.SUPPORT),
+              or(
+                eq(contactTicketMessages.emailDelivered, true),
+                isNull(contactTicketMessages.emailDelivered),
+              ),
+              gte(
+                contactTicketMessages.createdAt,
+                parent?.createdAt ?? contact.createdAt,
+              ),
+            ),
+          )
+          .orderBy(contactTicketMessages.createdAt)
+          .limit(1);
+        const source = parent?.sourceMessageId;
         const reply =
-          parent?.id && !parent.id.endsWith("@mail-intake>")
-            ? buildReplyHeaders(parent.id, [])
+          source && !source.endsWith("@mail-intake>")
+            ? buildReplyHeaders(source, [])
             : undefined;
+        const title = ticketTitle(contact, t);
+        const { t: requesterT } = scopedTranslation.scopedT(
+          contact.locale ?? defaultLocale,
+        );
+        const subject = requesterT("email.reply.subject", {
+          tag: formatTicketSubjectTag(contact.ticketNumber),
+          title,
+        });
+        const parentId =
+          reply?.messageId ?? `ticket:${parent?.id ?? contact.id}`;
         const rewardDetail = (await feedbackDetails([contact]))(contact);
-        emailDelivered = await sendTicketReplyMail(
+        const delivered = await sendTicketReplyMail(
           {
             ticketNumber: contact.ticketNumber,
-            title: ticketTitle(contact, t),
+            title,
             name: contact.name,
             email: contact.email,
             body: data.body,
@@ -1256,17 +1258,82 @@ export class SupportTicketRepository {
           },
           admin,
           logger,
-          reply,
+          {
+            ...data,
+            viewerLocale,
+            reply,
+            target: {
+              id: parentId,
+              messageId: reply?.messageId,
+              previous: previous && { date: previous.date, subject },
+            },
+          },
         );
-        await db
-          .update(contactTicketMessages)
-          .set({ emailDelivered })
-          .where(eq(contactTicketMessages.id, message.id));
+        if (!delivered.success) {
+          return delivered;
+        }
+        emailDelivered = delivered.data;
+        if (!contact.email) {
+          inAppReply = { id: parentId, subject };
+        }
+      }
+
+      const message = await db.transaction(async (tx) => {
+        const [inserted] = await tx
+          .insert(contactTicketMessages)
+          .values({
+            contactId: contact.id,
+            authorType,
+            authorUserId,
+            authorName,
+            body: data.body,
+            emailDelivered,
+            createdAt: now,
+          })
+          .returning({ id: contactTicketMessages.id });
+        const [updated] = await tx
+          .update(contacts)
+          .set({
+            // A requester may add another message while SMTP is in progress.
+            status:
+              kind === TicketReplyKind.REPLY && data.status === undefined
+                ? sql`case when ${contacts.lastActivityAt} > ${now.toISOString()}::timestamp
+                  then ${contacts.status} else ${nextStatus} end`
+                : nextStatus,
+            updatedAt: sql`greatest(${contacts.updatedAt}, ${now.toISOString()}::timestamp)`,
+            ...(kind === TicketReplyKind.REPLY &&
+              contact.assignedToUserId === null && {
+                assignedToUserId: sql`coalesce(${contacts.assignedToUserId}, ${admin.id}::uuid)`,
+              }),
+            // Notes are internal: the customer's list order stays the same.
+            ...(kind !== TicketReplyKind.NOTE && {
+              lastActivityAt: sql`greatest(${contacts.lastActivityAt}, ${now.toISOString()}::timestamp)`,
+            }),
+          })
+          .where(eq(contacts.id, contact.id))
+          .returning({ status: contacts.status });
+        return inserted && updated && { ...inserted, status: updated.status };
+      });
+      if (!message) {
+        return fail({
+          message: t("errors.messageNotSaved"),
+          errorType: ErrorResponseTypes.DATABASE_ERROR,
+        });
+      }
+
+      if (inAppReply) {
+        await recordReplyDelivered(
+          inAppReply,
+          null,
+          inAppReply.subject,
+          now,
+          logger,
+        );
       }
       logger.info("Support ticket: support message", {
         ticketRef,
         kind,
-        status: nextStatus,
+        status: message.status,
         emailDelivered,
       });
 
@@ -1283,7 +1350,7 @@ export class SupportTicketRepository {
       return success({
         success: t(successKey, { ticketRef }),
         ticketRef,
-        ticketStatus: nextStatus,
+        ticketStatus: message.status,
         messageId: message.id,
         emailDelivered,
       });

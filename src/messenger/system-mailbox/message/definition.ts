@@ -24,6 +24,7 @@ import { z } from "zod";
 
 import { systemMailboxErrorTypes } from "../error-types";
 import { scopedTranslation } from "../i18n";
+import { answeredField } from "../mail-fields";
 
 const SystemMailMessageContainer = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.SystemMailMessageContainer })),
@@ -108,6 +109,7 @@ const { GET } = createEndpoint({
         label: "message.response.unread",
         schema: z.boolean(),
       }),
+      answered: answeredField,
       bodyText: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "message.response.bodyText",
@@ -167,6 +169,7 @@ const { GET } = createEndpoint({
         date: "2026-11-07T08:00:00.000Z",
         messageId: "<abc@example.com>",
         unread: true,
+        answered: false,
         bodyText: "Thanks, looks good.\n",
         attachments: [
           {

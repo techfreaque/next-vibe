@@ -226,6 +226,15 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  replyProtection: {
+    allowSecondReply: "Povoliť druhú odpoveď",
+    secondReplyReason: "Dôvod druhej odpovede",
+    answered: "Zodpovedané",
+    inReplyTo: "ID správy pre In-Reply-To",
+    references: "References",
+    referencesDescription:
+      "Zadajte ID správ oddelené medzerami od najstaršieho. Ak je In-Reply-To prázdne, posledné ID označuje správu, na ktorú odpovedáte.",
+  },
   ops: {
     replyDraft: {
       title: "Uložiť koncept odpovede",
@@ -383,6 +392,15 @@ export const translations: typeof enTranslations = {
   },
 
   errors: {
+    replyAlreadySent:
+      "O {{time}} už bola odoslaná odpoveď s predmetom „{{subject}}“.",
+    replyReserved:
+      "O {{time}} bola rezervovaná odpoveď s predmetom „{{subject}}“. Odosielanie ešte prebieha alebo ho nebolo možné potvrdiť.",
+    secondReplyReasonRequired: "Uveďte dôvod druhej odpovede.",
+    invalidReplyHeaders:
+      "V poliach In-Reply-To a References použite platné ID správ.",
+    replyCheckFailed:
+      "Odpoveď sa nepodarilo overiť ani rezervovať. E-mail nebol odoslaný.",
     mailDeliveryFailed: "Poštový server správu neprijal.",
     mailConnectionFailed: "Nepodarilo sa pripojiť k poštovej schránke.",
     cannotReply: "Správa musí mať platný Message-ID a jednu adresu na odpoveď.",

@@ -222,6 +222,15 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  replyProtection: {
+    allowSecondReply: "Zweite Antwort erlauben",
+    secondReplyReason: "Grund für die zweite Antwort",
+    answered: "Beantwortet",
+    inReplyTo: "Message-ID für In-Reply-To",
+    references: "References",
+    referencesDescription:
+      "Message-IDs mit Leerzeichen trennen, älteste zuerst. Ohne In-Reply-To gilt die letzte ID als direkte Vorgängernachricht.",
+  },
   ops: {
     replyDraft: {
       title: "Antwortentwurf speichern",
@@ -381,6 +390,15 @@ export const translations: typeof enTranslations = {
   },
 
   errors: {
+    replyAlreadySent:
+      "Am {{time}} wurde bereits eine Antwort mit dem Betreff „{{subject}}“ gesendet.",
+    replyReserved:
+      "Am {{time}} wurde eine Antwort mit dem Betreff „{{subject}}“ reserviert. Der Versand läuft noch oder konnte nicht bestätigt werden.",
+    secondReplyReasonRequired: "Gib einen Grund für die zweite Antwort an.",
+    invalidReplyHeaders:
+      "Verwende gültige Message-IDs in In-Reply-To und References.",
+    replyCheckFailed:
+      "Die Antwort konnte nicht geprüft oder reserviert werden. Es wurde keine E-Mail gesendet.",
     mailDeliveryFailed: "Der Mailserver konnte die Nachricht nicht annehmen.",
     mailConnectionFailed: "Die Verbindung zum Postfach ist fehlgeschlagen.",
     cannotReply:

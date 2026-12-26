@@ -104,6 +104,18 @@ const { POST } = createEndpoint({
         columns: 6,
         schema: z.enum(ContactStatus).optional(),
       }),
+      allowSecondReply: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "replyProtection.allowSecondReply",
+        schema: z.boolean().optional(),
+      }),
+      secondReplyReason: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "replyProtection.secondReplyReason",
+        schema: z.string().trim().max(1000).optional(),
+      }),
       success: responseField(scopedTranslation, {
         type: WidgetType.ALERT,
         schema: translatedValueSchema,

@@ -2655,6 +2655,13 @@
       "when": 1798120000000,
       "tag": "20261224160000_refusal_unproven_filter_errors",
       "breakpoints": true
+    },
+    {
+      "idx": 379,
+      "version": "7",
+      "when": 1798297826927,
+      "tag": "20261226151026_goofy_terror",
+      "breakpoints": true
     }
   ]
 }

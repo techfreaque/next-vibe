@@ -221,6 +221,15 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  replyProtection: {
+    allowSecondReply: "Zezwól na drugą odpowiedź",
+    secondReplyReason: "Powód wysłania drugiej odpowiedzi",
+    answered: "Odpowiedziano",
+    inReplyTo: "Identyfikator In-Reply-To",
+    references: "References",
+    referencesDescription:
+      "Wpisz identyfikatory wiadomości oddzielone spacjami, od najstarszego. Jeśli In-Reply-To jest puste, ostatni identyfikator wskazuje wiadomość, na którą odpowiadasz.",
+  },
   ops: {
     replyDraft: {
       title: "Zapisz szkic odpowiedzi",
@@ -378,6 +387,15 @@ export const translations: typeof enTranslations = {
   },
 
   errors: {
+    replyAlreadySent:
+      "O {{time}} wysłano już odpowiedź o temacie „{{subject}}”.",
+    replyReserved:
+      "O {{time}} zarezerwowano wysłanie odpowiedzi o temacie „{{subject}}”. Wysyłka trwa lub nie udało się jej potwierdzić.",
+    secondReplyReasonRequired: "Podaj powód wysłania drugiej odpowiedzi.",
+    invalidReplyHeaders:
+      "Użyj poprawnych identyfikatorów wiadomości w polach In-Reply-To i References.",
+    replyCheckFailed:
+      "Nie udało się sprawdzić ani zarezerwować odpowiedzi. Nie wysłano wiadomości.",
     mailDeliveryFailed: "Serwer pocztowy nie przyjął wiadomości.",
     mailConnectionFailed: "Nie udało się połączyć ze skrzynką.",
     cannotReply:

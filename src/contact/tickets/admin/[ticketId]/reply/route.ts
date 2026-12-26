@@ -17,6 +17,7 @@ export const { POST, tools } = endpointsHandler({
       request,
       toolExecutionContext,
       logger,
+      locale,
       t,
     }) =>
       SupportTicketRepository.replyAdmin(
@@ -25,6 +26,7 @@ export const { POST, tools } = endpointsHandler({
         { user, platform, request, toolExecutionContext },
         logger,
         t,
+        locale,
       ),
   },
 });

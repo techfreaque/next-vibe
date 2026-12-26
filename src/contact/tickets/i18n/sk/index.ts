@@ -1,6 +1,10 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  replyProtection: {
+    allowSecondReply: "Povoliť druhú odpoveď",
+    secondReplyReason: "Dôvod druhej odpovede",
+  },
   tags: {
     supportTickets: "Tikety podpory",
     bugReports: "Nahlásené chyby",

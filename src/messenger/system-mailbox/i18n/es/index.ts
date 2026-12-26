@@ -224,6 +224,15 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  replyProtection: {
+    allowSecondReply: "Permitir una segunda respuesta",
+    secondReplyReason: "Motivo de la segunda respuesta",
+    answered: "Respondido",
+    inReplyTo: "ID del mensaje en In-Reply-To",
+    references: "References",
+    referencesDescription:
+      "Escribe los ID de los mensajes separados por espacios, del más antiguo al más reciente. Si In-Reply-To está vacío, el último ID indica a qué mensaje respondes.",
+  },
   ops: {
     replyDraft: {
       title: "Guardar borrador de respuesta",
@@ -384,6 +393,15 @@ export const translations: typeof enTranslations = {
   },
 
   errors: {
+    replyAlreadySent:
+      "Ya se envió una respuesta a las {{time}} con el asunto «{{subject}}».",
+    replyReserved:
+      "A las {{time}} se reservó el envío de una respuesta con el asunto «{{subject}}». El envío está pendiente o no se pudo confirmar.",
+    secondReplyReasonRequired: "Indica el motivo de la segunda respuesta.",
+    invalidReplyHeaders:
+      "Usa ID de mensaje válidos en In-Reply-To y References.",
+    replyCheckFailed:
+      "No se pudo comprobar ni reservar la respuesta. No se envió ningún correo.",
     mailDeliveryFailed: "El servidor de correo no pudo aceptar el mensaje.",
     mailConnectionFailed: "No se pudo conectar al buzón.",
     cannotReply:

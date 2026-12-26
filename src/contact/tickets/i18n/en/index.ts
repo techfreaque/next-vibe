@@ -1,4 +1,8 @@
 export const translations = {
+  replyProtection: {
+    allowSecondReply: "Allow a second reply",
+    secondReplyReason: "Reason for the second reply",
+  },
   tags: {
     supportTickets: "Support tickets",
     bugReports: "Bug reports",

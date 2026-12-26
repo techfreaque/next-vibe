@@ -903,6 +903,21 @@ describe("support tickets", () => {
     expect(mail?.body).toContain("Fixed in today's release.");
     expect(mail?.body).toContain(ticketPagePath(ticketNumber));
     expect(mail?.tagLinks).toBe(false);
+
+    // A reply already filed on this requester message cannot be sent again.
+    mailbox.mockRestore();
+    withoutMailbox();
+    const duplicate = await SupportTicketRepository.replyAdmin(
+      { body: "A second answer.", kind: TicketReplyKind.REPLY },
+      { ticketId: ref },
+      answerCall(),
+      logger,
+      t,
+    );
+    expect(duplicate).toMatchObject({ success: false, errorType: { errorCode: 409 } });
+    expect(smtp).not.toHaveBeenCalled();
+    const ticket = await SupportTicketRepository.getAdmin({ ticketId: ref }, logger, t);
+    expect(ticket.success && ticket.data.messages).toHaveLength(2);
   });
 
   it("a mailbox mail tagged with the ticket is filed as support's answer", async () => {

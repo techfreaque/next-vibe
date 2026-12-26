@@ -215,6 +215,15 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  replyProtection: {
+    allowSecondReply: "दूसरे जवाब की अनुमति दें",
+    secondReplyReason: "दूसरा जवाब भेजने की वजह",
+    answered: "जवाब दिया गया",
+    inReplyTo: "In-Reply-To की संदेश आईडी",
+    references: "References",
+    referencesDescription:
+      "संदेश आईडी के बीच स्पेस दें और सबसे पुरानी आईडी पहले रखें। In-Reply-To खाली होने पर आखिरी आईडी उस संदेश की मानी जाएगी जिसका आप जवाब दे रहे हैं।",
+  },
   ops: {
     replyDraft: {
       title: "जवाब का ड्राफ़्ट सहेजें",
@@ -365,6 +374,14 @@ export const translations: typeof enTranslations = {
   },
 
   errors: {
+    replyAlreadySent:
+      "{{time}} पर “{{subject}}” विषय वाला जवाब पहले ही भेजा जा चुका है।",
+    replyReserved:
+      "{{time}} पर “{{subject}}” विषय वाला जवाब भेजने के लिए दर्ज किया गया था। वह अभी भेजा जा रहा है या उसके भेजे जाने की पुष्टि नहीं हुई है।",
+    secondReplyReasonRequired: "दूसरा जवाब भेजने की वजह लिखें।",
+    invalidReplyHeaders: "In-Reply-To और References में मान्य संदेश आईडी डालें।",
+    replyCheckFailed:
+      "जवाब की जाँच नहीं हो सकी या उसे भेजने के लिए दर्ज नहीं किया जा सका। कोई ईमेल नहीं भेजा गया।",
     mailDeliveryFailed: "मेल सर्वर ने संदेश स्वीकार नहीं किया।",
     mailConnectionFailed: "मेलबॉक्स से कनेक्ट नहीं हो सका।",
     cannotReply: "इस संदेश के लिए मान्य Message-ID और जवाब का एक पता चाहिए।",

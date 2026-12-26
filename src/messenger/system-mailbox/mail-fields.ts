@@ -46,6 +46,27 @@ export const mailContentFields = {
   }),
 };
 
+export const mailReplyOverrideFields = {
+  allowSecondReply: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.BOOLEAN,
+    label: "replyProtection.allowSecondReply",
+    schema: z.boolean().optional(),
+  }),
+  secondReplyReason: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.TEXT,
+    label: "replyProtection.secondReplyReason",
+    schema: z.string().trim().max(1000).optional(),
+  }),
+};
+
+export const answeredField = responseField(scopedTranslation, {
+  type: WidgetType.TEXT,
+  label: "replyProtection.answered",
+  schema: z.boolean(),
+});
+
 export const mailDeliveryFields = {
   messageId: responseField(scopedTranslation, {
     type: WidgetType.TEXT,

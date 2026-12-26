@@ -41,6 +41,11 @@ export default function SendMarkdownWidget({
           <Div className="flex flex-col gap-3">
             <EmailFieldWidget fieldName="to" field={children.to} />
             <TextFieldWidget fieldName="subject" field={children.subject} />
+            <TextFieldWidget fieldName="inReplyTo" field={children.inReplyTo} />
+            <TextFieldWidget
+              fieldName="references"
+              field={children.references}
+            />
             <TextareaFieldWidget fieldName="body" field={children.body} />
             <BooleanFieldWidget
               fieldName="tagLinks"
@@ -56,6 +61,14 @@ export default function SendMarkdownWidget({
                 field={children.utmContent}
               />
             </Div>
+            <BooleanFieldWidget
+              fieldName="allowSecondReply"
+              field={children.allowSecondReply}
+            />
+            <TextFieldWidget
+              fieldName="secondReplyReason"
+              field={children.secondReplyReason}
+            />
             <FormAlertWidget field={{}} />
             <SubmitButtonWidget<typeof definition.POST>
               field={{

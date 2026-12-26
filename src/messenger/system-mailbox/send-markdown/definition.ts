@@ -19,6 +19,7 @@ import {
   mailContentFields,
   mailDeliveryExample,
   mailDeliveryFields,
+  mailReplyOverrideFields,
   ticketFilingFields,
 } from "../mail-fields";
 
@@ -61,7 +62,21 @@ const { POST } = createEndpoint({
         label: "send.fields.subject.label",
         schema: z.string().trim().min(1).max(300),
       }),
+      inReplyTo: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "replyProtection.inReplyTo",
+        schema: z.string().trim().max(998).optional(),
+      }),
+      references: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "replyProtection.references",
+        description: "replyProtection.referencesDescription",
+        schema: z.string().trim().max(8192).optional(),
+      }),
       ...mailContentFields,
+      ...mailReplyOverrideFields,
       ...mailDeliveryFields,
       ...ticketFilingFields,
     },
