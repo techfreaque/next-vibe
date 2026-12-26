@@ -9,6 +9,7 @@ import * as whopConfig from "../../providers/whop/config";
 import { WHOP_PAYMENT_REFUND_FALLBACK_PREFIX } from "../../refund/record";
 import {
   inspectWhopRefunds,
+  isWhopActiveDispute,
   isWhopInsufficientBalance,
   protectiveRefundProvider,
 } from "./providers";
@@ -528,4 +529,50 @@ test("Whop not_enough_balance is a resumable refusal, other 400s stay definitive
     false,
   );
   expect(isWhopInsufficientBalance(502, "not_enough_balance")).toBe(false);
+});
+
+test("Whop active dispute is detected in both inspection and refund refusal", () => {
+  expect(
+    isWhopActiveDispute(
+      400,
+      '{"error":{"type":"bad_request","message":"This payment cannot be refunded because it already has an active dispute."}}',
+    ),
+  ).toBe(true);
+  expect(isWhopActiveDispute(400, '{"error":"already refunded"}')).toBe(false);
+  expect(
+    isWhopActiveDispute(500, "already has an active dispute"),
+  ).toBe(false);
+
+  const alerted = inspectWhopRefunds(
+    {
+      id: "pay_dispute_alert",
+      status: "paid",
+      substatus: "succeeded",
+      refundable: true,
+      currency: "usd",
+      total: 20,
+      dispute_alerted_at: "2026-12-23T17:00:00.000Z",
+    },
+    [],
+  );
+  expect(alerted).toMatchObject({
+    state: "unsupported",
+    diagnostic: { reason: "payment_disputed" },
+  });
+
+  const disputedSubstatus = inspectWhopRefunds(
+    {
+      id: "pay_dispute_substatus",
+      status: "paid",
+      substatus: "disputed",
+      refundable: true,
+      currency: "usd",
+      total: 20,
+    },
+    [],
+  );
+  expect(disputedSubstatus).toMatchObject({
+    state: "unsupported",
+    diagnostic: { reason: "payment_disputed" },
+  });
 });

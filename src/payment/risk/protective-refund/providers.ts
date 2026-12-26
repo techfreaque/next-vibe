@@ -62,12 +62,15 @@ export type RefundInspection = (
  * `insufficient_balance`: the provider refused because the merchant balance
  * cannot cover the refund (Whop 400 not_enough_balance). Nothing moved; the
  * same refund can be sent again once the balance is back.
+ * `disputed`: the provider refused because the payment already has an active
+ * dispute and can never be refunded via the merchant refund API.
  */
 export type RefundDispatchOutcome =
   | "submitted"
   | "failed"
   | "ambiguous"
-  | "insufficient_balance";
+  | "insufficient_balance"
+  | "disputed";
 
 /** Whop: "You don't have enough funds available in your account to refund this amount". */
 export function isWhopInsufficientBalance(
@@ -80,6 +83,23 @@ export function isWhopInsufficientBalance(
       /enough funds available/iu.test(message))
   );
 }
+
+/** Whop: "This payment cannot be refunded because it already has an active dispute." */
+export function isWhopActiveDispute(status: number, message: string): boolean {
+  return (
+    status === 400 &&
+    /cannot be refunded because it already has an active dispute|already has an active dispute/iu.test(
+      message,
+    )
+  );
+}
+
+const WHOP_DISPUTED_SUBSTATUSES = new Set([
+  "disputed",
+  "unresolved",
+  "resolution_lost",
+  "resolution_won",
+]);
 
 export interface ProtectiveRefundProvider {
   inspectPayment(
@@ -358,6 +378,18 @@ export function inspectWhopRefunds(
     };
   }
   if (
+    payment.dispute_alerted_at ||
+    (payment.substatus && WHOP_DISPUTED_SUBSTATUSES.has(payment.substatus))
+  ) {
+    return {
+      state: "unsupported",
+      subscriptionId,
+      diagnostic: {
+        ...diagnosticBase("payment_disputed"),
+      },
+    };
+  }
+  if (
     confirmedMinor > payable.amountMinor ||
     confirmedSettlementMinor >= settled.amountMinor ||
     (providerSettled &&
@@ -622,10 +654,16 @@ async function inspectStripePayment(
       },
     };
   }
+  if (charge.disputed) {
+    return {
+      state: "unsupported",
+      subscriptionId,
+      diagnostic: { reason: "payment_disputed" },
+    };
+  }
   if (
     amountMinor > payable.amountMinor ||
-    charge.amount_refunded > amountMinor ||
-    charge.disputed
+    charge.amount_refunded > amountMinor
   ) {
     return { state: "ambiguous", subscriptionId };
   }
@@ -684,14 +722,15 @@ export const protectiveRefundProvider: ProtectiveRefundProvider = {
       if (!result.ok) {
         const outcome = isWhopInsufficientBalance(result.status, result.message)
           ? "insufficient_balance"
-          : definitiveRejection(result.status)
-            ? "failed"
-            : "ambiguous";
-        if (outcome === "insufficient_balance") {
-          // The engine reports this one with the case, the retry and the
-          // first-vs-repeat level. A second warning here split every hourly
-          // retry into two groups per payment (prod 12-18/19: 8 groups for
-          // the 4 payments of one case, 15 hits each).
+          : isWhopActiveDispute(result.status, result.message)
+            ? "disputed"
+            : definitiveRejection(result.status)
+              ? "failed"
+              : "ambiguous";
+        if (outcome === "insufficient_balance" || outcome === "disputed") {
+          // The engine reports this one with the case and settles/retries it.
+          // A second warning here split every retry into two groups per payment
+          // (prod 12-18/19 not_enough_balance; prod 12-23/24 active dispute).
           return outcome;
         }
         logger?.warn("Protective refund Whop mutation non-ok", {
@@ -726,6 +765,13 @@ export const protectiveRefundProvider: ProtectiveRefundProvider = {
       }
       return "submitted";
     } catch (error) {
+      if (
+        error instanceof Stripe.errors.StripeError &&
+        (error.code === "charge_disputed" ||
+          /already been disputed|has an active dispute/iu.test(error.message))
+      ) {
+        return "disputed";
+      }
       const statusCode =
         error instanceof Stripe.errors.StripeError
           ? (error.statusCode ?? 0)

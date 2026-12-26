@@ -1673,3 +1673,100 @@ test("a partly funded case refunds the largest payments that fit and the rest ke
     error.mockRestore();
   }
 });
+
+test("marks an actively disputed payment unsupported so later case resumes do not re-dispatch it", async () => {
+  const userId = await account();
+  const waitingPayment = await insertPayment(
+    userId,
+    PaymentProvider.WHOP,
+    {},
+    "70.00",
+  );
+  const disputedPayment = await insertPayment(
+    userId,
+    PaymentProvider.WHOP,
+    {},
+    "20.00",
+  );
+  let fundsAvailable = false;
+  const refundCalls: string[] = [];
+  const refunded = new Set<string>();
+  const provider = providerFake({
+    async inspectPayment({ id }) {
+      return refunded.has(id)
+        ? confirmed(id)
+        : {
+            state: "ready",
+            payment: { provider: PaymentProvider.WHOP, providerPaymentId: id },
+          };
+    },
+    async refund(payment) {
+      refundCalls.push(payment.providerPaymentId);
+      if (payment.providerPaymentId === disputedPayment) {
+        return "disputed";
+      }
+      if (!fundsAvailable) {
+        return "insufficient_balance";
+      }
+      refunded.add(payment.providerPaymentId);
+      return "submitted";
+    },
+  });
+  const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+  const error = spyOn(logger, "error").mockImplementation(() => undefined);
+  try {
+    const first = await engine.runProtectiveRefund(
+      {
+        actorUserId: userId,
+        scope: { kind: "payments", paymentIds: [waitingPayment, disputedPayment] },
+      },
+      logger,
+      provider,
+    );
+    expect(first.success).toBe(true);
+    if (!first.success) {
+      return;
+    }
+    expect(first.data.payments).toContainEqual({
+      paymentId: waitingPayment,
+      status: "awaiting_balance",
+    });
+    expect(first.data.payments).toContainEqual({
+      paymentId: disputedPayment,
+      status: "unsupported",
+    });
+    expect(warn).toHaveBeenCalledWith(
+      "Protective refund skipped: payment already has an active dispute",
+      expect.objectContaining({
+        paymentId: disputedPayment,
+        nextStatus: "unsupported",
+      }),
+    );
+
+    refundCalls.length = 0;
+    fundsAvailable = true;
+    const resumed = await engine.resumeCaseAwaitingBalance(
+      { caseId: first.data.caseId, userId },
+      logger,
+      provider,
+    );
+    expect(resumed.success).toBe(true);
+    if (!resumed.success) {
+      return;
+    }
+    expect(refundCalls).toEqual([waitingPayment]);
+    expect(resumed.data.payments).toContainEqual(
+      expect.objectContaining({
+        paymentId: waitingPayment,
+        status: "refunded",
+      }),
+    );
+    expect(resumed.data.payments).toContainEqual({
+      paymentId: disputedPayment,
+      status: "unsupported",
+    });
+  } finally {
+    warn.mockRestore();
+    error.mockRestore();
+  }
+});

@@ -725,6 +725,25 @@ async function processPayment(
     await setPaymentFailure(marker, "awaiting_balance", "dispatching");
     return;
   }
+  if (outcome === "disputed") {
+    // A payment with an active dispute cannot be refunded via the provider's
+    // refund API. Mark it unsupported so later case resumes (e.g. while a
+    // sibling payment waits for balance) do not re-dispatch it in a loop.
+    logger.warn(
+      "Protective refund skipped: payment already has an active dispute",
+      {
+        caseId: marker.caseId,
+        paymentId: payment.id,
+        provider: payment.provider,
+        providerPaymentId: payment.providerPaymentIntentId,
+        inspectionState: current.state,
+        nextStatus: "unsupported",
+        ...(current.diagnostic ?? {}),
+      },
+    );
+    await setPaymentFailure(marker, "unsupported", "dispatching");
+    return;
+  }
   const nextStatus = outcome === "failed" ? "failed" : "ambiguous";
   // The provider accepted it and it still settles: the resume pass confirms.
   const log =
