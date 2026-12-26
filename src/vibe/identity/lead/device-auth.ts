@@ -9,6 +9,7 @@
 import "server-only";
 
 import { eq } from "drizzle-orm";
+import { z } from "zod";
 
 import {
   type CountryLanguage,
@@ -33,6 +34,8 @@ import { scopedTranslation } from "./i18n";
  * Static class for all lead ID management and authentication integration
  */
 export class LeadAuthRepository {
+  private static readonly leadIdSchema = z.guid();
+
   /**
    * Get leadId for authenticated user
    * With wallet-based system, we just get any linked lead (no primary concept)
@@ -128,6 +131,12 @@ export class LeadAuthRepository {
     leadId: string,
     logger: EndpointLogger,
   ): Promise<boolean | null> {
+    // A malformed identity is invalid even if the database is unavailable.
+    // Sending it as a UUID parameter would turn it into a lookup failure.
+    if (!LeadAuthRepository.leadIdSchema.safeParse(leadId).success) {
+      return false;
+    }
+
     const startedAt = Date.now();
     try {
       const [lead] = await db
