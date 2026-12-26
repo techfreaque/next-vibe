@@ -1,0 +1,22 @@
+diff --git a/dist/index.js b/dist/index.js
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -276,6 +276,7 @@
+ function focusFirst(candidates, preventScroll = false) {
+   const PREVIOUSLY_FOCUSED_ELEMENT = document.activeElement;
+   for (const candidate of candidates) {
++    if (!candidate?.isConnected) continue;
+     if (candidate === PREVIOUSLY_FOCUSED_ELEMENT) return;
+     candidate.focus({ preventScroll });
+     if (document.activeElement !== PREVIOUSLY_FOCUSED_ELEMENT) return;
+diff --git a/dist/index.mjs b/dist/index.mjs
+--- a/dist/index.mjs
++++ b/dist/index.mjs
+@@ -238,6 +238,7 @@
+ function focusFirst(candidates, preventScroll = false) {
+   const PREVIOUSLY_FOCUSED_ELEMENT = document.activeElement;
+   for (const candidate of candidates) {
++    if (!candidate?.isConnected) continue;
+     if (candidate === PREVIOUSLY_FOCUSED_ELEMENT) return;
+     candidate.focus({ preventScroll });
+     if (document.activeElement !== PREVIOUSLY_FOCUSED_ELEMENT) return;

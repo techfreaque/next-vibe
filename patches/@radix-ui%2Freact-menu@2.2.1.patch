@@ -1,0 +1,22 @@
+diff --git a/dist/index.js b/dist/index.js
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -872,6 +872,7 @@
+ function focusFirst(candidates) {
+   const PREVIOUSLY_FOCUSED_ELEMENT = document.activeElement;
+   for (const candidate of candidates) {
++    if (!candidate?.isConnected) continue;
+     if (candidate === PREVIOUSLY_FOCUSED_ELEMENT) return;
+     candidate.focus();
+     if (document.activeElement !== PREVIOUSLY_FOCUSED_ELEMENT) return;
+diff --git a/dist/index.mjs b/dist/index.mjs
+--- a/dist/index.mjs
++++ b/dist/index.mjs
+@@ -811,6 +811,7 @@
+ function focusFirst(candidates) {
+   const PREVIOUSLY_FOCUSED_ELEMENT = document.activeElement;
+   for (const candidate of candidates) {
++    if (!candidate?.isConnected) continue;
+     if (candidate === PREVIOUSLY_FOCUSED_ELEMENT) return;
+     candidate.focus();
+     if (document.activeElement !== PREVIOUSLY_FOCUSED_ELEMENT) return;
