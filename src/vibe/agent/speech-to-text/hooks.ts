@@ -1045,6 +1045,16 @@ export function useEdenAISpeech({
             rec.ondataavailable = (event): void => {
               if (mediaRecorderRef.current === rec && event.data.size > 0) {
                 audioChunksRef.current.push(event.data);
+                // MediaRecorder can keep producing audio while the tab's
+                // animation frames are suspended. Enforce the duration limit
+                // on recorder output even when silence detection cannot run.
+                if (
+                  activeRecordingRef.current &&
+                  rec.state === "recording" &&
+                  Date.now() - chunkStartTime.value >= MAX_CHUNK_MS
+                ) {
+                  rec.stop();
+                }
               }
             };
 
@@ -1195,9 +1205,8 @@ export function useEdenAISpeech({
             }
             const silenceDuration = now - silenceStartRef.current;
             const shouldSeal =
-              (silenceDuration >= SILENCE_DURATION_MS &&
-                chunkAge >= CHUNK_SEAL_THRESHOLD_MS) ||
-              chunkAge >= MAX_CHUNK_MS;
+              silenceDuration >= SILENCE_DURATION_MS &&
+              chunkAge >= CHUNK_SEAL_THRESHOLD_MS;
 
             if (shouldSeal && mediaRecorderRef.current?.state === "recording") {
               logger.debug(
