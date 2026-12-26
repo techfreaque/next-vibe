@@ -1,4 +1,4 @@
-import type { JSONValue } from "./openai-compatible-provider";
+import type { JSONValue } from "ai";
 
 export function isVeniceClaude55(model: string): boolean {
   return model === "claude-sonnet-5-5" || model === "claude-opus-5-5";

@@ -20,6 +20,8 @@ import {
 } from "../../repository/core/turn-timing";
 import { createOpenUncensored } from "../openuncensored";
 import {
+  PARSED_STREAM_REQUEST_BODY,
+  type ParsedStreamRequestInit,
   reportWireOutput,
   SseEndMarkerScanner,
   waitForProviderResponse,
@@ -1668,5 +1670,47 @@ it("records the OpenRouter servingHost on slow provider attempts through buffere
     );
   } finally {
     clock.mockRestore();
+  }
+});
+
+it("waitForProviderStream uses PARSED_STREAM_REQUEST_BODY without re-parsing init.body", async () => {
+  const parseSpy = spyOn(JSON, "parse");
+  try {
+    const timing = new TurnTiming(performance.now());
+    const seenTimeout: Array<number | boolean | undefined> = [];
+    const wrappedFetch = waitForProviderStream(
+      Object.assign(
+        async (
+          _url: RequestInfo | URL,
+          init?: BunFetchRequestInit,
+        ): Promise<Response> => {
+          seenTimeout.push(init?.timeout);
+          return new Response(
+            "data: {\"choices\":[{\"delta\":{\"content\":\"ok\"}}]}\n\ndata: [DONE]\n\n",
+            { status: 200, headers: sseHeaders },
+          );
+        },
+        { preconnect: fetch.preconnect },
+      ),
+      timing,
+      ApiProvider.OPENROUTER,
+    );
+    const parsedBody = {
+      model: "fixture/model",
+      stream: true,
+      messages: [{ role: "user", content: "hello" }],
+    };
+    const init: RequestInit & ParsedStreamRequestInit = {
+      method: "POST",
+      body: JSON.stringify(parsedBody),
+      [PARSED_STREAM_REQUEST_BODY]: parsedBody,
+    };
+    parseSpy.mockClear();
+    const response = await wrappedFetch(input, init);
+    expect(parseSpy).not.toHaveBeenCalled();
+    expect(seenTimeout).toEqual([false]);
+    await response.text();
+  } finally {
+    parseSpy.mockRestore();
   }
 });

@@ -44,6 +44,14 @@ export function estimateRequestSchemaTokens(json: string): number {
   return Math.max(Math.ceil(json.length / 2.5), estimateTextTokens(json, 2.5));
 }
 
+interface CachedMessageTokens {
+  readonly content: ModelMessage["content"];
+  readonly contentLength: number;
+  readonly byRoute: Map<string, number>;
+}
+
+const messageTokenCache = new WeakMap<ModelMessage, CachedMessageTokens>();
+
 /** Count each message independently so dropping a message removes its full estimate. */
 export function estimateRequestMessageTokens(
   messages: ModelMessage[],
@@ -53,13 +61,34 @@ export function estimateRequestMessageTokens(
   const parasail =
     route?.apiProvider === ApiProvider.UNCENSORED_AI &&
     route.providerModel === "uncensored-lm";
+  const routeKey = `${calibration.latin}:${calibration.indic}:${parasail ? 1 : 0}`;
   return messages.reduce((total, message) => {
-    const flat = estimateInputTokens([message], "", undefined);
-    const script = estimateModelMessageTokens([message], calibration);
-    // The provider adds role/turn framing around the message content.
-    return (
-      total + Math.max(flat, parasail ? Math.ceil(script * 1.2) : script) + 4
-    );
+    const contentLength = Array.isArray(message.content)
+      ? message.content.length
+      : -1;
+    let entry = messageTokenCache.get(message);
+    if (
+      !entry ||
+      entry.content !== message.content ||
+      entry.contentLength !== contentLength
+    ) {
+      entry = {
+        content: message.content,
+        contentLength,
+        byRoute: new Map(),
+      };
+      messageTokenCache.set(message, entry);
+    }
+    let messageTokens = entry.byRoute.get(routeKey);
+    if (messageTokens === undefined) {
+      const flat = estimateInputTokens([message], "", undefined);
+      const script = estimateModelMessageTokens([message], calibration);
+      // The provider adds role/turn framing around the message content.
+      messageTokens =
+        Math.max(flat, parasail ? Math.ceil(script * 1.2) : script) + 4;
+      entry.byRoute.set(routeKey, messageTokens);
+    }
+    return total + messageTokens;
   }, 0);
 }
 

@@ -31,7 +31,11 @@ import {
   observeChatBody,
   type UnreportedChatAttemptRecorder,
 } from "../../provider-costs/estimated-attempts";
-import { applyClientCache } from "../openrouter/routing";
+import {
+  applyClientCache,
+  isJsonRecord,
+  parseJsonValue,
+} from "../openrouter/routing";
 import type { RouteChatRequest } from "../route-failover";
 import { logProviderRequest } from "./debug-file-logger";
 import { failOkErrorBody } from "./ok-error-body";
@@ -325,17 +329,15 @@ export function createPromptEngineeredProvider(
       );
     }
 
-    const rawJson = z
-      .record(z.string(), z.json())
-      .safeParse(JSON.parse(init.body));
-    if (!rawJson.success) {
+    const rawValue = parseJsonValue(init.body);
+    if (!isJsonRecord(rawValue)) {
       logger.error(`[${config.label}] Invalid request body`);
       return new Response(JSON.stringify({ error: "Invalid request body" }), {
         status: 400,
       });
     }
     if (config.clientCache) {
-      applyClientCache(rawJson.data, config.clientCache);
+      applyClientCache(rawValue, config.clientCache);
     }
     // Read the call store before awaiting. Function tools bypass the SDK's
     // native normalization while Venice's response still uses its billing parser.
@@ -356,8 +358,8 @@ export function createPromptEngineeredProvider(
     // before validating so omitted schema properties stay omitted on the wire.
     const parsedRequest = openAiRequestBodySchema.safeParse(
       promptTools
-        ? { ...rawJson.data, tools: parseJsonData(JSON.stringify(promptTools)) }
-        : rawJson.data,
+        ? { ...rawValue, tools: parseJsonData(JSON.stringify(promptTools)) }
+        : rawValue,
     );
     if (!parsedRequest.success) {
       logger.error(`[${config.label}] Invalid request body`);
@@ -408,9 +410,7 @@ export function createPromptEngineeredProvider(
     }
 
     const requestBody = {
-      ...(nativeTools
-        ? rawJson.data
-        : { ...restBody, messages: modifiedMessages }),
+      ...(nativeTools ? rawValue : { ...restBody, messages: modifiedMessages }),
       ...(config.extraBodyFields?.(parsedBody) ?? {}),
     };
 

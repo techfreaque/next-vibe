@@ -49,6 +49,7 @@ import {
   isJsonArray,
   isJsonRecord,
   type JsonRecord,
+  parseJsonValue,
 } from "./openrouter/routing";
 import {
   type RouteChatRequest,
@@ -91,6 +92,10 @@ import {
   surfaceRefusalField,
   surfaceStreamRefusal,
 } from "./shared/refusal-field";
+import {
+  PARSED_STREAM_REQUEST_BODY,
+  type ParsedStreamRequestInit,
+} from "./shared/stream-transport";
 import { forwardWireObserver } from "./shared/stream-transport";
 import {
   requestAnswersToolResults,
@@ -966,41 +971,45 @@ export function createNanoGPT(
           museEmber ||
           requestModel === NANO_GPT_TERRA_PROVIDER_MODEL)
       ) {
-        const parsed = await safeParseJSON({
-          text: init.body,
-          schema: z.json(),
-        });
-        if (parsed.success && isJsonRecord(parsed.value)) {
+        const parsed = parseJsonValue(init.body);
+        if (isJsonRecord(parsed)) {
           let bodyChanged = false;
           // Muse Ember accepts automatic tool choice only. An answer-only
           // request can omit new tool declarations and keep its tool history.
-          if (museEmber && parsed.value["tool_choice"] === "none") {
-            delete parsed.value["tool_choice"];
-            delete parsed.value["tools"];
+          if (museEmber && parsed["tool_choice"] === "none") {
+            delete parsed["tool_choice"];
+            delete parsed["tools"];
             bodyChanged = true;
           }
           if (claude55) {
-            const { reasoning_effort: effort } = claude55ReasoningFields(
-              parsed.value,
-            );
+            const { reasoning_effort: effort } =
+              claude55ReasoningFields(parsed);
             if (effort !== undefined) {
-              parsed.value["reasoning_effort"] = effort;
+              parsed["reasoning_effort"] = effort;
               bodyChanged = true;
             }
           }
           if (clientCache) {
-            applyClientCache(parsed.value, clientCache);
+            applyClientCache(parsed, clientCache);
             bodyChanged = true;
           }
           if (
             requestModel === NANO_GPT_TERRA_PROVIDER_MODEL &&
-            capTerraMaxTokens(parsed.value, retryingAfterEmptyResponse)
+            capTerraMaxTokens(parsed, retryingAfterEmptyResponse)
           ) {
             bodyChanged = true;
           }
-          if (bodyChanged) {
-            init = { ...init, body: JSON.stringify(parsed.value) };
-          }
+          const nextInit: RequestInit & ParsedStreamRequestInit = bodyChanged
+            ? {
+                ...init,
+                body: JSON.stringify(parsed),
+                [PARSED_STREAM_REQUEST_BODY]: parsed,
+              }
+            : {
+                ...init,
+                [PARSED_STREAM_REQUEST_BODY]: parsed,
+              };
+          init = nextInit;
         }
       }
       if (init?.headers) {

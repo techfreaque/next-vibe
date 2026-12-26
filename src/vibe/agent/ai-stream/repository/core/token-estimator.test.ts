@@ -1,5 +1,8 @@
-import { describe, expect, test } from "bun:test";
+import type { ModelMessage } from "ai";
+import { describe, expect, spyOn, test } from "bun:test";
 
+import { sortObjectKeysPreservingStrings } from "../loop/helpers";
+import { estimateRequestMessageTokens } from "./request-input";
 import {
   tokenCalibrationForCreator,
   UNCALIBRATED,
@@ -167,5 +170,44 @@ describe("tokenizer-family calibration", () => {
         estimateTextTokens(hindi + table, 4),
       );
     }
+  });
+});
+
+describe("estimateRequestMessageTokens memoization", () => {
+  test("reuses per-message estimates without repeating JSON.stringify across calls", () => {
+    const toolMessage: ModelMessage = {
+      role: "tool",
+      content: [
+        {
+          type: "tool-result",
+          toolCallId: "call-1",
+          toolName: "read-file",
+          output: { type: "json", value: { ok: true, lines: ["a", "b", "c"] } },
+        },
+      ],
+    };
+    const stringifySpy = spyOn(JSON, "stringify");
+    try {
+      const first = estimateRequestMessageTokens([toolMessage]);
+      const callsAfterFirst = stringifySpy.mock.calls.length;
+      expect(callsAfterFirst).toBeGreaterThan(0);
+
+      const second = estimateRequestMessageTokens([toolMessage]);
+      expect(second).toBe(first);
+      expect(stringifySpy.mock.calls.length).toBe(callsAfterFirst);
+    } finally {
+      stringifySpy.mockRestore();
+    }
+  });
+
+  test("sortObjectKeysPreservingStrings sorts nested JSON strings and preserves already-sorted references", () => {
+    const alreadySorted = { a: 1, b: [1, 2, { c: "plain" }] };
+    expect(sortObjectKeysPreservingStrings(alreadySorted)).toBe(alreadySorted);
+
+    const unsorted = { z: '{"b":1,"a":2}', a: 0 };
+    expect(sortObjectKeysPreservingStrings(unsorted)).toEqual({
+      a: 0,
+      z: '{"a":2,"b":1}',
+    });
   });
 });

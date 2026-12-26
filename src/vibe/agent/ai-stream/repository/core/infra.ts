@@ -10,7 +10,6 @@ import "server-only";
 import type { LanguageModelV4 } from "@ai-sdk/provider";
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import type { EndpointLogger } from "next-vibe/logger/types";
-import { z } from "zod";
 
 import type { ToolExecutionContext } from "../../../../core/execution-context";
 import { agentEnv } from "../../../env";
@@ -41,8 +40,10 @@ import {
   applyClientCache,
   applyPriceRouting,
   isChatCompletionBody,
+  isJsonArray,
   isJsonRecord,
   type JsonRecord,
+  parseJsonValue,
   recordOpenRouterHostStall,
   withIgnoredProvider,
 } from "../../providers/openrouter/routing";
@@ -57,6 +58,8 @@ import {
   surfaceStreamRefusal,
 } from "../../providers/shared/refusal-field";
 import {
+  PARSED_STREAM_REQUEST_BODY,
+  type ParsedStreamRequestInit,
   waitForProviderResponse,
   waitForProviderStream,
 } from "../../providers/shared/stream-transport";
@@ -332,21 +335,25 @@ export class ProviderFactory {
                 : scopedFetch;
           // Sort all object keys in request body for stable caching
           let normalizedBody = options?.body;
+          let parsedBodyRecord: JsonRecord | undefined;
           if (options?.body && typeof options.body === "string") {
-            const parsed = z.json().safeParse(JSON.parse(options.body)).data;
+            const parsed = parseJsonValue(options.body);
+            if (isJsonRecord(parsed)) {
+              parsedBodyRecord = parsed;
+            }
 
             if (isJsonRecord(parsed) && !clientCache) {
               // The SDK handles the system marker. Keep one marker on the last
               // tool, with up to two message markers for Anthropic's lookback.
               const cacheControl = { type: "ephemeral", ttl: "1h" };
               const tools = parsed["tools"];
-              const lastTool = Array.isArray(tools) ? tools.at(-1) : undefined;
+              const lastTool = isJsonArray(tools) ? tools.at(-1) : undefined;
               if (isJsonRecord(lastTool)) {
                 lastTool["cache_control"] = cacheControl;
               }
 
               const messages = parsed["messages"];
-              if (Array.isArray(messages)) {
+              if (isJsonArray(messages)) {
                 for (const message of messages) {
                   if (isJsonRecord(message)) {
                     delete message["cache_control"];
@@ -388,7 +395,11 @@ export class ProviderFactory {
                   JSON.stringify(sortObjectKeysPreservingStrings(body)),
                 replaceAfterRelease,
               };
-              const init = { ...options, headers };
+              const init: RequestInit & ParsedStreamRequestInit = {
+                ...options,
+                headers,
+                [PARSED_STREAM_REQUEST_BODY]: parsed,
+              };
               const guarded = await fetchWithGarbledGuard(
                 url,
                 init,
@@ -462,7 +473,15 @@ export class ProviderFactory {
             typeof normalizedBody === "string" ? normalizedBody : "null",
           );
 
-          return requestFetch(url, { ...options, body: normalizedBody });
+          const nextInit: RequestInit & ParsedStreamRequestInit =
+            parsedBodyRecord !== undefined
+              ? {
+                  ...options,
+                  body: normalizedBody,
+                  [PARSED_STREAM_REQUEST_BODY]: parsedBodyRecord,
+                }
+              : { ...options, body: normalizedBody };
+          return requestFetch(url, nextInit);
         };
 
         const provider = createOpenRouter({

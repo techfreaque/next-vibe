@@ -17,11 +17,17 @@ const wirePrompt = z.object({
   model: z.string(),
   messages: z.array(z.looseObject({})),
 });
-const wireMessage = z.looseObject({
-  role: z.string(),
-  tool_call_id: z.string().optional(),
-  content: z.union([z.string(), z.array(z.json())]).nullish(),
+const wireToolMessage = z.looseObject({
+  role: z.literal("tool"),
+  tool_call_id: z.string(),
+  content: z.string(),
 });
+const textPart = z.object({ type: z.literal("text"), text: z.string() });
+const wireUserMessage = z.looseObject({
+  role: z.literal("user"),
+  content: z.union([z.string(), z.array(textPart)]),
+});
+const wireRole = z.looseObject({ role: z.string() });
 const sdkValidationPrefix =
   /^(?:AI_InvalidToolInputError: )?Invalid input for tool /;
 
@@ -48,7 +54,6 @@ export function toolValidationReceipt(
 }
 
 const promptToolResult = /^\[Tool Result for ([^\]\n]+)\]\n([\s\S]*)$/;
-const textPart = z.object({ type: z.literal("text"), text: z.string() });
 // @ai-sdk/openai serializes error-text tool results as {"error": "..."}.
 const wrappedSdkErrorSchema = z.object({ error: z.string() });
 
@@ -58,30 +63,30 @@ const wrappedSdkErrorSchema = z.object({ error: z.string() });
  * (tool-calling-prompt-engineering.ts: "[Tool Result for <id>]\n<result>").
  */
 function wireToolResult(
-  message: Parameters<typeof wireMessage.safeParse>[0],
+  message: Parameters<typeof wireRole.safeParse>[0],
 ): { id: string; content: string } | undefined {
-  const parsed = wireMessage.safeParse(message);
-  if (!parsed.success) {
+  const roleParsed = wireRole.safeParse(message);
+  if (!roleParsed.success) {
     return undefined;
   }
-  const { role, tool_call_id: id, content } = parsed.data;
-  if (role === "tool") {
-    return typeof id === "string" && typeof content === "string"
-      ? { id, content }
+  if (roleParsed.data.role === "tool") {
+    const toolParsed = wireToolMessage.safeParse(message);
+    return toolParsed.success
+      ? { id: toolParsed.data.tool_call_id, content: toolParsed.data.content }
       : undefined;
   }
-  if (role !== "user") {
+  if (roleParsed.data.role !== "user") {
     return undefined;
   }
+  const userParsed = wireUserMessage.safeParse(message);
+  if (!userParsed.success) {
+    return undefined;
+  }
+  const { content } = userParsed.data;
   const text =
     typeof content === "string"
       ? content
-      : Array.isArray(content) &&
-          content.every((part) => textPart.safeParse(part).success)
-        ? content
-            .map((part) => textPart.safeParse(part).data?.text ?? "")
-            .join("")
-        : undefined;
+      : content.map((part) => part.text).join("");
   const match = text === undefined ? null : promptToolResult.exec(text);
   if (match?.[1] === undefined || match[2] === undefined) {
     return undefined;

@@ -26,7 +26,11 @@ import { minimumOutputTokens } from "../../repository/context/token-budget";
 import { estimatedContextOutputRoom } from "../../repository/core/output-token-limit";
 import { estimateTextTokens } from "../../repository/core/token-estimator";
 import { isContextOverflowText } from "../../repository/loop/prompt-size";
-import { forwardWireObserver } from "./stream-transport";
+import {
+  forwardWireObserver,
+  PARSED_STREAM_REQUEST_BODY,
+  type ParsedStreamRequestInit,
+} from "./stream-transport";
 
 /** What the provider said it counted, from its error text. */
 export interface ProviderContextOverflow {
@@ -471,10 +475,12 @@ export function withContextOverflowRetry<
         // The rejected stream is replaced: release its connection.
         void response.body?.cancel().catch(() => undefined);
       }
-      const replacement = await fetchImpl(input, {
+      const nextInit: RequestInit & ParsedStreamRequestInit = {
         ...init,
         body: JSON.stringify(body),
-      });
+        [PARSED_STREAM_REQUEST_BODY]: undefined,
+      };
+      const replacement = await fetchImpl(input, nextInit);
       retriedResponses.add(replacement);
       return replacement;
     };

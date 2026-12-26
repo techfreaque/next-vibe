@@ -14,6 +14,7 @@ import {
 } from "../../repository/core/constants";
 import { wireToolValidationReceipts } from "../../repository/core/tool-validation-delivery";
 import type { TurnTiming } from "../../repository/core/turn-timing";
+import type { JsonRecord } from "../openrouter/routing";
 import type { ToolCallHoldKind } from "./prompt-tool-call-parser";
 
 const streamingRequest = z.looseObject({
@@ -490,6 +491,20 @@ export interface ProviderGateWaitInit {
   readonly [PROVIDER_GATE_WAIT_MS]?: number;
 }
 
+/**
+ * Already-parsed JSON body attached by a provider's request wrapper so
+ * `waitForProviderStream` reads `stream`, `model`, and tool-validation
+ * receipts without running `JSON.parse(init.body)` a second time on a
+ * multi-megabyte request body.
+ */
+export const PARSED_STREAM_REQUEST_BODY: unique symbol = Symbol(
+  "vibe.parsedStreamRequestBody",
+);
+
+export interface ParsedStreamRequestInit {
+  readonly [PARSED_STREAM_REQUEST_BODY]?: JsonRecord;
+}
+
 export function waitForProviderStream(
   fetchImpl: typeof globalThis.fetch,
   timing?: TurnTiming,
@@ -499,7 +514,9 @@ export function waitForProviderStream(
   return Object.assign(
     (
       input: RequestInfo | URL,
-      init?: BunFetchRequestInit & ProviderGateWaitInit,
+      init?: BunFetchRequestInit &
+        ProviderGateWaitInit &
+        ParsedStreamRequestInit,
     ): Promise<Response> => {
       if (
         init?.method?.toUpperCase() !== "POST" ||
@@ -510,7 +527,10 @@ export function waitForProviderStream(
       let receipts: string[];
       let providerModel: string | undefined;
       try {
-        const request = streamingRequest.safeParse(JSON.parse(init.body));
+        const preParsed = init[PARSED_STREAM_REQUEST_BODY];
+        const request = streamingRequest.safeParse(
+          preParsed ?? JSON.parse(init.body),
+        );
         if (!request.success) {
           return fetchImpl(input, init);
         }

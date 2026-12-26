@@ -6,7 +6,7 @@ import "server-only";
 
 import type { LanguageModelV4Prompt } from "@ai-sdk/provider";
 import type { JSONValue } from "ai";
-import type { WidgetData } from "next-vibe/core/utils/json";
+import { parseJsonData, type WidgetData } from "next-vibe/core/utils/json";
 import { EXECUTE_TOOL_ALIAS } from "next-vibe/execute-tool/constants";
 import { TOOL_HELP_ALIAS } from "next-vibe/help-tool/constants";
 import { z } from "zod";
@@ -405,11 +405,8 @@ function sortWalk(obj: JSONValue, restringify: boolean): JSONValue {
         (obj.startsWith("[") && obj.endsWith("]")))
     ) {
       try {
-        const parsed = z.json().safeParse(JSON.parse(obj));
-        if (parsed.success) {
-          return JSON.stringify(sortWalk(parsed.data, restringify));
-        }
-        return obj;
+        const parsed = parseJsonData(obj);
+        return JSON.stringify(sortWalk(parsed, restringify));
       } catch {
         return obj;
       }
@@ -422,17 +419,43 @@ function sortWalk(obj: JSONValue, restringify: boolean): JSONValue {
   }
 
   if (isJSONArray(obj)) {
-    return obj.map((item) => sortWalk(item, restringify));
+    let changed = false;
+    const walked = obj.map((item) => {
+      const next = sortWalk(item, restringify);
+      if (next !== item) {
+        changed = true;
+      }
+      return next;
+    });
+    return changed ? walked : obj;
   }
 
-  const sorted: Record<string, JSONValue> = {};
-  for (const key of Object.keys(obj).toSorted()) {
-    const value = obj[key];
-    if (value !== undefined) {
-      sorted[key] = sortWalk(value, restringify);
+  const keys = Object.keys(obj);
+  let alreadySorted = true;
+  for (let i = 1; i < keys.length; i++) {
+    const prev = keys[i - 1];
+    const curr = keys[i];
+    if (prev !== undefined && curr !== undefined && prev > curr) {
+      alreadySorted = false;
+      break;
     }
   }
-  return sorted;
+  const orderedKeys = alreadySorted ? keys : keys.toSorted();
+  let changed = !alreadySorted;
+  const sorted: Record<string, JSONValue> = {};
+  for (const key of orderedKeys) {
+    const value = obj[key];
+    if (value !== undefined) {
+      const next = sortWalk(value, restringify);
+      if (next !== value) {
+        changed = true;
+      }
+      sorted[key] = next;
+    } else {
+      changed = true;
+    }
+  }
+  return changed ? sorted : obj;
 }
 
 export function sortObjectKeys(obj: JSONValue): JSONValue {

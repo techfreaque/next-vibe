@@ -82,6 +82,10 @@ import {
   surfaceStreamRefusal,
 } from "./shared/refusal-field";
 import {
+  PARSED_STREAM_REQUEST_BODY,
+  type ParsedStreamRequestInit,
+} from "./shared/stream-transport";
+import {
   requestAnswersToolResults,
   requestOwesNoAnswer,
   type StreamOutcome,
@@ -1983,13 +1987,15 @@ export function createOpenUncensored(
     ): Promise<Response> => {
       let replaceVisibleRequested = false;
       if (clientCache && typeof init?.body === "string") {
-        const parsed = await safeParseJSON({
-          text: init.body,
-          schema: z.json(),
-        });
-        if (parsed.success && isJsonRecord(parsed.value)) {
-          applyClientCache(parsed.value, clientCache);
-          init = { ...init, body: JSON.stringify(parsed.value) };
+        const parsed = parseJsonValue(init.body);
+        if (isJsonRecord(parsed)) {
+          applyClientCache(parsed, clientCache);
+          const nextInit: RequestInit & ParsedStreamRequestInit = {
+            ...init,
+            body: JSON.stringify(parsed),
+            [PARSED_STREAM_REQUEST_BODY]: parsed,
+          };
+          init = nextInit;
         }
       }
       if (init?.headers) {
