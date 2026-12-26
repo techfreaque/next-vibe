@@ -6,8 +6,8 @@
  * Runs against the Atlas dev database (rows are removed in afterAll).
  */
 
-import { afterAll, beforeAll, describe, expect, it } from "bun:test";
-import { inArray } from "drizzle-orm";
+import { afterAll, beforeAll, describe, expect, it, spyOn } from "bun:test";
+import { eq, inArray } from "drizzle-orm";
 import { makeHeadlessContext } from "next-vibe/core/execution-context";
 
 import { defaultLocale } from "../../core/i18n/core/config";
@@ -24,6 +24,7 @@ import {
   TaskCategory,
   TaskOutputMode,
 } from "../../tasks/enum";
+import { PendingCalls } from "../repository/pending-calls";
 import { scopedTranslation } from "./i18n";
 import { AwaitTaskRepository, isDispatchedTaskId } from "./repository";
 
@@ -99,6 +100,66 @@ afterAll(async () => {
 });
 
 describe("await-task ownership", () => {
+  it.each(["thread", "headless"])(
+    "delivers the worker's terminal timeout to a %s caller",
+    async (caller) => {
+      const taskId = `local-wu-timeout-${caller}-${suffix}`;
+      await db.insert(cronTasks).values({
+        ...taskRow(taskId),
+        lastExecutionStatus: CronTaskStatus.RUNNING,
+      });
+      const wait = spyOn(PendingCalls, "waitForTaskCompletion")
+        .mockImplementationOnce(async () => {
+          await db.insert(cronTaskExecutions).values({
+            taskId,
+            taskName: "secaudit-test",
+            executionId: taskId,
+            status: CronTaskStatus.TIMEOUT,
+            startedAt: new Date(),
+            priority: CronTaskPriority.HIGH,
+            config: {},
+            result: { statusDetail: "fixture: worker deadline reached" },
+          });
+          await db
+            .update(cronTasks)
+            .set({ lastExecutionStatus: CronTaskStatus.TIMEOUT })
+            .where(eq(cronTasks.id, taskId));
+          return { status: CronTaskStatus.TIMEOUT };
+        })
+        .mockRejectedValue(new Error("Waited again after a terminal timeout"));
+      try {
+        const context = makeHeadlessContext(
+          undefined,
+          caller === "thread" ? crypto.randomUUID() : undefined,
+          "UTC",
+        );
+        if (caller === "thread") {
+          context.currentToolMessageId = crypto.randomUUID();
+        }
+        const result = await AwaitTaskRepository.awaitTask(
+          { taskId },
+          { ...customer, roles: [UserPermissionRole.ADMIN] },
+          logger,
+          t,
+          context,
+          Platform.AI,
+        );
+        expect(result).toMatchObject({
+          success: true,
+          data: {
+            status: CronTaskStatus.TIMEOUT,
+            waiting: false,
+            result: { statusDetail: "fixture: worker deadline reached" },
+          },
+        });
+        expect(wait).toHaveBeenCalledTimes(1);
+      } finally {
+        wait.mockRestore();
+        await db.delete(cronTasks).where(eq(cronTasks.id, taskId));
+      }
+    },
+  );
+
   it("only treats dispatch-created ids as awaitable", () => {
     expect(isDispatchedTaskId("local-bg-functions-execute-tool-1-ab12cd")).toBe(
       true,

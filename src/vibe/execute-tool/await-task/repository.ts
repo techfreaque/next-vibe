@@ -1,13 +1,9 @@
 /**
  * Await Task Repository
  *
- * Registers the calling AI stream as a waiter on any task dispatched by execute-tool
- * (DETACH, WAKE_UP, or remote pending call).
- *
- * Already completed → returns result inline (stream continues).
- * Still running     → writes WAIT revival context onto the task row,
- *                     sets toolExecutionContext.waitingForRemoteResult=true (stream pauses),
- *                     revived via resume-stream when the task calls TaskCompletion.handle.
+ * Delivers the outcome of an execute-tool dispatch. Tasks with a local row
+ * settle inline; a remote dispatch without a local row may park the stream
+ * until its owner reports the result.
  */
 
 import "server-only";
@@ -144,8 +140,7 @@ export class AwaitTaskRepository {
           if (
             remote.success &&
             !remote.data.waiting &&
-            (remote.data.status === CronTaskStatus.COMPLETED ||
-              remote.data.status === CronTaskStatus.FAILED)
+            AwaitTaskRepository.isTerminal(remote.data.status)
           ) {
             PendingCalls.discard(taskId);
             logger.debug(
@@ -381,121 +376,41 @@ export class AwaitTaskRepository {
         });
       }
 
-      // Task still running — register this stream as a waiter via WAIT mode.
-      // TaskCompletion.handle will backfill the tool message and schedule resume-stream.
       const effectiveThreadId = toolExecutionContext.threadId;
+      // Await-task takes over delivery in the current call. A second wake-up
+      // would revive the same stream and make it ask for the result again.
+      if (effectiveThreadId && effectiveToolMessageId) {
+        AwaitTaskRepository.suppressWakeUp(
+          toolExecutionContext,
+          effectiveToolMessageId,
+        );
+      }
 
-      // Cross-instance / headless caller with NOTHING to park: returning
-      // "pending" is useless (there is no local stream to pause and revive —
-      // the caller would just re-poll the wire). Block on the goroutine's
-      // completion SIGNAL (event-driven, no DB polling), then do one read.
-      // The caller's inline WAIT stays open (await-task declares timeoutMs: 0).
-      // 10 min runaway-task backstop.
-      if (!effectiveThreadId || !effectiveToolMessageId) {
-        const waitStartedAt = performance.now();
-        await PendingCalls.waitForTaskCompletion(taskId, 600_000);
-        // Single read after the signal (or after timeout — covers a
-        // completion that landed in another process before registration).
+      // The task runner decides when the task has timed out. Use completion
+      // signals for local workers and recheck the indexed row for completions
+      // written by another process, until the task settles or the caller leaves.
+      const waitStartedAt = performance.now();
+      const { abortSignal } = toolExecutionContext;
+      let completedStatus: typeof CronTaskStatusValue | null = null;
+      while (!abortSignal.aborted) {
         const [row] = await db
           .select({ status: cronTasks.lastExecutionStatus })
           .from(cronTasks)
           .where(eq(cronTasks.id, taskId))
           .limit(1);
-        const completedAt = performance.now();
-        const terminal = !row || AwaitTaskRepository.isTerminal(row.status);
-        if (!terminal) {
-          logger.warn(
-            "[AwaitTask] Cross-instance wait exhausted — returning pending",
-            { taskId },
-          );
-          return success<AwaitTaskResponseOutput>({
-            status: CronTaskStatus.PENDING,
-            waiting: true,
-            originalToolName,
-            originalArgs,
-          });
+        if (!row || AwaitTaskRepository.isTerminal(row.status)) {
+          completedStatus = row?.status ?? null;
+          break;
         }
-        const {
-          result: settledResult,
-          durationMs: taskExecutionMs,
-          status: historyStatus,
-        } = await AwaitTaskRepository.readStoredResult(taskId);
-        const status = AwaitTaskRepository.resultStatus(
-          row?.status,
-          historyStatus,
-        );
-        await AwaitTaskRepository.cleanupTask(taskId, logger);
-        logger.info("[AwaitTask] Cross-instance wait settled — delivering", {
-          taskId,
-          status,
-          originalToolName,
-          taskExecutionMs,
-          lookupMs: Math.round(waitStartedAt - startedAt),
-          completionWaitMs: Math.round(completedAt - waitStartedAt),
-          resultReadMs: Math.round(performance.now() - completedAt),
-        });
+        await PendingCalls.waitForTaskCompletion(taskId, 500);
+      }
+      if (completedStatus === null && abortSignal.aborted) {
         return success<AwaitTaskResponseOutput>({
-          status,
-          result: settledResult,
+          status: CronTaskStatus.CANCELLED,
           waiting: false,
           originalToolName,
           originalArgs,
         });
-      }
-
-      // Suppress the goroutine's own wakeUp/parked-revival for this task: await-task
-      // is taking over delivery by blocking inline. If the goroutine ALSO revived the
-      // stream (enableAndFireParkedResumeTask), the revived turn would re-issue
-      // await-task on the now-completed task — the duplicate T5b message. We do NOT
-      // park a resume-stream task here: the inline block below IS the wait, and a
-      // parked task racing the goroutine's enable+fire is exactly that double-fire.
-      AwaitTaskRepository.suppressWakeUp(
-        toolExecutionContext,
-        effectiveToolMessageId ?? null,
-      );
-
-      // await-task BLOCKS until the result is in, then delivers it INLINE — the
-      // current, still-alive stream continues past the await-task call with the
-      // result injected. It must NEVER return "pending"/"waiting": that made the
-      // model re-poll (it treats pending as "call await-task again"), producing
-      // duplicate await-task tool messages (the T5b regression — 3 messages
-      // instead of 1). Inline delivery also avoids the pause→resume-stream
-      // revival, whose revived turn would RE-ISSUE await-task on a now-deleted
-      // task (a second, failed tool message).
-      //
-      // The wait budget is the TASK's real completion time, not an arbitrary
-      // short cutoff: a live media-gen detach can take ~30s+, far past the old
-      // 15s window — exceeding it wrongly returned pending. Block on the
-      // goroutine's completion signal (event-driven, no busy-poll), re-reading
-      // the authoritative DB row on each tick (the signal can fire early, be
-      // missed on a registration race, or wake before the row is visibly
-      // terminal). 10-min backstop covers a genuinely runaway task.
-      const waitStartedAt = performance.now();
-      const inlineDeadline = Date.now() + 600_000;
-      let completedStatus: typeof CronTaskStatusValue | null = null;
-      while (true) {
-        const [row] = await db
-          .select({ status: cronTasks.lastExecutionStatus })
-          .from(cronTasks)
-          .where(eq(cronTasks.id, taskId))
-          .limit(1);
-        if (row && AwaitTaskRepository.isTerminal(row.status)) {
-          completedStatus = row.status;
-          break;
-        }
-        // Task row vanished (cleaned up by a sibling await or thread delete):
-        // stop blocking — nothing left to wait for.
-        if (!row) {
-          break;
-        }
-        if (Date.now() >= inlineDeadline) {
-          break;
-        }
-        const remaining = inlineDeadline - Date.now();
-        await PendingCalls.waitForTaskCompletion(
-          taskId,
-          Math.min(remaining, 500),
-        );
       }
       if (completedStatus !== null) {
         const completedAt = performance.now();
@@ -530,9 +445,8 @@ export class AwaitTaskRepository {
         });
       }
 
-      // Only reached if the 10-min backstop elapsed on a genuinely runaway task
-      // OR the row vanished mid-wait. Deliver whatever terminal result exists (a
-      // sibling await may have settled + cleaned it), never "pending".
+      // The row vanished mid-wait. A sibling may have settled it, so read
+      // execution history before reporting the missing result.
       logger.warn(
         "[AwaitTask] Inline wait ended without a terminal row — delivering best-effort",
         { taskId, threadId: effectiveThreadId },
@@ -568,10 +482,12 @@ export class AwaitTaskRepository {
   > = [
     CronTaskStatus.COMPLETED,
     CronTaskStatus.FAILED,
+    CronTaskStatus.ERROR,
+    CronTaskStatus.TIMEOUT,
     CronTaskStatus.CANCELLED,
   ];
 
-  /** Whether a task status is terminal (completed/failed/cancelled). */
+  /** Whether the task runner has recorded a final outcome. */
   private static isTerminal(
     status: typeof CronTaskStatusValue | null,
   ): status is typeof CronTaskStatusValue {
