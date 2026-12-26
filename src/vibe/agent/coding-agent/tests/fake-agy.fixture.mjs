@@ -544,6 +544,27 @@ createInterface({ input: process.stdin }).on("line", (raw) => {
         fail(-32603, "model execution failed");
         return;
       }
+      if (text.includes("QUOTA_REACHED")) {
+        // Recorded from agy 1.6.4 on 2026-12-26: the refusal is ordinary answer text.
+        emitChunk("Checking the logger.");
+        send({
+          method: "session/update",
+          params: {
+            sessionId,
+            update: {
+              sessionUpdate: "tool_call",
+              toolCallId: "read-1",
+              title: "rg logger",
+              status: "completed",
+            },
+          },
+        });
+        finishPrompt(
+          id,
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 167h45m26s.",
+        );
+        return;
+      }
       if (text.includes("REFUSAL")) {
         activePromptId = null;
         reply({ stopReason: "refusal" });

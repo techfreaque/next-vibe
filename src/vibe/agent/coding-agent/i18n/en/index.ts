@@ -45,7 +45,7 @@ export const translations = {
         "Check weekly and five-hour quotas, reset times and even-pace targets. See which provider has the most weekly quota left.",
       refresh: "Refresh provider quotas",
       refreshDescription:
-        "Check providers whose quota was last measured an hour ago or earlier.",
+        "Measure Antigravity now. Check Claude Code and Codex if their last measurement is at least an hour old.",
       weekly: "Weekly",
       fiveHour: "Five hours",
       capturedAt: "Snapshot time",

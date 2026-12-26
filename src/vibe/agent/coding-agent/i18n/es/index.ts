@@ -48,7 +48,7 @@ export const translations: typeof enTranslations = {
         "Consulta las cuotas semanales y de cinco horas, cuándo se renuevan y el objetivo de consumo. Identifica el proveedor con más cuota semanal disponible.",
       refresh: "Actualizar cuotas",
       refreshDescription:
-        "Actualiza las cuotas cuya última lectura tiene al menos una hora de antigüedad.",
+        "Mide Antigravity al momento. Claude Code y Codex solo se comprueban si su última lectura tiene al menos una hora.",
       weekly: "Semana",
       fiveHour: "Cinco horas",
       capturedAt: "Hora de la consulta",

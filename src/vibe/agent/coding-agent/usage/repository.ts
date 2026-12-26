@@ -170,13 +170,18 @@ export function formatProbeError(error: QuotaProbeError): string {
   return `${error.reason}${code}${error.detail ? `: ${error.detail}` : ""}`;
 }
 
-/** Refresh only an old or missing snapshot. Preserve its timestamp if no current measurement arrives. */
+/**
+ * Refresh only an old or missing snapshot, or any snapshot when `always` is
+ * set (a probe that costs no inference). Preserve its timestamp if no current
+ * measurement arrives.
+ */
 export async function refreshQuotaSnapshot(
   saved: Snapshot | undefined,
   now: number,
   probe: () => Promise<Snapshot | undefined>,
+  always = false,
 ): Promise<Snapshot | undefined> {
-  if (!isStaleSnapshot(snapshotAgeHours(saved, now))) {
+  if (!always && !isStaleSnapshot(snapshotAgeHours(saved, now))) {
     return saved;
   }
   const live = await probe();
@@ -189,11 +194,12 @@ function refreshUsage(
   signal: AbortSignal | undefined,
   probe: (signal: AbortSignal) => Promise<Snapshot | QuotaProbeFailure>,
   trigger: "explicit-refresh" | "missing-snapshot" = "explicit-refresh",
+  always = false,
 ): Promise<Snapshot | undefined> {
   if (!signal || signal.aborted) {
     return Promise.resolve(saved);
   }
-  return refreshQuotaSnapshot(saved, Date.now() / 1000, () => {
+  const measure = (): Promise<Snapshot | undefined> => {
     const running = pendingProbes.get(key);
     if (running) {
       return running;
@@ -248,7 +254,8 @@ function refreshUsage(
       .finally(() => pendingProbes.delete(key));
     pendingProbes.set(key, task);
     return task;
-  });
+  };
+  return refreshQuotaSnapshot(saved, Date.now() / 1000, measure, always);
 }
 
 async function codexUsage(signal?: AbortSignal): Promise<Snapshot | undefined> {
@@ -296,7 +303,7 @@ async function codexUsage(signal?: AbortSignal): Promise<Snapshot | undefined> {
 
 async function agyUsage(
   signal?: AbortSignal,
-  refresh = false,
+  refresh: "live" | "stale" | false = false,
 ): Promise<Snapshot | undefined> {
   const file =
     process.env.AGY_USAGE_LIMITS_FILE ||
@@ -315,6 +322,7 @@ async function agyUsage(
     shouldProbe ? signal : undefined,
     probeAgyQuota,
     refresh ? "explicit-refresh" : "missing-snapshot",
+    refresh === "live",
   );
   const refusal = cachedQuota(AGY_REFUSAL_QUOTA_KEY);
   return applyAgyRefusals(snapshot, refusal, Date.now() / 1000);
@@ -475,14 +483,27 @@ function providerEntry(
   const keys = WINDOW_KEYS[provider];
   // Claude Code and Codex save `rate_limits`, agy saves `windows`.
   const windows = snapshot?.rate_limits ?? snapshot?.windows;
-  const ageHours = snapshotAgeHours(snapshot, now);
+  const meterAgeHours = snapshotAgeHours(snapshot, now);
+  const meterStale = isStaleSnapshot(meterAgeHours);
+  const weekly = windows?.[keys.weekly];
+  const fiveHour = windows?.[keys.fiveHour];
+  // A refusal stays true until its reset, however old the meter reading is.
+  const refusedAt = Math.max(
+    weekly?.refused_at ?? 0,
+    fiveHour?.refused_at ?? 0,
+  );
+  const refusalHolds = meterStale && refusedAt > 0;
+  const usable = (quota: typeof weekly): typeof weekly =>
+    refusalHolds && !quota?.refused_at ? undefined : quota;
   return {
     provider,
-    capturedAt: asIso(snapshotTime(snapshot)),
-    snapshotAgeHours: ageHours,
-    stale: isStaleSnapshot(ageHours),
-    weekly: normalizeWindow(windows?.[keys.weekly], WEEKLY_MINUTES, now),
-    fiveHour: normalizeWindow(windows?.[keys.fiveHour], FIVE_HOUR_MINUTES, now),
+    capturedAt: asIso(refusalHolds ? refusedAt : snapshotTime(snapshot)),
+    snapshotAgeHours: refusalHolds
+      ? Math.max(0, (now - refusedAt) / 3600)
+      : meterAgeHours,
+    stale: meterStale && !refusalHolds,
+    weekly: normalizeWindow(usable(weekly), WEEKLY_MINUTES, now),
+    fiveHour: normalizeWindow(usable(fiveHour), FIVE_HOUR_MINUTES, now),
     probeError: currentProbeError(probeKey(provider), snapshot),
   };
 }
@@ -529,7 +550,7 @@ export async function readCurrentQuota(
       ? await claudeUsage(signal)
       : provider === QuotaProvider.CODEX
         ? await codexUsage(signal)
-        : await agyUsage(signal, true);
+        : await agyUsage(signal, "stale");
   return providerEntry(provider, snapshot, Date.now() / 1000);
 }
 
@@ -537,7 +558,12 @@ export async function getCodingAgentUsage(
   data: UsageRequest,
   signal: AbortSignal,
 ): Promise<ResponseType<UsageResponse>> {
-  const result = await getCodingAgentUsageWithPacing(data, signal);
+  const result = await getCodingAgentUsageWithPacing(
+    data,
+    signal,
+    undefined,
+    "live",
+  );
   return result.success ? success(result.data.usage) : result;
 }
 
@@ -546,6 +572,8 @@ export async function getCodingAgentUsageWithPacing(
   data: UsageRequest,
   signal: AbortSignal,
   installed?: ReadonlySet<UsageEntry["provider"]>,
+  /** `live` re-measures Antigravity on every refresh; model routing in a chat turn reuses a current reading. */
+  agyRefresh: "live" | "stale" = "stale",
 ): Promise<
   ResponseType<{
     usage: UsageResponse;
@@ -566,7 +594,12 @@ export async function getCodingAgentUsageWithPacing(
     codexUsage(
       installed?.has(QuotaProvider.CODEX) === false ? undefined : refreshSignal,
     ),
-    agyUsage(canProbeAgy ? signal : undefined, data.refresh),
+    // `/usage` costs no inference, and a week's quota can go within minutes:
+    // an hour-old measurement said 0% while every turn was refused (2026-12-26).
+    agyUsage(
+      canProbeAgy ? signal : undefined,
+      data.refresh ? agyRefresh : false,
+    ),
     readAllSourcePolicies(Date.now()),
   ]);
   const nowMs = Date.now();

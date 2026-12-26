@@ -24,6 +24,7 @@ import {
   refreshQuotaSnapshot,
 } from "../usage/repository";
 import {
+  AGY_REFUSAL_QUOTA_KEY,
   applyAgyRefusals,
   contradictsRunningWindow,
   FIVE_HOUR_MINUTES,
@@ -306,6 +307,7 @@ test("Antigravity quota refusals override a meter that still shows quota left", 
     used_percentage: 100,
     resets_at: now + 148 * 3600,
     window_minutes: WEEKLY_MINUTES,
+    refused_at: now,
   });
   const merged = applyAgyRefusals(meter, refusal, now);
   assert.equal(merged?.windows?.["3p-weekly"]?.used_percentage, 100);
@@ -333,6 +335,72 @@ test("Antigravity quota refusals override a meter that still shows quota left", 
     applyAgyRefusals(nextWindow, refusal, now + 100 * 3600)?.windows?.["3p-weekly"]?.used_percentage,
     1,
   );
+});
+
+test("a refused quota is exhausted for its source only, whatever the cached or restarted meter says", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "vibe-agy-refusal-test-"));
+  const at = Date.now() / 1000;
+  const file = join(dir, "agy.json");
+  const saved = { home: process.env.PCV_SUBAGENTS_HOME, file: process.env.AGY_USAGE_LIMITS_FILE };
+  const probe = spyOn(quotaProbes, "probeAgyQuota").mockResolvedValue({ probeFailure: "command-failed" });
+  const meter = (capturedAt: number, used: number, resetsAt: number): Promise<void> =>
+    writeFile(
+      file,
+      JSON.stringify({
+        captured_at: capturedAt,
+        windows: {
+          "gemini-weekly": { used_percentage: used, resets_at: resetsAt },
+          "3p-weekly": { used_percentage: 10, resets_at: at + 90 * 3600 },
+        },
+      }),
+    );
+  try {
+    process.env.PCV_SUBAGENTS_HOME = dir;
+    process.env.AGY_USAGE_LIMITS_FILE = file;
+    const refusal = parseAgyQuotaRefusal(
+      "Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 160h45m26s.",
+      "gemini-4-hydrogen-medium",
+      at,
+    );
+    journal.saveQuotaSnapshot(dir, AGY_REFUSAL_QUOTA_KEY, at, JSON.stringify(refusal));
+
+    // Read before the refusal; read after it with an untouched, moving window; and long out of date.
+    for (const captured of [at - 900, at + 1, at - 30 * 3600]) {
+      await meter(captured, 0, captured + WEEKLY_MINUTES * 60);
+      const google = await readSavedQuota("antigravity-google");
+      assert.equal(google.stale, false);
+      assert.equal(google.weekly?.usedPercent, 100);
+      const [entry] = attachPoliciesToUsageEntries([google], new Map(), at * 1000);
+      assert.equal(entry?.policy?.reason, "exhausted");
+      assert.equal(entry?.policy?.eligibleOwnerInteractive, false);
+      assert.equal(recommendProvider(entry ? [entry] : [], at), null);
+      const gate = await readCurrentQuota("antigravity-google", new AbortController().signal);
+      assert.equal(gate.weekly?.usedPercent, 100);
+    }
+    await meter(at - 900, 0, at + 167 * 3600);
+    assert.equal((await readSavedQuota("antigravity-claude")).weekly?.usedPercent, 10);
+
+    // A later window that is in use ends the refusal.
+    await meter(at + 1, 3, at + 168 * 3600);
+    assert.equal((await readSavedQuota("antigravity-google")).weekly?.usedPercent, 3);
+  } finally {
+    probe.mockRestore();
+    for (const [key, value] of [["PCV_SUBAGENTS_HOME", saved.home], ["AGY_USAGE_LIMITS_FILE", saved.file]] as const) {
+      if (value === undefined) {
+        delete process.env[key];
+      } else {
+        process.env[key] = value;
+      }
+    }
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("an explicit refresh measures Antigravity live even when the saved reading is recent", async () => {
+  const fresh = { captured_at: now - 60, windows: {} };
+  const live = { captured_at: now, windows: {} };
+  assert.equal(await refreshQuotaSnapshot(fresh, now, () => Promise.resolve(live), true), live);
+  assert.equal(await refreshQuotaSnapshot(fresh, now, () => Promise.resolve(undefined), true), fresh);
 });
 
 test("policy-aware usage evaluation excludes paused, over-pace, and at-reserve subscriptions from autonomous recommendation", () => {

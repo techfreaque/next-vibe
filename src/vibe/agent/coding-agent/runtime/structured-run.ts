@@ -14,6 +14,7 @@ import type { RunInput } from "../providers/codex/run";
 import { AgentError, type RunResult } from "../types";
 import type { NativeEventSink } from "./native-events";
 import { agentDir } from "./paths";
+import { quotaRefusal, settleTurn } from "./quota-refusal";
 
 const blockSchema = z.object({
   type: z.string(),
@@ -29,6 +30,14 @@ const frameSchema = z.object({
   is_error: z.boolean().optional(),
   result: z.string().optional(),
   message: z.object({ content: z.array(blockSchema) }).optional(),
+  /** OpenCode's error report. Claude Code puts a plain code here. */
+  error: z
+    .object({
+      message: z.string().optional(),
+      data: z.object({ message: z.string().optional() }).optional(),
+    })
+    .optional()
+    .catch(undefined),
   part: z
     .object({ text: z.string().optional(), tool: z.string().optional() })
     .optional(),
@@ -213,7 +222,10 @@ export class StructuredRun {
     } else if (data.type === "tool_use" && data.part?.tool) {
       this.tool(data.part.tool);
     } else if (data.type === "error" || data.is_error) {
-      this.failure ??= `${this.ports.bin} reported a turn error.`;
+      this.failure ??=
+        quotaRefusal(
+          data.result ?? data.error?.data?.message ?? data.error?.message ?? "",
+        ) ?? `${this.ports.bin} reported a turn error.`;
     } else if (data.type === "result" && data.result) {
       this.final = data.result;
       if (!this.messages.includes(data.result)) {
@@ -270,36 +282,32 @@ export class StructuredRun {
     this.ended = true;
     clearTimeout(this.killTimer);
     process.removeListener("exit", this.onExit);
-    const status = this.interrupted
-      ? AgentStatus.INTERRUPTED
-      : code === 0 && !this.failure
-        ? AgentStatus.COMPLETED
-        : AgentStatus.FAILED;
-    if (this.mapper && this.ports.onEvent) {
-      this.mapper
-        .close(
-          status,
-          status === AgentStatus.FAILED
-            ? (this.failure ??
-                `${this.ports.bin} exited with code ${code ?? "unknown"}.`)
-            : undefined,
-        )
-        .forEach(this.ports.onEvent);
-    }
     const message =
       this.ports.provider === CodingAgentProvider.CLAUDE_CODE
         ? this.final || this.messages.at(-1) || ""
         : this.messages.join("\n");
+    const failed = code !== 0 || this.failure !== undefined;
+    const { status, error } = settleTurn(
+      this.interrupted
+        ? AgentStatus.INTERRUPTED
+        : failed
+          ? AgentStatus.FAILED
+          : AgentStatus.COMPLETED,
+      message,
+      failed && !this.interrupted
+        ? (this.failure ??
+            `${this.ports.bin} exited with code ${code ?? "unknown"}.`)
+        : undefined,
+    );
+    if (this.mapper && this.ports.onEvent) {
+      this.mapper.close(status, error).forEach(this.ports.onEvent);
+    }
     this.finished.resolve({
       name: this.input.name,
       threadId: this.threadId,
       status,
       message,
-      ...(status === AgentStatus.FAILED && {
-        error:
-          this.failure ??
-          `${this.ports.bin} exited with code ${code ?? "unknown"}.`,
-      }),
+      ...(error === undefined ? {} : { error }),
     });
   }
 }

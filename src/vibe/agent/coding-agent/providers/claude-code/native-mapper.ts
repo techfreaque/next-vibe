@@ -15,6 +15,7 @@ import {
   type NativeUsage,
   splitMcpToolName,
 } from "../../runtime/native-events";
+import { settleTurn } from "../../runtime/quota-refusal";
 import { jsonObjectSchema } from "../codex/protocol";
 
 const usageSchema = z.object({
@@ -305,9 +306,18 @@ export class ClaudeNativeMapper {
 
   private result(frame: Frame): NativeEvent[] {
     this.ended = true;
+    const finalText = frame.result ?? this.texts.at(-1) ?? "";
     const failed =
       frame.is_error === true ||
       (frame.subtype !== undefined && frame.subtype !== "success");
+    const { status, error } = settleTurn(
+      failed ? "failed" : "completed",
+      finalText,
+      failed
+        ? frame.result ||
+            `Claude Code ended with ${frame.subtype ?? "an error"}.`
+        : undefined,
+    );
     return [
       ...this.closeBlocks(),
       ...(frame.usage
@@ -321,19 +331,13 @@ export class ClaudeNativeMapper {
         : []),
       {
         type: "turn-end",
-        status: failed ? "failed" : "completed",
-        finalText: frame.result ?? this.texts.at(-1) ?? "",
+        status,
+        finalText,
         ...(this.cursor ? { cursor: this.cursor } : {}),
         ...(frame.total_cost_usd !== undefined
           ? { costUsd: frame.total_cost_usd }
           : {}),
-        ...(failed
-          ? {
-              error:
-                frame.result ||
-                `Claude Code ended with ${frame.subtype ?? "an error"}.`,
-            }
-          : {}),
+        ...(error ? { error } : {}),
       },
     ];
   }

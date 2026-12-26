@@ -47,7 +47,7 @@ export const translations: typeof enTranslations = {
         "Sprawdź limity tygodniowe i pięciogodzinne, terminy odnowienia i plan zużycia. Zobacz, gdzie zostało najwięcej limitu tygodniowego.",
       refresh: "Odśwież limity dostawców",
       refreshDescription:
-        "Odśwież limity, których ostatni odczyt ma co najmniej godzinę.",
+        "Sprawdza Antigravity od razu. Claude Code i Codex tylko wtedy, gdy ich ostatni odczyt ma co najmniej godzinę.",
       weekly: "Tydzień",
       fiveHour: "Pięć godzin",
       capturedAt: "Czas zapisu",

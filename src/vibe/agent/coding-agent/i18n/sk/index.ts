@@ -48,7 +48,7 @@ export const translations: typeof enTranslations = {
         "Skontroluj týždenné a päťhodinové limity, čas obnovenia a plán čerpania. Zisti, komu zostáva najviac z týždenného limitu.",
       refresh: "Aktualizovať limity",
       refreshDescription:
-        "Aktualizuje kvóty, pri ktorých od posledného merania uplynula aspoň hodina.",
+        "Antigravity zmeria hneď. Claude Code a Codex skontroluje, len ak od ich posledného merania uplynula aspoň hodina.",
       weekly: "Týždeň",
       fiveHour: "Päť hodín",
       capturedAt: "Čas záznamu",

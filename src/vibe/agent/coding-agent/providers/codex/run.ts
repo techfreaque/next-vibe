@@ -6,6 +6,7 @@ import { z } from "zod";
 import { AgentEventType, type AgentProgress } from "../../follow/schema";
 import type { NativeEventSink } from "../../runtime/native-events";
 import { agentDir, transcriptTail } from "../../runtime/paths";
+import { settleTurn } from "../../runtime/quota-refusal";
 import { AgentError, type RunResult, type Sandbox } from "../../types";
 import { isFinalAnswer, toolSummary, transcriptEntry } from "./events";
 import { CodexNativeMapper } from "./native-mapper";
@@ -512,9 +513,14 @@ export class AgentRun {
           turn.error?.message ?? this.lastError ?? "turn failed",
         );
         break;
-      case "completed":
-        this.end("completed");
+      case "completed": {
+        const { status, error } = settleTurn(
+          "completed",
+          this.finalText || this.lastText,
+        );
+        this.end(status, error);
         break;
+      }
       default:
         this.end("failed", `Unexpected turn status: ${turn.status}`);
     }

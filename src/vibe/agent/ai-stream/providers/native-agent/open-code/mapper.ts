@@ -3,6 +3,7 @@ import type {
   NativeEventSink,
   NativeTurnStatus,
 } from "../../../../coding-agent/runtime/native-events";
+import { settleTurn } from "../../../../coding-agent/runtime/quota-refusal";
 import { openCodePromptResultSchema, openCodeUpdateSchema } from "./types";
 
 const MAX_OUTPUT_BYTES = 32 * 1024;
@@ -90,15 +91,16 @@ export class OpenCodeNativeMapper {
       return { status: "interrupted" };
     }
     if (!usage) {
-      return {
-        status: "failed",
-        error: "OpenCode ACP did not report turn usage.",
-      };
+      return settleTurn(
+        "failed",
+        this.text,
+        "OpenCode ACP did not report turn usage.",
+      );
     }
     if (!this.text.trim()) {
       return { status: "failed", error: "OpenCode returned no answer." };
     }
-    return { status: "completed" };
+    return settleTurn("completed", this.text);
   }
 
   finish(status: NativeTurnStatus, error?: string): void {

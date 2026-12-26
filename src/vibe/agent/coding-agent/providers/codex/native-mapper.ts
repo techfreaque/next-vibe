@@ -13,6 +13,7 @@ import type {
   NativeTurnStatus,
   NativeUsage,
 } from "../../runtime/native-events";
+import { settleTurn } from "../../runtime/quota-refusal";
 import { type JsonObject, jsonObjectSchema, jsonSchema } from "./protocol";
 
 const itemSchema = z.object({
@@ -164,13 +165,15 @@ export class CodexNativeMapper {
             : status === "interrupted"
               ? "interrupted"
               : "failed";
+        const finalText = this.finalText || this.lastText;
+        const settled = settleTurn(mapped, finalText, error?.message);
         return [
           {
             type: "turn-end",
-            status: mapped,
-            finalText: this.finalText || this.lastText,
+            status: settled.status,
+            finalText,
             cursor: id,
-            ...(error ? { error: error.message } : {}),
+            ...(settled.error ? { error: settled.error } : {}),
           },
         ];
       }

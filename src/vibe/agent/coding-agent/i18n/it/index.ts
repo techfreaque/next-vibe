@@ -48,7 +48,7 @@ export const translations: typeof enTranslations = {
         "Controlla le quote settimanali e di cinque ore, le scadenze e gli obiettivi di consumo. Scopri quale provider ha più quota settimanale residua.",
       refresh: "Aggiorna le quote",
       refreshDescription:
-        "Aggiorna le quote il cui ultimo rilevamento risale ad almeno un’ora fa.",
+        "Misura subito Antigravity. Claude Code e Codex vengono controllati solo se l’ultimo rilevamento risale ad almeno un’ora fa.",
       weekly: "Settimana",
       fiveHour: "Cinque ore",
       capturedAt: "Ora del rilevamento",

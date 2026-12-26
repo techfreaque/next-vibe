@@ -48,7 +48,7 @@ export const translations: typeof enTranslations = {
         "Consultez les quotas hebdomadaires et sur cinq heures, les dates de réinitialisation et le rythme cible. Repérez le fournisseur qui dispose du plus de quota cette semaine.",
       refresh: "Actualiser les quotas",
       refreshDescription:
-        "Actualise les quotas dont le dernier relevé date d’au moins une heure.",
+        "Mesure Antigravity immédiatement. Claude Code et Codex ne sont vérifiés que si leur dernier relevé date d’au moins une heure.",
       weekly: "Semaine",
       fiveHour: "Cinq heures",
       capturedAt: "Heure du relevé",

@@ -15,13 +15,15 @@ import { CODING_AGENT_CHILD_ENV } from "next-vibe/tooling/check/repository/agent
 import { z } from "zod";
 
 import { AgentEventType, type AgentProgress } from "../../follow/schema";
-import { saveQuotaSnapshot } from "../../runtime/journal";
+import { readQuotaSnapshot, saveQuotaSnapshot } from "../../runtime/journal";
 import type { NativeEventSink } from "../../runtime/native-events";
 import { agentDir, stateDir } from "../../runtime/paths";
 import { AgentError, type RunResult } from "../../types";
 import {
   AGY_REFUSAL_QUOTA_KEY,
+  mergeAgyRefusals,
   parseAgyQuotaRefusal,
+  parseSnapshot,
 } from "../../usage/snapshots";
 import { oneLine } from "../codex/events";
 import {
@@ -320,11 +322,19 @@ function recordAgyQuotaRefusal(error: string, model: string): void {
     return;
   }
   try {
+    // The Google and Claude quotas share this record; keep the other one.
+    const saved = readQuotaSnapshot(stateDir(), AGY_REFUSAL_QUOTA_KEY);
     saveQuotaSnapshot(
       stateDir(),
       AGY_REFUSAL_QUOTA_KEY,
       now,
-      JSON.stringify(refusal),
+      JSON.stringify(
+        mergeAgyRefusals(
+          saved ? parseSnapshot(saved) : undefined,
+          refusal,
+          now,
+        ),
+      ),
     );
   } catch (saveError) {
     process.stderr.write(

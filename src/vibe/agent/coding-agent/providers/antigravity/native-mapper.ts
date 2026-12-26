@@ -13,6 +13,7 @@ import type {
   NativeTurnStatus,
   NativeUsage,
 } from "../../runtime/native-events";
+import { settleTurn } from "../../runtime/quota-refusal";
 import {
   type Json,
   type JsonObject,
@@ -240,20 +241,23 @@ export class AntigravityNativeMapper {
     this.pendingTurnUsage = undefined;
     const finalText = this.text.trim() ? this.text : this.lastText;
     const empty = !finalText.trim();
-    const status =
+    const ended =
       interrupted || (stopReason === "cancelled" && !permissionDenied)
         ? "interrupted"
         : stopReason === "refusal" || empty || permissionDenied
           ? "failed"
           : "completed";
-    const error =
-      status === "failed"
+    const { status, error } = settleTurn(
+      ended,
+      finalText,
+      ended === "failed"
         ? permissionDenied
           ? ANTIGRAVITY_TOOL_PERMISSION_DENIED
           : stopReason === "refusal"
             ? "Antigravity stopped: refusal."
             : "Antigravity ended the turn without answer text."
-        : undefined;
+        : undefined,
+    );
     return [
       ...this.closeText(),
       ...this.closeReasoning(),

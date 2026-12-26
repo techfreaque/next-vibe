@@ -25,7 +25,9 @@ import {
 } from "../providers/antigravity/run";
 import type { RunInput } from "../providers/codex/run";
 import type { NativeEvent, NativeEventSink } from "../runtime/native-events";
+import { readQuotaSnapshot } from "../runtime/journal";
 import { agentDir, transcriptTail } from "../runtime/paths";
+import { AGY_REFUSAL_QUOTA_KEY, parseSnapshot } from "../usage/snapshots";
 
 const FIXTURE = join(import.meta.dirname, "fake-agy.fixture.mjs");
 const originalPath = process.env.PATH;
@@ -581,6 +583,60 @@ describe(
         }
       });
     }
+
+    it("fails a turn that ends on a quota refusal and records the used-up window", async () => {
+      const originalHome = process.env.PCV_SUBAGENTS_HOME;
+      const refuse = async (model: string): Promise<void> => {
+        const events: NativeEvent[] = [];
+        const { run, dir } = fixture(
+          { prompt: "QUOTA_REACHED", model },
+          undefined,
+          (event) => events.push(event),
+        );
+        process.env.PCV_SUBAGENTS_HOME ??= dir;
+        try {
+          await run.start();
+          const result = await run.result();
+          const reason =
+            "Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 167h45m26s.";
+          assert.equal(result.status, "failed");
+          assert.equal(result.error, reason);
+          const end = events.find((event) => event.type === "turn-end");
+          assert.equal(end?.status, "failed");
+          assert.equal(end?.error, reason);
+        } finally {
+          await run.close();
+        }
+      };
+      delete process.env.PCV_SUBAGENTS_HOME;
+      try {
+        await refuse(DEFAULT_ANTIGRAVITY_MODEL);
+        await refuse("claude-sonnet-5-5-medium");
+        const saved = parseSnapshot(
+          readQuotaSnapshot(
+            process.env.PCV_SUBAGENTS_HOME ?? "",
+            AGY_REFUSAL_QUOTA_KEY,
+          ) ?? "",
+        );
+        // The second refusal keeps the first source's record.
+        assert.deepEqual(Object.keys(saved?.windows ?? {}).toSorted(), [
+          "3p-weekly",
+          "gemini-weekly",
+        ]);
+        const weekly = saved?.windows?.["gemini-weekly"];
+        assert.equal(weekly?.used_percentage, 100);
+        assert.equal(
+          Math.round(Number(weekly?.resets_at) - (weekly?.refused_at ?? 0)),
+          167 * 3600 + 45 * 60 + 26,
+        );
+      } finally {
+        if (originalHome === undefined) {
+          delete process.env.PCV_SUBAGENTS_HOME;
+        } else {
+          process.env.PCV_SUBAGENTS_HOME = originalHome;
+        }
+      }
+    });
 
     it("reports a refused ACP turn as failed", async () => {
       const { run } = fixture({ prompt: "REFUSAL" });

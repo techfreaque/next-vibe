@@ -48,7 +48,7 @@ export const translations: typeof enTranslations = {
         "Lihat kuota mingguan dan lima jam, jadwal reset, serta target agar pemakaian merata. Cek penyedia dengan sisa kuota mingguan terbanyak.",
       refresh: "Perbarui kuota penyedia",
       refreshDescription:
-        "Perbarui kuota yang terakhir diperiksa satu jam lalu atau lebih.",
+        "Ukur Antigravity sekarang juga. Claude Code dan Codex hanya diperiksa jika pengukuran terakhirnya sudah satu jam atau lebih.",
       weekly: "Mingguan",
       fiveHour: "Lima jam",
       capturedAt: "Waktu pencatatan",

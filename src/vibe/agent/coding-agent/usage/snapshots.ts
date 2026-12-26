@@ -20,6 +20,8 @@ const savedWindow = z.object({
   used_percentage: percent,
   resets_at: rawTimestamp,
   window_minutes: z.number().int().positive().optional(),
+  /** Set when the provider refused a turn for this window: it is used up, whatever the meter says. */
+  refused_at: z.number().positive().optional(),
 });
 type SavedWindow = z.infer<typeof savedWindow>;
 
@@ -400,7 +402,7 @@ export function parseAgyUsage(
 export const AGY_REFUSAL_QUOTA_KEY = "antigravity-refusal";
 
 const AGY_REFUSAL_PATTERN =
-  /quota (?:reached|exhausted|exceeded)[^\n]*?resets?(?: in)?\s*~?\s*(?:(\d+(?:\.\d+)?)\s*d(?:ays?)?)?\s*(?:(\d+(?:\.\d+)?)\s*h(?:ours?)?)?\s*(?:(\d+(?:\.\d+)?)\s*m(?:in(?:utes?)?)?)?/i;
+  /quota (?:reached|exhausted|exceeded)[^\n]*?resets?(?: in)?\s*~?\s*(?:(\d+(?:\.\d+)?)\s*d(?:ays?)?)?\s*(?:(\d+(?:\.\d+)?)\s*h(?:ours?)?)?\s*(?:(\d+(?:\.\d+)?)\s*m(?:in(?:utes?)?)?)?\s*(?:(\d+(?:\.\d+)?)\s*s)?/i;
 
 /**
  * The quota window an Antigravity refusal names, as a 100%-used snapshot
@@ -417,11 +419,13 @@ export function parseAgyQuotaRefusal(
   if (!match) {
     return undefined;
   }
-  const [days, hours, minutes] = [match[1], match[2], match[3]].map((part) =>
-    part === undefined ? 0 : Number(part),
-  );
+  const [days, hours, minutes, secs] = match
+    .slice(1)
+    .map((part) => (part === undefined ? 0 : Number(part)));
   const waitSeconds =
-    ((days ?? 0) * 24 + (hours ?? 0)) * 3600 + (minutes ?? 0) * 60;
+    ((days ?? 0) * 24 + (hours ?? 0)) * 3600 +
+    (minutes ?? 0) * 60 +
+    (secs ?? 0);
   if (!(waitSeconds > 0)) {
     return undefined;
   }
@@ -436,14 +440,31 @@ export function parseAgyQuotaRefusal(
         used_percentage: 100,
         resets_at: now + waitSeconds,
         window_minutes: weekly ? WEEKLY_MINUTES : FIVE_HOUR_MINUTES,
+        refused_at: now,
       },
     },
   };
 }
 
+/** Add a refusal to the recorded ones and drop those whose window has reset. */
+export function mergeAgyRefusals(
+  saved: Snapshot | undefined,
+  refusal: Snapshot,
+  now: number,
+): Snapshot {
+  const windows = Object.fromEntries(
+    Object.entries(saved?.windows ?? {}).filter(
+      ([, refused]) => (seconds(refused.resets_at) ?? 0) > now,
+    ),
+  );
+  return { ...refusal, windows: { ...windows, ...refusal.windows } };
+}
+
 /**
  * Apply refusals to the meter: a refused window counts as fully used until
- * its reset, unless the meter already reports a later window (it reset).
+ * its reset, unless a measurement taken after the refusal shows a later window
+ * in use. An untouched window proves nothing: until the first request the meter
+ * reports 0% with a reset that moves along at capture time plus seven days.
  */
 export function applyAgyRefusals(
   meter: Snapshot | undefined,
@@ -460,12 +481,20 @@ export function applyAgyRefusals(
     if (refusedReset === undefined || refusedReset <= now) {
       continue;
     }
-    const meterReset = seconds(windows[id]?.resets_at);
+    const measured = windows[id];
+    const meterReset = seconds(measured?.resets_at);
+    const refusedAt = refused.refused_at ?? snapshotTime(refusal);
     // Same window when the meter's reset is within an hour of the refusal's.
-    if (meterReset !== undefined && meterReset > refusedReset + 3600) {
+    if (
+      measured &&
+      measured.used_percentage > 0 &&
+      meterReset !== undefined &&
+      meterReset > refusedReset + 3600 &&
+      snapshotTime(meter) > refusedAt
+    ) {
       continue;
     }
-    windows[id] = refused;
+    windows[id] = { ...refused, refused_at: refusedAt };
     changed = true;
   }
   return changed
