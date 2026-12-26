@@ -92,6 +92,7 @@ export interface InboxListing {
   uidValidity: number;
   unreadCount: number;
   matchingCount: number;
+  nextBeforeUid?: number;
   messages: InboxMessageSummary[];
 }
 
@@ -606,6 +607,7 @@ export function listInbox(
     limit: number;
     unreadOnly: boolean;
     forwarder?: string;
+    beforeUid?: number;
     messageId?: string;
     folder?: DatedMailFolder;
   },
@@ -626,7 +628,12 @@ export function listInbox(
         : options.unreadOnly
           ? unseen
           : await searchUids(imap, ["ALL"]);
-      const newest = uids.toSorted((a, b) => b - a).slice(0, options.limit);
+      const { beforeUid } = options;
+      const eligible =
+        beforeUid === undefined ? uids : uids.filter((uid) => uid < beforeUid);
+      const newest = eligible.toSorted((a, b) => b - a).slice(0, options.limit);
+      const nextBeforeUid =
+        eligible.length > newest.length ? newest.at(-1) : undefined;
       // Keep IMAP UID SEARCH / FETCH commands bounded (50 UIDs per chunk) when
       // callers ask for up to 200 messages at once.
       const chunks: number[][] = [];
@@ -705,6 +712,7 @@ export function listInbox(
         uidValidity: box.uidvalidity,
         unreadCount: unseen.length,
         matchingCount: uids.length,
+        ...(nextBeforeUid === undefined ? {} : { nextBeforeUid }),
         messages,
       };
     },

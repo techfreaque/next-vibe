@@ -84,6 +84,11 @@ export const translations: typeof enTranslations = {
         description: "Número de mensagens a retornar (1-200)",
         placeholder: "20",
       },
+      beforeUid: {
+        label: "Antes do UID",
+        description:
+          "Mostra as mensagens anteriores a este UID. Deixe em branco para ver as mais recentes.",
+      },
       unreadOnly: {
         label: "Apenas não lidas",
         description: "Retorne apenas as mensagens não lidas",
@@ -94,6 +99,7 @@ export const translations: typeof enTranslations = {
       },
     },
     response: {
+      nextBeforeUid: "UID limite para a próxima página",
       address: "Caixa de e-mail",
       messages: {
         forwardedFrom: "Reencaminhado de {{sender}}",

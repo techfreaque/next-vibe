@@ -517,9 +517,10 @@ describe("system-mailbox inbox request schema", () => {
     ).toBe(false);
   });
 
-  it("defaults the folder to the inbox, accepts Sent and rejects other folders", () => {
+  it("accepts an omitted folder or Sent and rejects other folders", () => {
     const parsed = inboxDefinition.GET.requestSchema.safeParse({});
-    expect(parsed.success && parsed.data.folder).toBe(MailListFolder.INBOX);
+    expect(parsed.success).toBe(true);
+    expect(parsed.success && parsed.data.folder).toBeUndefined();
     expect(
       inboxDefinition.GET.requestSchema.safeParse({
         folder: MailListFolder.SENT,

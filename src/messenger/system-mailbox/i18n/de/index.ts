@@ -84,6 +84,11 @@ export const translations: typeof enTranslations = {
         description: "Anzahl der Nachrichten (1-200)",
         placeholder: "20",
       },
+      beforeUid: {
+        label: "Vor UID",
+        description:
+          "Zeigt Nachrichten vor dieser UID. Leer lassen, um die neuesten Nachrichten zu sehen.",
+      },
       unreadOnly: {
         label: "Nur ungelesene",
         description: "Nur ungelesene Nachrichten zurückgeben",
@@ -95,6 +100,7 @@ export const translations: typeof enTranslations = {
       },
     },
     response: {
+      nextBeforeUid: "Vor UID für die nächste Seite",
       address: "Postfach",
       messages: {
         forwardedFrom: "Weitergeleitet von {{sender}}",

@@ -70,6 +70,15 @@ const { GET } = createEndpoint({
         schema: z.boolean().default(false),
       }),
 
+      beforeUid: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.NUMBER,
+        label: "inbox.fields.beforeUid.label",
+        description: "inbox.fields.beforeUid.description",
+        columns: 12,
+        schema: z.coerce.number().int().min(1).max(4_294_967_295).optional(),
+      }),
+
       folder: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.SELECT,
@@ -115,6 +124,11 @@ const { GET } = createEndpoint({
         type: WidgetType.TEXT,
         label: "ops.matchingCount",
         schema: z.number(),
+      }),
+      nextBeforeUid: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "inbox.response.nextBeforeUid",
+        schema: z.number().optional(),
       }),
       messages: responseArrayField(scopedTranslation, {
         type: WidgetType.CONTAINER,

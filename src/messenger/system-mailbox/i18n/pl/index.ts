@@ -84,6 +84,11 @@ export const translations: typeof enTranslations = {
         description: "Ile wiadomości zwrócić (1-200)",
         placeholder: "20",
       },
+      beforeUid: {
+        label: "Przed UID",
+        description:
+          "Pokaż wiadomości starsze niż podany UID. Pozostaw puste, aby zobaczyć najnowsze wiadomości.",
+      },
       unreadOnly: {
         label: "Tylko nieprzeczytane",
         description: "Zwróć tylko nieprzeczytane wiadomości",
@@ -94,6 +99,7 @@ export const translations: typeof enTranslations = {
       },
     },
     response: {
+      nextBeforeUid: "UID graniczny dla następnej strony",
       address: "Skrzynka",
       messages: {
         forwardedFrom: "Przekazano od {{sender}}",

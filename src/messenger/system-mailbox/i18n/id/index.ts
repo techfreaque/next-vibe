@@ -85,6 +85,11 @@ export const translations: typeof enTranslations = {
         description: "Jumlah pesan yang ditampilkan (1-200)",
         placeholder: "20",
       },
+      beforeUid: {
+        label: "Sebelum UID",
+        description:
+          "Tampilkan pesan yang lebih lama dari UID ini. Kosongkan untuk melihat pesan terbaru.",
+      },
       unreadOnly: {
         label: "Hanya yang belum dibaca",
         description: "Tampilkan hanya pesan yang belum dibaca.",
@@ -96,6 +101,7 @@ export const translations: typeof enTranslations = {
       },
     },
     response: {
+      nextBeforeUid: "Batas UID untuk halaman berikutnya",
       address: "Kotak surat",
       messages: {
         forwardedFrom: "Diteruskan dari {{sender}}",

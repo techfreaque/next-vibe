@@ -81,6 +81,10 @@ export const translations: typeof enTranslations = {
         description: "कितने मैसेज लौटाने हैं (1-200)",
         placeholder: "20",
       },
+      beforeUid: {
+        label: "इस UID से पहले",
+        description: "इस UID से पुराने संदेश दिखाएँ। नए संदेश देखने के लिए इसे खाली छोड़ दें।",
+      },
       unreadOnly: {
         label: "सिर्फ़ बिना पढ़े",
         description: "सिर्फ़ बिना पढ़े मैसेज लौटाएँ",
@@ -91,6 +95,7 @@ export const translations: typeof enTranslations = {
       },
     },
     response: {
+      nextBeforeUid: "अगले पेज की UID सीमा",
       address: "मेलबॉक्स",
       messages: {
         forwardedFrom: "{{sender}} से अग्रेषित",

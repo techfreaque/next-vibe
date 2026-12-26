@@ -404,6 +404,22 @@ it("honours limit up to 200 when more than 50 unread messages exist", async () =
     c.some((item) => Array.isArray(item) && item[0] === "SMALLER"),
   );
   expect(smallerSearches).toHaveLength(2);
+
+  const first = await listInbox(connection, { limit: 50, unreadOnly: true });
+  expect(first.nextBeforeUid).toBe(1026);
+  // Marking an item from the first page read does not shift the second page.
+  searchUidsOverride = uids.filter((uid) => uid !== 1075);
+  const second = await listInbox(connection, {
+    limit: 50,
+    unreadOnly: true,
+    beforeUid: first.nextBeforeUid,
+  });
+  expect(second.messages.map(({ uid }) => uid)).toEqual(
+    uids.slice(0, 25).reverse(),
+  );
+  expect(second.matchingCount).toBe(74);
+  expect(second.nextBeforeUid).toBeUndefined();
+  expect(writes).toEqual([]);
 });
 
 it("filters the inbox by Message-ID before applying the mailbox limit", async () => {

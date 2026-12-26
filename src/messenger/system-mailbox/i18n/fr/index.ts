@@ -85,6 +85,11 @@ export const translations: typeof enTranslations = {
         description: "Nombre de messages à renvoyer (1-200)",
         placeholder: "20",
       },
+      beforeUid: {
+        label: "Avant cet UID",
+        description:
+          "Affiche les messages antérieurs à cet UID. Laissez vide pour voir les plus récents.",
+      },
       unreadOnly: {
         label: "Non lus uniquement",
         description: "Ne renvoyer que les messages non lus",
@@ -95,6 +100,7 @@ export const translations: typeof enTranslations = {
       },
     },
     response: {
+      nextBeforeUid: "UID limite pour la page suivante",
       address: "Boîte mail",
       messages: {
         forwardedFrom: "Transféré de {{sender}}",

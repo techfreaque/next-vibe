@@ -81,6 +81,11 @@ export const translations = {
         description: "How many messages to return (1-200)",
         placeholder: "20",
       },
+      beforeUid: {
+        label: "Before UID",
+        description:
+          "Return messages older than this UID. Leave blank for the latest messages.",
+      },
       unreadOnly: {
         label: "Unread only",
         description: "Only return unread messages",
@@ -91,6 +96,7 @@ export const translations = {
       },
     },
     response: {
+      nextBeforeUid: "Before UID for the next page",
       address: "Mailbox",
       messages: {
         forwardedFrom: "Forwarded from {{sender}}",

@@ -79,6 +79,7 @@ export function SystemMailInboxContainer({
           field={children.unreadOnly}
         />
       </Div>
+      <NumberFieldWidget fieldName="beforeUid" field={children.beforeUid} />
       <SelectFieldWidget fieldName="folder" field={children.folder} />
       <TextFieldWidget fieldName="messageId" field={children.messageId} />
       <FormAlertWidget field={{}} />
@@ -86,6 +87,12 @@ export function SystemMailInboxContainer({
         <P className="text-sm text-muted-foreground">
           {t("ops.uidValidity.label")} {data.uidValidity}
           {` · ${t("ops.unreadCount")} ${data.unreadCount} · ${t("ops.matchingCount")} ${data.matchingCount}`}
+        </P>
+      )}
+
+      {data?.nextBeforeUid !== undefined && (
+        <P className="text-sm text-muted-foreground">
+          {t("inbox.response.nextBeforeUid")} {data.nextBeforeUid}
         </P>
       )}
 

@@ -86,6 +86,11 @@ export const translations: typeof enTranslations = {
         description: "Počet správ na načítanie (1 až 200)",
         placeholder: "20",
       },
+      beforeUid: {
+        label: "Pred UID",
+        description:
+          "Zobrazí správy staršie ako toto UID. Ak chcete zobraziť najnovšie správy, nechajte pole prázdne.",
+      },
       unreadOnly: {
         label: "Iba neprečítané",
         description: "Načítať iba neprečítané správy",
@@ -97,6 +102,7 @@ export const translations: typeof enTranslations = {
       },
     },
     response: {
+      nextBeforeUid: "Hraničné UID pre ďalšiu stranu",
       address: "Poštová schránka",
       messages: {
         forwardedFrom: "Preposlané od {{sender}}",

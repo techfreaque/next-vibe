@@ -126,6 +126,7 @@ export interface SystemMailboxDeps {
     options: {
       limit: number;
       unreadOnly: boolean;
+      beforeUid?: number;
       messageId?: string;
       folder?: DatedMailFolder;
     },
@@ -939,6 +940,7 @@ export class SystemMailboxRepository {
     options: {
       limit: number;
       unreadOnly: boolean;
+      beforeUid?: number;
       messageId?: string;
       folder?: typeof MailListFolderValue;
     },
@@ -956,6 +958,7 @@ export class SystemMailboxRepository {
         {
           limit,
           unreadOnly: options.unreadOnly,
+          beforeUid: options.beforeUid,
           messageId: options.messageId,
           folder: options.folder === MailListFolder.SENT ? "sent" : "inbox",
         },
