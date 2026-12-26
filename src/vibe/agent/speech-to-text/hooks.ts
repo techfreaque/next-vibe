@@ -993,28 +993,29 @@ export function useEdenAISpeech({
         // the tap started. A suspended analyser reads pure silence (RMS 0),
         // which would make VAD cut the recording into tiny chunks forever.
         audioContextRef.current = audioContext;
-        const resumeError = await contextResume;
-        const audioContextResumeFailed = resumeError !== null;
-        if (resumeError !== null) {
-          logger.warn("STT: AudioContext resume failed", {
-            error: resumeError.message,
-            state: audioContext.state,
-            vadDisabled: true,
-            resumedInTap: true,
-          });
-        }
-        if (signal?.aborted) {
-          if (streamRef.current === stream) {
-            cleanup();
+        // MediaRecorder reads the microphone directly. A suspended analyser
+        // can start after capture, and its resume promise can stay pending.
+        void (async (): Promise<void> => {
+          const resumeError = await contextResume;
+          if (audioContextRef.current !== audioContext) {
+            return;
           }
-          return;
-        }
-        const vadAvailable = audioContext.state === "running";
-        if (!vadAvailable && !audioContextResumeFailed) {
-          logger.warn("STT: AudioContext not running - silence detection off", {
-            state: audioContext.state,
-          });
-        }
+          if (resumeError !== null) {
+            logger.warn("STT: AudioContext resume failed", {
+              error: resumeError.message,
+              state: audioContext.state,
+              vadDisabled: audioContext.state !== "running",
+              resumedInTap: true,
+            });
+          } else if (audioContext.state !== "running") {
+            logger.warn(
+              "STT: AudioContext not running - silence detection off",
+              {
+                state: audioContext.state,
+              },
+            );
+          }
+        })();
         const source = audioContext.createMediaStreamSource(stream);
         const analyser = audioContext.createAnalyser();
         analyser.fftSize = 2048;
@@ -1165,7 +1166,19 @@ export function useEdenAISpeech({
         // across recorder restarts, so silence detection continues uninterrupted.
         const dataArray = new Float32Array(analyser.fftSize);
         const tick = (): void => {
-          if (!activeRecordingRef.current) {
+          if (
+            !activeRecordingRef.current ||
+            audioContextRef.current !== audioContext
+          ) {
+            return;
+          }
+
+          if (
+            audioContext.state !== "running" ||
+            mediaRecorderRef.current?.state === "paused"
+          ) {
+            silenceStartRef.current = null;
+            silenceRafRef.current = requestAnimationFrame(tick);
             return;
           }
 
@@ -1178,26 +1191,8 @@ export function useEdenAISpeech({
           const now = Date.now();
           const chunkAge = now - chunkStartTime.value;
 
-          if (mediaRecorderRef.current?.state === "paused") {
-            // Don't detect silence while paused
-            silenceStartRef.current = null;
-            silenceRafRef.current = requestAnimationFrame(tick);
-            return;
-          }
-
-          if (vadAvailable) {
-            inputPeakRmsRef.current = Math.max(
-              inputPeakRmsRef.current ?? 0,
-              rms,
-            );
-            inputLevelSamplesRef.current += 1;
-          }
-
-          if (!vadAvailable) {
-            // No reliable level data: record as one chunk, never cycle on "silence"
-            silenceRafRef.current = requestAnimationFrame(tick);
-            return;
-          }
+          inputPeakRmsRef.current = Math.max(inputPeakRmsRef.current ?? 0, rms);
+          inputLevelSamplesRef.current += 1;
 
           if (rms < SILENCE_THRESHOLD_RMS) {
             if (silenceStartRef.current === null) {
