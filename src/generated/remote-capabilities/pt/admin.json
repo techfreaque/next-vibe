@@ -1111271,6 +1111271,30 @@
           },
           "schemaType": "primitive"
         },
+        "MAIL_NEVER_CONTACT": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Addresses no platform or ops mail may ever be sent to (comma or space separated). Plain addresses or lowercase sha256 hex digests of them. Refused in the shared SMTP layer and the system mailbox, so no sender can bypass it.",
+          "description": "Addresses no platform or ops mail may ever be sent to (comma or space separated). Plain addresses or lowercase sha256 hex digests of them. Refused in the shared SMTP layer and the system mailbox, so no sender can bypass it.",
+          "placeholder": "person@example.com",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "EMAIL_FROM_EMAIL": {
           "type": "form_field",
           "fieldType": "email",
