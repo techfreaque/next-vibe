@@ -30,7 +30,10 @@ import { ChatMessagesRepositoryClient } from "../repository-client";
 import { removeAllOptimistic, upsertMessage } from "./update-messages";
 
 /** Coalesce simultaneous resync / pageshow / visibilitychange / mount checks. */
-const inFlightRecoveries = new Map<string, Promise<boolean>>();
+const inFlightRecoveries = new Map<
+  string,
+  { result: Promise<boolean>; fromReplayGap: boolean }
+>();
 
 function hasLocalIncognitoRun(threadId: string): boolean {
   const { incognitoStreams, isAborting } = useAIStreamStore.getState();
@@ -58,7 +61,15 @@ export async function recoverIncognitoThreadDelivery(params: {
 
   const existing = inFlightRecoveries.get(threadId);
   if (existing) {
-    return existing;
+    if (!fromReplayGap || existing.fromReplayGap) {
+      return existing.result;
+    }
+    const recovered = await existing.result;
+    // A foreground read can start before the replay gap. Its empty response
+    // is too old to reconcile the run, so let the gap own a fresh read.
+    return !recovered && hasLocalIncognitoRun(threadId)
+      ? recoverIncognitoThreadDelivery(params)
+      : recovered;
   }
 
   const run = (async (): Promise<boolean> => {
@@ -189,12 +200,12 @@ export async function recoverIncognitoThreadDelivery(params: {
       unsubscribe?.();
     }
   })().finally(() => {
-    if (inFlightRecoveries.get(threadId) === run) {
+    if (inFlightRecoveries.get(threadId)?.result === run) {
       inFlightRecoveries.delete(threadId);
     }
   });
 
-  inFlightRecoveries.set(threadId, run);
+  inFlightRecoveries.set(threadId, { result: run, fromReplayGap });
   return run;
 }
 

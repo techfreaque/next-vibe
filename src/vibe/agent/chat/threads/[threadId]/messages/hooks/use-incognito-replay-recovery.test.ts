@@ -266,4 +266,35 @@ describe("recoverIncognitoThreadDelivery (T-170 client recovery)", () => {
       useAIStreamStore.getState().removeIncognitoStream(threadId);
     }
   });
+
+  it("rechecks the mailbox when an in-flight foreground read predates a replay gap", async () => {
+    const threadId = crypto.randomUUID();
+    useAIStreamStore.getState().addIncognitoStream(threadId);
+    const empty = success({ deliveryId: null, streamingState: null, messages: [] });
+    const delivery = Promise.withResolvers<typeof empty>();
+    fetchSpy = spyOn(apiClient, "fetch")
+      .mockReturnValueOnce(delivery.promise)
+      .mockResolvedValue(empty);
+    const params = { threadId, user: guestUser, logger, locale: defaultLocale };
+
+    try {
+      const foreground = recoverIncognitoThreadDelivery({
+        ...params,
+        fromReplayGap: false,
+      });
+      const resync = recoverIncognitoThreadDelivery({
+        ...params,
+        fromReplayGap: true,
+      });
+      delivery.resolve(empty);
+      await Promise.all([foreground, resync]);
+
+      expect(fetchSpy).toHaveBeenCalledTimes(2);
+      expect(useAIStreamStore.getState().incognitoStreams.has(threadId)).toBe(
+        false,
+      );
+    } finally {
+      useAIStreamStore.getState().removeIncognitoStream(threadId);
+    }
+  });
 });
