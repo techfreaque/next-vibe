@@ -34,6 +34,7 @@ import {
   type ToolCallHoldKind,
 } from "./prompt-tool-call-parser";
 import { markProviderRequestFailureLogged } from "./provider-failure-receipt";
+import { reasoningEchoRelation } from "./reasoning-echo";
 import {
   isJsonObject as isChunkObject,
   isNullishNumber,
@@ -926,6 +927,8 @@ export async function processStreamingResponseWithToolCalls(
   /** accumulatedContent[0, forwardedUpTo) has been streamed as visible text. */
   let forwardedUpTo = 0;
   let forwardedReasoningChars = 0;
+  /** The reasoning text of this attempt (wire `reasoning_content`/`reasoning`). */
+  let accumulatedReasoning = "";
   /** Index of the `<tool_calls>` tag once detected. */
   let toolMarkupStart = 0;
   /** Set when the markup cap cut the upstream read short. */
@@ -1076,6 +1079,29 @@ export async function processStreamingResponseWithToolCalls(
       allowToolCalls && parsedToolCalls.length > 0
         ? parsedToolCalls
         : undefined;
+
+    // T-237: the answer is the turn's reasoning repeated verbatim. Drop it so
+    // the turn counts as having no answer (the loop's recovery step runs)
+    // instead of showing the plan as the reply.
+    if (
+      !hasDetectedToolCalls &&
+      forwardedUpTo === 0 &&
+      finishReason === "stop" &&
+      reasoningEchoRelation(accumulatedContent, accumulatedReasoning) === "echo"
+    ) {
+      logger.error(
+        `[${providerName}] Provider repeated the reasoning as the answer text, dropped`,
+        {
+          model,
+          reasoningChars: accumulatedReasoning.length,
+          contentChars: accumulatedContent.length,
+          ...activeResponseReceipt(),
+          providerResponseId: readStreamTraceId(baseId),
+        },
+        { provider: providerName, model },
+      );
+      accumulatedContent = "";
+    }
 
     // Release visible text not streamed yet: a held-back partial tag that
     // never became `<tool_calls>` ("... <" at the very end), or text that
@@ -1571,6 +1597,7 @@ export async function processStreamingResponseWithToolCalls(
         model = "";
         usage = undefined;
         accumulatedContent = "";
+        accumulatedReasoning = "";
         forwardedUpTo = 0;
         forwardedReasoningChars = 0;
         echoedToolResults = 0;
@@ -1753,6 +1780,7 @@ export async function processStreamingResponseWithToolCalls(
               const reasoningDelta =
                 delta?.reasoning_content || delta?.reasoning || "";
               const hasReasoningInThisChunk = reasoningDelta.length > 0;
+              accumulatedReasoning += reasoningDelta;
               const wireBody = activeResponse.body;
 
               // Visible text of this chunk: forwarded below unless this is the
@@ -1812,6 +1840,18 @@ export async function processStreamingResponseWithToolCalls(
                       },
                     );
                   }
+                }
+                // Text that so far only repeats the reasoning stays held: if
+                // it ends up equal to it, the finish drops it (T-237).
+                if (
+                  !hasDetectedToolCalls &&
+                  forwardedUpTo === 0 &&
+                  reasoningEchoRelation(
+                    accumulatedContent,
+                    accumulatedReasoning,
+                  ) !== "none"
+                ) {
+                  visibleEnd = Math.min(visibleEnd, forwardedUpTo);
                 }
               }
 
@@ -2111,6 +2151,7 @@ export async function processStreamingResponseWithToolCalls(
                     controller.enqueue(encoder.encode(`data: ${marker}\n\n`));
                   }
                   accumulatedContent = "";
+                  accumulatedReasoning = "";
                   forwardedUpTo = 0;
                   forwardedReasoningChars = 0;
                   toolMarkupStart = 0;

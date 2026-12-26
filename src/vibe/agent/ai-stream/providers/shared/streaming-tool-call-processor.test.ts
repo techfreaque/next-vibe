@@ -2423,3 +2423,79 @@ it("recovers tagless name>{json} and single-line prose+<tag>+{json} leaked into 
     expect(result, testCase.label).toContain('"finish_reason":"tool_calls"');
   }
 });
+
+describe("reasoning repeated as the answer (T-237)", () => {
+  const plan =
+    "Flow wants the open tickets listed. Let me search the ticket list now.";
+
+  async function runVenice(
+    contentParts: string[],
+  ): Promise<{ text: string; shapeVisibleChars: number | undefined }> {
+    const lines = [
+      { id: "x", choices: [{ index: 0, delta: { reasoning_content: plan } }] },
+      ...contentParts.map((content) => ({
+        id: "x",
+        choices: [{ index: 0, delta: { content } }],
+      })),
+      { id: "x", choices: [{ index: 0, delta: {}, finish_reason: "stop" }] },
+      {
+        id: "x",
+        choices: [],
+        usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 },
+        cost: { usd: 0.0001 },
+      },
+    ];
+    const send = mock(() =>
+      Promise.resolve(
+        new Response(
+          `${lines.map((line) => `data: ${JSON.stringify(line)}\n\n`).join("")}data: [DONE]\n\n`,
+          { headers: { "Content-Type": "text/event-stream" } },
+        ),
+      ),
+    );
+    const provider = createPromptEngineeredProvider(
+      logger,
+      Object.assign(send, { preconnect: fetch.preconnect }),
+      {
+        label: "Venice.ai",
+        provider: "venice-ai",
+        apiKey: "fixture",
+        logTag: "fixture",
+        url: () => "https://provider.invalid/chat/completions",
+        waitForUsage: true,
+        upstreamCostProvider: ApiProvider.VENICE_AI,
+      },
+    );
+    const result = streamText({
+      model: provider.compatibleChat("fixture-model"),
+      prompt: "offline fixture",
+    });
+    const text = await result.text;
+    const metadata = await result.providerMetadata;
+    const shape = metadata?.[RESPONSE_SHAPE_METADATA_KEY];
+    return {
+      text,
+      shapeVisibleChars:
+        shape && typeof shape === "object" && "visibleChars" in shape
+          ? Number(shape["visibleChars"])
+          : undefined,
+    };
+  }
+
+  it("drops an answer identical to the reasoning so the turn has no answer", async () => {
+    const { text, shapeVisibleChars } = await runVenice([
+      plan.slice(0, 20),
+      plan.slice(20),
+    ]);
+    expect(text).toBe("");
+    expect(shapeVisibleChars).toBe(0);
+  });
+
+  it("still delivers an answer that only starts like the reasoning", async () => {
+    const { text } = await runVenice([
+      "Flow wants the open tickets listed. ",
+      "Here they are.",
+    ]);
+    expect(text).toBe("Flow wants the open tickets listed. Here they are.");
+  });
+});
