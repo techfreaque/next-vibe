@@ -36,14 +36,34 @@ export type BrowserAbortReason = Error | DOMException;
 
 const requestAborts = new WeakMap<BrowserAbortReason, RequestAbortEvidence[]>();
 
-/** Match an unhandled abort by the actual AbortSignal reason, never by timing. */
+/**
+ * Firefox rejects a body read (`response.clone().text()`) with a new
+ * DOMException instead of the signal's reason. Both are created inside the
+ * same `abort()` call, so they carry the same stack (prod P4wTcgeF_zFlEV2t).
+ */
+const recentAbortStacks: {
+  stack: string;
+  receipts: RequestAbortEvidence[];
+}[] = [];
+
+/**
+ * Match an unhandled abort by the actual AbortSignal reason, or by the stack
+ * of the `abort()` call that created it, never by timing.
+ */
 export function recordBrowserRequestAbort(
   reason: BrowserAbortReason,
   receipt: RequestAbortEvidence,
 ): void {
   const receipts = requestAborts.get(reason);
   if (!receipts) {
-    requestAborts.set(reason, [receipt]);
+    const recorded = [receipt];
+    requestAborts.set(reason, recorded);
+    if (reason.stack) {
+      recentAbortStacks.push({ stack: reason.stack, receipts: recorded });
+      if (recentAbortStacks.length > TRANSPORT_SAMPLE_LIMIT) {
+        recentAbortStacks.shift();
+      }
+    }
     return;
   }
   if (
@@ -57,7 +77,13 @@ export function recordBrowserRequestAbort(
 export function browserRequestAbortEvidence(
   reason: BrowserAbortReason,
 ): readonly RequestAbortEvidence[] | undefined {
-  return requestAborts.get(reason);
+  return (
+    requestAborts.get(reason) ??
+    (reason.name === "AbortError" && reason.stack
+      ? recentAbortStacks.findLast(({ stack }) => stack === reason.stack)
+          ?.receipts
+      : undefined)
+  );
 }
 
 export type ForeignFetchWrapperEvidence = {
@@ -67,7 +93,12 @@ export type ForeignFetchWrapperEvidence = {
   sourceLength: number;
 };
 
-const NATIVE_FUNCTION_SOURCE = /\{\s*\[native code\]\s*\}\s*$/;
+/**
+ * The browser prints its own `fetch` with its name. A bound function or a
+ * Proxy around it prints as native too, but without the name.
+ */
+const NATIVE_FETCH_SOURCE =
+  /^\s*(?:async\s+)?function\s+fetch\s*\([^)]*\)\s*\{\s*\[native code\]\s*\}\s*$/;
 
 /**
  * Describes `fetch` when something other than the browser replaced it (an
@@ -80,7 +111,7 @@ export function foreignFetchWrapperEvidence(
   fetchFn: typeof fetch = globalThis.fetch,
 ): ForeignFetchWrapperEvidence | null {
   const source = Function.prototype.toString.call(fetchFn);
-  return NATIVE_FUNCTION_SOURCE.test(source)
+  return NATIVE_FETCH_SOURCE.test(source)
     ? null
     : { name: fetchFn.name, sourceLength: source.length };
 }

@@ -721,6 +721,10 @@ interface LargeStoreFailure {
      * abort can arrive after the tab is visible again.
      */
     hiddenDuringRequest?: boolean;
+    /** Store-missing only: what the repair asked for and what it opened. */
+    requestedVersion?: number | null;
+    openedVersion?: number;
+    storeCount?: number;
   };
   retainedForPage?: true;
   foregroundWriteRetry?: true;
@@ -999,12 +1003,21 @@ export function createIndexedDbBackend(options?: {
         }
         if (!db.objectStoreNames.contains(IDB_STORE)) {
           const nextVersion = db.version + 1;
+          const storeNames = db.objectStoreNames;
           db.close();
           if (healAttempts <= 0) {
             resolve({
               ok: false,
               error: "indexedDB store missing",
               stage: "store-missing",
+              openRequest: {
+                elapsedMs: Math.round(performance.now() - requestStartedAt),
+                upgradeStarted,
+                hiddenDuringRequest,
+                requestedVersion: version ?? null,
+                openedVersion: nextVersion - 1,
+                storeCount: storeNames.length,
+              },
             });
             return;
           }
@@ -1382,6 +1395,12 @@ async function reportIdb(
         indexedDbOpenUpgradeStarted: failure.openRequest.upgradeStarted,
         indexedDbOpenHiddenDuringRequest:
           failure.openRequest.hiddenDuringRequest ?? null,
+        ...(failure.openRequest.openedVersion !== undefined && {
+          indexedDbRequestedVersion:
+            failure.openRequest.requestedVersion ?? null,
+          indexedDbOpenedVersion: failure.openRequest.openedVersion,
+          indexedDbStoreCount: failure.openRequest.storeCount ?? null,
+        }),
       }),
       ...(readRetryRecovered !== undefined && {
         indexedDbReadRetryRecovered: readRetryRecovered,

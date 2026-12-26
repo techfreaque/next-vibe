@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test";
 
 import {
   describeNonErrorRejection,
+  injectedWalletGlobal,
   isInjectedWalletProviderRejection,
   isWebExtensionApiRejection,
   nonErrorAbortEvidence,
@@ -177,6 +178,12 @@ describe("isWebExtensionApiRejection", () => {
 });
 
 describe("isInjectedWalletProviderRejection", () => {
+  it("finds wallets that do not set window.ethereum (prod 3seLpjV75akUFkag)", () => {
+    expect(injectedWalletGlobal({ ethereum: null })).toBe("ethereum");
+    expect(injectedWalletGlobal({ solana: null })).toBe("solana");
+    expect(injectedWalletGlobal({ app: null })).toBeNull();
+  });
+
   it("recognizes a wallet's JSON-RPC error object only with window.ethereum", () => {
     // Prod A-upAT_zQZRH3nlO: { code: -32603, message: "Internal JSON-RPC error." }
     const details = describeNonErrorRejection({

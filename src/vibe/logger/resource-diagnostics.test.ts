@@ -20,6 +20,7 @@ import {
   describeConnectionTiming,
   describeResourceResponse,
   isApplicationBundlePath,
+  isGoogleSpacerImage,
   isGoogleTranslateLogo,
   isGoogleTranslateStylesheet,
   resourceSourceKind,
@@ -63,6 +64,19 @@ describe("browser failure attribution", () => {
       ),
     ).toBe(false);
     expect(isGoogleTranslateLogo(null)).toBe(false);
+  });
+
+  it("recognizes Google's spacer image only on google.com (prod GlQe1BlSjeGkZc9x)", () => {
+    expect(
+      isGoogleSpacerImage("https://www.google.com/images/cleardot.gif"),
+    ).toBe(true);
+    expect(
+      isGoogleSpacerImage("https://cdn.example.test/images/cleardot.gif"),
+    ).toBe(false);
+    expect(isGoogleSpacerImage("https://www.google.com/images/a.gif")).toBe(
+      false,
+    );
+    expect(isGoogleSpacerImage(null)).toBe(false);
   });
 
   it("joins only local attachment targets across locales and image loaders", async () => {

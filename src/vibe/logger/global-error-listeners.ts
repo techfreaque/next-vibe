@@ -121,6 +121,7 @@ import {
   describeUrl,
   executingScriptEvidence,
   isApplicationBundlePath,
+  isGoogleSpacerImage,
   isGoogleTranslateLogo,
   isGoogleTranslateStylesheet,
   navigationTimingEvidence,
@@ -1455,7 +1456,10 @@ export function isMqqBrowserInjectedOpaqueScriptError(
  * `appassets.androidplatform.net`. When `document.currentScript` directly
  * identifies that cross-origin script as the executing source of a muted
  * `"Script error."` on an Android WebView, count it as a host-injected
- * exception while keeping every other origin at error level.
+ * exception while keeping every other origin at error level. The reserved
+ * origin only resolves inside an Android WebView, so it names the platform
+ * itself: some host apps scramble the word in their user agent
+ * ("Linux; diordnA 16; ...; wv)", 2026-12-26).
  */
 export function isAndroidWebViewAssetLoaderOpaqueScriptError(params: {
   isTrusted: boolean;
@@ -1482,7 +1486,6 @@ export function isAndroidWebViewAssetLoaderOpaqueScriptError(params: {
     params.lineno === 0 &&
     params.colno === 0 &&
     params.errorSource === "opaque-cross-origin" &&
-    /\bAndroid\b/i.test(params.userAgent) &&
     /;\s*wv\)/i.test(params.userAgent) &&
     params.executingScript?.kind === "cross-origin" &&
     params.executingScript.cors === "unset" &&
@@ -1884,6 +1887,10 @@ const BLOCKED_BEFORE_REQUEST_MAX_MS = 50;
  * failed too; reproduced in Chromium with requests blocked by client: copy
  * entry status 0, transfer 0, 9 ms). A copy our edge failed to serve has a
  * status, bytes or a protocol, or takes network time, and stays a warning.
+ * On a busy page the refusal of the copy can arrive late (12-26: badge 5 ms,
+ * copy 120 ms): it still counts when the badge itself was refused at once and
+ * our edge delivered the page's other assets around that time without errors.
+ * A badge without a timing entry never started either (L2oIwuaIcj__qxJj).
  */
 export function isExternalImageBlockedByClient(details: {
   tag: string;
@@ -1894,12 +1901,15 @@ export function isExternalImageBlockedByClient(details: {
   copy: FallbackCopyTransfer | null;
 }): boolean {
   const { copy } = details;
+  const badgeRefusedAtOnce =
+    details.durationMs !== null &&
+    details.durationMs <= BLOCKED_BEFORE_REQUEST_MAX_MS;
   return (
     details.tag === "img" &&
     details.resourceOrigin === "cross-origin" &&
-    details.resourceFailureKind === "opaque-or-no-response" &&
-    (details.durationMs === null ||
-      details.durationMs <= BLOCKED_BEFORE_REQUEST_MAX_MS) &&
+    (details.resourceFailureKind === "opaque-or-no-response" ||
+      details.resourceFailureKind === "no-resource-timing") &&
+    (details.durationMs === null || badgeRefusedAtOnce) &&
     details.externalImageFallback === "fallback-image-load-failed" &&
     copy !== null &&
     copy.sameOrigin &&
@@ -1909,7 +1919,10 @@ export function isExternalImageBlockedByClient(details: {
     copy.decodedBodySize === 0 &&
     copy.nextHopProtocol === null &&
     copy.durationMs !== null &&
-    copy.durationMs <= BLOCKED_BEFORE_REQUEST_MAX_MS
+    (copy.durationMs <= BLOCKED_BEFORE_REQUEST_MAX_MS ||
+      (badgeRefusedAtOnce &&
+        (copy.nearbyAssetEdgeTransfers ?? 0) > 0 &&
+        copy.nearbyAssetHttpErrors === 0))
   );
 }
 
@@ -2715,7 +2728,11 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
       const resourceOwner =
         foreignElement &&
         ((linkStylesheet && isGoogleTranslateStylesheet(src)) ||
-          (image !== null && isGoogleTranslateLogo(src)))
+          (image !== null &&
+            (isGoogleTranslateLogo(src) ||
+              (isGoogleSpacerImage(src) &&
+                image.closest(".goog-te-gadget, .goog-te-gadget-simple") !==
+                  null))))
           ? "Google Translate"
           : null;
       const scriptOrLink = script !== null || link !== null;
@@ -5330,16 +5347,13 @@ function handleUnhandledRejection(
     });
     return;
   }
-  if (
-    isInjectedWalletProviderRejection(
-      details,
-      typeof window !== "undefined" && "ethereum" in window,
-    )
-  ) {
+  const walletGlobal =
+    typeof window === "undefined" ? null : injectedWalletGlobal(window);
+  if (isInjectedWalletProviderRejection(details, walletGlobal !== null)) {
     logger.info(OperationalOutcome.EXTENSION_EXCEPTION, {
       source: "unhandledrejection",
       extensionFailureKind: "injected-wallet-provider-rejection",
-      injectedGlobal: "ethereum",
+      injectedGlobal: walletGlobal,
       reasonCode: details.reasonCode,
     });
     return;
@@ -5483,13 +5497,40 @@ export function isWebExtensionApiRejection(
 }
 
 /**
+ * Page globals crypto wallets inject. Wallets for other chains, and wallets
+ * that leave `window.ethereum` to a competitor, only set their own (prod
+ * 3seLpjV75akUFkag: Edge, the same JSON-RPC object without window.ethereum).
+ */
+const INJECTED_WALLET_GLOBALS = [
+  "ethereum",
+  "web3",
+  "solana",
+  "phantom",
+  "okxwallet",
+  "trustwallet",
+  "coinbaseWalletExtension",
+  "BinanceChain",
+  "tronWeb",
+  "tronLink",
+  "keplr",
+  "rabby",
+] as const;
+
+/** The first wallet global on this page, or null when no wallet injected one. */
+export function injectedWalletGlobal(
+  page: Window | Record<string, null>,
+): string | null {
+  return INJECTED_WALLET_GLOBALS.find((name) => name in page) ?? null;
+}
+
+/**
  * An injected crypto wallet (window.ethereum, EIP-1193) rejects its own
  * JSON-RPC calls with a plain `{ code, message }` object: -32603 "Internal
  * JSON-RPC error." (prod 2026-12-18 A-upAT_zQZRH3nlO, _zo9aW9stqjasTT1,
  * oEKqfghFRgdrpVQy: hidden tabs of one account on three routes). The app has
  * no wallet integration and never calls the provider, so a stackless
- * JSON-RPC or EIP-1193 provider error on a page where a wallet injected
- * `window.ethereum` is the extension's own call.
+ * JSON-RPC or EIP-1193 provider error on a page where a wallet injected its
+ * global is the extension's own call.
  */
 export function isInjectedWalletProviderRejection(
   details: Pick<

@@ -1,6 +1,7 @@
 import { expect, it, jest } from "bun:test";
 
 import {
+  changedResponseFields,
   recordRenderLoopWidgetContext,
   renderLoopMetadata,
 } from "./render-loop-monitor";
@@ -43,6 +44,41 @@ it("keeps interleaved context publications within the burst window", () => {
     expect(renderLoopMetadata("Minified React error #185")).not.toHaveProperty(
       "renderLoopWidgetContext",
     );
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+it("names what a looping response keeps replacing without its values", () => {
+  const row = { id: "a", content: "private words", metadata: null };
+  expect(
+    changedResponseFields(
+      { messages: [row], streaming: false },
+      { messages: [{ ...row, content: "other words" }, row], streaming: false },
+    ),
+  ).toEqual(["messages[2 rows: content 1->2]"]);
+  expect(changedResponseFields({ total: 1 }, { total: 1 })).toEqual([
+    "same-values",
+  ]);
+
+  jest.useFakeTimers();
+  try {
+    jest.setSystemTime(new Date(50_000));
+    let compared = 0;
+    for (let i = 0; i < 12; i++) {
+      recordRenderLoopWidgetContext("burst/GET", "response", () => {
+        compared++;
+        return ["messages[1 rows: metadata]"];
+      });
+    }
+    // Normal publications are not compared, only a burst is.
+    expect(compared).toBe(4);
+    expect(renderLoopMetadata("Minified React error #185")).toMatchObject({
+      renderLoopWidgetContext: {
+        endpoint: "burst/GET",
+        responseFields: ["messages[1 rows: metadata]"],
+      },
+    });
   } finally {
     jest.useRealTimers();
   }

@@ -346,6 +346,53 @@ describe("ResizeObserver delivery diagnostics", () => {
     ).toBe(false);
   });
 
+  it("waits for the page behind a closed popper to settle (prod g555eZuAr-kua-K5)", () => {
+    const { document } = dom.window;
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      "<div data-radix-popper-content-wrapper></div>",
+    );
+    let height = 5102;
+    document.documentElement.getBoundingClientRect = (): DOMRect => ({
+      width: 1606,
+      height,
+      top: 0,
+      left: 0,
+      right: 1606,
+      bottom: height,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+    const reports: Delivery[] = [];
+    observeResizeObserverDelivery(true, (sample) => {
+      reports.push(sample);
+    });
+    document.querySelector("[data-radix-popper-content-wrapper]")?.remove();
+    renderFrame();
+    height = 5075;
+    renderFrame();
+    expect(reports).toHaveLength(0);
+    renderFrame();
+    expect(reports).toHaveLength(1);
+    const [sample] = reports;
+    expect(sample).toMatchObject({
+      observation: "settled",
+      surfaceChanges: { popper: "removed", document: "resized" },
+    });
+    expect(
+      sample ? isClosedPopperResizeObserverDelivery(sample) : false,
+    ).toBe(true);
+    expect(
+      sample
+        ? isClosedPopperResizeObserverDelivery({
+            ...sample,
+            observation: "deadline",
+          })
+        : true,
+    ).toBe(false);
+  });
+
   it("leaves a stable repeat to the next notice's own sample", () => {
     // Prod f6a23b43: a second notice 6 ms later, every surface stable.
     expect(

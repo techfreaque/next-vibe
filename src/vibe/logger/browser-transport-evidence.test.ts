@@ -1,4 +1,4 @@
-import { expect, it } from "bun:test";
+import { expect, it, jest } from "bun:test";
 
 import {
   browserRequestAbortEvidence,
@@ -98,6 +98,8 @@ it("links an unhandled abort to the request callApi aborted and spots a replaced
   expect(browserRequestAbortEvidence(new Error("other"))).toBeUndefined();
 
   const domAbort = new DOMException("The operation was aborted.", "AbortError");
+  const abortStack = "stop@https://example.com/chunk.js:1:200";
+  Object.defineProperty(domAbort, "stack", { value: abortStack });
   recordBrowserRequestAbort(domAbort, {
     endpoint: "/ws/events/GET",
     requestId: "ws-events-ios",
@@ -113,11 +115,33 @@ it("links an unhandled abort to the request callApi aborted and spots a replaced
     },
   ]);
 
-  // The test preload guards fetch itself; a bound function prints as native.
+  // Firefox gives a cloned body read its own exception from the same abort()
+  // call: another object with the same stack (prod P4wTcgeF_zFlEV2t).
+  const bodyAbort = new DOMException(
+    "The operation was aborted. ",
+    "AbortError",
+  );
+  expect(browserRequestAbortEvidence(bodyAbort)).toBeUndefined();
+  Object.defineProperty(bodyAbort, "stack", { value: abortStack });
+  expect(browserRequestAbortEvidence(bodyAbort)?.[0]?.requestId).toBe(
+    "ws-events-ios",
+  );
+
+  // A bound or proxied fetch prints as native code but loses the name.
   const nativeFetch = Object.assign(fetch.bind(globalThis), {
     preconnect: fetch.preconnect,
   });
-  expect(foreignFetchWrapperEvidence(nativeFetch)).toBeNull();
+  expect(foreignFetchWrapperEvidence(nativeFetch)).not.toBeNull();
+  const browserFetch = Object.assign(fetch.bind(globalThis), {
+    preconnect: fetch.preconnect,
+  });
+  const print = jest
+    .spyOn(Function.prototype, "toString")
+    .mockReturnValue("function fetch() { [native code] }");
+  expect(foreignFetchWrapperEvidence(browserFetch)).toBeNull();
+  print.mockReturnValue("function fetch() {\n    [native code]\n}");
+  expect(foreignFetchWrapperEvidence(browserFetch)).toBeNull();
+  print.mockRestore();
   // The shape extensions inject: chain on the native promise, return it.
   const wrapped = Object.assign(
     function fetch(

@@ -6,7 +6,10 @@
 import { create, type StoreApi, type UseBoundStore } from "zustand";
 
 import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
-import { recordRenderLoopWidgetContext } from "../../logger/render-loop-monitor";
+import {
+  changedResponseFields,
+  recordRenderLoopWidgetContext,
+} from "../../logger/render-loop-monitor";
 import type { InkWidgetContext } from "./cli-types";
 import type { ReactWidgetContext } from "./react-types";
 
@@ -68,6 +71,13 @@ export function createWidgetContextStore<
             trackedContextKeys
               .filter((name) => state.context[name] !== newContext[name])
               .join(","),
+            () => {
+              const before = state.context.response;
+              const after = newContext.response;
+              return before?.success && after?.success
+                ? changedResponseFields(before.data, after.data)
+                : [];
+            },
           );
         }
         return { context: newContext };

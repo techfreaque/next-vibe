@@ -220,6 +220,45 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
     }
   });
 
+  it("reports which versions a repair opened when the store is still missing", async () => {
+    const descriptor = Object.getOwnPropertyDescriptor(globalThis, "indexedDB");
+    let opened = 0;
+    Object.defineProperty(globalThis, "indexedDB", {
+      configurable: true,
+      value: {
+        open: () => {
+          opened += 1;
+          const opening = Object.assign(new EventTarget(), {
+            result: {
+              objectStoreNames: { contains: () => false, length: opened - 1 },
+              version: opened,
+              close: () => undefined,
+            },
+          });
+          queueMicrotask(() => opening.dispatchEvent(new Event("success")));
+          return opening;
+        },
+      },
+    });
+    try {
+      const store = createLargeStorage(() => createIndexedDbBackend());
+      expect(await store.getItem("incognito_messages", logger)).toBeNull();
+      expect(calls[0]?.context).toMatchObject({
+        indexedDbStage: "store-missing",
+        indexedDbOpenUpgradeStarted: false,
+        indexedDbRequestedVersion: 2,
+        indexedDbOpenedVersion: 2,
+        indexedDbStoreCount: 1,
+      });
+    } finally {
+      if (descriptor) {
+        Object.defineProperty(globalThis, "indexedDB", descriptor);
+      } else {
+        Reflect.deleteProperty(globalThis, "indexedDB");
+      }
+    }
+  });
+
   it("keeps the legacy value readable and reports when the move fails", async () => {
     const local = new FakeLocalStorage();
     local.items.set("incognito_messages", "{}");

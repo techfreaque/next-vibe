@@ -1199,6 +1199,13 @@ describe("external image preview fallback attribution", () => {
       isAndroidWebViewAssetLoaderOpaqueScriptError({
         ...webViewOpaque,
         userAgent:
+          "Mozilla/5.0 (Linux; diordnA 16; Model Build/XYZ; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/114.0.0.0 eliboM Safari/537.36",
+      }),
+    ).toBe(true);
+    expect(
+      isAndroidWebViewAssetLoaderOpaqueScriptError({
+        ...webViewOpaque,
+        userAgent:
           "Mozilla/5.0 (Linux; Android 16; Pixel 9) AppleWebKit/537.36 Chrome/140.0.0.0 Mobile Safari/537.36",
       }),
     ).toBe(false);
@@ -2166,6 +2173,42 @@ describe("isExternalImageBlockedByClient (prod 3A6zoOu_8NZ8t4sE 12-18)", () => {
       isClientOperationalOutcome(
         OperationalOutcome.EXTERNAL_IMAGE_BLOCKED_BY_CLIENT,
       ),
+    ).toBe(true);
+  });
+
+  it("counts a late refusal of the copy only when our edge served the page (12-26)", () => {
+    const late = { ...blocked.copy, durationMs: 120 };
+    expect(isExternalImageBlockedByClient({ ...blocked, copy: late })).toBe(
+      false,
+    );
+    const served = {
+      ...late,
+      nearbyAssetEdgeTransfers: 12,
+      nearbyAssetHttpErrors: 0,
+    };
+    expect(isExternalImageBlockedByClient({ ...blocked, copy: served })).toBe(
+      true,
+    );
+    expect(
+      isExternalImageBlockedByClient({
+        ...blocked,
+        durationMs: null,
+        copy: served,
+      }),
+    ).toBe(false);
+    expect(
+      isExternalImageBlockedByClient({
+        ...blocked,
+        copy: { ...served, nearbyAssetHttpErrors: 1 },
+      }),
+    ).toBe(false);
+    // The badge has no timing entry at all (prod L2oIwuaIcj__qxJj).
+    expect(
+      isExternalImageBlockedByClient({
+        ...blocked,
+        resourceFailureKind: "no-resource-timing",
+        durationMs: null,
+      }),
     ).toBe(true);
   });
 

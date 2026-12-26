@@ -132,6 +132,19 @@ export function isGoogleTranslateLogo(src: string | null): boolean {
   );
 }
 
+/**
+ * Google's 1x1 spacer. The Translate language picker draws its icon and arrow
+ * with it (prod GlQe1BlSjeGkZc9x); other Google widgets use the same file, so
+ * the caller also checks that the image sits inside the picker.
+ */
+export function isGoogleSpacerImage(src: string | null): boolean {
+  const url = src ? parseUrl(src) : null;
+  return (
+    url?.origin === "https://www.google.com" &&
+    url.pathname === "/images/cleardot.gif"
+  );
+}
+
 type ScriptLocationEvidence = {
   kind:
     | "inline"
@@ -385,7 +398,7 @@ export function classifyResponseSource(
  * Only counts leave the browser. A cached response can retain Server-Timing,
  * so a successful edge transfer also needs a positive transfer size.
  */
-function nearbyAssetEvidence(
+export function nearbyAssetEvidence(
   failed: PerformanceResourceTiming,
   origin: string,
 ): Pick<

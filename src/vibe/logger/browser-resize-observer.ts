@@ -144,7 +144,17 @@ export function isClosedPopperResizeObserverDelivery(
   const others = Object.entries(changes).filter(
     ([surface]) => surface !== "popper",
   );
-  return others.length > 0 && others.every(([, change]) => change === "stable");
+  // Closing can also change what the popper controlled (a filter shortens the
+  // list behind it). That counts once two frames in a row measured the same
+  // sizes; a surface still moving stays an error.
+  return (
+    others.length > 0 &&
+    others.every(
+      ([, change]) =>
+        change === "stable" ||
+        (change === "resized" && evidence.observation === "settled"),
+    )
+  );
 }
 
 /**
@@ -476,9 +486,15 @@ export function observeResizeObserverDelivery(
       const changes = before.map(({ box, selector }) =>
         surfaceChange(box, surfaceBox(selector)),
       );
+      // A popper that closed is gone for good, so the rest can still settle
+      // (prod g555eZuAr-kua-K5: the skill filter closed and the list behind
+      // it shrank 27 px, the sample ended before it could tell).
       const onlyResizes = changes.every(
-        (change) =>
-          change === undefined || change === "stable" || change === "resized",
+        (change, index) =>
+          change === undefined ||
+          change === "stable" ||
+          change === "resized" ||
+          (change === "removed" && before[index]?.key === "popper"),
       );
       if (animationFrames === 2 && !changes.includes("resized")) {
         finish("two-frames");

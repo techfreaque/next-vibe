@@ -23,6 +23,8 @@
  * DevTools extension hook is wrapped, never replaced.
  */
 
+import type { WidgetData } from "../core/utils/json";
+
 /** Commits within one second that count as a spike worth sampling. */
 export const RENDER_LOOP_SPIKE_COMMITS = 20;
 
@@ -82,17 +84,97 @@ interface WidgetContextUpdate {
   at: number;
   endpoint: string;
   changed: string;
+  /** Which response fields changed; only sampled while publications burst. */
+  responseFields?: string[];
 }
 
 const WIDGET_CONTEXT_WINDOW_MS = 1_000;
 const WIDGET_CONTEXT_SAMPLE_LIMIT = 64;
+/** Publications within the window before their response fields are compared. */
+const WIDGET_CONTEXT_BURST = 8;
 const widgetContextUpdates: WidgetContextUpdate[] = [];
+
+const CHANGED_FIELD_LIMIT = 6;
+
+function isFieldRecord(
+  value: WidgetData,
+): value is { [key: string]: WidgetData } {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    !Array.isArray(value) &&
+    !(value instanceof Date)
+  );
+}
+
+function changedKeys(
+  before: { [key: string]: WidgetData },
+  after: { [key: string]: WidgetData },
+): string[] {
+  return [...new Set([...Object.keys(before), ...Object.keys(after)])].filter(
+    (key) => before[key] !== after[key],
+  );
+}
+
+/**
+ * Names the response fields a publication replaced, never their values: a loop
+ * on "response" alone (prod cMMFdxMOp9iylJYX: 23 commits in a second) does not
+ * say whether streamed text, a refetch or a cache write keeps feeding it.
+ * Lists add their size change and the fields that differ in changed rows.
+ */
+export function changedResponseFields(
+  before: WidgetData,
+  after: WidgetData,
+): string[] {
+  if (!isFieldRecord(before) || !isFieldRecord(after)) {
+    return [];
+  }
+  const names = changedKeys(before, after);
+  if (names.length === 0) {
+    return ["same-values"];
+  }
+  return names.slice(0, CHANGED_FIELD_LIMIT).map((name) => {
+    const old = before[name];
+    const next = after[name];
+    if (!Array.isArray(old) || !Array.isArray(next)) {
+      return name;
+    }
+    const rowFields = new Set<string>();
+    let changedRows = 0;
+    for (const [index, row] of next.entries()) {
+      const oldRow = old[index];
+      if (row === oldRow) {
+        continue;
+      }
+      changedRows++;
+      if (isFieldRecord(oldRow) && isFieldRecord(row)) {
+        for (const field of changedKeys(oldRow, row)) {
+          rowFields.add(field);
+        }
+      }
+    }
+    const size =
+      old.length === next.length ? "" : ` ${old.length}->${next.length}`;
+    return `${name}[${changedRows} rows: ${[...rowFields].slice(0, CHANGED_FIELD_LIMIT).join("+") || "same-values"}${size}]`;
+  });
+}
 
 export function recordRenderLoopWidgetContext(
   endpoint: string,
   changed: string,
+  readResponseFields?: () => string[],
 ): void {
-  widgetContextUpdates.push({ at: Date.now(), endpoint, changed });
+  const at = Date.now();
+  const burstStart = widgetContextUpdates.at(-WIDGET_CONTEXT_BURST);
+  const burstMs = burstStart === undefined ? -1 : at - burstStart.at;
+  const bursting = burstMs >= 0 && burstMs <= WIDGET_CONTEXT_WINDOW_MS;
+  const responseFields = bursting ? readResponseFields?.() : undefined;
+  widgetContextUpdates.push({
+    at,
+    endpoint,
+    changed,
+    ...(responseFields?.length ? { responseFields } : {}),
+  });
   if (widgetContextUpdates.length > WIDGET_CONTEXT_SAMPLE_LIMIT) {
     widgetContextUpdates.shift();
   }
@@ -107,7 +189,12 @@ function readWidgetContextBurst(): WidgetContextBurst | undefined {
   const now = Date.now();
   const byEndpoint = new Map<
     string,
-    { ageMs: number; repeated: number; changed: Set<string> }
+    {
+      ageMs: number;
+      repeated: number;
+      changed: Set<string>;
+      responseFields: Set<string>;
+    }
   >();
   for (let i = widgetContextUpdates.length - 1; i >= 0; i--) {
     const update = widgetContextUpdates[i];
@@ -122,8 +209,14 @@ function readWidgetContextBurst(): WidgetContextBurst | undefined {
       ageMs,
       repeated: 0,
       changed: new Set<string>(),
+      responseFields: new Set<string>(),
     };
     sample.repeated++;
+    for (const field of update.responseFields ?? []) {
+      if (sample.responseFields.size < CHANGED_FIELD_LIMIT) {
+        sample.responseFields.add(field);
+      }
+    }
     for (const key of update.changed.split(",")) {
       if (key) {
         sample.changed.add(key);
@@ -132,9 +225,18 @@ function readWidgetContextBurst(): WidgetContextBurst | undefined {
     byEndpoint.set(update.endpoint, sample);
   }
   let busiest: WidgetContextBurst | undefined;
-  for (const [endpoint, { repeated, ageMs, changed }] of byEndpoint) {
+  for (const [endpoint, sample] of byEndpoint) {
+    const { repeated, ageMs, changed, responseFields } = sample;
     if (repeated > (busiest?.repeated ?? 0)) {
-      busiest = { endpoint, repeated, ageMs, changed: [...changed].join(",") };
+      busiest = {
+        endpoint,
+        repeated,
+        ageMs,
+        changed: [...changed].join(","),
+        ...(responseFields.size > 0
+          ? { responseFields: [...responseFields] }
+          : {}),
+      };
     }
   }
   return busiest;

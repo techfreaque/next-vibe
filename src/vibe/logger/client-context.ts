@@ -17,6 +17,7 @@ import {
   identifyBrowserAutomation,
   sanitizeRoutePath,
 } from "./request-diagnostics";
+import { nearbyAssetEvidence } from "./resource-diagnostics";
 
 export {
   identifyBrowserAutomation,
@@ -252,6 +253,9 @@ export type FallbackCopyTransfer = {
   decodedBodySize: number | null;
   durationMs: number | null;
   nextHopProtocol: string | null;
+  /** What our edge delivered to this page around the time the copy failed. */
+  nearbyAssetEdgeTransfers?: number;
+  nearbyAssetHttpErrors?: number;
 };
 
 /**
@@ -284,6 +288,7 @@ export function externalFallbackCopyTransfer(
         entry instanceof PerformanceResourceTiming,
     );
   const last = entries.at(-1);
+  const nearby = last ? nearbyAssetEvidence(last, location.origin) : null;
   return {
     sameOrigin: url.origin === location.origin,
     entries: entries.length,
@@ -292,6 +297,10 @@ export function externalFallbackCopyTransfer(
     decodedBodySize: last?.decodedBodySize ?? null,
     durationMs: last ? Math.round(last.duration) : null,
     nextHopProtocol: last ? last.nextHopProtocol || null : null,
+    ...(nearby && {
+      nearbyAssetEdgeTransfers: nearby.nearbyAssetEdgeTransfers ?? 0,
+      nearbyAssetHttpErrors: nearby.nearbyAssetHttpErrors ?? 0,
+    }),
   };
 }
 
