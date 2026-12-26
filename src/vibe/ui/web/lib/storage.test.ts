@@ -1649,7 +1649,10 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
     },
   );
 
-  it("retries a commit WebKit aborted on a visible page and reports nothing once it commits", async () => {
+  it.each([
+    new DOMException("transaction aborted", "UnknownError"),
+    new DOMException("Quota exceeded", "QuotaExceededError"),
+  ])("retries a staged value after a visible commit rollback (%s)", async (error) => {
     const docTarget = new EventTarget();
     Object.defineProperty(docTarget, "visibilityState", { value: "visible" });
     const originalDoc = Object.getOwnPropertyDescriptor(globalThis, "document");
@@ -1668,7 +1671,7 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
         if (putCount === 1) {
           return {
             ok: false,
-            error: new DOMException("transaction aborted", "UnknownError"),
+            error,
             stage: "transaction-abort",
             transaction: {
               requestSucceeded: true,

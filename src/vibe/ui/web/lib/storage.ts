@@ -827,15 +827,16 @@ function isHiddenTabTransactionAbort(failure: LargeStoreFailure): boolean {
   );
 }
 
-/** WebKit rolled back a commit whose put succeeded on a visible page. */
+/** The backing store rolled back after staging the value on a visible page. */
 function isVisibleCommitAbort(failure: LargeStoreFailure): boolean {
   return (
     failure.stage === "transaction-abort" &&
     failure.transaction?.pageVisibility === "visible" &&
     failure.transaction.requestSucceeded &&
-    (typeof failure.error === "string"
-      ? failure.error
-      : failure.error.message) === "transaction aborted"
+    (isQuotaError(failure.error) ||
+      (typeof failure.error === "string"
+        ? failure.error
+        : failure.error.message) === "transaction aborted")
   );
 }
 
@@ -1897,8 +1898,8 @@ export function createLargeStorage(
           detachResumeListeners();
         }
       }
-      // WebKit can abort the commit after a successful put request even on
-      // a visible page. The stored value remains older until another save.
+      // The backend can reject a commit even after accepting its put. Keep
+      // the staged value readable while the transaction is retried.
       const visibleCommitAborted = isVisibleCommitAbort(written);
       if (currentWrite && isPersistentFileFailure(written)) {
         // IndexedDB failed to open twice in a row: keep the value across
@@ -1922,11 +1923,10 @@ export function createLargeStorage(
         visibleCommitAborted &&
         typeof document !== "undefined"
       ) {
-        // WebKit rolled back a commit on a visible page (prod
-        // BLJ3Ray5Lq6jVpFN: iOS, 3.4 MB incognito history, put succeeded
-        // after 9 ms, commit aborted at 13 ms). Retry it now: a retry that
-        // commits is a recovered write; a retry that fails again, or a page
-        // that leaves before it ran, is reported.
+        // The small incognito write in production group 9_JTYp2qrSX4h0DS
+        // staged successfully and then hit QuotaExceededError at commit.
+        // Use the same recovery as other visible commit rollbacks. Report
+        // a repeated failure and retain the current value for later reads.
         pendingHiddenWrites.set(key, {
           value,
           logger,
