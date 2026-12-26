@@ -1,6 +1,6 @@
 /**
  * Group the generated endpoint definition registries into one webpack chunk
- * group per domain for server production builds.
+ * group per domain or subdomain for server production builds.
  *
  * Webpack lists every chunk an entry can load in Next's entryNameFilesMap.
  * Grouping keeps definition lookups from adding one chunk group per definition
@@ -22,17 +22,28 @@ const ENDPOINT_LOADERS =
 const ENDPOINT_ENTRY =
   /^  ("(?:[^"\\]|\\.)+"): (async \(\) =>\s*\(await import\(\s*(?:\/\*[^*]*\*\/\s*)*"(?:[^"\\]|\\.)+"\s*\)\)\.default\.[A-Z]+),\n/gm;
 
+// The two largest production registry chunks measured 2.5 MB and 3.9 MB.
+// A cold payment-attempt-dossier lookup missed readiness while synchronously
+// loading the registry. Sampled payment lookups all referenced its 52 chunks.
+// Keep related definitions grouped to limit the trace size.
+const DOMAINS_WITH_SUBGROUPS = new Set(["payment", "vibe-agent"]);
+
 /**
- * Domain of a registry import: the first path segment, or the first two
- * for framework paths (vibe/agent, vibe/tasks, ...).
+ * Group a registry import by the first path segment, or the first two
+ * for framework paths (vibe/agent, vibe/tasks, ...). Large domains also use
+ * the next path segment, so related definitions still share a chunk.
  * @param {string} dir - import path below "@/" without the file name
  * @returns {string}
  */
-function domainOf(dir) {
+function groupOf(dir) {
   const segments = dir.split("/").filter(Boolean);
-  const domain =
-    segments[0] === "vibe" ? segments.slice(0, 2).join("-") : segments[0];
-  return (domain ?? "root").replace(/[^a-zA-Z0-9-]+/g, "_");
+  const domainDepth = segments[0] === "vibe" ? 2 : 1;
+  const domain = segments.slice(0, domainDepth).join("-");
+  const groupDepth = DOMAINS_WITH_SUBGROUPS.has(domain)
+    ? domainDepth + 1
+    : domainDepth;
+  const group = segments.slice(0, groupDepth).join("-") || "root";
+  return group.replace(/[^a-zA-Z0-9-]+/g, "_");
 }
 
 /**
@@ -42,7 +53,7 @@ function domainOf(dir) {
 function groupRegistryImports(source) {
   return source.replace(REGISTRY_IMPORT, (...groups) => {
     const [, dir] = groups;
-    const chunkName = `vibe-registry-${domainOf(dir)}`;
+    const chunkName = `vibe-registry-${groupOf(dir)}`;
     return `import(/* webpackChunkName: "${chunkName}" */ "@/${dir}definition")`;
   });
 }

@@ -26,16 +26,26 @@ function specifiers(source: string): string[] {
 }
 
 describe("registry chunk group loader", () => {
-  test("names definition imports by domain", () => {
+  test("groups small domains and splits the largest domains by feature", () => {
     const source = [
       'await import("@/payment/invoice/create/definition")',
+      'await import("@/payment/invoice/send/definition")',
+      'await import("@/payment/risk/attempt-dossier/definition")',
       'await import(\n  "@/vibe/agent/chat/threads/definition"\n)',
+      'await import("@/vibe/agent/ai-stream/stream/definition")',
+      'await import("@/vibe/tasks/task/definition")',
+      'await import("@/leads/campaigns/list/definition")',
       'await import("@/[...notFound]/definition")',
     ].join("\n");
     expect(groupRegistryImports(source)).toBe(
       [
-        'await import(/* webpackChunkName: "vibe-registry-payment" */ "@/payment/invoice/create/definition")',
-        'await import(/* webpackChunkName: "vibe-registry-vibe-agent" */ "@/vibe/agent/chat/threads/definition")',
+        'await import(/* webpackChunkName: "vibe-registry-payment-invoice" */ "@/payment/invoice/create/definition")',
+        'await import(/* webpackChunkName: "vibe-registry-payment-invoice" */ "@/payment/invoice/send/definition")',
+        'await import(/* webpackChunkName: "vibe-registry-payment-risk" */ "@/payment/risk/attempt-dossier/definition")',
+        'await import(/* webpackChunkName: "vibe-registry-vibe-agent-chat" */ "@/vibe/agent/chat/threads/definition")',
+        'await import(/* webpackChunkName: "vibe-registry-vibe-agent-ai-stream" */ "@/vibe/agent/ai-stream/stream/definition")',
+        'await import(/* webpackChunkName: "vibe-registry-vibe-tasks" */ "@/vibe/tasks/task/definition")',
+        'await import(/* webpackChunkName: "vibe-registry-leads" */ "@/leads/campaigns/list/definition")',
         'await import(/* webpackChunkName: "vibe-registry-_notFound_" */ "@/[...notFound]/definition")',
       ].join("\n"),
     );
