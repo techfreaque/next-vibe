@@ -679,8 +679,9 @@ export async function recordOutgoingDeliveryFailures(
       logger.error("SMTP delivery failed after relay acceptance", {
         reason: failure.reason,
         temporaryCause: soft,
-        smtpStatus: failure.policy?.status,
+        smtpStatus: failure.policy?.status ?? failure.smtpStatus,
         smtpPolicyBlock: failure.policy?.block,
+        recipientDomain: failure.recipient.split("@").at(1),
       });
     }
     if (receipt && policy && alerts) {

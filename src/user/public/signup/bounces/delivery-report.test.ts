@@ -61,6 +61,7 @@ describe("signup delivery reports", () => {
         recipient: "recipient@outlook.com",
         reason: SignupBounceReason.POLICY,
         policy: { status: "5.7.1", block: "S3150" },
+        smtpStatus: "5.7.1",
       },
     ]);
   });
@@ -134,14 +135,20 @@ describe("signup delivery reports", () => {
         {
           recipient: "full@example.org",
           reason: SignupBounceReason.MAILBOX_FULL,
+          smtpStatus: "5.2.2",
         },
         {
           recipient: "delayed@example.org",
           reason: SignupBounceReason.MAILBOX_FULL,
+          smtpStatus: "4.2.2",
           temporary: true,
           delayed: true,
         },
-        { recipient: "other@example.org", reason: SignupBounceReason.OTHER },
+        {
+          recipient: "other@example.org",
+          reason: SignupBounceReason.OTHER,
+          smtpStatus: "5.4.6",
+        },
       ],
       messageId: undefined,
       reportedAt: new Date("2026-11-18T22:24:00Z"),
@@ -193,6 +200,7 @@ describe("signup delivery reports", () => {
       {
         recipient: "recipient@example.com",
         reason: SignupBounceReason.MAILBOX_FULL,
+        smtpStatus: "4.2.2",
         temporary: true,
         delayed: true,
       },

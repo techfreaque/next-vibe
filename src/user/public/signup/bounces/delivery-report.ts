@@ -12,6 +12,7 @@ import {
 export interface FailedRecipient {
   temporary?: true;
   delayed?: true;
+  smtpStatus?: string;
   policy?: { status: string; block?: "S3150" | "sender-blocklisted" };
   recipient: string;
   reason: typeof SignupBounceReasonValue;
@@ -113,9 +114,13 @@ function structuredFailures(status: string): FailedRecipient[] {
     if (recipient) {
       const diagnostic = `${code} ${fields.get("diagnostic-code") ?? ""}`;
       const policy = policyEvidence(diagnostic);
+      const smtpStatus =
+        policy?.status ??
+        (/\b[45]\.\d{1,3}\.\d{1,3}\b/.exec(diagnostic)?.[0] || undefined);
       failures.push({
         recipient,
         reason: classify(diagnostic),
+        ...(smtpStatus && { smtpStatus }),
         ...(policy && { policy }),
         ...((delayed || code.startsWith("4.") || code === "5.4.7") && {
           temporary: true as const,
@@ -149,6 +154,9 @@ function textFailures(
     )?.[1];
   const recipients = headerRecipients?.split(",") ?? [explicitRecipient ?? ""];
   const policy = policyEvidence(text);
+  const smtpStatus =
+    policy?.status ??
+    (/\b[45]\.\d{1,3}\.\d{1,3}\b/.exec(text)?.[0] || undefined);
   return recipients.flatMap((value) => {
     const recipient = recipientAddress(value);
     return recipient
@@ -156,6 +164,7 @@ function textFailures(
           {
             recipient,
             reason: classify(text),
+            ...(smtpStatus && { smtpStatus }),
             ...(policy && { policy }),
             ...(delayed && {
               delayed: true as const,
