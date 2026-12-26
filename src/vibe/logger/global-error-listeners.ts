@@ -2495,7 +2495,18 @@ export function isRetryablePublicEdgeImageBody(details: {
   );
 }
 
-/** Retry a protected preview that got headers with an empty image body. */
+function hasShortImageBody(details: {
+  expectedDecodedImageBytes?: number;
+  decodedBodySize: number | null;
+}): boolean {
+  return (
+    details.expectedDecodedImageBytes !== undefined &&
+    details.decodedBodySize !== null &&
+    details.decodedBodySize < details.expectedDecodedImageBytes
+  );
+}
+
+/** Retry a protected preview that got headers with an empty or short body. */
 export function isRetryableAttachmentImageBody(details: {
   tag: string;
   src: string | null;
@@ -2505,6 +2516,8 @@ export function isRetryableAttachmentImageBody(details: {
   responseMediaType: string | null;
   responseReadMs: number | null;
   encodedBodySize: number | null;
+  decodedBodySize: number | null;
+  expectedDecodedImageBytes?: number;
   resourceTimingCandidateCount: number | null;
   imageUsesSrcset: boolean | null;
 }): boolean {
@@ -2518,7 +2531,7 @@ export function isRetryableAttachmentImageBody(details: {
     (details.responseMediaType === "image" ||
       details.responseMediaType === null) &&
     details.responseReadMs !== null &&
-    details.encodedBodySize === 0 &&
+    (details.encodedBodySize === 0 || hasShortImageBody(details)) &&
     details.resourceTimingCandidateCount === 1 &&
     details.imageUsesSrcset === false
   );
@@ -2616,11 +2629,9 @@ export function reloadFailedResource(target: HTMLElement): ResourceRetry {
 }
 
 /**
- * A same-origin image that received HTTP 200 from our edge, truncated mid-body
- * on a transient HTTP/2 drop (prod `q-kQTvQms1zSwVHO`), and then demonstrably
- * recovered via a retry (`recoveredLater === true`) is an expected transient
- * transport recovery rather than a persistent broken asset. Unrecovered images,
- * non-200 HTTP errors, and cross-origin failures stay at warning level.
+ * The caller also checks that a same-origin image decoded on retry before
+ * recording a recovery. A 200 response with bytes alone cannot identify the
+ * cause of the original failure.
  */
 export function isRecoveredSameOriginEdgeImage(details: {
   tag: string;
@@ -2958,10 +2969,6 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         ...details,
         visibilityAtFailure,
       });
-      const retryableAttachmentBody = isRetryableAttachmentImageBody({
-        ...details,
-        src,
-      });
       const retryableHiddenMediaDecode = isHiddenDecodeFailedSameOriginMedia({
         tag,
         applicationBundle,
@@ -3152,6 +3159,31 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         const failedTransferAtRecheck = failedElementAttempt
           ? resourceTiming(src, undefined, failedElementAttempt)
           : null;
+        const lateAttachmentRequestId =
+          failedTransferAtRecheck?.edgeRequestId ?? null;
+        const lateAttachmentTimingMatches =
+          failedTransferAtRecheck?.resourceTimingCandidateCount === 1 &&
+          (details.edgeRequestId === null ||
+            details.edgeRequestId === lateAttachmentRequestId);
+        const attachmentTransfer = lateAttachmentTimingMatches
+          ? failedTransferAtRecheck
+          : details;
+        const ambiguousAttachmentTiming =
+          (failedTransferAtRecheck?.resourceTimingCandidateCount ?? 0) > 1 ||
+          (lateAttachmentRequestId !== null &&
+            details.edgeRequestId !== null &&
+            lateAttachmentRequestId !== details.edgeRequestId);
+        const shortAttachmentBody =
+          !ambiguousAttachmentTiming && hasShortImageBody(attachmentTransfer);
+        const retryableAttachmentBody = isRetryableAttachmentImageBody({
+          ...attachmentTransfer,
+          tag,
+          src,
+          imageUsesSrcset: details.imageUsesSrcset,
+          expectedDecodedImageBytes: shortAttachmentBody
+            ? attachmentTransfer.expectedDecodedImageBytes
+            : undefined,
+        });
         const imagePolicyBlock = image
           ? imagePolicyBlockAt(src, failedAt)
           : null;
@@ -3486,6 +3518,7 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
           observedRecovery:
             imagePolicyBlock === null &&
             observedRecovery &&
+            !(retryableAttachmentBody && shortAttachmentBody) &&
             (completed || !lateHttpError),
           retryablePublicImageBody,
           completed,

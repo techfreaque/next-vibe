@@ -32,6 +32,7 @@ it("retries an empty edge attachment response without retrying refusals or downl
     responseMediaType: "image",
     responseReadMs: 120,
     encodedBodySize: 0,
+    decodedBodySize: 0,
     resourceTimingCandidateCount: 1,
     imageUsesSrcset: false,
   };
@@ -41,6 +42,16 @@ it("retries an empty edge attachment response without retrying refusals or downl
   ).toBe(false);
   expect(
     isRetryableAttachmentImageBody({ ...interrupted, encodedBodySize: 512 }),
+  ).toBe(false);
+  const short = {
+    ...interrupted,
+    encodedBodySize: 512,
+    decodedBodySize: 1_024,
+    expectedDecodedImageBytes: 2_000,
+  };
+  expect(isRetryableAttachmentImageBody(short)).toBe(true);
+  expect(
+    isRetryableAttachmentImageBody({ ...short, decodedBodySize: 2_000 }),
   ).toBe(false);
   expect(
     isRetryableAttachmentImageBody({
