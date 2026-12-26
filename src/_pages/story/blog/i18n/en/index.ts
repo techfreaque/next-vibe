@@ -14,6 +14,14 @@ export const translations = {
     },
   },
   posts: {
+    whatOneUsersBugReportsChanged: {
+      title:
+        "One user sent us more than 50 tickets. The product is better for it.",
+      category: "Behind the scenes",
+      excerpt:
+        "One user opened more than 50 support tickets in ten days. What we fixed, what took several attempts, what is still open and what a good report earns.",
+      readTime: "5 min read",
+    },
     paymentCensorship: {
       title: "They didn't need a law. They just switched off our cards.",
       category: "Behind the scenes",

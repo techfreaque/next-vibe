@@ -16,6 +16,13 @@ export const translations: typeof enTranslations = {
     },
   },
   posts: {
+    whatOneUsersBugReportsChanged: {
+      title: "Ponad 50 zgłoszeń od jednej osoby. Wyszło nam to na dobre.",
+      category: "Za kulisami",
+      excerpt:
+        "Jeden użytkownik, ponad 50 zgłoszeń w dziesięć dni. Co naprawiliśmy, co wymagało kilku podejść, co wciąż czeka i ile kredytów daje dobre zgłoszenie.",
+      readTime: "5 min czytania",
+    },
     paymentCensorship: {
       title: "Nie potrzebowali ustawy. Po prostu odcięli nam płatności kartą.",
       category: "Za kulisami",

@@ -179,6 +179,13 @@ export const translations: Omit<typeof enTranslations, "posts"> & {
         "O que o vídeo do Grok Imagine faz na xAI, o que ele faz aqui e quais outros modelos de vídeo oferecem primeiro e último frame, tomadas longas, referências ou edição. E a resposta honesta sobre o Wan 3.0 sem censura.",
       readTime: "9 min de leitura",
     },
+    whatOneUsersBugReportsChanged: {
+      title: "Mais de 50 tickets de um usuário só. Ainda bem.",
+      category: "Bastidores",
+      excerpt:
+        "Um usuário, mais de 50 tickets em dez dias. O que consertamos, o que exigiu várias tentativas, o que continua em aberto e quanto rende um bom relato.",
+      readTime: "5 min de leitura",
+    },
     paymentCensorship: {
       title:
         "Não precisaram de lei. Bastou bloquear nossos pagamentos com cartão.",

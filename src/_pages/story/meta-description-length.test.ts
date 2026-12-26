@@ -96,6 +96,7 @@ import { scopedTranslation as veniceVsNanoGptT } from "./blog/venice-vs-nanogpt/
 import { scopedTranslation as wanVideoModelGuideT } from "./blog/wan-video-model-guide/i18n";
 import { scopedTranslation as aprilT } from "./blog/whats-new-april-2026/i18n";
 import { scopedTranslation as mayT } from "./blog/whats-new-may-2026/i18n";
+import { scopedTranslation as bugReportsT } from "./blog/what-one-users-bug-reports-changed/i18n";
 import { scopedTranslation as novemberT } from "./blog/whats-new-november-2026/i18n";
 import { scopedTranslation as businessT } from "./business/i18n";
 import { scopedTranslation as careersT } from "./careers/i18n";
@@ -506,6 +507,10 @@ function pageMetaSamples(
       description: uncensoredAiAltT
         .scopedT(locale)
         .t("meta.description", stats),
+    },
+    "blog.what-one-users-bug-reports-changed": {
+      title: bugReportsT.scopedT(locale).t("meta.title"),
+      description: bugReportsT.scopedT(locale).t("meta.description"),
     },
     "blog.ai-agent-runs-a-startup": {
       title: agentStartupT.scopedT(locale).t("meta.title"),

@@ -23,6 +23,7 @@ export type BlogTopic = (typeof BLOG_TOPICS)[number];
 
 /** Section of each post on the blog index. Exhaustive: a new post needs one. */
 export const POST_TOPICS: Record<BlogPostSlug, BlogTopic> = {
+  "what-one-users-bug-reports-changed": "updates",
   "my-uncensored-ai-alternatives": "uncensored",
   "openuncensored-alternatives": "developers",
   "uncensored-chat-alternatives": "uncensored",
@@ -695,9 +696,18 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
       "openai-anthropic-compatible-api",
     ],
   },
+  "what-one-users-bug-reports-changed": {
+    hub: null,
+    related: [
+      "ai-agent-runs-a-startup",
+      "ai-ops-agent-tudo-sobre-ia",
+      "e2e-tests-found-real-bugs",
+    ],
+  },
   "ai-agent-runs-a-startup": {
     hub: null,
     related: [
+      "what-one-users-bug-reports-changed",
       "hermes-thea-two-way-remote",
       "type-checker-made-ai-stop-lying",
       "e2e-tests-found-real-bugs",
@@ -706,6 +716,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
   "payment-censorship": {
     hub: null,
     related: [
+      "what-one-users-bug-reports-changed",
       "ai-agent-runs-a-startup",
       "ai-ops-agent-tudo-sobre-ia",
       "abliterated-vs-uncensored-models",
@@ -714,6 +725,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
   "ai-ops-agent-tudo-sobre-ia": {
     hub: null,
     related: [
+      "what-one-users-bug-reports-changed",
       "ai-video-generators-compared",
       "hermes-thea-two-way-remote",
       "e2e-tests-found-real-bugs",
@@ -1247,6 +1259,7 @@ export const CURATED_SKILLS: Partial<
   "grok-alternative": ["devils-advocate", "uncensored-agent"],
   "freedomgpt-alternatives": ["devils-advocate", "uncensored-agent"],
   "nofiltergpt-alternatives": ["devils-advocate", "uncensored-agent"],
+  "what-one-users-bug-reports-changed": ["coder", "uncensored-coder"],
   "payment-censorship": ["legal-assistant", "financial-advisor"],
   "ai-agent-runs-a-startup": [
     "business-advisor",

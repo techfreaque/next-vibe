@@ -16,6 +16,13 @@ export const translations: typeof enTranslations = {
     },
   },
   posts: {
+    whatOneUsersBugReportsChanged: {
+      title: "एक ही यूज़र के 50 से ज़्यादा टिकट। और हमारा ही भला हुआ।",
+      category: "पर्दे के पीछे",
+      excerpt:
+        "एक यूज़र, दस दिन, 50 से ज़्यादा सपोर्ट टिकट। क्या ठीक हुआ, कहाँ कई कोशिशें लगीं, क्या अब भी बाकी है और एक अच्छी रिपोर्ट पर आपको कितने क्रेडिट मिलते हैं।",
+      readTime: "5 मिनट में पढ़ें",
+    },
     paymentCensorship: {
       title: "कोई कानून नहीं चाहिए था। बस हमारे कार्ड बंद कर दिए।",
       category: "पर्दे के पीछे",

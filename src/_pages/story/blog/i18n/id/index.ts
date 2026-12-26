@@ -176,6 +176,13 @@ export const translations: Omit<typeof enTranslations, "posts"> & {
         "Apa yang bisa dilakukan video Grok Imagine di xAI, apa yang bisa dilakukannya di sini, dan model video lain mana yang menawarkan frame awal dan akhir, take panjang, input referensi, atau editing. Plus jawaban jujur soal Wan 3.0 tanpa sensor.",
       readTime: "9 menit baca",
     },
+    whatOneUsersBugReportsChanged: {
+      title: "Lebih dari 50 tiket dari satu pengguna. Untung ada dia.",
+      category: "Di balik layar",
+      excerpt:
+        "Satu pengguna, lebih dari 50 tiket dalam sepuluh hari. Apa yang kami perbaiki, mana yang butuh beberapa kali, apa yang belum beres, dan berapa imbalannya.",
+      readTime: "5 menit baca",
+    },
     paymentCensorship: {
       title:
         "Mereka tak perlu undang-undang. Cukup blokir pembayaran kartu kami.",

@@ -16,6 +16,13 @@ export const translations: typeof enTranslations = {
     },
   },
   posts: {
+    whatOneUsersBugReportsChanged: {
+      title: "Vyše 50 hlásení od jedného človeka. A vďaka za ne.",
+      category: "Zákulisie",
+      excerpt:
+        "Jeden používateľ, vyše 50 hlásení za desať dní. Čo sme opravili, čo nevyšlo na prvý pokus, čo je stále otvorené a koľko kreditov prinesie dobré hlásenie.",
+      readTime: "5 min čítania",
+    },
     paymentCensorship: {
       title: "Nepotrebovali zákon. Jednoducho nám vypli karty.",
       category: "Zákulisie",

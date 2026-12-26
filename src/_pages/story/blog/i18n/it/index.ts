@@ -16,6 +16,13 @@ export const translations: typeof enTranslations = {
     },
   },
   posts: {
+    whatOneUsersBugReportsChanged: {
+      title: "Oltre 50 ticket da un solo utente. E per fortuna.",
+      category: "Dietro le quinte",
+      excerpt:
+        "Un utente, oltre 50 ticket in dieci giorni. Cosa abbiamo sistemato, dove ci sono voluti più tentativi, cosa resta aperto e quanto vale una segnalazione.",
+      readTime: "5 min di lettura",
+    },
     paymentCensorship: {
       title: "Non serviva una legge. Gli è bastato spegnerci le carte.",
       category: "Dietro le quinte",

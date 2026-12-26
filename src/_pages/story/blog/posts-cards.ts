@@ -24,6 +24,7 @@ import {
 
 /** i18n key under `posts.*` for each post, in display order. */
 const POST_CARD_KEYS = [
+  ["what-one-users-bug-reports-changed", "whatOneUsersBugReportsChanged"],
   ["ai-with-no-restrictions", "aiWithNoRestrictions"],
   ["best-uncensored-ai", "bestUncensoredAi"],
   ["ask-uncensored-ai", "askUncensoredAi"],

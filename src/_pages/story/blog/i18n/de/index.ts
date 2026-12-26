@@ -16,6 +16,13 @@ export const translations: typeof enTranslations = {
     },
   },
   posts: {
+    whatOneUsersBugReportsChanged: {
+      title: "Über 50 Tickets von einem einzigen Nutzer. Zum Glück.",
+      category: "Hinter den Kulissen",
+      excerpt:
+        "Ein Nutzer, über 50 Support-Tickets in zehn Tagen. Was wir behoben haben, wo wir mehrmals ranmussten, was noch offen ist und was dir eine gute Meldung bringt.",
+      readTime: "5 Min. Lesezeit",
+    },
     paymentCensorship: {
       title:
         "Ein Gesetz brauchen sie dafür nicht. Sie drehen einfach den Geldhahn zu.",

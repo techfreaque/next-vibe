@@ -16,6 +16,14 @@ export const translations: typeof enTranslations = {
     },
   },
   posts: {
+    whatOneUsersBugReportsChanged: {
+      title:
+        "Plus de 50 tickets d'un seul utilisateur. Et nous l'en remercions.",
+      category: "Coulisses",
+      excerpt:
+        "Un utilisateur, plus de 50 tickets en dix jours. Ce que nous avons corrigé, ce qui a demandé plusieurs essais, ce qui reste ouvert et ce que rapporte un ticket.",
+      readTime: "5 min de lecture",
+    },
     paymentCensorship: {
       title: "Pas besoin de loi. Ils ont juste coupé nos cartes.",
       category: "Coulisses",

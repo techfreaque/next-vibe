@@ -16,6 +16,13 @@ export const translations: typeof enTranslations = {
     },
   },
   posts: {
+    whatOneUsersBugReportsChanged: {
+      title: "Más de 50 tickets de un solo usuario. Y menos mal.",
+      category: "Entre bastidores",
+      excerpt:
+        "Un usuario, más de 50 tickets en diez días. Qué arreglamos, qué nos costó varios intentos, qué sigue pendiente y cuántos créditos da un buen aviso.",
+      readTime: "5 min de lectura",
+    },
     paymentCensorship: {
       title:
         "No les hizo falta una ley. Les bastó con apagar nuestras tarjetas.",
