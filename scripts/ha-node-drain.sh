@@ -120,6 +120,7 @@ WS_GRACE="${HA_DRAIN_WS_GRACE:-15}"
 APP_DRAIN_DIR=/app/.tmp/drain
 AI_DRAIN_MARKER="$CADDY_DRAIN_DIR/ai-drain.$NODE"
 STEAL_SHED_MARKER="$CADDY_DRAIN_DIR/shed.$NODE"
+SHED_POLL="${HA_SHED_SAMPLE_S:-5}"
 SOFT_PEER_CHECK_EVERY="${HA_SOFT_PEER_CHECK_EVERY:-30}"
 
 log() { printf '%s [ha-drain %s] %s\n' "$(date -u +%H:%M:%S)" "$NODE" "$*"; }
@@ -153,37 +154,60 @@ local_probe() {
 # The shed controller owns its marker. On the other box, use the same
 # readiness header as DNS health, including when a deploy drain returns 503.
 # An unreachable peer cannot vouch for removing its DNS drain.
-require_unshed() {
+# Status: 0 shed, 1 clear, 2 unavailable.
+steal_shed_state() {
   local target="$1" headers
   local -a ready=()
-  if [ "$target" = "$NODE" ]; then
-    [ ! -f "$STEAL_SHED_MARKER" ] || die "$target is held by CPU steal shedding; keeping the drain"
-    return 0
-  fi
-  [ "${2:-}" != --ready ] || ready=(--fail)
-  headers="$(curl -sS "${ready[@]}" --max-time 6 --noproxy '*' -A unbottled-ha-probe/1 \
-    -D - -o /dev/null --resolve "${PROBE_HOST}:443:$(node_ip "$target")" \
-    "https://${PROBE_HOST}/_ha/ready")" ||
-    die "$target shed state unavailable; keeping the DNS drain"
-  if grep -qi '^X-HA-Shed:[[:space:]]*host-cpu-steal' <<< "$headers"; then
-    die "$target is held by CPU steal shedding; keeping the DNS drain"
-  fi
-}
-
-# True when target is healthy and held out of DNS only by CPU steal shedding.
-# On target's own box the local shed marker is authoritative (caller already
-# verified local_probe and edge canary); on the peer, require HTTP 200 ready
-# with X-HA-Shed: host-cpu-steal so an unhealthy peer never short-circuits --wait.
-target_is_steal_shed() {
-  local target="$1" headers
   if [ "$target" = "$NODE" ]; then
     [ -f "$STEAL_SHED_MARKER" ]
     return
   fi
-  headers="$(curl -fsS --max-time 6 --noproxy '*' -A unbottled-ha-probe/1 \
+  [ "${2:-}" != --ready ] || ready=(--fail)
+  headers="$(curl -sS "${ready[@]}" --max-time 6 --noproxy '*' -A unbottled-ha-probe/1 \
     -D - -o /dev/null --resolve "${PROBE_HOST}:443:$(node_ip "$target")" \
-    "https://${PROBE_HOST}/_ha/ready" 2>/dev/null)" || return 1
+    "https://${PROBE_HOST}/_ha/ready")" || return 2
   grep -qi '^X-HA-Shed:[[:space:]]*host-cpu-steal' <<< "$headers"
+}
+
+require_unshed() {
+  local state=0
+  steal_shed_state "$@" || state=$?
+  case "$state" in
+    0) die "$1 is held by CPU steal shedding; keeping the drain" ;;
+    1) return 0 ;;
+    *) die "$1 shed state unavailable; keeping the DNS drain" ;;
+  esac
+}
+
+# On edge-off, only a healthy shed peer can short-circuit the DNS wait.
+target_is_steal_shed() {
+  steal_shed_state "$1" --ready 2>/dev/null
+}
+
+# Keep the current traffic arrangement while the controller owns the hold.
+# A failed observation is a handoff error. Only a confirmed shed waits.
+wait_for_shed_release() {
+  local target="$1" state start=$SECONDS waiting=0
+  while :; do
+    state=0
+    steal_shed_state "$target" || state=$?
+    case "$state" in
+      0)
+        if [ "$waiting" = 0 ]; then
+          log "handoff: waiting for $target's CPU steal shed to clear; keeping current traffic"
+          logger -t ha-rollout -p daemon.info -- "handoff waiting: target=$target reason=cpu-steal-shed" ||
+            log "WARN: could not record the handoff wait in journald"
+          waiting=1
+        fi
+        sleep "$SHED_POLL" || die "CPU steal shed wait interrupted"
+        ;;
+      1)
+        [ "$waiting" = 0 ] || log "handoff: $target's CPU steal shed cleared after $((SECONDS - start))s"
+        return 0
+        ;;
+      *) die "$target shed state unavailable; keeping current traffic" ;;
+    esac
+  done
 }
 
 # Warm a freshly started app before it takes traffic again: the first render
@@ -264,6 +288,23 @@ peer_edge_serves_own_retry() {
   return 1
 }
 
+# Recheck shed after the canary, even if a probe missed while the hold began.
+wait_for_serving_peer() {
+  local peer_ready state
+  while :; do
+    wait_for_shed_release "$PEER"
+    peer_ready=0 state=0
+    peer_edge_serves_own_retry --required && peer_ready=1
+    steal_shed_state "$PEER" || state=$?
+    case "$state" in
+      0) continue ;;
+      1) [ "$peer_ready" = 1 ] && return 0 ;;
+      *) die "$PEER shed state unavailable; $NODE keeps serving" ;;
+    esac
+    die "refusing to drain $NODE: $PEER is still drained or not serving; $NODE keeps serving"
+  done
+}
+
 # No grep -q behind a pipe: under pipefail its early exit can fail the writer.
 zone_has() { grep -E '^@[[:space:]]+[0-9]+[[:space:]]+IN[[:space:]]+A' "$ZONE_FILE" 2>/dev/null | grep -w "$(node_ip "$1")" >/dev/null; }
 
@@ -297,6 +338,11 @@ PREFLIGHT_SETTLE_MAX="${HA_PREFLIGHT_SETTLE_MAX:-120}"
 settle_ready() {
   local start=$SECONDS streak=0 probes_failed=0 canaries_failed=0
   while :; do
+    if [ -f "$STEAL_SHED_MARKER" ]; then
+      wait_for_shed_release "$NODE"
+      # Start a fresh readiness run once capacity is back.
+      start=$SECONDS streak=0
+    fi
     if local_probe; then
       streak=$((streak + 1))
     else
@@ -305,6 +351,7 @@ settle_ready() {
     fi
     if [ "$streak" -ge "$PREFLIGHT_STEADY" ]; then
       if bash scripts/ha-edge-canary.sh; then
+        [ ! -f "$STEAL_SHED_MARKER" ] || continue
         if [ $((probes_failed + canaries_failed)) -gt 0 ]; then
           log "app: steadily ready after $((SECONDS - start)) s ($probes_failed failed probes, $canaries_failed failed canaries first)"
         fi
@@ -313,6 +360,7 @@ settle_ready() {
       streak=0
       canaries_failed=$((canaries_failed + 1))
     fi
+    [ ! -f "$STEAL_SHED_MARKER" ] || continue
     if [ $((SECONDS - start)) -ge "$PREFLIGHT_SETTLE_MAX" ]; then
       log "app: no steady readiness within ${PREFLIGHT_SETTLE_MAX} s ($probes_failed failed probes, $canaries_failed failed canaries)"
       return 1
@@ -340,7 +388,11 @@ cmd_edge_on() {
   local target="$1"
   check_node "$target"
   if [ "$target" = "$NODE" ]; then
-    peer_edge_serves_own_retry || die "refusing to drain $NODE: $PEER is not serving its own traffic; $NODE keeps serving"
+    if [ "${HA_DRAIN_SKIP_PEER_CHECK:-0}" = "1" ]; then
+      log "WARN: peer check skipped (HA_DRAIN_SKIP_PEER_CHECK=1)"
+    else
+      wait_for_serving_peer
+    fi
   fi
   [ -f "$ZONE_DIR/drain.$target" ] || touch "$ZONE_DIR/drain.$target" || die "cannot write the DNS drain for $target"
   if [ "$target" = "$NODE" ]; then
@@ -430,8 +482,8 @@ hourly_steal_wait() {
 
 # The clock window only covers the bursts we have seen recur. Read the steal
 # itself right before the handoff: /proc/stat over 2 s, up to 6 tries 10 s
-# apart while it stays above HA_SWAP_MAX_STEAL_PCT. Then hand over anyway (a
-# deploy never stalls on the vendor), with the reading in the log.
+# apart while it stays above HA_SWAP_MAX_STEAL_PCT. The shed controller and
+# steady readiness checks still gate admission after these quick samples.
 SWAP_MAX_STEAL_PCT="${HA_SWAP_MAX_STEAL_PCT:-20}"
 host_steal_pct() {
   local a b
@@ -455,7 +507,7 @@ wait_past_hourly_steal() {
     log "swap: host CPU steal ${steal}% > ${SWAP_MAX_STEAL_PCT}% (try $attempt/6)"
     [ "$attempt" = 6 ] || sleep 10
   done
-  log "WARN swap: host CPU steal stayed above ${SWAP_MAX_STEAL_PCT}% for a minute; handing over anyway"
+  log "WARN swap: host CPU steal stayed above ${SWAP_MAX_STEAL_PCT}% for a minute; checking shed state and steady readiness"
 }
 
 # Hand the traffic from <to> back to <from> in one step (between the two node
@@ -468,22 +520,18 @@ cmd_swap() {
   check_node "$from"; check_node "$to"
   [ "$from" != "$to" ] || die "swap needs two different nodes"
   if [ "$NODE" = "$from" ]; then
-    require_swap_capacity "$to"
-    local_probe || die "this box's app fails the DB-backed probe: not taking traffic back"
-    bash scripts/ha-edge-canary.sh || die "edge canary failed; refusing the swap"
+    settle_ready || die "this box's app is not steadily ready; refusing the swap"
     warm_up || die "required warm-up page failed; refusing the swap"
     stage_running_assets || die "running release assets could not be staged; refusing the swap"
-    require_swap_capacity "$to"
+    wait_for_shed_release "$NODE"
     wait_past_hourly_steal
-    local_probe || die "this box's app fails the DB-backed probe after warm-up; refusing the swap"
-    require_swap_capacity "$to"
+    settle_ready || die "this box's app is not steadily ready after warm-up; refusing the swap"
     rm -f "$CADDY_DRAIN_DIR/$NODE" "$AI_DRAIN_MARKER"
     log "caddy: $NODE serves its own traffic again"
   fi
   if [ "$NODE" = "$to" ]; then
     # $from's box ran its half first and must already serve its own traffic.
-    peer_edge_serves_own_retry || die "refusing to drain $NODE: $from is still drained or not serving; $NODE keeps serving"
-    require_unshed "$from"
+    wait_for_serving_peer
     mkdir -p "$CADDY_DRAIN_DIR"
     if [ "$soft" = --soft ]; then
       date -u +%FT%TZ > "$AI_DRAIN_MARKER"
@@ -500,16 +548,6 @@ cmd_swap() {
   fi
   touch "$ZONE_DIR/drain.$to"
   log "dns: drain moved from $from to $to"
-}
-
-# The only serving peer keeps traffic during a capacity hold. This is a
-# deferred handoff, so return control to the rollout caller immediately.
-require_swap_capacity() {
-  local serving="$1"
-  [ -f "$STEAL_SHED_MARKER" ] || return 0
-  logger -t ha-rollout -p daemon.err -- "handoff blocked: target=$NODE serving=$serving reason=cpu-steal-shed" ||
-    log "ERROR: could not record the blocked handoff in journald"
-  die "$NODE is held by CPU steal shedding; $serving keeps serving. Resume this revision after the controller releases $NODE."
 }
 
 # Both processes must report fresh status before the deploy can declare idle.

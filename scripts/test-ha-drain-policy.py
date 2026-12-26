@@ -552,36 +552,112 @@ class SoftDrainShellTest(DrainShellFixture):
         self.assertIn("soft drain ceiling", proc.stdout)
         self.assertNotIn("held by CPU steal shedding", proc.stdout)
 
-    def test_swap_reports_shed_immediately_and_keeps_peer_serving(self):
+    def test_swap_waits_for_shed_then_requires_steady_readiness(self):
         for verb in ("swap", "soft-swap"):
             with self.subTest(verb=verb):
                 def setup(root):
                     self.prepare_existing_drain(root)
+                    (root / "scripts" / "ha-edge-canary.sh").write_text("echo canary >> steps\n")
                     for name, body in (
-                        ("curl", "touch unexpected-probe"),
-                        ("sleep", "touch unexpected-wait"),
-                        ("logger", 'printf "%s\\n" "$*" > journal'),
+                        ("curl", "echo probe >> steps; printf 'ready\\n200'"),
+                        ("sleep", """
+if [ "$1" = 7 ]; then
+  test -f caddy-drain/s2 && test -f zones/drain.s2 &&
+    test ! -f zones/drain.s1 || exit 1
+  echo wait >> steps
+  count=$(grep -c '^wait$' steps)
+  case "$count" in
+    2|3) mv caddy-drain/shed.s2 released-shed ;;
+  esac
+fi
+"""),
+                        ("logger", 'printf "%s\\n" "$*" >> journal'),
+                        ("systemd-run", "echo stage >> steps; touch caddy-drain/shed.s2"),
+                        ("date", "if [ \"$*\" = '-u +%s' ]; then echo 60; else /bin/date \"$@\"; fi"),
+                        ("awk", "echo 0"),
                     ):
                         path = root / "bin" / name
                         path.write_text(f"#!/bin/sh\n{body}\n")
                         path.chmod(0o700)
 
                 def inspect(root):
-                    self.assert_existing_drain(root)
-                    self.assertFalse((root / "zones" / "drain.s1").exists())
-                    self.assertFalse((root / "unexpected-probe").exists())
-                    self.assertFalse((root / "unexpected-wait").exists())
-                    self.assertIn(
-                        "handoff blocked: target=s2 serving=s1 reason=cpu-steal-shed",
-                        (root / "journal").read_text(),
+                    self.assertFalse((root / "caddy-drain" / "s2").exists())
+                    self.assertFalse((root / "caddy-drain" / "ai-drain.s2").exists())
+                    self.assertFalse((root / "zones" / "drain.s2").exists())
+                    self.assertEqual((root / "zones" / "drain.s1").exists(), verb == "swap")
+                    self.assertEqual(
+                        (root / "steps").read_text().splitlines(),
+                        ["wait", "wait", "probe", "probe", "probe", "canary",
+                         "stage", "wait", "probe", "probe", "probe", "canary"],
                     )
+                    self.assertEqual((root / "journal").read_text().count(
+                        "handoff waiting: target=s2 reason=cpu-steal-shed"), 2)
 
                 proc = self.run_wait(
-                    "leak", {"HA_DRAIN_MAX_WAIT": "7200"},
+                    "leak", {"HA_SHED_SAMPLE_S": "7", "HA_PROBE_COOKIE_FILE": "/nonexistent/probe-cookie"},
                     verb=verb, args=("s2", "s1"), setup=setup, inspect=inspect,
                 )
-                self.assertEqual(proc.returncode, 1, proc.stdout)
-                self.assertIn("s1 keeps serving. Resume this revision", proc.stdout)
+                self.assertEqual(proc.returncode, 0, proc.stdout)
+                self.assertIn("CPU steal shed cleared", proc.stdout)
+
+    def test_handoff_waits_for_peer_shed_and_requires_its_own_origin(self):
+        for verb, args, marker in (
+            ("soft-swap", ("s1", "s2"), "ai-drain.s2"),
+            ("swap", ("s1", "s2"), "s2"),
+            ("edge-on", ("s2",), "s2"),
+        ):
+            for scenario in ("ready", "unhealthy", "offline"):
+                with self.subTest(verb=verb, scenario=scenario):
+                    def setup(root):
+                        (root / "zones").mkdir()
+                        (root / "caddy-drain").mkdir()
+                        for name, body in (
+                            ("curl", """
+case "$*" in
+  */robots.txt) printf 'X-HA-Upstream: peer-app:3000\\r\\n' ;;
+  *'-D - -o /dev/null'*)
+    [ "$SCENARIO" != offline ] || exit 7
+    if [ ! -f released ]; then
+      printf 'HTTP/2 503\\r\\nX-HA-Shed: host-cpu-steal\\r\\n'
+    else
+      printf 'HTTP/2 200\\r\\n'
+    fi
+    ;;
+  *) [ "$SCENARIO" = ready ] || exit 22; printf 'ready\\n200' ;;
+esac
+"""),
+                            ("sleep", """
+if [ "$1" = 7 ]; then
+  test ! -f caddy-drain/s2 && test ! -f caddy-drain/ai-drain.s2 &&
+    test ! -f zones/drain.s2 || exit 1
+  touch released
+fi
+"""),
+                            ("logger", "exit 0"),
+                        ):
+                            path = root / "bin" / name
+                            path.write_text(f"#!/bin/sh\n{body}\n")
+                            path.chmod(0o700)
+
+                    def inspect(root):
+                        self.assertEqual((root / "released").exists(), scenario != "offline")
+                        self.assertEqual((root / "caddy-drain" / marker).exists(), scenario == "ready")
+                        self.assertEqual(
+                            (root / "zones" / "drain.s2").exists(),
+                            scenario == "ready" and verb != "soft-swap",
+                        )
+
+                    proc = self.run_wait(
+                        scenario, {"HA_SHED_SAMPLE_S": "7"},
+                        verb=verb, args=args, setup=setup, inspect=inspect,
+                    )
+                    self.assertEqual(proc.returncode, 0 if scenario == "ready" else 1, proc.stdout)
+                    expected = {
+                        "ready": "edge serves its own app",
+                        "unhealthy": "s2 keeps serving",
+                        "offline": "shed state unavailable",
+                    }
+                    self.assertIn(expected[scenario], proc.stdout)
 
     def test_soft_drain_waits_for_the_old_run_and_keeps_the_marker(self):
         seen = {}
