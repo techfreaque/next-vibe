@@ -41,7 +41,6 @@ import { GrowthJourneyRepository } from "@/leads/growth/repository";
 import { readNowPaymentsPeriodCredits } from "@/payment/providers/nowpayments/payment-record";
 
 import type { CreditsT } from "../../credits/i18n";
-import { firstSubscriptionPaymentId } from "../../credits/payment-grant";
 import { CreditRepository } from "../../credits/repository";
 import {
   filterProvidersForCardBlock,
@@ -936,15 +935,6 @@ export class ProviderSwitchRepository {
           newPeriodEnd,
         ),
         subscriptionRenewalSessionKey(toSubscriptionId, newPeriodEnd.getTime()),
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        await firstSubscriptionPaymentId(
-          row.userId,
-          row.toProvider,
-          toSubscriptionId,
-        ),
       );
       if (!grant.success) {
         logger.error("Provider switch period-start grant failed", {
