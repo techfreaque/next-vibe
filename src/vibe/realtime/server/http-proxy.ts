@@ -774,6 +774,24 @@ function finishUpstreamHeaders(r: UpstreamHeadersReport): void {
   const handledOutcome = headers.get(HANDLED_OUTCOME_HEADER);
   headers.delete(HANDLED_OUTCOME_HEADER);
   const responseContentType = headers.get("content-type") ?? undefined;
+  if (r.isApi && responseContentType && !responseContentType.includes("/")) {
+    // No media type at all. Prod 5EI-iCL6kWC6Zhd8: a 200 reached the browser
+    // with this server's own Host value as its content type and a request id
+    // that was not its own, so callApi refused a sound answer. Name the hop that
+    // delivered the damaged headers; the browser alone cannot.
+    logger.error("[Proxy] Upstream response has a malformed content type", {
+      requestId,
+      path: sanitizeRoutePath(url.pathname),
+      method: req.method,
+      status,
+      transport: r.transport,
+      contentType: responseContentType,
+      contentTypeIsHost: responseContentType === req.headers.get("host"),
+      upstreamRequestIdMatched:
+        headers.get(REQUEST_ID_HEADER_NAME) === requestId,
+      contentLength: headers.get("content-length"),
+    });
+  }
   const unexpectedApiNotFound =
     status === 404 &&
     r.isApi &&

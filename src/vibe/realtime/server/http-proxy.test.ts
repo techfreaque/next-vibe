@@ -128,6 +128,11 @@ beforeAll(() => {
           },
         });
       }
+      if (path === "/api/en-US/damaged-type") {
+        return new Response('{"success":true}', {
+          headers: { "content-type": "next-vibe-app:3000" },
+        });
+      }
       if (path === "/api/en-US/unmatched") {
         return new Response("<h1>Not Found</h1>", {
           status: 404,
@@ -1827,4 +1832,27 @@ it("sends immutable browser assets with a Content-Length, never chunked", async 
     await proxy.stop(true);
     await renderer.stop(true);
   }
+});
+
+it("names an API answer whose content type is not a media type (prod 5EI-iCL6kWC6Zhd8)", async () => {
+  const error = mock<EndpointLogger["error"]>();
+  for (const path of ["damaged-type", "missing-resource"]) {
+    const response = await handleHttpProxy(
+      new Request(`http://localhost/api/en-US/${path}`, {
+        headers: { "x-request-id": "fixture-damaged-type" },
+      }),
+      { nextPort, logger: { ...logger, error }, isShuttingDown: () => false },
+    );
+    await response.text();
+  }
+  expect(error).toHaveBeenCalledTimes(1);
+  expect(error).toHaveBeenCalledWith(
+    "[Proxy] Upstream response has a malformed content type",
+    expect.objectContaining({
+      requestId: "fixture-damaged-type",
+      path: "/api/en-US/damaged-type",
+      contentType: "next-vibe-app:3000",
+      upstreamRequestIdMatched: false,
+    }),
+  );
 });
