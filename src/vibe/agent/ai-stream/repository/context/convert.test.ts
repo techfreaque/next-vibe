@@ -13,7 +13,7 @@ import {
   applyAttachmentRemovals,
   AttachmentRemovalReason,
 } from "../../../chat/threads/[threadId]/messages/attachment-moderation";
-import { chatModelOptionsPool } from "../../models";
+import { ChatModelId, chatModelOptionsPool } from "../../models";
 import { estimateModelMessageTokens } from "../core/token-estimator";
 import { toAiSdkMessage, toAiSdkMessages } from "./convert";
 
@@ -685,5 +685,53 @@ describe("toAiSdkMessages Gemini thought signatures", () => {
     );
     expect(other).toBeDefined();
     expect(await replayed(other?.providerModel ?? "")).toBeUndefined();
+  });
+});
+
+describe("thinking of earlier turns", () => {
+  const logger = createEndpointLogger(false, defaultLocale);
+  const said = (role: ChatMessage["role"], content: string): ChatMessage => ({
+    ...toolMessage(call("unused", {})),
+    role,
+    content,
+    metadata: null,
+  });
+  const thinking = async (modelId: ChatModelId): Promise<string[]> => {
+    const messages = await toAiSdkMessages(
+      [
+        said(ChatMessageRole.USER, "First question"),
+        said(ChatMessageRole.ASSISTANT, "<think>old thought</think>First answer"),
+        said(ChatMessageRole.USER, "Second question"),
+        said(ChatMessageRole.ASSISTANT, "<think>new thought</think>Looking"),
+        toolMessage(call("lookup", { toolName: "a" })),
+      ],
+      logger,
+      "UTC",
+      DefaultFolderId.PRIVATE,
+      chatModelOptionsPool.find((option) => option.id === modelId),
+      false,
+      rootlessToolExecutionContext(),
+    );
+    expect(JSON.stringify(messages)).toContain("First answer");
+    return messages.flatMap((message) =>
+      message.role === "assistant" && typeof message.content !== "string"
+        ? message.content.flatMap((part) =>
+            part.type === "reasoning" ? [part.text] : [],
+          )
+        : [],
+    );
+  };
+
+  it("leaves it out for GLM 5.3, whose card asks chat for clear_thinking", async () => {
+    expect(await thinking(ChatModelId.GLM_5_3_UNCENSORED)).toEqual([
+      "new thought",
+    ]);
+  });
+
+  it("keeps it for Kimi K3, whose card requires the full history", async () => {
+    expect(await thinking(ChatModelId.KIMI_K3)).toEqual([
+      "old thought",
+      "new thought",
+    ]);
   });
 });

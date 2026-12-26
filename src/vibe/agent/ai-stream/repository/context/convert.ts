@@ -980,6 +980,26 @@ export async function toAiSdkMessage(
 }
 
 /**
+ * The history without the thinking of turns before the latest user message.
+ * The thinking of the running turn stays: its tool loop needs it.
+ */
+export function withoutEarlierThinking(
+  messages: readonly ModelMessage[],
+): ModelMessage[] {
+  const latestUser = messages.findLastIndex((msg) => msg.role === "user");
+  return messages.map((msg, index) =>
+    msg.role === "assistant" &&
+    typeof msg.content !== "string" &&
+    index < latestUser
+      ? {
+          ...msg,
+          content: msg.content.filter((part) => part.type !== "reasoning"),
+        }
+      : msg,
+  );
+}
+
+/**
  * Convert array of ChatMessages to AI SDK format
  * Properly handles multiple consecutive TOOL messages by combining them into a single assistant message
  * Adds cache_control to enable Anthropic prompt caching via OpenRouter
@@ -1514,7 +1534,10 @@ export async function toAiSdkMessages(
   // assistant message is dropped, never sent as a prompt message. Prod
   // 2026-12-19 17:20 (eqEh4C17): two empty error turns rode along with the
   // refused copies of a 696k-char text.
-  const withContent = finalMessages.filter(
+  const history = modelConfig?.features.dropsEarlierThinking
+    ? withoutEarlierThinking(finalMessages)
+    : finalMessages;
+  const withContent = history.filter(
     (msg) =>
       (msg.role !== "user" && msg.role !== "assistant") ||
       (typeof msg.content === "string"

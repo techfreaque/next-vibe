@@ -70,6 +70,13 @@ export interface ModelFeatures {
    * instead of these.
    */
   sampling?: ModelSampling;
+  /**
+   * The model's chat template keeps the thinking of earlier turns unless told
+   * otherwise, and its card says chat should not (GLM 5.3:
+   * `clear_thinking=true`). The history leaves it out then, which gives the
+   * same prompt on every host, also those that ignore template options.
+   */
+  dropsEarlierThinking?: boolean;
 }
 
 export interface ModelSampling {

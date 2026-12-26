@@ -816,6 +816,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
       ...defaultFeatures,
       toolCalling: true,
       sampling: GLM_5_SAMPLING,
+      dropsEarlierThinking: true,
     },
   },
   [ChatModelId.GLM_5_3_FLASH_UNCENSORED]: {
@@ -890,6 +891,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
       ...defaultFeatures,
       toolCalling: true,
       sampling: GLM_5_SAMPLING,
+      dropsEarlierThinking: true,
     },
   },
   // [ModelId.DOLPHIN_LLAMA_3_70B]: {
@@ -7809,6 +7811,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
       ...defaultFeatures,
       toolCalling: true,
       sampling: GLM_5_SAMPLING,
+      dropsEarlierThinking: true,
     },
   },
 
@@ -7855,6 +7858,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
       ...defaultFeatures,
       toolCalling: true,
       sampling: GLM_5_SAMPLING,
+      dropsEarlierThinking: true,
     },
   },
 
@@ -10031,6 +10035,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
       ...defaultFeatures,
       toolCalling: true,
       sampling: GLM_5_SAMPLING,
+      dropsEarlierThinking: true,
     },
   },
   [ChatModelId.GEMMA_4_ROUTERHUB]: {
@@ -10483,6 +10488,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
       ...defaultFeatures,
       toolCalling: true,
       sampling: GLM_5_SAMPLING,
+      dropsEarlierThinking: true,
     },
   },
   [ChatModelId.GLM_5_3_ABLITERATED]: {
@@ -10520,6 +10526,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
       ...defaultFeatures,
       toolCalling: true,
       sampling: GLM_5_SAMPLING,
+      dropsEarlierThinking: true,
     },
   },
   [ChatModelId.GLM_5_3_UNCENSORED_TEE]: {
@@ -10557,6 +10564,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
       ...defaultFeatures,
       toolCalling: true,
       sampling: GLM_5_SAMPLING,
+      dropsEarlierThinking: true,
     },
   },
   [ChatModelId.QWEN_3_8_27B_HEABSY]: {
