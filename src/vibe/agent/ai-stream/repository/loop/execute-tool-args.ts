@@ -521,16 +521,18 @@ const MEDIA_MODEL_TOOLS: readonly {
 
 /**
  * Infer the unique local catalog tool when a model omits `toolName`
- * (prod `66Xrw0M_SZAFu7HW`) or targets `execute-tool` itself
+ * or leaves it blank (prod `66Xrw0M_SZAFu7HW`), or targets `execute-tool` itself
  * (prod `rNimmhmGSzMmRUAk`). Only matches when `instanceId` is absent, the
  * envelope has no stray fields, every key in `input` belongs to the inferred
  * tool's schema, and a tool-identifying field combination is present.
  */
 function inferUniqueLocalTarget(envelope: ArgsRecord): string | undefined {
+  const target = envelope["toolName"];
   if (
     envelope["instanceId"] !== undefined ||
     (Object.hasOwn(envelope, "toolName") &&
-      envelope["toolName"] !== EXECUTE_TOOL_ALIAS) ||
+      target !== EXECUTE_TOOL_ALIAS &&
+      !(typeof target === "string" && target.trim().length === 0)) ||
     !Object.keys(envelope).every(
       (key) => key === "toolName" || key === "input" || key === "callbackMode",
     )

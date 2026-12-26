@@ -1764,6 +1764,18 @@ describe("normalizeExecuteToolArgs: self-targeted run_code (prod 2026-12-22 rNim
     });
   });
 
+  it("recovers a blank local target from complete Run Code fields", () => {
+    const input = { code: "print(1)", files: ["/documents/data.csv"] };
+    expect(normalizeExecuteToolArgs({ toolName: "", input })).toEqual({
+      toolName: "run_code",
+      input,
+    });
+    const explicit = { toolName: "other-tool", input };
+    expect(normalizeExecuteToolArgs(explicit)).toEqual(explicit);
+    const remote = { toolName: "", instanceId: "peer", input };
+    expect(normalizeExecuteToolArgs(remote)).toEqual(remote);
+  });
+
   it("leaves self-targeted envelopes with extra or non-run_code fields ambiguous", () => {
     expect(
       normalizeExecuteToolArgs({
