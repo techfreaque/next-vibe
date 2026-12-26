@@ -521356,9 +521356,9 @@
   },
   {
     "toolName": "whop-payment-rules",
-    "title": "Aturan peninjauan pembayaran Whop",
-    "titleShort": "Aturan peninjauan pembayaran Whop",
-    "description": "Tahan pembayaran kartu berisiko di Whop, supaya pemeriksaan risiko kami memutuskan sebelum uang berpindah.",
+    "title": "Aturan pembayaran Whop",
+    "titleShort": "Aturan pembayaran Whop",
+    "description": "Lihat kapan Whop memblokir pembayaran, meminta verifikasi 3D Secure, atau menahan pembayaran untuk ditinjau.",
     "fields": {
       "usage": {
         "request": "data",
@@ -521370,6 +521370,27 @@
           "fieldType": "boolean",
           "label": "Terapkan di Whop",
           "description": "Mati: tampilkan apa yang akan berubah. Nyala: buat atau perbarui aturan.",
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "preAuthorizationOnly": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Hanya aturan sebelum otorisasi",
           "schema": {
             "def": {
               "type": "default",
@@ -521477,6 +521498,8 @@
                       "def": {
                         "type": "enum",
                         "entries": {
+                          "PREAUTH_RISK_BLOCK": "preauth-risk-block",
+                          "CARD_3DS": "card-3ds",
                           "AVS_REVIEW": "avs-review",
                           "SAVED_CARD_WATCH": "saved-card-watch",
                           "RISK_SCORE_REVIEW": "risk-score-review"
@@ -521484,11 +521507,15 @@
                       },
                       "type": "enum",
                       "enum": {
+                        "PREAUTH_RISK_BLOCK": "preauth-risk-block",
+                        "CARD_3DS": "card-3ds",
                         "AVS_REVIEW": "avs-review",
                         "SAVED_CARD_WATCH": "saved-card-watch",
                         "RISK_SCORE_REVIEW": "risk-score-review"
                       },
                       "options": [
+                        "preauth-risk-block",
+                        "card-3ds",
                         "avs-review",
                         "saved-card-watch",
                         "risk-score-review"
@@ -521583,6 +521610,8 @@
                     "def": {
                       "type": "enum",
                       "entries": {
+                        "PREAUTH_RISK_BLOCK": "preauth-risk-block",
+                        "CARD_3DS": "card-3ds",
                         "AVS_REVIEW": "avs-review",
                         "SAVED_CARD_WATCH": "saved-card-watch",
                         "RISK_SCORE_REVIEW": "risk-score-review"
@@ -521590,11 +521619,15 @@
                     },
                     "type": "enum",
                     "enum": {
+                      "PREAUTH_RISK_BLOCK": "preauth-risk-block",
+                      "CARD_3DS": "card-3ds",
                       "AVS_REVIEW": "avs-review",
                       "SAVED_CARD_WATCH": "saved-card-watch",
                       "RISK_SCORE_REVIEW": "risk-score-review"
                     },
                     "options": [
+                      "preauth-risk-block",
+                      "card-3ds",
                       "avs-review",
                       "saved-card-watch",
                       "risk-score-review"
