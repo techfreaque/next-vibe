@@ -11,6 +11,9 @@ export const translations: typeof enTranslations = {
       "Scrive agli abbonati Whop 3 giorni prima del rinnovo, una volta per periodo. La prova elenca chi è in scadenza e non invia nulla.",
     taskDescription:
       "Ogni ora: avvisa gli abbonati Whop 3 giorni prima del rinnovo",
+    endingPlans: "Piani pagati una volta",
+    endingPlansHint:
+      "Scrivi anche a chi ha un piano che termina invece di rinnovarsi (UPI), con un link per pagare di nuovo",
     dryRun: "Prova",
     dryRunHint: "Elenca chi è in scadenza senza inviare nulla",
     due: "Da avvisare",

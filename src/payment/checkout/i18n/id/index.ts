@@ -31,6 +31,11 @@ export const translations: typeof enTranslations = {
         description: "Pilih seberapa sering tagihan dikirim",
         placeholder: "Pilih periode penagihan",
       },
+      payOnce: {
+        label: "Bayar sekali untuk 30 hari",
+        description:
+          "UPI, khusus di India. Satu pembayaran berlaku untuk 30 hari paket bulanan dan tidak pernah diperpanjang.",
+      },
       prefillPaymentEmail: {
         label: "Isi email saya di halaman pembayaran",
         description:
@@ -224,6 +229,13 @@ export const translations: typeof enTranslations = {
       "Untuk pembayaran kripto, pastikan NOWPayments menerima jumlah penuh yang tertera saat pembayaran. Jika dompet atau bursa Anda memotong biaya penarikan, tambahkan biaya tersebut ke jumlah yang dikirim.",
   },
   availability: {
+    upiLabel: "UPI",
+    upiDescription:
+      "Sekali bayar untuk {{days}} hari. Tidak diperpanjang otomatis.",
+    upiUnavailable:
+      "UPI hanya bisa dipakai di India dan untuk paket bulanan. Pilih cara bayar lain.",
+    cardRenewsDescription:
+      "Visa, Mastercard, dan kartu lainnya. Diperpanjang tiap bulan sampai Anda batalkan.",
     whopCardLabel: "Kartu",
     whopCardDescription:
       "Visa, Mastercard, dan kartu lainnya. Pembayaran aman melalui Whop.",

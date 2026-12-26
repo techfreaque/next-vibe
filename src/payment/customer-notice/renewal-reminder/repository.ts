@@ -23,6 +23,7 @@ import {
   isNotNull,
   isNull,
   lte,
+  ne,
   sql,
 } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -38,6 +39,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { subscriptions } from "@/subscription/db";
 import { SubscriptionStatus } from "@/subscription/enum";
+import { isOneTimePlan, ONE_TIME_INTERVAL } from "@/subscription/one-time-plan";
 
 import { paymentTransactions } from "../../db";
 import { CheckoutMode, PaymentProvider, PaymentStatus } from "../../enum";
@@ -60,6 +62,7 @@ interface DueSubscription {
   userId: string;
   planId: (typeof subscriptions.$inferSelect)["planId"];
   provider: (typeof subscriptions.$inferSelect)["provider"];
+  interval: string;
   currentPeriodEnd: Date;
 }
 
@@ -72,7 +75,10 @@ export class RenewalReminderRepository {
   ): Promise<ResponseType<RenewalReminderRunResponse>> {
     const { t } = scopedTranslation.scopedT(locale);
     try {
-      const due = await RenewalReminderRepository.findDue(now);
+      const due = await RenewalReminderRepository.findDue(
+        now,
+        data.endingPlans,
+      );
       const steps: RenewalReminderRunResponse["steps"] = [];
       let sent = 0;
       for (const subscription of due) {
@@ -105,14 +111,21 @@ export class RenewalReminderRepository {
     }
   }
 
-  /** Active, renewing Whop plans whose period ends inside the window. */
-  static async findDue(now: Date): Promise<DueSubscription[]> {
+  /**
+   * Active Whop plans whose period ends inside the window: the renewing ones,
+   * and on request those paid once (they end, so they get another mail).
+   */
+  static async findDue(
+    now: Date,
+    endingPlans = false,
+  ): Promise<DueSubscription[]> {
     const rows = await db
       .select({
         id: subscriptions.id,
         userId: subscriptions.userId,
         planId: subscriptions.planId,
         provider: subscriptions.provider,
+        interval: subscriptions.interval,
         currentPeriodEnd: subscriptions.currentPeriodEnd,
       })
       .from(subscriptions)
@@ -124,6 +137,9 @@ export class RenewalReminderRepository {
             SubscriptionStatus.TRIALING,
           ]),
           eq(subscriptions.cancelAtPeriodEnd, false),
+          endingPlans
+            ? undefined
+            : ne(subscriptions.interval, ONE_TIME_INTERVAL),
           isNull(subscriptions.cancelAt),
           isNotNull(subscriptions.providerSubscriptionId),
           isNotNull(subscriptions.userId),
@@ -193,11 +209,17 @@ export class RenewalReminderRepository {
     if (!claimed) {
       return "alreadySent";
     }
-    const sent = await CustomerNoticeRepository.sendRenewalReminder(
-      subscription,
-      subscription.currentPeriodEnd,
-      logger,
-    );
+    const sent = isOneTimePlan(subscription)
+      ? await CustomerNoticeRepository.sendPlanEndsSoon(
+          subscription,
+          subscription.currentPeriodEnd,
+          logger,
+        )
+      : await CustomerNoticeRepository.sendRenewalReminder(
+          subscription,
+          subscription.currentPeriodEnd,
+          logger,
+        );
     if (!sent) {
       await db
         .update(paymentTransactions)

@@ -408,6 +408,11 @@ export const translations: typeof enTranslations = {
         description: "Pilih frekuensi penagihan",
         placeholder: "Pilih periode tagihan",
       },
+      payOnce: {
+        label: "Bayar sekali untuk 30 hari",
+        description:
+          "UPI, khusus di India. Satu pembayaran berlaku untuk 30 hari paket bulanan dan tidak pernah diperpanjang.",
+      },
       prefillPaymentEmail: {
         label: "Isi email saya di halaman pembayaran",
         description:
@@ -458,6 +463,9 @@ export const translations: typeof enTranslations = {
     retryPaymentUrl: "URL untuk mencoba bayar lagi",
     cardCountry: "Negara penerbit kartu",
     recentCardAuthFailure: "Gagal autentikasi kartu baru-baru ini",
+    oneTime: "Dibayar Sekali",
+    canPayAgain: "Bisa Dibayar Lagi",
+    upiAvailable: "UPI Tersedia",
     checkoutProviders: "Metode pembayaran yang tersedia",
     nowPaymentsAcceptsCards: "Pembayaran kripto menerima kartu",
     cardPaymentsBlocked: "Pembayaran kartu diblokir",
@@ -481,6 +489,8 @@ export const translations: typeof enTranslations = {
   errors: {
     tierChange: {
       notActive: "Paket Anda tidak aktif. Mulai paket baru.",
+      oneTime:
+        "Paket ini dibayar sekali. Pilih paket baru setelah paket ini berakhir.",
       cryptoNotSupported:
         "Paket kripto tidak bisa diganti di tengah periode. Pilih paket baru setelah paket ini berakhir.",
       paymentRequired:
@@ -584,6 +594,18 @@ export const translations: typeof enTranslations = {
   },
 
   // Email translations
+  payOnce: {
+    picked: "{{plan}} dengan {{credits}} kredit untuk {{days}} hari",
+    credits: "{{credits}} kredit untuk {{days}} hari",
+    note: "Dengan UPI, Anda bayar sekali untuk {{days}} hari tanpa perpanjangan otomatis. Dengan kartu, paket diperpanjang tiap bulan.",
+    status:
+      "Sudah dibayar sekali, aktif sampai {{date}}. Tidak diperpanjang otomatis.",
+    payAgain: "Bayar {{days}} hari berikutnya",
+    payAgainHint:
+      "{{days}} hari yang baru dimulai pada {{date}}, jadi tidak ada hari yang hilang.",
+    nothingToCancel:
+      "Paket ini dibayar sekali dan berakhir sendiri. Tidak ada yang perlu dibatalkan.",
+  },
   email: {
     success: {
       headline: "Langganan aktif. Bebas mengobrol tanpa sensor.",
@@ -608,6 +630,8 @@ export const translations: typeof enTranslations = {
         title: "Langganan Anda mencakup:",
         credits:
           "{{subscriptionCredits}} kredit per bulan (otomatis diperbarui)",
+        creditsOnce: "{{subscriptionCredits}} kredit, langsung bisa dipakai",
+        ends: "Dibayar sekali, aktif sampai {{date}}. Tidak diperpanjang otomatis",
         nolimits: "Tanpa batas harian. Pakai kredit kapan saja.",
         uncensored:
           "Akses ke model AI tanpa sensor untuk pertanyaan kontroversial, diskusi kritis, dan topik tabu",
@@ -619,6 +643,7 @@ export const translations: typeof enTranslations = {
         description:
           "Jika butuh kredit tambahan, Anda bisa membeli {{packCredits}} kredit seharga {{packPrice}} kapan saja. Kredit ini menambah saldo bulanan dan tidak kedaluwarsa.",
       },
+      manageOnce: "Lihat paket Anda kapan saja di",
       manage: "Kelola atau batalkan langganan kapan saja lewat",
       manageLink: "pengaturan akun Anda",
       signoff: "Selamat mengobrol!\nTim {{appName}}",

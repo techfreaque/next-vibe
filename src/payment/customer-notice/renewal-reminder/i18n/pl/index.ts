@@ -11,6 +11,9 @@ export const translations: typeof enTranslations = {
       "Wysyła subskrybentom Whop e-mail 3 dni przed odnowieniem planu, raz na okres rozliczeniowy. Próbny przebieg pokazuje, kto jest w kolejce, i nic nie wysyła.",
     taskDescription:
       "Co godzinę: e-mail do subskrybentów Whop 3 dni przed odnowieniem",
+    endingPlans: "Plany opłacone jednorazowo",
+    endingPlansHint:
+      "Wysyłaj też do osób, których plan się kończy, a nie odnawia (UPI), z linkiem do ponownej płatności",
     dryRun: "Próbny przebieg",
     dryRunHint: "Pokaż, kto jest w kolejce, bez wysyłania",
     due: "Do wysłania",

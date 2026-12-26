@@ -5,13 +5,13 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { PaymentProvider } from "@/payment/enum";
 import {
   getPlanForTierProduct,
   getTierProductForPlan,
 } from "@/products/repository-client";
 import { subscriptions } from "@/subscription/db";
 import { SubscriptionPlan, SubscriptionStatus } from "@/subscription/enum";
+import { oneTimePlanEnded } from "@/subscription/one-time-plan";
 
 import type { HelpGetResponseOutput } from "../definition";
 
@@ -25,6 +25,7 @@ export async function readAccountPlan(
         planId: subscriptions.planId,
         status: subscriptions.status,
         provider: subscriptions.provider,
+        interval: subscriptions.interval,
         currentPeriodEnd: subscriptions.currentPeriodEnd,
         cancelAtPeriodEnd: subscriptions.cancelAtPeriodEnd,
       })
@@ -38,11 +39,7 @@ export async function readAccountPlan(
     const tier = getTierProductForPlan(row.planId);
     // Expired one-off plans have no renewal. Project the ended state without
     // running the billing repository's write-on-read expiry path.
-    const expired =
-      row.provider === PaymentProvider.NOWPAYMENTS &&
-      row.status === SubscriptionStatus.ACTIVE &&
-      row.currentPeriodEnd !== null &&
-      row.currentPeriodEnd.getTime() < Date.now();
+    const expired = oneTimePlanEnded(row);
     return {
       plan: tier ? getPlanForTierProduct(tier) : SubscriptionPlan.SUBSCRIPTION,
       status: expired ? SubscriptionStatus.CANCELED : row.status,

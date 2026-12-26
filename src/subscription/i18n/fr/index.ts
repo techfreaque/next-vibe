@@ -412,6 +412,11 @@ export const translations: typeof enTranslations = {
         description: "Choisissez la fréquence de facturation",
         placeholder: "Choisir la périodicité",
       },
+      payOnce: {
+        label: "Payer une fois pour 30 jours",
+        description:
+          "UPI, en Inde uniquement. Un paiement couvre 30 jours d'une formule mensuelle et ne se renouvelle jamais.",
+      },
       prefillPaymentEmail: {
         label: "Pré-remplir mon e-mail sur la page de paiement",
         description:
@@ -462,6 +467,9 @@ export const translations: typeof enTranslations = {
     retryPaymentUrl: "Lien pour relancer le paiement",
     cardCountry: "Pays de la carte",
     recentCardAuthFailure: "Échec récent d'authentification de la carte",
+    oneTime: "Payé en une fois",
+    canPayAgain: "Peut être payé à nouveau",
+    upiAvailable: "UPI disponible",
     checkoutProviders: "Moyens de paiement disponibles",
     nowPaymentsAcceptsCards: "Le paiement crypto accepte les cartes",
     cardPaymentsBlocked: "Paiements par carte bloqués",
@@ -486,6 +494,8 @@ export const translations: typeof enTranslations = {
     tierChange: {
       notActive:
         "Votre formule n'est pas active. Démarrez une nouvelle formule.",
+      oneTime:
+        "Cette formule a été payée en une fois. Choisissez la nouvelle quand elle se termine.",
       cryptoNotSupported:
         "Une formule payée en crypto ne change pas en cours de période. Choisissez la nouvelle quand celle-ci se termine.",
       paymentRequired:
@@ -591,6 +601,18 @@ export const translations: typeof enTranslations = {
   },
 
   // Email translations
+  payOnce: {
+    picked: "{{plan}} : {{credits}} crédits pour {{days}} jours",
+    credits: "{{credits}} crédits pour {{days}} jours",
+    note: "Avec UPI, vous payez une fois pour {{days}} jours, sans renouvellement automatique. Par carte, la formule se renouvelle chaque mois.",
+    status:
+      "Payé en une fois, actif jusqu'au {{date}}. Pas de renouvellement automatique.",
+    payAgain: "Payer les {{days}} prochains jours",
+    payAgainHint:
+      "Les {{days}} nouveaux jours commencent le {{date}} : vous n'en perdez aucun.",
+    nothingToCancel:
+      "Cette formule a été payée en une fois et s'arrête d'elle-même. Il n'y a rien à résilier.",
+  },
   email: {
     success: {
       headline: "C'est parti. Sans censure, sans sermons.",
@@ -615,6 +637,9 @@ export const translations: typeof enTranslations = {
         title: "Votre abonnement comprend :",
         credits:
           "{{subscriptionCredits}} crédits par mois (renouvelés automatiquement)",
+        creditsOnce:
+          "{{subscriptionCredits}} crédits, disponibles tout de suite",
+        ends: "Payé en une fois, actif jusqu'au {{date}}, sans renouvellement automatique",
         nolimits:
           "Pas de limite quotidienne : utilisez vos crédits quand vous voulez",
         uncensored:
@@ -627,6 +652,7 @@ export const translations: typeof enTranslations = {
         description:
           "Si vous avez besoin de crédits supplémentaires, vous pouvez acheter {{packCredits}} crédits pour {{packPrice}} à tout moment. Ils s'ajoutent à votre solde mensuel et n'expirent pas.",
       },
+      manageOnce: "Retrouvez votre formule à tout moment dans",
       manage: "Gérez ou résiliez votre abonnement à tout moment dans",
       manageLink: "les paramètres de votre compte",
       signoff: "Bonnes discussions,\nL'équipe {{appName}}",

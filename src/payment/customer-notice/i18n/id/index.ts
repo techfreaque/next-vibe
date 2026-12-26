@@ -16,6 +16,7 @@ export const translations: typeof enTranslations = {
         delayedPaymentFailed: "Pembayaran tertunda tidak berhasil",
         paymentFailed: "Pembayaran perpanjangan gagal",
         cancelScheduled: "Paket dibatalkan, aktif sampai akhir periode",
+        planEndsSoon: "Paket sekali bayar segera berakhir",
         renewalReminder: "Pengingat perpanjangan",
         planEnded: "Paket berakhir",
       },
@@ -122,6 +123,15 @@ export const translations: typeof enTranslations = {
       body: "{{itemName}} diperpanjang pada {{date}}. Hari itu kartumu ditagih lagi dan kredit bulananmu diisi ulang.",
       next: "Mau lanjut? Tidak perlu melakukan apa pun. Untuk menghentikan perpanjangan, buka halaman langgananmu sebelum {{date}}.",
       cta: "Buka langganan",
+    },
+    planEndsSoon: {
+      subject: "Paket {{appName}} kamu berakhir pada {{date}}",
+      previewText:
+        "{{itemName}} aktif sampai {{date}}. Cukup sekali bayar untuk lanjut.",
+      headline: "Paketmu segera berakhir",
+      body: "{{itemName}} aktif sampai {{date}}. Kamu membayarnya sekali, jadi tidak ada tagihan otomatis.",
+      next: "Mau lanjut? Bayar 30 hari berikutnya sekarang. Hari baru dimulai setelah masa aktifmu habis. Kalau tidak, biarkan saja berakhir.",
+      cta: "Lanjutkan paket",
     },
     planEnded: {
       subject: "Paket {{appName}} kamu sudah berakhir",

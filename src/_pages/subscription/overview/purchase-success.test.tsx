@@ -150,6 +150,18 @@ it("promises the reminder only for renewing Whop plans", async () => {
   );
 });
 
+it("says a plan paid once ends instead of renewing", async () => {
+  setState({ oneTime: true }, 800);
+  const { page } = await texts();
+  const html = await render();
+  expect(html).toContain('data-testid="purchase-paid-once"');
+  expect(html).toContain("credits for 30 days");
+  expect(html).not.toContain("every month");
+  expect(html).toContain(page("subscription.purchaseSuccess.activeUntil"));
+  expect(html).not.toContain(page("subscription.purchaseSuccess.renewsOn"));
+  expect(html).not.toContain('data-testid="purchase-renewal-reminder"');
+});
+
 it("pack purchase: balance and chat, no plan rows or manage link", async () => {
   setState({}, 800);
   const { page } = await texts();

@@ -16,7 +16,9 @@ export const { GET, tools } = endpointsHandler({
   endpoint: { GET: definition.GET },
   [Methods.GET]: {
     email: undefined,
-    handler: async ({ user, logger, locale }) =>
-      SubscriptionRepository.getSubscription(user.id, logger, locale),
+    handler: async ({ user, logger, locale, request }) =>
+      SubscriptionRepository.getSubscription(user.id, logger, locale, {
+        request,
+      }),
   },
 });

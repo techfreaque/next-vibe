@@ -408,6 +408,11 @@ export const translations: typeof enTranslations = {
         description: "Vyber frekvenciu fakturácie",
         placeholder: "Vyber fakturačný interval",
       },
+      payOnce: {
+        label: "Zaplatiť raz za 30 dní",
+        description:
+          "UPI, iba v Indii. Jedna platba pokryje 30 dní mesačného plánu a nikdy sa neobnoví.",
+      },
       prefillPaymentEmail: {
         label: "Vyplniť môj e-mail na platobnej stránke",
         description:
@@ -458,6 +463,9 @@ export const translations: typeof enTranslations = {
     retryPaymentUrl: "Odkaz na opakovanie platby",
     cardCountry: "Krajina karty",
     recentCardAuthFailure: "Nedávno neúspešné overenie karty",
+    oneTime: "Zaplatené jednorazovo",
+    canPayAgain: "Dá sa zaplatiť znova",
+    upiAvailable: "UPI k dispozícii",
     checkoutProviders: "Dostupné spôsoby platby",
     nowPaymentsAcceptsCards: "Krypto platba prijíma karty",
     cardPaymentsBlocked: "Platby kartou zablokované",
@@ -481,6 +489,8 @@ export const translations: typeof enTranslations = {
   errors: {
     tierChange: {
       notActive: "Tvoj plán nie je aktívny. Aktivuj si nový plán.",
+      oneTime:
+        "Tento plán je zaplatený jednorazovo. Nový si vyber, keď skončí.",
       cryptoNotSupported:
         "Plán platený kryptomenou sa dá zmeniť až po skončení aktuálneho obdobia. Potom si vyber nový plán.",
       paymentRequired:
@@ -585,6 +595,17 @@ export const translations: typeof enTranslations = {
   },
 
   // Email translations
+  payOnce: {
+    picked: "{{plan}}. Kredity na {{days}} dní: {{credits}}.",
+    credits: "{{credits}} kreditov na {{days}} dní",
+    note: "Cez UPI zaplatíš raz za {{days}} dní a plán sa sám neobnoví. Pri platbe kartou sa obnovuje každý mesiac.",
+    status: "Zaplatené jednorazovo, platí do {{date}}. Samo sa neobnoví.",
+    payAgain: "Zaplatiť ďalších {{days}} dní",
+    payAgainHint:
+      "Nových {{days}} dní sa začne {{date}}, takže o nič neprídeš.",
+    nothingToCancel:
+      "Tento plán je zaplatený jednorazovo a skončí sám. Netreba nič rušiť.",
+  },
   email: {
     success: {
       headline: "Predplatné je aktívne. Bez cenzúry, bez poučovania.",
@@ -609,6 +630,8 @@ export const translations: typeof enTranslations = {
         title: "Tvoje predplatné obsahuje:",
         credits:
           "Mesačné kredity: {{subscriptionCredits}} (obnovujú sa automaticky)",
+        creditsOnce: "Kredity hneď k dispozícii: {{subscriptionCredits}}",
+        ends: "Zaplatené jednorazovo, platí do {{date}}. Samo sa neobnoví",
         nolimits: "Žiadne denné limity. Kredity používaj, kedy chceš",
         uncensored:
           "Prístup k necenzurovaným AI modelom pre kontroverzné otázky, kritické diskusie a tabuizované témy",
@@ -620,6 +643,7 @@ export const translations: typeof enTranslations = {
         description:
           "Ak potrebuješ ďalšie kredity, môžeš kedykoľvek kúpiť {{packCredits}} kreditov za {{packPrice}}. Pripočítajú sa k mesačnému zostatku a nevypršia.",
       },
+      manageOnce: "Svoj plán nájdeš kedykoľvek v",
       manage: "Predplatné môžeš kedykoľvek spravovať alebo zrušiť v",
       manageLink: "nastaveniach účtu",
       signoff: "Príjemné rozhovory,\nTím {{appName}}",

@@ -412,6 +412,11 @@ export const translations: typeof enTranslations = {
         description: "Abrechnungshäufigkeit wählen",
         placeholder: "Abrechnungsintervall wählen",
       },
+      payOnce: {
+        label: "Einmal für 30 Tage zahlen",
+        description:
+          "UPI, nur in Indien. Eine Zahlung deckt 30 Tage zum Monatspreis und verlängert sich nie.",
+      },
       prefillPaymentEmail: {
         label: "E-Mail auf der Zahlungsseite vorausfüllen",
         description:
@@ -462,6 +467,9 @@ export const translations: typeof enTranslations = {
     retryPaymentUrl: "URL für erneute Zahlung",
     cardCountry: "Kartenland",
     recentCardAuthFailure: "Kürzlich fehlgeschlagene Kartenbestätigung",
+    oneTime: "Einmalig bezahlt",
+    canPayAgain: "Kann erneut bezahlt werden",
+    upiAvailable: "UPI verfügbar",
     checkoutProviders: "Verfügbare Zahlungsarten",
     nowPaymentsAcceptsCards: "Krypto-Checkout nimmt Karten",
     cardPaymentsBlocked: "Kartenzahlungen gesperrt",
@@ -485,6 +493,8 @@ export const translations: typeof enTranslations = {
   errors: {
     tierChange: {
       notActive: "Dein Abo ist nicht aktiv. Starte stattdessen ein neues Abo.",
+      oneTime:
+        "Du hast einmalig bezahlt. Wechseln kannst du, sobald die Laufzeit endet.",
       cryptoNotSupported:
         "Krypto-Abos lassen sich nicht mitten im Zeitraum wechseln. Wähle das neue Abo, wenn dieser endet.",
       paymentRequired:
@@ -591,6 +601,18 @@ export const translations: typeof enTranslations = {
   },
 
   // Email translations
+  payOnce: {
+    picked: "{{plan}}: {{credits}} Credits für {{days}} Tage",
+    credits: "{{credits}} Credits für {{days}} Tage",
+    note: "Mit UPI zahlst du einmal für {{days}} Tage, ohne automatische Verlängerung. Mit Karte läuft es monatlich weiter.",
+    status:
+      "Einmal bezahlt, läuft bis {{date}}. Verlängert sich nicht von selbst.",
+    payAgain: "Nächste {{days}} Tage bezahlen",
+    payAgainHint:
+      "Die neuen {{days}} Tage beginnen am {{date}}. Dir geht kein Tag verloren.",
+    nothingToCancel:
+      "Du hast einmalig bezahlt, die Laufzeit endet von selbst. Du musst nichts kündigen.",
+  },
   email: {
     success: {
       headline: "Du bist dabei. Unzensiert, ohne Belehrungen.",
@@ -615,6 +637,8 @@ export const translations: typeof enTranslations = {
         title: "Das beinhaltet dein Abo:",
         credits:
           "{{subscriptionCredits}} Credits pro Monat (automatisch erneuert)",
+        creditsOnce: "{{subscriptionCredits}} Credits, sofort verfügbar",
+        ends: "Einmal bezahlt, läuft bis {{date}} und verlängert sich nicht von selbst",
         nolimits: "Keine Tageslimits. Nutz deine Credits, wann du willst",
         uncensored:
           "Zugang zu unzensierten KI-Modellen für kontroverse Fragen, kritische Diskussionen und Tabuthemen",
@@ -626,6 +650,7 @@ export const translations: typeof enTranslations = {
         description:
           "Wenn du zusätzliche Credits benötigst, kannst du jederzeit {{packCredits}} Credits für {{packPrice}} erwerben. Diese ergänzen dein monatliches Guthaben und haben kein Ablaufdatum.",
       },
+      manageOnce: "Deine Laufzeit siehst du jederzeit in",
       manage: "Abo jederzeit verwalten oder kündigen in",
       manageLink: "deinen Kontoeinstellungen",
       signoff: "Viel Spaß beim Chatten!\n\nDein {{appName}}-Team",

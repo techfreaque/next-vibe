@@ -28,6 +28,11 @@ export const translations: typeof enTranslations = {
         description: "बिलिंग की आवृत्ति चुनें",
         placeholder: "बिलिंग अवधि चुनें",
       },
+      payOnce: {
+        label: "30 दिनों के लिए एक बार पेमेंट",
+        description:
+          "सिर्फ़ भारत में UPI से। एक पेमेंट में मासिक प्लान के 30 दिन, यह कभी रिन्यू नहीं होता।",
+      },
       prefillPaymentEmail: {
         label: "पेमेंट पेज पर मेरा ईमेल भर दें",
         description:
@@ -214,6 +219,12 @@ export const translations: typeof enTranslations = {
       "क्रिप्टो से भुगतान करते समय पक्का करें कि चेकआउट पर दिखाई गई पूरी राशि NOWPayments को मिले। अगर आपका वॉलेट या एक्सचेंज निकासी शुल्क काटता है, तो उसे भेजी जाने वाली राशि में जोड़ें।",
   },
   availability: {
+    upiLabel: "UPI",
+    upiDescription: "{{days}} दिनों के लिए एक बार पेमेंट। अपने आप रिन्यू नहीं होता।",
+    upiUnavailable:
+      "UPI सिर्फ़ भारत में और मासिक प्लान के लिए चलता है। पेमेंट का दूसरा तरीका चुनें।",
+    cardRenewsDescription:
+      "Visa, Mastercard और भी कई। हर महीने रिन्यू होता है, जब तक आप रद्द न करें।",
     whopCardLabel: "कार्ड",
     whopCardDescription: "Visa, Mastercard और भी कई। Whop से सुरक्षित चेकआउट।",
     cardPaused: "कार्ड पेमेंट अभी कुछ समय के लिए बंद है। क्रिप्टो से तुरंत पेमेंट करें।",

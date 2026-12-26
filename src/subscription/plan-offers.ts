@@ -59,6 +59,7 @@ export interface PlanOfferState {
  *   (provider-switch carry-over rules).
  * - notActive: past due or not running: fix the payment first.
  * - crypto: NOWPayments one-off periods; pick the new plan when it ends.
+ * - oneTime: paid once with UPI; same rule, pick the new plan when it ends.
  * - yearlyAtRenewal: a yearly plan on the checkout path; its paid months
  *   would not carry over, so it changes at renewal.
  * - unavailable: no card checkout takes payments right now.
@@ -68,6 +69,7 @@ export type PlanChangePath =
   | "checkout"
   | "notActive"
   | "crypto"
+  | "oneTime"
   | "yearlyAtRenewal"
   | "unavailable";
 
@@ -76,6 +78,8 @@ export function getPlanChangePath(params: {
   provider: typeof PaymentProviderValue | null | undefined;
   status: string | null | undefined;
   billingInterval: string | null | undefined;
+  /** The plan was paid once and does not renew. */
+  oneTime?: boolean;
   /** Providers open for checkout now; undefined = all (older peers). */
   checkoutProviders: readonly (typeof PaymentProviderValue)[] | undefined;
 }): PlanChangePath {
@@ -88,6 +92,9 @@ export function getPlanChangePath(params: {
   }
   if (provider === PaymentProvider.NOWPAYMENTS) {
     return "crypto";
+  }
+  if (params.oneTime) {
+    return "oneTime";
   }
   if (
     provider !== PaymentProvider.STRIPE &&
@@ -124,6 +131,7 @@ export type SubscriptionSnapshot = Pick<
   "hasSubscription" | "status" | "plan" | "billingInterval" | "provider"
 > & {
   checkoutProviders?: SubscriptionGetResponseOutput["checkoutProviders"];
+  oneTime?: SubscriptionGetResponseOutput["oneTime"];
   currentPeriodEnd?: SubscriptionGetResponseOutput["currentPeriodEnd"];
   gracePeriodEndsAt?: SubscriptionGetResponseOutput["gracePeriodEndsAt"];
 };
@@ -190,6 +198,7 @@ export function getPlanOfferState(params: {
     provider: subscription.provider,
     status: subscription.status,
     billingInterval: subscription.billingInterval,
+    oneTime: subscription.oneTime,
     checkoutProviders: subscription.checkoutProviders,
   });
   return {

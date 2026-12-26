@@ -61,6 +61,13 @@ const { POST } = createEndpoint({
         description: "run.dryRunHint" as const,
         schema: z.boolean().default(true),
       }),
+      endingPlans: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "run.endingPlans" as const,
+        description: "run.endingPlansHint" as const,
+        schema: z.boolean().default(false),
+      }),
 
       due: responseField(scopedTranslation, {
         type: WidgetType.TEXT,

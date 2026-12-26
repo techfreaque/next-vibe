@@ -20,7 +20,7 @@ import { UserRepository } from "next-vibe/identity/user/repository";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { NextRequest } from "next-vibe/ui/lib/request";
 
-import { clientIpFromHeaders } from "@/leads/geo/lookup";
+import { clientIpFromHeaders, geoCountryForIp } from "@/leads/geo/lookup";
 import { GrowthJourneyRepository } from "@/leads/growth/repository";
 
 import {
@@ -30,6 +30,10 @@ import {
   SUBSCRIPTION_TIER_PRODUCT_IDS,
 } from "../../products/repository-client";
 import { BillingInterval } from "../../subscription/enum";
+import {
+  isUpiCountry,
+  PAY_ONCE_METADATA_KEY,
+} from "../../subscription/one-time-plan";
 import { PaymentProvider, type PaymentProviderValue } from "../enum";
 import { getPaymentProvider } from "../providers";
 import {
@@ -93,9 +97,18 @@ export class SubscriptionCheckoutRepository {
         locale,
       );
 
+      let paysAgain = false;
       if (existingSubscription.success && existingSubscription.data) {
         const { SubscriptionStatus } = await import("../../subscription/enum");
-        if (existingSubscription.data.status === SubscriptionStatus.ACTIVE) {
+        // A plan paid once can be paid again shortly before it ends.
+        paysAgain =
+          data.payOnce &&
+          existingSubscription.data.canPayAgain === true &&
+          existingSubscription.data.plan === data.planId;
+        if (
+          existingSubscription.data.status === SubscriptionStatus.ACTIVE &&
+          !paysAgain
+        ) {
           logger.warn("User already has active subscription", {
             userId: user.id,
             subscriptionId: existingSubscription.data.id,
@@ -138,6 +151,25 @@ export class SubscriptionCheckoutRepository {
         return fail({
           message: t("post.errors.notFound.detail", { userId: user.id }),
           errorType: ErrorResponseTypes.NOT_FOUND,
+        });
+      }
+
+      // UPI is paid once for 30 days, never renewed. Whop shows it to buyers
+      // in India only; someone who already has such a plan can pay it again
+      // from anywhere (Whop then offers the card for the same payment).
+      const checkoutIp = request
+        ? clientIpFromHeaders(request.headers)
+        : undefined;
+      if (
+        data.payOnce &&
+        !paysAgain &&
+        (data.provider !== PaymentProvider.WHOP ||
+          data.billingInterval !== BillingInterval.MONTHLY ||
+          !isUpiCountry(await geoCountryForIp(checkoutIp, logger)))
+      ) {
+        return fail({
+          message: t("availability.upiUnavailable"),
+          errorType: ErrorResponseTypes.BAD_REQUEST,
         });
       }
 
@@ -201,9 +233,7 @@ export class SubscriptionCheckoutRepository {
         return provider.createCheckoutSession(
           {
             userId: user.id,
-            checkoutIp: request
-              ? clientIpFromHeaders(request.headers)
-              : undefined,
+            checkoutIp,
             productId: tierProductId,
             interval,
             country,
@@ -219,6 +249,7 @@ export class SubscriptionCheckoutRepository {
               productId: tierProductId,
               interval,
               provider: providerName,
+              ...(data.payOnce ? { [PAY_ONCE_METADATA_KEY]: "true" } : {}),
             },
           },
           customerResult.data.customerId,
@@ -231,7 +262,11 @@ export class SubscriptionCheckoutRepository {
       const requestedProvider = data.provider || PaymentProvider.STRIPE;
       const opened = await openCheckoutWithFallback({
         requested: requestedProvider,
-        available: await getCheckoutProviders(logger),
+        // No fallback for UPI: the other card provider would start a
+        // subscription.
+        available: data.payOnce
+          ? [requestedProvider]
+          : await getCheckoutProviders(logger),
         open: openWith,
         locale,
         logger,
@@ -251,6 +286,7 @@ export class SubscriptionCheckoutRepository {
           productId: tierProductId,
           planId: data.planId,
           interval,
+          payOnce: data.payOnce,
           sessionId: session.data.sessionId,
         },
         logger,

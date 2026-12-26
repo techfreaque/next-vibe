@@ -459,6 +459,32 @@ export class CustomerNoticeRepository {
     );
   }
 
+  /** A plan paid once ends in a few days: one link to pay it again. */
+  static async sendPlanEndsSoon(
+    subscription: Pick<Subscription, "userId" | "provider" | "planId">,
+    endsAt: Date,
+    logger: EndpointLogger,
+  ): Promise<boolean> {
+    if (!sendsCustomerNotices(subscription.provider) || !subscription.userId) {
+      return false;
+    }
+    return await CustomerNoticeRepository.send(
+      subscription.userId,
+      "",
+      (locale) => ({
+        kind: CustomerNoticeKind.PLAN_ENDS_SOON,
+        itemName: subscriptionScopedTranslation
+          .scopedT(locale)
+          .t(subscription.planId),
+        amount: "",
+        date: formatDate(endsAt, locale),
+        documentUrl: "",
+        accountPath: "subscription/buy",
+      }),
+      logger,
+    );
+  }
+
   /** Props for one notice in the recipient's locale. */
   static buildProps(
     content: NoticeContent,

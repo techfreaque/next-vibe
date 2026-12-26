@@ -29,7 +29,8 @@ const renewalReminderTask = createCronTask(definitions.POST, tools.POST, {
   hidden: true,
   priority: CronTaskPriority.MEDIUM,
   timeout: TASK_TIMEOUTS.MEDIUM,
-  taskInput: { dryRun: false },
+  // Mails for plans paid once (UPI) are ready but wait for the owner's OK.
+  taskInput: { dryRun: false, endingPlans: false },
 });
 
 export const tasks: Task[] = [renewalReminderTask];

@@ -11,6 +11,9 @@ export const translations: typeof enTranslations = {
       "Pošle predplatiteľom Whop e-mail 3 dni pred obnovením, raz za obdobie. Skúšobný beh ukáže, koho sa to týka, a nič nepošle.",
     taskDescription:
       "Každú hodinu: pripomenúť predplatiteľom Whop obnovenie 3 dni vopred",
+    endingPlans: "Jednorazovo zaplatené plány",
+    endingPlansHint:
+      "Napísať aj tým, ktorým plán končí a neobnovuje sa (UPI), s odkazom na opätovnú platbu",
     dryRun: "Skúšobný beh",
     dryRunHint: "Ukázať, koho sa to týka, bez odosielania",
     due: "Na odoslanie",

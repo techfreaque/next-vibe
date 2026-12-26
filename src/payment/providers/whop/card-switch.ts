@@ -49,6 +49,7 @@ const originalMetadata = z.object({
   type: z.enum(["subscription", "credit_pack"]),
   planId: z.enum(SubscriptionPlanDB).optional(),
   billingInterval: z.enum(BillingIntervalDB).optional(),
+  payOnce: z.string().optional(),
   quantity: z.string().optional(),
   totalCredits: z.string().optional(),
 });
@@ -136,6 +137,7 @@ export async function switchDelayedWhopCheckout(
         ...(metadata.billingInterval && {
           billingInterval: metadata.billingInterval,
         }),
+        ...(metadata.payOnce && { payOnce: metadata.payOnce }),
         ...(metadata.quantity && { quantity: metadata.quantity }),
         ...(metadata.totalCredits && { totalCredits: metadata.totalCredits }),
       },

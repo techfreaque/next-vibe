@@ -31,6 +31,11 @@ export const translations: typeof enTranslations = {
         description: "Selecione a frequência de cobrança",
         placeholder: "Escolha a frequência de cobrança",
       },
+      payOnce: {
+        label: "Pagar uma vez por 30 dias",
+        description:
+          "UPI, só na Índia. Um pagamento cobre 30 dias de um plano mensal e nunca renova.",
+      },
       prefillPaymentEmail: {
         label: "Preencher meu e-mail na página de pagamento",
         description:
@@ -224,6 +229,12 @@ export const translations: typeof enTranslations = {
       "Ao pagar com criptomoeda, verifique se a NOWPayments recebe o valor integral mostrado no checkout. Se a carteira ou corretora descontar uma taxa de saque, some essa taxa ao valor que você enviar.",
   },
   availability: {
+    upiLabel: "UPI",
+    upiDescription: "Pague uma vez por {{days}} dias. Não renova sozinho.",
+    upiUnavailable:
+      "O UPI só funciona na Índia e em planos mensais. Escolha outra forma de pagamento.",
+    cardRenewsDescription:
+      "Visa, Mastercard e outros. Renova todo mês até você cancelar.",
     whopCardLabel: "Cartão",
     whopCardDescription:
       "Visa, Mastercard e outros. Pagamento seguro pelo Whop.",

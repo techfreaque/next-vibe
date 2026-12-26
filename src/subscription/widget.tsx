@@ -48,6 +48,7 @@ import { SubscriptionAutoRenewSwitch } from "./cancel/widget";
 import { CheckoutProcessing } from "./checkout-processing";
 import type definition from "./definition";
 import { SubscriptionStatus } from "./enum";
+import { PaidOnceNotice } from "./paid-once-notice";
 import { SubscriptionPastDueNotice } from "./past-due-notice";
 import providerSwitchDefinitions from "./provider-switch/definition";
 import { useProviderSwitchOffer } from "./provider-switch/hooks";
@@ -177,7 +178,10 @@ export function SubscriptionOverviewContainer(_props: {
     !isCanceled && (subscription.cancelAtPeriodEnd || Boolean(cancelAt));
   const isPastDue = status === SubscriptionStatus.PAST_DUE || moveOfferPastDue;
   const canTurnOffRenewal =
-    isWhop && !isCanceling && Boolean(subscription.providerSubscriptionId);
+    isWhop &&
+    !subscription.oneTime &&
+    !isCanceling &&
+    Boolean(subscription.providerSubscriptionId);
   const showEndDate = isCanceling || !isPastDue || canTurnOffRenewal;
 
   const getProviderName = (provider?: string): string => {
@@ -320,7 +324,9 @@ export function SubscriptionOverviewContainer(_props: {
                   {t("billingInterval")}
                 </Div>
                 <Div className="text-lg font-semibold capitalize">
-                  {t(billingInterval)}
+                  {subscription.oneTime
+                    ? t("response.oneTime")
+                    : t(billingInterval)}
                 </Div>
               </Div>
               <Div className="p-4 rounded-lg bg-accent border">
@@ -336,7 +342,9 @@ export function SubscriptionOverviewContainer(_props: {
               {showEndDate && (
                 <Div className="p-4 rounded-lg bg-accent border">
                   <Div className="text-sm text-muted-foreground mb-1">
-                    {isCanceling ? t("endsOn") : t("nextBillingDate")}
+                    {isCanceling || subscription.oneTime
+                      ? t("endsOn")
+                      : t("nextBillingDate")}
                   </Div>
                   <Div className="text-lg font-semibold">
                     {isCanceling
@@ -381,6 +389,17 @@ export function SubscriptionOverviewContainer(_props: {
                 </Div>
               </Div>
             </Div>
+          )}
+
+          {subscription.oneTime && !isCanceled && !isCanceling && (
+            <PaidOnceNotice
+              locale={locale}
+              endsAt={subscription.currentPeriodEnd}
+              canPayAgain={
+                subscription.canPayAgain === true &&
+                !checkoutVisibility.cardPaymentsBlocked
+              }
+            />
           )}
 
           {isPastDue && (

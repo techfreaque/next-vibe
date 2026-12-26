@@ -405,6 +405,11 @@ export const translations = {
         description: "Select billing frequency",
         placeholder: "Choose billing interval",
       },
+      payOnce: {
+        label: "Pay once for 30 days",
+        description:
+          "UPI in India only. One payment covers 30 days of a monthly plan and never renews.",
+      },
       prefillPaymentEmail: {
         label: "Fill in my email on the payment page",
         description:
@@ -455,6 +460,9 @@ export const translations = {
     retryPaymentUrl: "Retry Payment URL",
     cardCountry: "Card Country",
     recentCardAuthFailure: "Recent Card Authentication Failure",
+    oneTime: "Paid Once",
+    canPayAgain: "Can Pay Again",
+    upiAvailable: "UPI Available",
     checkoutProviders: "Available Payment Methods",
     nowPaymentsAcceptsCards: "Crypto Checkout Takes Cards",
     cardPaymentsBlocked: "Card Payments Blocked",
@@ -478,6 +486,7 @@ export const translations = {
   errors: {
     tierChange: {
       notActive: "Your plan is not active. Start a new plan instead.",
+      oneTime: "This plan was paid once. Pick your new plan when it ends.",
       cryptoNotSupported:
         "Crypto plans can't switch mid-period. Pick your new plan when this one ends.",
       paymentRequired:
@@ -581,6 +590,17 @@ export const translations = {
   },
 
   // Email translations
+  payOnce: {
+    picked: "{{plan}}: {{credits}} credits for {{days}} days",
+    credits: "{{credits}} credits for {{days}} days",
+    note: "With UPI you pay once for {{days}} days and it doesn't renew by itself. A card renews every month.",
+    status: "Paid once, runs until {{date}}. It doesn't renew by itself.",
+    payAgain: "Pay for the next {{days}} days",
+    payAgainHint:
+      "The new {{days}} days start on {{date}}, so you lose nothing.",
+    nothingToCancel:
+      "This plan was paid once and ends by itself. There is nothing to cancel.",
+  },
   email: {
     success: {
       headline: "You're in. Uncensored, no lectures.",
@@ -604,6 +624,8 @@ export const translations = {
       included: {
         title: "Your subscription includes:",
         credits: "{{subscriptionCredits}} credits per month (auto-renewed)",
+        creditsOnce: "{{subscriptionCredits}} credits, ready to use now",
+        ends: "Paid once, runs until {{date}}. It doesn't renew by itself",
         nolimits: "No daily limits. Spend your credits whenever you want",
         uncensored:
           "Access to uncensored AI models for controversial questions, critical debates and taboo topics",
@@ -615,6 +637,7 @@ export const translations = {
         description:
           "If you need extra credits, you can buy {{packCredits}} credits for {{packPrice}} at any time. They add to your monthly balance and never expire.",
       },
+      manageOnce: "See your plan anytime in",
       manage: "Manage or cancel your subscription anytime in",
       manageLink: "your account settings",
       signoff: "Happy chatting,\nThe {{appName}} Team",

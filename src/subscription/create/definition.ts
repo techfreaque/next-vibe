@@ -97,6 +97,14 @@ const { POST } = createEndpoint({
         hidden: true,
         schema: z.boolean().default(true),
       }),
+      payOnce: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "form.fields.payOnce.label" as const,
+        description: "form.fields.payOnce.description" as const,
+        hidden: true,
+        schema: z.boolean().default(false),
+      }),
       catalogProductId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.ENTITY_PICKER,

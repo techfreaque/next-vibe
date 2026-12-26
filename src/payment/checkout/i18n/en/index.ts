@@ -29,6 +29,11 @@ export const translations = {
         description: "Select billing frequency",
         placeholder: "Choose billing interval",
       },
+      payOnce: {
+        label: "Pay once for 30 days",
+        description:
+          "UPI in India only. One payment covers 30 days of a monthly plan and never renews.",
+      },
       prefillPaymentEmail: {
         label: "Fill in my email on the payment page",
         description:
@@ -222,6 +227,12 @@ export const translations = {
       "For crypto payments, make sure NOWPayments receives the full amount shown at checkout. If your wallet or exchange deducts a withdrawal fee, add that fee to the amount you send.",
   },
   availability: {
+    upiLabel: "UPI",
+    upiDescription: "Paid once for {{days}} days. It doesn't renew by itself.",
+    upiUnavailable:
+      "UPI only works in India and for monthly plans. Pick another way to pay.",
+    cardRenewsDescription:
+      "Visa, Mastercard and more. Renews every month until you cancel.",
     whopCardLabel: "Card",
     whopCardDescription: "Visa, Mastercard and more. Secure checkout by Whop.",
     cardPaused: "Card payments are paused for now. Crypto works right away.",

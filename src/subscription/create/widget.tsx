@@ -169,12 +169,15 @@ export function SubscriptionCreateContainer(): JSX.Element {
     nowPaymentsAcceptsCards: boolean;
     cardPaymentsBlocked: boolean | undefined;
     cryptoMinUsd: number | undefined;
+    upiAvailable: boolean;
   } | null>(null);
   const checkoutProviders =
     liveCheckout?.providers ?? currentSubscription?.checkoutProviders;
   const nowPaymentsAcceptsCards =
     liveCheckout?.nowPaymentsAcceptsCards ??
     currentSubscription?.nowPaymentsAcceptsCards === true;
+  const upiAvailable =
+    liveCheckout?.upiAvailable ?? currentSubscription?.upiAvailable === true;
   // Crypto floor from the live NOWPayments minimums: below it no coin takes
   // the amount. The coin itself is picked on the NOWPayments page.
   const cryptoMinUsd =
@@ -241,6 +244,7 @@ export function SubscriptionCreateContainer(): JSX.Element {
           nowPaymentsAcceptsCards: fresh.data.nowPaymentsAcceptsCards === true,
           cardPaymentsBlocked: fresh.data.cardPaymentsBlocked,
           cryptoMinUsd: fresh.data.cryptoMinUsd,
+          upiAvailable: fresh.data.upiAvailable === true,
         });
       }
       if (fresh.data.status === SubscriptionStatus.ACTIVE) {
@@ -261,23 +265,38 @@ export function SubscriptionCreateContainer(): JSX.Element {
     });
   };
 
-  const handleSubProviderSelect = (
+  const openPlanCheckout = (
+    plan: typeof SubscriptionPlanValue,
+    interval: PlanInterval,
     provider: typeof PaymentProviderValue,
     prefillPaymentEmail: boolean,
+    payOnce: boolean,
   ): void => {
-    setIsSubProviderModalOpen(false);
-    if (!pendingPlan) {
-      return;
-    }
-    form.setValue("plan", pendingPlan.plan, { shouldDirty: true });
-    form.setValue("billingInterval", pendingPlan.interval, {
-      shouldDirty: true,
-    });
+    form.setValue("plan", plan, { shouldDirty: true });
+    form.setValue("billingInterval", interval, { shouldDirty: true });
     form.setValue("provider", provider, { shouldDirty: true });
     form.setValue("prefillPaymentEmail", prefillPaymentEmail, {
       shouldDirty: true,
     });
+    form.setValue("payOnce", payOnce, { shouldDirty: true });
     onSubmit?.();
+  };
+
+  const handleSubProviderSelect = (
+    provider: typeof PaymentProviderValue,
+    prefillPaymentEmail: boolean,
+    payOnce = false,
+  ): void => {
+    setIsSubProviderModalOpen(false);
+    if (pendingPlan) {
+      openPlanCheckout(
+        pendingPlan.plan,
+        pendingPlan.interval,
+        provider,
+        prefillPaymentEmail,
+        payOnce,
+      );
+    }
   };
 
   // Admin-add credits endpoint
@@ -434,6 +453,16 @@ export function SubscriptionCreateContainer(): JSX.Element {
       subscription={currentSubscription}
       modelCount={totalModelCount}
       onStart={handleSubscribe}
+      onPayAgain={(plan) =>
+        openPlanCheckout(
+          plan,
+          BillingInterval.MONTHLY,
+          PaymentProvider.WHOP,
+          true,
+          true,
+        )
+      }
+      upiAvailable={upiAvailable && !cardPaymentsBlocked}
       startPending={
         checkingSubscription ||
         subSubmitting === true ||
@@ -584,6 +613,9 @@ export function SubscriptionCreateContainer(): JSX.Element {
         cardPaymentsBlocked={cardPaymentsBlocked}
         cryptoMinUsd={cryptoMinUsd}
         amountUsd={pendingPlanUsd}
+        upiAvailable={
+          upiAvailable && pendingPlan?.interval === BillingInterval.MONTHLY
+        }
         onSelect={handleSubProviderSelect}
       />
 

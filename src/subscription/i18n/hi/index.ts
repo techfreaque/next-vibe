@@ -385,6 +385,11 @@ export const translations: typeof enTranslations = {
         description: "बिलिंग की आवृत्ति चुनें",
         placeholder: "बिलिंग अवधि चुनें",
       },
+      payOnce: {
+        label: "30 दिनों के लिए एक बार पेमेंट",
+        description:
+          "सिर्फ़ भारत में UPI से। एक पेमेंट में मासिक प्लान के 30 दिन, यह कभी रिन्यू नहीं होता।",
+      },
       prefillPaymentEmail: {
         label: "पेमेंट पेज पर मेरा ईमेल भर दें",
         description:
@@ -434,6 +439,9 @@ export const translations: typeof enTranslations = {
     retryPaymentUrl: "पेमेंट दोबारा करने का लिंक",
     cardCountry: "कार्ड का देश",
     recentCardAuthFailure: "हाल में कार्ड ऑथेंटिकेशन फेल हुआ",
+    oneTime: "एक बार का पेमेंट",
+    canPayAgain: "दोबारा पेमेंट हो सकता है",
+    upiAvailable: "UPI उपलब्ध",
     checkoutProviders: "उपलब्ध पेमेंट तरीके",
     nowPaymentsAcceptsCards: "क्रिप्टो चेकआउट में कार्ड चलता है",
     cardPaymentsBlocked: "कार्ड पेमेंट बंद है",
@@ -456,6 +464,7 @@ export const translations: typeof enTranslations = {
   errors: {
     tierChange: {
       notActive: "आपका प्लान एक्टिव नहीं है। इसके बजाय नया प्लान शुरू करें।",
+      oneTime: "इस प्लान का पेमेंट एक बार हुआ है। इसके ख़त्म होने पर नया प्लान चुनें।",
       cryptoNotSupported:
         "क्रिप्टो प्लान अवधि के बीच में नहीं बदले जा सकते। यह प्लान ख़त्म होने पर नया प्लान चुनें।",
       paymentRequired:
@@ -555,6 +564,17 @@ export const translations: typeof enTranslations = {
     paused: "रुका हुआ",
   },
 
+  payOnce: {
+    picked: "{{plan}}: {{days}} दिनों के लिए {{credits}} क्रेडिट",
+    credits: "{{days}} दिनों के लिए {{credits}} क्रेडिट",
+    note: "UPI से आप {{days}} दिनों के लिए एक बार पेमेंट करते हैं, यह अपने आप रिन्यू नहीं होता। कार्ड से हर महीने रिन्यू होता है।",
+    status: "एक बार का पेमेंट, {{date}} तक चालू। अपने आप रिन्यू नहीं होगा।",
+    payAgain: "अगले {{days}} दिनों का पेमेंट करें",
+    payAgainHint:
+      "नए {{days}} दिन {{date}} से शुरू होंगे, आपका एक भी दिन बेकार नहीं जाएगा।",
+    nothingToCancel:
+      "इस प्लान का पेमेंट एक बार हुआ है और यह अपने आप ख़त्म हो जाएगा। रद्द करने की ज़रूरत नहीं।",
+  },
   email: {
     success: {
       headline: "आप अंदर हैं। अनसेंसर्ड, कोई लेक्चर नहीं।",
@@ -578,6 +598,8 @@ export const translations: typeof enTranslations = {
       included: {
         title: "आपकी सदस्यता में शामिल है:",
         credits: "हर महीने {{subscriptionCredits}} क्रेडिट (अपने आप रिन्यू)",
+        creditsOnce: "{{subscriptionCredits}} क्रेडिट, अभी से इस्तेमाल करें",
+        ends: "एक बार का पेमेंट, {{date}} तक चालू। अपने आप रिन्यू नहीं होगा",
         nolimits: "कोई दैनिक सीमा नहीं। अपने क्रेडिट जब चाहें खर्च करें",
         uncensored:
           "विवादित सवालों, आलोचनात्मक बहस और वर्जित विषयों के लिए बिना सेंसर वाले AI मॉडल तक पहुँच",
@@ -589,6 +611,7 @@ export const translations: typeof enTranslations = {
         description:
           "अगर आपको अतिरिक्त क्रेडिट चाहिए, तो आप कभी भी {{packPrice}} में {{packCredits}} क्रेडिट खरीद सकते हैं। ये आपके मासिक बैलेंस में जुड़ते हैं और कभी खत्म नहीं होते।",
       },
+      manageOnce: "अपना प्लान कभी भी यहाँ देखें:",
       manage: "अपना सब्सक्रिप्शन कभी भी मैनेज या रद्द करें:",
       manageLink: "आपकी अकाउंट सेटिंग्स",
       signoff: "चैट मुबारक,\n{{appName}} टीम",

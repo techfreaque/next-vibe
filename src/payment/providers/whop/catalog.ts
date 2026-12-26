@@ -17,6 +17,8 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
+import { ONE_TIME_PLAN_DAYS } from "@/subscription/one-time-plan";
+
 import { scopedTranslation as productsScopedTranslation } from "../../../products/i18n";
 import {
   CREDIT_PACK_PRODUCT_IDS,
@@ -50,6 +52,9 @@ const MONTH_DAYS = 30;
 const YEAR_DAYS = 365;
 const fixedWhopVariantSchema = whopVariantSchema.extend({
   adaptive_pricing_enabled: z.literal(false),
+});
+const adaptiveWhopVariantSchema = whopVariantSchema.extend({
+  adaptive_pricing_enabled: z.literal(true),
 });
 
 /** Stable key of one sellable variant (same shape as the Stripe lookup key). */
@@ -97,6 +102,18 @@ export function whopVariantSpec(params: {
   };
 }
 
+/**
+ * A plan sold as one payment for 30 days. Whop takes UPI only for one-time
+ * payments in INR, so this variant (alone) lets Whop show and charge the
+ * same price in the buyer's currency.
+ */
+function isOneTimePlanSpec(spec: WhopVariantSpec): boolean {
+  return (
+    spec.interval === "one_time" &&
+    productsRepository.getProductDefinitions()[spec.productId].isSubscription
+  );
+}
+
 /** Every variant the shop sells: tiers x intervals x currencies, packs x currencies. */
 export function allWhopVariantSpecs(): WhopVariantSpec[] {
   const definitions = productsRepository.getProductDefinitions();
@@ -135,6 +152,14 @@ export function allWhopVariantSpecs(): WhopVariantSpec[] {
       add(productId, "year", Object.values(definition.yearlyPriceByCountry));
     }
   }
+  // The 30-day plan for UPI, in the price Indian buyers see.
+  for (const productId of SUBSCRIPTION_TIER_PRODUCT_IDS) {
+    if (productsRepository.canPurchase(productId)) {
+      add(productId, "one_time", [
+        definitions[productId].priceByCountry.GLOBAL,
+      ]);
+    }
+  }
   for (const productId of CREDIT_PACK_PRODUCT_IDS) {
     const definition = definitions[productId];
     add(
@@ -154,7 +179,9 @@ function variantTitle(spec: WhopVariantSpec): string {
       ? "monthly"
       : spec.interval === "year"
         ? "yearly"
-        : "pack";
+        : isOneTimePlanSpec(spec)
+          ? `${ONE_TIME_PLAN_DAYS} days`
+          : "pack";
   return `${interval} ${Number(minorToDecimal(spec.amountMinor))} ${spec.currency.toUpperCase()}`.slice(
     0,
     30,
@@ -394,7 +421,7 @@ export async function listWhopAccountingVariants(): Promise<
       accountId: catalog.data.accountId,
       variants: allWhopVariantSpecs().flatMap((spec) => {
         const variant = catalog.data.variants.get(spec.key);
-        return variant?.adaptive_pricing_enabled === false
+        return variant?.adaptive_pricing_enabled === isOneTimePlanSpec(spec)
           ? [{ id: variant.id, spec }]
           : [];
       }),
@@ -490,17 +517,21 @@ export async function ensureWhopVariant(
       currency: spec.currency,
       amountMinor: spec.amountMinor,
     };
+    const adaptive = isOneTimePlanSpec(spec);
+    const variantSchema = adaptive
+      ? adaptiveWhopVariantSchema
+      : fixedWhopVariantSchema;
     let existing = state.variants.get(spec.key);
     if (
       existing &&
       options.create &&
-      existing.adaptive_pricing_enabled !== false
+      existing.adaptive_pricing_enabled !== adaptive
     ) {
       const updated = await whopRequest({
         method: "PATCH",
         path: `/variants/${existing.id}`,
-        schema: fixedWhopVariantSchema,
-        body: { adaptive_pricing_enabled: false },
+        schema: variantSchema,
+        body: { adaptive_pricing_enabled: adaptive },
       });
       if (!updated.ok) {
         return updated;
@@ -537,7 +568,7 @@ export async function ensureWhopVariant(
     const created = await whopRequest({
       method: "POST",
       path: "/variants",
-      schema: fixedWhopVariantSchema,
+      schema: variantSchema,
       idempotencyKey: `ub-variant-v2-${state.accountId}-${spec.key}`,
       body: {
         account_id: state.accountId,
@@ -550,10 +581,14 @@ export async function ensureWhopVariant(
               initial_price: 0,
               renewal_price: price,
             }
-          : { initial_price: price }),
+          : {
+              initial_price: price,
+              ...(adaptive ? { expiration_days: ONE_TIME_PLAN_DAYS } : {}),
+            }),
         currency: spec.currency,
-        // The shop already selects the currency and price for each checkout.
-        adaptive_pricing_enabled: false,
+        // The shop already selects the currency and price for each checkout,
+        // except for UPI, which only takes INR (isOneTimePlanSpec).
+        adaptive_pricing_enabled: adaptive,
         visibility: WHOP_VARIANT_VISIBILITY,
         unlimited_stock: true,
         metadata: { ubKey: spec.key, ubProductId: spec.productId },

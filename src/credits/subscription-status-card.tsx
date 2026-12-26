@@ -40,6 +40,7 @@ import { SubscriptionAutoRenewSwitch } from "@/subscription/cancel/widget";
 import { type SubscriptionGetResponseOutput } from "@/subscription/definition";
 import { SubscriptionStatus } from "@/subscription/enum";
 import { scopedTranslation as subscriptionScopedTranslation } from "@/subscription/i18n";
+import { PaidOnceNotice } from "@/subscription/paid-once-notice";
 import { SubscriptionPastDueNotice } from "@/subscription/past-due-notice";
 import providerSwitchDefinitions from "@/subscription/provider-switch/definition";
 import { useProviderSwitchOffer } from "@/subscription/provider-switch/hooks";
@@ -111,6 +112,7 @@ export function SubscriptionStatusCard({
   const isPastDue = status === SubscriptionStatus.PAST_DUE || moveOfferPastDue;
   const canTurnOffRenewal =
     isWhop &&
+    !initialSubscription.oneTime &&
     !isCanceling &&
     Boolean(initialSubscription.providerSubscriptionId);
   const showEndDate = isCanceling || !isPastDue || canTurnOffRenewal;
@@ -262,7 +264,9 @@ export function SubscriptionStatusCard({
                   {t("subscription.billingInterval")}
                 </Div>
                 <Div className="text-lg font-semibold capitalize">
-                  {subscriptionT(billingInterval)}
+                  {initialSubscription.oneTime
+                    ? subscriptionT("response.oneTime")
+                    : subscriptionT(billingInterval)}
                 </Div>
               </Div>
               <Div className="p-4 rounded-lg bg-accent border">
@@ -278,7 +282,7 @@ export function SubscriptionStatusCard({
               {showEndDate && (
                 <Div className="p-4 rounded-lg bg-accent border">
                   <Div className="text-sm text-muted-foreground mb-1">
-                    {isCanceling
+                    {isCanceling || initialSubscription.oneTime
                       ? t("subscription.endsOn")
                       : t("subscription.nextBillingDate")}
                   </Div>
@@ -327,6 +331,17 @@ export function SubscriptionStatusCard({
                 </Div>
               </Div>
             </Div>
+          )}
+
+          {initialSubscription.oneTime && !isCanceled && !isCanceling && (
+            <PaidOnceNotice
+              locale={locale}
+              endsAt={initialSubscription.currentPeriodEnd}
+              canPayAgain={
+                initialSubscription.canPayAgain === true &&
+                !checkoutVisibility.cardPaymentsBlocked
+              }
+            />
           )}
 
           {isPastDue && (

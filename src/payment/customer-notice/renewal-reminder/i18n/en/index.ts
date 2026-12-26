@@ -9,6 +9,9 @@ export const translations = {
       "Mails Whop subscribers 3 days before their plan renews, once per billing period. Dry run lists who is due and sends nothing.",
     taskDescription:
       "Hourly: mail Whop subscribers 3 days before their plan renews",
+    endingPlans: "Plans paid once",
+    endingPlansHint:
+      "Also mail plans that end instead of renewing (UPI), with a link to pay again",
     dryRun: "Dry run",
     dryRunHint: "List who is due without sending anything",
     due: "Due",

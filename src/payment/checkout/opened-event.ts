@@ -25,6 +25,8 @@ export const CHECKOUT_OPENED_META = {
   productId: "productId",
   planId: "planId",
   interval: "interval",
+  /** Plan paid once for 30 days with UPI instead of a subscription. */
+  payOnce: "payOnce",
   quantity: "quantity",
   sessionId: "sessionId",
   userId: "userId",
@@ -39,6 +41,7 @@ export interface CheckoutOpenedEvent {
   productId: string;
   planId?: string;
   interval: string;
+  payOnce?: boolean;
   quantity?: number;
   sessionId: string;
 }
@@ -57,6 +60,9 @@ export function checkoutOpenedMetadata(
   };
   if (event.planId) {
     meta[CHECKOUT_OPENED_META.planId] = event.planId;
+  }
+  if (event.payOnce) {
+    meta[CHECKOUT_OPENED_META.payOnce] = true;
   }
   if (event.quantity !== undefined) {
     meta[CHECKOUT_OPENED_META.quantity] = event.quantity;

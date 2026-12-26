@@ -31,6 +31,7 @@ export async function activateCheckoutSubscription(
     | "providerSubscriptionId"
     | "currentPeriodStart"
     | "currentPeriodEnd"
+    | "interval"
   >,
 ): Promise<void> {
   await tx

@@ -14,6 +14,7 @@ export const translations = {
         delayedPaymentFailed: "Delayed payment failed",
         paymentFailed: "Renewal payment failed",
         cancelScheduled: "Plan canceled, active until period end",
+        planEndsSoon: "Plan paid once ends soon",
         renewalReminder: "Renewal reminder",
         planEnded: "Plan ended",
       },
@@ -120,6 +121,15 @@ export const translations = {
       body: "{{itemName}} renews on {{date}}. Your card is charged again that day and your monthly credits refill.",
       next: "Keeping it? Nothing to do. To stop the renewal, open your subscription page before {{date}}.",
       cta: "Open your subscription",
+    },
+    planEndsSoon: {
+      subject: "Your {{appName}} plan ends on {{date}}",
+      previewText:
+        "{{itemName}} runs until {{date}}. Keep it with one payment.",
+      headline: "Your plan ends soon",
+      body: "{{itemName}} runs until {{date}}. You paid it once, so nothing is charged automatically.",
+      next: "Want to keep going? Pay for the next 30 days now. They start when your current days are used up. If not, just let it end.",
+      cta: "Keep my plan",
     },
     planEnded: {
       subject: "Your {{appName}} plan has ended",

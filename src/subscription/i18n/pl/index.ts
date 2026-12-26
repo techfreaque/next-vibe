@@ -408,6 +408,11 @@ export const translations: typeof enTranslations = {
         description: "Wybierz częstotliwość rozliczeń",
         placeholder: "Wybierz okres rozliczeniowy",
       },
+      payOnce: {
+        label: "Zapłać raz za 30 dni",
+        description:
+          "UPI, tylko w Indiach. Jedna płatność obejmuje 30 dni planu miesięcznego i nigdy się nie odnawia.",
+      },
       prefillPaymentEmail: {
         label: "Wpisz mój e-mail na stronie płatności",
         description:
@@ -458,6 +463,9 @@ export const translations: typeof enTranslations = {
     retryPaymentUrl: "Link do ponownej płatności",
     cardCountry: "Kraj karty",
     recentCardAuthFailure: "Niedawno nieudane potwierdzenie karty",
+    oneTime: "Opłacony jednorazowo",
+    canPayAgain: "Można opłacić ponownie",
+    upiAvailable: "UPI dostępne",
     checkoutProviders: "Dostępne metody płatności",
     nowPaymentsAcceptsCards: "Checkout krypto przyjmuje karty",
     cardPaymentsBlocked: "Płatności kartą zablokowane",
@@ -481,6 +489,8 @@ export const translations: typeof enTranslations = {
   errors: {
     tierChange: {
       notActive: "Twój plan nie jest aktywny. Zacznij nowy plan.",
+      oneTime:
+        "Ten plan został opłacony jednorazowo. Wybierz nowy, gdy się skończy.",
       cryptoNotSupported:
         "Planów opłaconych kryptowalutą nie da się zmienić w trakcie okresu. Wybierz nowy plan, gdy ten się skończy.",
       paymentRequired:
@@ -584,6 +594,17 @@ export const translations: typeof enTranslations = {
   },
 
   // Email translations
+  payOnce: {
+    picked: "{{plan}}: {{credits}} kredytów na {{days}} dni",
+    credits: "{{credits}} kredytów na {{days}} dni",
+    note: "Przez UPI płacisz raz za {{days}} dni i plan nie odnawia się sam. Przy płatności kartą odnawia się co miesiąc.",
+    status: "Opłacony jednorazowo, działa do {{date}}. Nie odnowi się sam.",
+    payAgain: "Opłać kolejne {{days}} dni",
+    payAgainHint:
+      "Nowe {{days}} dni zaczną się {{date}}, więc nic nie tracisz.",
+    nothingToCancel:
+      "Ten plan został opłacony jednorazowo i sam się skończy. Nie trzeba niczego anulować.",
+  },
   email: {
     success: {
       headline: "Jesteś w środku. Bez cenzury, bez wykładów.",
@@ -608,6 +629,9 @@ export const translations: typeof enTranslations = {
         title: "Twoja subskrypcja obejmuje:",
         credits:
           "{{subscriptionCredits}} kredytów miesięcznie (automatyczne odnowienie)",
+        creditsOnce:
+          "Kredyty do wykorzystania od razu: {{subscriptionCredits}}",
+        ends: "Opłacony jednorazowo, działa do {{date}}. Nie odnowi się sam",
         nolimits: "Bez dziennych limitów. Używasz kredytów, kiedy chcesz",
         uncensored:
           "Dostęp do niecenzurowanych modeli AI do kontrowersyjnych pytań, krytycznych dyskusji i tematów tabu",
@@ -619,6 +643,7 @@ export const translations: typeof enTranslations = {
         description:
           "Jeśli potrzebujesz dodatkowych kredytów, możesz w każdej chwili kupić {{packCredits}} kredytów za {{packPrice}}. Dodają się do miesięcznego salda i nie wygasają.",
       },
+      manageOnce: "Swój plan sprawdzisz w każdej chwili w",
       manage: "Zarządzaj lub anuluj subskrypcję w dowolnym momencie w",
       manageLink: "ustawieniach konta",
       signoff: "Miłych rozmów,\nZespół {{appName}}",

@@ -412,6 +412,11 @@ export const translations: typeof enTranslations = {
         description: "Seleziona la frequenza di fatturazione",
         placeholder: "Scegli la frequenza di fatturazione",
       },
+      payOnce: {
+        label: "Paga una volta per 30 giorni",
+        description:
+          "UPI, solo in India. Un pagamento copre 30 giorni di un piano mensile e non si rinnova mai.",
+      },
       prefillPaymentEmail: {
         label: "Inserisci la mia email nella pagina di pagamento",
         description:
@@ -462,6 +467,9 @@ export const translations: typeof enTranslations = {
     retryPaymentUrl: "Link per ripetere il pagamento",
     cardCountry: "Paese della carta",
     recentCardAuthFailure: "Recente autenticazione della carta non riuscita",
+    oneTime: "Pagato una volta",
+    canPayAgain: "Si può pagare di nuovo",
+    upiAvailable: "UPI disponibile",
     checkoutProviders: "Metodi di pagamento disponibili",
     nowPaymentsAcceptsCards: "Il pagamento crypto accetta carte",
     cardPaymentsBlocked: "Pagamenti con carta bloccati",
@@ -485,6 +493,8 @@ export const translations: typeof enTranslations = {
   errors: {
     tierChange: {
       notActive: "Il tuo piano è inattivo. Attiva un nuovo piano.",
+      oneTime:
+        "Questo piano è stato pagato una sola volta. Scegli quello nuovo quando termina.",
       cryptoNotSupported:
         "Non puoi cambiare piano a metà periodo se paghi in criptovaluta. Scegli il nuovo piano alla scadenza di quello attuale.",
       paymentRequired:
@@ -589,6 +599,18 @@ export const translations: typeof enTranslations = {
   },
 
   // Email translations
+  payOnce: {
+    picked: "{{plan}}: {{credits}} crediti per {{days}} giorni",
+    credits: "{{credits}} crediti per {{days}} giorni",
+    note: "Con UPI paghi una volta per {{days}} giorni e non si rinnova da solo. Con la carta si rinnova ogni mese.",
+    status:
+      "Pagato una volta, attivo fino al {{date}}. Non si rinnova da solo.",
+    payAgain: "Paga i prossimi {{days}} giorni",
+    payAgainHint:
+      "I nuovi {{days}} giorni iniziano il {{date}}: non ne perdi nessuno.",
+    nothingToCancel:
+      "Questo piano è stato pagato una sola volta e termina da solo. Non c'è nulla da disdire.",
+  },
   email: {
     success: {
       headline: "Ci sei. Senza censura, zero prediche.",
@@ -613,6 +635,8 @@ export const translations: typeof enTranslations = {
         title: "Il tuo abbonamento include:",
         credits:
           "{{subscriptionCredits}} crediti al mese, con rinnovo automatico",
+        creditsOnce: "{{subscriptionCredits}} crediti, subito disponibili",
+        ends: "Pagato una volta, attivo fino al {{date}}. Non si rinnova da solo",
         nolimits: "Nessun limite giornaliero. Usa i crediti quando vuoi",
         uncensored:
           "Accesso a modelli di IA senza censura per domande controverse, discussioni critiche e temi tabù",
@@ -624,6 +648,7 @@ export const translations: typeof enTranslations = {
         description:
           "Se ti servono crediti aggiuntivi, puoi acquistare {{packCredits}} crediti a {{packPrice}} in qualsiasi momento. Si aggiungono al saldo mensile e non scadono.",
       },
+      manageOnce: "Trovi il tuo piano quando vuoi nelle",
       manage: "Gestisci o disdici l’abbonamento quando vuoi dalle",
       manageLink: "impostazioni del tuo account",
       signoff: "Buone chat,\nIl team di {{appName}}",

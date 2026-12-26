@@ -204,6 +204,15 @@ describe("getPlanChangePath", () => {
         checkoutProviders: all,
       }),
     ).toBe("crypto");
+    // Paid once with UPI: Whop has nothing to change or renew.
+    expect(
+      getPlanChangePath({
+        ...base,
+        provider: PaymentProvider.WHOP,
+        oneTime: true,
+        checkoutProviders: all,
+      }),
+    ).toBe("oneTime");
     expect(
       getPlanChangePath({
         ...base,

@@ -16,6 +16,7 @@ export const translations: typeof enTranslations = {
         delayedPaymentFailed: "El pago pendiente no se completó",
         paymentFailed: "Pago de renovación fallido",
         cancelScheduled: "Plan cancelado, activo hasta fin de periodo",
+        planEndsSoon: "El plan de pago único termina pronto",
         renewalReminder: "Aviso de renovación",
         planEnded: "Plan terminado",
       },
@@ -122,6 +123,15 @@ export const translations: typeof enTranslations = {
       body: "{{itemName}} se renueva el {{date}}. Ese día volvemos a cobrar en tu tarjeta y se recargan tus créditos mensuales.",
       next: "¿Te quedas? No tienes que hacer nada. Para detener la renovación, abre tu página de suscripción antes del {{date}}.",
       cta: "Abrir mi suscripción",
+    },
+    planEndsSoon: {
+      subject: "Tu plan de {{appName}} termina el {{date}}",
+      previewText:
+        "{{itemName}} está activo hasta el {{date}}. Sigue con un solo pago.",
+      headline: "Tu plan termina pronto",
+      body: "{{itemName}} está activo hasta el {{date}}. Lo pagaste una sola vez, así que no cobramos nada automáticamente.",
+      next: "¿Quieres seguir? Paga ahora los próximos 30 días: empiezan cuando se acaben los actuales. Si no, déjalo terminar.",
+      cta: "Seguir con mi plan",
     },
     planEnded: {
       subject: "Tu plan de {{appName}} ha terminado",

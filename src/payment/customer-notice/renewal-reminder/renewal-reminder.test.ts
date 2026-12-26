@@ -230,6 +230,25 @@ describe("renewal reminder", () => {
     expect(sent).toHaveLength(1);
   });
 
+  it("asks for a plan paid once only on request, with a link to pay again", async () => {
+    sent.length = 0;
+    await setPeriodEnd(2.2, { interval: "one_time" });
+    expect(await isDue()).toBe(false);
+    const [due] = (await RenewalReminderRepository.findDue(NOW, true)).filter(
+      (row) => row.id === subscriptionId,
+    );
+    expect(due).toBeDefined();
+    if (due) {
+      expect(await RenewalReminderRepository.remind(due, logger)).toBe("sent");
+    }
+    const [mail] = sent;
+    const html = mail ? await render(mail.jsx) : "";
+    expect(mail?.subject).not.toContain("verlängert");
+    expect(html).toContain("/de-DE/subscription/buy");
+    expect(html).not.toContain("Karte");
+    await setPeriodEnd(2, { interval: "month" });
+  });
+
   it("reports a plan without a paid payment instead of mailing", async () => {
     sent.length = 0;
     await db

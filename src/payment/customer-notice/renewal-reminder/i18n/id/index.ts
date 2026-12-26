@@ -11,6 +11,9 @@ export const translations: typeof enTranslations = {
       "Mengirim email ke pelanggan Whop 3 hari sebelum paket diperpanjang, sekali per periode tagihan. Uji coba menampilkan siapa yang jatuh tempo tanpa mengirim apa pun.",
     taskDescription:
       "Tiap jam: kirim email ke pelanggan Whop 3 hari sebelum perpanjangan",
+    endingPlans: "Paket sekali bayar",
+    endingPlansHint:
+      "Kirim juga ke pemilik paket yang berakhir tanpa diperpanjang (UPI), dengan tautan untuk bayar lagi",
     dryRun: "Uji coba",
     dryRunHint: "Tampilkan siapa yang jatuh tempo tanpa mengirim",
     due: "Jatuh tempo",

@@ -36,8 +36,10 @@ import {
   getSubscriptionTiers,
   getTierProductForPlan,
 } from "@/products/repository-client";
-import { SubscriptionStatus } from "@/subscription/enum";
+import { BillingInterval, SubscriptionStatus } from "@/subscription/enum";
 import { useSubscription } from "@/subscription/hooks";
+import { scopedTranslation as subscriptionScopedTranslation } from "@/subscription/i18n";
+import { ONE_TIME_PLAN_DAYS } from "@/subscription/one-time-plan";
 
 import { scopedTranslation } from "../i18n";
 
@@ -73,6 +75,7 @@ export function PurchaseSuccessView({
   initialCredits: CreditsGetResponseOutput | null;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
+  const { t: subscriptionT } = subscriptionScopedTranslation.scopedT(locale);
   const { t: productsT } = productsScopedTranslation.scopedT(locale);
   const subscriptionRead = useSubscription(logger, user).read;
   const credits = useCredits(user, logger, initialCredits ?? undefined);
@@ -115,7 +118,8 @@ export function PurchaseSuccessView({
   const periodEnd = subscription?.currentPeriodEnd
     ? formatSimpleDate(new Date(subscription.currentPeriodEnd), locale)
     : null;
-  const renews = subscription?.cancelAtPeriodEnd !== true;
+  const renews =
+    subscription?.cancelAtPeriodEnd !== true && !subscription?.oneTime;
   // Only Whop renewals get our reminder mail (Stripe is paused, crypto
   // renewals are paid by hand).
   const showReminder =
@@ -149,9 +153,15 @@ export function PurchaseSuccessView({
               <Div className="flex flex-col sm:items-end">
                 {tier && (
                   <Span>
-                    {t("subscription.purchaseSuccess.creditsMonthly", {
-                      credits: tier.creditsLabel,
-                    })}
+                    {subscription?.oneTime &&
+                    subscription.billingInterval !== BillingInterval.YEARLY
+                      ? subscriptionT("payOnce.credits", {
+                          credits: tier.creditsLabel,
+                          days: ONE_TIME_PLAN_DAYS,
+                        })
+                      : t("subscription.purchaseSuccess.creditsMonthly", {
+                          credits: tier.creditsLabel,
+                        })}
                   </Span>
                 )}
                 {creditsBooked ? (
@@ -193,6 +203,14 @@ export function PurchaseSuccessView({
           )}
         </Div>
 
+        {isPlan && subscription?.oneTime && periodEnd && (
+          <Span
+            className="text-sm text-muted-foreground"
+            data-testid="purchase-paid-once"
+          >
+            {subscriptionT("payOnce.status", { date: periodEnd })}
+          </Span>
+        )}
         {showReminder && (
           <Div
             className="flex items-start gap-2 text-sm text-muted-foreground"

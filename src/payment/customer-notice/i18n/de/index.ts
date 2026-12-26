@@ -16,6 +16,7 @@ export const translations: typeof enTranslations = {
         delayedPaymentFailed: "Ausstehende Zahlung fehlgeschlagen",
         paymentFailed: "Verlängerung fehlgeschlagen",
         cancelScheduled: "Abo gekündigt, aktiv bis Periodenende",
+        planEndsSoon: "Einmalig bezahlte Laufzeit endet bald",
         renewalReminder: "Erinnerung vor der Verlängerung",
         planEnded: "Abo beendet",
       },
@@ -123,6 +124,15 @@ export const translations: typeof enTranslations = {
       body: "{{itemName}} verlängert sich am {{date}}. An diesem Tag buchen wir erneut von deiner Karte ab und deine Monats-Credits werden aufgefüllt.",
       next: "Du willst weitermachen? Dann musst du nichts tun. Willst du die Verlängerung stoppen, öffne vor dem {{date}} deine Abo-Seite.",
       cta: "Zur Abo-Seite",
+    },
+    planEndsSoon: {
+      subject: "Dein Zugang zu {{appName}} läuft am {{date}} aus",
+      previewText:
+        "{{itemName}} läuft bis {{date}}. Mit einer Zahlung geht es weiter.",
+      headline: "Deine Laufzeit endet bald",
+      body: "{{itemName}} läuft bis {{date}}. Du hast einmalig bezahlt, wir buchen also nichts automatisch ab.",
+      next: "Du willst weitermachen? Bezahl jetzt die nächsten 30 Tage. Sie beginnen, sobald die aktuelle Laufzeit vorbei ist. Wenn nicht, lass sie einfach auslaufen.",
+      cta: "Weitermachen",
     },
     planEnded: {
       subject: "Dein {{appName}}-Abo ist beendet",

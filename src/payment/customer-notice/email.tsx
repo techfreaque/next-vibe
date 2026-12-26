@@ -9,6 +9,7 @@
  * - cancelScheduled: plan canceled, active until the period end
  * - planEnded: plan ended now
  * - renewalReminder: the plan renews in a few days (RENEWAL_REMINDER_DAYS)
+ * - planEndsSoon: a plan paid once ends in a few days, link to pay again
  *
  * Sent only by CustomerNoticeRepository (payment webhooks / accounting).
  */
@@ -41,6 +42,7 @@ export const CustomerNoticeKind = {
   CANCEL_SCHEDULED: "cancelScheduled",
   PLAN_ENDED: "planEnded",
   RENEWAL_REMINDER: "renewalReminder",
+  PLAN_ENDS_SOON: "planEndsSoon",
 } as const;
 
 const customerNoticePropsSchema = z.object({
@@ -53,6 +55,7 @@ const customerNoticePropsSchema = z.object({
     CustomerNoticeKind.CANCEL_SCHEDULED,
     CustomerNoticeKind.PLAN_ENDED,
     CustomerNoticeKind.RENEWAL_REMINDER,
+    CustomerNoticeKind.PLAN_ENDS_SOON,
   ]),
   privateName: z.string(),
   /** Plan or pack name in the recipient's locale */
@@ -264,6 +267,10 @@ export const customerNoticeEmailTemplate: EmailTemplateDefinition<
           {
             value: CustomerNoticeKind.RENEWAL_REMINDER,
             label: "emailTemplate.preview.kind.renewalReminder",
+          },
+          {
+            value: CustomerNoticeKind.PLAN_ENDS_SOON,
+            label: "emailTemplate.preview.kind.planEndsSoon",
           },
         ],
       },

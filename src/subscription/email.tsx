@@ -63,6 +63,8 @@ const subscriptionSuccessPropsSchema = z.object({
   planName: z.string(),
   /** Monthly credits of the subscribed tier; omitted = Starter */
   monthlyCredits: z.number().optional(),
+  /** Formatted last day of a plan paid once; omitted = it renews */
+  paidUntil: z.string().optional(),
   totalModelCount: z.number(),
 });
 
@@ -290,10 +292,17 @@ function SubscriptionSuccessEmail({
         </Span>
 
         {[
-          t("email.success.included.credits", pricingParams),
+          t(
+            props.paidUntil
+              ? "email.success.included.creditsOnce"
+              : "email.success.included.credits",
+            pricingParams,
+          ),
           t("email.success.included.nolimits"),
           t("email.success.included.uncensored"),
-          t("email.success.included.cancel"),
+          props.paidUntil
+            ? t("email.success.included.ends", { date: props.paidUntil })
+            : t("email.success.included.cancel"),
         ].map((item, i) => (
           <Row key={i} style={{ marginBottom: "10px" }}>
             <Column
@@ -395,7 +404,10 @@ function SubscriptionSuccessEmail({
           display: "block",
         }}
       >
-        {t("email.success.manage", { appName })}{" "}
+        {t(
+          props.paidUntil ? "email.success.manageOnce" : "email.success.manage",
+          { appName },
+        )}{" "}
         <Link
           href={`${tracking.baseUrl}/${locale}/subscription`}
           style={{ color: "#6b7280", textDecoration: "underline" }}

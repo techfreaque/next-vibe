@@ -132,6 +132,15 @@ const { POST } = createEndpoint({
         schema: z.boolean().default(true),
       }),
 
+      payOnce: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "form.fields.payOnce.label" as const,
+        description: "form.fields.payOnce.description" as const,
+        columns: 12,
+        schema: z.boolean().default(false),
+      }),
+
       metadata: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.JSON,

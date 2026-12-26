@@ -10,6 +10,7 @@ import {
   type CountryLanguage,
   defaultLocale,
 } from "next-vibe/core/i18n/core/config";
+import { formatSimpleDate } from "next-vibe/core/i18n/core/localization-utils";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
   ErrorResponseTypes,
@@ -27,7 +28,7 @@ import type Stripe from "stripe";
 import { creditGrantPayment } from "@/credits/grant-payment";
 import { paymentIdForSession } from "@/credits/payment-grant";
 import { configScopedTranslation } from "@/env/i18n";
-import { clientIpFromHeaders } from "@/leads/geo/lookup";
+import { clientIpFromHeaders, geoCountryForIp } from "@/leads/geo/lookup";
 import { scopedTranslation as productsScopedTranslation } from "@/products/i18n";
 import {
   getPlanForTierProduct,
@@ -97,6 +98,7 @@ import {
   extraWhopMembershipOwner,
   handleDuplicateWhopMembership,
 } from "./duplicate-membership";
+import { endOneTimePlan } from "./end-one-time-plan";
 import type { SubscriptionPlanValue, SubscriptionStatusValue } from "./enum";
 import {
   BillingInterval,
@@ -107,6 +109,16 @@ import {
   SubscriptionStatus,
 } from "./enum";
 import { scopedTranslation } from "./i18n";
+import {
+  canPayOneTimePlanAgain,
+  extendsOneTimePlan,
+  isOneTimePlan,
+  isPayOnceCheckout,
+  isUpiCountry,
+  ONE_TIME_INTERVAL,
+  oneTimePeriod,
+  oneTimePlanEnded,
+} from "./one-time-plan";
 import {
   keepsPausedStripeLapse,
   STRIPE_PAYMENT_GRACE_HOURS,
@@ -466,7 +478,11 @@ export class SubscriptionRepository {
     userId: string | undefined,
     logger: EndpointLogger,
     locale: CountryLanguage,
-    options: { syncWithProvider?: boolean } = {},
+    options: {
+      syncWithProvider?: boolean;
+      /** The visitor's request: its IP country decides on UPI. */
+      request?: NextRequest;
+    } = {},
   ): Promise<ResponseType<SubscriptionGetResponseOutput>> {
     const result = await SubscriptionRepository.readSubscription(
       userId,
@@ -493,9 +509,19 @@ export class SubscriptionRepository {
       cardPaymentsBlocked === true,
       acceptsCardsViaNowPayments,
     );
+    const upiAvailable =
+      checkoutProviders.includes(PaymentProvider.WHOP) &&
+      options.request !== undefined &&
+      isUpiCountry(
+        await geoCountryForIp(
+          clientIpFromHeaders(options.request.headers),
+          logger,
+        ),
+      );
     return success({
       ...result.data,
       checkoutProviders,
+      upiAvailable: upiAvailable || undefined,
       nowPaymentsAcceptsCards: acceptsCardsViaNowPayments,
       cryptoMinUsd,
       unpaidCheckout,
@@ -584,30 +610,11 @@ export class SubscriptionRepository {
 
       let subscription = results[0];
 
-      // A crypto plan is a one-off invoice with no provider-side renewal:
-      // once its period is over it has ended (and a new checkout is allowed).
-      if (
-        subscription.provider === PaymentProvider.NOWPAYMENTS &&
-        subscription.status === SubscriptionStatus.ACTIVE &&
-        subscription.currentPeriodEnd &&
-        subscription.currentPeriodEnd.getTime() < Date.now()
-      ) {
-        const [ended] = await db
-          .update(subscriptions)
-          .set({
-            status: SubscriptionStatus.CANCELED,
-            endedAt: subscription.currentPeriodEnd,
-            updatedAt: new Date(),
-          })
-          .where(eq(subscriptions.id, subscription.id))
-          .returning();
-        if (ended) {
-          subscription = ended;
-          logger.info("Crypto plan period ended", {
-            userId,
-            subscriptionId: subscription.id,
-          });
-        }
+      // A plan paid once (crypto, UPI) has no provider-side renewal: once
+      // its period is over it has ended (and a new checkout is allowed).
+      if (oneTimePlanEnded(subscription)) {
+        subscription =
+          (await endOneTimePlan(subscription.id, logger)) ?? subscription;
       }
 
       // AUTOMATIC SYNC: Verify subscription with Stripe if it has a provider ID.
@@ -788,6 +795,8 @@ export class SubscriptionRepository {
         currentPeriodStart: subscription.currentPeriodStart || new Date(),
         currentPeriodEnd: subscription.currentPeriodEnd || new Date(),
         cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
+        oneTime: isOneTimePlan(subscription) || undefined,
+        canPayAgain: canPayOneTimePlanAgain(subscription) || undefined,
         cancelAt: subscription.cancelAt?.toISOString(),
         canceledAt: subscription.canceledAt?.toISOString(),
         endedAt: subscription.endedAt?.toISOString(),
@@ -889,6 +898,7 @@ export class SubscriptionRepository {
           billingInterval: data.billingInterval,
           provider: data.provider,
           prefillPaymentEmail: data.prefillPaymentEmail,
+          payOnce: data.payOnce,
         },
         user,
         locale,
@@ -1004,6 +1014,7 @@ export class SubscriptionRepository {
         provider: current.provider,
         status: current.status,
         billingInterval: current.billingInterval,
+        oneTime: isOneTimePlan(current),
         checkoutProviders: await getCheckoutProviders(logger),
       });
 
@@ -1027,6 +1038,12 @@ export class SubscriptionRepository {
       if (changePath === "crypto") {
         return fail({
           message: t("errors.tierChange.cryptoNotSupported"),
+          errorType: ErrorResponseTypes.BAD_REQUEST,
+        });
+      }
+      if (changePath === "oneTime") {
+        return fail({
+          message: t("errors.tierChange.oneTime"),
           errorType: ErrorResponseTypes.BAD_REQUEST,
         });
       }
@@ -1415,6 +1432,12 @@ export class SubscriptionRepository {
       }
 
       const subscription = currentSubscription[0];
+      if (data.cancelAtPeriodEnd && isOneTimePlan(subscription)) {
+        return fail({
+          message: t("payOnce.nothingToCancel"),
+          errorType: ErrorResponseTypes.BAD_REQUEST,
+        });
+      }
 
       // Reason first: a provider webhook racing this request (and its churn
       // alert) already finds it.
@@ -1576,6 +1599,10 @@ export class SubscriptionRepository {
       // NOWPayments processes subscriptions as one-time invoices - no recurring
       // subscription object exists. Calculate period dates from billingInterval.
       const isNowPayments = providerEnum === PaymentProvider.NOWPAYMENTS;
+      // Paid once for 30 days through Whop (UPI).
+      const payOnce =
+        providerEnum === PaymentProvider.WHOP &&
+        isPayOnceCheckout(session.metadata);
 
       let currentPeriodStart: Date;
       let currentPeriodEnd: Date | null;
@@ -1853,13 +1880,32 @@ export class SubscriptionRepository {
             status: subscriptions.status,
             provider: subscriptions.provider,
             providerSubscriptionId: subscriptions.providerSubscriptionId,
+            interval: subscriptions.interval,
+            productId: subscriptions.productId,
+            currentPeriodStart: subscriptions.currentPeriodStart,
+            currentPeriodEnd: subscriptions.currentPeriodEnd,
           })
           .from(subscriptions)
           .where(eq(subscriptions.userId, userId))
           .limit(1);
         const currentMembership = current?.providerSubscriptionId ?? null;
+        const oneTimePurchase =
+          payOnce && providerSubscriptionId && currentPeriodEnd
+            ? {
+                membershipId: providerSubscriptionId,
+                productId: tierProductId,
+                start: currentPeriodStart,
+                end: currentPeriodEnd,
+              }
+            : null;
+        // Paying the running plan again adds 30 days; it is not a second one.
+        const paidAgain =
+          oneTimePurchase !== null &&
+          options?.sameCheckoutDuplicate !== true &&
+          extendsOneTimePlan(oneTimePurchase, current);
         const duplicate =
           !switched &&
+          !paidAgain &&
           providerEnum === PaymentProvider.WHOP &&
           currentMembership !== providerSubscriptionId &&
           (options?.sameCheckoutDuplicate === true ||
@@ -1875,8 +1921,12 @@ export class SubscriptionRepository {
             duplicate: true,
             primary: currentMembership,
             replacedStripePlan: null,
+            oneTime: null,
           };
         }
+        const oneTime = oneTimePurchase
+          ? oneTimePeriod(oneTimePurchase, current)
+          : null;
         await activateCheckoutSubscription(tx, {
           userId,
           planId: planValue,
@@ -1884,11 +1934,18 @@ export class SubscriptionRepository {
           productId: tierProductId,
           provider: providerEnum,
           providerSubscriptionId,
-          currentPeriodStart,
-          currentPeriodEnd,
+          currentPeriodStart: oneTime?.rowStart ?? currentPeriodStart,
+          currentPeriodEnd: oneTime?.end ?? currentPeriodEnd,
+          interval:
+            payOnce || isNowPayments
+              ? ONE_TIME_INTERVAL
+              : billingIntervalValue === BillingInterval.YEARLY
+                ? "year"
+                : "month",
         });
         return {
           duplicate: false,
+          oneTime,
           primary: currentMembership,
           replacedStripePlan:
             !switched && currentMembership !== providerSubscriptionId
@@ -1914,6 +1971,11 @@ export class SubscriptionRepository {
           logger,
           locale,
         );
+      }
+
+      if (stored.oneTime) {
+        currentPeriodStart = stored.oneTime.paidFrom;
+        currentPeriodEnd = stored.oneTime.end;
       }
 
       if (stored.replacedStripePlan) {
@@ -2118,6 +2180,13 @@ export class SubscriptionRepository {
                     leadId,
                     planName: t(subRecord.planId),
                     monthlyCredits: getTierCredits(tierProductId),
+                    paidUntil:
+                      isOneTimePlan(subRecord) && subRecord.currentPeriodEnd
+                        ? formatSimpleDate(
+                            subRecord.currentPeriodEnd,
+                            userLocale,
+                          )
+                        : undefined,
                     totalModelCount: getAvailableChatModelCount(
                       false,
                       await getEnvAvailability(),
@@ -2832,6 +2901,7 @@ export class SubscriptionRepository {
           userId: subscriptions.userId,
           provider: subscriptions.provider,
           status: subscriptions.status,
+          interval: subscriptions.interval,
           currentPeriodStart: subscriptions.currentPeriodStart,
           currentPeriodEnd: subscriptions.currentPeriodEnd,
           cancelAtPeriodEnd: subscriptions.cancelAtPeriodEnd,
@@ -2854,6 +2924,15 @@ export class SubscriptionRepository {
         return;
       }
       const status = state.status ?? "";
+      // Paid once: Whop calls the finished payment "completed" (access stays)
+      // and may expire a membership whose days were added to an earlier
+      // payment. Our period decides; only a cancellation ends it sooner.
+      if (isOneTimePlan(subscription) && status !== "canceled") {
+        if (oneTimePlanEnded(subscription)) {
+          await endOneTimePlan(subscription.id, logger);
+        }
+        return;
+      }
       // canceled / expired / completed: access is over.
       if (
         status === "canceled" ||

@@ -31,6 +31,11 @@ export const translations: typeof enTranslations = {
         description: "Vyber, ako často chceš platiť",
         placeholder: "Vyber interval fakturácie",
       },
+      payOnce: {
+        label: "Zaplatiť raz za 30 dní",
+        description:
+          "UPI, iba v Indii. Jedna platba pokryje 30 dní mesačného plánu a nikdy sa neobnoví.",
+      },
       prefillPaymentEmail: {
         label: "Vyplniť môj e-mail na platobnej stránke",
         description:
@@ -224,6 +229,12 @@ export const translations: typeof enTranslations = {
       "Pri platbe kryptomenou sa uistite, že NOWPayments dostane celú sumu zobrazenú pri platbe. Ak peňaženka alebo burza odpočítava poplatok za výber, pripočítajte ho k odosielanej sume.",
   },
   availability: {
+    upiLabel: "UPI",
+    upiDescription: "Zaplatíš raz za {{days}} dní. Samo sa to neobnoví.",
+    upiUnavailable:
+      "UPI funguje iba v Indii a pri mesačných plánoch. Vyber si iný spôsob platby.",
+    cardRenewsDescription:
+      "Visa, Mastercard a ďalšie. Obnovuje sa každý mesiac, kým ju nezrušíš.",
     whopCardLabel: "Karta",
     whopCardDescription: "Visa, Mastercard a ďalšie. Bezpečná platba cez Whop.",
     cardPaused:

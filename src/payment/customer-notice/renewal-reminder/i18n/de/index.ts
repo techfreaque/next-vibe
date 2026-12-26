@@ -11,6 +11,9 @@ export const translations: typeof enTranslations = {
       "Schreibt Whop-Abonnenten 3 Tage vor der Verlängerung eine E-Mail, einmal pro Abrechnungszeitraum. Der Testlauf zeigt, wer fällig ist, und verschickt nichts.",
     taskDescription:
       "Stündlich: Whop-Abonnenten 3 Tage vor der Verlängerung per E-Mail erinnern",
+    endingPlans: "Einmalig bezahlte Laufzeiten",
+    endingPlansHint:
+      "Auch Kunden anschreiben, deren Laufzeit endet statt sich zu verlängern (UPI), mit Link zum erneuten Bezahlen",
     dryRun: "Testlauf",
     dryRunHint: "Zeigt, wer fällig ist, ohne etwas zu verschicken",
     due: "Fällig",

@@ -215,6 +215,7 @@ test("subscription and credit-pack entry points return the typed refusal before 
           planId: SubscriptionPlan.SUBSCRIPTION,
           billingInterval: BillingInterval.MONTHLY,
           prefillPaymentEmail: true,
+          payOnce: false,
         },
         buyer,
         defaultLocale,

@@ -19,6 +19,7 @@ import { Div } from "next-vibe/ui/components/div";
 import { AlertCircle } from "next-vibe/ui/components/icons/AlertCircle";
 import { CreditCard } from "next-vibe/ui/components/icons/CreditCard";
 import { Loader2 } from "next-vibe/ui/components/icons/Loader2";
+import { Smartphone } from "next-vibe/ui/components/icons/Smartphone";
 import { Link } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
 import { assignUrl } from "next-vibe/ui/lib/location";
@@ -50,6 +51,7 @@ import { CheckoutProcessing } from "./checkout-processing";
 import subscriptionCreateDefinitions from "./create/definition";
 import { BillingInterval } from "./enum";
 import { useSubscription } from "./hooks";
+import { ONE_TIME_PLAN_DAYS } from "./one-time-plan";
 
 export type CheckoutReturnStatus = "failed" | "canceled";
 export type CheckoutRetryKind = "subscription" | "credits";
@@ -154,6 +156,11 @@ export function CheckoutRetry({
     nowPaymentsAcceptsCards: data?.nowPaymentsAcceptsCards === true,
     cardPaymentsBlocked,
   });
+  const showUpi =
+    visibility.showWhopOption &&
+    data?.upiAvailable === true &&
+    kind === "subscription" &&
+    interval === BillingInterval.MONTHLY;
   const reason = declineReason(unpaid?.failureCode);
   const cardProvider = visibility.cardProvider;
   const methodsKey = checkoutRetryMethodsKey(kind, visibility);
@@ -170,6 +177,7 @@ export function CheckoutRetry({
   const startCheckout = (
     provider: typeof PaymentProviderValue,
     prefillPaymentEmail: boolean,
+    payOnce = false,
   ): void => {
     if (kind === "credits") {
       const form = packEndpoint.create?.form;
@@ -190,6 +198,7 @@ export function CheckoutRetry({
     form?.setValue("prefillPaymentEmail", prefillPaymentEmail, {
       shouldDirty: true,
     });
+    form?.setValue("payOnce", payOnce, { shouldDirty: true });
     void planEndpoint.create?.onSubmit?.();
   };
 
@@ -237,6 +246,28 @@ export function CheckoutRetry({
       {canResubmit ? (
         (cardProvider !== null || visibility.showCryptoOption) && (
           <Div className="grid gap-3 sm:grid-cols-2">
+            {showUpi && (
+              <Button
+                type="button"
+                variant="outline"
+                data-testid="checkout-retry-upi"
+                className="h-auto justify-start whitespace-normal p-4"
+                disabled={submitting}
+                onClick={() => startCheckout(PaymentProvider.WHOP, true, true)}
+              >
+                <Smartphone className="mr-3 h-6 w-6 shrink-0 text-primary" />
+                <Div className="min-w-0 text-left">
+                  <Div className="font-semibold">
+                    {t("availability.upiLabel")}
+                  </Div>
+                  <Div className="text-sm text-muted-foreground">
+                    {t("availability.upiDescription", {
+                      days: ONE_TIME_PLAN_DAYS,
+                    })}
+                  </Div>
+                </Div>
+              </Button>
+            )}
             {cardProvider !== null && (
               <Button
                 type="button"

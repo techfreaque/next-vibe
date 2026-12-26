@@ -80,6 +80,10 @@ export function RenewalReminderRunWidget({
       <FormAlertWidget field={{}} />
       <AdminFormSection title={t("run.titleShort")} columns={1}>
         <BooleanFieldWidget fieldName="dryRun" field={field.children.dryRun} />
+        <BooleanFieldWidget
+          fieldName="endingPlans"
+          field={field.children.endingPlans}
+        />
       </AdminFormSection>
     </AdminForm>
   );

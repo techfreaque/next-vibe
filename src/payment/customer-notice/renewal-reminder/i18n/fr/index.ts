@@ -11,6 +11,9 @@ export const translations: typeof enTranslations = {
       "Envoie un e-mail aux abonnés Whop 3 jours avant le renouvellement, une fois par période. L'essai liste les abonnés concernés sans rien envoyer.",
     taskDescription:
       "Toutes les heures : prévenir les abonnés Whop 3 jours avant le renouvellement",
+    endingPlans: "Formules payées en une fois",
+    endingPlansHint:
+      "Écrire aussi aux clients dont la formule se termine au lieu de se renouveler (UPI), avec un lien pour payer à nouveau",
     dryRun: "Essai",
     dryRunHint: "Lister les abonnés concernés sans rien envoyer",
     due: "À prévenir",

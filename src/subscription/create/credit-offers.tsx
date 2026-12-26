@@ -216,6 +216,7 @@ export function CreditOffers({
           billingInterval: BillingInterval.MONTHLY,
           provider: cardProvider ?? PaymentProvider.STRIPE,
           prefillPaymentEmail: true,
+          payOnce: false,
         },
       }),
     );

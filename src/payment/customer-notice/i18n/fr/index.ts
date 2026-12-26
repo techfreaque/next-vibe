@@ -17,6 +17,7 @@ export const translations: typeof enTranslations = {
         paymentFailed: "Échec du paiement de renouvellement",
         cancelScheduled:
           "Abonnement résilié, actif jusqu'à la fin de la période",
+        planEndsSoon: "Formule payée en une fois bientôt terminée",
         renewalReminder: "Rappel avant renouvellement",
         planEnded: "Abonnement terminé",
       },
@@ -124,6 +125,15 @@ export const translations: typeof enTranslations = {
       body: "{{itemName}} se renouvelle le {{date}}. Ce jour-là, votre carte est débitée à nouveau et vos crédits mensuels sont rechargés.",
       next: "Vous restez ? Rien à faire. Pour arrêter le renouvellement, ouvrez votre page d'abonnement avant le {{date}}.",
       cta: "Ouvrir mon abonnement",
+    },
+    planEndsSoon: {
+      subject: "Votre formule {{appName}} se termine le {{date}}",
+      previewText:
+        "{{itemName}} reste active jusqu'au {{date}}. Un seul paiement suffit pour continuer.",
+      headline: "Votre formule se termine bientôt",
+      body: "{{itemName}} reste active jusqu'au {{date}}. Vous l'avez payée en une fois : rien ne sera débité automatiquement.",
+      next: "Envie de continuer ? Payez dès maintenant les 30 prochains jours. Ils commencent à la fin des jours en cours. Sinon, laissez-la simplement se terminer.",
+      cta: "Continuer",
     },
     planEnded: {
       subject: "Votre abonnement {{appName}} est terminé",

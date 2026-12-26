@@ -20,6 +20,7 @@ import {
 import { Div } from "next-vibe/ui/components/div";
 import { CreditCard } from "next-vibe/ui/components/icons/CreditCard";
 import { Info } from "next-vibe/ui/components/icons/Info";
+import { Smartphone } from "next-vibe/ui/components/icons/Smartphone";
 import { Span } from "next-vibe/ui/components/span";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
@@ -31,6 +32,7 @@ import { scopedTranslation as checkoutScopedTranslation } from "@/payment/checko
 import { PaymentProvider, type PaymentProviderValue } from "@/payment/enum";
 
 import { scopedTranslation } from "../i18n";
+import { ONE_TIME_PLAN_DAYS } from "../one-time-plan";
 
 interface PlanProviderDialogProps {
   open: boolean;
@@ -45,10 +47,13 @@ interface PlanProviderDialogProps {
   /** US list price of the plan being bought (crypto floor check). */
   amountUsd: number;
   allowStripe?: boolean;
+  /** Offer UPI: the visitor is in India and buys a monthly plan. */
+  upiAvailable?: boolean;
   /** prefillEmail: NOWPayments "fill in my email" box; true for card picks. */
   onSelect: (
     provider: typeof PaymentProviderValue,
     prefillEmail: boolean,
+    payOnce?: boolean,
   ) => void;
 }
 
@@ -62,6 +67,7 @@ export function PlanProviderDialog({
   cryptoMinUsd,
   amountUsd,
   allowStripe = true,
+  upiAvailable = false,
   onSelect,
 }: PlanProviderDialogProps): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
@@ -100,6 +106,27 @@ export function PlanProviderDialog({
               {tCheckout("availability.cardPaused")}
             </Div>
           )}
+          {visibility.showWhopOption && upiAvailable && (
+            <Button
+              type="button"
+              variant="outline"
+              data-testid="upi-option"
+              className="h-auto p-4 justify-start whitespace-normal"
+              onClick={() => onSelect(PaymentProvider.WHOP, true, true)}
+            >
+              <Smartphone className="h-6 w-6 text-primary mr-3" />
+              <Div className="min-w-0 text-left">
+                <Div className="font-semibold">
+                  {tCheckout("availability.upiLabel")}
+                </Div>
+                <Div className="text-sm text-muted-foreground">
+                  {tCheckout("availability.upiDescription", {
+                    days: ONE_TIME_PLAN_DAYS,
+                  })}
+                </Div>
+              </Div>
+            </Button>
+          )}
           {visibility.showWhopOption && (
             <Button
               type="button"
@@ -114,7 +141,11 @@ export function PlanProviderDialog({
                   {tCheckout("availability.whopCardLabel")}
                 </Div>
                 <Div className="text-sm text-muted-foreground">
-                  {tCheckout("availability.whopCardDescription")}
+                  {tCheckout(
+                    upiAvailable
+                      ? "availability.cardRenewsDescription"
+                      : "availability.whopCardDescription",
+                  )}
                 </Div>
               </Div>
             </Button>

@@ -708,6 +708,9 @@ describe("Whop helpers", () => {
     expect(keys).toContain("ub_subscription_year_eur_8800");
     expect(keys).toContain("ub_subscription_ultra_month_pln_75000");
     expect(keys).toContain("ub_credit_pack_one_time_usd_500");
+    // Paid once for 30 days with UPI: every tier, at the monthly price.
+    expect(keys).toContain("ub_subscription_one_time_usd_800");
+    expect(keys).toContain("ub_subscription_ultra_one_time_usd_20000");
     expect(keys.filter((key) => key.includes("_gbp_"))).toHaveLength(9);
     expect(keys).toContain("ub_subscription_year_gbp_8800");
     expect(keys).toContain("ub_subscription_ultra_month_gbp_20000");

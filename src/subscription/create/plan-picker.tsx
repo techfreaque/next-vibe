@@ -55,6 +55,7 @@ import {
 import type { SubscriptionGetResponseOutput } from "../definition";
 import { BillingInterval, type SubscriptionPlanValue } from "../enum";
 import { scopedTranslation } from "../i18n";
+import { ONE_TIME_PLAN_DAYS } from "../one-time-plan";
 import {
   getDefaultPickedTier,
   getTierChangeKind,
@@ -79,6 +80,10 @@ interface PlanPickerProps {
   modelCount: number;
   /** Non-subscribers: open checkout for the picked plan. */
   onStart: (plan: typeof SubscriptionPlanValue, interval: PlanInterval) => void;
+  /** Pay the next days of a plan that was paid once and ends soon. */
+  onPayAgain: (plan: typeof SubscriptionPlanValue) => void;
+  /** UPI is offered for the monthly plans (visitor in India). */
+  upiAvailable?: boolean;
   /** Checkout is opening (keeps the button busy). */
   startPending: boolean;
   /** True when card checkout is blocked on this account. */
@@ -102,6 +107,8 @@ export function PlanPicker({
   subscription,
   modelCount,
   onStart,
+  onPayAgain,
+  upiAvailable = false,
   startPending,
   cardPaymentsBlocked = false,
   cryptoAvailable = true,
@@ -116,7 +123,9 @@ export function PlanPicker({
 
   const tiers = getSubscriptionTiers(locale);
   const [picked, setPicked] = useState<SubscriptionTierProductId>(() =>
-    getDefaultPickedTier(tiers, state.currentTier),
+    subscription?.canPayAgain && state.currentTier
+      ? state.currentTier
+      : getDefaultPickedTier(tiers, state.currentTier),
   );
   const [interval, setBillingInterval] = useState<PlanInterval>(
     state.currentInterval ?? BillingInterval.MONTHLY,
@@ -127,8 +136,12 @@ export function PlanPicker({
   const [redirecting, setRedirecting] = useState(false);
 
   const tier = tiers.find((entry) => entry.productId === picked) ?? tiers[0];
-  // Tiers sold yearly show the monthly / yearly toggle.
-  const sellsYearly = tier.yearlyPrice !== null;
+  const paidOnce = subscription?.oneTime === true && state.mode === "topUp";
+  const paidOnceMonth =
+    paidOnce && state.currentInterval !== BillingInterval.YEARLY;
+  // Tiers sold yearly show the monthly / yearly toggle. A plan paid once for
+  // 30 days is only ever paid again for 30 days.
+  const sellsYearly = tier.yearlyPrice !== null && !paidOnceMonth;
   const effectiveInterval: PlanInterval = sellsYearly
     ? interval
     : BillingInterval.MONTHLY;
@@ -240,14 +253,38 @@ export function PlanPicker({
         <Div className="flex min-w-0 flex-col gap-3">
           <Div className="flex min-w-0 flex-col gap-0.5">
             <Span className="text-base font-semibold leading-tight">
-              {t("tiers.picked", {
-                plan: planName,
-                credits: tier.creditsLabel,
-              })}
+              {paidOnceMonth
+                ? t("payOnce.picked", {
+                    plan: planName,
+                    credits: tier.creditsLabel,
+                    days: ONE_TIME_PLAN_DAYS,
+                  })
+                : t("tiers.picked", {
+                    plan: planName,
+                    credits: tier.creditsLabel,
+                  })}
             </Span>
-            <Span className="text-sm text-muted-foreground">
-              {t("tiers.pickedNote", { modelCount })}
-            </Span>
+            {!paidOnceMonth && (
+              <Span className="text-sm text-muted-foreground">
+                {t("tiers.pickedNote", { modelCount })}
+              </Span>
+            )}
+            {upiAvailable && !isYearly && state.mode === "plans" && (
+              <Span
+                className="text-sm text-muted-foreground"
+                data-testid="upi-note"
+              >
+                {t("payOnce.note", { days: ONE_TIME_PLAN_DAYS })}
+              </Span>
+            )}
+            {paidOnce && (
+              <Span
+                className="text-sm text-muted-foreground"
+                data-testid="paid-once-status"
+              >
+                {t("payOnce.status", { date: renewalDate })}
+              </Span>
+            )}
           </Div>
           {sellsYearly && (
             <Div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -295,6 +332,14 @@ export function PlanPicker({
             cardPaymentsBlocked={cardPaymentsBlocked}
             cryptoAvailable={cryptoAvailable}
             onStart={(): void => onStart(tier.planId, effectiveInterval)}
+            payAgain={
+              subscription?.canPayAgain && !cardPaymentsBlocked
+                ? {
+                    date: renewalDate,
+                    onSelect: (): void => onPayAgain(tier.planId),
+                  }
+                : null
+            }
             onChange={(): void => setConfirmOpen(true)}
           />
         </Div>
@@ -511,6 +556,8 @@ interface PlanActionProps {
   cardPaymentsBlocked: boolean;
   cryptoAvailable: boolean;
   onStart: () => void;
+  /** Set when the current plan was paid once and ends soon. */
+  payAgain: { date: string; onSelect: () => void } | null;
   onChange: () => void;
 }
 
@@ -524,6 +571,7 @@ function PlanAction({
   cardPaymentsBlocked,
   cryptoAvailable,
   onStart,
+  payAgain,
   onChange,
 }: PlanActionProps): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
@@ -560,6 +608,30 @@ function PlanAction({
         {startPending && <Loader2 className="h-4 w-4 animate-spin" />}
         {t("tiers.cta.start", { plan: planName })}
       </Button>
+    );
+  }
+
+  if (changeKind === "current" && payAgain) {
+    return (
+      <Div className="flex flex-col gap-2 md:items-end">
+        <Button
+          type="button"
+          size="lg"
+          data-testid="plan-pay-again"
+          disabled={startPending}
+          onClick={payAgain.onSelect}
+          className={buttonClass}
+        >
+          {startPending && <Loader2 className="h-4 w-4 animate-spin" />}
+          {t("payOnce.payAgain", { days: ONE_TIME_PLAN_DAYS })}
+        </Button>
+        <Span className="max-w-sm text-xs text-muted-foreground md:text-right">
+          {t("payOnce.payAgainHint", {
+            days: ONE_TIME_PLAN_DAYS,
+            date: payAgain.date,
+          })}
+        </Span>
+      </Div>
     );
   }
 
@@ -628,6 +700,7 @@ function changeBlockedReason(
 ):
   | "errors.tierChange.notActive"
   | "errors.tierChange.cryptoNotSupported"
+  | "errors.tierChange.oneTime"
   | "errors.tierChange.yearlyAtRenewal"
   | "errors.tierChange.cardUnavailable"
   | null {
@@ -636,6 +709,8 @@ function changeBlockedReason(
       return "errors.tierChange.notActive";
     case "crypto":
       return "errors.tierChange.cryptoNotSupported";
+    case "oneTime":
+      return "errors.tierChange.oneTime";
     case "yearlyAtRenewal":
       return "errors.tierChange.yearlyAtRenewal";
     case "unavailable":

@@ -30,6 +30,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { platformCatalogSku } from "@/products/catalog/platform-sku";
 import { productsRepository } from "@/products/repository-client";
+import { isPayOnceCheckout } from "@/subscription/one-time-plan";
 
 import {
   ensureWhopOfferAccountingMappings,
@@ -204,10 +205,13 @@ export class WhopProvider implements PaymentProvider {
       if (denied) {
         return denied;
       }
+      // Paid once for 30 days (UPI): same product, price and credits as the
+      // monthly plan. Risk, analytics and accounting keep seeing the plan.
+      const payOnce = isPayOnceCheckout(params.metadata);
       const variant = await ensureWhopVariant(
         whopVariantSpec({
           productId: params.productId,
-          interval: params.interval,
+          interval: payOnce ? "one_time" : params.interval,
           amountMinor: totalMinor,
           currency,
         }),
@@ -266,6 +270,15 @@ export class WhopProvider implements PaymentProvider {
         body: {
           account_id: accountId.data,
           variant_id: variant.data.variantId,
+          // Card stays next to UPI: Whop hides UPI for a buyer it does not
+          // locate in India, and that page must still take a payment.
+          ...(payOnce && {
+            payment_method_configuration: {
+              enabled: ["upi", "card"],
+              disabled: [],
+              include_platform_defaults: false,
+            },
+          }),
           ...(params.cardOnlyPrice && {
             payment_method_configuration: {
               enabled: ["card"],
@@ -314,6 +327,7 @@ export class WhopProvider implements PaymentProvider {
         variantId: variant.data.variantId,
         productId: params.productId,
         interval: params.interval,
+        payOnce,
         environment: getWhopCredentials().environment,
       });
       return success({

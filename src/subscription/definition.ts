@@ -97,6 +97,19 @@ const { GET } = createEndpoint({
         label: "response.cancelAtPeriodEnd",
         schema: z.boolean().optional(),
       }),
+      // Paid once (crypto, UPI): the plan ends at currentPeriodEnd and never
+      // renews by itself.
+      oneTime: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "response.oneTime",
+        schema: z.boolean().optional(),
+      }),
+      // The next 30 days can be paid now, shortly before this plan ends.
+      canPayAgain: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "response.canPayAgain",
+        schema: z.boolean().optional(),
+      }),
       cancelAt: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "response.cancelAt",
@@ -139,6 +152,12 @@ const { GET } = createEndpoint({
         type: WidgetType.TEXT,
         label: "response.checkoutProviders",
         schema: z.array(z.enum(PaymentProviderDB)).optional(),
+      }),
+      // This visitor is in India, where a monthly plan can be paid with UPI.
+      upiAvailable: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "response.upiAvailable",
+        schema: z.boolean().optional(),
       }),
       // NOWPayments takes cards too once fiat operations are enabled there.
       nowPaymentsAcceptsCards: responseField(scopedTranslation, {

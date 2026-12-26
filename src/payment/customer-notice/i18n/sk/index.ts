@@ -16,6 +16,7 @@ export const translations: typeof enTranslations = {
         delayedPaymentFailed: "Čakajúca platba neprešla",
         paymentFailed: "Neúspešná platba za obnovenie",
         cancelScheduled: "Plán zrušený, aktívny do konca obdobia",
+        planEndsSoon: "Jednorazovo zaplatený plán čoskoro skončí",
         renewalReminder: "Pripomienka obnovenia",
         planEnded: "Plán skončil",
       },
@@ -122,6 +123,15 @@ export const translations: typeof enTranslations = {
       body: "{{itemName}} sa obnoví {{date}}. V ten deň ti znova strhneme platbu z karty a mesačné kredity sa doplnia.",
       next: "Zostávaš? Nemusíš nič robiť. Ak chceš obnovenie zastaviť, otvor stránku predplatného pred {{date}}.",
       cta: "Otvoriť predplatné",
+    },
+    planEndsSoon: {
+      subject: "Tvoj plán {{appName}} skončí {{date}}",
+      previewText:
+        "{{itemName}} platí do {{date}}. Na pokračovanie stačí jedna platba.",
+      headline: "Tvoj plán čoskoro skončí",
+      body: "{{itemName}} platí do {{date}}. Platba bola jednorazová, takže automaticky nič nestrhneme.",
+      next: "Chceš pokračovať? Zaplať ďalších 30 dní už teraz. Začnú sa, keď uplynú tie súčasné. Ak nie, nechaj plán jednoducho skončiť.",
+      cta: "Pokračovať v pláne",
     },
     planEnded: {
       subject: "Tvoj plán {{appName}} skončil",
