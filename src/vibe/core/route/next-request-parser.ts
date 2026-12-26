@@ -398,6 +398,45 @@ export class RequestBodyTooLarge {
   constructor(readonly receivedBytes: number) {}
 }
 
+function classifyJsonSyntax(message: string): string {
+  if (
+    /^(?:JSON Parse error: )?(?:Unexpected (?:end|EOF)|End of (?:JSON )?input)/i.test(
+      message,
+    )
+  ) {
+    return "premature-end";
+  }
+  if (
+    /^(?:Unexpected non-whitespace character after JSON|Trailing (?:characters|content))/i.test(
+      message,
+    )
+  ) {
+    return "trailing-content";
+  }
+  if (
+    /^(?:JSON Parse error: )?(?:Unterminated string|Invalid escape character|Bad (?:Unicode |escaped |control )character)/i.test(
+      message,
+    )
+  ) {
+    return "invalid-string";
+  }
+  if (
+    /^(?:JSON Parse error: )?(?:Property name must be a string literal|Expected (?:double-quoted )?property name)/i.test(
+      message,
+    )
+  ) {
+    return "invalid-property-name";
+  }
+  if (
+    /^(?:JSON Parse error: )?(?:Unexpected comma|Expected ':' before value)/i.test(
+      message,
+    )
+  ) {
+    return "invalid-delimiter";
+  }
+  return "syntax";
+}
+
 /**
  * Extract request body from Next.js request
  * Handles both JSON and multipart/form-data
@@ -457,6 +496,19 @@ export async function parseRequestBody(
     }
     const bodyBytes = bounded.bytes;
     receivedBytes = bodyBytes.byteLength;
+    if (receivedBytes === 0 && contentLength !== null && contentLength > 0) {
+      await beforeRejectionLog?.();
+      logger.error("Request body empty despite Content-Length", {
+        ...httpRefusalForLogger(logger, "empty-declared-request-body"),
+        httpCaller: httpCallerForLogger(logger) ?? describeHttpCaller(request),
+        contentLength,
+        receivedBytes,
+        contentTypeFamily,
+        bodyStage,
+        pathname: sanitizeTelemetryUrl(request.nextUrl.pathname),
+      });
+      return MALFORMED_REQUEST_BODY;
+    }
     // Handle multipart/form-data (file uploads)
     if (contentTypeFamily === "multipart") {
       bodyStage = "decode-multipart";
@@ -533,23 +585,6 @@ export async function parseRequestBody(
 
     // If body is empty or whitespace only, return empty object
     if (!bodyText || bodyText.trim() === "") {
-      // The sender announced a body that never arrived: lost in transit
-      // (proxy retry, aborted upload). Validation then reports every field as
-      // missing, which reads like a client bug - say what actually happened.
-      // 2026-11-13: a burst of stream POSTs failed this way with no trace.
-      if (contentLength !== null && contentLength > 0) {
-        await beforeRejectionLog?.();
-        logger.error("Request body empty despite Content-Length", {
-          ...httpRefusalForLogger(logger, "empty-declared-request-body"),
-          httpCaller:
-            httpCallerForLogger(logger) ?? describeHttpCaller(request),
-          contentLength,
-          receivedCharacters,
-          contentTypeFamily,
-          bodyStage,
-          pathname: sanitizeTelemetryUrl(request.nextUrl.pathname),
-        });
-      }
       const empty = {};
       detachPrototypes(empty);
       recordBody("empty");
@@ -588,16 +623,7 @@ export async function parseRequestBody(
                     : firstJsonCharacter === undefined
                       ? "blank"
                       : "other",
-            parserReason:
-              /unexpected (?:end|eof)|end of (?:json )?input|unterminated/i.test(
-                error.message,
-              )
-                ? "premature-end"
-                : /after json|trailing (?:characters|content)/i.test(
-                      error.message,
-                    )
-                  ? "trailing-content"
-                  : "syntax",
+            parserReason: classifyJsonSyntax(error.message),
           }
         : undefined;
     await beforeRejectionLog?.();
@@ -610,6 +636,7 @@ export async function parseRequestBody(
       refusalDetail: {
         ...describeRequestForLog(request),
         contentLength,
+        receivedBytes,
         receivedCharacters,
         jsonFailure,
       },

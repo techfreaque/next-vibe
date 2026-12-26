@@ -357,6 +357,50 @@ describe("parseRequestBody diagnostic privacy", () => {
     );
   });
 
+  it("reports JSON syntax categories and counts bytes without quoting the decoder", async () => {
+    const { logs, logger } = captureDiagnostics();
+    const body = '{"label":"é",}';
+    const request = new NextRequest(url, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body,
+    });
+
+    expect(await parseRequestBody(request, logger)).toBe(MALFORMED_REQUEST_BODY);
+    expect(logs).toContainEqual(
+      expect.objectContaining({
+        refusalDetail: expect.objectContaining({
+          receivedCharacters: body.length,
+          receivedBytes: Buffer.byteLength(body),
+          jsonFailure: {
+            inputShape: "starts-with-object",
+            parserReason: "invalid-property-name",
+          },
+        }),
+      }),
+    );
+    expect(JSON.stringify(logs)).not.toContain("é");
+  });
+
+  it("stops a missing declared request body before schema validation", async () => {
+    const { logs, logger } = captureDiagnostics();
+    for (const contentType of ["application/json", "application/x-www-form-urlencoded", "multipart/form-data; boundary=example"]) {
+      const request = new NextRequest(url, {
+        method: "POST",
+        headers: { "content-type": contentType, "content-length": "24" },
+      });
+      expect(await parseRequestBody(request, logger)).toBe(MALFORMED_REQUEST_BODY);
+    }
+    expect(
+      logs.filter((log) => log === "Request body empty despite Content-Length"),
+    ).toHaveLength(3);
+    expect(logs).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ bodyStage: "read-body", receivedBytes: 0 }),
+      ]),
+    );
+  });
+
   it("keeps multipart content in the parsed request and emits only counts", async () => {
     const multipart = new FormData();
     multipart.set(
