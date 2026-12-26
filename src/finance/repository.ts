@@ -651,7 +651,11 @@ export class FinanceRepository {
       const pulled: RevenueEventInput[] = [];
 
       if (data.scope !== IngestScope.REVENUE) {
-        if (!data.dryRun && startOfUtcHour(now).getUTCHours() === 0) {
+        if (
+          !data.dryRun &&
+          startOfUtcHour(now).getUTCHours() === 0 &&
+          now.getUTCMinutes() < 15
+        ) {
           const apiKey = deps.apiKey(FinanceSource.OPEN_UNCENSORED);
           if (apiKey) {
             await FinanceRepository.captureOpenUncensoredBalance(

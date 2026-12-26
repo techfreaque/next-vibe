@@ -456,7 +456,7 @@ export const translations: typeof enTranslations = {
       balancesName: "Sincronización de saldos de proveedores",
       revenueName: "Sincronización de ingresos",
       balances:
-        "Cada hora consulta los saldos de los proveedores, mide el gasto y señala caídas de saldo y picos de consumo.",
+        "Cada 15 minutos consulta los saldos de los proveedores, mide el gasto y señala caídas de saldo y picos de consumo.",
       revenue:
         "Cada día consulta los ingresos de Stripe, Whop y NOWPayments, calcula el margen y señala reembolsos, disputas y márgenes bajos.",
     },

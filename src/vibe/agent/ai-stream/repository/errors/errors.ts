@@ -27,6 +27,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import type { CoreTool } from "next-vibe/platforms/ai/tools-loader";
 
 import type { UsageUpstreamCost } from "@/credits/db";
+import { reportProviderCreditsExhausted } from "@/finance/provider-exhausted";
 
 import { DefaultFolderId } from "../../../../core/execution-context";
 import { chatMessages } from "../../../chat/db";
@@ -1411,6 +1412,9 @@ export class StreamErrorHandler {
     let translationKey: AiStreamTranslationKey;
     let errorType = ErrorResponseTypes.UNKNOWN_ERROR;
     let skipDb = false;
+    if (providerKey === "errors.providerCreditsUnavailable") {
+      void reportProviderCreditsExhausted(modelConfig.apiProvider, logger);
+    }
     if (providerKey) {
       // The provider said why (overload, content filter, unavailable): tell
       // the user that, not a generic "no response".

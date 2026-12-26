@@ -442,7 +442,7 @@ export const translations: typeof enTranslations = {
       balancesName: "Synchronizacja sald dostawców",
       revenueName: "Synchronizacja przychodów",
       balances:
-        "Co godzinę: odczyt sald dostawców, pomiar wydatków, wykrywanie wycieków i skoków.",
+        "Co 15 minut: odczyt sald dostawców, pomiar wydatków, wykrywanie wycieków i skoków.",
       revenue:
         "Codziennie: przychód ze Stripe, Whop i NOWPayments, marża, zwroty, spory i niska marża.",
     },

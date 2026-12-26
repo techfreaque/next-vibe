@@ -35,6 +35,7 @@ import type {
   UsageRequestType,
   UsageUpstreamCost,
 } from "@/credits/db";
+import { reportProviderCreditsExhausted } from "@/finance/provider-exhausted";
 
 import { agentEnv } from "../../env";
 import {
@@ -2136,6 +2137,10 @@ export function createOpenUncensored(
             providerRequestId,
             attemptElapsedMs: Math.round(performance.now() - startedAt),
           });
+          void reportProviderCreditsExhausted(
+            ApiProvider.OPENUNCENSORED,
+            logger,
+          );
           logger.info(
             "[OpenUncensored] Credits used up: route held for new turns",
             { model: modelId, stallsInHold: record.stalls },

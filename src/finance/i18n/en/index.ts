@@ -431,7 +431,7 @@ export const translations = {
       balancesName: "Provider Balance Sync",
       revenueName: "Revenue Sync",
       balances:
-        "Hourly: read every provider balance, measure spend, flag drains and spikes.",
+        "Every 15 minutes: read every provider balance, measure spend, flag drains and spikes.",
       revenue:
         "Daily: pull Stripe, Whop and NOWPayments revenue, roll up margin, flag refunds, disputes and thin margin.",
     },

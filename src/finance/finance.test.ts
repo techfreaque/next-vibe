@@ -4249,6 +4249,29 @@ describe("detectBalanceRunway", () => {
     expect(alert?.type).toBe(FinanceAlertType.LOW_BALANCE);
     expect(alert?.dedupKey).toBe(`low-balance:${FinanceSource.UNCENSORED_AI}:runway`);
   });
+  it("goes critical under 1.5 hours with its own dedup key", () => {
+    const alert = detectBalanceRunway(
+      { ...input, balanceUsd: 8, spendUsd: 2, elapsedHours: 0.25 },
+      t,
+    );
+    expect(alert?.severity).toBe(AlertSeverity.CRITICAL);
+    expect(alert?.dedupKey).toBe(
+      `low-balance:${FinanceSource.UNCENSORED_AI}:runway-critical`,
+    );
+    const warning = detectBalanceRunway(
+      { ...input, balanceUsd: 25, spendUsd: 9, elapsedHours: 1 },
+      t,
+    );
+    expect(warning?.severity).toBe(AlertSeverity.WARNING);
+  });
+  it("judges the hourly rate on a 15 minute window", () => {
+    expect(
+      detectBalanceRunway(
+        { ...input, balanceUsd: 10, spendUsd: 1.5, elapsedHours: 0.25 },
+        t,
+      ),
+    ).not.toBeNull();
+  });
   it("reports the observed runway when the live balance is unavailable", () => {
     const alert = detectBalanceRunway(
       {

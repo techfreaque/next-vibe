@@ -451,7 +451,7 @@ export const translations: typeof enTranslations = {
       balancesName: "Sinkronisasi saldo penyedia",
       revenueName: "Sinkronisasi pendapatan",
       balances:
-        "Setiap jam, baca saldo semua penyedia, hitung pengeluaran, dan tandai penurunan saldo serta lonjakan pengeluaran.",
+        "Setiap 15 menit, baca saldo semua penyedia, hitung pengeluaran, dan tandai penurunan saldo serta lonjakan pengeluaran.",
       revenue:
         "Setiap hari, ambil pendapatan Stripe, Whop, dan NOWPayments, hitung margin, lalu tandai pengembalian dana, sengketa, dan margin tipis.",
     },

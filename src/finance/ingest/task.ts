@@ -2,7 +2,7 @@
  * Finance Cron Tasks
  * Read-only ingestion; costs no credits. Alerts are gated by the editable
  * thresholds (finance_thresholds), not by the schedule.
- *  - balances hourly: provider balance / spend snapshot (stolen-key detector)
+ *  - balances every 15 min: provider balance / spend snapshot (stolen-key detector)
  *  - revenue daily:   Stripe, Whop and NOWPayments, margin rollup and alerts
  *
  * Enabled by default on the production instance only: Atlas dev and Hermes use
@@ -32,7 +32,9 @@ const financeBalancesTask = createCronTask(definitions.POST, tools.POST, {
   id: "finance-balances-hourly",
   name: "ingest.task.balancesName",
   description: "ingest.task.balances",
-  schedule: CRON_SCHEDULE_HELPERS.hourlyAt(11),
+  // Every 15 minutes: the runway alerts need the current burn (OpenUncensored
+  // 2026-12-25 emptied within the hour).
+  schedule: CRON_SCHEDULE_HELPERS.everyMinutesFrom(15, 11),
   category: TaskCategory.MONITORING,
   enabled: isFinanceProductionInstance,
   hidden: true,

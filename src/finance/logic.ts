@@ -479,19 +479,20 @@ export function detectBalanceRunway(
   t: FinanceT,
 ): AlertCandidate | null {
   const { balanceUsd, spendUsd, elapsedHours } = input;
-  if (
-    balanceUsd === null ||
-    elapsedHours <= 0 ||
-    spendUsd < input.minSpikeUsd ||
-    balanceUsd <= 0
-  ) {
+  if (balanceUsd === null || elapsedHours <= 0 || balanceUsd <= 0) {
     return null;
   }
   const perHour = spendUsd / elapsedHours;
+  // Rate, not window total: the balance task runs every 15 minutes, so a
+  // window can be shorter than an hour.
+  if (perHour < input.minSpikeUsd) {
+    return null;
+  }
   const runwayHours = balanceUsd / perHour;
   if (runwayHours >= FINANCE_CONFIG.balanceRunwayAlertHours) {
     return null;
   }
+  const critical = runwayHours < FINANCE_CONFIG.balanceRunwayCriticalHours;
   const { unassignedUsd } = input;
   const runway = t(
     unassignedUsd === undefined
@@ -511,9 +512,10 @@ export function detectBalanceRunway(
       : t("ingest.runway.topUp");
   return {
     type: FinanceAlertType.LOW_BALANCE,
-    severity: AlertSeverity.WARNING,
+    severity: critical ? AlertSeverity.CRITICAL : AlertSeverity.WARNING,
     subject: input.provider,
-    dedupKey: `low-balance:${input.provider}:runway`,
+    // Separate keys: warning -> critical is a state change and must deliver.
+    dedupKey: `low-balance:${input.provider}:runway${critical ? "-critical" : ""}`,
     message: `${runway} ${action}`,
     metadata: {
       balanceUsd: round2(balanceUsd),

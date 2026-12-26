@@ -458,7 +458,7 @@ export const translations: typeof enTranslations = {
       balancesName: "Abgleich der Anbieter-Guthaben",
       revenueName: "Umsatzabgleich",
       balances:
-        "Stündlich: Guthaben aller Anbieter lesen, Ausgaben messen, Abflüsse und Spitzen melden.",
+        "Alle 15 Minuten: Guthaben aller Anbieter lesen, Ausgaben messen, Abflüsse und Spitzen melden.",
       revenue:
         "Täglich: Umsatz von Stripe, Whop und NOWPayments holen, Marge berechnen, Erstattungen, Rückbuchungen und dünne Marge melden.",
     },

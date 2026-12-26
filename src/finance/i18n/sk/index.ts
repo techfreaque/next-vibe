@@ -456,7 +456,7 @@ export const translations: typeof enTranslations = {
       balancesName: "Synchronizácia zostatkov poskytovateľov",
       revenueName: "Synchronizácia tržieb",
       balances:
-        "Každú hodinu načíta zostatky poskytovateľov, spočíta výdavky a upozorní na rýchle čerpanie alebo náhle nárasty.",
+        "Každých 15 minút načíta zostatky poskytovateľov, spočíta výdavky a upozorní na rýchle čerpanie alebo náhle nárasty.",
       revenue:
         "Denne načíta tržby zo Stripe, Whop a NOWPayments, zhrnie maržu a upozorní na vrátené platby, platobné spory a nízku maržu.",
     },

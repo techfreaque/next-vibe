@@ -70,6 +70,12 @@ export const FINANCE_CONFIG = {
    * 44.65 USD gone in 4 h at 7-13 USD/h, under the 25 USD/h cap and 3x drain).
    */
   balanceRunwayAlertHours: 6,
+  /**
+   * Critical runway: the wallet is empty within this many hours at the current
+   * burn (OpenUncensored 2026-12-25: $5.7-9.2/h burn, empty minutes after the
+   * fixed $5 / $2.50 floors fired).
+   */
+  balanceRunwayCriticalHours: 1.5,
 
   /** Native-credit balances reach critical at half the warning threshold. */
   creditLowBalanceCriticalFraction: 0.5,
