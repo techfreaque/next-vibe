@@ -109,13 +109,16 @@ export class VideoConcatRepository {
         onFailure: loadedMissing.onFailure,
       });
       if (!loaded) {
-        return fail({
-          message: loadedMissing.withHint(
-            t("post.errors.clipUnavailable", { position }),
-            locale,
-          ),
-          errorType: ErrorResponseTypes.NOT_FOUND,
-        });
+        return loadedMissing.refusal(
+          fail({
+            message: loadedMissing.withHint(
+              t("post.errors.clipUnavailable", { position }),
+              locale,
+            ),
+            errorType: ErrorResponseTypes.NOT_FOUND,
+          }),
+          "video-concat-source-unavailable",
+        );
       }
       totalBytes += loaded.bytes.length;
       if (totalBytes > VIDEO_CONCAT_MAX_BYTES) {

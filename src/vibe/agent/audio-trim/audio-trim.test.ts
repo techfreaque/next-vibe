@@ -18,6 +18,7 @@ import {
 } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import { httpFailureSource } from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import {
@@ -376,6 +377,12 @@ describe("audio trim (repository + storage + ffmpeg)", () => {
       success: false,
       errorType: ErrorResponseTypes.NOT_FOUND,
     });
+    if (!foreign.success) {
+      expect(httpFailureSource(foreign)).toMatchObject({
+        denialCode: "audio-trim-source-unavailable",
+        evidence: { referenceFailure: expect.any(String), storedFilesShown: 0 },
+      });
+    }
 
     const incog = await run(
       { inputAudioUrl: urls.mp3, startMs: 0, endMs: 1000 },

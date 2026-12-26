@@ -100,13 +100,16 @@ export class VideoAudioExtractRepository {
       onFailure: loadedMissing.onFailure,
     });
     if (!loaded) {
-      return fail({
-        message: loadedMissing.withHint(
-          t("post.errors.videoUnavailable"),
-          locale,
-        ),
-        errorType: ErrorResponseTypes.NOT_FOUND,
-      });
+      return loadedMissing.refusal(
+        fail({
+          message: loadedMissing.withHint(
+            t("post.errors.videoUnavailable"),
+            locale,
+          ),
+          errorType: ErrorResponseTypes.NOT_FOUND,
+        }),
+        "video-audio-extract-source-unavailable",
+      );
     }
     if (loaded.bytes.length > VIDEO_AUDIO_EXTRACT_MAX_BYTES) {
       return fail({

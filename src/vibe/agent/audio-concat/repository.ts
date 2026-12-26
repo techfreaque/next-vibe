@@ -74,13 +74,16 @@ export class AudioConcatRepository {
         onFailure: loadedMissing.onFailure,
       });
       if (!loaded) {
-        return fail({
-          message: loadedMissing.withHint(
-            t("post.errors.clipUnavailable", { position }),
-            locale,
-          ),
-          errorType: ErrorResponseTypes.NOT_FOUND,
-        });
+        return loadedMissing.refusal(
+          fail({
+            message: loadedMissing.withHint(
+              t("post.errors.clipUnavailable", { position }),
+              locale,
+            ),
+            errorType: ErrorResponseTypes.NOT_FOUND,
+          }),
+          "audio-concat-source-unavailable",
+        );
       }
       totalBytes += loaded.bytes.length;
       if (totalBytes > AUDIO_CONCAT_MAX_BYTES) {

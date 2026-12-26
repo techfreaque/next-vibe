@@ -18,6 +18,7 @@ import {
 } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import { httpFailureSource } from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import {
@@ -301,6 +302,12 @@ describe("video audio extract (repository + storage + ffmpeg)", () => {
       success: false,
       errorType: ErrorResponseTypes.NOT_FOUND,
     });
+    if (!foreign.success) {
+      expect(httpFailureSource(foreign)).toMatchObject({
+        denialCode: "video-audio-extract-source-unavailable",
+        evidence: { referenceFailure: expect.any(String), storedFilesShown: 0 },
+      });
+    }
 
     const incog = await run({ inputVideoUrl: urls.aac }, owner.user, {
       ...makeHeadlessContext(undefined, undefined, "UTC"),

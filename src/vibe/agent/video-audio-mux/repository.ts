@@ -99,13 +99,16 @@ export class VideoAudioMuxRepository {
       onFailure: videoMissing.onFailure,
     });
     if (!video) {
-      return fail({
-        message: videoMissing.withHint(
-          t("post.errors.videoUnavailable"),
-          locale,
-        ),
-        errorType: ErrorResponseTypes.NOT_FOUND,
-      });
+      return videoMissing.refusal(
+        fail({
+          message: videoMissing.withHint(
+            t("post.errors.videoUnavailable"),
+            locale,
+          ),
+          errorType: ErrorResponseTypes.NOT_FOUND,
+        }),
+        "video-audio-mux-video-unavailable",
+      );
     }
     if (video.bytes.length > VIDEO_AUDIO_MUX_MAX_VIDEO_BYTES) {
       return fail({
@@ -134,13 +137,16 @@ export class VideoAudioMuxRepository {
       onFailure: audioMissing.onFailure,
     });
     if (!audio) {
-      return fail({
-        message: audioMissing.withHint(
-          t("post.errors.audioUnavailable"),
-          locale,
-        ),
-        errorType: ErrorResponseTypes.NOT_FOUND,
-      });
+      return audioMissing.refusal(
+        fail({
+          message: audioMissing.withHint(
+            t("post.errors.audioUnavailable"),
+            locale,
+          ),
+          errorType: ErrorResponseTypes.NOT_FOUND,
+        }),
+        "video-audio-mux-audio-unavailable",
+      );
     }
     if (audio.bytes.length > VIDEO_AUDIO_MUX_MAX_AUDIO_BYTES) {
       return fail({

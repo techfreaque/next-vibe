@@ -121,13 +121,16 @@ export class AudioTrimRepository {
       onFailure: loadedMissing.onFailure,
     });
     if (!loaded) {
-      return fail({
-        message: loadedMissing.withHint(
-          t("post.errors.audioUnavailable"),
-          locale,
-        ),
-        errorType: ErrorResponseTypes.NOT_FOUND,
-      });
+      return loadedMissing.refusal(
+        fail({
+          message: loadedMissing.withHint(
+            t("post.errors.audioUnavailable"),
+            locale,
+          ),
+          errorType: ErrorResponseTypes.NOT_FOUND,
+        }),
+        "audio-trim-source-unavailable",
+      );
     }
     if (loaded.bytes.length > AUDIO_TRIM_MAX_BYTES) {
       return fail({
