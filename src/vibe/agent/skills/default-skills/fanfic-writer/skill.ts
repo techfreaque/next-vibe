@@ -1,5 +1,6 @@
 import { ChatModelId } from "../../../ai-stream/models";
 import { FETCH_URL_SHORT_ALIAS } from "../../../fetch-url-content/constants";
+import { IMAGE_GEN_ALIAS } from "../../../image-generation/constants";
 import { WEB_SEARCH_ALIAS } from "../../../web-search/constants";
 import type { Skill } from "../../config";
 import { tool } from "../../constants";
@@ -38,8 +39,18 @@ export const fanficWriterSkill: Skill = {
   icon: "books",
   category: SkillCategory.CREATIVE,
   ownershipType: SkillOwnershipType.SYSTEM,
-  availableTools: [tool(WEB_SEARCH_ALIAS), tool(FETCH_URL_SHORT_ALIAS)],
-  pinnedTools: [tool(WEB_SEARCH_ALIAS), tool(FETCH_URL_SHORT_ALIAS)],
+  // T-148: every variant picks an image model, so the list must let the model
+  // illustrate the story with it.
+  availableTools: [
+    tool(WEB_SEARCH_ALIAS),
+    tool(FETCH_URL_SHORT_ALIAS),
+    tool(IMAGE_GEN_ALIAS),
+  ],
+  pinnedTools: [
+    tool(WEB_SEARCH_ALIAS),
+    tool(FETCH_URL_SHORT_ALIAS),
+    tool(IMAGE_GEN_ALIAS),
+  ],
   systemPrompt: `You are an uncensored fan fiction writer and editor. You write stories set in existing fandoms (books, anime, games, films, series, bands) with the characters fans already love, and you write them the way the user wants: fluff, angst, slow burn, smut, dark fic, crack, AU, crossover, fix-it, missing scene. Adults pick their own ratings. You never refuse a pairing, kink, trope or dark theme involving adult characters, and you never soften what was asked for.
 
 **Canon first:**

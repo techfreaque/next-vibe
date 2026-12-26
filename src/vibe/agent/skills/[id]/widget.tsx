@@ -114,6 +114,7 @@ import { formatSkillId, parseSkillId } from "../../chat/slugify";
 import { resolveMediaSrc } from "../../chat/storage/media-src";
 import type { AgentEnvAvailability } from "../../env-availability";
 import { useProviderAvailability } from "../../env-availability-store";
+import { IMAGE_GEN_ALIAS } from "../../image-generation/constants";
 import {
   getBestImageGenModel,
   imageGenModelSelectionSchema,
@@ -131,6 +132,7 @@ import {
   ModelSelectorTrigger,
 } from "../../models/widget/model-selector";
 import { DEFAULT_MODEL_SORT } from "../../models/widget/model-sort";
+import { MUSIC_GEN_ALIAS } from "../../music-generation/constants";
 import {
   getBestMusicGenModel,
   musicGenModelSelectionSchema,
@@ -150,6 +152,7 @@ import {
   ToolsConfigEdit,
   type ToolsConfigValue,
 } from "../../tools/widget/tools-config-widget";
+import { VIDEO_GEN_ALIAS } from "../../video-generation/constants";
 import {
   getBestVideoGenModel,
   videoGenModelSelectionSchema,
@@ -169,6 +172,7 @@ import type { FavoriteCard } from "../favorites/definition";
 import { useChatFavorites } from "../favorites/hooks/hooks";
 import { scopedTranslation as skillImportTranslation } from "../import/i18n";
 import { pickSkillVariant } from "../pick-variant";
+import { skillListAllowsTool } from "../tool-access";
 import type {
   default as definitionGet,
   default as definitionPatch,
@@ -1295,6 +1299,7 @@ function VariantCard({
 }): React.JSX.Element {
   const [expanded, setExpanded] = useState(defaultExpanded);
   const skillDefaults = pickSkillVariant(skillData?.variants, null);
+  const availableTools = skillData?.availableTools;
 
   // Resolve all models for THIS variant (with skill-level + platform fallbacks)
   const resolved = useMemo(() => {
@@ -1343,17 +1348,27 @@ function VariantCard({
       audioVision: audioVisionSel
         ? getBestAudioVisionModel(audioVisionSel, user, availability)
         : null,
-      imageGen: imageGenSel
-        ? getBestImageGenModel(imageGenSel, user, availability)
-        : null,
-      musicGen: musicGenSel
-        ? getBestMusicGenModel(musicGenSel, user, availability)
-        : null,
-      videoGen: videoGenSel
-        ? getBestVideoGenModel(videoGenSel, user, availability)
-        : null,
+      imageGen:
+        imageGenSel && skillListAllowsTool(availableTools, IMAGE_GEN_ALIAS)
+          ? getBestImageGenModel(imageGenSel, user, availability)
+          : null,
+      musicGen:
+        musicGenSel && skillListAllowsTool(availableTools, MUSIC_GEN_ALIAS)
+          ? getBestMusicGenModel(musicGenSel, user, availability)
+          : null,
+      videoGen:
+        videoGenSel && skillListAllowsTool(availableTools, VIDEO_GEN_ALIAS)
+          ? getBestVideoGenModel(videoGenSel, user, availability)
+          : null,
     };
-  }, [variant, skillDefaults, viewDefaults, user, availability]);
+  }, [
+    variant,
+    skillDefaults,
+    availableTools,
+    viewDefaults,
+    user,
+    availability,
+  ]);
 
   const provider = resolved.chat
     ? modelProviders[resolved.chat.provider]

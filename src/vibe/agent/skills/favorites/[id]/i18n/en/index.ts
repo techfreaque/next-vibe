@@ -374,11 +374,6 @@ export const translations = {
     modifySkill: {
       label: "Modify Skill",
     },
-    response: {
-      success: {
-        content: "Updated: {{value}}",
-      },
-    },
     errors: {
       validation: {
         title: "Validation Error",
@@ -446,11 +441,6 @@ export const translations = {
     id: {
       label: "Favorite ID",
       description: "The slug or friendly ID of the favorite to delete",
-    },
-    response: {
-      success: {
-        content: "Deleted: {{value}}",
-      },
     },
     errors: {
       validation: {

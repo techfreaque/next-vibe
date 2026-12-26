@@ -326,11 +326,11 @@ describe("resolveAgentContext media model lookup (models tool)", () => {
   it("respects an explicit deny on models even when generate_image is allowed", async () => {
     const favorite = buildFavoriteConfig({
       id: "00000000-0000-4000-8000-0000000000f2",
-      skillId: "uncensored-agent",
+      skillId: "game-master",
       deniedTools: [{ toolId: MODEL_LIST_ALIAS, requiresConfirmation: false }],
     });
     const result = await resolveAgentContext({
-      skillId: "uncensored-agent",
+      skillId: "game-master",
       favoriteConfig: favorite,
       skillFavoriteContext: { favorite, skill: null, customSkill: null },
       user: publicUser,

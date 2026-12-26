@@ -4,6 +4,8 @@ import { ChatModelId } from "../../../ai-stream/models";
 import { FETCH_URL_SHORT_ALIAS } from "../../../fetch-url-content/constants";
 import { IMAGE_GEN_ALIAS } from "../../../image-generation/constants";
 import { MODEL_LIST_ALIAS } from "../../../models/list/constants";
+import { MUSIC_GEN_ALIAS } from "../../../music-generation/constants";
+import { VIDEO_GEN_ALIAS } from "../../../video-generation/constants";
 import { WEB_SEARCH_ALIAS } from "../../../web-search/constants";
 import type { Skill } from "../../config";
 import { tool } from "../../constants";
@@ -37,6 +39,10 @@ export const uncensoredAgentSkill: Skill = {
     tool(WEB_SEARCH_ALIAS),
     tool(FETCH_URL_SHORT_ALIAS),
     tool(IMAGE_GEN_ALIAS),
+    // Every variant picks a video and a music model, but the list refused the
+    // call (generate_video, prod 2026-12-20).
+    tool(VIDEO_GEN_ALIAS),
+    tool(MUSIC_GEN_ALIAS),
     tool(MODEL_LIST_ALIAS),
     tool(TOOL_HELP_ALIAS),
   ],

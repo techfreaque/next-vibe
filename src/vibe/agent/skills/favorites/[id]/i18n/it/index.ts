@@ -380,11 +380,6 @@ export const translations: typeof enTranslations = {
     modifySkill: {
       label: "Modifica skill",
     },
-    response: {
-      success: {
-        content: "Aggiornato: {{value}}",
-      },
-    },
     errors: {
       validation: {
         title: "Errore di convalida",
@@ -453,11 +448,6 @@ export const translations: typeof enTranslations = {
     id: {
       label: "ID preferito",
       description: "La slug o amichevole ID del favorito per eliminare",
-    },
-    response: {
-      success: {
-        content: "Cancellato: {{value}}",
-      },
     },
     errors: {
       validation: {

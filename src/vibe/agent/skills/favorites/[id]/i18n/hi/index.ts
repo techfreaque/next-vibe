@@ -373,11 +373,6 @@ export const translations: typeof enTranslations = {
     modifySkill: {
       label: "स्किल एडिट करें",
     },
-    response: {
-      success: {
-        content: "अपडेट हुआ: {{value}}",
-      },
-    },
     errors: {
       validation: {
         title: "वैलिडेशन एरर",
@@ -445,11 +440,6 @@ export const translations: typeof enTranslations = {
     id: {
       label: "पसंदीदा ID",
       description: "जिस पसंदीदा को हटाना है उसका स्लग या ID",
-    },
-    response: {
-      success: {
-        content: "हटाया गया: {{value}}",
-      },
     },
     errors: {
       validation: {

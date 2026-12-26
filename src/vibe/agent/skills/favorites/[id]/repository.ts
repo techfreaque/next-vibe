@@ -486,7 +486,7 @@ export class SingleFavoriteRepository {
 
       // Flattened response
       return success({
-        success: t("patch.response.success.content"),
+        success: t("patch.success.description"),
       });
     } catch (error) {
       logger.error("Failed to update favorite", parseError(error));

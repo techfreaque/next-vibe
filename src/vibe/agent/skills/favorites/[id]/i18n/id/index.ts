@@ -377,11 +377,6 @@ export const translations: typeof enTranslations = {
     modifySkill: {
       label: "Ubah keahlian",
     },
-    response: {
-      success: {
-        content: "Diperbarui: {{value}}",
-      },
-    },
     errors: {
       validation: {
         title: "Kesalahan validasi",
@@ -449,11 +444,6 @@ export const translations: typeof enTranslations = {
     id: {
       label: "ID favorit",
       description: "Slug atau ID favorit yang mudah dibaca untuk dihapus",
-    },
-    response: {
-      success: {
-        content: "Dihapus: {{value}}",
-      },
     },
     errors: {
       validation: {

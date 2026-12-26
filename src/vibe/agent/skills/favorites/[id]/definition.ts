@@ -1014,7 +1014,7 @@ const { PATCH } = createEndpoint({
     },
     responses: {
       update: {
-        success: "patch.success.title",
+        success: "patch.success.description",
       },
     },
     urlPathParams: {

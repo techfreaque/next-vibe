@@ -11,9 +11,14 @@ import {
   CORTEX_TREE_ALIAS,
   CORTEX_WRITE_ALIAS,
 } from "../cortex/constants";
+import { IMAGE_GEN_ALIAS } from "../image-generation/constants";
+import { MUSIC_GEN_ALIAS } from "../music-generation/constants";
+import { VIDEO_GEN_ALIAS } from "../video-generation/constants";
 import { COMPANION_SKILLS, DEFAULT_SKILLS } from "./config";
 import { type SkillToolConfigItem, tool } from "./constants";
 import { workspaceTools } from "./default-skills/_shared/workspace-tools";
+import { SkillCategory } from "./enum";
+import { skillListAllowsTool } from "./tool-access";
 
 const workspaceWhitelists: Partial<Record<string, SkillToolConfigItem[]>> = {
   "deployment-agent": workspaceTools("publish"),
@@ -59,6 +64,40 @@ describe("default skill execution tools", () => {
       expect(missing).toEqual([]);
     });
   }
+});
+
+describe("default skill media tools", () => {
+  // T-148: the fan fiction skill picked an image model but its list left the
+  // image tool out, and support told a user it illustrates stories.
+  // skill-creator is a setup assistant: it builds skills, not media.
+  const storySkills = DEFAULT_SKILLS.filter(
+    (skill) =>
+      (skill.category === SkillCategory.CREATIVE ||
+        skill.category === SkillCategory.ROLEPLAY) &&
+      skill.id !== "skill-creator",
+  );
+  for (const skill of storySkills) {
+    it(`${skill.id} can draw with the image model it picks`, () => {
+      expect(skillListAllowsTool(skill.availableTools, IMAGE_GEN_ALIAS)).toBe(
+        true,
+      );
+    });
+  }
+
+  it("uncensored-agent can run the video and music models it picks", () => {
+    const skill = DEFAULT_SKILLS.find((item) => item.id === "uncensored-agent");
+    for (const alias of [VIDEO_GEN_ALIAS, MUSIC_GEN_ALIAS]) {
+      expect(skillListAllowsTool(skill?.availableTools, alias)).toBe(true);
+    }
+  });
+
+  it("names no image model for a skill whose list leaves the tool out", () => {
+    expect(skillListAllowsTool([tool("web-search")], IMAGE_GEN_ALIAS)).toBe(
+      false,
+    );
+    expect(skillListAllowsTool([], IMAGE_GEN_ALIAS)).toBe(false);
+    expect(skillListAllowsTool(null, IMAGE_GEN_ALIAS)).toBe(true);
+  });
 });
 
 describe("default skill Cortex tools", () => {

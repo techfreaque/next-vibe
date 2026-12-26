@@ -375,11 +375,6 @@ export const translations: typeof enTranslations = {
     modifySkill: {
       label: "Zmeniť zručnosť",
     },
-    response: {
-      success: {
-        content: "Aktualizované: {{value}}",
-      },
-    },
     errors: {
       validation: {
         title: "Chyba overenia",
@@ -447,11 +442,6 @@ export const translations: typeof enTranslations = {
     id: {
       label: "ID obľúbenej konfigurácie",
       description: "Krátky identifikátor konfigurácie, ktorú chceš odstrániť",
-    },
-    response: {
-      success: {
-        content: "Odstránené: {{value}}",
-      },
     },
     errors: {
       validation: {

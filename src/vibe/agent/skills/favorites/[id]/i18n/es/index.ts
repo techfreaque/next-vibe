@@ -378,11 +378,6 @@ export const translations: typeof enTranslations = {
     modifySkill: {
       label: "Modificar habilidad",
     },
-    response: {
-      success: {
-        content: "Actualizado: {{value}}",
-      },
-    },
     errors: {
       validation: {
         title: "Error de validación",
@@ -450,11 +445,6 @@ export const translations: typeof enTranslations = {
     id: {
       label: "ID favorito",
       description: "El slug o el ID amistoso de la favorita para eliminar",
-    },
-    response: {
-      success: {
-        content: "Suprimido: {{value}}",
-      },
     },
     errors: {
       validation: {

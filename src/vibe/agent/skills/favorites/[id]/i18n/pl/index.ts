@@ -367,11 +367,6 @@ export const translations: typeof enTranslations = {
     modifySkill: {
       label: "Modyfikuj skill",
     },
-    response: {
-      success: {
-        content: "Zaktualizowano: {{value}}",
-      },
-    },
     errors: {
       validation: {
         title: "Błąd walidacji",
@@ -439,11 +434,6 @@ export const translations: typeof enTranslations = {
     id: {
       label: "ID ulubionego",
       description: "Slug lub przyjazne ID ulubionego do usunięcia",
-    },
-    response: {
-      success: {
-        content: "Usunięto: {{value}}",
-      },
     },
     errors: {
       validation: {
