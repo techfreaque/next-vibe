@@ -14643,6 +14643,30 @@
                 "request": "data"
               },
               "schemaType": "primitive"
+            },
+            "currentPassword": {
+              "type": "form_field",
+              "fieldType": "password",
+              "label": "Aktuálne heslo",
+              "description": "Aby sme vedeli, že e-mailovú adresu meníš naozaj ty.",
+              "placeholder": "Tvoje aktuálne heslo",
+              "columns": 12,
+              "schema": {
+                "def": {
+                  "type": "optional",
+                  "innerType": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "optional"
+              },
+              "usage": {
+                "request": "data"
+              },
+              "schemaType": "primitive"
             }
           }
         },

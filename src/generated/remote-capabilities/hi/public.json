@@ -14638,6 +14638,30 @@
                 "request": "data"
               },
               "schemaType": "primitive"
+            },
+            "currentPassword": {
+              "type": "form_field",
+              "fieldType": "password",
+              "label": "मौजूदा पासवर्ड",
+              "description": "इससे पक्का होता है कि ईमेल पता आप ही बदल रहे हैं।",
+              "placeholder": "आपका मौजूदा पासवर्ड",
+              "columns": 12,
+              "schema": {
+                "def": {
+                  "type": "optional",
+                  "innerType": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "optional"
+              },
+              "usage": {
+                "request": "data"
+              },
+              "schemaType": "primitive"
             }
           }
         },

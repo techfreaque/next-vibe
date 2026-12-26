@@ -331664,6 +331664,30 @@
                 "request": "data"
               },
               "schemaType": "primitive"
+            },
+            "currentPassword": {
+              "type": "form_field",
+              "fieldType": "password",
+              "label": "Aktuelles Passwort",
+              "description": "Damit wir wissen, dass wirklich du die E-Mail-Adresse änderst.",
+              "placeholder": "Dein aktuelles Passwort",
+              "columns": 12,
+              "schema": {
+                "def": {
+                  "type": "optional",
+                  "innerType": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "optional"
+              },
+              "usage": {
+                "request": "data"
+              },
+              "schemaType": "primitive"
             }
           }
         },

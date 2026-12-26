@@ -14651,6 +14651,30 @@
                 "request": "data"
               },
               "schemaType": "primitive"
+            },
+            "currentPassword": {
+              "type": "form_field",
+              "fieldType": "password",
+              "label": "Obecne hasło",
+              "description": "Dzięki temu wiemy, że to Ty zmieniasz adres e-mail.",
+              "placeholder": "Twoje obecne hasło",
+              "columns": 12,
+              "schema": {
+                "def": {
+                  "type": "optional",
+                  "innerType": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "optional"
+              },
+              "usage": {
+                "request": "data"
+              },
+              "schemaType": "primitive"
             }
           }
         },
