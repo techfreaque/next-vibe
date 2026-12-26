@@ -116,7 +116,7 @@ export const translations: typeof enTranslations = {
           q3: {
             question: "Ako fungujú kredity?",
             answer:
-              "Za používanie modelov platíš kreditmi. Na začiatok dostaneš kredity zadarmo. Predplatné ti ich doplní každý mesiac: {{subscriptionCredits}} za {{subscriptionPrice}}, {{plusCredits}} za {{plusPrice}}, {{proCredits}} za {{proPrice}} alebo {{ultraCredits}} za {{ultraPrice}}. Ak potrebuješ viac, k predplatnému si môžeš dokúpiť balík {{packCredits}} kreditov za {{packPrice}}. Kredity z balíkov neprepadnú a platia pre všetkých {{modelCount}} modelov AI.",
+              "Za používanie modelov platíš kreditmi. Na začiatok dostaneš kredity zadarmo. Pri mesačnej platbe sa kredity dopĺňajú podľa programu: {{subscriptionCredits}} za {{subscriptionPrice}}, {{plusCredits}} za {{plusPrice}}, {{proCredits}} za {{proPrice}} alebo {{ultraCredits}} za {{ultraPrice}}. Ak potrebuješ viac, k predplatnému si môžeš dokúpiť balík {{packCredits}} kreditov za {{packPrice}}. Kredity z balíkov neprepadnú a platia pre všetkých {{modelCount}} modelov AI.",
           },
           q4: {
             question: "Sú moje údaje súkromné a v bezpečí?",

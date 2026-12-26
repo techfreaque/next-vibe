@@ -243,7 +243,7 @@ export const translations: typeof enTranslations = {
     },
     models: {
       q: "Quali modelli posso chiamare?",
-      a: "{{modelCount}} modelli di chat in questo momento: Claude, GPT, Gemini, DeepSeek, Kimi, GLM, Qwen e modelli senza censura. In più {{mediaModelCount}} modelli per immagini, video, musica, voce e trascrizione. GET /v1/models elenca esattamente cosa può chiamare la tua chiave, con i prezzi.",
+      a: "{{modelCount}} modelli di chat in questo momento. In più {{mediaModelCount}} modelli per immagini, video, musica, voce e trascrizione. GET /v1/models elenca esattamente cosa può chiamare la tua chiave, con i prezzi.",
     },
     data: {
       q: "{{appName}} salva i miei prompt?",

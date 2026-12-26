@@ -158,11 +158,6 @@ export async function buildLlmsTxt(
   const products = productsRepository.getProducts(locale);
   const subscription = products[ProductIds.SUBSCRIPTION];
   const pack = products[ProductIds.CREDIT_PACK];
-  const yearly = productsRepository.getProduct(
-    ProductIds.SUBSCRIPTION,
-    locale,
-    "year",
-  );
   const price = (amount: number, currency: typeof pack.currency): string =>
     wholePrice(formatCurrency(amount, currency, locale));
   const [faqData, keyFacts] = await Promise.all([
@@ -171,6 +166,15 @@ export async function buildLlmsTxt(
   ]);
   const { t: keyFactsT } = keyFactsTranslation.scopedT(locale);
   const planTiers = getSubscriptionTiers(locale);
+
+  const yearlyPlans = planTiers.flatMap((tier) =>
+    tier.yearlyPriceLabel === null
+      ? []
+      : t("facts.yearlyPlanItem", {
+          name: productT(tier.name),
+          price: tier.yearlyPriceLabel,
+        }),
+  );
 
   const facts = [
     t("facts.models", {
@@ -198,11 +202,12 @@ export async function buildLlmsTxt(
           }),
         )
         .join(", "),
-      subYearPrice: price(yearly.price, yearly.currency),
-      yearMonths: Math.round(yearly.price / subscription.price),
       packPrice: price(pack.price, pack.currency),
       packCredits: pack.credits,
     }),
+    ...(yearlyPlans.length > 0
+      ? [t("facts.yearly", { plans: yearlyPlans.join(", ") })]
+      : []),
     t("facts.credit", {
       creditValue: formatCurrency(
         pack.price / pack.credits,

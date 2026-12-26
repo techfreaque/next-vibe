@@ -83,7 +83,7 @@ export const translations = {
         chooseLink: "Compare and buy plans",
         perMonth: "{{price}} / month",
         creditsPerMonth: "{{credits}} credits / month",
-        perYear: "or {{price}} / year",
+        perYear: "Annual billing: {{price}} per year",
       },
       costs: {
         title: "What things cost",
@@ -151,7 +151,6 @@ export const translations = {
           "{{subPrice}}/month: {{subCredits}} credits per month with all {{modelCount}} AI models",
         perMonth: "/month",
         perYear: "/year",
-        yearlyEquivalent: "Only {{monthlyPrice}}/month when billed annually",
         features: {
           credits: "{{count}} credits per month",
           expiry: "Access all {{modelCount}} AI models",

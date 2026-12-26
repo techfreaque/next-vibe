@@ -22,10 +22,10 @@ import {
 } from "@/products/constants";
 import { scopedTranslation as productsScopedTranslation } from "@/products/i18n";
 import {
+  getSubscriptionTiers,
   type Product,
   ProductIds,
   productsRepository,
-  SUBSCRIPTION_TIER_PRODUCT_IDS,
 } from "@/products/platform-products";
 
 import { scopedTranslation } from "../layout-i18n";
@@ -149,7 +149,7 @@ function buildOrganization(locale: CountryLanguage): JsonLdNode {
 }
 
 function offer(
-  product: Product,
+  product: Pick<Product, "price" | "currency">,
   fields: {
     name: string;
     description: string;
@@ -183,7 +183,7 @@ function offer(
   };
 }
 
-/** Free tier, every monthly plan (+ Starter yearly) and the credit pack
+/** Free tier, every active monthly and yearly plan and the credit pack
  * (a top-up for subscribers), at the locale's real checkout prices. */
 export function buildPlanOffers(
   locale: CountryLanguage,
@@ -193,18 +193,10 @@ export function buildPlanOffers(
   const { t: productT } = productsScopedTranslation.scopedT(locale);
   const products = productsRepository.getProducts(locale);
   const free = products[ProductIds.FREE_TIER];
-  const subscription = products[ProductIds.SUBSCRIPTION];
   const pack = products[ProductIds.CREDIT_PACK];
-  const yearly = productsRepository.getProduct(
-    ProductIds.SUBSCRIPTION,
-    locale,
-    "year",
-  );
   const url = pageUrl(locale, "/subscription/overview");
   const seller = { "@id": organizationId(locale) };
-  const higherTiers = SUBSCRIPTION_TIER_PRODUCT_IDS.filter(
-    (id) => id !== ProductIds.SUBSCRIPTION,
-  ).map((id) => products[id]);
+  const tiers = getSubscriptionTiers(locale);
   return [
     offer(free, {
       name: productT(free.name),
@@ -216,31 +208,10 @@ export function buildPlanOffers(
       url,
       seller,
     }),
-    offer(subscription, {
-      name: productT(subscription.name),
-      description: productT(subscription.description, {
-        subCredits: subscription.credits,
-        modelCount,
-      }),
-      url,
-      seller,
-      billingDuration: "P1M",
-    }),
-    offer(yearly, {
-      name: t("structuredData.app.yearlyName", {
-        plan: productT(subscription.name),
-      }),
-      description: t("structuredData.app.yearlyDescription", {
-        subCredits: yearly.credits,
-      }),
-      url,
-      seller,
-      billingDuration: "P1Y",
-    }),
-    ...higherTiers.map((tier) =>
+    ...tiers.map((tier) =>
       offer(tier, {
         name: productT(tier.name),
-        description: productT(subscription.description, {
+        description: productT(products[tier.productId].description, {
           subCredits: tier.credits,
           modelCount,
         }),
@@ -248,6 +219,26 @@ export function buildPlanOffers(
         seller,
         billingDuration: "P1M",
       }),
+    ),
+    ...tiers.flatMap((tier): JsonLdNode[] =>
+      tier.yearlyPrice === null
+        ? []
+        : [
+            offer(
+              { price: tier.yearlyPrice, currency: tier.currency },
+              {
+                name: t("structuredData.app.yearlyName", {
+                  plan: productT(tier.name),
+                }),
+                description: t("structuredData.app.yearlyDescription", {
+                  subCredits: tier.credits,
+                }),
+                url,
+                seller,
+                billingDuration: "P1Y",
+              },
+            ),
+          ],
     ),
     offer(pack, {
       name: productT(pack.name),
@@ -380,7 +371,7 @@ export function buildPricingStructuredData({
     name: t("structuredData.pricing.name", { appName }),
     description: t("structuredData.pricing.description", {
       modelCount,
-      planCount: SUBSCRIPTION_TIER_PRODUCT_IDS.length,
+      planCount: getSubscriptionTiers(locale).length,
     }),
     url,
     image: defaultImage(locale),

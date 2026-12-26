@@ -241,7 +241,7 @@ export const translations = {
     },
     models: {
       q: "Which models can I call?",
-      a: "{{modelCount}} chat models right now: Claude, GPT, Gemini, DeepSeek, Kimi, GLM, Qwen and uncensored models. Plus {{mediaModelCount}} image, video, music, voice and transcription models. GET /v1/models lists exactly what your key can call, with prices.",
+      a: "{{modelCount}} chat models right now. Plus {{mediaModelCount}} image, video, music, voice and transcription models. GET /v1/models lists exactly what your key can call, with prices.",
     },
     data: {
       q: "Does {{appName}} store my prompts?",

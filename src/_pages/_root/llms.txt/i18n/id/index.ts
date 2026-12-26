@@ -10,7 +10,9 @@ export const translations: typeof enTranslations = {
     models:
       "Model: {{modelCount}} model chat ({{currentCount}} terkini: {{mainstream}} mainstream, {{open}} terbuka, {{uncensored}} tanpa sensor; plus {{legacyCount}} lawas) dari {{providerCount}} lab, plus {{mediaCount}} model gambar, video, musik, suara, dan transkripsi.",
     free: "Kredit gratis setiap bulan: {{guest}} tanpa akun, {{signedIn}} dengan akun gratis, {{max}} dengan akun gratis dan langganan newsletter yang sudah dikonfirmasi. Tanpa kartu.",
-    paid: "Paket berbayar: {{plans}}. Setiap paket juga bisa ditagih tahunan seharga {{yearMonths}} bulan (Starter: {{subYearPrice}} per tahun). Pelanggan bisa isi ulang dengan paket kredit sekali beli seharga {{packPrice}} untuk {{packCredits}} kredit. Kredit paket tidak pernah kedaluwarsa.",
+    paid: "Paket berbayar: {{plans}}. Pelanggan bisa isi ulang dengan paket kredit sekali beli seharga {{packPrice}} untuk {{packCredits}} kredit. Kredit paket tidak pernah kedaluwarsa.",
+    yearly: "Tagihan tahunan: {{plans}}.",
+    yearlyPlanItem: "{{name}} {{price}} per tahun",
     planItem: "{{name}} {{price}} per bulan untuk {{credits}} kredit",
     credit:
       "1 kredit = {{creditValue}}. Setiap halaman model mencantumkan harga per pesan.",

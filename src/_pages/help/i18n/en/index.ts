@@ -114,7 +114,7 @@ export const translations = {
           q3: {
             question: "How does the credit system work?",
             answer:
-              "Every model costs credits per use. Free credits get you started. Every plan adds credits each month: {{subscriptionPrice}} for {{subscriptionCredits}}, {{plusPrice}} for {{plusCredits}}, {{proPrice}} for {{proCredits}}, {{ultraPrice}} for {{ultraCredits}}. Need more? Subscribers top up with credit packs ({{packPrice}} for {{packCredits}} credits). Pack credits never expire and work across all {{modelCount}} AI models.",
+              "Every model costs credits per use. Free credits get you started. With monthly billing, each payment adds credits: {{subscriptionPrice}} for {{subscriptionCredits}}, {{plusPrice}} for {{plusCredits}}, {{proPrice}} for {{proCredits}}, {{ultraPrice}} for {{ultraCredits}}. Need more? Subscribers top up with credit packs ({{packPrice}} for {{packCredits}} credits). Pack credits never expire and work across all {{modelCount}} AI models.",
           },
           q4: {
             question: "Is my data private and secure?",

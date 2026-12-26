@@ -116,7 +116,7 @@ export const translations: typeof enTranslations = {
           q3: {
             question: "Bagaimana sistem kredit bekerja?",
             answer:
-              "Setiap model memakai kredit per penggunaan. Kredit gratis untuk memulai. Setiap langganan menambah kredit tiap bulan: {{subscriptionPrice}} untuk {{subscriptionCredits}}, {{plusPrice}} untuk {{plusCredits}}, {{proPrice}} untuk {{proCredits}}, {{ultraPrice}} untuk {{ultraCredits}}. Butuh lebih? Pelanggan bisa isi ulang dengan paket kredit ({{packPrice}} untuk {{packCredits}} kredit). Kredit paket tidak pernah kedaluwarsa dan berlaku untuk semua {{modelCount}} model AI.",
+              "Setiap model memakai kredit per penggunaan. Kredit gratis untuk memulai. Dengan tagihan bulanan, setiap pembayaran menambah kredit: {{subscriptionPrice}} untuk {{subscriptionCredits}}, {{plusPrice}} untuk {{plusCredits}}, {{proPrice}} untuk {{proCredits}}, {{ultraPrice}} untuk {{ultraCredits}}. Butuh lebih? Pelanggan bisa isi ulang dengan paket kredit ({{packPrice}} untuk {{packCredits}} kredit). Kredit paket tidak pernah kedaluwarsa dan berlaku untuk semua {{modelCount}} model AI.",
           },
           q4: {
             question: "Apakah data saya privat dan aman?",

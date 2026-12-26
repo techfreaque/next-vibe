@@ -85,7 +85,7 @@ export const translations: typeof enTranslations = {
         chooseLink: "Abos vergleichen und buchen",
         perMonth: "{{price}} / Monat",
         creditsPerMonth: "{{credits}} Credits / Monat",
-        perYear: "oder {{price}} / Jahr",
+        perYear: "Jahreszahlung: {{price}} pro Jahr",
       },
       costs: {
         title: "Was es kostet",
@@ -153,8 +153,6 @@ export const translations: typeof enTranslations = {
           "{{subPrice}}/Monat: {{subCredits}} Credits pro Monat mit allen {{modelCount}} KI-Modellen",
         perMonth: "/Monat",
         perYear: "/Jahr",
-        yearlyEquivalent:
-          "Nur {{monthlyPrice}}/Monat bei jährlicher Abrechnung",
         features: {
           credits: "{{count}} Credits pro Monat",
           expiry: "Zugriff auf alle {{modelCount}} KI-Modelle",

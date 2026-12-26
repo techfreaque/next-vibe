@@ -85,7 +85,7 @@ export const translations: typeof enTranslations = {
         chooseLink: "Comparar y elegir plan",
         perMonth: "{{price}} / mes",
         creditsPerMonth: "{{credits}} créditos / mes",
-        perYear: "o {{price}} / año",
+        perYear: "Facturación anual: {{price}} al año",
       },
       costs: {
         title: "Cuánto cuesta cada acción",
@@ -153,7 +153,6 @@ export const translations: typeof enTranslations = {
           "{{subPrice}} al mes por {{subCredits}} créditos mensuales para los {{modelCount}} modelos de IA",
         perMonth: "/mes",
         perYear: "/año",
-        yearlyEquivalent: "Solo {{monthlyPrice}} al mes con facturación anual",
         features: {
           credits: "{{count}} créditos al mes",
           expiry: "Acceso a los {{modelCount}} modelos de IA",

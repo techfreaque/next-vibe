@@ -875,7 +875,6 @@ export const translations: typeof enTranslations = {
     perMonth: "/ mesiac",
     perYear: "/ rok",
     creditsPerMonth: "kredity / mesiac",
-    yearlyEquivalent: "{{monthlyPrice}} za mesiac pri ročnej platbe",
     picked: "{{plan}}. Mesačné kredity: {{credits}}.",
     pickedNote:
       "Všetky modely ({{modelCount}}). Kredity sa obnovujú každý mesiac. Predplatné môžeš kedykoľvek zrušiť.",

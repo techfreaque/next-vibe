@@ -113,7 +113,7 @@ export const translations: typeof enTranslations = {
           q3: {
             question: "क्रेडिट सिस्टम कैसे काम करता है?",
             answer:
-              "हर मॉडल के इस्तेमाल पर क्रेडिट लगते हैं। शुरुआत फ़्री क्रेडिट से। हर प्लान हर महीने क्रेडिट जोड़ता है: {{subscriptionPrice}} में {{subscriptionCredits}}, {{plusPrice}} में {{plusCredits}}, {{proPrice}} में {{proCredits}}, {{ultraPrice}} में {{ultraCredits}}। और चाहिए? सब्सक्राइबर क्रेडिट पैक से टॉप अप करते हैं ({{packPrice}} में {{packCredits}} क्रेडिट)। पैक क्रेडिट कभी एक्सपायर नहीं होते और सभी {{modelCount}} AI मॉडल पर चलते हैं।",
+              "हर मॉडल के इस्तेमाल पर क्रेडिट लगते हैं। शुरुआत फ़्री क्रेडिट से। मासिक बिलिंग में हर भुगतान पर क्रेडिट मिलते हैं: {{subscriptionPrice}} में {{subscriptionCredits}}, {{plusPrice}} में {{plusCredits}}, {{proPrice}} में {{proCredits}}, {{ultraPrice}} में {{ultraCredits}}। और चाहिए? सब्सक्राइबर क्रेडिट पैक से टॉप अप करते हैं ({{packPrice}} में {{packCredits}} क्रेडिट)। पैक क्रेडिट कभी एक्सपायर नहीं होते और सभी {{modelCount}} AI मॉडल पर चलते हैं।",
           },
           q4: {
             question: "क्या मेरा डेटा प्राइवेट और सुरक्षित है?",

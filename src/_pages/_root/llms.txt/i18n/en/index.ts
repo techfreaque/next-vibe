@@ -8,7 +8,9 @@ export const translations = {
     models:
       "Models: {{modelCount}} chat models ({{currentCount}} current: {{mainstream}} mainstream, {{open}} open, {{uncensored}} uncensored; plus {{legacyCount}} legacy) from {{providerCount}} labs, plus {{mediaCount}} image, video, music, speech and transcription models.",
     free: "Free credits every month: {{guest}} without an account, {{signedIn}} with a free account, {{max}} with a free account and a confirmed newsletter subscription. No card needed.",
-    paid: "Paid plans: {{plans}}. Every plan also bills yearly at {{yearMonths}} months' price (Starter: {{subYearPrice}} a year). Subscribers can top up with a one-time credit pack at {{packPrice}} for {{packCredits}} credits. Pack credits never expire.",
+    paid: "Paid plans: {{plans}}. Subscribers can top up with a one-time credit pack at {{packPrice}} for {{packCredits}} credits. Pack credits never expire.",
+    yearly: "Yearly billing: {{plans}}.",
+    yearlyPlanItem: "{{name}} {{price}} a year",
     planItem: "{{name}} {{price}} a month for {{credits}} credits",
     credit:
       "1 credit = {{creditValue}}. Every model page lists its price per message.",

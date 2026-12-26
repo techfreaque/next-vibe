@@ -84,7 +84,7 @@ export const translations: typeof enTranslations = {
         chooseLink: "प्लान तुलना करें और चुनें",
         perMonth: "{{price}} / महीना",
         creditsPerMonth: "{{credits}} क्रेडिट / महीना",
-        perYear: "या {{price}} / साल",
+        perYear: "सालाना बिलिंग: {{price}} प्रति वर्ष",
       },
       costs: {
         title: "किस चीज़ की कितनी कीमत",
@@ -152,7 +152,6 @@ export const translations: typeof enTranslations = {
           "{{subPrice}}/महीना: हर महीने {{subCredits}} क्रेडिट, सभी {{modelCount}} AI मॉडल के साथ",
         perMonth: "/महीना",
         perYear: "/साल",
-        yearlyEquivalent: "सालाना बिलिंग पर सिर्फ़ {{monthlyPrice}}/महीना",
         features: {
           credits: "हर महीने {{count}} क्रेडिट",
           expiry: "सभी {{modelCount}} AI मॉडल का एक्सेस",

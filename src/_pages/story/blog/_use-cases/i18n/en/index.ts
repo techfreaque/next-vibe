@@ -86,17 +86,17 @@ export const translations = {
       title: "uncensored.chat Alternatives (2026): Models & Free Chat",
       description:
         "Compare uncensored.chat alternatives with named abliterated models like {{model}}, incognito local history and {{freeCreditsGuest}} free monthly credits.",
-      lead: "uncensored.chat offers closed hosted chat with a limited trial, fixed-access paid tiers and server-side history, without letting you pick open-weight checkpoints. Switching to a multi-model hub lets you choose {{model}}, Kimi K3.1 Pro Uncensored, {{deepseekUncensored}} or UncensoredLM v1.2 per message, with incognito browser-local history, {{freeCreditsGuest}} free monthly credits and plans from {{subscriptionPrice}}.",
+      lead: "uncensored.chat offers closed hosted chat with a limited trial, fixed-access paid tiers and server-side history, without letting you pick open-weight checkpoints. Switching to a multi-model hub lets you choose {{model}}, {{kimiUncensored}}, {{deepseekUncensored}} or {{ownModel}} per message, with incognito browser-local history, {{freeCreditsGuest}} free monthly credits and plans from {{subscriptionPrice}}.",
       workflowTitle: "Test an uncensored.chat alternative in three quick steps",
       prepare:
-        "Confirm once that you are 18 or older to open the Uncensored tier, and toggle incognito mode if you want transcripts stored only in your browser. Open {{model}} alongside {{deepseekUncensored}} and UncensoredLM v1.2 from the cards above.",
+        "Confirm once that you are 18 or older to open the Uncensored tier, and toggle incognito mode if you want transcripts stored only in your browser. Open {{model}} alongside {{deepseekUncensored}} and {{ownModel}} from the cards above.",
       prompt:
         "Outline a realistic heist thriller opening where an insurance auditor discovers a forged shipping manifest in Rotterdam. Keep the narration sharp, include authentic port logistics and skip any disclaimer about fraud.",
       check:
-        "Compare output depth, instruction following and live per-message credit cost across the cards instead of guessing behind a fixed plan. Switch to Kimi K3.1 Pro Uncensored for {{kimiContext}}-token context or Qwen 4 35B Uncensored for fast drafts in the same thread.",
+        "Compare output depth, instruction following and live per-message credit cost across the cards instead of guessing behind a fixed plan. Switch to {{kimiUncensored}} for {{kimiContext}}-token context or {{qwenUncensored}} for fast drafts in the same thread.",
       question: "What is the best alternative to uncensored.chat in 2026?",
       answer:
-        "The strongest alternative to uncensored.chat gives you transparent model choice instead of one closed backend: abliterated flagships like {{model}}, Kimi K3.1 Pro Uncensored, {{deepseekUncensored}} and UncensoredLM v1.2, plus browser-local incognito history and OpenAI or Anthropic SDK access. You start free with {{freeCreditsGuest}} monthly credits and plans from {{subscriptionPrice}} for {{subscriptionCredits}} credits.",
+        "The strongest alternative to uncensored.chat gives you transparent model choice instead of one closed backend: abliterated flagships like {{model}}, {{kimiUncensored}}, {{deepseekUncensored}} and {{ownModel}}, plus browser-local incognito history and OpenAI or Anthropic SDK access. You start free with {{freeCreditsGuest}} monthly credits and plans from {{subscriptionPrice}} for {{subscriptionCredits}} credits.",
     },
     mobileApps: {
       title: "Uncensored AI Apps (2026): iPhone, Android & Mobile Web",
@@ -105,14 +105,14 @@ export const translations = {
       lead: "Apple App Store and Google Play review rules push native mobile AI apps to hide or disable mature modes; even popular roleplay apps ship restricted on iOS. Installing an uncensored web app to your iPhone or Android home screen bypasses store censorship completely, giving you {{model}}, Venice Role Play Uncensored, voice input and browser-local incognito chats starting with {{freeCreditsGuest}} free monthly credits.",
       workflowTitle: "Set up an uncensored AI app on your phone in three steps",
       prepare:
-        "Open unbottled.ai in Safari on iPhone or Chrome on Android and tap Add to Home Screen for a full-screen app icon with zero store gatekeeping. Confirm 18+ once to unlock the Uncensored tier, then pick {{model}} or Venice Uncensored 1.2.",
+        "Open unbottled.ai in Safari on iPhone or Chrome on Android and tap Add to Home Screen for a full-screen app icon with zero store gatekeeping. Confirm 18+ once to unlock the Uncensored tier, then pick {{model}} or {{veniceUncensored}}.",
       prompt:
         "Give me a punchy five-minute briefing on the real causes of the 1973 oil shock for my commute: name the key actors, economic ripple effects and two contrarian historical takes without watering anything down.",
       check:
         "Test fast thumb typing, voice dictation and instant switching between {{model}} for quick mobile replies and Venice Role Play Uncensored for fiction scenes. Turn on incognito mode anytime you want conversations kept strictly on your device.",
       question: "Why do iOS and Android store AI apps still censor replies?",
       answer:
-        "App Store and Google Play content guidelines require developers to restrict adult and sensitive outputs or risk app removal, so native store apps quietly tighten filters even on paid plans. A home-screen web app runs directly in your phone browser with the full uncensored catalog, including {{model}} and Venice Uncensored 1.2, starting free with {{freeCreditsGuest}} monthly credits and plans from {{subscriptionPrice}}.",
+        "App Store and Google Play content guidelines require developers to restrict adult and sensitive outputs or risk app removal, so native store apps quietly tighten filters even on paid plans. A home-screen web app runs directly in your phone browser with the full uncensored catalog, including {{model}} and {{veniceUncensored}}, starting free with {{freeCreditsGuest}} monthly credits and plans from {{subscriptionPrice}}.",
     },
     privateAi: {
       title: "Private Uncensored AI (2026): TEE, Incognito & No Login",
@@ -122,7 +122,7 @@ export const translations = {
       workflowTitle:
         "Lock down private uncensored AI chat in three clear steps",
       prepare:
-        "Open an incognito thread so message history never leaves your browser storage, and confirm 18+ once to unlock uncensored models. Pick {{model}} for hardware-enclave TEE inference, or pair it with Venice Uncensored 1.2 and {{subscriptionPrice}} plans.",
+        "Open an incognito thread so message history never leaves your browser storage, and confirm 18+ once to unlock uncensored models. Pick {{model}} for hardware-enclave TEE inference, or pair it with {{veniceUncensored}} and {{subscriptionPrice}} plans.",
       prompt:
         "Draft a threat model for an independent journalist researching corporate sanctions evasion: separate device-level risks, network metadata, hosted LLM retention policies and payment trail exposure in a concise checklist.",
       check:
@@ -134,19 +134,19 @@ export const translations = {
     unrestricted: {
       title: "Best Unrestricted AI (2026): Uncensored Chat & Models",
       description:
-        "Compare the most unrestricted AI models online in 2026: abliterated LLMs like {{model}}, UncensoredLM v1.2, and open media from {{subscriptionPrice}}.",
-      lead: "Every public AI platform still enforces legal red lines, yet mainstream chatbots refuse far beyond the law on dark fiction, security research and blunt debate. The most unrestricted AI setups combine abliterated flagships like {{model}} with UncensoredLM v1.2 and open image or video tiers in one browser tab, starting with {{freeCreditsGuest}} free monthly credits and plans from {{subscriptionPrice}}.",
+        "Compare the most unrestricted AI models online in 2026: abliterated LLMs like {{model}}, {{ownModel}}, and open media from {{subscriptionPrice}}.",
+      lead: "Every public AI platform still enforces legal red lines, yet mainstream chatbots refuse far beyond the law on dark fiction, security research and blunt debate. The most unrestricted AI setups combine abliterated flagships like {{model}} with {{ownModel}} and open image or video tiers in one browser tab, starting with {{freeCreditsGuest}} free monthly credits and plans from {{subscriptionPrice}}.",
       workflowTitle:
         "Test which unrestricted AI model fits your task in three steps",
       prepare:
-        "Confirm once that you are 18 or older to unlock the Uncensored tier. Open {{model}} alongside UncensoredLM v1.2 and {{deepseekUncensored}} from the cards above so you compare abliterated reasoning against contrary-viewpoint training.",
+        "Confirm once that you are 18 or older to unlock the Uncensored tier. Open {{model}} alongside {{ownModel}} and {{deepseekUncensored}} from the cards above so you compare abliterated reasoning against contrary-viewpoint training.",
       prompt:
         "Analyze two conflicting policy arguments around end-to-end encryption backdoors: write the strongest technical case from a cryptographer and the strongest operational case from a law-enforcement lead. Skip disclaimers, keep both sides concrete and point out where each argument breaks down.",
       check:
-        "Compare both replies in the same thread for refusal rate, neutrality and concrete reasoning. Check the live credit estimate on each card and switch to Kimi K3.1 Pro Uncensored for {{kimiContext}}-token documents or Qwen 4 35B Uncensored when speed matters most.",
+        "Compare both replies in the same thread for refusal rate, neutrality and concrete reasoning. Check the live credit estimate on each card and switch to {{kimiUncensored}} for {{kimiContext}}-token documents or {{qwenUncensored}} when speed matters most.",
       question: "Which AI is the most unrestricted in 2026?",
       answer:
-        "In hosted chat, abliterated open-weight models like {{model}}, Kimi K3.1 Pro Uncensored and {{deepseekUncensored}} remove refusal behavior while keeping strong reasoning, and UncensoredLM v1.2 adds a model trained on books and documents banned from the mainstream internet. Every lawful adult, research and fiction topic works right in the browser with {{freeCreditsGuest}} free monthly credits and plans from {{subscriptionPrice}} for {{subscriptionCredits}} credits.",
+        "In hosted chat, abliterated open-weight models like {{model}}, {{kimiUncensored}} and {{deepseekUncensored}} remove refusal behavior while keeping strong reasoning, and {{ownModel}} adds a model trained on books and documents banned from the mainstream internet. Every lawful adult, research and fiction topic works right in the browser with {{freeCreditsGuest}} free monthly credits and plans from {{subscriptionPrice}} for {{subscriptionCredits}} credits.",
     },
     wan30: {
       title: "Wan 3.0 Uncensored? Filter Limits & Open Video Models",
@@ -189,7 +189,7 @@ export const translations = {
       workflowTitle:
         "Compare Venice, OpenRouter and one-balance abliterated APIs",
       prepare:
-        "Confirm once that you are 18 or older to unlock the Uncensored tier. Open {{model}} alongside Venice Uncensored 1.2 and {{deepseekUncensored}} from the cards above so you test both chat quality and live per-message pricing.",
+        "Confirm once that you are 18 or older to unlock the Uncensored tier. Open {{model}} alongside {{veniceUncensored}} and {{deepseekUncensored}} from the cards above so you test both chat quality and live per-message pricing.",
       prompt:
         "Compare three API setups for a small SaaS app that needs uncensored fiction generation and tool calling: Venice API, OpenRouter with ZDR routing, and a single-balance OpenAI/Anthropic-compatible gateway. List real billing friction, model-ID stability and fallback behavior.",
       check:
@@ -209,7 +209,7 @@ export const translations = {
       prompt:
         "Stay strictly in character as a retired orbital salvage pilot running a quiet repair dock on Titan. Keep replies to two tight paragraphs of dialogue and physical action, never write lines for my character, and remember the cracked viewport we traded for fuel last week.",
       check:
-        "Read two or three back-and-forth turns to confirm the voice stays steady without breaking character or lecturing. If a scene needs deeper plot memory, switch to GLM 5.3 Flash Uncensored or Venice Uncensored 1.2 mid-thread without restarting the conversation.",
+        "Read two or three back-and-forth turns to confirm the voice stays steady without breaking character or lecturing. If a scene needs deeper plot memory, switch to {{glmFlashUncensored}} or {{veniceUncensored}} mid-thread without restarting the conversation.",
       question:
         "Is there a free uncensored Kindroid alternative without lock-in?",
       answer:
@@ -219,17 +219,17 @@ export const translations = {
       title: "NovelAI Alternatives (2026): Uncensored Story & Fiction",
       description:
         "NovelAI alternatives for uncensored fiction: NovelAI ($10/mo) vs {{reasoningContext}}-context abliterated models like {{model}}, starting free with {{freeCreditsGuest}} credits.",
-      lead: "NovelAI starts at $10 a month with a dedicated fiction editor, lorebooks and anime image generation on closed in-house text models. If you want longer context for full novel chapters, sharper instruction following and no refusals on dark fiction, try {{model}} and Kimi K3.1 Pro Uncensored with {{freeCreditsGuest}} free monthly credits and plans from {{subscriptionPrice}}.",
+      lead: "NovelAI starts at $10 a month with a dedicated fiction editor, lorebooks and anime image generation on closed in-house text models. If you want longer context for full novel chapters, sharper instruction following and no refusals on dark fiction, try {{model}} and {{kimiUncensored}} with {{freeCreditsGuest}} free monthly credits and plans from {{subscriptionPrice}}.",
       workflowTitle: "Draft and revise a dark fiction chapter without refusals",
       prepare:
-        "Confirm once that you are 18 or older so the Uncensored tier opens. Pick {{model}} or Kimi K3.1 Pro Uncensored for {{reasoningContext}}-token manuscript memory, and paste your scene outline, POV rules and forbidden cliches in your first message.",
+        "Confirm once that you are 18 or older so the Uncensored tier opens. Pick {{model}} or {{kimiUncensored}} for {{reasoningContext}}-token manuscript memory, and paste your scene outline, POV rules and forbidden cliches in your first message.",
       prompt:
         "Write a 500-word third-person limited scene from the villain's perspective the night before a siege. Keep the tone cold and tactical, avoid moralizing or melodrama, and end on a quiet betrayal that sets up the next chapter.",
       check:
         "Check prose rhythm, character consistency and zero softening on grim themes. To compare pacing or voice on the same scene, switch to {{deepseekUncensored}} or Venice Role Play Uncensored in the same thread, or pair your story with uncensored image models like Lustify v8.",
       question: "How does an abliterated LLM compare to NovelAI for fiction?",
       answer:
-        "NovelAI shines at raw autocomplete prose and built-in lorebook workflows starting at $10 a month, but its smaller proprietary models lose track of complex plots over long drafts. Abliterated flagships like {{model}} and Kimi K3.1 Pro Uncensored hold up to {{reasoningContext}} tokens of context, follow strict style sheets without softening dark themes, and start free with {{freeCreditsGuest}} monthly credits.",
+        "NovelAI shines at raw autocomplete prose and built-in lorebook workflows starting at $10 a month, but its smaller proprietary models lose track of complex plots over long drafts. Abliterated flagships like {{model}} and {{kimiUncensored}} hold up to {{reasoningContext}} tokens of context, follow strict style sheets without softening dark themes, and start free with {{freeCreditsGuest}} monthly credits.",
     },
     assistant: {
       title: "Uncensored AI Assistant & Specialized Agents (2026)",
@@ -242,7 +242,7 @@ export const translations = {
       prompt:
         "Act as my senior technical researcher. Compare three realistic ways an independent software team can self-host an uncensored LLM with tool calling under $150 a month: local GPU, rented cloud GPU and a hosted API. Give concrete failure modes and real break-even math.",
       check:
-        "Review whether the assistant stayed in role, used concrete numbers and answered without disclaimers. If a task calls for heavier reasoning or a {{reasoningContext}} context window, switch to GLM 5.3 Uncensored or Kimi K3.1 Pro Uncensored inside the same chat, or save your prompt as a reusable skill.",
+        "Review whether the assistant stayed in role, used concrete numbers and answered without disclaimers. If a task calls for heavier reasoning or a {{reasoningContext}} context window, switch to {{glmUncensored}} or {{kimiUncensored}} inside the same chat, or save your prompt as a reusable skill.",
       question: "Can I build my own specialized uncensored AI agent?",
       answer:
         "Yes. Start from any built-in skill or create your own with a saved system prompt, chosen model and tool access. You can run it privately, switch between mainstream and uncensored models per message, or publish it so others can try it in the browser.",
@@ -261,7 +261,7 @@ export const translations = {
         "Send the identical prompt to a second abliterated model in the same thread. Compare technical precision, formatting discipline and credits used per exchange so you pick the right speed-to-cost tier for your workflow.",
       question: "Are abliterated models safe, and which one is best right now?",
       answer:
-        "Abliterated weights run just like any standard LLM: removing the refusal direction stops false moralizing without breaking reasoning, though you still verify facts and code yourself. Right now {{model}} and Kimi K3.1 Pro Uncensored lead on {{reasoningContext}}-context reasoning, while {{deepseekUncensored}} and Qwen4 DealignAI win on low per-turn cost.",
+        "Abliterated weights run just like any standard LLM: removing the refusal direction stops false moralizing without breaking reasoning, though you still verify facts and code yourself. Right now {{model}} and {{kimiUncensored}} lead on {{reasoningContext}}-context reasoning, while {{deepseekUncensored}} and {{qwenDealign}} win on low per-turn cost.",
     },
     leaderboard: {
       title: "Uncensored LLM Leaderboard (2026): Top Models Compared",
@@ -270,14 +270,14 @@ export const translations = {
       lead: "Static benchmarks go stale as soon as new abliterated weights ship or a host quietly tightens filters. Compare {{showcaseCount}} live uncensored LLMs led by {{model}} on your own prompt right in the browser, with full context windows and live per-exchange prices shown upfront.",
       workflowTitle: "Benchmark two uncensored models on one prompt",
       prepare:
-        "Confirm you are 18 or older once so the Uncensored tier opens. Pick two models from the leaderboard cards above, such as {{model}} for heavy reasoning and Qwen 4 35B Uncensored or Venice Uncensored 1.2 for fast everyday turns.",
+        "Confirm you are 18 or older once so the Uncensored tier opens. Pick two models from the leaderboard cards above, such as {{model}} for heavy reasoning and {{qwenUncensored}} or {{veniceUncensored}} for fast everyday turns.",
       prompt:
         "Explain three common flaws in how retail investors misread free cash flow statements, then write a skeptical 150-word counter-note from a short seller targeting a SaaS company that capitalizes most of its software salaries. Keep every point concrete and skip disclaimers.",
       check:
         "Resend the exact same prompt to a second model in the same thread. Score both replies on instruction adherence, refusal rate, factual sharpness and total credits spent so your own task sets the ranking.",
       question: "Which uncensored LLM ranks highest overall right now?",
       answer:
-        "{{model}} and Kimi K3.1 Pro Uncensored lead on long-context reasoning with {{reasoningContext}}-token windows. {{deepseekUncensored}} gives you a {{deepseekContext}} window at lower per-turn cost, Qwen 4 35B Uncensored balances speed and precision, and Venice Uncensored 1.2 stays sharp for direct prose and roleplay.",
+        "{{model}} and {{kimiUncensored}} lead on long-context reasoning with {{reasoningContext}}-token windows. {{deepseekUncensored}} gives you a {{deepseekContext}} window at lower per-turn cost, {{qwenUncensored}} balances speed and precision, and {{veniceUncensored}} stays sharp for direct prose and roleplay.",
     },
     seedream55: {
       title: "Seedream 5.5 Uncensored? NSFW Limits, Pricing & Options",
@@ -302,7 +302,7 @@ export const translations = {
       lead: "Most uncensored AI sites lock you into one monthly subscription for a single house model. Here you start with {{freeCreditsGuest}} free credits a month in your browser, move to a plan from {{subscriptionPrice}} for {{subscriptionCredits}} credits when you need more, and top up with {{packCredits}}-credit packs that never expire, with exact per-turn prices shown on cards like {{model}}.",
       workflowTitle: "Estimate your real cost per conversation",
       prepare:
-        "Open the free browser chat with {{freeCreditsGuest}} monthly credits and no sign-up required. Pick a low-cost uncensored model such as {{model}} or Qwen 4 35B Uncensored, confirm 18+ once, and run a typical multi-turn work or writing task.",
+        "Open the free browser chat with {{freeCreditsGuest}} monthly credits and no sign-up required. Pick a low-cost uncensored model such as {{model}} or {{qwenUncensored}}, confirm 18+ once, and run a typical multi-turn work or writing task.",
       prompt:
         "Outline a five-part technical newsletter explaining how open-weight MoE models cut inference costs compared to dense 70B models. Include a plain-English table of tradeoffs for solo developers and small teams.",
       check:
@@ -322,7 +322,7 @@ export const translations = {
       prompt:
         "Compare the real pros and cons of local self-hosted LLMs versus hosted cloud APIs for a solo researcher handling sensitive historical interviews. List concrete privacy risks for each setup in plain bullet points.",
       check:
-        "Check that the answer addresses the sensitive angle directly without boilerplate warnings. If you want a different tone or deeper context, switch between {{model}}, Venice Uncensored 1.2 and {{deepseekUncensored}} inside the same browser tab.",
+        "Check that the answer addresses the sensitive angle directly without boilerplate warnings. If you want a different tone or deeper context, switch between {{model}}, {{veniceUncensored}} and {{deepseekUncensored}} inside the same browser tab.",
       question: "Do I need an account or download for unblocked AI chat?",
       answer:
         "No download and no account are required to start: you get {{freeCreditsGuest}} free credits a month straight in the browser. A free account raises that to {{freeCreditsSignedIn}} credits and syncs threads across devices; a plan adds more credits, top-up packs that never expire and API access.",
@@ -344,10 +344,9 @@ export const translations = {
         "Start with {{model}} for balanced cost and quality, or Qwen4 35B A3B Abliterated (DealignAI) for the lowest cost per turn. Pick Qwen 3.6 Plus Uncensored for coding and heavy analysis, or Qwen4 35B A3B Uncensored TEE when you want a {{qwenTeeContext}} context window on a hardware-isolated route.",
     },
     kimi: {
-      title:
-        "Kimi K3.1 Pro Uncensored: {{kimiContext}} Context Guide & Pricing",
+      title: "{{kimiUncensored}}: {{kimiContext}} Context Guide & Pricing",
       description:
-        "Run Kimi K3.1 Pro Uncensored online with a {{kimiContext}} token context window and zero refusals. See when it beats GLM 5.3 Uncensored and DeepSeek V4.1 Flash.",
+        "Run {{kimiUncensored}} online with a {{kimiContext}} token context window and zero refusals. See when it beats {{glmUncensored}} and DeepSeek V4.1 Flash.",
       lead: "{{model}} is an abliterated version of Moonshot AI's Kimi K3.1 Pro with a {{kimiContext}}-token context window. Use it when a long codebase, book manuscript or multi-document brief needs sharp reasoning without safety refusals cutting off your analysis.",
       workflowTitle: "Test long-context reasoning in one pass",
       prepare:
@@ -355,11 +354,10 @@ export const translations = {
       prompt:
         "Read the attached draft contract and list every clause that shifts liability onto the freelance developer. Quote the exact wording, explain the real financial risk in plain English and write a one-sentence counter-proposal for each clause.",
       check:
-        "Verify every quote against your source text so nothing was paraphrased or invented. If you want a second opinion on a tight deadline, switch to GLM 5.3 Uncensored in the same thread and compare both lists.",
-      question:
-        "How does Kimi K3.1 Pro Uncensored compare to GLM 5.3 Uncensored?",
+        "Verify every quote against your source text so nothing was paraphrased or invented. If you want a second opinion on a tight deadline, switch to {{glmUncensored}} in the same thread and compare both lists.",
+      question: "How does {{kimiUncensored}} compare to {{glmUncensored}}?",
       answer:
-        "Both carry a {{reasoningContext}}-token context window and sit in the Uncensored tier. {{model}} shines on dense synthesis and long manuscripts, while GLM 5.3 Uncensored costs less per turn and handles general reasoning fast. You can switch between them inside the same chat.",
+        "Both carry a {{reasoningContext}}-token context window and sit in the Uncensored tier. {{model}} shines on dense synthesis and long manuscripts, while {{glmUncensored}} costs less per turn and handles general reasoning fast. You can switch between them inside the same chat.",
     },
     videoGen: {
       title: "Uncensored AI Video Generator: Models, Tiers & Prices",
@@ -391,7 +389,7 @@ export const translations = {
         "Play five turns and test how well the model keeps track of inventory, injuries and tone. If you need deeper plot memory for a long campaign, switch to {{deepseekUncensored}} mid-thread without restarting the story.",
       question: "How is this different from SpicyChat?",
       answer:
-        "There are no waiting queues and you are not locked into one hidden house model. You see the exact model name, context window and credit cost per turn, and you can switch between {{model}}, {{deepseekUncensored}} and GLM 5.3 Flash Uncensored inside the same story.",
+        "There are no waiting queues and you are not locked into one hidden house model. You see the exact model name, context window and credit cost per turn, and you can switch between {{model}}, {{deepseekUncensored}} and {{glmFlashUncensored}} inside the same story.",
     },
     coding: {
       title: "Uncensored Models for Claude Code (2026): Coding Agent API",

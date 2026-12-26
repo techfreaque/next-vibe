@@ -116,7 +116,7 @@ export const translations: typeof enTranslations = {
           q3: {
             question: "Come funziona il sistema di crediti?",
             answer:
-              "Ogni utilizzo consuma crediti. Puoi iniziare con quelli gratuiti. Crediti mensili per piano: {{subscriptionPrice}} per {{subscriptionCredits}}, {{plusPrice}} per {{plusCredits}}, {{proPrice}} per {{proCredits}}, {{ultraPrice}} per {{ultraCredits}}. Se hai un abbonamento, puoi ricaricare con pacchetti da {{packPrice}} per {{packCredits}} crediti. I crediti dei pacchetti non scadono e valgono per tutti i {{modelCount}} modelli IA.",
+              "Ogni utilizzo consuma crediti. Puoi iniziare con quelli gratuiti. Con la fatturazione mensile, ogni pagamento aggiunge crediti: {{subscriptionPrice}} per {{subscriptionCredits}}, {{plusPrice}} per {{plusCredits}}, {{proPrice}} per {{proCredits}}, {{ultraPrice}} per {{ultraCredits}}. Se hai un abbonamento, puoi ricaricare con pacchetti da {{packPrice}} per {{packCredits}} crediti. I crediti dei pacchetti non scadono e valgono per tutti i {{modelCount}} modelli IA.",
           },
           q4: {
             question: "I miei dati sono privati e al sicuro?",

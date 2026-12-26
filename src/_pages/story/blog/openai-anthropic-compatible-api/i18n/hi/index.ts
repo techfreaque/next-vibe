@@ -241,7 +241,7 @@ export const translations: typeof enTranslations = {
     },
     models: {
       q: "मैं कौन से मॉडल कॉल कर सकता हूँ?",
-      a: "अभी {{modelCount}} चैट मॉडल: Claude, GPT, Gemini, DeepSeek, Kimi, GLM, Qwen और अनसेंसर्ड मॉडल। साथ में {{mediaModelCount}} इमेज, वीडियो, म्यूज़िक, वॉइस और ट्रांसक्रिप्शन मॉडल। GET /v1/models ठीक-ठीक बताता है कि आपकी key क्या कॉल कर सकती है, दामों के साथ।",
+      a: "अभी {{modelCount}} चैट मॉडल। साथ में {{mediaModelCount}} इमेज, वीडियो, म्यूज़िक, वॉइस और ट्रांसक्रिप्शन मॉडल। GET /v1/models ठीक-ठीक बताता है कि आपकी key क्या कॉल कर सकती है, दामों के साथ।",
     },
     data: {
       q: "क्या {{appName}} मेरे प्रॉम्प्ट स्टोर करता है?",

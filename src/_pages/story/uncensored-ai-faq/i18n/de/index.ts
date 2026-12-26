@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
     subtitle:
       "Die häufigsten Fragen zu unzensiertem KI-Chat, beantwortet im ersten Satz. Jede Zahl auf dieser Seite kommt live aus unserem Modellkatalog und unserer Preisliste.",
   },
-  lead: "{{appName}} ist eine Plattform für unzensierten KI-Chat mit {{modelCount}} Chat-Modellen von {{labCount}} Laboren, {{uncensored}} davon in der unzensierten Stufe. Gäste bekommen ohne Konto {{guestCredits}} Gratis-Credits im Monat. Bezahlte Tarife starten bei {{subPrice}} im Monat.",
+  lead: "{{appName}} ist eine Plattform für unzensierten KI-Chat mit {{modelCount}} aktuelle Chat-Modellen von {{labCount}} Laboren, {{uncensored}} davon in der unzensierten Stufe. Gäste bekommen ohne Konto {{guestCredits}} Gratis-Credits im Monat. Bezahlte Tarife starten bei {{subPrice}} im Monat.",
   disclosure:
     "Offenlegung: Das ist unsere eigene Seite. Wo eine andere Plattform für eine Aufgabe besser passt, sagen wir das. Die Plattformfakten stammen aus unserem Vergleich mit Quellenangaben.",
   toc: "Auf dieser Seite",
@@ -37,7 +37,7 @@ export const translations: typeof enTranslations = {
   },
   different: {
     q: "Was macht {{appName}} anders?",
-    a: "Mainstream-, abliterierte und echt unzensierte Modelle in einem Konto, und du bestimmst den Filter pro Chat. {{modelCount}} Chat-Modelle von {{labCount}} Laboren, dieselben Modelle über eine OpenAI- und Anthropic-kompatible API, und die ganze Plattform ist Open Source und selbst hostbar.",
+    a: "Mainstream-, abliterierte und echt unzensierte Modelle in einem Konto, und du bestimmst den Filter pro Chat. {{modelCount}} aktuelle Chat-Modelle von {{labCount}} Laboren, dieselben Modelle über eine OpenAI- und Anthropic-kompatible API, und die ganze Plattform ist Open Source und selbst hostbar.",
     link: "So schlägt sich {{appName}} gegen {{platformCount}} andere Plattformen",
   },
   chatgpt: {
@@ -121,10 +121,10 @@ export const translations: typeof enTranslations = {
   },
   price: {
     q: "Was kostet unzensierter KI-Chat?",
-    a: "Tarife starten bei {{subPrice}} im Monat: {{planList}}. Abo-Credits gelten bis zum Ende ihres Abrechnungszeitraums. 1 Credit ist {{creditValue}} wert, und jede Modellseite zeigt ihren Preis pro Nachricht. Abonnenten stocken mit Credit-Paketen auf ({{packPrice}} für {{packCredits}} Credits), die nie verfallen.",
+    a: "Monatliche Tarife: {{planList}}. Abo-Credits gelten bis zum Ende ihres Abrechnungszeitraums. 1 Credit ist {{creditValue}} wert, und jede Modellseite zeigt ihren Preis pro Nachricht. Abonnenten stocken mit Credit-Paketen auf ({{packPrice}} für {{packCredits}} Credits), die nie verfallen.",
     colPlan: "Tarif",
-    colPrice: "Preis",
-    colCredits: "Credits",
+    colPrice: "Monatspreis",
+    colCredits: "Credits pro Monat",
     link: "Preise und Tarife",
   },
   payment: {

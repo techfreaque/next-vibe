@@ -11,7 +11,10 @@
 import { Button } from "@react-email/button";
 import { Section } from "@react-email/section";
 import { Text as Span } from "@react-email/text";
-import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import {
+  type CountryLanguage,
+  defaultLocale,
+} from "next-vibe/core/i18n/core/config";
 import { success } from "next-vibe/core/route/response.schema";
 import type { UserRole } from "next-vibe/identity/roles/enum";
 import type { ReactElement } from "react";
@@ -19,6 +22,7 @@ import { z } from "zod";
 
 import { configScopedTranslation } from "@/env/i18n";
 import type { EmailTemplateDefinition } from "@/messenger/registry/template";
+import { getPricingParams } from "@/products/repository-client";
 
 import { EmailTemplate } from "../../../messenger/providers/email/smtp-client/components/template.email";
 import type { TrackingContext } from "../../../messenger/providers/email/smtp-client/components/tracking_context.email";
@@ -205,7 +209,7 @@ export const planMoveNoticeEmailTemplate: EmailTemplateDefinition<
     planName: "Plus",
     deadline: "15.12.2026",
     newEnd: "14.01.2027",
-    amount: "€8",
+    amount: getPricingParams(defaultLocale).plusPrice,
     yearly: false,
     pastDue: false,
     switchUrl: "https://unbottled.ai/en-GLOBAL/subscription/overview#move-plan",

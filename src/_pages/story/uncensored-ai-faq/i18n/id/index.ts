@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
     subtitle:
       "Pertanyaan yang sering diajukan soal chat AI tanpa sensor, dijawab di kalimat pertama. Setiap angka di halaman ini dibaca langsung dari katalog model dan daftar harga kami.",
   },
-  lead: "{{appName}} adalah platform chat AI tanpa sensor dengan {{modelCount}} model chat dari {{labCount}} lab, {{uncensored}} di antaranya di tier tanpa sensor. Tamu dapat {{guestCredits}} kredit gratis per bulan tanpa akun. Paket berbayar mulai {{subPrice}} per bulan.",
+  lead: "{{appName}} adalah platform chat AI tanpa sensor dengan {{modelCount}} model chat aktif dari {{labCount}} lab, {{uncensored}} di antaranya di tier tanpa sensor. Tamu dapat {{guestCredits}} kredit gratis per bulan tanpa akun. Paket berbayar mulai {{subPrice}} per bulan.",
   disclosure:
     "Pengungkapan: ini situs kami sendiri. Kalau platform lain lebih cocok untuk suatu tugas, kami katakan. Fakta platform berasal dari perbandingan kami yang menyertakan sumber.",
   toc: "Di halaman ini",
@@ -37,7 +37,7 @@ export const translations: typeof enTranslations = {
   },
   different: {
     q: "Apa yang membedakan {{appName}}?",
-    a: "Model mainstream, abliterated, dan benar-benar tanpa sensor dalam satu akun, dan Anda memilih tingkat filter per chat. {{modelCount}} model chat dari {{labCount}} lab, model yang sama lewat API yang kompatibel dengan OpenAI dan Anthropic, dan seluruh platform open source serta bisa di-self-host.",
+    a: "Model mainstream, abliterated, dan benar-benar tanpa sensor dalam satu akun, dan Anda memilih tingkat filter per chat. {{modelCount}} model chat aktif dari {{labCount}} lab, model yang sama lewat API yang kompatibel dengan OpenAI dan Anthropic, dan seluruh platform open source serta bisa di-self-host.",
     link: "Perbandingan {{appName}} dengan {{platformCount}} platform lain",
   },
   chatgpt: {
@@ -122,10 +122,10 @@ export const translations: typeof enTranslations = {
   },
   price: {
     q: "Berapa biaya chat AI tanpa sensor?",
-    a: "Paket mulai {{subPrice}} per bulan: {{planList}}. Kredit paket berlaku sampai akhir periode tagihannya. 1 kredit bernilai {{creditValue}}, dan setiap halaman model menampilkan harganya per pesan. Pelanggan bisa isi ulang dengan paket kredit ({{packPrice}} untuk {{packCredits}} kredit) yang tidak pernah kedaluwarsa.",
+    a: "Paket bulanan: {{planList}}. Kredit paket berlaku sampai akhir periode tagihannya. 1 kredit bernilai {{creditValue}}, dan setiap halaman model menampilkan harganya per pesan. Pelanggan bisa isi ulang dengan paket kredit ({{packPrice}} untuk {{packCredits}} kredit) yang tidak pernah kedaluwarsa.",
     colPlan: "Paket",
-    colPrice: "Harga",
-    colCredits: "Kredit",
+    colPrice: "Harga bulanan",
+    colCredits: "Kredit per bulan",
     link: "Harga dan paket",
   },
   payment: {

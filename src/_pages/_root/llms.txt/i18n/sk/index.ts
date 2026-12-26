@@ -10,7 +10,9 @@ export const translations: typeof enTranslations = {
     models:
       "Modely: {{modelCount}} četových modelov od {{providerCount}} tímov (aktuálne: {{currentCount}}, z toho bežné: {{mainstream}}, otvorené: {{open}}, necenzurované: {{uncensored}}; staršie: {{legacyCount}}). Ďalších {{mediaCount}} modelov slúži na obrázky, video, hudbu, hlas a prepis reči.",
     free: "Kredity zadarmo každý mesiac: {{guest}} bez účtu, {{signedIn}} s bezplatným účtom a {{max}} po potvrdení odberu noviniek s bezplatným účtom. Platobnú kartu nepotrebuješ.",
-    paid: "Platené programy: {{plans}}. Pri ročnej platbe zaplatíš v každom programe len za {{yearMonths}} mesiacov (Starter stojí {{subYearPrice}} ročne). Predplatitelia si môžu dokúpiť balík kreditov za {{packPrice}}. Počet kreditov v balíku: {{packCredits}}. Kredity z balíka neprepadnú.",
+    paid: "Platené programy: {{plans}}. Predplatitelia si môžu dokúpiť balík kreditov za {{packPrice}}. Počet kreditov v balíku: {{packCredits}}. Kredity z balíka neprepadnú.",
+    yearly: "Ročná platba: {{plans}}.",
+    yearlyPlanItem: "{{name}} {{price}} ročne",
     planItem: "{{name}} za {{price}} mesačne zahŕňa {{credits}} kreditov",
     credit:
       "1 kredit = {{creditValue}}. Cenu za správu nájdeš na stránke každého modelu.",

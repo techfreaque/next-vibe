@@ -10,7 +10,9 @@ export const translations: typeof enTranslations = {
     models:
       "Modelos: {{modelCount}} modelos de chat ({{currentCount}} actuales: {{mainstream}} convencionales, {{open}} abiertos, {{uncensored}} sin censura; más {{legacyCount}} anteriores) de {{providerCount}} laboratorios, además de {{mediaCount}} modelos de imagen, vídeo, música, voz y transcripción.",
     free: "Créditos gratis cada mes: {{guest}} sin cuenta, {{signedIn}} con una cuenta gratuita, {{max}} con una cuenta gratuita y la suscripción al boletín confirmada. Sin tarjeta.",
-    paid: "Planes de pago: {{plans}}. Todos los planes se pueden pagar al año por el precio de {{yearMonths}} meses (Starter: {{subYearPrice}} al año). Los suscriptores pueden recargar con un paquete de {{packCredits}} créditos por un pago único de {{packPrice}}. Los créditos de los paquetes no caducan nunca.",
+    paid: "Planes de pago: {{plans}}. Los suscriptores pueden recargar con un paquete de {{packCredits}} créditos por un pago único de {{packPrice}}. Los créditos de los paquetes no caducan nunca.",
+    yearly: "Facturación anual: {{plans}}.",
+    yearlyPlanItem: "{{name}} {{price}} al año",
     planItem: "{{name}}: {{price}} al mes por {{credits}} créditos",
     credit:
       "1 crédito = {{creditValue}}. Cada página de modelo muestra su precio por mensaje.",

@@ -116,7 +116,7 @@ export const translations: typeof enTranslations = {
           q3: {
             question: "Wie funktioniert das Credit-System?",
             answer:
-              "Jedes Modell kostet Credits pro Nutzung. Zum Start gibt es Gratis-Credits. Jeder Tarif bringt jeden Monat neue Credits: {{subscriptionPrice}} für {{subscriptionCredits}}, {{plusPrice}} für {{plusCredits}}, {{proPrice}} für {{proCredits}}, {{ultraPrice}} für {{ultraCredits}}. Mehr gebraucht? Abonnenten stocken mit Credit-Paketen auf ({{packPrice}} für {{packCredits}} Credits). Paket-Credits verfallen nie und laufen mit allen {{modelCount}} KI-Modellen.",
+              "Jedes Modell kostet Credits pro Nutzung. Zum Start gibt es Gratis-Credits. Bei monatlicher Zahlung gibt es pro Tarif neue Credits: {{subscriptionPrice}} für {{subscriptionCredits}}, {{plusPrice}} für {{plusCredits}}, {{proPrice}} für {{proCredits}}, {{ultraPrice}} für {{ultraCredits}}. Mehr gebraucht? Abonnenten stocken mit Credit-Paketen auf ({{packPrice}} für {{packCredits}} Credits). Paket-Credits verfallen nie und laufen mit allen {{modelCount}} KI-Modellen.",
           },
           q4: {
             question: "Sind meine Daten privat und sicher?",

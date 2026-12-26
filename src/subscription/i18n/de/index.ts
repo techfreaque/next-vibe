@@ -881,7 +881,6 @@ export const translations: typeof enTranslations = {
     perMonth: "/ Monat",
     perYear: "/ Jahr",
     creditsPerMonth: "Credits / Monat",
-    yearlyEquivalent: "{{monthlyPrice}} / Monat bei Jahreszahlung",
     picked: "{{plan}}: {{credits}} Credits jeden Monat",
     pickedNote:
       "Alle {{modelCount}} Modelle. Credits jeden Monat neu. Jederzeit kündbar.",

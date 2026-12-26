@@ -246,7 +246,7 @@ export const translations: typeof enTranslations = {
     },
     models: {
       q: "Ktoré modely môžem zavolať?",
-      a: "Aktuálne {{modelCount}} četovacích modelov: Claude, GPT, Gemini, DeepSeek, Kimi, GLM, Qwen a modely bez cenzúry. Ďalších {{mediaModelCount}} pokrýva obrázky, video, hudbu, hlas a prepis. GET /v1/models uvádza modely dostupné pre tvoj kľúč aj ich ceny.",
+      a: "Aktuálne {{modelCount}} četovacích modelov. Ďalších {{mediaModelCount}} pokrýva obrázky, video, hudbu, hlas a prepis. GET /v1/models uvádza modely dostupné pre tvoj kľúč aj ich ceny.",
     },
     data: {
       q: "Ukladá {{appName}} moje zadania?",

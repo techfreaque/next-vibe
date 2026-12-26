@@ -84,7 +84,7 @@ export const translations: typeof enTranslations = {
         chooseLink: "Porovnať a vybrať plán",
         perMonth: "{{price}} / mes.",
         creditsPerMonth: "{{credits}} kreditov / mes.",
-        perYear: "alebo {{price}} / rok",
+        perYear: "Ročná platba: {{price}} za rok",
       },
       costs: {
         title: "Koľko čo stojí",
@@ -152,7 +152,6 @@ export const translations: typeof enTranslations = {
           "Za {{subPrice}} mesačne získate {{subCredits}} kreditov a prístup ku všetkým {{modelCount}} modelom AI.",
         perMonth: " / mesiac",
         perYear: " / rok",
-        yearlyEquivalent: "Pri ročnej platbe len {{monthlyPrice}} mesačne",
         features: {
           credits: "Kredity na mesiac: {{count}}",
           expiry: "Prístup ku všetkým {{modelCount}} modelom AI",

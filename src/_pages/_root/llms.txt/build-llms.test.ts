@@ -31,7 +31,12 @@ import {
   FREE_CREDIT_MAX_TOTAL,
   FREE_CREDIT_SIGNED_IN_TOTAL,
 } from "@/products/constants";
-import { ProductIds, productsRepository } from "@/products/platform-products";
+import { scopedTranslation as productsTranslation } from "@/products/i18n";
+import {
+  getSubscriptionTiers,
+  ProductIds,
+  productsRepository,
+} from "@/products/platform-products";
 
 import { PRIORITY_SKILL_IDS } from "../../skill/[skillId]/seo-titles";
 import {
@@ -212,7 +217,21 @@ describe("llms.txt", () => {
     );
     for (const locale of sitemapLocales()) {
       const keyFacts = await loadKeyFacts(locale);
-      const faqAnswers = listFaqAnswers(await loadUncensoredFaqData(locale));
+      const faqData = await loadUncensoredFaqData(locale);
+      const faqAnswers = listFaqAnswers(faqData);
+      const tiers = getSubscriptionTiers(locale);
+      const { t: productT } = productsTranslation.scopedT(locale);
+      expect(faqData.plans).toEqual(
+        tiers.map((tier) => ({
+          name: productT(tier.name),
+          price: tier.priceLabel,
+          credits: tier.creditsLabel,
+        })),
+      );
+      const priceAnswer = faqAnswers.find(({ id }) => id === "price")?.answer;
+      for (const tier of tiers) {
+        expect(priceAnswer).toContain(`${productT(tier.name)} ${tier.priceLabel}`);
+      }
       const faqAnchors = new Set(faqAnswers.map(({ anchor }) => anchor));
       for (const variant of ["short", "full"] as const) {
         const path = variant === "short" ? "/llms.txt" : "/llms-full.txt";
@@ -278,9 +297,13 @@ describe("llms.txt", () => {
     const locale = resolveLlmsLocale("en-gb");
     expect(locale).toBe("en-GB");
     const text = await buildLlmsTxt(locale, "short");
-    expect(text).toContain("Starter £8");
-    expect(text).toContain("£200");
-    expect(text).toContain("£5");
+    const { t } = productsTranslation.scopedT(locale);
+    for (const tier of getSubscriptionTiers(locale)) {
+      expect(text).toContain(`${t(tier.name)} ${tier.priceLabel}`);
+      if (tier.yearlyPriceLabel !== null) {
+        expect(text).toContain(`${t(tier.name)} ${tier.yearlyPriceLabel} a year`);
+      }
+    }
     expect(text).toContain("£0.01");
   });
 
@@ -311,17 +334,24 @@ describe("JSON-LD", () => {
       const pricing = buildPricingStructuredData({ locale, modelCount: 1 });
       expect(pricing["@type"]).toBe("Service");
       expect(pricing.offers).toEqual(offers);
-      const prices = offers.map((offer) => offer.price);
-      expect(prices).toEqual([
-        0,
-        products[ProductIds.SUBSCRIPTION].price,
-        productsRepository.getProduct(ProductIds.SUBSCRIPTION, locale, "year")
-          .price,
-        products[ProductIds.SUBSCRIPTION_PLUS].price,
-        products[ProductIds.SUBSCRIPTION_PRO].price,
-        products[ProductIds.SUBSCRIPTION_ULTRA].price,
-        products[ProductIds.CREDIT_PACK].price,
-      ]);
+      const tiers = getSubscriptionTiers(locale);
+      for (const [interval, billingDuration] of [
+        ["month", "P1M"],
+        ["year", "P1Y"],
+      ] as const) {
+        const plans = offers.filter((offer) => {
+          const spec = offer.priceSpecification;
+          return spec !== null && typeof spec === "object" &&
+            "billingDuration" in spec && spec.billingDuration === billingDuration;
+        });
+        expect(plans.map((offer) => offer.price)).toEqual(
+          tiers
+            .filter((tier) => interval === "month" || tier.yearlyPrice !== null)
+            .map((tier) => productsRepository.getProduct(tier.productId, locale, interval).price),
+        );
+      }
+      expect(offers[0]?.price).toBe(products[ProductIds.FREE_TIER].price);
+      expect(offers.at(-1)?.price).toBe(products[ProductIds.CREDIT_PACK].price);
       for (const offer of offers) {
         expect(offer.priceCurrency).toBe(
           products[ProductIds.CREDIT_PACK].currency,

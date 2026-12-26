@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
     subtitle:
       "Les questions qu'on se pose sur le chat IA sans censure, avec la réponse dès la première phrase. Chaque chiffre de cette page est lu en direct dans notre catalogue de modèles et notre grille tarifaire.",
   },
-  lead: "{{appName}} est une plateforme de chat IA sans censure avec {{modelCount}} modèles de chat issus de {{labCount}} laboratoires, dont {{uncensored}} dans la catégorie sans censure. Les invités reçoivent {{guestCredits}} crédits gratuits par mois, sans compte. Les formules payantes démarrent à {{subPrice}} par mois.",
+  lead: "{{appName}} est une plateforme de chat IA sans censure avec {{modelCount}} modèles de chat actuels issus de {{labCount}} laboratoires, dont {{uncensored}} dans la catégorie sans censure. Les invités reçoivent {{guestCredits}} crédits gratuits par mois, sans compte. Les formules payantes démarrent à {{subPrice}} par mois.",
   disclosure:
     "Transparence : ce site est le nôtre. Quand une autre plateforme convient mieux à un usage, nous le disons. Les données sur les plateformes viennent de notre comparatif sourcé.",
   toc: "Sur cette page",
@@ -37,7 +37,7 @@ export const translations: typeof enTranslations = {
   },
   different: {
     q: "Qu'est-ce qui distingue {{appName}} ?",
-    a: "Des modèles grand public, ablitérés et vraiment non censurés sur un seul compte, et c'est vous qui choisissez le niveau de filtre à chaque chat. {{modelCount}} modèles de chat issus de {{labCount}} laboratoires, les mêmes modèles via une API compatible OpenAI et Anthropic, et toute la plateforme est open source et auto-hébergeable.",
+    a: "Des modèles grand public, ablitérés et vraiment non censurés sur un seul compte, et c'est vous qui choisissez le niveau de filtre à chaque chat. {{modelCount}} modèles de chat actuels issus de {{labCount}} laboratoires, les mêmes modèles via une API compatible OpenAI et Anthropic, et toute la plateforme est open source et auto-hébergeable.",
     link: "{{appName}} face à {{platformCount}} autres plateformes",
   },
   chatgpt: {
@@ -123,10 +123,10 @@ export const translations: typeof enTranslations = {
   },
   price: {
     q: "Combien coûte un chat IA sans censure ?",
-    a: "Les formules démarrent à {{subPrice}} par mois : {{planList}}. Les crédits de la formule restent valables jusqu'à la fin de leur période de facturation. 1 crédit vaut {{creditValue}}, et chaque page de modèle affiche son prix par message. Les abonnés peuvent recharger avec des packs de crédits ({{packPrice}} pour {{packCredits}} crédits) qui n'expirent jamais.",
+    a: "Formules mensuelles : {{planList}}. Les crédits de la formule restent valables jusqu'à la fin de leur période de facturation. 1 crédit vaut {{creditValue}}, et chaque page de modèle affiche son prix par message. Les abonnés peuvent recharger avec des packs de crédits ({{packPrice}} pour {{packCredits}} crédits) qui n'expirent jamais.",
     colPlan: "Formule",
-    colPrice: "Prix",
-    colCredits: "Crédits",
+    colPrice: "Prix mensuel",
+    colCredits: "Crédits par mois",
     link: "Tarifs et formules",
   },
   payment: {

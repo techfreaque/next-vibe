@@ -116,7 +116,7 @@ export const translations: typeof enTranslations = {
           q3: {
             question: "Jak działa system kredytów?",
             answer:
-              "Każdy model kosztuje kredyty za użycie. Na start dostajesz darmowe kredyty. Każdy plan dodaje kredyty co miesiąc: {{subscriptionPrice}} za {{subscriptionCredits}}, {{plusPrice}} za {{plusCredits}}, {{proPrice}} za {{proCredits}}, {{ultraPrice}} za {{ultraCredits}}. Potrzebujesz więcej? Subskrybenci doładowują pakietami ({{packPrice}} za {{packCredits}} kredytów). Kredyty z pakietów nigdy nie wygasają i działają ze wszystkimi {{modelCount}} modelami AI.",
+              "Każdy model kosztuje kredyty za użycie. Na start dostajesz darmowe kredyty. Przy płatności miesięcznej każdy plan daje nowe kredyty: {{subscriptionPrice}} za {{subscriptionCredits}}, {{plusPrice}} za {{plusCredits}}, {{proPrice}} za {{proCredits}}, {{ultraPrice}} za {{ultraCredits}}. Potrzebujesz więcej? Subskrybenci doładowują pakietami ({{packPrice}} za {{packCredits}} kredytów). Kredyty z pakietów nigdy nie wygasają i działają ze wszystkimi {{modelCount}} modelami AI.",
           },
           q4: {
             question: "Czy moje dane są prywatne i bezpieczne?",

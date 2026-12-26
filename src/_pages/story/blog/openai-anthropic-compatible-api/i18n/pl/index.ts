@@ -243,7 +243,7 @@ export const translations: typeof enTranslations = {
     },
     models: {
       q: "Jakie modele mogę wywołać?",
-      a: "Obecnie {{modelCount}} modeli czatu: Claude, GPT, Gemini, DeepSeek, Kimi, GLM, Qwen i modele niecenzurowane. Do tego {{mediaModelCount}} modeli obrazu, wideo, muzyki, głosu i transkrypcji. GET /v1/models wypisuje dokładnie to, co może wywołać twój klucz, z cenami.",
+      a: "Obecnie {{modelCount}} modeli czatu. Do tego {{mediaModelCount}} modeli obrazu, wideo, muzyki, głosu i transkrypcji. GET /v1/models wypisuje dokładnie to, co może wywołać twój klucz, z cenami.",
     },
     data: {
       q: "Czy {{appName}} przechowuje moje prompty?",

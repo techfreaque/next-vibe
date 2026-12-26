@@ -10,7 +10,9 @@ export const translations: typeof enTranslations = {
     models:
       "मॉडल: {{providerCount}} लैब्स के {{modelCount}} चैट मॉडल ({{currentCount}} मौजूदा: {{mainstream}} मेनस्ट्रीम, {{open}} ओपन, {{uncensored}} अनसेंसर्ड; और {{legacyCount}} पुराने), साथ में {{mediaCount}} इमेज, वीडियो, म्यूज़िक, स्पीच और ट्रांसक्रिप्शन मॉडल।",
     free: "हर महीने फ़्री क्रेडिट: बिना अकाउंट {{guest}}, फ़्री अकाउंट के साथ {{signedIn}}, फ़्री अकाउंट और कन्फ़र्म न्यूज़लेटर सब्सक्रिप्शन के साथ {{max}}। कार्ड की ज़रूरत नहीं।",
-    paid: "पेड प्लान: {{plans}}। हर प्लान सालाना भी मिलता है, {{yearMonths}} महीने की कीमत पर (Starter: {{subYearPrice}} प्रति वर्ष)। सब्सक्राइबर एक बार वाले क्रेडिट पैक से टॉप अप कर सकते हैं: {{packPrice}} में {{packCredits}} क्रेडिट। पैक क्रेडिट कभी एक्सपायर नहीं होते।",
+    paid: "पेड प्लान: {{plans}}। सब्सक्राइबर एक बार वाले क्रेडिट पैक से टॉप अप कर सकते हैं: {{packPrice}} में {{packCredits}} क्रेडिट। पैक क्रेडिट कभी एक्सपायर नहीं होते।",
+    yearly: "सालाना बिलिंग: {{plans}}।",
+    yearlyPlanItem: "{{name}} {{price}} प्रति वर्ष",
     planItem: "{{name}} {{price}} प्रति माह, {{credits}} क्रेडिट",
     credit: "1 क्रेडिट = {{creditValue}}। हर मॉडल पेज पर हर मैसेज की कीमत दी गई है।",
     api: "API: OpenAI chat completions, OpenAI Responses और Anthropic Messages फ़ॉर्मेट, एक ही बेस URL ({{apiBaseUrl}}) पर। वही key OpenAI-फ़ॉर्मेट एंडपॉइंट से {{mediaCount}} मीडिया मॉडल भी कॉल करती है: /v1/images/generations, /v1/images/edits, /v1/audio/speech, /v1/audio/transcriptions, /v1/audio/translations, /v1/videos, /v1/music (वीडियो और म्यूज़िक async जॉब के तौर पर चलते हैं)। सर्च और RAG के लिए टेक्स्ट एम्बेडिंग: /v1/embeddings। खरीदारी करने पर, जैसे {{subPrice}} प्रति माह से शुरू होने वाला प्लान, या हमारी टीम से क्रेडिट मिलने पर API का ऐक्सेस मिलता है। Key मान्य है, पर अकाउंट पर API का ऐक्सेस नहीं है, तो HTTP 402 मिलता है। कोई तय रेट लिमिट नहीं: हर रिक्वेस्ट आपके क्रेडिट से बिल होती है, साथ में दुरुपयोग से अच्छी सुरक्षा।",

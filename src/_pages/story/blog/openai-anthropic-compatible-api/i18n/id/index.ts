@@ -243,7 +243,7 @@ export const translations: typeof enTranslations = {
     },
     models: {
       q: "Model apa saja yang bisa saya panggil?",
-      a: "Saat ini {{modelCount}} model chat: Claude, GPT, Gemini, DeepSeek, Kimi, GLM, Qwen, dan model tanpa sensor. Plus {{mediaModelCount}} model gambar, video, musik, suara, dan transkripsi. GET /v1/models mencantumkan persis apa yang bisa dipanggil kunci Anda, lengkap dengan harga.",
+      a: "Saat ini {{modelCount}} model chat. Plus {{mediaModelCount}} model gambar, video, musik, suara, dan transkripsi. GET /v1/models mencantumkan persis apa yang bisa dipanggil kunci Anda, lengkap dengan harga.",
     },
     data: {
       q: "Apakah {{appName}} menyimpan prompt saya?",

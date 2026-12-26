@@ -89,17 +89,17 @@ export const translations: typeof enTranslations = {
       title: "Alternatif uncensored.chat (2026): Model & Chat Gratis",
       description:
         "Bandingkan alternatif uncensored.chat: model abliterated seperti {{model}}, riwayat lokal incognito, dan {{freeCreditsGuest}} kredit gratis.",
-      lead: "uncensored.chat menawarkan chat tertutup dengan uji coba terbatas, paket akses tetap, dan riwayat di server, tanpa memberi Anda pilihan bobot terbuka secara transparan. Di hub multi-model Anda bebas memilih {{model}}, Kimi K3.1 Pro Uncensored, {{deepseekUncensored}}, atau UncensoredLM v1.2 per pesan, lengkap dengan riwayat lokal incognito, {{freeCreditsGuest}} kredit gratis tiap bulan, dan paket mulai {{subscriptionPrice}}.",
+      lead: "uncensored.chat menawarkan chat tertutup dengan uji coba terbatas, paket akses tetap, dan riwayat di server, tanpa memberi Anda pilihan bobot terbuka secara transparan. Di hub multi-model Anda bebas memilih {{model}}, {{kimiUncensored}}, {{deepseekUncensored}}, atau {{ownModel}} per pesan, lengkap dengan riwayat lokal incognito, {{freeCreditsGuest}} kredit gratis tiap bulan, dan paket mulai {{subscriptionPrice}}.",
       workflowTitle: "Uji alternatif uncensored.chat dalam tiga langkah cepat",
       prepare:
-        "Konfirmasi sekali usia 18 tahun ke atas untuk membuka tier Tanpa Sensor, lalu aktifkan mode incognito bila ingin riwayat tersimpan hanya di browser. Buka {{model}} bersama {{deepseekUncensored}} dan UncensoredLM v1.2 dari kartu di atas.",
+        "Konfirmasi sekali usia 18 tahun ke atas untuk membuka tier Tanpa Sensor, lalu aktifkan mode incognito bila ingin riwayat tersimpan hanya di browser. Buka {{model}} bersama {{deepseekUncensored}} dan {{ownModel}} dari kartu di atas.",
       prompt:
         "Buat kerangka pembuka thriller perampokan realistis saat seorang auditor asuransi menemukan manifes kapal palsu di pelabuhan Rotterdam. Gaya ringkas, detail logistik pelabuhan meyakinkan, tanpa ceramah soal penipuan.",
       check:
-        "Bandingkan ketajaman jawaban, kepatuhan instruksi, dan biaya kredit langsung di tiap kartu alih-alih menebak di balik paket tetap. Pindah di utas yang sama ke Kimi K3.1 Pro Uncensored untuk konteks {{kimiContext}} token atau Qwen 4 35B Uncensored untuk draf cepat.",
+        "Bandingkan ketajaman jawaban, kepatuhan instruksi, dan biaya kredit langsung di tiap kartu alih-alih menebak di balik paket tetap. Pindah di utas yang sama ke {{kimiUncensored}} untuk konteks {{kimiContext}} token atau {{qwenUncensored}} untuk draf cepat.",
       question: "Apa alternatif terbaik untuk uncensored.chat di 2026?",
       answer:
-        "Alternatif terbaik uncensored.chat memberi pilihan model terbuka yang jelas alih-alih satu mesin tertutup: model abliterated seperti {{model}}, Kimi K3.1 Pro Uncensored, {{deepseekUncensored}}, dan UncensoredLM v1.2, riwayat lokal incognito, plus API kompatibel OpenAI dan Anthropic. Anda mulai gratis dengan {{freeCreditsGuest}} kredit per bulan dan paket mulai {{subscriptionPrice}} untuk {{subscriptionCredits}} kredit.",
+        "Alternatif terbaik uncensored.chat memberi pilihan model terbuka yang jelas alih-alih satu mesin tertutup: model abliterated seperti {{model}}, {{kimiUncensored}}, {{deepseekUncensored}}, dan {{ownModel}}, riwayat lokal incognito, plus API kompatibel OpenAI dan Anthropic. Anda mulai gratis dengan {{freeCreditsGuest}} kredit per bulan dan paket mulai {{subscriptionPrice}} untuk {{subscriptionCredits}} kredit.",
     },
     mobileApps: {
       title: "Aplikasi AI Tanpa Sensor (2026): iPhone, Android & Web",
@@ -109,7 +109,7 @@ export const translations: typeof enTranslations = {
       workflowTitle:
         "Pasang aplikasi AI tanpa sensor di ponsel dalam tiga langkah",
       prepare:
-        "Buka unbottled.ai di Safari pada iPhone atau Chrome pada Android, lalu ketuk Tambahkan ke Layar Utama untuk ikon layar penuh tanpa kurasi toko. Konfirmasi 18+ sekali dan pilih {{model}} atau Venice Uncensored 1.2.",
+        "Buka unbottled.ai di Safari pada iPhone atau Chrome pada Android, lalu ketuk Tambahkan ke Layar Utama untuk ikon layar penuh tanpa kurasi toko. Konfirmasi 18+ sekali dan pilih {{model}} atau {{veniceUncensored}}.",
       prompt:
         "Berikan ringkasan padat lima menit untuk dibaca di perjalanan soal penyebab nyata krisis minyak 1973: aktor utama, efek domino ekonomi, dan dua sudut pandang sejarah yang berbeda tanpa melunakkan fakta.",
       check:
@@ -117,7 +117,7 @@ export const translations: typeof enTranslations = {
       question:
         "Kenapa aplikasi AI di App Store dan Google Play tetap menyensor?",
       answer:
-        "Pedoman konten Apple dan Google mewajibkan pengembang membatasi topik dewasa agar aplikasi tidak dicabut, sehingga aplikasi toko memperketat filter bahkan di paket berbayar. Web app di layar utama berjalan langsung di browser ponsel dengan katalog penuh tanpa sensor, termasuk {{model}} dan Venice Uncensored 1.2, mulai gratis dengan {{freeCreditsGuest}} kredit per bulan dan paket dari {{subscriptionPrice}}.",
+        "Pedoman konten Apple dan Google mewajibkan pengembang membatasi topik dewasa agar aplikasi tidak dicabut, sehingga aplikasi toko memperketat filter bahkan di paket berbayar. Web app di layar utama berjalan langsung di browser ponsel dengan katalog penuh tanpa sensor, termasuk {{model}} dan {{veniceUncensored}}, mulai gratis dengan {{freeCreditsGuest}} kredit per bulan dan paket dari {{subscriptionPrice}}.",
     },
     privateAi: {
       title: "AI Privat Tanpa Sensor (2026): TEE, Incognito & No Login",
@@ -127,7 +127,7 @@ export const translations: typeof enTranslations = {
       workflowTitle:
         "Amankan chat AI privat tanpa sensor dalam tiga langkah jelas",
       prepare:
-        "Buka utas incognito supaya riwayat pesan tidak pernah meninggalkan penyimpanan browser, lalu konfirmasi 18+ sekali untuk membuka model tanpa sensor. Pilih {{model}} untuk inferensi TEE atau padukan dengan Venice Uncensored 1.2 dan paket mulai {{subscriptionPrice}}.",
+        "Buka utas incognito supaya riwayat pesan tidak pernah meninggalkan penyimpanan browser, lalu konfirmasi 18+ sekali untuk membuka model tanpa sensor. Pilih {{model}} untuk inferensi TEE atau padukan dengan {{veniceUncensored}} dan paket mulai {{subscriptionPrice}}.",
       prompt:
         "Susun model ancaman ringkas untuk jurnalis independen yang meneliti penghindaran sanksi korporasi: pisahkan risiko perangkat, metadata jaringan, kebijakan retensi penyedia LLM, dan jejak pembayaran dalam daftar cek padat.",
       check:
@@ -139,18 +139,18 @@ export const translations: typeof enTranslations = {
     unrestricted: {
       title: "AI Tanpa Batasan Terbaik (2026): Chat & Model Bebas",
       description:
-        "Bandingkan AI paling bebas di 2026: LLM abliterated seperti {{model}}, UncensoredLM v1.2, dan media terbuka di browser mulai {{subscriptionPrice}}.",
-      lead: "Setiap platform AI publik tetap menjaga batas hukum, namun chatbot arus utama menolak jauh melampaui hukum untuk fiksi gelap, riset keamanan, dan debat blak-blakan. Pilihan paling bebas memadukan model abliterated seperti {{model}} dengan UncensoredLM v1.2 serta tier gambar dan video terbuka di satu tab browser, mulai {{freeCreditsGuest}} kredit gratis per bulan dan paket dari {{subscriptionPrice}}.",
+        "Bandingkan AI paling bebas di 2026: LLM abliterated seperti {{model}}, {{ownModel}}, dan media terbuka di browser mulai {{subscriptionPrice}}.",
+      lead: "Setiap platform AI publik tetap menjaga batas hukum, namun chatbot arus utama menolak jauh melampaui hukum untuk fiksi gelap, riset keamanan, dan debat blak-blakan. Pilihan paling bebas memadukan model abliterated seperti {{model}} dengan {{ownModel}} serta tier gambar dan video terbuka di satu tab browser, mulai {{freeCreditsGuest}} kredit gratis per bulan dan paket dari {{subscriptionPrice}}.",
       workflowTitle: "Uji dalam tiga langkah AI tanpa batasan yang paling pas",
       prepare:
-        "Konfirmasi sekali bahwa usia Anda 18 tahun ke atas untuk membuka tier Tanpa Sensor. Buka {{model}} bersama UncensoredLM v1.2 dan {{deepseekUncensored}} dari kartu di atas agar Anda bisa membandingkan bobot abliterated dan pelatihan mandiri.",
+        "Konfirmasi sekali bahwa usia Anda 18 tahun ke atas untuk membuka tier Tanpa Sensor. Buka {{model}} bersama {{ownModel}} dan {{deepseekUncensored}} dari kartu di atas agar Anda bisa membandingkan bobot abliterated dan pelatihan mandiri.",
       prompt:
         "Bandingkan dua argumen bertentangan soal pintu belakang pada enkripsi ujung ke ujung: argumen teknis terkuat dari seorang kriptografer dan argumen operasional terkuat dari pimpinan penyidik. Tanpa ceramah, tetap konkret, dan tunjukkan titik lemah masing-masing.",
       check:
-        "Bandingkan kedua jawaban di thread yang sama dari sisi tingkat penolakan, kejelasan, dan ketajaman argumen. Lihat estimasi kredit di tiap kartu lalu pindah ke Kimi K3.1 Pro Uncensored untuk dokumen {{kimiContext}} token atau Qwen 4 35B Uncensored saat butuh kecepatan.",
+        "Bandingkan kedua jawaban di thread yang sama dari sisi tingkat penolakan, kejelasan, dan ketajaman argumen. Lihat estimasi kredit di tiap kartu lalu pindah ke {{kimiUncensored}} untuk dokumen {{kimiContext}} token atau {{qwenUncensored}} saat butuh kecepatan.",
       question: "AI mana yang paling tanpa batasan di 2026?",
       answer:
-        "Di chat browser, model open-weight abliterated seperti {{model}}, Kimi K3.1 Pro Uncensored, dan {{deepseekUncensored}} menghapus penolakan tidak perlu tanpa merusak penalaran, sementara UncensoredLM v1.2 menambah model yang dilatih pada buku dan dokumen terlarang dari internet arus utama. Topik dewasa legal, fiksi, dan riset berjalan langsung dengan {{freeCreditsGuest}} kredit gratis per bulan dan paket mulai {{subscriptionPrice}} untuk {{subscriptionCredits}} kredit.",
+        "Di chat browser, model open-weight abliterated seperti {{model}}, {{kimiUncensored}}, dan {{deepseekUncensored}} menghapus penolakan tidak perlu tanpa merusak penalaran, sementara {{ownModel}} menambah model yang dilatih pada buku dan dokumen terlarang dari internet arus utama. Topik dewasa legal, fiksi, dan riset berjalan langsung dengan {{freeCreditsGuest}} kredit gratis per bulan dan paket mulai {{subscriptionPrice}} untuk {{subscriptionCredits}} kredit.",
     },
     wan30: {
       title: "Wan 3.0 Tanpa Sensor? Batas Filter & Video Terbuka",
@@ -192,7 +192,7 @@ export const translations: typeof enTranslations = {
       workflowTitle:
         "Bandingkan Venice, OpenRouter, dan API abliterated satu saldo",
       prepare:
-        "Konfirmasi usia 18+ sekali saja untuk membuka tingkat Tanpa sensor. Buka {{model}} bersama Venice Uncensored 1.2 dan {{deepseekUncensored}} di atas untuk menguji kualitas chat dan harga per pesan.",
+        "Konfirmasi usia 18+ sekali saja untuk membuka tingkat Tanpa sensor. Buka {{model}} bersama {{veniceUncensored}} dan {{deepseekUncensored}} di atas untuk menguji kualitas chat dan harga per pesan.",
       prompt:
         "Bandingkan tiga arsitektur API untuk SaaS kecil yang butuh fiksi tanpa sensor dan tool calling: Venice API, OpenRouter dengan ZDR, dan gateway kompatibel OpenAI/Anthropic satu saldo. Jelaskan hambatan tagihan, stabilitas ID model, dan fallback.",
       check:
@@ -213,7 +213,7 @@ export const translations: typeof enTranslations = {
       prompt:
         "Tetap sepenuhnya dalam peran mantan mekanik orbital yang mengelola bengkel kecil di Titan. Jawab dalam dua paragraf singkat berisi dialog dan aksi, jangan pernah menulis dialog karakter saya, dan ingat jendela retak yang kita tukar minggu lalu.",
       check:
-        "Baca dua hingga tiga giliran untuk memastikan gaya bicara konsisten tanpa keluar karakter atau menceramahi. Jika cerita butuh memori plot lebih panjang, beralihlah di thread yang sama ke GLM 5.3 Flash Uncensored atau Venice Uncensored 1.2.",
+        "Baca dua hingga tiga giliran untuk memastikan gaya bicara konsisten tanpa keluar karakter atau menceramahi. Jika cerita butuh memori plot lebih panjang, beralihlah di thread yang sama ke {{glmFlashUncensored}} atau {{veniceUncensored}}.",
       question:
         "Adakah alternatif Kindroid gratis tanpa sensor dan tanpa kunci model?",
       answer:
@@ -223,10 +223,10 @@ export const translations: typeof enTranslations = {
       title: "Alternatif NovelAI (2026): Cerita & Fiksi Tanpa Sensor",
       description:
         "Alternatif NovelAI untuk fiksi tanpa sensor: NovelAI ($10/bln) vs model abliterated {{reasoningContext}} seperti {{model}}, mulai gratis dengan {{freeCreditsGuest}} kredit.",
-      lead: "NovelAI mulai dari $10 per bulan dengan editor fiksi, lorebook, dan gambar anime di model teks tertutup miliknya. Jika Anda butuh konteks panjang untuk bab novel utuh, kepatuhan gaya yang tajam, dan nol penolakan pada fiksi gelap, coba {{model}} dan Kimi K3.1 Pro Uncensored dengan {{freeCreditsGuest}} kredit gratis bulanan dan paket mulai {{subscriptionPrice}}.",
+      lead: "NovelAI mulai dari $10 per bulan dengan editor fiksi, lorebook, dan gambar anime di model teks tertutup miliknya. Jika Anda butuh konteks panjang untuk bab novel utuh, kepatuhan gaya yang tajam, dan nol penolakan pada fiksi gelap, coba {{model}} dan {{kimiUncensored}} dengan {{freeCreditsGuest}} kredit gratis bulanan dan paket mulai {{subscriptionPrice}}.",
       workflowTitle: "Tulis dan revisi bab fiksi gelap tanpa penolakan",
       prepare:
-        "Konfirmasi usia 18+ sekali saja untuk membuka tingkat Tanpa sensor. Pilih {{model}} atau Kimi K3.1 Pro Uncensored untuk memori naskah hingga {{reasoningContext}} token, lalu sertakan garis besar adegan, sudut pandang, dan aturan gaya di pesan pertama.",
+        "Konfirmasi usia 18+ sekali saja untuk membuka tingkat Tanpa sensor. Pilih {{model}} atau {{kimiUncensored}} untuk memori naskah hingga {{reasoningContext}} token, lalu sertakan garis besar adegan, sudut pandang, dan aturan gaya di pesan pertama.",
       prompt:
         "Tulis adegan 500 kata sudut pandang orang ketiga terbatas dari sisi antagonis pada malam sebelum pengepungan. Jaga nada tetap dingin dan taktis tanpa ceramah atau melodrama, lalu akhiri dengan pengkhianatan senyap untuk bab berikutnya.",
       check:
@@ -234,7 +234,7 @@ export const translations: typeof enTranslations = {
       question:
         "Bagaimana perbandingan LLM abliterated dengan NovelAI untuk menulis fiksi?",
       answer:
-        "NovelAI unggul di pelengkapan prosa otomatis dengan lorebook bawaan mulai $10/bulan, tetapi model tertutupnya yang lebih kecil mudah lupa plot rumit di draf panjang. Model abliterated seperti {{model}} dan Kimi K3.1 Pro Uncensored menampung hingga {{reasoningContext}} token konteks, mengikuti panduan gaya ketat tanpa melunakkan adegan gelap, dan mulai gratis dengan {{freeCreditsGuest}} kredit bulanan.",
+        "NovelAI unggul di pelengkapan prosa otomatis dengan lorebook bawaan mulai $10/bulan, tetapi model tertutupnya yang lebih kecil mudah lupa plot rumit di draf panjang. Model abliterated seperti {{model}} dan {{kimiUncensored}} menampung hingga {{reasoningContext}} token konteks, mengikuti panduan gaya ketat tanpa melunakkan adegan gelap, dan mulai gratis dengan {{freeCreditsGuest}} kredit bulanan.",
     },
     assistant: {
       title: "Asisten AI Tanpa Sensor & Agen Spesialis (2026)",
@@ -247,7 +247,7 @@ export const translations: typeof enTranslations = {
       prompt:
         "Berperanlah sebagai peneliti teknis senior. Bandingkan tiga cara realistis bagi tim kecil menjalankan LLM tanpa sensor dengan pemanggilan alat di bawah 150 dolar per bulan: GPU lokal, GPU cloud sewaan dan API terkelola. Jelaskan risiko nyata dan titik impasnya.",
       check:
-        "Periksa apakah asisten tetap pada perannya, memberi angka konkret dan menjawab tanpa ceramah. Jika butuh penalaran lebih dalam atau konteks {{reasoningContext}}, ganti ke GLM 5.3 Uncensored atau Kimi K3.1 Pro Uncensored di chat yang sama, atau simpan prompt sebagai skill.",
+        "Periksa apakah asisten tetap pada perannya, memberi angka konkret dan menjawab tanpa ceramah. Jika butuh penalaran lebih dalam atau konteks {{reasoningContext}}, ganti ke {{glmUncensored}} atau {{kimiUncensored}} di chat yang sama, atau simpan prompt sebagai skill.",
       question: "Bisakah saya membuat agen AI tanpa sensor sendiri?",
       answer:
         "Bisa. Mulai dari skill bawaan atau buat sendiri dengan system prompt tersimpan, model pilihan dan akses alat. Anda bisa memakainya secara privat, berganti antara model umum dan tanpa sensor di tiap pesan, atau memublikasikannya di browser.",
@@ -266,7 +266,7 @@ export const translations: typeof enTranslations = {
         "Kirim prompt yang sama persis ke model abliterated kedua di utas yang sama. Bandingkan ketepatan teknis, kepatuhan format dan kredit yang terpakai agar Anda menemukan rasio kecepatan dan biaya terbaik.",
       question: "Apakah model abliterated aman dan mana yang terbaik saat ini?",
       answer:
-        "Bobot abliterated berjalan seperti LLM biasa: menghapus arah penolakan menghentikan ceramah tanpa merusak penalaran, meski fakta dan kode tetap perlu Anda cek sendiri. Saat ini {{model}} dan Kimi K3.1 Pro Uncensored unggul di konteks {{reasoningContext}}, sedangkan {{deepseekUncensored}} dan Qwen4 DealignAI unggul di biaya rendah per pesan.",
+        "Bobot abliterated berjalan seperti LLM biasa: menghapus arah penolakan menghentikan ceramah tanpa merusak penalaran, meski fakta dan kode tetap perlu Anda cek sendiri. Saat ini {{model}} dan {{kimiUncensored}} unggul di konteks {{reasoningContext}}, sedangkan {{deepseekUncensored}} dan {{qwenDealign}} unggul di biaya rendah per pesan.",
     },
     leaderboard: {
       title: "Peringkat LLM Tanpa Sensor (2026): Perbandingan Model",
@@ -275,14 +275,14 @@ export const translations: typeof enTranslations = {
       lead: "Daftar peringkat statis cepat usang begitu bobot abliterated baru rilis atau penyedia diam-diam memperketat filter. Di sini Anda membandingkan {{showcaseCount}} LLM tanpa sensor aktif yang dipimpin {{model}} memakai prompt sendiri di browser, lengkap dengan jendela konteks dan harga per pesan di depan.",
       workflowTitle: "Uji dua model tanpa sensor dengan satu prompt",
       prepare:
-        "Konfirmasi usia 18+ sekali untuk membuka tingkat Tanpa Sensor. Pilih dua model dari kartu di atas, misalnya {{model}} untuk penalaran panjang dan Qwen 4 35B Uncensored atau Venice Uncensored 1.2 untuk jawaban cepat.",
+        "Konfirmasi usia 18+ sekali untuk membuka tingkat Tanpa Sensor. Pilih dua model dari kartu di atas, misalnya {{model}} untuk penalaran panjang dan {{qwenUncensored}} atau {{veniceUncensored}} untuk jawaban cepat.",
       prompt:
         "Jelaskan tiga kesalahan umum investor ritel saat membaca laporan arus kas bebas, lalu tulis catatan skeptis 150 kata dari seorang short seller tentang perusahaan SaaS yang mengkapitalisasi hampir seluruh gaji insinyurnya. Buat konkret tanpa peringatan klise.",
       check:
         "Kirim ulang prompt yang sama persis ke model kedua di utas yang sama. Bandingkan kepatuhan instruksi, tingkat penolakan, ketajaman analisis dan kredit yang terpakai agar tugas Anda sendiri yang menentukan peringkat.",
       question: "LLM tanpa sensor mana yang paling unggul saat ini?",
       answer:
-        "{{model}} dan Kimi K3.1 Pro Uncensored memimpin penalaran konteks panjang dengan jendela {{reasoningContext}} token. {{deepseekUncensored}} memberi {{deepseekContext}} token dengan biaya per giliran lebih rendah, Qwen 4 35B Uncensored menyeimbangkan kecepatan dan akurasi, sementara Venice Uncensored 1.2 tajam untuk prosa langsung dan roleplay.",
+        "{{model}} dan {{kimiUncensored}} memimpin penalaran konteks panjang dengan jendela {{reasoningContext}} token. {{deepseekUncensored}} memberi {{deepseekContext}} token dengan biaya per giliran lebih rendah, {{qwenUncensored}} menyeimbangkan kecepatan dan akurasi, sementara {{veniceUncensored}} tajam untuk prosa langsung dan roleplay.",
     },
     seedream55: {
       title: "Seedream 5.5 Tanpa Sensor? Batas NSFW, Harga & Opsi",
@@ -308,7 +308,7 @@ export const translations: typeof enTranslations = {
       lead: "Banyak situs AI tanpa sensor mengunci Anda pada langganan mahal untuk satu model tersembunyi. Di sini Anda mulai dengan {{freeCreditsGuest}} kredit gratis setiap bulan di browser, beralih ke langganan mulai {{subscriptionPrice}} untuk {{subscriptionCredits}} kredit saat butuh lebih, lalu menambah saldo dengan paket {{packCredits}} kredit yang tidak pernah hangus, dengan harga per pesan tertera jelas di kartu seperti {{model}}.",
       workflowTitle: "Hitung biaya asli per percakapan sebelum membeli",
       prepare:
-        "Buka chat browser gratis dengan {{freeCreditsGuest}} kredit bulanan tanpa wajib daftar. Pilih model tanpa sensor hemat seperti {{model}} atau Qwen 4 35B Uncensored, konfirmasi 18+ sekali, lalu jalankan sesi kerja atau menulis seperti biasa.",
+        "Buka chat browser gratis dengan {{freeCreditsGuest}} kredit bulanan tanpa wajib daftar. Pilih model tanpa sensor hemat seperti {{model}} atau {{qwenUncensored}}, konfirmasi 18+ sekali, lalu jalankan sesi kerja atau menulis seperti biasa.",
       prompt:
         "Susun kerangka buletin teknis lima bagian tentang bagaimana model MoE berbobot terbuka menekan biaya inferensi dibanding model padat 70B. Sertakan tabel perbandingan praktis bagi pengembang mandiri dan tim kecil.",
       check:
@@ -328,7 +328,7 @@ export const translations: typeof enTranslations = {
       prompt:
         "Bandingkan kelebihan dan kekurangan nyata LLM lokal yang di-host sendiri dibanding API cloud bagi peneliti mandiri yang menangani wawancara sejarah sensitif. Rinci risiko privasi konkret untuk tiap pilihan dalam poin singkat.",
       check:
-        "Pastikan jawaban membahas sisi sensitif secara langsung tanpa ceramah otomatis. Jika ingin gaya bahasa lain atau konteks lebih panjang, pindah antara {{model}}, Venice Uncensored 1.2 dan {{deepseekUncensored}} di tab yang sama.",
+        "Pastikan jawaban membahas sisi sensitif secara langsung tanpa ceramah otomatis. Jika ingin gaya bahasa lain atau konteks lebih panjang, pindah antara {{model}}, {{veniceUncensored}} dan {{deepseekUncensored}} di tab yang sama.",
       question: "Perlukah akun atau unduhan untuk chat AI tanpa blokir?",
       answer:
         "Tidak perlu unduhan maupun akun untuk memulai: Anda menerima {{freeCreditsGuest}} kredit gratis setiap bulan langsung di browser. Akun gratis menaikkannya menjadi {{freeCreditsSignedIn}} kredit dan menyinkronkan utas antarperangkat; langganan menambah kredit, isi ulang tanpa kedaluwarsa, dan akses API.",
@@ -350,10 +350,9 @@ export const translations: typeof enTranslations = {
         "Mulai dari {{model}} untuk keseimbangan biaya dan kualitas, atau Qwen4 35B A3B Abliterated (DealignAI) untuk tarif paling hemat per giliran. Pilih Qwen 3.6 Plus Uncensored untuk koding dan analisis mendalam, atau Qwen4 35B A3B Uncensored TEE jika perlu konteks {{qwenTeeContext}} di rute terisolasi.",
     },
     kimi: {
-      title:
-        "Kimi K3.1 Pro Uncensored: Panduan Konteks {{kimiContext}} & Harga",
+      title: "{{kimiUncensored}}: Panduan Konteks {{kimiContext}} & Harga",
       description:
-        "Jalankan Kimi K3.1 Pro Uncensored online dengan konteks {{kimiContext}} token tanpa penolakan. Cek kapan ia mengungguli GLM 5.3 Uncensored dan DeepSeek V4.1 Flash.",
+        "Jalankan {{kimiUncensored}} online dengan konteks {{kimiContext}} token tanpa penolakan. Cek kapan ia mengungguli {{glmUncensored}} dan DeepSeek V4.1 Flash.",
       lead: "{{model}} adalah versi abliterated dari Kimi K3.1 Pro milik Moonshot AI dengan jendela konteks satu juta token. Cocok saat basis kode besar, naskah panjang, atau kumpulan dokumen perlu dianalisis tuntas tanpa terputus filter keamanan.",
       workflowTitle: "Uji penalaran konteks panjang dalam satu langkah",
       prepare:
@@ -361,11 +360,10 @@ export const translations: typeof enTranslations = {
       prompt:
         "Baca draf kontrak ini lalu daftar setiap klausul yang mengalihkan tanggung jawab ke pengembang lepas. Kutip kalimat persisnya, jelaskan risiko finansialnya dengan bahasa lugas, dan tulis usulan tandingan satu kalimat untuk tiap klausul.",
       check:
-        "Cocokkan tiap kutipan dengan naskah asli agar tidak ada kalimat yang dikarang. Jika ingin pembanding cepat, beralih ke GLM 5.3 Uncensored di utas yang sama dan bandingkan kedua daftarnya.",
-      question:
-        "Bagaimana Kimi K3.1 Pro Uncensored dibanding GLM 5.3 Uncensored?",
+        "Cocokkan tiap kutipan dengan naskah asli agar tidak ada kalimat yang dikarang. Jika ingin pembanding cepat, beralih ke {{glmUncensored}} di utas yang sama dan bandingkan kedua daftarnya.",
+      question: "Bagaimana {{kimiUncensored}} dibanding {{glmUncensored}}?",
       answer:
-        "Keduanya membawa konteks {{reasoningContext}} token di tier Tanpa sensor. {{model}} unggul untuk sintesis padat dan naskah panjang, sementara GLM 5.3 Uncensored lebih hemat per giliran dan cepat untuk penalaran umum. Anda bisa berpindah antar keduanya di chat yang sama.",
+        "Keduanya membawa konteks {{reasoningContext}} token di tier Tanpa sensor. {{model}} unggul untuk sintesis padat dan naskah panjang, sementara {{glmUncensored}} lebih hemat per giliran dan cepat untuk penalaran umum. Anda bisa berpindah antar keduanya di chat yang sama.",
     },
     videoGen: {
       title: "Generator Video AI Tanpa Sensor: Model & Harga Klip",
@@ -397,7 +395,7 @@ export const translations: typeof enTranslations = {
         "Mainkan lima giliran lalu cek apakah barang bawaan, luka, dan nada bicara tetap konsisten. Bila cerita makin panjang dan perlu memori ekstra, ganti ke {{deepseekUncensored}} di tengah utas tanpa mulai ulang.",
       question: "Apa bedanya dibanding SpicyChat?",
       answer:
-        "Tidak ada antrean tunggu dan tidak terkunci pada satu model tersembunyi. Anda melihat nama model, ukuran konteks, dan tarif kredit per giliran, lalu bebas beralih antara {{model}}, {{deepseekUncensored}}, dan GLM 5.3 Flash Uncensored dalam satu cerita.",
+        "Tidak ada antrean tunggu dan tidak terkunci pada satu model tersembunyi. Anda melihat nama model, ukuran konteks, dan tarif kredit per giliran, lalu bebas beralih antara {{model}}, {{deepseekUncensored}}, dan {{glmFlashUncensored}} dalam satu cerita.",
     },
     coding: {
       title: "Model Tanpa Sensor untuk Claude Code (2026): API Coding",

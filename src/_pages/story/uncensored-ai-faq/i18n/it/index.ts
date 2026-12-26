@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
     subtitle:
       "Le domande che le persone fanno sulla chat AI senza censura, con la risposta già nella prima frase. Ogni numero di questa pagina viene letto in tempo reale dal nostro catalogo di modelli e dal listino prezzi.",
   },
-  lead: "{{appName}} è una piattaforma di chat AI senza censura con {{modelCount}} modelli di chat da {{labCount}} laboratori, {{uncensored}} dei quali nella categoria senza censura. Gli ospiti ricevono {{guestCredits}} crediti gratis al mese senza account. I piani a pagamento partono da {{subPrice}} al mese.",
+  lead: "{{appName}} è una piattaforma di chat AI senza censura con {{modelCount}} modelli di chat attuali da {{labCount}} laboratori, {{uncensored}} dei quali nella categoria senza censura. Gli ospiti ricevono {{guestCredits}} crediti gratis al mese senza account. I piani a pagamento partono da {{subPrice}} al mese.",
   disclosure:
     "Trasparenza: questo è il nostro sito. Quando un'altra piattaforma è più adatta a un compito, lo diciamo. I dati sulle piattaforme vengono dal nostro confronto con fonti.",
   toc: "In questa pagina",
@@ -37,7 +37,7 @@ export const translations: typeof enTranslations = {
   },
   different: {
     q: "Cosa rende diverso {{appName}}?",
-    a: "Modelli mainstream, abliterati e davvero senza censura in un solo account, e il livello di filtro lo scegli tu a ogni chat. {{modelCount}} modelli di chat da {{labCount}} laboratori, gli stessi modelli tramite un'API compatibile con OpenAI e Anthropic, e tutta la piattaforma è open source e self-hostable.",
+    a: "Modelli mainstream, abliterati e davvero senza censura in un solo account, e il livello di filtro lo scegli tu a ogni chat. {{modelCount}} modelli di chat attuali da {{labCount}} laboratori, gli stessi modelli tramite un'API compatibile con OpenAI e Anthropic, e tutta la piattaforma è open source e self-hostable.",
     link: "{{appName}} a confronto con altre {{platformCount}} piattaforme",
   },
   chatgpt: {
@@ -123,10 +123,10 @@ export const translations: typeof enTranslations = {
   },
   price: {
     q: "Quanto costa una chat AI senza censura?",
-    a: "I piani partono da {{subPrice}} al mese: {{planList}}. I crediti del piano valgono fino alla fine del periodo di fatturazione. 1 credito vale {{creditValue}} e ogni pagina modello mostra il prezzo per messaggio. Gli abbonati possono ricaricare con pacchetti di crediti ({{packPrice}} per {{packCredits}} crediti) che non scadono mai.",
+    a: "Piani mensili: {{planList}}. I crediti del piano valgono fino alla fine del periodo di fatturazione. 1 credito vale {{creditValue}} e ogni pagina modello mostra il prezzo per messaggio. Gli abbonati possono ricaricare con pacchetti di crediti ({{packPrice}} per {{packCredits}} crediti) che non scadono mai.",
     colPlan: "Piano",
-    colPrice: "Prezzo",
-    colCredits: "Crediti",
+    colPrice: "Prezzo mensile",
+    colCredits: "Crediti al mese",
     link: "Prezzi e piani",
   },
   payment: {

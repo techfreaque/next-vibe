@@ -21,7 +21,7 @@ export const translations = {
     subtitle:
       "The questions people ask about uncensored AI chat, answered in the first sentence. Every number on this page is read live from our model catalog and price list.",
   },
-  lead: "{{appName}} is an uncensored AI chat platform with {{modelCount}} chat models from {{labCount}} labs, {{uncensored}} of them in the uncensored tier. Guests get {{guestCredits}} free credits a month without an account. Paid plans start at {{subPrice}} a month.",
+  lead: "{{appName}} is an uncensored AI chat platform with {{modelCount}} current chat models from {{labCount}} labs, {{uncensored}} of them in the uncensored tier. Guests get {{guestCredits}} free credits a month without an account. Paid plans start at {{subPrice}} a month.",
   disclosure:
     "Disclosure: this is our own site. Where another platform fits a job better, we say so. The platform facts come from our sourced comparison.",
   toc: "On this page",
@@ -35,7 +35,7 @@ export const translations = {
   },
   different: {
     q: "What makes {{appName}} different?",
-    a: "Mainstream, abliterated and truly uncensored models in one account, and you choose the filter level per chat. {{modelCount}} chat models from {{labCount}} labs, the same models over an OpenAI and Anthropic compatible API, and the whole platform is open source and self-hostable.",
+    a: "Mainstream, abliterated and truly uncensored models in one account, and you choose the filter level per chat. {{modelCount}} current chat models from {{labCount}} labs, the same models over an OpenAI and Anthropic compatible API, and the whole platform is open source and self-hostable.",
     link: "How {{appName}} compares with {{platformCount}} other platforms",
   },
   chatgpt: {
@@ -119,10 +119,10 @@ export const translations = {
   },
   price: {
     q: "How much does uncensored AI chat cost?",
-    a: "Plans start at {{subPrice}} a month: {{planList}}. Plan credits are valid until the end of their billing period. 1 credit is worth {{creditValue}}, and every model page shows its price per message. Subscribers can top up with credit packs ({{packPrice}} for {{packCredits}} credits) that never expire.",
+    a: "Monthly plans: {{planList}}. Plan credits are valid until the end of their billing period. 1 credit is worth {{creditValue}}, and every model page shows its price per message. Subscribers can top up with credit packs ({{packPrice}} for {{packCredits}} credits) that never expire.",
     colPlan: "Plan",
-    colPrice: "Price",
-    colCredits: "Credits",
+    colPrice: "Monthly price",
+    colCredits: "Monthly credits",
     link: "Pricing and plans",
   },
   payment: {

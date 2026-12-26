@@ -85,7 +85,7 @@ export const translations: typeof enTranslations = {
         chooseLink: "Bandingkan dan pilih paket",
         perMonth: "{{price}} / bulan",
         creditsPerMonth: "{{credits}} kredit / bulan",
-        perYear: "atau {{price}} / tahun",
+        perYear: "Tagihan tahunan: {{price}} per tahun",
       },
       costs: {
         title: "Berapa biayanya",
@@ -153,7 +153,6 @@ export const translations: typeof enTranslations = {
           "{{subPrice}}/bulan: {{subCredits}} kredit per bulan untuk semua {{modelCount}} model AI",
         perMonth: "/bulan",
         perYear: "/tahun",
-        yearlyEquivalent: "Hanya {{monthlyPrice}}/bulan jika bayar tahunan",
         features: {
           credits: "{{count}} kredit per bulan",
           expiry: "Akses semua {{modelCount}} model AI",

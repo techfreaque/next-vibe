@@ -44,6 +44,16 @@ export function buildUseCaseParams(
     ...getPricingParams(locale),
     model: subjectModelName(subject),
     kimiContext: formatContext(kimiContext),
+    kimiUncensored:
+      chatModelDefinitions[ChatModelId.KIMI_K3_1_PRO_UNCENSORED].name,
+    glmUncensored: chatModelDefinitions[ChatModelId.GLM_5_3_UNCENSORED].name,
+    glmFlashUncensored:
+      chatModelDefinitions[ChatModelId.GLM_5_3_FLASH_UNCENSORED].name,
+    ownModel: chatModelDefinitions[ChatModelId.UNCENSORED_LM_V1_2].name,
+    qwenUncensored:
+      chatModelDefinitions[ChatModelId.QWEN_4_35B_UNCENSORED].name,
+    qwenDealign: chatModelDefinitions[ChatModelId.QWEN4_DEALIGNAI].name,
+    veniceUncensored: chatModelDefinitions[ChatModelId.VENICE_UNCENSORED].name,
     deepseekUncensored: chatModelDefinitions[DEEPSEEK_UNCENSORED].name,
     glmRoleplay: chatModelDefinitions[ChatModelId.GLM_5_3_FLASH_ROLEPLAY].name,
     qwenRoleplay: chatModelDefinitions[ChatModelId.QWEN4_ROLEPLAY].name,

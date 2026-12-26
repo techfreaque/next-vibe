@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
     subtitle:
       "Pytania, które ludzie zadają o czat AI bez cenzury, z odpowiedzią w pierwszym zdaniu. Każda liczba na tej stronie pochodzi na żywo z naszego katalogu modeli i cennika.",
   },
-  lead: "{{appName}} to platforma czatu AI bez cenzury: {{modelCount}} modeli czatu od {{labCount}} laboratoriów, w tym {{uncensored}} na poziomie bez cenzury. Goście dostają {{guestCredits}} darmowych kredytów miesięcznie bez zakładania konta. Płatne plany zaczynają się od {{subPrice}} miesięcznie.",
+  lead: "{{appName}} to platforma czatu AI bez cenzury: {{modelCount}} aktualnych modeli czatu od {{labCount}} laboratoriów, w tym {{uncensored}} na poziomie bez cenzury. Goście dostają {{guestCredits}} darmowych kredytów miesięcznie bez zakładania konta. Płatne plany zaczynają się od {{subPrice}} miesięcznie.",
   disclosure:
     "Jawnie: to nasza własna strona. Jeśli inna platforma lepiej pasuje do zadania, mówimy to wprost. Dane o platformach pochodzą z naszego porównania ze źródłami.",
   toc: "Na tej stronie",
@@ -37,7 +37,7 @@ export const translations: typeof enTranslations = {
   },
   different: {
     q: "Czym wyróżnia się {{appName}}?",
-    a: "Modele mainstreamowe, abliterowane i naprawdę bez cenzury na jednym koncie, a poziom filtra wybierasz przy każdym czacie. {{modelCount}} modeli czatu od {{labCount}} laboratoriów, te same modele przez API zgodne z OpenAI i Anthropic, a cała platforma jest open source i do postawienia u siebie.",
+    a: "Modele mainstreamowe, abliterowane i naprawdę bez cenzury na jednym koncie, a poziom filtra wybierasz przy każdym czacie. {{modelCount}} aktualnych modeli czatu od {{labCount}} laboratoriów, te same modele przez API zgodne z OpenAI i Anthropic, a cała platforma jest open source i do postawienia u siebie.",
     link: "{{appName}} na tle {{platformCount}} innych platform",
   },
   chatgpt: {
@@ -121,10 +121,10 @@ export const translations: typeof enTranslations = {
   },
   price: {
     q: "Ile kosztuje czat AI bez cenzury?",
-    a: "Plany zaczynają się od {{subPrice}} miesięcznie: {{planList}}. Kredyty z planu są ważne do końca okresu rozliczeniowego. 1 kredyt jest wart {{creditValue}}, a każda strona modelu podaje cenę za wiadomość. Subskrybenci mogą dokupić pakiety kredytów ({{packPrice}} za {{packCredits}} kredytów), które nigdy nie wygasają.",
+    a: "Plany miesięczne: {{planList}}. Kredyty z planu są ważne do końca okresu rozliczeniowego. 1 kredyt jest wart {{creditValue}}, a każda strona modelu podaje cenę za wiadomość. Subskrybenci mogą dokupić pakiety kredytów ({{packPrice}} za {{packCredits}} kredytów), które nigdy nie wygasają.",
     colPlan: "Plan",
-    colPrice: "Cena",
-    colCredits: "Kredyty",
+    colPrice: "Cena miesięczna",
+    colCredits: "Kredyty miesięcznie",
     link: "Cennik i plany",
   },
   payment: {

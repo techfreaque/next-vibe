@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
     subtitle:
       "Otázky, ktoré ľudia kladú o čete s AI bez cenzúry, s odpoveďou hneď v prvej vete. Všetky čísla na tejto stránke sa načítavajú priamo z nášho katalógu modelov a cenníka.",
   },
-  lead: "{{appName}} je platforma na čet s AI bez cenzúry: {{modelCount}} četových modelov od {{labCount}} vývojárskych tímov, z toho {{uncensored}} v úrovni bez cenzúry. Hostia dostanú každý mesiac {{guestCredits}} kreditov zadarmo, bez účtu. Platené programy začínajú na {{subPrice}} mesačne.",
+  lead: "{{appName}} je platforma na čet s AI bez cenzúry: {{modelCount}} aktuálnych četových modelov od {{labCount}} vývojárskych tímov, z toho {{uncensored}} v úrovni bez cenzúry. Hostia dostanú každý mesiac {{guestCredits}} kreditov zadarmo, bez účtu. Platené programy začínajú na {{subPrice}} mesačne.",
   disclosure:
     "Upozornenie: toto je naša vlastná stránka. Ak sa na nejakú úlohu hodí lepšie iná platforma, povieme to. Údaje o platformách pochádzajú z nášho porovnania so zdrojmi.",
   toc: "Na tejto stránke",
@@ -37,7 +37,7 @@ export const translations: typeof enTranslations = {
   },
   different: {
     q: "Čím je {{appName}} iný?",
-    a: "Bežné, abliterované aj skutočne necenzurované modely v jednom účte a úroveň filtra si vyberáš pri každom čete. {{modelCount}} četových modelov od {{labCount}} tímov, tie isté modely cez API kompatibilné s OpenAI a Anthropic a celá platforma má otvorený kód, takže si ju spustíš aj sám.",
+    a: "Bežné, abliterované aj skutočne necenzurované modely v jednom účte a úroveň filtra si vyberáš pri každom čete. {{modelCount}} aktuálnych četových modelov od {{labCount}} tímov, tie isté modely cez API kompatibilné s OpenAI a Anthropic a celá platforma má otvorený kód, takže si ju spustíš aj sám.",
     link: "{{appName}} v porovnaní s {{platformCount}} ďalšími platformami",
   },
   chatgpt: {
@@ -122,10 +122,10 @@ export const translations: typeof enTranslations = {
   },
   price: {
     q: "Koľko stojí čet s AI bez cenzúry?",
-    a: "Programy začínajú na {{subPrice}} mesačne: {{planList}}. Kredity z programu platia do konca zúčtovacieho obdobia. 1 kredit má hodnotu {{creditValue}} a každá stránka modelu uvádza cenu za správu. Predplatitelia si môžu dokúpiť balíky kreditov ({{packPrice}} za {{packCredits}} kreditov), ktoré neprepadnú.",
+    a: "Mesačné programy: {{planList}}. Kredity z programu platia do konca zúčtovacieho obdobia. 1 kredit má hodnotu {{creditValue}} a každá stránka modelu uvádza cenu za správu. Predplatitelia si môžu dokúpiť balíky kreditov ({{packPrice}} za {{packCredits}} kreditov), ktoré neprepadnú.",
     colPlan: "Program",
-    colPrice: "Cena",
-    colCredits: "Kredity",
+    colPrice: "Mesačná cena",
+    colCredits: "Kredity za mesiac",
     link: "Cenník a programy",
   },
   payment: {

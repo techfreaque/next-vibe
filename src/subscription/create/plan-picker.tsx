@@ -13,7 +13,6 @@
  */
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { formatSimpleDate } from "next-vibe/core/i18n/core/localization-utils";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
@@ -189,14 +188,6 @@ export function PlanPicker({
     setResult({ kind: "error", message: response.message });
   };
 
-  const yearlyMonthly =
-    isYearly && tier.yearlyPrice !== null
-      ? new Intl.NumberFormat(toIntlLocale(locale), {
-          style: "currency",
-          currency: tier.currency,
-        }).format(tier.yearlyPrice / 12)
-      : null;
-
   return (
     <Div data-testid="plan-picker" className="flex flex-col gap-4">
       <Div className="flex flex-col gap-0.5 px-1">
@@ -229,7 +220,12 @@ export function PlanPicker({
                   ? { label: t("tiers.recommended"), tone: "recommended" }
                   : null
             }
-            perMonth={t("tiers.perMonth")}
+            yearly={isYearly}
+            periodLabel={
+              entry.yearlyPriceLabel === null
+                ? t("tiers.perMonth")
+                : periodLabel
+            }
             creditsUnit={t("tiers.creditsPerMonth")}
             onSelect={(): void => {
               setResult({ kind: "idle" });
@@ -279,11 +275,6 @@ export function PlanPicker({
                   ),
                 )}
               </Div>
-              {yearlyMonthly && (
-                <Span className="text-sm font-medium text-success">
-                  {t("tiers.yearlyEquivalent", { monthlyPrice: yearlyMonthly })}
-                </Span>
-              )}
             </Div>
           )}
         </Div>
@@ -439,7 +430,8 @@ interface TierCardProps {
   name: string;
   selected: boolean;
   badge: { label: string; tone: "current" | "recommended" } | null;
-  perMonth: string;
+  yearly: boolean;
+  periodLabel: string;
   creditsUnit: string;
   onSelect: () => void;
 }
@@ -450,7 +442,8 @@ function TierCard({
   name,
   selected,
   badge,
-  perMonth,
+  yearly,
+  periodLabel,
   creditsUnit,
   onSelect,
 }: TierCardProps): JSX.Element {
@@ -487,9 +480,9 @@ function TierCard({
       </Span>
       <Span className="flex items-baseline gap-1">
         <Span className="text-2xl font-semibold tabular-nums tracking-tight text-foreground sm:text-3xl">
-          {tier.priceLabel}
+          {(yearly ? tier.yearlyPriceLabel : null) ?? tier.priceLabel}
         </Span>
-        <Span className="text-xs text-muted-foreground">{perMonth}</Span>
+        <Span className="text-xs text-muted-foreground">{periodLabel}</Span>
       </Span>
       <Span className="flex flex-col border-t border-border/60 pt-2.5">
         <Span className="text-base font-semibold tabular-nums text-primary">

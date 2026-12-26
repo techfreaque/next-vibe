@@ -116,7 +116,7 @@ export const translations: typeof enTranslations = {
           q3: {
             question: "Como funciona o sistema de créditos?",
             answer:
-              "Cada uso de um modelo custa créditos. Os créditos grátis servem para começar. Todo plano adiciona créditos todo mês: {{subscriptionPrice}} por {{subscriptionCredits}}, {{plusPrice}} por {{plusCredits}}, {{proPrice}} por {{proCredits}}, {{ultraPrice}} por {{ultraCredits}}. Precisa de mais? Assinantes recarregam com pacotes de créditos ({{packPrice}} por {{packCredits}} créditos). Créditos de pacote nunca expiram e valem para todos os {{modelCount}} modelos de IA.",
+              "Cada uso de um modelo custa créditos. Os créditos grátis servem para começar. Na cobrança mensal, cada pagamento adiciona créditos: {{subscriptionPrice}} por {{subscriptionCredits}}, {{plusPrice}} por {{plusCredits}}, {{proPrice}} por {{proCredits}}, {{ultraPrice}} por {{ultraCredits}}. Precisa de mais? Assinantes recarregam com pacotes de créditos ({{packPrice}} por {{packCredits}} créditos). Créditos de pacote nunca expiram e valem para todos os {{modelCount}} modelos de IA.",
           },
           q4: {
             question: "Meus dados ficam privados e seguros?",

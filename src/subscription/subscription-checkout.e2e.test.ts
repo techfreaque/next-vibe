@@ -140,10 +140,11 @@ describe("E2E: subscription checkout", () => {
       });
       await yearly.click();
       expect(await yearly.getAttribute("aria-pressed")).toBe("true");
-      await picker
+      await starterCard
         .getByText(starter.yearlyPriceLabel, { exact: true })
         .waitFor();
-      await picker.getByText(t("tiers.perYear"), { exact: true }).waitFor();
+      await starterCard.getByText(t("tiers.perYear"), { exact: true }).waitFor();
+      expect(await picker.getByText(starter.priceLabel, { exact: true }).count()).toBe(0);
 
       await subscribe.click();
       const dialog = page.getByRole("dialog");
