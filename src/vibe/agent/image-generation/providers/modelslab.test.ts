@@ -494,6 +494,10 @@ test("warns about a slow job, tells the user once and delivers it when ModelsLab
       failedPolls: 0,
       lastPollHttpStatus: 200,
       lastEtaSeconds: 80,
+      streamFailureEvidence: {
+        pollDelayMs: expect.any(Number),
+        pollRequestMs: expect.any(Number),
+      },
       pollingContinues: true,
     }),
   );

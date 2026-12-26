@@ -603,6 +603,10 @@ export async function generateImageWithModelsLab(params: {
               failedPolls,
               lastPollHttpStatus: status,
               lastEtaSeconds: lastEta,
+              streamFailureEvidence: {
+                pollDelayMs: jobTiming.pollDelayMs,
+                pollRequestMs: jobTiming.pollRequestMs,
+              },
               elapsedMs: Math.round(performance.now() - startedAt),
             });
             return {
@@ -697,6 +701,10 @@ export async function generateImageWithModelsLab(params: {
               failedPolls,
               lastPollHttpStatus: pollResponse.status,
               lastEtaSeconds: lastEta,
+              streamFailureEvidence: {
+                pollDelayMs: jobTiming.pollDelayMs,
+                pollRequestMs: jobTiming.pollRequestMs,
+              },
               elapsedMs: Math.round(performance.now() - startedAt),
               pollingContinues: true,
             },
