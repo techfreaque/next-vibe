@@ -1,7 +1,14 @@
 /** The node lock against real flocks in a fixture directory, no SSH. */
 
 import { type ChildProcess, spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, utimesSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  statSync,
+  utimesSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -159,6 +166,41 @@ describe("rollout lock", () => {
     spawnSync("touch", [join(dir, "finish")]);
     await until(() => running.exitCode !== null);
     expect(await client("r2").acquire(true)).toEqual({ ok: true });
+  });
+
+  it("keeps the login umask for steps and only its own files private", async () => {
+    const lock = client("r1");
+    await lock.acquire(false);
+    const work = join(dir, "work");
+    const mode = (path: string): string =>
+      (statSync(path).mode & 0o777).toString(8);
+    for (const [umask, folder, file] of [
+      ["022", "755", "644"],
+      ["027", "750", "640"],
+    ]) {
+      const release = join(work, umask, "releases");
+      const run = spawnSync(
+        "sh",
+        [
+          "-c",
+          `umask ${umask}; ${await lock.guard(`mkdir -p ${release} && touch ${release}/app.js`)}`,
+        ],
+        { env: env() },
+      );
+      expect(run.status).toBe(0);
+      expect(mode(release)).toBe(folder);
+      expect(mode(join(release, "app.js"))).toBe(file);
+    }
+    const own = readdirSync(dir).filter((name) => name !== "work");
+    expect(own.toSorted()).toEqual([
+      "heartbeat",
+      "holder",
+      "rollout.lock",
+      "steps.lock",
+    ]);
+    expect(own.map((name) => mode(join(dir, name)))).toEqual(
+      own.map(() => "600"),
+    );
   });
 
   it("reports a node that cannot lock as unreachable", async () => {

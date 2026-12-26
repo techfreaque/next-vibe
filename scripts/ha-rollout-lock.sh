@@ -12,11 +12,14 @@
 #
 # takeover: only for a holder silent for 120 s with no step running here. Its
 # later steps fail on the token, so a partitioned client cannot act again.
+#
+# Only the lock's own files are private. Steps keep the login umask: they write
+# release assets and config that other users on the node must read.
 set -u
-umask 077
 dir="${HA_ROLLOUT_LOCK_DIR:-/run/ha-rollout}"
 silent_after=120
-mkdir -p "$dir" && dir=$(cd "$dir" && pwd -P) || exit 1
+(umask 077; mkdir -p "$dir" && : >>"$dir/rollout.lock" && : >>"$dir/steps.lock") || exit 1
+dir=$(cd "$dir" && pwd -P) || exit 1
 command -v flock >/dev/null || { echo "flock is missing on this node" >&2; exit 1; }
 
 field() { sed -n "s/^$1=//p" "$dir/holder" 2>/dev/null | head -n1; }
@@ -58,10 +61,13 @@ hold)
     ! step_running || refuse step
   fi
   previous=$(field token)
-  printf 'token=%s\npid=%s\nowner=%s\ntag=%s\nstarted=%s\n' \
-    "$token" "$$" "$owner" "$tag" "$started" > "$dir/holder.next"
-  mv "$dir/holder.next" "$dir/holder"
-  touch "$dir/heartbeat"
+  (
+    umask 077
+    printf 'token=%s\npid=%s\nowner=%s\ntag=%s\nstarted=%s\n' \
+      "$token" "$$" "$owner" "$tag" "$started" > "$dir/holder.next"
+    mv "$dir/holder.next" "$dir/holder"
+    touch "$dir/heartbeat"
+  )
   # A step of the previous rollout may have started before the token changed.
   if [ "$previous" != "$token" ] && step_running; then refuse step; fi
   echo locked
