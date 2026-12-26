@@ -2199,6 +2199,73 @@ class Evidence(unittest.TestCase):
                 self.assertEqual(reports[0]["level"], "error")
                 self.assertIsNone(edge.load_setting(db, "monitor_since", None))
 
+    def test_drift_inspection_deadline_preserves_the_collection_and_drift_baselines(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            state = Path(tmp) / "state.sqlite3"
+            cursor = int(time.time()) - 120
+            previous = "Caddyfile content differs from its bind source"
+            container = {"status": "running", "id": "previous"}
+            with edge.locked_spool(state) as db, db:
+                edge.save_setting(db, "monitor_since", cursor)
+                edge.save_setting(db, "config_drift", previous)
+                edge.save_setting(db, "container:edge", container)
+
+            inspect = ("docker", "inspect", "-f", "{{json .Mounts}}", "edge")
+            deadline = host.subprocess.TimeoutExpired(inspect, 30)
+            with patch.object(host.reporter, "load_env", return_value={
+                "HA_APP_DIR": tmp, "HA_APP_CONTAINER": "app",
+            }), patch.object(
+                host.reporter, "settings", return_value={
+                    "state": str(state),
+                    "archive": str(Path(tmp) / "logs"),
+                    "node": "s1",
+                    "caddy": "edge",
+                },
+            ), patch.object(host.sys, "argv", ["host-evidence.py"]), patch.object(
+                host, "monitored_containers", return_value=[("caddy", "edge", True)],
+            ), patch.object(
+                host, "snapshot", return_value={"status": "missing"},
+            ), patch.object(host, "routing_install_running", return_value=False), patch.object(
+                host, "command", side_effect=[b"", b"{}", deadline],
+            ) as docker, patch.object(host, "collect_journald") as journal:
+                self.assertEqual(host.main(), 0)
+                docker.assert_called_with(*inspect)
+                journal.assert_not_called()
+
+            with closing(sqlite3.connect(state)) as db:
+                reports = [json.loads(row[0]) for row in db.execute("SELECT payload FROM reports")]
+                self.assertEqual([report["message"] for report in reports], ["Host evidence: Docker CLI unresponsive"])
+                self.assertEqual(reports[0]["level"], "error")
+                self.assertEqual(reports[0]["metadata"][0]["command"], " ".join(inspect))
+                self.assertEqual(edge.load_setting(db, "config_drift", None), previous)
+                self.assertEqual(edge.load_setting(db, "monitor_since", None), cursor)
+                self.assertEqual(edge.load_setting(db, "container:edge", None), container)
+
+    def test_only_a_completed_inspection_changes_the_verified_drift_baseline(self):
+        env, cfg = {}, {"node": "s1"}
+        old_drift = "Caddyfile content differs from its bind source"
+        new_drift = "Caddyfile bind mount points at a different inode"
+        failures = [ValueError("invalid JSON"), ValueError("invalid JSON")]
+        with closing(sqlite3.connect(":memory:")) as db, patch.object(
+            host, "monitored_containers", return_value=[],
+        ), patch.object(host, "routing_install_running", return_value=False), patch.object(
+            host, "collect_journald",
+        ), patch.object(host, "drift", side_effect=[*failures, new_drift, failures[0]]):
+            edge.spool(db)
+            edge.save_setting(db, "config_drift", old_drift)
+            for _ in failures:
+                host.monitor(env, cfg, db, db, 0, 100, [])
+                self.assertEqual(edge.load_setting(db, "config_drift", None), old_drift)
+            host.monitor(env, cfg, db, db, 100, 200, [])
+            host.monitor(env, cfg, db, db, 200, 300, [])
+            self.assertEqual(edge.load_setting(db, "config_drift", None), new_drift)
+            messages = [json.loads(row[0])["message"] for row in db.execute("SELECT payload FROM reports")]
+            self.assertEqual(messages, [
+                "HA edge configuration inspection failed",
+                "HA edge configuration drift",
+                "HA edge configuration inspection failed",
+            ])
+
     def test_unhealthy_container_alerts_and_recovery_clears_baseline_silently(self):
         healthy = {"status": "running", "id": "a", "restarts": 0, "oom": False, "exit": 0}
         unhealthy = {**healthy, "health": "unhealthy"}

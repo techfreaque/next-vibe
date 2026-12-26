@@ -2556,6 +2556,8 @@ def monitor(env, cfg, db, private, start, end, replacement):
     if routing_install_running(env):
         print("Edge routing install in progress; drift check deferred", flush=True)
     else:
+        # A Docker deadline means the inspection was incomplete. Let the
+        # collector report it and retry the window without replacing the baseline.
         try:
             problem = drift(env, cfg)
         except (
@@ -2563,12 +2565,18 @@ def monitor(env, cfg, db, private, start, end, replacement):
             ValueError,
             KeyError,
             StopIteration,
-            subprocess.SubprocessError,
+            subprocess.CalledProcessError,
         ) as err:
-            problem = "Edge configuration inspection failed: " + type(err).__name__
-        if problem and reporter.load_setting(db, "config_drift", None) != problem:
-            incident("HA edge configuration drift", {"detail": problem})
-        reporter.save_setting(db, "config_drift", problem)
+            failure = type(err).__name__
+            if reporter.load_setting(db, "config_inspection_failure", None) != failure:
+                incident("HA edge configuration inspection failed", {"failure": failure})
+            reporter.save_setting(db, "config_inspection_failure", failure)
+        else:
+            if problem and reporter.load_setting(db, "config_drift", None) != problem:
+                incident("HA edge configuration drift", {"detail": problem})
+            reporter.save_setting(db, "config_drift", problem)
+            if reporter.load_setting(db, "config_inspection_failure", None):
+                reporter.save_setting(db, "config_inspection_failure", None)
     for role, name in present_for_logs:
         if role in ("edge", "wg-keepalive"):
             continue
@@ -2658,24 +2666,23 @@ def main():
         start = reporter.load_setting(db, "monitor_since", first)
         if start >= end:
             return 0
-        if not reporter.load_setting(db, "monitor_since", None):
-            # Archive available historical stdout. Container events only establish a baseline on installation.
-            app = env["HA_APP_CONTAINER"]
-            current = snapshot(app)
-            if current["status"] != "missing":
-                collect_logs(
-                    db, app, start, end - 60, cfg=cfg, before=current, archive_only=True
-                )
-            else:
-                record_log_gap(db, app, start, end - 60, "app container is missing")
-            start = end - 60
         try:
+            if not reporter.load_setting(db, "monitor_since", None):
+                # Archive historical stdout before establishing the container baseline.
+                app = env["HA_APP_CONTAINER"]
+                current = snapshot(app)
+                if current["status"] != "missing":
+                    collect_logs(
+                        db, app, start, end - 60, cfg=cfg, before=current, archive_only=True
+                    )
+                else:
+                    record_log_gap(db, app, start, end - 60, "app container is missing")
+                start = end - 60
             monitor(env, cfg, db, db, start, end, replacement)
         except subprocess.TimeoutExpired as err:
-            # An unresponsive Docker CLI means the host is saturated (2026-12-23:
-            # an edge flood left `docker inspect` unanswered for 15 s). That is
-            # the finding, not a collector crash: record it with the cause and
-            # leave the cursor untouched so the next run collects this window.
+            # Retry the whole window. Roll back incomplete archive and spool
+            # writes so a retry cannot re-emit the same container events.
+            db.rollback()
             command_line = " ".join(str(part) for part in err.cmd)
             reporter.store_reports(
                 db,
