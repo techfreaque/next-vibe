@@ -886,6 +886,33 @@ describe("attemptBridgeModel (prod uNAuFp 12-15)", () => {
     }
   });
 
+  test("requests MiMo audio descriptions with thinking disabled", async () => {
+    const calls: LanguageModelV4CallOptions[] = [];
+    const provider = mockProvider("A short audio description.", "", calls);
+    try {
+      const outcome = await attemptBridgeModel({
+        model: mimo,
+        toolExecutionContext: rootlessToolExecutionContext(),
+        contentPart: audioPart,
+        promptText: "Describe this audio.",
+        abortSignal: new AbortController().signal,
+        logger: createEndpointLogger(false, defaultLocale),
+        errorLabel: "Audio-vision LLM",
+        attempts: [],
+        settleWireCharge: async () => undefined,
+      });
+      expect(outcome).toMatchObject({
+        kind: "ok",
+        output: "A short audio description.",
+      });
+      expect(calls[0]?.providerOptions).toMatchObject({
+        openrouter: { reasoning: { enabled: false } },
+      });
+    } finally {
+      provider.restore();
+    }
+  });
+
   test("records the receipts and retry delays when SDK rate-limit retries fail", async () => {
     let wireRequests = 0;
     const provider = spyOn(ProviderFactory, "getProviderForModel")

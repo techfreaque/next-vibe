@@ -37,6 +37,7 @@ import {
 } from "../ai-stream/providers/openuncensored";
 import { ProviderFactory } from "../ai-stream/repository/core/infra";
 import { ModalityResolver } from "../ai-stream/repository/core/modality-resolver";
+import { describeMediaOptions } from "../ai-stream/repository/handlers/description-options";
 import { describeWithVisionFallback } from "../ai-stream/repository/handlers/vision-describe";
 import { TokenAccumulator } from "../ai-stream/repository/loop/token-accumulator";
 import { scopedTranslation as aiStreamTranslation } from "../ai-stream/stream/i18n";
@@ -372,6 +373,7 @@ export class DescribeAudioRepository {
             const result = await aiGenerateText({
               model: languageModel,
               abortSignal,
+              ...describeMediaOptions(model, declaredMimeType),
               messages: [
                 {
                   role: "user" as const,

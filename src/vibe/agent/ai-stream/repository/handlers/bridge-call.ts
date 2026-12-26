@@ -81,7 +81,7 @@ import {
   type AudioVisionModelId,
   filterImageVisionModels,
   type ImageVisionModelId,
-  VideoVisionModelId,
+  type VideoVisionModelId,
 } from "../../vision-models";
 import {
   attachmentIdOfPart,
@@ -112,6 +112,7 @@ import {
   type BridgeTextSource,
   recordBridgeTextSource,
 } from "./bridge-provider-time";
+import { describeMediaOptions } from "./description-options";
 import { type BridgeFailureClass, maxBridgeModels } from "./vision-fallback";
 import { detectVisionRefusal, isModerationError } from "./vision-refusal";
 
@@ -795,11 +796,6 @@ export async function attemptBridgeModel(params: {
     tokenCalibrationForCreator(model.provider),
   );
   const maxOutputTokens = stepOutputTokenLimit(model, inputTokens);
-  const describeQwenVideo =
-    model.apiProvider === ApiProvider.OPENROUTER &&
-    model.id === VideoVisionModelId.QWEN_3_8_FLASH &&
-    contentPart.type === "file" &&
-    contentPart.mediaType.startsWith("video/");
   for (let attempt = 0; attempt < 2; attempt++) {
     const base = {
       modelId: model.id,
@@ -879,13 +875,10 @@ export async function attemptBridgeModel(params: {
         abortSignal,
         messages,
         maxOutputTokens,
-        // Qwen's video description was delayed by 1,760 reasoning tokens
-        // before the receiving chat model could start its own analysis.
-        ...(describeQwenVideo && {
-          providerOptions: {
-            [ApiProvider.OPENROUTER]: { reasoning: { enabled: false } },
-          },
-        }),
+        ...describeMediaOptions(
+          model,
+          contentPart.type === "file" ? contentPart.mediaType : undefined,
+        ),
       });
       const output = result.text.trim();
       const refusal = detectVisionRefusal(output, result.finishReason);
