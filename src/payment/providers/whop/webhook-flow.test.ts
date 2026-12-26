@@ -40,6 +40,7 @@ import {
 import { PaymentRepository } from "../../repository";
 import { cardholderTokenKeys } from "../../risk/card-identity/name-tokens";
 import { whopCardFingerprint, whopCardNumberKey } from "../../risk/card-identity/whop";
+import * as whopRules from "../../risk/hold-review/whop-rules";
 import { cardholderComparisonKey } from "./attempt-evidence";
 import { switchDelayedWhopCheckout } from "./card-switch";
 import { getWhopCredentials } from "./config";
@@ -256,6 +257,16 @@ it.skipIf(!secret)(
       vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
         Response.json({ id: checkoutId, deleted: true }),
       );
+      const publishWatch = vi
+        .spyOn(whopRules, "syncSavedCardWatchRule")
+        .mockImplementation(async () => {
+          expect(await attempts()).toContainEqual(
+            expect.objectContaining({
+              providerPaymentIntentId: declinedId,
+              status: PaymentStatus.FAILED,
+            }),
+          );
+        });
       await db.insert(paymentTransactions).values({
         userId,
         providerSessionId: checkoutId,
@@ -298,6 +309,7 @@ it.skipIf(!secret)(
       ])) {
         expect(result.success, JSON.stringify(result)).toBe(true);
       }
+      expect(publishWatch).toHaveBeenCalled();
       const blockedPayload = {
         ...declinedPayload,
         id: retryId,

@@ -133,6 +133,24 @@ describe("loadPaymentAttemptActivity multi-name detection", () => {
       ],
     );
 
+    await pg.query(
+      `INSERT INTO payment_webhooks (provider_event_id, event_type, data)
+       VALUES ('whop_failure_pay_multi_2', 'payment_intent.payment_failed', $1)`,
+      [{
+        data: {
+          id: "pay_multi_2",
+          whopAttempt: { attemptedAt: failedAt },
+          cardholderMail: encryptWhopAttemptMailEvidence(
+            JSON.stringify({ data: {
+              id: "pay_multi_2",
+              billing_address: { name: "Daniel Brooks" },
+            } }),
+            "pay_multi_2",
+          ),
+        },
+      }],
+    );
+
     const currentEvidence = (await loadWhopEvidence(["pay_multi_1"])).get(
       "pay_multi_1",
     );

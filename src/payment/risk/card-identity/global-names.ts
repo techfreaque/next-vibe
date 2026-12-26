@@ -6,7 +6,10 @@ import { z } from "zod";
 
 import { paymentTransactions, paymentWebhooks } from "../../db";
 import { PaymentProvider } from "../../enum";
-import { whopAttemptEvidenceSchema } from "../../providers/whop/attempt-evidence";
+import {
+  decryptWhopAttemptMailEvidence,
+  whopAttemptEvidenceSchema,
+} from "../../providers/whop/attempt-evidence";
 import {
   type CardPaymentEvidence,
   paymentEvidenceDate,
@@ -17,8 +20,7 @@ import {
   whopLastFour,
   whopPaymentData,
 } from "../provider-evidence";
-import { cardholderTokenKeys } from "./name-tokens";
-import { countCardholderNames } from "./names";
+import { type CardholderNameEvidence, countDistinctCardholders } from "./names";
 import { whopCardNumberKey, whopFingerprintCardSchema } from "./whop";
 
 const signedRowSchema = z.object({
@@ -47,16 +49,16 @@ export async function loadWhopCardholderNameCount(
   // Same card number: declines often arrive without expiry, so the full
   // instrument key would miss them. Rows stored before cardNumberKey existed
   // still match by their full fingerprint.
-  const numberKey = evidence?.attemptCardIdentity;
-  const fingerprint = evidence?.cardIdentity;
   const instrument = evidence?.whopCard;
   if (
-    !numberKey ||
+    !evidence?.attemptCardIdentity ||
     !instrument?.issuer_identification_number ||
     !instrument.last4
   ) {
     return 0;
   }
+  const numberKey = evidence.attemptCardIdentity;
+  const fingerprint = evidence.cardIdentity;
   const attempt = sql`${paymentTransactions.metadata}->'whopAttempt'`;
   const signedAttempt = sql`${whopPaymentData}->'whopAttempt'`;
   const [signed, failed] = await Promise.all([
@@ -78,7 +80,7 @@ export async function loadWhopCardholderNameCount(
         ),
       ),
     db
-      .select({ attempt })
+      .select({ attempt, mail: sql<string | null>`null` })
       .from(paymentTransactions)
       .where(
         and(
@@ -88,7 +90,10 @@ export async function loadWhopCardholderNameCount(
       )
       .unionAll(
         db
-          .select({ attempt: signedAttempt })
+          .select({
+            attempt: signedAttempt,
+            mail: sql<string | null>`${whopPaymentData}->>'cardholderMail'`,
+          })
           .from(paymentWebhooks)
           .where(
             and(
@@ -102,7 +107,13 @@ export async function loadWhopCardholderNameCount(
           ),
       ),
   ]);
-  const names: (readonly string[])[] = [evidence?.cardholderTokens ?? []];
+  const names: CardholderNameEvidence[] = [
+    {
+      rawName: evidence.cardholderName,
+      tokens: evidence.cardholderTokens,
+      key: evidence.cardholderKey,
+    },
+  ];
   for (const row of signed) {
     const parsed = signedRowSchema.safeParse(row);
     if (!parsed.success) {
@@ -112,7 +123,7 @@ export async function loadWhopCardholderNameCount(
     const at =
       paymentEvidenceDate(paid ?? attempted ?? created) ?? row.receivedAt;
     if (at <= observedAt && whopCardNumberKey(card) === numberKey) {
-      names.push(cardholderTokenKeys(name));
+      names.push({ rawName: name });
     }
   }
   for (const row of failed) {
@@ -121,8 +132,14 @@ export async function loadWhopCardholderNameCount(
       parsed.success &&
       Date.parse(parsed.data.attemptedAt) <= observedAt.getTime()
     ) {
-      names.push(parsed.data.cardholderTokens ?? []);
+      names.push({
+        rawName: row.mail
+          ? decryptWhopAttemptMailEvidence(row.mail)?.name
+          : undefined,
+        tokens: parsed.data.cardholderTokens,
+        key: parsed.data.cardholderKey,
+      });
     }
   }
-  return countCardholderNames(names);
+  return countDistinctCardholders(names);
 }

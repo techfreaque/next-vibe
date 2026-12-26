@@ -25,7 +25,6 @@ import {
   summarizePaymentAttempts,
 } from "./attempt-rules";
 import { loadWhopCardholderNameCount } from "./card-identity/global-names";
-import { splitCardholderTokenKeys } from "./card-identity/name-tokens";
 import {
   type CardPaymentEvidence,
   isCardPaymentMethod,
@@ -172,10 +171,7 @@ export async function loadPaymentAttemptActivity({
     attempts.flatMap(({ row, metadata }) =>
       row.provider === PaymentProvider.WHOP &&
       row.intent &&
-      (row.status === PaymentStatus.FAILED || row.failureCode) &&
-      (includeCardholderAttempts ||
-        !splitCardholderTokenKeys(metadata?.whopAttempt.cardholderTokens ?? [])
-          .scripts.length)
+      (row.status === PaymentStatus.FAILED || row.failureCode)
         ? [
             [
               row.intent,
@@ -194,7 +190,7 @@ export async function loadPaymentAttemptActivity({
           [id, await loadStripeEvidence(id, { includeUnpaid: true })] as const,
       ),
     ).then((entries) => new Map(entries)),
-    loadWhopDeclineEvidence(whopFailures, includeCardholderAttempts),
+    loadWhopDeclineEvidence(whopFailures),
   ]);
   const sameCardAvsFailures = new Set<string>();
   const earlyEnd = earlyWindow

@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test";
 
 import { stripeCardLinkKeys, whopCardLinkKeys } from "./keys";
 import { cardholderTokenKeys } from "./name-tokens";
-import { areDifferentCardholderNames, countCardholderNames } from "./names";
+import { areSamePersonNames, countDistinctCardholders } from "./names";
 import { whopCardFingerprint, whopCardNumberKey } from "./whop";
 
 const card = {
@@ -89,9 +89,13 @@ describe("card identity evidence", () => {
     const shorter = cardholderTokenKeys("  ÉMİLIO ");
     const longer = cardholderTokenKeys("Emilio   Fixture Parra");
     const different = cardholderTokenKeys("Emilio Apples");
-    expect(areDifferentCardholderNames(shorter, longer)).toBe(false);
-    expect(areDifferentCardholderNames(longer, different)).toBe(true);
-    expect(countCardholderNames([shorter, longer, different])).toBe(2);
+    expect(areSamePersonNames({ tokens: shorter }, { tokens: longer })).toBe(true);
+    expect(areSamePersonNames({ tokens: longer }, { tokens: different })).toBeNull();
+    expect(countDistinctCardholders([
+      { tokens: shorter },
+      { rawName: "Emilio Fixture Parra", tokens: longer },
+      { rawName: "Emilio Apples", tokens: different },
+    ])).toBe(2);
   });
 });
 

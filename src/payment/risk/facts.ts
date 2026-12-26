@@ -46,6 +46,7 @@ import {
   ATTEMPT_REVIEW_WINDOW_MINUTES,
   type PaymentAttemptActivity,
 } from "./attempt-rules";
+import { areSamePersonNames } from "./card-identity/names";
 import { resolveRelatedCardPaymentAnchors } from "./card-identity/resolver";
 import { cardIdentityKey } from "./card-identity/whop";
 import { paymentRiskAssessments } from "./db";
@@ -357,6 +358,7 @@ export async function collectPaymentRiskFacts(
           email: users.email,
           locale: users.locale,
           createdAt: users.createdAt,
+          privateName: users.privateName,
         })
         .from(users)
         .where(eq(users.id, userId))
@@ -471,6 +473,12 @@ export async function collectPaymentRiskFacts(
     ...attemptActivity,
     scriptSignup,
     cardholderNameMismatch: evidence.cardholderNameCheckFailed,
+    accountCardholderNameMatches: evidence.cardholderNameCheckFailed
+      ? (areSamePersonNames(
+          { rawName: evidence.cardholderName },
+          { rawName: user.privateName },
+        ) ?? undefined)
+      : undefined,
     recentPaidCount: activity.recentPaidCount,
     firstPeriodSubscription,
   };

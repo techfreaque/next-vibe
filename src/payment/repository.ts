@@ -694,6 +694,14 @@ export class PaymentRepository {
               paymentId: eventData.id,
               outcome,
             });
+            if (!canceled && outcome !== "settled") {
+              // Signed declines take this branch before the generic failure
+              // handler. Publish the watch after recording the attempt so
+              // Whop can hold the next authorization in the hosted checkout.
+              const { syncSavedCardWatchRule } =
+                await import("./risk/hold-review/whop-rules");
+              await syncSavedCardWatchRule(logger);
+            }
             const terminalCheckout =
               outcome === "settled"
                 ? null

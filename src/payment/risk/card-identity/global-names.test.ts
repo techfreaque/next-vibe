@@ -3,6 +3,7 @@ import { afterAll, beforeAll, expect, it, mock } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 
 import { PaymentProvider } from "../../enum";
+import { encryptWhopAttemptMailEvidence } from "../../providers/whop/attempt-evidence";
 import { cardholderTokenKeys } from "./name-tokens";
 import { whopCardFingerprint, whopCardNumberKey } from "./whop";
 
@@ -88,6 +89,13 @@ it("counts distinct names across Whop accounts and failed attempts using only th
             cardFingerprint: fingerprint,
             cardholderTokens: cardholderTokenKeys("Third Fixture"),
           },
+          cardholderMail: encryptWhopAttemptMailEvidence(
+            JSON.stringify({ data: {
+              id: "pay_fixture_failed",
+              billing_address: { name: "Third Fixture" },
+            } }),
+            "pay_fixture_failed",
+          ),
         },
       },
     ],
@@ -107,9 +115,9 @@ it("counts distinct names across Whop accounts and failed attempts using only th
   );
   expect(evidence?.cardIdentity).toBe(fingerprint);
   expect(evidence?.attemptCardIdentity).toBe(numberKey);
-  // Áda/Ada, Reissued, Different (legacy full key), Third, Fourth (number key).
+  // Áda/Ada, Reissued and Third have comparable names. Legacy hashes alone cannot identify another person.
   expect(await loadWhopCardholderNameCount(evidence, new Date(current))).toBe(
-    5,
+    3,
   );
-  expect(await loadWhopCardholderNameCount(evidence, new Date(future))).toBe(6);
+  expect(await loadWhopCardholderNameCount(evidence, new Date(future))).toBe(4);
 });

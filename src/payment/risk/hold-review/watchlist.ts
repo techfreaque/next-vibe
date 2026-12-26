@@ -6,6 +6,7 @@ import { users } from "next-vibe/identity/user/db";
 
 import { paymentTransactions, paymentWebhooks } from "../../db";
 import { PaymentProvider, PaymentStatus } from "../../enum";
+import { loadPaymentAttemptActivity } from "../activity";
 import {
   CARD_TESTING_MIN_FAILURES,
   CARD_TESTING_WINDOW_HOURS,
@@ -17,6 +18,7 @@ import {
 } from "./policy";
 
 const checks = sql`(${whopPaymentData}->'verification_checks')`;
+const MIN_DISTINCT_FAILED_IDENTITIES = 2;
 
 /**
  * Emails of accounts that signed up inside the watch window and paid with a
@@ -37,15 +39,13 @@ export async function loadSavedCardWatchEmails(
 }
 
 /**
- * Accounts with at least CARD_TESTING_MIN_FAILURES failed Whop card attempts
- * inside the card-testing window. The next payment they authorize is held,
- * so a card-testing run that finally succeeds is voided (no fees) when the
- * score is CLEAR instead of being captured and refunded afterwards.
+ * Multiple failed cards under unrelated names warrant holding the next
+ * authorization for ordinary scoring. Routine retries stay off this watch.
  */
 async function loadCardTestingWatchEmails(now: Date): Promise<string[]> {
   const since = new Date(now.getTime() - CARD_TESTING_WINDOW_HOURS * 3600_000);
   const rows = await db
-    .select({ email: sql<string>`lower(${users.email})` })
+    .select({ userId: users.id, email: sql<string>`lower(${users.email})` })
     .from(paymentTransactions)
     .innerJoin(users, eq(users.id, paymentTransactions.userId))
     .where(
@@ -55,10 +55,27 @@ async function loadCardTestingWatchEmails(now: Date): Promise<string[]> {
         gte(paymentTransactions.createdAt, since),
       ),
     )
-    .groupBy(users.email)
-    .having(sql`count(*) >= ${CARD_TESTING_MIN_FAILURES}`)
+    .groupBy(users.id, users.email)
+    .having(sql`count(*) >= ${CARD_TESTING_MIN_FAILURES} and
+      count(distinct ${paymentTransactions.metadata}->'whopAttempt'->>'cardNumberKey') >= ${MIN_DISTINCT_FAILED_IDENTITIES}`)
     .limit(SAVED_CARD_WATCH_MAX_EMAILS);
-  return rows.flatMap((row) => (row.email.includes("@") ? [row.email] : []));
+  const watched = await Promise.all(
+    rows.map(async ({ userId, email }) => {
+      const activity = await loadPaymentAttemptActivity({
+        userId,
+        provider: PaymentProvider.WHOP,
+        observedAt: now,
+      });
+      return email.includes("@") &&
+        (activity.failedDistinctCards24h ?? 0) >=
+          MIN_DISTINCT_FAILED_IDENTITIES &&
+        (activity.failedCardholderNames24h ?? 0) >=
+          MIN_DISTINCT_FAILED_IDENTITIES
+        ? email
+        : null;
+    }),
+  );
+  return watched.filter((email) => email !== null);
 }
 
 async function loadAvsWatchEmails(now: Date): Promise<string[]> {

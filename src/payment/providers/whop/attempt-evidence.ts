@@ -97,7 +97,7 @@ function attemptMailKey(): Buffer {
     .digest();
 }
 
-/** Retain only the display fields needed by the internal mail from signed declines. */
+/** Keep only the signed-decline details used by risk comparisons and internal mail. */
 export function encryptWhopAttemptMailEvidence(
   body: string,
   paymentId: string,

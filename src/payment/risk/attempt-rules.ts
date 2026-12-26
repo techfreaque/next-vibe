@@ -282,6 +282,8 @@ export function summarizePaymentAttempts(
   const testingNames: CardholderNameEvidence[] = [];
   const testingCards: PaymentAttemptObservation[] = [];
   let failedAttempts24h = 0;
+  const failedTestingCards: PaymentAttemptObservation[] = [];
+  const failedTestingNames: CardholderNameEvidence[] = [];
   const ownAttempts: PaymentAttemptObservation[] = [];
   const rapidAttempts: PaymentAttemptObservation[] = [];
   const profiles = new Set<string>();
@@ -329,6 +331,8 @@ export function summarizePaymentAttempts(
       }
       if (attempt.failed && !recovered?.has(attempt)) {
         failedAttempts24h++;
+        failedTestingCards.push(attempt);
+        failedTestingNames.push(nameEvidence);
       }
     }
     ownAttempts.push(attempt);
@@ -370,6 +374,9 @@ export function summarizePaymentAttempts(
     }
   }
   counts.failedAttempts24h = failedAttempts24h;
+  counts.failedCardholderNames24h =
+    countDistinctCardholders(failedTestingNames);
+  counts.failedDistinctCards24h = countAttemptCards(failedTestingCards);
   if (recovered?.size) {
     const insufficientFunds = [...recovered].filter(isInsufficientFunds).length;
     if (insufficientFunds) {

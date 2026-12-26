@@ -225,9 +225,9 @@ describe("processor attempts", () => {
 it("separates other paying Whop profiles only when the names differ", () => {
   const observedAt = new Date("2026-12-10T10:00:00Z");
   const base = { attemptedAt: observedAt, failed: false, cardIdentity: "card", cardholderKey: null, failureCode: null };
-  const first = { ...base, providerAccount: "fixture-one", cardholderTokens: cardholderTokenKeys("Áda") };
-  const abbreviated = { ...base, providerAccount: "fixture-two", cardholderTokens: cardholderTokenKeys("Ada Fixture") };
-  const different = { ...base, providerAccount: "fixture-two", cardholderTokens: cardholderTokenKeys("Different Name") };
+  const first = { ...base, providerAccount: "fixture-one", cardholderName: "Áda" };
+  const abbreviated = { ...base, providerAccount: "fixture-two", cardholderName: "Ada Fixture" };
+  const different = { ...base, providerAccount: "fixture-two", cardholderName: "Different Name" };
   expect(summarizePaymentAttempts([first, abbreviated], observedAt).differentWhopAccountNames).toBeUndefined();
   expect(summarizePaymentAttempts([first, { ...different, failed: true }], observedAt).differentWhopAccountNames).toBeUndefined();
   expect(summarizePaymentAttempts([first, different], observedAt).differentWhopAccountNames).toBe(true);

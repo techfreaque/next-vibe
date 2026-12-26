@@ -1,3 +1,5 @@
+import { transliterate } from "transliteration";
+
 import {
   cardholderNameScripts,
   cardholderTokenKeys,
@@ -7,21 +9,6 @@ import {
 
 function isSubset(left: readonly string[], right: readonly string[]): boolean {
   return left.every((token) => right.includes(token));
-}
-
-export function areDifferentCardholderNames(
-  left: readonly string[],
-  right: readonly string[],
-): boolean {
-  return areSamePersonNames({ tokens: left }, { tokens: right }) === false;
-}
-
-/** Shortened names attach to fuller names and cannot merge two distinct people. */
-export function countCardholderNames(
-  names: Iterable<readonly string[]>,
-): number {
-  const normalized = [...names].map((tokens) => ({ tokens }));
-  return countDistinctCardholders(normalized);
 }
 
 /** In-memory cardholder name evidence from a payment attempt (rawName is never persisted). */
@@ -87,80 +74,109 @@ function sameFirstChar(a: string, b: string): boolean {
   return first.length > 0 && b.startsWith(first);
 }
 
-function isTokenVariant(a: string, b: string, allowInitials: boolean): boolean {
-  if (a === b) {
-    return true;
-  }
-  const minLen = Math.min(a.length, b.length);
-  const maxLen = Math.max(a.length, b.length);
-  if (allowInitials && minLen === 1 && sameFirstChar(a, b)) {
-    return true;
-  }
-  // Prefix variants of the same name (e.g. "alex" vs "alexander", "rob" vs "robert").
-  if (minLen >= 3 && (a.startsWith(b) || b.startsWith(a))) {
-    return true;
-  }
-  // Minor spelling / typo variants (e.g. "jon"/"john", "sara"/"sarah", "micheal"/"michael").
-  const dist = editDistanceUpTo2(a, b);
-  if (dist === 1 && maxLen >= 4 && (minLen >= 4 || sameFirstChar(a, b))) {
-    return true;
-  }
-  return dist === 2 && minLen >= 7 && sameFirstChar(a, b);
+function consonantSkeleton(token: string): string {
+  return token.replace(/[aeiouwy]/gu, "").replace(/(.)\1+/gu, "$1");
 }
 
+// A one-letter edit in a four-letter name is the weakest spelling match
+// accepted. Initials require a separate matching full token.
+export const CARDHOLDER_NAME_SIMILARITY_THRESHOLD = 0.75;
+
+function tokenSimilarity(
+  left: string,
+  right: string,
+  allowInitials: boolean,
+  allowConsonantMatch: boolean,
+): number {
+  if (left === right) {
+    return 1;
+  }
+  const shortLength = Math.min(left.length, right.length);
+  const longLength = Math.max(left.length, right.length);
+  const sameInitial = sameFirstChar(left, right);
+  if (allowInitials && shortLength === 1 && sameInitial) {
+    return CARDHOLDER_NAME_SIMILARITY_THRESHOLD;
+  }
+  if (shortLength >= 3 && (left.startsWith(right) || right.startsWith(left))) {
+    return 0.8;
+  }
+  if (allowConsonantMatch) {
+    // Arabic spelling may omit vowels. The Devanagari transliteration can
+    // also place a vowel differently from the Latin spelling.
+    const skeleton = consonantSkeleton(left);
+    if (skeleton.length >= 2 && skeleton === consonantSkeleton(right)) {
+      return 0.8;
+    }
+  }
+  const distance = editDistanceUpTo2(left, right);
+  const isSmallEdit =
+    (distance === 1 && longLength >= 4 && (shortLength >= 4 || sameInitial)) ||
+    (distance === 2 && shortLength >= 7 && sameInitial);
+  return isSmallEdit ? 1 - distance / longLength : 0;
+}
+
+/** One-to-one token matching, so two initials cannot reuse one full name. */
 function canMatchAllTokens(
   shorter: readonly string[],
   longer: readonly string[],
   allowInitials: boolean,
+  allowConsonantMatch: boolean,
 ): boolean {
-  const used = Array.from({ length: longer.length }, () => false);
-  const dfs = (index: number): boolean => {
-    if (index === shorter.length) {
-      return true;
-    }
-    const token = shorter[index];
+  const matches = new Map<number, number>();
+  const assign = (source: number, visited: Set<number>): boolean => {
+    const token = shorter[source];
     if (!token) {
       return false;
     }
-    for (let j = 0; j < longer.length; j++) {
-      const candidate = longer[j];
+    for (const [target, candidate] of longer.entries()) {
       if (
-        !used[j] &&
-        candidate &&
-        isTokenVariant(token, candidate, allowInitials)
+        visited.has(target) ||
+        tokenSimilarity(token, candidate, allowInitials, allowConsonantMatch) <
+          CARDHOLDER_NAME_SIMILARITY_THRESHOLD
       ) {
-        used[j] = true;
-        if (dfs(index + 1)) {
-          return true;
-        }
-        used[j] = false;
+        continue;
+      }
+      visited.add(target);
+      const previous = matches.get(target);
+      if (previous === undefined || assign(previous, visited)) {
+        matches.set(target, source);
+        return true;
       }
     }
     return false;
   };
-  return dfs(0);
+  for (const index of shorter.keys()) {
+    if (!assign(index, new Set())) {
+      return false;
+    }
+  }
+  return true;
 }
 
 function areSameRawTokenLists(
   left: readonly string[],
   right: readonly string[],
+  allowConsonantMatch: boolean,
 ): boolean {
-  if (left.length === 0 || right.length === 0) {
-    return false;
-  }
   const [shorter, longer] =
     left.length <= right.length ? [left, right] : [right, left];
-  if (canMatchAllTokens(shorter, longer, false)) {
+  if (canMatchAllTokens(shorter, longer, false, allowConsonantMatch)) {
     return true;
   }
-  // Allow single-character initials (e.g. "J. Smith" vs "John Smith") only when
-  // at least one multi-character token also matches between the two names.
-  const hasSharedMultiChar = shorter.some(
-    (a) =>
-      a.length >= 2 &&
-      longer.some((b) => b.length >= 2 && isTokenVariant(a, b, false)),
+  const hasSharedFullToken = shorter.some(
+    (token) =>
+      token.length > 1 &&
+      longer.some(
+        (candidate) =>
+          candidate.length > 1 &&
+          tokenSimilarity(token, candidate, false, allowConsonantMatch) >=
+            CARDHOLDER_NAME_SIMILARITY_THRESHOLD,
+      ),
   );
-  return hasSharedMultiChar && canMatchAllTokens(shorter, longer, true);
+  return (
+    hasSharedFullToken &&
+    canMatchAllTokens(shorter, longer, true, allowConsonantMatch)
+  );
 }
 
 interface NormalizedEntry {
@@ -171,12 +187,17 @@ interface NormalizedEntry {
 }
 
 function normalizeEntry(entry: CardholderNameEvidence): NormalizedEntry | null {
-  const rawTokens = normalizeCardholderNameTokens(entry.rawName);
+  const rawName = entry.rawName?.slice(0, 256);
+  const original = normalizeCardholderNameTokens(rawName);
+  // Preserve vowel marks through romanization. NFKD and accent folding
+  // happen inside the normalizer after the script has been converted.
+  const romanized = rawName ? transliterate(rawName) : "";
+  const rawTokens = normalizeCardholderNameTokens(romanized);
   const { tokenKeys, scripts } = splitCardholderTokenKeys(
     entry.tokens && entry.tokens.length > 0
       ? entry.tokens
       : rawTokens.length > 0
-        ? cardholderTokenKeys(entry.rawName)
+        ? cardholderTokenKeys(rawName)
         : [],
   );
   const key = entry.key?.trim() ? entry.key : null;
@@ -187,7 +208,7 @@ function normalizeEntry(entry: CardholderNameEvidence): NormalizedEntry | null {
     rawTokens,
     tokenKeys,
     key,
-    scripts: rawTokens.length ? cardholderNameScripts(rawTokens) : scripts,
+    scripts: original.length ? cardholderNameScripts(original) : scripts,
   };
 }
 
@@ -203,22 +224,35 @@ function entriesMatch(
   if (exact || (left.key !== null && left.key === right.key)) {
     return true;
   }
-  // Legacy hashes carry no script evidence. A failed hash match alone
-  // cannot distinguish another name from a spelling in a different script.
-  if (
-    !left.scripts.length ||
-    left.scripts.includes("other") ||
-    left.scripts.length !== right.scripts.length ||
-    !isSubset(left.scripts, right.scripts)
-  ) {
-    return null;
-  }
+  const sameScripts =
+    left.scripts.length > 0 &&
+    !left.scripts.includes("other") &&
+    left.scripts.length === right.scripts.length &&
+    isSubset(left.scripts, right.scripts);
   if (left.rawTokens.length > 0 && right.rawTokens.length > 0) {
-    return areSameRawTokenLists(left.rawTokens, right.rawTokens);
+    const scripts = [...left.scripts, ...right.scripts];
+    const allowConsonantMatch =
+      !sameScripts &&
+      scripts.some((script) => script === "Arabic" || script === "Devanagari");
+    if (
+      areSameRawTokenLists(left.rawTokens, right.rawTokens, allowConsonantMatch)
+    ) {
+      return true;
+    }
+    // A name in one of these scripts may have several valid romanizations.
+    // Unknown cross-script pairs stay inconclusive outside the supported
+    // comparisons, rather than producing an adverse identity signal.
+    if (
+      sameScripts ||
+      scripts.every((script) =>
+        ["Latin", "Cyrillic", "Greek", "Arabic", "Devanagari"].includes(script),
+      )
+    ) {
+      return false;
+    }
   }
-  if (left.tokenKeys.length > 0 && right.tokenKeys.length > 0) {
-    return false;
-  }
+  // Legacy token keys can prove an exact match but have no spelling
+  // distance. Missing readable evidence cannot establish a second person.
   return null;
 }
 
@@ -246,26 +280,7 @@ export function areSamePersonNames(
 export function hasMultipleUnrelatedCardholderNames(
   entries: Iterable<CardholderNameEvidence>,
 ): boolean {
-  const normalized: NormalizedEntry[] = [];
-  for (const entry of entries) {
-    const item = normalizeEntry(entry);
-    if (item) {
-      normalized.push(item);
-    }
-  }
-  for (let i = 0; i < normalized.length; i++) {
-    const left = normalized[i];
-    if (!left) {
-      continue;
-    }
-    for (let j = i + 1; j < normalized.length; j++) {
-      const right = normalized[j];
-      if (right && entriesMatch(left, right) === false) {
-        return true;
-      }
-    }
-  }
-  return false;
+  return countDistinctCardholders(entries) > 1;
 }
 
 /**

@@ -154,7 +154,6 @@ export async function loadWhopEvidence(
 /** Match Whop failure snapshots by payment and attempt time; use creation only as a fallback. */
 export async function loadWhopDeclineEvidence(
   attempts: ReadonlyMap<string, Date>,
-  includeCardholderAttempts?: boolean,
 ): Promise<Map<string, CardPaymentEvidence>> {
   const evidence = new Map<string, CardPaymentEvidence>();
   if (attempts.size === 0) {
@@ -170,7 +169,7 @@ export async function loadWhopDeclineEvidence(
     .select({
       id,
       event,
-      mail: includeCardholderAttempts ? cardholderMail : sql<null>`null`,
+      mail: cardholderMail,
       attemptedAt: sql<
         string | null
       >`${whopPaymentData}->'whopAttempt'->>'attemptedAt'`,
@@ -183,12 +182,13 @@ export async function loadWhopDeclineEvidence(
           "whop.ignored",
           "payment_intent.payment_failed",
           "invoice.payment_failed",
+          "whop.payment.canceled",
         ]),
         inArray(id, [...attempts.keys()]),
         or(
           isNotNull(sql`${whopBillingAddress}->>'name'`),
           isNotNull(whopLastFour),
-          includeCardholderAttempts ? isNotNull(cardholderMail) : undefined,
+          isNotNull(cardholderMail),
         ),
       ),
     )
@@ -215,6 +215,12 @@ export async function loadWhopDeclineEvidence(
       evidence.set(row.id, {
         ...earlier,
         cardholderName: display.name ?? earlier?.cardholderName,
+        cardholderKey: display.name
+          ? cardholderComparisonKey(display.name)
+          : earlier?.cardholderKey,
+        cardholderTokens: display.name
+          ? cardholderTokenKeys(display.name)
+          : earlier?.cardholderTokens,
         last4: display.last4 ?? earlier?.last4,
         cardCountry: display.country ?? earlier?.cardCountry,
       });

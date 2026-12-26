@@ -52,6 +52,7 @@ export const paymentRiskFactsSchema = z.object({
   purchaseCluster: purchaseClusterSchema.optional(),
   scriptSignup: z.object({ hostingNetwork: z.boolean() }).optional(),
   cardholderNameMismatch: z.boolean().optional(),
+  accountCardholderNameMatches: z.boolean().optional(),
   distinctCards24h: z.number().int().nonnegative().optional(),
   processorScore: z.number().nullable(),
   processorRiskLevel: z.string().nullable(),
@@ -228,7 +229,7 @@ export const UNUSED_SUBSCRIPTION_USAGE_RATIO = 0.1;
 export const UNUSED_SUBSCRIPTION_CHECK_DELAY_MS = 24 * 3_600_000;
 export const UNUSED_PLAN_PACK_PROCESSOR_RISK = 30;
 export const MISSING_EVIDENCE_POINTS = 50;
-export const PAYMENT_RISK_RULES_VERSION = 18;
+export const PAYMENT_RISK_RULES_VERSION = 19;
 
 /**
  * Pure ASCII consonant-only street line (e.g. "hzbx"): no vowels, no digits,
@@ -1005,7 +1006,12 @@ export function scorePaymentRisk(
     signals.push({
       code: PaymentRiskSignalCode.CARDHOLDER_NAME_MISMATCH,
       points: 0,
-      evidence: { reviewOnly: !independentlyNeedsIdentityReview && !clear },
+      evidence: {
+        reviewOnly: !independentlyNeedsIdentityReview && !clear,
+        ...(facts.accountCardholderNameMatches !== undefined && {
+          accountNameMatches: facts.accountCardholderNameMatches,
+        }),
+      },
     });
   }
   const level = clear
