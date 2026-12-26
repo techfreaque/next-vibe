@@ -105,6 +105,23 @@ function observeTextReplacements(): TextReplacementObserver {
     { record: MutationRecord; interveningMutation: boolean }
   >();
   const removalSlots = new WeakMap<Node, MutationRecord>();
+  // Google Translate first inserts one wrapper before each text of an element
+  // and only then removes the texts (recorded 2026-12-26 on its own script).
+  // Every wrapper keeps the text it was put next to, not only the last one
+  // (prod W9zVYFmDgKw5E0fF, t4xBY81PD7iEYH6I, T1rdaFs0J-Pm48WZ).
+  const wrapperInsertions = new WeakMap<Node, MutationRecord>();
+
+  /** The wrapper that was inserted beside this text and still touches it. */
+  function wrapperOf(text: Node, removed: MutationRecord): Node | null {
+    const before = removed.previousSibling;
+    if (before && wrapperInsertions.get(before)?.nextSibling === text) {
+      return before;
+    }
+    const after = removed.nextSibling;
+    return after && wrapperInsertions.get(after)?.previousSibling === text
+      ? after
+      : null;
+  }
   const observedRoots = new WeakSet<Node>();
 
   function observeSubtreeShadowRoots(root: ParentNode): void {
@@ -133,6 +150,7 @@ function observeTextReplacements(): TextReplacementObserver {
       for (const added of mutation.addedNodes) {
         removals.delete(added);
         removalSlots.delete(added);
+        wrapperInsertions.delete(added);
         if (added instanceof Element) {
           observeSubtreeShadowRoots(added);
         }
@@ -197,7 +215,12 @@ function observeTextReplacements(): TextReplacementObserver {
           // stands for it, a wrapper element included (E20V887VR70HTec-).
           replacements.set(text, { parent: target, replacement: inserted });
         } else if (mutation.addedNodes.length === 0) {
-          if (
+          const wrapper = wrapperOf(text, mutation);
+          if (wrapper) {
+            replacements.set(text, { parent: target, replacement: wrapper });
+            // One wrapper stands for one text.
+            wrapperInsertions.delete(wrapper);
+          } else if (
             insertion &&
             isTextReplacementNode(earlier) &&
             ((insertion.nextSibling === text &&
@@ -237,6 +260,9 @@ function observeTextReplacements(): TextReplacementObserver {
           isTextReplacementNode(mutation.previousSibling ?? undefined) ||
           isTextReplacementNode(mutation.nextSibling ?? undefined)
         ) {
+          if (isTranslatorFont(inserted)) {
+            wrapperInsertions.set(inserted, mutation);
+          }
           // A translator can yield between inserting the replacement and
           // removing its text sibling. Keep the insertion's exact neighbors
           // until this parent changes, even if the observer has already run.
@@ -254,7 +280,7 @@ function observeTextReplacements(): TextReplacementObserver {
   return {
     observeShadowRoot,
     describeRemoval: (parent, text) => {
-      if (text.nodeType !== Node.TEXT_NODE || text.parentNode !== null) {
+      if (text.nodeType !== Node.TEXT_NODE || text.isConnected) {
         return null;
       }
       const removal = removals.get(text);
@@ -273,7 +299,7 @@ function observeTextReplacements(): TextReplacementObserver {
         : null;
     },
     findReplacement: (parent, text) => {
-      if (text.nodeType !== Node.TEXT_NODE || text.parentNode !== null) {
+      if (text.nodeType !== Node.TEXT_NODE || text.isConnected) {
         return null;
       }
       recordReplacements(observer.takeRecords());
@@ -758,10 +784,10 @@ export function planInsertBefore<N extends GuardTreeNode<N>>(
   if (wrapper) {
     return { resolution: "insertedBeforeWrapper", reference: wrapper };
   }
-  if (
-    reference.parentNode === null &&
-    detachedReplacement?.parentNode === parent
-  ) {
+  // Microsoft Translator keeps the text inside an element it took out of the
+  // page, so the reference can have a parent and still be gone (prod
+  // u3ixuWBsVRaPP5ts).
+  if (detachedReplacement?.parentNode === parent) {
     return {
       resolution: "insertedBeforeReplacement",
       reference: detachedReplacement,
@@ -811,14 +837,14 @@ export function planRemoveChild<N extends GuardTreeNode<N>>(
   if (realParent === parent) {
     return { resolution: null, removeFrom: parent };
   }
+  if (detachedReplacement?.parentNode === parent) {
+    return {
+      resolution: "removedReplacement",
+      removeFrom: parent,
+      replacement: detachedReplacement,
+    };
+  }
   if (!realParent) {
-    if (detachedReplacement?.parentNode === parent) {
-      return {
-        resolution: "removedReplacement",
-        removeFrom: parent,
-        replacement: detachedReplacement,
-      };
-    }
     return { resolution: "alreadyDetached", removeFrom: null };
   }
   // Re-parented (wrapped inside `parent`, or moved elsewhere): React wants the

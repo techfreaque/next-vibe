@@ -309,7 +309,8 @@ it("keeps uncertain summary details and repairs a verified replacement across ob
     const unmatchedFont = document.createElement("font");
     unmatchedFont.style.verticalAlign = "inherit";
     translated.append(unmatchedText);
-    translated.insertBefore(unmatchedFont, unmatchedText);
+    // Never next to the text, so nothing says that it stands for it.
+    translated.prepend(unmatchedFont);
     await Promise.resolve();
     translated.prepend(document.createElement("span"));
     translated.removeChild(unmatchedText);
@@ -556,6 +557,62 @@ it("keeps uncertain summary details and repairs a verified replacement across ob
       chainedInserted,
       secondFontV2,
     ]);
+
+    // Google Translate inserts every wrapper of an element first and removes
+    // the texts afterwards (the order its own script was recorded with).
+    const paragraph = document.createElement("li");
+    const texts = ["The river runs ", " past the old ", " fishes there"].map(
+      (value) => document.createTextNode(value),
+    );
+    paragraph.append(
+      texts[0] ?? "",
+      document.createElement("strong"),
+      texts[1] ?? "",
+      document.createElement("em"),
+      texts[2] ?? "",
+    );
+    document.body.append(paragraph);
+    await Promise.resolve();
+    const wrappers = texts.map((text) => {
+      const font = document.createElement("font");
+      font.style.verticalAlign = "inherit";
+      paragraph.insertBefore(font, text);
+      return font;
+    });
+    await Promise.resolve();
+    for (const text of texts) {
+      paragraph.removeChild(text);
+    }
+    await Promise.resolve();
+    const streamed = document.createElement("b");
+    paragraph.insertBefore(streamed, texts[1] ?? null);
+    expect(streamed.nextSibling).toBe(wrappers[1]);
+    for (const [index, text] of texts.entries()) {
+      paragraph.removeChild(text);
+      expect(wrappers[index]?.parentNode).toBeNull();
+    }
+    expect([...paragraph.children].map((child) => child.localName)).toEqual([
+      "strong",
+      "b",
+      "em",
+    ]);
+
+    // Microsoft Translator can keep the replaced text in an element that is
+    // no longer on the page. Its stand-in still leaves with the text.
+    const msParent = document.createElement("li");
+    const msOriginal = document.createTextNode("Original");
+    const msStandIn = document.createElement("font");
+    msParent.append(msOriginal);
+    document.body.append(msParent);
+    await Promise.resolve();
+    msParent.replaceChild(msStandIn, msOriginal);
+    document.createElement("font").append(msOriginal);
+    await Promise.resolve();
+    const beforeStandIn = document.createElement("b");
+    msParent.insertBefore(beforeStandIn, msOriginal);
+    expect(beforeStandIn.nextSibling).toBe(msStandIn);
+    msParent.removeChild(msOriginal);
+    expect([...msParent.childNodes]).toEqual([beforeStandIn]);
 
     // Another tool swaps the text for its own element in one replaceChild
     // (prod E20V887VR70HTec-): that element leaves with the text.
