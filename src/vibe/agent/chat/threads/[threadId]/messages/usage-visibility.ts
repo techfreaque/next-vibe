@@ -124,28 +124,40 @@ function isWidgetRecord(
   );
 }
 
+/** Stored metadata that must not reach every reader of a shared channel. */
+const SHARED_WIRE_PRIVATE_KEYS = [
+  "usageMeter",
+  "usageChannel",
+  "voterIds",
+  "voteDetails",
+] as const;
+
 function stripWireMessage(entry: WidgetData): WidgetData {
   if (!isWidgetRecord(entry) || !isWidgetRecord(entry.metadata)) {
     return entry;
   }
   const { metadata } = entry;
-  if (
-    metadata.usageMeter === undefined &&
-    metadata.usageChannel === undefined
-  ) {
+  if (SHARED_WIRE_PRIVATE_KEYS.every((key) => metadata[key] === undefined)) {
     return entry;
   }
   return {
     ...entry,
-    metadata: { ...metadata, usageMeter: undefined, usageChannel: undefined },
+    metadata: {
+      ...metadata,
+      usageMeter: undefined,
+      usageChannel: undefined,
+      voterIds: undefined,
+      voteDetails: undefined,
+    },
   };
 }
 
 /**
  * Live events on a public or shared thread's channel reach every reader, so
- * the receipt is stripped from `messages[].metadata` before local delivery.
+ * the receipt and voter identities are stripped from `messages[].metadata`
+ * before local delivery.
  */
-export function stripTurnBillingFromWire(data: WidgetData): WidgetData {
+export function stripPrivateMetadataFromWire(data: WidgetData): WidgetData {
   if (!isWidgetRecord(data) || !Array.isArray(data.messages)) {
     return data;
   }

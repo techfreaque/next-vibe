@@ -39,7 +39,7 @@ import {
   informativeUsageChannel,
   redactMessageForViewer,
   showsOwnerMetering,
-  stripTurnBillingFromWire,
+  stripPrivateMetadataFromWire,
   usageViewSurface,
 } from "./usage-visibility";
 
@@ -155,7 +155,7 @@ it("shows the receipt to the owner of a private thread only", () => {
 });
 
 it("strips the receipt from live events on a shared channel", () => {
-  const stripped = stripTurnBillingFromWire({
+  const stripped = stripPrivateMetadataFromWire({
     messages: [
       {
         id: "m1",
@@ -169,7 +169,23 @@ it("strips the receipt from live events on a shared channel", () => {
   expect(JSON.stringify(stripped)).not.toContain(CreditUsageChannel.WEB);
   expect(JSON.stringify(stripped)).toContain('"creditCost":1');
   const untouched = { threads: [{ id: "t1" }] };
-  expect(stripTurnBillingFromWire(untouched)).toBe(untouched);
+  expect(stripPrivateMetadataFromWire(untouched)).toBe(untouched);
+});
+
+it("strips voter identities from live events on a shared channel", () => {
+  const voterId = crypto.randomUUID();
+  const stripped = stripPrivateMetadataFromWire({
+    messages: [
+      { id: "m1", upvotes: 1, metadata: { voterIds: [voterId], promptTokens: 7 } },
+      {
+        id: "m2",
+        metadata: { voteDetails: [{ userId: voterId, vote: "up", timestamp: 1 }] },
+      },
+    ],
+  });
+  expect(JSON.stringify(stripped)).not.toContain(voterId);
+  expect(JSON.stringify(stripped)).toContain('"upvotes":1');
+  expect(JSON.stringify(stripped)).toContain('"promptTokens":7');
 });
 
 it("shows owner metering to an admin outside public and shared roots", () => {

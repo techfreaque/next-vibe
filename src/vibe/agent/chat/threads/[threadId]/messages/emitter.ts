@@ -15,7 +15,7 @@ import type {
 
 import { messagesUseResourceChannel } from "./constants";
 import messagesDefinitions from "./definition";
-import { stripTurnBillingFromWire } from "./usage-visibility";
+import { stripPrivateMetadataFromWire } from "./usage-visibility";
 
 export type MessagesWsEmit = EmitEventNamed<
   (typeof messagesDefinitions.GET)["types"]["EventResponsePayloads"],
@@ -40,8 +40,8 @@ export interface MessagesChannelRouting {
  * The channel binding for a messages emitter: threadId routes the channel,
  * rootFolderId scopes it, and the folder decides owner-private vs shared delivery
  * (messages GET is `scope:"resolved"`, so the kind is resolved here).
- * A shared channel reaches every reader, so a turn's billing receipt is
- * stripped before delivery (same rule as the read paths, usage-visibility.ts).
+ * A shared channel reaches every reader, so a turn's billing receipt and voter
+ * identities are stripped before delivery (same rule as the read paths, usage-visibility.ts).
  */
 function messagesChannelBinding(
   routing: MessagesChannelRouting,
@@ -51,7 +51,7 @@ function messagesChannelBinding(
     urlPathParams: { threadId: routing.threadId },
     requestData: { rootFolderId: routing.rootFolderId },
     kindOverride: shared ? "resource" : "user",
-    redactLocalResponse: shared ? stripTurnBillingFromWire : undefined,
+    redactLocalResponse: shared ? stripPrivateMetadataFromWire : undefined,
   };
 }
 

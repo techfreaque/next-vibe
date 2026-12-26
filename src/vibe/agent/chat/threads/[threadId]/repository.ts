@@ -222,6 +222,10 @@ export class ThreadByIdRepository {
 
       logger.debug("Thread found successfully", { threadId: thread.id });
 
+      const ownsThread = user.isPublic
+        ? thread.userId === null && thread.leadId === user.leadId
+        : thread.userId === user.id;
+
       return success({
         userId: thread.userId,
         title: thread.title,
@@ -238,7 +242,9 @@ export class ThreadByIdRepository {
         metadata: {},
         createdAt: thread.createdAt,
         updatedAt: thread.updatedAt,
-        leadId: thread.leadId,
+        // A lead id identifies a visitor to the server. Only the thread's own
+        // owner may read it back, never other readers of a public thread.
+        leadId: ownsThread ? thread.leadId : null,
         rootFolderId: thread.rootFolderId,
         rolesView: thread.rolesView,
         rolesEdit: thread.rolesEdit,

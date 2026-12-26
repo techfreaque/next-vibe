@@ -156,6 +156,9 @@ export class NewsletterSubscribeRepository {
           claimed,
           user,
         );
+        // Anyone can submit any address: never name the account behind it.
+        const ownUserId =
+          !user.isPublic && claimed.userId === user.id ? user.id : undefined;
 
         if (
           existingSubscription.status ===
@@ -170,7 +173,7 @@ export class NewsletterSubscribeRepository {
             message: t("response.alreadySubscribed"),
             leadId,
             subscriptionId: existingSubscription.id,
-            userId: claimed.userId || undefined,
+            userId: ownUserId,
             creditBonus,
             bonusCredits: FREE_CREDIT_ALLOWANCE.newsletterBonus,
           });
@@ -197,7 +200,7 @@ export class NewsletterSubscribeRepository {
           message: t("response.success"),
           leadId,
           subscriptionId: existingSubscription.id,
-          userId: claimed.userId || undefined,
+          userId: ownUserId,
           creditBonus,
           bonusCredits: FREE_CREDIT_ALLOWANCE.newsletterBonus,
         });
