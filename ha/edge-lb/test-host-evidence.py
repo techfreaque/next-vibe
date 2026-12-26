@@ -1753,10 +1753,14 @@ class Evidence(unittest.TestCase):
             "edge_path": "/api/en-US/vibe/agent/text-to-speech?secret=1",
             "edge_request_id": "44444444-4444-4444-8444-444444444444",
         }
+        last_drained = {
+            **drained_health,
+            "edge_request_id": "55555555-5555-4555-8555-555555555555",
+        }
         proc = MagicMock()
         proc.stderr = io.StringIO(
+            f"2026-12-13T02:09:26Z {json.dumps(last_drained)}\n"
             f"2026-12-13T02:09:24Z {json.dumps(drained_health)}\n"
-            f"2026-12-13T02:09:26Z {json.dumps(drained_health)}\n"
             f"2026-12-13T02:00:06Z {json.dumps(readiness_steal)}\n"
             f"2026-12-13T00:44:02Z {json.dumps(readiness_stall)}\n"
             f"2026-12-13T00:03:54Z {json.dumps(app_500)}\n"
@@ -1813,6 +1817,10 @@ class Evidence(unittest.TestCase):
         self.assertEqual(drained_report["level"], "error")
         self.assertEqual(drained_report["metadata"][0]["occurrences"], 2)
         self.assertEqual(drained_report["metadata"][0]["hostRuntimeReceipt"]["edgePhase"], "drained-peer-admission")
+        self.assertEqual(
+            drained_report["metadata"][0]["hostRuntimeReceipt"]["latestEdgeRequestId"],
+            last_drained["edge_request_id"],
+        )
         self.assertIsNone(host.sanitize_edge_path("/api/en-US/contacts/private-name"))
         self.assertIsNone(host.sanitize_edge_path("/en-US/threads/private/shortslug"))
 

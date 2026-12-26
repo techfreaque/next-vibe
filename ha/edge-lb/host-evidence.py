@@ -1600,8 +1600,8 @@ def collect_logs(db, name, start, end, role="app", cfg=None, before=None, *, arc
                         postgres_statements[pg_prefix] = sample
                         if len(postgres_statements) > reporter.SAMPLE_IDS:
                             del postgres_statements[next(iter(postgres_statements))]
-                count, first, last, sample_ids = groups.get(
-                    key, (0, timestamp, timestamp, [])
+                count, first, last, sample_ids, latest_id = groups.get(
+                    key, (0, timestamp, timestamp, [], None)
                 )
                 if (
                     request_id
@@ -1614,6 +1614,7 @@ def collect_logs(db, name, start, end, role="app", cfg=None, before=None, *, arc
                     min(timestamp, first),
                     max(timestamp, last),
                     sample_ids,
+                    request_id if timestamp >= last else latest_id,
                 )
             if role == "app":
                 db.execute(
@@ -1698,7 +1699,7 @@ def collect_logs(db, name, start, end, role="app", cfg=None, before=None, *, arc
     # A single close can yield warnings at the inner hops on either side of
     # a collection boundary. The exact public receipt connects a relay's
     # writer failure or canceled caller to the original client disconnect.
-    for (level, message, detail_items), (count, first, last, sample_ids) in sorted(
+    for (level, message, detail_items), (count, first, last, sample_ids, latest_id) in sorted(
         groups.items(), key=lambda item: item[1][2]
     ):
         details = dict(detail_items)
@@ -1727,6 +1728,8 @@ def collect_logs(db, name, start, end, role="app", cfg=None, before=None, *, arc
         postgres_sample = postgres_samples.get((level, message, detail_items))
         if postgres_sample:
             metadata["hostRuntimeReceipt"]["postgresBackendSamples"] = postgres_sample
+        if latest_id and "edgeRequestId" not in details:
+            metadata.setdefault("hostRuntimeReceipt", {})["latestEdgeRequestId"] = latest_id
         if sample_ids:
             metadata["edgeRequestIds"] = ",".join(sample_ids)
         report = {"level": level, "message": message, "metadata": [metadata]}

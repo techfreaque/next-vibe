@@ -69,7 +69,7 @@ RECEIPT_OCCURRENCE_FIELDS = (
     "upstreamReadiness", "upstreamReadinessDetail", "rendererProbe",
     "probeFailure", "probePhase", "probeStatus", "caddyCause",
     "responsePhase", "incomingRequestCanceled", "downstreamWriterClosed",
-    "edgeHop", "edgeRequestId", "dockerCause", "causeAttribution",
+    "edgeHop", "edgeRequestId", "latestEdgeRequestId", "dockerCause", "causeAttribution",
     "postgresApplication", "postgresSqlstate", "postgresDiagnostic",
     "postgresColumnContext", "lastStealPct",
 )
