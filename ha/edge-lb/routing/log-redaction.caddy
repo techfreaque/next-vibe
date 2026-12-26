@@ -1,0 +1,17 @@
+# Every default-logger line that carries a request ("aborting with incomplete
+# response" and handler errors) prints its URI and Referer with their queries.
+# Signed file links, sign-in and reset tokens and typed text must not stay in
+# the container log. Same names as SECRET_PARAM_IN_TEXT in
+# src/vibe/logger/telemetry-privacy.ts. Other parameters stay: host-evidence
+# matches requestId, retry and dpl. Imported by cleartext-options.caddy inside
+# the global options.
+log {
+	format filter {
+		wrap json
+		fields {
+			request>uri regexp `(?i)([?&](?:[^=&]*(?:sig|signature|token|secret|password|ticket|credential|code|key|hash|email)|state|session_?id|callbackurl|message|prompt|settings|q)=)[^&#]+` "${1}[redacted]"
+			request>headers>Referer regexp `(?i)([?&](?:[^=&]*(?:sig|signature|token|secret|password|ticket|credential|code|key|hash|email)|state|session_?id|callbackurl|message|prompt|settings|q)=)[^&#]+` "${1}[redacted]"
+			resp_headers>Location regexp `(?i)([?&](?:[^=&]*(?:sig|signature|token|secret|password|ticket|credential|code|key|hash|email)|state|session_?id|callbackurl|message|prompt|settings|q)=)[^&#]+` "${1}[redacted]"
+		}
+	}
+}

@@ -1,6 +1,14 @@
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, spyOn } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
-import { sanitizeLogString, sanitizeLogText } from "./telemetry-privacy";
+import { createLogger } from "./create-logger";
+import { createNextjsFormatter } from "./formatters";
+import {
+  redactLogLine,
+  sanitizeLogString,
+  sanitizeLogText,
+} from "./telemetry-privacy";
 
 describe("sanitizeLogText", () => {
   it("keeps a ws:// URL intact instead of reading //host as protocol-relative", () => {
@@ -45,5 +53,111 @@ describe("sanitizeLogString", () => {
       expect(sanitizeLogString(key, "value-123")).toBe("[redacted]");
     }
     expect(sanitizeLogString("model", "gpt-x")).toBe("gpt-x");
+  });
+});
+
+describe("redactLogLine", () => {
+  it("redacts credentials by parameter name and keeps the rest of a request line", () => {
+    expect(
+      redactLogLine(
+        " GET /api/en-US/files/a.png?fileExpires=17&fileSig=abc123&via=md \u001b[32m200\u001b[39m in 5ms",
+      ),
+    ).toBe(
+      " GET /api/en-US/files/a.png?fileExpires=17&fileSig=[redacted]&via=md \u001b[32m200\u001b[39m in 5ms",
+    );
+  });
+
+  it("covers sign-in, reset, unsubscribe, OAuth and storage parameters", () => {
+    for (const name of [
+      "token",
+      "cbtoken",
+      "sig",
+      "X-Amz-Signature",
+      "X-Amz-Credential",
+      "code",
+      "state",
+      "ticket",
+      "key",
+      "password",
+      "confirmPassword",
+      "email",
+      "callbackUrl",
+      "session_id",
+      "prompt",
+    ]) {
+      expect(redactLogLine(`open /p?a=1&${name}=s3cret#x`)).toBe(
+        `open /p?a=1&${name}=[redacted]#x`,
+      );
+    }
+    for (const kept of ["requestId", "page", "dpl", "fileExpires", "tab"]) {
+      expect(redactLogLine(`/p?${kept}=1`)).toBe(`/p?${kept}=1`);
+    }
+  });
+
+  it("matches the parameter list of the public edges", () => {
+    const snippet = readFileSync(
+      join(process.cwd(), "ha/edge-lb/routing/log-redaction.caddy"),
+      "utf8",
+    );
+    const patterns = [...snippet.matchAll(/ regexp `\(\?i\)([^`]+)`/g)].map(
+      ([, pattern]) => pattern ?? "",
+    );
+    expect(patterns).toHaveLength(3);
+    for (const pattern of patterns) {
+      for (const name of [
+        ...["fileSig", "X-Amz-Signature", "cbtoken", "clientSecret"],
+        ...["confirmPassword", "ticket", "X-Amz-Credential", "emailCode"],
+        ...["api_key", "hash", "email", "state", "session_id", "sessionId"],
+        ...["callbackUrl", "message", "prompt", "settings", "q"],
+        ...["requestId", "retry", "dpl", "fileExpires", "tab", "pageBuild"],
+      ]) {
+        const uri = `/p?a=1&${name}=value&z=2`;
+        expect(uri.replace(new RegExp(pattern, "gi"), "$1[redacted]")).toBe(
+          redactLogLine(uri),
+        );
+      }
+    }
+  });
+
+  it("redacts a token in the path of a request line, not in file paths", () => {
+    expect(
+      redactLogLine("GET /en-US/user/reset-password/confirm/tok123 200"),
+    ).toBe("GET /en-US/user/reset-password/confirm/:token 200");
+    const frame = "at x (/repo/node_modules/@tanstack/a/index.js:1:2)";
+    expect(redactLogLine(frame)).toBe(frame);
+  });
+
+  it("reaches framework output and the console, including errors", () => {
+    expect(createNextjsFormatter(1, 1)("GET /a?token=s3cret 200\n")).not.toContain(
+      "s3cret",
+    );
+    const printed: string[] = [];
+    const record = (...args: (string | Error)[]): void => {
+      printed.push(args.map((arg) => Bun.inspect(arg)).join(" "));
+    };
+    const log = spyOn(console, "log").mockImplementation(record);
+    const error = spyOn(console, "error").mockImplementation(record);
+    try {
+      const logger = createLogger(false, "en-US");
+      logger.info(
+        "open /a?sig=s3cret",
+        { url: "/b?token=s3cret", token: "s3cret", model: "kept" },
+        "c?key=s3cret",
+      );
+      expect(printed[0]).toContain("kept");
+      logger.error(
+        "failed",
+        new Error("outer", { cause: new Error("GET /d?fileSig=s3cret") }),
+      );
+      const plain = new Error("plain failure");
+      logger.error("failed", plain);
+      expect(printed).toHaveLength(3);
+      // Bun prints the source around a raw error, so the last one is excluded.
+      expect(printed.slice(0, 2).join("\n")).not.toContain("s3cret");
+      expect(printed[2]).toContain("telemetry-privacy.test.ts");
+    } finally {
+      log.mockRestore();
+      error.mockRestore();
+    }
   });
 });

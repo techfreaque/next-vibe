@@ -22,7 +22,8 @@ import {
   type OperationalOutcomeName,
 } from "./operational-outcomes";
 import { OUTCOME_DIMENSION_KEY } from "./outcome-dimension";
-import { serializeLogRecord } from "./serialize";
+import { serializeLogRecord, serializeLogValue } from "./serialize";
+import { redactLogLine } from "./telemetry-privacy";
 import type { EndpointLogger, ErrorLogLevel, LoggerMetadata } from "./types";
 import { formatElapsed } from "./uptime";
 
@@ -56,9 +57,35 @@ function serializeDebugMeta(meta: LoggerMetadata[], pretty: boolean): string {
     .join(" ")}`;
 }
 
+function showsCredential(text: string | undefined): boolean {
+  return text !== undefined && redactLogLine(text) !== text;
+}
+
+/** True when printing the error as it is would show a credential. */
+function errorShowsCredential(error: Error, depth = 0): boolean {
+  return (
+    showsCredential(error.message) ||
+    showsCredential(error.stack) ||
+    // Provider errors carry the request URL and body as own string fields.
+    Object.values(error).some(
+      (field) => typeof field === "string" && showsCredential(field),
+    ) ||
+    (depth < 8 &&
+      error.cause instanceof Error &&
+      errorShowsCredential(error.cause, depth + 1))
+  );
+}
+
+/** Errors stay raw (stack via util.inspect) unless they carry a credential. */
+function consoleError(error: Error): string | Error {
+  return errorShowsCredential(error)
+    ? formatMetadata(serializeLogValue(error))
+    : error;
+}
+
 /**
- * Console args for metadata: Errors stay raw (stack via util.inspect),
- * strings stay as-is, everything else is pretty-printed and dimmed.
+ * Console args for metadata: strings stay as-is, everything else is
+ * pretty-printed and dimmed. Credentials are redacted in both.
  */
 function prettyConsoleArgs(
   meta: LoggerMetadata[],
@@ -69,13 +96,16 @@ function prettyConsoleArgs(
     if (m === undefined || m === null) {
       return [];
     }
-    if (m instanceof Error || typeof m === "string") {
-      return [m];
+    if (m instanceof Error) {
+      return [consoleError(m)];
+    }
+    if (typeof m === "string") {
+      return [redactLogLine(m)];
     }
     return [
       compact
-        ? formatConnectorMetadata(m)
-        : maybeColorize(formatMetadata(m), colors.dim),
+        ? redactLogLine(formatConnectorMetadata(m))
+        : maybeColorize(redactLogLine(formatMetadata(m)), colors.dim),
     ];
   });
 }
@@ -175,7 +205,7 @@ export function createLogger(
       }
       // oxlint-disable-next-line no-console
       console.log(
-        fmtC(colorizeLogMessage(message)),
+        fmtC(colorizeLogMessage(redactLogLine(message))),
         ...prettyConsoleArgs(metadata, message),
       );
       onFileLog?.(fmt(message), metadataObj);
@@ -205,9 +235,9 @@ export function createLogger(
       }
       // oxlint-disable-next-line no-console
       console.error(
-        fmtC(colorizeLogMessage(message)),
+        fmtC(colorizeLogMessage(redactLogLine(message))),
         ...(error instanceof Error
-          ? [error]
+          ? [consoleError(error)]
           : prettyConsoleArgs(error === undefined ? [] : [error])),
         ...prettyConsoleArgs(metadata, message),
       );
@@ -228,7 +258,7 @@ export function createLogger(
       }
       // oxlint-disable-next-line no-console
       console.warn(
-        fmtC(colorizeLogMessage(message)),
+        fmtC(colorizeLogMessage(redactLogLine(message))),
         ...prettyConsoleArgs(metadata, message),
       );
       onFileLog?.(fmt(message), metadataObj);
@@ -243,7 +273,7 @@ export function createLogger(
       }
       // oxlint-disable-next-line no-console
       console.log(
-        `${noTimePrefix ? "" : `${maybeColorize(`[${getTimePrefix()}]`, semantic.highlight)} `}${colorizeLogMessage(message)}`,
+        `${noTimePrefix ? "" : `${maybeColorize(`[${getTimePrefix()}]`, semantic.highlight)} `}${colorizeLogMessage(redactLogLine(message))}`,
         ...prettyConsoleArgs(metadata, message),
       );
       onFileLog?.(`${prefix}${message}`, metadataObj);
@@ -258,14 +288,14 @@ export function createLogger(
         onFileLog?.(`[DEBUG] ${fmt(message)}`, metadataObj);
         return;
       }
-      const meta = serializeDebugMeta(metadata, true);
+      const line = redactLogLine(
+        `${message}${serializeDebugMeta(metadata, true)}`,
+      );
       const timeTag = noTimePrefix
         ? ""
         : `${colors.dim}[${getTimePrefix()}]${colors.reset} `;
       // oxlint-disable-next-line no-console
-      console.log(
-        `${timeTag}${maybeColorize(`${message}${meta}`, semantic.debug)}`,
-      );
+      console.log(`${timeTag}${maybeColorize(line, semantic.debug)}`);
       const meta2 = serializeDebugMeta(metadata, false);
       const timeTag2 = noTimePrefix ? "" : `[${getTimePrefix()}] `;
       onFileLog?.(`${timeTag2}${message}${meta2}`, metadataObj);

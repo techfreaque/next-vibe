@@ -66,6 +66,7 @@ import { hostBoxLabel } from "../../../logger/host-box";
 import { HOST_CPU_STEAL_VENDOR_WARNING } from "../../../logger/host-cpu-steal";
 import { resolveLogTarget } from "../../../logger/log-target";
 import { OperationalOutcome } from "../../../logger/operational-outcomes";
+import { redactLogLine } from "../../../logger/telemetry-privacy";
 import type { EndpointLogger } from "../../../logger/types";
 import { takeWsActivitySummary } from "../../../realtime/server/activity";
 import {
@@ -2259,12 +2260,12 @@ export class ServerStartRepository {
     addPidToFile(VIBE_START_PID_FILE, tanstackProcess.pid ?? 0);
 
     tanstackProcess.stdout?.on("data", (data: Buffer) => {
-      const formatted = data.toString();
+      const formatted = redactLogLine(data.toString());
       process.stdout.write(formatted);
       appendRawToServerLog(formatted);
     });
     tanstackProcess.stderr?.on("data", (data: Buffer) => {
-      const formatted = data.toString();
+      const formatted = redactLogLine(data.toString());
       process.stderr.write(formatted);
       appendRawToServerLog(formatted);
     });

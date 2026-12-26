@@ -30,7 +30,7 @@ import {
 import { isAbsolute, join } from "node:path";
 
 import { serializeLogRecord } from "./serialize";
-import { sanitizeLogText } from "./telemetry-privacy";
+import { redactLogLine, sanitizeLogText } from "./telemetry-privacy";
 import type { LoggerMetadata } from "./types";
 
 // Read at call time (not module init) so loadEnvironment() can set vars first.
@@ -130,9 +130,9 @@ export function serverFileLog(
 }
 
 /**
- * Append a pre-formatted string to the server log file as-is (no timestamp added).
+ * Append a pre-formatted string to the server log file (no timestamp added).
  * Use for subprocess output (e.g. Next.js stdout) that already has its own formatting.
- * ANSI codes are stripped; trailing whitespace is trimmed.
+ * ANSI codes are stripped, credentials redacted, trailing whitespace trimmed.
  */
 export function appendRawToServerLog(raw: string): void {
   try {
@@ -140,7 +140,7 @@ export function appendRawToServerLog(raw: string): void {
     if (!path) {
       return;
     }
-    const clean = stripAnsi(raw).trimEnd();
+    const clean = redactLogLine(stripAnsi(raw)).trimEnd();
     if (!clean) {
       return;
     }

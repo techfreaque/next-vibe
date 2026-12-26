@@ -16,3 +16,4 @@ servers 127.0.0.1:19381 {
 servers 127.0.0.1:19382 {
 	protocols h1
 }
+import /data/ha-routing/log-redaction.caddy

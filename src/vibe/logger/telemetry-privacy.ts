@@ -8,15 +8,28 @@ const SECRET_NAMES =
   "token|resetToken|verificationToken|confirmationToken|accessToken|refreshToken|authToken|magicLinkToken|emailCode|twoFactorCode|password|confirmPassword|newPassword|currentPassword|apiKey|api_key|secret|clientSecret|client_secret|webhookSecret|privateKey|reverseToken|idToken|sessionToken|authorization|cookie";
 const SECRET_FIELD = new RegExp(`^(?:${SECRET_NAMES})$`, "i");
 const REDACTED = "[redacted]";
-// Handle both intact and truncated JSON in historical validation diagnostics.
+// Handle both intact and truncated JSON in historical validation diagnostics,
+// and the unquoted keys of pretty-printed console metadata.
 const SERIALIZED_SECRET = new RegExp(
-  `("(?:${SECRET_NAMES})"\\s*:\\s*")(?:\\\\.|[^"\\\\\\r\\n])*`,
+  `((?:"(?:${SECRET_NAMES})"|(?<![\\w$])(?:${SECRET_NAMES}))\\s*:\\s*")(?:\\\\.|[^"\\\\\\r\\n])*`,
   "gi",
 );
 // Credentials echoed in free text (provider errors, request dumps): bearer
 // tokens and sk-style API keys. Never store them in a log row.
 const BEARER_IN_TEXT = /\b(Bearer\s+)[A-Za-z0-9._~+/=-]{8,}/g;
 const API_KEY_IN_TEXT = /\bsk-(?:or-|ant-|proj-)?[A-Za-z0-9_-]{16,}/g;
+/**
+ * Query parameters whose value signs its holder in, opens a file, or repeats
+ * what a person typed. Matched by the end of the name, so `fileSig`,
+ * `X-Amz-Signature`, `cbtoken` and `confirmPassword` count too. The public
+ * edges use the same list (ha/edge-lb/routing/log-redaction.caddy).
+ */
+const SECRET_PARAM_IN_TEXT =
+  // eslint-disable-next-line no-control-regex -- request lines carry ANSI colour codes
+  /((?:[?&]|\\u0026)(?:[^=&?#\s"'<>\u001b]*(?:sig|signature|token|secret|password|ticket|credential|code|key|hash|email)|state|session_?id|callbackurl|message|prompt|settings|q)=)[^&#\s"'<>\\\u001b]+/gi;
+const REQUEST_LINE_PATH =
+  // eslint-disable-next-line no-control-regex -- request lines carry ANSI colour codes
+  /\b((?:GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS) )(\/[^\s?#\u001b]*)/g;
 // ws:// and wss:// are URLs too: without them the `//host` part of
 // "ws://127.0.0.1:3000/ws" matched as a protocol-relative URL and was stored
 // as "ws:https://127.0.0.1:3000/ws" (2026-11-27). A `//` right after a colon
@@ -48,12 +61,30 @@ function describeLogUrl(raw: string): string | null {
   return `${origin}${path}`;
 }
 
+/**
+ * For output a developer reads as it was written (console, framework request
+ * lines): only credentials go, every other parameter and path stays.
+ */
+export function redactLogLine(text: string): string {
+  return text
+    .replace(SERIALIZED_SECRET, `$1${REDACTED}`)
+    .replace(BEARER_IN_TEXT, `$1${REDACTED}`)
+    .replace(API_KEY_IN_TEXT, REDACTED)
+    .replace(SECRET_PARAM_IN_TEXT, `$1${REDACTED}`)
+    .replace(
+      REQUEST_LINE_PATH,
+      (...[, method, path]: [string, string, string]) =>
+        `${method}${sanitizeTelemetryUrl(path) ?? REDACTED}`,
+    );
+}
+
 /** Errors also embed request URLs in free text, including in stack traces. */
 export function sanitizeLogText(text: string): string {
   return text
     .replace(SERIALIZED_SECRET, `$1${REDACTED}`)
     .replace(BEARER_IN_TEXT, `$1${REDACTED}`)
     .replace(API_KEY_IN_TEXT, REDACTED)
+    .replace(SECRET_PARAM_IN_TEXT, `$1${REDACTED}`)
     .replace(URL_IN_TEXT, (match) => {
       // Preserve file/line information in stack frames.
       const position = /:\d+:\d+$/.exec(match)?.[0] ?? "";

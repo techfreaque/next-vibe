@@ -4,6 +4,7 @@
  */
 
 import { bold, colors, dim, maybeColorize, semantic } from "./colors";
+import { redactLogLine } from "./telemetry-privacy";
 import type { LoggerMetadata } from "./types";
 import { formatElapsed } from "./uptime";
 
@@ -90,7 +91,7 @@ export function createNextjsFormatter(
       internalPort !== publicPort
         ? chunk.replaceAll(String(internalPort), String(publicPort))
         : chunk;
-    const lines = normalized.split("\n");
+    const lines = redactLogLine(normalized).split("\n");
     const out: string[] = [];
 
     for (const raw of lines) {
