@@ -78,6 +78,8 @@ export interface SkillVariant {
   modelSelection: ChatModelSelection;
   /** Which variant is the default when none is specified */
   isDefault?: boolean;
+  /** Auto-compacting token threshold of this variant. null/undefined = the skill's. */
+  compactTrigger?: number | null;
   /** TTS voice selection for this variant. Falls back to platform default if not set. */
   voiceModelSelection?: VoiceModelSelection;
   /** STT model selection for this variant. Falls back to platform default if not set. */

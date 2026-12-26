@@ -115,7 +115,7 @@ interface Skill {
   activeTools?: ToolConfigItem[] | null; // null = inherit all from settings
   visibleTools?: ToolConfigItem[] | null; // null = same as activeTools
   deniedTools?: ToolConfigItem[] | null; // Blocked regardless of user settings
-  compactTrigger?: number | null; // Token threshold override
+  compactTrigger?: number | null; // Token threshold; a variant's own compactTrigger wins over it
   userRole?: UserPermissionRoleValue[]; // Defaults to [CUSTOMER, ADMIN]
   modelInfo?: string;
   creditCost?: string;

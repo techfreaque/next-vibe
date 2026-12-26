@@ -1,5 +1,6 @@
 import { DEFAULT_CHAT_MODEL_ID } from "../../../ai-stream/constants";
 import { ChatModelId } from "../../../ai-stream/models";
+import { LONG_WORK_COMPACT_TRIGGER } from "../../../ai-stream/repository/core/constants";
 import type { Skill, SkillVariant } from "../../config";
 import {
   ContentLevel,
@@ -71,6 +72,7 @@ export const HERMES_VARIANTS: SkillVariant[] = [
     description: "skills.hermes.variantInfo.hackerCheap.description" as const,
     strength: "skills.hermes.variantInfo.hackerCheap.strength" as const,
     weakness: "skills.hermes.variantInfo.hackerCheap.weakness" as const,
+    compactTrigger: LONG_WORK_COMPACT_TRIGGER,
     modelSelection: {
       selectionType: ModelSelectionType.MANUAL,
       manualModelId: ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
@@ -94,6 +96,7 @@ export const HERMES_VARIANTS: SkillVariant[] = [
     description: "skills.hermes.variantInfo.hacker.description" as const,
     strength: "skills.hermes.variantInfo.hacker.strength" as const,
     weakness: "skills.hermes.variantInfo.hacker.weakness" as const,
+    compactTrigger: LONG_WORK_COMPACT_TRIGGER,
     modelSelection: {
       selectionType: ModelSelectionType.MANUAL,
       manualModelId: ChatModelId.GLM_5_3_UNCENSORED,

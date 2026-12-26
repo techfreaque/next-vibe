@@ -75,7 +75,7 @@ import {
 import { useChatSettings } from "../../../chat/settings/hooks";
 import { ChatSettingsRepositoryClient } from "../../../chat/settings/repository-client";
 import { CompactTriggerEdit } from "../../../chat/settings/widget";
-import { parseSkillId } from "../../../chat/slugify";
+import { formatSkillId, parseSkillId } from "../../../chat/slugify";
 import type { AgentEnvAvailability } from "../../../env-availability";
 import { useProviderAvailability } from "../../../env-availability-store";
 import { DEFAULT_IMAGE_GEN_MODEL_SELECTION } from "../../../image-generation/constants";
@@ -128,6 +128,7 @@ import { useSkill } from "../../[id]/hooks";
 import { scopedTranslation as skillIdTranslation } from "../../[id]/i18n";
 import { SkillVoteButtons } from "../../[id]/vote/vote-buttons";
 import { ModelGroup } from "../../[id]/widget";
+import { getBuiltInCompactTrigger } from "../../compact-trigger";
 import { NO_SKILL_ID } from "../../constants";
 import { ModelSelectionType, SkillOwnershipType } from "../../enum";
 import { pickSkillVariant } from "../../pick-variant";
@@ -1267,7 +1268,13 @@ export function FavoriteEditContainer({
                     characterModelSelection ??
                     null
                   }
-                  defaultValue={characterData?.compactTrigger ?? null}
+                  defaultValue={
+                    getBuiltInCompactTrigger(
+                      formatSkillId(baseSkillId, variantId),
+                    ) ??
+                    characterData?.compactTrigger ??
+                    null
+                  }
                   label={t("patch.slotOverride.label")}
                   user={user}
                   locale={locale}
