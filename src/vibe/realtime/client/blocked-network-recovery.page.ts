@@ -10,7 +10,6 @@ import { z } from "zod";
 import { defaultLocale } from "../../core/i18n/core/config";
 import { recordBrowserEdgeResponse } from "../../logger/browser-transport-evidence";
 import type { EndpointLogger } from "../../logger/types";
-import type { AnyEndpointEventEnvelope } from "../core/structured-events";
 import {
   describeRealtimeTransport,
   onChannelResync,
