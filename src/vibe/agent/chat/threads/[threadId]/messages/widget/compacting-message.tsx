@@ -85,7 +85,7 @@ export function CompactingMessage({
         onClick={() => setIsExpanded(!isExpanded)}
       >
         <Div className="flex flex-wrap items-center justify-between w-full gap-x-3 gap-y-1">
-          <Div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
+          <Div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
             <Sparkles
               className={`h-4 w-4 text-purple-500 flex-shrink-0 ${isStreaming ? "animate-pulse" : ""}`}
             />
