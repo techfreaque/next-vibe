@@ -47,6 +47,7 @@ import { modelDispatchControls } from "../loop/execute-tool-args";
 import { AbortReason, type StreamAbortError } from "./constants";
 import type {
   LedgerTurnTiming,
+  ProviderFailureDetail,
   TurnTimingMetadata,
 } from "./turn-timing-schema";
 
@@ -730,6 +731,11 @@ export class TurnTiming {
     Attempt,
     ProviderResponseTiming
   >();
+  /** Ledger row only: the message's own timing is served to its readers. */
+  private readonly providerFailures = new WeakMap<
+    Attempt,
+    ProviderFailureDetail
+  >();
   private readonly providerTransportFailures = new WeakMap<
     Attempt,
     TransportFailure
@@ -913,6 +919,7 @@ export class TurnTiming {
           status: number,
           requestId?: string,
           responseTiming?: ProviderResponseTiming,
+          failure?: ProviderFailureDetail,
         ) => void;
         wireOutput: (kind: WireOutputKind) => void;
         wirePrelude: (kind: WirePreludeKind) => void;
@@ -956,7 +963,7 @@ export class TurnTiming {
       this.attemptValidationReceipts.set(attempt, validationReceipts);
     }
     return {
-      headers: (status, requestId, responseTiming) => {
+      headers: (status, requestId, responseTiming, failure) => {
         attempt.headersAtMs = this.offset();
         attempt.httpStatus = status;
         if (requestId && /^[a-z0-9._:-]{1,160}$/i.test(requestId)) {
@@ -964,6 +971,9 @@ export class TurnTiming {
         }
         if (responseTiming) {
           this.providerResponseTiming.set(attempt, responseTiming);
+        }
+        if (failure) {
+          this.providerFailures.set(attempt, failure);
         }
       },
       wireOutput: (kind) => {
@@ -1641,6 +1651,8 @@ export class TurnTiming {
           firstOutputAtMs: attempt.firstOutputAtMs,
           endedAtMs: attempt.endedAtMs,
           endReason: attempt.endReason,
+          providerGateWaitMs: attempt.providerGateWaitMs,
+          failure: this.providerFailures.get(attempt),
         })),
       ),
     };

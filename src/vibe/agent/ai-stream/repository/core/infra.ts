@@ -53,6 +53,7 @@ import { isVeniceClaude55 } from "../../providers/shared/claude-55-reasoning";
 import { withContextOverflowRetry } from "../../providers/shared/context-overflow-retry";
 import { logProviderRequest } from "../../providers/shared/debug-file-logger";
 import type { ClientPromptCache } from "../../providers/shared/prompt-cache";
+import { withProviderFailureDetail } from "../../providers/shared/provider-failure-detail";
 import {
   surfaceRefusalField,
   surfaceStreamRefusal,
@@ -140,15 +141,18 @@ export class ProviderFactory {
     // Every HTTP attempt of this provider (and of the routes its client
     // fails over to): a cancel before response headers is stored as an
     // estimated attempt (cancelled-before-headers.ts).
+    // A refused request keeps the provider's reason (provider-failure-detail.ts).
     const rawFetchImpl = withProviderRequestBudget(
-      withCancelledBeforeHeadersEstimate(
-        createFixtureFetch(toolExecutionContext, logger),
-        [modelOption, failoverRoute],
-        logger,
-        {
-          threadId: toolExecutionContext.threadId,
-          messageId: toolExecutionContext.aiMessageId,
-        },
+      withProviderFailureDetail(
+        withCancelledBeforeHeadersEstimate(
+          createFixtureFetch(toolExecutionContext, logger),
+          [modelOption, failoverRoute],
+          logger,
+          {
+            threadId: toolExecutionContext.threadId,
+            messageId: toolExecutionContext.aiMessageId,
+          },
+        ),
       ),
       modelOption,
       failoverRoute,

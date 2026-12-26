@@ -67,6 +67,7 @@ export const providerGenerationAttempts = pgTable(
     lookupAttempts: integer("lookup_attempts").notNull().default(0),
     /** Earliest time the task may handle the row (staggered, backoff). */
     nextLookupAt: timestamp("next_lookup_at").notNull().defaultNow(),
+    /** Failed cost lookup, or the provider's reason on a refused request. */
     lastLookupFailure: text("last_lookup_failure"),
     /** A ledger row carries this generation id (null until the task checked). */
     ledgered: boolean("ledgered"),

@@ -16,6 +16,7 @@ import { wireToolValidationReceipts } from "../../repository/core/tool-validatio
 import type { TurnTiming } from "../../repository/core/turn-timing";
 import type { JsonRecord } from "../openrouter/routing";
 import type { ToolCallHoldKind } from "./prompt-tool-call-parser";
+import { readProviderFailureDetail } from "./provider-failure-detail";
 
 const streamingRequest = z.looseObject({
   stream: z.literal(true),
@@ -567,6 +568,7 @@ export function waitForProviderStream(
                 "cf-ray",
               ]),
             readProviderResponseTiming(received.headers, sentAt),
+            readProviderFailureDetail(received.headers),
           );
           if (!received.body) {
             attempt.end("no-body");

@@ -14,7 +14,7 @@ import "server-only";
 
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import type { ApiProvider } from "../../models/models";
+import type { ApiProvider, ModelOptionBase } from "../../models/models";
 import { requestApiProvider } from "../providers/shared/stream-transport";
 import { openAiRequestBodySchema } from "../providers/shared/tool-calling-prompt-engineering";
 import {
@@ -28,6 +28,7 @@ export interface CancelEstimateRoute {
   providerModel: string;
   inputTokenCost?: number;
   outputTokenCost?: number;
+  creditCost?: ModelOptionBase["creditCost"];
 }
 
 export function withCancelledBeforeHeadersEstimate(

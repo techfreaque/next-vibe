@@ -154,3 +154,42 @@ describe("Venice estimated attempts at settle", () => {
     }
   });
 });
+
+it("estimates a flat per-request route at its price when a stop precedes the headers", async () => {
+  const messageId = crypto.randomUUID();
+  const record = createUnreportedChatAttemptRecorder(
+    {
+      apiProvider: ApiProvider.UNCENSORED_AI,
+      id: ChatModelId.UNCENSORED_LM_V1_2,
+      providerModel: "uncensored-lm",
+      creditCost: 5,
+    },
+    logger,
+    { messageId },
+  );
+  record?.({
+    endedBy: "cancelled",
+    finishReason: null,
+    requestChars: 40_000,
+    outputChars: 0,
+    startedAt: new Date(),
+  });
+  let row: typeof providerGenerationAttempts.$inferSelect | undefined;
+  for (let i = 0; i < 50 && !row; i++) {
+    [row] = await db
+      .select()
+      .from(providerGenerationAttempts)
+      .where(eq(providerGenerationAttempts.messageId, messageId));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+  if (row) {
+    rowIds.push(row.id);
+  }
+  expect(row).toMatchObject({
+    apiProvider: ApiProvider.UNCENSORED_AI,
+    providerCostUsd: 0.05,
+    costSource: "estimate",
+    lookupState: "pending",
+    endedBy: "cancelled",
+  });
+});

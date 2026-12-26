@@ -56,6 +56,28 @@ describe("ProviderConcurrencyGate", () => {
     expect(g.state()).toEqual({ limit: 2, inFlight: 2, queued: 0 });
   });
 
+  // Prod 2026-12-25 18:52:59: a refusal with nothing else in flight set the
+  // limit to 1; another turn waited 23 s and the resend 30 s behind a stream.
+  it("learns no limit from a refusal while nothing else of ours was in flight", async () => {
+    const g = gate();
+    const refused = await g.acquire(undefined);
+    expect(g.rejected()).toEqual({
+      previousLimit: Number.POSITIVE_INFINITY,
+      limit: Number.POSITIVE_INFINITY,
+    });
+    refused.release();
+    await g.acquire(undefined);
+    const resend = await g.acquire(undefined);
+    expect(resend.queuedBehind).toBe(0);
+    expect(g.state().inFlight).toBe(2);
+  });
+
+  it("keeps a learned limit when a lone request is refused", async () => {
+    const g = gate(3);
+    await g.acquire(undefined);
+    expect(g.rejected()).toEqual({ previousLimit: 3, limit: 3 });
+  });
+
   it("stops waiting on a user stop without taking a slot", async () => {
     const g = gate(1);
     const held = await g.acquire(undefined);

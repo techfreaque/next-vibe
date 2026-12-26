@@ -299,11 +299,24 @@ export const turnTimingSchema = z.object({
 
 export type TurnTimingMetadata = z.infer<typeof turnTimingSchema>;
 
+const failureToken = z.string().regex(/^[\w.:-]{1,80}$/);
+/** Why a provider refused a request (provider-failure-detail.ts writes it). */
+export const providerFailureDetailSchema = z.object({
+  /** Status of the upstream behind a proxy that wraps its error. */
+  upstreamStatus: z.number().int().optional(),
+  code: failureToken.optional(),
+  type: failureToken.optional(),
+  /** Sanitized, never request text. */
+  message: z.string().max(240).optional(),
+});
+export type ProviderFailureDetail = z.infer<typeof providerFailureDetailSchema>;
+
 /**
  * Per-turn request timing stored on the turn's credit ledger row
  * (credit_transactions.metadata.turnTiming). Incognito turns persist no
- * message, so this is their only latency record. Numbers, ids and provider
- * names only: never prompts, output, tool targets or other user content.
+ * message, so this is their only latency record. Numbers, ids, provider names
+ * and a refused request's sanitized reason only: never prompts, output, tool
+ * targets or other user content.
  */
 export const ledgerTurnTimingSchema = z.object({
   version: z.literal(1),
@@ -330,6 +343,10 @@ export const ledgerTurnTimingSchema = z.object({
       firstOutputAtMs: optionalMs,
       endedAtMs: optionalMs,
       endReason: z.string().optional(),
+      /** Wait in our provider concurrency gate before sentAtMs (ours). */
+      providerGateWaitMs: optionalMs,
+      /** The provider's reason for a refused request, without request text. */
+      failure: providerFailureDetailSchema.optional(),
     }),
   ),
 });

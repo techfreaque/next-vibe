@@ -48,6 +48,10 @@ import {
   gatedFetch,
   providerConcurrencyGate,
 } from "./shared/provider-concurrency-gate";
+import {
+  formatProviderFailureDetail,
+  readProviderFailureDetail,
+} from "./shared/provider-failure-detail";
 import { markProviderFailureLogged } from "./shared/provider-failure-receipt";
 import {
   type OpenAIResponse as StreamingChunk,
@@ -400,7 +404,7 @@ function readUncensoredTraceHeader(value: string | null): string | null {
 
 /** Store the receipt, or distinguish a known flat charge from an estimate. */
 export function createUncensoredAiRejectionRecorder(
-  route?: ModelOptionBase,
+  route?: Pick<ModelOptionBase, "id" | "providerModel" | "creditCost">,
   recordAbsorbedCharge?: UncensoredAiAbsorbedChargeRecorder,
 ):
   | ((
@@ -438,6 +442,9 @@ export function createUncensoredAiRejectionRecorder(
             ? "catalog-price"
             : "estimate",
       keepZeroCost: reportedCostUsd === 0,
+      failure: formatProviderFailureDetail(
+        readProviderFailureDetail(response.headers),
+      ),
       startedAt,
     });
   };
@@ -465,6 +472,7 @@ export interface UncensoredAiAbsorbedCharge {
   costUsd: number;
   costSource?: "provider-reported" | "catalog-price" | "estimate";
   keepZeroCost?: boolean;
+  failure?: string;
   startedAt: Date;
 }
 

@@ -10,7 +10,9 @@
 
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import type { ApiProvider } from "../../models/models";
+import { CREDIT_VALUE_USD } from "@/products/constants";
+
+import type { ApiProvider, ModelOptionBase } from "../../models/models";
 import { forwardWireObserver } from "../providers/shared/stream-transport";
 import type { OpenAIMessage } from "../providers/shared/tool-calling-prompt-engineering";
 import { closedBodyEnd } from "./body-end";
@@ -77,7 +79,12 @@ export function estimateChatAttemptCostUsd(params: {
   );
 }
 
-/** Recorder bound to one route; undefined when the route has no token tariff. */
+/**
+ * Recorder bound to one route; undefined when the route has no price. A flat
+ * per-request route (UncensoredLM) is charged per request, so its estimate is
+ * that price whatever was sent or streamed. It had no recorder before, which
+ * left a stop before the response headers without any row.
+ */
 export function createUnreportedChatAttemptRecorder(
   route: {
     apiProvider: ApiProvider;
@@ -85,12 +92,26 @@ export function createUnreportedChatAttemptRecorder(
     providerModel: string;
     inputTokenCost?: number;
     outputTokenCost?: number;
+    /** Credits per request; a function on token-priced routes. */
+    creditCost?: ModelOptionBase["creditCost"];
   },
   logger: EndpointLogger,
   context?: { threadId?: string; messageId?: string },
 ): UnreportedChatAttemptRecorder | undefined {
-  const { inputTokenCost, outputTokenCost } = route;
-  if (inputTokenCost === undefined || outputTokenCost === undefined) {
+  const { inputTokenCost, outputTokenCost, creditCost } = route;
+  const estimateUsd =
+    typeof creditCost === "number"
+      ? (): number => creditCost * CREDIT_VALUE_USD
+      : inputTokenCost !== undefined && outputTokenCost !== undefined
+        ? (attempt: UnreportedChatAttempt): number =>
+            estimateChatAttemptCostUsd({
+              requestChars: attempt.requestChars,
+              outputChars: attempt.outputChars,
+              inputTokenCost,
+              outputTokenCost,
+            })
+        : undefined;
+  if (!estimateUsd) {
     return undefined;
   }
   return (attempt): void => {
@@ -101,12 +122,7 @@ export function createUnreportedChatAttemptRecorder(
         providerModel: route.providerModel,
         providerJobId: null,
         httpStatus: 200,
-        costUsd: estimateChatAttemptCostUsd({
-          requestChars: attempt.requestChars,
-          outputChars: attempt.outputChars,
-          inputTokenCost,
-          outputTokenCost,
-        }),
+        costUsd: estimateUsd(attempt),
         startedAt: attempt.startedAt,
         costSource: "estimate",
         endedBy: attempt.endedBy,

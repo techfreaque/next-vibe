@@ -206,6 +206,8 @@ export async function recordAbsorbedProviderCharge(
      * shows it so a reconcile can tell whether the provider billed it.
      */
     keepZeroCost?: boolean;
+    /** Why the provider refused it (formatProviderFailureDetail). */
+    failure?: string;
   },
   logger: EndpointLogger,
 ): Promise<void> {
@@ -231,6 +233,7 @@ export async function recordAbsorbedProviderCharge(
       messageId: charge.messageId,
       providerCostUsd: charge.costUsd,
       costSource: charge.costSource ?? "catalog-price",
+      lastLookupFailure: charge.failure,
       ...(charge.deferLedgerCheck
         ? {
             lookupState: "pending" as const,

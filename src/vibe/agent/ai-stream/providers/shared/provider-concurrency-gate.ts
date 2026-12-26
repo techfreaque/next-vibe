@@ -163,9 +163,19 @@ export class ProviderConcurrencyGate {
    * The provider refused a request for concurrency. `inFlight` still counts
    * the refused request, so the provider was serving `inFlight - 1` others.
    * Returns the limit before and after for the caller's log line.
+   *
+   * A refusal with nothing else of ours in flight says the provider is full
+   * with its other customers, not what WE may run at once, so it teaches no
+   * limit. It used to set the limit to 1: prod 2026-12-25 18:52:59 one such
+   * refusal held another user's turn for 23 s behind a running stream and the
+   * refused turn's own resend for 30 s, while the provider served four of our
+   * requests in parallel on the same days.
    */
   rejected(): { previousLimit: number; limit: number } {
     const previousLimit = this.limit;
+    if (this.inFlight <= 1) {
+      return { previousLimit, limit: this.limit };
+    }
     this.limit = Math.max(1, Math.min(this.limit, this.inFlight - 1));
     return { previousLimit, limit: this.limit };
   }
