@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, inArray, isNull, notExists } from "drizzle-orm";
+import { and, eq, inArray, isNull, notExists, sql } from "drizzle-orm";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -19,51 +19,51 @@ import {
 } from "./provider-evidence";
 import { sendRiskReviewAlert } from "./review-alert";
 
-/**
- * Off until the owner approves the backtest list: a review then only alerts,
- * and a person starts the protective refund.
- */
-const ISSUER_FLAG_AUTO_REFUND = false;
-
 /** Issuer reasons that say "the cardholder did not make this payment". */
 const fraudReasons = new Set(["dispute_alert", "fraud", "fraudulent"]);
 
 type Evidence = Pick<
   CardPaymentEvidence,
-  "attemptCardIdentity" | "providerAccount" | "threeDsVerified"
+  "providerAccount" | "threeDsVerified"
 >;
 
 export interface IssuerFlagCandidate {
   id: string;
   userId: string;
+  amount: string;
+  currency: string;
   evidence: Evidence | undefined;
 }
 
 /**
- * Which captured payments to give back after the card issuer flagged
- * one. Clear: the issuer named fraud and the payment used the same card
- * (on any linked account), or the same buyer profile on the same account.
- * A payment the bank verified with 3D Secure, a non-fraud dispute, and a
- * linked account with another card are for a person to decide.
+ * Which captured payments to give back after the card issuer flagged one.
+ * Only one case refunds on its own: the issuer named fraud, and another
+ * payment came from the same buyer profile on the same account without 3D
+ * Secure. Everything else is for a person to decide: a linked account (also
+ * with the same card), a verified payment or one without evidence, a dispute
+ * that is not about fraud, and the flagged payment itself, which the issuer
+ * may be reversing right now.
  */
 export function decideIssuerFlag(
-  flagged: { userId: string; reason: string | null; evidence?: Evidence },
+  flagged: {
+    id: string;
+    userId: string;
+    reason: string | null;
+    evidence?: Evidence;
+  },
   candidates: readonly IssuerFlagCandidate[],
 ): { refund: IssuerFlagCandidate[]; review: IssuerFlagCandidate[] } {
   const refund: IssuerFlagCandidate[] = [];
   const review: IssuerFlagCandidate[] = [];
-  const fraud = fraudReasons.has(flagged.reason ?? "");
-  const card = flagged.evidence?.attemptCardIdentity;
   const profile = flagged.evidence?.providerAccount;
   for (const candidate of candidates) {
-    const { evidence, userId } = candidate;
-    const sameCard = Boolean(card) && evidence?.attemptCardIdentity === card;
-    const sameBuyer =
-      userId === flagged.userId &&
-      Boolean(profile) &&
-      evidence?.providerAccount === profile;
     const clear =
-      fraud && (sameCard || sameBuyer) && evidence?.threeDsVerified !== true;
+      fraudReasons.has(flagged.reason ?? "") &&
+      candidate.id !== flagged.id &&
+      candidate.userId === flagged.userId &&
+      Boolean(profile) &&
+      candidate.evidence?.providerAccount === profile &&
+      candidate.evidence?.threeDsVerified === false;
     (clear ? refund : review).push(candidate);
   }
   return { refund, review };
@@ -71,7 +71,12 @@ export function decideIssuerFlag(
 
 type OpenPayment = Pick<
   typeof paymentTransactions.$inferSelect,
-  "id" | "userId" | "provider" | "providerPaymentIntentId"
+  | "id"
+  | "userId"
+  | "provider"
+  | "providerPaymentIntentId"
+  | "amount"
+  | "currency"
 >;
 
 async function loadEvidence(
@@ -97,16 +102,14 @@ async function loadEvidence(
 }
 
 export interface IssuerFlagDeps {
-  autoRefund: boolean;
   alert: typeof sendRiskReviewAlert;
   refund: (
     input: { userId: string; paymentIds: string[] },
     logger: EndpointLogger,
-  ) => Promise<void>;
+  ) => Promise<boolean>;
 }
 
 const defaultDeps: IssuerFlagDeps = {
-  autoRefund: ISSUER_FLAG_AUTO_REFUND,
   alert: sendRiskReviewAlert,
   refund: async (input, logger) => {
     const [{ runCardRiskRefund }, { maybeSendCompletedProtectiveRefund }] =
@@ -120,9 +123,10 @@ const defaultDeps: IssuerFlagDeps = {
         ...input,
         message: result.message,
       });
-      return;
+      return false;
     }
     await maybeSendCompletedProtectiveRefund(result.data, logger);
+    return true;
   },
 };
 
@@ -146,6 +150,8 @@ export async function reviewIssuerFlag(
       userId: paymentTransactions.userId,
       provider: paymentTransactions.provider,
       providerPaymentIntentId: paymentTransactions.providerPaymentIntentId,
+      amount: paymentTransactions.amount,
+      currency: paymentTransactions.currency,
     };
     const [flagged] = await db
       .select(columns)
@@ -187,34 +193,40 @@ export async function reviewIssuerFlag(
     }
     const evidence = await loadEvidence([flagged, ...open]);
     const decision = decideIssuerFlag(
-      { userId, reason: input.reason, evidence: evidence.get(flagged.id) },
+      {
+        id: flagged.id,
+        userId,
+        reason: input.reason,
+        evidence: evidence.get(flagged.id),
+      },
       open.flatMap((payment) =>
         payment.userId
           ? [
               {
                 id: payment.id,
                 userId: payment.userId,
+                amount: payment.amount,
+                currency: payment.currency,
                 evidence: evidence.get(payment.id),
               },
             ]
           : [],
       ),
     );
-    if (deps.autoRefund) {
-      for (const owner of new Set(decision.refund.map((row) => row.userId))) {
-        await deps.refund(
-          {
-            userId: owner,
-            paymentIds: decision.refund
-              .filter((row) => row.userId === owner)
-              .map(({ id }) => id),
-          },
-          logger,
-        );
-      }
+    const refundIds = decision.refund.map(({ id }) => id);
+    let started = false;
+    if (refundIds.length) {
+      // The refund's ops mail reads why the payment was given back.
+      await db
+        .update(paymentTransactions)
+        .set({
+          metadata: sql`coalesce(${paymentTransactions.metadata}, '{}'::jsonb) || jsonb_build_object('issuerFlag', jsonb_build_object('paymentId', ${flagged.id}::text, 'reason', ${input.reason}::text))`,
+        })
+        .where(inArray(paymentTransactions.id, refundIds));
+      started = await deps.refund({ userId, paymentIds: refundIds }, logger);
     }
-    const describe = ({ id, userId: owner }: IssuerFlagCandidate): string =>
-      `- ${id} (account ${owner})`;
+    const describe = (row: IssuerFlagCandidate): string =>
+      `- ${row.id}: ${row.amount} ${row.currency} (account ${row.userId})`;
     await deps.alert(
       {
         paymentId: flagged.id,
@@ -225,26 +237,22 @@ export async function reviewIssuerFlag(
           `The card issuer flagged payment ${flagged.id} (${input.reason ?? "no reason given"}).`,
           ...(decision.refund.length
             ? [
-                deps.autoRefund
-                  ? "Same card or buyer, protective refund started:"
-                  : "Same card or buyer, refund these now (nothing was refunded yet):",
+                started
+                  ? "Same buyer, no 3D Secure. Protective refund started, each confirmed refund sends its own mail:"
+                  : "Same buyer, no 3D Secure, but the protective refund could not start. Refund by hand:",
                 ...decision.refund.map(describe),
               ]
             : []),
           ...(decision.review.length
-            ? ["Evidence not clear, please decide:", ...decision.review.map(describe)]
+            ? ["Not refunded, please decide:", ...decision.review.map(describe)]
             : []),
-          ...(decision.refund.length && !deps.autoRefund
-            ? [
-                "One command per account: vibe --hermes --thea protective-refund --paymentIds=<ids>",
-              ]
-            : []),
+          "To refund by hand, one command per account: vibe --hermes --thea protective-refund --paymentIds=<ids>",
         ],
       },
       logger,
     );
     return {
-      refund: decision.refund.map(({ id }) => id),
+      refund: refundIds,
       review: decision.review.map(({ id }) => id),
     };
   } catch (error) {

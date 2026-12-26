@@ -32,6 +32,7 @@ import {
 } from "../risk/protective-refund/db";
 import { WHOP_PAYMENT_PREFIX } from "../risk/provider-evidence";
 import { webhookPayload } from "../risk/provider-payload";
+import { dossierUrl } from "../risk/review-alert";
 import { readRefundMetadata } from "./record";
 
 type Payment = typeof paymentTransactions.$inferSelect;
@@ -59,6 +60,11 @@ const whopSaleAmounts = z.object({
 });
 const reversalPaymentMetadata = z.object({
   cardSwitchDuplicate: z.boolean().optional(),
+  /** The issuer flagged this other payment of the same buyer. */
+  issuerFlag: z
+    .object({ paymentId: z.string(), reason: z.string().nullable() })
+    .optional()
+    .catch(undefined),
 });
 
 export const reversalOpsMailConfig = {
@@ -364,7 +370,9 @@ export async function sendReversalOpsMail(
           kind === "dispute"
             ? "card issuer dispute"
             : row.trigger
-              ? protectiveTriggers[row.trigger]
+              ? row.trigger === "risk_rule" && paymentMetadata?.issuerFlag
+                ? `automatic refund: the card issuer flagged payment ${paymentMetadata.issuerFlag.paymentId} of the same buyer (${paymentMetadata.issuerFlag.reason ?? "no reason given"})`
+                : protectiveTriggers[row.trigger]
               : providerRefundTrigger(
                   meta,
                   entry.admin,
@@ -392,6 +400,9 @@ export async function sendReversalOpsMail(
           `Reference: ${entry.reference}`,
           `Payment: ${row.payment.id}`,
           ...(row.caseId ? [`Case: ${row.caseId}`] : []),
+          ...(row.payment.userId
+            ? [`Dossier: ${dossierUrl(row.payment.userId)}`]
+            : []),
         ].join("\n");
         const suffix = stripeCumulative ? `:${entry.reference}` : "";
         const claimKey = `reversalOpsMailClaimedAt${suffix}`;

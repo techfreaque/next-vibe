@@ -1,4 +1,4 @@
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, spyOn } from "bun:test";
 import { eq, inArray } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import { pgliteReady } from "next-vibe/database/client";
@@ -8,33 +8,56 @@ import {
   deleteTestUser,
 } from "next-vibe/tooling/testing/testing-suite/test-users";
 
-import { paymentDisputes, paymentTransactions, paymentWebhooks } from "../db";
+import { conversionMailRecipients } from "@/leads/growth/conversion-mail/recipients";
+import * as platformSend from "@/messenger/system-mailbox/platform-send";
+
+import {
+  paymentDisputes,
+  paymentRefunds,
+  paymentTransactions,
+  paymentWebhooks,
+} from "../db";
 import {
   CheckoutMode,
   DisputeStatus,
   PaymentProvider,
   PaymentStatus,
+  RefundStatus,
 } from "../enum";
 import { mapWhopWebhook, WHOP_ISSUER_ALERT_EVENT } from "../providers/whop/events";
+import { reversalOpsMailConfig, sendReversalOpsMail } from "../refund/ops-mail";
 import {
   decideIssuerFlag,
   type IssuerFlagCandidate,
+  type IssuerFlagDeps,
   reviewIssuerFlag,
 } from "./issuer-flag";
+import {
+  protectiveRefundCases,
+  protectiveRefundPayments,
+} from "./protective-refund/db";
 import { WHOP_PAYMENT_PREFIX } from "./provider-evidence";
+import { dossierUrl } from "./review-alert";
 
 const logger = createEndpointLogger(false, "en-US");
-const card = {
-  attemptCardIdentity: "card-1",
-  providerAccount: "buyer-1",
-  threeDsVerified: false,
+const buyer = { providerAccount: "buyer-1", threeDsVerified: false };
+const flagged = {
+  id: "flagged",
+  userId: "u1",
+  reason: "dispute_alert",
+  evidence: buyer,
 };
-const flagged = { userId: "u1", reason: "dispute_alert", evidence: card };
 const candidate = (
   id: string,
   userId: string,
   evidence: IssuerFlagCandidate["evidence"],
-): IssuerFlagCandidate => ({ id, userId, evidence });
+): IssuerFlagCandidate => ({
+  id,
+  userId,
+  evidence,
+  amount: "20.00",
+  currency: "USD",
+});
 
 function split(
   source: Parameters<typeof decideIssuerFlag>[0],
@@ -48,37 +71,60 @@ function split(
 }
 
 describe("decideIssuerFlag", () => {
-  it("clears the same card anywhere and the same buyer on the same account", () => {
-    expect(
-      split(flagged, [
-        candidate("same-card", "u1", card),
-        candidate("other-card", "u1", { ...card, attemptCardIdentity: "c2" }),
-        candidate("linked-card", "u2", { ...card, providerAccount: "b2" }),
-      ]),
-    ).toEqual({ refund: ["same-card", "other-card", "linked-card"], review: [] });
+  const mine = candidate("mine", "u1", buyer);
+  const refunded = { refund: ["mine"], review: [] };
+  const reviewed = (id: string): { refund: string[]; review: string[] } => ({
+    refund: [],
+    review: [id],
   });
 
-  it("leaves verified, unknown and linked other-card payments to a person", () => {
-    expect(
-      split(flagged, [
-        candidate("verified", "u1", { ...card, threeDsVerified: true }),
-        candidate("unknown", "u1", undefined),
-        candidate("linked", "u2", { ...card, attemptCardIdentity: "c2" }),
-      ]),
-    ).toEqual({ refund: [], review: ["verified", "unknown", "linked"] });
+  it("refunds the same buyer on the same account without 3D Secure", () => {
+    for (const reason of ["dispute_alert", "fraud", "fraudulent"]) {
+      expect(split({ ...flagged, reason }, [mine])).toEqual(refunded);
+    }
   });
 
-  it("never clears on a dispute that is not about fraud, or without evidence", () => {
-    const rows = [candidate("same-card", "u1", card)];
+  it("never refunds a linked account, also with the same buyer and card", () => {
+    expect(split(flagged, [candidate("linked", "u2", buyer)])).toEqual(
+      reviewed("linked"),
+    );
+  });
+
+  it("never refunds a payment with 3D Secure or an unknown result", () => {
+    for (const threeDsVerified of [true, null, undefined]) {
+      expect(
+        split(flagged, [candidate("p", "u1", { ...buyer, threeDsVerified })]),
+      ).toEqual(reviewed("p"));
+    }
+  });
+
+  it("never refunds another or an unknown buyer profile", () => {
     expect(
-      split({ ...flagged, reason: "product_not_received" }, rows).refund,
-    ).toEqual([]);
-    expect(split({ userId: "u1", reason: "fraud" }, rows).refund).toEqual([]);
+      split(flagged, [
+        candidate("p", "u1", { ...buyer, providerAccount: "buyer-2" }),
+      ]),
+    ).toEqual(reviewed("p"));
+    expect(split(flagged, [candidate("p", "u1", undefined)])).toEqual(
+      reviewed("p"),
+    );
+    const unknown = { threeDsVerified: false };
     expect(
-      split({ userId: "u1", reason: "fraud", evidence: {} }, [
-        candidate("empty", "u1", {}),
-      ]).refund,
-    ).toEqual([]);
+      split({ ...flagged, evidence: unknown }, [
+        candidate("p", "u1", unknown),
+      ]),
+    ).toEqual(reviewed("p"));
+  });
+
+  it("never refunds on a dispute that is not about fraud", () => {
+    for (const reason of ["product_not_received", null]) {
+      expect(split({ ...flagged, reason }, [mine])).toEqual(reviewed("mine"));
+    }
+  });
+
+  it("never refunds the flagged payment itself", () => {
+    expect(split(flagged, [candidate("flagged", "u1", buyer)])).toEqual(
+      reviewed("flagged"),
+    );
   });
 });
 
@@ -111,7 +157,7 @@ it("maps a Whop early fraud warning to the issuer alert event", () => {
   });
 });
 
-it("reviews only open payments and refunds nothing while switched off", async () => {
+it("refunds the buyer's open payments once, never a disputed or refunded one", async () => {
   await pgliteReady;
   const created = await createTestUser(
     `issuer-flag-${crypto.randomUUID()}@example.test`,
@@ -179,15 +225,16 @@ it("reviews only open payments and refunds nothing while switched off", async ()
       reason: "fraudulent",
     });
     const alerts: string[] = [];
-    const refunds: string[][] = [];
-    const deps = {
-      autoRefund: false,
-      alert: async ({ paymentId }: { paymentId: string }): Promise<boolean> => {
-        alerts.push(paymentId);
+    const refunds: { userId: string; paymentIds: string[] }[] = [];
+    let starts = true;
+    const deps: IssuerFlagDeps = {
+      alert: async ({ lines }) => {
+        alerts.push(lines.join("\n"));
         return true;
       },
-      refund: async ({ paymentIds }: { paymentIds: string[] }): Promise<void> => {
-        refunds.push(paymentIds);
+      refund: async (request) => {
+        refunds.push(request);
+        return starts;
       },
     };
     const input = { transactionId: flaggedId, reason: "dispute_alert" };
@@ -195,18 +242,97 @@ it("reviews only open payments and refunds nothing while switched off", async ()
       refund: [open],
       review: [],
     });
-    expect(alerts).toEqual([flaggedId]);
+    expect(refunds).toEqual([{ userId, paymentIds: [open] }]);
+    expect(alerts[0]).toContain("Protective refund started");
+    expect(alerts[0]).toContain(`${open}: 20.00 USD`);
+    expect(alerts[0]).not.toContain(disputed);
+    const [marked] = await db
+      .select({ metadata: paymentTransactions.metadata })
+      .from(paymentTransactions)
+      .where(eq(paymentTransactions.id, open));
+    expect(marked?.metadata).toMatchObject({
+      issuerFlag: { paymentId: flaggedId, reason: "dispute_alert" },
+    });
+
+    starts = false;
+    await reviewIssuerFlag(input, logger, deps);
+    expect(alerts[1]).toContain("could not start");
+
+    // A warning without a refund or dispute leaves the flagged payment open:
+    // a person decides on it.
+    refunds.length = 0;
+    expect(
+      await reviewIssuerFlag(
+        { transactionId: open, reason: "fraud" },
+        logger,
+        deps,
+      ),
+    ).toEqual({ refund: [], review: [open] });
     expect(refunds).toEqual([]);
 
-    await reviewIssuerFlag(input, logger, { ...deps, autoRefund: true });
-    expect(refunds).toEqual([[open]]);
+    // Once the payment sits in a protective case, no alert picks it up again.
+    const caseId = crypto.randomUUID();
+    await db.insert(protectiveRefundCases).values({
+      id: caseId,
+      userId,
+      scope: "payment",
+      trigger: "risk_rule",
+    });
+    await db
+      .insert(protectiveRefundPayments)
+      .values({ caseId, paymentId: open });
+    expect(await reviewIssuerFlag(input, logger, deps)).toEqual({
+      refund: [],
+      review: [],
+    });
+    expect(refunds).toEqual([]);
 
-    // A warning without a refund or dispute leaves the flagged payment open.
-    const warning = { transactionId: open, reason: "fraud" };
-    expect((await reviewIssuerFlag(warning, logger, deps)).refund).toEqual([
-      open,
-    ]);
+    // The confirmed refund mails amount, reason and dossier link.
+    await db.insert(paymentRefunds).values({
+      userId,
+      transactionId: open,
+      providerRefundId: `rf_${open}`,
+      amount: "20.00",
+      currency: "USD",
+      status: RefundStatus.SUCCEEDED,
+      metadata: { source: "protective" },
+    });
+    const enabled = spyOn(reversalOpsMailConfig, "enabled").mockReturnValue(
+      true,
+    );
+    const send = spyOn(platformSend, "sendViaPlatformMailer").mockResolvedValue(
+      { ok: true, detail: "sent" },
+    );
+    try {
+      await sendReversalOpsMail({ kind: "protective", caseId }, "sent", logger);
+      await sendReversalOpsMail({ kind: "protective", caseId }, "sent", logger);
+      expect(send).toHaveBeenCalledTimes(1);
+      const [mail] = send.mock.calls[0] ?? [];
+      const [to, ccEmail] = conversionMailRecipients();
+      expect(mail?.to).toBe(to);
+      expect(mail?.ccEmail).toBe(ccEmail);
+      expect(mail?.text).toContain("Amount: 20.00 USD");
+      expect(mail?.text).toContain(
+        `the card issuer flagged payment ${flaggedId} of the same buyer (dispute_alert)`,
+      );
+      expect(mail?.text).toContain(`Dossier: ${dossierUrl(userId)}`);
+    } finally {
+      enabled.mockRestore();
+      send.mockRestore();
+    }
   } finally {
+    await db.delete(protectiveRefundPayments).where(
+      inArray(
+        protectiveRefundPayments.caseId,
+        db
+          .select({ id: protectiveRefundCases.id })
+          .from(protectiveRefundCases)
+          .where(eq(protectiveRefundCases.userId, userId)),
+      ),
+    );
+    await db
+      .delete(protectiveRefundCases)
+      .where(eq(protectiveRefundCases.userId, userId));
     await deleteTestUser(userId);
     await db
       .delete(paymentTransactions)

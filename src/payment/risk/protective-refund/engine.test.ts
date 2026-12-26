@@ -92,6 +92,10 @@ beforeAll(async () => {
       free_period_id text, funding_type text, grant_reason text, journal_entry_id uuid,
       metadata jsonb, created_at timestamp DEFAULT now()
     );
+    CREATE TABLE credit_payment_grants (
+      payment_transaction_id uuid PRIMARY KEY, transaction_id uuid, pack_id uuid,
+      credits numeric(16, 6) NOT NULL, grant_reason text, created_at timestamp NOT NULL DEFAULT now()
+    );
     CREATE TABLE referral_earnings (id uuid PRIMARY KEY, transaction_id uuid, status text);
     CREATE TABLE card_payment_block_decisions (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid REFERENCES users(id) ON DELETE SET NULL,
