@@ -952,6 +952,26 @@ def edge_upload_receipt(event):
 def dns_probe_failure_fields(reason):
     text = reason.lower()
     http_match = re.search(r"\bhttp ([1-5]\d\d)\b", text)
+    transfer = re.search(
+        r"\(curl_exit=([1-9][0-9]{0,2}) phase=(connect|tls|response-headers|response-transfer)\)$",
+        text,
+    )
+    if transfer:
+        exit_code, phase = transfer.groups()
+        timeout = {
+            "connect": "connect-timeout",
+            "tls": "tls-timeout",
+            "response-headers": "headers-timeout",
+            "response-transfer": "transfer-timeout",
+        }
+        details = {
+            "probeFailure": timeout[phase] if exit_code == "28" else "transport-failure",
+            "probePhase": phase,
+            "probeCurlExit": exit_code,
+        }
+        if http_match:
+            details["probeStatus"] = http_match.group(1)
+        return details
     if http_match:
         failure = f"http-{http_match.group(1)}"
     elif "phase=connect" in text:

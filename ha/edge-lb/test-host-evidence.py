@@ -2568,7 +2568,10 @@ class Evidence(unittest.TestCase):
         probe_fail = "10:59:35 ha-dns-health: node s1 probe failing: public http 000 (curl_exit=28 phase=connect)"
         self.assertEqual(
             host.runtime_diagnostic_receipt("dns-health", probe_fail, domain),
-            ("warn", "HA DNS health probe failing", {"targetNode": "s1", "probeFailure": "connect-timeout"}, None),
+            ("warn", "HA DNS health probe failing", {
+                "targetNode": "s1", "probeFailure": "connect-timeout",
+                "probePhase": "connect", "probeCurlExit": "28",
+            }, None),
         )
         # PowerDNS & WG forwarder
         self.assertEqual(
@@ -2587,6 +2590,19 @@ class Evidence(unittest.TestCase):
             host.runtime_diagnostic_receipt("wg-forward", "[ALERT] (1) : Server target/t is DOWN, reason: Layer4 timeout", domain),
             ("error", "WireGuard TCP forwarder backend down", {"forwarderCause": "backend-down"}, None),
         )
+
+    def test_dns_health_transfer_failure_retains_the_partial_http_response(self):
+        for exit_code, failure in (("28", "transfer-timeout"), ("18", "transport-failure")):
+            with self.subTest(exit_code=exit_code):
+                self.assertEqual(
+                    host.dns_probe_failure_fields(
+                        f"public http 503 (curl_exit={exit_code} phase=response-transfer)"
+                    ),
+                    {
+                        "probeFailure": failure, "probeStatus": "503",
+                        "probePhase": "response-transfer", "probeCurlExit": exit_code,
+                    },
+                )
 
     def test_dns_health_stdout_lines_are_collected_and_spooled(self):
         proc = MagicMock()
