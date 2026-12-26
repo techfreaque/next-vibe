@@ -52,6 +52,23 @@ function fallbackExecCommandCopy(text: string): boolean {
 }
 
 /**
+ * What the browser says about clipboard writes. "denied" names a site setting
+ * or policy as the cause of a refusal on a focused page after a real click.
+ */
+async function clipboardWritePermission(): Promise<string> {
+  try {
+    const status = await navigator.permissions.query({
+      // @ts-expect-error Chromium accepts this name; the DOM types omit it.
+      name: "clipboard-write",
+    });
+    return status.state;
+  } catch {
+    // Firefox and Safari do not know the name.
+    return "unsupported";
+  }
+}
+
+/**
  * Copy text to the clipboard. Resolves false when the browser denies access
  * (insecure context, permission denied, document not focused). Pass a logger
  * so the denial reaches the error log instead of vanishing.
@@ -124,6 +141,7 @@ export async function copyToClipboard(
       return true;
     }
   }
+  const permission = await clipboardWritePermission();
   const isCodeSource = typeof source === "string";
   const component = isCodeSource ? source : source?.component;
   const operation = isCodeSource
@@ -145,6 +163,7 @@ export async function copyToClipboard(
         legacyCopyAvailable:
           typeof globalThis.document?.execCommand === "function",
         focusRetry,
+        permission,
       },
     },
   );

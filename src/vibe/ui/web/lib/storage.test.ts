@@ -168,6 +168,47 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
     expect(calls).toEqual([]);
   });
 
+  it("answers a read as empty when the browser aborts creating the database", async () => {
+    const descriptor = Object.getOwnPropertyDescriptor(globalThis, "indexedDB");
+    let oldVersion = 0;
+    Object.defineProperty(globalThis, "indexedDB", {
+      configurable: true,
+      value: {
+        open: () => {
+          const opening = Object.assign(new EventTarget(), {
+            result: { objectStoreNames: { contains: () => true } },
+            error: new DOMException("The connection was closed.", "AbortError"),
+          });
+          queueMicrotask(() => {
+            opening.dispatchEvent(
+              Object.assign(new Event("upgradeneeded"), { oldVersion }),
+            );
+            opening.dispatchEvent(new Event("error"));
+          });
+          return opening;
+        },
+      },
+    });
+
+    try {
+      const backend = createIndexedDbBackend();
+      expect(await backend?.get("incognito_messages")).toEqual({
+        ok: true,
+        value: null,
+      });
+      // The write is lost either way, and an existing database holds data.
+      expect((await backend?.put("incognito_messages", "x"))?.ok).toBe(false);
+      oldVersion = 1;
+      expect((await backend?.get("incognito_messages"))?.ok).toBe(false);
+    } finally {
+      if (descriptor) {
+        Object.defineProperty(globalThis, "indexedDB", descriptor);
+      } else {
+        Reflect.deleteProperty(globalThis, "indexedDB");
+      }
+    }
+  });
+
   it("reads the schema another tab committed during a missing-store repair", async () => {
     const requestedVersions: Array<number | undefined> = [];
     const descriptor = Object.getOwnPropertyDescriptor(globalThis, "indexedDB");

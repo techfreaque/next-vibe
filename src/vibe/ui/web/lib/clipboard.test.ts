@@ -105,6 +105,7 @@ it("reports a code write rejection using focus and activation at click time", as
           userActivationAtFailure: false,
           legacyCopyAvailable: false,
           focusRetry: "not-needed",
+          permission: "unsupported",
         },
       },
     ],

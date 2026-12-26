@@ -715,6 +715,8 @@ interface LargeStoreFailure {
   openRequest?: {
     elapsedMs: number;
     upgradeStarted: boolean;
+    /** The request was creating the database: it did not exist before. */
+    creatingDatabase?: boolean;
     /**
      * The page was hidden at some point while the open request was pending.
      * Mobile WebKit suspends a hidden tab and aborts its pending open; the
@@ -950,6 +952,7 @@ export function createIndexedDbBackend(options?: {
     new Promise<LargeStoreResult<IndexedDbConnection>>((resolve) => {
       const requestStartedAt = performance.now();
       let upgradeStarted = false;
+      let creatingDatabase = false;
       let blocked = false;
       let hiddenDuringRequest = isDocumentHidden();
       const onVisibility = (): void => {
@@ -985,8 +988,9 @@ export function createIndexedDbBackend(options?: {
         });
         return;
       }
-      request.addEventListener("upgradeneeded", () => {
+      request.addEventListener("upgradeneeded", (event) => {
         upgradeStarted = true;
+        creatingDatabase = event.oldVersion === 0;
         if (!request.result.objectStoreNames.contains(IDB_STORE)) {
           request.result.createObjectStore(IDB_STORE);
         }
@@ -1057,6 +1061,7 @@ export function createIndexedDbBackend(options?: {
           openRequest: {
             elapsedMs: Math.round(performance.now() - requestStartedAt),
             upgradeStarted,
+            creatingDatabase,
             hiddenDuringRequest,
           },
         });
@@ -1243,6 +1248,13 @@ export function createIndexedDbBackend(options?: {
     get: async (key) => {
       const db = await open();
       if (!db.ok) {
+        // The browser was creating the database for the first time and closed
+        // it again (prod Sm4R8jqe_DSwzOl4: a new visitor's page, 39 ms after
+        // the open). A database that never existed holds nothing, so the read
+        // has its answer. A write that hits the same abort still fails.
+        if (db.openRequest?.creatingDatabase) {
+          return { ok: true, value: null };
+        }
         return db;
       }
       return new Promise<LargeStoreResult<string | null>>((resolve) => {
