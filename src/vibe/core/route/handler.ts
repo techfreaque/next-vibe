@@ -327,6 +327,25 @@ function makeTimeoutRace<T>(promise: Promise<T>, ms: number): Promise<T> {
   });
 }
 
+/** Observe both signals without treating a disconnect as proof of the failure. */
+export function trackHandlerAbort(
+  signal: AbortSignal | undefined,
+  startedAt: number,
+  now: () => number = () => performance.now(),
+): { elapsedMs: () => number | null; stop: () => void } {
+  let elapsedMs: number | null = signal?.aborted ? 0 : null;
+  const onAbort = (): void => {
+    elapsedMs = Math.round(now() - startedAt);
+  };
+  if (elapsedMs === null) {
+    signal?.addEventListener("abort", onAbort, { once: true });
+  }
+  return {
+    elapsedMs: () => elapsedMs,
+    stop: () => signal?.removeEventListener("abort", onAbort),
+  };
+}
+
 /**
  * Node/Bun timers are objects with unref(). Taken as a parameter so the union
  * survives regardless of which setInterval overload the active lib picked.
@@ -908,8 +927,13 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
         cronTaskId,
       );
 
+      const handlerStartedAt = performance.now();
+      const requestAbort = trackHandlerAbort(request?.signal, handlerStartedAt);
+      const toolAbort = trackHandlerAbort(
+        toolExecutionContext.abortSignal,
+        handlerStartedAt,
+      );
       try {
-        const handlerStartedAt = performance.now();
         const runHandler = (): ReturnType<typeof handler> =>
           handler({
             data: validationResult.data.requestData,
@@ -959,6 +983,8 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
                 endpoint.timeoutMs === undefined ? "default" : "endpoint",
               requestAborted: request?.signal.aborted ?? null,
               toolAborted: toolExecutionContext?.abortSignal.aborted ?? null,
+              requestAbortElapsedMs: requestAbort.elapsedMs(),
+              toolAbortElapsedMs: toolAbort.elapsedMs(),
               hasCronTask: cronTaskId !== undefined,
               streamRunId: toolExecutionContext?.streamRunId ?? null,
             },
@@ -1070,6 +1096,8 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
           ...(result.headers && { headers: result.headers }),
         };
       } finally {
+        requestAbort.stop();
+        toolAbort.stop();
         await releaseEndpointHold();
       }
     };
