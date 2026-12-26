@@ -1487,7 +1487,7 @@ export const translations: typeof enTranslations = {
         mimoV26FlashAbliterated:
           "MiMo V2.6 Flash od Xiaomi s odstráneným odmietaním. Je rýchly, spracúva obrázky, volá nástroje a má kontext 1 milión tokenov. Hodí sa na veľké množstvo úloh bez cenzúry. Rýchlosť uprednostňuje pred hĺbkou a zachováva pohľad základného modelu. Pri podobných úlohách stojí viac ako dvojnásobok ceny GLM 5.3 Flash Uncensored.",
         glm54Uncensored:
-          "GLM 5.4, nová vlajková loď Z.ai, bez odmietnutí. Kód, dlhé texty, analýza a nástroje, pred odpoveďou premýšľa. Len text, kontext 131K. Drahší než GLM 5.3 Uncensored, ktorý číta 1M kontextu. Na politické postoje proti hlavnému prúdu zvoľ UncensoredLM.",
+          "GLM 5.4, nová vlajková loď Z.ai, bez odmietnutí. Kód, dlhé texty, analýza a nástroje, pred odpoveďou premýšľa. Rozumie obrázkom, kontext 1M. Drahší než GLM 5.3 Uncensored, ktorý číta len text. Na politické postoje proti hlavnému prúdu zvoľ UncensoredLM.",
         glm53Uncensored:
           "Plný model GLM 5.3 od Z.AI s odstráneným odmietaním. Silná voľba bez cenzúry na programovanie, dlhé texty, analýzu a volanie nástrojov. Kontext má 1 milión tokenov. Pri politike zachováva pohľad základného GLM. Názory mimo hlavného prúdu ponúka UncensoredLM. Model je experimentálny, spracúva len text a je pomalší ako modely Flash. Na bežné úlohy je rýchlejší a lacnejší GLM 5.3 Flash Uncensored.",
         glm53FlashUncensored:
@@ -2101,7 +2101,7 @@ export const translations: typeof enTranslations = {
         seedance25Flash:
           "Seedance 2.5 Flash od ByteDance je rýchly variant Seedance 2.5. Z textu alebo obrázka tvorí videá od 4 do 30 sekúnd so zvukom v 480p alebo 720p. V oboch rozlíšeniach stojí o niečo menej ako plný Seedance 2.5. Umožňuje robiť dlhé zábery lacnejšie. Beží anonymizovane cez Venice.ai. Patrí do otvorenej kategórie. Explicitný obsah nepodporuje.",
         seedance25Uncensored:
-          "Seedance 2.5 od ByteDance bez bežného filtra, poskytovaný cez AI/ML API. Z textu tvorí videá od 4 do 30 sekúnd v 480p alebo 720p, bez zvuku. Ukáže nahotu a zmyselné scény, ktoré bežný Seedance 2.5 odmietne. Explicitný sex vychádza zjemnený a vlastná kontrola ByteDance stále zastaví niektoré klipy; za zastavený klip neplatíte. Patrí do kategórie bez cenzúry, len od 18 rokov.",
+          "Seedance 2.5 od ByteDance bez bežného filtra, poskytovaný cez AI/ML API. Z textu alebo zo štartovacieho obrázka tvorí videá od 4 do 30 sekúnd v 480p alebo 720p, bez zvuku. Ukáže nahotu a zmyselné scény, ktoré bežný Seedance 2.5 odmietne. Explicitný sex vychádza zjemnený a vlastná kontrola ByteDance stále zastaví niektoré klipy; za zastavený klip neplatíte. Patrí do kategórie bez cenzúry, len od 18 rokov.",
         seedance25FlashUncensored:
           "Rýchly Seedance 2.5 Flash bez bežného filtra, poskytovaný cez AI/ML API. Z textu tvorí videá od 4 do 30 sekúnd v 480p, bez zvuku. Rovnakú nahotu a zmyselné scény ako Seedance 2.5 Uncensored zvládne s o niečo slabším pohybom a anatómiou, zato zhruba o štvrtinu lacnejšie. Explicitný sex vychádza zjemnený. Patrí do kategórie bez cenzúry, len od 18 rokov.",
         wan30Uncensored:

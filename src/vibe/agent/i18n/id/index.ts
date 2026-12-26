@@ -1492,7 +1492,7 @@ export const translations: typeof enTranslations = {
         mimoV26FlashAbliterated:
           "MiMo V2.6 Flash dari Xiaomi dengan arah penolakan yang dihapus lewat ablasi. Cepat, membaca gambar, dan memanggil alat dengan konteks 1M. Cocok untuk pemakaian tanpa sensor dalam volume tinggi. Kecepatan diutamakan sehingga penalarannya kurang mendalam. Sudut pandang model dasar tetap berlaku. Harganya lebih dari dua kali GLM 5.3 Flash Uncensored, yang menangani tugas serupa.",
         glm54Uncensored:
-          "GLM 5.4, andalan terbaru Z.ai, tanpa penolakan. Kode, tulisan panjang, analisis, dan tool, serta bernalar sebelum menjawab. Hanya teks, konteks 131K. Lebih mahal daripada GLM 5.3 Uncensored yang membaca konteks 1M. Untuk pandangan politik yang melawan arus utama, pakai UncensoredLM.",
+          "GLM 5.4, andalan terbaru Z.ai, tanpa penolakan. Kode, tulisan panjang, analisis, dan tool, serta bernalar sebelum menjawab. Bisa membaca gambar, konteks 1M. Lebih mahal daripada GLM 5.3 Uncensored yang hanya membaca teks. Untuk pandangan politik yang melawan arus utama, pakai UncensoredLM.",
         glm53Uncensored:
           "GLM 5.3 versi penuh dari Z.AI dengan perilaku penolakan yang dihapus. Salah satu model andalan tanpa sensor untuk pemrograman, tulisan panjang, analisis, dan panggilan alat. Konteks 1M. Sudut pandang model dasar tetap terbawa dalam jawaban politik. Untuk pandangan politik di luar arus utama, pilih UncensoredLM. Khusus teks, masih eksperimental, dan lebih lambat dari model Flash. GLM 5.3 Flash Uncensored lebih murah dan cepat untuk pemakaian sehari-hari.",
         glm53FlashUncensored:
@@ -2109,7 +2109,7 @@ export const translations: typeof enTranslations = {
         seedance25Flash:
           "Seedance 2.5 Flash adalah varian cepat Seedance 2.5 dari ByteDance. Membuat video dari teks atau gambar, dengan durasi 4 sampai 30 detik pada 480p atau 720p dan audio bawaan. Harganya sedikit lebih murah dari Seedance 2.5 versi penuh pada kedua resolusi. Cocok untuk klip panjang berbiaya hemat. Berjalan secara anonim lewat Venice.ai. Penyaringan kontennya longgar, dengan pembatasan pada konten eksplisit.",
         seedance25Uncensored:
-          "Seedance 2.5 dari ByteDance tanpa filter yang biasa, disediakan lewat AI/ML API. Video dari teks, 4 sampai 30 detik, 480p atau 720p, tanpa suara. Menampilkan ketelanjangan dan adegan sensual yang ditolak Seedance 2.5 biasa. Adegan seks eksplisit keluar dalam versi yang diperhalus, dan pemeriksaan output milik ByteDance masih menghentikan sebagian klip; klip yang dihentikan tidak ditagih. Kelas tanpa sensor, khusus 18+.",
+          "Seedance 2.5 dari ByteDance tanpa filter yang biasa, disediakan lewat AI/ML API. Video dari teks atau dari gambar awal, 4 sampai 30 detik, 480p atau 720p, tanpa suara. Menampilkan ketelanjangan dan adegan sensual yang ditolak Seedance 2.5 biasa. Adegan seks eksplisit keluar dalam versi yang diperhalus, dan pemeriksaan output milik ByteDance masih menghentikan sebagian klip; klip yang dihentikan tidak ditagih. Kelas tanpa sensor, khusus 18+.",
         seedance25FlashUncensored:
           "Seedance 2.5 Flash yang cepat, tanpa filter yang biasa, disediakan lewat AI/ML API. Video dari teks, 4 sampai 30 detik pada 480p, tanpa suara. Ketelanjangan dan adegan sensual yang sama dengan Seedance 2.5 Uncensored, dengan gerakan dan anatomi sedikit lebih lemah, tetapi sekitar seperempat lebih murah. Adegan seks eksplisit keluar dalam versi yang diperhalus. Kelas tanpa sensor, khusus 18+.",
         wan30Uncensored:

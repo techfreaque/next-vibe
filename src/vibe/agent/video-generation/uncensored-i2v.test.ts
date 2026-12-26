@@ -35,6 +35,20 @@ describe("uncensored image-to-video models", () => {
     });
   });
 
+  it("Seedance 2.5 Uncensored: text or start frame, no end frame, no audio", () => {
+    const caps = videoGenModelCapabilities(
+      VideoGenModelId.SEEDANCE_2_5_UNCENSORED,
+    );
+    expect(caps).toMatchObject({
+      content: ContentLevel.UNCENSORED,
+      acceptsText: true,
+      requiresImage: false,
+      acceptsStartFrame: true,
+      acceptsEndFrame: false,
+      resolutions: ["480p", "720p"],
+    });
+  });
+
   it("Wan 2.2 Enhanced Uncensored: needs a start frame, no audio, 5 or 8 s", () => {
     const def =
       videoGenModelDefinitions[VideoGenModelId.WAN_2_2_ENHANCED_UNCENSORED];
@@ -66,11 +80,11 @@ describe("uncensored image-to-video models", () => {
         ? (route.pricingByResolution ?? {})
         : {};
     };
-    // POST /video/quote 2026-12-18: wan-3-0 30 s $1.36 / $2.73 / $5.46.
+    // POST /video/quote 2026-12-22: wan-3-0 $0.065 / $0.13 / $0.26 per second.
     expect(rates(VideoGenModelId.WAN_3_0_UNCENSORED)).toEqual({
-      "480p": 4.55,
-      "720p": 9.1,
-      "1080p": 18.2,
+      "480p": 6.5,
+      "720p": 13,
+      "1080p": 26,
     });
     // wan-2-2-enhanced 5 s $0.20 (480p) / $0.40 (720p).
     expect(rates(VideoGenModelId.WAN_2_2_ENHANCED_UNCENSORED)).toEqual({

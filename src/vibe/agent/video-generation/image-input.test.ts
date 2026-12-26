@@ -143,10 +143,11 @@ describe("frames never move a request to another model", () => {
     }
   });
 
-  test("Seedance 2.5 Uncensored + start frame is rejected (T-144)", () => {
-    // It ran on Grok Imagine Video 1.5 Lite, xAI refused, the refusal billed.
+  test("Seedance 2.5 Flash Uncensored + start frame is rejected (T-144)", () => {
+    // Seedance 2.5 Uncensored once ran on Grok Imagine Video 1.5 Lite: xAI
+    // refused, the refusal was billed. Flash is still text only.
     const uncensored = getVideoGenModelById(
-      VideoGenModelId.SEEDANCE_2_5_UNCENSORED,
+      VideoGenModelId.SEEDANCE_2_5_FLASH_UNCENSORED,
     );
     expect(uncensored).toBeDefined();
     if (!uncensored) {
@@ -156,7 +157,7 @@ describe("frames never move a request to another model", () => {
     expect(uncensored.inputs).not.toContain("image");
     expect(resolveVideoGenRouteForFrames(uncensored, START_FRAME)).toBeNull();
     const caps = videoGenModelCapabilities(
-      VideoGenModelId.SEEDANCE_2_5_UNCENSORED,
+      VideoGenModelId.SEEDANCE_2_5_FLASH_UNCENSORED,
     );
     expect(caps?.acceptsStartFrame).toBe(false);
     expect(caps?.acceptsText).toBe(true);
@@ -216,7 +217,7 @@ describe("video capabilities for the AI and the pickers", () => {
       expect(caps.acceptsStartFrame).toBe(true);
     }
     expect(serving.map((caps) => caps.id)).not.toContain(
-      VideoGenModelId.SEEDANCE_2_5_UNCENSORED,
+      VideoGenModelId.SEEDANCE_2_5_FLASH_UNCENSORED,
     );
   });
 
@@ -227,7 +228,7 @@ describe("video capabilities for the AI and the pickers", () => {
       expect(description).toContain(describeVideoGenModelCapabilities(caps));
     }
     const line = describeVideoGenModelCapabilities(
-      videoGenModelCapabilities(VideoGenModelId.SEEDANCE_2_5_UNCENSORED) ??
+      videoGenModelCapabilities(VideoGenModelId.SEEDANCE_2_5_FLASH_UNCENSORED) ??
         listVideoGenModelCapabilities()[0],
     );
     expect(line).toContain("text only");

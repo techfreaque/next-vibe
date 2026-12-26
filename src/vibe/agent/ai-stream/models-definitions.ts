@@ -9299,20 +9299,22 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     },
   },
   [ChatModelId.GLM_5_4_UNCENSORED]: {
-    // Vendor-uncensored GLM 5.4 served only by AI/ML API (announced 2026-12-23,
-    // listed in its public /v1/models as "aimlapi/glm-5.4-uncensored": text
-    // only, tools, reasons, 131,072 context). Hand-kept price from the
-    // announcement mail: $1.40 in / $4.40 out per 1M tokens. Billing uses the
-    // reported usd_spent. GLM is not one of the families AI/ML API closes for
-    // this account.
+    // Vendor-uncensored GLM 5.4 served only by AI/ML API (announced 2026-12-23).
+    // Its public /v1/models lists text and image input, tools and 1,048,576
+    // context. Paid test through the app 2026-12-26: 143,121 input tokens plus
+    // a picture answered correctly from both ends of the text. Hand-kept price
+    // from the announcement mail: $1.40 in / $4.40 out per 1M tokens. The test
+    // was charged $1 in / $0.156 cached / $2 out, the public list price;
+    // billing uses that reported usd_spent. GLM is not one of the families
+    // AI/ML API closes for this account.
     name: "GLM 5.4 Uncensored",
     by: "zAi",
     description: "chat.models.descriptions.glm54Uncensored",
     parameterCount: undefined,
-    contextWindow: 131072,
+    contextWindow: 1048576,
     maxOutputTokens: 131072,
     icon: "si-zdotai",
-    inputs: ["text"],
+    inputs: ["text", "image"],
     outputs: ["text"],
     providers: [
       {
@@ -9332,6 +9334,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
       ModelUtility.CODING,
       ModelUtility.CREATIVE,
       ModelUtility.ANALYSIS,
+      ModelUtility.VISION,
     ],
     supportsTools: true,
     intelligence: IntelligenceLevel.BRILLIANT,

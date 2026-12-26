@@ -3244,9 +3244,9 @@ export const videoGenModelDefinitions: Record<
     parameterCount: undefined,
     contextWindow: 0,
     icon: "video",
-    // Text only until a data-URI first frame is verified on AI/ML API (the
-    // trial animated public image URLs only).
-    inputs: ["text"],
+    // A data-URI start image stayed frame one in the paid test of 2026-12-26
+    // (4 s 480p: $0.4606 = 4 x $0.1139 + $0.005 for the image).
+    inputs: ["text", "image"],
     outputs: ["video"],
     providers: [
       {
@@ -3260,6 +3260,7 @@ export const videoGenModelDefinitions: Record<
         creditCostPerSecond: 11.39, // 480p, the default this route sends
         pricingByResolution: { "480p": 11.39, "720p": 24.5 },
         generateAudio: false,
+        supportedFrameImages: ["first_frame"],
         supportedResolutions: ["480p", "720p"],
         defaultDurationSeconds: 5,
         minDurationSeconds: 4,

@@ -482,6 +482,25 @@ describe("Google video on AI/ML API", () => {
       ),
     ).toEqual({});
   });
+
+  it("Seedance 2.5 Uncensored animates the start image, labelled or not", () => {
+    const start = "data:image/png;base64,AA";
+    for (const frame of [
+      { role: "first" as const, url: start },
+      { url: start },
+    ]) {
+      expect(
+        aimlapiVideoMediaFields("aimlapi/seedance-2.5-uncensored", "16:9", [
+          frame,
+        ]),
+      ).toEqual({ image_url: start });
+    }
+    expect(
+      aimlapiVideoMediaFields("aimlapi/seedance-2.5-flash-uncensored", "16:9", [
+        { role: "first", url: start },
+      ]),
+    ).toEqual({});
+  });
 });
 
 describe("AI/ML API video frame formats (prod Mjg2vnyd0gQvZ43D)", () => {

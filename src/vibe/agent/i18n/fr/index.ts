@@ -1488,7 +1488,7 @@ export const translations: typeof enTranslations = {
         mimoV26FlashAbliterated:
           "MiMo V2.6 Flash de Xiaomi, direction de refus ablatée. Rapide, lit les images, appelle des outils, contexte de 1M. Bien pour le travail sans censure à gros volume, mais il sacrifie la profondeur à la vitesse, et la vision du monde du modèle de base reste. Coûte plus du double de GLM 5.3 Flash Uncensored, qui couvre un terrain similaire.",
         glm54Uncensored:
-          "GLM 5.4, le nouveau modèle phare de Z.ai, sans refus. Code, textes longs, analyse et outils, et il réfléchit avant de répondre. Texte uniquement, contexte de 131K. Plus cher que GLM 5.3 Uncensored, qui lit 1M de contexte. Pour des positions politiques à contre-courant, prenez UncensoredLM.",
+          "GLM 5.4, le nouveau modèle phare de Z.ai, sans refus. Code, textes longs, analyse et outils, et il réfléchit avant de répondre. Il lit les images, contexte de 1M. Plus cher que GLM 5.3 Uncensored, qui ne lit que du texte. Pour des positions politiques à contre-courant, prenez UncensoredLM.",
         glm53Uncensored:
           "Le modèle de raisonnement GLM 5.3 complet de Z.AI, refus retirés. Le poids lourd de la gamme non censurée : code, écriture longue, analyse et outils, contexte de 1M. Refus retirés, vision du monde intacte : en politique, il répond avec le cadrage du GLM de base. Pour des positions politiques à contre-courant, prenez UncensoredLM. Texte uniquement, plus lent que les modèles Flash, encore expérimental. GLM 5.3 Flash Uncensored est l'option quotidienne, moins chère et plus rapide.",
         glm53FlashUncensored:
@@ -2105,7 +2105,7 @@ export const translations: typeof enTranslations = {
         seedance25Flash:
           "Seedance 2.5 Flash de ByteDance, la version rapide de Seedance 2.5. Texte ou image vers vidéo, de 4 à 30 secondes, audio natif, en 480p ou 720p. Un peu moins cher que Seedance 2.5 complet, dans les deux résolutions. De longs plans pour moins cher. Tourne sur Venice.ai, anonymisé. Niveau Ouvert, pas de contenu explicite.",
         seedance25Uncensored:
-          "Seedance 2.5 de ByteDance sans le filtre habituel, servi par AI/ML API. Texte vers vidéo, de 4 à 30 secondes, en 480p ou 720p, sans son. Montre la nudité et les scènes sensuelles que le Seedance 2.5 classique refuse. Les actes sexuels explicites ressortent adoucis, et le contrôle de sortie de ByteDance bloque encore certains clips ; un clip bloqué ne coûte rien. Niveau Non censuré, réservé aux 18 ans et plus.",
+          "Seedance 2.5 de ByteDance sans le filtre habituel, servi par AI/ML API. Vidéo à partir d'un texte ou d'une image de départ, de 4 à 30 secondes, en 480p ou 720p, sans son. Montre la nudité et les scènes sensuelles que le Seedance 2.5 classique refuse. Les actes sexuels explicites ressortent adoucis, et le contrôle de sortie de ByteDance bloque encore certains clips ; un clip bloqué ne coûte rien. Niveau Non censuré, réservé aux 18 ans et plus.",
         seedance25FlashUncensored:
           "Le rapide Seedance 2.5 Flash sans le filtre habituel, servi par AI/ML API. Texte vers vidéo, de 4 à 30 secondes en 480p, sans son. La même nudité et les mêmes scènes sensuelles que Seedance 2.5 Uncensored, avec un mouvement et une anatomie un peu moins aboutis, pour environ un quart de moins. Les actes sexuels explicites ressortent adoucis. Niveau Non censuré, réservé aux 18 ans et plus.",
         wan30Uncensored:

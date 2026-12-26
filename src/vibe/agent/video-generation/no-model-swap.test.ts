@@ -84,7 +84,7 @@ const START = [{ role: "first" as const, url: "https://example.test/a.png" }];
 describe("no video model substitution", () => {
   it("rejects a start image on a text-only model before any charge and lists capable models", async () => {
     const { balance, generate } = await setup();
-    const id = models.VideoGenModelId.SEEDANCE_2_5_UNCENSORED;
+    const id = models.VideoGenModelId.SEEDANCE_2_5_FLASH_UNCENSORED;
     const requested = models.getVideoGenModelById(id);
     if (!requested) {
       return expect(requested).toBeDefined();

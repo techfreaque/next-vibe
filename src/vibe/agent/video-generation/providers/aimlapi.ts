@@ -108,6 +108,9 @@ interface AimlapiVideoFrame {
 
 const isGoogleVeo = (providerModel: string): boolean =>
   providerModel.startsWith("google/veo-");
+/** Takes a first frame in `image_url`; its size sets the clip's shape. */
+const isSeedanceUncensored = (providerModel: string): boolean =>
+  providerModel === "aimlapi/seedance-2.5-uncensored";
 const isGeminiOmni = (providerModel: string): boolean =>
   providerModel.startsWith("google/gemini-omni-");
 
@@ -140,7 +143,7 @@ export function aimlapiVideoResolution(
   return resolution;
 }
 
-/** Aspect ratio + frame fields for the Google families; {} for the rest. */
+/** Aspect ratio + frame fields per model family; {} for text-only routes. */
 export function aimlapiVideoMediaFields(
   providerModel: string,
   aspectRatio: string | undefined,
@@ -151,6 +154,13 @@ export function aimlapiVideoMediaFields(
 > {
   const veo = isGoogleVeo(providerModel);
   const omni = isGeminiOmni(providerModel);
+  if (isSeedanceUncensored(providerModel)) {
+    // Single-image route: an unlabelled picture is the one to animate.
+    const start =
+      frames?.find((frame) => frame.role === "first") ??
+      frames?.find((frame) => frame.role !== "last");
+    return start ? { image_url: start.url } : {};
+  }
   if (!veo && !omni) {
     return {};
   }
