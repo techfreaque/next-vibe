@@ -29,6 +29,16 @@ export default function ReleaseWidget(): JSX.Element {
               ([node, state]) =>
                 `${node} · ${state ? `${state.revision} · ${t("started")} ${state.startedAt}` : t("unavailable")}`,
             ),
+            report.rollbackNodes &&
+              t("release.rollbackNodes", {
+                nodes: report.rollbackNodes.join(", ").toUpperCase(),
+              }),
+            report.migrations === null && t("release.migrationsUnknown"),
+            report.migrations &&
+              report.migrations.length > 0 &&
+              t("release.migrationsSince", {
+                migrations: report.migrations.join(", "),
+              }),
             report.browser && t("release.browser", report.browser),
             report.edge && t("release.edge", report.edge),
           ]

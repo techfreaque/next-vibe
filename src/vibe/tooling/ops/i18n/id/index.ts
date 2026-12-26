@@ -39,7 +39,9 @@ export const translations: typeof enTranslations = {
     commit: "Commit",
     mode: "Tindakan",
     modeDescription:
-      "Verifikasi rilis aktif, periksa atau rilis commit, atau lanjutkan verifikasi.",
+      "Verifikasi rilis aktif, periksa atau rilis commit, lanjutkan rilis atau rollback yang terputus, atau kembali ke image sebelumnya yang tersimpan. Rollback mengosongkan dan memulihkan node satu per satu, lalu memverifikasi keduanya.",
+    commitDescription:
+      "Commit yang diperiksa, dirilis, atau diverifikasi. Untuk rollback, biarkan HEAD agar memakai image tersimpan, atau sebutkan rilis tujuan.",
     checked: "Commit lolos pemeriksaan rilis",
     verified: "Kedua node dan edge terverifikasi",
     complete: "Rilis selesai",
@@ -54,6 +56,22 @@ export const translations: typeof enTranslations = {
     edge: "Respons ke pengguna · 502 {{user502}} · 503 {{user503}} · 504 {{user504}}",
     configMissing: "Konfigurasikan kedua node HA dan perintah verifikasi.",
     locked: "Operasi rilis lain sedang berjalan.",
-    noCheckpoint: "Tidak ada rilis tersimpan untuk commit ini.",
+    noCheckpoint: "Tidak ada rilis atau rollback tersimpan untuk commit ini.",
+    rollbackNodes: "Node dalam rollback: {{nodes}}",
+    migrationsSince:
+      "Database memuat migrasi yang tidak dikenal rilis ini: {{migrations}}. Kode lama berjalan dengan skema baru.",
+    migrationsUnknown:
+      "Tidak dapat memastikan apakah ada migrasi sejak rilis ini. Periksa skema sebelum mengandalkan kode lama.",
+    nodeUnavailable:
+      "Container aplikasi di kedua node tidak dapat dibaca. Langkah ini tidak mengubah apa pun.",
+    noRollbackImage:
+      "Salah satu node tidak punya image rollback tersimpan. Rilis commit yang sudah diperbaiki.",
+    rollbackIsRunning: "Image rollback yang tersimpan sudah berjalan.",
+    rollbackAmbiguous:
+      "Kedua node tidak punya rilis tujuan yang sama. Sebutkan dengan --commit.",
+    rollbackChanged:
+      "Salah satu node kini menjalankan image di luar rollback ini. Mulai rollback baru atau rilis sebuah commit.",
+    rollbackFailed:
+      "Rollback terhenti. Periksa log drain, lalu lanjutkan dengan --mode=resume.",
   },
 };

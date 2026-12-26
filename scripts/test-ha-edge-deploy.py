@@ -258,6 +258,20 @@ esac
         )
         assert proc.returncode != 0 and "keeping s2 running" in proc.stdout, proc.stdout
 
+        # A coordinated rollback pauses for a shed peer, then still needs its own origin.
+        write(root / "logger", ":\n")
+        write(root / "sleep", 'if [ "$1" = 7 ]; then touch released; fi\n')
+        curl = (root / "curl").read_text()
+        (root / "curl").write_text(curl.replace('case "${SHED:-0}" in', '[ ! -f released ] || SHED=0\n    case "${SHED:-0}" in'))
+        for upstream, allowed in (("fixture-peer:3000", True), ("fixture-local:3000", False)):
+            (root / "released").unlink(missing_ok=True)
+            proc = subprocess.run(
+                ["bash", SCRIPTS / "ha-node-drain.sh", "require-serving-peer"],
+                env={**env, "UPSTREAM": upstream, "SHED": "1", "HA_HANDOFF_WAIT": "1", "HA_SHED_SAMPLE_S": "7"},
+                cwd=root, capture_output=True, text=True, timeout=5,
+            )
+            assert (root / "released").exists() and (proc.returncode == 0) == allowed, proc.stdout
+
 
 def verify_archive():
     with tempfile.TemporaryDirectory() as tmp:
@@ -377,6 +391,46 @@ esac
         }[scenario]
 
 
+def verify_rollback_inspection(node, recorded):
+    """`rollback --inspect` reads the pair state and leaves the host alone."""
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        tag = "latest" if node == "s1" else "standby"
+        fallback = "fixture/app:rollback" if node == "s1" else "fixture/app:standby-rollback"
+        (root / "drain").mkdir()
+        (root / "drain" / node).touch()
+        # Any other Docker call, including one naming another container, fails.
+        write(root / "docker", """
+case "$*" in
+  'compose '*config*) printf '{"services":{"app":{"image":"fixture/app:%s"}}}\n' "$TAG";;
+  'inspect '*State.Status*' fixture-app') echo running ;;
+  'inspect '*'{{.Id}}'*' fixture-app') echo container-current ;;
+  'inspect '*'{{.Image}}'*' fixture-app') echo sha256:bad ;;
+  'inspect '*image.revision*' fixture-app') echo badrevision ;;
+  'image inspect '*" $FALLBACK") [ "$RECORDED" = yes ] || exit 1; echo 'sha256:good goodrevision' ;;
+  'exec fixture-pg psql '*'select coalesce(max(created_at), 0)'*) echo 1700 ;;
+  *) echo "unexpected docker $*" >&2; exit 5 ;;
+esac
+""")
+        before = sorted(str(path) for path in root.rglob("*"))
+        proc = subprocess.run(
+            ["bash", "-c", (SCRIPTS / "ha-rollback-app.sh").read_text(), "rollback", "--inspect"],
+            env={
+                "PATH": str(root) + ":" + os.environ["PATH"], "HA_NODE_ENV": "/dev/null", "HA_NODE": node,
+                "HA_APP_DIR": str(root), "HA_APP_CONTAINER": "fixture-app", "HA_LOCAL_PG": "fixture-pg",
+                "HA_COMPOSE_PROJECT": "fixture-project", "HA_CADDY_DRAIN_DIR": str(root / "drain"),
+                "TAG": tag, "FALLBACK": fallback, "RECORDED": recorded,
+            }, cwd=root, capture_output=True, text=True, timeout=10,
+        )
+        assert proc.returncode == 0, proc.stderr
+        assert proc.stdout.splitlines() == [
+            "running\tsha256:bad\tbadrevision\trunning",
+            "rollback\tsha256:good\tgoodrevision" if recorded == "yes" else "rollback\t-\t-",
+            "drained\tyes", "applied\t1700",
+        ], proc.stdout
+        assert sorted(str(path) for path in root.rglob("*")) == before
+
+
 verify_preflight_settles()
 verify_required_peer()
 verify_archive()
@@ -395,4 +449,6 @@ print("PASS release drivers: healthy roll, rollback, redeploy and rejection of u
 for node in ("s1", "s2"):
     for scenario in ("success", "existing-drain", "missing-peer", "failed-drain", "lost-peer", "failed-canary"):
         verify_manual_rollback(node, scenario)
+    for recorded in ("yes", "no"):
+        verify_rollback_inspection(node, recorded)
 print("PASS HA rollback handoff, drain ownership and canary receipts on both nodes")

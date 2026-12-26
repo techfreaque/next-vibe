@@ -40,7 +40,9 @@ export const translations: typeof enTranslations = {
     commit: "Commit",
     mode: "Azione",
     modeDescription:
-      "Verifica il rilascio attivo, controlla o distribuisci un commit oppure riprendi la verifica.",
+      "Verifica il rilascio attivo, controlla o distribuisci un commit, riprendi una distribuzione o un ripristino interrotto oppure torna all’immagine precedente salvata. Il ripristino svuota e ripristina un nodo alla volta, poi verifica entrambi.",
+    commitDescription:
+      "Commit da controllare, distribuire o verificare. Per un ripristino lascia HEAD per usare l’immagine salvata, oppure indica la versione a cui tornare.",
     checked: "Il commit ha superato i controlli di rilascio",
     verified: "Entrambi i nodi e i punti di ingresso sono verificati",
     complete: "Rilascio completato",
@@ -58,6 +60,22 @@ export const translations: typeof enTranslations = {
     edge: "Risposte agli utenti · 502 {{user502}} · 503 {{user503}} · 504 {{user504}}",
     configMissing: "Configura entrambi i nodi HA e i comandi di verifica.",
     locked: "È in corso un’altra operazione di rilascio.",
-    noCheckpoint: "Nessun rilascio salvato per questo commit.",
+    noCheckpoint: "Nessun rilascio o ripristino salvato per questo commit.",
+    rollbackNodes: "Nodi interessati dal ripristino: {{nodes}}",
+    migrationsSince:
+      "Il database contiene migrazioni che questa versione non conosce: {{migrations}}. Il codice precedente gira sullo schema nuovo.",
+    migrationsUnknown:
+      "Impossibile stabilire se ci sono state migrazioni dopo questa versione. Controlla lo schema prima di affidarti al codice precedente.",
+    nodeUnavailable:
+      "Impossibile leggere i container dell’app su entrambi i nodi. Questo passaggio non ha modificato nulla.",
+    noRollbackImage:
+      "Un nodo non ha un’immagine di ripristino salvata. Distribuisci invece un commit corretto.",
+    rollbackIsRunning: "L’immagine di ripristino salvata è già in esecuzione.",
+    rollbackAmbiguous:
+      "I nodi non hanno una versione comune a cui tornare. Indicala con --commit.",
+    rollbackChanged:
+      "Un nodo esegue ora un’immagine estranea a questo ripristino. Avviane uno nuovo o distribuisci un commit.",
+    rollbackFailed:
+      "Il ripristino si è fermato. Controlla il log di svuotamento, poi continua con --mode=resume.",
   },
 };

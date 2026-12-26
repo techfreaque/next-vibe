@@ -47,6 +47,7 @@ const { POST } = createEndpoint({
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXT,
         label: "release.commit",
+        description: "release.commitDescription",
         schema: z.string().trim().min(1).max(128).default("HEAD"),
       }),
       mode: requestField(scopedTranslation, {
@@ -54,7 +55,9 @@ const { POST } = createEndpoint({
         fieldType: FieldDataType.TEXT,
         label: "release.mode",
         description: "release.modeDescription",
-        schema: z.enum(["verify", "check", "roll", "resume"]).default("verify"),
+        schema: z
+          .enum(["verify", "check", "roll", "resume", "rollback"])
+          .default("verify"),
       }),
       report: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
@@ -66,7 +69,11 @@ const { POST } = createEndpoint({
   errorTypes: opsErrorTypes,
   successTypes: { title: "release.title", description: "release.description" },
   examples: {
-    requests: { verify: {}, check: { mode: "check", commit: "HEAD" } },
+    requests: {
+      verify: {},
+      check: { mode: "check", commit: "HEAD" },
+      rollback: { mode: "rollback" },
+    },
     responses: {
       check: {
         report: {

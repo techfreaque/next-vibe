@@ -5,10 +5,12 @@ import { dirname, join } from "node:path";
 
 import type { z } from "zod";
 
-import { releaseJournalSchema } from "./schema";
+import { releaseJournalSchema, rollbackRecordSchema } from "./schema";
 
 export type ReleaseJournal = z.infer<typeof releaseJournalSchema>;
 export type ReleaseStep = NonNullable<ReleaseJournal["steps"]>[number];
+
+export type RollbackRecord = z.infer<typeof rollbackRecordSchema>;
 
 /** One record per commit, shared by `ops-deploy` and `image-push`. */
 export function releaseJournalPath(root: string, revision: string): string {
@@ -23,14 +25,45 @@ export function readReleaseJournal(path: string): ReleaseJournal | null {
   }
 }
 
+function writeRecord(
+  path: string,
+  record: ReleaseJournal | RollbackRecord,
+): void {
+  mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
+  const pending = `${path}.${process.pid}.pending`;
+  writeFileSync(pending, JSON.stringify(record), { mode: 0o600 });
+  renameSync(pending, path);
+}
+
 export function writeReleaseJournal(
   path: string,
   journal: ReleaseJournal,
 ): void {
-  mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
-  const pending = `${path}.${process.pid}.pending`;
-  writeFileSync(pending, JSON.stringify(journal), { mode: 0o600 });
-  renameSync(pending, path);
+  writeRecord(path, journal);
+}
+
+/** The rollback record sits beside the release journals of `directory`. */
+function rollbackRecordPath(directory: string): string {
+  return join(directory, "rollback.json");
+}
+
+/** The rollback that still has to finish or be verified, if any. */
+export function readOpenRollback(directory: string): RollbackRecord | null {
+  let raw: string;
+  try {
+    raw = readFileSync(rollbackRecordPath(directory), "utf8");
+  } catch {
+    return null;
+  }
+  const record = rollbackRecordSchema.parse(JSON.parse(raw));
+  return record.verifiedAt || record.supersededAt ? null : record;
+}
+
+export function writeRollbackRecord(
+  directory: string,
+  record: RollbackRecord,
+): void {
+  writeRecord(rollbackRecordPath(directory), record);
 }
 
 /** Creates the record on first use, so a direct image-push is resumable too. */
@@ -39,6 +72,15 @@ export function beginReleaseJournal(
   revision: string,
   tag: string | undefined,
 ): ReleaseJournal {
+  // A forward rollout replaces what the rollback left: resuming it later would
+  // undo the new release.
+  const rollback = readOpenRollback(dirname(path));
+  if (rollback) {
+    writeRollbackRecord(dirname(path), {
+      ...rollback,
+      supersededAt: new Date().toISOString(),
+    });
+  }
   const existing = readReleaseJournal(path);
   if (existing && existing.revision === revision) {
     return existing;

@@ -38,7 +38,9 @@ export const translations: typeof enTranslations = {
     commit: "Commit",
     mode: "Akcia",
     modeDescription:
-      "Overte živé nasadenie, skontrolujte alebo nasaďte commit, prípadne pokračujte v overovaní.",
+      "Overte živé nasadenie, skontrolujte alebo nasaďte commit, pokračujte v prerušenom nasadení či návrate alebo sa vráťte k uloženému predchádzajúcemu obrazu. Návrat vyprázdni a obnoví uzly po jednom a potom overí oba.",
+    commitDescription:
+      "Commit na kontrolu, nasadenie alebo overenie. Pri návrate nechajte HEAD, použije sa uložený obraz, alebo zadajte verziu, ku ktorej sa chcete vrátiť.",
     checked: "Commit prešiel kontrolou nasadenia",
     verified: "Oba uzly aj vstupné body boli overené",
     complete: "Nasadenie je hotové",
@@ -54,6 +56,23 @@ export const translations: typeof enTranslations = {
     edge: "Odpovede používateľom · 502 {{user502}} · 503 {{user503}} · 504 {{user504}}",
     configMissing: "Nakonfigurujte oba HA uzly a overovacie príkazy.",
     locked: "Prebieha iná operácia nasadenia.",
-    noCheckpoint: "Pre tento commit nie je uložené nasadenie.",
+    noCheckpoint:
+      "Pre tento commit nie je uložené žiadne nasadenie ani návrat.",
+    rollbackNodes: "Uzly zahrnuté do návratu: {{nodes}}",
+    migrationsSince:
+      "Databáza obsahuje migrácie, ktoré táto verzia nepozná: {{migrations}}. Starší kód beží na novšej schéme.",
+    migrationsUnknown:
+      "Nepodarilo sa zistiť, či od tejto verzie prebehli migrácie. Skontrolujte schému, kým sa spoľahnete na starší kód.",
+    nodeUnavailable:
+      "Kontajnery aplikácie na oboch uzloch sa nepodarilo prečítať. Tento krok nič nezmenil.",
+    noRollbackImage:
+      "Jeden z uzlov nemá uložený obraz na návrat. Nasaďte radšej opravený commit.",
+    rollbackIsRunning: "Uložený obraz na návrat už beží.",
+    rollbackAmbiguous:
+      "Uzly nemajú spoločnú verziu, ku ktorej sa dá vrátiť. Zadajte ju cez --commit.",
+    rollbackChanged:
+      "Na jednom z uzlov teraz beží obraz mimo tohto návratu. Začnite nový návrat alebo nasaďte commit.",
+    rollbackFailed:
+      "Návrat sa zastavil. Pozrite si záznam vyprázdňovania a pokračujte s --mode=resume.",
   },
 };

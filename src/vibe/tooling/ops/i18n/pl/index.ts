@@ -40,7 +40,9 @@ export const translations: typeof enTranslations = {
     commit: "Commit",
     mode: "Działanie",
     modeDescription:
-      "Zweryfikuj bieżące wdrożenie, sprawdź lub wdróż commit albo wznów weryfikację.",
+      "Zweryfikuj bieżące wdrożenie, sprawdź lub wdróż commit, wznów przerwane wdrożenie albo wycofanie lub wróć do zapisanego poprzedniego obrazu. Wycofanie opróżnia i przywraca węzły po kolei, a potem sprawdza oba.",
+    commitDescription:
+      "Commit do sprawdzenia, wdrożenia lub weryfikacji. Przy wycofaniu zostaw HEAD, aby użyć zapisanego obrazu, albo podaj wersję, do której chcesz wrócić.",
     checked: "Commit przeszedł kontrolę wdrożeniową",
     verified: "Zweryfikowano oba węzły i punkty brzegowe",
     complete: "Wdrożenie zakończone",
@@ -56,6 +58,22 @@ export const translations: typeof enTranslations = {
     edge: "Odpowiedzi dla użytkowników · 502 {{user502}} · 503 {{user503}} · 504 {{user504}}",
     configMissing: "Skonfiguruj oba węzły HA oraz polecenia weryfikacji.",
     locked: "Trwa inna operacja wdrożeniowa.",
-    noCheckpoint: "Brak zapisanego wdrożenia dla tego commita.",
+    noCheckpoint: "Brak zapisanego wdrożenia lub wycofania dla tego commita.",
+    rollbackNodes: "Węzły objęte wycofaniem: {{nodes}}",
+    migrationsSince:
+      "Baza zawiera migracje, których ta wersja nie zna: {{migrations}}. Starszy kod działa na nowszym schemacie.",
+    migrationsUnknown:
+      "Nie udało się ustalić, czy od tej wersji uruchomiono migracje. Sprawdź schemat, zanim zaufasz starszemu kodowi.",
+    nodeUnavailable:
+      "Nie udało się odczytać kontenerów aplikacji na obu węzłach. Ten krok niczego nie zmienił.",
+    noRollbackImage:
+      "Jeden z węzłów nie ma zapisanego obrazu do wycofania. Wdróż poprawiony commit.",
+    rollbackIsRunning: "Zapisany obraz do wycofania już działa.",
+    rollbackAmbiguous:
+      "Węzły nie mają wspólnej wersji, do której można wrócić. Podaj ją w --commit.",
+    rollbackChanged:
+      "Na jednym z węzłów działa teraz obraz spoza tego wycofania. Zacznij nowe wycofanie albo wdróż commit.",
+    rollbackFailed:
+      "Wycofanie zatrzymało się. Sprawdź log opróżniania węzła i kontynuuj z --mode=resume.",
   },
 };

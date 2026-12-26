@@ -40,7 +40,9 @@ export const translations: typeof enTranslations = {
     commit: "Commit",
     mode: "Aktion",
     modeDescription:
-      "Live-Release verifizieren, Commit prüfen, ausrollen oder die Verifikation fortsetzen.",
+      "Live-Release verifizieren, Commit prüfen oder ausrollen, unterbrochenes Rollout oder Rollback fortsetzen oder auf das gespeicherte vorherige Image zurückgehen. Das Rollback leert und erneuert einen Knoten nach dem anderen und prüft dann beide.",
+    commitDescription:
+      "Commit zum Prüfen, Ausrollen oder Verifizieren. Beim Rollback steht HEAD für das gespeicherte Image. Alternativ das gewünschte Release angeben.",
     checked: "Commit hat die Freigabeprüfung bestanden",
     verified: "Beide Knoten und Edges verifiziert",
     complete: "Release abgeschlossen",
@@ -58,6 +60,23 @@ export const translations: typeof enTranslations = {
     edge: "Antworten an Nutzer · 502 {{user502}} · 503 {{user503}} · 504 {{user504}}",
     configMissing: "Konfiguriere beide HA-Knoten sowie die Prüfkommandos.",
     locked: "Ein Release-Vorgang läuft bereits.",
-    noCheckpoint: "Für diesen Commit gibt es kein gespeichertes Release.",
+    noCheckpoint:
+      "Für diesen Commit ist weder ein Release noch ein Rollback gespeichert.",
+    rollbackNodes: "Vom Rollback betroffen: {{nodes}}",
+    migrationsSince:
+      "Die Datenbank enthält Migrationen, die dieses Release nicht kennt: {{migrations}}. Der ältere Code läuft mit dem neueren Schema.",
+    migrationsUnknown:
+      "Unklar, ob seit diesem Release Migrationen liefen. Prüfe das Schema, bevor du dich auf den älteren Code verlässt.",
+    nodeUnavailable:
+      "Die App-Container beider Knoten waren nicht lesbar. Dieser Schritt hat nichts verändert.",
+    noRollbackImage:
+      "Einem Knoten fehlt das gespeicherte Rollback-Image. Rolle stattdessen einen korrigierten Commit aus.",
+    rollbackIsRunning: "Das gespeicherte Rollback-Image läuft bereits.",
+    rollbackAmbiguous:
+      "Die Knoten haben kein gemeinsames Release für das Rollback. Gib es mit --commit an.",
+    rollbackChanged:
+      "Auf einem Knoten läuft inzwischen ein anderes Image. Starte ein neues Rollback oder rolle einen Commit aus.",
+    rollbackFailed:
+      "Das Rollback wurde angehalten. Prüfe das Drain-Protokoll und setze es mit --mode=resume fort.",
   },
 };

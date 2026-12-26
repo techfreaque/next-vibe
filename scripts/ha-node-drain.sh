@@ -823,7 +823,13 @@ archive_app_logs() (
   ls -1t "$dir"/app-*.log.gz 2>/dev/null | tail -n +$((keep + 1)) | xargs -r rm -f
 )
 
+# HA_HANDOFF_WAIT=1 (`ops-deploy --mode=rollback`): a shed peer pauses the
+# handoff until its release, as in a coordinated roll. Otherwise it refuses.
 require_serving_peer() {
+  if [ "${HA_HANDOFF_WAIT:-0}" = 1 ]; then
+    wait_for_serving_peer
+    return 0
+  fi
   peer_edge_serves_own_retry --required || die "$PEER is not serving its own traffic; keeping $NODE running"
   require_unshed "$PEER" --ready
 }

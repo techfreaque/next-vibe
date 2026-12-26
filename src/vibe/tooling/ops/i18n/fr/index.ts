@@ -40,7 +40,9 @@ export const translations: typeof enTranslations = {
     commit: "Commit",
     mode: "Action",
     modeDescription:
-      "Vérifiez le déploiement en cours, contrôlez ou déployez un commit, ou reprenez la vérification.",
+      "Vérifiez le déploiement en cours, contrôlez ou déployez un commit, reprenez un déploiement ou un retour arrière interrompu, ou revenez à l’image précédente enregistrée. Le retour arrière vide et restaure un nœud à la fois, puis vérifie les deux.",
+    commitDescription:
+      "Commit à contrôler, déployer ou vérifier. Pour un retour arrière, laissez HEAD pour utiliser l’image enregistrée ou indiquez la version à rétablir.",
     checked: "Le commit a passé les contrôles de déploiement",
     verified: "Les deux nœuds et points d’entrée ont été vérifiés",
     complete: "Déploiement terminé",
@@ -58,6 +60,24 @@ export const translations: typeof enTranslations = {
     configMissing:
       "Configurez les deux nœuds HA et les commandes de vérification.",
     locked: "Une autre opération de déploiement est en cours.",
-    noCheckpoint: "Aucun déploiement enregistré pour ce commit.",
+    noCheckpoint:
+      "Aucun déploiement ni retour arrière enregistré pour ce commit.",
+    rollbackNodes: "Nœuds concernés par le retour arrière : {{nodes}}",
+    migrationsSince:
+      "La base contient des migrations inconnues de cette version : {{migrations}}. L’ancien code tourne sur le nouveau schéma.",
+    migrationsUnknown:
+      "Impossible de savoir si des migrations ont eu lieu depuis cette version. Contrôlez le schéma avant de vous fier à l’ancien code.",
+    nodeUnavailable:
+      "Impossible de lire les conteneurs de l’application sur les deux nœuds. Cette étape n’a rien modifié.",
+    noRollbackImage:
+      "Un nœud n’a pas d’image de retour arrière enregistrée. Déployez plutôt un commit corrigé.",
+    rollbackIsRunning:
+      "L’image de retour arrière enregistrée est déjà en service.",
+    rollbackAmbiguous:
+      "Les nœuds n’ont pas de version commune à rétablir. Précisez-la avec --commit.",
+    rollbackChanged:
+      "Un nœud exécute désormais une image étrangère à ce retour arrière. Lancez-en un nouveau ou déployez un commit.",
+    rollbackFailed:
+      "Le retour arrière s’est arrêté. Consultez le journal de drainage, puis continuez avec --mode=resume.",
   },
 };

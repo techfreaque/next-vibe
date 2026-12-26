@@ -40,7 +40,9 @@ export const translations: typeof enTranslations = {
     commit: "Commit",
     mode: "Acción",
     modeDescription:
-      "Verifica el despliegue activo, comprueba un commit, despliega o reanuda la verificación.",
+      "Verifica el despliegue activo, comprueba o despliega un commit, reanuda un despliegue o una reversión a medias, o vuelve a la imagen anterior guardada. La reversión vacía y restaura un nodo cada vez y después verifica ambos.",
+    commitDescription:
+      "Commit que se comprueba, despliega o verifica. Para revertir, deja HEAD y se usará la imagen guardada, o indica la versión a la que quieres volver.",
     checked: "El commit superó los controles de despliegue",
     verified: "Se verificaron los dos nodos y puntos de entrada",
     complete: "Despliegue completo",
@@ -57,6 +59,23 @@ export const translations: typeof enTranslations = {
     edge: "Respuestas a usuarios · 502 {{user502}} · 503 {{user503}} · 504 {{user504}}",
     configMissing: "Configura ambos nodos HA y los comandos de verificación.",
     locked: "Hay otra operación de despliegue en curso.",
-    noCheckpoint: "No hay un despliegue guardado para este commit.",
+    noCheckpoint:
+      "No hay ningún despliegue ni reversión guardados para este commit.",
+    rollbackNodes: "Nodos de la reversión: {{nodes}}",
+    migrationsSince:
+      "La base de datos tiene migraciones que esta versión no conoce: {{migrations}}. El código anterior funciona con el esquema nuevo.",
+    migrationsUnknown:
+      "No se pudo saber si hubo migraciones desde esta versión. Revisa el esquema antes de confiar en el código anterior.",
+    nodeUnavailable:
+      "No se pudieron leer los contenedores de la aplicación en ambos nodos. Este paso no cambió nada.",
+    noRollbackImage:
+      "Un nodo no tiene imagen de reversión guardada. Despliega un commit corregido.",
+    rollbackIsRunning: "La imagen de reversión guardada ya está en ejecución.",
+    rollbackAmbiguous:
+      "Los nodos no comparten una versión a la que volver. Indícala con --commit.",
+    rollbackChanged:
+      "Un nodo ejecuta ahora una imagen ajena a esta reversión. Inicia otra reversión o despliega un commit.",
+    rollbackFailed:
+      "La reversión se detuvo. Revisa el registro de drenaje y continúa con --mode=resume.",
   },
 };

@@ -1,7 +1,7 @@
 import "server-only";
 
 import { spawnSync } from "node:child_process";
-import { constants } from "node:fs";
+import { constants, mkdtempSync, rmSync } from "node:fs";
 import {
   access,
   mkdir,
@@ -30,12 +30,28 @@ import { z } from "zod";
 import { smokeEdge } from "../../image-push/browser-smoke";
 import imagePush from "../../image-push/definition";
 import { imagePushEnv } from "../../image-push/env";
-import { loadHaDeployConfig } from "../../image-push/ha-config";
+import {
+  type HaDeployConfig,
+  loadHaDeployConfig,
+} from "../../image-push/ha-config";
+import { scopedTranslation as imagePushTranslation } from "../../image-push/i18n";
+import { MIGRATION_JOURNAL_REL } from "../../image-push/migration-journal";
 import { ImagePushRepository } from "../../image-push/repository";
+import {
+  HA_NODES,
+  migrationsSince,
+  planRollback,
+  rollbackStillApplies,
+} from "../../image-push/rollback";
 import { tools as imagePushTools } from "../../image-push/route";
 import { scopedTranslation } from "../i18n";
 import { execOpsCommand } from "../source-reader";
 import type { ReleaseRequest, ReleaseResponse } from "./definition";
+import {
+  readOpenRollback,
+  type RollbackRecord,
+  writeRollbackRecord,
+} from "./journal";
 import { edgeReportSchema, releaseJournalSchema } from "./schema";
 
 type ReleaseContext = {
@@ -56,6 +72,29 @@ function blocked(report: Report): ResponseType<ReleaseResponse> {
 
 export function runningReleaseMatches(revision: string, nodes: Nodes): boolean {
   return nodes.s1?.revision === revision && nodes.s2?.revision === revision;
+}
+
+/** Whether `--mode=resume` means this unfinished rollback. */
+export function resumesRollback(
+  record: RollbackRecord | null,
+  commit: string,
+  revision: string,
+): record is RollbackRecord {
+  return (
+    record !== null &&
+    (commit === "HEAD" ||
+      record.revision === revision ||
+      HA_NODES.some((node) => record.nodes[node]?.fromRevision === revision))
+  );
+}
+
+function rollbackDetails(
+  record: RollbackRecord,
+): Pick<Report, "rollbackNodes" | "migrations"> {
+  return {
+    rollbackNodes: HA_NODES.filter((node) => record.nodes[node]),
+    migrations: record.migrations,
+  };
 }
 
 async function writeAtomic(path: string, value: string): Promise<void> {
@@ -102,6 +141,110 @@ export async function runRelease(
       : result;
   }
 
+  /** drizzle's journal as committed in `commit`, or null. */
+  async function migrationJournal(commit: string): Promise<string | null> {
+    return await execOpsCommand(
+      "git",
+      ["show", `${commit}:./${MIGRATION_JOURNAL_REL}`],
+      { signal: abortSignal, maxBuffer: 64 * 1024 * 1024 },
+    ).then(
+      ({ stdout }) => stdout,
+      () => null,
+    );
+  }
+
+  /** Starts or continues a rollback up to the point where both nodes serve. */
+  async function rollBack(
+    config: HaDeployConfig,
+    directory: string,
+    revision: string,
+  ): Promise<{ record: RollbackRecord } | { report: Report }> {
+    const requested = request.commit === "HEAD" ? undefined : revision;
+    const scripts = mkdtempSync(join(directory, "ha-scripts-"));
+    try {
+      if (!ImagePushRepository.exportHaScripts("HEAD", scripts)) {
+        return {
+          report: { revision, status: "blocked", reason: "rollbackFailed" },
+        };
+      }
+      const pair = await ImagePushRepository.inspectPair(config, scripts);
+      const unfinished = readOpenRollback(directory);
+      let record =
+        unfinished &&
+        (request.mode === "resume" ||
+          ((!requested || requested === unfinished.revision) &&
+            rollbackStillApplies(unfinished.revision, unfinished.nodes, pair)))
+          ? unfinished
+          : null;
+      if (!record) {
+        const plan = planRollback(pair, requested);
+        if (!plan.ok) {
+          return {
+            report: { revision, status: "blocked", reason: plan.reason },
+          };
+        }
+        const newer = HA_NODES.flatMap((node) => {
+          const from = plan.nodes[node]?.fromRevision;
+          return from ? [from] : [];
+        });
+        const [target, ...journals] = await Promise.all(
+          [plan.revision, ...newer, "HEAD"].map(migrationJournal),
+        );
+        record = {
+          revision: plan.revision,
+          startedAt: new Date().toISOString(),
+          nodes: plan.nodes,
+          migrations: migrationsSince(
+            target ?? null,
+            journals,
+            pair.s1?.appliedThrough ?? pair.s2?.appliedThrough ?? null,
+          ),
+        };
+        writeRollbackRecord(directory, record);
+      }
+      const details = rollbackDetails(record);
+      if (record.migrations === null) {
+        logger.warn(t("release.migrationsUnknown"));
+      } else if (record.migrations.length > 0) {
+        logger.warn(
+          t("release.migrationsSince", {
+            migrations: record.migrations.join(", "),
+          }),
+        );
+      }
+      const { nodes } = record;
+      const restored = HA_NODES.every(
+        (node) =>
+          !nodes[node] || pair[node]?.running.id === nodes[node].toImage,
+      );
+      if (!record.rolledAt || !restored) {
+        const reason = await ImagePushRepository.rollbackPair(
+          config,
+          scripts,
+          record.revision,
+          record.nodes,
+          logger,
+          imagePushTranslation.scopedT(locale).t,
+        );
+        if (reason) {
+          return {
+            report: {
+              revision: record.revision,
+              status: "blocked",
+              reason,
+              ...details,
+            },
+          };
+        }
+        record = { ...record, rolledAt: new Date().toISOString() };
+        writeRollbackRecord(directory, record);
+      }
+      return { record };
+    } finally {
+      rmSync(scripts, { recursive: true, force: true });
+    }
+  }
+
   try {
     const { stdout } = await execOpsCommand(
       "git",
@@ -113,7 +256,7 @@ export async function runRelease(
       ],
       { signal: abortSignal },
     );
-    const revision = healthRevisionSchema.parse(stdout.trim());
+    let revision = healthRevisionSchema.parse(stdout.trim());
     if (request.mode === "check") {
       return await push(revision, true);
     }
@@ -122,7 +265,7 @@ export async function runRelease(
     const edgeReport = imagePushEnv.VIBE_OPS_DEPLOY_EDGE_REPORT;
     if (
       !smoke ||
-      ((request.mode === "roll" || request.mode === "resume") && !edgeReport) ||
+      (request.mode !== "verify" && !edgeReport) ||
       !imagePushEnv.SSH_SERVER ||
       !imagePushEnv.SSH_SERVER2 ||
       !imagePushEnv.SSH_DEPLOY_SCRIPT ||
@@ -193,10 +336,26 @@ export async function runRelease(
         });
       }
 
+      let rollback: RollbackRecord | null = null;
+      if (
+        request.mode === "rollback" ||
+        (request.mode === "resume" &&
+          resumesRollback(readOpenRollback(stateDir), request.commit, revision))
+      ) {
+        const result = await rollBack(config, stateDir, revision);
+        if ("report" in result) {
+          return blocked({ ...result.report, nodes: await readNodes() });
+        }
+        rollback = result.record;
+        revision = rollback.revision;
+      }
+      const details = rollback ? rollbackDetails(rollback) : {};
+
       const path = join(stateDir, `${revision}.json`);
-      const rolls = request.mode === "roll" || request.mode === "resume";
+      const rolls =
+        !rollback && (request.mode === "roll" || request.mode === "resume");
       let journal = rolls ? await readJournal(path) : null;
-      if (request.mode === "resume" && !journal) {
+      if (rolls && request.mode === "resume" && !journal) {
         return fail({
           message: t("release.noCheckpoint"),
           errorType: ErrorResponseTypes.NOT_FOUND,
@@ -259,6 +418,7 @@ export async function runRelease(
         return blocked({
           revision,
           nodes,
+          ...details,
           status: "blocked",
           reason:
             journal && !journal.rolledAt ? "interruptedRoll" : "nodeMismatch",
@@ -277,6 +437,7 @@ export async function runRelease(
           revision,
           nodes,
           browser,
+          ...details,
           status: "blocked",
           reason: "browserFailed",
         });
@@ -291,12 +452,14 @@ export async function runRelease(
           revision,
           nodes: confirmed,
           browser,
+          ...details,
           status: "blocked",
           reason: "nodeMismatch",
         });
       }
 
-      if (!journal || !edgeReport) {
+      const startedAt = rollback?.startedAt ?? journal?.startedAt;
+      if (!startedAt || !edgeReport) {
         return success({
           report: { revision, nodes, browser, status: "verified" },
         });
@@ -306,7 +469,7 @@ export async function runRelease(
       try {
         const { stdout: report } = await execOpsCommand(
           edgeReport,
-          [journal.startedAt, verifiedAt, "--json"],
+          [startedAt, verifiedAt, "--json"],
           { signal: abortSignal },
         );
         edge = edgeReportSchema.parse(JSON.parse(report));
@@ -319,6 +482,7 @@ export async function runRelease(
           revision,
           nodes,
           browser,
+          ...details,
           status: "blocked",
           reason: "edgeReportFailed",
         });
@@ -327,10 +491,27 @@ export async function runRelease(
       if (marker) {
         await writeAtomic(resolve(root, marker), `${revision}\n`);
       }
-      await writeAtomic(path, JSON.stringify({ ...journal, verifiedAt }));
+      if (rollback) {
+        ImagePushRepository.recordDeployedSha(
+          revision,
+          revision.slice(0, 10),
+          logger,
+          imagePushTranslation.scopedT(locale).t,
+        );
+        writeRollbackRecord(stateDir, { ...rollback, verifiedAt });
+      } else {
+        await writeAtomic(path, JSON.stringify({ ...journal, verifiedAt }));
+      }
 
       return success({
-        report: { revision, nodes, browser, edge, status: "complete" },
+        report: {
+          revision,
+          nodes,
+          browser,
+          edge,
+          ...details,
+          status: "complete",
+        },
       });
     } finally {
       await lock.close();

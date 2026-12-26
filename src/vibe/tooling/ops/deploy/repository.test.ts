@@ -7,12 +7,14 @@ import { expect, it } from "bun:test";
 import {
   beginReleaseJournal,
   markReleaseRolled,
+  readOpenRollback,
   readReleaseJournal,
   recordReleaseStep,
   releaseJournalPath,
+  writeRollbackRecord,
 } from "./journal";
 
-import { runningReleaseMatches } from "./repository";
+import { resumesRollback, runningReleaseMatches } from "./repository";
 
 it("requires both running nodes to match the requested release", () => {
   const revision = "0123456789abcdef0123456789abcdef01234567";
@@ -43,6 +45,52 @@ it("records a direct image-push release so resume can find it", () => {
     markReleaseRolled(path);
     expect(readReleaseJournal(path)?.rolledAt).toBeDefined();
     expect(readReleaseJournal(path)?.steps).toEqual(["built", "s1Deployed"]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+it("resumes an open rollback until it is verified or a new rollout replaces it", () => {
+  const dir = mkdtempSync(join(tmpdir(), "rollback-"));
+  const good = "a".repeat(40);
+  const bad = "b".repeat(40);
+  const other = "c".repeat(40);
+  const record = {
+    revision: good,
+    startedAt: "2026-12-26T00:00:00.000Z",
+    nodes: {
+      s2: {
+        fromImage: `sha256:${"1".repeat(64)}`,
+        fromRevision: bad,
+        toImage: `sha256:${"2".repeat(64)}`,
+      },
+    },
+    migrations: null,
+  };
+  try {
+    expect(resumesRollback(readOpenRollback(dir), "HEAD", other)).toBe(false);
+    writeRollbackRecord(dir, record);
+    const open = readOpenRollback(dir);
+    expect(open).toEqual(record);
+    expect(resumesRollback(open, "HEAD", other)).toBe(true);
+    expect(resumesRollback(open, good, good)).toBe(true);
+    expect(resumesRollback(open, bad, bad)).toBe(true);
+    expect(resumesRollback(open, other, other)).toBe(false);
+
+    writeRollbackRecord(dir, {
+      ...record,
+      verifiedAt: "2026-12-26T01:00:00.000Z",
+    });
+    expect(readOpenRollback(dir)).toBeNull();
+
+    writeRollbackRecord(dir, record);
+    beginReleaseJournal(releaseJournalPath(dir, other), other, "r2");
+    // The journal lives in <root>/.tmp/ops-deploy, the record beside it.
+    expect(readOpenRollback(dir)).toEqual(record);
+    const releases = join(dir, ".tmp", "ops-deploy");
+    writeRollbackRecord(releases, record);
+    beginReleaseJournal(releaseJournalPath(dir, other), other, "r2");
+    expect(readOpenRollback(releases)).toBeNull();
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

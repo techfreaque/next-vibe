@@ -67,6 +67,14 @@ import {
   type RetentionBox,
 } from "./remote-retention";
 import {
+  type HaNode,
+  type PairInspection,
+  parseNodeInspection,
+  type RollbackFailure,
+  type RollbackNodes,
+  runRollback,
+} from "./rollback";
+import {
   planSecondaryRejoin,
   type PrimaryRejoinState,
 } from "./secondary-rejoin";
@@ -102,6 +110,9 @@ const HA_RELEASE_SCRIPTS = [
   DRAIN_SCRIPT,
   ROLLBACK_SCRIPT,
 ].map((path) => ({ from: path, to: path }));
+
+const serverLabel = (node: HaNode): string =>
+  node === "s1" ? "Server 1" : "Server 2";
 
 /** Read-only check that prod-postgres and its compose image are real postgres. */
 const PG_GUARD_SCRIPT = "scripts/pg-image-guard.sh";
@@ -273,6 +284,176 @@ export class ImagePushRepository {
       Number.isFinite(started)
       ? { revision, startedAt: new Date(started).toISOString() }
       : null;
+  }
+
+  /**
+   * Reads both nodes with HEAD's `ha-rollback-app.sh --inspect`, piped over
+   * SSH: nothing is copied to or changed on a box.
+   */
+  static async inspectPair(
+    config: HaDeployConfig,
+    scriptsDir: string,
+  ): Promise<PairInspection> {
+    const inspect = async (
+      node: HaNode,
+      target: string | undefined,
+      password: string | undefined,
+    ): Promise<PairInspection[HaNode]> => {
+      if (!target) {
+        return null;
+      }
+      const result = await ImagePushRepository.runRemote(
+        target,
+        haScriptCommand(
+          node,
+          config[node],
+          `script=$(cat); bash -c "$script" ${ROLLBACK_SCRIPT} --inspect < /dev/null`,
+        ),
+        createReadStream(join(scriptsDir, ROLLBACK_SCRIPT)),
+        password,
+        true,
+      );
+      return result.exitCode === 0 && !result.error
+        ? parseNodeInspection(result.stdout)
+        : null;
+    };
+    const [s1, s2] = await Promise.all([
+      inspect("s1", imagePushEnv.SSH_SERVER, imagePushEnv.SSH_SERVER_PWD),
+      inspect("s2", imagePushEnv.SSH_SERVER2, imagePushEnv.SSH_SERVER2_PWD),
+    ]);
+    return { s1, s2 };
+  }
+
+  /** The committed HA scripts of `revision` in a fresh directory. */
+  static exportHaScripts(revision: string, dir: string): boolean {
+    mkdirSync(dir, { recursive: true });
+    const result = spawnSync(
+      "bash",
+      [
+        "-o",
+        "pipefail",
+        "-c",
+        'rev=$1 dir=$2; shift 2; git archive --format=tar "$rev" -- "$@" | tar -x -C "$dir"',
+        "ha-scripts-export",
+        revision,
+        dir,
+        ...HA_RELEASE_SCRIPTS.map(({ from }) => from),
+      ],
+      {
+        stdio: ["ignore", "ignore", "inherit"],
+        cwd: ImagePushRepository.buildPaths().repoRoot,
+      },
+    );
+    return result.status === 0;
+  }
+
+  /**
+   * Restores the planned images one node at a time with the drain, swap and
+   * rejoin steps of the rolling deploy (rollback.ts decides the order).
+   */
+  static async rollbackPair(
+    config: HaDeployConfig,
+    scriptsDir: string,
+    revision: string,
+    nodes: RollbackNodes,
+    logger: EndpointLogger,
+    t: ImagePushT,
+  ): Promise<RollbackFailure | null> {
+    const plan: DrainPlan = {
+      stall: 900,
+      maxWait: 7200,
+      s1: {
+        node: "s1",
+        settings: config.s1,
+        target: imagePushEnv.SSH_SERVER ?? "",
+        password: imagePushEnv.SSH_SERVER_PWD,
+        projectDir: ImagePushRepository.projectDirOf(
+          imagePushEnv.SSH_DEPLOY_SCRIPT,
+        ),
+      },
+      s2: {
+        node: "s2",
+        settings: config.s2,
+        target: imagePushEnv.SSH_SERVER2 ?? "",
+        password: imagePushEnv.SSH_SERVER2_PWD,
+        projectDir: ImagePushRepository.projectDirOf(
+          imagePushEnv.SSH_SERVER2_DEPLOY_SCRIPT,
+        ),
+      },
+    };
+    const passed = (step: ResponseType<void>): boolean => {
+      if (!step.success) {
+        logger.error("Release rollback step failed", { error: step.message });
+      }
+      return step.success;
+    };
+    for (const box of [plan.s1, plan.s2]) {
+      const synced = await ImagePushRepository.syncHaFiles(
+        box.target,
+        box.projectDir,
+        scriptsDir,
+        HA_RELEASE_SCRIPTS,
+        box.password,
+        t,
+      );
+      if (!passed(synced)) {
+        return "rollbackFailed";
+      }
+    }
+    let staged = false;
+    return await runRollback(revision, nodes, {
+      read: () => ImagePushRepository.inspectPair(config, scriptsDir),
+      drain: async (node, alreadyDrained) => {
+        if (!passed(await ImagePushRepository.drainPreflight(plan, node, t))) {
+          return false;
+        }
+        // Both edges must hold the target's assets before either serves it.
+        // Each box resolves its own copy of the image.
+        for (const box of staged ? [] : [plan.s1, plan.s2]) {
+          const step = nodes[box.node];
+          const stage = await ImagePushRepository.drainStep(
+            box,
+            step
+              ? `stage-assets ${shellQuote(step.toImage)}`
+              : "stage-running-assets",
+            t,
+          );
+          if (!passed(stage)) {
+            return false;
+          }
+        }
+        staged = true;
+        return passed(
+          await ImagePushRepository.drainNode(
+            plan,
+            node,
+            logger,
+            t,
+            alreadyDrained,
+          ),
+        );
+      },
+      swap: async (from) =>
+        passed(await ImagePushRepository.drainSwap(plan, logger, t, from)),
+      restore: async (node, step) =>
+        passed(
+          await ImagePushRepository.drainStep(
+            plan[node],
+            `rollback ${shellQuote(step.fromRevision)} ${shellQuote(step.fromImage)} ${shellQuote(step.toImage)}`,
+            t,
+            "HA_HANDOFF_WAIT=1",
+          ),
+        ),
+      recover: async (node) => {
+        if (
+          passed(await ImagePushRepository.undrainNode(plan, plan[node], t))
+        ) {
+          await ImagePushRepository.drainStep(plan[node], "soft-undrain", t);
+        }
+      },
+      undrain: async (node) =>
+        passed(await ImagePushRepository.undrainNode(plan, plan[node], t)),
+    });
   }
 
   static async execute(
@@ -1868,18 +2049,9 @@ export class ImagePushRepository {
         return synced;
       }
     }
-    for (const box of [plan.s1, plan.s2]) {
-      const pre = await ImagePushRepository.drainStep(box, "preflight s1", t);
-      if (!pre.success) {
-        return fail({
-          message: t("post.repository.messages.drainPreflightFailed", {
-            target: box.target,
-            error: pre.message,
-          }),
-          errorType: ErrorResponseTypes.INTERNAL_ERROR,
-          cause: pre,
-        });
-      }
+    const pre = await ImagePushRepository.drainPreflight(plan, "s1", t);
+    if (!pre.success) {
+      return pre;
     }
     if (existsSync(join(contextDir, STAGE_ASSETS_SCRIPT))) {
       for (const box of [plan.s1, plan.s2]) {
@@ -1893,40 +2065,86 @@ export class ImagePushRepository {
         }
       }
     }
-    // Server 1 keeps serving while its older AI runs finish; only its new AI
-    // runs start on Server 2. Skipped (logged) on an edge without the route.
+    const drained = await ImagePushRepository.drainNode(plan, "s1", logger, t);
+    return drained.success ? success(plan) : drained;
+  }
+
+  /** Both boxes confirm that `node` may leave rotation (nothing changes). */
+  private static async drainPreflight(
+    plan: DrainPlan,
+    node: HaNode,
+    t: ImagePushT,
+  ): Promise<ResponseType<void>> {
+    for (const box of [plan.s1, plan.s2]) {
+      const pre = await ImagePushRepository.drainStep(
+        box,
+        `preflight ${node}`,
+        t,
+      );
+      if (!pre.success) {
+        return fail({
+          message: t("post.repository.messages.drainPreflightFailed", {
+            target: box.target,
+            error: pre.message,
+          }),
+          errorType: ErrorResponseTypes.INTERNAL_ERROR,
+          cause: pre,
+        });
+      }
+    }
+    return success(undefined);
+  }
+
+  /**
+   * Takes `node` out of rotation on both boxes. `keepDrain`: it was already
+   * out before this rollout, so a failure leaves it there.
+   */
+  private static async drainNode(
+    plan: DrainPlan,
+    node: HaNode,
+    logger: EndpointLogger,
+    t: ImagePushT,
+    keepDrain = false,
+  ): Promise<ResponseType<void>> {
+    const own = plan[node];
+    const peer = node === "s1" ? plan.s2 : plan.s1;
+    // The node keeps serving while its older AI runs finish; only its new AI
+    // runs start on the peer. Skipped (logged) on an edge without the route.
     logger.info(
       t("post.repository.messages.drainSoft", {
-        node: "Server 1",
-        peer: "Server 2",
+        node: serverLabel(node),
+        peer: serverLabel(peer.node),
         stall: plan.stall,
         maxWait: plan.maxWait,
       }),
     );
-    const soft = await ImagePushRepository.drainStep(plan.s1, "soft-drain", t);
+    const soft = await ImagePushRepository.drainStep(own, "soft-drain", t);
     if (!soft.success) {
       // soft-drain lifted its own marker and drain request on the way out.
       return soft;
     }
     logger.info(
       t("post.repository.messages.drainStart", {
-        node: "Server 1",
+        node: serverLabel(node),
         stall: plan.stall,
         maxWait: plan.maxWait,
       }),
     );
-    for (const box of [plan.s2, plan.s1]) {
-      const on = await ImagePushRepository.drainStep(box, "edge-on s1", t);
+    for (const box of [peer, own]) {
+      const on = await ImagePushRepository.drainStep(box, `edge-on ${node}`, t);
       if (!on.success) {
+        if (keepDrain) {
+          return on;
+        }
         // Best-effort revert on both boxes, then stop.
         for (const undo of [plan.s1, plan.s2]) {
-          await ImagePushRepository.drainStep(undo, "edge-off s1", t);
+          await ImagePushRepository.drainStep(undo, `edge-off ${node}`, t);
         }
-        await ImagePushRepository.drainStep(plan.s1, "soft-undrain", t);
+        await ImagePushRepository.drainStep(own, "soft-undrain", t);
         return on;
       }
     }
-    return success(plan);
+    return success(undefined);
   }
 
   /** Env for a deploy script that runs `ha-node-drain.sh app-wait`. */
@@ -1935,106 +2153,114 @@ export class ImagePushRepository {
   }
 
   /**
-   * Server 1 rolled: it takes the traffic back. When Server 2's edge has the
-   * ai-drain route, Server 2 stays in rotation and only hands its NEW AI runs
-   * to Server 1 until its older AI runs finish (soft swap + soft drain), so a
-   * long agent run on Server 2 never leaves Server 1 serving alone for an
-   * open-ended time; then the full drain only waits for short requests.
-   * Without the route: the one-step swap (Server 2 leaves rotation at once).
+   * `from` rolled: it takes the traffic back. When the edge of `to` has the
+   * ai-drain route, `to` stays in rotation and only hands its NEW AI runs to
+   * `from` until its older AI runs finish (soft swap + soft drain), so a long
+   * agent run on `to` never leaves `from` serving alone for an open-ended
+   * time; then the full drain only waits for short requests.
+   * Without the route: the one-step swap (`to` leaves rotation at once).
    */
   private static async drainSwap(
     plan: DrainPlan,
     logger: EndpointLogger,
     t: ImagePushT,
+    from: HaNode = "s1",
   ): Promise<ResponseType<void>> {
+    const fromBox = plan[from];
+    const toBox = from === "s1" ? plan.s2 : plan.s1;
+    const to = toBox.node;
     const softCapable = await ImagePushRepository.drainStep(
-      plan.s2,
+      toBox,
       "ai-drain-supported",
       t,
     );
     if (!softCapable.success) {
-      return await ImagePushRepository.drainSwapFull(plan, logger, t);
+      return await ImagePushRepository.drainSwapFull(plan, logger, t, from);
     }
     logger.info(
       t("post.repository.messages.drainSoft", {
-        node: "Server 2",
-        peer: "Server 1",
+        node: serverLabel(to),
+        peer: serverLabel(from),
         stall: plan.stall,
         maxWait: plan.maxWait,
       }),
     );
-    // Server 1's box first: it refuses (changing nothing) when its new app
-    // fails the DB-backed probe, which leaves Server 2 serving everything.
+    // The returning node's box first: it refuses (changing nothing) when its
+    // new app fails the DB-backed probe, which leaves its peer serving.
     const fromSide = await ImagePushRepository.drainStep(
-      plan.s1,
-      "soft-swap s1 s2",
+      fromBox,
+      `soft-swap ${from} ${to}`,
       t,
     );
     if (!fromSide.success) {
-      return ImagePushRepository.leftDrained(plan.s1, fromSide, t);
+      return ImagePushRepository.leftDrained(fromBox, fromSide, t);
     }
     const toSide = await ImagePushRepository.drainStep(
-      plan.s2,
-      "soft-swap s1 s2",
+      toBox,
+      `soft-swap ${from} ${to}`,
       t,
     );
     if (!toSide.success) {
       // Both nodes serve (mixed builds) with nothing handed over: stop loudly.
       return toSide;
     }
-    const soft = await ImagePushRepository.drainStep(plan.s2, "soft-drain", t);
-    // Then the full drain of Server 2: the peer's box first, its own last.
-    for (const box of [plan.s1, plan.s2]) {
-      const on = await ImagePushRepository.drainStep(box, "edge-on s2", t);
+    const soft = await ImagePushRepository.drainStep(toBox, "soft-drain", t);
+    // Then the full drain of `to`: the peer's box first, its own last.
+    for (const box of [fromBox, toBox]) {
+      const on = await ImagePushRepository.drainStep(box, `edge-on ${to}`, t);
       if (!on.success) {
-        // Server 1 is not serving its own traffic: Server 2 keeps serving.
-        await ImagePushRepository.drainStep(plan.s1, "edge-off s2", t);
-        await ImagePushRepository.drainStep(plan.s2, "soft-undrain", t);
+        // `from` is not serving its own traffic: `to` keeps serving.
+        await ImagePushRepository.drainStep(fromBox, `edge-off ${to}`, t);
+        await ImagePushRepository.drainStep(toBox, "soft-undrain", t);
         return on;
       }
     }
     if (!soft.success) {
-      // Stuck AI work on Server 2 (soft-drain lifted its marker): it stays out
-      // of rotation on the old build, Server 1 serves, like a failed drain.
-      return ImagePushRepository.leftDrained(plan.s2, soft, t);
+      // Stuck AI work on `to` (soft-drain lifted its marker): it stays out
+      // of rotation on the old build, `from` serves, like a failed drain.
+      return ImagePushRepository.leftDrained(toBox, soft, t);
     }
     return success(undefined);
   }
 
-  /** The one-step swap: Server 1 takes the traffic, Server 2 leaves rotation. */
+  /** The one-step swap: `from` takes the traffic, `to` leaves rotation. */
   private static async drainSwapFull(
     plan: DrainPlan,
     logger: EndpointLogger,
     t: ImagePushT,
+    from: HaNode = "s1",
   ): Promise<ResponseType<void>> {
+    const fromBox = plan[from];
+    const toBox = from === "s1" ? plan.s2 : plan.s1;
+    const to = toBox.node;
     logger.info(
       t("post.repository.messages.drainSwap", {
-        from: "Server 1",
-        to: "Server 2",
+        from: serverLabel(from),
+        to: serverLabel(to),
         stall: plan.stall,
         maxWait: plan.maxWait,
       }),
     );
-    // Server 1's box first: it refuses (changing nothing) when its new app
-    // fails the DB-backed probe, which leaves Server 2 serving everything.
+    // The returning node's box first: it refuses (changing nothing) when its
+    // new app fails the DB-backed probe, which leaves its peer serving.
     const fromSide = await ImagePushRepository.drainStep(
-      plan.s1,
-      "swap s1 s2",
+      fromBox,
+      `swap ${from} ${to}`,
       t,
     );
     if (!fromSide.success) {
-      return ImagePushRepository.leftDrained(plan.s1, fromSide, t);
+      return ImagePushRepository.leftDrained(fromBox, fromSide, t);
     }
     const toSide = await ImagePushRepository.drainStep(
-      plan.s2,
-      "swap s1 s2",
+      toBox,
+      `swap ${from} ${to}`,
       t,
     );
     if (!toSide.success) {
-      // Server 2 could not drain itself: undo the DNS half of the swap on both
+      // `to` could not drain itself: undo the DNS half of the swap on both
       // boxes (both nodes in rotation, mixed builds) and stop loudly.
-      await ImagePushRepository.drainStep(plan.s1, "edge-off s2", t);
-      await ImagePushRepository.drainStep(plan.s2, "edge-off s1", t);
+      await ImagePushRepository.drainStep(fromBox, `edge-off ${to}`, t);
+      await ImagePushRepository.drainStep(toBox, `edge-off ${from}`, t);
       return toSide;
     }
     return success(undefined);
@@ -2110,13 +2336,14 @@ export class ImagePushRepository {
     box: DrainBox,
     args: string,
     t: ImagePushT,
+    envPrefix = "",
   ): Promise<ResponseType<void>> {
     const result = await ImagePushRepository.runRemote(
       box.target,
       haScriptCommand(
         box.node,
         box.settings,
-        `cd ${shellQuote(box.projectDir)} && bash ${DRAIN_SCRIPT} ${args} < /dev/null`,
+        `cd ${shellQuote(box.projectDir)} && ${envPrefix} bash ${DRAIN_SCRIPT} ${args} < /dev/null`,
       ),
       undefined,
       box.password,
@@ -2726,7 +2953,7 @@ export class ImagePushRepository {
    * knows what prod runs. Best effort: the deploy already succeeded, so a
    * write failure only warns.
    */
-  private static recordDeployedSha(
+  static recordDeployedSha(
     sha: string,
     shortSha: string,
     logger: EndpointLogger,

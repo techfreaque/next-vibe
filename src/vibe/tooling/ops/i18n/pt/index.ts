@@ -40,7 +40,9 @@ export const translations: typeof enTranslations = {
     commit: "Commit",
     mode: "Ação",
     modeDescription:
-      "Verifique a implantação ativa, analise ou publique um commit, ou retome a verificação.",
+      "Verifique a implantação ativa, analise ou publique um commit, retome uma implantação ou reversão interrompida ou volte à imagem anterior salva. A reversão esvazia e restaura um nó por vez e depois verifica os dois.",
+    commitDescription:
+      "Commit a analisar, publicar ou verificar. Para reverter, mantenha HEAD e use a imagem salva, ou informe a versão à qual deseja voltar.",
     checked: "O commit passou pelas verificações de implantação",
     verified: "Os dois nós e pontos de entrada foram verificados",
     complete: "Implantação concluída",
@@ -57,6 +59,22 @@ export const translations: typeof enTranslations = {
     edge: "Respostas aos usuários · 502 {{user502}} · 503 {{user503}} · 504 {{user504}}",
     configMissing: "Configure os dois nós HA e os comandos de verificação.",
     locked: "Já há outra operação de implantação em andamento.",
-    noCheckpoint: "Nenhuma implantação salva para esse commit.",
+    noCheckpoint: "Nenhuma implantação ou reversão salva para esse commit.",
+    rollbackNodes: "Nós da reversão: {{nodes}}",
+    migrationsSince:
+      "O banco tem migrações que esta versão não conhece: {{migrations}}. O código antigo roda com o esquema novo.",
+    migrationsUnknown:
+      "Não foi possível saber se houve migrações desde esta versão. Confira o esquema antes de confiar no código antigo.",
+    nodeUnavailable:
+      "Não foi possível ler os contêineres do aplicativo nos dois nós. Esta etapa não alterou nada.",
+    noRollbackImage:
+      "Um dos nós não tem imagem de reversão salva. Publique um commit corrigido.",
+    rollbackIsRunning: "A imagem de reversão salva já está em execução.",
+    rollbackAmbiguous:
+      "Os nós não têm uma versão em comum para voltar. Informe-a com --commit.",
+    rollbackChanged:
+      "Um nó agora executa uma imagem fora desta reversão. Inicie outra reversão ou publique um commit.",
+    rollbackFailed:
+      "A reversão parou. Confira o log de drenagem e continue com --mode=resume.",
   },
 };

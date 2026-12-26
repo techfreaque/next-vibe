@@ -37,7 +37,9 @@ export const translations = {
     commit: "Commit",
     mode: "Action",
     modeDescription:
-      "Verify the live release, check a commit, roll it out or resume its verification.",
+      "Verify the live release, check a commit, roll it out, resume an interrupted rollout or rollback, or roll back to the recorded previous image. Rollback drains and restores one node at a time, then verifies both.",
+    commitDescription:
+      "Commit to check, roll out or verify. For a rollback, leave it at HEAD to use the recorded image, or name the release to return to.",
     checked: "Commit passed the deploy gate",
     verified: "Both nodes and edges verified",
     complete: "Release complete",
@@ -53,6 +55,23 @@ export const translations = {
     configMissing:
       "Configure both HA nodes and the release verification commands.",
     locked: "Another release operation is running.",
-    noCheckpoint: "No saved release for this commit.",
+    noCheckpoint: "No saved release or rollback for this commit.",
+    rollbackNodes: "Rollback scope: {{nodes}}",
+    migrationsSince:
+      "The database has migrations this release does not know: {{migrations}}. The older code runs against the newer schema.",
+    migrationsUnknown:
+      "Could not tell whether migrations ran since this release. Check the schema before relying on the older code.",
+    nodeUnavailable:
+      "Could not read the app containers of both nodes. Nothing was changed by this step.",
+    noRollbackImage:
+      "A node has no recorded rollback image. Roll out a fixed commit instead.",
+    rollbackIsRunning:
+      "The recorded rollback image is the one already running.",
+    rollbackAmbiguous:
+      "The nodes do not share one release to return to. Name it with --commit.",
+    rollbackChanged:
+      "A node now runs an image this rollback did not start from. Start a new rollback or roll out a commit.",
+    rollbackFailed:
+      "The rollback stopped. Review the drain log, then continue with --mode=resume.",
   },
 };

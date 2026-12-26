@@ -1,6 +1,8 @@
 #!/bin/bash
 # Restore only this node's Compose app. With arguments, the caller supplies
 # the candidate revision, running candidate ID and exact pre-roll image ID.
+# `--inspect` prints this node's running and recorded rollback image for
+# `vibe ops-deploy --mode=rollback` and changes nothing.
 set -euo pipefail
 
 node_env="${HA_NODE_ENV:-/etc/ha-failover/ha.env}"
@@ -31,6 +33,21 @@ case "$HA_NODE:$active" in
   s2:*:*) fallback="$active-rollback" ;;
   *) echo "Missing app image tag" >&2; exit 1 ;;
 esac
+if [ "${1:-}" = --inspect ]; then
+  revision_label='{{index .Config.Labels "org.opencontainers.image.revision"}}'
+  printf 'running\t%s\t%s\t%s\n' "$running" "$(docker inspect -f "$revision_label" "$HA_APP_CONTAINER")" "$state"
+  if recorded=$(docker image inspect -f "{{.Id}} $revision_label" "$fallback" 2>/dev/null); then
+    printf 'rollback\t%s\t%s\n' "${recorded%% *}" "${recorded#* }"
+  else
+    printf 'rollback\t-\t-\n'
+  fi
+  if [ -f "${HA_CADDY_DRAIN_DIR:?}/$HA_NODE" ]; then echo $'drained\tyes'; else echo $'drained\tno'; fi
+  # Newest applied migration, read from this node's PostgreSQL (writer or standby).
+  applied=$(docker exec "${HA_LOCAL_PG:?}" psql -U postgres -d "${HA_DRAIN_PG_DB:-postgres}" -Atc \
+    'select coalesce(max(created_at), 0) from public.__drizzle_migrations__' 2>/dev/null) || applied=-
+  printf 'applied\t%s\n' "$applied"
+  exit 0
+fi
 if [ "$#" -ne 0 ]; then
   [ "$#" -eq 3 ] || exit 2
   revision=$(docker inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$HA_APP_CONTAINER")
