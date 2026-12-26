@@ -186,6 +186,7 @@ it("distinguishes a missing thread from a missing message during delete", async 
         actor: "authenticated",
         rootFolder: DefaultFolderId.PRIVATE,
         deleteEvidence: {
+          sendRefused: false,
           messageInOtherThread: false,
           threadStreamingState: ThreadStreamingState.IDLE,
           threadHasStreamingRun: false,
@@ -193,6 +194,7 @@ it("distinguishes a missing thread from a missing message during delete", async 
           deletedAgoMs: null,
           reportedPageBuildId: null,
         },
+        refusalDetail: params,
       },
     ],
   ]);

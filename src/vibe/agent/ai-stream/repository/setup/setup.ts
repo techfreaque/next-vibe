@@ -52,6 +52,8 @@ import {
   purgeDeletedThreadFiles,
   recordThreadDeletion,
 } from "../../../chat/storage/storage-purge/thread-deletion";
+import { rememberMessageDelete } from "../../../chat/threads/[threadId]/messages/[messageId]/repository";
+import { createMessagesGetEmitter } from "../../../chat/threads/[threadId]/messages/emitter";
 import { ThreadsRepository } from "../../../chat/threads/repository";
 import { getEnvAvailability } from "../../../env-availability";
 import {
@@ -1874,14 +1876,35 @@ async function prepareAiStream(
         !hasToolConfirmations &&
         userMessageResult.data.userMessageId
       ) {
+        const refusedMessageId = userMessageResult.data.userMessageId;
         await db
           .delete(chatMessages)
-          .where(eq(chatMessages.id, userMessageResult.data.userMessageId))
+          .where(eq(chatMessages.id, refusedMessageId))
+          .then(() => {
+            // A view that read the thread while the row existed (another tab,
+            // a refetch) drops it too instead of keeping a message the
+            // server no longer has.
+            rememberMessageDelete(refusedMessageId, Date.now());
+            createMessagesGetEmitter(logger, user, {
+              threadId: threadResult.data.threadId,
+              rootFolderId: data.rootFolderId,
+            })("message-deleted", {
+              responseData: {
+                messages: [
+                  {
+                    id: refusedMessageId,
+                    threadId: threadResult.data.threadId,
+                  },
+                ],
+              },
+            });
+            return undefined;
+          })
           .catch((error: Error) => {
             logger.error(
               "[AI Stream] Refused turn's user message not removed",
               {
-                messageId: userMessageResult.data.userMessageId,
+                messageId: refusedMessageId,
                 message: parseError(error).message,
               },
             );

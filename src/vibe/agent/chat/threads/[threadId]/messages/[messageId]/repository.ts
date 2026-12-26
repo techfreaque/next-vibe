@@ -547,6 +547,9 @@ export class MessageRepository {
           .where(eq(chatMessages.id, urlPathParams.messageId))
           .limit(1);
         const deleteEvidence = {
+          // The send that carried this id was refused, so its row was dropped.
+          sendRefused:
+            (await recallSendRefusal(user, urlPathParams.messageId)) !== null,
           messageInOtherThread: elsewhere !== undefined,
           threadStreamingState: thread.streamingState,
           threadHasStreamingRun: thread.streamingRunId !== null,
@@ -602,6 +605,10 @@ export class MessageRepository {
           actor,
           rootFolder: thread.rootFolderId,
           deleteEvidence,
+          refusalDetail: {
+            threadId: urlPathParams.threadId,
+            messageId: urlPathParams.messageId,
+          },
         });
         // This warning carries the evidence: one row per event, not a second
         // generic HTTP refusal row for the same delete.
