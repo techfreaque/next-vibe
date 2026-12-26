@@ -44,15 +44,22 @@ const COLD_WAIT_MS = 3000;
 interface MinimumCache {
   /** Lowest coin minimum in USD, null while unknown. */
   lowestMinUsd: number | null;
-  at: number;
+  /** When the next background read is due. */
+  refreshAt: number;
 }
 
 let cache: MinimumCache | null = null;
 let inFlight: Promise<number | null> | null = null;
 
 /** Drops the cache, or seeds it with a fixed lowest minimum (tests). */
-export function resetCryptoMinimumCache(lowestMinUsd?: number | null): void {
-  cache = lowestMinUsd === undefined ? null : { lowestMinUsd, at: Date.now() };
+export function resetCryptoMinimumCache(
+  lowestMinUsd?: number | null,
+  refreshInMs: number = CACHE_TTL_MS,
+): void {
+  cache =
+    lowestMinUsd === undefined
+      ? null
+      : { lowestMinUsd, refreshAt: Date.now() + refreshInMs };
   inFlight = null;
 }
 
@@ -192,8 +199,16 @@ async function fetchLowestMinimum(
 function refresh(logger: EndpointLogger): Promise<number | null> {
   if (!inFlight) {
     inFlight = fetchLowestMinimum(logger)
-      .then((lowestMinUsd) => {
-        cache = { lowestMinUsd, at: Date.now() };
+      .then((read) => {
+        // A NOWPayments outage does not change its minimums: keep the last
+        // one read, not the fallback floor (prod 2026-12-25 12:56-13:41,
+        // nine reads in a row timed out on all twelve coins).
+        const lowestMinUsd = read ?? cache?.lowestMinUsd ?? null;
+        cache = {
+          lowestMinUsd,
+          refreshAt:
+            Date.now() + (read === null ? FAILURE_TTL_MS : CACHE_TTL_MS),
+        };
         return lowestMinUsd;
       })
       .finally(() => {
@@ -214,8 +229,7 @@ export async function getLowestCryptoMinimumUsd(
 ): Promise<number | null> {
   const configured = Boolean(paymentEnv.NOWPAYMENTS_API_KEY);
   if (cache) {
-    const ttl = cache.lowestMinUsd === null ? FAILURE_TTL_MS : CACHE_TTL_MS;
-    if (configured && Date.now() - cache.at >= ttl) {
+    if (configured && Date.now() >= cache.refreshAt) {
       void refresh(logger);
     }
     return cache.lowestMinUsd;

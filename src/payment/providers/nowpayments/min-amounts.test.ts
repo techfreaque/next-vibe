@@ -118,6 +118,31 @@ it("records each unusable supplier response when there is no coin minimum", asyn
   }
 });
 
+it("keeps the last known minimum while NOWPayments does not answer", async () => {
+  resetCryptoMinimumCache(LOWEST_LIVE_MIN_USD, 0);
+  const request = spyOn(globalThis, "fetch").mockImplementation(
+    Object.assign(
+      () => Promise.reject(new DOMException("Fixture deadline", "TimeoutError")),
+      { preconnect: fetch.preconnect },
+    ),
+  );
+  const warn = mock();
+  const read = (): Promise<number | null> =>
+    getLowestCryptoMinimumUsd({ ...logger, warn }, { wait: true });
+  try {
+    expect(await read()).toBe(LOWEST_LIVE_MIN_USD);
+    while (warn.mock.calls.length === 0) {
+      await Bun.sleep(1);
+    }
+    await Bun.sleep(1);
+    expect(await read()).toBe(LOWEST_LIVE_MIN_USD);
+    // The failed read is not repeated at once.
+    expect(request).toHaveBeenCalledTimes(1 + NOWPAYMENTS_FLOOR_COIN_CODES.length);
+  } finally {
+    request.mockRestore();
+  }
+});
+
 it("reads coin minimums when the supplier returns an unreadable merchant response", async () => {
   const request = spyOn(globalThis, "fetch")
     .mockResolvedValueOnce(new Response("unavailable"));
