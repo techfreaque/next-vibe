@@ -259,9 +259,13 @@ it("requires complete exact Whop merchant ledger activity and independently clas
     createEndpointLogger: () => ({ warn, error }),
   }));
   const remoteRequestId = "fixture-whop-request";
+  let upstreamFailure = false;
   let ledger = { data: [gross, fee], page_info: { has_next_page: false } };
   mock.module("../providers/whop/api", () => ({
     whopRequest: async ({ schema }: { schema: z.ZodType }) => {
+      if (upstreamFailure) {
+        return { ok: false, status: 500, remoteRequestId };
+      }
       const parsed = schema.safeParse(ledger);
       return parsed.success
         ? { ok: true, data: parsed.data, remoteRequestId }
@@ -302,7 +306,27 @@ it("requires complete exact Whop merchant ledger activity and independently clas
     status: 200,
     reason: "invalidLedgerResponse",
     remoteRequestId,
+    occurrenceEvidence: {
+      status: 200,
+      reason: "invalidLedgerResponse",
+      remoteRequestId,
+      providerEventId: undefined,
+    },
   });
+  upstreamFailure = true;
+  expect(await readWhopSaleCredit(scope, "whop_payment_pay_fixture")).toBeUndefined();
+  expect(error).toHaveBeenLastCalledWith("Whop sale ledger lookup failed", {
+    status: 500,
+    reason: "requestFailed",
+    remoteRequestId,
+    occurrenceEvidence: {
+      status: 500,
+      reason: "requestFailed",
+      remoteRequestId,
+      providerEventId: "whop_payment_pay_fixture",
+    },
+  });
+  upstreamFailure = false;
   ledger = {
     data: [gross, { ...fee, amount: "-49000001" }],
     page_info: { has_next_page: false },

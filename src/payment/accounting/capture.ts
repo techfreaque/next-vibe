@@ -122,6 +122,7 @@ export async function captureVerifiedAccountingEvidence(
       environment,
       accountId,
       whopMerchantEvidence,
+      event.id,
     );
     if (!evidence) {
       return undefined;
@@ -227,6 +228,7 @@ export async function readWhopAccountingEvidence(
   environment: string,
   configuredAccountId: string | undefined,
   reviewedMerchantEvidence?: WhopMerchantEvidence,
+  providerEventId?: string,
 ): Promise<AccountingEvidence[]> {
   const provider = PaymentProvider.WHOP;
   const direct = readVerifiedAccountingEvidence(
@@ -254,7 +256,7 @@ export async function readWhopAccountingEvidence(
     (!configuredAccountId || sale.accountId === configuredAccountId)
   ) {
     const { readWhopSaleCredit } = await import("../providers/whop/accounting");
-    const verified = await readWhopSaleCredit(sale);
+    const verified = await readWhopSaleCredit(sale, providerEventId);
     if (!verified) {
       return [];
     }

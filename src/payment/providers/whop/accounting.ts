@@ -176,7 +176,10 @@ export async function verifyWhopDisputeDebit(
 }
 
 /** Reconcile sale-time credits and debits in a complete account snapshot. */
-export async function readWhopSaleCredit(sale: WhopSaleScope): Promise<
+export async function readWhopSaleCredit(
+  sale: WhopSaleScope,
+  providerEventId?: string,
+): Promise<
   | {
       merchant: WhopMerchantEvidence;
       fees: { id: string; minor: number; sourceDate: Date }[];
@@ -196,15 +199,19 @@ export async function readWhopSaleCredit(sale: WhopSaleScope): Promise<
     },
   });
   if (!response.ok) {
+    const diagnostics = {
+      status: response.status,
+      remoteRequestId: response.remoteRequestId,
+      reason:
+        response.status >= 200 && response.status < 300
+          ? "invalidLedgerResponse"
+          : "requestFailed",
+    };
     createEndpointLogger(false, defaultLocale).error(
       "Whop sale ledger lookup failed",
       {
-        status: response.status,
-        remoteRequestId: response.remoteRequestId,
-        reason:
-          response.status >= 200 && response.status < 300
-            ? "invalidLedgerResponse"
-            : "requestFailed",
+        ...diagnostics,
+        occurrenceEvidence: { ...diagnostics, providerEventId },
       },
     );
     return undefined;
