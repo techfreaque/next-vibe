@@ -72,7 +72,7 @@ export class CortexWriteRepository {
     user,
     locale,
     path: rawPath,
-    content,
+    content: requestedContent,
     createParents = true,
     logger,
     t,
@@ -123,6 +123,7 @@ export class CortexWriteRepository {
       hasParentToolCall: toolExecutionContext.callerToolCallId !== undefined,
     };
 
+    let content = requestedContent;
     const pathError = getPathValidationError(path);
     if (pathError !== null) {
       logger.warn("Cortex write rejected invalid file path", {
@@ -343,6 +344,22 @@ export class CortexWriteRepository {
         previous && previous.nodeType === CortexNodeType.FILE
           ? (previous.content ?? "")
           : null;
+
+      // T-235: a full rewrite without a frontmatter header silently unpinned
+      // the user's standing-rules file, so its rules left the prompt. Keep the
+      // pin/archive flags of the file being replaced when the new text has no header.
+      if (
+        revisionOperation === CortexRevisionOperation.WRITE &&
+        previous?.nodeType === CortexNodeType.FILE &&
+        !content.startsWith("---\n")
+      ) {
+        const kept = ["pinned", "archived"]
+          .filter((key) => previous.frontmatter[key] === true)
+          .map((key) => `${key}: true`);
+        if (kept.length > 0) {
+          content = `---\n${kept.join("\n")}\n---\n${content}`;
+        }
+      }
 
       // Parse frontmatter from content
       const { frontmatter } = parseFrontmatter(content);

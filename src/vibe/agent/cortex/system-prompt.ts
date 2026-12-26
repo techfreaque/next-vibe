@@ -115,6 +115,9 @@ async function warmCortexPromptImports(): Promise<void> {
 
 // ─── Fragment ─────────────────────────────────────────────────────────────────
 
+const PINNED_RULES_FILE_CHARS = 8000;
+const PINNED_RULES_TOTAL_CHARS = 24000;
+
 export const cortexPinnedRulesFragment: SystemPromptFragment = {
   id: "cortex-pinned-rules",
   placement: "trailing",
@@ -156,9 +159,25 @@ export const cortexPinnedRulesFragment: SystemPromptFragment = {
         )
         .orderBy(desc(cortexNodes.updatedAt), cortexNodes.path);
 
+      // A pinned 50k-char file once rode along in full on every turn and buried
+      // the short standing rules (T-235). Each file and the whole block are capped;
+      // the rest stays one cortex-read away.
+      let remaining = PINNED_RULES_TOTAL_CHARS;
       const memories = files.flatMap(({ path, content }) => {
         const body = stripFrontmatter(content ?? "").trim();
-        return body ? [`### ${path}\n\n${body}`] : [];
+        if (!body || remaining <= 0) {
+          return [];
+        }
+        const shown = truncateContent(
+          body,
+          Math.min(PINNED_RULES_FILE_CHARS, remaining),
+        );
+        remaining -= shown.length;
+        const note =
+          shown.length < body.length
+            ? "\n\n(Shortened here. Read the whole file with cortex-read.)"
+            : "";
+        return [`### ${path}\n\n${shown}${note}`];
       });
       if (memories.length === 0) {
         return null;
