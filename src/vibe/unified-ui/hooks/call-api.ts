@@ -3104,13 +3104,12 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
     isWebVitalsPost ||
     (endpoint.method === Methods.POST &&
       isFunnelBeaconPath(endpoint.path.join("/")));
-  // Logout is a tiny write whose server-side cookie clear is authoritative.
-  // keepalive lets it finish when the page unloads while the first attempt
-  // or its resend is still pending (prod 69e986b3 / 42e5896c: pagehide
-  // 4 ms to 1.7 s after a "Load failed" logout).
-  const isSessionEndPost =
+  // Logout and Stop are small writes whose effect is still needed after the
+  // page leaves. Let an in-flight attempt finish through that unload.
+  const isPageExitSafePost =
     endpoint.method === Methods.POST &&
-    endpoint.path.join("/") === "user/private/logout";
+    (endpoint.path.join("/") === "user/private/logout" ||
+      endpoint.path.join("/") === "vibe/agent/ai-stream/cancel");
   if (isTrackingPost) {
     diag.trackingEngagementType = extractTrackingEngagementType(requestData);
   }
@@ -3252,7 +3251,7 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
         postBody.length < KEEPALIVE_MAX_BODY_CHARS &&
         !diag.retryTrackingWithoutKeepalive &&
         (isTelemetryBeacon ||
-          isSessionEndPost ||
+          isPageExitSafePost ||
           currentVisibility() === "hidden")
       ) {
         options.keepalive = true;

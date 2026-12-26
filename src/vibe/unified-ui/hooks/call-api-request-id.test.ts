@@ -48,6 +48,7 @@ import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
 import { IDEMPOTENCY_KEY_HEADER_NAME } from "../../core/route/idempotency/constants";
 import { ErrorResponseTypes } from "../../core/route/response.schema";
 import { coreClientEnv, platform } from "../../core/env-client";
+import cancelDefinition from "../../agent/ai-stream/cancel/definition";
 import aiStreamDefinition from "../../agent/ai-stream/stream/definition";
 import helpDefinition from "../../help-tool/definition";
 import chatSettingsDefinition from "../../agent/chat/settings/definition";
@@ -1026,9 +1027,9 @@ describe("request id propagation", () => {
         undefined,
       );
       expect(sentKeepalive.slice(before)).toEqual([true, true, undefined]);
-      // Logout survives a page unload mid-request (prod 69e986b3).
-      queuedResponses.push(recordedResponse());
-      const beforeLogout = sentKeepalive.length;
+      // These small writes must finish even if the visible page leaves.
+      queuedResponses.push(recordedResponse(), recordedResponse());
+      const beforePageExitWrites = sentKeepalive.length;
       await callApi<CreateApiEndpointAny>(
         logoutDefinition.POST,
         recordingLogger([]),
@@ -1037,22 +1038,28 @@ describe("request id propagation", () => {
         {},
         undefined,
       );
-      expect(sentKeepalive.slice(beforeLogout)).toEqual([true]);
-      sentKeepalive.length = beforeLogout;
-      sentHeaders.length = beforeLogout;
+      await callApi<CreateApiEndpointAny>(
+        cancelDefinition.POST,
+        recordingLogger([]),
+        user,
+        "en-US",
+        { threadId: "00000000-0000-4000-8000-000000000004" },
+        undefined,
+      );
+      expect(sentKeepalive.slice(beforePageExitWrites)).toEqual([true, true]);
       expect(
         sentHeaders
-          .slice(before)
+          .slice(before, beforePageExitWrites)
           .map((headers) => headers[PAGE_BUILD_HEADER_NAME]),
       ).toEqual(Array<string>(3).fill("33xwzN6MC7WA7joTPPxPw"));
       expect(
         sentHeaders
-          .slice(before)
+          .slice(before, beforePageExitWrites)
           .map((headers) => headers[DOCUMENT_EDGE_REQUEST_HEADER]),
       ).toEqual(Array<string>(3).fill(documentEdgeRequestId));
       expect(
         sentHeaders
-          .slice(before)
+          .slice(before, beforePageExitWrites)
           .map((headers) => headers[DOCUMENT_LEAD_HEADER]),
       ).toEqual(["cookie-set", "cookie-set", undefined]);
 
