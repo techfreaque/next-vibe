@@ -172,35 +172,48 @@ function SourcePreview({
     pendingFailures.current = null;
   }, [failed, fallbackId, src]);
 
-  if (!mediaUrlSchema.safeParse(src).success || failed === src) {
-    return (
-      <Div
-        id={fallbackId}
-        role="alert"
-        className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs leading-relaxed text-amber-800 dark:text-amber-300"
-      >
-        {failedText}
-      </Div>
-    );
-  }
+  const valid = mediaUrlSchema.safeParse(src).success;
+  const unavailable = failed === src;
   return (
-    <Div className="overflow-hidden rounded-lg border bg-muted/40">
-      <Image
-        src={src}
-        alt={alt}
-        width={384}
-        height={384}
-        unoptimized
-        onError={() => setFailed(src)}
-        onErrorEvent={(nativeEvent) => {
-          if (pendingFailures.current?.src !== src) {
-            pendingFailures.current = { src, failures: [] };
+    <>
+      {(!valid || unavailable) && (
+        <Div
+          id={fallbackId}
+          role="alert"
+          className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs leading-relaxed text-amber-800 dark:text-amber-300"
+        >
+          {failedText}
+        </Div>
+      )}
+      {/* Stays mounted so the page's image recovery can load it again. */}
+      {valid && (
+        <Div
+          className={
+            unavailable
+              ? "hidden"
+              : "overflow-hidden rounded-lg border bg-muted/40"
           }
-          pendingFailures.current.failures.push(nativeEvent);
-        }}
-        className="max-h-48 w-full object-contain"
-      />
-    </Div>
+        >
+          <Image
+            src={src}
+            alt={alt}
+            width={384}
+            height={384}
+            unoptimized
+            loading={unavailable ? "eager" : undefined}
+            onError={() => setFailed(src)}
+            onErrorEvent={(nativeEvent) => {
+              if (pendingFailures.current?.src !== src) {
+                pendingFailures.current = { src, failures: [] };
+              }
+              pendingFailures.current.failures.push(nativeEvent);
+            }}
+            onLoad={() => setFailed(null)}
+            className="max-h-48 w-full object-contain"
+          />
+        </Div>
+      )}
+    </>
   );
 }
 

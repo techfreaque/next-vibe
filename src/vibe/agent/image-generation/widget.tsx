@@ -671,27 +671,36 @@ export function ImageGenerationContainer({
           latest &&
           imageUrl && (
             <Div className="flex flex-col gap-3">
-              {imageUnavailable ? (
+              {imageUnavailable && (
                 <DeletedMediaPlaceholder
                   locale={locale}
                   unavailable
                   id={unavailableFallback.fallbackId}
                 />
-              ) : (
-                <Div className="overflow-hidden rounded-lg border bg-muted/20">
-                  <Image
-                    src={imageUrl}
-                    alt={resultTitle}
-                    unoptimized
-                    width={realSize?.w ?? 1024}
-                    height={realSize?.h ?? 1024}
-                    className="w-full object-contain"
-                    onError={() => setUnavailableImageUrl(imageUrl)}
-                    onErrorEvent={unavailableFallback.onErrorEvent}
-                    onLoad={() => setUnavailableImageUrl(undefined)}
-                  />
-                </Div>
               )}
+              {/* Stays mounted: the page loads an image the network lost
+                  once more, and removing it left a paid result as
+                  "unavailable" for good (prod OFwxBfZl5s88rvMl). */}
+              <Div
+                className={
+                  imageUnavailable
+                    ? "hidden"
+                    : "overflow-hidden rounded-lg border bg-muted/20"
+                }
+              >
+                <Image
+                  src={imageUrl}
+                  alt={resultTitle}
+                  unoptimized
+                  width={realSize?.w ?? 1024}
+                  height={realSize?.h ?? 1024}
+                  loading={imageUnavailable ? "eager" : undefined}
+                  className="w-full object-contain"
+                  onError={() => setUnavailableImageUrl(imageUrl)}
+                  onErrorEvent={unavailableFallback.onErrorEvent}
+                  onLoad={() => setUnavailableImageUrl(undefined)}
+                />
+              </Div>
               <Div className="flex flex-wrap items-center gap-2">
                 {!imageUnavailable && (
                   <Button

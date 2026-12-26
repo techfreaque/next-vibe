@@ -97,6 +97,9 @@ export function VideoFrameContainer({ field }: CustomWidgetProps): JSX.Element {
           <>
             {openedWithVideo &&
             sourceUrl &&
+            // A bare file name from a model ("video.mp4") would load relative
+            // to the open page (prod IFGRtzNu7LN9zfCN): keep it editable.
+            /^(?:https?:\/\/|\/)/i.test(sourceUrl) &&
             /\.(?:mp4|webm|mov|m4v|mkv|avi|ogv)$/i.test(sourceFilename) ? (
               <Div className="flex items-center gap-3 rounded-lg border bg-muted/30 p-2">
                 <Video

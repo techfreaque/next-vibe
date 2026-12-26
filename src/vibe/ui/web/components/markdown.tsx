@@ -1303,11 +1303,12 @@ const MarkdownImage = memo(function MarkdownImage({
   const incompleteUploadPath = isIncompleteMarkdownUploadPath(trimmedSrc);
   const invalidAttachment =
     invalidStorageThreadLength !== null || incompleteUploadPath;
-  // Retry same-origin storage images once when the tab is visible and online
-  // (prod q-kQTvQms1zSwVHO: images that fail while the tab is hidden otherwise
-  // stay stuck on "media unavailable" after the user switches back).
+  // Retry same-origin storage images and videos once when the tab is visible
+  // and online (prod q-kQTvQms1zSwVHO, 8M0Ot9FqoVLfyKXl: media that fails
+  // while the tab is hidden or right after it returns otherwise stays stuck
+  // on "media unavailable").
   const storageRetry = useImageLoadRetry(
-    isLocalStorageUrl && !isVideoSrc && !invalidAttachment ? trimmedSrc : null,
+    isLocalStorageUrl && !invalidAttachment ? trimmedSrc : null,
   );
   const hasFailed = isLocalStorageUrl
     ? storageRetry.failed
@@ -1386,11 +1387,19 @@ const MarkdownImage = memo(function MarkdownImage({
         <MarkdownFileLink src={trimmedSrc}>
           {(videoSrc) => (
             <Video
+              key={isLocalStorageUrl ? storageRetry.key : undefined}
               src={videoSrc ?? undefined}
               controls
               playsInline
               preload="metadata"
-              onError={() => setFailedSrc(trimmedSrc)}
+              onLoadedMetadata={
+                isLocalStorageUrl ? storageRetry.onLoad : undefined
+              }
+              onError={
+                isLocalStorageUrl
+                  ? storageRetry.onError
+                  : () => setFailedSrc(trimmedSrc)
+              }
               aria-label={alt}
               className="max-w-full rounded-xl border border-slate-200 dark:border-slate-700 shadow-lg"
             />
