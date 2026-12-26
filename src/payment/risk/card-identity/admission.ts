@@ -9,6 +9,7 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
@@ -153,11 +154,24 @@ export async function admitVerifiedCardPurchase({
     return result;
   }
   await maybeSendCompletedProtectiveRefund(result.data, logger);
-  logger.warn("Verified card payment held before fulfillment", {
+  const refundStatus = result.data.payments.find(
+    (item) => item.paymentId === payment.id,
+  )?.status;
+  const evidence = {
     caseId: result.data.caseId,
     paymentId: payment.id,
     provider,
-  });
+    refundStatus,
+    caseComplete: result.data.complete,
+  };
+  if (result.data.complete && refundStatus === "refunded") {
+    logger.info(
+      OperationalOutcome.CARD_CAPTURE_REFUNDED_BEFORE_FULFILLMENT,
+      evidence,
+    );
+  } else {
+    logger.warn("Verified card payment held before fulfillment", evidence);
+  }
   return success({ blocked: true });
 }
 

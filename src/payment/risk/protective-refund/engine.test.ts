@@ -3,6 +3,7 @@ import { afterAll, beforeAll, expect, mock, spyOn, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { CreditRevokeReason } from "@/credits/admin-revoke/enum";
@@ -570,7 +571,7 @@ test("requires same-account list ownership and verified quarantine for the webho
   }
 });
 
-test("a newly presented card links to a blocked account and is refunded before fulfillment", async () => {
+test.each([true, false])("a linked blocked card stays unfulfilled whether the refund completes: %s", async (completes) => {
   const { admitVerifiedCardPurchase } = await import("../card-identity/admission");
   const { hydrateAccountCardIdentities } = await import("../card-identity/resolver");
   const { checkCardCheckout, loadCardPaymentsBlock, setCardPaymentsBlock } =
@@ -622,24 +623,45 @@ test("a newly presented card links to a blocked account and is refunded before f
         : { state: "ready", payment: { provider, providerPaymentId } },
   );
   const refund = spyOn(protectiveRefundProvider, "refund").mockImplementation(
-    async (): Promise<"submitted"> => {
+    async (): Promise<"submitted" | "insufficient_balance"> => {
       expect((await loadCardPaymentsBlock(buyer)).blocked).toBe(true);
-      submitted = true;
-      return "submitted";
+      submitted = completes;
+      return completes ? "submitted" : "insufficient_balance";
     },
   );
+  const info = mock<typeof logger.info>();
+  const warn = mock<typeof logger.warn>();
   try {
     expect(
-      await admitVerifiedCardPurchase({ payment, userId: buyer, providerPaymentId, locale: defaultLocale, logger }),
+      await admitVerifiedCardPurchase({ payment, userId: buyer, providerPaymentId, locale: defaultLocale, logger: { ...logger, info, warn } }),
     ).toEqual({ success: true, data: { blocked: true } });
     expect(refund).toHaveBeenCalledTimes(1);
     const [saved] = await testDb.select().from(paymentTransactions).where(eq(paymentTransactions.id, paymentId));
     expect(saved).toMatchObject({
-      status: PaymentStatus.REFUNDED,
+      status: completes ? PaymentStatus.REFUNDED : PaymentStatus.SUCCEEDED,
       metadata: { cardPaymentQuarantined: true },
     });
     const credits = await pg.query("SELECT id FROM credit_wallets WHERE user_id = $1", [buyer]);
     expect(credits.rows).toHaveLength(0);
+    if (completes) {
+      expect(info).toHaveBeenCalledWith(
+        OperationalOutcome.CARD_CAPTURE_REFUNDED_BEFORE_FULFILLMENT,
+        expect.objectContaining({ paymentId, refundStatus: "refunded", caseComplete: true }),
+      );
+      expect(warn).not.toHaveBeenCalledWith(
+        "Verified card payment held before fulfillment",
+        expect.anything(),
+      );
+    } else {
+      expect(warn).toHaveBeenCalledWith(
+        "Verified card payment held before fulfillment",
+        expect.objectContaining({ paymentId, refundStatus: "awaiting_balance", caseComplete: false }),
+      );
+      expect(info).not.toHaveBeenCalledWith(
+        OperationalOutcome.CARD_CAPTURE_REFUNDED_BEFORE_FULFILLMENT,
+        expect.anything(),
+      );
+    }
   } finally {
     refund.mockRestore();
     inspect.mockRestore();

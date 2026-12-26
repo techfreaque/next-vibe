@@ -617,6 +617,8 @@ export const OperationalOutcome = {
     "[Queue] Queued message refused for credits; the thread showed the refusal",
   PROVIDER_HOLD_BUBBLE_SHOWN:
     "Chat: Provider-unavailable bubble shown during a provider account hold",
+  CARD_CAPTURE_REFUNDED_BEFORE_FULFILLMENT:
+    "Verified card payment refunded before fulfillment",
 } as const;
 
 /** The shared task runner reports closed-day infrastructure counts at warning level. */
