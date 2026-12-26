@@ -9561,6 +9561,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
       ModelUtility.FAST,
       ModelUtility.CODING,
       ModelUtility.CREATIVE,
+      ModelUtility.REASONING,
     ],
     supportsTools: true,
     intelligence: IntelligenceLevel.QUICK,

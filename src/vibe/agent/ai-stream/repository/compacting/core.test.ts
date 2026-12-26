@@ -20,6 +20,7 @@ import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 import { ceilLedgerCredits } from "@/credits/precision";
 import { CreditRepository } from "@/credits/repository";
 
+import { ModelUtility } from "../../../models/enum";
 import { ApiProvider } from "../../../models/models";
 import { ChatModelId, chatModelOptionsPool } from "../../models";
 import { createOpenUncensored } from "../../providers/openuncensored";
@@ -35,6 +36,7 @@ import { ToolExecutionContextImpl } from "../core/stream";
 import { estimateInputTokens } from "../core/token-estimator";
 import { TurnTiming } from "../core/turn-timing";
 import {
+  compactingReasoningOptions,
   runCompactingLLM,
   SUMMARY_BUDGET_FLOOR_TOKENS,
   summaryOutputBudget,
@@ -1871,4 +1873,78 @@ it("caps a summary's output at a partial hold and frees the hold when it fails",
   expect(maxOutputTokens).toBeLessThan(8192 * 1.01);
   expect(maxOutputTokens).toBeGreaterThanOrEqual(8192);
   expect(releaseHolds).toHaveBeenCalledWith(["partial-hold"], logger);
+});
+
+it("caps reasoning effort for all reasoning routes during compaction", () => {
+  const inkling = chatModelOptionsPool.find(
+    (option) =>
+      option.id === ChatModelId.INKLING_2_MINI_ORCA &&
+      option.apiProvider === ApiProvider.NANO_GPT,
+  );
+  const qwenDealign = chatModelOptionsPool.find(
+    (option) =>
+      option.id === ChatModelId.QWEN4_DEALIGNAI &&
+      option.apiProvider === ApiProvider.NANO_GPT,
+  );
+  const qwenTee = chatModelOptionsPool.find(
+    (option) =>
+      option.id === ChatModelId.QWEN4_UNCENSORED_TEE &&
+      option.apiProvider === ApiProvider.NANO_GPT,
+  );
+  const glmFlash = chatModelOptionsPool.find(
+    (option) =>
+      option.id === ChatModelId.GLM_5_3_FLASH_UNCENSORED &&
+      option.apiProvider === ApiProvider.OPENUNCENSORED,
+  );
+  const openRouterReasoning = chatModelOptionsPool.find(
+    (option) =>
+      option.apiProvider === ApiProvider.OPENROUTER &&
+      option.utilities.includes(ModelUtility.REASONING),
+  );
+  const minimax = chatModelOptionsPool.find(
+    (option) =>
+      option.id === ChatModelId.MINIMAX_M3_1_FLASH &&
+      option.apiProvider === ApiProvider.OPENROUTER,
+  );
+  expect(inkling).toBeDefined();
+  expect(qwenDealign).toBeDefined();
+  expect(qwenTee).toBeDefined();
+  expect(glmFlash).toBeDefined();
+  expect(openRouterReasoning).toBeDefined();
+  expect(minimax).toBeDefined();
+  if (
+    !inkling ||
+    !qwenDealign ||
+    !qwenTee ||
+    !glmFlash ||
+    !openRouterReasoning ||
+    !minimax
+  ) {
+    return;
+  }
+
+  expect(compactingReasoningOptions(inkling)).toEqual({
+    requestedReasoningEffort: "low",
+    providerOptions: { openaiCompatible: { reasoningEffort: "low" } },
+  });
+  expect(compactingReasoningOptions(qwenDealign)).toEqual({
+    requestedReasoningEffort: "low",
+    providerOptions: { openaiCompatible: { reasoningEffort: "low" } },
+  });
+  expect(compactingReasoningOptions(qwenTee)).toEqual({
+    requestedReasoningEffort: "none",
+    providerOptions: { openaiCompatible: { reasoningEffort: "none" } },
+  });
+  expect(compactingReasoningOptions(glmFlash)).toEqual({
+    requestedReasoningEffort: "high",
+    providerOptions: { openaiCompatible: { reasoningEffort: "high" } },
+  });
+  expect(compactingReasoningOptions(openRouterReasoning)).toEqual({
+    requestedReasoningEffort: "low",
+    providerOptions: { openrouter: { reasoning: { effort: "low" } } },
+  });
+  expect(compactingReasoningOptions(minimax)).toEqual({
+    requestedReasoningEffort: null,
+    providerOptions: undefined,
+  });
 });
