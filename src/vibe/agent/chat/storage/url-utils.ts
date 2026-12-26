@@ -5,7 +5,11 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { userLeadLinks } from "next-vibe/identity/lead/db";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
-import { buildStorageFilePath, toPortableStorageUrl } from "./storage-url";
+import {
+  buildStorageFilePath,
+  parseStorageFileRef,
+  toPortableStorageUrl,
+} from "./storage-url";
 
 /**
  * Converts a relative storage URL to an absolute URL on THIS instance.
@@ -67,28 +71,32 @@ export function isSinglePathSegment(name: string): boolean {
 }
 
 /**
- * The pattern for storage file URLs is:
- *   /api/{locale}/vibe/agent/chat/threads/files/{threadId}/{filename}
- * where filename is typically `{fileId}.{ext}`.
- *
- * Returns `{ threadId, fileId }` or null if the URL doesn't match.
+ * The storage adapter indexes metadata by file id. Use the same URL
+ * recognition as the renderer and signed-link resolver before removing the
+ * extension from the filename.
  */
 export function parseStorageUrl(
   url: string,
 ): { threadId: string; fileId: string } | null {
-  // Match /agent/chat/threads/files/{threadId}/{fileId}.{ext}
-  const match = /\/agent\/chat\/threads\/files\/([^/]+)\/([^/.]+)\.[^/]+$/.exec(
-    url,
-  );
-  if (
-    !match?.[1] ||
-    !match[2] ||
-    !isSinglePathSegment(match[1]) ||
-    !isSinglePathSegment(match[2])
-  ) {
-    return null;
+  const ref = parseStorageFileRef(url);
+  if (ref) {
+    return {
+      threadId: ref.threadId,
+      fileId: ref.filename.slice(0, ref.filename.lastIndexOf(".")),
+    };
   }
-  return { threadId: match[1], fileId: match[2] };
+  // Older uploads kept the uploader's suffix, including punctuation.
+  const path = url.split(/[?#]/u, 1)[0] ?? "";
+  const legacy =
+    /\/agent\/chat\/threads\/files\/([^/]+)\/([^/.]+)\.[^/]+$/u.exec(path);
+  const threadId = legacy?.[1];
+  const fileId = legacy?.[2];
+  return threadId &&
+    fileId &&
+    isSinglePathSegment(threadId) &&
+    isSinglePathSegment(fileId)
+    ? { threadId, fileId }
+    : null;
 }
 
 const UUID_RE =

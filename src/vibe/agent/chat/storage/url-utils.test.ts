@@ -27,6 +27,7 @@ void mock.module("next-vibe/core/env", () => ({ coreEnv: fakeEnv }));
 let makeAbsoluteStorageUrl: (relativeUrl: string) => string;
 let resolveStorageUrl: (url: string) => string;
 let buildStorageFileUrl: (threadId: string, filename: string) => string;
+let parseStorageUrl: typeof import("./url-utils").parseStorageUrl;
 let isStorageFileOwner: typeof import("./url-utils").isStorageFileOwner;
 let fetchStorageFileAsBase64: typeof import("./url-utils").fetchStorageFileAsBase64;
 
@@ -35,6 +36,7 @@ beforeAll(async () => {
     makeAbsoluteStorageUrl,
     resolveStorageUrl,
     buildStorageFileUrl,
+    parseStorageUrl,
     isStorageFileOwner,
     fetchStorageFileAsBase64,
   } = await import("./url-utils"));
@@ -112,6 +114,21 @@ describe("makeAbsoluteStorageUrl", () => {
 
 const FILE_PATH =
   "/api/en-GLOBAL/vibe/agent/chat/threads/files/t-1/f0000000-0000-0000-0000-000000000001.png";
+
+it("uses the storage file reference embedded in a signed or legacy link", () => {
+  const fileId = "f0000000-0000-0000-0000-000000000001";
+  const threadId = "22222222-2222-4222-8222-222222222222";
+  const mangled = `/api/en-US/agent/chat/threads/${threadId}/${fileId}.png`;
+  expect(parseStorageUrl(`${FILE_PATH}?name=a/b.png#preview`)).toEqual({
+    threadId: "t-1",
+    fileId,
+  });
+  expect(parseStorageUrl(mangled)).toEqual({ threadId, fileId });
+  expect(parseStorageUrl(FILE_PATH.replace(".png", ".png-original"))).toEqual({
+    threadId: "t-1",
+    fileId,
+  });
+});
 
 describe("buildStorageFileUrl", () => {
   it("returns a host-free path regardless of the runtime app URL", () => {
