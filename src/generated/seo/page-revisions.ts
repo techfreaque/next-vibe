@@ -127,7 +127,7 @@ export const PAGE_CONTENT_REVISIONS: Readonly<Record<string, string>> = {
   "/story/blog/venice-vs-openrouter": "efdc885c",
   "/story/blog/wan-3-0-uncensored": "d6d110c6",
   "/story/blog/wan-video-model-guide": "4452ab64",
-  "/story/blog/what-one-users-bug-reports-changed": "ce22d193",
+  "/story/blog/what-one-users-bug-reports-changed": "682e2e0c",
   "/story/blog/whats-new-april-2026": "37aa034e",
   "/story/blog/whats-new-may-2026": "1a672dbc",
   "/story/blog/whats-new-november-2026": "46ef4399",
@@ -161,5 +161,5 @@ export const PAGE_CONTENT_REVISIONS: Readonly<Record<string, string>> = {
   "/story/uncensored-ai": "f7df88e6",
   "/story/uncensored-ai-faq": "a518d087",
   "/subscription": "48cd3536",
-  "/subscription/overview": "3a54437b",
+  "/subscription/overview": "369ed387",
 };

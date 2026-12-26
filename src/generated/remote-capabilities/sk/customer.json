@@ -214494,6 +214494,29 @@
           },
           "schemaType": "primitive"
         },
+        "payOnce": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Zaplatiť raz za 30 dní",
+          "description": "UPI, iba v Indii. Jedna platba pokryje 30 dní mesačného plánu a nikdy sa neobnoví.",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "metadata": {
           "type": "form_field",
           "fieldType": "json",
@@ -310930,6 +310953,29 @@
           },
           "schemaType": "primitive"
         },
+        "payOnce": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Zaplatiť raz za 30 dní",
+          "description": "UPI, iba v Indii. Jedna platba pokryje 30 dní mesačného plánu a nikdy sa neobnoví.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "catalogProductId": {
           "type": "form_field",
           "fieldType": "entity_picker",
@@ -311595,6 +311641,46 @@
           },
           "schemaType": "primitive"
         },
+        "oneTime": {
+          "type": "text",
+          "label": "Zaplatené jednorazovo",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "canPayAgain": {
+          "type": "text",
+          "label": "Dá sa zaplatiť znova",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "cancelAt": {
           "type": "text",
           "label": "Plánované zrušenie",
@@ -311788,6 +311874,26 @@
                     "enums.paymentProvider.whop"
                   ]
                 }
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "upiAvailable": {
+          "type": "text",
+          "label": "UPI k dispozícii",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
               }
             },
             "type": "optional"

@@ -214494,6 +214494,29 @@
           },
           "schemaType": "primitive"
         },
+        "payOnce": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Bayar sekali untuk 30 hari",
+          "description": "UPI, khusus di India. Satu pembayaran berlaku untuk 30 hari paket bulanan dan tidak pernah diperpanjang.",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "metadata": {
           "type": "form_field",
           "fieldType": "json",
@@ -310948,6 +310971,29 @@
           },
           "schemaType": "primitive"
         },
+        "payOnce": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Bayar sekali untuk 30 hari",
+          "description": "UPI, khusus di India. Satu pembayaran berlaku untuk 30 hari paket bulanan dan tidak pernah diperpanjang.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "catalogProductId": {
           "type": "form_field",
           "fieldType": "entity_picker",
@@ -311613,6 +311659,46 @@
           },
           "schemaType": "primitive"
         },
+        "oneTime": {
+          "type": "text",
+          "label": "Dibayar Sekali",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "canPayAgain": {
+          "type": "text",
+          "label": "Bisa Dibayar Lagi",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "cancelAt": {
           "type": "text",
           "label": "Jadwal pembatalan",
@@ -311806,6 +311892,26 @@
                     "enums.paymentProvider.whop"
                   ]
                 }
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "upiAvailable": {
+          "type": "text",
+          "label": "UPI Tersedia",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
               }
             },
             "type": "optional"

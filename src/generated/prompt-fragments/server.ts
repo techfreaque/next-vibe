@@ -193,7 +193,7 @@ export async function loadAllPromptFragments(
       trailingOnly ? null : () => codingAgentSettingFragment.build(enrichedParams),
       trailingOnly ? null : () => contactFragment.build(enrichedParams),
       () => cortexFragment.build(enrichedParams),
-      () => cortexPinnedRulesFragment.build(enrichedParams),
+      trailingOnly ? null : () => cortexPinnedRulesFragment.build(enrichedParams),
       trailingOnly ? null : () => desktopFragment.build(enrichedParams),
       trailingOnly ? null : () => extraInstructionsFragment.build(enrichedParams),
       () => favoritesFragment.build(enrichedParams),
@@ -298,7 +298,7 @@ export async function loadAllPromptFragments(
     });
   }
   if (results[5]) {
-    trailing.push({
+    leading.push({
       id: "cortex-pinned-rules",
       priority: cortexPinnedRulesFragment.priority,
       str: results[5],

@@ -465924,6 +465924,29 @@
           },
           "schemaType": "primitive"
         },
+        "payOnce": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Zapłać raz za 30 dni",
+          "description": "UPI, tylko w Indiach. Jedna płatność obejmuje 30 dni planu miesięcznego i nigdy się nie odnawia.",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "metadata": {
           "type": "form_field",
           "fieldType": "json",
@@ -472060,6 +472083,28 @@
           "fieldType": "boolean",
           "label": "Próbny przebieg",
           "description": "Pokaż, kto jest w kolejce, bez wysyłania",
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "endingPlans": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Plany opłacone jednorazowo",
+          "description": "Wysyłaj też do osób, których plan się kończy, a nie odnawia (UPI), z linkiem do ponownej płatności",
           "schema": {
             "def": {
               "type": "default",
@@ -612745,6 +612790,29 @@
           },
           "schemaType": "primitive"
         },
+        "payOnce": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Zapłać raz za 30 dni",
+          "description": "UPI, tylko w Indiach. Jedna płatność obejmuje 30 dni planu miesięcznego i nigdy się nie odnawia.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "catalogProductId": {
           "type": "form_field",
           "fieldType": "entity_picker",
@@ -622226,6 +622294,46 @@
           },
           "schemaType": "primitive"
         },
+        "oneTime": {
+          "type": "text",
+          "label": "Opłacony jednorazowo",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "canPayAgain": {
+          "type": "text",
+          "label": "Można opłacić ponownie",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "cancelAt": {
           "type": "text",
           "label": "Anulacja o",
@@ -622419,6 +622527,26 @@
                     "enums.paymentProvider.whop"
                   ]
                 }
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "upiAvailable": {
+          "type": "text",
+          "label": "UPI dostępne",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
               }
             },
             "type": "optional"

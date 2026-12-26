@@ -11449,6 +11449,46 @@
           },
           "schemaType": "primitive"
         },
+        "oneTime": {
+          "type": "text",
+          "label": "Pagato una volta",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "canPayAgain": {
+          "type": "text",
+          "label": "Si può pagare di nuovo",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "cancelAt": {
           "type": "text",
           "label": "Disdetta prevista il",
@@ -11642,6 +11682,26 @@
                     "enums.paymentProvider.whop"
                   ]
                 }
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "upiAvailable": {
+          "type": "text",
+          "label": "UPI disponibile",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
               }
             },
             "type": "optional"

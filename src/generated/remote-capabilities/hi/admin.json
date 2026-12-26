@@ -465884,6 +465884,29 @@
           },
           "schemaType": "primitive"
         },
+        "payOnce": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "30 दिनों के लिए एक बार पेमेंट",
+          "description": "सिर्फ़ भारत में UPI से। एक पेमेंट में मासिक प्लान के 30 दिन, यह कभी रिन्यू नहीं होता।",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "metadata": {
           "type": "form_field",
           "fieldType": "json",
@@ -472020,6 +472043,28 @@
           "fieldType": "boolean",
           "label": "ड्राई रन",
           "description": "बिना भेजे दिखाएं कि किसे भेजना है",
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "endingPlans": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "एक बार के पेमेंट वाले प्लान",
+          "description": "जो प्लान रिन्यू होने के बजाय ख़त्म होते हैं (UPI), उन्हें भी दोबारा पेमेंट के लिंक के साथ मेल भेजें",
           "schema": {
             "def": {
               "type": "default",
@@ -612701,6 +612746,29 @@
           },
           "schemaType": "primitive"
         },
+        "payOnce": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "30 दिनों के लिए एक बार पेमेंट",
+          "description": "सिर्फ़ भारत में UPI से। एक पेमेंट में मासिक प्लान के 30 दिन, यह कभी रिन्यू नहीं होता।",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "catalogProductId": {
           "type": "form_field",
           "fieldType": "entity_picker",
@@ -622182,6 +622250,46 @@
           },
           "schemaType": "primitive"
         },
+        "oneTime": {
+          "type": "text",
+          "label": "एक बार का पेमेंट",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "canPayAgain": {
+          "type": "text",
+          "label": "दोबारा पेमेंट हो सकता है",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "cancelAt": {
           "type": "text",
           "label": "रद्द होने की तारीख़",
@@ -622375,6 +622483,26 @@
                     "enums.paymentProvider.whop"
                   ]
                 }
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "upiAvailable": {
+          "type": "text",
+          "label": "UPI उपलब्ध",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
               }
             },
             "type": "optional"
