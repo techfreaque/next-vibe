@@ -741075,7 +741075,7 @@
           "type": "form_field",
           "fieldType": "boolean",
           "label": "Kontingente aktualisieren",
-          "description": "Kontingente aktualisieren, deren letzte Messung mindestens eine Stunde zurückliegt.",
+          "description": "Misst Antigravity sofort neu. Claude Code und Codex nur, wenn ihre letzte Messung mindestens eine Stunde zurückliegt.",
           "schema": {
             "def": {
               "type": "optional",

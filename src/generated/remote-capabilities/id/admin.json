@@ -741075,7 +741075,7 @@
           "type": "form_field",
           "fieldType": "boolean",
           "label": "Perbarui kuota penyedia",
-          "description": "Perbarui kuota yang terakhir diperiksa satu jam lalu atau lebih.",
+          "description": "Ukur Antigravity sekarang juga. Claude Code dan Codex hanya diperiksa jika pengukuran terakhirnya sudah satu jam atau lebih.",
           "schema": {
             "def": {
               "type": "optional",

@@ -741093,7 +741093,7 @@
           "type": "form_field",
           "fieldType": "boolean",
           "label": "Atualizar cotas dos provedores",
-          "description": "Atualize as cotas cuja última leitura foi feita há pelo menos uma hora.",
+          "description": "Mede o Antigravity na hora. Claude Code e Codex só são verificados se a última leitura tiver pelo menos uma hora.",
           "schema": {
             "def": {
               "type": "optional",

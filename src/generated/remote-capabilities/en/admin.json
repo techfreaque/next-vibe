@@ -741063,7 +741063,7 @@
           "type": "form_field",
           "fieldType": "boolean",
           "label": "Refresh provider quotas",
-          "description": "Check providers whose quota was last measured an hour ago or earlier.",
+          "description": "Measure Antigravity now. Check Claude Code and Codex if their last measurement is at least an hour old.",
           "schema": {
             "def": {
               "type": "optional",

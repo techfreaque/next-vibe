@@ -152478,6 +152478,19 @@
                         "enums.grantReason.goodwill",
                         "enums.grantReason.feedback"
                       ]
+                    },
+                    "paymentReference": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "string",
+                            "checks": [{}, {}]
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "optional"
                     }
                   },
                   "catchall": {
@@ -652214,6 +652227,30 @@
                 "request": "data"
               },
               "schemaType": "primitive"
+            },
+            "currentPassword": {
+              "type": "form_field",
+              "fieldType": "password",
+              "label": "Contraseña actual",
+              "description": "Así sabemos que eres tú quien cambia el correo.",
+              "placeholder": "Tu contraseña actual",
+              "columns": 12,
+              "schema": {
+                "def": {
+                  "type": "optional",
+                  "innerType": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "optional"
+              },
+              "usage": {
+                "request": "data"
+              },
+              "schemaType": "primitive"
             }
           }
         },
@@ -741108,7 +741145,7 @@
           "type": "form_field",
           "fieldType": "boolean",
           "label": "Actualizar cuotas",
-          "description": "Actualiza las cuotas cuya última lectura tiene al menos una hora de antigüedad.",
+          "description": "Mide Antigravity al momento. Claude Code y Codex solo se comprueban si su última lectura tiene al menos una hora.",
           "schema": {
             "def": {
               "type": "optional",
@@ -742508,6 +742545,66 @@
                   }
                 },
                 "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "pinned": {
+          "type": "badge",
+          "text": "patch.response.pinned.text",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "pinFits": {
+          "type": "badge",
+          "text": "patch.response.pinFits.text",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "note": {
+          "type": "text",
+          "label": "Nota sobre la fijación",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
               }
             },
             "type": "optional"
@@ -748093,6 +748190,66 @@
                   }
                 },
                 "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "pinned": {
+          "type": "badge",
+          "text": "post.response.pinned.text",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "pinFits": {
+          "type": "badge",
+          "text": "post.response.pinFits.text",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "note": {
+          "type": "text",
+          "label": "Nota sobre la fijación",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
               }
             },
             "type": "optional"

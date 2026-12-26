@@ -152465,6 +152465,19 @@
                         "enums.grantReason.goodwill",
                         "enums.grantReason.feedback"
                       ]
+                    },
+                    "paymentReference": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "string",
+                            "checks": [{}, {}]
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "optional"
                     }
                   },
                   "catchall": {
@@ -652160,6 +652173,30 @@
                 "request": "data"
               },
               "schemaType": "primitive"
+            },
+            "currentPassword": {
+              "type": "form_field",
+              "fieldType": "password",
+              "label": "मौजूदा पासवर्ड",
+              "description": "इससे पक्का होता है कि ईमेल पता आप ही बदल रहे हैं।",
+              "placeholder": "आपका मौजूदा पासवर्ड",
+              "columns": 12,
+              "schema": {
+                "def": {
+                  "type": "optional",
+                  "innerType": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "optional"
+              },
+              "usage": {
+                "request": "data"
+              },
+              "schemaType": "primitive"
             }
           }
         },
@@ -741054,7 +741091,7 @@
           "type": "form_field",
           "fieldType": "boolean",
           "label": "कोटे अपडेट करें",
-          "description": "जिन कोटा का पिछला माप कम से कम एक घंटा पुराना है, उन्हें फिर से जाँचें।",
+          "description": "Antigravity का कोटा तुरंत मापें। Claude Code और Codex को तभी जाँचें जब उनका पिछला माप कम से कम एक घंटा पुराना हो।",
           "schema": {
             "def": {
               "type": "optional",
@@ -742454,6 +742491,66 @@
                   }
                 },
                 "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "pinned": {
+          "type": "badge",
+          "text": "patch.response.pinned.text",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "pinFits": {
+          "type": "badge",
+          "text": "patch.response.pinFits.text",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "note": {
+          "type": "text",
+          "label": "पिन के बारे में नोट",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
               }
             },
             "type": "optional"
@@ -748039,6 +748136,66 @@
                   }
                 },
                 "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "pinned": {
+          "type": "badge",
+          "text": "post.response.pinned.text",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "pinFits": {
+          "type": "badge",
+          "text": "post.response.pinFits.text",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "note": {
+          "type": "text",
+          "label": "पिन के बारे में नोट",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
               }
             },
             "type": "optional"

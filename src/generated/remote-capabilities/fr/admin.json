@@ -741104,7 +741104,7 @@
           "type": "form_field",
           "fieldType": "boolean",
           "label": "Actualiser les quotas",
-          "description": "Actualise les quotas dont le dernier relevé date d’au moins une heure.",
+          "description": "Mesure Antigravity immédiatement. Claude Code et Codex ne sont vérifiés que si leur dernier relevé date d’au moins une heure.",
           "schema": {
             "def": {
               "type": "optional",

@@ -741098,7 +741098,7 @@
           "type": "form_field",
           "fieldType": "boolean",
           "label": "Aggiorna le quote",
-          "description": "Aggiorna le quote il cui ultimo rilevamento risale ad almeno un’ora fa.",
+          "description": "Misura subito Antigravity. Claude Code e Codex vengono controllati solo se l’ultimo rilevamento risale ad almeno un’ora fa.",
           "schema": {
             "def": {
               "type": "optional",

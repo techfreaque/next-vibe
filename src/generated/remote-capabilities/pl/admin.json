@@ -741098,7 +741098,7 @@
           "type": "form_field",
           "fieldType": "boolean",
           "label": "Odśwież limity dostawców",
-          "description": "Odśwież limity, których ostatni odczyt ma co najmniej godzinę.",
+          "description": "Sprawdza Antigravity od razu. Claude Code i Codex tylko wtedy, gdy ich ostatni odczyt ma co najmniej godzinę.",
           "schema": {
             "def": {
               "type": "optional",
