@@ -369,10 +369,11 @@ export async function register(): Promise<void> {
             readHostContainerCpu(stall.startedAt, stall.endedAt),
             PhaseProfiler.flush(stall.startedAt, stall.endedAt),
           ]);
+          const profile = describeStallProfile(stall.stallMs, stall.startedAt);
           const profiled = {
             ...details,
             hostContainerCpu,
-            ...describeStallProfile(stall.stallMs, stall.startedAt),
+            ...profile,
           };
           if (stall.stallMs < RENDERER_STALL_ERROR_MS) {
             // Under 2 s: long enough to miss the edge's 850 ms readiness
@@ -380,13 +381,29 @@ export async function register(): Promise<void> {
             logger.info("[Renderer] Event loop paused", profiled);
             return;
           }
+          // Keep the existing groups, but preserve evidence from each severe
+          // pause. A later cold page load can otherwise replace the only
+          // retained profile of an earlier registry or request stall.
+          const evidence = {
+            ...profiled,
+            occurrenceEvidence: {
+              stallStartedAt: details.stallStartedAt,
+              stallMs: stall.stallMs,
+              admitted,
+              warmup: warmup || null,
+              mainThreadCpuMs: cpu.mainThreadCpuMs ?? null,
+              hostCpuStealPct: cpu.hostCpuStealPct ?? null,
+              profileEvidence: profile?.profileEvidence ?? null,
+              hotFrames: profile?.profiledHotFrames ?? null,
+            },
+          };
           // Only a stall after `vibe start` opened the public proxy held user
           // requests. Before that (boot, warm-up) the node was not admitted.
           if (admitted) {
             const hostSteal = rendererStallHostSteal(stall.stallMs, cpu);
             if (hostSteal) {
               logger.warn(HOST_CPU_STEAL_VENDOR_WARNING, {
-                ...profiled,
+                ...evidence,
                 ...hostSteal,
                 vendor: loggerEnv.HOST_VENDOR ?? "unknown",
                 box: loggerEnv.HOST_BOX_LABEL ?? hostname(),
@@ -397,13 +414,13 @@ export async function register(): Promise<void> {
             }
             logger.error(
               "[Renderer] Event loop stalled while taking traffic",
-              profiled,
+              evidence,
             );
             return;
           }
           logger.warn(
             "[Renderer] Event loop stalled during boot, before the node took traffic",
-            profiled,
+            evidence,
           );
         })();
       },
