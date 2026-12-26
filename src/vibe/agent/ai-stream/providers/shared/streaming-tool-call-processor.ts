@@ -47,6 +47,7 @@ import {
   reportWireResponseId,
   reportWireTextHold,
 } from "./stream-transport";
+import { rememberToolCallWireEvidence } from "./tool-call-delta-buffer";
 import type { OpenAITool } from "./tool-calling-prompt-engineering";
 import { recordUpstreamStreamFailure } from "./upstream-failure-window";
 
@@ -915,7 +916,10 @@ export async function processStreamingResponseWithToolCalls(
   let completedWithOutput = false;
   let upstreamToolCallChunks = 0;
   /** Native tool calls the gateway parsed itself, by delta index. */
-  const nativeCalls = new Map<number, { name: string; args: string }>();
+  const nativeCalls = new Map<
+    number,
+    { name: string; args: string; deltaCount: number }
+  >();
   let activeResponse = response;
   /** A `<tool_calls>` tag was seen: the rest of the response is tool markup. */
   let hasDetectedToolCalls = false;
@@ -1248,6 +1252,10 @@ export async function processStreamingResponseWithToolCalls(
 
     // The gateway parsed the call into native tool_calls itself: run those
     // instead of dropping them (the turn ended with no answer and no call).
+    const gatewayInputs = new Map<
+      ParsedToolCall,
+      { chars: number; deltaCount: number }
+    >();
     if (!toolCalls && allowToolCalls && finishReason !== "content_filter") {
       // Same normalization as prompt markup: tool-name aliases, unoffered
       // tools through execute-tool, string arguments that are not JSON.
@@ -1257,9 +1265,20 @@ export async function processStreamingResponseWithToolCalls(
       // string as an unknown tool name.
       const native = [...nativeCalls.entries()]
         .toSorted(([a], [b]) => a - b)
-        .flatMap(([, call]) =>
-          recoverGatewayNativeToolCall(call, logger, toolIndex),
-        );
+        .flatMap(([, call]) => {
+          const recovered = recoverGatewayNativeToolCall(
+            call,
+            logger,
+            toolIndex,
+          );
+          for (const entry of recovered) {
+            gatewayInputs.set(entry, {
+              chars: call.args.length,
+              deltaCount: call.deltaCount,
+            });
+          }
+          return recovered;
+        });
       if (native.length > 0) {
         toolCalls = native;
         logger.info(`[${providerName}] Ran gateway-parsed native tool calls`, {
@@ -1278,7 +1297,24 @@ export async function processStreamingResponseWithToolCalls(
     // Send tool calls chunk if present (always send these, they're new)
     if (toolCalls && toolCalls.length > 0) {
       // Send each tool call in a separate chunk with proper index
+      const { providerRequestId } = activeResponseReceipt();
       toolCalls.forEach((tc, idx) => {
+        const id = `call_${baseId}_${idx}`;
+        const argumentsText = tc.rawArguments ?? JSON.stringify(tc.arguments);
+        const gatewayInput = gatewayInputs.get(tc);
+        // The loop can tell whether an empty synthesized object came from
+        // prompt markup or from a gateway delta with no arguments.
+        rememberToolCallWireEvidence(id, {
+          provider: providerName,
+          host: null,
+          providerRequestId,
+          promptSource: gatewayInput ? "gateway-native" : "markup",
+          gatewayArgumentChars: gatewayInput?.chars,
+          deltaCount: gatewayInput?.deltaCount ?? 0,
+          firstParsableChars: null,
+          finalChars: argumentsText.length,
+          repair: "none",
+        });
         const toolCallChunk: OpenAIResponse = {
           id: baseId,
           object: "chat.completion.chunk",
@@ -1291,14 +1327,13 @@ export async function processStreamingResponseWithToolCalls(
                 tool_calls: [
                   {
                     index: idx,
-                    id: `call_${baseId}_${idx}`,
+                    id,
                     type: "function",
                     function: {
                       name: tc.name,
                       // Unparseable string arguments go through as-is: the
                       // AI SDK reports invalid tool input and the model retries.
-                      arguments:
-                        tc.rawArguments ?? JSON.stringify(tc.arguments),
+                      arguments: argumentsText,
                     },
                   },
                 ],
@@ -1705,6 +1740,7 @@ export async function processStreamingResponseWithToolCalls(
                     name: known?.name || (call.function?.name ?? ""),
                     args:
                       (known?.args ?? "") + (call.function?.arguments ?? ""),
+                    deltaCount: (known?.deltaCount ?? 0) + 1,
                   });
                 }
               }

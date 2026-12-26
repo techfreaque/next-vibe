@@ -121,6 +121,9 @@ export interface ToolCallWireEvidence {
   readonly firstParsableChars: number | null;
   readonly finalChars: number;
   readonly repair: ToolArgsRepair;
+  /** Prompt adapters may synthesize a call from text or from gateway deltas. */
+  readonly promptSource?: "markup" | "gateway-native";
+  readonly gatewayArgumentChars?: number;
   readonly streamBoundary?:
     | "tool-calls"
     | "length"
@@ -326,7 +329,10 @@ export function preserveMalformedOpenRouterToolInput(
   });
 }
 
-function rememberEvidence(id: string, evidence: ToolCallWireEvidence): void {
+export function rememberToolCallWireEvidence(
+  id: string,
+  evidence: ToolCallWireEvidence,
+): void {
   wireEvidence.delete(id);
   wireEvidence.set(id, evidence);
   while (wireEvidence.size > MAX_EVIDENCE_ENTRIES) {
@@ -1599,7 +1605,7 @@ async function* transformEvents(
         }),
       };
       if (call.id) {
-        rememberEvidence(call.id, evidence);
+        rememberToolCallWireEvidence(call.id, evidence);
       }
       if (!call.name) {
         opts.logger.warn(

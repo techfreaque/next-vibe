@@ -39,6 +39,7 @@ import {
   explainUnparsedToolCall,
   unparsedToolCall,
 } from "./streaming-tool-call-processor";
+import { takeToolCallWireEvidence } from "./tool-call-delta-buffer";
 import {
   convertToolMessagesToUserMessages,
   generateToolSystemPrompt,
@@ -1672,6 +1673,57 @@ it("runs a tool call the gateway parsed into native tool_calls", async () => {
   expect(result).toContain('"name":"get_weather"');
   expect(result).toContain('"arguments":"{\\"city\\":\\"Paris\\"}"');
   expect(result).toContain('"finish_reason":"tool_calls"');
+});
+
+it.each([
+  {
+    source: "gateway-native",
+    raw: {
+      tool_calls: [{ index: 0, function: { name: "execute-tool", arguments: "" } }],
+    },
+    gatewayArgumentChars: 0,
+    deltaCount: 1,
+  },
+  {
+    source: "markup",
+    raw: { content: '<tool_calls>[{"name":"execute-tool"}]</tool_calls>' },
+    gatewayArgumentChars: undefined,
+    deltaCount: 0,
+  },
+])("keeps the upstream receipt for empty $source tool arguments", async ({
+  source,
+  raw,
+  gatewayArgumentChars,
+  deltaCount,
+}) => {
+  const responseId = `chatcmpl-empty-${source}`;
+  const events = [
+    { id: responseId, choices: [{ index: 0, delta: { content: "Answer. " } }] },
+    { id: responseId, choices: [{ index: 0, delta: raw, finish_reason: "tool_calls" }] },
+  ].map((chunk) => `data: ${JSON.stringify(chunk)}\n\n`);
+  const response = new Response(`${events.join("")}data: [DONE]\n\n`, {
+    headers: { "x-request-id": "request-empty-tool" },
+  });
+  const processed = await processStreamingResponseWithToolCalls(
+    response, logger, "Venice.ai", true, undefined, true, [
+      {
+        type: "function",
+        function: {
+          name: "execute-tool",
+          description: "Execute tool",
+          parameters: { type: "object", properties: { toolName: { type: "string" } } },
+        },
+      },
+    ],
+  );
+  expect(await processed.text()).toContain('"arguments":"{}"');
+  expect(takeToolCallWireEvidence(`call_${responseId}_0`)).toMatchObject({
+    providerRequestId: "request-empty-tool",
+    promptSource: source,
+    gatewayArgumentChars,
+    deltaCount,
+    finalChars: 2,
+  });
 });
 
 it("recovers embedded <tool_calls> markup leaked into a gateway-parsed native tool name", async () => {
