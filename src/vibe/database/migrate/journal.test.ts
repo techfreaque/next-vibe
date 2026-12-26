@@ -6,11 +6,10 @@ import { databaseEnv } from "../env";
 import {
   applyMissingMigrations,
   dateNewEntriesLast,
-  findUnappliedMigrations,
-  type JournaledMigration,
   type MigrationJournal,
   readJournaledMigrations,
 } from "./journal";
+import { findUnappliedMigrations, type JournaledMigration } from "./match";
 
 const migration = (
   tag: string,

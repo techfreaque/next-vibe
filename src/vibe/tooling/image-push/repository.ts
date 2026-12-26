@@ -35,10 +35,8 @@ import {
   success,
 } from "../../core/route/response.schema";
 import { parseError } from "../../core/utils/parse-error";
-import {
-  type JournaledMigration,
-  readJournaledMigrations,
-} from "../../database/migrate/journal";
+import { readJournaledMigrations } from "../../database/migrate/journal";
+import type { JournaledMigration } from "../../database/migrate/match";
 import { getRawEnv } from "../../env/env-source";
 import type { EndpointLogger } from "../../logger/types";
 import { ServerFramework } from "../../platforms/web/enum";

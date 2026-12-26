@@ -5,7 +5,7 @@ import { describe, expect, it } from "bun:test";
 import type {
   AppliedMigrationRow,
   JournaledMigration,
-} from "next-vibe/database/migrate/journal";
+} from "next-vibe/database/migrate/match";
 
 import {
   HA_NODES,

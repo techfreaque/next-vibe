@@ -15,6 +15,11 @@ import { readMigrationFiles } from "drizzle-orm/migrator";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { z } from "zod";
 
+import {
+  findUnappliedMigrations,
+  type JournaledMigration,
+} from "./match";
+
 /** Keep in sync with drizzle.config.ts. */
 export const MIGRATIONS_TABLE = "__drizzle_migrations__" as const;
 
@@ -34,18 +39,6 @@ const migrationJournalSchema = z.object({
 
 export type MigrationJournal = z.infer<typeof migrationJournalSchema>;
 
-export interface JournaledMigration {
-  tag: string;
-  hash: string;
-  folderMillis: number;
-  sql: string[];
-}
-
-export interface AppliedMigrationRow {
-  hash: string;
-  createdAt: number;
-}
-
 export function parseMigrationJournal(journalJson: string): MigrationJournal {
   return migrationJournalSchema.parse(JSON.parse(journalJson));
 }
@@ -64,53 +57,6 @@ export function readJournaledMigrations(
     folderMillis: migration.folderMillis,
     sql: migration.sql,
   }));
-}
-
-export interface MigrationMatch<T> {
-  /** Journal entries without an applied row. */
-  missing: T[];
-  /** Applied rows without a journal entry: another release applied them. */
-  unknown: AppliedMigrationRow[];
-}
-
-/**
- * Pairs journal entries with applied rows. Each row proves one entry, matched
- * from the strongest identity to the weakest:
- * 1. content hash, which survives a re-dated entry;
- * 2. tag, which early databases stored in the hash column;
- * 3. timestamp, for a file edited after it was applied.
- */
-export function matchMigrations<
-  T extends Pick<JournaledMigration, "tag" | "hash" | "folderMillis">,
->(
-  migrations: readonly T[],
-  applied: readonly AppliedMigrationRow[],
-): MigrationMatch<T> {
-  const matchers: ((migration: T, row: AppliedMigrationRow) => boolean)[] = [
-    (migration, row): boolean => row.hash === migration.hash,
-    (migration, row): boolean => row.hash === migration.tag,
-    (migration, row): boolean => row.createdAt === migration.folderMillis,
-  ];
-  let rows = [...applied];
-  let missing = [...migrations];
-  for (const matches of matchers) {
-    missing = missing.filter((migration) => {
-      const index = rows.findIndex((row) => matches(migration, row));
-      if (index === -1) {
-        return true;
-      }
-      rows = rows.toSpliced(index, 1);
-      return false;
-    });
-  }
-  return { missing, unknown: rows };
-}
-
-/** Journal entries the database has not applied. */
-export function findUnappliedMigrations<
-  T extends Pick<JournaledMigration, "tag" | "hash" | "folderMillis">,
->(migrations: readonly T[], applied: readonly AppliedMigrationRow[]): T[] {
-  return matchMigrations(migrations, applied).missing;
 }
 
 export interface AppliedMigrations {

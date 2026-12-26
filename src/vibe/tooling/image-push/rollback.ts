@@ -9,7 +9,7 @@ import {
   type AppliedMigrationRow,
   type JournaledMigration,
   matchMigrations,
-} from "next-vibe/database/migrate/journal";
+} from "next-vibe/database/migrate/match";
 import { healthRevisionSchema } from "next-vibe/platforms/web/health/constants";
 import { z } from "zod";
 

@@ -2,10 +2,10 @@ import { Client } from "pg";
 
 import { databaseEnv } from "../src/vibe/database/env";
 import {
-  findUnappliedMigrations,
   MIGRATIONS_TABLE,
   readJournaledMigrations,
 } from "../src/vibe/database/migrate/journal";
+import { findUnappliedMigrations } from "../src/vibe/database/migrate/match";
 
 async function checkDeployMigrations(): Promise<number> {
   const client = new Client({
