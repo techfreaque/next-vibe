@@ -154,6 +154,15 @@ export const turnTimingSchema = z.object({
       longestToolCodeOverhead: z
         .object({
           mountMs: ms,
+          mountTiming: z
+            .object({
+              workspaceIndexMs: ms,
+              workspaceTextMs: ms,
+              nativePathsMs: ms,
+              virtualPathsMs: ms,
+              storageUrlsMs: ms,
+            })
+            .optional(),
           sandboxElapsedMs: ms,
           assetsMs: optionalMs,
           slotWaitMs: optionalMs,

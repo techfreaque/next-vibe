@@ -280,6 +280,7 @@ export class RunCodeRepository {
     const sandboxElapsedMs = Math.round(performance.now() - sandboxStartedAt);
     const overhead = {
       mountMs,
+      mountTiming: plan.timing,
       sandboxElapsedMs,
       initialQueuePosition,
       ...outcome.timing,
@@ -309,6 +310,7 @@ export class RunCodeRepository {
           : null,
         initialQueuePosition,
         mountMs,
+        mountTiming: plan.timing,
         sandboxElapsedMs,
         sandboxTiming: outcome.timing,
         toolMessageTag,
@@ -439,6 +441,7 @@ export class RunCodeRepository {
       wallMs: outcome.wallMs,
       warmStart: outcome.warmStart,
       mountMs,
+      mountTiming: plan.timing,
       sandboxElapsedMs,
       sandboxTiming: outcome.timing,
       persistenceMs,

@@ -11,6 +11,13 @@ it("keeps the sandbox queue and file timings on a slow run_code warning", () => 
   const input = { toolName: "run_code", input: { code: "print(1)" } };
   const overhead = {
     mountMs: 200,
+    mountTiming: {
+      workspaceIndexMs: 20,
+      workspaceTextMs: 30,
+      nativePathsMs: 0,
+      virtualPathsMs: 0,
+      storageUrlsMs: 150,
+    },
     sandboxElapsedMs: 126_000,
     assetsMs: 100,
     slotWaitMs: 124_500,

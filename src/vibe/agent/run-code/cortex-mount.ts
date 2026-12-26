@@ -59,6 +59,7 @@ import {
   mimeTypeForPath,
 } from "./file-types";
 import type { SandboxInputFile, SandboxResultMessage } from "./sandbox/pool";
+import type { RunCodeMountTiming } from "./turn-timing-evidence";
 
 /** Text of /documents + /memories mounted without being named. */
 const AUTO_TEXT_BUDGET_BYTES = 16 * 1024 * 1024;
@@ -103,6 +104,7 @@ export interface MountPlan {
   mounted: MountedFile[];
   refused: MountRefusal[];
   totalBytes: number;
+  timing: RunCodeMountTiming;
 }
 
 /** Cortex paths written as string literals in the code. */
@@ -179,12 +181,13 @@ class MountBuilder {
     }
   }
 
-  plan(): MountPlan {
+  plan(timing: RunCodeMountTiming): MountPlan {
     return {
       files: this.files,
       mounted: this.mounted,
       refused: this.refused,
       totalBytes: this.totalBytes,
+      timing,
     };
   }
 }
@@ -447,8 +450,12 @@ async function mountVirtual(
 }
 
 /** The automatic part: every text file of /documents and /memories. */
-async function mountWorkspaceText(context: MountContext): Promise<void> {
+async function mountWorkspaceText(
+  context: MountContext,
+  timing: RunCodeMountTiming,
+): Promise<void> {
   const { user, builder } = context;
+  const indexStartedAt = performance.now();
   const rows = await db
     .select({
       path: cortexNodes.path,
@@ -470,6 +477,8 @@ async function mountWorkspaceText(context: MountContext): Promise<void> {
     )
     .orderBy(sql`${cortexNodes.updatedAt} DESC`)
     .limit(5000);
+  timing.workspaceIndexMs = Math.round(performance.now() - indexStartedAt);
+  const textStartedAt = performance.now();
   const chosen: string[] = [];
   let budget = AUTO_TEXT_BUDGET_BYTES;
   for (const row of rows) {
@@ -514,6 +523,7 @@ async function mountWorkspaceText(context: MountContext): Promise<void> {
       }
     }
   }
+  timing.workspaceTextMs = Math.round(performance.now() - textStartedAt);
 }
 
 /**
@@ -531,19 +541,31 @@ export async function planMounts(params: {
   const { user, locale, code, requested, incognito, logger } = params;
   const builder = new MountBuilder();
   const context: MountContext = { user, locale, logger, builder };
+  const timing: RunCodeMountTiming = {
+    workspaceIndexMs: 0,
+    workspaceTextMs: 0,
+    nativePathsMs: 0,
+    virtualPathsMs: 0,
+    storageUrlsMs: 0,
+  };
+  const mountNamedStorageUrl = async (source: string): Promise<void> => {
+    const startedAt = performance.now();
+    await mountStorageUrl(context, source, RUN_CODE_INCOGNITO_INPUT_DIR);
+    timing.storageUrlsMs += Math.round(performance.now() - startedAt);
+  };
 
   if (incognito) {
     for (const source of requested) {
       if (parseStorageFileRef(source)) {
-        await mountStorageUrl(context, source, RUN_CODE_INCOGNITO_INPUT_DIR);
+        await mountNamedStorageUrl(source);
       } else {
         builder.refuse(source, "incognito", true);
       }
     }
-    return builder.plan();
+    return builder.plan(timing);
   }
 
-  await mountWorkspaceText(context);
+  await mountWorkspaceText(context, timing);
 
   const named = new Map<string, boolean>();
   for (const source of requested) {
@@ -557,7 +579,7 @@ export async function planMounts(params: {
   const seenNativePaths = new Set<string>();
   for (const [source, explicit] of named) {
     if (parseStorageFileRef(source)) {
-      await mountStorageUrl(context, source, RUN_CODE_INCOGNITO_INPUT_DIR);
+      await mountNamedStorageUrl(source);
       continue;
     }
     const path = normalizeToCanonicalPath(normalizePath(source), locale);
@@ -575,12 +597,16 @@ export async function planMounts(params: {
       }
       seenNativePaths.add(path);
       // Literals of files the code is about to create are not errors.
+      const startedAt = performance.now();
       await mountNativePrefix(context, path, explicit);
+      timing.nativePathsMs += Math.round(performance.now() - startedAt);
       continue;
     }
+    const startedAt = performance.now();
     await mountVirtual(context, path, explicit);
+    timing.virtualPathsMs += Math.round(performance.now() - startedAt);
   }
-  return builder.plan();
+  return builder.plan(timing);
 }
 
 export interface SavedOutput {

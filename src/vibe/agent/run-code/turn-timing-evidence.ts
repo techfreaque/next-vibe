@@ -8,6 +8,14 @@
  * lane timing (fetch-url-content/turn-timing-evidence.ts).
  */
 
+export type RunCodeMountTiming = {
+  workspaceIndexMs: number;
+  workspaceTextMs: number;
+  nativePathsMs: number;
+  virtualPathsMs: number;
+  storageUrlsMs: number;
+};
+
 export interface RunCodeTurnTiming {
   /** Wall time of the Python program in the sandbox. */
   codeWallMs: number;
@@ -20,6 +28,7 @@ export interface RunCodeTurnTiming {
     | "output-limit";
   overhead?: {
     mountMs: number;
+    mountTiming?: RunCodeMountTiming;
     sandboxElapsedMs: number;
     assetsMs?: number;
     slotWaitMs?: number;
