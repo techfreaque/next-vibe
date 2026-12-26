@@ -67,6 +67,11 @@ function writeMessages(
     (old) => {
       const existing = old?.success ? old.data.messages : [];
       const updated = updater(existing);
+      if (!old?.success && updated.length === 0) {
+        // Nothing to remove from a list that is not loaded: an invented empty
+        // success would show the thread as empty.
+        return old;
+      }
       return success({
         ...(old?.success ? old.data : undefined),
         streamingState: old?.success

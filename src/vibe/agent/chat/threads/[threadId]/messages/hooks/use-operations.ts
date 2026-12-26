@@ -491,7 +491,10 @@ export function useMessageOperations(
         return;
       }
 
-      // Look up message from apiClient cache
+      // The cached row only tells whether the message ever reached the server.
+      // A message on screen can be missing from the cache (evicted or replaced
+      // while its dialog was open); the delete then still goes out by id
+      // instead of doing nothing (prod vk3lhr2fZ5oiMnnO).
       const cached = apiClient.getEndpointData(messagesDefinition.GET, logger, {
         urlPathParams: { threadId: activeThreadId },
         requestData: { rootFolderId: currentRootFolderId },
@@ -499,14 +502,6 @@ export function useMessageOperations(
       const message = cached?.success
         ? cached.data.messages.find((m) => m.id === messageId)
         : undefined;
-
-      if (!message) {
-        logger.error("Message operations: Message not found in cache", {
-          messageId,
-          activeThreadId,
-        });
-        return;
-      }
 
       const isIncognitoThread =
         currentRootFolderId === DefaultFolderId.INCOGNITO;
@@ -550,7 +545,7 @@ export function useMessageOperations(
 
       // Client-only messages (local error bubbles, optimistic placeholders)
       // were never persisted server-side: remove from local cache only.
-      if (isClientOnly(message)) {
+      if (message && isClientOnly(message)) {
         removeMessage(activeThreadId, currentRootFolderId, logger, messageId);
         return;
       }
@@ -563,7 +558,7 @@ export function useMessageOperations(
       // Handle server-side message deletion
       try {
         logger.debug("Message operations: Making DELETE request to server", {
-          threadId: message.threadId,
+          threadId: activeThreadId,
           messageId,
         });
 

@@ -14,6 +14,7 @@ import {
   discardOptimisticTurn,
   getCachedMessages,
   isAiReplyActive,
+  removeMessage,
   upsertMessage,
 } from "./update-messages";
 
@@ -52,6 +53,44 @@ function makeMessage(params: {
     updatedAt: params.createdAt,
   };
 }
+
+describe("removeMessage", () => {
+  it("does not invent an empty thread when the list is not loaded (prod vk3lhr2fZ5oiMnnO)", () => {
+    const logger = createEndpointLogger(false, defaultLocale);
+    const threadId = crypto.randomUUID();
+    const messageId = crypto.randomUUID();
+    const cachedLists = (): number =>
+      queryClient
+        .getQueryCache()
+        .getAll()
+        .filter(
+          (query) =>
+            JSON.stringify(query.queryKey).includes(threadId) &&
+            query.state.data !== undefined,
+        ).length;
+
+    removeMessage(threadId, DefaultFolderId.PRIVATE, logger, messageId);
+    expect(cachedLists()).toBe(0);
+
+    upsertMessage(
+      threadId,
+      DefaultFolderId.PRIVATE,
+      logger,
+      makeMessage({
+        id: messageId,
+        threadId,
+        role: ChatMessageRole.USER,
+        parentId: null,
+        createdAt: new Date("2026-12-23T00:48:00.000Z"),
+      }),
+    );
+    expect(cachedLists()).toBe(1);
+    removeMessage(threadId, DefaultFolderId.PRIVATE, logger, messageId);
+    expect(
+      getCachedMessages(threadId, DefaultFolderId.PRIVATE, logger),
+    ).toEqual([]);
+  });
+});
 
 describe("discardOptimisticTurn", () => {
   it("drops the unsent user message even when the optimistic assistant placeholder has a newer timestamp", () => {
