@@ -1231,6 +1231,62 @@ describe("STT request cost", () => {
     expect(header).toBe("RIFF");
   });
 
+  it.each([false, true])(
+    "retries a Qwen upload rejected for size once (second rejection: %s)",
+    async (rejectCompact) => {
+      const fixture = setup();
+      const wav = await Bun.file(
+        "src/generated/ai-fixtures/media/test-voice.wav",
+      ).arrayBuffer();
+      const original = new File([wav], "speech.wav", { type: "audio/wav" });
+      const uploads: File[] = [];
+      const fetchImpl = async (
+        _input: RequestInfo | URL,
+        init?: RequestInit,
+      ): Promise<Response> => {
+        if (init?.body instanceof FormData) {
+          expect(init.body.get("model")).toBe("qwen/qwen3-asr-0.6b");
+          const part = init.body.get("file");
+          if (part instanceof File) {
+            uploads.push(part);
+          }
+        }
+        return uploads.length === 1 || rejectCompact
+          ? Response.json(
+              { error: { code: "request_body_too_large" } },
+              { status: 413 },
+            )
+          : Response.json({ text: "Compact fixture transcribed." });
+      };
+      spyOn(fixtures, "createFixtureFetch").mockReturnValue(
+        Object.assign(fetchImpl, { preconnect: globalThis.fetch.preconnect }),
+      );
+      const logger = {
+        ...createEndpointLogger(false, locale),
+        error: fixture.error,
+      };
+      const result = await SpeechToTextRepository.transcribeAudio(
+        [original],
+        user,
+        locale,
+        logger,
+        SttModelId.QWEN3_ASR_0_6B,
+        rootlessToolExecutionContext(),
+      );
+
+      expect(uploads).toHaveLength(2);
+      expect(uploads[0]?.size).toBe(original.size);
+      expect(uploads[1]?.type).toBe("audio/mpeg");
+      expect(uploads[1]?.size).toBeLessThan(original.size);
+      expect(result.success).toBe(!rejectCompact);
+      expect(fixture.deduction).toHaveBeenCalledTimes(rejectCompact ? 0 : 1);
+      expect(fixture.error).toHaveBeenCalledWith(
+        "[STT] Transcription API error",
+        expect.objectContaining({ status: 413 }),
+      );
+    },
+  );
+
   it("refuses a concurrent request when its full estimate cannot be held", async () => {
     const fixture = setup();
     const reserve = spyOn(CreditRepository, "reserveModelRequest").mockResolvedValue(

@@ -625,12 +625,31 @@ export async function transcodeAudioToWav(
   logger: EndpointLogger,
   signal?: AbortSignal,
 ): Promise<File | null> {
+  return transcodeSttAudio(file, "wav", logger, signal);
+}
+
+/** Re-encode speech for a provider that refused the original upload size. */
+export async function compactAudioForStt(
+  file: File,
+  logger: EndpointLogger,
+  signal: AbortSignal,
+): Promise<File | null> {
+  return transcodeSttAudio(file, "mp3", logger, signal);
+}
+
+async function transcodeSttAudio(
+  file: File,
+  format: "wav" | "mp3",
+  logger: EndpointLogger,
+  signal?: AbortSignal,
+): Promise<File | null> {
   return withFfmpegWorkspace<File | null>(
     logger,
     async (ws) => {
       const bytes = new Uint8Array(await file.arrayBuffer());
       const input = await ws.writeInput("input.media", Buffer.from(bytes));
-      const output = ws.file("output.wav");
+      const outputName = `output.${format}`;
+      const output = ws.file(outputName);
       const run = await ws.ffmpeg([
         "-v",
         "error",
@@ -647,8 +666,9 @@ export async function transcodeAudioToWav(
         "1",
         "-ar",
         "16000",
-        "-c:a",
-        "pcm_s16le",
+        ...(format === "wav"
+          ? ["-c:a", "pcm_s16le"]
+          : ["-c:a", "libmp3lame", "-b:a", "32k"]),
         output,
       ]);
       if (signal?.aborted) {
@@ -659,8 +679,9 @@ export async function transcodeAudioToWav(
         const detail = run.stderrTail
           .replaceAll(ws.dir, "<tmp>")
           .replace(/\b0x[0-9a-f]{6,}\b/gi, "<ptr>");
-        logger.warn("[STT] Could not transcode audio to WAV", {
+        logger.warn("[STT] Could not transcode audio", {
           reason: run.reason,
+          format,
           detail,
           mimeType: file.type || null,
           sizeBytes: bytes.length,
@@ -669,9 +690,9 @@ export async function transcodeAudioToWav(
         });
         return null;
       }
-      const wavBytes = await ws.readOutput("output.wav");
-      return new File([new Uint8Array(wavBytes)], "audio.wav", {
-        type: "audio/wav",
+      const outputBytes = await ws.readOutput(outputName);
+      return new File([new Uint8Array(outputBytes)], `audio.${format}`, {
+        type: format === "wav" ? "audio/wav" : "audio/mpeg",
       });
     },
     { signal, cancelled: () => null },

@@ -64,7 +64,11 @@ import {
   providerUsdToCredits,
   servableModelNames,
 } from "../models/models";
-import { scanAudioDuration, transcodeAudioToWav } from "../shared/ffmpeg";
+import {
+  compactAudioForStt,
+  scanAudioDuration,
+  transcodeAudioToWav,
+} from "../shared/ffmpeg";
 import {
   checkMediaBalance,
   keepsExplicitMediaModel,
@@ -1264,6 +1268,7 @@ export class SpeechToTextRepository {
     signal: AbortSignal,
     target: "openAiStt" | "nanoGPT" | "openRouter",
     task: SttCallOptions["task"] = "transcribe",
+    compactRetry = false,
   ): Promise<SttChunkResponse> {
     const info = PROVIDER_SETUP_INSTRUCTIONS[target];
     const { envKey, url, label, apiKey } =
@@ -1452,6 +1457,39 @@ export class SpeechToTextRepository {
         errorText,
         t,
       );
+      // NanoGPT refused valid five- to six-minute Qwen3 ASR MP3 uploads
+      // before transcription because the multipart body exceeded its limit.
+      // Retry the same model once, only when we can send a smaller recording.
+      if (
+        target === "nanoGPT" &&
+        providerModel.startsWith("qwen/qwen3-asr") &&
+        response.status === 413 &&
+        providerErrorCode === "request_body_too_large" &&
+        !compactRetry &&
+        !signal.aborted
+      ) {
+        const compact = await compactAudioForStt(file, logger, signal);
+        if (
+          compact &&
+          compact.size > 0 &&
+          compact.size < upload.size &&
+          !signal.aborted
+        ) {
+          return await SpeechToTextRepository.transcribeWithOpenAI(
+            compact,
+            measuredDuration,
+            providerModel,
+            language,
+            logger,
+            t,
+            fetchImpl,
+            signal,
+            target,
+            task,
+            true,
+          );
+        }
+      }
       if (
         failure.availabilityFailure &&
         failure.availabilityFailure.kind !== "retryable-network"
