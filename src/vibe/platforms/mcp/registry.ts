@@ -7,6 +7,10 @@ import "server-only";
 
 import { z } from "zod";
 
+import {
+  logToolCallFailure,
+  toolCallTarget,
+} from "../../agent/ai-stream/repository/core/tool-failure-log";
 import { fetchStorageFileAsBase64 } from "../../agent/chat/storage/url-utils";
 import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
 import {
@@ -20,8 +24,11 @@ import {
   definitionsRegistry,
   type IDefinitionsRegistry,
 } from "../../core/route/definitions-registry";
-import type { ResponseType } from "../../core/route/response.schema";
-import { ErrorResponseTypes } from "../../core/route/response.schema";
+import type {
+  ErrorResponseType,
+  ResponseType,
+} from "../../core/route/response.schema";
+import { ErrorResponseTypes, fail } from "../../core/route/response.schema";
 import type { WidgetData } from "../../core/utils/json";
 import { parseError } from "../../core/utils/parse-error";
 import { EXECUTE_TOOL_ALIAS } from "../../execute-tool/constants";
@@ -177,8 +184,9 @@ export class MCPRegistry {
     if (context.toolName.includes("__")) {
       const outcome = await dispatchPrefixedToolName(context, logger);
       if (outcome.kind === "failed") {
+        this.logFailure(context, outcome.error, logger);
         return this.fail({
-          error: outcome.message,
+          error: outcome.error.message,
           code: MCPErrorCode.TOOL_EXECUTION_FAILED,
           details: { toolName: context.toolName },
         });
@@ -210,6 +218,14 @@ export class MCPRegistry {
     );
 
     if (!toolMeta) {
+      this.logFailure(
+        context,
+        fail({
+          message: t("registry.toolNotFound"),
+          errorType: ErrorResponseTypes.INVALID_REQUEST_ERROR,
+        }),
+        logger,
+      );
       return this.fail({
         error: t("registry.toolNotFound"),
         code: MCPErrorCode.TOOL_NOT_FOUND,
@@ -446,6 +462,26 @@ export class MCPRegistry {
     }
   }
 
+  /** An MCP client's failed call is a failed tool call like the chat loop's. */
+  private logFailure(
+    call: Pick<MCPExecutionContext, "toolName" | "data">,
+    error: ErrorResponseType,
+    logger: EndpointLogger,
+  ): void {
+    logToolCallFailure({
+      logger,
+      toolCallId: crypto.randomUUID(),
+      toolName: call.toolName,
+      targetToolName:
+        call.toolName === EXECUTE_TOOL_ALIAS
+          ? toolCallTarget(call.toolName, call.data)
+          : undefined,
+      error,
+      // The protocol does not name the client's model.
+      model: "mcp-client",
+    });
+  }
+
   /**
    * Create MCP error response
    */
@@ -599,6 +635,7 @@ export class MCPRegistry {
     const errorMessage = result.message
       ? result.message
       : t("registry.toolExecutionFailed");
+    this.logFailure({ toolName, data: requestInput }, result, logger);
 
     return this.fail({
       error: errorMessage,

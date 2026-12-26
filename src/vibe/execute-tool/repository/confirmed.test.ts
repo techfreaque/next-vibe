@@ -8,9 +8,13 @@ import {
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
-import { markHttpRefusalReported } from "next-vibe/logger/security-event";
+import {
+  markHttpRefusalReported,
+  withRouteFailureSource,
+} from "next-vibe/logger/security-event";
 import { z } from "zod";
 
+import { TOOL_CALL_FAILED } from "../../agent/ai-stream/repository/core/tool-failure-log";
 import type { ChatMessage } from "../../agent/chat/db";
 import { ChatMessageRole } from "../../agent/chat/enum";
 import videoEndpoints from "../../agent/video-generation/definition";
@@ -20,10 +24,14 @@ import { Platform } from "../../platforms/platforms";
 
 const { t } = scopedTranslation.scopedT(defaultLocale);
 
-const reported = fail({
-  message: t("post.errors.providerPolicyRefusedTool"),
-  errorType: ErrorResponseTypes.BAD_REQUEST,
-});
+const reported = withRouteFailureSource(
+  fail({
+    message: t("post.errors.providerPolicyRefusedTool"),
+    errorType: ErrorResponseTypes.BAD_REQUEST,
+  }),
+  "handler-result",
+  "video-provider-content-rejected",
+);
 markHttpRefusalReported(reported);
 const unreported = fail({
   message: t("post.errors.providerPolicyRefused"),
@@ -99,7 +107,7 @@ describe("ConfirmedExecution failure logging", () => {
     const { info, error } = await confirm();
     expect(error).not.toHaveBeenCalled();
     expect(info).toHaveBeenCalledWith(
-      "[ConfirmedExecution] Confirmed tool call refused by its handler",
+      "[ConfirmedExecution] Confirmed tool call failed",
       expect.objectContaining({ targetToolName: "generate_video" }),
     );
   });
@@ -110,12 +118,13 @@ describe("ConfirmedExecution failure logging", () => {
       errorType: ErrorResponseTypes.VALIDATION_ERROR,
       expected: true,
     });
-    const { info, error } = await confirm();
-    expect(info).not.toHaveBeenCalled();
+    const { error } = await confirm();
+    expect(error).toHaveBeenCalledTimes(1);
     expect(error).toHaveBeenCalledWith(
-      "[ConfirmedExecution] Tool execution failed",
+      TOOL_CALL_FAILED,
       expect.objectContaining({
-        targetToolName: "generate_video",
+        toolName: "generate_video",
+        callbackMode: "approve",
         errorKey: ErrorResponseTypes.VALIDATION_ERROR.errorKey,
       }),
     );
@@ -125,8 +134,8 @@ describe("ConfirmedExecution failure logging", () => {
     nextResult = unreported;
     const { error } = await confirm();
     expect(error).toHaveBeenCalledWith(
-      "[ConfirmedExecution] Tool execution failed",
-      expect.objectContaining({ targetToolName: "generate_video" }),
+      TOOL_CALL_FAILED,
+      expect.objectContaining({ toolName: "generate_video" }),
     );
   });
 
@@ -146,9 +155,10 @@ describe("ConfirmedExecution failure logging", () => {
     }
     nextResult = validation;
 
-    const { error } = await confirm();
-    expect(error).toHaveBeenCalledWith(
-      "[ConfirmedExecution] Tool execution failed",
+    const { info, error } = await confirm();
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(info).toHaveBeenCalledWith(
+      "[ConfirmedExecution] Confirmed tool call failed",
       expect.objectContaining({
         refusalDetail: expect.objectContaining({
           validationIssues: {
@@ -159,5 +169,6 @@ describe("ConfirmedExecution failure logging", () => {
       }),
     );
     expect(JSON.stringify(error.mock.calls)).not.toContain(privateValue);
+    expect(JSON.stringify(info.mock.calls)).not.toContain(privateValue);
   });
 });

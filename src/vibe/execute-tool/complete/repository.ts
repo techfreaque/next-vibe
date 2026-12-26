@@ -376,6 +376,7 @@ export class TaskReportRepository {
           locale,
           logger,
           abortSignal,
+          stopped: finalStatus === CronTaskStatus.CANCELLED,
         });
       }
 

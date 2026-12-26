@@ -17,7 +17,10 @@
 import "server-only";
 
 import { makeHeadlessContext } from "../../core/execution-context";
-import type { ResponseType } from "../../core/route/response.schema";
+import type {
+  ErrorResponseType,
+  ResponseType,
+} from "../../core/route/response.schema";
 import type { WidgetData } from "../../core/utils/json";
 import type { EndpointLogger } from "../../logger/types";
 import { Platform } from "../platforms";
@@ -32,7 +35,7 @@ import type { MCPExecutionContext } from "./types";
  */
 export type PrefixedDispatchOutcome =
   | { readonly kind: "result"; readonly result: ResponseType<WidgetData> }
-  | { readonly kind: "failed"; readonly message: string };
+  | { readonly kind: "failed"; readonly error: ErrorResponseType };
 
 /**
  * Run a prefixed tool name (e.g. `hermes__tool-help_POST`) on the instance its
@@ -61,7 +64,7 @@ export async function dispatchPrefixedToolName(
     platform: Platform.MCP,
   });
   if (!result.success) {
-    return { kind: "failed", message: result.message };
+    return { kind: "failed", error: result };
   }
   return { kind: "result", result };
 }

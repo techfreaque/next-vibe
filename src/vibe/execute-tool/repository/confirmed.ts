@@ -22,9 +22,8 @@ import "server-only";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 
 import {
-  isToolCreditRefusal,
   logToolCallFailure,
-  markToolFailureLogged,
+  toolCallTarget,
 } from "../../agent/ai-stream/repository/core/tool-failure-log";
 import type { ChatMessage, ToolCall } from "../../agent/chat/db";
 import { getValidationEvidence } from "../../core/core-utils/validation";
@@ -35,10 +34,7 @@ import {
 } from "../../core/route/response.schema";
 import type { WidgetData } from "../../core/utils/json";
 import type { JwtPayloadType } from "../../identity/auth/types";
-import {
-  hasReportedHttpRefusal,
-  httpFailureSource,
-} from "../../logger/security-event";
+import { httpFailureSource } from "../../logger/security-event";
 import type { EndpointLogger } from "../../logger/types";
 import { Platform } from "../../platforms/platforms";
 import { CallbackMode, EXECUTE_TOOL_ALIAS } from "../constants";
@@ -225,32 +221,22 @@ export class ConfirmedExecution {
           inputKeyCount: Object.keys(execInput ?? {}).length,
         },
       };
-      // The handler already counted this refusal as its operational outcome
-      // (e.g. a video provider's structured content-policy decision, prod
-      // eZW6zD 12-08: OPENROUTER/MODELSLAB_VIDEO_POLICY_REFUSED) and the model
-      // gets the refusal as the tool result. One decision, one count: never a
-      // second row at error level for it. Uncounted 4xx refusals (including
-      // handler-marked `expected: true` input errors such as
-      // image-reference-not-media) stay at error level so model mistakes are
-      // fixed at the root.
-      if (isToolCreditRefusal(execResult)) {
-        logToolCallFailure({
-          logger,
-          toolCallId: toolCall.toolCallId,
-          toolName: toolCall.toolName,
-          targetToolName: execToolName,
-          error: execResult,
-          model: toolMessage.model ?? "",
-        });
-        markToolFailureLogged(toolCall.toolCallId);
-      } else if (hasReportedHttpRefusal(execResult)) {
-        logger.info(
-          "[ConfirmedExecution] Confirmed tool call refused by its handler",
-          failureMeta,
-        );
-      } else {
-        logger.error("[ConfirmedExecution] Tool execution failed", failureMeta);
-      }
+      // The failed call's row (or its outcome, e.g. a provider's counted
+      // content-policy decision) is written by the shared layer, as for every
+      // other call. This line keeps the confirmation's own evidence.
+      logger.info(
+        "[ConfirmedExecution] Confirmed tool call failed",
+        failureMeta,
+      );
+      logToolCallFailure({
+        logger,
+        toolCallId: toolCall.toolCallId,
+        toolName: toolCall.toolName,
+        targetToolName: toolCallTarget(toolCall.toolName, toolCall.args),
+        error: execResult,
+        model: toolMessage.model ?? "",
+        callbackMode: CallbackMode.APPROVE,
+      });
       toolError = execResult;
     }
 

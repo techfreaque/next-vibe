@@ -1374,6 +1374,9 @@ export class StreamLoop implements StreamLoopState {
                 model: this.p.model,
                 logger,
                 isIncognito: this.p.isIncognito,
+                abortReason: this.abortReasonAsError(
+                  this.p.streamAbortController.signal.reason,
+                ),
                 error: fail({
                   message: this.p.t("errors.toolExecutionFailed"),
                   errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,

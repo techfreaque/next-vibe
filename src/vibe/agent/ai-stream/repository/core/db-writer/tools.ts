@@ -14,8 +14,7 @@ import {
 import type { WidgetData } from "next-vibe/core/utils/json";
 import { db } from "next-vibe/database";
 import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
-import { EXECUTE_TOOL_ALIAS } from "next-vibe/execute-tool/constants";
-import { isToolCancellation } from "next-vibe/execute-tool/tool-cancel";
+import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { chatMessages, chatThreads, type ToolCall } from "../../../../chat/db";
@@ -26,9 +25,12 @@ import {
   sanitizeToolCallForJsonb,
 } from "../../../../chat/threads/[threadId]/messages/repository";
 import type { ChatModelId } from "../../../models";
-import { normalizeExecuteToolArgs } from "../../loop/execute-tool-args";
 import type { ToolExecutionContextImpl } from "../stream";
-import { logToolCallFailure } from "../tool-failure-log";
+import {
+  isTurnEndedByUser,
+  logToolCallFailure,
+  toolCallTarget,
+} from "../tool-failure-log";
 import {
   type DbWriterState,
   noteRunMessageWrite,
@@ -208,8 +210,11 @@ export async function settleInterruptedToolMessages(params: {
   logger: EndpointLogger;
   isIncognito: boolean;
   error: ErrorResponseType;
+  /** What the turn's abort signal carries; empty when nothing aborted it. */
+  abortReason: Error | null | undefined;
 }): Promise<void> {
   const { ctx, threadId, userId, model, logger, isIncognito, error } = params;
+  const endedByUser = isTurnEndedByUser(params.abortReason);
   for (const pending of ctx.pendingToolMessages.values()) {
     const { messageId, toolCallData } = pending;
     const updated = await restorePendingToolMessage({
@@ -225,6 +230,21 @@ export async function settleInterruptedToolMessages(params: {
       interruptionError: pending.remoteWait ? undefined : error,
     });
     if (updated) {
+      if (!endedByUser) {
+        logToolCallFailure({
+          logger,
+          toolCallId: updated.toolCallId,
+          toolName: updated.toolName,
+          targetToolName: toolCallTarget(updated.toolName, updated.args),
+          error: withRouteFailureSource(
+            error,
+            "handler-result",
+            "turn-ended-before-result",
+          ),
+          model,
+          callbackMode: updated.callbackMode,
+        });
+      }
       ctx.wsEmit("tool-result", {
         urlPathParams: { threadId },
         responseData: {
@@ -376,31 +396,17 @@ export async function emitToolResult(
     skipSseEmit,
   } = params;
 
-  // Every failed call is one error row, grouped per tool + error class; a
-  // stop the user (or the watchdog) asked for is no failure.
+  // Every failed call is one error row, grouped per tool + error class.
   const failure = params.error ?? toolCall.error;
-  if (failure && !isToolCancellation(failure, w.deps.locale)) {
-    const args = toolCall.args;
-    // The target the call actually ran: the normalizer unwraps a redundant
-    // execute-tool envelope (prod 12-19 mz0WenjvU5: run_code was logged as
-    // target "execute-tool").
-    const target =
-      typeof args === "object" &&
-      args !== null &&
-      !Array.isArray(args) &&
-      !(args instanceof Date)
-        ? (toolName === EXECUTE_TOOL_ALIAS
-            ? normalizeExecuteToolArgs(args)
-            : args
-          )["toolName"]
-        : undefined;
+  if (failure) {
     logToolCallFailure({
       logger: w.deps.logger,
       toolCallId: toolCall.toolCallId,
       toolName,
-      targetToolName: typeof target === "string" ? target : undefined,
+      targetToolName: toolCallTarget(toolName, toolCall.args),
       error: failure,
       model,
+      callbackMode: toolCall.callbackMode,
     });
   }
 

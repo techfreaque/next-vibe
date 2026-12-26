@@ -3,6 +3,8 @@ import { afterAll, beforeAll, expect, it, jest, mock, spyOn } from "bun:test";
 import { eq, getTableColumns } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 
+import { TOOL_CALL_FAILED } from "../../agent/ai-stream/repository/core/tool-failure-log";
+import { scopedTranslation as aiStreamTranslation } from "../../agent/ai-stream/stream/i18n";
 import { makeHeadlessContext } from "../../core/execution-context";
 import {
   ErrorResponseTypes,
@@ -126,8 +128,11 @@ it("settles a deadline once and keeps its result after a late report", async () 
     );
     expect(logger.error).toHaveBeenCalledTimes(1);
     expect(logger.error).toHaveBeenCalledWith(
-      "[RouteExecute] Async task exceeded max duration - marking FAILED",
-      { taskId, toolName: "fixture", maxMs: 300_000 },
+      TOOL_CALL_FAILED,
+      expect.objectContaining({
+        denialCode: "async-task-deadline",
+        callbackMode: CallbackMode.DETACH,
+      }),
     );
   } finally {
     deadline.mockRestore();
@@ -311,7 +316,17 @@ it("reports a detached provider failure through await-task, including older task
         waiting: false,
       },
     });
-    expect(logger.error).not.toHaveBeenCalled();
+    // The detached call failed after its turn moved on: one row for it, and
+    // none for the await-task call that only reported it.
+    expect(logger.error).toHaveBeenCalledTimes(1);
+    expect(logger.error).toHaveBeenCalledWith(
+      TOOL_CALL_FAILED,
+      expect.objectContaining({
+        toolName: "generate_video",
+        errorKey: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR.errorKey,
+        callbackMode: CallbackMode.DETACH,
+      }),
+    );
   } finally {
     jest.clearAllTimers();
     jest.useRealTimers();
@@ -382,3 +397,64 @@ it.each([Platform.AI, Platform.NEXT_API, Platform.CLI])(
     }
   },
 );
+
+it.each([
+  { name: "a stop", message: "stop", remoteInbound: false },
+  { name: "a call the requesting instance logs", message: "failure", remoteInbound: true },
+])("writes no failure row for $name", async ({ message, remoteInbound }) => {
+  const { RouteExecutionExecutor } = await import("./core");
+  const { TaskCompletion } = await import("./completion");
+  const { LocalExecutionAsync } = await import("./local-async");
+  const { t } = scopedTranslation.scopedT("en-US");
+  const { t: awaitT } = awaitTaskTranslation.scopedT("en-US");
+  const { t: streamT } = aiStreamTranslation.scopedT("de-DE");
+  const logger: EndpointLogger = {
+    isDebugEnabled: false,
+    error: mock<EndpointLogger["error"]>(),
+    debug: () => undefined,
+    info: () => undefined,
+    warn: () => undefined,
+    vibe: () => undefined,
+  };
+  const handler = spyOn(
+    RouteExecutionExecutor,
+    "executeGenericHandler",
+  ).mockResolvedValue(
+    fail({
+      message:
+        message === "stop"
+          ? streamT("errors.userDeclinedTool")
+          : awaitT("post.errors.internal.title"),
+      errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+    }),
+  );
+  const parked = spyOn(
+    TaskCompletion,
+    "enableAndFireParkedResumeTask",
+  ).mockResolvedValue(false);
+  const finished = Promise.withResolvers<void>();
+  const context = makeHeadlessContext(undefined, undefined, "UTC");
+  context.remoteInbound = remoteInbound;
+  context.remoteDispatchCallId = crypto.randomUUID();
+  context.onAsyncTaskSettled = mock(async () => finished.resolve());
+  try {
+    await LocalExecutionAsync.executeAsync({
+      ctx: {
+        toolName: "generate_video",
+        logger,
+        t,
+        locale: "en-US",
+        user: { isPublic: true, leadId: crypto.randomUUID(), roles: [] },
+        toolExecutionContext: context,
+        platform: Platform.MCP,
+      },
+      input: {},
+      mode: CallbackMode.DETACH,
+    });
+    await finished.promise;
+    expect(logger.error).not.toHaveBeenCalled();
+  } finally {
+    handler.mockRestore();
+    parked.mockRestore();
+  }
+});

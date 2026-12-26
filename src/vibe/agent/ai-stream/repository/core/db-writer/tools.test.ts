@@ -608,3 +608,61 @@ it.each([
     });
   }
 });
+
+it.each([
+  { abortReason: undefined, rows: 1 },
+  { abortReason: new StreamAbortError(AbortReason.BUDGET_EXCEEDED), rows: 1 },
+  { abortReason: new StreamAbortError(AbortReason.USER_CANCELLED), rows: 0 },
+  { abortReason: new StreamAbortError(AbortReason.CLIENT_DISCONNECTED), rows: 0 },
+])("logs calls an ended turn left unanswered: $abortReason", async ({ abortReason, rows }) => {
+  const { ToolExecutionContextImpl } = await import("../stream");
+  const { settleInterruptedToolMessages } = await import("./tools");
+  const { TOOL_CALL_FAILED } = await import("../tool-failure-log");
+  const locale = "en-US";
+  const ctx = new ToolExecutionContextImpl({
+    sequenceId: crypto.randomUUID(),
+    initialParentId: null,
+    initialAssistantMessageId: crypto.randomUUID(),
+    isIncognito: true,
+    logger,
+    creditsT: creditsScopedTranslation.scopedT(locale).t,
+    locale,
+    wsEmit: (): EmitResult => ({ delivered: false, relayed: false, dropped: true }),
+    emitTitle: (): void => undefined,
+    streamRunId: undefined,
+    toolExecutionContext: rootlessToolExecutionContext(),
+  });
+  const pendingCall: ToolCall = {
+    ...toolCall,
+    toolCallId: crypto.randomUUID(),
+    toolName: "run_code",
+  };
+  ctx.pendingToolMessages.set(pendingCall.toolCallId, {
+    messageId: crypto.randomUUID(),
+    toolCallData: { toolCall: pendingCall, parentId: null },
+  });
+  error.mockClear();
+  await settleInterruptedToolMessages({
+    ctx,
+    threadId,
+    userId: undefined,
+    model: ChatModelId.GLM_5_3_UNCENSORED,
+    logger,
+    isIncognito: true,
+    abortReason,
+    error: fail({
+      message: scopedTranslation.scopedT(locale).t("errors.toolExecutionFailed"),
+      errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+    }),
+  });
+  const failureRows = error.mock.calls.filter(
+    ([message]) => message === TOOL_CALL_FAILED,
+  );
+  expect(failureRows).toHaveLength(rows);
+  if (rows > 0) {
+    expect(failureRows[0]?.[1]).toMatchObject({
+      toolName: "run_code",
+      denialCode: "turn-ended-before-result",
+    });
+  }
+});

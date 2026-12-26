@@ -32,13 +32,18 @@ import {
 } from "../../agent/ai-stream/repository/core/constants";
 import { getPreferredName } from "../../core/core-utils/path";
 import type { ResponseType } from "../../core/route/response.schema";
-import { success } from "../../core/route/response.schema";
+import {
+  ErrorResponseTypes,
+  failInline,
+  success,
+} from "../../core/route/response.schema";
 import type { WidgetData } from "../../core/utils/json";
 import { db } from "../../database";
 import type {
   JwtPayloadType,
   JwtPrivatePayloadType,
 } from "../../identity/auth/types";
+import { withRouteFailureSource } from "../../logger/security-event";
 import { CLI_BYPASS_USER_ID } from "../../platforms/cli/auth/cli-bypass-user";
 import { cronTaskExecutions, cronTasks } from "../../tasks/cron/db";
 import { TASK_RUN_OWNER } from "../../tasks/cron/run-owner";
@@ -83,6 +88,35 @@ function taskOwnerUserId(user: JwtPayloadType): string | undefined {
 }
 
 export class LocalExecutionAsync {
+  /**
+   * A guest's or thread-less background call never reaches TaskCompletion's
+   * settle paths, but its failure is a failed call all the same. A call a
+   * connected instance dispatched here is logged by that instance.
+   */
+  private static async logUnanchoredFailure(params: {
+    ctx: RouteExecuteContext;
+    mode: typeof CallbackMode.DETACH | typeof CallbackMode.WAKE_UP;
+    taskId: string;
+    finalStatus: (typeof CronTaskStatusDB)[number];
+    finalResult: Record<string, WidgetData> | null;
+  }): Promise<void> {
+    const { ctx, mode, taskId, finalStatus, finalResult } = params;
+    if (
+      finalStatus === CronTaskStatus.COMPLETED ||
+      ctx.toolExecutionContext.remoteInbound
+    ) {
+      return;
+    }
+    await TaskCompletion.logFailedOutcome({
+      toolMessageId: ctx.toolExecutionContext.currentToolMessageId ?? null,
+      output: finalResult,
+      taskId,
+      toolName: ctx.toolName,
+      callbackMode: mode,
+      logger: ctx.logger,
+    });
+  }
+
   /**
    * Local async execution (DETACH / WAKE_UP): RUNNING task row + fire-and-forget
    * goroutine, returns { taskId } to the AI immediately.
@@ -348,6 +382,7 @@ export class LocalExecutionAsync {
                 locale: ctx.locale,
                 logger,
                 abortSignal: goroutineAbortController.signal,
+                stopped: cancelReason !== null,
               }));
 
             // For DETACH (no parked revival) or wakeUp dispatched by this goroutine
@@ -377,6 +412,15 @@ export class LocalExecutionAsync {
                 logger,
                 directResumeLocale: ctx.locale,
                 abortSignal: goroutineAbortController.signal,
+                stopped: cancelReason !== null,
+              });
+            } else if (deliverOutcome && !revived && cancelReason === null) {
+              await LocalExecutionAsync.logUnanchoredFailure({
+                ctx,
+                mode,
+                taskId,
+                finalStatus,
+                finalResult,
               });
             }
           } catch (completionErr) {
@@ -564,6 +608,7 @@ export class LocalExecutionAsync {
             locale: ctx.locale,
             logger,
             abortSignal: goroutineAbort.signal,
+            stopped: cancelReason !== null,
           });
           if (
             !revived &&
@@ -588,6 +633,15 @@ export class LocalExecutionAsync {
               logger,
               directResumeLocale: ctx.locale,
               abortSignal: goroutineAbort.signal,
+              stopped: cancelReason !== null,
+            });
+          } else if (!revived && cancelReason === null) {
+            await LocalExecutionAsync.logUnanchoredFailure({
+              ctx,
+              mode,
+              taskId,
+              finalStatus,
+              finalResult,
             });
           }
         } catch (completionErr) {
@@ -749,13 +803,23 @@ export class LocalExecutionAsync {
       new StreamAbortError(AbortReason.TASK_WATCHDOG),
     );
     if (execution.timedOut) {
-      logger.error(
+      // The failed call's error row is TaskCompletion.logFailedOutcome's, with
+      // the deadline as its denial code.
+      logger.info(
         "[RouteExecute] Async task exceeded max duration - marking FAILED",
         { taskId, toolName, maxMs: GOROUTINE_MAX_DURATION_MS },
       );
       const timedOutAt = new Date();
-      const timeoutResult =
-        TaskCompletion.failedOutputFromMessage(timeoutMessage);
+      const timeoutResult = TaskCompletion.failedOutput(
+        withRouteFailureSource(
+          failInline({
+            message: timeoutMessage,
+            errorType: ErrorResponseTypes.INTERNAL_ERROR,
+          }),
+          "handler-result",
+          "async-task-deadline",
+        ),
+      );
       return {
         finalStatus: CronTaskStatus.FAILED,
         finalResult: timeoutResult,

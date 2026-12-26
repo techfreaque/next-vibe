@@ -4,7 +4,11 @@
  * implementations can tell that cancel from a real transport failure.
  */
 import { scopedTranslation as aiStreamTranslation } from "../agent/ai-stream/stream/i18n";
-import type { CountryLanguage } from "../core/i18n/core/config";
+import {
+  type CountryLanguage,
+  defaultLocaleConfig,
+  LanguagesArr,
+} from "../core/i18n/core/config";
 import {
   type ErrorResponseType,
   ErrorResponseTypes,
@@ -48,6 +52,8 @@ export function isToolCallCancelled(
   );
 }
 
+let stopSentences: ReadonlySet<string> | undefined;
+
 /** The raw strings the AI tool loader returns for a call the stream stopped. */
 const STREAM_STOP_MESSAGES: ReadonlySet<string> = new Set([
   "Stream cancelled",
@@ -57,16 +63,19 @@ const STREAM_STOP_MESSAGES: ReadonlySet<string> = new Set([
 /**
  * A stored tool error that is a stop, not a failure: the user's Stop (stream
  * or per call), a declined confirmation, or the task watchdog ending the run.
- * These reach the result as the cancel sentence in the turn's locale.
+ * These reach the result as the cancel sentence in the locale of whoever
+ * stopped it: the turn's, or a connected instance's own for a relayed call.
  */
-export function isToolCancellation(
-  error: ErrorResponseType,
-  locale: CountryLanguage,
-): boolean {
-  const { t } = aiStreamTranslation.scopedT(locale);
+export function isToolCancellation(error: ErrorResponseType): boolean {
+  stopSentences ??= new Set(
+    LanguagesArr.flatMap((language) => {
+      const { t } = aiStreamTranslation.scopedT(
+        `${language}-${defaultLocaleConfig.country}`,
+      );
+      return [t("errors.userDeclinedTool"), t("info.taskWatchdog")];
+    }),
+  );
   return (
-    STREAM_STOP_MESSAGES.has(error.message) ||
-    error.message === t("errors.userDeclinedTool") ||
-    error.message === t("info.taskWatchdog")
+    STREAM_STOP_MESSAGES.has(error.message) || stopSentences.has(error.message)
   );
 }

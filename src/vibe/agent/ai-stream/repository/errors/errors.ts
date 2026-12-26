@@ -1276,6 +1276,7 @@ export class AbortErrorHandler {
             model,
             logger,
             isIncognito,
+            abortReason: streamAbort,
             error: fail({
               message: t(
                 streamAbort?.reason === AbortReason.USER_CANCELLED

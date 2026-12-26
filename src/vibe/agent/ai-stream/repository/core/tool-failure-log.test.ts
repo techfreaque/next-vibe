@@ -3,10 +3,6 @@ import { createHash } from "node:crypto";
 import { ErrorResponseTypes, fail } from "next-vibe/core/route/response.schema";
 import { recordToolRefusal } from "next-vibe/core/route/tool-refusal-evidence";
 import { takeOccurrenceEvidence } from "next-vibe/logger/db-persist";
-import {
-  noteErrorLogged,
-  runWithErrorLogListener,
-} from "next-vibe/logger/error-scope";
 import { fingerprintFromEvidence } from "next-vibe/logger/fingerprint-evidence";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import {
@@ -95,6 +91,38 @@ describe("toolFailureField", () => {
 });
 
 describe("logToolCallFailure", () => {
+  it("names the dispatch mode and ignores a stop in any locale", () => {
+    const { logger, error } = recordingLogger();
+    const call = {
+      logger,
+      toolName: "execute-tool",
+      targetToolName: "run_code",
+      model: "glm-5.3-uncensored",
+      callbackMode: "wakeUp",
+    } as const;
+    logToolCallFailure({
+      ...call,
+      toolCallId: "stopped",
+      error: fail({
+        message: scopedTranslation.scopedT("pl-PL").t("errors.userDeclinedTool"),
+        errorType: ErrorResponseTypes.FORBIDDEN,
+      }),
+    });
+    expect(error).not.toHaveBeenCalled();
+    logToolCallFailure({
+      ...call,
+      toolCallId: "failed",
+      error: fail({
+        message: t("errors.toolExecutionError"),
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      }),
+    });
+    expect(error.mock.calls[0]?.[1]).toMatchObject({
+      targetToolName: "run_code",
+      callbackMode: "wakeUp",
+    });
+  });
+
   const base = {
     toolName: "describe_image",
     targetToolName: undefined,
@@ -393,13 +421,10 @@ describe("logToolCallFailure", () => {
     });
   });
 
-  it("skips a call whose own error row was written in its scope", () => {
+  it("skips a call whose own row a layer marked", () => {
     const { logger, error } = recordingLogger();
     const toolCallId = `call-${crypto.randomUUID()}`;
-    runWithErrorLogListener(
-      () => markToolFailureLogged(toolCallId),
-      () => noteErrorLogged(),
-    );
+    markToolFailureLogged(toolCallId);
     logToolCallFailure({
       ...base,
       logger,

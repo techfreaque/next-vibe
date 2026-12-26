@@ -263,12 +263,26 @@ export async function settleRemoteCallResult(params: {
       logger,
       abortSignal: new AbortController().signal,
       expectedUserId: user.id,
-    }).catch((err: Error) => {
-      logger.error(
-        "[RouteExecute] tool-execute-result: parked revival failed",
-        { callId, error: err.message },
-      );
-    });
+    })
+      .then((firedParked) =>
+        // DETACH has no revival, so nothing else sees its failure here. An
+        // inline WAIT answers its own loop, which logs it.
+        status === "failed" && !firedParked && outcome.toolMessageId
+          ? TaskCompletion.logFailedOutcome({
+              toolMessageId: outcome.toolMessageId,
+              output,
+              taskId: callId,
+              onlyMode: CallbackMode.DETACH,
+              logger,
+            })
+          : undefined,
+      )
+      .catch((err: Error) => {
+        logger.error(
+          "[RouteExecute] tool-execute-result: parked revival failed",
+          { callId, error: err.message },
+        );
+      });
     return;
   }
 

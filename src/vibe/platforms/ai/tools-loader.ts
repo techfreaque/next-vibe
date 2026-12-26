@@ -135,7 +135,6 @@ import {
 import { TOOL_HELP_ALIAS } from "../../help-tool/constants";
 import type { JwtPayloadType } from "../../identity/auth/types";
 import { filterUserPermissionRoles, UserRole } from "../../identity/roles/enum";
-import { runWithErrorLogListener } from "../../logger/error-scope";
 import type { EndpointLogger } from "../../logger/types";
 import { RunningTaskRegistry } from "../../tasks/watchdog/registry";
 import {
@@ -608,11 +607,16 @@ export function createToolFromEndpoint(
             rootFolderId: context.toolExecutionContext.rootFolderId,
           },
         );
-        return {
-          error:
-            "This callback mode is not available in this conversation type.",
-          hint: "Use synchronous execution (omit callbackMode) instead.",
-        };
+        const { scopedTranslation } = await import("./i18n");
+        return fail({
+          message: scopedTranslation
+            .scopedT(context.locale)
+            .t("executor.errors.parameterValidationFailed", {
+              errors:
+                "callbackMode: not available in this conversation type. Omit callbackMode to run the tool now.",
+            }),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
       }
 
       // Race tool execution against the abort signal so cancellation
@@ -827,25 +831,14 @@ export function createToolFromEndpoint(
           },
         );
 
-        // An error the tool logs itself is this call's failure row: the
-        // shared row (emitToolResult) then skips it.
-        const callId = options?.toolCallId;
-        const result = await runWithErrorLogListener(
-          () => {
-            if (callId) {
-              markToolFailureLogged(callId);
-            }
-          },
-          () =>
-            RouteExecuteRepository.execute(
-              executeData.data,
-              context.user,
-              context.locale,
-              context.logger,
-              execT,
-              perCalltoolExecutionContext ?? context.toolExecutionContext,
-              Platform.AI,
-            ),
+        const result = await RouteExecuteRepository.execute(
+          executeData.data,
+          context.user,
+          context.locale,
+          context.logger,
+          execT,
+          perCalltoolExecutionContext ?? context.toolExecutionContext,
+          Platform.AI,
         );
 
         // Propagate waitingForRemoteResult back to the shared toolExecutionContext.

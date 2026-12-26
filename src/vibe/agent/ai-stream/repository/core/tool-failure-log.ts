@@ -3,11 +3,17 @@
  * refusals, which are counted as outcomes. Group errors by tool and class so
  * both model argument mistakes and handler failures can be diagnosed.
  *
- * The one place every stored tool result passes is emitToolResult (db-writer
- * tools.ts); it calls logToolCallFailure. A path that already wrote an error
- * row for the same call (the argument validator, the fallback executor, a
- * tool handler that logged at error) marks the call id, so no call is
- * counted twice.
+ * logToolCallFailure is the only writer of that row. Every place a tool call
+ * ends calls it: emitToolResult and settleInterruptedToolMessages (db-writer
+ * tools.ts) for calls the loop answers, ConfirmedExecution for approved calls,
+ * TaskCompletion.logFailedOutcome for calls that settle after the turn
+ * (DETACH, WAKE_UP, parked WAIT, remote results) and the MCP registry.
+ *
+ * Only a layer that wrote its own row for this exact call, right before it
+ * returns the failure (the argument validator, a media handler with a
+ * provider receipt), marks the call id. An unrelated error logged while the
+ * tool ran never counts as the call's row: that rule left image provider
+ * outages without a row naming the tool, model and mode (prod 2026-12-24).
  *
  * Groups: tool + error key + field (validation) or denial code. Never values,
  * user text or ids, so one schema or description gap is one row.
@@ -29,6 +35,15 @@ import {
 } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { loggedToolName } from "next-vibe/platforms/ai/tool-arguments";
+
+import {
+  CallbackMode,
+  type CallbackModeValue,
+  EXECUTE_TOOL_ALIAS,
+} from "../../../../execute-tool/constants";
+import { isToolCancellation } from "../../../../execute-tool/tool-cancel";
+import { normalizeExecuteToolArgs } from "../loop/execute-tool-args";
+import { AbortReason, isStreamAbort } from "./constants";
 
 export { TOOL_CALL_FAILED };
 
@@ -214,6 +229,43 @@ export function isToolConsentRefusal(error: ErrorResponseType): boolean {
   );
 }
 
+/** The target an execute-tool call names, after unwrapping a redundant envelope. */
+export function toolCallTarget(
+  toolName: string,
+  args: WidgetData | undefined,
+): string | undefined {
+  if (
+    typeof args !== "object" ||
+    args === null ||
+    Array.isArray(args) ||
+    args instanceof Date
+  ) {
+    return undefined;
+  }
+  // Prod 12-19 mz0WenjvU5: run_code was logged as target "execute-tool".
+  const target = (
+    toolName === EXECUTE_TOOL_ALIAS ? normalizeExecuteToolArgs(args) : args
+  )["toolName"];
+  return typeof target === "string" ? target : undefined;
+}
+
+/**
+ * The person ended the turn (Stop, a closed tab, a newer message of theirs):
+ * the calls it cut off did not fail.
+ */
+export function isTurnEndedByUser(
+  abortReason: Error | null | undefined,
+): boolean {
+  return (
+    abortReason !== null &&
+    abortReason !== undefined &&
+    isStreamAbort(abortReason) &&
+    (abortReason.reason === AbortReason.USER_CANCELLED ||
+      abortReason.reason === AbortReason.CLIENT_DISCONNECTED ||
+      abortReason.reason === AbortReason.SUPERSEDED)
+  );
+}
+
 export function logToolCallFailure(params: {
   logger: EndpointLogger;
   toolCallId: string;
@@ -223,8 +275,15 @@ export function logToolCallFailure(params: {
   targetToolName: string | undefined;
   error: ErrorResponseType;
   model: string;
+  /** How the call was dispatched; unset = the default inline wait. */
+  callbackMode?: CallbackModeValue | null;
 }): void {
   const { logger, error } = params;
+  // A stop the user (or the watchdog) asked for, or a declined approval, is
+  // no failure.
+  if (isToolCancellation(error)) {
+    return;
+  }
   if (takeLogged(params.toolCallId)) {
     return;
   }
@@ -272,6 +331,7 @@ export function logToolCallFailure(params: {
     // 12-19 5VYJha7Y: rename-thread has three BAD_REQUEST refusals).
     messageDigest: messageDigest(error.message),
     model: params.model,
+    callbackMode: params.callbackMode ?? CallbackMode.WAIT,
   };
   if (isToolCreditRefusal(error)) {
     logger.info(OperationalOutcome.TOOL_OUT_OF_CREDITS_REFUSED, evidence);
@@ -291,6 +351,7 @@ export function logToolCallFailure(params: {
           .digest("base64url")
           .slice(0, 12),
         model: evidence.model,
+        callbackMode: evidence.callbackMode,
         messageDigest: evidence.messageDigest,
         routeStage: source?.stage,
         dispatchStage,

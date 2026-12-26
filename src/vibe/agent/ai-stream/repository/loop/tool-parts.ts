@@ -20,7 +20,6 @@ import {
   EXECUTE_TOOL_ALIAS,
 } from "next-vibe/execute-tool/constants";
 import { isToolCancellation } from "next-vibe/execute-tool/tool-cancel";
-import { runWithErrorLogListener } from "next-vibe/logger/error-scope";
 import {
   OperationalOutcome,
   type OperationalOutcomeName,
@@ -64,6 +63,8 @@ import {
 import { AbortReason, isStreamAbort } from "../core/constants";
 import type { PendingToolData } from "../core/stream";
 import {
+  isTurnEndedByUser,
+  logToolCallFailure,
   markToolFailureLogged,
   parseToolFailureOutput,
 } from "../core/tool-failure-log";
@@ -267,29 +268,33 @@ function mediaReferenceFormat(
   return URL.canParse(trimmed) ? "absolute-url" : "other-text";
 }
 
-const mediaRefusalEvidence = z.object({
-  publicHttpStatus: z.number().nullable().optional(),
-  probeStage: z.enum([
-    "fetch-error",
-    "public-url-guard",
-    "http-status",
-    "content-type",
-    "body",
-    "magic-bytes",
-  ]).optional(),
-  deadlineExceeded: z.boolean().optional(),
-  storedFilesShown: z.number().optional(),
-  sourceWidth: z.number().optional(),
-  sourceHeight: z.number().optional(),
-  cropX: z.number().optional(),
-  cropY: z.number().optional(),
-  cropWidth: z.number().optional(),
-  cropHeight: z.number().optional(),
-  targetWidth: z.number().optional(),
-  targetHeight: z.number().optional(),
-  byteLength: z.number().optional(),
-  maxBytes: z.number().optional(),
-}).refine((value) => Object.values(value).some((entry) => entry !== undefined));
+const mediaRefusalEvidence = z
+  .object({
+    publicHttpStatus: z.number().nullable().optional(),
+    probeStage: z
+      .enum([
+        "fetch-error",
+        "public-url-guard",
+        "http-status",
+        "content-type",
+        "body",
+        "magic-bytes",
+      ])
+      .optional(),
+    deadlineExceeded: z.boolean().optional(),
+    storedFilesShown: z.number().optional(),
+    sourceWidth: z.number().optional(),
+    sourceHeight: z.number().optional(),
+    cropX: z.number().optional(),
+    cropY: z.number().optional(),
+    cropWidth: z.number().optional(),
+    cropHeight: z.number().optional(),
+    targetWidth: z.number().optional(),
+    targetHeight: z.number().optional(),
+    byteLength: z.number().optional(),
+    maxBytes: z.number().optional(),
+  })
+  .refine((value) => Object.values(value).some((entry) => entry !== undefined));
 
 /** Record frame structure and registered roles without recording media URLs. */
 function videoFrameReferenceEvidence(
@@ -522,6 +527,7 @@ async function logValidationFailure(
     targetToolName: target ? loggedToolName(target) : undefined,
     issueKind,
     validationCause,
+    callbackMode: call.callbackMode ?? CallbackMode.WAIT,
     args: toolArgsForLog(raw),
     toolValidationTurnEvidence: {
       turnTag: createHash("sha256")
@@ -1121,7 +1127,7 @@ export async function onToolResult(
   ) {
     // Cancelled tools use the validation response shape on the wire. The
     // model's input was accepted and the tool still needs its stop result.
-    if (!isToolCancellation(toolError, state.p.locale)) {
+    if (!isToolCancellation(toolError)) {
       await logValidationFailure(
         state,
         toolCallData.toolCall,
@@ -1396,6 +1402,20 @@ export async function onToolError(
           toolCallId: part.toolCallId,
         },
       );
+      // No message to store the result on, but the call still failed.
+      if (!isTurnEndedByUser(state.p.streamAbortController.signal.reason)) {
+        logToolCallFailure({
+          logger,
+          toolCallId: part.toolCallId,
+          toolName: part.toolName,
+          targetToolName: undefined,
+          error: fail({
+            message: t("errors.toolExecutionFailed"),
+            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+          }),
+          model,
+        });
+      }
       return null;
     }
     const prep = await state.ensureAssistantMessage(ctx.currentParentId);
@@ -1958,22 +1978,16 @@ async function executeFallbackTool(
     const callbackMode = wrapper
       ? CallbackMode.WAIT
       : (controls.callbackMode ?? CallbackMode.WAIT);
-    // A tool that logs its own error is this call's failure row (as in
-    // tools-loader): the shared row skips it.
-    const result = await runWithErrorLogListener(
-      () => markToolFailureLogged(toolCallId),
-      () =>
-        runEndpointByName({
-          toolName,
-          input: inputArgs,
-          callbackMode,
-          user,
-          locale,
-          logger,
-          toolExecutionContext,
-          platform: Platform.AI,
-        }),
-    );
+    const result = await runEndpointByName({
+      toolName,
+      input: inputArgs,
+      callbackMode,
+      user,
+      locale,
+      logger,
+      toolExecutionContext,
+      platform: Platform.AI,
+    });
     // Flags the loop reads from the shared context (tools-loader does the same).
     if (toolExecutionContext.waitingForRemoteResult) {
       sharedContext.waitingForRemoteResult = true;

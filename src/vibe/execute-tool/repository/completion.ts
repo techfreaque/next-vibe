@@ -17,25 +17,36 @@ import "server-only";
 
 import { and, eq, gt, ne, sql } from "drizzle-orm";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
+import { z } from "zod";
 
 import { NotificationType } from "@/notifications/enum";
 import { NotificationsRepository } from "@/notifications/repository";
 
 import type { ChatModelId } from "../../agent/ai-stream/models";
-import type { ToolCall } from "../../agent/chat/db";
+import {
+  logToolCallFailure,
+  parseToolFailureOutput,
+  toolCallTarget,
+} from "../../agent/ai-stream/repository/core/tool-failure-log";
+import type { MessageMetadata, ToolCall } from "../../agent/chat/db";
 import { chatMessages, chatThreads } from "../../agent/chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../agent/chat/enum";
 import { createMessagesEmitter } from "../../agent/chat/threads/[threadId]/messages/emitter";
 import { getEnvAvailability } from "../../agent/env-availability";
 import type { CountryLanguage } from "../../core/i18n/core/config";
 import type { ErrorResponseType } from "../../core/route/response.schema";
-import { ErrorResponseTypes } from "../../core/route/response.schema";
+import {
+  ErrorResponseTypes,
+  failInline,
+} from "../../core/route/response.schema";
 import { type WidgetData, WidgetDataSchema } from "../../core/utils/json";
+import { parseError } from "../../core/utils/parse-error";
 import { db } from "../../database";
 import type {
   JwtPayloadType,
   JwtPrivatePayloadType,
 } from "../../identity/auth/types";
+import { copyHttpFailureSource } from "../../logger/security-event";
 import type { EndpointLogger } from "../../logger/types";
 import { cronTasks, dbUserIdToOwner } from "../../tasks/cron/db";
 import { createTaskEmitters } from "../../tasks/cron/emitter";
@@ -71,7 +82,7 @@ export class TaskCompletion {
    * insufficient-credits 403 from a media-gen sub-stream) lost.
    */
   static failedOutput(error: ErrorResponseType): Record<string, WidgetData> {
-    return {
+    const output: Record<string, WidgetData> = {
       success: false,
       message: error.message,
       errorType: {
@@ -82,6 +93,9 @@ export class TaskCompletion {
         ? { cause: TaskCompletion.failedOutput(error.cause) }
         : {}),
     };
+    // The refusal's denial code stays with it, in process only.
+    copyHttpFailureSource(error, output);
+    return output;
   }
 
   /**
@@ -101,6 +115,91 @@ export class TaskCompletion {
         errorCode: errorType.errorCode,
       },
     };
+  }
+
+  /**
+   * The error row of a call that failed after its turn moved on (DETACH,
+   * WAKE_UP, a parked WAIT, an escalated or remote call). The loop only saw
+   * the dispatch succeed, so its result layer never logs these; every settle
+   * path below does, once, through the shared tool-failure log.
+   */
+  static async logFailedOutcome(params: {
+    /** Names the tool, model and mode; null when no message anchors the call. */
+    toolMessageId: string | null;
+    output: WidgetData | null | undefined;
+    taskId: string;
+    toolName?: string;
+    callbackMode?: CallbackModeValue | null;
+    /** Log only when the message was dispatched in this mode. */
+    onlyMode?: CallbackModeValue;
+    logger: EndpointLogger;
+  }): Promise<void> {
+    const { output, logger } = params;
+    let message:
+      | { metadata: MessageMetadata | null; model: ChatModelId | null }
+      | undefined;
+    if (params.toolMessageId) {
+      try {
+        [message] = await db
+          .select({
+            metadata: chatMessages.metadata,
+            model: chatMessages.model,
+          })
+          .from(chatMessages)
+          .where(eq(chatMessages.id, params.toolMessageId))
+          .limit(1);
+      } catch (error) {
+        // The failure below is still logged, without the message's facts.
+        logger.warn("[TaskCompletion] Failed call's message was not readable", {
+          taskId: params.taskId,
+          error: parseError(error).message,
+        });
+      }
+    }
+    const toolCall = message?.metadata?.toolCall;
+    if (params.onlyMode && toolCall?.callbackMode !== params.onlyMode) {
+      return;
+    }
+    const toolName = toolCall?.toolName ?? params.toolName ?? "";
+    logToolCallFailure({
+      logger,
+      toolCallId: toolCall?.toolCallId ?? params.taskId,
+      toolName,
+      targetToolName: toolCall
+        ? toolCallTarget(toolName, toolCall.args)
+        : undefined,
+      error: TaskCompletion.failedOutputError(output),
+      model: message?.model ?? "",
+      callbackMode: params.callbackMode ?? toolCall?.callbackMode,
+    });
+  }
+
+  /** The failure inside a stored or relayed output, whatever wrote it. */
+  private static failedOutputError(
+    output: WidgetData | null | undefined,
+  ): ErrorResponseType {
+    const stored =
+      output !== null && typeof output === "object"
+        ? parseToolFailureOutput(output)
+        : undefined;
+    if (stored) {
+      return stored;
+    }
+    const relayed = z
+      .object({
+        message: z.string().optional(),
+        error: z.string().optional(),
+        errorKey: z.string().optional(),
+      })
+      .safeParse(output).data;
+    return failInline({
+      // Only its digest is logged.
+      message: relayed?.message ?? relayed?.error ?? "Tool execution failed",
+      errorType:
+        Object.values(ErrorResponseTypes).find(
+          (type) => type.errorKey === relayed?.errorKey,
+        ) ?? ErrorResponseTypes.INTERNAL_ERROR,
+    });
   }
 
   static async handle(params: {
@@ -137,6 +236,8 @@ export class TaskCompletion {
     abortSignal: AbortSignal;
     /** Sub-agent nesting depth from the original stream - preserved across task completion/revival */
     subAgentDepth: number;
+    /** Stopped on purpose (watchdog, admin): the call did not fail. */
+    stopped?: boolean;
   }): Promise<void> {
     const {
       toolMessageId,
@@ -169,6 +270,20 @@ export class TaskCompletion {
       status === CronTaskStatus.COMPLETED || status === "completed"
         ? "completed"
         : "failed";
+
+    if (
+      toolStatus === "failed" &&
+      status !== CronTaskStatus.CANCELLED &&
+      !params.stopped
+    ) {
+      await TaskCompletion.logFailedOutcome({
+        toolMessageId: toolMessageId || null,
+        output,
+        taskId,
+        callbackMode,
+        logger,
+      });
+    }
 
     // 1. Backfill result into the originating tool call message (cache-stable).
     //    The tool message is the canonical result store for every callback mode
@@ -888,6 +1003,8 @@ export class TaskCompletion {
      *  task owned by this user — the peer chooses taskId, and the task fires
      *  as its owner. Checked BEFORE enabling/merging the result. */
     expectedUserId?: string;
+    /** Stopped on purpose (watchdog, admin, user): the call did not fail. */
+    stopped?: boolean;
   }): Promise<boolean> {
     const { taskId, status, output, locale, logger, abortSignal } = params;
     const parkedId = `${PARKED_RESUME_TASK_PREFIX}${taskId}`;
@@ -950,6 +1067,17 @@ export class TaskCompletion {
       revivalEndpoints.POST,
       parkedId,
     );
+    if (status === "failed" && !params.stopped) {
+      await TaskCompletion.logFailedOutcome({
+        toolMessageId: parkedTask?.taskInput.wakeUpToolMessageId ?? null,
+        output,
+        taskId,
+        callbackMode: Object.values(CallbackMode).find(
+          (mode) => mode === parkedTask?.taskInput.callbackMode,
+        ),
+        logger,
+      });
+    }
     if (!parkedTask) {
       return true; // enabled but claimed by concurrent pulse already
     }
