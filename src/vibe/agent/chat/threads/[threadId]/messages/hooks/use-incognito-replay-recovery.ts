@@ -281,13 +281,10 @@ export function useIncognitoReplayRecovery(
     // returning to a thread whose turn finished while away).
     recover(false);
 
-    // 1. WS replay gap (>120 s disconnect or resume-reconcile), or a channel
-    // that only went live long after the mount read above. The second one says
-    // nothing about a run started here, so an empty mailbox must not end it.
+    // 1. WS replay gap (>120 s disconnect or resume-reconcile).
     const stopResync = onChannelResync(
       channel,
-      (request) =>
-        recover(!request.beforeFirstAck, request.beforeFirstAck === true),
+      () => recover(true),
       () => false,
     );
 
