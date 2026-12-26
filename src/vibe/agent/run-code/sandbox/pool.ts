@@ -16,7 +16,7 @@ import "server-only";
  * memory limit; a wall clock covers code that only waits. These bound one
  * sandbox process, never an AI turn.
  */
-import { type ChildProcess, spawn, spawnSync } from "node:child_process";
+import { type ChildProcess, execFile, spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { delimiter, join } from "node:path";
 import { clearTimeout, setImmediate, setTimeout } from "node:timers";
@@ -183,7 +183,7 @@ interface PoolState {
   warm: SandboxProcess | null;
   running: number;
   waiters: (() => void)[];
-  nodeBinary: string | null | undefined;
+  nodeBinary: Promise<string | null> | undefined;
 }
 
 declare global {
@@ -203,10 +203,17 @@ const pool: PoolState = globalThis.__vibeRunCodePool;
  * images keep Alpine's node in /usr/bin; Bun's fallback shim also answers
  * to `node` on PATH, so every candidate is probed.
  */
-export function resolveNodeBinary(): string | null {
-  if (pool.nodeBinary !== undefined) {
-    return pool.nodeBinary;
-  }
+export function resolveNodeBinary(): Promise<string | null> {
+  // A probe that timed out on a busy host is asked again by the next run.
+  return (pool.nodeBinary ??= findNodeBinary().then((binary) => {
+    if (binary === null) {
+      pool.nodeBinary = undefined;
+    }
+    return binary;
+  }));
+}
+
+async function findNodeBinary(): Promise<string | null> {
   const candidates = [
     "/usr/bin/node",
     "/usr/local/bin/node",
@@ -216,26 +223,39 @@ export function resolveNodeBinary(): string | null {
       .map((dir) => join(dir, "node")),
   ];
   for (const candidate of new Set(candidates)) {
-    if (!existsSync(candidate)) {
-      continue;
+    if (existsSync(candidate) && (await isSandboxNode(candidate))) {
+      return candidate;
     }
-    const probe = spawnSync(
+  }
+  return null;
+}
+
+/**
+ * Asks the binary itself, off the serving loop: the synchronous probe held
+ * every request of the node for its whole start (prod DEMDnNvSKtj3DE7q
+ * 2026-12-26: 114 ms on the first run after a deploy).
+ */
+function isSandboxNode(candidate: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    execFile(
       candidate,
       [
         "-e",
         "process.stdout.write(typeof Bun + ':' + process.versions.node + ':' + process.allowedNodeEnvironmentFlags.has('--permission'))",
       ],
       { encoding: "utf8", timeout: 10_000, env: SANDBOX_ENV },
+      (error, stdout) => {
+        const [runtime, version, permission] = stdout.split(":");
+        const major = Number(version?.split(".")[0]);
+        resolve(
+          error === null &&
+            runtime === "undefined" &&
+            major >= 22 &&
+            permission === "true",
+        );
+      },
     );
-    const [runtime, version, permission] = (probe.stdout ?? "").split(":");
-    const major = Number(version?.split(".")[0]);
-    if (runtime === "undefined" && major >= 22 && permission === "true") {
-      pool.nodeBinary = candidate;
-      return candidate;
-    }
-  }
-  pool.nodeBinary = null;
-  return null;
+  });
 }
 
 /** CPU seconds (user + system) and resident MB of a process, from /proc. */
@@ -480,7 +500,7 @@ export async function runInSandbox(
     timing,
   });
 
-  const nodeBinary = resolveNodeBinary();
+  const nodeBinary = await resolveNodeBinary();
   if (!nodeBinary) {
     logger.error("[RunCode] No Node.js with the permission model found", {
       path: process.env.PATH ?? "",
