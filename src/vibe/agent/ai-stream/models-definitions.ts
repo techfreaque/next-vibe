@@ -11223,6 +11223,10 @@ export const chatModelSuccessors: Partial<Record<ChatModelId, ChatModelId>> = {
   [ChatModelId.GPT_6_ASTRA]: ChatModelId.GPT_6_3_ASTRA,
   [ChatModelId.GPT_6_2_ASTRA]: ChatModelId.GPT_6_3_ASTRA,
   [ChatModelId.NATIVE_CODEX_ASTRA]: ChatModelId.NATIVE_CODEX_ASTRA_63,
+  // Gone from Antigravity CLI 1.6.4; Hydrogen is its default model there.
+  [ChatModelId.NATIVE_AGY_NEON]: ChatModelId.NATIVE_AGY_HYDROGEN,
+  [ChatModelId.NATIVE_AGY_CARBON]: ChatModelId.NATIVE_AGY_HYDROGEN,
+  [ChatModelId.NATIVE_AGY_ORCHESTRATOR]: ChatModelId.NATIVE_AGY_HYDROGEN,
   [ChatModelId.CLAUDE_OPUS_4_5]: ChatModelId.CLAUDE_OPUS_5_5,
   [ChatModelId.CLAUDE_OPUS_4_6]: ChatModelId.CLAUDE_OPUS_5_5,
   [ChatModelId.CLAUDE_OPUS_4_7]: ChatModelId.CLAUDE_OPUS_5_5,
@@ -11291,6 +11295,10 @@ export const chatModelSuccessors: Partial<Record<ChatModelId, ChatModelId>> = {
   [ChatModelId.DEEPSEEK_V4_1_FLASH]: ChatModelId.DEEPSEEK_V4_1_FLASH_1214,
   [ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED]:
     ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
+  // Delisted by NanoGPT (HTTP 410): same base model, uncensored, still served.
+  [ChatModelId.DEEPSEEK_V4_1_FLASH_CORALBRICKS]:
+    ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
+  [ChatModelId.QWEN4_CREEKSIDE]: ChatModelId.QWEN_4_35B_UNCENSORED,
   [ChatModelId.DEEPSEEK_V31]: ChatModelId.DEEPSEEK_V4_1_FLASH,
   [ChatModelId.DEEPSEEK_V32]: ChatModelId.DEEPSEEK_V4_1_FLASH,
   [ChatModelId.DEEPSEEK_V4_FLASH]: ChatModelId.DEEPSEEK_V4_1_FLASH,

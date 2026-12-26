@@ -227,7 +227,9 @@ export function hasReducedOutputLimit(
 
 /**
  * Routing order of one model: routes that write the model's full length
- * first, then the catalog's preferred route, then price
+ * first, then admin-only plan routes (callers drop them for everyone else;
+ * `preferred` ranks the public routes, so it never moves an admin's turn off
+ * their own subscription), then the catalog's preferred route, then price
  * (compareRoutesByPrice). A cheaper route with a lower output limit stays a
  * failover, so a long document is not cut on it while a full-length route of
  * the same model is configured; cheaper routes are the preferred route's
@@ -239,6 +241,7 @@ export function compareRoutesForModel(
   return (a, b) =>
     Number(hasReducedOutputLimit(def, a)) -
       Number(hasReducedOutputLimit(def, b)) ||
+    Number(b.adminOnly === true) - Number(a.adminOnly === true) ||
     Number(isPreferredRoute(b)) - Number(isPreferredRoute(a)) ||
     compareRoutesByPrice(a, b);
 }

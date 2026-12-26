@@ -638,6 +638,18 @@ describe("route comparators", () => {
       [nano, ouCheaper, preferredOu].toSorted(compareStaticPrimaryRoutes),
     ).toEqual([preferredOu, nano, ouCheaper]);
   });
+
+  it("an admin-only plan route leads routing before the preferred public one", () => {
+    const admin = { ...route(ApiProvider.CLAUDE_CODE, 9, 9), adminOnly: true };
+    const preferredOu = { ...ouPricier, preferred: true as const };
+    const def = chatModelDefinitions[ChatModelId.GLM_5_3_UNCENSORED];
+    expect(def).toBeDefined();
+    if (def) {
+      expect(
+        [nano, preferredOu, admin].toSorted(compareRoutesForModel(def)),
+      ).toEqual([admin, preferredOu, nano]);
+    }
+  });
 });
 
 /** Listings no provider catalog carries any more (no limit to read). */

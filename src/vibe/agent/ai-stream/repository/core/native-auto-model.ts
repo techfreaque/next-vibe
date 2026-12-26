@@ -39,7 +39,7 @@ type Subscription = UsageResponse["providers"][number]["provider"];
 const modelBySubscription = {
   [QuotaProvider.CLAUDE_CODE]: ChatModelId.NATIVE_CLAUDE_HAIKU,
   [QuotaProvider.CODEX]: ChatModelId.NATIVE_CODEX_SOL,
-  [QuotaProvider.ANTIGRAVITY_GOOGLE]: ChatModelId.NATIVE_AGY_NEON,
+  [QuotaProvider.ANTIGRAVITY_GOOGLE]: ChatModelId.NATIVE_AGY_HYDROGEN,
   [QuotaProvider.ANTIGRAVITY_CLAUDE]: ChatModelId.NATIVE_AGY_CLAUDE_SONNET,
 } satisfies Record<Subscription, ChatModelId>;
 

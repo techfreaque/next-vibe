@@ -98,10 +98,12 @@ import {
 } from "./gateway-wallet.fixture";
 import { isolateNativeIndexing,
   isolateNativeQuota } from "./replay-user";
+import { replayOnRecordedModel } from "./recorded-model.fixture";
 import { trackNativeTestWorkers } from "./worker-lifetime.fixture";
 
 const rootFolderId = DefaultFolderId.PRIVATE;
 const model = ChatModelId.NATIVE_AGY_NEON;
+const restoreModelSuccessor = replayOnRecordedModel(model);
 const fixture = join(import.meta.dir, "fake-agy-gateway.fixture.mjs");
 const temp = mkdtempSync(join(tmpdir(), "vgr-"));
 const stopWorkers = trackNativeTestWorkers(temp);
@@ -271,6 +273,7 @@ beforeAll(async (): Promise<void> => {
 afterEach(stopWorkers);
 afterAll(async () => {
   await stopWorkers();
+  restoreModelSuccessor();
   clearLocalBroadcast();
   adapter.mockRestore();
   replayParts.mockRestore();

@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test";
 import {
   CREDIT_VALUE_USD,
   OPENROUTER_MARKUP_PERCENTAGE,
+  STANDARD_MARKUP_PERCENTAGE,
 } from "@/products/constants";
 import { ProductIds, productsRepository } from "@/products/repository-client";
 import { chatModelOptionsPool } from "next-vibe/agent/ai-stream/models";
@@ -10,11 +11,19 @@ import {
   ApiProvider,
   calculateCreditCost,
   getProviderFundingFactor,
+  getProviderSettlementFactor,
   listedTokenRateToCredits,
   upstreamCostToCredits,
 } from "next-vibe/agent/models/models";
 
 import { chatTokenPricing } from "./chat-pricing";
+
+/**
+ * Credits per $1 of list price at the standard markup, from the constants the
+ * price ramp rewrites. NanoGPT and OpenUncensored carry no funding fee.
+ */
+const STANDARD_CREDITS_PER_USD =
+  (1 + STANDARD_MARKUP_PERCENTAGE) / CREDIT_VALUE_USD;
 
 describe("fee-adjusted chat rates", () => {
   it("redeems a USD credit pack at the same per-token price that v1 publishes and bills", () => {
@@ -22,8 +31,13 @@ describe("fee-adjusted chat rates", () => {
     const option = { apiProvider: ApiProvider.NANO_GPT, inputTokenCost: 1, outputTokenCost: 2 };
     const rate = chatTokenPricing(option).input_credits_per_million_tokens;
     expect(pack.price / pack.credits).toBe(CREDIT_VALUE_USD);
-    expect((rate ?? 0) * (pack.price / pack.credits)).toBeCloseTo(1.603523265, 8);
-    expect(calculateCreditCost(option, 1_000_000, 0)).toBe(160.352327);
+    expect((rate ?? 0) * (pack.price / pack.credits)).toBeCloseTo(
+      1 + STANDARD_MARKUP_PERCENTAGE,
+      8,
+    );
+    expect(calculateCreditCost(option, 1_000_000, 0)).toBe(
+      Number(STANDARD_CREDITS_PER_USD.toFixed(6)),
+    );
   });
 
   it("quotes the cost of funding OpenRouter in each tier", () => {
@@ -64,10 +78,20 @@ describe("fee-adjusted chat rates", () => {
       inputTokenCost: 1,
       outputTokenCost: 2,
     };
+    const settlement = getProviderSettlementFactor(ApiProvider.OPENUNCENSORED);
+    expect(settlement).toBeGreaterThan(1);
     const pricing = chatTokenPricing(option);
-    expect(pricing.input_credits_per_million_tokens).toBeCloseTo(192.4227918, 6);
-    expect(calculateCreditCost(option, 1_000_000, 0)).toBe(192.422792);
-    expect(upstreamCostToCredits(1, option.apiProvider)).toBe(160.352327);
+    expect(pricing.input_credits_per_million_tokens).toBeCloseTo(
+      STANDARD_CREDITS_PER_USD * settlement,
+      6,
+    );
+    expect(calculateCreditCost(option, 1_000_000, 0)).toBe(
+      Number((STANDARD_CREDITS_PER_USD * settlement).toFixed(6)),
+    );
+    // A reported provider charge is already settled: no factor on top.
+    expect(upstreamCostToCredits(1, option.apiProvider)).toBe(
+      Number(STANDARD_CREDITS_PER_USD.toFixed(6)),
+    );
   });
 
   it("publishes the tariff of each serving route", () => {

@@ -38,7 +38,7 @@ describe("ai-run native subscription selection", () => {
     const codex = usage(QuotaProvider.CODEX, 15);
     const claude = usage(QuotaProvider.CLAUDE_CODE, 25);
     expect(selectAutoNativeModel([claude, gemini, codex], installed, now)).toBe(
-      ChatModelId.NATIVE_AGY_NEON,
+      ChatModelId.NATIVE_AGY_HYDROGEN,
     );
     expect(
       selectAutoNativeModel(
@@ -70,7 +70,7 @@ describe("ai-run native subscription selection", () => {
       ChatModelId.NATIVE_AGY_CLAUDE_SONNET,
     );
     expect(selectAutoNativeModel([gemini, agyClaude], installed, now)).toBe(
-      ChatModelId.NATIVE_AGY_NEON,
+      ChatModelId.NATIVE_AGY_HYDROGEN,
     );
   });
 
@@ -198,7 +198,7 @@ describe("ai-run native subscription selection", () => {
       now,
       { ownerInteractive: true, policies },
     );
-    expect(owner.selectedModel).toBe(ChatModelId.NATIVE_AGY_NEON);
+    expect(owner.selectedModel).toBe(ChatModelId.NATIVE_AGY_HYDROGEN);
 
     // free-today override unlocks over-pace gemini for autonomous calls while codex stays at reserve
     policies.set(QuotaProvider.ANTIGRAVITY_GOOGLE, {
@@ -210,7 +210,7 @@ describe("ai-run native subscription selection", () => {
         ownerInteractive: false,
         policies,
       }),
-    ).toBe(ChatModelId.NATIVE_AGY_NEON);
+    ).toBe(ChatModelId.NATIVE_AGY_HYDROGEN);
 
     // Weekly monetary budget exceedance removes gemini from autonomous selection
     expect(

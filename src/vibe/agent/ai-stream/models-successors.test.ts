@@ -172,8 +172,13 @@ describe("chat model successor map", () => {
   });
 
   it("every legacy model has a successor", () => {
+    // Hidden from browsing since Venice delisted it, but Venice still serves
+    // it: saved selections keep it until calls fail (see its catalog note).
+    const stillServed: ReadonlySet<ChatModelId> = new Set([
+      ChatModelId.GEMMA_4_UNCENSORED,
+    ]);
     for (const id of allChatIds) {
-      if (isLegacyChatModel(id)) {
+      if (isLegacyChatModel(id) && !stillServed.has(id)) {
         expect(
           chatModelSuccessors[id],
           `${id} is LEGACY without successor`,

@@ -38,6 +38,7 @@ import {
   chatModelOptionsPool,
   getChatModelById,
 } from "../ai-stream/models";
+import { replayOnRecordedModel } from "../ai-stream/providers/native-agent/tests/recorded-model.fixture";
 import stream from "../ai-stream/stream/definition";
 import { scopedTranslation as streamTranslation } from "../ai-stream/stream/i18n";
 import { chatMessages, chatThreads } from "../chat/db";
@@ -369,6 +370,9 @@ it(
       const replay =
         await import("../ai-stream/testing/claude-code-fixture-store");
       const play = replay.withPartsFixture;
+      const restoreModelSuccessor = replayOnRecordedModel(
+        ChatModelId.NATIVE_AGY_NEON,
+      );
       const beforeTime = Date.now() - 10_000;
       const resetsAt = new Date(beforeTime + 86_400_000).toISOString();
       let observed = false;
@@ -521,6 +525,7 @@ it(
       } finally {
         fixture.mockRestore();
         quota.mockRestore();
+        restoreModelSuccessor();
       }
     }),
   30_000,
