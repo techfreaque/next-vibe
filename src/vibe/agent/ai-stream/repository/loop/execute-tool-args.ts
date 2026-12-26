@@ -1536,15 +1536,20 @@ export function renameToolFieldAliases(
   if (
     (toolName === CORTEX_EDIT_ALIAS ||
       toolName.endsWith(`__${CORTEX_EDIT_ALIAS}`)) &&
-    (schemaFields === null || !schemaFields.includes("replace_note")) &&
-    Object.hasOwn(result, "replace_note") &&
-    typeof result["replace_note"] === "string" &&
     typeof result["find"] === "string" &&
     (typeof result["replace"] === "string" || result["replace"] === null)
   ) {
-    // kimi-k3 attaches a commentary string `replace_note` alongside a complete
-    // find/replace edit (prod 2026-12-22 60jeNC5m3zaHpU5v, 9 occ).
-    result = without(result, "replace_note");
+    // kimi-k3 adds a note or hint alongside the full find/replace edit.
+    // Neither field changes the explicit replacement.
+    for (const field of ["replace_note", "replace_hint"]) {
+      if (
+        (schemaFields === null || !schemaFields.includes(field)) &&
+        Object.hasOwn(result, field) &&
+        typeof result[field] === "string"
+      ) {
+        result = without(result, field);
+      }
+    }
   }
   if (
     (toolName === VIDEO_GEN_ALIAS ||

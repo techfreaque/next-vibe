@@ -2088,8 +2088,8 @@ describe("renameToolFieldAliases: generate_video frameReferences role synonyms (
   });
 });
 
-describe("renameToolFieldAliases: cortex-edit replace_note commentary (prod 2026-12-22 60jeNC5m3zaHpU5v)", () => {
-  it("strips replace_note when find and replace are both present", () => {
+describe("renameToolFieldAliases: cortex-edit replacement commentary", () => {
+  it.each(["replace_note", "replace_hint"])("strips %s from a complete replacement", (field) => {
     expect(
       normalizeExecuteToolArgs({
         toolName: "cortex-edit",
@@ -2097,7 +2097,7 @@ describe("renameToolFieldAliases: cortex-edit replace_note commentary (prod 2026
           path: "/documents/notes.md",
           find: "old",
           replace: "new",
-          replace_note: "Updated phrasing",
+          [field]: "Updated phrasing",
         },
       }),
     ).toEqual({
@@ -2110,12 +2110,12 @@ describe("renameToolFieldAliases: cortex-edit replace_note commentary (prod 2026
     });
   });
 
-  it("preserves replace_note when find/replace are incomplete so validation still fails", () => {
+  it.each(["replace_note", "replace_hint"])("preserves %s when find/replace are incomplete", (field) => {
     const incomplete = {
       toolName: "cortex-edit",
       input: {
         path: "/documents/notes.md",
-        replace_note: "Updated phrasing",
+        [field]: "Updated phrasing",
       },
     };
     expect(normalizeExecuteToolArgs(incomplete)).toEqual(incomplete);
