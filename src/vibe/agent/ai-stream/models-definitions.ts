@@ -77,6 +77,7 @@ export enum ChatModelId {
   NATIVE_CODEX_LUNA = "native-codex-luna",
   NATIVE_AGY_CARBON = "native-agy-carbon",
   NATIVE_AGY_HYDROGEN = "native-agy-hydrogen",
+  NATIVE_AGY_HELIUM = "native-agy-helium",
   NATIVE_AGY_ORCHESTRATOR = "native-agy-orchestrator",
   NATIVE_AGY_CLAUDE_SONNET = "native-agy-claude-sonnet",
   NATIVE_AGY_CLAUDE_OPUS = "native-agy-claude-opus",
@@ -4458,7 +4459,9 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         adminOnly: true,
       },
     ],
+    // LEGACY 2026-12-26: Antigravity CLI 1.6.4 no longer offers gemini-4-neon-*; use Gemini Helium or Hydrogen.
     utilities: [
+      ModelUtility.LEGACY,
       ModelUtility.SMART,
       ModelUtility.CODING,
       ModelUtility.ANALYSIS,
@@ -4625,7 +4628,9 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         adminOnly: true,
       },
     ],
+    // LEGACY 2026-12-26: Antigravity CLI 1.6.4 no longer offers gemini-4-carbon-*; use Gemini Helium or Hydrogen.
     utilities: [
+      ModelUtility.LEGACY,
       ModelUtility.SMART,
       ModelUtility.CODING,
       ModelUtility.ANALYSIS,
@@ -4672,6 +4677,42 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     features: { ...defaultFeatures, toolCalling: true },
     weaknesses: [ModelUtility.ROLEPLAY, ModelUtility.CONTROVERSIAL],
   },
+  [ChatModelId.NATIVE_AGY_HELIUM]: {
+    catalogModelId: ChatModelId.GEMINI_4_HELIUM,
+    enabledWithoutPrice: true,
+    name: "Gemini Helium (Antigravity)",
+    by: "google",
+    description: "chat.models.descriptions.gemini4Helium",
+    parameterCount: undefined,
+    contextWindow: 512000,
+    icon: "si-googlegemini",
+    inputs: ["text"],
+    outputs: ["text"],
+    providers: [
+      {
+        id: ChatModelId.NATIVE_AGY_HELIUM,
+        apiProvider: ApiProvider.NATIVE_AGENT,
+        providerModel: "agy:gemini-helium-high",
+        creditCost: calculateCreditCost,
+        // Same list price as the Gemini Helium catalog entry.
+        inputTokenCost: 1.5,
+        outputTokenCost: 7.5,
+        cacheReadTokenCost: 0.075,
+        adminOnly: true,
+      },
+    ],
+    utilities: [
+      ModelUtility.SMART,
+      ModelUtility.CODING,
+      ModelUtility.ANALYSIS,
+      ModelUtility.REASONING,
+    ],
+    supportsTools: true,
+    intelligence: IntelligenceLevel.BRILLIANT,
+    content: ContentLevel.MAINSTREAM,
+    features: { ...defaultFeatures, toolCalling: true },
+    weaknesses: [ModelUtility.ROLEPLAY, ModelUtility.CONTROVERSIAL],
+  },
   [ChatModelId.NATIVE_AGY_ORCHESTRATOR]: {
     enabledWithoutPrice: true,
     name: "Orchestrator (Antigravity)",
@@ -4695,7 +4736,9 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         adminOnly: true,
       },
     ],
+    // LEGACY 2026-12-26: Antigravity CLI 1.6.4 no longer offers gemini-pro-orchestrator.
     utilities: [
+      ModelUtility.LEGACY,
       ModelUtility.SMART,
       ModelUtility.CODING,
       ModelUtility.ANALYSIS,

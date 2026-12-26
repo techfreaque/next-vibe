@@ -410,6 +410,7 @@ export const translations: typeof enTranslations = {
     NATIVE_CODEX_LUNA: "GPT-6 Luna (Codex)",
     NATIVE_AGY_CARBON: "Gemini 4 Carbon (Antigravity)",
     NATIVE_AGY_HYDROGEN: "Gemini 4 Hydrogen (Antigravity)",
+    NATIVE_AGY_HELIUM: "Gemini Helium (Antigravity)",
     NATIVE_AGY_ORCHESTRATOR: "Orchestrator (Antigravity)",
     NATIVE_AGY_CLAUDE_SONNET: "Claude Sonnet 5.5 (Antigravity)",
     NATIVE_AGY_CLAUDE_OPUS: "Claude Opus 5.5 (Antigravity)",

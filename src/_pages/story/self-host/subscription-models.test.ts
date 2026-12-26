@@ -61,6 +61,7 @@ describe("self-host subscription model chips", () => {
     [ChatModelId.NATIVE_AGY_NEON, "agy:gemini-4-neon-high"],
     [ChatModelId.NATIVE_AGY_CARBON, "agy:gemini-4-carbon-high"],
     [ChatModelId.NATIVE_AGY_HYDROGEN, "agy:gemini-4-hydrogen-high"],
+    [ChatModelId.NATIVE_AGY_HELIUM, "agy:gemini-helium-high"],
     [ChatModelId.NATIVE_AGY_ORCHESTRATOR, "agy:gemini-pro-orchestrator"],
     [ChatModelId.NATIVE_AGY_CLAUDE_OPUS, "agy:claude-opus-5-5-high"],
     [ChatModelId.NATIVE_AGY_CLAUDE_SONNET, "agy:claude-sonnet-5-5-high"],

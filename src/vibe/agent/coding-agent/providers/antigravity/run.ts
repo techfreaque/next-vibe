@@ -38,7 +38,7 @@ import {
   canPermitAntigravityWorkspaceRead,
 } from "./permissions";
 
-export const DEFAULT_ANTIGRAVITY_MODEL = "gemini-4-neon-high";
+export const DEFAULT_ANTIGRAVITY_MODEL = "gemini-4-hydrogen-medium";
 
 const INIT_TIMEOUT_MS = 60_000;
 const SESSION_OPEN_TIMEOUT_MS = 180_000;
