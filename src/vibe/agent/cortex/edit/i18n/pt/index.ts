@@ -55,6 +55,9 @@ export const translations: typeof enTranslations = {
       updatedAt: { content: "Atualização" },
       revisionId: { content: "Revisão" },
       diff: { content: "O que mudou" },
+      pinned: { text: "Fixado" },
+      pinFits: { text: "Cabe no prompt" },
+      note: { content: "Nota sobre a fixação" },
     },
     errors: {
       validation: {

@@ -177,6 +177,23 @@ const { PATCH } = createEndpoint({
         label: "patch.response.diff.content" as const,
         schema: cortexDiffSchema.nullish(),
       }),
+      // Memory files only: whether the file is part of every prompt, whether
+      // all of it fits, and which lines do not (T-243).
+      pinned: responseField(scopedTranslation, {
+        type: WidgetType.BADGE,
+        text: "patch.response.pinned.text" as const,
+        schema: z.boolean().optional(),
+      }),
+      pinFits: responseField(scopedTranslation, {
+        type: WidgetType.BADGE,
+        text: "patch.response.pinFits.text" as const,
+        schema: z.boolean().optional(),
+      }),
+      note: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "patch.response.note.content" as const,
+        schema: z.string().optional(),
+      }),
     },
   }),
 

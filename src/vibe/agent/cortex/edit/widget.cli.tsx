@@ -60,6 +60,7 @@ export function CortexEditWidget({ field }: CliWidgetProps): JSX.Element {
   return (
     <Box flexDirection="column">
       <Text wrap="truncate-end">{output}</Text>
+      {field.value?.note ? <Text>{field.value.note}</Text> : null}
       <RevisionChangeLines lines={changeLines} />
     </Box>
   );

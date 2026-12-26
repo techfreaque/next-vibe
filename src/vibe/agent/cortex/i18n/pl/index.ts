@@ -4,6 +4,14 @@ export const translations: typeof enTranslations = {
     cortex: "Cortex",
   },
   category: "Cortex",
+  pin: {
+    cutByFile:
+      "Ten plik jest przypięty, ale za długi: ma {{chars}} znaków, a z każdego przypiętego pliku wczytuje się najwyżej {{fileLimit}}. Wiersze {{from}}-{{to}} nie trafiają do rozmów. Skróć plik albo przenieś te wiersze do drugiego przypiętego pliku.",
+    cutByTotal:
+      "Ten plik jest przypięty, ale wszystkie przypięte pliki razem mogą mieć najwyżej {{totalLimit}} znaków, a nowsze mają pierwszeństwo. Wiersze {{from}}-{{to}} nie trafiają do rozmów. Skróć lub odepnij inne pliki.",
+    byName:
+      "Ten plik zawiera stałe zasady, więc jest przypięty i działa w każdej rozmowie. Żeby go odpiąć, dodaj pinned: false w nagłówku.",
+  },
   scaffold: {
     roots: {
       memories: "wspomnienia",

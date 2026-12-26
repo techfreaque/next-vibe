@@ -35,6 +35,12 @@ import { createEndpointEmitter } from "next-vibe/realtime/core/emitter";
 
 import type { CortexDiff } from "../_shared/content-diff";
 import { cortexDownloadUrl } from "../_shared/document-download";
+import {
+  describePin,
+  type PinStatus,
+  resolvePinFlags,
+  withUnpinnedHeader,
+} from "../_shared/pinned-rules";
 import { cortexNodes } from "../db";
 import { CortexCreditFeature, CortexNodeType } from "../enum";
 import type {
@@ -62,6 +68,7 @@ import {
 import {
   CortexRevisionOperation,
   type CortexRevisionOperationValue,
+  CortexRevisionSource,
 } from "../revisions/enum";
 import writeDefinitions from "./definition";
 import { type CortexWriteT, scopedTranslation } from "./i18n";
@@ -102,16 +109,18 @@ export class CortexWriteRepository {
      */
     relayed?: boolean;
   }): Promise<
-    ResponseType<{
-      responsePath: string;
-      size: number;
-      created: boolean;
-      updatedAt: Date;
-      responseContent: string;
-      /** Pass to cortex-revert to undo this overwrite. Null when not stored. */
-      revisionId: string | null;
-      diff: CortexDiff | null;
-    }>
+    ResponseType<
+      {
+        responsePath: string;
+        size: number;
+        created: boolean;
+        updatedAt: Date;
+        responseContent: string;
+        /** Pass to cortex-revert to undo this overwrite. Null when not stored. */
+        revisionId: string | null;
+        diff: CortexDiff | null;
+      } & PinStatus
+    >
   > {
     const rawNormalized = normalizePath(rawPath);
     // Normalize locale-aware path to canonical English path for DB storage
@@ -337,32 +346,41 @@ export class CortexWriteRepository {
         await ensureParentDirs(userId, path);
       }
 
+      const stored = await getNode(userId, path);
+      const existing = stored?.nodeType === CortexNodeType.FILE ? stored : null;
       // The version being overwritten, for the diff + revert. A relayed
       // write has no widget and the origin keeps its own revision.
-      const previous = relayed ? null : await getNode(userId, path);
-      const before =
-        previous && previous.nodeType === CortexNodeType.FILE
-          ? (previous.content ?? "")
-          : null;
+      const before = !relayed && existing ? (existing.content ?? "") : null;
+      const previousHeader = parseFrontmatter(
+        existing?.content ?? "",
+      ).frontmatter;
 
-      // T-235: a full rewrite without a frontmatter header silently unpinned
-      // the user's standing-rules file, so its rules left the prompt. Keep the
-      // pin/archive flags of the file being replaced when the new text has no header.
+      // Someone who deletes the pin line in the web editor unpins the file.
+      // The text says so from then on, here and on connected instances.
       if (
         revisionOperation === CortexRevisionOperation.WRITE &&
-        previous?.nodeType === CortexNodeType.FILE &&
-        !content.startsWith("---\n")
+        !relayed &&
+        (platform === Platform.NEXT_API || platform === Platform.ELECTRON) &&
+        cortexRevisionSource({ toolExecutionContext, platform }) ===
+          CortexRevisionSource.USER &&
+        previousHeader["pinned"] === true &&
+        !("pinned" in parseFrontmatter(content).frontmatter)
       ) {
-        const kept = ["pinned", "archived"]
-          .filter((key) => previous.frontmatter[key] === true)
-          .map((key) => `${key}: true`);
-        if (kept.length > 0) {
-          content = `---\n${kept.join("\n")}\n---\n${content}`;
-        }
+        content = withUnpinnedHeader(content);
       }
 
-      // Parse frontmatter from content
-      const { frontmatter } = parseFrontmatter(content);
+      const header = parseFrontmatter(content).frontmatter;
+      const frontmatter = resolvePinFlags({
+        path,
+        header,
+        previous: existing
+          ? { stored: existing.frontmatter, header: previousHeader }
+          : null,
+        change:
+          revisionOperation === CortexRevisionOperation.WRITE
+            ? "rewrite"
+            : "restore",
+      });
 
       const size = Buffer.byteLength(content, "utf8");
       const now = new Date();
@@ -450,6 +468,15 @@ export class CortexWriteRepository {
         responseContent: content,
         revisionId,
         diff: before === null ? null : buildCortexDiff(before, content),
+        ...(!relayed &&
+          (await describePin({
+            userId,
+            path,
+            header,
+            stored: frontmatter,
+            locale,
+            logger,
+          }))),
         downloadUrl: cortexDownloadUrl(
           coreEnv.NEXT_PUBLIC_APP_URL,
           locale,

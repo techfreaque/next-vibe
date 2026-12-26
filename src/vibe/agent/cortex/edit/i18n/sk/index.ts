@@ -55,6 +55,9 @@ export const translations: typeof enTranslations = {
       updatedAt: { content: "Aktualizované" },
       revisionId: { content: "Revízia" },
       diff: { content: "Čo sa zmenilo" },
+      pinned: { text: "Pripnuté" },
+      pinFits: { text: "Zmestí sa do promptu" },
+      note: { content: "Poznámka k pripnutiu" },
     },
     errors: {
       validation: {

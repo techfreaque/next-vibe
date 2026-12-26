@@ -55,6 +55,9 @@ export const translations: typeof enTranslations = {
       updatedAt: { content: "Diperbarui" },
       revisionId: { content: "Revisi" },
       diff: { content: "Yang berubah" },
+      pinned: { text: "Disematkan" },
+      pinFits: { text: "Muat di prompt" },
+      note: { content: "Catatan sematan" },
     },
     errors: {
       validation: {

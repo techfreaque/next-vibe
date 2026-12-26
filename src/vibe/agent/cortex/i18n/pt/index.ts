@@ -6,6 +6,14 @@ export const translations: typeof enTranslations = {
     cortex: "Cortex",
   },
   category: "Cortex",
+  pin: {
+    cutByFile:
+      "Este arquivo está fixado, mas é longo demais: {{chars}} caracteres, e cada arquivo fixado carrega até {{fileLimit}}. As linhas {{from}}-{{to}} não chegam às conversas. Encurte o arquivo ou passe essas linhas para um segundo arquivo fixado.",
+    cutByTotal:
+      "Este arquivo está fixado, mas todos os arquivos fixados juntos carregam até {{totalLimit}} caracteres, os mais recentes primeiro. As linhas {{from}}-{{to}} não chegam às conversas. Encurte ou desafixe outros arquivos.",
+    byName:
+      "Este arquivo guarda regras permanentes, por isso está fixado e vale em toda conversa. Para desafixar, adicione pinned: false no cabeçalho.",
+  },
   scaffold: {
     roots: {
       memories: "memórias",

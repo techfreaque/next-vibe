@@ -4,6 +4,14 @@ export const translations: typeof enTranslations = {
     cortex: "Cortex",
   },
   category: "Cortex",
+  pin: {
+    cutByFile:
+      "Diese Datei ist angeheftet, aber zu lang: {{chars}} Zeichen, geladen werden höchstens {{fileLimit}} pro Datei. Die Zeilen {{from}}-{{to}} fehlen in Gesprächen. Kürze die Datei oder verschiebe diese Zeilen in eine zweite angeheftete Datei.",
+    cutByTotal:
+      "Diese Datei ist angeheftet, aber alle angehefteten Dateien zusammen dürfen höchstens {{totalLimit}} Zeichen füllen, neuere zuerst. Die Zeilen {{from}}-{{to}} fehlen in Gesprächen. Kürze andere angeheftete Dateien oder löse sie.",
+    byName:
+      "Diese Datei enthält feste Regeln, deshalb ist sie angeheftet und gilt in jedem Gespräch. Zum Lösen pinned: false in den Kopf der Datei schreiben.",
+  },
   scaffold: {
     roots: {
       memories: "erinnerungen",

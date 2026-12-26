@@ -21,6 +21,10 @@ import type { chatMessages as chatMessagesTable } from "../chat/db";
 import type { ChatMessageRole as chatMessageRoleValue } from "../chat/enum";
 import { KNOWLEDGE_ROOT } from "../chat/folders/subfolders/[subFolderId]/project/project-roots";
 import type { FavoriteSummaryItem } from "../skills/favorites/favorites-formatter";
+import {
+  loadPinnedRules,
+  PINNED_RULES_FILE_CHARS,
+} from "./_shared/pinned-rules";
 import { stripFrontmatter, truncateContent } from "./_shared/text-utils";
 import { cosineSimilarity } from "./_shared/vector-utils";
 import {
@@ -115,9 +119,6 @@ async function warmCortexPromptImports(): Promise<void> {
 
 // ─── Fragment ─────────────────────────────────────────────────────────────────
 
-const PINNED_RULES_FILE_CHARS = 8000;
-const PINNED_RULES_TOTAL_CHARS = 24000;
-
 export const cortexPinnedRulesFragment: SystemPromptFragment = {
   id: "cortex-pinned-rules",
   placement: "trailing",
@@ -140,45 +141,21 @@ export const cortexPinnedRulesFragment: SystemPromptFragment = {
     }
 
     try {
-      const { db } = await import("next-vibe/database");
-      const { cortexNodes } = await import("./db");
-      const { CortexNodeType } = await import("./enum");
-      const { and, desc, eq, like, sql } = await import("drizzle-orm");
-      const files = await db
-        .select({ path: cortexNodes.path, content: cortexNodes.content })
-        .from(cortexNodes)
-        .where(
-          and(
-            eq(cortexNodes.userId, user.id),
-            eq(cortexNodes.nodeType, CortexNodeType.FILE),
-            eq(cortexNodes.isDeleted, false),
-            like(cortexNodes.path, `${CANONICAL_MEMORIES_ROOT}/%`),
-            sql`${cortexNodes.frontmatter} @> '{"pinned":true}'::jsonb`,
-            sql`NOT (${cortexNodes.frontmatter} @> '{"archived":true}'::jsonb OR ${cortexNodes.frontmatter} @> '{"isArchived":true}'::jsonb)`,
-          ),
-        )
-        .orderBy(desc(cortexNodes.updatedAt), cortexNodes.path);
-
       // A pinned 50k-char file once rode along in full on every turn and buried
-      // the short standing rules (T-235). Each file and the whole block are capped;
-      // the rest stays one cortex-read away.
-      let remaining = PINNED_RULES_TOTAL_CHARS;
-      const memories = files.flatMap(({ path, content }) => {
-        const body = stripFrontmatter(content ?? "").trim();
-        if (!body || remaining <= 0) {
-          return [];
-        }
-        const shown = truncateContent(
-          body,
-          Math.min(PINNED_RULES_FILE_CHARS, remaining),
-        );
-        remaining -= shown.length;
-        const note =
-          shown.length < body.length
-            ? "\n\n(Shortened here. Read the whole file with cortex-read.)"
-            : "";
-        return [`### ${path}\n\n${shown}${note}`];
-      });
+      // the short standing rules (T-235). Each file and the whole block are
+      // capped; the prompt names every line it leaves out (T-243).
+      const memories = (await loadPinnedRules(user.id)).map(
+        ({ path, shown, notLoadedFromLine, totalLines }) =>
+          notLoadedFromLine === null
+            ? `### ${path}\n\n${shown}`
+            : [
+                `### ${path}`,
+                shown,
+                `(Not loaded here: lines ${notLoadedFromLine}-${totalLines} of ${path}. They hold standing rules too: read the file with ${CORTEX_READ_ALIAS} before work they could cover, and tell the user the file is too long to load whole.)`,
+              ]
+                .filter(Boolean)
+                .join("\n\n"),
+      );
       if (memories.length === 0) {
         return null;
       }
@@ -543,7 +520,7 @@ ${treeStr}
 
 **Tools:** \`${CORTEX_WRITE_ALIAS}\` (create or overwrite) · \`cortex-edit\` (targeted edits to existing files) · \`${CORTEX_READ_ALIAS}\` · \`${CORTEX_SEARCH_ALIAS}\` · \`${CORTEX_LIST_ALIAS}\` (+ move/delete/mkdir/tree - \`tool-help query="cortex"\`)
 **Write proactively:** After learning something new about the user, write it. After completing a task, document it. After spotting a stale memory, update it. Use \`cortex-edit\` only for existing files already in the tree; use \`${CORTEX_WRITE_ALIAS}\` for any new file or full rewrite.
-**Standing instructions:** When the user gives a lasting rule (file or folder names, thread titles, formats, conventions, things to always or never do), save it in the same turn to \`${memoriesPath}/context/preferences.md\` with \`pinned: true\` frontmatter: one rule per line, newest first. When a rule changes, edit that line instead of adding a new file. Pinned files appear in this prompt on every turn, so follow them without being reminded.
+**Standing instructions:** When the user gives a lasting rule (file or folder names, thread titles, formats, conventions, things to always or never do), save it in the same turn to \`${memoriesPath}/context/preferences.md\` with \`pinned: true\` frontmatter: one rule per line, newest first. When a rule changes, edit that line instead of adding a new file. Pinned files appear in this prompt on every turn, so follow them without being reminded. Keep each pinned file under ${PINNED_RULES_FILE_CHARS} characters: what is longer is not loaded.
 **Read arguments:** Use \`${CORTEX_READ_ALIAS}\` with \`{"path":"${documentsPath}/notes.md","maxLines":100}\`. Omit \`maxLines\` for the whole file. Use \`startLine\` only for line replacement with \`cortex-edit\`.
 **File arguments:** The tree names every file by its full path. Copy that path exactly: a bare filename is not a path. Only call \`cortex-edit\` on a path already in the tree (or returned by \`${CORTEX_LIST_ALIAS}\`). For a new file or full rewrite, call \`${CORTEX_WRITE_ALIAS}\` with \`{"path":"${documentsPath}/notes.md","content":"New file text"}\` (never \`cortex-edit\` with only \`path\` and \`newContent\`). For a text edit send \`{"path":"${documentsPath}/notes.md","find":"old text","replace":"new text"}\`. For line replacement, send \`path\`, \`startLine\`, \`endLine\`, and \`newContent\` together. For one line, make both line numbers equal, for example \`{"path":"${documentsPath}/notes.md","startLine":8,"endLine":8,"newContent":"New line text"}\`. Use one edit form per call. When using \`execute-tool\`, put the complete file arguments in \`input\`.
 **Rules:** One idea per file. <200 words. Names: \`specific-kebab-case.md\`. Consolidate duplicates. Archive over deleting, pin critical files (always shown): both are frontmatter lines in the file's content (\`archived: true\`, \`pinned: true\`), set with \`cortex-edit\`. No tool takes a pin or archive argument.

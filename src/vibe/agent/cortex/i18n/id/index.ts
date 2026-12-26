@@ -6,6 +6,14 @@ export const translations: typeof enTranslations = {
     cortex: "Cortex",
   },
   category: "Cortex",
+  pin: {
+    cutByFile:
+      "File ini disematkan tapi terlalu panjang: {{chars}} karakter, sedangkan tiap file sematan dimuat paling banyak {{fileLimit}}. Baris {{from}}-{{to}} tidak masuk ke percakapan. Persingkat file ini atau pindahkan baris itu ke file sematan kedua.",
+    cutByTotal:
+      "File ini disematkan, tapi semua file sematan bersama-sama dimuat paling banyak {{totalLimit}} karakter, yang terbaru lebih dulu. Baris {{from}}-{{to}} tidak masuk ke percakapan. Persingkat atau lepas sematan file lain.",
+    byName:
+      "File ini berisi aturan tetap, jadi disematkan dan berlaku di setiap percakapan. Untuk melepasnya, tambahkan pinned: false di header file.",
+  },
   scaffold: {
     roots: {
       memories: "memories",

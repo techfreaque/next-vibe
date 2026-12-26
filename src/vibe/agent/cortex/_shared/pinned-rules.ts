@@ -1,0 +1,261 @@
+import "server-only";
+
+/**
+ * Pinned rules: which memory files ride along in every prompt, and how much
+ * of each one fits.
+ *
+ * One rule for every writer (cortex-write, cortex-edit, restore, move, sync):
+ * the pin lives in the node's stored frontmatter. A file kept as the user's
+ * standing rules is pinned even when nobody typed `pinned: true` into it
+ * (T-243: the model edits preferences.md without a header, so its rules never
+ * reached the prompt). `pinned: false` in the header always wins.
+ */
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
+import { parseError } from "next-vibe/core/utils/parse-error";
+import type { EndpointLogger } from "next-vibe/logger/types";
+
+import type { CortexNode } from "../db";
+import { stripFrontmatter, truncateContent } from "./text-utils";
+
+type Frontmatter = CortexNode["frontmatter"];
+
+export const PINNED_RULES_FILE_CHARS = 8000;
+export const PINNED_RULES_TOTAL_CHARS = 24_000;
+
+const MEMORIES_ROOT = "/memories/";
+
+/**
+ * Files that hold standing rules by their place and name: the two rule files
+ * of the memory scaffold, and files named "...-rule(s).md" next to them.
+ * Shared with Postgres (`~*`) by the backfill, so keep it plain POSIX syntax.
+ */
+export const STANDING_RULES_PATH_PATTERN =
+  "^/memories/(context/)?(preferences|constraints|([a-z0-9]+[-_])*rules?)[.]md$";
+
+const standingRulesPath = new RegExp(STANDING_RULES_PATH_PATTERN, "i");
+
+export function isStandingRulesPath(path: string): boolean {
+  return standingRulesPath.test(path);
+}
+
+function isArchived(frontmatter: Frontmatter): boolean {
+  return frontmatter["archived"] === true || frontmatter["isArchived"] === true;
+}
+
+/** Pin a standing-rules file whose frontmatter does not say either way. */
+export function withDefaultPin(
+  path: string,
+  frontmatter: Frontmatter,
+): Frontmatter {
+  return "pinned" in frontmatter ||
+    isArchived(frontmatter) ||
+    !isStandingRulesPath(path)
+    ? frontmatter
+    : { ...frontmatter, pinned: true };
+}
+
+/**
+ * Frontmatter to store after a change. `header` is what the new text says.
+ * What it leaves out comes from the file as it was, then from the path:
+ *  - rewrite: a full rewrite that leaves the pin out does not unpin (T-235).
+ *  - edit: removing the `pinned: true` line is an explicit unpin.
+ *  - restore: the old text decides again, flags it does not name are dropped.
+ */
+export function resolvePinFlags({
+  path,
+  header,
+  previous,
+  change,
+}: {
+  path: string;
+  header: Frontmatter;
+  /** The live file being changed: its stored flags and its own header. */
+  previous: { stored: Frontmatter; header: Frontmatter } | null;
+  change: "rewrite" | "edit" | "restore";
+}): Frontmatter {
+  const next: Frontmatter = { ...header };
+  if (previous) {
+    if (!("pinned" in header)) {
+      const removed = "pinned" in previous.header;
+      if (change === "edit" && previous.header["pinned"] === true) {
+        next["pinned"] = false;
+      } else if (
+        typeof previous.stored["pinned"] === "boolean" &&
+        (change === "rewrite" || !removed)
+      ) {
+        next["pinned"] = previous.stored["pinned"];
+      }
+    }
+    if (
+      !("archived" in header) &&
+      previous.stored["archived"] === true &&
+      (!("archived" in previous.header) ||
+        (change === "rewrite" && Object.keys(header).length === 0))
+    ) {
+      next["archived"] = true;
+    }
+  }
+  return withDefaultPin(path, next);
+}
+
+/** Write `pinned: false` into the header, so an unpin stays visible. */
+export function withUnpinnedHeader(content: string): string {
+  return /^---\n[\s\S]*?\n---(\n|$)/.test(content)
+    ? content.replace(/^---\n/, "---\npinned: false\n")
+    : `---\npinned: false\n---\n${content}`;
+}
+
+export interface PinnedRulesEntry {
+  path: string;
+  /** The part of the file that is in the prompt ("" when none of it fits). */
+  shown: string;
+  /** Characters of the file without its header. */
+  chars: number;
+  /** File line the prompt stops at, null when the whole file is loaded. */
+  notLoadedFromLine: number | null;
+  totalLines: number;
+  /** True when the other pinned files, not its own length, cut it. */
+  cutByTotal: boolean;
+}
+
+/** Lay out the pinned files in the given order within both limits. */
+export function planPinnedRules(
+  files: { path: string; content: string | null }[],
+): PinnedRulesEntry[] {
+  let remaining = PINNED_RULES_TOTAL_CHARS;
+  return files.flatMap((file): PinnedRulesEntry[] => {
+    const content = file.content ?? "";
+    const body = stripFrontmatter(content).trim();
+    if (!body) {
+      return [];
+    }
+    const limit = Math.min(PINNED_RULES_FILE_CHARS, remaining);
+    const firstLine = content
+      .slice(0, content.lastIndexOf(body))
+      .split("\n").length;
+    const entry = {
+      path: file.path,
+      chars: body.length,
+      totalLines: firstLine + body.split("\n").length - 1,
+    };
+    if (body.length <= limit) {
+      remaining -= body.length;
+      return [
+        { ...entry, shown: body, notLoadedFromLine: null, cutByTotal: false },
+      ];
+    }
+    // Cut between lines (one rule per line). A single line that fills most of
+    // the limit is cut inside, and counts as not loaded.
+    const lineEnd = limit > 0 ? body.lastIndexOf("\n", limit) : 0;
+    const cutBetweenLines = lineEnd > limit / 2;
+    const shown = cutBetweenLines
+      ? body.slice(0, lineEnd)
+      : limit > 0
+        ? truncateContent(body, limit)
+        : "";
+    remaining -= Math.min(remaining, shown.length);
+    const shownLines = shown.split("\n").length;
+    return [
+      {
+        ...entry,
+        shown,
+        notLoadedFromLine: firstLine + shownLines - (cutBetweenLines ? 0 : 1),
+        cutByTotal: limit < PINNED_RULES_FILE_CHARS,
+      },
+    ];
+  });
+}
+
+/** The user's pinned files, newest first, as the prompt loads them. */
+export async function loadPinnedRules(
+  userId: string,
+): Promise<PinnedRulesEntry[]> {
+  const { db } = await import("next-vibe/database");
+  const { cortexNodes } = await import("../db");
+  const { CortexNodeType } = await import("../enum");
+  const { and, desc, eq, like, sql } = await import("drizzle-orm");
+  const files = await db
+    .select({ path: cortexNodes.path, content: cortexNodes.content })
+    .from(cortexNodes)
+    .where(
+      and(
+        eq(cortexNodes.userId, userId),
+        eq(cortexNodes.nodeType, CortexNodeType.FILE),
+        eq(cortexNodes.isDeleted, false),
+        like(cortexNodes.path, `${MEMORIES_ROOT}%`),
+        sql`${cortexNodes.frontmatter} @> '{"pinned":true}'::jsonb`,
+        sql`NOT (${cortexNodes.frontmatter} @> '{"archived":true}'::jsonb OR ${cortexNodes.frontmatter} @> '{"isArchived":true}'::jsonb)`,
+      ),
+    )
+    .orderBy(desc(cortexNodes.updatedAt), cortexNodes.path);
+  return planPinnedRules(files);
+}
+
+export interface PinStatus {
+  /** Whether the file is part of every prompt. Absent outside /memories/. */
+  pinned?: boolean;
+  /** Whether the whole file fits. Absent when it is not pinned. */
+  pinFits?: boolean;
+  /** What is not loaded, or how to unpin a file pinned by its name. */
+  note?: TranslatedKeyType;
+}
+
+/** What a tool result says about the pin of a file that was just stored. */
+export async function describePin({
+  userId,
+  path,
+  header,
+  stored,
+  locale,
+  logger,
+}: {
+  userId: string;
+  path: string;
+  header: Frontmatter;
+  stored: Frontmatter;
+  locale: CountryLanguage;
+  logger: EndpointLogger;
+}): Promise<PinStatus> {
+  if (!path.startsWith(MEMORIES_ROOT)) {
+    return {};
+  }
+  if (stored["pinned"] !== true || isArchived(stored)) {
+    return { pinned: false };
+  }
+  try {
+    const entry = (await loadPinnedRules(userId)).find(
+      (item) => item.path === path,
+    );
+    const { scopedTranslation } = await import("../i18n");
+    const { t } = scopedTranslation.scopedT(locale);
+    if (entry && entry.notLoadedFromLine !== null) {
+      const params = {
+        chars: entry.chars,
+        fileLimit: PINNED_RULES_FILE_CHARS,
+        totalLimit: PINNED_RULES_TOTAL_CHARS,
+        from: entry.notLoadedFromLine,
+        to: entry.totalLines,
+      };
+      return {
+        pinned: true,
+        pinFits: false,
+        note: entry.cutByTotal
+          ? t("pin.cutByTotal", params)
+          : t("pin.cutByFile", params),
+      };
+    }
+    return {
+      pinned: true,
+      pinFits: true,
+      ...(header["pinned"] !== true && { note: t("pin.byName") }),
+    };
+  } catch (error) {
+    // The file is stored; only the fit is unknown.
+    logger.error("Failed to load pinned Cortex rules for a tool result", {
+      userId,
+      error: parseError(error),
+    });
+    return { pinned: true };
+  }
+}

@@ -36,6 +36,7 @@ import {
   cortexDownloadUrl,
   cortexReadUrlPath,
 } from "../_shared/document-download";
+import { describePin } from "../_shared/pinned-rules";
 import {
   loadWorkspaceFileBytes,
   readWorkspaceMediaPreview,
@@ -58,6 +59,7 @@ import {
   normalizePath,
   normalizeToCanonicalPath,
   parentPath,
+  parseFrontmatter,
 } from "../repository";
 import type { CortexReadResponseOutput } from "./definition";
 import type { CortexReadT } from "./i18n";
@@ -477,10 +479,22 @@ export class CortexReadRepository {
     const mediaPreview = includeMediaPreview
       ? await readWorkspaceMediaPreview({ node, user, locale, logger })
       : undefined;
+    // The editor and the model read here which lines never reach a prompt.
+    const pin = fileProbe
+      ? null
+      : await describePin({
+          userId,
+          path,
+          header: parseFrontmatter(node.content ?? "").frontmatter,
+          stored: node.frontmatter,
+          locale,
+          logger,
+        });
     return success({
       responsePath: path,
       ...CortexReadRepository.preview(node.content ?? "", range, fileProbe),
       ...(mediaPreview && { mediaPreview }),
+      ...(pin?.note && { note: pin.note }),
       size: node.size,
       readonly: false,
       protectionMode: node.protectionMode,
@@ -586,7 +600,12 @@ export class CortexReadRepository {
       }
       return success({
         ...resolved.data,
-        note: t("get.resolvedByName", { requested: path, path: only }),
+        note: [
+          t("get.resolvedByName", { requested: path, path: only }),
+          resolved.data.note,
+        ]
+          .filter(Boolean)
+          .join(" "),
       });
     }
     if (candidates.length === 0) {

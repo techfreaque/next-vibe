@@ -6,6 +6,14 @@ export const translations: typeof enTranslations = {
     cortex: "Cortex",
   },
   category: "Cortex",
+  pin: {
+    cutByFile:
+      "Tento súbor je pripnutý, ale príliš dlhý: má {{chars}} znakov a z každého pripnutého súboru sa načíta najviac {{fileLimit}}. Riadky {{from}}-{{to}} sa do konverzácií nedostanú. Skráť súbor alebo presuň tieto riadky do druhého pripnutého súboru.",
+    cutByTotal:
+      "Tento súbor je pripnutý, ale všetky pripnuté súbory spolu môžu mať najviac {{totalLimit}} znakov a novšie majú prednosť. Riadky {{from}}-{{to}} sa do konverzácií nedostanú. Skráť alebo odopni iné súbory.",
+    byName:
+      "Tento súbor obsahuje trvalé pravidlá, preto je pripnutý a platí v každej konverzácii. Ak ho chceš odopnúť, pridaj do hlavičky pinned: false.",
+  },
   scaffold: {
     roots: {
       memories: "pamäte",

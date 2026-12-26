@@ -149,6 +149,23 @@ const { POST } = createEndpoint({
         label: "post.response.diff.content" as const,
         schema: cortexDiffSchema.nullish(),
       }),
+      // Memory files only: whether the file is part of every prompt, whether
+      // all of it fits, and which lines do not (T-243).
+      pinned: responseField(scopedTranslation, {
+        type: WidgetType.BADGE,
+        text: "post.response.pinned.text" as const,
+        schema: z.boolean().optional(),
+      }),
+      pinFits: responseField(scopedTranslation, {
+        type: WidgetType.BADGE,
+        text: "post.response.pinFits.text" as const,
+        schema: z.boolean().optional(),
+      }),
+      note: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "post.response.note.content" as const,
+        schema: z.string().optional(),
+      }),
       // The file's stable download link, as cortex-read returns it: a coder
       // that saved a sketch had no link to hand back (T-166). Optional: older
       // results and virtual mounts have none.

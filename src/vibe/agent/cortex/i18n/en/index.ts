@@ -4,6 +4,14 @@ export const translations = {
     cortex: "Cortex",
   },
   category: "Cortex",
+  pin: {
+    cutByFile:
+      "This file is pinned but too long: {{chars}} characters, and each pinned file loads up to {{fileLimit}}. Lines {{from}}-{{to}} are not loaded into conversations. Shorten the file, or move those lines to a second pinned file.",
+    cutByTotal:
+      "This file is pinned, but all pinned files together load up to {{totalLimit}} characters and newer ones come first. Lines {{from}}-{{to}} are not loaded into conversations. Shorten or unpin other pinned files.",
+    byName:
+      "This file holds standing rules, so it is pinned and part of every conversation. To unpin it, add pinned: false to its header.",
+  },
   scaffold: {
     roots: {
       memories: "memories",

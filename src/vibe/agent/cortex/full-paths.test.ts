@@ -174,7 +174,7 @@ describe("Cortex full paths", () => {
     async () => {
       expect(user, "setup failed").toBeTruthy();
       const rule = "Verify claims against the supplied sources.";
-      const longBody = `${"A line of reference context.\n".repeat(300)}\n${rule}`;
+      const longBody = `${"A line of reference context.\n".repeat(250)}\n${rule}`;
       await db.insert(cortexNodes).values([
         {
           userId: user!.id,

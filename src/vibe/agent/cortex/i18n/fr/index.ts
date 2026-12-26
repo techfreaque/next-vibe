@@ -6,6 +6,14 @@ export const translations: typeof enTranslations = {
     cortex: "Cortex",
   },
   category: "Cortex",
+  pin: {
+    cutByFile:
+      "Ce fichier est épinglé, mais trop long : {{chars}} caractères, alors que chaque fichier épinglé est chargé jusqu’à {{fileLimit}}. Les lignes {{from}}-{{to}} n’arrivent pas dans les conversations. Raccourcis le fichier ou déplace ces lignes dans un second fichier épinglé.",
+    cutByTotal:
+      "Ce fichier est épinglé, mais l’ensemble des fichiers épinglés est limité à {{totalLimit}} caractères, les plus récents d’abord. Les lignes {{from}}-{{to}} n’arrivent pas dans les conversations. Raccourcis ou désépingle d’autres fichiers.",
+    byName:
+      "Ce fichier contient des règles permanentes : il est donc épinglé et s’applique à chaque conversation. Pour le désépingler, ajoute pinned: false dans son en-tête.",
+  },
   scaffold: {
     roots: {
       memories: "memoires",

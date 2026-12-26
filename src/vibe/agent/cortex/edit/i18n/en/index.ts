@@ -53,6 +53,9 @@ export const translations = {
       updatedAt: { content: "Updated" },
       revisionId: { content: "Revision" },
       diff: { content: "What changed" },
+      pinned: { text: "Pinned" },
+      pinFits: { text: "Fits the prompt" },
+      note: { content: "Pin note" },
     },
     errors: {
       validation: {

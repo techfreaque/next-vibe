@@ -43,8 +43,13 @@ import {
   diagnoseFindMiss,
 } from "../_shared/edit-operations";
 import { serializeCortexPath } from "../_shared/path-serializer";
+import {
+  describePin,
+  type PinStatus,
+  resolvePinFlags,
+} from "../_shared/pinned-rules";
 import { CORTEX_LIST_ALIAS, CORTEX_WRITE_ALIAS } from "../constants";
-import { cortexNodes } from "../db";
+import { type CortexNode, cortexNodes } from "../db";
 import { CortexCreditFeature, CortexNodeType } from "../enum";
 import {
   basename,
@@ -97,7 +102,7 @@ function listProvidedEditParams(
     : t("patch.errors.noParamsProvided");
 }
 
-interface CortexEditResult {
+interface CortexEditResult extends PinStatus {
   responsePath: string;
   size: number;
   replacements: number;
@@ -451,13 +456,18 @@ export class CortexEditRepository {
           content: string;
           replacements: number;
           size: number;
+          header: CortexNode["frontmatter"];
+          frontmatter: CortexNode["frontmatter"];
         }
       | { ok: false; failure: ErrorResponseType };
     try {
       edited = await serializeCortexPath(userId, path, () =>
         db.transaction(async (tx) => {
           const [locked] = await tx
-            .select({ content: cortexNodes.content })
+            .select({
+              content: cortexNodes.content,
+              frontmatter: cortexNodes.frontmatter,
+            })
             .from(cortexNodes)
             .where(
               and(eq(cortexNodes.userId, userId), eq(cortexNodes.path, path)),
@@ -469,7 +479,16 @@ export class CortexEditRepository {
           if (!applied.ok) {
             return applied;
           }
-          const { frontmatter } = parseFrontmatter(applied.content);
+          const header = parseFrontmatter(applied.content).frontmatter;
+          const frontmatter = resolvePinFlags({
+            path,
+            header,
+            previous: {
+              stored: locked?.frontmatter ?? node.frontmatter,
+              header: parseFrontmatter(current).frontmatter,
+            },
+            change: "edit",
+          });
           const size = Buffer.byteLength(applied.content, "utf8");
           await tx
             .update(cortexNodes)
@@ -488,6 +507,8 @@ export class CortexEditRepository {
             content: applied.content,
             replacements: applied.replacements,
             size,
+            header,
+            frontmatter,
           };
         }),
       );
@@ -501,7 +522,7 @@ export class CortexEditRepository {
     if (!edited.ok) {
       return edited.failure;
     }
-    const { before, content, replacements, size } = edited;
+    const { before, content, replacements, size, header, frontmatter } = edited;
 
     logger.info(`Cortex edit: ${path} (${replacements} replacements)`);
 
@@ -552,6 +573,15 @@ export class CortexEditRepository {
       updatedAt: now,
       revisionId,
       diff: relayed ? null : buildCortexDiff(before, content),
+      ...(!relayed &&
+        (await describePin({
+          userId,
+          path,
+          header,
+          stored: frontmatter,
+          locale,
+          logger,
+        }))),
     });
   }
 
