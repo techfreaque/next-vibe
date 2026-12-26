@@ -703,20 +703,39 @@ export class TtsSynthesis {
         );
       } catch (error) {
         const { message } = parseError(error);
-        logger.error("[TTS] Cloned voice synthesis failed", {
+        const evidence = {
+          provider: route.apiProvider,
           modelId: route.id,
           voiceId: voice.id,
           node: NODE,
-          error: message,
-        });
-        result = isRetryableTtsNetworkError(
-          error instanceof Error ? error : message,
-        )
-          ? unavailableTtsProvider(t)
-          : fail({
-              message: t("post.errors.conversionFailed", { error: message }),
-              errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-            });
+        };
+        // The gateway's fetch guard covers response headers. A superseded
+        // turn can also abort the body read after headers have arrived.
+        const cancelled =
+          signal.aborted &&
+          (error === signal.reason ||
+            (error instanceof Error && error.name === "AbortError"));
+        if (cancelled) {
+          logger.info(
+            "[TTS] Cloned voice synthesis cancelled by its caller",
+            evidence,
+          );
+        } else {
+          logger.error("[TTS] Cloned voice synthesis failed", {
+            ...evidence,
+            error: message,
+          });
+        }
+        result =
+          !cancelled &&
+          isRetryableTtsNetworkError(error instanceof Error ? error : message)
+            ? unavailableTtsProvider(t)
+            : fail({
+                message: cancelled
+                  ? t("post.errors.audioFetchFailed")
+                  : t("post.errors.conversionFailed", { error: message }),
+                errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+              });
       }
       params.onAttempt?.({
         provider: route.apiProvider,
@@ -738,7 +757,7 @@ export class TtsSynthesis {
         }
         return success({ ...result.data, route });
       }
-      if (!result.availabilityFailure) {
+      if (signal.aborted || !result.availabilityFailure) {
         return result;
       }
       lastFailure = result;

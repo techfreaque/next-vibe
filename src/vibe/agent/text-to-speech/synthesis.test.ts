@@ -23,6 +23,7 @@ import { scopedTranslation } from "./i18n";
 import { getBestTtsModel, TtsModelId } from "./models";
 import type { TtsFetchImpl } from "./provider-retry";
 import { TtsSynthesis } from "./synthesis";
+import { VOICE_CLONE_ROUTES } from "./voices/clone-models";
 
 const { t } = scopedTranslation.scopedT(defaultLocale);
 const logger = createEndpointLogger(false, defaultLocale);
@@ -795,6 +796,61 @@ describe("shared TTS synthesis: same-voice failover", () => {
       logError.mockRestore();
     }
   });
+
+  it.each([true, false])(
+    "distinguishes a cancelled clone response body from a concurrent transport failure (%s)",
+    async (callerCancelled) => {
+      const controller = new AbortController();
+      const logError = spyOn(logger, "error").mockImplementation(() => undefined);
+      const logInfo = spyOn(logger, "info").mockImplementation(() => undefined);
+      const fetchImpl = mock<TtsFetchImpl>(async () => {
+        const response = audio();
+        spyOn(response, "arrayBuffer").mockImplementation(async () => {
+          const reason = "superseded";
+          controller.abort(reason);
+          return Promise.reject(
+            callerCancelled ? reason : new Error("socket hang up"),
+          );
+        });
+        return response;
+      });
+      try {
+        const result = await TtsSynthesis.runClone({
+          text,
+          voice: {
+            id: "fixture-voice",
+            name: "Fixture voice",
+            referenceAudio: "data:audio/mpeg;base64,SUQz",
+            transcript: null,
+          },
+          routes: VOICE_CLONE_ROUTES,
+          logger,
+          t,
+          fetchImpl,
+          output: {},
+          signal: controller.signal,
+        });
+
+        expect(result.success).toBe(false);
+        expect(fetchImpl).toHaveBeenCalledTimes(1);
+        if (callerCancelled) {
+          expect(logError).not.toHaveBeenCalled();
+          expect(logInfo).toHaveBeenCalledWith(
+            "[TTS] Cloned voice synthesis cancelled by its caller",
+            expect.objectContaining({ provider: ApiProvider.OPENROUTER }),
+          );
+        } else {
+          expect(logError).toHaveBeenCalledWith(
+            "[TTS] Cloned voice synthesis failed",
+            expect.objectContaining({ error: "socket hang up" }),
+          );
+        }
+      } finally {
+        logError.mockRestore();
+        logInfo.mockRestore();
+      }
+    },
+  );
 
   it("attributes an aborted Eden request to the caller without recording its abort reason", async () => {
     const calls: string[] = [];
