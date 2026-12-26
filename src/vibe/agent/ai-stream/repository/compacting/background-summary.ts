@@ -395,6 +395,8 @@ export function scheduleBackgroundSummary(
   if (
     params.modelConfig.apiProvider === ApiProvider.NATIVE_AGENT ||
     params.modelConfig.apiProvider === ApiProvider.CLAUDE_CODE ||
+    ("deferBackgroundSummary" in params.modelConfig &&
+      params.modelConfig.deferBackgroundSummary === true) ||
     params.compactTrigger === Number.MAX_SAFE_INTEGER
   ) {
     return;

@@ -8062,6 +8062,8 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         providerModel: "google/gemini-4-neon",
         creditCost: calculateCreditCost,
         preferred: true,
+        // Dec 25 UTC: an unused speculative summary cost $0.089331.
+        deferBackgroundSummary: true,
         inputTokenCost: 3, // updated: 2026-12-16 from nano-gpt-api
         outputTokenCost: 15, // updated: 2026-12-16 from nano-gpt-api
         cacheReadTokenCost: 0.15, // updated: 2026-12-16 from nano-gpt-api

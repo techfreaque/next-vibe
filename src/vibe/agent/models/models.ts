@@ -266,12 +266,19 @@ export function getFreeTierCreditRatio(apiProvider?: string): number {
  *   and 12 UTC the provider charged 1.20x and 1.25x the cost of steps in the
  *   customer ledger. The 1.27 factor covers the measured attempts and
  *   maintains 30% net margin at the December 12 mix after funding.
+ * - NanoGPT GPT-6.1 Terra: five billed content-filter attempts on Dec 25
+ *   cost $0.038003 on top of $0.667198 of ledgered usage. On Dec 20,
+ *   absorbed costs were $0.069795 on $0.686176 of ledgered usage. The
+ *   1.15 factor covers that overhead at the observed credit funding mix.
  */
 export const PROVIDER_FAILED_JOB_FACTORS: Readonly<
   Partial<Record<ApiProvider, Readonly<Record<string, number>>>>
 > = {
   [ApiProvider.OPENROUTER]: {
     "x-ai/grok-4.7": 1.27,
+  },
+  [ApiProvider.NANO_GPT]: {
+    "openai/gpt-6.1-terra": 1.15,
   },
 };
 
@@ -378,6 +385,8 @@ interface LongContextPricing {
 export interface ModelProviderConfigTokenBased {
   longContextPricing?: LongContextPricing;
   pricingTiers?: readonly TokenTariff[];
+  /** Run history compaction when a turn needs it, without speculative precomputation. */
+  deferBackgroundSummary?: true;
   id: ChatModelId | ImageGenModelId | VideoGenModelId | MusicGenModelId;
   apiProvider: ApiProvider;
   providerModel: string;
@@ -773,6 +782,7 @@ export interface ModelOptionBase extends CreditCostInput {
 export interface ModelOptionTokenBased extends ModelOptionBase {
   longContextPricing?: LongContextPricing;
   pricingTiers?: readonly TokenTariff[];
+  deferBackgroundSummary?: true;
   creditCost: typeof calculateCreditCost;
   inputTokenCost: number;
   /**

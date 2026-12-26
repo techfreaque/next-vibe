@@ -26,6 +26,7 @@ import {
   ApiProvider,
   calculateCreditCost,
   getModelPrice,
+  getFreeTierCreditRatio,
   getProviderFundingFactor,
   getRouteFailedJobFactor,
   listedTokenRateToCredits,
@@ -118,6 +119,73 @@ describe("provider net margin guard", () => {
     expect(providerNetMargin(ApiProvider.MODELSLAB)).toBeGreaterThanOrEqual(
       TARGET_NET_MARGIN - MARGIN_SLACK,
     );
+  });
+});
+
+describe("NanoGPT chat model net margin", () => {
+  it("keeps Neon above target when compaction runs only on demand", () => {
+    const neon = chatModelOptionsPool.find(
+      (option) =>
+        option.id === ChatModelId.GEMINI_4_NEON &&
+        option.apiProvider === ApiProvider.NANO_GPT,
+    );
+    expect(neon).toMatchObject({ deferBackgroundSummary: true });
+    expect(neon && getRouteFailedJobFactor(neon)).toBe(1);
+
+    // December 25 UTC: observed debits, provider costs and the unused summary.
+    const revenue = 194.898518 * PAID_NET_CASH_PER_CREDIT_USD;
+    const deliveredUsd = 1.15887645;
+    const unusedSummaryUsd = 0.089331;
+    expect(1 - (deliveredUsd + unusedSummaryUsd) / revenue).toBeLessThan(
+      TARGET_NET_MARGIN,
+    );
+    expect(1 - deliveredUsd / revenue).toBeGreaterThanOrEqual(TARGET_NET_MARGIN);
+  });
+
+  it("covers Terra's billed refusals on both reported and catalog-priced usage", () => {
+    const terra = chatModelOptionsPool.find(
+      (option) =>
+        option.id === ChatModelId.GPT_6_1_TERRA &&
+        option.apiProvider === ApiProvider.NANO_GPT,
+    );
+    expect(terra).toBeDefined();
+    if (!terra) {
+      return;
+    }
+
+    // 272K+ context rates: 200K fresh, 50K cache reads, 50K writes, 2K output.
+    const tariffUsd = (200_000 * 2 + 50_000 * 0.1 + 50_000 * 2.5 + 2_000 * 7.5) /
+      1_000_000;
+    expect(calculateCreditCost(terra, 300_000, 2_000, 50_000, 50_000)).toBe(
+      upstreamCostToCredits(tariffUsd, terra),
+    );
+
+    // December 25 UTC: charge successful usage and keep the refusal cost absorbed.
+    const nonFreeUsd = 0.3962244;
+    const freeUsd = 0.2709736;
+    const absorbedUsd = 0.03800285;
+    const freeRatio = getFreeTierCreditRatio(ApiProvider.NANO_GPT);
+    const credits =
+      upstreamCostToCredits(nonFreeUsd, terra) +
+      upstreamCostToCredits(freeUsd, terra) * freeRatio;
+    const cash = nonFreeUsd + freeUsd + absorbedUsd;
+    expect(1 - cash / (credits * PAID_NET_CASH_PER_CREDIT_USD)).toBeGreaterThanOrEqual(
+      TARGET_NET_MARGIN,
+    );
+
+    // Even attributing all of the refusals to subscription-funded usage.
+    const paidUsd = 0.18511765;
+    const paidRevenue = upstreamCostToCredits(paidUsd, terra) * PAID_NET_CASH_PER_CREDIT_USD;
+    expect(1 - (paidUsd + absorbedUsd) / paidRevenue).toBeGreaterThanOrEqual(
+      TARGET_NET_MARGIN,
+    );
+
+    const failover = chatModelOptionsPool.find(
+      (option) =>
+        option.id === ChatModelId.GPT_6_1_TERRA &&
+        option.apiProvider === ApiProvider.AIMLAPI,
+    );
+    expect(failover && getRouteFailedJobFactor(failover)).toBe(1);
   });
 });
 
