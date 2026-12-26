@@ -5,8 +5,9 @@ export const dynamic = "force-dynamic";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JSX } from "react";
 
-import type { ToolsPageData, ToolsPageProps } from "../page";
-import { tanstackLoader as loadToolsPage, TanstackPage } from "../page";
+import type { ToolsPageData } from "../load-workspace";
+import { loadToolsWorkspace } from "../load-workspace";
+import { TanstackPage, type ToolsPageProps } from "../page";
 
 interface Props {
   params: Promise<{ locale: CountryLanguage; toolPath: string[] }>;
@@ -19,7 +20,7 @@ export async function tanstackLoader({
   params,
   searchParams,
 }: Props): Promise<ToolsPageData> {
-  return loadToolsPage({ params, searchParams });
+  return loadToolsWorkspace({ params, searchParams });
 }
 
 export default async function ToolDetailPage(

@@ -197,10 +197,23 @@ function hasGenerateMetadataExport(filePath: string): boolean {
 }
 
 /**
- * Import paths of every layout from the root down to (and including) `dir`
+ * True when `generateMetadata()` declares no parameters: passing the page props
+ * to it is a type error in the generated route.
+ */
+function generateMetadataTakesNoProps(filePath: string): boolean {
+  return /\bexport\s+(?:async\s+)?function\s+generateMetadata\s*\(\s*\)/.test(
+    fileContent(filePath),
+  );
+}
+
+/**
+ * Every layout from the root down to (and including) `dir`
  * that exports `generateMetadata` — the Next metadata chain for a page.
  */
-function metadataLayoutChain(dir: string, sourceDir: string): string[] {
+function metadataLayoutChain(
+  dir: string,
+  sourceDir: string,
+): { importPath: string; takesNoProps: boolean }[] {
   const segments = dir === "." ? [] : dir.split("/");
   const dirs = ["."];
   for (let i = 1; i <= segments.length; i++) {
@@ -208,7 +221,12 @@ function metadataLayoutChain(dir: string, sourceDir: string): string[] {
   }
   return dirs
     .filter((d) => hasGenerateMetadataExport(join(sourceDir, d, "layout.tsx")))
-    .map((d) => buildPaths(d, sourceDir, "layout").importPath);
+    .map((d) => ({
+      importPath: buildPaths(d, sourceDir, "layout").importPath,
+      takesNoProps: generateMetadataTakesNoProps(
+        join(sourceDir, d, "layout.tsx"),
+      ),
+    }));
 }
 
 function hasHttpExports(filePath: string): boolean {
@@ -726,11 +744,20 @@ function emitPageFile(
   };
 
   const metadataModules = [
-    ...Array.from(layoutChain.keys(), (i) => ({
+    ...layoutChain.map((layout, i) => ({
       name: `layout${i}`,
       isPage: false,
+      takesNoProps: layout.takesNoProps,
     })),
-    ...(pageHasMetadata ? [{ name: "page", isPage: true }] : []),
+    ...(pageHasMetadata
+      ? [
+          {
+            name: "page",
+            isPage: true,
+            takesNoProps: generateMetadataTakesNoProps(srcFile),
+          },
+        ]
+      : []),
   ];
 
   lines.push(
@@ -742,19 +769,24 @@ function emitPageFile(
     ...(isNotFoundCatchAll ? [`      setResponseStatus(404);`] : []),
     `      const page = await import("${importPath}");`,
     ...layoutChain.map(
-      (p, i) => `      const layout${i} = await import("${p}");`,
+      ({ importPath: layoutPath }, i) =>
+        `      const layout${i} = await import("${layoutPath}");`,
     ),
     `      const [pageData, head] = await Promise.all([`,
     `        page.tanstackLoader({`,
     ...propsLines(`          `),
     `        }),`,
     `        resolvePageHead([`,
-    ...metadataModules.flatMap((m) => [
-      `          () =>`,
-      `            ${m.name}.generateMetadata({`,
-      ...propsLines(`              `, m.isPage && hasSearch),
-      `            }),`,
-    ]),
+    ...metadataModules.flatMap((m) =>
+      m.takesNoProps
+        ? [`          () => ${m.name}.generateMetadata(),`]
+        : [
+            `          () =>`,
+            `            ${m.name}.generateMetadata({`,
+            ...propsLines(`              `, m.isPage && hasSearch),
+            `            }),`,
+          ],
+    ),
     `        ]),`,
     `      ]);`,
     `      return { page: pageData, head };`,
