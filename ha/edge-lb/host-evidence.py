@@ -1608,6 +1608,9 @@ def collect_logs(db, name, start, end, role="app", cfg=None, before=None, *, arc
                     samples = postgres_samples.setdefault(key, [])
                     sample = {"backendPid": backend_pid, "at": timestamp}
                     samples.append(sample)
+                    # Docker stdout and stderr are read by separate threads.
+                    # Keep the latest receipts by log time, regardless of drain order.
+                    samples.sort(key=lambda entry: entry["at"].removesuffix("Z"))
                     if len(samples) > reporter.SAMPLE_IDS:
                         samples.pop(0)
                     if (

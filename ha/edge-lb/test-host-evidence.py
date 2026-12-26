@@ -450,7 +450,7 @@ class Evidence(unittest.TestCase):
         proc = MagicMock()
         proc.stdout = io.StringIO()
         proc.stderr = io.StringIO(
-            "".join(f"{at} {prefix.format(pid)}\n" for at, pid in events)
+            "".join(f"{at} {prefix.format(pid)}\n" for at, pid in reversed(events))
         )
         proc.wait.return_value = 0
         with closing(sqlite3.connect(":memory:")) as db, patch.object(
@@ -468,6 +468,9 @@ class Evidence(unittest.TestCase):
             [{"backendPid": pid, "at": at} for at, pid in events],
         )
         self.assertNotIn("private_", json.dumps(report))
+        window = edge.report_with_occurrence_evidence(report)["metadata"][1]["occurrenceEvidence"]
+        self.assertEqual(window["postgresBackendPid"], 418)
+        self.assertEqual(window["postgresBackendAt"], events[-1][0])
 
     def test_unclassified_postgres_fatal_keeps_redacted_backend_reference(self):
         line = (

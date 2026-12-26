@@ -419,6 +419,15 @@ def report_with_occurrence_evidence(report):
     receipt = header.get("hostRuntimeReceipt", {})
     evidence = {key: header[key] for key in REPORT_OCCURRENCE_FIELDS if key in header}
     evidence.update({key: receipt[key] for key in RECEIPT_OCCURRENCE_FIELDS if key in receipt})
+    samples = receipt.get("postgresBackendSamples")
+    if samples:
+        latest = max(samples, key=lambda sample: sample["at"].removesuffix("Z"))
+        evidence.update(
+            postgresBackendPid=latest["backendPid"],
+            postgresBackendAt=latest["at"],
+        )
+        if "statementKind" in latest:
+            evidence["postgresStatementKind"] = latest["statementKind"]
     return {**report, "metadata": [*metadata, {"occurrenceEvidence": evidence}]}
 
 
