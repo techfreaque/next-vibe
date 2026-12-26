@@ -11,11 +11,11 @@ import "server-only";
  * Built-in skills: thea-brilliant, vibe-coder-max, etc.
  * Custom skills: <slug>-<variantId> or just <slug> for single-variant.
  */
-import { and, count as drizzleCount, eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "next-vibe/database";
 
 import type { FavoriteGetModelSelection } from "../../skills/favorites/[id]/definition";
-import type { VirtualListEntry, VirtualReadResult } from "./resolver";
+import type { LiveMountIndex, VirtualReadResult } from "./resolver";
 
 /**
  * Read a favorite as markdown
@@ -134,17 +134,10 @@ export async function readFavoritePath(
 }
 
 /**
- * List all favorites for a user.
+ * Every favorite of the user.
  * Filename is always the slug (<skillId>-<variantId> convention).
  */
-export async function listFavoritePath(
-  userId: string,
-  path: string,
-): Promise<VirtualListEntry[]> {
-  if (path !== "/favorites") {
-    return [];
-  }
-
+export async function indexFavorites(userId: string): Promise<LiveMountIndex> {
   const { chatFavorites } = await import("../../skills/favorites/db");
 
   const rows = await db
@@ -159,7 +152,7 @@ export async function listFavoritePath(
     .where(eq(chatFavorites.userId, userId))
     .orderBy(chatFavorites.position, chatFavorites.slug);
 
-  return rows.map((f) => {
+  const entries = rows.map((f) => {
     // Use slug if available, else fall back to <skillId>-<variantId> or just skillId
     let fileKey = f.slug || "";
     if (!fileKey) {
@@ -176,18 +169,5 @@ export async function listFavoritePath(
       updatedAt: f.updatedAt.toISOString(),
     };
   });
-}
-
-/**
- * Get favorites count
- */
-export async function getFavoriteCount(userId: string): Promise<number> {
-  const { chatFavorites } = await import("../../skills/favorites/db");
-
-  const rows = await db
-    .select({ count: drizzleCount() })
-    .from(chatFavorites)
-    .where(eq(chatFavorites.userId, userId));
-
-  return rows[0]?.count ?? 0;
+  return { entries, complete: true };
 }

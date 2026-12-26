@@ -32,6 +32,10 @@ export const translations: typeof enTranslations = {
       tree: { content: "Struktur folder" },
       totalFiles: { text: "Berkas" },
       totalDirs: { text: "Folder" },
+      complete: {
+        text: "Lengkap",
+        partial: "Hanya berkas terbaru yang ditampilkan",
+      },
     },
     errors: {
       validation: {

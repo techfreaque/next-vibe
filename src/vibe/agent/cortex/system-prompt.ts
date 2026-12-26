@@ -41,6 +41,7 @@ import {
 } from "./constants";
 import type { cortexNodes as cortexNodesTable } from "./db";
 import type { CortexNodeType as cortexNodeTypeValue } from "./enum";
+import type { WorkspaceEntry } from "./workspace-index";
 
 // Type-only imports above give vectorSearchPglite's parameters real types
 // instead of `any`; the actual modules are still loaded dynamically at call
@@ -106,6 +107,8 @@ async function warmCortexPromptImports(): Promise<void> {
   }
   await yieldCortexImportTurn();
   await import("./mounts/resolver");
+  await yieldCortexImportTurn();
+  await import("./workspace-index");
   await yieldCortexImportTurn();
   await import("../skills/db").catch(() => null);
   await yieldCortexImportTurn();
@@ -213,7 +216,7 @@ export const cortexFragment: SystemPromptFragment = {
       tree: [] as CortexEntry[],
       threadCounts: {} as Record<string, number>,
       totalThreads: 0,
-      uploadCount: 0,
+      hasUploads: false,
       hasSearches: false,
       hasGenerations: false,
       taskCount: 0,
@@ -292,6 +295,8 @@ export const cortexFragment: SystemPromptFragment = {
     try {
       await warmCortexPromptImports();
       const { getCortexPromptMountCounts } = await import("./mounts/resolver");
+      const { countFiles, indexLiveRoot, indexStoredPath } =
+        await import("./workspace-index");
       const currentThreadId = params.threadId;
 
       // Exclude the current thread from results via clean path prefix match.
@@ -315,6 +320,8 @@ export const cortexFragment: SystemPromptFragment = {
         skillsCreated,
         tasks,
         favs,
+        skillIndex,
+        taskIndex,
       ] = await Promise.all([
         // The vector search needs the just-written message embedding. The
         // remaining prompt reads use their own tables and can start now.
@@ -349,20 +356,30 @@ export const cortexFragment: SystemPromptFragment = {
         // cortex_nodes stores canonical English roots; the locale roots are
         // display only (the tree renders them, every tool maps them back).
         params.excludeMemories
-          ? { pinned: [], recent: [], totalCount: 0, archivedCount: 0 }
+          ? {
+              pinned: [],
+              recent: [],
+              totalCount: 0,
+              archivedCount: 0,
+              templateCount: 0,
+            }
           : trackQuery(
               "memory-context",
               loadMemoryContext(userId, CANONICAL_MEMORIES_ROOT, locale),
             ),
         trackQuery(
           "document-tree",
-          buildTrimmedDocTree(userId, CANONICAL_DOCUMENTS_ROOT, locale),
+          indexStoredPath({ userId, locale }, CANONICAL_DOCUMENTS_ROOT).then(
+            (entries) => trimDocumentTree(entries, CANONICAL_DOCUMENTS_ROOT),
+          ),
         ),
         trackQuery("pinned-threads", loadPinnedThreads(userId)),
         trackQuery("favorited-skills", loadFavedSkills(userId)),
         trackQuery("created-skills", loadCreatedSkills(userId)),
         trackQuery("tasks", loadTasksForCortex(userId, logger)),
         trackQuery("favorites", loadFavoritesForCortex(userId, logger)),
+        trackQuery("skill-index", indexLiveRoot(userId, "/skills")),
+        trackQuery("task-index", indexLiveRoot(userId, "/tasks")),
       ]);
 
       const memRelevant = allRelevant.filter((n) =>
@@ -382,8 +399,7 @@ export const cortexFragment: SystemPromptFragment = {
         (n) => n.path.startsWith("/skills") && n.score >= 0.7,
       );
 
-      const uploadCount = counts.uploads;
-      const taskCount = tasks.totalCount;
+      const taskCount = countFiles(taskIndex.entries);
 
       const endMemoryPhase = RunningTaskRegistry.beginPhase(
         "ai-prompt:cortex-memory-tree",
@@ -413,7 +429,6 @@ export const cortexFragment: SystemPromptFragment = {
         docTree,
         Math.max(0, docBudget),
         localeRoots.documents,
-        counts.documents,
       );
       const tree: CortexEntry[] = [
         memoriesDir,
@@ -424,8 +439,9 @@ export const cortexFragment: SystemPromptFragment = {
           skillsCreated,
           skillRelevant,
           CHAR_BUDGET.skills,
+          countFiles(skillIndex.entries),
         ),
-        buildTasksDir(tasks),
+        buildTasksDir(tasks, taskCount),
         buildFavoritesDir(favs.items, favs.activeId),
       ];
 
@@ -434,7 +450,7 @@ export const cortexFragment: SystemPromptFragment = {
         tree,
         threadCounts: counts.threads.byRoot,
         totalThreads: counts.threads.total,
-        uploadCount,
+        hasUploads: counts.hasUploads,
         hasSearches: counts.hasSearches,
         hasGenerations: counts.hasGenerations,
         taskCount,
@@ -472,7 +488,7 @@ export interface CortexRenderData {
   tree: CortexEntry[];
   threadCounts: Record<string, number>;
   totalThreads: number;
-  uploadCount: number;
+  hasUploads: boolean;
   hasSearches: boolean;
   hasGenerations: boolean;
   taskCount: number;
@@ -517,7 +533,7 @@ export function renderCortexFragment(
     data.totalThreads === 0 &&
     (skillDir?.totalCount ?? 0) === 0 &&
     (favDir?.totalCount ?? 0) === 0 &&
-    data.uploadCount === 0 &&
+    !data.hasUploads &&
     !data.hasSearches &&
     !data.hasGenerations;
 
@@ -579,11 +595,11 @@ const TREE_SPACE = "    ";
  */
 export function renderCortexTree(data: {
   tree: CortexEntry[];
-  uploadCount: number;
+  hasUploads: boolean;
   hasSearches: boolean;
   hasGenerations: boolean;
 }): string {
-  const { tree, uploadCount, hasSearches, hasGenerations } = data;
+  const { tree, hasUploads, hasSearches, hasGenerations } = data;
 
   // Only show non-empty dirs
   const visibleDirs = tree.filter(
@@ -593,10 +609,8 @@ export function renderCortexTree(data: {
 
   // Append uploads/searches/gens as leaf summary lines at root level
   const extraLeafs: string[] = [];
-  if (uploadCount > 0) {
-    extraLeafs.push(
-      `/uploads/ (${uploadCount} - images, documents, audio, video)`,
-    );
+  if (hasUploads) {
+    extraLeafs.push("/uploads/ (images, documents, audio, video)");
   }
   if (hasSearches) {
     extraLeafs.push("/searches/ (by month)");
@@ -1087,63 +1101,50 @@ interface MemoryFile {
   pinned: boolean;
 }
 
+interface MemoryContext {
+  pinned: MemoryFile[];
+  recent: MemoryFile[];
+  /** Every file under /memories, exactly as list and tree count them. */
+  totalCount: number;
+  archivedCount: number;
+  /** How many of them are platform templates nobody has written yet. */
+  templateCount: number;
+}
+
 async function loadMemoryContext(
   userId: string,
   memoriesPath: string,
   locale: CountryLanguage,
-): Promise<{
-  pinned: MemoryFile[];
-  recent: MemoryFile[];
-  totalCount: number;
-  archivedCount: number;
-}> {
-  const { db } = await import("next-vibe/database");
-  const { cortexNodes } = await import("./db");
-  const { CortexNodeType } = await import("./enum");
-  const { eq, and, sql } = await import("drizzle-orm");
-  const { escapeLikePattern } = await import("./repository");
-
-  const allFiles = await db
-    .select({
-      path: cortexNodes.path,
-      content: cortexNodes.content,
-      frontmatter: cortexNodes.frontmatter,
-      updatedAt: cortexNodes.updatedAt,
-      isDeleted: cortexNodes.isDeleted,
+): Promise<MemoryContext> {
+  const { indexStoredPath } = await import("./workspace-index");
+  const files = (
+    await indexStoredPath({ userId, locale }, memoriesPath, {
+      withContent: true,
     })
-    .from(cortexNodes)
-    .where(
-      and(
-        eq(cortexNodes.userId, userId),
-        eq(cortexNodes.nodeType, CortexNodeType.FILE),
-        sql`${cortexNodes.path} LIKE ${`${escapeLikePattern(memoriesPath)}/%`} ESCAPE ${"\\"}`,
-      ),
-    )
-    .orderBy(sql`${cortexNodes.updatedAt} DESC`);
+  )
+    .filter((entry) => entry.nodeType === "file")
+    // The user's own files newest first, then the empty templates.
+    .toSorted(
+      (a, b) =>
+        Number(a.template ?? false) - Number(b.template ?? false) ||
+        b.updatedAt.getTime() - a.updatedAt.getTime(),
+    );
 
   let archivedCount = 0;
   const pinned: MemoryFile[] = [];
   const active: MemoryFile[] = [];
-  const existingPaths = new Set<string>();
-
-  for (const file of allFiles) {
-    existingPaths.add(file.path);
-    // Tombstones only block the template overlay below (deleted or moved away).
-    if (file.isDeleted) {
-      continue;
-    }
+  for (const file of files) {
     const fm = file.frontmatter;
     if (fm?.archived === true || fm?.isArchived === true) {
       archivedCount++;
       continue;
     }
-    const rawContent = file.content ?? "";
-    if (!rawContent.trim()) {
+    if (!file.content?.trim()) {
       continue;
     }
     const mem: MemoryFile = {
       path: file.path,
-      content: rawContent,
+      content: file.content,
       priority: typeof fm?.priority === "number" ? fm.priority : 0,
       pinned: fm?.pinned === true,
     };
@@ -1154,48 +1155,12 @@ async function loadMemoryContext(
     }
   }
 
-  // Overlay virtual template files - only if they have meaningful content (not pure placeholders)
-  try {
-    const { getMemoryTemplates } = await import("./seeds/templates");
-    const templates = getMemoryTemplates(locale);
-    for (const tpl of templates) {
-      // Only inject if not in DB yet and it's a direct file under memoriesPath/*/*.md
-      if (existingPaths.has(tpl.path)) {
-        continue;
-      }
-      // Only inject templates whose canonical path starts with /memories/
-      if (!tpl.path.startsWith("/memories/")) {
-        continue;
-      }
-      // Skip deep sub-paths (only identity/expertise/context/life direct files)
-      const segments = tpl.path.split("/").filter(Boolean);
-      if (segments.length !== 3) {
-        continue;
-      }
-      if (!tpl.content.trim()) {
-        continue;
-      }
-      active.push({
-        path: tpl.path,
-        content: tpl.content,
-        priority: 0,
-        pinned: false,
-      });
-      existingPaths.add(tpl.path);
-    }
-  } catch {
-    // Templates optional - don't fail memory load
-  }
-
-  const recent = active.toSorted(
-    (a, b) => (b.priority ?? 0) - (a.priority ?? 0),
-  );
-
   return {
     pinned,
-    recent,
-    totalCount: pinned.length + active.length,
+    recent: active.toSorted((a, b) => b.priority - a.priority),
+    totalCount: files.length,
     archivedCount,
+    templateCount: files.filter((file) => file.template).length,
   };
 }
 
@@ -1208,127 +1173,59 @@ interface TrimmedDocDir {
   hiddenCount: number;
 }
 
+interface TrimmedDocTree {
+  /** Every file under /documents, exactly as list and tree count them. */
+  totalCount: number;
+  /** Files directly under /documents, newest first. */
+  rootFiles: string[];
+  hiddenRootFiles: number;
+  dirs: TrimmedDocDir[];
+}
+
 const DOC_TREE_MAX_SHOWN_PER_DIR = 6;
 
-async function buildTrimmedDocTree(
-  userId: string,
+/** Exported for the unit tests. */
+export function trimDocumentTree(
+  entries: readonly WorkspaceEntry[],
   documentsPath: string,
-  locale: CountryLanguage,
-): Promise<TrimmedDocDir[]> {
-  const { db } = await import("next-vibe/database");
-  const { cortexNodes } = await import("./db");
-  const { CortexNodeType } = await import("./enum");
-  const { sql } = await import("drizzle-orm");
-
-  // Escape documentsPath for regex (e.g. /documents → \/documents)
-  const escapedDocsPath = documentsPath.replaceAll(
-    /[.*+?^${}()|[\]\\]/g,
-    "\\$&",
-  );
-
-  // Single query: get top-level dirs + their file counts + recent files via window function
-  const rows = await db.execute<{
-    dir_path: string;
-    file_count: number | string;
-    file_path: string | null;
-    rn: number;
-  }>(sql`
-    WITH top_dirs AS (
-      SELECT path
-      FROM ${cortexNodes}
-      WHERE user_id = ${userId}
-        AND node_type = ${CortexNodeType.DIR}
-        AND is_deleted = false
-        AND path <> ${KNOWLEDGE_ROOT}
-        AND path ~ ${`^${escapedDocsPath}/[^/]+$`}
-      ORDER BY sort_order ASC, path ASC
-    ),
-    files AS (
-      SELECT
-        f.path AS file_path,
-        regexp_replace(f.path, '/[^/]+$', '') AS parent_dir,
-        COUNT(*) OVER (PARTITION BY regexp_replace(f.path, '/[^/]+$', '')) AS dir_count,
-        ROW_NUMBER() OVER (PARTITION BY regexp_replace(f.path, '/[^/]+$', '') ORDER BY f.updated_at DESC) AS rn
-      FROM ${cortexNodes} f
-      WHERE f.user_id = ${userId}
-        AND f.node_type = ${CortexNodeType.FILE}
-        AND f.is_deleted = false
-        AND f.path NOT LIKE ${`${KNOWLEDGE_ROOT}/%`}
-        AND f.path ~ ${`^${escapedDocsPath}/[^/]+/`}
-    )
-    SELECT
-      d.path AS dir_path,
-      COALESCE(f.dir_count, 0)::int AS file_count,
-      f.file_path,
-      f.rn
-    FROM top_dirs d
-    LEFT JOIN files f ON f.parent_dir = d.path AND f.rn <= ${DOC_TREE_MAX_SHOWN_PER_DIR}
-    ORDER BY d.path ASC, f.rn ASC
-  `);
-
-  // Group rows by dir_path
-  const dirMap = new Map<string, { fileCount: number; files: string[] }>();
-  for (const row of rows.rows) {
-    const dirPath = row.dir_path;
-    const fileCount = Number(row.file_count ?? 0);
-    if (!dirMap.has(dirPath)) {
-      dirMap.set(dirPath, { fileCount, files: [] });
+): TrimmedDocTree {
+  const files = entries
+    .filter((entry) => entry.nodeType === "file")
+    .toSorted((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
+  const byDir = new Map<string, string[]>();
+  const rootFiles: string[] = [];
+  for (const file of files) {
+    const [first, ...rest] = file.path
+      .slice(documentsPath.length + 1)
+      .split("/");
+    if (rest.length === 0) {
+      rootFiles.push(file.path);
+      continue;
     }
-    if (row.file_path) {
-      dirMap.get(dirPath)!.files.push(row.file_path);
-    }
+    const dir = `${documentsPath}/${first}`;
+    byDir.set(dir, [...(byDir.get(dir) ?? []), file.path]);
   }
-
-  const result: TrimmedDocDir[] = [...dirMap.entries()].map(
-    ([dirPath, { fileCount, files }]) => ({
-      path: dirPath,
-      fileCount,
-      shownFiles: files,
-      hiddenCount: Math.max(0, fileCount - files.length),
-    }),
-  );
-
-  // Overlay virtual document templates subdir if not already in DB
-  try {
-    const { getDocumentTemplates } = await import("./seeds/templates");
-    const { getRemovedTemplatePaths } = await import("./repository");
-    const docTemplates = getDocumentTemplates(locale);
-    const templateDirPath = `${documentsPath}/templates`;
-
-    // NOTE: Do NOT inject empty default subdirs - they're clutter until the user has files there.
-
-    // Inject template files into the templates subdir
-    const templateDirEntry = result.find((d) => d.path === templateDirPath);
-    // Templates the user deleted or moved away leave tombstones: skip them.
-    const existingTemplatePaths = new Set([
-      ...(templateDirEntry?.shownFiles ?? []),
-      ...(await getRemovedTemplatePaths(userId)),
-    ]);
-    const virtualTemplateFiles = docTemplates
-      .filter((t) => !existingTemplatePaths.has(t.path))
-      .map((t) => t.path);
-
-    if (virtualTemplateFiles.length > 0) {
-      if (templateDirEntry) {
-        templateDirEntry.shownFiles.push(...virtualTemplateFiles);
-        templateDirEntry.fileCount += virtualTemplateFiles.length;
-      } else {
-        result.push({
-          path: templateDirPath,
-          fileCount: virtualTemplateFiles.length,
-          shownFiles: virtualTemplateFiles.slice(0, DOC_TREE_MAX_SHOWN_PER_DIR),
-          hiddenCount: Math.max(
-            0,
-            virtualTemplateFiles.length - DOC_TREE_MAX_SHOWN_PER_DIR,
-          ),
-        });
-      }
-    }
-  } catch {
-    // Templates optional - don't fail doc tree
-  }
-
-  return result;
+  return {
+    totalCount: files.length,
+    rootFiles: rootFiles.slice(0, DOC_TREE_MAX_SHOWN_PER_DIR),
+    hiddenRootFiles: Math.max(0, rootFiles.length - DOC_TREE_MAX_SHOWN_PER_DIR),
+    dirs: [...byDir.entries()]
+      .toSorted(([a], [b]) => a.localeCompare(b))
+      .map(([path, paths]) => {
+        // Project files belong to their project's own prompt section: here
+        // they are only counted.
+        const shownFiles =
+          path === KNOWLEDGE_ROOT
+            ? []
+            : paths.slice(0, DOC_TREE_MAX_SHOWN_PER_DIR);
+        return {
+          path,
+          fileCount: paths.length,
+          shownFiles,
+          hiddenCount: paths.length - shownFiles.length,
+        };
+      }),
+  };
 }
 
 // ─── Thread Pinned ─────────────────────────────────────────────────────────────
@@ -1452,14 +1349,16 @@ async function loadCreatedSkills(userId: string): Promise<SkillRecord[]> {
 async function loadTasksForCortex(
   userId: string,
   logger: EndpointLogger,
-): Promise<{ items: CronTaskItem[]; totalCount: number }> {
+): Promise<CronTaskItem[]> {
   try {
     const { CronTasksRepository } =
       await import("next-vibe/tasks/cron/repository");
-    const items = await CronTasksRepository.loadTaskItems({ userId, logger });
-    return { items, totalCount: items.length };
-  } catch {
-    return { items: [], totalCount: 0 };
+    return await CronTasksRepository.loadTaskItems({ userId, logger });
+  } catch (error) {
+    logger.error("Failed to load tasks for the Cortex prompt", {
+      error: parseError(error).message,
+    });
+    return [];
   }
 }
 
@@ -1576,10 +1475,14 @@ export function buildMemoriesDir(
   budgetChars: number,
   memoriesPath: string,
 ): CortexDirEntry {
-  const { pinned, recent, totalCount, archivedCount } = memCtx;
+  const { pinned, recent, totalCount, archivedCount, templateCount } = memCtx;
 
+  const notes = [
+    archivedCount > 0 ? `${archivedCount} archived` : null,
+    templateCount > 0 ? `${templateCount} empty templates` : null,
+  ].filter((note) => note !== null);
   const countNote =
-    archivedCount > 0 ? `${totalCount} · ${archivedCount} archived` : undefined;
+    notes.length > 0 ? [totalCount, ...notes].join(" · ") : undefined;
 
   // Build ordered list of ALL files (structure), then assign content by priority within budget
   // Priority for content: pinned > relevant > recency (by priority desc)
@@ -1665,17 +1568,16 @@ export function buildMemoriesDir(
     displayName: `${memoriesPath.replace(/^\//, "")}/`,
     totalCount,
     children,
-    hiddenCount: Math.max(0, orderedForContent.length - children.length),
+    hiddenCount: Math.max(0, totalCount - archivedCount - children.length),
     countNote,
   };
 }
 
 function buildDocumentsDir(
   relevant: RelevantNode[],
-  docTree: TrimmedDocDir[],
+  docTree: TrimmedDocTree,
   budgetChars: number,
   documentsPath: string,
-  totalCount: number,
 ): CortexDirEntry {
   // Build content map for relevant docs (budget-limited)
   const contentMap = new Map<string, { excerpt: string; score: number }>();
@@ -1689,50 +1591,42 @@ function buildDocumentsDir(
     usedChars += excerpt.length + 30;
   }
 
-  // Dir tree - each top-level subdir with its files, content for relevant. Skip empty dirs.
-  const children: CortexEntry[] = [];
-  for (const dir of docTree) {
-    if (dir.fileCount === 0 && dir.shownFiles.length === 0) {
-      continue; // Don't show empty subdirs - clutter
-    }
-    const subChildren: CortexFileEntry[] = dir.shownFiles.map((filePath) => {
-      const hit = contentMap.get(filePath);
-      return {
-        kind: "file",
-        path: filePath,
-        displayName: toLocaleRootPath(
-          filePath,
-          CANONICAL_DOCUMENTS_ROOT,
-          documentsPath,
-        ),
-        excerpt: hit?.excerpt ?? "",
-        score: hit?.score,
-      };
-    });
+  const fileEntry = (filePath: string): CortexFileEntry => {
+    const hit = contentMap.get(filePath);
+    return {
+      kind: "file",
+      path: filePath,
+      displayName: toLocaleRootPath(
+        filePath,
+        CANONICAL_DOCUMENTS_ROOT,
+        documentsPath,
+      ),
+      excerpt: hit?.excerpt ?? "",
+      score: hit?.score,
+    };
+  };
 
-    children.push({
+  // Each top-level folder with its newest files, then the loose files.
+  // Empty folders are left out: clutter.
+  const children: CortexEntry[] = [
+    ...docTree.dirs.map((dir): CortexDirEntry => ({
       kind: "dir",
       path: dir.path,
       displayName: `${toLocaleRootPath(dir.path, CANONICAL_DOCUMENTS_ROOT, documentsPath)}/`,
       totalCount: dir.fileCount,
-      children: subChildren,
+      children: dir.shownFiles.map(fileEntry),
       hiddenCount: dir.hiddenCount,
-    });
-  }
-
-  // Use actual shown file count if DB count is 0 (e.g. only virtual template files shown)
-  const effectiveTotal =
-    totalCount > 0
-      ? totalCount
-      : docTree.reduce((sum, d) => sum + d.fileCount, 0);
+    })),
+    ...docTree.rootFiles.map(fileEntry),
+  ];
 
   return {
     kind: "dir",
     path: documentsPath,
     displayName: `${documentsPath.replace(/^\//, "")}/`,
-    totalCount: effectiveTotal,
+    totalCount: docTree.totalCount,
     children,
-    hiddenCount: 0,
+    hiddenCount: docTree.hiddenRootFiles,
   };
 }
 
@@ -1808,6 +1702,7 @@ function buildSkillsDir(
   created: SkillRecord[],
   relevant: RelevantNode[],
   budgetChars: number,
+  totalCount: number,
 ): CortexDirEntry {
   const favedIds = new Set(faved.map((s) => s.id));
   const createdIds = new Set(created.map((s) => s.id));
@@ -1880,36 +1775,20 @@ function buildSkillsDir(
     shownIds.add(maybeId);
   }
 
-  const favedCount = faved.length;
-  const createdCount = created.length;
-  // Show user-visible count (faved + created-only), not total cortexNodes count
-  const visibleCount =
-    favedCount + created.filter((s) => !favedIds.has(s.id)).length;
-
   return {
     kind: "dir",
     path: "/skills",
     displayName: "skills/",
-    totalCount: visibleCount,
+    totalCount,
     children,
     hiddenCount: 0,
-    countNote:
-      createdCount > 0 && favedCount > 0
-        ? `${createdCount} created · ${favedCount} faved`
-        : createdCount > 0
-          ? `${createdCount} created`
-          : favedCount > 0
-            ? `${favedCount} faved`
-            : undefined,
   };
 }
 
-function buildTasksDir(tasks: {
-  items: CronTaskItem[];
-  totalCount: number;
-}): CortexDirEntry {
-  const { items, totalCount } = tasks;
-
+function buildTasksDir(
+  items: CronTaskItem[],
+  totalCount: number,
+): CortexDirEntry {
   const MAX_TASKS_SHOWN = 8;
   // Deduplicate by shortId (loadTaskItems may return duplicates)
   const seen = new Set<string>();
@@ -1954,7 +1833,7 @@ function buildTasksDir(tasks: {
     displayName: "tasks/",
     totalCount,
     children,
-    hiddenCount: Math.max(0, totalCount - MAX_TASKS_SHOWN),
+    hiddenCount: Math.max(0, totalCount - shown.length),
   };
 }
 

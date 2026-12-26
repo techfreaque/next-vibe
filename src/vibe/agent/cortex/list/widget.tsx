@@ -249,6 +249,11 @@ export function CortexListWidget(): React.JSX.Element {
                 compact
               />
             )}
+          {value?.complete === false && (
+            <Span className="text-xs text-muted-foreground">
+              {t("get.response.complete.partial")}
+            </Span>
+          )}
           <Badge variant="outline" className="text-xs font-mono">
             {value?.total ?? 0} {t("get.response.total.text")}
           </Badge>

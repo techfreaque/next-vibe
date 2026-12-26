@@ -554,10 +554,7 @@ export async function getVirtualTemplateEntries(
   locale: CountryLanguage,
   path: string,
 ): Promise<VirtualTemplateEntry[]> {
-  if (
-    !path.startsWith(`${MEMORIES_PREFIX}/`) &&
-    !path.startsWith(`${DOCUMENTS_PREFIX}/`)
-  ) {
+  if (getCanonicalWritablePrefix(path) === null) {
     return [];
   }
   const { getAllTemplates, getDefaultDocumentDirs } =

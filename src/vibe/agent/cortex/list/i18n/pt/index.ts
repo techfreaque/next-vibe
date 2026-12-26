@@ -57,6 +57,10 @@ export const translations: typeof enTranslations = {
         updatedAt: { content: "Atualizado em" },
       },
       total: { text: "Total" },
+      complete: {
+        text: "Completo",
+        partial: "Só os arquivos mais recentes aparecem aqui",
+      },
       writable: { text: "Permite gravação" },
     },
     errors: {

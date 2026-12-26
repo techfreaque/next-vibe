@@ -109,32 +109,16 @@ async function getAllUserIds(): Promise<string[]> {
  */
 async function materializeVirtualMounts(userId: string): Promise<number> {
   const { upsertVirtualNode } = await import("./sync-virtual");
-  const { readSearchPath, listSearchPath } = await import("../mounts/searches");
-  const { readGenPath, listGenPath } = await import("../mounts/gens");
-  const { readUploadPath, listUploadPath } = await import("../mounts/uploads");
-  const { readTaskPath, listTaskPath } = await import("../mounts/tasks");
-  const { listSkillPath, readSkillPath } = await import("../mounts/skills");
-
+  const { resolveVirtualRead } = await import("../mounts/resolver");
+  const { indexLiveRoot } = await import("../workspace-index");
+  const { defaultLocale } = await import("next-vibe/core/i18n/core/config");
   let upserted = 0;
-
-  // Helper to upsert a file path via its read function
-  const upsertPath = async (
-    path: string,
-    readFn: (uid: string, p: string) => Promise<{ content: string } | null>,
-  ): Promise<void> => {
-    const result = await readFn(userId, path).catch(() => null);
-    if (result?.content) {
-      await upsertVirtualNode(userId, path, result.content).catch(
-        () => undefined,
-      );
-      upserted++;
-    }
-  };
 
   // --- Threads (thin references - title + tags + preview only) ---
   {
     const { chatThreads } = await import("../../chat/db");
     const { desc } = await import("drizzle-orm");
+    const { threadFileName } = await import("../mounts/threads");
     const { buildThinThreadContent } =
       await import("../../ai-stream/repository/core/message-db-writer");
 
@@ -154,66 +138,42 @@ async function materializeVirtualMounts(userId: string): Promise<number> {
 
     for (const thread of recentThreads) {
       const content = buildThinThreadContent(thread);
-      const slug = (thread.title ?? "thread")
-        .toLowerCase()
-        .replaceAll(/[^a-z0-9-]/g, "-")
-        .slice(0, 50);
       await upsertVirtualNode(
         userId,
-        `/threads/${thread.rootFolderId}/${slug}-${thread.id}.md`,
+        `/threads/${thread.rootFolderId}/${threadFileName(thread)}`,
         content,
       ).catch(() => undefined);
       upserted++;
     }
   }
 
-  // --- Skills ---
-  const skillRoot = await listSkillPath(userId, "/skills").catch(() => []);
-  for (const skill of skillRoot) {
-    if (skill.nodeType === "file") {
-      await upsertPath(skill.path, readSkillPath);
-    }
-  }
-
-  // --- Searches ---
-  const searchMonths = await listSearchPath(userId, "/searches").catch(
-    () => [],
-  );
-  for (const month of searchMonths) {
-    const files = await listSearchPath(userId, month.path).catch(() => []);
-    for (const file of files) {
-      await upsertPath(file.path, readSearchPath);
-    }
-  }
-
-  // --- Gens ---
-  const genTypes = await listGenPath(userId, "/gens").catch(() => []);
-  for (const typeDir of genTypes) {
-    const months = await listGenPath(userId, typeDir.path).catch(() => []);
-    for (const month of months) {
-      const files = await listGenPath(userId, month.path).catch(() => []);
-      for (const file of files) {
-        await upsertPath(file.path, readGenPath);
+  // --- Everything else that is listed gets a search row ---
+  for (const root of [
+    "/skills",
+    "/searches",
+    "/gens",
+    "/uploads",
+    "/tasks",
+  ] as const) {
+    const { entries } = await indexLiveRoot(userId, root);
+    for (const entry of entries) {
+      if (entry.nodeType !== "file") {
+        continue;
+      }
+      const result = await resolveVirtualRead(
+        userId,
+        entry.path,
+        root,
+        false,
+        defaultLocale,
+      ).catch(() => null);
+      if (result?.content) {
+        await upsertVirtualNode(userId, entry.path, result.content).catch(
+          () => undefined,
+        );
+        upserted++;
       }
     }
-  }
-
-  // --- Uploads ---
-  const uploadTypes = await listUploadPath(userId, "/uploads").catch(() => []);
-  for (const typeDir of uploadTypes) {
-    const threads = await listUploadPath(userId, typeDir.path).catch(() => []);
-    for (const thread of threads) {
-      const files = await listUploadPath(userId, thread.path).catch(() => []);
-      for (const file of files) {
-        await upsertPath(file.path, readUploadPath);
-      }
-    }
-  }
-
-  // --- Tasks ---
-  const tasks = await listTaskPath(userId, "/tasks").catch(() => []);
-  for (const task of tasks) {
-    await upsertPath(task.path, readTaskPath);
   }
 
   return upserted;

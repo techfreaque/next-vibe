@@ -120,14 +120,11 @@ export async function syncThreadEmbedding(
 
   const content = buildThinThreadContent(thread);
 
-  const slug = (thread.title ?? "thread")
-    .toLowerCase()
-    .replaceAll(/[^a-z0-9-]/g, "-")
-    .slice(0, 50);
+  const { threadFileName } = await import("../../../../cortex/mounts/threads");
 
   await syncVirtualNodeToEmbedding(
     thread.userId,
-    `/threads/${thread.rootFolderId}/${slug}-${thread.id}.md`,
+    `/threads/${thread.rootFolderId}/${threadFileName(thread)}`,
     content,
     toolExecutionContext,
     logger,

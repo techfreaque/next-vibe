@@ -29,8 +29,9 @@ export function CortexTreeWidget({ field }: CliWidgetProps): JSX.Element {
       return "";
     }
 
+    const totals = `${v.complete === false ? "at least " : ""}${v.totalFiles} files, ${v.totalDirs} folders`;
     if (isMcp) {
-      return `${v.tree}\n\n${v.totalFiles} files, ${v.totalDirs} folders`;
+      return `${v.tree}\n\n${totals}`;
     }
 
     // Mount-specific colors for directories
@@ -57,7 +58,7 @@ export function CortexTreeWidget({ field }: CliWidgetProps): JSX.Element {
       })
       .join("\n");
 
-    return `${colorized}\n\n${chalk.dim(`${v.totalFiles} files, ${v.totalDirs} folders`)}`;
+    return `${colorized}\n\n${chalk.dim(totals)}`;
   }, [field.value, isMcp]);
 
   if (!output) {

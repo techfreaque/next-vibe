@@ -147,6 +147,11 @@ const { GET } = createEndpoint({
         text: "get.response.total.text" as const,
         schema: z.number(),
       }),
+      complete: responseField(scopedTranslation, {
+        type: WidgetType.BADGE,
+        text: "get.response.complete.text" as const,
+        schema: z.boolean().optional(),
+      }),
       searchMode: responseField(scopedTranslation, {
         type: WidgetType.BADGE,
         text: "get.response.searchMode.text" as const,
@@ -217,6 +222,7 @@ const { GET } = createEndpoint({
           },
         ],
         total: 1,
+        complete: true,
         searchMode: "hybrid" as const,
       },
     },

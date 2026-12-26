@@ -61,7 +61,7 @@ function makeData(
     tree: [],
     threadCounts: {},
     totalThreads: 0,
-    uploadCount: 0,
+    hasUploads: false,
     hasSearches: false,
     hasGenerations: false,
     taskCount: 0,
@@ -156,22 +156,22 @@ describe("renderCortexTree - empty and leaf cases", () => {
   });
 
   it("appends uploads/searches/gens leaf lines at root", () => {
-    const data = makeData({ uploadCount: 3, hasSearches: true, hasGenerations: true });
+    const data = makeData({ hasUploads: true, hasSearches: true, hasGenerations: true });
     const out = renderCortexTree(data);
     expect(out).toBe(
       [
         "/ (cortex)",
-        "├── /uploads/ (3 - images, documents, audio, video)",
+        "├── /uploads/ (images, documents, audio, video)",
         "├── /searches/ (by month)",
         "└── /gens/ (images, audio, video)",
       ].join("\n"),
     );
   });
 
-  it("omits a leaf line whose count is zero", () => {
-    const out = renderCortexTree(makeData({ uploadCount: 5 }));
+  it("omits a leaf line for a root that holds nothing", () => {
+    const out = renderCortexTree(makeData({ hasUploads: true }));
     expect(out).toBe(
-      "/ (cortex)\n└── /uploads/ (5 - images, documents, audio, video)",
+      "/ (cortex)\n└── /uploads/ (images, documents, audio, video)",
     );
     expect(out).not.toContain("/searches/");
     expect(out).not.toContain("/gens/");
@@ -460,7 +460,7 @@ describe("cortexFragment.build - empty workspace", () => {
   });
 
   it("does not show the empty notice when only uploads exist", () => {
-    const out = buildFragment({ uploadCount: 1 });
+    const out = buildFragment({ hasUploads: true });
     expect(out).not.toContain("Empty workspace");
   });
 });
@@ -595,6 +595,7 @@ describe("buildMemoriesDir - pinned files", () => {
         recent: [memory("/memories/recent.md", "recent fact", false)],
         totalCount: 2,
         archivedCount: 0,
+        templateCount: 0,
       },
       [],
       30000,

@@ -13,12 +13,13 @@ import "server-only";
  * /skill/<id> page. Older files were named "<slug>-<variantId>.md"; readers
  * and writers still accept that form (it lives on in embeddings and history).
  */
-import { and, count as drizzleCount, eq, inArray, or } from "drizzle-orm";
+import { and, eq, inArray, or } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 
 import { formatSkillId, SKILL_VARIANT_SEPARATOR } from "../../chat/slugify";
 import type {
+  LiveMountIndex,
   MountWriteContext,
   VirtualDeleteResult,
   VirtualListEntry,
@@ -255,18 +256,11 @@ export async function readSkillPath(
 }
 
 /**
- * List skills - own + favorited, one entry per variant.
+ * Every skill - own + favorited, one entry per variant.
  * File name = merged skill id: <slug>__<variantId>.md, or <slug>.md for a
  * skill without variants (or its "default" variant).
  */
-export async function listSkillPath(
-  userId: string,
-  path: string,
-): Promise<VirtualListEntry[]> {
-  if (path !== "/skills") {
-    return [];
-  }
-
+export async function indexSkills(userId: string): Promise<LiveMountIndex> {
   const [{ customSkills }, { chatFavorites }] = await Promise.all([
     import("../../skills/db"),
     import("../../skills/favorites/db"),
@@ -330,45 +324,7 @@ export async function listSkillPath(
     }
   }
 
-  return entries;
-}
-
-/**
- * Get skill count - own + favorited (total variants)
- */
-export async function getSkillCount(userId: string): Promise<number> {
-  const [{ customSkills }, { chatFavorites }] = await Promise.all([
-    import("../../skills/db"),
-    import("../../skills/favorites/db"),
-  ]);
-
-  const favRows = await db
-    .select({ skillId: chatFavorites.skillId })
-    .from(chatFavorites)
-    .where(eq(chatFavorites.userId, userId));
-
-  const UUID_RE_LOCAL =
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-  const favSkillIds = [
-    ...new Set(
-      favRows.map((r) => r.skillId).filter((id) => UUID_RE_LOCAL.test(id)),
-    ),
-  ];
-
-  const whereClause =
-    favSkillIds.length > 0
-      ? or(
-          eq(customSkills.userId, userId),
-          inArray(customSkills.id, favSkillIds),
-        )
-      : eq(customSkills.userId, userId);
-
-  const rows = await db
-    .select({ count: drizzleCount() })
-    .from(customSkills)
-    .where(whereClause);
-
-  return rows[0]?.count ?? 0;
+  return { entries, complete: true };
 }
 
 // ---------------------------------------------------------------------------

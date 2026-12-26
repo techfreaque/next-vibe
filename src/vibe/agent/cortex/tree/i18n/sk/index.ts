@@ -32,6 +32,10 @@ export const translations: typeof enTranslations = {
       tree: { content: "Strom" },
       totalFiles: { text: "Súbory" },
       totalDirs: { text: "Priečinky" },
+      complete: {
+        text: "Úplný zoznam",
+        partial: "Zobrazené sú len najnovšie súbory",
+      },
     },
     errors: {
       validation: {

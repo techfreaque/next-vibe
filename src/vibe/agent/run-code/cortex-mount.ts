@@ -262,8 +262,7 @@ async function mountNativePrefix(
           sql`${cortexNodes.path} LIKE ${prefix} ESCAPE ${"\\"}`,
         ),
       ),
-    )
-    .limit(500);
+    );
   if (nodes.length === 0) {
     builder.refuse(path, "not-found", named);
     return;
@@ -475,8 +474,7 @@ async function mountWorkspaceText(
         ),
       ),
     )
-    .orderBy(sql`${cortexNodes.updatedAt} DESC`)
-    .limit(5000);
+    .orderBy(sql`${cortexNodes.updatedAt} DESC`);
   timing.workspaceIndexMs = Math.round(performance.now() - indexStartedAt);
   const textStartedAt = performance.now();
   const chosen: string[] = [];

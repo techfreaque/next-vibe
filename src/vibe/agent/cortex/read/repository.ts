@@ -52,6 +52,7 @@ import {
   getNode,
   getPathValidationError,
   getRemovedTemplatePaths,
+  getVirtualTemplateEntries,
   isVirtualWritable,
   isWritablePath,
   listChildren,
@@ -60,6 +61,7 @@ import {
   normalizeToCanonicalPath,
   parentPath,
 } from "../repository";
+import { listFolder } from "../workspace-index";
 import type { CortexReadResponseOutput } from "./definition";
 import type { CortexReadT } from "./i18n";
 import { type ReadLineRange, readLineRange } from "./line-range";
@@ -375,7 +377,6 @@ export class CortexReadRepository {
     const node = await getNode(userId, path);
     if (!node) {
       // Fallback: check virtual templates. Path is already canonical (/memories/..., /documents/...).
-      const { getAllTemplates } = await import("../seeds/templates");
       // A tombstone at a template path means the user deleted or moved it.
       const removed = await getRemovedTemplatePaths(userId);
       if (removed.has(path)) {
@@ -384,38 +385,19 @@ export class CortexReadRepository {
           "removed-template",
         );
       }
-      if (path.startsWith("/memories/")) {
-        const templates = getAllTemplates(locale);
-        const template = templates.find(
-          (item) => item.seedOnlyNew && item.path === path,
-        );
-        if (template) {
-          const content = template.content;
-          return success({
-            responsePath: path,
-            ...CortexReadRepository.preview(content, range, fileProbe),
-            size: Buffer.byteLength(content, "utf8"),
-            readonly: false,
-            nodeType: "file",
-            updatedAt: new Date(),
-          });
-        }
-      } else if (path.startsWith("/documents/")) {
-        const templates = getAllTemplates(locale);
-        const template = templates.find(
-          (item) => item.updateIfUnchanged && item.path === path,
-        );
-        if (template) {
-          const content = template.content;
-          return success({
-            responsePath: path,
-            ...CortexReadRepository.preview(content, range, fileProbe),
-            size: Buffer.byteLength(content, "utf8"),
-            readonly: false,
-            nodeType: "file",
-            updatedAt: new Date(),
-          });
-        }
+      const template = (
+        await getVirtualTemplateEntries(userId, locale, path)
+      ).find((entry) => entry.path === path && entry.content !== null);
+      if (template) {
+        const content = template.content ?? "";
+        return success({
+          responsePath: path,
+          ...CortexReadRepository.preview(content, range, fileProbe),
+          size: Buffer.byteLength(content, "utf8"),
+          readonly: false,
+          nodeType: "file",
+          updatedAt: new Date(),
+        });
       }
       if (
         resolveByName &&
@@ -529,7 +511,7 @@ export class CortexReadRepository {
     user: JwtPrivatePayloadType;
     locale: CountryLanguage;
     path: string;
-    mountPrefix: string | null;
+    mountPrefix: ReturnType<typeof getMountPrefix>;
     fileProbe: boolean;
     includeMediaPreview: boolean;
     toolExecutionContext?: ToolExecutionContext;
@@ -650,7 +632,7 @@ export class CortexReadRepository {
   private static async readVirtualMount(
     userId: string,
     path: string,
-    mountPrefix: string,
+    mountPrefix: NonNullable<ReturnType<typeof getMountPrefix>>,
     range: ReadLineRange,
     logger: EndpointLogger,
     t: CortexReadT,
@@ -677,25 +659,19 @@ export class CortexReadRepository {
       }
 
       if (!result) {
-        // Path may be a directory in the virtual mount - render a listing summary
-        const { resolveVirtualList } = await import("../mounts/resolver");
-        const entries = await resolveVirtualList(
-          userId,
-          path,
-          mountPrefix,
-          isAdmin,
-        );
-        // Treat as a dir if it has entries OR if it's a known dir path (mount root or subdir)
-        const isKnownDir =
-          path === mountPrefix || path.startsWith(`${mountPrefix}/`);
-        if (entries.length > 0 || isKnownDir) {
+        // A folder of the mount: answer with what is in it.
+        const listing = await listFolder({ userId, locale, isAdmin }, path);
+        if (listing.exists) {
           const lines = [`# ${path}`, ""];
-          for (const entry of entries) {
+          for (const entry of listing.entries) {
             const icon = entry.nodeType === "dir" ? "📁" : "📄";
             lines.push(`${icon} ${entry.name}`);
           }
-          if (entries.length === 0) {
+          if (listing.entries.length === 0) {
             lines.push("*(empty)*");
+          }
+          if (!listing.complete) {
+            lines.push("*(older ones are not listed)*");
           }
           const content = lines.join("\n");
           return success({

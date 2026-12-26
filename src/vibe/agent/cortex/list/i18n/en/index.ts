@@ -55,6 +55,10 @@ export const translations = {
         updatedAt: { content: "Updated" },
       },
       total: { text: "Total" },
+      complete: {
+        text: "Complete",
+        partial: "Only the newest files are listed",
+      },
       writable: { text: "Writable" },
     },
     errors: {

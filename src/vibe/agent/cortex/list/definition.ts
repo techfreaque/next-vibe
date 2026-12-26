@@ -147,6 +147,11 @@ const { GET } = createEndpoint({
         text: "get.response.total.text" as const,
         schema: z.number(),
       }),
+      complete: responseField(scopedTranslation, {
+        type: WidgetType.BADGE,
+        text: "get.response.complete.text" as const,
+        schema: z.boolean().optional(),
+      }),
     },
   }),
 
@@ -228,6 +233,7 @@ const { GET } = createEndpoint({
           },
         ],
         total: 3,
+        complete: true,
       },
     },
   },

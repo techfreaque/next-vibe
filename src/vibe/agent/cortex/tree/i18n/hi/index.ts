@@ -32,6 +32,10 @@ export const translations: typeof enTranslations = {
       tree: { content: "ट्री" },
       totalFiles: { text: "फ़ाइलें" },
       totalDirs: { text: "फ़ोल्डर" },
+      complete: {
+        text: "पूरी सूची",
+        partial: "सिर्फ़ सबसे नई फ़ाइलें दिख रही हैं",
+      },
     },
     errors: {
       validation: { title: "गलत इनपुट", description: "पाथ और गहराई जाँचें" },

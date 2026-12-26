@@ -42,6 +42,10 @@ export const translations: typeof enTranslations = {
         updatedAt: { content: "Zmieniono" },
       },
       total: { text: "Znaleziono" },
+      complete: {
+        text: "Kompletna lista",
+        partial: "Pasuje więcej plików",
+      },
       searchMode: { text: "Tryb" },
     },
     errors: {

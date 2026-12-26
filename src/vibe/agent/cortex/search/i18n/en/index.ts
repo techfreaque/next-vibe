@@ -41,6 +41,10 @@ export const translations = {
         updatedAt: { content: "Updated" },
       },
       total: { text: "Found" },
+      complete: {
+        text: "Complete",
+        partial: "More files match",
+      },
       searchMode: { text: "Mode" },
     },
     errors: {

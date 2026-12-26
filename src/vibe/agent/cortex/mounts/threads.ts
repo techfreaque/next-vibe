@@ -4,11 +4,10 @@ import "server-only";
  * Threads Virtual Mount
  * Renders chat threads as markdown files at /threads/<rootFolder>/<folder>/<thread>.md
  */
-import { and, count as drizzleCount, desc, eq, isNull } from "drizzle-orm";
+import { and, count as drizzleCount, desc, eq } from "drizzle-orm";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { db } from "next-vibe/database";
 
-import { isDefaultFolderId } from "../../chat/config";
 import {
   CHAT_MESSAGE_COLUMNS,
   chatFolders,
@@ -17,8 +16,7 @@ import {
   chatThreads,
 } from "../../chat/db";
 import { ChatMessageRole } from "../../chat/enum";
-import { isUuid } from "../../chat/slugify";
-import type { VirtualListEntry, VirtualReadResult } from "./resolver";
+import type { LiveMountIndex, VirtualReadResult } from "./resolver";
 
 const ROOT_FOLDERS: readonly DefaultFolderId[] = [
   DefaultFolderId.PRIVATE,
@@ -209,145 +207,88 @@ export async function readThreadPath(
   };
 }
 
-/**
- * List threads/folders at a virtual path
- */
-export async function listThreadPath(
-  userId: string,
-  path: string,
-): Promise<VirtualListEntry[]> {
-  if (path === "/threads") {
-    // List root folders
-    return ROOT_FOLDERS.map((id) => ({
-      name: id,
-      path: `/threads/${id}`,
-      nodeType: "dir" as const,
-      size: null,
-      updatedAt: new Date().toISOString(),
-    }));
-  }
+/** The /threads file name of a thread. Every writer and reader of the path uses it. */
+export function threadFileName(thread: {
+  id: string;
+  title: string | null;
+}): string {
+  return `${slugify(thread.title ?? "untitled")}-${thread.id}.md`;
+}
 
-  // /threads/<rootFolder>
-  const segments = path.split("/").filter(Boolean);
-  if (segments.length === 2) {
-    const rootFolderSegment = segments[1];
-    if (!isDefaultFolderId(rootFolderSegment)) {
-      return [];
-    }
-    const rootFolderId = rootFolderSegment;
-
-    // Get subfolders at root level
-    const folders = await db
-      .select()
+/** Every chat folder and thread of the user, folders nested as in the sidebar. */
+export async function indexThreads(userId: string): Promise<LiveMountIndex> {
+  const [folders, threads] = await Promise.all([
+    db
+      .select({
+        id: chatFolders.id,
+        name: chatFolders.name,
+        parentId: chatFolders.parentId,
+        rootFolderId: chatFolders.rootFolderId,
+        updatedAt: chatFolders.updatedAt,
+      })
       .from(chatFolders)
-      .where(
-        and(
-          eq(chatFolders.userId, userId),
-          eq(chatFolders.rootFolderId, rootFolderId),
-          isNull(chatFolders.parentId),
-        ),
-      )
-      .orderBy(chatFolders.sortOrder);
-
-    // Get threads at root level (no folder)
-    const threads = await db
-      .select()
+      .where(eq(chatFolders.userId, userId))
+      .orderBy(chatFolders.sortOrder),
+    db
+      .select({
+        id: chatThreads.id,
+        title: chatThreads.title,
+        folderId: chatThreads.folderId,
+        rootFolderId: chatThreads.rootFolderId,
+        updatedAt: chatThreads.updatedAt,
+      })
       .from(chatThreads)
-      .where(
-        and(
-          eq(chatThreads.userId, userId),
-          eq(chatThreads.rootFolderId, rootFolderId),
-          isNull(chatThreads.folderId),
-        ),
-      )
-      .orderBy(desc(chatThreads.updatedAt));
-
-    const entries: VirtualListEntry[] = [];
-
-    for (const folder of folders) {
-      entries.push({
+      .where(eq(chatThreads.userId, userId))
+      .orderBy(desc(chatThreads.updatedAt)),
+  ]);
+  const folderById = new Map(folders.map((folder) => [folder.id, folder]));
+  /** Folder ids from the root down. A missing or looping parent ends the chain. */
+  const folderPath = (
+    rootFolderId: string,
+    folderId: string | null,
+  ): string => {
+    const ids: string[] = [];
+    let current = folderId ? folderById.get(folderId) : undefined;
+    while (current && !ids.includes(current.id)) {
+      ids.unshift(current.id);
+      current = current.parentId ? folderById.get(current.parentId) : undefined;
+    }
+    return ["/threads", rootFolderId, ...ids].join("/");
+  };
+  const now = new Date().toISOString();
+  const roots = new Set<string>([
+    ...ROOT_FOLDERS,
+    ...threads.map((thread) => thread.rootFolderId),
+  ]);
+  return {
+    entries: [
+      ...[...roots].map((id) => ({
+        name: id,
+        path: `/threads/${id}`,
+        nodeType: "dir" as const,
+        size: null,
+        updatedAt: now,
+      })),
+      ...folders.map((folder) => ({
         name: folder.name,
-        path: `/threads/${rootFolderId}/${folder.id}`,
-        nodeType: "dir",
+        path: folderPath(folder.rootFolderId, folder.id),
+        nodeType: "dir" as const,
         size: null,
         updatedAt: folder.updatedAt.toISOString(),
-      });
-    }
-
-    for (const thread of threads) {
-      const slug = slugify(thread.title ?? "untitled");
-      entries.push({
-        name: `${slug}-${thread.id}.md`,
-        path: `/threads/${rootFolderId}/${slug}-${thread.id}.md`,
-        nodeType: "file",
-        size: null,
-        updatedAt: thread.updatedAt.toISOString(),
-      });
-    }
-
-    return entries;
-  }
-
-  // /threads/<rootFolder>/<folderId> - list threads in a subfolder
-  if (segments.length === 3) {
-    if (!isDefaultFolderId(segments[1])) {
-      return [];
-    }
-    const rootFolderId = segments[1];
-    const folderId = segments[2];
-    if (!isUuid(folderId)) {
-      return [];
-    }
-
-    // Get threads in this folder
-    const threads = await db
-      .select()
-      .from(chatThreads)
-      .where(
-        and(
-          eq(chatThreads.userId, userId),
-          eq(chatThreads.rootFolderId, rootFolderId),
-          eq(chatThreads.folderId, folderId),
-        ),
-      )
-      .orderBy(desc(chatThreads.updatedAt));
-
-    // Get subfolders
-    const subfolders = await db
-      .select()
-      .from(chatFolders)
-      .where(
-        and(eq(chatFolders.userId, userId), eq(chatFolders.parentId, folderId)),
-      )
-      .orderBy(chatFolders.sortOrder);
-
-    const entries: VirtualListEntry[] = [];
-
-    for (const folder of subfolders) {
-      entries.push({
-        name: folder.name,
-        path: `/threads/${rootFolderId}/${folderId}/${folder.id}`,
-        nodeType: "dir",
-        size: null,
-        updatedAt: folder.updatedAt.toISOString(),
-      });
-    }
-
-    for (const thread of threads) {
-      const slug = slugify(thread.title ?? "untitled");
-      entries.push({
-        name: `${slug}-${thread.id}.md`,
-        path: `/threads/${rootFolderId}/${folderId}/${slug}-${thread.id}.md`,
-        nodeType: "file",
-        size: null,
-        updatedAt: thread.updatedAt.toISOString(),
-      });
-    }
-
-    return entries;
-  }
-
-  return [];
+      })),
+      ...threads.map((thread) => {
+        const name = threadFileName(thread);
+        return {
+          name,
+          path: `${folderPath(thread.rootFolderId, thread.folderId)}/${name}`,
+          nodeType: "file" as const,
+          size: null,
+          updatedAt: thread.updatedAt.toISOString(),
+        };
+      }),
+    ],
+    complete: true,
+  };
 }
 
 /**

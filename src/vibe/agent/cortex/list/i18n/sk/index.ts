@@ -57,6 +57,10 @@ export const translations: typeof enTranslations = {
         updatedAt: { content: "Aktualizované" },
       },
       total: { text: "Spolu" },
+      complete: {
+        text: "Úplný zoznam",
+        partial: "Zobrazené sú len najnovšie súbory",
+      },
       writable: { text: "Povolený zápis" },
     },
     errors: {

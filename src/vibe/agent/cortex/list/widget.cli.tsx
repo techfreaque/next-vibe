@@ -35,6 +35,7 @@ export function CortexListWidget({ field }: CliWidgetProps): JSX.Element {
       return isMcp ? "Empty directory." : chalk.dim("Empty directory.");
     }
 
+    const partial = v.complete === false ? ", older ones are not listed" : "";
     if (isMcp) {
       const mcpMountLabels: Record<string, string> = {
         memories: "mem ",
@@ -47,7 +48,7 @@ export function CortexListWidget({ field }: CliWidgetProps): JSX.Element {
         favorites: "fav ",
         gens: "gen ",
       };
-      const lines = [`${v.responsePath} (${v.total} items)`];
+      const lines = [`${v.responsePath} (${v.total} items${partial})`];
       for (const e of v.entries) {
         if (e.nodeType === "dir") {
           const segment = e.entryPath.replace(/^\//, "").split("/")[0];
@@ -77,7 +78,7 @@ export function CortexListWidget({ field }: CliWidgetProps): JSX.Element {
 
     const maxName = Math.max(...v.entries.map((e) => e.name.length), 4);
     const lines: string[] = [
-      chalk.bold(v.responsePath) + chalk.dim(` (${v.total} items)`),
+      chalk.bold(v.responsePath) + chalk.dim(` (${v.total} items${partial})`),
       "",
     ];
 

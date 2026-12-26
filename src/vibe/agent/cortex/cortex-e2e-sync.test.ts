@@ -61,13 +61,26 @@ import { ChatMessageRole, ThreadStatus } from "../chat/enum";
 import { SkillCategory } from "../skills/enum";
 import { cortexNodes } from "./db";
 import { CortexNodeType } from "./enum";
-import { resolveVirtualList, resolveVirtualRead } from "./mounts/resolver";
+import { resolveVirtualRead } from "./mounts/resolver";
+import { listFolder, type WorkspaceEntry } from "./workspace-index";
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
 const SYNC_TIMEOUT = 60_000;
 const SETUP_TIMEOUT = 180_000;
 const MOUNT_TIMEOUT = 30_000;
+
+/** What the listing shows at a live path. */
+async function listLive(
+  userId: string,
+  path: string,
+): Promise<WorkspaceEntry[]> {
+  const { entries } = await listFolder(
+    { userId, locale: defaultLocale, isAdmin: true },
+    path,
+  );
+  return entries;
+}
 
 /** Wait for async sync processing */
 function sleep(ms: number): Promise<void> {
@@ -2985,12 +2998,7 @@ describe("Mount hierarchy: /threads", () => {
         return;
       }
 
-      const entries = await resolveVirtualList(
-        adminUser.id,
-        "/threads",
-        "/threads",
-        true,
-      );
+      const entries = await listLive(adminUser.id, "/threads");
       expect(entries.length, "T1: must return root folders").toBeGreaterThan(0);
 
       const names = entries.map((e) => e.name);
@@ -3009,12 +3017,7 @@ describe("Mount hierarchy: /threads", () => {
         return;
       }
 
-      const entries = await resolveVirtualList(
-        adminUser.id,
-        "/threads/private",
-        "/threads",
-        true,
-      );
+      const entries = await listLive(adminUser.id, "/threads/private");
       // May be empty if no threads exist, but should not throw
       expect(Array.isArray(entries), "T2: must return an array").toBe(true);
 
@@ -3043,12 +3046,7 @@ describe("Mount hierarchy: /threads", () => {
       }
 
       // Find our fixture thread to read (beforeAll inserted it at the private root).
-      const entries = await resolveVirtualList(
-        adminUser.id,
-        "/threads/private",
-        "/threads",
-        true,
-      );
+      const entries = await listLive(adminUser.id, "/threads/private");
       const threadFile = entries.find(
         (e) =>
           e.nodeType === "file" &&
@@ -3093,12 +3091,7 @@ describe("Mount hierarchy: /threads", () => {
         return;
       }
 
-      const rootEntries = await resolveVirtualList(
-        adminUser.id,
-        "/threads/private",
-        "/threads",
-        true,
-      );
+      const rootEntries = await listLive(adminUser.id, "/threads/private");
       // beforeAll created a named subfolder; find it explicitly.
       const subfolder = rootEntries.find(
         (e) => e.nodeType === "dir" && e.name === MH_SUBFOLDER_NAME,
@@ -3112,12 +3105,7 @@ describe("Mount hierarchy: /threads", () => {
         return;
       }
 
-      const subEntries = await resolveVirtualList(
-        adminUser.id,
-        subfolder.path,
-        "/threads",
-        true,
-      );
+      const subEntries = await listLive(adminUser.id, subfolder.path);
       expect(
         Array.isArray(subEntries),
         "T4: subfolder list must return array",
@@ -3218,12 +3206,7 @@ describe("Mount hierarchy: /favorites", () => {
         return;
       }
 
-      const entries = await resolveVirtualList(
-        adminUser.id,
-        "/favorites",
-        "/favorites",
-        true,
-      );
+      const entries = await listLive(adminUser.id, "/favorites");
       expect(Array.isArray(entries), "F1: must return an array").toBe(true);
 
       for (const entry of entries) {
@@ -3244,12 +3227,7 @@ describe("Mount hierarchy: /favorites", () => {
         return;
       }
 
-      const entries = await resolveVirtualList(
-        adminUser.id,
-        "/favorites",
-        "/favorites",
-        true,
-      );
+      const entries = await listLive(adminUser.id, "/favorites");
       // beforeAll inserted a favorite with a unique slug → must be listed.
       const favEntry = entries.find((e) => e.name === `${FAV_SLUG}.md`);
       expect(favEntry, "F2: fixture favorite must be listed").toBeTruthy();
@@ -3331,12 +3309,7 @@ describe("Mount hierarchy: /tasks", () => {
         return;
       }
 
-      const entries = await resolveVirtualList(
-        adminUser.id,
-        "/tasks",
-        "/tasks",
-        true,
-      );
+      const entries = await listLive(adminUser.id, "/tasks");
       expect(Array.isArray(entries), "TK1: must return an array").toBe(true);
 
       for (const entry of entries) {
@@ -3357,12 +3330,7 @@ describe("Mount hierarchy: /tasks", () => {
         return;
       }
 
-      const entries = await resolveVirtualList(
-        adminUser.id,
-        "/tasks",
-        "/tasks",
-        true,
-      );
+      const entries = await listLive(adminUser.id, "/tasks");
       // beforeAll inserted a cron task with a unique id → must be listed.
       const taskEntry = entries.find((e) => e.name === `${TK_TASK_ID}.md`);
       expect(taskEntry, "TK2: fixture task must be listed").toBeTruthy();
@@ -3468,12 +3436,7 @@ describe("Mount hierarchy: /uploads", () => {
         return;
       }
 
-      const entries = await resolveVirtualList(
-        adminUser.id,
-        "/uploads",
-        "/uploads",
-        true,
-      );
+      const entries = await listLive(adminUser.id, "/uploads");
       expect(Array.isArray(entries), "U1: must return an array").toBe(true);
 
       const names = entries.map((e) => e.name);
@@ -3499,12 +3462,7 @@ describe("Mount hierarchy: /uploads", () => {
         return;
       }
 
-      const entries = await resolveVirtualList(
-        adminUser.id,
-        "/uploads/images",
-        "/uploads",
-        true,
-      );
+      const entries = await listLive(adminUser.id, "/uploads/images");
       expect(Array.isArray(entries), "U2: must return an array").toBe(true);
 
       // May be empty, but if not, entries should be dirs (thread containers)
@@ -3525,12 +3483,7 @@ describe("Mount hierarchy: /uploads", () => {
         return;
       }
 
-      const threadDirs = await resolveVirtualList(
-        adminUser.id,
-        "/uploads/images",
-        "/uploads",
-        true,
-      );
+      const threadDirs = await listLive(adminUser.id, "/uploads/images");
       // beforeAll created an image attachment → its thread dir must be present.
       const fixtureDir = threadDirs.find((d) => d.path.includes(UP_THREAD_ID));
       expect(
@@ -3541,12 +3494,7 @@ describe("Mount hierarchy: /uploads", () => {
         return;
       }
 
-      const files = await resolveVirtualList(
-        adminUser.id,
-        fixtureDir.path,
-        "/uploads",
-        true,
-      );
+      const files = await listLive(adminUser.id, fixtureDir.path);
       expect(Array.isArray(files), "U3: must return an array").toBe(true);
       expect(
         files.length,
@@ -3571,12 +3519,7 @@ describe("Mount hierarchy: /uploads", () => {
       }
 
       // Traverse: /uploads/images → fixture thread dir → fixture file
-      const threadDirs = await resolveVirtualList(
-        adminUser.id,
-        "/uploads/images",
-        "/uploads",
-        true,
-      );
+      const threadDirs = await listLive(adminUser.id, "/uploads/images");
       const fixtureDir = threadDirs.find((d) => d.path.includes(UP_THREAD_ID));
       expect(
         fixtureDir,
@@ -3586,12 +3529,7 @@ describe("Mount hierarchy: /uploads", () => {
         return;
       }
 
-      const files = await resolveVirtualList(
-        adminUser.id,
-        fixtureDir.path,
-        "/uploads",
-        true,
-      );
+      const files = await listLive(adminUser.id, fixtureDir.path);
       expect(
         files.length,
         "U4: fixture thread dir must list its upload file",
@@ -3702,12 +3640,7 @@ describe("Mount hierarchy: /searches", () => {
         return;
       }
 
-      const entries = await resolveVirtualList(
-        adminUser.id,
-        "/searches",
-        "/searches",
-        true,
-      );
+      const entries = await listLive(adminUser.id, "/searches");
       expect(Array.isArray(entries), "SR1: must return an array").toBe(true);
 
       for (const entry of entries) {
@@ -3731,12 +3664,7 @@ describe("Mount hierarchy: /searches", () => {
         return;
       }
 
-      const months = await resolveVirtualList(
-        adminUser.id,
-        "/searches",
-        "/searches",
-        true,
-      );
+      const months = await listLive(adminUser.id, "/searches");
       // beforeAll inserted a search → at least one month folder must exist.
       expect(
         months.length,
@@ -3747,12 +3675,7 @@ describe("Mount hierarchy: /searches", () => {
       const monthDir =
         months.find((m) => m.name === currentMonth) ?? months[0]!;
 
-      const results = await resolveVirtualList(
-        adminUser.id,
-        monthDir.path,
-        "/searches",
-        true,
-      );
+      const results = await listLive(adminUser.id, monthDir.path);
       expect(Array.isArray(results), "SR2: must return an array").toBe(true);
       // The fixture search must be present in its month.
       const fixtureResult = results.find((r) => r.name.includes(SR_MSG_ID));
@@ -3779,12 +3702,7 @@ describe("Mount hierarchy: /searches", () => {
         return;
       }
 
-      const months = await resolveVirtualList(
-        adminUser.id,
-        "/searches",
-        "/searches",
-        true,
-      );
+      const months = await listLive(adminUser.id, "/searches");
       expect(
         months.length,
         "SR3: at least the fixture's month folder must exist",
@@ -3794,12 +3712,7 @@ describe("Mount hierarchy: /searches", () => {
       const monthDir =
         months.find((m) => m.name === currentMonth) ?? months[0]!;
 
-      const results = await resolveVirtualList(
-        adminUser.id,
-        monthDir.path,
-        "/searches",
-        true,
-      );
+      const results = await listLive(adminUser.id, monthDir.path);
       const fixtureResult = results.find((r) => r.name.includes(SR_MSG_ID));
       expect(
         fixtureResult,
@@ -3907,12 +3820,7 @@ describe("Mount hierarchy: /gens", () => {
         return;
       }
 
-      const entries = await resolveVirtualList(
-        adminUser.id,
-        "/gens",
-        "/gens",
-        true,
-      );
+      const entries = await listLive(adminUser.id, "/gens");
       expect(Array.isArray(entries), "G1: must return an array").toBe(true);
 
       const names = entries.map((e) => e.name);
@@ -3933,12 +3841,7 @@ describe("Mount hierarchy: /gens", () => {
         return;
       }
 
-      const entries = await resolveVirtualList(
-        adminUser.id,
-        "/gens/images",
-        "/gens",
-        true,
-      );
+      const entries = await listLive(adminUser.id, "/gens/images");
       expect(Array.isArray(entries), "G2: must return an array").toBe(true);
 
       for (const entry of entries) {
@@ -3961,12 +3864,7 @@ describe("Mount hierarchy: /gens", () => {
         return;
       }
 
-      const months = await resolveVirtualList(
-        adminUser.id,
-        "/gens/images",
-        "/gens",
-        true,
-      );
+      const months = await listLive(adminUser.id, "/gens/images");
       // beforeAll inserted an image gen → at least one month folder must exist.
       expect(
         months.length,
@@ -3977,12 +3875,7 @@ describe("Mount hierarchy: /gens", () => {
       const monthDir =
         months.find((m) => m.name === currentMonth) ?? months[0]!;
 
-      const gens = await resolveVirtualList(
-        adminUser.id,
-        monthDir.path,
-        "/gens",
-        true,
-      );
+      const gens = await listLive(adminUser.id, monthDir.path);
       expect(Array.isArray(gens), "G3: must return an array").toBe(true);
       const fixtureGen = gens.find((g) => g.name.includes(GEN_MSG_ID));
       expect(
@@ -4007,12 +3900,7 @@ describe("Mount hierarchy: /gens", () => {
         return;
       }
 
-      const months = await resolveVirtualList(
-        adminUser.id,
-        "/gens/images",
-        "/gens",
-        true,
-      );
+      const months = await listLive(adminUser.id, "/gens/images");
       expect(
         months.length,
         "G4: at least the fixture's month folder must exist",
@@ -4022,12 +3910,7 @@ describe("Mount hierarchy: /gens", () => {
       const monthDir =
         months.find((m) => m.name === currentMonth) ?? months[0]!;
 
-      const gens = await resolveVirtualList(
-        adminUser.id,
-        monthDir.path,
-        "/gens",
-        true,
-      );
+      const gens = await listLive(adminUser.id, monthDir.path);
       const fixtureGen = gens.find((g) => g.name.includes(GEN_MSG_ID));
       expect(fixtureGen, "G4: fixture gen must be listed").toBeTruthy();
       if (!fixtureGen) {
@@ -4081,12 +3964,7 @@ describe("Mount hierarchy: /ssh", () => {
         return;
       }
 
-      const entries = await resolveVirtualList(
-        adminUser.id,
-        "/ssh",
-        "/ssh",
-        true,
-      );
+      const entries = await listLive(adminUser.id, "/ssh");
       expect(Array.isArray(entries), "SSH1: must return an array").toBe(true);
 
       for (const entry of entries) {
@@ -4107,12 +3985,7 @@ describe("Mount hierarchy: /ssh", () => {
         return;
       }
 
-      const connections = await resolveVirtualList(
-        adminUser.id,
-        "/ssh",
-        "/ssh",
-        true,
-      );
+      const connections = await listLive(adminUser.id, "/ssh");
       // beforeAll ensured the local-machine connection exists.
       expect(
         connections.length,

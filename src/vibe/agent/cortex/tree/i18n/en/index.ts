@@ -30,6 +30,10 @@ export const translations = {
       tree: { content: "Tree" },
       totalFiles: { text: "Files" },
       totalDirs: { text: "Folders" },
+      complete: {
+        text: "Complete",
+        partial: "Only the newest files are listed",
+      },
     },
     errors: {
       validation: { title: "Bad Input", description: "Check path and depth" },

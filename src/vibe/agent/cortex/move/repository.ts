@@ -151,7 +151,12 @@ export class CortexMoveRepository {
       }
     }
 
-    if (!isWritablePath(from, locale) || !isWritablePath(to, locale)) {
+    // The roots themselves stay where they are, like for delete.
+    if (
+      !isWritablePath(from, locale) ||
+      !isWritablePath(to, locale) ||
+      from === getMountPrefix(from, locale)
+    ) {
       return withRouteFailureSource(
         fail({
           message: t("post.errors.forbidden.title"),

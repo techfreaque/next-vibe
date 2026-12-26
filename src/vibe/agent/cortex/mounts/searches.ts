@@ -10,7 +10,11 @@ import { db } from "next-vibe/database";
 import { z } from "zod";
 
 import { chatMessages, chatThreads } from "../../chat/db";
-import type { VirtualListEntry, VirtualReadResult } from "./resolver";
+import type {
+  LiveMountIndex,
+  VirtualListEntry,
+  VirtualReadResult,
+} from "./resolver";
 
 interface SearchResult {
   title: string;
@@ -90,10 +94,15 @@ const SEARCH_TOOL_NAMES = [
   "v1_core_agent_brave-search_GET",
 ] as const;
 
+/** Newest search messages one listing reads. */
+const SEARCH_SCAN_LIMIT = 500;
+
 /**
  * Load all web search tool calls for a user
  */
-async function loadUserSearches(userId: string): Promise<SearchRow[]> {
+async function loadUserSearches(
+  userId: string,
+): Promise<{ searches: SearchRow[]; complete: boolean }> {
   const rows = await db
     .select({
       messageId: chatMessages.id,
@@ -106,7 +115,7 @@ async function loadUserSearches(userId: string): Promise<SearchRow[]> {
     .innerJoin(chatThreads, eq(chatMessages.threadId, chatThreads.id))
     .where(searchCandidates(userId))
     .orderBy(desc(chatMessages.createdAt))
-    .limit(500);
+    .limit(SEARCH_SCAN_LIMIT);
 
   const searches: SearchRow[] = [];
 
@@ -135,7 +144,7 @@ async function loadUserSearches(userId: string): Promise<SearchRow[]> {
     });
   }
 
-  return searches;
+  return { searches, complete: rows.length < SEARCH_SCAN_LIMIT };
 }
 
 /**
@@ -173,7 +182,7 @@ export async function readSearchPath(
   }
   const messageId = uuidMatch[1];
 
-  const allSearches = await loadUserSearches(userId);
+  const { searches: allSearches } = await loadUserSearches(userId);
   const search = allSearches.find((s) => s.messageId === messageId);
   if (!search) {
     return null;
@@ -227,67 +236,33 @@ export async function readSearchPath(
   };
 }
 
-/**
- * List searches at a virtual path
- */
-export async function listSearchPath(
-  userId: string,
-  path: string,
-): Promise<VirtualListEntry[]> {
-  if (path === "/searches") {
-    // Return month folders that have searches
-    const allSearches = await loadUserSearches(userId);
-
-    const monthSet = new Set<string>();
-    const monthUpdated = new Map<string, Date>();
-    for (const s of allSearches) {
-      const month = toMonthFolder(s.searchedAt);
-      monthSet.add(month);
-      const existing = monthUpdated.get(month);
-      if (!existing || s.searchedAt > existing) {
-        monthUpdated.set(month, s.searchedAt);
-      }
-    }
-
-    return [...monthSet]
-      .toSorted()
-      .toReversed()
-      .map((month) => ({
+/** Every search of the user, newest first, in month folders. */
+export async function indexSearches(userId: string): Promise<LiveMountIndex> {
+  const { searches, complete } = await loadUserSearches(userId);
+  const months = new Map<string, VirtualListEntry>();
+  const files: VirtualListEntry[] = [];
+  for (const search of searches) {
+    const month = toMonthFolder(search.searchedAt);
+    const updatedAt = search.searchedAt.toISOString();
+    if (!months.has(month)) {
+      months.set(month, {
         name: month,
         path: `/searches/${month}`,
-        nodeType: "dir" as const,
+        nodeType: "dir",
         size: null,
-        updatedAt: (monthUpdated.get(month) ?? new Date()).toISOString(),
-      }));
-  }
-
-  const segments = path.split("/").filter(Boolean);
-
-  // /searches/<YYYY-MM>
-  if (segments.length === 2) {
-    const monthSegment = segments[1];
-    if (!monthSegment || !/^\d{4}-\d{2}$/.test(monthSegment)) {
-      return [];
+        updatedAt,
+      });
     }
-
-    const allSearches = await loadUserSearches(userId);
-    const monthSearches = allSearches.filter(
-      (s) => toMonthFolder(s.searchedAt) === monthSegment,
-    );
-
-    return monthSearches.map((s) => {
-      const slug = `${slugify(s.query)}-${s.messageId}`;
-      return {
-        name: `${slug}.md`,
-        path: `/searches/${monthSegment}/${slug}.md`,
-        nodeType: "file" as const,
-        size: null,
-        updatedAt: s.searchedAt.toISOString(),
-      };
+    const slug = `${slugify(search.query)}-${search.messageId}`;
+    files.push({
+      name: `${slug}.md`,
+      path: `/searches/${month}/${slug}.md`,
+      nodeType: "file",
+      size: null,
+      updatedAt,
     });
   }
-
-  return [];
+  return { entries: [...months.values(), ...files], complete };
 }
 
 function searchCandidates(userId: string): SQL | undefined {
@@ -303,15 +278,6 @@ function searchCandidates(userId: string): SQL | undefined {
   );
 }
 
-export function searchCountExpression(userId: string): SQL {
-  const query = db
-    .select({ total: sql<string | number>`COUNT(*)` })
-    .from(chatMessages)
-    .innerJoin(chatThreads, eq(chatMessages.threadId, chatThreads.id))
-    .where(searchCandidates(userId));
-  return sql`(${query})`;
-}
-
 export function searchExistsExpression(userId: string): SQL {
   const query = db
     .select({ found: sql`1` })
@@ -320,14 +286,4 @@ export function searchExistsExpression(userId: string): SQL {
     .where(searchCandidates(userId))
     .limit(1);
   return sql`EXISTS (${query})`;
-}
-
-/** Get the number of completed search results in the user's threads. */
-export async function getSearchCounts(
-  userId: string,
-): Promise<{ total: number; byMonth: Record<string, number> }> {
-  const { rows } = await db.execute<{ total: string | number }>(
-    sql`SELECT ${searchCountExpression(userId)} AS total`,
-  );
-  return { total: Number(rows[0]?.total ?? 0), byMonth: {} };
 }

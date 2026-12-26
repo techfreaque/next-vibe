@@ -37,8 +37,9 @@ export function CortexSearchWidget({ field }: CliWidgetProps): JSX.Element {
         : chalk.dim(`No results for "${v.responseQuery}".`);
     }
 
+    const partial = v.complete === false ? " (more files match)" : "";
     if (isMcp) {
-      const lines = [`${v.total} results for "${v.responseQuery}"`];
+      const lines = [`${v.total} results for "${v.responseQuery}"${partial}`];
       for (const r of v.results) {
         const excerpt = r.excerpt ? ` - ${r.excerpt.slice(0, 80)}` : "";
         lines.push(`  ${r.resultPath}${excerpt}`);
@@ -48,7 +49,8 @@ export function CortexSearchWidget({ field }: CliWidgetProps): JSX.Element {
 
     // CLI
     const lines: string[] = [
-      chalk.bold(`${v.total} results`) + chalk.dim(` for "${v.responseQuery}"`),
+      chalk.bold(`${v.total} results`) +
+        chalk.dim(` for "${v.responseQuery}"${partial}`),
       "",
     ];
 

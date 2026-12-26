@@ -57,6 +57,10 @@ export const translations: typeof enTranslations = {
         updatedAt: { content: "अपडेट हुआ" },
       },
       total: { text: "कुल" },
+      complete: {
+        text: "पूरी सूची",
+        partial: "सिर्फ़ सबसे नई फ़ाइलें दिख रही हैं",
+      },
       writable: { text: "लिखने लायक" },
     },
     errors: {

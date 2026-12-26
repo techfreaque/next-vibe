@@ -57,6 +57,10 @@ export const translations: typeof enTranslations = {
         updatedAt: { content: "Diperbarui" },
       },
       total: { text: "Total" },
+      complete: {
+        text: "Lengkap",
+        partial: "Hanya berkas terbaru yang ditampilkan",
+      },
       writable: { text: "Bisa ditulis" },
     },
     errors: {

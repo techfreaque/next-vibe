@@ -13,7 +13,18 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
  */
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import {
+  DOCUMENTS_PREFIX,
+  MEMORIES_PREFIX,
+  type NATIVE_WRITABLE_PREFIXES,
+  type VIRTUAL_MOUNTS,
+} from "../_shared/roots";
 import type { SshWriteFailure } from "./ssh";
+
+/** Every root a path can belong to (see getMountPrefix). */
+type WorkspaceMount =
+  | (typeof VIRTUAL_MOUNTS)[number]
+  | (typeof NATIVE_WRITABLE_PREFIXES)[number];
 
 export interface VirtualReadResult {
   content: string;
@@ -27,6 +38,13 @@ export interface VirtualListEntry {
   nodeType: "file" | "dir";
   size: number | null;
   updatedAt: string;
+}
+
+/** A whole live mount, flat: every folder and file with its full path. */
+export interface LiveMountIndex {
+  entries: VirtualListEntry[];
+  /** False when the mount stopped at its scan limit: older entries exist. */
+  complete: boolean;
 }
 
 /** Context passed to mount write handlers - carries user identity + locale for native repos */
@@ -66,7 +84,7 @@ export interface VirtualMoveResult {
 export async function resolveVirtualRead(
   userId: string,
   path: string,
-  mountPrefix: string,
+  mountPrefix: WorkspaceMount,
   isAdmin: boolean,
   locale: CountryLanguage,
 ): Promise<VirtualReadResult | null> {
@@ -103,117 +121,57 @@ export async function resolveVirtualRead(
       const { readSshPath } = await import("./ssh");
       return readSshPath(userId, path, isAdmin);
     }
-    default:
+    // Stored files are rows of cortex_nodes, never rendered.
+    case DOCUMENTS_PREFIX:
+    case MEMORIES_PREFIX:
       return null;
-  }
-}
-
-/**
- * Resolve a virtual path listing
- */
-export async function resolveVirtualList(
-  userId: string,
-  path: string,
-  mountPrefix: string,
-  isAdmin: boolean,
-): Promise<VirtualListEntry[]> {
-  switch (mountPrefix) {
-    case "/threads": {
-      const { listThreadPath } = await import("./threads");
-      return listThreadPath(userId, path);
+    default: {
+      // A new mount without a reader is a compile error, not "not found".
+      const unhandled: never = mountPrefix;
+      return unhandled;
     }
-    case "/skills": {
-      const { listSkillPath } = await import("./skills");
-      return listSkillPath(userId, path);
-    }
-    case "/favorites": {
-      const { listFavoritePath } = await import("./favorites");
-      return listFavoritePath(userId, path);
-    }
-    case "/tasks": {
-      const { listTaskPath } = await import("./tasks");
-      return listTaskPath(userId, path);
-    }
-    case "/uploads": {
-      const { listUploadPath } = await import("./uploads");
-      return listUploadPath(userId, path);
-    }
-    case "/searches": {
-      const { listSearchPath } = await import("./searches");
-      return listSearchPath(userId, path);
-    }
-    case "/gens": {
-      const { listGenPath } = await import("./gens");
-      return listGenPath(userId, path);
-    }
-    case "/ssh": {
-      const { listSshPath } = await import("./ssh");
-      return listSshPath(userId, path, isAdmin);
-    }
-    default:
-      return [];
   }
 }
 
 type TrackMountCount = <T>(stage: string, query: Promise<T>) => Promise<T>;
 
-/** Both activity counts share one pool checkout in the Cortex file tree. */
-async function getActivityCounts(
-  userId: string,
-): Promise<{ searches: number; gens: number }> {
-  const [{ db }, { searchCountExpression }, { generationCountExpression }] =
-    await Promise.all([
-      import("next-vibe/database"),
-      import("./searches"),
-      import("./gens"),
-    ]);
-  const { rows } = await db.execute<{
-    searches: string | number;
-    gens: string | number;
-  }>(sql`
-    SELECT ${searchCountExpression(userId)} AS searches,
-      ${generationCountExpression(userId)} AS gens
-  `);
-  return {
-    searches: Number(rows[0]?.searches ?? 0),
-    gens: Number(rows[0]?.gens ?? 0),
-  };
+interface PromptActivity {
+  hasUploads: boolean;
+  hasSearches: boolean;
+  hasGenerations: boolean;
 }
 
+/**
+ * The prompt only says whether these roots hold anything. Counting them reads
+ * every message's metadata on every turn, and a number the listing does not
+ * share is a second answer to "how many".
+ */
 async function getPromptActivityPresence(
   userId: string,
-): Promise<{ hasSearches: boolean; hasGenerations: boolean }> {
-  const [{ db }, { searchExistsExpression }, { generationExistsExpression }] =
-    await Promise.all([
-      import("next-vibe/database"),
-      import("./searches"),
-      import("./gens"),
-    ]);
+): Promise<PromptActivity> {
+  const [
+    { db },
+    { uploadExistsExpression },
+    { searchExistsExpression },
+    { generationExistsExpression },
+  ] = await Promise.all([
+    import("next-vibe/database"),
+    import("./uploads"),
+    import("./searches"),
+    import("./gens"),
+  ]);
   const { rows } = await db.execute<{
+    hasUploads: boolean;
     hasSearches: boolean;
     hasGenerations: boolean;
   }>(sql`
-    SELECT ${searchExistsExpression(userId)} AS "hasSearches",
+    SELECT ${uploadExistsExpression(userId)} AS "hasUploads",
+      ${searchExistsExpression(userId)} AS "hasSearches",
       ${generationExistsExpression(userId)} AS "hasGenerations"
   `);
-  return rows[0] ?? { hasSearches: false, hasGenerations: false };
-}
-
-async function getWorkspaceFileCounts(
-  userId: string,
-  trackCount: TrackMountCount,
-): Promise<{ documents: number; uploads: number }> {
-  const [documents, uploads] = await Promise.all([
-    trackCount(
-      "document-count",
-      import("./documents").then((m) => m.countDocuments(userId)),
-    ),
-    trackCount(
-      "upload-count",
-      import("./uploads").then((m) => m.getUploadCounts(userId)),
-    ),
-  ]);
-  return { documents, uploads: uploads.total };
+  return (
+    rows[0] ?? { hasUploads: false, hasSearches: false, hasGenerations: false }
+  );
 }
 
 /**
@@ -226,9 +184,6 @@ export async function warmCortexPromptMounts(): Promise<void> {
   const loaders: Array<() => Promise<void>> = [
     async (): Promise<void> => {
       await import("./threads");
-    },
-    async (): Promise<void> => {
-      await import("./documents");
     },
     async (): Promise<void> => {
       await import("./uploads");
@@ -249,89 +204,22 @@ export async function warmCortexPromptMounts(): Promise<void> {
 export async function getCortexPromptMountCounts(
   userId: string,
   trackCount: TrackMountCount,
-): Promise<{
-  threads: { total: number; byRoot: Record<string, number> };
-  documents: number;
-  uploads: number;
-  hasSearches: boolean;
-  hasGenerations: boolean;
-}> {
-  const [threads, workspace, activity] = await Promise.all([
+): Promise<
+  {
+    threads: { total: number; byRoot: Record<string, number> };
+  } & PromptActivity
+> {
+  const [threads, activity] = await Promise.all([
     trackCount(
       "thread-count",
       import("./threads").then((m) => m.getThreadCounts(userId)),
     ),
-    getWorkspaceFileCounts(userId, trackCount),
     trackCount(
-      "search-and-generation-presence",
+      "upload-search-and-generation-presence",
       getPromptActivityPresence(userId),
     ),
   ]);
-  return { threads, ...workspace, ...activity };
-}
-
-/** Get counts for all virtual mounts in the tree. */
-export async function getVirtualMountCounts(
-  userId: string,
-  isAdmin: boolean,
-  trackQuery?: TrackMountCount,
-): Promise<{
-  threads: { total: number; byRoot: Record<string, number> };
-  memories: number;
-  skills: number;
-  favorites: number;
-  tasks: number;
-  documents: number;
-  uploads: number;
-  searches: number;
-  gens: number;
-  ssh: number;
-}> {
-  const trackCount: TrackMountCount = (stage, query) =>
-    trackQuery?.(stage, query) ?? query;
-  const [threadCounts, skillCount, favoriteCount, taskCount] =
-    await Promise.all([
-      trackCount(
-        "thread-count",
-        import("./threads").then((m) => m.getThreadCounts(userId)),
-      ),
-      trackCount(
-        "skill-count",
-        import("./skills").then((m) => m.getSkillCount(userId)),
-      ),
-      trackCount(
-        "favorite-count",
-        import("./favorites").then((m) => m.getFavoriteCount(userId)),
-      ),
-      trackCount(
-        "task-count",
-        import("./tasks").then((m) => m.getTaskCount(userId)),
-      ),
-    ]);
-
-  const [workspace, activity, memoryCount, sshCount] = await Promise.all([
-    getWorkspaceFileCounts(userId, trackCount),
-    trackCount("search-and-generation-count", getActivityCounts(userId)),
-    trackCount(
-      "memory-count",
-      import("./memories-count").then((m) => m.countMemories(userId)),
-    ),
-    trackCount(
-      "ssh-count",
-      import("./ssh").then((m) => m.getSshCount(userId, isAdmin)),
-    ),
-  ]);
-
-  return {
-    threads: threadCounts,
-    memories: memoryCount,
-    skills: skillCount,
-    favorites: favoriteCount,
-    tasks: taskCount,
-    ...workspace,
-    ...activity,
-    ssh: sshCount,
-  };
+  return { threads, ...activity };
 }
 
 /** Machine mounts (/ssh) are admin-only — see readSshPath */

@@ -5,6 +5,8 @@ import { afterAll, beforeAll, expect, it, mock } from "bun:test";
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
 
+import type { LiveRoot } from "../workspace-index";
+
 const pg = new PGlite();
 const queries: string[] = [];
 const db = drizzle(pg, {
@@ -25,6 +27,11 @@ const MIGRATION_PATH = resolve(
   import.meta.dir,
   "../../../../../drizzle/20261207014744_tired_gravity.sql",
 );
+
+async function fileCount(userId: string, root: LiveRoot): Promise<number> {
+  const { countFiles, indexLiveRoot } = await import("../workspace-index");
+  return countFiles((await indexLiveRoot(userId, root)).entries);
+}
 
 beforeAll(async () => {
   await pg.exec(`
@@ -98,15 +105,7 @@ afterAll(async () => {
 });
 
 it("queries only the mount counts rendered in a Cortex prompt", async () => {
-  const { CortexNodeType } = await import("../enum");
   const { getCortexPromptMountCounts } = await import("./resolver");
-  await pg.query(
-    `INSERT INTO cortex_nodes (user_id, node_type, path, is_deleted) VALUES
-      ($1, $3, '/documents/note.md', false),
-      ($1, $3, '/documents/deleted.md', true),
-      ($2, $3, '/documents/other.md', false)`,
-    [owner, otherUser, CortexNodeType.FILE],
-  );
   const stages: string[] = [];
   const start = queries.length;
   const counts = await getCortexPromptMountCounts(owner, (stage, query) => {
@@ -115,32 +114,27 @@ it("queries only the mount counts rendered in a Cortex prompt", async () => {
   });
   expect(counts).toEqual({
     threads: { total: 1, byRoot: { private: 1 } },
-    documents: 1,
-    uploads: 1,
+    hasUploads: true,
     hasSearches: true,
     hasGenerations: true,
   });
   expect(stages.toSorted()).toEqual([
-    "document-count",
-    "search-and-generation-presence",
     "thread-count",
-    "upload-count",
+    "upload-search-and-generation-presence",
   ]);
-  expect(queries.slice(start)).toHaveLength(4);
+  expect(queries.slice(start)).toHaveLength(2);
   expect(queries.slice(start).find((query) => query.includes('"hasSearches"')))
     .toMatch(/SELECT EXISTS \(/);
   expect(await getCortexPromptMountCounts(crypto.randomUUID(), (_, query) => query))
-    .toMatchObject({ hasSearches: false, hasGenerations: false });
+    .toMatchObject({ hasUploads: false, hasSearches: false, hasGenerations: false });
 });
 
 it("counts only completed tool rows for searches and generations and uses the partial tool index", async () => {
-  const { getSearchCounts } = await import("./searches");
-  const { getGenCounts } = await import("./gens");
 
-  expect((await getSearchCounts(owner)).total).toBe(2);
-  expect((await getSearchCounts(otherUser)).total).toBe(1);
-  expect((await getGenCounts(owner)).total).toBe(2);
-  expect((await getGenCounts(otherUser)).total).toBe(1);
+  expect(await fileCount(owner, "/searches")).toBe(2);
+  expect(await fileCount(otherUser, "/searches")).toBe(1);
+  expect(await fileCount(owner, "/gens")).toBe(2);
+  expect(await fileCount(otherUser, "/gens")).toBe(1);
 
   const searchExplain = await pg.query<{ "QUERY PLAN": string }>(
     `EXPLAIN
@@ -181,9 +175,8 @@ it("counts only completed tool rows for searches and generations and uses the pa
 });
 
 it("uses the partial attachments index for upload counts", async () => {
-  const { getUploadCounts } = await import("./uploads");
-  expect((await getUploadCounts(owner)).total).toBe(1);
-  expect((await getUploadCounts(otherUser)).total).toBe(0);
+  expect(await fileCount(owner, "/uploads")).toBe(1);
+  expect(await fileCount(otherUser, "/uploads")).toBe(0);
 
   const uploadExplain = await pg.query<{ "QUERY PLAN": string }>(
     `EXPLAIN
@@ -217,8 +210,12 @@ it("lists stored videos from execute-tool completions, native chat and Studio", 
             ($2, 'video', 'completed', 'Other clip', 'https://example.com/other.mp4', 2, '2026-01-07')`,
     [owner, otherUser],
   );
-  const { listGenPath, readGenPath } = await import("./gens");
-  const items = await listGenPath(owner, "/gens/video/2026-01");
+  const { readGenPath } = await import("./gens");
+  const { listFolder } = await import("../workspace-index");
+  const { entries: items } = await listFolder(
+    { userId: owner, locale: "en-US", isAdmin: false },
+    "/gens/video/2026-01",
+  );
   expect(items.map((item) => item.path)).toEqual([
     expect.stringContaining("studio-clip"),
     expect.stringContaining("owner-thread"),

@@ -130,6 +130,11 @@ export function CortexTreeWidget({
                 {value.totalDirs} {t("get.response.totalDirs.text")}
               </Span>
             </Badge>
+            {value.complete === false && (
+              <Badge variant="outline">
+                <Span>{t("get.response.complete.partial")}</Span>
+              </Badge>
+            )}
             {presentMounts.map((mount) => {
               const MountIcon = mount.icon;
               return (

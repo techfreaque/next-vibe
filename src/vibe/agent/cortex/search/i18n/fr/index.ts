@@ -43,6 +43,10 @@ export const translations: typeof enTranslations = {
         updatedAt: { content: "Mis à jour" },
       },
       total: { text: "Trouvés" },
+      complete: {
+        text: "Complet",
+        partial: "D'autres fichiers correspondent",
+      },
       searchMode: { text: "Mode" },
     },
     errors: {

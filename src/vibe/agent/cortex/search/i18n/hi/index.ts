@@ -43,6 +43,10 @@ export const translations: typeof enTranslations = {
         updatedAt: { content: "अपडेट हुआ" },
       },
       total: { text: "मिले" },
+      complete: {
+        text: "पूरी सूची",
+        partial: "और भी फ़ाइलें मेल खाती हैं",
+      },
       searchMode: { text: "मोड" },
     },
     errors: {

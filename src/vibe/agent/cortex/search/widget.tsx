@@ -87,9 +87,16 @@ export function CortexSearchWidget({
             <Span className="text-sm text-muted-foreground">
               &quot;{value.responseQuery}&quot;
             </Span>
-            <Badge variant="outline">
-              {value.total} {t("get.response.total.text")}
-            </Badge>
+            <Div className="flex items-center gap-2">
+              {value.complete === false && (
+                <Span className="text-xs text-muted-foreground">
+                  {t("get.response.complete.partial")}
+                </Span>
+              )}
+              <Badge variant="outline">
+                {value.total} {t("get.response.total.text")}
+              </Badge>
+            </Div>
           </Div>
 
           {/* Results */}

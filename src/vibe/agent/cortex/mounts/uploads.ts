@@ -6,14 +6,18 @@ import "server-only";
  * Each file renders as markdown with a download link + metadata frontmatter.
  * Organized by MIME type: images/, documents/, audio/, video/, other/
  */
-import { and, desc, eq, isNotNull, sql } from "drizzle-orm";
+import { and, desc, eq, isNotNull, type SQL, sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
 
 import { chatMessages, chatThreads } from "../../chat/db";
 import { ChatMessageRole } from "../../chat/enum";
 import { inlineImageDownloadName } from "../../chat/storage/inline-image";
 import { buildStorageFilePath } from "../../chat/storage/storage-url";
-import type { VirtualListEntry, VirtualReadResult } from "./resolver";
+import type {
+  LiveMountIndex,
+  VirtualListEntry,
+  VirtualReadResult,
+} from "./resolver";
 
 const TYPE_FOLDERS = [
   "images",
@@ -104,6 +108,9 @@ export type UploadLookupFailure =
 
 const MESSAGE_CONTEXT_LIMIT = 1000;
 
+/** Newest messages with attachments one listing reads. */
+const UPLOAD_SCAN_LIMIT = 1000;
+
 /**
  * Load the attachment fields used by the virtual mount. Older uploads can
  * store megabytes of base64 in `data`, which the mount only checks for presence.
@@ -112,7 +119,7 @@ async function loadUserAttachments(
   userId: string,
   includeMessageContext = false,
   threadId?: string,
-): Promise<AttachmentRow[]> {
+): Promise<{ attachments: AttachmentRow[]; complete: boolean }> {
   const rows = await db
     .select({
       attachments: sql<AttachmentSummary[]>`(
@@ -152,7 +159,7 @@ async function loadUserAttachments(
       ),
     )
     .orderBy(desc(chatMessages.createdAt))
-    .limit(1000);
+    .limit(UPLOAD_SCAN_LIMIT);
 
   const attachments: AttachmentRow[] = [];
 
@@ -185,7 +192,7 @@ async function loadUserAttachments(
     }
   }
 
-  return attachments;
+  return { attachments, complete: rows.length < UPLOAD_SCAN_LIMIT };
 }
 
 /**
@@ -278,7 +285,7 @@ async function findUploadAttachment(
   const threadId = threadIdMatch[1];
 
   // Load attachments for this thread
-  const allAttachments = await loadUserAttachments(
+  const { attachments: allAttachments } = await loadUserAttachments(
     userId,
     includeMessageContext,
     threadId,
@@ -353,122 +360,52 @@ async function renderUploadAttachment(
   };
 }
 
-/**
- * List uploads at a virtual path
- */
-export async function listUploadPath(
-  userId: string,
-  path: string,
-): Promise<VirtualListEntry[]> {
-  if (path === "/uploads") {
-    // Return type folders
-    return TYPE_FOLDERS.map((folder) => ({
-      name: folder,
-      path: `/uploads/${folder}`,
-      nodeType: "dir" as const,
-      size: null,
-      updatedAt: new Date().toISOString(),
-    }));
+/** Every upload of the user, newest first, in type and chat folders. */
+export async function indexUploads(userId: string): Promise<LiveMountIndex> {
+  const { attachments, complete } = await loadUserAttachments(userId);
+  const now = new Date().toISOString();
+  const folders: VirtualListEntry[] = TYPE_FOLDERS.map((folder) => ({
+    name: folder,
+    path: `/uploads/${folder}`,
+    nodeType: "dir",
+    size: null,
+    updatedAt: now,
+  }));
+  const files: VirtualListEntry[] = [];
+  const chats = new Set<string>();
+  for (const attachment of attachments) {
+    const type = getMimeTypeFolder(attachment.mimeType);
+    const chat = `${slugify(attachment.threadTitle)}-${attachment.threadId}`;
+    const folder = `/uploads/${type}/${chat}`;
+    const updatedAt = attachment.uploadedAt.toISOString();
+    if (!chats.has(folder)) {
+      chats.add(folder);
+      folders.push({
+        name: chat,
+        path: folder,
+        nodeType: "dir",
+        size: null,
+        updatedAt,
+      });
+    }
+    const name = `${slugify(attachment.filename)}.md`;
+    files.push({
+      name,
+      path: `${folder}/${name}`,
+      nodeType: "file",
+      size: attachment.size,
+      updatedAt,
+    });
   }
-
-  const segments = path.split("/").filter(Boolean);
-
-  // /uploads/<type>
-  if (segments.length === 2) {
-    const typeFolder = segments[1];
-    if (!isTypeFolder(typeFolder)) {
-      return [];
-    }
-
-    const allAttachments = await loadUserAttachments(userId);
-    const typeAttachments = allAttachments.filter(
-      (a) => getMimeTypeFolder(a.mimeType) === typeFolder,
-    );
-
-    // Group by thread
-    const threadMap = new Map<
-      string,
-      { slug: string; title: string; updatedAt: Date }
-    >();
-    for (const att of typeAttachments) {
-      if (!threadMap.has(att.threadId)) {
-        threadMap.set(att.threadId, {
-          slug: `${slugify(att.threadTitle)}-${att.threadId}`,
-          title: att.threadTitle,
-          updatedAt: att.uploadedAt,
-        });
-      }
-    }
-
-    return [...threadMap.entries()].map(([, info]) => ({
-      name: info.slug,
-      path: `/uploads/${typeFolder}/${info.slug}`,
-      nodeType: "dir" as const,
-      size: null,
-      updatedAt: info.updatedAt.toISOString(),
-    }));
-  }
-
-  // /uploads/<type>/<threadSlug>
-  if (segments.length === 3) {
-    const typeFolder = segments[1];
-    const threadSlugSegment = segments[2];
-    if (!isTypeFolder(typeFolder) || !threadSlugSegment) {
-      return [];
-    }
-
-    const threadIdMatch = threadSlugSegment.match(
-      /([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i,
-    );
-    if (!threadIdMatch) {
-      return [];
-    }
-    const threadId = threadIdMatch[1];
-
-    const allAttachments = await loadUserAttachments(userId, false, threadId);
-    const threadAttachments = allAttachments.filter(
-      (a) =>
-        a.threadId === threadId && getMimeTypeFolder(a.mimeType) === typeFolder,
-    );
-
-    return threadAttachments.map((att) => ({
-      name: `${slugify(att.filename)}.md`,
-      path: `/uploads/${typeFolder}/${threadSlugSegment}/${slugify(att.filename)}.md`,
-      nodeType: "file" as const,
-      size: att.size,
-      updatedAt: att.uploadedAt.toISOString(),
-    }));
-  }
-
-  return [];
+  return { entries: [...folders, ...files], complete };
 }
 
-/**
- * Get upload counts by type folder
- */
-export async function getUploadCounts(
-  userId: string,
-): Promise<{ total: number; byType: Record<string, number> }> {
-  // COUNT in SQL — sum the attachment-array lengths directly. The previous impl
-  // loaded up to 1000 FULL message rows (metadata carries base64 attachment
-  // bytes — megabytes) just to take `.length`, and this runs on EVERY turn to
-  // render one "uploads: N" number in the system prompt. The aggregate transfers
-  // a single integer. byType is unused by callers (only `.total` is read), so it
-  // is left empty rather than paying the full-row scan to bucket by MIME.
-  const [row] = await db
-    .select({
-      total: sql<
-        string | number
-      >`/* cortex-upload-count */ COALESCE(SUM(CASE WHEN jsonb_typeof(attachments) = 'array'
-        THEN jsonb_array_length(attachments) END), 0)`,
-    })
+/** Whether any message of the user carries an attachment. */
+export function uploadExistsExpression(userId: string): SQL {
+  const query = db
+    .select({ found: sql`1` })
     .from(chatMessages)
     .innerJoin(chatThreads, eq(chatMessages.threadId, chatThreads.id))
-    // Keep extraction behind a subquery boundary. Legacy metadata is TOASTed
-    // and unpacking it repeatedly can exhaust the statement deadline.
-    .crossJoinLateral(
-      sql`(SELECT ${chatMessages.metadata}->'attachments' AS attachments OFFSET 0) AS upload`,
-    )
     .where(
       and(
         eq(chatThreads.userId, userId),
@@ -476,7 +413,7 @@ export async function getUploadCounts(
         sql`jsonb_typeof(${chatMessages.metadata}->'attachments') = 'array'`,
         sql`${chatMessages.metadata}->'attachments' <> '[]'::jsonb`,
       ),
-    );
-
-  return { total: Number(row?.total ?? 0), byType: {} };
+    )
+    .limit(1);
+  return sql`EXISTS (${query})`;
 }

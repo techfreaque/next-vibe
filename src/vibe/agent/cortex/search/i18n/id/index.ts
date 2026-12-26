@@ -43,6 +43,10 @@ export const translations: typeof enTranslations = {
         updatedAt: { content: "Diperbarui" },
       },
       total: { text: "Ditemukan" },
+      complete: {
+        text: "Lengkap",
+        partial: "Masih ada berkas lain yang cocok",
+      },
       searchMode: { text: "Mode pencarian" },
     },
     errors: {

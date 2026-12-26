@@ -32,6 +32,10 @@ export const translations: typeof enTranslations = {
       tree: { content: "Arborescence" },
       totalFiles: { text: "Fichiers" },
       totalDirs: { text: "Dossiers" },
+      complete: {
+        text: "Complet",
+        partial: "Seuls les fichiers les plus récents sont affichés",
+      },
     },
     errors: {
       validation: {

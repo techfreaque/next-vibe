@@ -102,6 +102,11 @@ const { GET } = createEndpoint({
         text: "get.response.totalDirs.text" as const,
         schema: z.number(),
       }),
+      complete: responseField(scopedTranslation, {
+        type: WidgetType.BADGE,
+        text: "get.response.complete.text" as const,
+        schema: z.boolean().optional(),
+      }),
     },
   }),
 
@@ -156,9 +161,10 @@ const { GET } = createEndpoint({
     },
     responses: {
       tree: {
-        tree: "/\n├── documents/\n│   ├── notes/\n│   │   └── meeting.md\n│   └── tasks/\n│       └── fix-auth.md\n├── threads/private/ (12 threads)\n├── memories/ (8 files)\n└── skills/ (3 skills)",
-        totalFiles: 2,
-        totalDirs: 3,
+        tree: "/\n├── documents/ (2 files)\n│   ├── notes/\n│   │   └── meeting.md\n│   └── tasks/\n│       └── fix-auth.md\n├── memories/ (1 file)\n│   └── goals.md\n└── skills/ (1 file)\n    └── editor.md",
+        totalFiles: 4,
+        totalDirs: 5,
+        complete: true,
       },
     },
   },

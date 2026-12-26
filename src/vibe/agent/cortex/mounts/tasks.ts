@@ -4,11 +4,11 @@ import "server-only";
  * Tasks Virtual Mount
  * Renders cron tasks as markdown files at /tasks/<taskId>.md
  */
-import { count as drizzleCount, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import { cronTasks } from "next-vibe/tasks/cron/db";
 
-import type { VirtualListEntry, VirtualReadResult } from "./resolver";
+import type { LiveMountIndex, VirtualReadResult } from "./resolver";
 
 /**
  * Read a cron task as markdown
@@ -65,30 +65,28 @@ export async function readTaskPath(
   };
 }
 
-/**
- * List tasks
- */
-export async function listTaskPath(
-  userId: string,
-  path: string,
-): Promise<VirtualListEntry[]> {
-  if (path !== "/tasks") {
-    return [];
-  }
-
+/** Every task of the user. */
+export async function indexTasks(userId: string): Promise<LiveMountIndex> {
   const rows = await db
-    .select()
+    .select({
+      id: cronTasks.id,
+      description: cronTasks.description,
+      updatedAt: cronTasks.updatedAt,
+    })
     .from(cronTasks)
     .where(eq(cronTasks.userId, userId))
     .orderBy(cronTasks.displayName);
 
-  return rows.map((t) => ({
-    name: `${t.id}.md`,
-    path: `/tasks/${t.id}`,
-    nodeType: "file" as const,
-    size: t.description ? Buffer.byteLength(t.description, "utf8") : 0,
-    updatedAt: t.updatedAt.toISOString(),
-  }));
+  return {
+    entries: rows.map((t) => ({
+      name: `${t.id}.md`,
+      path: `/tasks/${t.id}`,
+      nodeType: "file" as const,
+      size: t.description ? Buffer.byteLength(t.description, "utf8") : 0,
+      updatedAt: t.updatedAt.toISOString(),
+    })),
+    complete: true,
+  };
 }
 
 export interface VirtualSearchHit {
@@ -134,16 +132,4 @@ export async function searchTasks(
     }
   }
   return hits;
-}
-
-/**
- * Get task count
- */
-export async function getTaskCount(userId: string): Promise<number> {
-  const rows = await db
-    .select({ count: drizzleCount() })
-    .from(cronTasks)
-    .where(eq(cronTasks.userId, userId));
-
-  return rows[0]?.count ?? 0;
 }

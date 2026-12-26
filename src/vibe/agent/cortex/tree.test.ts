@@ -11,16 +11,28 @@ import "server-only";
 
 import { and, eq, like } from "drizzle-orm";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
+import {
+  DefaultFolderId,
+  makeHeadlessContext,
+} from "next-vibe/core/execution-context";
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
+import { createEndpointLogger } from "next-vibe/logger/server";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { getLocaleRootsSync } from "./_shared/roots";
 import { cortexNodes } from "./db";
 import listEndpoint from "./list/definition";
 import mkdirEndpoint from "./mkdir/definition";
+import searchEndpoint from "./search/definition";
+import { cortexFragment } from "./system-prompt";
 import treeEndpoint, { type CortexTreeResponseOutput } from "./tree/definition";
+import { scopedTranslation as treeTranslation } from "./tree/i18n";
+import { CortexTreeRepository } from "./tree/repository";
+import { countFiles, indexPath, listFolder } from "./workspace-index";
 import writeEndpoint from "./write/definition";
 
 const TEST_PREFIX = "/documents/tree-test";
@@ -231,6 +243,126 @@ describe("Cortex Tree E2E", () => {
     for (const entry of fileEntries) {
       expect(res.data.tree).toContain(entry.name);
     }
+  });
+
+  it("tree, list, search and prompt agree on every root", async () => {
+    // T-169: the tree said /memories was "(empty)" while files were in it.
+    const file = "/memories/tree-test-agreement/quokkaindex.md";
+    await writeFile(file, "quokkaindex: the memory every view has to know");
+    const scope = { userId: user.id, locale: defaultLocale, isAdmin: true };
+    try {
+      const [root, search, prompt] = await Promise.all([
+        getTree("/", 1),
+        sendTestRequest({
+          toolExecutionContext: undefined,
+          endpoint: searchEndpoint.GET,
+          data: { query: "quokkaindex", path: "/memories", maxResults: 10 },
+          user,
+        }),
+        cortexFragment.build({
+          user,
+          locale: defaultLocale,
+          logger: createEndpointLogger(false, defaultLocale),
+          rootFolderId: DefaultFolderId.PRIVATE,
+          subFolderId: null,
+          skillId: null,
+          isIncognito: false,
+          isExposedFolder: false,
+          subAgentDepth: 0,
+          threadlessPreview: true,
+          toolExecutionContext: makeHeadlessContext(undefined, undefined, "UTC"),
+        }),
+      ]);
+      if (!root.success || !search.success) {
+        expect.unreachable("tree or search failed");
+      }
+      expect(search.data.results.map((hit) => hit.resultPath)).toContain(file);
+      for (const path of [
+        "/documents",
+        "/memories",
+        "/threads",
+        "/skills",
+        "/favorites",
+        "/tasks",
+        "/uploads",
+        "/searches",
+        "/gens",
+      ]) {
+        const index = await indexPath(scope, path);
+        const files = countFiles(index.entries);
+        const [tree, list] = await Promise.all([
+          getTree(path, 8),
+          sendTestRequest({
+            toolExecutionContext: undefined,
+            endpoint: listEndpoint.GET,
+            data: { path },
+            user,
+          }),
+        ]);
+        if (!tree.success || !list.success) {
+          expect.unreachable(`tree or list failed for ${path}`);
+        }
+        expect(tree.data.totalFiles, path).toBe(files);
+        expect(list.data.total, path).toBe(
+          (await listFolder(scope, path)).entries.length,
+        );
+        // "(empty)" is only ever said of a folder with nothing in it.
+        const line = root.data.tree
+          .split("\n")
+          .find((row) => row.includes(` ${path.slice(1)}/ `));
+        expect(line?.endsWith("(empty)"), `${path}: ${line}`).toBe(
+          index.entries.length === 0,
+        );
+        const shown = new RegExp(`${path.slice(1)}/ \\((\\d+)`).exec(prompt ?? "");
+        if (["/documents", "/memories", "/skills", "/tasks", "/favorites"].includes(path)) {
+          expect(Number(shown?.[1] ?? 0), `prompt ${path}`).toBe(files);
+        }
+      }
+    } finally {
+      await db
+        .delete(cortexNodes)
+        .where(
+          and(
+            eq(cortexNodes.userId, user.id),
+            like(cortexNodes.path, "/memories/tree-test-agreement%"),
+          ),
+        );
+    }
+  });
+
+  it("lists a file whose folder has no row of its own", async () => {
+    const folder = `${TEST_PREFIX}/implied`;
+    await writeFile(`${folder}/deep/orphan.md`, "x");
+    await db
+      .delete(cortexNodes)
+      .where(
+        and(
+          eq(cortexNodes.userId, user.id),
+          eq(cortexNodes.path, `${folder}/deep`),
+        ),
+      );
+    const res = await getTree(folder, 3);
+    expect(res.success && res.data.tree).toContain("orphan.md");
+    expect(res.success && res.data.totalFiles).toBe(1);
+  });
+
+  it("reads a localized root like the canonical one", async () => {
+    const { documents } = getLocaleRootsSync("de-DE");
+    const scope = { userId: user.id, locale: "de-DE" as const, isAdmin: true };
+    const canonical = await indexPath(scope, "/documents");
+    expect(documents).not.toBe("/documents");
+    const res = await CortexTreeRepository.getTree({
+      userId: user.id,
+      user,
+      locale: "de-DE",
+      path: documents,
+      maxDepth: 2,
+      logger: createEndpointLogger(false, "de-DE"),
+      t: treeTranslation.scopedT("de-DE").t,
+    });
+    expect(res.success && res.data.totalFiles).toBe(
+      countFiles(canonical.entries),
+    );
   });
 
   it("renders an empty tree for a non-existent native path", async () => {

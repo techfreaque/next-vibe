@@ -164,8 +164,7 @@ export async function loadProjectContext(
               eq(cortexNodes.isDeleted, false),
             ),
           )
-          .orderBy(asc(cortexNodes.path))
-          .limit(100);
+          .orderBy(asc(cortexNodes.path));
         for (const r of rows) {
           const content = r.content ?? "";
           files.push({
@@ -424,7 +423,6 @@ export class FolderProjectRepository {
               ),
             )
             .orderBy(asc(cortexNodes.path))
-            .limit(100)
         : [];
       return success({
         folderName: folder.name,

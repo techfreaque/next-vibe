@@ -44,6 +44,10 @@ export const translations: typeof enTranslations = {
         updatedAt: { content: "Aktualizované" },
       },
       total: { text: "Nájdené" },
+      complete: {
+        text: "Úplný zoznam",
+        partial: "Vyhovuje viac súborov",
+      },
       searchMode: { text: "Režim" },
     },
     errors: {

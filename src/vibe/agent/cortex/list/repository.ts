@@ -16,22 +16,19 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
  */
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { CortexNodeType, CortexProtectionMode } from "../enum";
+import { CortexProtectionMode } from "../enum";
 import {
-  basename,
   DOCUMENTS_PREFIX,
-  getMountPrefix,
   getNode,
-  getRemovedTemplatePaths,
   isValidPath,
   isVirtualWritable,
   isWritablePath,
-  listChildren,
   MEMORIES_PREFIX,
   normalizePath,
   normalizeToCanonicalPath,
   VIRTUAL_MOUNTS,
 } from "../repository";
+import { listFolder } from "../workspace-index";
 import type { CortexListResponseOutput } from "./definition";
 import type { CortexListT } from "./i18n";
 
@@ -102,148 +99,36 @@ export class CortexListRepository {
           writable,
           entries,
           total: entries.length,
+          complete: true,
         });
       }
 
-      const mountPrefix = getMountPrefix(path, locale);
-
-      // Virtual mount listing
-      if (mountPrefix && !isWritablePath(path, locale)) {
-        const isAdmin =
-          !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN);
-        const { resolveVirtualList } = await import("../mounts/resolver");
-        const rawEntries = await resolveVirtualList(
-          userId,
-          path,
-          mountPrefix,
-          isAdmin,
-        );
-        const entries: CortexListResponseOutput["entries"] = rawEntries.map(
-          (e) => ({
-            name: e.name,
-            entryPath: e.path,
-            nodeType: e.nodeType,
-            size: e.size,
-            updatedAt: new Date(e.updatedAt),
-          }),
-        );
-        return success({
-          responsePath: path,
-          writable,
-          entries,
-          total: entries.length,
-        });
-      }
-
-      // Document workspace listing
-      const [currentNode, nodes] = await Promise.all([
-        getNode(userId, path),
-        listChildren(userId, path),
+      const isAdmin =
+        !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN);
+      const [currentNode, listing] = await Promise.all([
+        isWritablePath(path, locale) ? getNode(userId, path) : null,
+        listFolder({ userId, locale, isAdmin }, path),
       ]);
-      const entries: CortexListResponseOutput["entries"] = nodes.map(
-        (node) => ({
-          name: basename(node.path),
-          entryPath: node.path,
-          nodeType: node.nodeType === CortexNodeType.DIR ? "dir" : "file",
-          size: node.size,
-          updatedAt: node.updatedAt,
-          protectionMode: node.protectionMode,
+      const entries: CortexListResponseOutput["entries"] = listing.entries.map(
+        (entry) => ({
+          name: entry.name,
+          entryPath: entry.path,
+          nodeType: entry.nodeType,
+          size: entry.size,
+          updatedAt: entry.updatedAt,
+          protectionMode: entry.protectionMode,
         }),
       );
-
-      // Overlay virtual template files/dirs for /memories and /documents paths
-      // All template paths and input paths are canonical at this point.
-      const {
-        getMemoryTemplates,
-        getDocumentTemplates,
-        getDefaultDocumentDirs,
-      } = await import("../seeds/templates");
-      const existingPaths = new Set(entries.map((e) => e.entryPath));
-      // Templates the user deleted or moved away leave tombstones: skip them.
-      const removed = await getRemovedTemplatePaths(userId);
-      const notRemoved = (item: { path: string }): boolean =>
-        !removed.has(item.path);
-      const now = new Date();
-      const normalizedDir = path.endsWith("/") ? path.slice(0, -1) : path;
-
-      if (path.startsWith(MEMORIES_PREFIX)) {
-        const templates = getMemoryTemplates(locale).filter(notRemoved);
-        for (const item of templates) {
-          if (!item.path.startsWith(`${normalizedDir}/`)) {
-            continue;
-          }
-          const relative = item.path.slice(normalizedDir.length + 1);
-          const firstSegment = relative.split("/")[0];
-          if (relative.includes("/")) {
-            // Synthesize a dir entry for the immediate subfolder
-            const dirPath = `${normalizedDir}/${firstSegment}`;
-            if (!existingPaths.has(dirPath)) {
-              existingPaths.add(dirPath);
-              entries.push({
-                name: firstSegment,
-                entryPath: dirPath,
-                nodeType: "dir",
-                size: null,
-                updatedAt: now,
-              });
-            }
-            continue;
-          }
-          if (existingPaths.has(item.path)) {
-            continue;
-          }
-          entries.push({
-            name: basename(item.path),
-            entryPath: item.path,
-            nodeType: "file",
-            size: Buffer.byteLength(item.content, "utf8"),
-            updatedAt: now,
-          });
-        }
-      } else if (path.startsWith(DOCUMENTS_PREFIX)) {
-        const docTemplates = getDocumentTemplates(locale).filter(notRemoved);
-        // Document templates live at /documents/templates/*
-        const templatesSubdir = "/documents/templates";
-        if (path === templatesSubdir) {
-          // Inject virtual document template files
-          for (const item of docTemplates) {
-            if (existingPaths.has(item.path)) {
-              continue;
-            }
-            entries.push({
-              name: basename(item.path),
-              entryPath: item.path,
-              nodeType: "file",
-              size: Buffer.byteLength(item.content, "utf8"),
-              updatedAt: now,
-            });
-          }
-        } else if (path === DOCUMENTS_PREFIX) {
-          // Inject virtual subdirs for /documents/ root
-          const templateDirs =
-            getDefaultDocumentDirs(locale).filter(notRemoved);
-          for (const dir of templateDirs) {
-            if (!existingPaths.has(dir.path)) {
-              existingPaths.add(dir.path);
-              entries.push({
-                name: basename(dir.path),
-                entryPath: dir.path,
-                nodeType: "dir",
-                size: null,
-                updatedAt: now,
-              });
-            }
-          }
-        }
-      }
 
       return success({
         responsePath: path,
         writable,
-        protectionMode:
-          currentNode?.protectionMode ?? CortexProtectionMode.NONE,
+        protectionMode: isWritablePath(path, locale)
+          ? (currentNode?.protectionMode ?? CortexProtectionMode.NONE)
+          : undefined,
         entries,
         total: entries.length,
+        complete: listing.complete,
       });
     } catch (error) {
       logger.error("Cortex list failed", parseError(error), { path });

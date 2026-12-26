@@ -5,17 +5,7 @@ import "server-only";
  * Exposes AI-generated media (images, audio, video) as markdown files
  * at /gens/<type>/<YYYY-MM>/<prompt-slug>-<id>.md.
  */
-import {
-  and,
-  count,
-  desc,
-  eq,
-  isNotNull,
-  ne,
-  or,
-  type SQL,
-  sql,
-} from "drizzle-orm";
+import { and, desc, eq, isNotNull, ne, or, type SQL, sql } from "drizzle-orm";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { db } from "next-vibe/database";
 import { z } from "zod";
@@ -35,7 +25,11 @@ import {
 } from "../../chat/storage/video-result-filter";
 import { studioGenerations } from "../../media-studio/db";
 import { VIDEO_GEN_ALIAS } from "../../video-generation/constants";
-import type { VirtualListEntry, VirtualReadResult } from "./resolver";
+import type {
+  LiveMountIndex,
+  VirtualListEntry,
+  VirtualReadResult,
+} from "./resolver";
 
 /**
  * Generation tool names and their media types
@@ -129,11 +123,14 @@ function studioVideoFilter(userId: string): SQL | undefined {
   );
 }
 
+/** Newest messages and Studio videos one listing reads per type. */
+const GEN_SCAN_LIMIT = 500;
+
 async function loadUserGens(
   userId: string,
   type: GenType,
   id?: string,
-): Promise<GenRow[]> {
+): Promise<{ gens: GenRow[]; complete: boolean }> {
   const chat = db
     .select({
       id: chatMessages.id,
@@ -151,7 +148,7 @@ async function loadUserGens(
       ),
     )
     .orderBy(desc(chatMessages.createdAt))
-    .limit(500);
+    .limit(GEN_SCAN_LIMIT);
 
   const studio =
     type === "video"
@@ -171,7 +168,7 @@ async function loadUserGens(
             ),
           )
           .orderBy(desc(studioGenerations.createdAt))
-          .limit(500)
+          .limit(GEN_SCAN_LIMIT)
       : [];
   const [rows, studioRows] = await Promise.all([chat, studio]);
   const chatGens = rows.flatMap((row): GenRow[] => {
@@ -228,9 +225,13 @@ async function loadUserGens(
         ]
       : [],
   );
-  return [...chatGens, ...studioGens]
-    .toSorted((a, b) => b.generatedAt.getTime() - a.generatedAt.getTime())
-    .slice(0, 500);
+  return {
+    gens: [...chatGens, ...studioGens].toSorted(
+      (a, b) => b.generatedAt.getTime() - a.generatedAt.getTime(),
+    ),
+    complete:
+      rows.length < GEN_SCAN_LIMIT && studioRows.length < GEN_SCAN_LIMIT,
+  };
 }
 
 /**
@@ -269,7 +270,9 @@ async function findGen(userId: string, path: string): Promise<GenRow | null> {
   if (!uuidMatch) {
     return null;
   }
-  const [gen] = await loadUserGens(userId, typeSegment, uuidMatch[1]);
+  const {
+    gens: [gen],
+  } = await loadUserGens(userId, typeSegment, uuidMatch[1]);
   return gen ?? null;
 }
 
@@ -351,103 +354,53 @@ export async function readGenPath(
   };
 }
 
-/**
- * List gens at a virtual path
- */
-export async function listGenPath(
-  userId: string,
-  path: string,
-): Promise<VirtualListEntry[]> {
-  if (path === "/gens") {
-    // Return type folders that have content
-    return GEN_TYPE_FOLDERS.map((folder) => ({
-      name: folder,
-      path: `/gens/${folder}`,
-      nodeType: "dir" as const,
+/** Every generation of the user, newest first, in type and month folders. */
+export async function indexGens(userId: string): Promise<LiveMountIndex> {
+  const loaded = await Promise.all(
+    GEN_TYPE_FOLDERS.map(async (type) => ({
+      type,
+      ...(await loadUserGens(userId, type)),
+    })),
+  );
+  const now = new Date().toISOString();
+  const folders: VirtualListEntry[] = [];
+  const files: VirtualListEntry[] = [];
+  for (const { type, gens } of loaded) {
+    folders.push({
+      name: type,
+      path: `/gens/${type}`,
+      nodeType: "dir",
       size: null,
-      updatedAt: new Date().toISOString(),
-    }));
-  }
-
-  const segments = path.split("/").filter(Boolean);
-
-  // /gens/<type>
-  if (segments.length === 2) {
-    const typeSegment = segments[1];
-    if (!typeSegment || !isGenType(typeSegment)) {
-      return [];
-    }
-
-    const typeGens = await loadUserGens(userId, typeSegment);
-
-    // Group by month
-    const monthSet = new Set<string>();
-    const monthUpdated = new Map<string, Date>();
-    for (const g of typeGens) {
-      const month = toMonthFolder(g.generatedAt);
-      monthSet.add(month);
-      const existing = monthUpdated.get(month);
-      if (!existing || g.generatedAt > existing) {
-        monthUpdated.set(month, g.generatedAt);
-      }
-    }
-
-    return [...monthSet]
-      .toSorted()
-      .toReversed()
-      .map((month) => ({
-        name: month,
-        path: `/gens/${typeSegment}/${month}`,
-        nodeType: "dir" as const,
-        size: null,
-        updatedAt: (monthUpdated.get(month) ?? new Date()).toISOString(),
-      }));
-  }
-
-  // /gens/<type>/<YYYY-MM>
-  if (segments.length === 3) {
-    const typeSegment = segments[1];
-    const monthSegment = segments[2];
-    if (
-      !typeSegment ||
-      !isGenType(typeSegment) ||
-      !monthSegment ||
-      !/^\d{4}-\d{2}$/.test(monthSegment)
-    ) {
-      return [];
-    }
-
-    const allGens = await loadUserGens(userId, typeSegment);
-    const monthGens = allGens.filter(
-      (g) => toMonthFolder(g.generatedAt) === monthSegment,
-    );
-
-    return monthGens.map((g) => {
-      const slug = `${slugify(g.prompt)}-${g.id}`;
-      return {
-        name: `${slug}.md`,
-        path: `/gens/${typeSegment}/${monthSegment}/${slug}.md`,
-        nodeType: "file" as const,
-        size: null,
-        updatedAt: g.generatedAt.toISOString(),
-      };
+      updatedAt: now,
     });
+    const months = new Set<string>();
+    for (const gen of gens) {
+      const month = toMonthFolder(gen.generatedAt);
+      const updatedAt = gen.generatedAt.toISOString();
+      if (!months.has(month)) {
+        months.add(month);
+        folders.push({
+          name: month,
+          path: `/gens/${type}/${month}`,
+          nodeType: "dir",
+          size: null,
+          updatedAt,
+        });
+      }
+      const slug = `${slugify(gen.prompt)}-${gen.id}`;
+      files.push({
+        name: `${slug}.md`,
+        path: `/gens/${type}/${month}/${slug}.md`,
+        nodeType: "file",
+        size: null,
+        updatedAt,
+      });
+    }
   }
-
-  return [];
-}
-
-export function generationCountExpression(userId: string): SQL {
-  const chat = db
-    .select({ total: count() })
-    .from(chatMessages)
-    .innerJoin(chatThreads, eq(chatMessages.threadId, chatThreads.id))
-    .where(chatGenFilter(userId));
-  const studio = db
-    .select({ total: count() })
-    .from(studioGenerations)
-    .where(studioVideoFilter(userId));
-  return sql`(${chat}) + (${studio})`;
+  return {
+    entries: [...folders, ...files],
+    complete: loaded.every((entry) => entry.complete),
+  };
 }
 
 export function generationExistsExpression(userId: string): SQL {
@@ -463,14 +416,4 @@ export function generationExistsExpression(userId: string): SQL {
     .where(studioVideoFilter(userId))
     .limit(1);
   return sql`EXISTS (${studio}) OR EXISTS (${chat})`;
-}
-
-/** Get the number of available media generations across chats and Studio. */
-export async function getGenCounts(
-  userId: string,
-): Promise<{ total: number; byType: Record<string, number> }> {
-  const { rows } = await db.execute<{ total: string | number }>(
-    sql`SELECT ${generationCountExpression(userId)} AS total`,
-  );
-  return { total: Number(rows[0]?.total ?? 0), byType: {} };
 }

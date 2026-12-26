@@ -24,11 +24,14 @@ import { cosineSimilarity } from "../_shared/vector-utils";
 import { cortexNodes } from "../db";
 import { CortexCreditFeature, CortexNodeType } from "../enum";
 import {
-  escapeLikePattern,
-  getRemovedTemplatePaths,
+  getMountPrefix,
+  getVirtualTemplateEntries,
+  isNativePath,
   isValidPath,
   normalizePath,
+  normalizeToCanonicalPath,
 } from "../repository";
+import { atOrUnderPath, indexLiveRoot, isLiveRoot } from "../workspace-index";
 import type { CortexSearchResponseOutput } from "./definition";
 import type { CortexSearchT } from "./i18n";
 
@@ -59,7 +62,7 @@ export class CortexSearchRepository {
     /** Fixture chain of the calling stream — the embedding call binds it. */
     toolExecutionContext: ToolExecutionContext;
   }): Promise<ResponseType<CortexSearchResponseOutput>> {
-    const path = normalizePath(rawPath);
+    const path = normalizeToCanonicalPath(normalizePath(rawPath), locale);
 
     if (!isValidPath(path)) {
       return fail({
@@ -88,10 +91,8 @@ export class CortexSearchRepository {
                 toolExecutionContext,
               )
             : Promise.resolve([]),
-          // Tasks virtual mount (not in cortexNodes)
-          shouldSearchVirtual(path)
-            ? runVirtualSearch(userId, query, maxResults)
-            : Promise.resolve([]),
+          // Roots without index rows of their own (tasks, favorites)
+          runVirtualSearch(userId, query, path, maxResults),
           // Template files (not in DB)
           shouldSearchTemplates(path)
             ? runTemplateSearch(userId, query, path, locale, maxResults)
@@ -102,13 +103,17 @@ export class CortexSearchRepository {
         vectorResults.length > 0 ? "hybrid" : "keyword";
 
       // Merge DB results (FTS + vector), then append virtual/template hits
-      const merged = mergeResults(
-        ftsResults,
-        vectorResults,
-        virtualResults,
-        templateResults,
-        maxResults,
+      const found = await keepExisting(
+        userId,
+        locale,
+        mergeResults(
+          ftsResults,
+          vectorResults,
+          virtualResults,
+          templateResults,
+        ),
       );
+      const merged = found.slice(0, maxResults);
 
       // Resolve excerpts from source for virtual-mount hits whose index row has
       // no content (only the final top-N, so source reads stay bounded).
@@ -118,6 +123,8 @@ export class CortexSearchRepository {
         responseQuery: query,
         results,
         total: results.length,
+        complete:
+          found.length <= maxResults && ftsResults.length < maxResults * 2,
         searchMode,
       });
     } catch (error) {
@@ -175,9 +182,7 @@ async function runFtsSearch(
   ];
 
   if (path !== "/") {
-    conditions.push(
-      sql`${cortexNodes.path} LIKE ${`${escapeLikePattern(path)}%`} ESCAPE ${"\\"}`,
-    );
+    conditions.push(atOrUnderPath(cortexNodes.path, path));
   }
 
   const rows = await db
@@ -249,9 +254,7 @@ async function runVectorSearch(
   ];
 
   if (path !== "/") {
-    conditions.push(
-      sql`${cortexNodes.path} LIKE ${`${escapeLikePattern(path)}%`} ESCAPE ${"\\"}`,
-    );
+    conditions.push(atOrUnderPath(cortexNodes.path, path));
   }
 
   // PGlite has no pgvector `<=>` operator (the column is plain text there):
@@ -321,7 +324,6 @@ async function resolveExcerpts(
   results: CortexSearchResponseOutput["results"],
   locale: CountryLanguage,
 ): Promise<CortexSearchResponseOutput["results"]> {
-  const { getMountPrefix, isNativePath } = await import("../repository");
   const { resolveVirtualRead } = await import("../mounts/resolver");
 
   return Promise.all(
@@ -349,12 +351,71 @@ async function resolveExcerpts(
   );
 }
 
-/** Whether tasks virtual mount should be searched (tasks not synced to cortexNodes) */
-function shouldSearchVirtual(path: string): boolean {
-  if (path === "/") {
-    return true;
+/**
+ * Only results that exist, under the path the listings use. The search rows of
+ * chats, uploads and generations are written once and keep the old name after
+ * a rename, so one chat could be found under several paths, or under one that
+ * is gone. The id in the path decides which entry is meant.
+ */
+async function keepExisting(
+  userId: string,
+  locale: CountryLanguage,
+  hits: CortexSearchResponseOutput["results"],
+): Promise<CortexSearchResponseOutput["results"]> {
+  const roots = new Set(
+    hits.flatMap((hit) => {
+      const root = getMountPrefix(hit.resultPath, locale);
+      return root !== null && isLiveRoot(root) ? [root] : [];
+    }),
+  );
+  if (roots.size === 0) {
+    return hits;
   }
-  return path.startsWith("/tasks");
+  const indexes = new Map(
+    await Promise.all(
+      [...roots].map(async (root) => {
+        const { entries, complete } = await indexLiveRoot(userId, root);
+        const byKey = new Map(
+          entries
+            .filter((entry) => entry.nodeType === "file")
+            .flatMap((entry): [string, string][] => [
+              [entry.path.replace(/\.md$/, ""), entry.path],
+              [entryKey(entry.path), entry.path],
+            ]),
+        );
+        return [root, { byKey, complete }] as const;
+      }),
+    ),
+  );
+  const seen = new Set<string>();
+  return hits.flatMap((hit) => {
+    const root = getMountPrefix(hit.resultPath, locale);
+    const index =
+      root !== null && isLiveRoot(root) ? indexes.get(root) : undefined;
+    const resultPath = index
+      ? (index.byKey.get(hit.resultPath.replace(/\.md$/, "")) ??
+        index.byKey.get(entryKey(hit.resultPath)) ??
+        // Older than the listing reads: still there, keep it as found.
+        (index.complete ? null : hit.resultPath))
+      : hit.resultPath;
+    if (resultPath === null || seen.has(resultPath)) {
+      return [];
+    }
+    seen.add(resultPath);
+    return [{ ...hit, resultPath }];
+  });
+}
+
+/**
+ * What stays the same when a chat is renamed or moved: the id and whatever
+ * follows it (the file name of an upload). Without an id, the whole path.
+ */
+function entryKey(path: string): string {
+  const key =
+    /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?:\/[^/]*)?$/i.exec(
+      path.replace(/\.md$/, ""),
+    );
+  return key ? key[0].toLowerCase() : path;
 }
 
 /** Whether template files should be included */
@@ -366,13 +427,13 @@ function shouldSearchTemplates(path: string): boolean {
 }
 
 /**
- * Direct DB search across tasks virtual mount.
- * Searches, uploads, and gens are synced to cortexNodes on creation
- * so they're found by the FTS+vector search above without extra queries.
+ * Tasks by title and description, favorites by name. Both are read from their
+ * own tables; searches, uploads, gens, skills and threads have index rows.
  */
 async function runVirtualSearch(
   userId: string,
   query: string,
+  path: string,
   limit: number,
 ): Promise<
   {
@@ -383,17 +444,29 @@ async function runVirtualSearch(
     source: "fts" | "vector";
   }[]
 > {
-  const taskHits = await import("../mounts/tasks")
-    .then((m) => m.searchTasks(userId, query, limit).catch(() => []))
-    .catch(() => []);
-
-  return taskHits.map((hit) => ({
-    path: hit.path,
-    excerpt: hit.excerpt,
-    score: 0.6,
-    updatedAt: hit.updatedAt,
-    source: "fts" as const,
-  }));
+  const covers = (root: string): boolean =>
+    path === "/" || path === root || path.startsWith(`${root}/`);
+  const [taskHits, favorites] = await Promise.all([
+    covers("/tasks")
+      ? import("../mounts/tasks").then((m) =>
+          m.searchTasks(userId, query, limit),
+        )
+      : [],
+    covers("/favorites")
+      ? indexLiveRoot(userId, "/favorites").then((index) => index.entries)
+      : [],
+  ]);
+  const needle = query.toLowerCase();
+  return [
+    ...taskHits,
+    ...favorites
+      .filter((entry) => entry.name.toLowerCase().includes(needle))
+      .map((entry) => ({
+        path: entry.path,
+        excerpt: "",
+        updatedAt: entry.updatedAt,
+      })),
+  ].map((hit) => ({ ...hit, score: 0.6, source: "fts" as const }));
 }
 
 /**
@@ -414,13 +487,16 @@ async function runTemplateSearch(
     source: "fts" | "vector";
   }[]
 > {
-  const { getAllTemplates } = await import("../seeds/templates");
   const lq = query.toLowerCase();
-  // Templates the user deleted or moved away leave tombstones: skip them.
-  const removed = await getRemovedTemplatePaths(userId);
-  const templates = getAllTemplates(locale).filter(
-    (tpl) => !removed.has(tpl.path),
-  );
+  // Only templates that still stand for the file: one the user wrote, moved
+  // or deleted is found (or not) by its own row.
+  const templates = (
+    await Promise.all(
+      (path === "/" ? ["/memories", "/documents"] : [path]).map((root) =>
+        getVirtualTemplateEntries(userId, locale, root),
+      ),
+    )
+  ).flat();
   const now = new Date();
   const results: {
     path: string;
@@ -431,7 +507,7 @@ async function runTemplateSearch(
   }[] = [];
 
   for (const tpl of templates) {
-    if (path !== "/" && !tpl.path.startsWith(path)) {
+    if (tpl.content === null) {
       continue;
     }
     const text = `${tpl.path} ${tpl.content}`.toLowerCase();
@@ -486,7 +562,6 @@ function mergeResults(
     updatedAt: Date;
     source: "fts" | "vector";
   }[],
-  limit: number,
 ): CortexSearchResponseOutput["results"] {
   const resultMap = new Map<
     string,
@@ -530,8 +605,7 @@ function mergeResults(
         ) / 100,
       updatedAt: data.updatedAt,
     }))
-    .toSorted((a, b) => b.score - a.score)
-    .slice(0, limit);
+    .toSorted((a, b) => b.score - a.score);
 
   // Append virtual and template results (dedup against DB results)
   const seen = new Set(combined.map((r) => r.resultPath));
@@ -548,5 +622,5 @@ function mergeResults(
     });
   }
 
-  return combined.slice(0, limit);
+  return combined;
 }

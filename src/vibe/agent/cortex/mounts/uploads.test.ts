@@ -3,6 +3,8 @@ import { afterAll, beforeAll, expect, it, mock } from "bun:test";
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
 
+import type { WorkspaceEntry } from "../workspace-index";
+
 const pg = new PGlite();
 const queries: string[] = [];
 const db = drizzle(pg, {
@@ -18,6 +20,20 @@ const owner = "c8d910af-b361-4b3d-9374-e894d0a17929";
 const otherUser = "bc23e53d-cfb2-4023-b73e-92c384f90e2e";
 const threadId = "eb3a8c4c-de39-4d30-baad-fa32f10d555e";
 const context = "Saved message context. ".repeat(90);
+
+async function uploadCount(userId: string): Promise<number> {
+  const { countFiles, indexLiveRoot } = await import("../workspace-index");
+  return countFiles((await indexLiveRoot(userId, "/uploads")).entries);
+}
+
+async function listUploads(
+  userId: string,
+  path: string,
+): Promise<WorkspaceEntry[]> {
+  const { listFolder } = await import("../workspace-index");
+  return (await listFolder({ userId, locale: "en-US", isAdmin: false }, path))
+    .entries;
+}
 
 beforeAll(async () => {
   await pg.exec(`
@@ -65,22 +81,22 @@ it("counts only arrays across owned messages, including legacy inline uploads", 
     "INSERT INTO chat_messages (thread_id, metadata) VALUES ($1, '{}'), ($1, '{\"attachments\":null}'), ($1, '{\"attachments\":[]}')",
     [threadId],
   );
-  const { getUploadCounts } = await import("./uploads");
-  expect((await getUploadCounts(owner)).total).toBe(3);
-  expect((await getUploadCounts(otherUser)).total).toBe(0);
+  // The third attachment holds no data: it is not listed, so it is not counted.
+  expect(await uploadCount(owner)).toBe(2);
+  expect(await uploadCount(otherUser)).toBe(0);
 });
 
 it("lists legacy and hosted uploads using attachment summaries", async () => {
-  const { listUploadPath, readUploadPath } = await import("./uploads");
+  const { readUploadPath } = await import("./uploads");
   const path = `/uploads/documents/sample-thread-${threadId}`;
-  const files = await listUploadPath(owner, path);
+  const files = await listUploads(owner, path);
   expect(files.map(({ name, size }) => [name, size])).toEqual([
     ["legacy-pdf.md", 196_608],
     ["hosted-pdf.md", 256],
   ]);
   expect(queries.at(-1)).toContain("'hasData'");
   expect(queries.at(-1)).not.toContain('"chat_messages"."content"');
-  expect(await listUploadPath(otherUser, path)).toEqual([]);
+  expect(await listUploads(otherUser, path)).toEqual([]);
 
   const embedded = await readUploadPath(owner, `${path}/legacy-pdf.md`);
   expect(embedded?.content).toContain("embedded: true");
@@ -168,8 +184,7 @@ it("reports an unresolved upload using the owner-scoped attachment lookup", asyn
 });
 
 it("serves the listed Cortex image when its inline filename contains a browser copy suffix", async () => {
-  const { listUploadPath, resolveUploadAttachmentUrl } =
-    await import("./uploads");
+  const { resolveUploadAttachmentUrl } = await import("./uploads");
   const { readInlineThreadImage } =
     await import("../../chat/storage/inline-image");
   const messageId = crypto.randomUUID();
@@ -192,7 +207,7 @@ it("serves the listed Cortex image when its inline filename contains a browser c
     ],
   );
   const dir = `/uploads/images/sample-thread-${threadId}`;
-  const files = await listUploadPath(owner, dir);
+  const files = await listUploads(owner, dir);
   const legacyPath = files.find((entry) =>
     entry.name.startsWith(legacyName.slice(0, 36)),
   )?.path;
