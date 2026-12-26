@@ -62,6 +62,7 @@ import {
   runBoundedRestart,
   shouldSkipRedundantNitroReload,
 } from "./dev-hmr-stability";
+import { batchEnvironmentSsrImports } from "./dev-ssr-import-batch";
 import { resolveSsrHmrTargets } from "./dev-ssr-require";
 import {
   createDevTransformRecovery,
@@ -2124,6 +2125,9 @@ class ViteCompiler {
             configureServer(srv) {
               for (const environment of Object.values(srv.environments)) {
                 transformRecovery.track(environment);
+                if (environment.config.consumer === "server") {
+                  batchEnvironmentSsrImports(environment);
+                }
               }
               // Intercept /@tanstack-start/styles.css before TanStack's handler.
               // CSS is declared via head() ?url link - this bundle is redundant.
