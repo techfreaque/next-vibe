@@ -20,7 +20,6 @@ import {
   httpRefusalMetadata,
   isScriptShapedCookieApiCaller,
   publicApiDocsUrl,
-  refusalOccurrenceEvidence,
 } from "../../logger/http-refusal";
 import {
   PAGE_BUILD_HEADER_NAME,
@@ -32,6 +31,7 @@ import {
   httpCallerForLogger,
   httpFailureSource,
   httpRefusalForLogger,
+  httpRefusalOccurrenceForLogger,
   securityClientIp,
 } from "../../logger/security-event";
 import type { EndpointLogger } from "../../logger/types";
@@ -377,8 +377,10 @@ export function wrapErrorResponse(
     // Signals of this occurrence for the row's recent_evidence ring.
     ...(refusedCaller &&
       request && {
-        occurrenceEvidence: refusalOccurrenceEvidence(
+        occurrenceEvidence: httpRefusalOccurrenceForLogger(
+          logger,
           refusedCaller,
+          source?.stage ?? null,
           request.headers,
         ),
       }),

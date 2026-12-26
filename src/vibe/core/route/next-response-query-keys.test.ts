@@ -230,6 +230,7 @@ it("reports one schema refusal with the authenticated caller and preserves the 4
         "x-forwarded-for": "bad-address",
         "x-real-ip": "2001:db8::1",
         "user-agent": "Mozilla/5.0 Edg/100.0",
+        "sec-ch-ua": "test-client-hint",
         [PAGE_BUILD_HEADER_NAME]: "saved-page",
       },
     },
@@ -282,6 +283,10 @@ it("reports one schema refusal with the authenticated caller and preserves the 4
         reportedPageBuildId: "saved-page",
       }),
       receivedKeys: "page",
+      occurrenceEvidence: expect.objectContaining({
+        stage: "request-validation",
+        clientHints: true,
+      }),
     }),
   );
 });

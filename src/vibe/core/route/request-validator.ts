@@ -11,11 +11,11 @@ import { z } from "zod";
 import {
   emptyApiKeyBodyRejectionOutcome,
   foreignScriptRejectionOutcome,
-  refusalOccurrenceEvidence,
 } from "../../logger/http-refusal";
 import {
   httpCallerForLogger,
   httpRefusalForLogger,
+  httpRefusalOccurrenceForLogger,
   httpValidationEvidence,
   markHttpRefusalReported,
 } from "../../logger/security-event";
@@ -278,12 +278,10 @@ export function validateHandlerRequestData<
       scope: string,
       phase: "rejected" | "exception",
     ): Record<string, LoggerMetadata> => {
+      const stage = phase === "exception" ? `${scope}-exception` : scope;
       const refusal =
         platform === Platform.NEXT_API
-          ? httpRefusalForLogger(
-              logger,
-              phase === "exception" ? `${scope}-exception` : scope,
-            )
+          ? httpRefusalForLogger(logger, stage)
           : undefined;
       refusalReported = refusal !== undefined;
       return {
@@ -291,7 +289,11 @@ export function validateHandlerRequestData<
         ...refusal,
         // Per-occurrence signals for the error row's evidence ring.
         ...(httpCaller && {
-          occurrenceEvidence: refusalOccurrenceEvidence(httpCaller),
+          occurrenceEvidence: httpRefusalOccurrenceForLogger(
+            logger,
+            httpCaller,
+            stage,
+          ),
         }),
       };
     };

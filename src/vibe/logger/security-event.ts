@@ -11,6 +11,7 @@ import {
   type HttpCaller,
   type HttpRefusalLog,
   httpRefusalMetadata,
+  refusalOccurrenceEvidence,
   verifyHttpCallerSession,
 } from "./http-refusal";
 import type { EndpointLogger, LoggerMetadata } from "./types";
@@ -208,6 +209,27 @@ export function httpCallerForLogger(
   return context?.request
     ? describeHttpCaller(context.request, context.identity)
     : undefined;
+}
+
+export function httpRefusalOccurrenceForLogger(
+  logger: EndpointLogger,
+  caller: HttpCaller,
+  stage: string | null,
+  headers?: Headers,
+): Record<string, string | number | boolean | null> {
+  const context = httpRejectionContext.get(logger);
+  const body = context?.bodyEvidence;
+  return {
+    ...refusalOccurrenceEvidence(caller, headers ?? context?.headers),
+    stage,
+    ...(body && {
+      bodyType: body.contentTypeFamily,
+      bodyShape: body.parsedShape,
+      bodyStreamPresent: body.bodyStreamPresent,
+      declaredBodyBytes: body.contentLength,
+      receivedBodyBytes: body.receivedBytes,
+    }),
+  };
 }
 
 export function httpRefusalForLogger(
