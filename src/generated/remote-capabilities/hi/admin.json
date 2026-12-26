@@ -128416,6 +128416,49 @@
           },
           "schemaType": "primitive"
         },
+        "allowSecondReply": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "दूसरे जवाब की अनुमति दें",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "secondReplyReason": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "दूसरा जवाब भेजने की वजह",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "success": {
           "type": "alert",
           "schema": {
@@ -439039,6 +439082,45 @@
           },
           "schemaType": "primitive"
         },
+        "beforeUid": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "इस UID से पहले",
+          "description": "इस UID से पुराने संदेश दिखाएँ। नए संदेश देखने के लिए इसे खाली छोड़ दें।",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "folder": {
           "type": "form_field",
           "fieldType": "select",
@@ -439196,6 +439278,28 @@
           },
           "schemaType": "primitive"
         },
+        "nextBeforeUid": {
+          "type": "text",
+          "label": "अगले पेज की UID सीमा",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": []
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "messages": {
           "type": "container",
           "child": {
@@ -439303,6 +439407,20 @@
               "unread": {
                 "type": "text",
                 "label": "बिना पढ़ा",
+                "schema": {
+                  "def": {
+                    "type": "boolean"
+                  },
+                  "type": "boolean"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "answered": {
+                "type": "text",
+                "label": "जवाब दिया गया",
                 "schema": {
                   "def": {
                     "type": "boolean"
@@ -439711,6 +439829,20 @@
         "unread": {
           "type": "text",
           "label": "बिना पढ़ा",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "answered": {
+          "type": "text",
+          "label": "जवाब दिया गया",
           "schema": {
             "def": {
               "type": "boolean"

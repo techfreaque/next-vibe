@@ -27318,6 +27318,7 @@ const chunk2: EndpointMeta[] = [
               date: "2026-11-07T08:00:00.000Z",
               snippet: "Thanks, looks good.",
               unread: true,
+              answered: false,
             },
           ],
         },
@@ -27397,6 +27398,7 @@ const chunk2: EndpointMeta[] = [
           date: "2026-11-07T08:00:00.000Z",
           messageId: "<abc@example.com>",
           unread: true,
+          answered: false,
           bodyText: "Thanks, looks good.\n",
           attachments: [
             {

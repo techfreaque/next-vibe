@@ -128425,6 +128425,49 @@
           },
           "schemaType": "primitive"
         },
+        "allowSecondReply": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Consenti una seconda risposta",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "secondReplyReason": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Motivo della seconda risposta",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "success": {
           "type": "alert",
           "schema": {
@@ -439052,6 +439095,45 @@
           },
           "schemaType": "primitive"
         },
+        "beforeUid": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Prima di questo UID",
+          "description": "Mostra i messaggi precedenti a questo UID. Lascia vuoto per vedere i più recenti.",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "folder": {
           "type": "form_field",
           "fieldType": "select",
@@ -439209,6 +439291,28 @@
           },
           "schemaType": "primitive"
         },
+        "nextBeforeUid": {
+          "type": "text",
+          "label": "UID limite per la pagina successiva",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": []
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "messages": {
           "type": "container",
           "child": {
@@ -439316,6 +439420,20 @@
               "unread": {
                 "type": "text",
                 "label": "Non letto",
+                "schema": {
+                  "def": {
+                    "type": "boolean"
+                  },
+                  "type": "boolean"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "answered": {
+                "type": "text",
+                "label": "Risposta inviata",
                 "schema": {
                   "def": {
                     "type": "boolean"
@@ -439724,6 +439842,20 @@
         "unread": {
           "type": "text",
           "label": "Non letto",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "answered": {
+          "type": "text",
+          "label": "Risposta inviata",
           "schema": {
             "def": {
               "type": "boolean"
