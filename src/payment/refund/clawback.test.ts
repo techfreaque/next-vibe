@@ -11,7 +11,10 @@ import "server-only";
 import { mock, spyOn } from "bun:test";
 import { and, eq, sql } from "drizzle-orm";
 import { ChatModelId } from "next-vibe/agent/ai-stream/models";
-import { ApiProvider } from "next-vibe/agent/models/models";
+import {
+  ApiProvider,
+  getFreeTierCreditRatio,
+} from "next-vibe/agent/models/models";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes, fail } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
@@ -961,9 +964,15 @@ describe("PaymentClawbackRepository - NOWPayments and Whop packs", () => {
         return;
       }
       const consumed = 153.123456;
-      const firstDebit = await usage(initialBalance.data.free + consumed);
+      // Free credits are exempt from the paid price ramp: they cover more
+      // listed credits than their count.
+      const firstDebit = await usage(
+        initialBalance.data.free /
+          getFreeTierCreditRatio(ApiProvider.NANO_GPT) +
+          consumed,
+      );
       expect(firstDebit.success).toBe(true);
-      expect(await packRemaining(primary.sessionId)).toBeCloseTo(800 - consumed, 6);
+      expect(await packRemaining(primary.sessionId)).toBeCloseTo(800 - consumed, 5);
 
       const empty = await asset("already-refunded", 2);
       const earlierRefund = await PaymentClawbackRepository.reverseCharge(

@@ -8,6 +8,7 @@ import "server-only";
 
 import { and, eq, gt, lt } from "drizzle-orm";
 import { ChatModelId } from "next-vibe/agent/ai-stream/models";
+import { getFreeTierCreditRatio } from "next-vibe/agent/models/models";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import { createEndpointLogger } from "next-vibe/logger/server";
@@ -136,7 +137,8 @@ it("stores the grant reason on pack, grant row and pack-funded usage", async () 
       CreditGrantReason.COMPENSATION,
     );
 
-    // Spend all free credits plus 5 so part of the debit comes from the pack.
+    // Free credits are exempt from the paid price ramp and cover more listed
+    // credits. Spend all of them plus 5 so part of the debit comes from the pack.
     const before = await CreditRepository.getBalance(
       user,
       logger,
@@ -149,7 +151,7 @@ it("stores the grant reason on pack, grant row and pack-funded usage", async () 
     }
     const spent = await CreditRepository.deductCreditsForModelUsage(
       user,
-      before.data.free + 5,
+      before.data.free / getFreeTierCreditRatio() + 5,
       ChatModelId.GPT_5_MINI,
       logger,
       creditsT,
@@ -177,7 +179,10 @@ it("stores the grant reason on pack, grant row and pack-funded usage", async () 
     const fromGrant = usage.filter(
       (row) => row.fundingType === CreditFundingType.ADMIN_GRANT,
     );
-    expect(fromGrant.reduce((sum, row) => sum - row.amount, 0)).toBe(5);
+    expect(fromGrant.reduce((sum, row) => sum - row.amount, 0)).toBeCloseTo(
+      5,
+      5,
+    );
     expect(
       fromGrant.every(
         (row) => row.grantReason === CreditGrantReason.COMPENSATION,

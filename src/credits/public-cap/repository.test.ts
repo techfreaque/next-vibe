@@ -259,6 +259,9 @@ describe("PublicCapRepository", () => {
   });
 
   it("sets a 25,000-credit cap and records charges beyond 10,000 credits", async () => {
+    // Unused hours carry over: after 18:59 UTC this charge no longer fills the
+    // hourly slot, so the test runs at midday.
+    setSystemTime(new Date(new Date().setUTCHours(12, 59, 30, 0)));
     await setRow({ spendToday: 9_999.75 });
     const updated = await PublicCapRepository.updateCap(25_000, logger, t, {
       perLeadCap: 21_000,

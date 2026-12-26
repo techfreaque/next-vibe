@@ -1,5 +1,6 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { ChatModelId } from "next-vibe/agent/ai-stream/models";
+import { getFreeTierCreditRatio } from "next-vibe/agent/models/models";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import { leads, userLeadLinks } from "next-vibe/identity/lead/db";
@@ -77,6 +78,14 @@ afterEach(async () => {
     await db.delete(users).where(inArray(users.id, userIds.splice(0)));
   }
 });
+
+/**
+ * Listed price that takes exactly `free` free credits: the free tier is exempt
+ * from the paid price ramp, so a free debit is smaller than the listed price.
+ */
+function listed(free: number): number {
+  return free / getFreeTierCreditRatio();
+}
 
 async function guest(ip: string, ua: string) {
   const [lead] = await db
@@ -183,10 +192,10 @@ it("shares a single allowance by IPv6 /48 or fingerprint across wallets and char
   const a = await guest(prefix + ":a::1", ua);
   const b = await guest(prefix + ":b::2", crypto.randomUUID());
   const c = await guest("192.0.2.150", ua);
-  async function spend(session: typeof a, cost: number) {
+  async function spend(session: typeof a, free: number) {
     return CreditRepository.deductCreditsForModelUsage(
       { ...session, roles: [...session.roles] },
-      cost,
+      listed(free),
       expensive,
       logger,
       t,
@@ -211,7 +220,10 @@ it("shares a single allowance by IPv6 /48 or fingerprint across wallets and char
   const charge = await spend(c, 2);
   expect(charge).toMatchObject({
     success: true,
-    data: { partialDeduction: true, deducted: 1 },
+    data: {
+      partialDeduction: true,
+      deducted: expect.closeTo(listed(1), 5),
+    },
   });
   expect((await rows(c.leadId))[0]).toMatchObject({
     amount: -1,
@@ -253,9 +265,9 @@ it("clamps expensive models to purchased packs in preflight and in the ledger, a
       defaultLocale,
     );
   protectionEnv.FREE_MODEL_MODE = "off";
-  expect((await debit(1)).success).toBe(true);
+  expect((await debit(listed(1))).success).toBe(true);
   protectionEnv.FREE_MODEL_MODE = "shadow";
-  expect((await debit(1)).success).toBe(true);
+  expect((await debit(listed(1))).success).toBe(true);
   expect((await report()).model - before.model).toBe(1);
   for (const type of ["permanent", "bonus"] as const) {
     const added = await CreditRepository.addUserCredits(
@@ -379,7 +391,7 @@ it("serializes concurrent free debits across distinct guest wallets on one IPv4 
   const charge = (session: (typeof guests)[number]) =>
     CreditRepository.deductCreditsForModelUsage(
       { ...session, roles: [...session.roles] },
-      1,
+      listed(1),
       expensive,
       logger,
       t,
