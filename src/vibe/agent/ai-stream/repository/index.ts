@@ -3122,6 +3122,7 @@ export class AiStreamRepository {
                 abortHandled: ctx.abortHandled,
                 abortReason,
                 cancelSource: streamAbort?.cancelSource,
+                ...ctx.toolLoopFailureEvidence(),
                 providerRequestIds: [
                   ...new Set([
                     ...ctx.providerJobIds,

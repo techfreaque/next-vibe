@@ -119,6 +119,7 @@ it("uses the explicit skill for a missing legacy favorite and preserves an owned
 });
 
 it("propagates empty provider failures in new, append and incognito runs even with a committed continuation ID", async () => {
+  const providerErrorText = "malformed tool call data that could not be repaired";
   for (const mode of ["none", "new", "append"] as const) {
     for (const lastAiMessageId of ["fallback", "last"]) {
       const outcome = await result(
@@ -126,8 +127,7 @@ it("propagates empty provider failures in new, append and incognito runs even wi
           ...turn,
           lastAiMessageId,
           lastAiMessageContent: "<think>internal</think>  ",
-          providerErrorText:
-            "malformed tool call data that could not be repaired",
+          providerErrorText,
         },
         mode,
       );
@@ -143,6 +143,7 @@ it("propagates empty provider failures in new, append and incognito runs even wi
           contentFiltered: false,
           providerFailure: null,
           providerErrorKey: "errors.malformedToolCall",
+          providerError: providerErrorText,
           threadId: "thread",
         },
       });
@@ -177,6 +178,7 @@ it("returns the localized refusal when the provider filters a textless headless 
           contentFiltered: true,
           providerFailure: "content-filter",
           providerErrorKey: providerErrorText ? "errors.providerBusy" : null,
+          providerError: providerErrorText,
           threadId: "thread",
         },
       });

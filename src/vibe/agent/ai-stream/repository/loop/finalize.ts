@@ -1372,12 +1372,7 @@ export async function complete(
     ctx.lastAssistantMessageId || ctx.currentAssistantMessageId;
   // An upstream tool_calls finish says what the provider produced, but the
   // SDK stop and continuation state explain why no answer step followed.
-  const toolLoopFailureEvidence = {
-    sdkStopReason: ctx.sdkStopReason,
-    sdkLastStepOwesToolAnswer: ctx.sdkLastStepCalledTools,
-    endLoopRequested: ctx.shouldStopLoop || ctx.sdkEndLoopStop,
-    endLoopAwaitingAnswer: ctx.endLoopAwaitingAnswer,
-  };
+  const toolLoopFailureEvidence = ctx.toolLoopFailureEvidence();
 
   if (messageIdForTokens) {
     // True TTFT: time from request sent to first token received

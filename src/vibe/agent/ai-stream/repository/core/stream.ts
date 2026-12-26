@@ -157,6 +157,23 @@ export class ToolExecutionContextImpl {
   /** SDK side: which stopWhen check ended the tool loop (turn-end evidence
    *  for a model mistake the model never read back). */
   sdkStopReason: string | null = null;
+
+  toolLoopFailureEvidence(): {
+    sdkStopReason: string | null;
+    sdkLastStepOwesToolAnswer: boolean;
+    endLoopRequested: boolean;
+    endLoopAwaitingAnswer: boolean;
+    sdkEndLoopOnlyRename: boolean;
+  } {
+    return {
+      sdkStopReason: this.sdkStopReason,
+      sdkLastStepOwesToolAnswer: this.sdkLastStepCalledTools,
+      endLoopRequested: this.shouldStopLoop || this.sdkEndLoopStop,
+      endLoopAwaitingAnswer: this.endLoopAwaitingAnswer,
+      sdkEndLoopOnlyRename: this.sdkEndLoopOnlyRename,
+    };
+  }
+
   drainHandoffBudget?: { remainingSteps: number; remainingCredits: number };
   /** SDK callbacks run independently of the stream consumer. */
   sdkTurnHasAnswerText = false;
