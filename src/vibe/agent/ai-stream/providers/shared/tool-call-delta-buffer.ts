@@ -1479,11 +1479,9 @@ async function* transformEvents(
       // What the dropped route charged for its attempt stays its own charge.
       yield sseData({ ...receipt, error: undefined, choices: [] });
     }
-    if (opts.exposeReceiptId) {
-      // The next route's usage is settled as its own charge row
-      // (route-failover.ts): the extractor keeps this route's receipt.
-      yield sseData({ choices: [], nano_gpt_route_failover: failover.route });
-    }
+    // Publish the serving route before replacement output. The SDK model
+    // and response headers still name the first route.
+    yield sseData({ choices: [], nano_gpt_route_failover: failover.route });
     return "started";
   }
 

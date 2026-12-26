@@ -40,6 +40,8 @@ import {
 } from "../../models/models";
 import { mergeProviderJobIds } from "../../shared/provider-job-id";
 import type { AbsorbedChargeRecorder } from "../provider-costs/recorder";
+import { AbortReason } from "../repository/core/constants";
+import { deliveredShareCredits } from "../repository/loop/repetition-billing";
 import { readGabCredits } from "./gab-credits";
 import {
   isJsonArray,
@@ -448,12 +450,20 @@ export class RouteFailoverAttempts {
   }
 
   /** One charge row per failover request with charge evidence; clears them. */
-  take(operation: UsageRequestType): RouteFailoverCharge[] {
+  take(
+    operation: UsageRequestType,
+    repetitionDeliveredShare?: number,
+  ): RouteFailoverCharge[] {
     const attempts = this.attempts;
     this.attempts = [];
     const charges: RouteFailoverCharge[] = [];
-    for (const attempt of attempts) {
-      const charge = this.price(attempt, operation);
+    for (const [index, attempt] of attempts.entries()) {
+      const charge = this.price(
+        attempt,
+        operation,
+        true,
+        index === attempts.length - 1 ? repetitionDeliveredShare : undefined,
+      );
       if (charge) {
         charges.push(charge);
       }
@@ -466,6 +476,7 @@ export class RouteFailoverAttempts {
     attempt: FailoverAttempt,
     operation: UsageRequestType,
     settle = true,
+    repetitionDeliveredShare?: number,
   ): RouteFailoverCharge | null {
     const { route } = this;
     const totals = receiptTotals(attempt);
@@ -521,10 +532,14 @@ export class RouteFailoverAttempts {
             !estimatedInput,
           )
         : 0;
-    const credits =
+    const fullCredits =
       reported !== null
         ? upstreamCostToCredits(reported, route)
         : listedCostToCredits(listedUsd, route);
+    const credits =
+      repetitionDeliveredShare === undefined
+        ? fullCredits
+        : deliveredShareCredits(fullCredits, repetitionDeliveredShare);
     const receipt: UsageProviderRequest = {
       id: attempt.requestId,
       host: route.apiProvider,
@@ -537,6 +552,9 @@ export class RouteFailoverAttempts {
           : "estimate",
       status: attempt.status,
       endedBy: attempt.endedBy ?? "settlement",
+      ...(repetitionDeliveredShare !== undefined && {
+        abortReason: AbortReason.REPETITION_LOOP,
+      }),
       toolOutput: false,
       upstreamModel: route.providerModel,
       startedAt: attempt.startedAt,
@@ -579,13 +597,16 @@ export class RouteFailoverAttempts {
       attempt.endedBy === "body-error" ||
       prematureEof ||
       incompleteOpenUncensored ||
-      emptyStop
+      emptyStop ||
+      repetitionDeliveredShare === 0
     ) {
       if (!settle) {
         return null;
       }
       this.logger.info(
-        "[Route failover] Failover request cut by the provider - not billed, absorbed",
+        repetitionDeliveredShare === 0
+          ? "[Route failover] Loop-stopped replacement delivered no answer - absorbed"
+          : "[Route failover] Failover request cut by the provider - not billed, absorbed",
         {
           ...evidence,
           inputTokens,
@@ -604,7 +625,12 @@ export class RouteFailoverAttempts {
           costUsd: receipt.usd,
           startedAt: new Date(attempt.startedAt),
           costSource: reported !== null ? "provider-reported" : "estimate",
-          endedBy: attempt.endedBy === "body-error" ? "body-error" : "body",
+          endedBy:
+            attempt.endedBy === "body-error"
+              ? "body-error"
+              : attempt.endedBy === "cancelled"
+                ? "cancelled"
+                : "body",
           finishReason: attempt.sawErrorEvent
             ? "error"
             : emptyStop

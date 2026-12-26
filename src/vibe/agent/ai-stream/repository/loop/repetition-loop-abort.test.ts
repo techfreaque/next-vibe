@@ -23,6 +23,8 @@ import { splitThinking } from "../../../chat/threads/[threadId]/messages/widget/
 import { ApiProvider } from "../../../models/models";
 import { ChatModelId, chatModelOptionsPool, getChatModelById } from "../../models";
 import { createNanoGPT } from "../../providers/nano-gpt";
+import { createOpenUncensored } from "../../providers/openuncensored";
+import { clearRouteStalls } from "../../providers/route-stall-breaker";
 import { scopedTranslation } from "../../stream/i18n";
 import {
   AbortReason,
@@ -47,7 +49,10 @@ mock.module("next-vibe/remote-connection/inference-state", () => ({
   invalidateInstanceInferenceState: (): void => undefined,
 }));
 
-afterEach(() => mock.restore());
+afterEach(() => {
+  mock.restore();
+  clearRouteStalls();
+});
 
 const ANSWER = "All three files are updated and the build is green. ";
 const LOOP_UNIT = "Done. ";
@@ -62,7 +67,7 @@ function sse(content: string): string {
 }
 
 function setup(
-  output: "answer" | "reasoning" | "tool" | "retry-content-filter" | "reasoning-delimiter" = "answer",
+  output: "answer" | "reasoning" | "failover-reasoning" | "tool" | "retry-content-filter" | "reasoning-delimiter" = "answer",
 ): {
   loop: StreamLoop;
   ctx: stream.ToolExecutionContextImpl;
@@ -70,10 +75,15 @@ function setup(
   requestSignal: () => AbortSignal | undefined;
 } {
   const logger = createEndpointLogger(false, locale);
-  const model = output === "tool" ? ChatModelId.GLM_5_3_UNCENSORED : ChatModelId.GROK_4_7;
+  const model = output === "tool" || output === "failover-reasoning"
+    ? ChatModelId.GLM_5_3_UNCENSORED
+    : ChatModelId.GROK_4_7;
+  const nanoRoute = chatModelOptionsPool.find((option) => option.id === model && option.apiProvider === ApiProvider.NANO_GPT);
   const modelConfig = output === "tool"
-    ? chatModelOptionsPool.find((option) => option.id === model && option.apiProvider === ApiProvider.NANO_GPT)
-    : getChatModelById(model);
+    ? nanoRoute
+    : output === "failover-reasoning"
+      ? chatModelOptionsPool.find((option) => option.id === model && option.apiProvider === ApiProvider.OPENUNCENSORED)
+      : getChatModelById(model);
   if (!modelConfig) {
     expect.unreachable("Missing fixture model route");
   }
@@ -126,7 +136,19 @@ function setup(
   let signal: AbortSignal | undefined;
   const encoder = new TextEncoder();
   const replay = mock(
-    async (_url: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    async (url: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+      if (output === "failover-reasoning" && !String(url).startsWith("https://api.nano-gpt.com/")) {
+        if (String(url).endsWith("/chat/completions")) {
+          const error = JSON.stringify({ error: { message: "Model stopped responding" } });
+          return new Response(`data: ${error}\n\n`, {
+            headers: { "content-type": "text/event-stream", "x-ou-provider": "fixture-host" },
+          });
+        }
+        return Response.json({
+          id: modelConfig.providerModel,
+          providers: [{ name: "fixture-host", status: "online", pricing: { input_per_mtok: 1, output_per_mtok: 2 } }],
+        });
+      }
       signal = init?.signal ?? undefined;
       const body = new ReadableStream<Uint8Array>({
         pull(controller): void {
@@ -218,10 +240,10 @@ function setup(
       });
     },
   );
-  const provider = createNanoGPT(
-    logger,
-    Object.assign(replay, { preconnect: fetch.preconnect }),
-  );
+  const fetchImpl = Object.assign(replay, { preconnect: fetch.preconnect });
+  const provider = output === "failover-reasoning"
+    ? createOpenUncensored(logger, fetchImpl, undefined, modelConfig, fetchImpl, nanoRoute)
+    : createNanoGPT(logger, fetchImpl);
   const loop = new StreamLoop({
     provider,
     modelConfig,
@@ -297,6 +319,7 @@ it("aborts the provider request when the answer loops and bills only what stream
     "deductAndEmitCredits",
   ).mockResolvedValue(undefined);
   const warnings = spyOn(loop.p.logger, "warn");
+  const errors = spyOn(loop.p.logger, "error").mockImplementation(() => undefined);
 
   await loop.run();
 
@@ -327,7 +350,7 @@ it("aborts the provider request when the answer loops and bills only what stream
     StreamErrorType.REPETITION_LOOP,
   ]);
   expect(notice.mock.calls[0]?.[0].content).toBe(t("info.repetitionLoop"));
-  expect(warnings).toHaveBeenCalledWith(
+  expect(errors).toHaveBeenCalledWith(
     "[AI Stream] Model output looped - repeated text cut",
     expect.objectContaining({
       streamFailureEvidence: expect.objectContaining({
@@ -340,6 +363,7 @@ it("aborts the provider request when the answer loops and bills only what stream
           frequencyPenalty: null,
           maxOutputTokens: expect.any(Number),
           reasoning: null,
+          reasoningEffort: null,
           stopSequenceCount: 0,
           messageCount: 1,
           lastMessageRole: "user",
@@ -408,6 +432,28 @@ it("closes a repetitive reasoning block, stops its provider stream and absorbs t
     finishReason: REPETITION_LOOP_FINISH_REASON,
   });
   expect(notice.mock.calls[0]?.[0].errorType).toBe(StreamErrorType.REPETITION_LOOP);
+});
+
+it("names the replacement and never debits its looping reasoning", async () => {
+  const { loop, ctx, requestSignal } = setup("failover-reasoning");
+  const errors = spyOn(loop.p.logger, "error").mockImplementation(() => undefined);
+  const deduction = spyOn(ctx.dbWriter, "deductAndEmitCredits").mockResolvedValue(undefined);
+
+  await loop.run();
+
+  expect(requestSignal()?.aborted).toBe(true);
+  expect(errors).toHaveBeenCalledWith(
+    "[AI Stream] Model output looped - repeated text cut",
+    expect.objectContaining({
+      occurrenceEvidence: expect.objectContaining({
+        servingRoute: "nano-gpt:z-ai/glm-5.3-uncensored",
+        kind: "reasoning",
+        deliveredShare: 0,
+        skill: "fixture",
+      }),
+    }),
+  );
+  expect(deduction.mock.calls.every(([event]) => event.amount === 0)).toBe(true);
 });
 
 it("stops a looping unexecuted tool without an estimated charge for the step", async () => {

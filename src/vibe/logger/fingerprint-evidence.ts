@@ -119,6 +119,8 @@ const COMPACTING_OUTPUT_BUDGET =
   "[Compacting] Summary reached its output budget";
 const COMPACTING_SUMMARY_LOOPED =
   "[Compacting] Summary looped - repeated text cut";
+const COMPACTING_REASONING_LOOPED =
+  "[Compacting] Summarizer reasoning looped - request stopped";
 const MID_STREAM_COMPACTING_FAILED =
   "[MidStreamCompacting] Summary failed - continuing with the original context";
 const TASK_BUDGET_BREACH = "[TaskWatchdog] budget: ";
@@ -538,7 +540,10 @@ function getEvidence(
       : undefined;
   }
 
-  if (message === COMPACTING_SUMMARY_LOOPED) {
+  if (
+    message === COMPACTING_SUMMARY_LOOPED ||
+    message === COMPACTING_REASONING_LOOPED
+  ) {
     const model = field("model");
     const apiProvider = field("apiProvider");
     const providerModel = field("providerModel");
@@ -632,7 +637,11 @@ function getEvidence(
     ) {
       return undefined;
     }
-    return [apiProvider, providerModel, kind];
+    return [
+      field("model"),
+      field("servingRoute") ?? `${apiProvider}:${providerModel}`,
+      kind,
+    ];
   }
 
   if (REMOTE_MEDIA_LOAD_FAILED.test(message)) {
@@ -2389,6 +2398,7 @@ export function fingerprintFromEvidence(
     message !== COMPACTING_SUMMARIZER_RUNNING &&
     message !== COMPACTING_OUTPUT_BUDGET &&
     message !== COMPACTING_SUMMARY_LOOPED &&
+    message !== COMPACTING_REASONING_LOOPED &&
     message !== MID_STREAM_COMPACTING_FAILED &&
     message !== IMAGE_ROUTE_FAILOVER &&
     message !== INVALID_MODEL_TOOL_ARGS &&

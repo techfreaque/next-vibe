@@ -32,12 +32,15 @@ import {
 } from "./openrouter/garbled-guard";
 import { createOpenUncensored, takeOpenUncensoredCharge } from "./openuncensored";
 import type { AbsorbedChargeRecorder } from "../provider-costs/recorder";
+import { AbortReason } from "../repository/core/constants";
+import { deliveredShareCredits } from "../repository/loop/repetition-billing";
 import { RouteFailoverAttempts } from "./route-failover";
 import { clearRouteStalls, isRouteStalled } from "./route-stall-breaker";
 import {
   reportWireOutput,
   waitForProviderStream,
 } from "./shared/stream-transport";
+import { readNanoGptRouteFailover } from "./shared/upstream-cost";
 import { createVeniceAI } from "./venice-ai";
 
 const OU_ROUTE = chatModelOptionsPool.find(
@@ -237,6 +240,39 @@ async function drain(result: ReturnType<typeof streamText>): Promise<{
 }
 
 describe("OpenUncensored mid-stream route failover", () => {
+  it.each([0, 0.5])("settles a replacement cut at its delivered share %s even after EOF", async (share) => {
+    const harness = setup("interrupted", [REASONING]);
+    const result = streamText({
+      model: harness.model,
+      prompt: "fixture",
+      includeRawChunks: true,
+      headers: { [GARBLED_REPLACE_HEADER]: "1" },
+      maxRetries: 0,
+    });
+    let route: string | undefined;
+    for await (const part of result.fullStream) {
+      if (part.type === "raw") {
+        route = readNanoGptRouteFailover(part.rawValue) ?? route;
+      }
+      if (part.type === "text-delta") {
+        expect(route).toBe(`${ApiProvider.NANO_GPT}:${NANO_ROUTE?.providerModel}`);
+      }
+    }
+
+    const charge = await takeOpenUncensoredCharge(harness.model, "chat-turn", undefined, share);
+    expect(charge?.credits).toBe(0);
+    if (share === 0) {
+      expect(charge?.failoverCharges).toEqual([]);
+    } else {
+      expect(charge?.failoverCharges?.[0]).toMatchObject({
+        credits: deliveredShareCredits(upstreamCostToCredits(NANO_COST_USD, NANO_ROUTE), share),
+        upstreamCost: {
+          providerRequests: [{ usd: NANO_COST_USD, abortReason: AbortReason.REPETITION_LOOP }],
+        },
+      });
+    }
+  });
+
   it.each([
     "interrupted",
     "body-terminated",

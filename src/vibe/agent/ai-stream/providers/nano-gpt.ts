@@ -719,8 +719,11 @@ class NanoGptChatModel extends OpenAICompatibleChatLanguageModel {
     super(modelId, config);
   }
 
-  takeRouteFailoverCharges(operation: UsageRequestType): RouteFailoverCharge[] {
-    return this.failover?.take(operation) ?? [];
+  takeRouteFailoverCharges(
+    operation: UsageRequestType,
+    repetitionDeliveredShare?: number,
+  ): RouteFailoverCharge[] {
+    return this.failover?.take(operation, repetitionDeliveredShare) ?? [];
   }
 
   /** Failover requests started so far (never reset by take). */
@@ -762,9 +765,10 @@ export function nanoGptRouteFailoversStarted(
 export function takeNanoGptRouteFailoverCharges(
   model: string | { provider: string },
   operation: UsageRequestType,
+  repetitionDeliveredShare?: number,
 ): RouteFailoverCharge[] {
   return model instanceof NanoGptChatModel
-    ? model.takeRouteFailoverCharges(operation)
+    ? model.takeRouteFailoverCharges(operation, repetitionDeliveredShare)
     : [];
 }
 

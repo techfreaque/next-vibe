@@ -2015,14 +2015,16 @@ it("groups model output loops by provider, model and kind", () => {
     providerModel: string,
     kind: string,
     messageId: string,
+    servingRoute?: string,
   ): string | undefined =>
-    fingerprintFromEvidence("warn", null, message, [
+    fingerprintFromEvidence("error", null, message, [
       {
         messageId,
         kind,
         model: "glm-5.3-uncensored",
         apiProvider,
         providerModel,
+        servingRoute,
         unitLength: 221,
         repeats: 5,
         keptChars: 14335,
@@ -2039,6 +2041,13 @@ it("groups model output loops by provider, model and kind", () => {
   expect(
     fp("openuncensored", "glm-5.3-uncensored", "answer", "msg-4"),
   ).not.toBe(a);
+  expect(fp(
+    "openuncensored",
+    "glm-5.3-uncensored",
+    "answer",
+    "msg-5",
+    "nano-gpt:z-ai/glm-5.3-uncensored",
+  )).toBe(a);
 });
 
 it("groups DescribeImage/Video/Audio remote media failures by disposition, reason/status and ownPathKind", () => {

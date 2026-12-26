@@ -809,7 +809,7 @@ it("cuts a looping summary, stops the request and finishes with the kept text un
   // summary streamed 194,727 chars for 819 s and never finished.
   const locale = "en-US";
   const logger = createEndpointLogger(false, locale);
-  const warnSpy = spyOn(logger, "warn");
+  const errorSpy = spyOn(logger, "error");
   const ctx = new ToolExecutionContextImpl({
     sequenceId: crypto.randomUUID(),
     initialParentId: null,
@@ -909,7 +909,7 @@ it("cuts a looping summary, stops the request and finishes with the kept text un
       creditCost: 0,
     });
     expect(deductSpy).not.toHaveBeenCalled();
-    expect(warnSpy).toHaveBeenCalledWith(
+    expect(errorSpy).toHaveBeenCalledWith(
       "[Compacting] Summary looped - repeated text cut",
       expect.objectContaining({ keptChars: kept.length }),
     );
@@ -917,7 +917,7 @@ it("cuts a looping summary, stops the request and finishes with the kept text un
     deductSpy.mockRestore();
     replaced.mockRestore();
     done.mockRestore();
-    warnSpy.mockRestore();
+    errorSpy.mockRestore();
   }
 });
 
@@ -1173,7 +1173,7 @@ it("caps the summary at its budget instead of the route's output limit and logs 
 
 it("stops a summarizer whose reasoning loops before any summary text", async () => {
   const { logger, ctx, modelConfig } = budgetTestSetup();
-  const warnSpy = spyOn(logger, "warn");
+  const errorSpy = spyOn(logger, "error");
   const deductSpy = spyOn(
     CreditRepository,
     "deductCreditsForModelUsage",
@@ -1232,13 +1232,13 @@ it("stops a summarizer whose reasoning loops before any summary text", async () 
     expect(sentDeltas).toBeLessThan(100);
     // No summary text: the compaction fails visibly instead of looping on.
     expect(result.status).toBe("no-finish");
-    expect(warnSpy).toHaveBeenCalledWith(
+    expect(errorSpy).toHaveBeenCalledWith(
       "[Compacting] Summarizer reasoning looped - request stopped",
       expect.objectContaining({ summaryChars: 0 }),
     );
   } finally {
     deductSpy.mockRestore();
-    warnSpy.mockRestore();
+    errorSpy.mockRestore();
   }
 });
 

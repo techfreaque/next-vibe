@@ -108,7 +108,10 @@ import {
 } from "../../providers/shared/provider-failure-receipt";
 import { withSdkImageFileParts } from "../../providers/shared/sdk-image-parts";
 import { toolInputPreviewSchema } from "../../providers/shared/tool-call-delta-buffer";
-import { readNanoGptStreamReceiptId } from "../../providers/shared/upstream-cost";
+import {
+  readNanoGptRouteFailover,
+  readNanoGptStreamReceiptId,
+} from "../../providers/shared/upstream-cost";
 import {
   capModelMessageImages,
   rememberAnnouncedImageCap,
@@ -510,7 +513,7 @@ export class StreamLoop implements StreamLoopState {
 
   settleFinishedModelCall(): boolean {
     const call = this.finishedModelCall;
-    if (call === null || this.p.nativeMeter) {
+    if (call === null || this.p.nativeMeter || this.stepAnswerLoopCut) {
       return false;
     }
     this.finishedModelCall = null;
@@ -563,6 +566,7 @@ export class StreamLoop implements StreamLoopState {
     this.failoverCharges ??= takeNanoGptRouteFailoverCharges(
       this.failoverBillingModel,
       this.turnRequestType(),
+      this.failoverRepetitionDeliveredShare,
     );
     return Promise.resolve(this.failoverCharges);
   }
@@ -584,7 +588,8 @@ export class StreamLoop implements StreamLoopState {
     this.wireCharge ??= takeOpenUncensoredCharge(
       this.wireBillingModel,
       requestType,
-      this.absorbedRepeatNoteRequest,
+      this.directRepetitionCut,
+      this.failoverRepetitionDeliveredShare,
     );
     return this.wireCharge;
   }
@@ -610,8 +615,11 @@ export class StreamLoop implements StreamLoopState {
   private stepSawText = false;
   /** This step's answer fell into a repetition loop: further text is dropped. */
   private stepAnswerLoopCut = false;
+  private stepFailoverRoute: string | undefined;
+  private stepUpstreamProvider: string | undefined;
+  private failoverRepetitionDeliveredShare: number | undefined;
   private repeatNoteAnswerStart: string | null = "";
-  private absorbedRepeatNoteRequest?: { id: string | null };
+  private directRepetitionCut?: { id: string | null; deliveredShare: number };
   /** Content length at the last repetition check (checks every few chars). */
   private answerLoopCheckedAt = 0;
   private answerLoopCheckedMessageId: string | null = null;
@@ -632,6 +640,7 @@ export class StreamLoop implements StreamLoopState {
     frequencyPenalty: number | null;
     maxOutputTokens: number | null;
     reasoning: string | null;
+    reasoningEffort: string | null;
     stopSequenceCount: number;
     messageCount: number;
     lastMessageRole: ModelMessage["role"] | null;
@@ -1950,6 +1959,11 @@ export class StreamLoop implements StreamLoopState {
           frequencyPenalty: frequencyPenalty ?? null,
           maxOutputTokens: maxOutputTokens ?? null,
           reasoning: reasoning ?? null,
+          reasoningEffort:
+            typeof providerOptions["openaiCompatible"]?.["reasoningEffort"] ===
+            "string"
+              ? providerOptions["openaiCompatible"]["reasoningEffort"]
+              : null,
           stopSequenceCount: stopSequences?.length ?? 0,
           messageCount: callMessages.length,
           lastMessageRole: callMessages.at(-1)?.role ?? null,
@@ -2419,6 +2433,7 @@ export class StreamLoop implements StreamLoopState {
         ctx.lastProviderErrorRecorded = false;
         ctx.creditBudgetOutputTokens = recoveryBudget.maxOutputTokens ?? null;
         this.lastPromptMessages = recoveryMessages;
+        ctx.estimatedInputTokens = recoveryBudget.inputTokens;
         logger.info(
           "[AI Stream] Retrying once with a text-only answer step after reasoning-only stop",
           {
@@ -2468,6 +2483,12 @@ export class StreamLoop implements StreamLoopState {
               frequencyPenalty: frequencyPenalty ?? null,
               maxOutputTokens: maxOutputTokens ?? null,
               reasoning: reasoning ?? null,
+              reasoningEffort:
+                typeof providerOptions["openaiCompatible"]?.[
+                  "reasoningEffort"
+                ] === "string"
+                  ? providerOptions["openaiCompatible"]["reasoningEffort"]
+                  : null,
               stopSequenceCount: stopSequences?.length ?? 0,
               messageCount: callMessages.length,
               lastMessageRole: callMessages.at(-1)?.role ?? null,
@@ -2616,7 +2637,10 @@ export class StreamLoop implements StreamLoopState {
   private async prepareReasoningOnlyRecoveryBudget(
     recoveryMessages: ModelMessage[],
     stepNumber: number,
-  ): Promise<{ maxOutputTokens: number | undefined } | null> {
+  ): Promise<{
+    maxOutputTokens: number | undefined;
+    inputTokens: number;
+  } | null> {
     if (!(await this.canDispatchFollowup(false))) {
       return null;
     }
@@ -2657,7 +2681,10 @@ export class StreamLoop implements StreamLoopState {
     if (!(await this.canDispatchFollowup(true))) {
       return null;
     }
-    return { maxOutputTokens: this.stepOutputBudget(inputTokens, held.cap) };
+    return {
+      maxOutputTokens: this.stepOutputBudget(inputTokens, held.cap),
+      inputTokens,
+    };
   }
 
   private async pumpStreamResult(
@@ -2803,10 +2830,20 @@ export class StreamLoop implements StreamLoopState {
         part.type === "reasoning-start" ||
         part.type === "tool-input-start")
     ) {
-      const requestId =
-        part.providerMetadata?.[ApiProvider.OPENUNCENSORED]?.["requestId"];
-      ctx.activeProviderRequestId =
-        typeof requestId === "string" ? requestId : null;
+      const metadata = part.providerMetadata?.[ApiProvider.OPENUNCENSORED];
+      const routeFailover = metadata?.["routeFailover"];
+      if (typeof routeFailover === "string") {
+        this.stepFailoverRoute = routeFailover;
+      }
+      const upstreamProvider = metadata?.["upstreamProvider"];
+      if (typeof upstreamProvider === "string") {
+        this.stepUpstreamProvider = upstreamProvider;
+      }
+      const requestId = metadata?.["requestId"];
+      if (!this.stepFailoverRoute || routeFailover === this.stepFailoverRoute) {
+        ctx.activeProviderRequestId =
+          typeof requestId === "string" ? requestId : null;
+      }
     }
 
     // Output of the request in flight sizes its hold once tools start
@@ -2866,7 +2903,12 @@ export class StreamLoop implements StreamLoopState {
       if (retry.success) {
         this.onProviderRetry(retry.data[GARBLED_RETRY_MARKER_KEY].rule);
       }
-      if (this.p.modelConfig.apiProvider === ApiProvider.NANO_GPT) {
+      this.stepFailoverRoute =
+        readNanoGptRouteFailover(part.rawValue) ?? this.stepFailoverRoute;
+      if (
+        this.p.modelConfig.apiProvider === ApiProvider.NANO_GPT ||
+        this.stepFailoverRoute?.startsWith("nano-gpt:")
+      ) {
         const receiptId = readNanoGptStreamReceiptId(part.rawValue);
         if (receiptId !== undefined) {
           ctx.activeProviderRequestId = receiptId;
@@ -2881,6 +2923,8 @@ export class StreamLoop implements StreamLoopState {
       };
       this.stepSawText = false;
       this.stepAnswerLoopCut = false;
+      this.stepFailoverRoute = undefined;
+      this.stepUpstreamProvider = undefined;
       this.repeatNoteAnswerStart = "";
       ctx.stepLoopCutText = "";
       ctx.stepStreamedOutputChars = 0;
@@ -3630,6 +3674,7 @@ export class StreamLoop implements StreamLoopState {
     // The dropped attempt's receipt id no longer identifies the stream in
     // flight; clear it so the replacement attempt's id is captured next.
     ctx.activeProviderRequestId = null;
+    this.stepUpstreamProvider = undefined;
     ctx.lastProviderErrorRecorded = false;
     // Discard a half-parsed inline <think> of the dropped attempt.
     ctx.inlineThink.flush();
@@ -3685,7 +3730,7 @@ export class StreamLoop implements StreamLoopState {
    * "repeated itself" notice. Local and relayed runs share this loop.
    */
   private cutOutputRepetitionLoop(kind: "answer" | "reasoning"): void {
-    const { ctx, logger, modelConfig, streamAbortController } = this.p;
+    const { ctx, streamAbortController } = this.p;
     const messageId = ctx.currentAssistantMessageId;
     const content = ctx.currentAssistantContent;
     if (
@@ -3712,37 +3757,90 @@ export class StreamLoop implements StreamLoopState {
     this.answerLoopCheckedAt = ctx.currentAssistantContent.length;
     ctx.lastEstimatedTokenEmitLength = 0;
     ctx.dbWriter.emitContentReplaced(messageId, ctx.currentAssistantContent);
-    logger.warn("[AI Stream] Model output looped - repeated text cut", {
+    const keptChars = ctx.currentAssistantContent.length;
+    const cutChars = ctx.stepLoopCutText.length;
+    const deliveredShare = repetitionDeliveredShare(
+      ctx.currentAssistantContent,
+      cutChars,
+    );
+    this.logRepetitionCut({
       messageId,
       kind,
-      model: modelConfig.id,
-      apiProvider: modelConfig.apiProvider,
-      providerModel: modelConfig.providerModel,
-      upstreamProvider: ctx.upstreamProvider ?? null,
       loopKind: loop.kind ?? "repeat",
       unitLength: loop.unitLength,
       repeats: loop.repeats,
-      keptChars: ctx.currentAssistantContent.length,
-      cutChars: ctx.stepLoopCutText.length,
+      keptChars,
+      cutChars,
+      deliveredShare,
+    });
+    if (!streamAbortController.signal.aborted) {
+      this.stopRepetition(deliveredShare);
+    }
+  }
+
+  private stopRepetition(deliveredShare: number): void {
+    if (this.stepFailoverRoute) {
+      this.failoverRepetitionDeliveredShare = deliveredShare;
+    } else {
+      this.directRepetitionCut = {
+        id: this.p.ctx.activeProviderRequestId,
+        deliveredShare,
+      };
+    }
+    const stop = new StreamAbortError(AbortReason.REPETITION_LOOP);
+    stop.repetitionDeliveredShare = deliveredShare;
+    this.p.streamAbortController.abort(stop);
+  }
+
+  private logRepetitionCut(cut: {
+    messageId: string | null;
+    kind: "answer" | "reasoning";
+    loopKind: string;
+    unitLength: number | null;
+    repeats: number | null;
+    keptChars: number;
+    cutChars: number;
+    deliveredShare: number;
+  }): void {
+    const { ctx, logger, modelConfig, skill } = this.p;
+    const { messageId, ...cutEvidence } = cut;
+    const occurrenceEvidence = {
+      ...cutEvidence,
+      model: modelConfig.id,
+      apiProvider: modelConfig.apiProvider,
+      providerModel: modelConfig.providerModel,
+      servingRoute:
+        this.stepFailoverRoute ??
+        `${modelConfig.apiProvider}:${modelConfig.providerModel}`,
+      upstreamProvider: this.stepFailoverRoute
+        ? null
+        : (this.stepUpstreamProvider ?? null),
+      skill,
+      estimatedInputTokens: ctx.estimatedInputTokens ?? null,
+      stepIndex: ctx.sdkStepCount,
+      providerAttempt: ctx.dbWriter.stepAttempt,
+      stepOutputChars: ctx.stepStreamedOutputChars,
+      finishReason: this.finishedModelCall?.finishReason ?? null,
+      ...this.repetitionRequestSettings,
+    };
+    logger.error("[AI Stream] Model output looped - repeated text cut", {
+      ...cutEvidence,
+      model: occurrenceEvidence.model,
+      apiProvider: occurrenceEvidence.apiProvider,
+      providerModel: occurrenceEvidence.providerModel,
+      servingRoute: occurrenceEvidence.servingRoute,
+      upstreamProvider: occurrenceEvidence.upstreamProvider,
+      messageId,
       providerRequestId: ctx.activeProviderRequestId,
       streamFailureEvidence: {
-        stepIndex: ctx.sdkStepCount,
-        providerAttempt: ctx.dbWriter.stepAttempt,
-        stepOutputChars: ctx.stepStreamedOutputChars,
+        stepIndex: occurrenceEvidence.stepIndex,
+        providerAttempt: occurrenceEvidence.providerAttempt,
+        stepOutputChars: occurrenceEvidence.stepOutputChars,
         sdkRequestSettings: this.repetitionRequestSettings,
         outputBudget: ctx.outputBudgetSource ?? null,
       },
+      occurrenceEvidence,
     });
-    if (!streamAbortController.signal.aborted) {
-      const stop = new StreamAbortError(AbortReason.REPETITION_LOOP);
-      // A reasoning-only cut delivered nothing: billing absorbs it; an answer
-      // cut bills only the kept part (repetition-billing.ts).
-      stop.repetitionDeliveredShare = repetitionDeliveredShare(
-        ctx.currentAssistantContent,
-        ctx.stepLoopCutText.length,
-      );
-      streamAbortController.abort(stop);
-    }
   }
 
   /** Dispatch the events the inline <think> splitter resolved. */
@@ -3780,18 +3878,17 @@ export class StreamLoop implements StreamLoopState {
       if (verdict === "echo") {
         this.stepAnswerLoopCut = true;
         ctx.stepLoopCutText = textContent;
-        this.absorbedRepeatNoteRequest = { id: ctx.activeProviderRequestId };
-        this.p.logger.warn(
-          "[AI Stream] Model echoed a repeated tool call instruction",
-          {
-            threadId: this.p.threadId,
-            model: this.p.model,
-            providerRequestId: ctx.activeProviderRequestId,
-          },
-        );
-        const stop = new StreamAbortError(AbortReason.REPETITION_LOOP);
-        stop.repetitionDeliveredShare = 0;
-        this.p.streamAbortController.abort(stop);
+        this.logRepetitionCut({
+          messageId: ctx.currentAssistantMessageId,
+          kind: "answer",
+          loopKind: "tool-instruction-echo",
+          unitLength: null,
+          repeats: null,
+          keptChars: 0,
+          cutChars: textContent.length,
+          deliveredShare: 0,
+        });
+        this.stopRepetition(0);
         return;
       }
     }
@@ -4128,6 +4225,10 @@ export class StreamLoop implements StreamLoopState {
   }): void {
     // The step is reported (billed or counted empty): no finished call waits.
     this.finishedModelCall = null;
+    if (this.stepAnswerLoopCut) {
+      // The abort path settles only the share the guard kept.
+      return;
+    }
     this.p.onModelStepUsage?.(stepResult, this.p.ctx.stepPricingStartedAt);
     return onStepFinish(this, stepResult);
   }

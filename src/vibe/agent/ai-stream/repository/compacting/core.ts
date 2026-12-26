@@ -1343,7 +1343,7 @@ export async function runCompactingLLM(params: {
       if (!background) {
         ctx.dbWriter.emitContentReplaced(compactingMessageId, compactedSummary);
       }
-      logger.warn("[Compacting] Summary looped - repeated text cut", {
+      logger.error("[Compacting] Summary looped - repeated text cut", {
         model,
         apiProvider: servingConfig.apiProvider,
         providerModel: servingConfig.providerModel,
@@ -1390,7 +1390,7 @@ export async function runCompactingLLM(params: {
         repeats: loop.repeats,
         reasoningChars,
       };
-      logger.warn(
+      logger.error(
         "[Compacting] Summarizer reasoning looped - request stopped",
         {
           model,

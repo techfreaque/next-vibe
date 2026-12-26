@@ -188,10 +188,15 @@ export function openUncensoredRouteFailoverCredits(
 export async function takeOpenUncensoredCharge(
   model: string | { provider: string },
   operation: UsageRequestType,
-  discardedResponse?: { id: string | null },
+  repetitionCut?: { id: string | null; deliveredShare: number },
+  failoverRepetitionDeliveredShare?: number,
 ): Promise<OpenUncensoredCharge | null> {
   return model instanceof OpenUncensoredChatModel
-    ? model.takeCharge(operation, discardedResponse)
+    ? model.takeCharge(
+        operation,
+        repetitionCut,
+        failoverRepetitionDeliveredShare,
+      )
     : null;
 }
 
@@ -446,21 +451,20 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
 
   async takeCharge(
     operation: UsageRequestType,
-    discardedResponse?: { id: string | null },
+    repetitionCut?: { id: string | null; deliveredShare: number },
+    failoverRepetitionDeliveredShare?: number,
   ): Promise<OpenUncensoredCharge> {
     const taken = this.attempts.take();
-    if (discardedResponse) {
-      // The response body can finish before the SDK consumer detects an
-      // echoed instruction. Its receipt still costs us, but no answer was
-      // delivered. Only the attempt that supplied that answer is absorbed.
-      const attempt = discardedResponse.id
-        ? taken.findLast(
-            (receipt) => receipt.requestId === discardedResponse.id,
-          )
+    if (repetitionCut) {
+      // The response body can finish before the SDK consumer detects a
+      // repetition loop. Settle the attempt that supplied the cut output
+      // by the delivered share even if it missed the abort signal.
+      const attempt = repetitionCut.id
+        ? taken.findLast((receipt) => receipt.requestId === repetitionCut.id)
         : taken.at(-1);
       if (attempt) {
         attempt.abortReason = AbortReason.REPETITION_LOOP;
-        attempt.repetitionDeliveredShare = 0;
+        attempt.repetitionDeliveredShare = repetitionCut.deliveredShare;
       }
     }
     const priced = await Promise.all(
@@ -577,7 +581,8 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
       // ledger's job IDs identify the attempts that contributed to its debit.
       providerJob: mergeProviderJobIds(billedRequestIds),
       requestCount: attempts.length,
-      failoverCharges: this.failover?.take(operation) ?? [],
+      failoverCharges:
+        this.failover?.take(operation, failoverRepetitionDeliveredShare) ?? [],
     };
   }
 
@@ -1281,6 +1286,10 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
     const call = await this.beginPricedCall(options);
     const failoversBefore = this.failover?.started ?? 0;
     const result = await super.doStream(call.options);
+    const initialFailoverRoute =
+      this.failover && this.failover.started > failoversBefore
+        ? this.failover.label
+        : undefined;
     const { quote } = call;
     const quoted = quote?.status === "found" ? quote : undefined;
     const headersAt = performance.now();
@@ -1335,6 +1344,11 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
                   [ApiProvider.OPENUNCENSORED]: {
                     ...part.providerMetadata?.[ApiProvider.OPENUNCENSORED],
                     requestId,
+                    ...(initialFailoverRoute
+                      ? { routeFailover: initialFailoverRoute }
+                      : host
+                        ? { upstreamProvider: host }
+                        : {}),
                   },
                 },
               });
