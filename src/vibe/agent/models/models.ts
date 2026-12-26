@@ -224,6 +224,16 @@ export const GROK_4_7_SAMPLING: ModelSampling = {
   source: "https://openrouter.ai/x-ai/grok-4.7",
   checked: "2026-12-26",
 };
+/**
+ * Venice Uncensored 1.2: card and generation_config.json both say 0.15, no
+ * top_p. Venice names this card as the source and publishes no host default.
+ */
+export const VENICE_UNCENSORED_SAMPLING: ModelSampling = {
+  temperature: 0.15,
+  source:
+    "https://huggingface.co/cognitivecomputations/Dolphin-Mistral-24B-Venice-Edition",
+  checked: "2026-12-26",
+};
 /** OBLITERATUS/Kimi-K3.1-Pro-OBLITERATED names its own values. */
 export const KIMI_K3_1_OBLITERATUS_SAMPLING: ModelSampling = {
   temperature: 0.95,

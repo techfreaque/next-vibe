@@ -30,6 +30,7 @@ import {
   MUSE_GLIMMER_SAMPLING,
   QWEN_4_SAMPLING,
   QWEN_INSTRUCT_SAMPLING,
+  VENICE_UNCENSORED_SAMPLING,
 } from "../models/models";
 import { ContentLevel, IntelligenceLevel } from "../skills/enum";
 
@@ -441,7 +442,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     intelligence: IntelligenceLevel.QUICK,
     content: ContentLevel.UNCENSORED,
     uncensoredMethod: "fineTuned",
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: VENICE_UNCENSORED_SAMPLING,
+    },
     weaknesses: [ModelUtility.CODING, ModelUtility.ANALYSIS],
   },
   [ChatModelId.VENICE_UNCENSORED_ROLEPLAY]: {
