@@ -370,6 +370,15 @@ describe("related models", () => {
 });
 
 describe("fact sheets and trial links", () => {
+  test("quotes Terra from NanoGPT when the AI/ML API fallback is also available", () => {
+    const terra = factsOf(ChatModelId.GPT_6_1_TERRA);
+    expect(terra.priceApiProvider).toBe(ApiProvider.NANO_GPT);
+    expect(
+      getModelFacts(ChatModelId.GPT_6_1_TERRA, { ...ALL, nanoGPT: false, gabAI: false })
+        ?.priceApiProvider,
+    ).toBe(ApiProvider.AIMLAPI);
+  });
+
   test("ties optional prices to the same provider as the reference turn", () => {
     const facts = factsOf(ChatModelId.CLAUDE_SONNET_5_5);
     const rows = buildFactRows(facts, "en-US");

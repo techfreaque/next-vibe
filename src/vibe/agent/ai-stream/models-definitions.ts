@@ -7077,6 +7077,9 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         apiProvider: ApiProvider.NANO_GPT,
         providerModel: "openai/gpt-6.1-terra",
         creditCost: calculateCreditCost,
+        // The lead route has its own failed-job factor. Quote its price while
+        // NanoGPT is configured, even if a fallback is cheaper at retail.
+        preferred: true,
         inputTokenCost: 1, // updated: 2026-12-08 from nano-gpt-api
         outputTokenCost: 5, // updated: 2026-12-08 from nano-gpt-api
         pricingTiers: [
