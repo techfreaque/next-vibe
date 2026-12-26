@@ -285,7 +285,8 @@ export const FRIENDLY_IOS_INJECTED_GLOBAL = "__<n>_Friendly";
  */
 export const ANDROID_WEBVIEW_HOST_INJECTOR =
   "Android in-app browser WebView (host auto-fill / CSS script)";
-const ANDROID_WEBVIEW_HOST_GLOBAL = /^(swbrowser|xbrowser) is not defined$/;
+const ANDROID_WEBVIEW_HOST_GLOBAL =
+  /^(swbrowser|xbrowser|zaloJSV2) is not defined$/;
 const EVALUATED_FRAME = /^\s*at (?:[\w$.]+ \()?<anonymous>:\d+:\d+\)?\s*$/;
 
 function androidWebViewHostGlobal(
@@ -558,7 +559,10 @@ export function classifyErrorSource(
       ...base,
       errorSource: "injected-global",
       injectedGlobal: webViewHostGlobal,
-      injectedBy: ANDROID_WEBVIEW_HOST_INJECTOR,
+      injectedBy:
+        webViewHostGlobal === "zaloJSV2"
+          ? "Zalo in-app browser (Android WebView bridge)"
+          : ANDROID_WEBVIEW_HOST_INJECTOR,
     };
   }
 

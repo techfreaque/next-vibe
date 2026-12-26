@@ -492,6 +492,24 @@ describe("classifyErrorSource", () => {
     );
   });
 
+  it("attributes the Zalo bridge to evaluated code while keeping the same bundle error as ours", () => {
+    const message = "zaloJSV2 is not defined";
+    const result = classify(message, {
+      filename: pageUrl,
+      lineno: 1,
+      stack: `ReferenceError: ${message}\n    at <anonymous>:1:2`,
+    });
+    expect(result.errorSource).toBe("injected-global");
+    expect(result.injectedGlobal).toBe("zaloJSV2");
+    expect(result.injectedBy).toBe("Zalo in-app browser (Android WebView bridge)");
+    expect(
+      classify(message, {
+        filename: pageUrl,
+        stack: `ReferenceError: ${message}\n    at f (${pageOrigin}/_next/static/chunks/app.js:1:100)`,
+      }).errorSource,
+    ).toBe("our-bundle");
+  });
+
   it("attributes CONFIG only with the WebKit gap-filler caller stack", () => {
     const originalDocument = `${pageOrigin}/en-US/story`;
     const message = "Can't find variable: CONFIG";
