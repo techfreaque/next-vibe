@@ -73,6 +73,7 @@ import {
   SKILL_CREATE_ALIAS,
   SKILL_UPDATE_ALIAS,
 } from "next-vibe/agent/skills/constants";
+import { ModelSelectionTypeDB } from "next-vibe/agent/skills/enum";
 import {
   FAVORITE_DELETE_ALIAS,
   FAVORITE_UPDATE_ALIAS,
@@ -138,6 +139,20 @@ function without(record: ArgsRecord, key: string): ArgsRecord {
 
 function isKnownCallbackMode(value: WidgetData): boolean {
   return CallbackModeDB.some((mode) => mode === value);
+}
+
+function normalizeSkillVariantSelection(variant: WidgetData): WidgetData {
+  if (!isRecord(variant) || !isRecord(variant["modelSelection"])) {
+    return variant;
+  }
+  const selection = variant["modelSelection"];
+  const type = selection["selectionType"];
+  const canonical = ModelSelectionTypeDB.find(
+    (value) => value.split(".").at(-1) === type,
+  );
+  return canonical
+    ? { ...variant, modelSelection: { ...selection, selectionType: canonical } }
+    : variant;
 }
 
 /** A JSON-encoded object string as a record; null when it is anything else. */
@@ -1595,22 +1610,29 @@ export function renameToolFieldAliases(
       toolName.endsWith(`__${SKILL_CREATE_ALIAS}`) ||
       toolName === SKILL_UPDATE_ALIAS ||
       toolName.endsWith(`__${SKILL_UPDATE_ALIAS}`)) &&
-    (schemaFields === null ||
-      (schemaFields.includes("variants") &&
-        !schemaFields.includes("modelSelection"))) &&
-    Object.hasOwn(result, "modelSelection") &&
-    !Object.hasOwn(result, "variants") &&
-    isRecord(result["modelSelection"])
+    (schemaFields === null || schemaFields.includes("variants"))
   ) {
-    // Models pass top-level modelSelection for a single-variant skill (prod
-    // 2026-12-23 _cYbyXGf3bbEbveD, kimi-k3 skill-create). Wrap it into the
-    // canonical default variant when variants is absent; keep both-present
-    // calls for Zod validation so the model chooses which variant to update.
-    const { modelSelection, ...rest } = result;
-    result = {
-      ...rest,
-      variants: [{ id: "default", isDefault: true, modelSelection }],
-    };
+    if (
+      !schemaFields?.includes("modelSelection") &&
+      Object.hasOwn(result, "modelSelection") &&
+      !Object.hasOwn(result, "variants") &&
+      isRecord(result["modelSelection"])
+    ) {
+      // Preserve mixed inputs for validation. A single selection with no
+      // variants belongs in the default variant.
+      const { modelSelection, ...rest } = result;
+      result = {
+        ...rest,
+        variants: [{ id: "default", isDefault: true, modelSelection }],
+      };
+    }
+    if (Array.isArray(result["variants"])) {
+      const variants = result["variants"];
+      const normalized = variants.map(normalizeSkillVariantSelection);
+      if (normalized.some((variant, index) => variant !== variants[index])) {
+        result = { ...result, variants: normalized };
+      }
+    }
   }
   if (
     (toolName === CORTEX_EDIT_ALIAS ||

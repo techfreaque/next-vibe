@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { ImageGenModelId } from "next-vibe/agent/image-generation/models";
 import { MusicGenModelId } from "next-vibe/agent/music-generation/models";
+import { ModelSelectionType } from "next-vibe/agent/skills/enum";
 import { VIDEO_AUDIO_MUX_ALIAS } from "next-vibe/agent/video-audio-mux/constants";
 import { VideoGenModelId } from "next-vibe/agent/video-generation/models";
 
@@ -2355,6 +2356,38 @@ describe("renameToolFieldAliases: skill-create / skill-update top-level modelSel
       },
     };
     expect(normalizeExecuteToolArgs(nonObject)).toEqual(nonObject);
+  });
+
+  it("uses the registered selection type for unambiguous skill variant shorthand", () => {
+    const variants = [
+      {
+        id: "fast",
+        modelSelection: { selectionType: "manual", manualModelId: "kimi-k3" },
+      },
+      {
+        id: "flexible",
+        modelSelection: { ...filterModelSelection, selectionType: "filters" },
+      },
+      { id: "other", modelSelection: { selectionType: "automatic" } },
+    ];
+    const normalized = [
+      {
+        ...variants[0],
+        modelSelection: {
+          ...variants[0]?.modelSelection,
+          selectionType: ModelSelectionType.MANUAL,
+        },
+      },
+      { id: "flexible", modelSelection: filterModelSelection },
+      variants[2],
+    ];
+    expect(normalizeExecuteToolArgs({
+      toolName: "skill-create",
+      input: { variants },
+    })).toEqual({ toolName: "skill-create", input: { variants: normalized } });
+    expect(renameToolFieldAliases("skill-update", ["variants"], {
+      variants,
+    })).toEqual({ variants: normalized });
   });
 });
 
