@@ -1501,6 +1501,23 @@ export function renameToolFieldAliases(
     // Both names are explicit in this form, including their direction.
     return { from: args["path"], to: args["destination"] };
   }
+  const repeatedMediaInput = result["input"];
+  if (
+    [DESCRIBE_IMAGE_ALIAS, DESCRIBE_AUDIO_ALIAS, DESCRIBE_VIDEO_ALIAS].some(
+      (alias) => toolName === alias || toolName.endsWith(`__${alias}`),
+    ) &&
+    (schemaFields === null ||
+      (schemaFields.includes("fileUrl") && !schemaFields.includes("input"))) &&
+    !Object.hasOwn(result, "toolName") &&
+    typeof result["fileUrl"] === "string" &&
+    isRecord(repeatedMediaInput) &&
+    Object.keys(repeatedMediaInput).length === 1 &&
+    Object.hasOwn(repeatedMediaInput, "fileUrl") &&
+    repeatedMediaInput["fileUrl"] === result["fileUrl"]
+  ) {
+    // The same exact file named twice still requests one description.
+    result = without(result, "input");
+  }
   const createParents = result["createParents"];
   if (
     toolName === CORTEX_WRITE_ALIAS &&

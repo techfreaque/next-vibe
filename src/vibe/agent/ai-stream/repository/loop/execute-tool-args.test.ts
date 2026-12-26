@@ -1403,6 +1403,21 @@ describe("unwrapSelfToolEnvelope", () => {
 });
 
 describe("renameToolFieldAliases", () => {
+  it("accepts one exact media reference repeated inside an extra input", () => {
+    const fileUrl = "https://example.test/fixture.png";
+    for (const toolName of ["describe_image", "describe_video", "describe_audio"]) {
+      const expected = { fileUrl };
+      const input = { fileUrl, input: { fileUrl } };
+      expect(normalizeExecuteToolArgs({ toolName, input })).toEqual({
+        toolName,
+        input: expected,
+      });
+      expect(renameToolFieldAliases(toolName, ["fileUrl"], input)).toEqual(expected);
+      const conflicting = { ...input, input: { fileUrl: "https://example.test/other.png" } };
+      expect(renameToolFieldAliases(toolName, ["fileUrl"], conflicting)).toBe(conflicting);
+    }
+  });
+
   it("reads exact tool-help pagination values supplied as JSON strings", () => {
     const toolName = "tool-help";
     const input = { query: "video", page: "2", pageSize: "10" };
