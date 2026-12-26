@@ -66,3 +66,30 @@ it("renders the newest messages, states the cut and skips empty placeholders", a
   expect(lines.at(-1)).toContain("*[Error]* (2026-12-06 20:28)");
   expect(renderThreadMessages([], 0)).toEqual([]);
 });
+
+it("renders a stored tool call as a finished log entry, not a copyable call block", async () => {
+  const { renderThreadMessages } = await import("./threads");
+  const { ChatMessageRole } = await import("../../chat/enum");
+  const lines = renderThreadMessages(
+    [
+      {
+        role: ChatMessageRole.TOOL,
+        content: null,
+        model: null,
+        metadata: {
+          toolCall: {
+            toolCallId: "call-1",
+            toolName: "cortex-edit",
+            args: { path: "/memories/a.md" },
+            result: "ok",
+          },
+        },
+        createdAt: new Date("2026-12-26T15:12:00.000Z"),
+      },
+    ],
+    1,
+  ).join("\n");
+  expect(lines).toContain("Log entry, already executed at 2026-12-26 15:12");
+  expect(lines).toContain("Never write a tool call or its result as text");
+  expect(lines).not.toContain("**Tool**");
+});

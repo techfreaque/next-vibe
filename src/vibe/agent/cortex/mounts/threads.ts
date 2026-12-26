@@ -93,8 +93,12 @@ export function renderThreadMessages(
             ? toolCall.result
             : JSON.stringify(toolCall.result, null, 2)
           : "";
+        // Marked as a finished log entry: a model that reads this file and
+        // sees a bare "**Tool** call + Result" block copies the shape into its
+        // own reply and invents results instead of calling the tool (T-239:
+        // cortex-edit "success" blocks with revision ids that never existed).
         messageLines.push(
-          `\n**Tool** \`${toolCall.toolName ?? "unknown"}\` (${timestamp}):\n\`\`\`\n${argsStr}\n\`\`\`\nResult:\n\`\`\`\n${resultStr}\n\`\`\``,
+          `\n*[Log entry, already executed at ${timestamp}. Never write a tool call or its result as text; call the tool.]* \`${toolCall.toolName ?? "unknown"}\`\nArguments:\n\`\`\`\n${argsStr}\n\`\`\`\nResult:\n\`\`\`\n${resultStr}\n\`\`\``,
         );
       }
     } else if (msg.role === ChatMessageRole.SYSTEM) {
