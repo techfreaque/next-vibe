@@ -225,8 +225,28 @@ function withReminder(message: OpenAIMessage): OpenAIMessage {
   };
 }
 
+/**
+ * Move system notes that follow the last user or tool turn ahead of it.
+ *
+ * The turn setup ends every prompt with system notes. Prompt-engineered models
+ * then stopped after announcing a call or echoed the tool result, and the
+ * format reminder below found no user turn at the end to attach to (T-203:
+ * four turns in a row ended without the announced call).
+ */
+export function keepLastUserTurnLast(
+  messages: OpenAIMessage[],
+): OpenAIMessage[] {
+  const index = messages.findLastIndex(({ role }) => role !== "system");
+  const turn = messages[index];
+  if (turn?.role !== "user" || index === messages.length - 1) {
+    return messages;
+  }
+  return [...messages.slice(0, index), ...messages.slice(index + 1), turn];
+}
+
 /** Append the format reminder to the last message when it is a user turn. */
-function appendToolFormatReminder(messages: OpenAIMessage[]): OpenAIMessage[] {
+function appendToolFormatReminder(input: OpenAIMessage[]): OpenAIMessage[] {
+  const messages = keepLastUserTurnLast(input);
   const last = messages.at(-1);
   if (!last || last.role !== "user") {
     return messages;

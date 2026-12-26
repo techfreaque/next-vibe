@@ -53,6 +53,7 @@ import {
   convertDeveloperToSystemMessages,
   convertToolMessagesToUserMessages,
   injectToolInstructions,
+  keepLastUserTurnLast,
   openAiRequestBodySchema,
 } from "./tool-calling-prompt-engineering";
 import { readVeniceCostUsd, upstreamCostMetadata } from "./upstream-cost";
@@ -386,20 +387,7 @@ export function createPromptEngineeredProvider(
     let modifiedMessages = convertDeveloperToSystemMessages(messages);
     modifiedMessages = convertToolMessagesToUserMessages(modifiedMessages);
     if (config.placeTrailingSystemBeforeUser?.(parsedBody.model)) {
-      const lastConversationIndex = modifiedMessages.findLastIndex(
-        ({ role }) => role !== "system",
-      );
-      const lastConversationMessage = modifiedMessages[lastConversationIndex];
-      if (
-        lastConversationMessage?.role === "user" &&
-        lastConversationIndex < modifiedMessages.length - 1
-      ) {
-        modifiedMessages = [
-          ...modifiedMessages.slice(0, lastConversationIndex),
-          ...modifiedMessages.slice(lastConversationIndex + 1),
-          lastConversationMessage,
-        ];
-      }
+      modifiedMessages = keepLastUserTurnLast(modifiedMessages);
     }
     if (allowTools && tools) {
       modifiedMessages = injectToolInstructions(

@@ -567,6 +567,22 @@ describe("tool instructions", () => {
   });
 });
 
+describe("system notes behind the last turn (T-203)", () => {
+  it("puts them ahead of it so the tool format ends the prompt", () => {
+    const messages = injectToolInstructions(
+      [
+        { role: "system", content: "Rules" },
+        { role: "user", content: "Tool result" },
+        { role: "system", content: "Notes" },
+        { role: "system", content: "Context line" },
+      ],
+      [{ type: "function", function: { name: "run-code", parameters: {} } }],
+    );
+    expect(messages.map(({ role }) => role)).toEqual(["system", "system", "system", "user"]);
+    expect(messages.at(-1)?.content).toBe(`Tool result\n\n${TOOL_FORMAT_REMINDER}`);
+  });
+});
+
 describe("streaming cost", () => {
   it("streams a long fenced call in small chunks quickly", async () => {
     const call = JSON.stringify({
