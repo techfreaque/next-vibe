@@ -43,7 +43,7 @@ jobs:
           git restore --source="$BUILD_SHA" -- src/vibe/platforms/electron/installer/build.ts
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: "1.4.4"
+          bun-version-file: package.json
       - name: Install dependencies
         run: bun install --frozen-lockfile
       - name: Build the installer
