@@ -69,6 +69,30 @@ describe("resolveSendParentId", () => {
     ).toBe("stopped");
   });
 
+  it("uses the last saved tool while the next tool is still a preview", () => {
+    const storedTool = msg("stored-tool", ChatMessageRole.TOOL, u2.id);
+    const call = { toolCallId: "next-call", toolName: "tool-help", args: {} };
+    const preview = msg("next-tool", ChatMessageRole.TOOL, storedTool.id, {
+      toolCall: { ...call, isInputStreaming: true },
+    });
+    const context = {
+      threadMessages: [a1, u2, storedTool, preview],
+      explicitParentId: null,
+      leafMessageId: preview.id,
+    };
+    expect(resolveSendParentId(context)).toBe(storedTool.id);
+    expect(resolveSendParentId({ ...context, explicitParentId: preview.id }))
+      .toBe(storedTool.id);
+    const created = {
+      ...preview,
+      metadata: { toolCall: { ...call, isInputStreaming: false } },
+    };
+    expect(resolveSendParentId({
+      ...context,
+      threadMessages: [a1, u2, storedTool, created],
+    })).toBe(created.id);
+  });
+
   it("resolves a reply to a lingering placeholder to a stored row", () => {
     expect(
       resolveSendParentId({

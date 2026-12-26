@@ -10,11 +10,16 @@
 import type { ChatMessage } from "../../../chat/db";
 
 /**
- * Client-only rows (optimistic placeholders, local error bubbles from a failed
- * send) were never committed server-side and must never become a parent.
+ * Optimistic messages, local error bubbles and streamed tool-input previews
+ * have no server row to parent a new message until a creation event replaces
+ * them.
  */
 export function isClientOnly(m: ChatMessage): boolean {
-  return m.metadata?.isOptimistic === true || m.metadata?.isLocalOnly === true;
+  return (
+    m.metadata?.isOptimistic === true ||
+    m.metadata?.isLocalOnly === true ||
+    m.metadata?.toolCall?.isInputStreaming === true
+  );
 }
 
 /**
