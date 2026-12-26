@@ -26,6 +26,7 @@ import {
   IMAGE_GEN_ALIAS,
 } from "../../agent/image-generation/constants";
 import { ImageGenModelId } from "../../agent/image-generation/models";
+import * as imageModels from "../../agent/image-generation/models";
 import { getImagePromptLimit } from "../../agent/image-generation/prompt-limits";
 import { DEFAULT_MUSIC_GEN_MODEL_SELECTION } from "../../agent/music-generation/constants";
 import { RUN_CODE_ALIAS } from "../../agent/run-code/constants";
@@ -354,6 +355,20 @@ describe("model tool arguments", () => {
       ...request,
       fileUrl: "https://example.test/fixture.png",
     }, user)).toEqual([]);
+    expect(await modelTargetIssues("describe_audio", {}, user)).toEqual([
+      expect.stringContaining(
+        "Copy the exact URL of a supplied file or a successful tool result into input.fileUrl.",
+      ),
+    ]);
+    const audio = z.object({ fileUrl: z.string() });
+    expect(
+      rawToolArgumentSchema(toolInputToJsonSchema(audio), audio)
+        .safeParse({}).error?.issues,
+    ).toContainEqual(expect.objectContaining({
+      message: expect.stringContaining(
+        "Copy the exact URL of a supplied file or a successful tool result into fileUrl.",
+      ),
+    }));
   });
 
   it("explains both edit forms when Cortex Edit wraps itself", async () => {
@@ -2129,6 +2144,70 @@ describe("model tool arguments", () => {
     expect(await nativeSchema.validate?.({
       prompt: "x".repeat(limit),
     })).toMatchObject({ success: true });
+  });
+
+  it("checks the filter-selected image model for references and prompt length", async () => {
+    const user: JwtPrivatePayloadType = {
+      isPublic: false,
+      id: crypto.randomUUID(),
+      leadId: crypto.randomUUID(),
+      roles: [UserPermissionRole.CUSTOMER],
+    };
+    const toolExecutionContext: ToolExecutionContext = {
+      ...rootlessToolExecutionContext(),
+      resolvedMediaSelections: {
+        imageGenModelSelection: { selectionType: ModelSelectionType.FILTERS },
+        musicGenModelSelection: DEFAULT_MUSIC_GEN_MODEL_SELECTION,
+        videoGenModelSelection: DEFAULT_VIDEO_GEN_MODEL_SELECTION,
+      },
+    };
+    const select = spyOn(imageModels, "getBestImageGenModel").mockReturnValue(
+      imageModels.getImageGenModelById(ImageGenModelId.CHROMA) ?? null,
+    );
+    try {
+      const tools = await loadTools({
+        requestedTools: [IMAGE_GEN_ALIAS],
+        nativeToolAliases: [IMAGE_GEN_ALIAS],
+        locale: defaultLocale,
+        logger: createEndpointLogger(false, defaultLocale),
+        systemPrompt: "offline fixture",
+        toolExecutionContext,
+        user,
+      });
+      const native = tools.tools?.[IMAGE_GEN_ALIAS];
+      const wrapped = tools.tools?.["execute-tool"];
+      if (!native || !wrapped) {
+        expect.unreachable("Both image tool forms must be available");
+      }
+      const nativeSchema = asSchema(native.inputSchema);
+      const wrappedSchema = asSchema(wrapped.inputSchema);
+      const input = {
+        prompt: "Fixture prompt",
+        inputMediaUrl: "https://example.test/fixture.png",
+      };
+      const overLimit = {
+        prompt: "x".repeat(getImagePromptLimit(ImageGenModelId.CHROMA, false) + 1),
+      };
+      for (const [schema, args] of [
+        [nativeSchema, input],
+        [wrappedSchema, { toolName: IMAGE_GEN_ALIAS, input }],
+      ] as const) {
+        expect(await schema.validate?.(args)).toMatchObject({
+          success: false,
+          error: { message: expect.stringContaining("approve") },
+        });
+      }
+      expect(await nativeSchema.validate?.(overLimit)).toMatchObject({
+        success: false,
+        error: { message: expect.stringContaining("takes prompts up to") },
+      });
+      expect(await wrappedSchema.validate?.({
+        toolName: IMAGE_GEN_ALIAS,
+        input: { ...input, model: ImageGenModelId.FLUX_2_PRO },
+      })).toMatchObject({ success: true });
+    } finally {
+      select.mockRestore();
+    }
   });
 
   it("explains unsupported image generation arguments", () => {

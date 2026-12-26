@@ -324,6 +324,14 @@ export function unknownToolFields(
   const innerTarget = value["toolName"];
   const innerInput = value["input"] ?? null;
   if (
+    schema.required?.includes("fileUrl") &&
+    (!Object.hasOwn(value, "fileUrl") || value["fileUrl"] === "")
+  ) {
+    return [
+      `${path}.fileUrl: required. Copy the exact URL of a supplied file or a successful tool result into ${path === "input" ? "input.fileUrl" : "fileUrl"}. If the file is unavailable, ask the user to share it.`,
+    ];
+  }
+  if (
     properties &&
     ["url", "query", "saveTo"].every((field) =>
       Object.hasOwn(properties, field),

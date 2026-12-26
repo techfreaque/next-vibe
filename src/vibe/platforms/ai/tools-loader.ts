@@ -377,17 +377,11 @@ export function createToolFromEndpoint(
   ).superRefine(async (raw, ctx) => {
     if (toolName !== EXECUTE_TOOL_ALIAS) {
       if (endpoint.aliases?.includes(IMAGE_GEN_ALIAS)) {
-        const message = imageReferenceModelIssue(raw, context);
-        if (message) {
-          ctx.addIssue({ code: "custom", path: ["model"], message });
-        }
-        const promptIssue = imagePromptLimitIssue(normalizeArgs(raw), context);
-        if (promptIssue) {
-          ctx.addIssue({
-            code: "custom",
-            path: ["prompt"],
-            message: promptIssue,
-          });
+        for (const { field, message } of await imageModelIssues(
+          normalizeArgs(raw),
+          context,
+        )) {
+          ctx.addIssue({ code: "custom", path: [field], message });
         }
       }
       if (endpoint.aliases?.includes(VIDEO_GEN_ALIAS)) {
@@ -1231,70 +1225,72 @@ function textOnlyImageModel(
   return model;
 }
 
-/** Check configured and explicit models before the assistant submits an edit. */
-function imageReferenceModelIssue(
+/** Check the same configured or explicit image model in both tool forms. */
+async function imageModelIssues(
   input: WidgetData,
-  context?: Pick<ServerDefaultContext, "locale" | "toolExecutionContext">,
-): string | undefined {
+  context?: Pick<
+    ServerDefaultContext,
+    "locale" | "toolExecutionContext" | "user"
+  >,
+): Promise<Array<{ field: "model" | "prompt"; message: string }>> {
   if (
     !input ||
     typeof input !== "object" ||
     Array.isArray(input) ||
-    input instanceof Date ||
-    typeof input["inputMediaUrl"] !== "string" ||
-    !input["inputMediaUrl"]
+    input instanceof Date
   ) {
-    return undefined;
+    return [];
   }
-  const model = textOnlyImageModel(
+  const explicit = explicitImageModelId(
     input["model"],
     context?.toolExecutionContext,
   );
-  if (!model) {
-    return undefined;
-  }
-  return imageGenTranslation
-    .scopedT(context?.locale ?? defaultLocale)
-    .t("post.errors.modelNoReferenceImage", {
-      model,
-      models: imageGenModelsAcceptingReference()
-        .map((option) => option.id)
-        .join(", "),
-    });
-}
-
-function imagePromptLimitIssue(
-  input: WidgetData,
-  context?: Pick<ServerDefaultContext, "locale" | "toolExecutionContext">,
-): string | undefined {
-  if (
-    !input ||
-    typeof input !== "object" ||
-    Array.isArray(input) ||
-    input instanceof Date ||
-    typeof input["prompt"] !== "string"
-  ) {
-    return undefined;
-  }
-  const id = explicitImageModelId(
-    input["model"],
-    context?.toolExecutionContext,
-  );
+  const selection =
+    context?.toolExecutionContext.resolvedMediaSelections
+      ?.imageGenModelSelection;
+  const id =
+    explicit ??
+    (context && selection?.selectionType === ModelSelectionType.FILTERS
+      ? getBestImageGenModel(
+          selection,
+          context.user,
+          await getEnvAvailability(),
+        )?.id
+      : undefined);
   const model = id ? getImageGenModelById(id) : undefined;
   if (!model) {
-    return undefined;
+    return [];
   }
-  const length = input["prompt"].length;
-  const limit = getImagePromptLimit(model.id, Boolean(input["inputMediaUrl"]));
-  if (length <= limit) {
-    return undefined;
-  }
+  const reference =
+    typeof input["inputMediaUrl"] === "string" &&
+    Boolean(input["inputMediaUrl"]);
   const locale = context?.locale ?? defaultLocale;
-  return imageGenTranslation.scopedT(locale).t("post.errors.promptTooLong", {
-    model: model.name,
-    limit: formatPromptChars(limit, locale),
-    length: formatPromptChars(length, locale),
-  });
+  const { t } = imageGenTranslation.scopedT(locale);
+  const issues: Array<{ field: "model" | "prompt"; message: string }> = [];
+  if (reference && textOnlyImageModel(model.id)) {
+    issues.push({
+      field: "model",
+      message: t("post.errors.modelNoReferenceImage", {
+        model: model.id,
+        models: imageGenModelsAcceptingReference()
+          .map((option) => option.id)
+          .join(", "),
+      }),
+    });
+  }
+  const prompt = input["prompt"];
+  const limit = getImagePromptLimit(model.id, reference);
+  if (typeof prompt === "string" && prompt.length > limit) {
+    issues.push({
+      field: "prompt",
+      message: t("post.errors.promptTooLong", {
+        model: model.name,
+        limit: formatPromptChars(limit, locale),
+        length: formatPromptChars(prompt.length, locale),
+      }),
+    });
+  }
+  return issues;
 }
 
 function explicitVideoModelId(
@@ -1678,13 +1674,11 @@ export async function modelTargetIssues(
     }
   }
   if (source === "model" && endpoint.aliases?.includes(IMAGE_GEN_ALIAS)) {
-    const message = imageReferenceModelIssue(modelInput, trusted);
-    if (message) {
-      issues.push(`input.model: ${message}`);
-    }
-    const promptIssue = imagePromptLimitIssue(modelInput, trusted);
-    if (promptIssue) {
-      issues.push(`input.prompt: ${promptIssue}`);
+    for (const { field, message } of await imageModelIssues(
+      modelInput,
+      trusted,
+    )) {
+      issues.push(`input.${field}: ${message}`);
     }
   }
   if (source === "model" && endpoint.aliases?.includes(VIDEO_GEN_ALIAS)) {
@@ -1765,7 +1759,10 @@ export async function modelTargetIssues(
     // the model must send, before dispatch, instead of a route error.
     const { inputShape, missingRequiredFields, suppliedFields } =
       toolFieldEvidence(offeredSchema, modelInput);
-    if (emptyModelInput(inputShape, missingRequiredFields, suppliedFields)) {
+    if (
+      emptyModelInput(inputShape, missingRequiredFields, suppliedFields) &&
+      issues.length === 0
+    ) {
       issues.push(emptyInputIssue(toolName, missingRequiredFields));
     } else if (missingRequiredFields.length > 0 && issues.length === 0) {
       // qwen4 sent favorite-update { skillId, compactTrigger } without the
