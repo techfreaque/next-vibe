@@ -119,4 +119,6 @@ export interface ImapMessageListRequestOutput {
  */
 export interface ImapMessageListResponseOutput {
   messages: ImapMessageInfo[];
+  /** On the server, but unreadable in this run. Never treat these as deleted. */
+  unparsedUids: number[];
 }

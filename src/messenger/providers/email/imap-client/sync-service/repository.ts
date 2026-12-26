@@ -413,10 +413,20 @@ export class ImapSyncRepository {
           cause: remoteMessagesResponse,
         });
       }
-      const remoteMessages = remoteMessagesResponse.data.messages;
+      const { messages: remoteMessages, unparsedUids } =
+        remoteMessagesResponse.data;
 
-      // Track which UIDs exist on the server for deletion detection
-      const remoteUids = remoteMessages.map((m) => m.uid);
+      // Track which UIDs exist on the server for deletion detection. A mail
+      // that could not be parsed is still there.
+      const remoteUids = [...remoteMessages.map((m) => m.uid), ...unparsedUids];
+      for (let failed = 0; failed < unparsedUids.length; failed += 1) {
+        errors.push(
+          fail({
+            message: t("imapErrors.sync.message.failed"),
+            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+          }),
+        );
+      }
 
       for (const remoteMessage of remoteMessages) {
         try {

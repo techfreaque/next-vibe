@@ -448,7 +448,7 @@ export class ImapConnectionRepository {
       });
 
       // Implement actual message listing using IMAP
-      const messages = await new Promise<ImapMessageInfo[]>(
+      const listed = await new Promise<ImapMessageListResponseOutput>(
         (resolve, reject) => {
           const imap = createImap({
             user: data.account.username,
@@ -483,7 +483,7 @@ export class ImapConnectionRepository {
                 }
 
                 if (!results || results.length === 0) {
-                  resolve([]);
+                  resolve({ messages: [], unparsedUids: [] });
                   imap.end();
                   return;
                 }
@@ -499,12 +499,25 @@ export class ImapConnectionRepository {
                 });
 
                 const messageList: ImapMessageInfo[] = [];
+                const unparsedUids: number[] = [];
+                let firstParseError: Error | undefined;
                 let pendingCount = 0;
                 let fetchEnded = false;
 
                 const tryResolve = (): void => {
                   if (fetchEnded && pendingCount === 0) {
-                    resolve(messageList);
+                    if (firstParseError) {
+                      logger.error(
+                        "Could not parse IMAP messages",
+                        firstParseError,
+                        {
+                          accountId: data.account.id,
+                          unparsed: unparsedUids.length,
+                          parsed: messageList.length,
+                        },
+                      );
+                    }
+                    resolve({ messages: messageList, unparsedUids });
                     imap.end();
                   }
                 };
@@ -582,8 +595,9 @@ export class ImapConnectionRepository {
                               attributes.struct,
                             ),
                         });
-                      } catch {
-                        // ignore parse errors for individual messages
+                      } catch (error) {
+                        unparsedUids.push(attributes.uid || 0);
+                        firstParseError ??= parseError(error);
                       } finally {
                         pendingCount--;
                         tryResolve();
@@ -612,7 +626,7 @@ export class ImapConnectionRepository {
         },
       );
 
-      return success({ messages });
+      return success(listed);
     } catch (error) {
       logger.error("Error listing IMAP messages", parseError(error));
       return fail({

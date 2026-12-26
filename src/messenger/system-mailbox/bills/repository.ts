@@ -34,6 +34,7 @@ import {
   mailboxTaxPending,
   parkMailboxTaxPending,
 } from "@/finance/supplier-evidence/tax-pending";
+import { MailParseError } from "@/messenger/mail-parser/parse-mail";
 import { linkEvidenceBillsToBankBookings } from "@/payment/bill/existing-booking-link";
 import { paymentBills } from "@/payment/db";
 
@@ -568,7 +569,16 @@ export class BillMailboxRepository {
       result.scanned++;
       const message = await mailbox.read(uid);
       const mail = message?.raw
-        ? await readSupplierMail(message.raw).catch(() => null)
+        ? await readSupplierMail(message.raw).catch((error: Error) => {
+            // The mail stays unrecorded, so the next scan reads it again.
+            logger.error("Bill mailbox mail could not be parsed", {
+              uid,
+              errorType: error.name,
+              reason:
+                error instanceof MailParseError ? error.message : undefined,
+            });
+            return null;
+          })
         : null;
       if (!mail?.sender || !mail.evidence.length) {
         result.skipped++;
