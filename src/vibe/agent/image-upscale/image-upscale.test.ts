@@ -46,6 +46,7 @@ import { getStorageAdapter } from "../chat/storage/index";
 import { parseStorageFileRef } from "../chat/storage/storage-url";
 import { agentEnv } from "../env";
 import * as envAvailability from "../env-availability";
+import { getFreeTierCreditRatio } from "../models/models";
 import definition from "./definition";
 import { scopedTranslation } from "./i18n";
 import {
@@ -59,6 +60,8 @@ import {
 import { ImageUpscaleRepository } from "./repository";
 
 const PREFIX = "vibe-agent-image-upscale";
+// This buyer pays from free credits, which are exempt from the price ramp.
+const freeDebit = upscaleCredits(2) * getFreeTierCreditRatio();
 const logger = createEndpointLogger(false, defaultLocale);
 const { t } = scopedTranslation.scopedT(defaultLocale);
 
@@ -339,17 +342,18 @@ describe("Venice upscale (recorded)", () => {
     expect(result.data.creditCost).toBe(upscaleCredits(2));
 
     const debits = await usageSince(buyer.user.id, since);
-    expect(debits.reduce((sum, row) => sum - row.amount, 0)).toBe(
-      upscaleCredits(2),
+    expect(debits.reduce((sum, row) => sum - row.amount, 0)).toBeCloseTo(
+      freeDebit,
+      5,
     );
     const catalogUsd = IMAGE_UPSCALER.creditCostByFactor[2] * CREDIT_VALUE_USD;
     for (const row of debits) {
-      const share = -row.amount / upscaleCredits(2);
+      const share = -row.amount / freeDebit;
       expect(row.modelId).toBe(IMAGE_UPSCALER.id);
       expect(row.metadata).toMatchObject({
         apiProvider: IMAGE_UPSCALER.apiProvider,
-        upstreamCostUsd: expect.closeTo(catalogUsd * share, 9),
-        estimatedUpstreamCostUsd: expect.closeTo(catalogUsd * share, 9),
+        upstreamCostUsd: expect.closeTo(catalogUsd * share, 8),
+        estimatedUpstreamCostUsd: expect.closeTo(catalogUsd * share, 8),
         fallbackCostUsd: 0,
         billingBasis: "token_price",
       });
@@ -410,8 +414,9 @@ describe("Venice upscale (recorded)", () => {
         });
       }
       const debits = await usageSince(buyer.user.id, since);
-      expect(debits.reduce((sum, row) => sum - row.amount, 0)).toBe(
-        upscaleCredits(2),
+      expect(debits.reduce((sum, row) => sum - row.amount, 0)).toBeCloseTo(
+        freeDebit,
+        5,
       );
     } finally {
       await db.delete(fixtures).where(eq(fixtures.threadId, exactScope));
