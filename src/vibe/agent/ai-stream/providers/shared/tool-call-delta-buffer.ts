@@ -182,6 +182,18 @@ export type TextArgMarkers = {
 };
 
 const MAX_DELTA_SHAPES = 12;
+
+/**
+ * Key names the host sent. Chunk parsing lists absent known fields as
+ * undefined, which JSON cannot carry.
+ */
+function sentKeys(value: ToolCallDelta | ToolCallDeltaFunction): string[] {
+  return Object.entries(value)
+    .filter(([, field]) => field !== undefined)
+    .map(([key]) => key)
+    .slice(0, 10);
+}
+
 const TEXT_MARKERS: ReadonlyArray<
   readonly [Exclude<keyof TextArgMarkers, "keyNames">, string]
 > = [
@@ -1512,10 +1524,8 @@ async function* transformEvents(
         named: nonEmpty(delta.function?.name),
         withId: nonEmpty(delta.id),
         index: typeof delta.index === "number" ? delta.index : null,
-        keys: Object.keys(delta).slice(0, 10),
-        functionKeys: delta.function
-          ? Object.keys(delta.function).slice(0, 10)
-          : [],
+        keys: sentKeys(delta),
+        functionKeys: delta.function ? sentKeys(delta.function) : [],
       });
     }
     if (current.deltaCount === 0) {
