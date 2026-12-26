@@ -6,18 +6,37 @@
 
 import { ModelUtility } from "../models/enum";
 import {
+  ABLITERATION_NO_SAMPLING,
   ApiProvider,
   calculateCreditCost,
+  CLAUDE_4_5_SAMPLING,
+  CLAUDE_NO_SAMPLING,
   DEEPSEEK_R1_SAMPLING,
   DEEPSEEK_V3_2_SAMPLING,
   DEEPSEEK_V4_SAMPLING,
   defaultFeatures,
+  ERGO_SAMPLING,
+  FREEDOMGPT_NO_SAMPLING,
+  GAB_NO_SAMPLING,
+  GEMINI_2_5_SAMPLING,
+  GEMINI_3_SAMPLING,
+  GEMINI_IMAGE_NO_SAMPLING,
+  GEMINI_NO_SAMPLING,
   GEMMA_4_SAMPLING,
   GLM_4_6_SAMPLING,
   GLM_5_SAMPLING,
-  GROK_4_7_SAMPLING,
+  GLM_API_SAMPLING,
+  GPT_5_NO_SAMPLING,
+  GPT_6_2_NO_SAMPLING,
+  GPT_NO_SAMPLING,
+  GPT_OSS_NO_SAMPLING,
+  GROK_SAMPLING,
+  HEMMINGWAY_SAMPLING,
   HERMES_4_SAMPLING,
   HY_4_SAMPLING,
+  HYDRA_1_SAMPLING,
+  INKLING_2_MINI_SAMPLING,
+  INKLING_2_SMALL_NO_SAMPLING,
   INTELLECT_4_SAMPLING,
   KIMI_K2_SAMPLING,
   KIMI_K2_THINKING_SAMPLING,
@@ -26,10 +45,24 @@ import {
   LING_3_2_SAMPLING,
   MIMO_V2_SAMPLING,
   MINIMAX_M3_SAMPLING,
+  MINIMAX_M4_SAMPLING,
+  MISTRAL_5_SAMPLING,
+  MISTRAL_LARGE_4_SAMPLING,
+  MISTRAL_MEDIUM_3_5_SAMPLING,
   type ModelDefinition,
   MUSE_GLIMMER_SAMPLING,
+  MUSE_NO_SAMPLING,
+  NEX_IC_SAMPLING,
+  QWEN_3_5_SAMPLING,
+  QWEN_3_7_THINKING_SAMPLING,
   QWEN_4_SAMPLING,
+  QWEN_API_THINKING_SAMPLING,
+  QWEN_FLASH_SAMPLING,
   QWEN_INSTRUCT_SAMPLING,
+  STEP_5_SAMPLING,
+  SUBQ_NO_SAMPLING,
+  UNCENSORED_LM_NO_SAMPLING,
+  VENICE_ROLEPLAY_NO_SAMPLING,
   VENICE_UNCENSORED_SAMPLING,
 } from "../models/models";
 import { ContentLevel, IntelligenceLevel } from "../skills/enum";
@@ -314,7 +347,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.UNCENSORED,
     uncensoredMethod: "ownWorldview",
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: UNCENSORED_LM_NO_SAMPLING,
+      toolCalling: true,
+    },
     weaknesses: [ModelUtility.CODING],
   },
   [ChatModelId.FREEDOMGPT_LIBERTY]: {
@@ -350,7 +387,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: false,
     intelligence: IntelligenceLevel.QUICK,
     content: ContentLevel.UNCENSORED,
-    features: { ...defaultFeatures, toolCalling: false },
+    features: {
+      ...defaultFeatures,
+      sampling: FREEDOMGPT_NO_SAMPLING,
+      toolCalling: false,
+    },
     weaknesses: [ModelUtility.CODING, ModelUtility.ANALYSIS],
   },
   [ChatModelId.GAB_AI_ARYA]: {
@@ -401,7 +442,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.UNCENSORED,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: GAB_NO_SAMPLING,
+      toolCalling: true,
+    },
     weaknesses: [ModelUtility.CODING],
   },
   [ChatModelId.VENICE_UNCENSORED]: {
@@ -488,7 +533,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     intelligence: IntelligenceLevel.QUICK,
     content: ContentLevel.UNCENSORED,
     uncensoredMethod: "fineTuned",
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: VENICE_ROLEPLAY_NO_SAMPLING,
+      toolCalling: true,
+    },
     weaknesses: [ModelUtility.CODING, ModelUtility.ANALYSIS],
   },
   [ChatModelId.GEMMA_4_UNCENSORED]: {
@@ -620,7 +669,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.UNCENSORED,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: QWEN_3_7_THINKING_SAMPLING,
+      toolCalling: true,
+    },
   },
   [ChatModelId.GLM_4_7_FLASH_HERETIC]: {
     name: "GLM 4.7 Flash Heretic",
@@ -1025,6 +1078,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     content: ContentLevel.MAINSTREAM,
     features: {
       ...defaultFeatures,
+      sampling: CLAUDE_4_5_SAMPLING,
       toolCalling: true,
     },
     weaknesses: [ModelUtility.ROLEPLAY, ModelUtility.CONTROVERSIAL],
@@ -1093,6 +1147,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     content: ContentLevel.MAINSTREAM,
     features: {
       ...defaultFeatures,
+      sampling: CLAUDE_4_5_SAMPLING,
       toolCalling: true,
     },
     weaknesses: [ModelUtility.ROLEPLAY, ModelUtility.CONTROVERSIAL],
@@ -1160,6 +1215,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     content: ContentLevel.MAINSTREAM,
     features: {
       ...defaultFeatures,
+      sampling: CLAUDE_4_5_SAMPLING,
       toolCalling: true,
     },
     weaknesses: [ModelUtility.ROLEPLAY, ModelUtility.CONTROVERSIAL],
@@ -1227,6 +1283,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     content: ContentLevel.MAINSTREAM,
     features: {
       ...defaultFeatures,
+      sampling: CLAUDE_NO_SAMPLING,
       toolCalling: true,
     },
     weaknesses: [ModelUtility.ROLEPLAY, ModelUtility.CONTROVERSIAL],
@@ -1305,6 +1362,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     content: ContentLevel.MAINSTREAM,
     features: {
       ...defaultFeatures,
+      sampling: CLAUDE_4_5_SAMPLING,
       toolCalling: true,
     },
     weaknesses: [ModelUtility.ROLEPLAY, ModelUtility.CONTROVERSIAL],
@@ -1372,6 +1430,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     content: ContentLevel.MAINSTREAM,
     features: {
       ...defaultFeatures,
+      sampling: CLAUDE_4_5_SAMPLING,
       toolCalling: true,
     },
     weaknesses: [ModelUtility.ROLEPLAY, ModelUtility.CONTROVERSIAL],
@@ -1435,6 +1494,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     content: ContentLevel.OPEN,
     features: {
       ...defaultFeatures,
+      sampling: GROK_SAMPLING,
       toolCalling: true,
     },
   },
@@ -1493,6 +1553,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     content: ContentLevel.OPEN,
     features: {
       ...defaultFeatures,
+      sampling: GROK_SAMPLING,
       toolCalling: true,
     },
   },
@@ -1555,6 +1616,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     content: ContentLevel.OPEN,
     features: {
       ...defaultFeatures,
+      sampling: GROK_SAMPLING,
       toolCalling: true,
     },
   },
@@ -1617,6 +1679,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     content: ContentLevel.OPEN,
     features: {
       ...defaultFeatures,
+      sampling: GROK_SAMPLING,
       toolCalling: true,
     },
   },
@@ -1656,6 +1719,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     content: ContentLevel.MAINSTREAM,
     features: {
       ...defaultFeatures,
+      sampling: GPT_5_NO_SAMPLING,
       toolCalling: true,
     },
     weaknesses: [ModelUtility.ROLEPLAY],
@@ -1723,6 +1787,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     content: ContentLevel.MAINSTREAM,
     features: {
       ...defaultFeatures,
+      sampling: GPT_5_NO_SAMPLING,
       toolCalling: true,
     },
     weaknesses: [ModelUtility.ROLEPLAY],
@@ -1773,6 +1838,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     content: ContentLevel.MAINSTREAM,
     features: {
       ...defaultFeatures,
+      sampling: GPT_5_NO_SAMPLING,
       toolCalling: true,
     },
     weaknesses: [ModelUtility.ROLEPLAY],
@@ -1806,6 +1872,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     content: ContentLevel.MAINSTREAM,
     features: {
       ...defaultFeatures,
+      sampling: GPT_5_NO_SAMPLING,
       toolCalling: true,
     },
     weaknesses: [ModelUtility.ROLEPLAY, ModelUtility.CREATIVE],
@@ -1868,6 +1935,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     content: ContentLevel.MAINSTREAM,
     features: {
       ...defaultFeatures,
+      sampling: GPT_NO_SAMPLING,
       toolCalling: true,
     },
     weaknesses: [ModelUtility.ROLEPLAY, ModelUtility.CREATIVE],
@@ -1928,6 +1996,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     content: ContentLevel.MAINSTREAM,
     features: {
       ...defaultFeatures,
+      sampling: GPT_5_NO_SAMPLING,
       toolCalling: true,
     },
     weaknesses: [ModelUtility.ROLEPLAY],
@@ -1984,6 +2053,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     content: ContentLevel.MAINSTREAM,
     features: {
       ...defaultFeatures,
+      sampling: GPT_5_NO_SAMPLING,
       toolCalling: true,
     },
     weaknesses: [ModelUtility.ROLEPLAY],
@@ -2048,6 +2118,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     content: ContentLevel.MAINSTREAM,
     features: {
       ...defaultFeatures,
+      sampling: GPT_NO_SAMPLING,
       toolCalling: true,
     },
     weaknesses: [ModelUtility.ROLEPLAY],
@@ -2115,6 +2186,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     content: ContentLevel.MAINSTREAM,
     features: {
       ...defaultFeatures,
+      sampling: GPT_NO_SAMPLING,
       toolCalling: true,
     },
     weaknesses: [ModelUtility.ROLEPLAY],
@@ -2203,6 +2275,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     content: ContentLevel.MAINSTREAM,
     features: {
       ...defaultFeatures,
+      sampling: GPT_5_NO_SAMPLING,
       toolCalling: true,
     },
     weaknesses: [ModelUtility.ROLEPLAY],
@@ -2264,6 +2337,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     content: ContentLevel.MAINSTREAM,
     features: {
       ...defaultFeatures,
+      sampling: GPT_5_NO_SAMPLING,
       toolCalling: true,
     },
     weaknesses: [ModelUtility.ROLEPLAY],
@@ -2320,6 +2394,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     content: ContentLevel.MAINSTREAM,
     features: {
       ...defaultFeatures,
+      sampling: GPT_5_NO_SAMPLING,
       toolCalling: true,
     },
     weaknesses: [ModelUtility.ROLEPLAY, ModelUtility.ANALYSIS],
@@ -2381,6 +2456,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     content: ContentLevel.MAINSTREAM,
     features: {
       ...defaultFeatures,
+      sampling: GPT_5_NO_SAMPLING,
       toolCalling: true,
     },
     weaknesses: [ModelUtility.ROLEPLAY],
@@ -2418,6 +2494,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     content: ContentLevel.MAINSTREAM,
     features: {
       ...defaultFeatures,
+      sampling: GPT_NO_SAMPLING,
       toolCalling: true,
     },
     weaknesses: [ModelUtility.ROLEPLAY],
@@ -2457,6 +2534,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     content: ContentLevel.MAINSTREAM,
     features: {
       ...defaultFeatures,
+      sampling: GPT_5_NO_SAMPLING,
       toolCalling: true,
     },
     weaknesses: [ModelUtility.ROLEPLAY],
@@ -2499,6 +2577,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     content: ContentLevel.MAINSTREAM,
     features: {
       ...defaultFeatures,
+      sampling: GPT_5_NO_SAMPLING,
       toolCalling: true,
     },
     weaknesses: [ModelUtility.ROLEPLAY],
@@ -2540,6 +2619,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     content: ContentLevel.MAINSTREAM,
     features: {
       ...defaultFeatures,
+      sampling: GPT_5_NO_SAMPLING,
       toolCalling: true,
     },
     weaknesses: [ModelUtility.ROLEPLAY, ModelUtility.ANALYSIS],
@@ -2582,6 +2662,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     content: ContentLevel.MAINSTREAM,
     features: {
       ...defaultFeatures,
+      sampling: GPT_5_NO_SAMPLING,
       toolCalling: true,
     },
     weaknesses: [
@@ -2625,7 +2706,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.OPEN,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: GPT_OSS_NO_SAMPLING,
+      toolCalling: true,
+    },
   },
   // eslint-disable-next-line i18next/no-literal-string
   [ChatModelId.KIMI_K2_6]: {
@@ -2957,7 +3042,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.OPEN,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: GLM_API_SAMPLING,
+      toolCalling: true,
+    },
   },
   [ChatModelId.GLM_4_7]: {
     name: "GLM 4.7",
@@ -3081,7 +3170,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.QUICK,
     content: ContentLevel.OPEN,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: GLM_API_SAMPLING,
+      toolCalling: true,
+    },
   },
   [ChatModelId.GLM_4_6]: {
     name: "GLM 4.6",
@@ -3164,7 +3257,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.QUICK,
     content: ContentLevel.OPEN,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: GLM_API_SAMPLING,
+      toolCalling: true,
+    },
   },
   [ChatModelId.MINIMAX_M2_7]: {
     name: "MiniMax M2.7",
@@ -3299,6 +3396,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     content: ContentLevel.MAINSTREAM,
     features: {
       ...defaultFeatures,
+      sampling: GEMINI_2_5_SAMPLING,
       toolCalling: true,
     },
   },
@@ -3347,6 +3445,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     content: ContentLevel.MAINSTREAM,
     features: {
       ...defaultFeatures,
+      sampling: GEMINI_2_5_SAMPLING,
       toolCalling: true,
     },
   },
@@ -3414,6 +3513,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     content: ContentLevel.MAINSTREAM,
     features: {
       ...defaultFeatures,
+      sampling: GEMINI_2_5_SAMPLING,
       toolCalling: true,
     },
   },
@@ -3505,6 +3605,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     content: ContentLevel.MAINSTREAM,
     features: {
       ...defaultFeatures,
+      sampling: GEMINI_3_SAMPLING,
       toolCalling: true,
     },
   },
@@ -3539,7 +3640,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: false,
     intelligence: IntelligenceLevel.QUICK,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures },
+    features: { ...defaultFeatures, sampling: GEMINI_3_SAMPLING },
   },
   [ChatModelId.GEMINI_3_1_FLASH_LITE_PREVIEW]: {
     name: "Gemini 3.1 Flash Lite Preview",
@@ -3591,6 +3692,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     content: ContentLevel.MAINSTREAM,
     features: {
       ...defaultFeatures,
+      sampling: GEMINI_3_SAMPLING,
       toolCalling: true,
     },
   },
@@ -3653,6 +3755,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     content: ContentLevel.MAINSTREAM,
     features: {
       ...defaultFeatures,
+      sampling: GEMINI_NO_SAMPLING,
       toolCalling: true,
     },
   },
@@ -3718,6 +3821,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     content: ContentLevel.MAINSTREAM,
     features: {
       ...defaultFeatures,
+      sampling: GEMINI_3_SAMPLING,
       toolCalling: true,
     },
   },
@@ -4161,7 +4265,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.QUICK,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: CLAUDE_NO_SAMPLING,
+      toolCalling: true,
+    },
     weaknesses: [ModelUtility.ROLEPLAY, ModelUtility.CONTROVERSIAL],
   },
   [ChatModelId.CLAUDE_CODE_SONNET]: {
@@ -4210,7 +4318,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: CLAUDE_NO_SAMPLING,
+      toolCalling: true,
+    },
     weaknesses: [ModelUtility.ROLEPLAY, ModelUtility.CONTROVERSIAL],
   },
   [ChatModelId.CLAUDE_CODE_OPUS]: {
@@ -4259,7 +4371,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.BRILLIANT,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: CLAUDE_NO_SAMPLING,
+      toolCalling: true,
+    },
     weaknesses: [ModelUtility.ROLEPLAY, ModelUtility.CONTROVERSIAL],
   },
   [ChatModelId.CLAUDE_CODE_FABLE]: {
@@ -4307,7 +4423,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.BRILLIANT,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: CLAUDE_NO_SAMPLING,
+      toolCalling: true,
+    },
     weaknesses: [ModelUtility.ROLEPLAY, ModelUtility.CONTROVERSIAL],
   },
   // Native agent models: local CLIs with their own tools and loops, running
@@ -4352,7 +4472,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.QUICK,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: CLAUDE_NO_SAMPLING,
+      toolCalling: true,
+    },
     weaknesses: [ModelUtility.ROLEPLAY, ModelUtility.CONTROVERSIAL],
   },
   [ChatModelId.NATIVE_CLAUDE_SONNET]: {
@@ -4383,7 +4507,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: CLAUDE_NO_SAMPLING,
+      toolCalling: true,
+    },
     weaknesses: [ModelUtility.ROLEPLAY, ModelUtility.CONTROVERSIAL],
   },
   [ChatModelId.NATIVE_CLAUDE_OPUS]: {
@@ -4419,7 +4547,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.BRILLIANT,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: CLAUDE_NO_SAMPLING,
+      toolCalling: true,
+    },
     weaknesses: [ModelUtility.ROLEPLAY, ModelUtility.CONTROVERSIAL],
   },
   [ChatModelId.NATIVE_CLAUDE_FABLE]: {
@@ -4455,7 +4587,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.BRILLIANT,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: CLAUDE_NO_SAMPLING,
+      toolCalling: true,
+    },
     weaknesses: [ModelUtility.ROLEPLAY, ModelUtility.CONTROVERSIAL],
   },
   [ChatModelId.NATIVE_CODEX_SOL]: {
@@ -4498,7 +4634,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.BRILLIANT,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: GPT_6_2_NO_SAMPLING,
+      toolCalling: true,
+    },
     weaknesses: [ModelUtility.ROLEPLAY, ModelUtility.CONTROVERSIAL],
   },
   [ChatModelId.NATIVE_CODEX_ASTRA]: {
@@ -4542,7 +4682,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.BRILLIANT,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: GPT_6_2_NO_SAMPLING,
+      toolCalling: true,
+    },
     weaknesses: [ModelUtility.ROLEPLAY, ModelUtility.CONTROVERSIAL],
   },
   [ChatModelId.NATIVE_AGY_NEON]: {
@@ -4579,7 +4723,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.BRILLIANT,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: GEMINI_NO_SAMPLING,
+      toolCalling: true,
+    },
     weaknesses: [ModelUtility.ROLEPLAY, ModelUtility.CONTROVERSIAL],
   },
   [ChatModelId.NATIVE_CODEX_ASTRA_63]: {
@@ -4623,7 +4771,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.BRILLIANT,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: GPT_NO_SAMPLING,
+      toolCalling: true,
+    },
     weaknesses: [ModelUtility.ROLEPLAY, ModelUtility.CONTROVERSIAL],
   },
   [ChatModelId.NATIVE_CODEX_TERRA]: {
@@ -4667,7 +4819,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.BRILLIANT,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: GPT_NO_SAMPLING,
+      toolCalling: true,
+    },
     weaknesses: [ModelUtility.ROLEPLAY, ModelUtility.CONTROVERSIAL],
   },
   [ChatModelId.NATIVE_CODEX_LUNA]: {
@@ -4711,7 +4867,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: GPT_NO_SAMPLING,
+      toolCalling: true,
+    },
     weaknesses: [ModelUtility.ROLEPLAY, ModelUtility.CONTROVERSIAL],
   },
   [ChatModelId.NATIVE_AGY_CARBON]: {
@@ -4748,7 +4908,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.BRILLIANT,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: GEMINI_NO_SAMPLING,
+      toolCalling: true,
+    },
     weaknesses: [ModelUtility.ROLEPLAY, ModelUtility.CONTROVERSIAL],
   },
   [ChatModelId.NATIVE_AGY_HYDROGEN]: {
@@ -4783,7 +4947,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.BRILLIANT,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: GEMINI_NO_SAMPLING,
+      toolCalling: true,
+    },
     weaknesses: [ModelUtility.ROLEPLAY, ModelUtility.CONTROVERSIAL],
   },
   [ChatModelId.NATIVE_AGY_HELIUM]: {
@@ -4819,7 +4987,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.BRILLIANT,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: GEMINI_NO_SAMPLING,
+      toolCalling: true,
+    },
     weaknesses: [ModelUtility.ROLEPLAY, ModelUtility.CONTROVERSIAL],
   },
   [ChatModelId.NATIVE_AGY_ORCHESTRATOR]: {
@@ -4856,7 +5028,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.BRILLIANT,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: GEMINI_NO_SAMPLING,
+      toolCalling: true,
+    },
     weaknesses: [ModelUtility.ROLEPLAY, ModelUtility.CONTROVERSIAL],
   },
   [ChatModelId.NATIVE_AGY_CLAUDE_SONNET]: {
@@ -4887,7 +5063,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: CLAUDE_NO_SAMPLING,
+      toolCalling: true,
+    },
     weaknesses: [ModelUtility.ROLEPLAY, ModelUtility.CONTROVERSIAL],
   },
   [ChatModelId.NATIVE_AGY_CLAUDE_OPUS]: {
@@ -4923,7 +5103,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.BRILLIANT,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: CLAUDE_NO_SAMPLING,
+      toolCalling: true,
+    },
     weaknesses: [ModelUtility.ROLEPLAY, ModelUtility.CONTROVERSIAL],
   },
   // Multimodal image+chat models - also in imageGenModelDefinitions
@@ -4958,7 +5142,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: false,
     intelligence: IntelligenceLevel.BRILLIANT,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures, streaming: false },
+    features: {
+      ...defaultFeatures,
+      sampling: GEMINI_3_SAMPLING,
+      streaming: false,
+    },
   },
   // eslint-disable-next-line i18next/no-literal-string
   [ChatModelId.GPT_5_IMAGE_MINI]: {
@@ -4996,6 +5184,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     content: ContentLevel.MAINSTREAM,
     features: {
       ...defaultFeatures,
+      sampling: GPT_5_NO_SAMPLING,
       streaming: false,
       supportsTemperature: false,
     },
@@ -5033,6 +5222,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     content: ContentLevel.MAINSTREAM,
     features: {
       ...defaultFeatures,
+      sampling: GPT_5_NO_SAMPLING,
       streaming: false,
       supportsTemperature: false,
     },
@@ -5075,6 +5265,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     content: ContentLevel.MAINSTREAM,
     features: {
       ...defaultFeatures,
+      sampling: GPT_5_NO_SAMPLING,
       streaming: false,
       supportsTemperature: false,
     },
@@ -5108,7 +5299,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: false,
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures, streaming: false },
+    features: {
+      ...defaultFeatures,
+      sampling: GEMINI_IMAGE_NO_SAMPLING,
+      streaming: false,
+    },
   },
 
   // ── New models added 2026-08-16 ───────────────────────────────────────────
@@ -5173,7 +5368,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.BRILLIANT,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: CLAUDE_NO_SAMPLING,
+      toolCalling: true,
+    },
     weaknesses: [ModelUtility.ROLEPLAY, ModelUtility.CONTROVERSIAL],
   },
 
@@ -5237,7 +5436,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: CLAUDE_NO_SAMPLING,
+      toolCalling: true,
+    },
     weaknesses: [ModelUtility.ROLEPLAY, ModelUtility.CONTROVERSIAL],
   },
 
@@ -5301,7 +5504,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.BRILLIANT,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: CLAUDE_NO_SAMPLING,
+      toolCalling: true,
+    },
     weaknesses: [ModelUtility.ROLEPLAY, ModelUtility.CONTROVERSIAL],
   },
 
@@ -5338,7 +5545,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.BRILLIANT,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: CLAUDE_NO_SAMPLING,
+      toolCalling: true,
+    },
     weaknesses: [ModelUtility.ROLEPLAY, ModelUtility.CONTROVERSIAL],
   },
 
@@ -5401,7 +5612,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.BRILLIANT,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: CLAUDE_NO_SAMPLING,
+      toolCalling: true,
+    },
     weaknesses: [ModelUtility.ROLEPLAY, ModelUtility.CONTROVERSIAL],
   },
 
@@ -5461,7 +5676,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.BRILLIANT,
     content: ContentLevel.OPEN,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: GROK_SAMPLING,
+      toolCalling: true,
+    },
   },
 
   [ChatModelId.GROK_4_6]: {
@@ -5520,7 +5739,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.BRILLIANT,
     content: ContentLevel.OPEN,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: GROK_SAMPLING,
+      toolCalling: true,
+    },
   },
 
   [ChatModelId.GPT_5_6_LUNA]: {
@@ -5577,7 +5800,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.QUICK,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: GPT_NO_SAMPLING,
+      toolCalling: true,
+    },
     weaknesses: [ModelUtility.ROLEPLAY],
   },
 
@@ -5665,7 +5892,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: GPT_NO_SAMPLING,
+      toolCalling: true,
+    },
     weaknesses: [ModelUtility.ROLEPLAY],
   },
 
@@ -5729,7 +5960,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: GPT_NO_SAMPLING,
+      toolCalling: true,
+    },
     weaknesses: [ModelUtility.ROLEPLAY],
   },
 
@@ -5818,7 +6053,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: GPT_NO_SAMPLING,
+      toolCalling: true,
+    },
     weaknesses: [ModelUtility.ROLEPLAY],
   },
 
@@ -5883,7 +6122,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.BRILLIANT,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: GPT_NO_SAMPLING,
+      toolCalling: true,
+    },
     weaknesses: [ModelUtility.ROLEPLAY],
   },
 
@@ -5973,7 +6216,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.BRILLIANT,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: GPT_NO_SAMPLING,
+      toolCalling: true,
+    },
     weaknesses: [ModelUtility.ROLEPLAY],
   },
 
@@ -6036,7 +6283,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: GEMINI_NO_SAMPLING,
+      toolCalling: true,
+    },
   },
 
   [ChatModelId.GEMINI_3_5_FLASH_LITE]: {
@@ -6097,7 +6348,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.QUICK,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: GEMINI_NO_SAMPLING,
+      toolCalling: true,
+    },
   },
 
   [ChatModelId.GEMINI_3_7_FLASH]: {
@@ -6160,7 +6415,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: GEMINI_NO_SAMPLING,
+      toolCalling: true,
+    },
   },
 
   [ChatModelId.KIMI_K3]: {
@@ -6377,7 +6636,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.QUICK,
     content: ContentLevel.OPEN,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: QWEN_3_7_THINKING_SAMPLING,
+      toolCalling: true,
+    },
   },
 
   [ChatModelId.QWEN_3_8_MAX]: {
@@ -6420,7 +6683,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.BRILLIANT,
     content: ContentLevel.OPEN,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: QWEN_API_THINKING_SAMPLING,
+      toolCalling: true,
+    },
   },
 
   [ChatModelId.MIMO_V2_5]: {
@@ -6556,7 +6823,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.OPEN,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: MUSE_NO_SAMPLING,
+      toolCalling: true,
+    },
   },
 
   [ChatModelId.MISTRAL_MEDIUM_3_5]: {
@@ -6597,7 +6868,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: MISTRAL_MEDIUM_3_5_SAMPLING,
+      toolCalling: true,
+    },
   },
 
   [ChatModelId.CLAUDE_OPUS_5_5]: {
@@ -6698,7 +6973,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.BRILLIANT,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: CLAUDE_NO_SAMPLING,
+      toolCalling: true,
+    },
     weaknesses: [ModelUtility.ROLEPLAY, ModelUtility.CONTROVERSIAL],
   },
 
@@ -6802,7 +7081,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: CLAUDE_NO_SAMPLING,
+      toolCalling: true,
+    },
     weaknesses: [ModelUtility.ROLEPLAY, ModelUtility.CONTROVERSIAL],
   },
 
@@ -6916,7 +7199,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.QUICK,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: CLAUDE_NO_SAMPLING,
+      toolCalling: true,
+    },
     weaknesses: [ModelUtility.ROLEPLAY, ModelUtility.CONTROVERSIAL],
   },
 
@@ -6979,7 +7266,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.BRILLIANT,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: CLAUDE_NO_SAMPLING,
+      toolCalling: true,
+    },
     weaknesses: [ModelUtility.ROLEPLAY, ModelUtility.CONTROVERSIAL],
   },
   [ChatModelId.CLAUDE_FABLE_5_2]: {
@@ -7052,7 +7343,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.BRILLIANT,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: CLAUDE_NO_SAMPLING,
+      toolCalling: true,
+    },
     weaknesses: [ModelUtility.ROLEPLAY, ModelUtility.CONTROVERSIAL],
   },
 
@@ -7142,7 +7437,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.BRILLIANT,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: GPT_NO_SAMPLING,
+      toolCalling: true,
+    },
     weaknesses: [ModelUtility.ROLEPLAY],
   },
 
@@ -7232,7 +7531,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.BRILLIANT,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: GPT_NO_SAMPLING,
+      toolCalling: true,
+    },
     weaknesses: [ModelUtility.ROLEPLAY],
   },
 
@@ -7345,7 +7648,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: GPT_NO_SAMPLING,
+      toolCalling: true,
+    },
     weaknesses: [ModelUtility.ROLEPLAY],
   },
 
@@ -7428,7 +7735,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.QUICK,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: GPT_NO_SAMPLING,
+      toolCalling: true,
+    },
     weaknesses: [ModelUtility.ROLEPLAY],
   },
 
@@ -7505,7 +7816,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.BRILLIANT,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: GEMINI_NO_SAMPLING,
+      toolCalling: true,
+    },
   },
 
   [ChatModelId.GEMINI_3_8_FLASH]: {
@@ -7569,7 +7884,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: GEMINI_NO_SAMPLING,
+      toolCalling: true,
+    },
   },
 
   [ChatModelId.GROK_4_7]: {
@@ -7630,7 +7949,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     features: {
       ...defaultFeatures,
       toolCalling: true,
-      sampling: GROK_4_7_SAMPLING,
+      sampling: GROK_SAMPLING,
     },
   },
 
@@ -7770,7 +8089,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.OPEN,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: QWEN_API_THINKING_SAMPLING,
+      toolCalling: true,
+    },
   },
 
   [ChatModelId.GLM_5_3]: {
@@ -7999,7 +8322,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.OPEN,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: MUSE_NO_SAMPLING,
+      toolCalling: true,
+    },
   },
 
   [ChatModelId.META_MUSE_WONDER]: {
@@ -8043,7 +8370,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.BRILLIANT,
     content: ContentLevel.OPEN,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: MUSE_NO_SAMPLING,
+      toolCalling: true,
+    },
   },
 
   [ChatModelId.MISTRAL_LARGE_4]: {
@@ -8085,7 +8416,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: MISTRAL_LARGE_4_SAMPLING,
+      toolCalling: true,
+    },
   },
 
   // Mainstream models added 2026-11-13
@@ -8146,7 +8481,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.BRILLIANT,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: GEMINI_NO_SAMPLING,
+      toolCalling: true,
+    },
   },
 
   [ChatModelId.GEMINI_4_CARBON]: {
@@ -8223,7 +8562,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.BRILLIANT,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: GEMINI_NO_SAMPLING,
+      toolCalling: true,
+    },
   },
 
   [ChatModelId.GEMINI_4_NEON]: {
@@ -8272,7 +8615,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.BRILLIANT,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: GEMINI_NO_SAMPLING,
+      toolCalling: true,
+    },
   },
 
   [ChatModelId.MINIMAX_M3_1_FLASH]: {
@@ -8359,7 +8706,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.QUICK,
     content: ContentLevel.OPEN,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: MUSE_NO_SAMPLING,
+      toolCalling: true,
+    },
   },
 
   [ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED]: {
@@ -8681,7 +9032,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.BRILLIANT,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: GPT_6_2_NO_SAMPLING,
+      toolCalling: true,
+    },
   },
   [ChatModelId.GPT_6_2_ASTRA]: {
     name: "GPT-6.2 Astra",
@@ -8781,7 +9136,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.BRILLIANT,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: GPT_6_2_NO_SAMPLING,
+      toolCalling: true,
+    },
   },
   [ChatModelId.SUPERGEMMA_4_26B]: {
     enabled: false, // retired: NanoGPT returns model_retired for "jiunsong/supergemma4-26b-uncensored" (verified 2026-12-01); page and stored picks resolve to the successor
@@ -8920,7 +9279,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.BRILLIANT,
     content: ContentLevel.OPEN,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: QWEN_API_THINKING_SAMPLING,
+      toolCalling: true,
+    },
   },
 
   [ChatModelId.KIMI_K3_1_PRO_UNCENSORED]: {
@@ -9162,7 +9525,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: STEP_5_SAMPLING,
+      toolCalling: true,
+    },
   },
   [ChatModelId.HEMMINGWAY_1_5]: {
     // Hemmingway AI's writing specialist (NanoGPT 2026-11-30): emails,
@@ -9195,7 +9562,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: HEMMINGWAY_SAMPLING,
+      toolCalling: true,
+    },
     weaknesses: [ModelUtility.CODING],
   },
   [ChatModelId.QWEN_3_8_27B_UNCENSORED]: {
@@ -9406,7 +9777,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.BRILLIANT,
     content: ContentLevel.OPEN,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: MINIMAX_M4_SAMPLING,
+      toolCalling: true,
+    },
   },
   [ChatModelId.AMAZON_ERGO_1]: {
     // Amazon's open-weight agent model (2026-12-01): 1.1T MoE, 55B active,
@@ -9463,7 +9838,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: ERGO_SAMPLING,
+      toolCalling: true,
+    },
   },
   [ChatModelId.QWEN_4_35B]: {
     // Qwen4 35B A3B (2026-12-04): open-weight MoE, 35B total / 3B active, same
@@ -9627,7 +10006,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.QUICK,
     content: ContentLevel.OPEN,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: MUSE_NO_SAMPLING,
+      toolCalling: true,
+    },
   },
   [ChatModelId.AMAZON_ERGO_1_UNCENSORED]: {
     // Abliterated Amazon Ergo 1.0 (2026-12-10): refusal directions removed
@@ -9677,7 +10060,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.UNCENSORED,
     uncensoredMethod: "abliterated",
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: ERGO_SAMPLING,
+      toolCalling: true,
+    },
   },
   [ChatModelId.GPT_6_3_ASTRA]: {
     name: "GPT-6.3 Astra",
@@ -9768,7 +10155,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.BRILLIANT,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: GPT_NO_SAMPLING,
+      toolCalling: true,
+    },
     weaknesses: [ModelUtility.ROLEPLAY, ModelUtility.CONTROVERSIAL],
   },
   [ChatModelId.QWEN4_DEALIGNAI]: {
@@ -9930,7 +10321,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.UNCENSORED,
     uncensoredMethod: "abliterated",
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: ABLITERATION_NO_SAMPLING,
+      toolCalling: true,
+    },
   },
   [ChatModelId.LING_3_2_FLASH_UNCENSORED]: {
     enabled: false, // Delisted from NanoGPT on 2026-12-17.
@@ -10148,7 +10543,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.OPEN,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: INKLING_2_SMALL_NO_SAMPLING,
+      toolCalling: true,
+    },
   },
   [ChatModelId.QWEN_FLASH]: {
     name: "Qwen Flash",
@@ -10190,7 +10589,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.QUICK,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: QWEN_FLASH_SAMPLING,
+      toolCalling: true,
+    },
   },
   [ChatModelId.DEEPSEEK_V4_1_FLASH_1214]: {
     name: "DeepSeek V4.1 Flash 1214",
@@ -10410,7 +10813,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     intelligence: IntelligenceLevel.QUICK,
     content: ContentLevel.UNCENSORED,
     uncensoredMethod: "abliterated",
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: INKLING_2_MINI_SAMPLING,
+      toolCalling: true,
+    },
   },
   [ChatModelId.KIMI_K3_1_PRO_OBLITERATUS]: {
     name: "Kimi K3.1 Pro Uncensored (Obliteratus)",
@@ -10872,7 +11279,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.UNCENSORED,
     uncensoredMethod: "abliterated",
-    features: { ...defaultFeatures, toolCalling: false },
+    features: {
+      ...defaultFeatures,
+      sampling: ABLITERATION_NO_SAMPLING,
+      toolCalling: false,
+    },
   },
   [ChatModelId.DEEPSEEK_V4_PRO_QWEN_3_5_9B_HERETIC]: {
     name: "DeepSeek V4 Pro Qwen3.5 9B Heretic",
@@ -10901,7 +11312,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     intelligence: IntelligenceLevel.QUICK,
     content: ContentLevel.UNCENSORED,
     uncensoredMethod: "abliterated",
-    features: { ...defaultFeatures, toolCalling: false },
+    features: {
+      ...defaultFeatures,
+      sampling: QWEN_3_5_SAMPLING,
+      toolCalling: false,
+    },
   },
   [ChatModelId.GEMINI_4_HELIUM]: {
     name: "Gemini Helium",
@@ -10948,7 +11363,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.BRILLIANT,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: GEMINI_NO_SAMPLING,
+      toolCalling: true,
+    },
   },
   [ChatModelId.MISTRAL_5_FLASH]: {
     name: "Mistral 5 Flash",
@@ -11002,7 +11421,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.OPEN,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: MISTRAL_5_SAMPLING,
+      toolCalling: true,
+    },
   },
   [ChatModelId.MISTRAL_5_NANO]: {
     name: "Mistral 5 Nano",
@@ -11055,7 +11478,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.QUICK,
     content: ContentLevel.OPEN,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: MISTRAL_5_SAMPLING,
+      toolCalling: true,
+    },
   },
   [ChatModelId.MUSE_GLIMMER_1_5]: {
     name: "Muse Glimmer 1.5",
@@ -11192,7 +11619,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.OPEN,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: NEX_IC_SAMPLING,
+      toolCalling: true,
+    },
   },
   [ChatModelId.HYDRA_1_FLASH]: {
     name: "Hydra 1 Flash",
@@ -11224,7 +11655,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.QUICK,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: HYDRA_1_SAMPLING,
+      toolCalling: true,
+    },
   },
   [ChatModelId.MUSE_GLIMMER_1_5_30B_UNCENSORED]: {
     name: "Muse Glimmer 1.5 30B Uncensored",
@@ -11293,7 +11728,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.UNCENSORED,
     uncensoredMethod: "abliterated",
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: INKLING_2_SMALL_NO_SAMPLING,
+      toolCalling: true,
+    },
   },
   [ChatModelId.INKLING_2_MINI_UNCENSORED]: {
     name: "Inkling 2 Mini Uncensored",
@@ -11325,7 +11764,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     intelligence: IntelligenceLevel.QUICK,
     content: ContentLevel.UNCENSORED,
     uncensoredMethod: "abliterated",
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: INKLING_2_MINI_SAMPLING,
+      toolCalling: true,
+    },
   },
   [ChatModelId.NEMOCHONK_NANO_95B_UNCENSORED]: {
     name: "NemoChonk Nano 95B Uncensored",
@@ -11358,7 +11801,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     intelligence: IntelligenceLevel.QUICK,
     content: ContentLevel.UNCENSORED,
     uncensoredMethod: "abliterated",
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: MISTRAL_5_SAMPLING,
+      toolCalling: true,
+    },
   },
   [ChatModelId.KIMI_K3_1_PRO_UNCENSORED_TEE]: {
     name: "Kimi K3.1 Pro Uncensored TEE",
@@ -11461,7 +11908,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.OPEN,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      sampling: SUBQ_NO_SAMPLING,
+      toolCalling: true,
+    },
   },
   [ChatModelId.HY4_UNCENSORED]: {
     name: "Hy4 Uncensored",

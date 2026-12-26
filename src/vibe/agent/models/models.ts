@@ -64,12 +64,13 @@ export interface ModelFeatures {
   supportsTemperature?: boolean;
   /**
    * The vendor's published sampling for chat (model card or the official
-   * generation_config). Unset: the loop's default temperature, no top_p.
+   * generation_config), or the page that shows there is none to send. Every
+   * chat model has one (models-sampling.test.ts).
    * Sent on every route. Some hosts list neither parameter as supported and
    * then sample with their own setting. An API caller's own values are used
    * instead of these.
    */
-  sampling?: ModelSampling;
+  sampling?: ModelSampling | NoSampling;
   /**
    * The model's chat template keeps the thinking of earlier turns unless told
    * otherwise, and its card says chat should not (GLM 5.3:
@@ -83,6 +84,17 @@ export interface ModelSampling {
   temperature: number;
   topP?: number;
   /** The vendor's page that names these values, and the day it was read. */
+  source: string;
+  checked: string;
+}
+
+/**
+ * A looked-up model without values to send. `notAccepted`: the vendor or the
+ * only host rejects or ignores them, so chat sends none. `notPublished`: the
+ * vendor names none, so chat keeps the loop's own temperature.
+ */
+export interface NoSampling {
+  noValue: "notAccepted" | "notPublished";
   source: string;
   checked: string;
 }
@@ -217,13 +229,6 @@ export const LING_3_2_SAMPLING: ModelSampling = {
   source: "https://huggingface.co/inclusionAI/Ling-3.2-Flash",
   checked: "2026-12-26",
 };
-/** xAI Grok 4.7 (defaults its OpenRouter listing publishes). */
-export const GROK_4_7_SAMPLING: ModelSampling = {
-  temperature: 0.7,
-  topP: 0.95,
-  source: "https://openrouter.ai/x-ai/grok-4.7",
-  checked: "2026-12-26",
-};
 /**
  * Venice Uncensored 1.2: card and generation_config.json both say 0.15, no
  * top_p. Venice names this card as the source and publishes no host default.
@@ -239,6 +244,238 @@ export const KIMI_K3_1_OBLITERATUS_SAMPLING: ModelSampling = {
   temperature: 0.95,
   topP: 0.95,
   source: "https://huggingface.co/OBLITERATUS/Kimi-K3.1-Pro-OBLITERATED",
+  checked: "2026-12-26",
+};
+
+/** Every Grok text model: xAI asks for these values on every request. */
+export const GROK_SAMPLING: ModelSampling = {
+  temperature: 0.7,
+  topP: 0.95,
+  source: "https://docs.x.ai/developers/model-capabilities/text/best-practices",
+  checked: "2026-12-26",
+};
+/** Gemini 2.5: Google's defaults. */
+export const GEMINI_2_5_SAMPLING: ModelSampling = {
+  temperature: 1,
+  topP: 0.95,
+  source:
+    "https://cloud.google.com/vertex-ai/generative-ai/docs/models/gemini/2-5-pro",
+  checked: "2026-12-26",
+};
+/** Gemini 3 and 3.1: Google's defaults. It warns that a temperature below 1.0 can cause looping. */
+export const GEMINI_3_SAMPLING: ModelSampling = {
+  temperature: 1,
+  topP: 0.95,
+  source:
+    "https://cloud.google.com/vertex-ai/generative-ai/docs/start/get-started-with-gemini-3",
+  checked: "2026-12-26",
+};
+/** Gemini 3.5 and newer, all Gemini 4: "Remove these parameters from all requests". */
+export const GEMINI_NO_SAMPLING: NoSampling = {
+  noValue: "notAccepted",
+  source: "https://aistudio.google.com/docs/whats-new-gemini-3.6",
+  checked: "2026-12-26",
+};
+/** Nano Banana 2.1 returns an error for temperature and top_p. */
+export const GEMINI_IMAGE_NO_SAMPLING: NoSampling = {
+  noValue: "notAccepted",
+  source:
+    "https://cloud.google.com/vertex-ai/generative-ai/docs/models/gemini/nano-banana-2-1",
+  checked: "2026-12-26",
+};
+/** Claude 4.5 and 4.6: temperature 1 is valid with and without thinking. Both parameters together are an error. */
+export const CLAUDE_4_5_SAMPLING: ModelSampling = {
+  temperature: 1,
+  source:
+    "https://platform.claude.com/docs/en/build-with-claude/thinking/reference/configuration",
+  checked: "2026-12-26",
+};
+/** Claude 4.7 and newer: any custom value is an error, newer API versions reject the fields. */
+export const CLAUDE_NO_SAMPLING: NoSampling = {
+  noValue: "notAccepted",
+  source:
+    "https://platform.claude.com/docs/en/build-with-claude/thinking/reference/configuration",
+  checked: "2026-12-26",
+};
+/** GPT-5 to GPT-5.4: only accepted with reasoning effort none, and our hosts list neither parameter. */
+export const GPT_5_NO_SAMPLING: NoSampling = {
+  noValue: "notAccepted",
+  source:
+    "https://developers.openai.com/api/docs/guides/latest-model?model=gpt-5.4",
+  checked: "2026-12-26",
+};
+/** GPT-6.2 Astra and Sol: "omit temperature, top_p". */
+export const GPT_6_2_NO_SAMPLING: NoSampling = {
+  noValue: "notAccepted",
+  source:
+    "https://developers.openai.com/api/docs/guides/latest-model?model=gpt-6.2-astra",
+  checked: "2026-12-26",
+};
+/** GPT-5.3, 5.5, 5.6, 6, 6.1 and 6.3: OpenAI's guide has no line per model; the host listings accept neither parameter. */
+export const GPT_NO_SAMPLING: NoSampling = {
+  noValue: "notAccepted",
+  source: "https://openrouter.ai/api/v1/models",
+  checked: "2026-12-26",
+};
+/** gpt-oss-120b: card and generation_config name no values. */
+export const GPT_OSS_NO_SAMPLING: NoSampling = {
+  noValue: "notPublished",
+  source: "https://huggingface.co/openai/gpt-oss-120b",
+  checked: "2026-12-26",
+};
+/** GLM models with a silent card: Z.ai's API uses 1.0 "for all models". */
+export const GLM_API_SAMPLING: ModelSampling = {
+  temperature: 1,
+  source: "https://docs.z.ai/api-reference/llm/chat-completion",
+  checked: "2026-12-26",
+};
+/** qwen3.8-max, qwen3.8-flash and qwen4-max on Alibaba's API, thinking mode. */
+export const QWEN_API_THINKING_SAMPLING: ModelSampling = {
+  temperature: 1,
+  topP: 0.95,
+  source:
+    "https://www.alibabacloud.com/help/en/model-studio/qwen-api-via-openai-chat-completions",
+  checked: "2026-12-26",
+};
+/** Qwen 3.6 and 3.7 on Alibaba's API, thinking mode. */
+export const QWEN_3_7_THINKING_SAMPLING: ModelSampling = {
+  temperature: 0.6,
+  topP: 0.95,
+  source:
+    "https://www.alibabacloud.com/help/en/model-studio/qwen-api-via-openai-chat-completions",
+  checked: "2026-12-26",
+};
+/** qwen-flash on Alibaba's API, without thinking (its default). */
+export const QWEN_FLASH_SAMPLING: ModelSampling = {
+  temperature: 0.7,
+  topP: 0.8,
+  source:
+    "https://www.alibabacloud.com/help/en/model-studio/qwen-api-via-openai-chat-completions",
+  checked: "2026-12-26",
+};
+/** Qwen3.5-9B, thinking mode for general tasks. */
+export const QWEN_3_5_SAMPLING: ModelSampling = {
+  temperature: 1,
+  topP: 0.95,
+  source: "https://huggingface.co/Qwen/Qwen3.5-9B",
+  checked: "2026-12-26",
+};
+/** MiniMax M4: fixed at these values on MiniMax's own API. */
+export const MINIMAX_M4_SAMPLING: ModelSampling = {
+  temperature: 1,
+  topP: 0.95,
+  source: "https://platform.minimax.io/docs/guides/text-models-matrix",
+  checked: "2026-12-26",
+};
+/** Mistral Medium 3.5 with reasoning. */
+export const MISTRAL_MEDIUM_3_5_SAMPLING: ModelSampling = {
+  temperature: 0.7,
+  topP: 0.95,
+  source: "https://huggingface.co/mistralai/Mistral-Medium-3.5-128B",
+  checked: "2026-12-26",
+};
+/** Mistral Large 4. */
+export const MISTRAL_LARGE_4_SAMPLING: ModelSampling = {
+  temperature: 1,
+  topP: 0.95,
+  source: "https://huggingface.co/mistralai/Mistral-Large-4-1T-A52B",
+  checked: "2026-12-26",
+};
+/** Mistral 5 Flash and Nano; the card also names min_p 0.005, which the shared client cannot send. */
+export const MISTRAL_5_SAMPLING: ModelSampling = {
+  temperature: 1,
+  topP: 1,
+  source: "https://huggingface.co/mistralai/NemoChonk-Flash-422B-A24B-Preview",
+  checked: "2026-12-26",
+};
+/** Amazon Ergo; the uncensored edit keeps the values. */
+export const ERGO_SAMPLING: ModelSampling = {
+  temperature: 1,
+  topP: 0.99,
+  source: "https://huggingface.co/Amazon-FMR/Ergo",
+  checked: "2026-12-26",
+};
+/** Inkling 2 Mini generation_config, kept by its edits. */
+export const INKLING_2_MINI_SAMPLING: ModelSampling = {
+  temperature: 1,
+  source:
+    "https://huggingface.co/thinkingmachines/Inkling-2-Mini/blob/main/generation_config.json",
+  checked: "2026-12-26",
+};
+/** Inkling 2 Small: card and generation_config name no values. */
+export const INKLING_2_SMALL_NO_SAMPLING: NoSampling = {
+  noValue: "notPublished",
+  source: "https://huggingface.co/thinkingmachines/Inkling-2-Small",
+  checked: "2026-12-26",
+};
+/** Step 5, from the card of its preview; the final weights have no public card. */
+export const STEP_5_SAMPLING: ModelSampling = {
+  temperature: 1,
+  topP: 0.95,
+  source: "https://huggingface.co/stepfun-ai/Step-5-Preview",
+  checked: "2026-12-26",
+};
+/** Nex-IC. */
+export const NEX_IC_SAMPLING: ModelSampling = {
+  temperature: 1,
+  topP: 0.95,
+  source: "https://huggingface.co/nex-agi/Nex-IC",
+  checked: "2026-12-26",
+};
+/** Hydra 1 Flash generation_config. */
+export const HYDRA_1_SAMPLING: ModelSampling = {
+  temperature: 1,
+  topP: 0.95,
+  source:
+    "https://huggingface.co/perplexity-ai/Hydra-1-Flash/blob/main/generation_config.json",
+  checked: "2026-12-26",
+};
+/** Hemmingway 1.5: "runs at temperature 1.0", lower values hurt its writing. */
+export const HEMMINGWAY_SAMPLING: ModelSampling = {
+  temperature: 1,
+  source: "https://hemmingway.io/docs",
+  checked: "2026-12-26",
+};
+/** Muse Spark, Ember and Wonder: Meta's model pages name no values. */
+export const MUSE_NO_SAMPLING: NoSampling = {
+  noValue: "notPublished",
+  source: "https://dev.meta.ai/docs/muse-spark",
+  checked: "2026-12-26",
+};
+/** SubQ Savant 1.5: its only host does not accept temperature. */
+export const SUBQ_NO_SAMPLING: NoSampling = {
+  noValue: "notAccepted",
+  source: "https://openrouter.ai/subquadratic/subq-savant-1.5",
+  checked: "2026-12-26",
+};
+/** Venice Role Play: Venice lists no default and the weights' card is not public. */
+export const VENICE_ROLEPLAY_NO_SAMPLING: NoSampling = {
+  noValue: "notPublished",
+  source: "https://api.venice.ai/api/v1/models?type=text",
+  checked: "2026-12-26",
+};
+/** Abliteration.ai lists defaults for Arlen 1 only, not for these models. */
+export const ABLITERATION_NO_SAMPLING: NoSampling = {
+  noValue: "notPublished",
+  source: "https://docs.abliteration.ai/compatibility-matrix",
+  checked: "2026-12-26",
+};
+/** FreedomGPT Liberty: the API reference names no default. */
+export const FREEDOMGPT_NO_SAMPLING: NoSampling = {
+  noValue: "notPublished",
+  source: "https://docs.freedomgpt.com/api-reference/endpoint/create",
+  checked: "2026-12-26",
+};
+/** Gab AI Arya: no published values found. */
+export const GAB_NO_SAMPLING: NoSampling = {
+  noValue: "notPublished",
+  source: "https://gab.ai/api",
+  checked: "2026-12-26",
+};
+/** UncensoredLM: no published values found. */
+export const UNCENSORED_LM_NO_SAMPLING: NoSampling = {
+  noValue: "notPublished",
+  source: "https://uncensored.ai/docs",
   checked: "2026-12-26",
 };
 

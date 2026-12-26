@@ -23,9 +23,8 @@ export const DEFAULT_TEMPERATURE = 0.7;
 
 /**
  * Sampling sent with every chat step and summary: the vendor's published
- * settings when the model has them (ModelFeatures.sampling), else the
- * caller's own temperature.
- * Nothing for models that reject temperature (e.g. gpt-5-image on
+ * settings when it names them (ModelFeatures.sampling), nothing when it does
+ * not accept any, else the caller's own temperature. Nothing for models that reject temperature (e.g. gpt-5-image on
  * OpenRouter).
  */
 export function chatSamplingParams(
@@ -35,16 +34,19 @@ export function chatSamplingParams(
   temperature?: number;
   topP?: number;
 } {
+  const { sampling } = features;
   if (features.supportsTemperature === false) {
     return {};
   }
-  const { sampling } = features;
-  return sampling
-    ? {
-        temperature: sampling.temperature,
-        ...(sampling.topP === undefined ? {} : { topP: sampling.topP }),
-      }
-    : { temperature: unpublishedTemperature };
+  if (!sampling || "noValue" in sampling) {
+    return sampling?.noValue === "notAccepted"
+      ? {}
+      : { temperature: unpublishedTemperature };
+  }
+  return {
+    temperature: sampling.temperature,
+    ...(sampling.topP === undefined ? {} : { topP: sampling.topP }),
+  };
 }
 
 /**
