@@ -93,7 +93,9 @@ it("records each unusable supplier response when there is no coin minimum", asyn
   const request = spyOn(globalThis, "fetch")
     .mockResolvedValueOnce(Response.json({ selectedCurrencies: ["ltc", "btc", "eth"] }))
     .mockResolvedValueOnce(new Response(null, { status: 429 }))
-    .mockResolvedValueOnce(new Response("unavailable"))
+    .mockResolvedValueOnce(new Response("unavailable", {
+      headers: { "x-request-id": "fixture-unreadable-minimum" },
+    }))
     .mockResolvedValueOnce(Response.json({ fiat_equivalent: 0 }));
   const warn = mock();
   try {
@@ -101,8 +103,15 @@ it("records each unusable supplier response when there is no coin minimum", asyn
     expect(warn).toHaveBeenCalledWith("NOWPayments returned no coin minimums", {
       merchantCoinsRead: true,
       merchantFailure: null,
+      merchantFailureStage: null,
       probedCoins: 3,
       minimumReadFailures: { "http-429": 1, "invalid-json": 1, "invalid-response": 1 },
+      occurrenceEvidence: expect.objectContaining({
+        minimumFailedAtHeaders: 1,
+        minimumFailedAtBody: 1,
+        minimumFailedAtSchema: 1,
+        minimumRequestId: "fixture-unreadable-minimum",
+      }),
     });
   } finally {
     request.mockRestore();

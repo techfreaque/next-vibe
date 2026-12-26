@@ -63,6 +63,7 @@ const minAmountSchema = z.object({ fiat_equivalent: z.number().positive() });
 
 interface MinimumFailure {
   reason: string;
+  stage: "headers" | "body" | "schema";
   receipt?: {
     requestId?: string;
     edgeRequestId?: string;
@@ -76,34 +77,38 @@ async function getJson<TSchema extends z.ZodType>(
   | { data: z.output<TSchema>; failure: null }
   | { data: null; failure: MinimumFailure }
 > {
+  let receipt: MinimumFailure["receipt"];
+  let stage: MinimumFailure["stage"] = "headers";
   try {
     // oxlint-disable-next-line restricted/no-raw-fetch -- external API
     const response = await fetch(`${paymentEnv.NOWPAYMENTS_API_URL}${path}`, {
       headers: { "x-api-key": paymentEnv.NOWPAYMENTS_API_KEY ?? "" },
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
+    const requestId = response.headers
+      .get("x-request-id")
+      ?.match(/^[a-z0-9._:-]{1,128}$/i)?.[0];
+    const edgeRequestId = response.headers
+      .get("cf-ray")
+      ?.match(/^[a-z0-9._:-]{1,128}$/i)?.[0];
+    if (requestId || edgeRequestId) {
+      receipt = { requestId, edgeRequestId };
+    }
     if (!response.ok) {
-      const requestId = response.headers
-        .get("x-request-id")
-        ?.match(/^[a-z0-9._:-]{1,128}$/i)?.[0];
-      const edgeRequestId = response.headers
-        .get("cf-ray")
-        ?.match(/^[a-z0-9._:-]{1,128}$/i)?.[0];
       void response.body?.cancel().catch(() => undefined);
       return {
         data: null,
-        failure: {
-          reason: `http-${response.status}`,
-          ...(requestId || edgeRequestId
-            ? { receipt: { requestId, edgeRequestId } }
-            : {}),
-        },
+        failure: { reason: `http-${response.status}`, stage, receipt },
       };
     }
+    stage = "body";
     const parsed = schema.safeParse(await response.json());
     return parsed.success
       ? { data: parsed.data, failure: null }
-      : { data: null, failure: { reason: "invalid-response" } };
+      : {
+          data: null,
+          failure: { reason: "invalid-response", stage: "schema", receipt },
+        };
   } catch (error) {
     const reason =
       error instanceof SyntaxError
@@ -111,7 +116,7 @@ async function getJson<TSchema extends z.ZodType>(
         : error instanceof Error && error.name === "TimeoutError"
           ? "timeout"
           : "transport";
-    return { data: null, failure: { reason } };
+    return { data: null, failure: { reason, stage, receipt } };
   }
 }
 
@@ -131,6 +136,7 @@ async function fetchLowestMinimum(
     // A few at a time: NOWPayments rate-limits bursts (429).
     const minimums: number[] = [];
     const failures: Record<string, number> = {};
+    const failureStages = { headers: 0, body: 0, schema: 0 };
     let minimumFailureReceipt: MinimumFailure["receipt"];
     for (let i = 0; i < codes.length; i += MIN_AMOUNT_CONCURRENCY) {
       const batch = codes.slice(i, i + MIN_AMOUNT_CONCURRENCY);
@@ -146,8 +152,9 @@ async function fetchLowestMinimum(
         if (result.failure === null) {
           minimums.push(result.data.fiat_equivalent);
         } else {
-          const { reason, receipt } = result.failure;
+          const { reason, stage, receipt } = result.failure;
           failures[reason] = (failures[reason] ?? 0) + 1;
+          failureStages[stage] += 1;
           minimumFailureReceipt ??= receipt;
         }
       }
@@ -157,16 +164,19 @@ async function fetchLowestMinimum(
       logger.warn("NOWPayments returned no coin minimums", {
         merchantCoinsRead: merchant.data !== null,
         merchantFailure: merchant.failure?.reason ?? null,
+        merchantFailureStage: merchant.failure?.stage ?? null,
         probedCoins: codes.length,
         minimumReadFailures: failures,
-        ...((merchantReceipt || minimumFailureReceipt) && {
-          occurrenceEvidence: {
-            merchantRequestId: merchantReceipt?.requestId,
-            merchantEdgeRequestId: merchantReceipt?.edgeRequestId,
-            minimumRequestId: minimumFailureReceipt?.requestId,
-            minimumEdgeRequestId: minimumFailureReceipt?.edgeRequestId,
-          },
-        }),
+        occurrenceEvidence: {
+          merchantFailureStage: merchant.failure?.stage,
+          minimumFailedAtHeaders: failureStages.headers,
+          minimumFailedAtBody: failureStages.body,
+          minimumFailedAtSchema: failureStages.schema,
+          merchantRequestId: merchantReceipt?.requestId,
+          merchantEdgeRequestId: merchantReceipt?.edgeRequestId,
+          minimumRequestId: minimumFailureReceipt?.requestId,
+          minimumEdgeRequestId: minimumFailureReceipt?.edgeRequestId,
+        },
       });
       return null;
     }
