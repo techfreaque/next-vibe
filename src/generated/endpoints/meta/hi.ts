@@ -56338,7 +56338,7 @@ const chunk5: EndpointMeta[] = [
           id: "thea",
         },
       },
-      responses: { update: { success: "patch.success.title" } },
+      responses: { update: { success: "patch.success.description" } },
     },
   },
   {

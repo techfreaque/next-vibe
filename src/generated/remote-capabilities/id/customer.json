@@ -335784,10 +335784,6 @@
               "label": "models.names.META_MUSE_EMBER"
             },
             {
-              "value": "hermes-4-405b",
-              "label": "models.names.HERMES_4_405B"
-            },
-            {
               "value": "gpt-6.2-sol",
               "label": "models.names.GPT_6_2_SOL"
             },
@@ -358618,10 +358614,6 @@
             {
               "value": "meta-muse-ember",
               "label": "models.names.META_MUSE_EMBER"
-            },
-            {
-              "value": "hermes-4-405b",
-              "label": "models.names.HERMES_4_405B"
             },
             {
               "value": "gpt-6.2-sol",
@@ -561745,7 +561737,7 @@
               },
               "responses": {
                 "update": {
-                  "success": "patch.success.title"
+                  "success": "patch.success.description"
                 }
               },
               "urlPathParams": {

@@ -4,7 +4,7 @@
  *
  * command: vibe gen
  * source: src/_pages/** (page.tsx, helpers and i18n files)
- * routes: 152
+ * routes: 153
  */
 
 /** Deterministic 8-char SHA-256 content hashes per public route (all locales). */
@@ -27,7 +27,7 @@ export const PAGE_CONTENT_REVISIONS: Readonly<Record<string, string>> = {
   "/story": "5d23b2dd",
   "/story/abliterated-ai-chat": "1319e396",
   "/story/about-us": "d688b450",
-  "/story/blog": "d480fc05",
+  "/story/blog": "b0ca9e7e",
   "/story/blog/abliterated-model-gguf-guide": "2bf88ac9",
   "/story/blog/abliterated-vs-uncensored-models": "df767370",
   "/story/blog/ai-agent-runs-a-startup": "0323f0e6",
@@ -127,6 +127,7 @@ export const PAGE_CONTENT_REVISIONS: Readonly<Record<string, string>> = {
   "/story/blog/venice-vs-openrouter": "efdc885c",
   "/story/blog/wan-3-0-uncensored": "d6d110c6",
   "/story/blog/wan-video-model-guide": "4452ab64",
+  "/story/blog/what-one-users-bug-reports-changed": "ce22d193",
   "/story/blog/whats-new-april-2026": "37aa034e",
   "/story/blog/whats-new-may-2026": "1a672dbc",
   "/story/blog/whats-new-november-2026": "46ef4399",
