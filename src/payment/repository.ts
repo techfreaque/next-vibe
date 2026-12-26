@@ -1581,6 +1581,7 @@ export class PaymentRepository {
       subscriptionId,
       logger,
       locale,
+      recorded.data.transactionId,
     );
   }
 
@@ -2074,6 +2075,7 @@ export class PaymentRepository {
         const creditPackSession: CreditPackCheckoutSession = {
           // A second payment on the link is its own pack (money arrived twice).
           id: transaction.providerSessionId ?? sessionId,
+          paymentTransactionId: transaction.id,
           paid: settlement ? paid : undefined,
           metadata:
             metadata && typeof metadata === "object"
@@ -2094,7 +2096,10 @@ export class PaymentRepository {
           data,
           logger,
           userLocale,
-          { sameCheckoutDuplicate: secondCheckoutPayment !== null },
+          {
+            sameCheckoutDuplicate: secondCheckoutPayment !== null,
+            paymentTransactionId: transaction.id,
+          },
         );
         if (!granted && transaction.provider === PaymentProvider.WHOP) {
           return fail({

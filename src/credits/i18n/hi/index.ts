@@ -694,6 +694,21 @@ export const translations: typeof enTranslations = {
         description: "कम से कम 1 क्रेडिट डालें। सिर्फ़ पूरे नंबर।",
         placeholder: "जैसे 25",
       },
+      paymentReference: {
+        label: "पेमेंट",
+        description:
+          'ये क्रेडिट जिस पेमेंट के लिए हैं, उसकी ID, इनवॉइस या चेकआउट नंबर। इसके बाद उस पेमेंट पर दोबारा क्रेडिट नहीं मिलेंगे। किसी पेमेंट से जुड़े न हों तो "none" लिखें।',
+        placeholder: "पेमेंट ID या none",
+      },
+      payment: {
+        alreadyCredited:
+          "इस पेमेंट पर {{credits}} क्रेडिट पहले ही मिल चुके हैं। कुछ नहीं जोड़ा गया।",
+        notFound: "इस अकाउंट में इस ID का कोई पेमेंट नहीं है।",
+        notReceived:
+          "यह पेमेंट मिला नहीं या रिफ़ंड हो चुका है। कोई क्रेडिट नहीं जोड़ा गया।",
+        required:
+          'इस अकाउंट के इन पेमेंट पर क्रेडिट नहीं मिले हैं: {{payments}}। सही पेमेंट की ID लिखें या "none"।',
+      },
       reason: {
         label: "कारण",
         description:

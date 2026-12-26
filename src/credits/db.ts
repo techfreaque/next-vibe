@@ -28,6 +28,7 @@ import type { z } from "zod";
 
 import { CREDIT_DECIMAL_PLACES } from "@/credits/precision";
 
+import { paymentTransactions } from "../payment/db";
 import type { LedgerTurnTiming } from "../vibe/agent/ai-stream/repository/core/turn-timing-schema";
 import type { ImageUpscaleModelId } from "../vibe/agent/image-upscale/models";
 import type {
@@ -701,6 +702,34 @@ export const creditGrantAudit = pgTable(
       table.createdAt,
     ),
     index("idx_credit_grant_audit_transaction").on(table.transactionId),
+  ],
+);
+
+/**
+ * One row per payment whose credits were booked, by a webhook, a redirect,
+ * reconciliation or a person. The primary key is the exactly-once guarantee:
+ * it is written in the same transaction as the pack and the ledger row.
+ * Yearly plans book their first period here; later monthly slots of the same
+ * payment have their own slot keys.
+ */
+export const creditPaymentGrants = pgTable(
+  "credit_payment_grants",
+  {
+    paymentTransactionId: uuid("payment_transaction_id")
+      .primaryKey()
+      .references(() => paymentTransactions.id, { onDelete: "cascade" }),
+    transactionId: uuid("transaction_id").references(
+      () => creditTransactions.id,
+      { onDelete: "set null" },
+    ),
+    packId: uuid("pack_id"),
+    credits: numericNumber("credits").notNull(),
+    /** Set when a person booked the credits. */
+    grantReason: text("grant_reason", { enum: CreditGrantReasonDB }),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("idx_credit_payment_grants_transaction").on(table.transactionId),
   ],
 );
 

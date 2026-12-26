@@ -204,6 +204,23 @@ export function peerGuestPoolWalletLeadIdsSql(seeds: SQL): SQL {
   return readGuestPoolLeadIdsSql(seeds, true);
 }
 
+/** Its members are current: no pending repair and no change waiting to drain. */
+function cleanPool(poolId: SQL): SQL {
+  return sql`(
+    SELECT pool.dirty_since IS NULL FROM ${guestPools} pool
+    WHERE pool.pool_id = ${poolId}
+  ) AND ${poolId} NOT IN (SELECT pool_id FROM touched_pools)`;
+}
+
+// Per-lead primary-key lookups. A free hash join over the whole guest-pool
+// tables made a 15k-member hosting pool cost seconds.
+function poolOf(lead: SQL): SQL {
+  return sql`(
+  SELECT member.pool_id FROM ${guestPoolMembers} member
+  WHERE member.lead_id = ${lead}
+)`;
+}
+
 function readGuestPoolLeadIdsSql(seeds: SQL, walletsOnly: boolean): SQL {
   // Keep the clean wallet branch free to join from either index. Most members
   // of a large shared-IP pool have never created a wallet.
@@ -222,31 +239,16 @@ function readGuestPoolLeadIdsSql(seeds: SQL, walletsOnly: boolean): SQL {
         OFFSET 0
       ) member
     `;
+  // A lookup per lead. As a semi join the planner hashed every wallet even
+  // when no lead needed the check.
   const filterWallets = (lead: SQL): SQL =>
     walletsOnly
-      ? sql`WHERE EXISTS (SELECT 1 FROM ${creditWallets} wallet WHERE wallet.lead_id = ${lead})`
+      ? sql`WHERE (SELECT true FROM ${creditWallets} wallet WHERE wallet.lead_id = ${lead} LIMIT 1)`
       : sql``;
   return sql`
     /* credit-materialized-guest-pool */
     WITH seeds(lead_id) AS MATERIALIZED (${seeds}),
-    entry_points AS MATERIALIZED (
-      SELECT s.lead_id FROM seeds s
-      UNION
-      SELECT neighbor.lead_id
-      FROM seeds gl
-      CROSS JOIN LATERAL (
-        SELECT gl.lead_id WHERE NOT ${isGuest}
-        OFFSET 0
-      ) blocked
-      CROSS JOIN LATERAL (
-        SELECT ll.lead_id_2 AS lead_id FROM ${leadLeadLinks} ll
-        WHERE ll.lead_id_1 = blocked.lead_id
-        UNION ALL
-        SELECT ll.lead_id_1 AS lead_id FROM ${leadLeadLinks} ll
-        WHERE ll.lead_id_2 = blocked.lead_id
-        OFFSET 0
-      ) neighbor
-    ), touched_pools AS MATERIALIZED (
+    touched_pools AS MATERIALIZED (
       SELECT change.deleted_from_pool_id AS pool_id
       FROM ${guestPoolChanges} change
       WHERE change.deleted_from_pool_id IS NOT NULL
@@ -254,37 +256,53 @@ function readGuestPoolLeadIdsSql(seeds: SQL, walletsOnly: boolean): SQL {
       SELECT changed.pool_id
       FROM ${guestPoolChanges} change
       JOIN ${guestPoolMembers} changed ON changed.lead_id = change.lead_id
-    ), guest_entries AS MATERIALIZED (
-      SELECT gl.lead_id, pool.pool_id,
-        pool.pool_id IS NOT NULL AND pool.dirty_since IS NULL
-          AND NOT EXISTS (
-            SELECT 1 FROM touched_pools touched
-            WHERE touched.pool_id = pool.pool_id
-          ) AS clean
-      FROM entry_points gl
-      -- Per-lead primary-key lookups. A free hash join over the whole
-      -- guest-pool tables made a 15k-member hosting pool cost seconds.
-      LEFT JOIN LATERAL (
-        SELECT p.pool_id, p.dirty_since
-        FROM ${guestPoolMembers} member
-        JOIN ${guestPools} p ON p.pool_id = member.pool_id
-        WHERE member.lead_id = gl.lead_id
-        OFFSET 0
-      ) pool ON true
-      WHERE ${isGuest}
-    ), clean_pools AS (
-      SELECT DISTINCT pool_id FROM guest_entries
-      WHERE clean
+    ), seed_pools AS MATERIALIZED (
+      SELECT seeds.lead_id, ${poolOf(sql`seeds.lead_id`)} AS pool_id FROM seeds
+    ), clean_seed_pools AS MATERIALIZED (
+      SELECT entry.pool_id
+      FROM (SELECT DISTINCT pool_id FROM seed_pools WHERE pool_id IS NOT NULL) entry
+      WHERE ${cleanPool(sql`entry.pool_id`)}
+    ), open_seeds AS MATERIALIZED (
+      -- A clean pool holds guests only, so just the other seeds need the check.
+      SELECT gl.lead_id, ${isGuest} AS is_guest
+      FROM seed_pools gl
+      WHERE gl.pool_id IS NULL
+        OR gl.pool_id NOT IN (SELECT pool_id FROM clean_seed_pools)
+    ), blocked AS MATERIALIZED (
+      SELECT lead_id FROM open_seeds WHERE NOT is_guest
+    ), neighbors AS MATERIALIZED (
+      -- Linked bots mostly point at each other: drop those edges first.
+      SELECT ll.lead_id_2 AS lead_id
+      FROM blocked JOIN ${leadLeadLinks} ll ON ll.lead_id_1 = blocked.lead_id
+      WHERE ll.lead_id_2 NOT IN (SELECT lead_id FROM blocked)
+      UNION
+      SELECT ll.lead_id_1
+      FROM blocked JOIN ${leadLeadLinks} ll ON ll.lead_id_2 = blocked.lead_id
+      WHERE ll.lead_id_1 NOT IN (SELECT lead_id FROM blocked)
+    ), neighbor_pools AS MATERIALIZED (
+      SELECT neighbors.lead_id, ${poolOf(sql`neighbors.lead_id`)} AS pool_id
+      FROM neighbors
+    ), clean_pools AS MATERIALIZED (
+      SELECT pool_id FROM clean_seed_pools
+      UNION
+      SELECT entry.pool_id
+      FROM (SELECT DISTINCT pool_id FROM neighbor_pools WHERE pool_id IS NOT NULL) entry
+      WHERE ${cleanPool(sql`entry.pool_id`)}
+    ), open_guests AS MATERIALIZED (
+      SELECT lead_id FROM open_seeds WHERE is_guest
+      UNION
+      SELECT gl.lead_id FROM neighbor_pools gl
+      WHERE (
+          gl.pool_id IS NULL
+          OR gl.pool_id NOT IN (SELECT pool_id FROM clean_pools)
+        ) AND ${isGuest}
     )
-    SELECT lead_id FROM seeds ${filterWallets(sql`seeds.lead_id`)}
+    SELECT lead_id FROM open_seeds ${filterWallets(sql`open_seeds.lead_id`)}
     UNION
     ${cleanMembers}
     UNION
     SELECT lead_id FROM (
-      ${peerGuestPoolWalkLeadIdsSql(sql`
-        SELECT lead_id FROM guest_entries
-        WHERE NOT clean
-      `)}
+      ${peerGuestPoolWalkLeadIdsSql(sql`SELECT lead_id FROM open_guests`)}
     ) fallback ${filterWallets(sql`fallback.lead_id`)}
   `;
 }

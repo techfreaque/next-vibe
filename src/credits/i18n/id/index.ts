@@ -706,6 +706,21 @@ export const translations: typeof enTranslations = {
         description: "Masukkan minimal 1 kredit. Gunakan bilangan bulat.",
         placeholder: "Mis. 25",
       },
+      paymentReference: {
+        label: "Pembayaran",
+        description:
+          'Pembayaran yang diganti dengan kredit ini: ID, nomor faktur, atau nomor checkout. Setelah itu, pembayaran ini tidak bisa dikreditkan lagi. Isi "none" kalau kredit ini tidak terkait pembayaran.',
+        placeholder: "ID pembayaran atau none",
+      },
+      payment: {
+        alreadyCredited:
+          "Pembayaran ini sudah mendapat {{credits}} kredit. Tidak ada yang ditambahkan.",
+        notFound: "Akun ini tidak punya pembayaran dengan ID tersebut.",
+        notReceived:
+          "Pembayaran ini tidak masuk atau sudah dikembalikan. Tidak ada kredit yang ditambahkan.",
+        required:
+          'Akun ini punya pembayaran tanpa kredit: {{payments}}. Isi pembayaran yang dimaksud atau "none".',
+      },
       reason: {
         label: "Alasan",
         description:

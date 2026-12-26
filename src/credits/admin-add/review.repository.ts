@@ -28,13 +28,18 @@ export function bindGrant(
   amount: number,
   reason: CreditGrantReasonValue,
   requestRevision: string,
+  paymentReference: string | undefined,
 ): ReviewedGrant {
   const scope = actionScope();
   const binding = {
     action: grantAction,
     selection: { scope, requestRevision, records: grantRecords(targetUserId) },
   };
-  const quoteId = signActionQuote(actorId, binding, { amount, reason });
+  const quoteId = signActionQuote(actorId, binding, {
+    amount,
+    reason,
+    ...(paymentReference && { paymentReference }),
+  });
   const effects: UiActionResult["effects"] = [
     { account: "credits", unit: { kind: "count" }, delta: String(amount) },
   ];

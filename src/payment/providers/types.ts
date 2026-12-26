@@ -55,6 +55,8 @@ export interface CustomerResult {
  */
 export interface CreditPackCheckoutSession {
   id: string;
+  /** Our payment row: one payment is credited once. */
+  paymentTransactionId?: string;
   paid?: { amountMinor: number; currency: string };
   metadata?: {
     userId?: string;

@@ -35,7 +35,15 @@ import { subscriptions } from "@/subscription/db";
 import type { SubscriptionPlanValue } from "@/subscription/enum";
 
 import { creditPacks, creditWallets } from "../db";
-import { scopedTranslation } from "../i18n";
+import { CreditGrantReason, type CreditGrantReasonValue } from "../enum";
+import { type CreditsT, scopedTranslation } from "../i18n";
+import {
+  creditsBookedForPayment,
+  findUserPayment,
+  isCreditablePayment,
+  NO_PAYMENT_REFERENCE,
+  uncreditedPayments,
+} from "../payment-grant";
 import { CreditRepository } from "../repository";
 import { reviewedGrantAmount } from "./action";
 import type {
@@ -264,6 +272,16 @@ export class AdminAddCreditsRepository {
       return recipient;
     }
 
+    const payment = await AdminAddCreditsRepository.resolvePayment(
+      recipient.data.id,
+      data.reason,
+      data.paymentReference,
+      t,
+    );
+    if (!payment.success) {
+      return payment;
+    }
+
     const result = await CreditRepository.addUserCredits(
       recipient.data.id,
       data.amount,
@@ -274,9 +292,20 @@ export class AdminAddCreditsRepository {
       sessionId,
       undefined,
       { reason: data.reason, actor },
+      undefined,
+      undefined,
+      payment.data.paymentTransactionId,
     );
     if (!result.success) {
       return result;
+    }
+    if (result.data.paymentCredits !== undefined) {
+      return fail({
+        message: t("adminAdd.post.payment.alreadyCredited", {
+          credits: result.data.paymentCredits,
+        }),
+        errorType: ErrorResponseTypes.CONFLICT,
+      });
     }
     if (result.data.granted) {
       logger.info("[Audit] Admin credit grant", {
@@ -284,6 +313,7 @@ export class AdminAddCreditsRepository {
         amount: data.amount,
         reason: data.reason,
         packId: result.data.packId,
+        paymentTransactionId: payment.data.paymentTransactionId,
         actorUserId: actor.actorUserId,
         surface: actor.surface,
         platform: actor.platform,
@@ -318,6 +348,61 @@ export class AdminAddCreditsRepository {
     });
   }
 
+  /**
+   * The payment a manual grant settles. Credits booked against it block every
+   * later automatic grant for the same payment, so a grant that makes up for
+   * a payment has to name it.
+   */
+  private static async resolvePayment(
+    userId: string,
+    reason: CreditGrantReasonValue,
+    reference: string | undefined,
+    t: CreditsT,
+  ): Promise<ResponseType<{ paymentTransactionId?: string }>> {
+    if (reference?.toLowerCase() === NO_PAYMENT_REFERENCE) {
+      return success({});
+    }
+    if (reference) {
+      const payment = await findUserPayment(userId, reference);
+      if (!payment) {
+        return fail({
+          message: t("adminAdd.post.payment.notFound"),
+          errorType: ErrorResponseTypes.NOT_FOUND,
+        });
+      }
+      if (!isCreditablePayment(payment)) {
+        return fail({
+          message: t("adminAdd.post.payment.notReceived"),
+          errorType: ErrorResponseTypes.CONFLICT,
+        });
+      }
+      const booked = await creditsBookedForPayment(db, payment);
+      return booked
+        ? fail({
+            message: t("adminAdd.post.payment.alreadyCredited", {
+              credits: booked.credits,
+            }),
+            errorType: ErrorResponseTypes.CONFLICT,
+          })
+        : success({ paymentTransactionId: payment.id });
+    }
+    if (
+      reason !== CreditGrantReason.COMPENSATION &&
+      reason !== CreditGrantReason.GOODWILL
+    ) {
+      return success({});
+    }
+    const open = await uncreditedPayments(userId);
+    return open.length > 0
+      ? fail({
+          message: t("adminAdd.post.payment.required", {
+            payments: open.map(({ id }) => id).join(", "),
+          }),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        })
+      : success({});
+  }
+
   static async evaluate(
     data: GrantRecipientGetRequestOutput,
     actorId: string,
@@ -332,13 +417,14 @@ export class AdminAddCreditsRepository {
     if (!recipient.success || !data.review) {
       return recipient;
     }
-    const { amount, reason, requestRevision } = data.review;
+    const { amount, reason, requestRevision, paymentReference } = data.review;
     const { quoteId, effects, ...binding } = bindGrant(
       actorId,
       recipient.data.id,
       amount,
       reason,
       requestRevision,
+      paymentReference,
     );
     const { t } = scopedTranslation.scopedT(locale);
     try {
@@ -369,6 +455,27 @@ export class AdminAddCreditsRepository {
           }),
         });
       }
+      if (!result) {
+        const payment = await AdminAddCreditsRepository.resolvePayment(
+          recipient.data.id,
+          reason,
+          paymentReference,
+          t,
+        );
+        if (!payment.success) {
+          // A reviewed grant without a receipt was never booked. The payment
+          // was credited since the review, so the review is void.
+          return data.review.quoteId
+            ? success({
+                ...recipient.data,
+                evaluation: actionEvaluation(binding, {
+                  status: "ineligible",
+                  reason: "invalidSelection",
+                }),
+              })
+            : payment;
+        }
+      }
       return success({
         ...recipient.data,
         evaluation: actionEvaluation(
@@ -393,7 +500,7 @@ export class AdminAddCreditsRepository {
     logger: EndpointLogger,
     locale: CountryLanguage,
   ): Promise<ResponseType<AdminAddCreditsPostResponseOutput>> {
-    const { review, targetUserId, amount, reason } = data;
+    const { review, targetUserId, amount, reason, paymentReference } = data;
     if (!review) {
       return AdminAddCreditsRepository.addCredits(data, actor, logger, locale);
     }
@@ -411,6 +518,7 @@ export class AdminAddCreditsRepository {
       amount,
       reason,
       review.requestRevision,
+      paymentReference,
     );
     if (!matchesActionQuote(review, grant.quoteId)) {
       return fail({

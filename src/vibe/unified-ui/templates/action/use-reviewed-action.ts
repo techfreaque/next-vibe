@@ -17,6 +17,7 @@ import {
   type UiActionResult,
   uiActionResultSchema,
 } from "../../../core/definition/ui-action-result";
+import type { TranslatedKeyType } from "../../../core/i18n/core/scoped-translation";
 import type { ResponseType } from "../../../core/route/response.schema";
 import type { EndpointLogger } from "../../../logger/types";
 import {
@@ -29,7 +30,13 @@ import type { ActionReviewRequest } from "./quote-schema";
 type Review<T> = { input: T; review: ActionReview };
 
 export type ActionState<T> =
-  | { kind: "editing"; error?: string; input?: T }
+  | {
+      kind: "editing";
+      error?: string;
+      /** Why the server refused, already in the viewer's language. */
+      message?: TranslatedKeyType;
+      input?: T;
+    }
   | { kind: "checking"; recovering?: true }
   | ({ kind: "review" } & Review<T>)
   | ({ kind: "confirming" } & Review<T>)
@@ -156,7 +163,12 @@ export function useReviewedAction<T>(options: ActionOptions<T>): {
         setState(
           previous
             ? { kind: "uncertain", input, review: previous }
-            : { kind: "editing", input, error: "unavailable" },
+            : {
+                kind: "editing",
+                input,
+                error: "unavailable",
+                message: response.success ? undefined : response.message,
+              },
         );
         return;
       }

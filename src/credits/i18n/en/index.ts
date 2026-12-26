@@ -698,6 +698,21 @@ export const translations = {
         description: "Enter at least 1 credit. Use whole numbers only.",
         placeholder: "e.g. 25",
       },
+      paymentReference: {
+        label: "Payment",
+        description:
+          'Payment these credits make up for: its ID, invoice or checkout number. It can\'t be credited a second time after that. Enter "none" if the grant has nothing to do with a payment.',
+        placeholder: "Payment ID or none",
+      },
+      payment: {
+        alreadyCredited:
+          "This payment already bought {{credits}} credits. Nothing was added.",
+        notFound: "This account has no payment with that ID.",
+        notReceived:
+          "This payment brought in no money or was refunded. No credits were added.",
+        required:
+          'This account has payments without credits: {{payments}}. Enter the one you are making up for, or "none".',
+      },
       reason: {
         label: "Reason",
         description:

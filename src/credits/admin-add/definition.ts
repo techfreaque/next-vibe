@@ -31,7 +31,10 @@ import { SubscriptionPlan, SubscriptionStatus } from "@/subscription/enum";
 
 import { CreditGrantReason, CreditGrantReasonOptions } from "../enum";
 import { scopedTranslation } from "../i18n";
-import { grantEvaluationInputSchema } from "./action";
+import {
+  grantEvaluationInputSchema,
+  grantPaymentReferenceSchema,
+} from "./action";
 
 const wholeCreditAmount = z.number().int().positive().max(9_999_999_999);
 
@@ -303,6 +306,15 @@ const { POST } = createEndpoint({
         options: CreditGrantReasonOptions,
         columns: 12,
         schema: z.enum(CreditGrantReason),
+      }),
+      paymentReference: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "adminAdd.post.paymentReference.label" as const,
+        description: "adminAdd.post.paymentReference.description" as const,
+        placeholder: "adminAdd.post.paymentReference.placeholder" as const,
+        columns: 12,
+        schema: grantPaymentReferenceSchema.optional(),
       }),
       review: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

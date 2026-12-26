@@ -728,6 +728,21 @@ export const translations: typeof enTranslations = {
         description: "Saisissez au moins 1 crédit, en nombre entier.",
         placeholder: "p. ex. 25",
       },
+      paymentReference: {
+        label: "Paiement",
+        description:
+          "Paiement auquel correspondent ces crédits : son ID, son numéro de facture ou de commande. Il ne pourra plus être crédité ensuite. Si les crédits ne concernent aucun paiement, saisissez « none ».",
+        placeholder: "ID du paiement ou none",
+      },
+      payment: {
+        alreadyCredited:
+          "Ce paiement a déjà donné {{credits}} crédits. Rien n’a été ajouté.",
+        notFound: "Ce compte n’a aucun paiement avec cet ID.",
+        notReceived:
+          "Ce paiement n’a pas été encaissé ou a été remboursé. Aucun crédit n’a été ajouté.",
+        required:
+          "Ce compte a des paiements sans crédits : {{payments}}. Saisissez celui qui est concerné, ou « none ».",
+      },
       reason: {
         label: "Motif",
         description:

@@ -15,6 +15,7 @@ import {
 import { eq, sql } from "drizzle-orm";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import { creditPaymentGrants } from "@/credits/db";
 import { CreditGrantReason } from "@/credits/enum";
 
 import { paymentTransactions, paymentWebhooks } from "../../../db";
@@ -190,6 +191,14 @@ describe("NOWPayments reconcile", () => {
     const request = `${paymentId}:${receiptId}`;
     expect(await registerManualPartialCredits(request)).toBe(true);
     expect(await registerManualPartialCredits(request)).toBe(true);
+    expect(
+      await db
+        .select({
+          payment: creditPaymentGrants.paymentTransactionId,
+          credits: creditPaymentGrants.credits,
+        })
+        .from(creditPaymentGrants),
+    ).toEqual([{ payment: checkout.id, credits: 321 }]);
     const [after] = await db
       .select({ metadata: paymentTransactions.metadata })
       .from(paymentTransactions)

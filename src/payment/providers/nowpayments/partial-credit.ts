@@ -14,6 +14,7 @@ import { z } from "zod";
 import { creditGrantAudit } from "@/credits/db";
 import { CreditGrantReason } from "@/credits/enum";
 import { scopedTranslation } from "@/credits/i18n";
+import { claimPaymentGrant, readPaymentGrant } from "@/credits/payment-grant";
 import { toLedgerCredits } from "@/credits/precision";
 import { CreditRepository } from "@/credits/repository";
 import {
@@ -122,7 +123,10 @@ export async function registerManualPartialCredits(
         return prior.grantTransactionId === grantTransactionId;
       }
       const [grant] = await tx
-        .select({ amount: creditGrantAudit.amount })
+        .select({
+          amount: creditGrantAudit.amount,
+          packId: creditGrantAudit.packId,
+        })
         .from(creditGrantAudit)
         .where(
           and(
@@ -140,6 +144,19 @@ export async function registerManualPartialCredits(
         (payment.status !== "partially_paid" &&
           payment.partialCreditEligible !== false)
       ) {
+        return false;
+      }
+      const claimed =
+        grant.packId !== null &&
+        (await claimPaymentGrant(tx, {
+          paymentTransactionId: checkout.id,
+          credits: grant.amount,
+          packId: grant.packId,
+          transactionId: grantTransactionId,
+          grantReason: CreditGrantReason.COMPENSATION,
+        }));
+      if (!claimed) {
+        // Booked already, by hand or by an automatic path: never link twice.
         return false;
       }
       await saveReceipt(tx, checkout, paymentId, {
@@ -195,6 +212,10 @@ export async function settleNowPaymentsPartialCredit(
         checkout.status !== PaymentStatus.PROCESSING ||
         Object.keys(readPartialCreditReceipts(checkout.metadata)).length > 0
       ) {
+        return { status: "unchanged" };
+      }
+      if (await readPaymentGrant(tx, checkout.id)) {
+        // Someone booked this deposit by hand and referenced it.
         return { status: "unchanged" };
       }
       const recorded = readNowPaymentsRecords(checkout.metadata);
@@ -281,8 +302,11 @@ export async function settleNowPaymentsPartialCredit(
             undefined,
             paid,
             tx,
+            checkout.id,
           );
-          if (!grant.success) {
+          if (!grant.success || grant.data.paymentCredits !== undefined) {
+            // A hand-booked grant can commit after the check above. Undo the
+            // plan and the switch too; the next run sees its claim.
             return tx.rollback();
           }
         }
@@ -341,9 +365,13 @@ export async function settleNowPaymentsPartialCredit(
         undefined,
         paid,
         tx,
+        checkout.id,
       );
       if (!grant.success) {
         return { status: "failed" };
+      }
+      if (grant.data.paymentCredits !== undefined) {
+        return { status: "unchanged" };
       }
       await saveReceipt(
         tx,

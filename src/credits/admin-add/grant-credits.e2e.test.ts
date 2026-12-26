@@ -12,7 +12,10 @@ import { z } from "zod";
 import { authAtlas, saveAdminViewMatrix } from "@/chart-of-accounts/tests/atlas-workflow-fixture";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 
-import { creditPacks, creditWallets } from "../db";
+import { paymentTransactions } from "@/payment/db";
+import { CheckoutMode, PaymentProvider, PaymentStatus } from "@/payment/enum";
+
+import { creditPacks, creditPaymentGrants, creditWallets } from "../db";
 import { CreditGrantReason } from "../enum";
 import { scopedTranslation as creditsCopy } from "../i18n";
 import definitions from "./definition";
@@ -120,4 +123,63 @@ describe("Admin credit grant", () => {
       });
     }, 420_000);
   }
+
+  e2e.it("compensation for a payment without credits names that payment", async (fixtures) => {
+    const { page, capture } = fixtures;
+    const locale = "en-US";
+    const email = fixtures.uniqueEmail("grant-payment");
+    const account = await createTestUser(email, "Grant fixture");
+    if (!account.success) {
+      expect.fail(account.message);
+    }
+    const userId = account.data.user.id;
+    fixtures.cleanup(async () => {
+      await db.delete(paymentTransactions).where(eq(paymentTransactions.userId, userId));
+      await deleteTestUser(userId);
+    });
+    const [payment] = await db
+      .insert(paymentTransactions)
+      .values({
+        userId,
+        provider: PaymentProvider.NOWPAYMENTS,
+        mode: CheckoutMode.PAYMENT,
+        status: PaymentStatus.PROCESSING,
+        providerSessionId: `e2e-${userId}`,
+        amount: "8.00",
+        currency: "USD",
+      })
+      .returning({ id: paymentTransactions.id });
+    await authAtlas(fixtures, await resolveTestAdminUser());
+    const { t } = creditsCopy.scopedT(locale);
+    const { t: actionT } = actionCopy.scopedT(locale);
+    const tool = page.locator('[id^="admin-tool-"]');
+    const button = (name: string): Locator => tool.getByRole("button", { name, exact: true }).filter({ visible: true });
+    await fixtures.goto(`/tools/${endpointToUrlSegment(definitions.GET)}`, locale);
+    await page.getByRole("textbox", { name: t("adminAdd.recipient.lookup"), exact: true }).filter({ visible: true }).fill(email);
+    await capture(definitions.GET, () => button(t("adminAdd.recipient.verify")).click());
+    await button(t("adminAdd.recipient.grant")).click();
+    const amount = page.getByLabel(t("adminAdd.post.amount.label"), { exact: true }).filter({ visible: true }).first();
+    await amount.fill("710");
+    await page.getByRole("combobox", { name: t("adminAdd.post.reason.label"), exact: true }).filter({ visible: true }).click();
+    await page.getByRole("option", { name: t(CreditGrantReason.COMPENSATION), exact: true }).click();
+    const review = button(actionT("grantReview"));
+    const refused = await capture(definitions.GET, () => review.click());
+    expect(refused.response.success).toBe(false);
+    await page.getByText(payment.id, { exact: false }).filter({ visible: true }).first().waitFor();
+    await page.screenshot({ path: `${SHOTS}/grant-payment-required.png`, fullPage: true });
+
+    const reference = page.getByLabel(t("adminAdd.post.paymentReference.label"), { exact: true }).filter({ visible: true }).first();
+    await reference.fill(payment.id);
+    await capture(definitions.GET, () => review.click());
+    const confirm = tool.getByRole("button", { name: /710/u }).filter({ visible: true }).first();
+    await confirm.waitFor();
+    await page.screenshot({ path: `${SHOTS}/grant-payment-review.png`, fullPage: true });
+    const granted = await capture(definitions.POST, () => confirm.click());
+    expect(granted.response.success).toBe(true);
+    const [claim] = await db
+      .select({ credits: creditPaymentGrants.credits })
+      .from(creditPaymentGrants)
+      .where(eq(creditPaymentGrants.paymentTransactionId, payment.id));
+    expect(claim?.credits).toBe(710);
+  }, 240_000);
 });

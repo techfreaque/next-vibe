@@ -322,9 +322,11 @@ function BoundCreditGrantAction({
   const { t: grantT } = grantTranslation.scopedT(locale);
   const amountId = useId();
   const reasonId = useId();
+  const paymentId = useId();
   const [draftAmount, setAmount] = useState<string>();
   const [draftReason, setReason] =
     useState<z.infer<typeof grantReasonSchema>>();
+  const [draftPayment, setPayment] = useState<string>();
   const action = useReviewedAction({
     logger,
     storageKey: `reviewed-action:grant:${viewerId}:${recipient.id}`,
@@ -343,6 +345,7 @@ function BoundCreditGrantAction({
             ...review,
             amount: Number(input.amount),
             reason: input.reason,
+            paymentReference: input.paymentReference,
           },
         },
         undefined,
@@ -373,6 +376,7 @@ function BoundCreditGrantAction({
           targetUserId: recipient.id,
           amount: Number(input.amount),
           reason: input.reason,
+          paymentReference: input.paymentReference,
           review,
         },
         undefined,
@@ -398,7 +402,12 @@ function BoundCreditGrantAction({
   const restored = state.kind === "editing" ? state.input : undefined;
   const amount = draftAmount ?? restored?.amount ?? "";
   const reason = draftReason ?? restored?.reason;
-  const parsed = grantReviewInputSchema.safeParse({ amount, reason });
+  const payment = draftPayment ?? restored?.paymentReference ?? "";
+  const parsed = grantReviewInputSchema.safeParse({
+    amount,
+    reason,
+    paymentReference: payment.trim() || undefined,
+  });
   const amountValid =
     grantDraftAmountSchema.safeParse(amount).success &&
     reviewedGrantAmount.safeParse(Number(amount)).success;
@@ -496,6 +505,12 @@ function BoundCreditGrantAction({
               label={t("adminAdd.post.reason.label")}
               value={t(state.input.reason)}
             />
+            {state.input.paymentReference && (
+              <DetailField
+                label={t("adminAdd.post.paymentReference.label")}
+                value={state.input.paymentReference}
+              />
+            )}
             <DetailField
               label={grantT("reviewAmountLabel")}
               value={grantT("reviewAmountValue", {
@@ -531,6 +546,7 @@ function BoundCreditGrantAction({
             onNew={() => {
               setAmount("");
               setReason(undefined);
+              setPayment("");
               action.edit();
             }}
           />
@@ -582,6 +598,22 @@ function BoundCreditGrantAction({
                 ))}
               </SelectContent>
             </Select>
+          </Div>
+          <Div className="flex flex-col gap-1">
+            <Label htmlFor={paymentId}>
+              {t("adminAdd.post.paymentReference.label")}
+            </Label>
+            <Input
+              id={paymentId}
+              name="paymentReference"
+              value={payment}
+              onChange={(event) => setPayment(event.target.value)}
+              placeholder={t("adminAdd.post.paymentReference.placeholder")}
+              disabled={disabled}
+            />
+            <Span className="text-sm text-muted-foreground">
+              {t("adminAdd.post.paymentReference.description")}
+            </Span>
           </Div>
           <Div className="flex flex-wrap gap-2">
             {presets.map((preset) => (

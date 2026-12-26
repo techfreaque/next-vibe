@@ -35,6 +35,7 @@ import { ADMIN_REVOKE_LEDGER_REASON } from "@/credits/admin-revoke/repository";
 import { creditPacks, creditTransactions, creditWallets } from "@/credits/db";
 import { CreditPackType, CreditTransactionType } from "@/credits/enum";
 import { revokeFromPacksInTx, roundCredits } from "@/credits/pack-revocation";
+import { readPaymentGrant } from "@/credits/payment-grant";
 import { ReferralRepository } from "@/referral/repository";
 import { subscriptions } from "@/subscription/db";
 import {
@@ -48,6 +49,8 @@ import { CheckoutMode, PaymentProvider, PaymentStatus } from "../enum";
 import { scopedTranslation } from "../i18n";
 import { protectiveRefundPayments } from "../risk/protective-refund/db";
 import { isBlockedCardQuarantined } from "../risk/protective-refund/policy";
+
+type Reader = Pick<typeof db, "select">;
 
 /** How far a subscription pack may be from an unmapped charge to be matched */
 const UNMAPPED_SUBSCRIPTION_MATCH_MS = 3 * 24 * 60 * 60 * 1000;
@@ -601,6 +604,7 @@ export class PaymentClawbackRepository {
       return null;
     }
     const grant = await PaymentClawbackRepository.nearestSubscriptionGrant(
+      db,
       wallet.id,
       reversal.chargeCreatedAt,
     );
@@ -619,6 +623,7 @@ export class PaymentClawbackRepository {
 
   /**
    * The credits a payment transaction granted, in order of certainty:
+   * 0. A person booked them against this payment (credit_payment_grants).
    * 1. Its session id is the grant key (credit packs, renewals recorded with
    *    their period key).
    * 2. Its invoice id is the grant's paid-invoice receipt
@@ -633,14 +638,24 @@ export class PaymentClawbackRepository {
    * 4. Legacy invoice-keyed payment of an unknown subscription: the nearest
    *    subscription grant (previous behavior).
    */
-  private static async resolveTransactionGrant(
+  static async resolveTransactionGrant(
     transaction: typeof paymentTransactions.$inferSelect,
     walletId: string,
     at: Date,
     protective?: { providerSubscriptionId: string | null },
+    reader: Reader = db,
   ): Promise<{ packIds: string[]; grantedCredits: number } | null> {
+    const claim = await readPaymentGrant(reader, transaction.id);
+    if (claim?.grantReason) {
+      // Booked by hand: the claim is the only link to the payment.
+      return {
+        packIds: claim.packId ? [claim.packId] : [],
+        grantedCredits: claim.credits,
+      };
+    }
     if (transaction.providerSessionId) {
       const bySession = await PaymentClawbackRepository.sessionGrant(
+        reader,
         walletId,
         transaction.providerSessionId,
       );
@@ -651,11 +666,12 @@ export class PaymentClawbackRepository {
 
     if (transaction.providerInvoiceId) {
       const receipt = await PaymentClawbackRepository.receiptGrant(
+        reader,
         walletId,
         transaction.providerInvoiceId,
       );
       if (receipt) {
-        return PaymentClawbackRepository.ledgerGrant(walletId, receipt);
+        return PaymentClawbackRepository.ledgerGrant(reader, walletId, receipt);
       }
     }
 
@@ -668,19 +684,21 @@ export class PaymentClawbackRepository {
       transaction.providerSessionId
     ) {
       const receipt = await PaymentClawbackRepository.receiptGrant(
+        reader,
         walletId,
         nowPaymentsInvoiceGrantId(transaction.providerSessionId),
       );
       const period =
         receipt ??
         (await PaymentClawbackRepository.nearestPeriodGrant(
+          reader,
           walletId,
           transaction.id,
           [transaction.providerSessionId],
           at,
         ));
       if (period) {
-        return PaymentClawbackRepository.ledgerGrant(walletId, period);
+        return PaymentClawbackRepository.ledgerGrant(reader, walletId, period);
       }
     }
 
@@ -693,24 +711,27 @@ export class PaymentClawbackRepository {
     const subscriptionIds = protective?.providerSubscriptionId
       ? [protective.providerSubscriptionId]
       : await PaymentClawbackRepository.paymentSubscriptionIds(
+          reader,
           transaction,
           Boolean(protective),
         );
     if (subscriptionIds.length > 0) {
       const period = await PaymentClawbackRepository.nearestPeriodGrant(
+        reader,
         walletId,
         transaction.id,
         subscriptionIds,
         at,
       );
       return period
-        ? PaymentClawbackRepository.ledgerGrant(walletId, period)
+        ? PaymentClawbackRepository.ledgerGrant(reader, walletId, period)
         : null;
     }
     if (protective || !transaction.providerInvoiceId) {
       return null;
     }
     const nearest = await PaymentClawbackRepository.nearestSubscriptionGrant(
+      reader,
       walletId,
       at,
     );
@@ -724,6 +745,7 @@ export class PaymentClawbackRepository {
 
   /** The subscription grant carrying the paid-invoice receipt of `invoiceId`. */
   private static async receiptGrant(
+    reader: Reader,
     walletId: string,
     invoiceId: string,
   ): Promise<{
@@ -731,7 +753,7 @@ export class PaymentClawbackRepository {
     packId: string | null;
     sessionId: string | null;
   } | null> {
-    const [receipt] = await db
+    const [receipt] = await reader
       .select({
         amount: creditTransactions.amount,
         packId: creditTransactions.packId,
@@ -753,10 +775,11 @@ export class PaymentClawbackRepository {
 
   /** Total granted under one grant key and the packs that still hold it. */
   private static async sessionGrant(
+    reader: Reader,
     walletId: string,
     sessionId: string,
   ): Promise<{ packIds: string[]; grantedCredits: number } | null> {
-    const [granted] = await db
+    const [granted] = await reader
       .select({
         total: sql<string>`COALESCE(SUM(${creditTransactions.amount}), 0)`,
       })
@@ -775,7 +798,7 @@ export class PaymentClawbackRepository {
     if (grantedCredits <= 0) {
       return null;
     }
-    const packs = await db
+    const packs = await reader
       .select({ id: creditPacks.id })
       .from(creditPacks)
       .where(
@@ -789,11 +812,16 @@ export class PaymentClawbackRepository {
 
   /** A grant row found by receipt / period: everything under its key. */
   private static async ledgerGrant(
+    reader: Reader,
     walletId: string,
     row: { amount: number; packId: string | null; sessionId: string | null },
   ): Promise<{ packIds: string[]; grantedCredits: number }> {
     const bySession = row.sessionId
-      ? await PaymentClawbackRepository.sessionGrant(walletId, row.sessionId)
+      ? await PaymentClawbackRepository.sessionGrant(
+          reader,
+          walletId,
+          row.sessionId,
+        )
       : null;
     return (
       bySession ?? {
@@ -809,10 +837,11 @@ export class PaymentClawbackRepository {
    * subscription of the same provider (legacy first payments).
    */
   private static async paymentSubscriptionIds(
+    reader: Reader,
     transaction: typeof paymentTransactions.$inferSelect,
     requireAssociation: boolean,
   ): Promise<string[]> {
-    const [stored] = await db
+    const [stored] = await reader
       .select({
         subscriptionId: sql<
           string | null
@@ -827,7 +856,7 @@ export class PaymentClawbackRepository {
     if (requireAssociation) {
       return [];
     }
-    const owned = await db
+    const owned = await reader
       .select({ id: subscriptions.providerSubscriptionId })
       .from(subscriptions)
       .where(
@@ -847,6 +876,7 @@ export class PaymentClawbackRepository {
    * by session key or paid-invoice receipt.
    */
   private static async nearestPeriodGrant(
+    reader: Reader,
     walletId: string,
     transactionId: string,
     subscriptionIds: string[],
@@ -858,7 +888,7 @@ export class PaymentClawbackRepository {
   } | null> {
     const atMs = at.getTime();
     const sessionKey = sql`${creditTransactions.metadata}->>'sessionId'`;
-    const [grant] = await db
+    const [grant] = await reader
       .select({
         amount: creditTransactions.amount,
         packId: creditTransactions.packId,
@@ -900,11 +930,12 @@ export class PaymentClawbackRepository {
    * UNMAPPED_SUBSCRIPTION_MATCH_MS).
    */
   private static async nearestSubscriptionGrant(
+    reader: Reader,
     walletId: string,
     at: Date,
   ): Promise<{ id: string; amount: number; packId: string | null } | null> {
     const atMs = at.getTime();
-    const [grant] = await db
+    const [grant] = await reader
       .select({
         id: creditTransactions.id,
         amount: creditTransactions.amount,

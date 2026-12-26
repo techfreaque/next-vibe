@@ -41,7 +41,12 @@ export function createNowPaymentsTestDatabase(): {
         );
         CREATE TABLE credit_grant_audit (
           transaction_id uuid, target_user_id uuid, grant_reason text,
-          amount numeric(16, 6)
+          amount numeric(16, 6), pack_id uuid DEFAULT gen_random_uuid()
+        );
+        CREATE TABLE credit_payment_grants (
+          payment_transaction_id uuid PRIMARY KEY, transaction_id uuid,
+          pack_id uuid, credits numeric(16, 6) NOT NULL, grant_reason text,
+          created_at timestamp NOT NULL DEFAULT now()
         );
       `);
     },

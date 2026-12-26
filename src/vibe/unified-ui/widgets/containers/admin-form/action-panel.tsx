@@ -332,7 +332,10 @@ export function ActionPanel<T>({
             </Section>
           )}
           {editingError && (
-            <Alert variant="destructive">{errorLabel(editingError)}</Alert>
+            <Alert variant="destructive">
+              {(state.kind === "editing" && state.message) ||
+                errorLabel(editingError)}
+            </Alert>
           )}
         </Div>
       )}

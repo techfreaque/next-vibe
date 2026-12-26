@@ -720,6 +720,21 @@ export const translations: typeof enTranslations = {
         description: "Introduce al menos 1 crédito. Usa solo números enteros.",
         placeholder: "p. ej., 25",
       },
+      paymentReference: {
+        label: "Pago",
+        description:
+          "Pago al que corresponden estos créditos: su ID o el número de factura o de compra. Después no se podrá abonar otra vez. Si no tienen que ver con un pago, escribe «none».",
+        placeholder: "ID del pago o none",
+      },
+      payment: {
+        alreadyCredited:
+          "Este pago ya dio {{credits}} créditos. No se ha añadido nada.",
+        notFound: "Esta cuenta no tiene ningún pago con ese ID.",
+        notReceived:
+          "Este pago no llegó a cobrarse o se reembolsó. No se han añadido créditos.",
+        required:
+          "Esta cuenta tiene pagos sin créditos: {{payments}}. Escribe el que corresponda o «none».",
+      },
       reason: {
         label: "Motivo",
         description:

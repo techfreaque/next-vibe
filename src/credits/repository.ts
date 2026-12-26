@@ -169,6 +169,7 @@ import {
   creditGuestDebitReversals,
   creditHolds,
   creditPacks,
+  creditPaymentGrants,
   type CreditTransactionMetadata,
   creditTransactions,
   type CreditWallet,
@@ -247,6 +248,12 @@ import {
   recordNativeWalletDebit,
   recordNativeWalletHold,
 } from "./native-wallet/settlement";
+import {
+  claimPaymentGrant,
+  creditsBookedForPayment,
+  paymentIdForSession,
+  readPaymentGrant,
+} from "./payment-grant";
 import {
   guestPoolLeadIdsSql,
   guestPoolWalletLeadIdsSql,
@@ -428,6 +435,8 @@ export interface AddUserCreditsResult {
   /** Null when a previously granted pack has since been deleted. */
   packId: string | null;
   granted: boolean;
+  /** Credits the referenced payment had already bought: nothing was added. */
+  paymentCredits?: number;
 }
 
 /**
@@ -2948,6 +2957,51 @@ export class CreditRepository {
     return existing?.id;
   }
 
+  /** The earlier grant of a payment, when there is one. */
+  private static async bookedPayment(
+    tx: DbTransaction,
+    paymentTransactionId: string,
+    credits: number,
+    manual: boolean,
+    logger: EndpointLogger,
+  ): Promise<AddUserCreditsResult | undefined> {
+    const claim = await readPaymentGrant(tx, paymentTransactionId);
+    if (claim) {
+      if (!manual && claim.grantReason && claim.credits < credits) {
+        logger.error(
+          "Payment settled for more credits than were booked by hand",
+          {
+            paymentTransactionId,
+            bookedCredits: claim.credits,
+            paidCredits: credits,
+          },
+        );
+      }
+      return {
+        packId: claim.packId,
+        granted: false,
+        paymentCredits: claim.credits,
+      };
+    }
+    if (!manual) {
+      return undefined;
+    }
+    // Automatic grants from before claims existed are only in the ledger.
+    const [payment] = await tx
+      .select()
+      .from(paymentTransactions)
+      .where(eq(paymentTransactions.id, paymentTransactionId))
+      .limit(1);
+    const booked = payment && (await creditsBookedForPayment(tx, payment));
+    return booked
+      ? {
+          packId: booked.packId,
+          granted: false,
+          paymentCredits: booked.credits,
+        }
+      : undefined;
+  }
+
   /**
    * Add credits to user account (specific method)
    *
@@ -2979,6 +3033,11 @@ export class CreditRepository {
     paid?: CreditGrantPayment,
     /** Outer write that also records the originating business operation. */
     transaction?: DbTransaction,
+    /**
+     * Our payment row these credits settle. Its claim (./payment-grant.ts) is
+     * unique, so one payment is credited once whoever books it.
+     */
+    paymentTransactionId?: string,
   ): Promise<ResponseType<AddUserCreditsResult>> {
     const grantReason: CreditGrantReasonValue | undefined = adminGrant?.reason;
     if (adminGrant && !isCompleteGrantActor(adminGrant.actor)) {
@@ -3029,7 +3088,7 @@ export class CreditRepository {
         logger,
         async (tx): Promise<AddUserCreditsResult | undefined> => {
           let creditAmount = amount;
-          if (sessionId) {
+          if (sessionId || paymentTransactionId) {
             // Spending can delete the pack and null its ledger FK. Serialize
             // grants on this wallet and retain the positive ledger entry as proof.
             await tx
@@ -3037,6 +3096,8 @@ export class CreditRepository {
               .from(creditWallets)
               .where(eq(creditWallets.id, wallet.id))
               .for("no key update");
+          }
+          if (sessionId) {
             const existingId = await CreditRepository.findPackIdBySessionId(
               tx,
               sessionId,
@@ -3084,6 +3145,19 @@ export class CreditRepository {
               if (!invoiceKey || creditAmount <= 0) {
                 return { packId: prior.packId, granted: false };
               }
+            }
+          }
+
+          if (paymentTransactionId) {
+            const booked = await CreditRepository.bookedPayment(
+              tx,
+              paymentTransactionId,
+              creditAmount,
+              grantReason !== undefined,
+              logger,
+            );
+            if (booked) {
+              return booked;
             }
           }
 
@@ -3152,6 +3226,20 @@ export class CreditRepository {
               metadata: purchaseMetadata,
             })
             .returning({ id: creditTransactions.id });
+
+          if (
+            paymentTransactionId &&
+            !(await claimPaymentGrant(tx, {
+              paymentTransactionId,
+              credits: creditAmount,
+              packId: newPack.id,
+              transactionId: ledgerRow?.id ?? null,
+              grantReason: grantReason ?? null,
+            }))
+          ) {
+            // A grant into another wallet claimed the payment first.
+            return tx.rollback();
+          }
 
           if (adminGrant) {
             const { actor } = adminGrant;
@@ -5719,14 +5807,18 @@ export class CreditRepository {
           where ${users.id} = ${creditGrantAudit.actorUserId}
           limit 1
         )`,
-        // Processor payment behind a pack-backed entry (matched by its key)
-        paymentId: sql<string | null>`(
+        // Processor payment behind an entry: its claim, or the pack's key
+        paymentId: sql<string | null>`coalesce((
+          select ${creditPaymentGrants.paymentTransactionId} from ${creditPaymentGrants}
+          where ${creditPaymentGrants.transactionId} = ${creditTransactions.id}
+          limit 1
+        ), (
           select ${paymentTransactions.id} from ${paymentTransactions}
           where ${creditPacks.metadata}->>'sessionId' is not null
             and (${paymentTransactions.providerSessionId} = ${creditPacks.metadata}->>'sessionId'
               or ${paymentTransactions.providerInvoiceId} = ${creditPacks.metadata}->>'sessionId')
           limit 1
-        )`,
+        ))`,
       })
       .from(creditTransactions)
       .leftJoin(creditPacks, eq(creditPacks.id, creditTransactions.packId))
@@ -7044,6 +7136,8 @@ export class CreditRepository {
         undefined,
         undefined,
         creditGrantPayment(session.paid?.amountMinor, session.paid?.currency),
+        undefined,
+        session.paymentTransactionId,
       );
 
       if (!result.success) {
@@ -7263,7 +7357,14 @@ export class CreditRepository {
       const { t } = creditsScopedTranslation.scopedT(locale);
 
       await CreditRepository.handleCreditPackPurchase(
-        { id: invoice.providerInvoiceId, metadata: { ...meta, userId } },
+        {
+          id: invoice.providerInvoiceId,
+          paymentTransactionId: await paymentIdForSession(
+            PaymentProvider.NOWPAYMENTS,
+            invoice.providerInvoiceId,
+          ),
+          metadata: { ...meta, userId },
+        },
         logger,
         t,
       );

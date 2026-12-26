@@ -705,6 +705,21 @@ export const translations: typeof enTranslations = {
         description: "Geben Sie mindestens 1 Credit als ganze Zahl ein.",
         placeholder: "z. B. 25",
       },
+      paymentReference: {
+        label: "Zahlung",
+        description:
+          "Zahlung, für die diese Credits stehen: ID, Rechnungs- oder Checkout-Nummer. Danach kann sie kein zweites Mal gutgeschrieben werden. Ohne Bezug zu einer Zahlung „none“ eintragen.",
+        placeholder: "Zahlungs-ID oder none",
+      },
+      payment: {
+        alreadyCredited:
+          "Für diese Zahlung wurden schon {{credits}} Credits gutgeschrieben. Es kam nichts dazu.",
+        notFound: "Zu diesem Konto gibt es keine Zahlung mit dieser ID.",
+        notReceived:
+          "Diese Zahlung ist nie eingegangen oder wurde erstattet. Es wurden keine Credits gutgeschrieben.",
+        required:
+          "Zu diesem Konto gibt es Zahlungen ohne Credits: {{payments}}. Trage die passende ein oder „none“.",
+      },
       reason: {
         label: "Grund",
         description:

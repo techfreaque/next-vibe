@@ -705,6 +705,21 @@ export const translations: typeof enTranslations = {
         description: "Wpisz co najmniej 1 kredyt. Użyj liczby całkowitej.",
         placeholder: "np. 25",
       },
+      paymentReference: {
+        label: "Płatność",
+        description:
+          "Płatność, za którą przyznajesz kredyty: jej ID, numer faktury lub zamówienia. Potem nie da się jej rozliczyć drugi raz. Jeśli kredyty nie dotyczą płatności, wpisz „none”.",
+        placeholder: "ID płatności lub none",
+      },
+      payment: {
+        alreadyCredited:
+          "Za tę płatność przyznano już {{credits}} kredytów. Nic nie dodano.",
+        notFound: "Na tym koncie nie ma płatności o takim ID.",
+        notReceived:
+          "Ta płatność nie wpłynęła albo została zwrócona. Nie dodano kredytów.",
+        required:
+          "Na tym koncie są płatności bez kredytów: {{payments}}. Wpisz właściwą albo „none”.",
+      },
       reason: {
         label: "Powód",
         description:

@@ -717,6 +717,21 @@ export const translations: typeof enTranslations = {
         description: "Inserisci almeno 1 credito. Usa solo numeri interi.",
         placeholder: "es. 25",
       },
+      paymentReference: {
+        label: "Pagamento",
+        description:
+          'Pagamento a cui si riferiscono questi crediti: ID, numero di fattura o di ordine. Dopo non potrà essere accreditato di nuovo. Se non riguardano un pagamento, scrivi "none".',
+        placeholder: "ID del pagamento o none",
+      },
+      payment: {
+        alreadyCredited:
+          "Per questo pagamento sono già stati accreditati {{credits}} crediti. Non è stato aggiunto nulla.",
+        notFound: "Questo account non ha pagamenti con questo ID.",
+        notReceived:
+          "Questo pagamento non è stato incassato o è stato rimborsato. Nessun credito aggiunto.",
+        required:
+          'Questo account ha pagamenti senza crediti: {{payments}}. Inserisci quello giusto oppure "none".',
+      },
       reason: {
         label: "Motivo",
         description:

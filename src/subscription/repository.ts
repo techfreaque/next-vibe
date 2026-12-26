@@ -25,6 +25,7 @@ import type { NextRequest } from "next-vibe/ui/lib/request";
 import type Stripe from "stripe";
 
 import { creditGrantPayment } from "@/credits/grant-payment";
+import { paymentIdForSession } from "@/credits/payment-grant";
 import { configScopedTranslation } from "@/env/i18n";
 import { clientIpFromHeaders } from "@/leads/geo/lookup";
 import { scopedTranslation as productsScopedTranslation } from "@/products/i18n";
@@ -1525,6 +1526,8 @@ export class SubscriptionRepository {
        * membership: this one is a second membership, whatever the row says.
        */
       sameCheckoutDuplicate?: boolean;
+      /** Our payment row: one payment is credited once. */
+      paymentTransactionId?: string;
     },
   ): Promise<SubscriptionCheckoutGrant | undefined> {
     try {
@@ -1906,6 +1909,7 @@ export class SubscriptionRepository {
             currentPeriodStart,
             currentPeriodEnd,
             sameCheckout: options?.sameCheckoutDuplicate === true,
+            paymentTransactionId: options?.paymentTransactionId,
           },
           logger,
           locale,
@@ -2030,6 +2034,8 @@ export class SubscriptionRepository {
           : undefined,
         undefined,
         creditGrantPayment(session.amount_total, session.currency),
+        undefined,
+        options?.paymentTransactionId,
       );
       if (grant.success && !grant.data.granted) {
         // Webhook and success redirect raced: the winner sends the emails.
@@ -2211,6 +2217,7 @@ export class SubscriptionRepository {
       currentPeriodStart: Date;
       currentPeriodEnd: Date | null;
       sameCheckout: boolean;
+      paymentTransactionId: string | undefined;
     },
     logger: EndpointLogger,
     locale: CountryLanguage,
@@ -2237,6 +2244,8 @@ export class SubscriptionRepository {
       undefined,
       undefined,
       creditGrantPayment(params.session.amount_total, params.session.currency),
+      undefined,
+      params.paymentTransactionId,
     );
     if (!grant.success) {
       logger.error("Second Whop membership credits could not be granted", {
@@ -2276,6 +2285,7 @@ export class SubscriptionRepository {
     subscriptionId: string,
     logger: EndpointLogger,
     locale: CountryLanguage,
+    paymentTransactionId: string | undefined,
   ): Promise<ResponseType<void>> {
     const { t } = scopedTranslation.scopedT(locale);
     if (
@@ -2315,6 +2325,7 @@ export class SubscriptionRepository {
           period,
           logger,
           locale,
+          paymentTransactionId,
         );
         if (extra) {
           return extra;
@@ -2369,6 +2380,8 @@ export class SubscriptionRepository {
         invoice.id,
         undefined,
         creditGrantPayment(invoice.amount_paid, invoice.currency),
+        undefined,
+        paymentTransactionId,
       );
       if (!grant.success) {
         return grant;
@@ -2457,6 +2470,7 @@ export class SubscriptionRepository {
     period: { start: number; end: number },
     logger: EndpointLogger,
     locale: CountryLanguage,
+    paymentTransactionId: string | undefined,
   ): Promise<ResponseType<void> | null> {
     const owner = await extraWhopMembershipOwner(subscriptionId);
     if (!owner) {
@@ -2483,6 +2497,8 @@ export class SubscriptionRepository {
       invoice.id,
       undefined,
       creditGrantPayment(invoice.amount_paid, invoice.currency),
+      undefined,
+      paymentTransactionId,
     );
     if (!grant.success) {
       return grant;
@@ -3407,6 +3423,12 @@ export class SubscriptionRepository {
         { id: matchedInvoice.providerInvoiceId, metadata: { ...meta, userId } },
         logger,
         locale,
+        {
+          paymentTransactionId: await paymentIdForSession(
+            PaymentProvider.NOWPAYMENTS,
+            matchedInvoice.providerInvoiceId,
+          ),
+        },
       );
 
       logger.info("NOWPayments success redirect processed", {

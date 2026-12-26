@@ -707,6 +707,21 @@ export const translations: typeof enTranslations = {
         description: "Zadajte aspoň 1 kredit. Použite celé číslo.",
         placeholder: "napr. 25",
       },
+      paymentReference: {
+        label: "Platba",
+        description:
+          "Platba, za ktorú kredity pripisuješ: jej ID, číslo faktúry alebo objednávky. Potom sa už nedá pripísať druhýkrát. Ak kredity s platbou nesúvisia, zadaj „none“.",
+        placeholder: "ID platby alebo none",
+      },
+      payment: {
+        alreadyCredited:
+          "Za túto platbu už bolo pripísaných {{credits}} kreditov. Nič sa nepridalo.",
+        notFound: "Tento účet nemá platbu s týmto ID.",
+        notReceived:
+          "Táto platba neprišla alebo bola vrátená. Kredity sa nepridali.",
+        required:
+          "Tento účet má platby bez kreditov: {{payments}}. Zadaj tú správnu alebo „none“.",
+      },
       reason: {
         label: "Dôvod",
         description:
