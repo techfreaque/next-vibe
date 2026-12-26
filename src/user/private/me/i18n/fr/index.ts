@@ -132,6 +132,12 @@ export const translations: typeof enTranslations = {
           invalid: "Veuillez saisir une adresse e-mail valide",
         },
       },
+      currentPassword: {
+        label: "Mot de passe actuel",
+        description:
+          "Pour vérifier que c’est bien vous qui changez l’adresse e-mail.",
+        placeholder: "Votre mot de passe actuel",
+      },
       privateName: {
         label: "Nom privé",
         description: "Votre nom interne/privé",
@@ -335,7 +341,10 @@ export const translations: typeof enTranslations = {
       validation: {
         title: "Erreur de validation",
         description: "Paramètres de requête invalides",
-        emailTaken: "Cette adresse e-mail appartient déjà à un autre compte",
+        currentPasswordRequired:
+          "Saisissez votre mot de passe actuel pour changer d’adresse e-mail.",
+        currentPasswordIncorrect:
+          "Ce mot de passe est incorrect. Votre adresse e-mail n’a pas été modifiée.",
         disposableEmail:
           "Les adresses jetables ne sont pas acceptées. Utilisez une adresse e-mail permanente.",
       },

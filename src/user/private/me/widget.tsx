@@ -109,6 +109,7 @@ import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boo
 import { ColorFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/color-field/widget";
 import { FileFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/file-field/widget";
 import { MarkdownTextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/markdown-textarea-field/widget";
+import { PasswordFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/password-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { UrlFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/url-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
@@ -1103,6 +1104,12 @@ export function MeUpdateWidget({ field }: MeUpdateWidgetProps): JSX.Element {
     error: profileError,
   } = useUser(user, logger);
   const profile = profileRaw && !profileRaw.isPublic ? profileRaw : undefined;
+  // A new address needs the current password, like changing the password does
+  const changesEmail =
+    profile !== undefined &&
+    typeof typedEmail === "string" &&
+    typedEmail !== "" &&
+    typedEmail !== profile.email;
   // Same own-status source as every other newsletter prompt
   const newsletterPromo = useNewsletterPromo(user);
 
@@ -1554,6 +1561,13 @@ export function MeUpdateWidget({ field }: MeUpdateWidgetProps): JSX.Element {
                       email: suggestedEmail,
                     })}
                   </Button>
+                )}
+                {changesEmail && (
+                  <PasswordFieldWidget
+                    fieldName="basicInfo.currentPassword"
+                    field={basicInfo.currentPassword}
+                    autoComplete="current-password"
+                  />
                 )}
                 <BooleanFieldWidget
                   fieldName="privacySettings.marketingConsent"

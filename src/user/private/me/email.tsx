@@ -29,7 +29,7 @@ import { createTrackingContext } from "@/messenger/providers/email/smtp-client/c
 import type { EmailTemplateDefinition } from "@/messenger/registry/template";
 
 import {
-  createVerificationToken,
+  createEmailChangeToken,
   VERIFY_TOKEN_TTL_DAYS,
 } from "../../public/verify-email/token";
 import type meDefinition from "./definition";
@@ -159,12 +159,7 @@ export const emailChangeConfirmEmailTemplate: EmailTemplateDefinition<
     }
     const { t } = scopedTranslation.scopedT(locale);
     const { t: globalT } = configScopedTranslation.scopedT(locale);
-    const token = createVerificationToken(
-      user.id,
-      row.pendingEmail,
-      Date.now(),
-      "email-change",
-    );
+    const token = createEmailChangeToken(user.id, row.email, row.pendingEmail);
     if (!token) {
       return fail({
         message: t("emailChange.errors.failed"),

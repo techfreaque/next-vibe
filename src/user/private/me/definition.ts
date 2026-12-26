@@ -554,6 +554,16 @@ const { POST } = createEndpoint({
               })
               .optional(),
           }),
+
+          currentPassword: requestField(scopedTranslation, {
+            type: WidgetType.FORM_FIELD,
+            fieldType: FieldDataType.PASSWORD,
+            label: "update.fields.currentPassword.label" as const,
+            description: "update.fields.currentPassword.description" as const,
+            placeholder: "update.fields.currentPassword.placeholder" as const,
+            columns: 12,
+            schema: z.string().optional(),
+          }),
         },
       }),
 

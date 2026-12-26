@@ -4,9 +4,10 @@
  * The signature covers the CURRENT email address, so changing the email
  * invalidates old links. Verification is idempotent (flag flips once).
  *
- * Purpose "email-change" signs over the PENDING address with its own key, so a
- * change link only confirms that exact pending address and can never pass as
- * a plain verification link (or the other way round).
+ * Purpose "email-change" signs over the CURRENT and the PENDING address with
+ * its own key, so a change link only confirms that exact change, stops working
+ * once either address differs, and can never pass as a plain verification link
+ * (or the other way round).
  */
 
 import "server-only";
@@ -62,6 +63,41 @@ export function createVerificationToken(
   return `${head}.${sig}`;
 }
 
+/** The two addresses of one requested change, as the signature covers them. */
+function emailChangeSubject(currentEmail: string, newEmail: string): string {
+  return `${currentEmail}\n${newEmail}`;
+}
+
+export function createEmailChangeToken(
+  userId: string,
+  currentEmail: string,
+  newEmail: string,
+  nowMs: number = Date.now(),
+): string | null {
+  return createVerificationToken(
+    userId,
+    emailChangeSubject(currentEmail, newEmail),
+    nowMs,
+    "email-change",
+  );
+}
+
+export function isValidEmailChangeToken(
+  token: string,
+  userId: string,
+  currentEmail: string,
+  newEmail: string,
+  nowMs: number = Date.now(),
+): boolean {
+  return isValidVerificationToken(
+    token,
+    userId,
+    emailChangeSubject(currentEmail, newEmail),
+    nowMs,
+    "email-change",
+  );
+}
+
 /** Extract the claimed userId without trusting it (needed to load the email). */
 export function peekTokenUserId(token: string): string | null {
   const [head] = token.split(".");
@@ -98,7 +134,7 @@ export function isValidVerificationToken(
   if (parts.length !== 2) {
     return false;
   }
-  const decoded = Buffer.from(parts[0]!, "base64url").toString("utf8");
+  const decoded = Buffer.from(parts[0], "base64url").toString("utf8");
   const dot = decoded.lastIndexOf(".");
   if (dot <= 0 || decoded.slice(0, dot) !== userId) {
     return false;
@@ -112,6 +148,6 @@ export function isValidVerificationToken(
     return false;
   }
   const a = Buffer.from(expected);
-  const b = Buffer.from(parts[1]!);
+  const b = Buffer.from(parts[1]);
   return a.length === b.length && timingSafeEqual(a, b);
 }

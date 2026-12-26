@@ -130,6 +130,12 @@ export const translations: typeof enTranslations = {
           invalid: "Masukkan alamat email yang valid",
         },
       },
+      currentPassword: {
+        label: "Kata sandi saat ini",
+        description:
+          "Untuk memastikan bahwa Anda sendiri yang mengganti alamat email.",
+        placeholder: "Kata sandi Anda saat ini",
+      },
       privateName: {
         label: "Nama privat",
         description: "Nama yang digunakan secara internal",
@@ -331,7 +337,10 @@ export const translations: typeof enTranslations = {
       validation: {
         title: "Kesalahan validasi",
         description: "Parameter permintaan tidak valid",
-        emailTaken: "Alamat email itu sudah dipakai akun lain",
+        currentPasswordRequired:
+          "Masukkan kata sandi saat ini untuk mengganti alamat email.",
+        currentPasswordIncorrect:
+          "Kata sandi salah. Alamat email Anda tidak berubah.",
         disposableEmail:
           "Gunakan alamat email tetap. Alamat email sekali pakai tidak bisa digunakan.",
       },

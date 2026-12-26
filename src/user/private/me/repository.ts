@@ -20,6 +20,7 @@ import { SkillOwnershipType, SkillStatus } from "next-vibe/agent/skills/enum";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { getLanguageAndCountryFromLocale } from "next-vibe/core/i18n/core/language-utils";
 import {
+  type ErrorResponseType,
   ErrorResponseTypes,
   fail,
   type ResponseType,
@@ -27,6 +28,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { verifyPassword } from "next-vibe/identity/auth/password";
 import type {
   JwtPayloadType,
   JwtPrivatePayloadType,
@@ -36,6 +38,11 @@ import { userRoles, users } from "next-vibe/identity/user/db";
 import { UserDetailLevel } from "next-vibe/identity/user/enum";
 import { UserRepository } from "next-vibe/identity/user/repository";
 import { pseudonymiseUserInErrorLogs } from "next-vibe/logger/error-monitor/pseudonymise";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
+import {
+  markHttpRefusalReported,
+  withRouteFailureSource,
+} from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { hasRecipientDeliveryFailure } from "@/messenger/messages/recipient-delivery";
@@ -53,7 +60,6 @@ import { SubscriptionRepository } from "../../../subscription/repository";
 import { withTransaction } from "../../../vibe/database/utils/repository-helpers";
 import { passwordResets } from "../../public/reset-password/db";
 import { screenEmailAddress } from "../../public/signup/disposable-mx";
-import { findUserByEmail } from "../../public/signup/email-guard";
 import { emailDomain } from "../../public/signup/email-identity";
 import { scopedTranslation as signupScopedTranslation } from "../../public/signup/i18n";
 import { isSignupVerificationDeferred } from "../../public/signup/verification-deferred";
@@ -184,6 +190,45 @@ async function getPendingEmail(userId: string): Promise<string | null> {
     .where(eq(users.id, userId))
     .limit(1);
   return row?.pendingEmail ?? null;
+}
+
+/** The refusal for a missing or wrong current password, or null when it is right. */
+async function refuseWithoutPassword(
+  userId: string,
+  currentPassword: string | undefined,
+  logger: EndpointLogger,
+  t: MeT,
+): Promise<ErrorResponseType | null> {
+  const [account] = currentPassword
+    ? await db
+        .select({ password: users.password })
+        .from(users)
+        .where(eq(users.id, userId))
+        .limit(1)
+    : [];
+  if (
+    currentPassword &&
+    account &&
+    (await verifyPassword(currentPassword, account.password))
+  ) {
+    return null;
+  }
+  const refusal = withRouteFailureSource(
+    fail({
+      message: currentPassword
+        ? t("update.errors.validation.currentPasswordIncorrect")
+        : t("update.errors.validation.currentPasswordRequired"),
+      errorType: ErrorResponseTypes.VALIDATION_ERROR,
+    }),
+    "handler-result",
+    "email-change-password-refused",
+  );
+  logger.info(OperationalOutcome.PASSWORD_UPDATE_CREDENTIAL_REFUSED, {
+    action: "email-change",
+    reason: currentPassword ? "incorrect_password" : "missing_password",
+  });
+  markHttpRefusalReported(refusal);
+  return refusal;
 }
 
 /**
@@ -331,7 +376,11 @@ export class UserProfileRepository {
         });
       }
       const userId: string = user.id;
-      logger.debug("Updating user profile", { userId, data });
+      // Never the values: the request can hold the current password.
+      logger.debug("Updating user profile", {
+        userId,
+        groups: Object.keys(data),
+      });
 
       // Check if user exists
       const userResponse = await UserRepository.getUserById<
@@ -380,25 +429,20 @@ export class UserProfileRepository {
             errorType: ErrorResponseTypes.VALIDATION_ERROR,
           });
         }
-        const emailExistsResponse = await UserRepository.emailExistsByOtherUser(
-          data.basicInfo.email,
+        // Whoever controls the address controls the account (password reset),
+        // so an open session alone is not enough, same as a password change.
+        const refusal = await refuseWithoutPassword(
           userId,
+          data.basicInfo.currentPassword,
           logger,
-          locale,
+          t,
         );
-        // Case-folded too. An alias of another account's inbox is allowed:
-        // the two accounts then share one free-credit pool (related-pool.ts).
-        const aliasOwner = await findUserByEmail(data.basicInfo.email, userId);
-
-        if (
-          (emailExistsResponse.success && emailExistsResponse.data) ||
-          aliasOwner
-        ) {
-          return fail({
-            message: t("update.errors.validation.emailTaken"),
-            errorType: ErrorResponseTypes.VALIDATION_ERROR,
-          });
+        if (refusal) {
+          return refusal;
         }
+        // An address another account uses is parked like any other: the answer
+        // here must not tell who has an account. Its inbox gets the link, and
+        // only a click there says the address is taken (verify-email).
         requestedEmail = newEmail;
       }
 

@@ -130,6 +130,12 @@ export const translations: typeof enTranslations = {
           invalid: "Inserisci un indirizzo email valido",
         },
       },
+      currentPassword: {
+        label: "Password attuale",
+        description:
+          "Ci serve per sapere che sei tu a cambiare l’indirizzo email.",
+        placeholder: "La tua password attuale",
+      },
       privateName: {
         label: "Nome privato",
         description: "Il tuo nome interno/privato",
@@ -331,7 +337,10 @@ export const translations: typeof enTranslations = {
       validation: {
         title: "Errore di convalida",
         description: "Parametri della richiesta non validi",
-        emailTaken: "Quell'indirizzo email appartiene già ad un altro account",
+        currentPasswordRequired:
+          "Inserisci la password attuale per cambiare l’indirizzo email.",
+        currentPasswordIncorrect:
+          "La password non è corretta. Il tuo indirizzo email non è cambiato.",
         disposableEmail:
           "Le caselle di posta non sono autorizzate. Utilizzare un indirizzo e-mail permanente.",
       },

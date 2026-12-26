@@ -127,6 +127,11 @@ export const translations: typeof enTranslations = {
           invalid: "कृपया सही ईमेल एड्रेस लिखें",
         },
       },
+      currentPassword: {
+        label: "मौजूदा पासवर्ड",
+        description: "इससे पक्का होता है कि ईमेल पता आप ही बदल रहे हैं।",
+        placeholder: "आपका मौजूदा पासवर्ड",
+      },
       privateName: {
         label: "प्राइवेट नाम",
         description: "आपका आंतरिक/प्राइवेट नाम",
@@ -326,7 +331,9 @@ export const translations: typeof enTranslations = {
       validation: {
         title: "वैलिडेशन एरर",
         description: "रिक्वेस्ट के पैरामीटर ग़लत हैं",
-        emailTaken: "यह ईमेल एड्रेस किसी दूसरे अकाउंट का है",
+        currentPasswordRequired: "ईमेल पता बदलने के लिए अपना मौजूदा पासवर्ड लिखें।",
+        currentPasswordIncorrect:
+          "यह पासवर्ड सही नहीं है। आपका ईमेल पता नहीं बदला गया।",
         disposableEmail:
           "अस्थायी इनबॉक्स की अनुमति नहीं है। स्थायी ईमेल एड्रेस इस्तेमाल करें।",
       },

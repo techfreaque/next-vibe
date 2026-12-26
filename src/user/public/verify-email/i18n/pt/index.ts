@@ -75,6 +75,18 @@ export const translations: typeof enTranslations = {
       "O link vale por {{days}} dias. Se você não criou uma conta, ignore este e-mail.",
     signoff: "Equipe da {{appName}}",
   },
+  changedNotice: {
+    subject: "O e-mail da sua conta {{appName}} foi trocado",
+    title: "Seu endereço de e-mail foi trocado",
+    previewText: "Sua conta {{appName}} não usa mais este endereço.",
+    greeting: "Oi, {{name}}!",
+    body: "Sua conta {{appName}} agora usa {{email}}. Não dá mais para entrar com {{oldEmail}}, e os e-mails sobre a conta vão para o novo endereço.",
+    notYouTitle: "Não foi você?",
+    notYou:
+      "Outra pessoa pode ter entrado na sua conta. Responda a este e-mail ou fale agora com o nosso suporte para verificarmos a troca e protegermos sua conta.",
+    button: "Falar com o suporte",
+    signoff: "Equipe do {{appName}}",
+  },
   emailTemplates: {
     name: "Confirmação de e-mail",
     description:

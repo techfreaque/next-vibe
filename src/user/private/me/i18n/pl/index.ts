@@ -130,6 +130,11 @@ export const translations: typeof enTranslations = {
           invalid: "Wprowadź prawidłowy adres e-mail",
         },
       },
+      currentPassword: {
+        label: "Obecne hasło",
+        description: "Dzięki temu wiemy, że to Ty zmieniasz adres e-mail.",
+        placeholder: "Twoje obecne hasło",
+      },
       privateName: {
         label: "Nazwa prywatna",
         description: "Twoja nazwa wewnętrzna/prywatna",
@@ -329,7 +334,10 @@ export const translations: typeof enTranslations = {
       validation: {
         title: "Błąd walidacji",
         description: "Nieprawidłowe parametry żądania",
-        emailTaken: "Ten adres e-mail należy już do innego konta",
+        currentPasswordRequired:
+          "Podaj obecne hasło, aby zmienić adres e-mail.",
+        currentPasswordIncorrect:
+          "To hasło jest nieprawidłowe. Adres e-mail się nie zmienił.",
         disposableEmail:
           "Tymczasowe skrzynki odpadają. Podaj stały adres e-mail.",
       },

@@ -213,6 +213,8 @@ export class PasswordUpdateRepository {
           .update(users)
           .set({
             password: hashedPassword,
+            // An address change requested with the old password is void too.
+            pendingEmail: null,
             updatedAt: new Date(),
           })
           .where(eq(users.id, userId));

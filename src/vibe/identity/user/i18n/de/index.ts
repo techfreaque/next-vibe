@@ -3482,8 +3482,6 @@ export const translations: typeof enTranslations = {
       "Benutzer mit E-Mail {{email}} konnte nicht gefunden werden: {{error}}",
     email_check_failed:
       "E-Mail-Prüfung für {{email}} fehlgeschlagen: {{error}}",
-    email_duplicate_check_failed:
-      "Duplikat-Prüfung für E-Mail {{email}} (ohne Benutzer {{excludeUserId}}) fehlgeschlagen: {{error}}",
     search_failed: "Benutzersuche nach {{query}} fehlgeschlagen: {{error}}",
     list_failed: "Benutzerliste konnte nicht geladen werden: {{error}}",
     email_already_in_use: "E-Mail-Adresse wird bereits verwendet",

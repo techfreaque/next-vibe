@@ -74,6 +74,18 @@ export const translations: typeof enTranslations = {
       "Link działa przez {{days}} dni. Jeśli nie zakładałeś konta, zignoruj tę wiadomość.",
     signoff: "Zespół {{appName}}",
   },
+  changedNotice: {
+    subject: "Zmieniono adres e-mail Twojego konta {{appName}}",
+    title: "Twój adres e-mail został zmieniony",
+    previewText: "Twoje konto {{appName}} nie korzysta już z tego adresu.",
+    greeting: "Cześć {{name}},",
+    body: "Twoje konto {{appName}} jest teraz przypisane do adresu {{email}}. Adresem {{oldEmail}} już się nie zalogujesz, a wiadomości o koncie będą przychodzić na nowy adres.",
+    notYouTitle: "To nie Ty?",
+    notYou:
+      "Możliwe, że ktoś inny ma dostęp do Twojego konta. Odpowiedz na tę wiadomość albo od razu napisz do naszego wsparcia. Sprawdzimy zmianę i zabezpieczymy konto.",
+    button: "Skontaktuj się ze wsparciem",
+    signoff: "Zespół {{appName}}",
+  },
   emailTemplates: {
     name: "Potwierdzenie e-maila",
     description:

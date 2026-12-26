@@ -126,6 +126,11 @@ export const translations = {
           invalid: "Please enter a valid email address",
         },
       },
+      currentPassword: {
+        label: "Current password",
+        description: "Confirms that it is you changing the email address.",
+        placeholder: "Your current password",
+      },
       privateName: {
         label: "Your name",
         description: "Your own name. Not shown in public.",
@@ -325,7 +330,10 @@ export const translations = {
       validation: {
         title: "Validation Error",
         description: "Invalid request parameters",
-        emailTaken: "That email address already belongs to another account",
+        currentPasswordRequired:
+          "Enter your current password to change your email address.",
+        currentPasswordIncorrect:
+          "That is not your current password. Your email address was not changed.",
         disposableEmail:
           "Throwaway inboxes are not allowed. Use a permanent email address.",
       },

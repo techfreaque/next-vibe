@@ -3374,8 +3374,6 @@ export const translations = {
     id_lookup_failed: "Failed to look up user {{userId}}: {{error}}",
     email_lookup_failed: "Failed to look up user by email {{email}}: {{error}}",
     email_check_failed: "Failed to check email {{email}}: {{error}}",
-    email_duplicate_check_failed:
-      "Failed to check email {{email}} against other users (excluding {{excludeUserId}}): {{error}}",
     search_failed: "Failed to search users for {{query}}: {{error}}",
     list_failed: "Failed to list users: {{error}}",
     email_already_in_use: "Email address is already in use",

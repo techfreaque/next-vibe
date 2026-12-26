@@ -74,6 +74,18 @@ export const translations: typeof enTranslations = {
       "Il link è valido per {{days}} giorni. Se non hai creato tu l’account, ignora questa email.",
     signoff: "Il team di {{appName}}",
   },
+  changedNotice: {
+    subject: "L’indirizzo email del tuo account {{appName}} è cambiato",
+    title: "Il tuo indirizzo email è cambiato",
+    previewText: "Il tuo account {{appName}} non usa più questo indirizzo.",
+    greeting: "Ciao {{name}},",
+    body: "il tuo account {{appName}} ora usa {{email}}. Con {{oldEmail}} non puoi più accedere e le email sul tuo account arriveranno al nuovo indirizzo.",
+    notYouTitle: "Non sei stato tu?",
+    notYou:
+      "Forse qualcun altro è entrato nel tuo account. Rispondi a questa email o scrivi subito al supporto: controlleremo la modifica e metteremo al sicuro il tuo account.",
+    button: "Contatta il supporto",
+    signoff: "Il team di {{appName}}",
+  },
   emailTemplates: {
     name: "Verifica e-mail",
     description:

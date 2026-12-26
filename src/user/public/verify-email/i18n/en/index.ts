@@ -73,6 +73,18 @@ export const translations = {
       "This link works for {{days}} days. If you didn't create an account, ignore this email.",
     signoff: "The {{appName}} team",
   },
+  changedNotice: {
+    subject: "Your {{appName}} email address was changed",
+    title: "Your email address was changed",
+    previewText: "Your {{appName}} account no longer uses this address.",
+    greeting: "Hi {{name}},",
+    body: "Your {{appName}} account now uses {{email}}. You can no longer log in with {{oldEmail}}, and emails about your account go to the new address.",
+    notYouTitle: "Wasn’t you?",
+    notYou:
+      "Someone else may have access to your account. Reply to this email or contact our support right away, so we can check the change and secure your account.",
+    button: "Contact support",
+    signoff: "The {{appName}} team",
+  },
   emailTemplates: {
     name: "Email verification",
     description: "Sent after signup and on request to verify the account email",

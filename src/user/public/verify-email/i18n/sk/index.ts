@@ -75,6 +75,18 @@ export const translations: typeof enTranslations = {
       "Počet dní platnosti odkazu: {{days}}. Ak si si účet nevytvoril, tento e-mail môžeš ignorovať.",
     signoff: "Tím {{appName}}",
   },
+  changedNotice: {
+    subject: "E-mailová adresa tvojho účtu {{appName}} sa zmenila",
+    title: "Tvoja e-mailová adresa sa zmenila",
+    previewText: "Tvoj účet {{appName}} už túto adresu nepoužíva.",
+    greeting: "Ahoj, {{name}},",
+    body: "tvoj účet {{appName}} odteraz používa adresu {{email}}. Adresou {{oldEmail}} sa už neprihlásiš a e-maily k účtu ti budú chodiť na novú adresu.",
+    notYouTitle: "Nebol si to ty?",
+    notYou:
+      "K tvojmu účtu sa možno dostal niekto iný. Odpovedz na tento e-mail alebo hneď napíš našej podpore, aby sme zmenu preverili a účet zabezpečili.",
+    button: "Kontaktovať podporu",
+    signoff: "Tím {{appName}}",
+  },
   emailTemplates: {
     name: "Overenie e-mailovej adresy",
     description:

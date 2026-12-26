@@ -3447,8 +3447,6 @@ export const translations: typeof enTranslations = {
       "Nepodarilo sa vyhľadať používateľa podľa e-mailu {{email}}: {{error}}",
     email_check_failed:
       "E-mailovú adresu {{email}} sa nepodarilo skontrolovať: {{error}}",
-    email_duplicate_check_failed:
-      "Nepodarilo sa zistiť, či e-mailovú adresu {{email}} používa iný používateľ (s výnimkou {{excludeUserId}}): {{error}}",
     search_failed:
       "Nepodarilo sa vyhľadať používateľov podľa výrazu {{query}}: {{error}}",
     list_failed: "Nepodarilo sa načítať zoznam používateľov: {{error}}",

@@ -3504,8 +3504,6 @@ export const translations: typeof enTranslations = {
     email_lookup_failed:
       "Non è riuscito a cercare l'utente per e-mail {{email}}: {{error}}",
     email_check_failed: "Non controlla l'e-mail {{email}}: {{error}}",
-    email_duplicate_check_failed:
-      "Non controlla l'email {{email}} contro altri utenti (escluso {{excludeUserId}}): {{error}}",
     search_failed: "Non ricercato per {{query}}: {{error}}",
     list_failed: "Non elencare gli utenti: {{error}}",
     email_already_in_use: "L'indirizzo email è già in uso",

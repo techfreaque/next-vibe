@@ -7,7 +7,7 @@
 
 import "server-only";
 
-import { and, eq, exists, inArray } from "drizzle-orm";
+import { and, eq, exists, inArray, ne, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
@@ -26,7 +26,10 @@ import {
 } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { findUserByEmail } from "../signup/email-guard";
+import { contacts } from "@/contact/db";
+
+import { passwordResets } from "../reset-password/db";
+import { caseFoldedEmailSql } from "../signup/email-guard";
 import { isSignupVerificationDeferred } from "../signup/verification-deferred";
 import { requestAccountChallenge } from "./account-challenge";
 import { accountEmailChallenges } from "./db";
@@ -34,9 +37,11 @@ import type {
   VerifyEmailPostRequestOutput,
   VerifyEmailPostResponseOutput,
 } from "./definition";
+import { sendEmailChangedNotice } from "./email-changed";
 import type { VerifyEmailT } from "./i18n";
 import {
   getTokenIssuedAt,
+  isValidEmailChangeToken,
   isValidVerificationToken,
   peekTokenUserId,
 } from "./token";
@@ -165,13 +170,7 @@ export class VerifyEmailRepository {
       const { pendingEmail } = row;
       if (
         pendingEmail &&
-        isValidVerificationToken(
-          token,
-          row.id,
-          pendingEmail,
-          Date.now(),
-          "email-change",
-        )
+        isValidEmailChangeToken(token, row.id, row.email, pendingEmail)
       ) {
         return await VerifyEmailRepository.completeEmailChange(
           { id: row.id, oldEmail: row.email, newEmail: pendingEmail },
@@ -242,7 +241,8 @@ export class VerifyEmailRepository {
   /**
    * The link mailed to the pending address was clicked: that inbox is proven,
    * so it becomes the account email (verified). The address is re-checked:
-   * another account may have claimed it since the change was requested.
+   * another account may use it. Only this inbox learns that, never the person
+   * who typed the address into the settings.
    */
   static async completeEmailChange(
     change: { id: string; oldEmail: string; newEmail: string },
@@ -250,12 +250,67 @@ export class VerifyEmailRepository {
     t: VerifyEmailT,
   ): Promise<ResponseType<VerifyEmailPostResponseOutput>> {
     const { id, oldEmail, newEmail } = change;
-    if (await findUserByEmail(newEmail, id)) {
-      await db
+    const outcome = await db.transaction(async (tx) => {
+      // The lock signup takes for the same address: a signup and a change (or
+      // two changes) can never both claim it.
+      await tx.execute(
+        sql`SELECT pg_advisory_xact_lock(hashtextextended(${`signup:account:${newEmail.trim().toLowerCase()}`}, 0))`,
+      );
+      // Only while this exact change is still the pending one: of two
+      // simultaneous clicks one gets the row, the other finds nothing.
+      const stillPending = and(
+        eq(users.id, id),
+        eq(users.email, oldEmail),
+        eq(users.pendingEmail, newEmail),
+      );
+      const [taken] = await tx
+        .select({ id: users.id })
+        .from(users)
+        .where(
+          and(
+            eq(caseFoldedEmailSql(), newEmail.trim().toLowerCase()),
+            ne(users.id, id),
+          ),
+        )
+        .limit(1);
+      if (taken) {
+        await tx
+          .update(users)
+          .set({ pendingEmail: null, updatedAt: new Date() })
+          .where(stillPending);
+        return "taken" as const;
+      }
+      const [account] = await tx
         .update(users)
-        .set({ pendingEmail: null, updatedAt: new Date() })
-        .where(eq(users.id, id));
-      logger.info("Email change dropped: address taken meanwhile", {
+        .set({
+          email: newEmail,
+          pendingEmail: null,
+          emailVerified: true,
+          emailVerificationDeferredFor: null,
+          updatedAt: new Date(),
+        })
+        .where(stillPending)
+        .returning({ name: users.privateName, locale: users.locale });
+      if (!account) {
+        return "stale" as const;
+      }
+      // A reset link already mailed to the old inbox must not open the account.
+      await tx.delete(passwordResets).where(eq(passwordResets.userId, id));
+      // Support answers go to the ticket's address and customer mails are
+      // matched by it, so the account's tickets follow the account.
+      await tx
+        .update(contacts)
+        .set({ email: newEmail })
+        .where(
+          and(
+            eq(contacts.userId, id),
+            eq(caseFoldedEmailSql(contacts.email), oldEmail.toLowerCase()),
+          ),
+        );
+      return account;
+    });
+    if (outcome === "taken") {
+      logger.info("Email change dropped: address belongs to another account", {
         userId: id,
       });
       return fail({
@@ -263,19 +318,7 @@ export class VerifyEmailRepository {
         errorType: ErrorResponseTypes.CONFLICT,
       });
     }
-    const updated = await db
-      .update(users)
-      .set({
-        email: newEmail,
-        pendingEmail: null,
-        emailVerified: true,
-        emailVerificationDeferredFor: null,
-        updatedAt: new Date(),
-      })
-      // Only while this exact change is still the pending one
-      .where(and(eq(users.id, id), eq(users.pendingEmail, newEmail)))
-      .returning({ id: users.id });
-    if (updated.length === 0) {
+    if (outcome === "stale") {
       return fail({
         message: t("errors.invalidToken"),
         errorType: ErrorResponseTypes.INVALID_TOKEN_ERROR,
@@ -312,6 +355,10 @@ export class VerifyEmailRepository {
         }
       });
     logger.info("Email change completed", { userId: id });
+    await sendEmailChangedNotice(
+      { userId: id, oldEmail, newEmail, ...outcome },
+      logger,
+    );
     return success({
       verified: true,
       emailChanged: true,

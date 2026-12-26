@@ -75,6 +75,18 @@ export const translations: typeof enTranslations = {
       "Dieser Link ist {{days}} Tage gültig. Falls du kein Konto erstellt hast, ignoriere diese E-Mail.",
     signoff: "Dein {{appName}} Team",
   },
+  changedNotice: {
+    subject: "Die E-Mail-Adresse deines {{appName}}-Kontos wurde geändert",
+    title: "Deine E-Mail-Adresse wurde geändert",
+    previewText: "Dein {{appName}}-Konto läuft nicht mehr über diese Adresse.",
+    greeting: "Hallo {{name}},",
+    body: "dein {{appName}}-Konto läuft jetzt über {{email}}. Mit {{oldEmail}} kannst du dich nicht mehr anmelden, und E-Mails zu deinem Konto gehen ab sofort an die neue Adresse.",
+    notYouTitle: "Das warst du nicht?",
+    notYou:
+      "Dann hat womöglich jemand anderes Zugriff auf dein Konto. Antworte auf diese E-Mail oder melde dich sofort bei unserem Support, damit wir die Änderung prüfen und dein Konto sichern können.",
+    button: "Support kontaktieren",
+    signoff: "Dein {{appName}}-Team",
+  },
   emailTemplates: {
     name: "E-Mail-Bestätigung",
     description:

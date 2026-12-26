@@ -76,6 +76,18 @@ export const translations: typeof enTranslations = {
       "Tautan ini berlaku selama {{days}} hari. Jika Anda tidak membuat akun, abaikan email ini.",
     signoff: "Tim {{appName}}",
   },
+  changedNotice: {
+    subject: "Alamat email akun {{appName}} Anda telah diganti",
+    title: "Alamat email Anda telah diganti",
+    previewText: "Akun {{appName}} Anda tidak lagi memakai alamat ini.",
+    greeting: "Halo {{name}},",
+    body: "Akun {{appName}} Anda sekarang memakai {{email}}. Anda tidak bisa lagi masuk dengan {{oldEmail}}, dan email seputar akun akan dikirim ke alamat yang baru.",
+    notYouTitle: "Bukan Anda yang menggantinya?",
+    notYou:
+      "Mungkin ada orang lain yang masuk ke akun Anda. Balas email ini atau segera hubungi dukungan kami agar kami bisa memeriksa perubahan ini dan mengamankan akun Anda.",
+    button: "Hubungi dukungan",
+    signoff: "Tim {{appName}}",
+  },
   emailTemplates: {
     name: "Verifikasi email",
     description:

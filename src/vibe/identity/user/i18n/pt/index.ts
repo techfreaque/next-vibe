@@ -3437,8 +3437,6 @@ export const translations: typeof enTranslations = {
     email_lookup_failed:
       "Falha ao consultar o usuário pelo e-mail {{email}}: {{error}}",
     email_check_failed: "Falha ao verificar o e-mail {{email}}: {{error}}",
-    email_duplicate_check_failed:
-      "Falha ao verificar o e-mail {{email}} entre outros usuários (excluindo {{excludeUserId}}): {{error}}",
     search_failed: "Falha ao buscar usuários para {{query}}: {{error}}",
     list_failed: "Falha ao listar usuários: {{error}}",
     email_already_in_use: "Este endereço de e-mail já está em uso",

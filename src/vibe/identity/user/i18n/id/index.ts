@@ -3441,8 +3441,6 @@ export const translations: typeof enTranslations = {
     email_lookup_failed:
       "Gagal mencari pengguna dengan email {{email}}: {{error}}",
     email_check_failed: "Gagal memeriksa email {{email}}: {{error}}",
-    email_duplicate_check_failed:
-      "Gagal memeriksa email {{email}} terhadap pengguna lain (kecuali {{excludeUserId}}): {{error}}",
     search_failed: "Gagal mencari pengguna untuk {{query}}: {{error}}",
     list_failed: "Gagal memuat daftar pengguna: {{error}}",
     email_already_in_use: "Alamat email sudah digunakan",

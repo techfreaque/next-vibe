@@ -130,6 +130,12 @@ export const translations: typeof enTranslations = {
           invalid: "Digite um endereço de e-mail válido",
         },
       },
+      currentPassword: {
+        label: "Senha atual",
+        description:
+          "Para termos certeza de que é você quem está trocando o e-mail.",
+        placeholder: "Sua senha atual",
+      },
       privateName: {
         label: "Nome privado",
         description: "Nome que você usa em particular",
@@ -331,7 +337,9 @@ export const translations: typeof enTranslations = {
       validation: {
         title: "Erro de validação",
         description: "Parâmetros de solicitação inválidos",
-        emailTaken: "Este e-mail já pertence a outra conta",
+        currentPasswordRequired: "Digite sua senha atual para trocar o e-mail.",
+        currentPasswordIncorrect:
+          "Senha incorreta. Seu e-mail continua o mesmo.",
         disposableEmail:
           "Use um endereço de e-mail permanente. Endereços descartáveis não são aceitos.",
       },

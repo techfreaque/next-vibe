@@ -3508,8 +3508,6 @@ export const translations: typeof enTranslations = {
       "Impossible de rechercher l'utilisateur par l'adresse e-mail {{email}} : {{error}}",
     email_check_failed:
       "Impossible de vérifier l'adresse e-mail {{email}} : {{error}}",
-    email_duplicate_check_failed:
-      "Impossible de comparer l'adresse e-mail {{email}} aux autres utilisateurs (hors {{excludeUserId}}) : {{error}}",
     search_failed:
       "Impossible de rechercher des utilisateurs pour {{query}} : {{error}}",
     list_failed: "Impossible de lister les utilisateurs : {{error}}",

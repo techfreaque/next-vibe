@@ -5,7 +5,7 @@
 
 import "server-only";
 
-import { and, eq, not } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { getPathname, headers } from "next-vibe/ui/lib/headers";
 
 import { AUTH_TOKEN_COOKIE_NAME, LEAD_ID_COOKIE_NAME } from "@/env/constants";
@@ -430,40 +430,6 @@ export class UserRepository {
       return fail({
         message: t("errors.email_check_failed", {
           email,
-          error: parseError(error).message,
-        }),
-        errorType: ErrorResponseTypes.DATABASE_ERROR,
-      });
-    }
-  }
-
-  /**
-   * Check if an email is already registered by another user
-   */
-  static async emailExistsByOtherUser(
-    email: string,
-    excludeUserId: string,
-    logger: EndpointLogger,
-    locale: CountryLanguage,
-  ): Promise<ResponseType<boolean>> {
-    try {
-      const results = await db
-        .select({ id: users.id })
-        .from(users)
-        .where(and(eq(users.email, email), not(eq(users.id, excludeUserId))))
-        .limit(1);
-
-      return success(results.length > 0);
-    } catch (error) {
-      logger.error(
-        "Error checking if email exists by other user",
-        parseError(error),
-      );
-      const { t } = userScopedTranslation.scopedT(locale);
-      return fail({
-        message: t("errors.email_duplicate_check_failed", {
-          email,
-          excludeUserId,
           error: parseError(error).message,
         }),
         errorType: ErrorResponseTypes.DATABASE_ERROR,

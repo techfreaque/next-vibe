@@ -129,6 +129,12 @@ export const translations: typeof enTranslations = {
           invalid: "Bitte geben Sie eine gültige E-Mail-Adresse ein",
         },
       },
+      currentPassword: {
+        label: "Aktuelles Passwort",
+        description:
+          "Damit wir wissen, dass wirklich du die E-Mail-Adresse änderst.",
+        placeholder: "Dein aktuelles Passwort",
+      },
       privateName: {
         label: "Privater Name",
         description: "Ihr interner/privater Name",
@@ -331,8 +337,10 @@ export const translations: typeof enTranslations = {
       validation: {
         title: "Validierungsfehler",
         description: "Ungültige Anfrageparameter",
-        emailTaken:
-          "Diese E-Mail-Adresse gehört bereits zu einem anderen Konto",
+        currentPasswordRequired:
+          "Gib dein aktuelles Passwort ein, um die E-Mail-Adresse zu ändern.",
+        currentPasswordIncorrect:
+          "Das Passwort stimmt nicht. Deine E-Mail-Adresse bleibt unverändert.",
         disposableEmail:
           "Wegwerf-Postfächer sind ausgeschlossen. Nutzen Sie eine dauerhafte E-Mail-Adresse.",
       },

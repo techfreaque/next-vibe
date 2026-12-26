@@ -26,6 +26,8 @@ import { describe, expect } from "vitest";
 import { recipientDeliveryFailures } from "@/messenger/messages/db";
 import { recordRecipientDeliveryFailure } from "@/messenger/messages/recipient-delivery";
 
+import { scopedTranslation as verifyTranslation } from "../../public/verify-email/i18n";
+import { createEmailChangeToken } from "../../public/verify-email/token";
 import meEndpoints from "./definition";
 import { scopedTranslation } from "./i18n";
 
@@ -214,5 +216,50 @@ describe("E2E: profile settings", () => {
       .from(users)
       .where(eq(users.id, account.user.id));
     expect(saved.websiteUrl ?? "").toBe("");
+  }, SLOW_PAGE_TIMEOUT_MS);
+
+  e2e.it("asks for the current password once the email address changes", async (fixtures) => {
+    const account = await signedInAccount(fixtures, "me-email-pw");
+    const form = await openEditor(fixtures, account);
+    const password = fixtures.page.locator('input[type="password"]');
+    expect(await password.count()).toBe(0);
+
+    const wanted = `e2e-${crypto.randomUUID()}@gmail.com`;
+    await form.field("basicInfo.email").locator("input").fill(wanted);
+    await password.waitFor();
+    await password.fill("NotThePassword1");
+    const result = await form.submit({ assertRequestBody: false });
+    expect(result.sent, JSON.stringify(result)).toBe(true);
+    if (!result.sent) {return;}
+    expect(result.response.success).toBe(false);
+    await fixtures.page
+      .getByText(t("update.errors.validation.currentPasswordIncorrect"))
+      .first()
+      .waitFor();
+    const [unchanged] = await db
+      .select({ email: users.email, pendingEmail: users.pendingEmail })
+      .from(users)
+      .where(eq(users.id, account.user.id));
+    expect(unchanged).toEqual({ email: account.email, pendingEmail: null });
+  }, SLOW_PAGE_TIMEOUT_MS);
+
+  e2e.it("opening the emailed link changes nothing until its button is clicked", async (fixtures) => {
+    // Mail scanners open links, some with a full browser.
+    const account = await signedInAccount(fixtures, "me-email-scan");
+    const pendingEmail = fixtures.uniqueEmail("me-email-scan-new");
+    await db.update(users).set({ pendingEmail }).where(eq(users.id, account.user.id));
+    const token = createEmailChangeToken(account.user.id, account.email, pendingEmail) ?? "";
+    const button = fixtures.page.getByRole("button", {
+      name: verifyTranslation.scopedT(defaultLocale).t("widget.confirmButton"),
+    });
+    await fixtures.gotoReady(`/user/verify-email/${encodeURIComponent(token)}`, () =>
+      button.waitFor({ timeout: E2E_HYDRATION_TIMEOUT_MS }),
+    );
+    await fixtures.page.waitForLoadState("networkidle").catch(() => undefined);
+    const [untouched] = await db
+      .select({ email: users.email, pendingEmail: users.pendingEmail })
+      .from(users)
+      .where(eq(users.id, account.user.id));
+    expect(untouched).toEqual({ email: account.email, pendingEmail });
   }, SLOW_PAGE_TIMEOUT_MS);
 });

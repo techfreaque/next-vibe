@@ -130,6 +130,11 @@ export const translations: typeof enTranslations = {
           invalid: "Zadaj platnú e-mailovú adresu",
         },
       },
+      currentPassword: {
+        label: "Aktuálne heslo",
+        description: "Aby sme vedeli, že e-mailovú adresu meníš naozaj ty.",
+        placeholder: "Tvoje aktuálne heslo",
+      },
       privateName: {
         label: "Súkromné meno",
         description: "Tvoje súkromné meno",
@@ -331,7 +336,10 @@ export const translations: typeof enTranslations = {
       validation: {
         title: "Chyba overenia",
         description: "Neplatné parametre požiadavky",
-        emailTaken: "Túto e-mailovú adresu už používa iný účet",
+        currentPasswordRequired:
+          "Ak chceš zmeniť e-mailovú adresu, zadaj aktuálne heslo.",
+        currentPasswordIncorrect:
+          "Heslo nie je správne. Tvoja e-mailová adresa zostáva rovnaká.",
         disposableEmail:
           "Použi trvalú e-mailovú adresu. Jednorazové schránky nepodporujeme.",
       },

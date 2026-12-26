@@ -3358,8 +3358,6 @@ export const translations: typeof enTranslations = {
     id_lookup_failed: "यूज़र {{userId}} खोजना फ़ेल हुआ: {{error}}",
     email_lookup_failed: "ईमेल {{email}} से यूज़र खोजना फ़ेल हुआ: {{error}}",
     email_check_failed: "ईमेल {{email}} जाँचना फ़ेल हुआ: {{error}}",
-    email_duplicate_check_failed:
-      "ईमेल {{email}} को दूसरे यूज़र से जाँचना फ़ेल हुआ ({{excludeUserId}} छोड़कर): {{error}}",
     search_failed: "{{query}} के लिए यूज़र खोजना फ़ेल हुआ: {{error}}",
     list_failed: "यूज़र की सूची बनाना फ़ेल हुआ: {{error}}",
     email_already_in_use: "ईमेल पता पहले से इस्तेमाल में है",

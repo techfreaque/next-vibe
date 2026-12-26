@@ -75,6 +75,18 @@ export const translations: typeof enTranslations = {
       "El enlace es válido por {{days}} días. Si no creaste una cuenta, ignora este correo.",
     signoff: "El equipo de {{appName}}",
   },
+  changedNotice: {
+    subject: "Ha cambiado la dirección de correo de tu cuenta de {{appName}}",
+    title: "Tu dirección de correo ha cambiado",
+    previewText: "Tu cuenta de {{appName}} ya no usa esta dirección.",
+    greeting: "Hola, {{name}}:",
+    body: "Tu cuenta de {{appName}} usa ahora {{email}}. Ya no puedes iniciar sesión con {{oldEmail}}, y los correos sobre tu cuenta llegarán a la nueva dirección.",
+    notYouTitle: "¿No has sido tú?",
+    notYou:
+      "Puede que otra persona haya entrado en tu cuenta. Responde a este correo o escribe cuanto antes a soporte para que revisemos el cambio y protejamos tu cuenta.",
+    button: "Contactar con soporte",
+    signoff: "El equipo de {{appName}}",
+  },
   emailTemplates: {
     name: "Verificación de correo electrónico",
     description:
