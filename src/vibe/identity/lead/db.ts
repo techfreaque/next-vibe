@@ -177,6 +177,9 @@ export const leads = pgTable(
     // Campaign scheduler and lifecycle suppression filter leads by
     // lower(btrim(email)); only ~6% of leads have an email, so a partial
     // functional index avoids full-table parallel seq scans of the entire leads table.
+    // The planner ignores a partial index's own statistics: the row estimate comes
+    // from leads_email_lower_stats (migration 20261226214600). Without it a batch
+    // of 100 addresses still reads the whole table.
     index("idx_leads_email_lower")
       .on(sql`lower(btrim(${table.email}))`)
       .where(sql`${table.email} IS NOT NULL`),
