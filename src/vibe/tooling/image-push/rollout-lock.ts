@@ -82,7 +82,6 @@ export class RolloutLock {
         if (!timer && /^locked$/mu.test(output)) {
           this.child = child;
           timer = setInterval(() => child.stdin?.write("\n"), HEARTBEAT_MS);
-          timer.unref();
           resolve({ ok: true });
         }
       });
