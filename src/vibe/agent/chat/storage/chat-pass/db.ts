@@ -6,34 +6,23 @@
  * under the guest id (lead) of that moment. When the browser gets a new guest
  * id (lost cookie, native sign-out), the text is still there. The chat keeps a
  * pass for its files (./index); presenting it adds one row here, and every
- * file check reads it. Rows exist only after such an identity change.
+ * file check reads it.
+ *
+ * A row must never tell who has which incognito chats: it names no person,
+ * only a keyed hash that can be checked for a visitor already asking for this
+ * chat's file, not listed or reversed. No title, content or time is stored.
+ * Rows go with the chat's last stored file (../owner-index/index-store).
  */
 
-import {
-  index,
-  pgTable,
-  primaryKey,
-  timestamp,
-  uuid,
-} from "drizzle-orm/pg-core";
-import { leads } from "next-vibe/identity/lead/db";
+import { pgTable, primaryKey, text } from "drizzle-orm/pg-core";
 
 export const incognitoChatViewers = pgTable(
   "incognito_chat_viewers",
   {
-    /** Storage namespace of the browser-kept chat (it has no thread row). */
-    threadId: uuid("thread_id").notNull(),
-    /** `leadId` in the file metadata. No FK: files can outlive their lead. */
-    ownerLeadId: uuid("owner_lead_id").notNull(),
-    viewerLeadId: uuid("viewer_lead_id")
-      .notNull()
-      .references(() => leads.id, { onDelete: "cascade" }),
-    createdAt: timestamp("created_at").defaultNow().notNull(),
+    /** Storage namespace of the chat's files, as in `stored_file_owners`. */
+    threadId: text("thread_id").notNull(),
+    /** HMAC over chat, file owner and viewer (`viewerKey` in ./index). */
+    viewerKey: text("viewer_key").notNull(),
   },
-  (table) => [
-    primaryKey({
-      columns: [table.threadId, table.ownerLeadId, table.viewerLeadId],
-    }),
-    index("incognito_chat_viewers_viewer_idx").on(table.viewerLeadId),
-  ],
+  (table) => [primaryKey({ columns: [table.threadId, table.viewerKey] })],
 );

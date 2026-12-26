@@ -51,6 +51,11 @@ beforeAll(async () => {
       updated_at timestamp NOT NULL DEFAULT now(),
       PRIMARY KEY (thread_id, file_id)
     );
+    CREATE TABLE incognito_chat_viewers (
+      thread_id text NOT NULL,
+      viewer_key text NOT NULL,
+      PRIMARY KEY (thread_id, viewer_key)
+    );
   `);
 });
 

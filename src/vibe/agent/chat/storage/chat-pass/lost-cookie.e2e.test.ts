@@ -18,7 +18,6 @@ import { LEAD_ID_COOKIE_NAME } from "@/env/constants";
 
 import { suppressOnboarding, TINY_PNG } from "../../testing/e2e-seed";
 import { getStorageAdapter } from "../index";
-import { incognitoChatViewers } from "./db";
 
 describe("E2E: incognito chat after a lost guest cookie", () => {
   const e2e = useE2E("agent/chat/incognito-lost-cookie");
@@ -48,9 +47,6 @@ describe("E2E: incognito chat after a lost guest cookie", () => {
       });
       cleanup(async () => {
         await storage.deleteFile(stored.fileId, threadId);
-        await db
-          .delete(incognitoChatViewers)
-          .where(eq(incognitoChatViewers.threadId, threadId));
         await db.delete(leads).where(eq(leads.id, leadId));
       });
 

@@ -171,9 +171,6 @@ afterAll(async () => {
     await cleanup();
   }
   if (guestLeads.length > 0) {
-    await db
-      .delete(incognitoChatViewers)
-      .where(inArray(incognitoChatViewers.ownerLeadId, guestLeads));
     await db.delete(leads).where(inArray(leads.id, guestLeads));
   }
   await deleteE2EUser(account);
@@ -237,6 +234,31 @@ describe("chat kept in the browser", () => {
       linkReason: "login",
     });
     expect(await opens(file, stranger.user)).toBe(true);
+  });
+
+  it("records no person, and nothing once the chat has no stored file", async () => {
+    const before = await newGuest();
+    const file = await storeGuestFile(before);
+    const second = await storeGuestFile(before, file.threadId);
+    const after = await newGuest();
+    await issuedPasses(file, after, await issuedPasses(file, before));
+
+    const rows = (): Promise<Array<typeof incognitoChatViewers.$inferSelect>> =>
+      db
+        .select()
+        .from(incognitoChatViewers)
+        .where(eq(incognitoChatViewers.threadId, file.threadId));
+    const [row, ...others] = await rows();
+    expect(others).toEqual([]);
+    expect(Object.keys(row ?? {}).toSorted()).toEqual(["threadId", "viewerKey"]);
+    expect(row?.viewerKey).toMatch(/^[0-9a-f]{64}$/);
+
+    const storage = getStorageAdapter();
+    await storage.deleteFile(file.fileId, file.threadId);
+    expect(await rows()).toHaveLength(1);
+    expect(await opens(second, after)).toBe(true);
+    await storage.deleteFile(second.fileId, file.threadId);
+    expect(await rows()).toEqual([]);
   });
 
   it("recovers a finished video under the new guest id", async () => {

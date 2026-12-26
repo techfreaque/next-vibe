@@ -6,9 +6,10 @@
 
 import "server-only";
 
-import { and, desc, eq, inArray, or, type SQL } from "drizzle-orm";
+import { and, desc, eq, inArray, notExists, or, type SQL } from "drizzle-orm";
 import { db } from "next-vibe/database";
 
+import { incognitoChatViewers } from "../chat-pass/db";
 import type { FileMetadata, StoredFileOwnerIndex } from "../index";
 import { type StoredFileOwner, storedFileOwners } from "./db";
 
@@ -37,7 +38,10 @@ export async function recordStoredFileOwner(
     });
 }
 
-/** Drop the row of a file whose metadata object is gone. */
+/**
+ * Drop the row of a file whose metadata object is gone, and with the chat's
+ * last file whoever could open it (../chat-pass/db).
+ */
 export async function forgetStoredFileOwner(
   file: Pick<FileMetadata, "id" | "threadId">,
 ): Promise<void> {
@@ -49,6 +53,17 @@ export async function forgetStoredFileOwner(
         eq(storedFileOwners.fileId, file.id),
       ),
     );
+  await db.delete(incognitoChatViewers).where(
+    and(
+      eq(incognitoChatViewers.threadId, file.threadId.toLowerCase()),
+      notExists(
+        db
+          .select({ fileId: storedFileOwners.fileId })
+          .from(storedFileOwners)
+          .where(eq(storedFileOwners.threadId, file.threadId)),
+      ),
+    ),
+  );
 }
 
 /** Rows of every file owned by one of these users or leads. */

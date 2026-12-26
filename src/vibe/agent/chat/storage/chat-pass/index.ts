@@ -14,7 +14,7 @@ import "server-only";
 
 import { createHmac, timingSafeEqual } from "node:crypto";
 
-import { and, eq, inArray, or } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { identityEnv } from "next-vibe/identity/env";
@@ -24,16 +24,28 @@ import { MAX_CHAT_PASSES } from "./constants";
 import { incognitoChatViewers } from "./db";
 
 const PASS_PURPOSE = "incognito-chat-pass:v1:";
+const VIEWER_PURPOSE = "incognito-chat-viewer:v1:";
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+function keyedHash(purpose: string, ids: readonly string[]): string {
+  return createHmac("sha256", identityEnv.JWT_SECRET_KEY)
+    .update(`${purpose}${ids.join(":").toLowerCase()}`)
+    .digest("hex");
+}
+
 /** Pass for the files `ownerLeadId` stored in this chat. */
 export function chatPass(threadId: string, ownerLeadId: string): string {
-  return createHmac("sha256", identityEnv.JWT_SECRET_KEY)
-    .update(
-      `${PASS_PURPOSE}${threadId.toLowerCase()}:${ownerLeadId.toLowerCase()}`,
-    )
-    .digest("hex");
+  return keyedHash(PASS_PURPOSE, [threadId, ownerLeadId]);
+}
+
+/** What ./db stores of a viewer: checkable for a known one, never listable. */
+function viewerKey(
+  threadId: string,
+  ownerLeadId: string,
+  viewerLeadId: string,
+): string {
+  return keyedHash(VIEWER_PURPOSE, [threadId, ownerLeadId, viewerLeadId]);
 }
 
 function passOpens(
@@ -86,9 +98,8 @@ export async function openIncognitoChat(
       .insert(incognitoChatViewers)
       .values(
         presented.map((ownerLeadId) => ({
-          threadId,
-          ownerLeadId,
-          viewerLeadId,
+          threadId: threadId.toLowerCase(),
+          viewerKey: viewerKey(threadId, ownerLeadId, viewerLeadId),
         })),
       )
       .onConflictDoNothing();
@@ -137,35 +148,26 @@ export async function mayOpenGuestFile(
   if (!UUID_RE.test(threadId)) {
     return false;
   }
-  const viewers = [
-    ...(user.leadId && UUID_RE.test(user.leadId)
-      ? [eq(incognitoChatViewers.viewerLeadId, user.leadId)]
-      : []),
-    ...(accountId
-      ? [
-          inArray(
-            incognitoChatViewers.viewerLeadId,
-            db
-              .select({ leadId: userLeadLinks.leadId })
-              .from(userLeadLinks)
-              .where(eq(userLeadLinks.userId, accountId)),
-          ),
-        ]
-      : []),
-  ];
-  if (viewers.length === 0) {
+  const rows = await db
+    .select({ viewerKey: incognitoChatViewers.viewerKey })
+    .from(incognitoChatViewers)
+    .where(eq(incognitoChatViewers.threadId, threadId.toLowerCase()));
+  if (rows.length === 0) {
     return false;
   }
-  const [viewer] = await db
-    .select({ threadId: incognitoChatViewers.threadId })
-    .from(incognitoChatViewers)
-    .where(
-      and(
-        eq(incognitoChatViewers.threadId, threadId),
-        eq(incognitoChatViewers.ownerLeadId, leadId),
-        or(...viewers),
-      ),
-    )
-    .limit(1);
-  return viewer !== undefined;
+  const viewers = accountId
+    ? (
+        await db
+          .select({ leadId: userLeadLinks.leadId })
+          .from(userLeadLinks)
+          .where(eq(userLeadLinks.userId, accountId))
+      ).map((link) => link.leadId)
+    : [];
+  if (user.leadId && UUID_RE.test(user.leadId)) {
+    viewers.push(user.leadId);
+  }
+  const known = new Set(rows.map((row) => row.viewerKey));
+  return viewers.some((viewer) =>
+    known.has(viewerKey(threadId, leadId, viewer)),
+  );
 }
