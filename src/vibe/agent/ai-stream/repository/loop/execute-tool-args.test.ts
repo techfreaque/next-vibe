@@ -1424,6 +1424,29 @@ describe("unwrapSelfToolEnvelope", () => {
 });
 
 describe("renameToolFieldAliases", () => {
+  it("uses a complete Cortex Read range when the model also supplies a zero limit", () => {
+    const toolName = "cortex-read";
+    const range = { path: "/documents/notes.md", startLine: 3, endLine: 5 };
+    const input = { ...range, maxLines: 0 };
+    const fields = ["path", "startLine", "endLine", "maxLines"];
+    expect(renameToolFieldAliases(toolName, fields, input)).toEqual(range);
+    expect(normalizeExecuteToolArgs({ toolName, input })).toEqual({
+      toolName,
+      input: range,
+    });
+
+    for (const ambiguous of [
+      { path: range.path, startLine: 3, maxLines: 0 },
+      { ...input, endLine: 2 },
+      { ...input, startByte: 8 },
+      { ...input, maxLines: 2 },
+    ]) {
+      expect(renameToolFieldAliases(toolName, fields, ambiguous)).toBe(
+        ambiguous,
+      );
+    }
+  });
+
   it("accepts one exact media reference repeated inside an extra input", () => {
     const fileUrl = "https://example.test/fixture.png";
     for (const toolName of ["describe_image", "describe_video", "describe_audio"]) {

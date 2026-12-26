@@ -1544,6 +1544,26 @@ export function renameToolFieldAliases(
   ) {
     result = { ...result, createParents: createParents === "true" };
   }
+  const startLine = result["startLine"];
+  const endLine = result["endLine"];
+  if (
+    (toolName === CORTEX_READ_ALIAS ||
+      toolName.endsWith(`__${CORTEX_READ_ALIAS}`)) &&
+    (schemaFields === null ||
+      (schemaFields.includes("startLine") &&
+        schemaFields.includes("endLine"))) &&
+    result["maxLines"] === 0 &&
+    !Object.hasOwn(result, "startByte") &&
+    typeof startLine === "number" &&
+    typeof endLine === "number" &&
+    Number.isInteger(startLine) &&
+    Number.isInteger(endLine) &&
+    startLine >= 1 &&
+    endLine >= startLine
+  ) {
+    // Both bounds already specify the excerpt. A lone zero has no usable range.
+    result = without(result, "maxLines");
+  }
   if (
     (toolName === RUN_CODE_ALIAS || toolName === RUN_CODE_KEBAB_ALIAS) &&
     (schemaFields === null || schemaFields.includes("files")) &&
