@@ -915,6 +915,7 @@ describe("model tool arguments", () => {
         "generate_image",
         "crop_image",
         "describe_image",
+        "describe_video",
         "fetch-url",
         "cortex-write",
         "cortex-edit",
@@ -1282,6 +1283,12 @@ describe("model tool arguments", () => {
     );
     expect(accountTools.systemPrompt).toContain(
       "Put detailed instructions in systemPrompt.",
+    );
+    expect(accountTools.systemPrompt).toContain(
+      "Skill creation requires systemPrompt in the same call.",
+    );
+    expect(accountTools.systemPrompt).toContain(
+      "Omit model. Video description uses the configured model.",
     );
     expect(accountTools.systemPrompt).toContain(
       "Write the answer to the user in the assistant message.",

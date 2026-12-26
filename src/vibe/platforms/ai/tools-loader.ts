@@ -51,6 +51,7 @@ import {
   CORTEX_WRITE_ALIAS,
 } from "../../agent/cortex/constants";
 import { DESCRIBE_IMAGE_ALIAS } from "../../agent/describe-image/constants";
+import { DESCRIBE_VIDEO_ALIAS } from "../../agent/describe-video/constants";
 import { getEnvAvailability } from "../../agent/env-availability";
 import {
   FETCH_URL_ALIAS,
@@ -1992,6 +1993,11 @@ function buildToolCatalog(
         "Keep the description within the listed character range. Put detailed instructions in systemPrompt.",
         `For each variant's modelSelection, use selectionType "${ModelSelectionType.MANUAL}" with manualModelId, or "${ModelSelectionType.FILTERS}" with the intended filters.`,
       );
+      if (e.preferredName === SKILL_CREATE_ALIAS) {
+        lines.push(
+          "Skill creation requires systemPrompt in the same call. Write the full operating instructions there. Use description for the short catalog summary.",
+        );
+      }
     } else if (e.preferredName === WEB_SEARCH_ALIAS) {
       lines.push(
         e.native
@@ -2188,6 +2194,10 @@ function buildToolCatalog(
         e.native
           ? 'Call describe_image with {"fileUrl":"/uploads/..."}.'
           : 'Example arguments: {"toolName":"describe_image","input":{"fileUrl":"/uploads/..."}}',
+      );
+    } else if (e.preferredName === DESCRIBE_VIDEO_ALIAS) {
+      lines.push(
+        "Send the exact video link or attachment path in fileUrl and add context for what to inspect. Omit model. Video description uses the configured model.",
       );
     } else if (e.preferredName === VIDEO_FRAME_ALIAS) {
       lines.push(
