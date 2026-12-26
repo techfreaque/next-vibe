@@ -909,6 +909,20 @@ export function useEndpointSubscription(
           }
           if (cursors.size > 0) {
             saveResumeCursors(cacheKey, cursors, canReadServerSnapshot());
+          } else if (
+            !eventApplierRegistry.has(cacheKey) &&
+            canReadServerSnapshot()
+          ) {
+            // Closed before the server confirmed the channel: nothing says how
+            // far the cache got, and the next subscription starts from "now".
+            // The next mount reads again instead of trusting staleTime. A
+            // phone hits this on every load: it hydrates with the desktop
+            // layout and closes the sidebar right after (T-212).
+            void queryClient.invalidateQueries({
+              queryKey: [cacheKey],
+              exact: true,
+              refetchType: "none",
+            });
           }
         }
       }

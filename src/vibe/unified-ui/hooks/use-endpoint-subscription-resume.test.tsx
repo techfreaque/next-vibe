@@ -172,4 +172,42 @@ describe("useEndpointSubscription resume after unmount", () => {
     });
     await unmountThird();
   });
+
+  /**
+   * A phone hydrates with the desktop layout, so the chat sidebar mounts and
+   * closes again before the server confirmed its channel. No cursor exists
+   * then, and the cached list may lack what was published since it was read:
+   * chats created or renamed meanwhile stayed out of the reopened sidebar
+   * (T-212). The next mount has to read again.
+   */
+  it("reads again when the channel closed before it was confirmed", async () => {
+    const { queryClient } = await import("./store");
+    queryClient.setQueryData([CACHE_KEY], { success: true, data: {} });
+    cursors.clear();
+    const unmount = await mountSubscription();
+    await unmount();
+    expect(queryClient.getQueryState([CACHE_KEY])?.isInvalidated).toBe(true);
+  });
+
+  it("keeps a cache with a cursor: the replay covers the gap", async () => {
+    const { queryClient } = await import("./store");
+    queryClient.setQueryData([CACHE_KEY], { success: true, data: {} });
+    const unmount = await mountSubscription();
+    cursors.set(USER_CHANNEL, 7);
+    await unmount();
+    cursors.clear();
+    expect(queryClient.getQueryState([CACHE_KEY])?.isInvalidated).toBe(false);
+  });
+
+  it("leaves the cache alone while another view still applies its events", async () => {
+    const { queryClient } = await import("./store");
+    queryClient.setQueryData([CACHE_KEY], { success: true, data: {} });
+    cursors.clear();
+    const unmountFirst = await mountSubscription();
+    const unmountSecond = await mountSubscription();
+    await unmountFirst();
+    expect(queryClient.getQueryState([CACHE_KEY])?.isInvalidated).toBe(false);
+    await unmountSecond();
+    expect(queryClient.getQueryState([CACHE_KEY])?.isInvalidated).toBe(true);
+  });
 });
