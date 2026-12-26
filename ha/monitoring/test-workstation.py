@@ -37,7 +37,10 @@ class Workstation(unittest.TestCase):
             ssh.write_text(
                 '#!/bin/sh\n'
                 'echo \'{"source":"edge","line":"failure"}\'\n'
-                'if [ "$5" = s1.example.test ]; then exit 255; fi\n'
+                'if [ "$5" = s1.example.test ]; then\n'
+                '  if [ "${TRUNCATE:-}" = yes ]; then printf \'{"line":\'; fi\n'
+                '  exit 255\n'
+                'fi\n'
             )
             ssh.chmod(0o700)
 
@@ -53,6 +56,16 @@ class Workstation(unittest.TestCase):
             with gzip.open(archive / "s2" / f"{yesterday}.jsonl.gz", "rt") as file:
                 self.assertEqual(json.load(file), {"source": "edge", "line": "failure"})
             self.assertIn(f"s2 {yesterday}=1", (root / "ops").read_text())
+
+            # A severed stream can end partway through a JSON record. Retry
+            # the same two dates and verify the healthy peer still finishes.
+            (archive / "s2" / "last-complete-day").write_text(previous)
+            with patch.dict(os.environ, PATH=tmp + ":" + os.environ["PATH"], TRUNCATE="yes"):
+                with self.assertRaisesRegex(SystemExit, "invalid archive record"):
+                    workstation.pull(config)
+            self.assertEqual((archive / "s1" / "last-complete-day").read_text(), previous)
+            self.assertFalse((archive / "s1" / f"{yesterday}.jsonl.gz").exists())
+            self.assertEqual((archive / "s2" / "last-complete-day").read_text(), yesterday)
 
     def test_partial_transfer_retries_and_mail_stays_on_configured_recipients(self):
         with tempfile.TemporaryDirectory() as tmp:

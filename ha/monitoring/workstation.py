@@ -87,13 +87,25 @@ def pull(cfg):
                     stdout=subprocess.PIPE,
                 ) as proc:
                     count = 0
+                    invalid_record = False
                     for line in proc.stdout:
-                        record = json.loads(line)
-                        if not isinstance(record.get("line"), str):
-                            sys.exit("Invalid archive record")
+                        if invalid_record:
+                            continue
+                        try:
+                            record = json.loads(line)
+                        except ValueError:
+                            invalid_record = True
+                            continue
+                        if not isinstance(record, dict) or not isinstance(record.get("line"), str):
+                            invalid_record = True
+                            continue
                         stream.write(line)
                         count += 1
-                    if proc.wait():
+                    status = proc.wait()
+                    if invalid_record:
+                        failed_exports.append(f"{node} archive export failed for {date}: invalid archive record")
+                        break
+                    if status:
                         failed_exports.append(f"{node} archive export failed for {date}")
                         break
                 os.replace(temp, output)
