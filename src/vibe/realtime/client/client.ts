@@ -92,7 +92,10 @@ import {
   WS_SERVICE_RESTART_CODE,
 } from "./drop-cause";
 import {
+  BUFFERED_STREAM_MIN_WAIT_MS,
+  describeEventStreamMode,
   type EventStreamSocketFactory,
+  HELD_STREAM_CLOSE_REASON,
   type RealtimeMessageEvent,
   type RealtimeSocket,
   TRANSPORT_RACE_CLOSE_REASON,
@@ -143,6 +146,10 @@ interface ChannelState {
    * Whatever is still mounted after the grace period is resubscribed.
    */
   identityStale: boolean;
+  /** When the channel was first asked for. Its data was read about then. */
+  requestedAt: number;
+  /** A connection attempt failed before the first subscribe was acked. */
+  firstAckDelayed: boolean;
   refreshGuestIdentity: boolean;
   /**
    * The subscriber that opened this channel can read its data over HTTP.
@@ -299,6 +306,10 @@ let pendingHandshake: {
   visibleAtStart: boolean;
   timedOut: boolean;
   racedEventStream: boolean;
+  /** An event stream whose open event arrives in a streaming body. */
+  streamingBody: boolean;
+  /** Our edge answered another request of the page during this attempt. */
+  edgeAnswered: boolean;
   errorObserved: boolean;
   expire: () => void;
   resumedFromBackgroundPark: boolean;
@@ -324,10 +335,12 @@ const channels = new Map<string, ChannelState>();
  * a subscription ack that just arrived, so a read of the channel's data that
  * was already in flight predates it and cannot close the gap; read again once
  * it lands. False on a resume, where a read already under way started after
- * the absence and is reused.
+ * the absence and is reused. `beforeFirstAck`: the channel was never live
+ * before this ack, so nothing proves that a run it belongs to has ended.
  */
 export interface ChannelResyncRequest {
   readonly freshReadRequired: boolean;
+  readonly beforeFirstAck?: true;
 }
 type ChannelResyncHandler = (request: ChannelResyncRequest) => void;
 
@@ -352,6 +365,8 @@ let consecutiveFastRefusals = 0;
 let upgradeTicketMode = false;
 let ticketFetchInFlight = false;
 let ticketFetchStartedAt: number | null = null;
+/** Bumped when a ticket call is given up: its late answer opens nothing. */
+let ticketFetchAttempt = 0;
 
 /** Registered by the page (it owns the user and locale the HTTP call needs). */
 export function registerWsTicketProvider(
@@ -442,6 +457,8 @@ interface EventStreamRace {
   logger: EndpointLogger;
   primaryErrorObserved: boolean;
   eventStreamErrorObserved: boolean;
+  /** Our edge answered another request since the race started. */
+  edgeAnswered: boolean;
   upgradeFailure?: {
     code: number;
     source: DropInfo["closeObservation"]["source"];
@@ -552,6 +569,7 @@ function raceEventStream(proof: EdgeResponse): void {
     logger,
     primaryErrorObserved: handshake.errorObserved,
     eventStreamErrorObserved: false,
+    edgeAnswered: false,
   };
   eventStreamRace = race;
   socket.addEventListener("open", () => {
@@ -606,6 +624,67 @@ function raceEventStream(proof: EdgeResponse): void {
       },
     );
   });
+}
+
+/** Channels still waiting for their first ack read their data again after it. */
+function markFirstAckDelayed(): void {
+  for (const state of channels.values()) {
+    state.firstAckDelayed ||= state.lastSeq === null;
+  }
+}
+
+/** The same proof for a stream racing a hung upgrade: race a poll instead. */
+function noteHeldRaceStream(proof: EdgeResponse): void {
+  const race = eventStreamRace;
+  if (
+    race === null ||
+    race.edgeAnswered ||
+    proof.requestId === race.requestId ||
+    proof.at < race.startedAt ||
+    describeEventStreamMode() !== "stream"
+  ) {
+    return;
+  }
+  race.edgeAnswered = true;
+  setTimeout(
+    () => {
+      const handshake = pendingHandshake;
+      if (eventStreamRace !== race || !handshake) {
+        return; // opened, given up, or already the pending attempt
+      }
+      eventStreamRace = null;
+      race.socket.close(1000, HELD_STREAM_CLOSE_REASON);
+      markFirstAckDelayed();
+      handshake.racedEventStream = false;
+      raceEventStream(race.proof);
+    },
+    Math.max(0, race.startedAt + BUFFERED_STREAM_MIN_WAIT_MS - Date.now()),
+  );
+}
+
+/**
+ * Our edge answered an HTTP request of this page while the event stream is
+ * still waiting for its open event, which the hub writes as soon as the
+ * request arrives. The path answers complete responses and holds the streaming
+ * one: end the stream after the buffering wait instead of the full handshake
+ * budget, and poll. Prod 3thVegwKB6zS4A8T 12-26: upgrades blocked, the stream
+ * held for 15 s with HTTPS working, and polling only came after one more
+ * upgrade had timed out.
+ */
+function noteHeldEventStream(proof: EdgeResponse): void {
+  noteHeldRaceStream(proof);
+  const handshake = pendingHandshake;
+  if (
+    !handshake?.streamingBody ||
+    handshake.edgeAnswered ||
+    handshake.timedOut ||
+    proof.requestId === handshake.requestId ||
+    proof.at < handshake.startedAt
+  ) {
+    return;
+  }
+  handshake.edgeAnswered = true;
+  refreshHandshakeDeadline(false, true);
 }
 
 /** Registered by the page, like the ticket provider. Without it: WebSocket only. */
@@ -694,6 +773,15 @@ function noteFailedWsHandshake(
   if (timedOut && edgeAnsweredDuringHandshake) {
     return "handshake-timeout-edge-answered";
   }
+  // During an outage the page may send no HTTP request at all, so nothing can
+  // prove the path either way (prod 8YJqDpD3i5wDO2Mv 12-26: a reader on an open
+  // thread, two upgrades hung 5 s and 13 s, no HTTP traffic, no fallback tried
+  // before the deadline). Ask over the other transport instead of repeating the
+  // upgrade that just hung. If the stream does not open either, the next try is
+  // a WebSocket again.
+  if (timedOut && pendingDrop !== null) {
+    return "handshake-timeout-during-outage";
+  }
   if (failedWsHandshakes < WS_FALLBACK_AFTER_FAILED_HANDSHAKES) {
     return null;
   }
@@ -704,9 +792,9 @@ function switchToEventStream(
   logger: EndpointLogger,
   reason: string,
   evidence: {
-    requestId: string;
+    requestId: string | null;
     firstDropRequestId: string | null;
-    lastCloseCode: number;
+    lastCloseCode: number | null;
     timedOut: boolean;
     socketErrorPhase: DropInfo["socketErrorPhase"];
     handshakeMs: number;
@@ -2592,6 +2680,11 @@ function handleSubscribed(
     );
   }
   state.acked = true;
+  const beforeFirstAck =
+    since === null &&
+    (state.firstAckDelayed ||
+      Date.now() - state.requestedAt >= LIVENESS_TICK_MS);
+  state.firstAckDelayed = false;
   // A tab left on an older build reloads itself once idle (stale-build.ts).
   noteServerBuild(frame.serverBuild, logger);
   settleReconnectedSubscription(frame.channel, frame.complete);
@@ -2609,6 +2702,13 @@ function handleSubscribed(
     return;
   }
   if (frame.complete) {
+    if (beforeFirstAck) {
+      // A first subscribe has no cursor, so the hub hands out "now" and calls
+      // it complete. On a path that blocks upgrades "now" is many seconds
+      // after the page read its data: a video that finished in between was
+      // neither in that read nor sent live, and stayed "pending" (T-167).
+      runResyncHandlers(frame.channel, logger, "before-first-ack");
+    }
     return;
   }
   // The server could not deliver a complete replay. Refetch the channel's
@@ -2816,7 +2916,41 @@ function scheduleReconnect(logger: EndpointLogger, delay: number): void {
 // It is threaded from the subscribe/preWarm caller's EndpointLogger and captured
 // in the socket's handlers (and the reconnect closure) so connection-level events
 // like frame-parse failures always have a logger — never optional, never global.
+/**
+ * An upgrade ticket is one HTTP call in front of the upgrade. Prod
+ * NhUReZgdh_PnN18B 12-25: that call hung for 45 s on a woken connection and
+ * every reconnect waited behind it. Give it the budget of a first retry, then
+ * use the event stream, which carries the cookies itself and needs no ticket.
+ */
+function releaseHungTicketFetch(logger: EndpointLogger): void {
+  if (
+    ticketFetchStartedAt === null ||
+    Date.now() - ticketFetchStartedAt < FIRST_DROP_RETRY_HANDSHAKE_MS ||
+    eventStreamFactory === null ||
+    pageUnloading ||
+    channels.size === 0 ||
+    !isTabVisible() ||
+    !isOnline()
+  ) {
+    return;
+  }
+  const ticketMs = Date.now() - ticketFetchStartedAt;
+  ticketFetchAttempt++;
+  ticketFetchInFlight = false;
+  ticketFetchStartedAt = null;
+  switchToEventStream(logger, "ticket-unanswered", {
+    requestId: null,
+    firstDropRequestId: pendingDrop?.requestId ?? null,
+    lastCloseCode: pendingDrop?.code ?? null,
+    timedOut: true,
+    socketErrorPhase: null,
+    handshakeMs: ticketMs,
+    ticketMode: true,
+  });
+}
+
 function connect(logger: EndpointLogger): void {
+  releaseHungTicketFetch(logger);
   const blockedBy = connectBlockedBy();
   if (blockedBy !== null) {
     noteReconnectSkip(blockedBy);
@@ -2833,12 +2967,21 @@ function connect(logger: EndpointLogger): void {
     ticketFetchStartedAt = Date.now();
     lastLogger = logger;
     const provider = wsTicketProvider;
+    const attempt = ++ticketFetchAttempt;
+    setTimeout(() => {
+      if (attempt === ticketFetchAttempt && ticketFetchInFlight) {
+        connect(logger);
+      }
+    }, FIRST_DROP_RETRY_HANDSHAKE_MS);
     void (async (): Promise<void> => {
       let ticket: string | null = null;
       try {
         ticket = await provider();
       } catch {
         ticket = null;
+      }
+      if (attempt !== ticketFetchAttempt) {
+        return;
       }
       ticketFetchInFlight = false;
       ticketFetchStartedAt = null;
@@ -2907,6 +3050,8 @@ function openSocket(
   const eventStream = usesEventStream() ? eventStreamFactory : null;
   const transport: RealtimeTransport =
     eventStream !== null || race ? "event-stream" : "websocket";
+  const streamingBody =
+    transport === "event-stream" && describeEventStreamMode() === "stream";
   const requestId = race?.requestId ?? mintRequestId();
   const url = socketUrl(transport, requestId, ticket);
   const ws: RealtimeSocket =
@@ -3089,6 +3234,10 @@ function openSocket(
     // (one more failed upgrade moves it again), so an outage of our own
     // servers alternates instead of sticking to either transport.
     let switchedToEventStream = false;
+    let streamHeld = false;
+    if (socketOpenedAt === null) {
+      markFirstAckDelayed();
+    }
     if (socketOpenedAt === null && !pageUnloading) {
       if (transport === "websocket") {
         const fallbackReason = noteFailedWsHandshake(
@@ -3110,6 +3259,10 @@ function openSocket(
           });
           switchedToEventStream = true;
         }
+      } else if (event.reason === HELD_STREAM_CLOSE_REASON) {
+        // Stay on HTTP once more: the next attempt polls with short complete
+        // responses. If that fails too, a WebSocket is next.
+        streamHeld = true;
       } else if (transportMode === "event-stream") {
         transportMode = "websocket";
         failedWsHandshakes = WS_FALLBACK_AFTER_FAILED_HANDSHAKES - 1;
@@ -3397,7 +3550,9 @@ function openSocket(
     // on an actual navigation.
     const fastClose = plannedRestart || (isTabVisible() && isOnline());
     const delay =
-      switchedToEventStream || (fastClose && reconnectAttempts === 0)
+      switchedToEventStream ||
+      streamHeld ||
+      (fastClose && reconnectAttempts === 0)
         ? 100 + Math.floor(Math.random() * 400)
         : Math.min(1000 * Math.pow(2, reconnectAttempts), 30000);
     reconnectAttempts++;
@@ -3438,12 +3593,16 @@ function openSocket(
     visibleAtStart: handshakeVisibleAtStart,
     timedOut: false,
     racedEventStream: false,
+    streamingBody,
+    edgeAnswered: race?.edgeAnswered ?? false,
     errorObserved: false,
     expire: (): void => {
       // The browser can defer the native close event while its transport is
       // suspended. Release this attempt now so a fresh upgrade can start.
       const code = 4003;
-      const reason = "reconnect-handshake-timeout";
+      const reason = streamingBody
+        ? HELD_STREAM_CLOSE_REASON
+        : "reconnect-handshake-timeout";
       handleClose({ code, reason, wasClean: false }, "handshake-deadline");
       ws.close(code, reason);
     },
@@ -3564,11 +3723,15 @@ function refreshHandshakeDeadline(
         : firstDropRetry
           ? FIRST_DROP_RETRY_HANDSHAKE_MS
           : HANDSHAKE_TIMEOUT_MS;
+  const budget =
+    handshake.streamingBody && handshake.edgeAnswered
+      ? Math.min(timeout, BUFFERED_STREAM_MIN_WAIT_MS)
+      : timeout;
   // An active stream still needs replay while hidden. Bound its upgrade by
   // the existing wake budget and the time left in the stream's activity window.
   const deadline =
     hiddenStreamDeadline === null
-      ? handshake.startedAt + timeout
+      ? handshake.startedAt + budget
       : Math.min(
           handshake.startedAt + FIRST_WAKE_HANDSHAKE_MS,
           hiddenStreamDeadline,
@@ -3676,10 +3839,11 @@ function probeSocketAfterResume(): void {
 function runResyncHandlers(
   channel: string,
   logger: EndpointLogger,
-  reason: "resume-reconcile" | "resume-reconcile-ack",
+  reason: "resume-reconcile" | "resume-reconcile-ack" | "before-first-ack",
 ): void {
   const request: ChannelResyncRequest = {
-    freshReadRequired: reason === "resume-reconcile-ack",
+    freshReadRequired: reason !== "resume-reconcile",
+    ...(reason === "before-first-ack" && { beforeFirstAck: true }),
   };
   for (const handler of resyncHandlers.get(channel)?.keys() ?? []) {
     try {
@@ -3785,6 +3949,7 @@ if (typeof document !== "undefined") {
   });
   onBrowserEdgeResponse((response) => {
     raceEventStream(response);
+    noteHeldEventStream(response);
     retryAfterEdgeResponse(response.requestId);
   });
   addWindowListener("pagehide", () => {
@@ -3965,6 +4130,8 @@ function getOrCreateChannel(
     lastSeq: resumeFromSeq ?? null,
     acked: false,
     identityStale: false,
+    requestedAt: Date.now(),
+    firstAckDelayed: false,
     refreshGuestIdentity,
     canReadServerSnapshot,
   };

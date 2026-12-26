@@ -1,0 +1,296 @@
+/**
+ * E2E: a job that ends while the page cannot hear about it still shows as
+ * done, without a reload (support report T-167).
+ *
+ * Real Chromium, real browser client, real Bun hub. The page is a bundle of
+ * its own, so this needs no dev server.
+ */
+
+import { connect, createServer, type Socket } from "node:net";
+
+import { eq } from "drizzle-orm";
+import type { Browser, Page } from "playwright";
+import { chromium } from "playwright";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import { LEAD_ID_COOKIE_NAME } from "@/env/constants";
+
+import { defaultLocale } from "../../core/i18n/core/config";
+import { db } from "../../database";
+import { leads } from "../../identity/lead/db";
+import { LeadSource, LeadStatus } from "../../identity/lead/enum";
+import { createEndpointLogger } from "../../logger/server";
+import { newTestBrowserPage } from "../../tooling/testing/playwright-test-guard.mjs";
+import {
+  chromiumProductionBlockArgs,
+  protectTestBrowserContext,
+} from "../../tooling/testing/production-guard.mjs";
+import { getLocalBroadcast } from "../core/local-broadcast";
+import { startWebSocketServer, type WebSocketServerHandle } from "../server/server";
+
+const LEAD_ID = crypto.randomUUID();
+const PAGE_ENTRY = `${import.meta.dir}/blocked-network-recovery.page.ts`;
+
+async function freePort(): Promise<number> {
+  const probe = createServer();
+  await new Promise<void>((resolve) => {
+    probe.listen(0, "127.0.0.1", resolve);
+  });
+  const address = probe.address();
+  await new Promise<void>((resolve) => {
+    probe.close(() => resolve());
+  });
+  return address && typeof address === "object" ? address.port : 0;
+}
+
+/** The visitor's line to the hub. Cutting it ends every open connection. */
+interface Line {
+  port: number;
+  cut: () => void;
+  restore: () => void;
+  close: () => void;
+}
+
+async function openLine(hubPort: number): Promise<Line> {
+  let down = false;
+  const ends = new Set<Socket>();
+  const relay = createServer((visitor) => {
+    if (down) {
+      visitor.destroy();
+      return;
+    }
+    const hub = connect(hubPort, "127.0.0.1");
+    for (const [from, to] of [
+      [visitor, hub],
+      [hub, visitor],
+    ] as const) {
+      ends.add(from);
+      from.pipe(to);
+      from.on("error", () => to.destroy());
+      from.on("close", () => {
+        ends.delete(from);
+        to.destroy();
+      });
+    }
+  });
+  const port = await freePort();
+  await new Promise<void>((resolve) => {
+    relay.listen(port, "127.0.0.1", resolve);
+  });
+  const cut = (): void => {
+    down = true;
+    for (const end of ends) {
+      end.destroy();
+    }
+  };
+  return {
+    port,
+    cut,
+    restore: (): void => {
+      down = false;
+    },
+    close: (): void => {
+      cut();
+      relay.close();
+    },
+  };
+}
+
+interface Job {
+  channel: string;
+  status: "pending" | "completed";
+  reads: number;
+  polls: number;
+}
+
+describe("E2E: a job that ends unheard still shows as done", () => {
+  let browser: Browser;
+  let server: WebSocketServerHandle | null = null;
+  let line: Line | null = null;
+  let origin = "";
+  let bundle = "";
+  const pageErrors: string[] = [];
+
+  beforeAll(async () => {
+    await db.insert(leads).values({
+      id: LEAD_ID,
+      email: null,
+      businessName: "",
+      country: "GLOBAL",
+      language: "en",
+      source: LeadSource.WEBSITE,
+      status: LeadStatus.WEBSITE_USER,
+      metadata: {},
+    });
+    const port = await freePort();
+    line = await openLine(port);
+    origin = `http://127.0.0.1:${line.port}`;
+    server = startWebSocketServer({
+      port,
+      logger: createEndpointLogger(false, defaultLocale),
+      hostname: "127.0.0.1",
+    });
+    const build = await Bun.build({
+      entrypoints: [PAGE_ENTRY],
+      target: "browser",
+      define: { "process.env.NODE_ENV": '"production"' },
+    });
+    bundle = (await build.outputs[0]?.text()) ?? "";
+    browser = await chromium.launch({
+      args: [
+        ...chromiumProductionBlockArgs(),
+        // The page comes from a route, so Chromium treats it as a public site
+        // and would refuse its WebSocket to the hub on this machine.
+        "--disable-features=LocalNetworkAccessChecks",
+      ],
+    });
+  }, 60_000);
+
+  afterAll(async () => {
+    await browser?.close();
+    line?.close();
+    server?.stop();
+    await db.delete(leads).where(eq(leads.id, LEAD_ID));
+  });
+
+  async function openJobPage(
+    prepare: (page: Page, job: Job) => Promise<void>,
+  ): Promise<{ page: Page; job: Job }> {
+    const job: Job = {
+      channel: `user/${LEAD_ID}/ws-recovery-${crypto.randomUUID()}`,
+      status: "pending",
+      reads: 0,
+      polls: 0,
+    };
+    const context = await browser.newContext();
+    await protectTestBrowserContext(context);
+    await context.addCookies([
+      { name: LEAD_ID_COOKIE_NAME, value: LEAD_ID, url: origin },
+    ]);
+    const page = await newTestBrowserPage(context);
+    page.on("pageerror", (error) => pageErrors.push(error.message));
+    await page.route(`${origin}/page`, (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        body: `<body data-channel="${job.channel}">Job<script>globalThis.process = { env: {} };</script><script type="module" src="/page.js"></script></body>`,
+      }),
+    );
+    await page.route(`${origin}/page.js`, (route) =>
+      route.fulfill({ contentType: "text/javascript", body: bundle }),
+    );
+    await page.route(`${origin}/job`, (route) => {
+      job.reads++;
+      return route.fulfill({ json: { status: job.status } });
+    });
+    await page.route(`${origin}/other`, (route) =>
+      route.fulfill({ status: 204 }),
+    );
+    await prepare(page, job);
+    await page.goto(`${origin}/page`);
+    await page.waitForSelector('body[data-status="pending"]');
+    return { page, job };
+  }
+
+  /** Store the result, then send its event once. */
+  function complete(job: Job): void {
+    job.status = "completed";
+    getLocalBroadcast()?.broadcastToAll(job.channel, "__event__", {
+      endpointPath: ["recovery-test"],
+      endpointMethod: "GET",
+      eventName: "job-done",
+      responseData: undefined,
+      requestData: undefined,
+      urlPathParams: {},
+      payload: { status: "completed" },
+      channel: job.channel,
+    });
+  }
+
+  it("on a network that blocks WebSockets and holds streaming responses", async () => {
+    const { page, job } = await openJobPage(async (target, state) => {
+      await target.addInitScript(() => {
+        class HungUpgrade extends EventTarget {
+          readyState = 0;
+          send(): void {}
+          close(code = 1000, reason = ""): void {
+            this.readyState = 3;
+            queueMicrotask(() =>
+              this.dispatchEvent(new CloseEvent("close", { code, reason })),
+            );
+          }
+        }
+        Object.defineProperty(globalThis, "WebSocket", { value: HungUpgrade });
+      });
+      await target.route(/\/ws\/events\?/, async (route) => {
+        const request = route.request();
+        if (request.method() === "GET" && !request.url().includes("lp=1")) {
+          return; // held: no byte ever reaches the page
+        }
+        state.polls++;
+        await route.continue();
+      });
+    });
+    expect(job.polls).toBe(0);
+    const startedAt = Date.now();
+    complete(job);
+
+    await page.waitForSelector('body[data-status="completed"]', {
+      timeout: 30_000,
+    });
+    // Both blocked transports are given up on proof, not on their full budget.
+    expect(Date.now() - startedAt).toBeLessThan(15_000);
+    expect(job.reads).toBe(2);
+    expect(job.polls).toBeGreaterThan(0);
+    await page.waitForSelector('body[data-mode="long-poll"]');
+
+    // The poll carries live events from here on.
+    job.status = "pending";
+    await page.evaluate(() => {
+      document.body.dataset["status"] = "pending";
+    });
+    complete(job);
+    await page.waitForSelector('body[data-status="completed"]', {
+      timeout: 5_000,
+    });
+    expect(job.reads).toBe(2);
+    expect(pageErrors).toEqual([]);
+    await page.context().close();
+  }, 60_000);
+
+  it("when the connection drops while the job ends", async () => {
+    let down = false;
+    const { page, job } = await openJobPage(async (target) => {
+      await target.route(/\/(job|other)$/, (route) =>
+        down ? route.abort("internetdisconnected") : route.fallback(),
+      );
+    });
+    // Subscribed over the WebSocket before the drop.
+    const subscribeDeadline = Date.now() + 10_000;
+    while (
+      getLocalBroadcast()?.isChannelLive(job.channel) !== true &&
+      Date.now() < subscribeDeadline
+    ) {
+      await page.waitForTimeout(50);
+    }
+    expect(getLocalBroadcast()?.isChannelLive(job.channel)).toBe(true);
+    await page.waitForTimeout(500);
+    await page.waitForSelector('body[data-transport="websocket"]');
+    const readsBefore = job.reads;
+
+    down = true;
+    line?.cut();
+    complete(job);
+    await page.waitForTimeout(8_000);
+    expect(await page.getAttribute("body", "data-status")).toBe("pending");
+    down = false;
+    line?.restore();
+
+    await page.waitForSelector('body[data-status="completed"]', {
+      timeout: 20_000,
+    });
+    // Replayed by the hub from the page's cursor: no second read needed.
+    expect(job.reads).toBe(readsBefore);
+    expect(pageErrors).toEqual([]);
+    await page.context().close();
+  }, 60_000);
+});

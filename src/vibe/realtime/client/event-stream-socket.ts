@@ -38,11 +38,16 @@ const CLOSED = 3;
  * An open event still missing after this long is held by the path, not slow:
  * our hub writes it (with 2 KB padding) as soon as the request arrives.
  */
-const BUFFERED_STREAM_MIN_WAIT_MS = 4_000;
+export const BUFFERED_STREAM_MIN_WAIT_MS = 4_000;
 
 /** Browser close code for a connection that ended without a close frame. */
 const ABNORMAL_CLOSE_CODE = 1006;
 export const TRANSPORT_RACE_CLOSE_REASON = "transport-race";
+/**
+ * The client gave up on a stream whose open event is missing although our edge
+ * answered another request of the page meanwhile: the path holds the body.
+ */
+export const HELD_STREAM_CLOSE_REASON = "event-stream-held";
 
 /**
  * Record an intentional stream abort against the AbortSignal reason so a
@@ -205,8 +210,9 @@ export class EventStreamSocket implements RealtimeSocket {
     if (
       this.state === CONNECTING &&
       reason !== TRANSPORT_RACE_CLOSE_REASON &&
-      this.requestedAt !== null &&
-      Date.now() - this.requestedAt >= BUFFERED_STREAM_MIN_WAIT_MS
+      (reason === HELD_STREAM_CLOSE_REASON ||
+        (this.requestedAt !== null &&
+          Date.now() - this.requestedAt >= BUFFERED_STREAM_MIN_WAIT_MS))
     ) {
       // The page gave up waiting for the open event of a stream it asked
       // for: something on the path holds streaming bodies.

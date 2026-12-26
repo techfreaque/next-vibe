@@ -163,8 +163,8 @@ async function runBlockedUpgrade(edgeAnswersDuringHandshake: boolean): Promise<{
   }
 }
 
-it("keeps the two-failure rule when no HTTP answer proves the path", async () => {
+it("tries the event stream after one hung retry of an outage when no HTTP answer proves the path either way", async () => {
   const result = await runBlockedUpgrade(false);
-  expect(result.fallbacks).toEqual([]);
-  expect(result.streamSockets).toBe(0);
+  expect(result.fallbacks).toEqual(["handshake-timeout-during-outage"]);
+  expect(result.streamSockets).toBe(1);
 });
