@@ -2301,6 +2301,20 @@ export function VariantEditorPanel({
   const [activeSelector, setActiveSelector] =
     useState<VariantActiveSelector>(null);
   const form = useWidgetForm<typeof definitionPatch.PATCH>();
+  const variantFieldError = (
+    fieldName:
+      | "modelSelection"
+      | "imageVisionModelSelection"
+      | "videoVisionModelSelection"
+      | "sttModelSelection"
+      | "voiceModelSelection"
+      | "audioVisionModelSelection"
+      | "imageGenModelSelection"
+      | "musicGenModelSelection"
+      | "videoGenModelSelection",
+  ): string | undefined =>
+    form.getFieldState(`variants.${variantIndex}.${fieldName}`, form.formState)
+      .error?.message;
 
   const update = useCallback(
     (patch: Partial<SkillVariantData>): void => {
@@ -2645,25 +2659,19 @@ export function VariantEditorPanel({
         icon={<Brain className="w-3.5 h-3.5" />}
         label={t("get.models.brain")}
       >
-        <FormField
-          control={form.control}
-          name={`variants.${variantIndex}.modelSelection`}
-          render={({ fieldState }) => (
-            <ModelSlotField kind="chat" locale={locale}>
-              <ModelSelectorTrigger
-                modelSelection={variant.modelSelection ?? undefined}
-                defaultModelSelection={platformDefaults.chat}
-                placeholder={t("patch.chatModel.placeholder")}
-                onClick={() => setActiveSelector("chat")}
-                locale={locale}
-                user={user}
-              />
-              {fieldState.error && (
-                <ModelFieldError error={fieldState.error.message} />
-              )}
-            </ModelSlotField>
+        <ModelSlotField kind="chat" locale={locale}>
+          <ModelSelectorTrigger
+            modelSelection={variant.modelSelection ?? undefined}
+            defaultModelSelection={platformDefaults.chat}
+            placeholder={t("patch.chatModel.placeholder")}
+            onClick={() => setActiveSelector("chat")}
+            locale={locale}
+            user={user}
+          />
+          {variantFieldError("modelSelection") && (
+            <ModelFieldError error={variantFieldError("modelSelection")} />
           )}
-        />
+        </ModelSlotField>
       </ModelGroup>
 
       {/* ── EYES ── */}
@@ -2671,46 +2679,38 @@ export function VariantEditorPanel({
         icon={<Eye className="w-3.5 h-3.5" />}
         label={t("get.models.eyes")}
       >
-        <FormField
-          control={form.control}
-          name={`variants.${variantIndex}.imageVisionModelSelection`}
-          render={({ fieldState }) => (
-            <ModelSlotField kind="imageVision" locale={locale}>
-              <ModelSelectorTrigger
-                modelSelection={variant.imageVisionModelSelection ?? undefined}
-                allowedRoles={["image-vision"]}
-                defaultModelSelection={platformDefaults.imageVision}
-                placeholder={t("patch.imageVisionModel.placeholder")}
-                onClick={() => setActiveSelector("imageVision")}
-                locale={locale}
-                user={user}
-              />
-              {fieldState.error && (
-                <ModelFieldError error={fieldState.error.message} />
-              )}
-            </ModelSlotField>
+        <ModelSlotField kind="imageVision" locale={locale}>
+          <ModelSelectorTrigger
+            modelSelection={variant.imageVisionModelSelection ?? undefined}
+            allowedRoles={["image-vision"]}
+            defaultModelSelection={platformDefaults.imageVision}
+            placeholder={t("patch.imageVisionModel.placeholder")}
+            onClick={() => setActiveSelector("imageVision")}
+            locale={locale}
+            user={user}
+          />
+          {variantFieldError("imageVisionModelSelection") && (
+            <ModelFieldError
+              error={variantFieldError("imageVisionModelSelection")}
+            />
           )}
-        />
-        <FormField
-          control={form.control}
-          name={`variants.${variantIndex}.videoVisionModelSelection`}
-          render={({ fieldState }) => (
-            <ModelSlotField kind="videoVision" locale={locale}>
-              <ModelSelectorTrigger
-                modelSelection={variant.videoVisionModelSelection ?? undefined}
-                allowedRoles={["video-vision"]}
-                defaultModelSelection={platformDefaults.videoVision}
-                placeholder={t("patch.videoVisionModel.placeholder")}
-                onClick={() => setActiveSelector("videoVision")}
-                locale={locale}
-                user={user}
-              />
-              {fieldState.error && (
-                <ModelFieldError error={fieldState.error.message} />
-              )}
-            </ModelSlotField>
+        </ModelSlotField>
+        <ModelSlotField kind="videoVision" locale={locale}>
+          <ModelSelectorTrigger
+            modelSelection={variant.videoVisionModelSelection ?? undefined}
+            allowedRoles={["video-vision"]}
+            defaultModelSelection={platformDefaults.videoVision}
+            placeholder={t("patch.videoVisionModel.placeholder")}
+            onClick={() => setActiveSelector("videoVision")}
+            locale={locale}
+            user={user}
+          />
+          {variantFieldError("videoVisionModelSelection") && (
+            <ModelFieldError
+              error={variantFieldError("videoVisionModelSelection")}
+            />
           )}
-        />
+        </ModelSlotField>
       </ModelGroup>
 
       {/* ── EARS & VOICE ── */}
@@ -2718,72 +2718,54 @@ export function VariantEditorPanel({
         icon={<Mic className="w-3.5 h-3.5" />}
         label={t("get.models.ears")}
       >
-        <FormField
-          control={form.control}
-          name={`variants.${variantIndex}.sttModelSelection`}
-          render={({ fieldState }) => (
-            <ModelSlotField kind="stt" locale={locale}>
-              <ModelSelectorTrigger
-                modelSelection={variant.sttModelSelection ?? undefined}
-                allowedRoles={["stt"]}
-                defaultModelSelection={platformDefaults.stt}
-                placeholder={t("patch.sttModel.placeholder")}
-                onClick={() => setActiveSelector("stt")}
-                locale={locale}
-                user={user}
-              />
-              {fieldState.error && (
-                <ModelFieldError error={fieldState.error.message} />
-              )}
-            </ModelSlotField>
+        <ModelSlotField kind="stt" locale={locale}>
+          <ModelSelectorTrigger
+            modelSelection={variant.sttModelSelection ?? undefined}
+            allowedRoles={["stt"]}
+            defaultModelSelection={platformDefaults.stt}
+            placeholder={t("patch.sttModel.placeholder")}
+            onClick={() => setActiveSelector("stt")}
+            locale={locale}
+            user={user}
+          />
+          {variantFieldError("sttModelSelection") && (
+            <ModelFieldError error={variantFieldError("sttModelSelection")} />
           )}
-        />
-        <FormField
-          control={form.control}
-          name={`variants.${variantIndex}.voiceModelSelection`}
-          render={({ fieldState }) => (
-            <ModelSlotField kind="tts" locale={locale}>
-              <ModelSelectorTrigger
-                modelSelection={variant.voiceModelSelection ?? undefined}
-                allowedRoles={["tts"]}
-                defaultModelSelection={platformDefaults.tts}
-                placeholder={t("patch.voice.placeholder")}
-                onClick={() => setActiveSelector("voice")}
-                locale={locale}
-                user={user}
-              />
-              <ClonedVoiceSelectionPicker
-                selection={variant.voiceModelSelection}
-                onChange={(voiceModelSelection) =>
-                  update({ voiceModelSelection })
-                }
-              />
-              {fieldState.error && (
-                <ModelFieldError error={fieldState.error.message} />
-              )}
-            </ModelSlotField>
+        </ModelSlotField>
+        <ModelSlotField kind="tts" locale={locale}>
+          <ModelSelectorTrigger
+            modelSelection={variant.voiceModelSelection ?? undefined}
+            allowedRoles={["tts"]}
+            defaultModelSelection={platformDefaults.tts}
+            placeholder={t("patch.voice.placeholder")}
+            onClick={() => setActiveSelector("voice")}
+            locale={locale}
+            user={user}
+          />
+          <ClonedVoiceSelectionPicker
+            selection={variant.voiceModelSelection}
+            onChange={(voiceModelSelection) => update({ voiceModelSelection })}
+          />
+          {variantFieldError("voiceModelSelection") && (
+            <ModelFieldError error={variantFieldError("voiceModelSelection")} />
           )}
-        />
-        <FormField
-          control={form.control}
-          name={`variants.${variantIndex}.audioVisionModelSelection`}
-          render={({ fieldState }) => (
-            <ModelSlotField kind="audioVision" locale={locale}>
-              <ModelSelectorTrigger
-                modelSelection={variant.audioVisionModelSelection ?? undefined}
-                allowedRoles={["audio-vision"]}
-                defaultModelSelection={platformDefaults.audioVision}
-                placeholder={t("patch.audioVisionModel.placeholder")}
-                onClick={() => setActiveSelector("audioVision")}
-                locale={locale}
-                user={user}
-              />
-              {fieldState.error && (
-                <ModelFieldError error={fieldState.error.message} />
-              )}
-            </ModelSlotField>
+        </ModelSlotField>
+        <ModelSlotField kind="audioVision" locale={locale}>
+          <ModelSelectorTrigger
+            modelSelection={variant.audioVisionModelSelection ?? undefined}
+            allowedRoles={["audio-vision"]}
+            defaultModelSelection={platformDefaults.audioVision}
+            placeholder={t("patch.audioVisionModel.placeholder")}
+            onClick={() => setActiveSelector("audioVision")}
+            locale={locale}
+            user={user}
+          />
+          {variantFieldError("audioVisionModelSelection") && (
+            <ModelFieldError
+              error={variantFieldError("audioVisionModelSelection")}
+            />
           )}
-        />
+        </ModelSlotField>
       </ModelGroup>
 
       {/* ── MEDIA ── */}
@@ -2791,66 +2773,54 @@ export function VariantEditorPanel({
         icon={<Film className="w-3.5 h-3.5" />}
         label={t("get.models.media")}
       >
-        <FormField
-          control={form.control}
-          name={`variants.${variantIndex}.imageGenModelSelection`}
-          render={({ fieldState }) => (
-            <ModelSlotField kind="imageGen" locale={locale}>
-              <ModelSelectorTrigger
-                modelSelection={variant.imageGenModelSelection ?? undefined}
-                allowedRoles={["image-gen"]}
-                defaultModelSelection={platformDefaults.imageGen}
-                placeholder={t("patch.imageGenModel.placeholder")}
-                onClick={() => setActiveSelector("imageGen")}
-                locale={locale}
-                user={user}
-              />
-              {fieldState.error && (
-                <ModelFieldError error={fieldState.error.message} />
-              )}
-            </ModelSlotField>
+        <ModelSlotField kind="imageGen" locale={locale}>
+          <ModelSelectorTrigger
+            modelSelection={variant.imageGenModelSelection ?? undefined}
+            allowedRoles={["image-gen"]}
+            defaultModelSelection={platformDefaults.imageGen}
+            placeholder={t("patch.imageGenModel.placeholder")}
+            onClick={() => setActiveSelector("imageGen")}
+            locale={locale}
+            user={user}
+          />
+          {variantFieldError("imageGenModelSelection") && (
+            <ModelFieldError
+              error={variantFieldError("imageGenModelSelection")}
+            />
           )}
-        />
-        <FormField
-          control={form.control}
-          name={`variants.${variantIndex}.musicGenModelSelection`}
-          render={({ fieldState }) => (
-            <ModelSlotField kind="musicGen" locale={locale}>
-              <ModelSelectorTrigger
-                modelSelection={variant.musicGenModelSelection ?? undefined}
-                allowedRoles={["audio-gen"]}
-                defaultModelSelection={platformDefaults.musicGen}
-                placeholder={t("patch.musicGenModel.placeholder")}
-                onClick={() => setActiveSelector("musicGen")}
-                locale={locale}
-                user={user}
-              />
-              {fieldState.error && (
-                <ModelFieldError error={fieldState.error.message} />
-              )}
-            </ModelSlotField>
+        </ModelSlotField>
+        <ModelSlotField kind="musicGen" locale={locale}>
+          <ModelSelectorTrigger
+            modelSelection={variant.musicGenModelSelection ?? undefined}
+            allowedRoles={["audio-gen"]}
+            defaultModelSelection={platformDefaults.musicGen}
+            placeholder={t("patch.musicGenModel.placeholder")}
+            onClick={() => setActiveSelector("musicGen")}
+            locale={locale}
+            user={user}
+          />
+          {variantFieldError("musicGenModelSelection") && (
+            <ModelFieldError
+              error={variantFieldError("musicGenModelSelection")}
+            />
           )}
-        />
-        <FormField
-          control={form.control}
-          name={`variants.${variantIndex}.videoGenModelSelection`}
-          render={({ fieldState }) => (
-            <ModelSlotField kind="videoGen" locale={locale}>
-              <ModelSelectorTrigger
-                modelSelection={variant.videoGenModelSelection ?? undefined}
-                allowedRoles={["video-gen"]}
-                defaultModelSelection={platformDefaults.videoGen}
-                placeholder={t("patch.videoGenModel.placeholder")}
-                onClick={() => setActiveSelector("videoGen")}
-                locale={locale}
-                user={user}
-              />
-              {fieldState.error && (
-                <ModelFieldError error={fieldState.error.message} />
-              )}
-            </ModelSlotField>
+        </ModelSlotField>
+        <ModelSlotField kind="videoGen" locale={locale}>
+          <ModelSelectorTrigger
+            modelSelection={variant.videoGenModelSelection ?? undefined}
+            allowedRoles={["video-gen"]}
+            defaultModelSelection={platformDefaults.videoGen}
+            placeholder={t("patch.videoGenModel.placeholder")}
+            onClick={() => setActiveSelector("videoGen")}
+            locale={locale}
+            user={user}
+          />
+          {variantFieldError("videoGenModelSelection") && (
+            <ModelFieldError
+              error={variantFieldError("videoGenModelSelection")}
+            />
           )}
-        />
+        </ModelSlotField>
       </ModelGroup>
     </Div>
   );
