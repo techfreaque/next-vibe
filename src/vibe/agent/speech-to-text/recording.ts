@@ -53,6 +53,7 @@ export function sealRecordedChunk(
 
 export type DirectRecordingResult =
   | { status: "ready"; file: File }
+  | { status: "cancelled" }
   | { status: "too-short" };
 
 export function finishDirectRecording(

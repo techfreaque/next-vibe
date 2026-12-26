@@ -207,7 +207,7 @@ export function useVoiceRecording({
         logger.error("Direct submit: Failed to get audio file");
         return;
       }
-      if (result.status === "too-short") {
+      if (result.status !== "ready") {
         return;
       }
 

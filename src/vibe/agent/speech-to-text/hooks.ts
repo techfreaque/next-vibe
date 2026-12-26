@@ -1275,28 +1275,26 @@ export function useEdenAISpeech({
         return null;
       }
 
-      if (
-        !mediaRecorderRef.current ||
-        !isRecording ||
-        mediaRecorderRef.current.state === "inactive"
-      ) {
+      const mediaRecorder = mediaRecorderRef.current;
+      if (!mediaRecorder || !isRecording || !activeRecordingRef.current) {
         logger.warn("STT: Cannot get blob - not recording");
         return null;
       }
 
       return new Promise((resolve) => {
-        const mediaRecorder = mediaRecorderRef.current;
-        if (!mediaRecorder || mediaRecorder.state === "inactive") {
-          resolve(null);
-          return;
-        }
-
         // Stop VAD silence cycling and block re-entrant stop calls until onstop finishes.
         activeRecordingRef.current = false;
         stoppingForBlobRef.current = true;
 
-        // Override the onstop handler for blob extraction
-        mediaRecorder.onstop = (): void => {
+        // The recorder can already be inactive while its final data and stop
+        // events are queued. Take over the pending stop so a direct send
+        // does not drop the recorded bytes or fall through to transcription.
+        mediaRecorder.onstop = null;
+        const finishBlob = (): void => {
+          if (mediaRecorderRef.current !== mediaRecorder) {
+            resolve({ status: "cancelled" });
+            return;
+          }
           logger.debug("STT: Recording stopped for blob extraction", {
             chunksCount: audioChunksRef.current.length,
           });
@@ -1329,8 +1327,6 @@ export function useEdenAISpeech({
           setIsRecording(false);
           setIsPaused(false);
 
-          // Note: Don't restore handler since we nullified mediaRecorderRef
-
           resolve(
             finishDirectRecording(
               audioFile,
@@ -1353,9 +1349,13 @@ export function useEdenAISpeech({
           );
         };
 
-        // Stop recording to trigger onstop
+        // Keep the listener even if cancelRecording replaces onstop so the
+        // waiting caller still settles after cancellation.
+        mediaRecorder.addEventListener("stop", finishBlob, { once: true });
         recordingStoppedAtRef.current = Date.now();
-        mediaRecorder.stop();
+        if (mediaRecorder.state !== "inactive") {
+          mediaRecorder.stop();
+        }
       });
     }, [
       isRecording,
