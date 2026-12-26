@@ -2000,6 +2000,27 @@ describe("normalizeExecuteToolArgs: self-targeted media generation (prod 2026-12
 });
 
 describe("normalizeExecuteToolArgs: unified local target inference for cortex-edit and cortex-write (prod 2026-12-23 66Xrw0M_SZAFu7HW, rNimmhmGSzMmRUAk)", () => {
+  it("restores the dispatcher envelope for a complete line edit at the root", () => {
+    const input = {
+      path: "/documents/notes.md",
+      startLine: 2,
+      endLine: 4,
+      newContent: "Updated section",
+    };
+    expect(normalizeExecuteToolArgs(input)).toEqual({ toolName: "cortex-edit", input });
+    expect(normalizeExecuteToolArgs({ ...input, callbackMode: "endLoop" })).toEqual({
+      toolName: "cortex-edit", callbackMode: "endLoop", input,
+    });
+    const crossInstance = { ...input, instanceId: "peer" };
+    const namedOtherTool = { ...input, toolName: "other-tool" };
+    const ambiguous = { ...input, overwrite: true };
+    const explicitInput = { ...input, input: { path: "/documents/other.md" } };
+    expect(normalizeExecuteToolArgs(crossInstance)).toBe(crossInstance);
+    expect(normalizeExecuteToolArgs(namedOtherTool).toolName).toBe("other-tool");
+    expect(normalizeExecuteToolArgs(ambiguous)).toBe(ambiguous);
+    expect(normalizeExecuteToolArgs(explicitInput)).toBe(explicitInput);
+  });
+
   it("routes missing-toolName and self-targeted execute-tool cortex-edit calls", () => {
     expect(
       normalizeExecuteToolArgs({

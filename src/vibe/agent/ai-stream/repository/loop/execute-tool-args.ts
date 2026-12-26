@@ -942,6 +942,26 @@ function repairExecuteToolEnvelope(args: ArgsRecord): ArgsRecord {
     }
   }
 
+  // Venice GLM can send a Cortex line edit at the dispatcher root with
+  // neither toolName nor input. Only lift the exact local line-edit form.
+  if (
+    !Object.hasOwn(out, "toolName") &&
+    !Object.hasOwn(out, "input") &&
+    !Object.hasOwn(out, "instanceId")
+  ) {
+    const { callbackMode, ...input } = out;
+    const candidate =
+      callbackMode === undefined ? { input } : { callbackMode, input };
+    if (
+      Number.isInteger(input["startLine"]) &&
+      Number.isInteger(input["endLine"]) &&
+      Object.keys(input).length === 4 &&
+      inferUniqueLocalTarget(candidate) === CORTEX_EDIT_ALIAS
+    ) {
+      out = candidate;
+    }
+  }
+
   // Restore the unique local catalog tool when `toolName` was omitted
   // (66Xrw0M_SZAFu7HW) or left as `"execute-tool"` (rNimmhmGSzMmRUAk), e.g.
   // cortex-edit, cortex-write, cortex-read, fetch-url, run_code, rename-thread,
