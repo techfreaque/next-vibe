@@ -1435,6 +1435,9 @@ describe("model tool arguments", () => {
       expect(unsupportedResolution).toMatchObject({ success: false });
       if (unsupportedResolution && !unsupportedResolution.success) {
         expect(unsupportedResolution.error.message).toContain("720p, 1080p");
+        expect(unsupportedResolution.error.message).toContain(
+          "If the user required this resolution, explain the model limit and ask before changing it.",
+        );
       }
       expect(await wrappedSchema.validate?.({
         ...requestWithResolution,

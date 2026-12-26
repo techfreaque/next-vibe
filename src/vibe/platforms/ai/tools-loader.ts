@@ -1336,11 +1336,13 @@ function videoModelIssues(
       ];
       issues.push({
         field: "resolution",
-        message: t("post.errors.unsupportedResolution", {
-          model: model.name,
-          resolution,
-          supported: supported.join(", "),
-        }),
+        message:
+          `${t("post.errors.unsupportedResolution", {
+            model: model.name,
+            resolution,
+            supported: supported.join(", "),
+          })} ` +
+          "Keep the requested model and frame references. If the user required this resolution, explain the model limit and ask before changing it. Otherwise omit resolution to use the model default.",
       });
     }
   }
