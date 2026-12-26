@@ -101,7 +101,7 @@ export const translations: typeof enTranslations = {
       notAudio:
         "W tym pliku nie ma dźwięku, który narzędzie potrafi odczytać. Użyj MP3, M4A, WAV albo wideo z dźwiękiem.",
       boundsMissing:
-        "Podaj co najmniej startMs albo endMs, żeby określić zakres.",
+        "Podaj startMs lub endMs, aby przyciąć fragment. Aby przekonwertować całą ścieżkę, ustaw format na mp3 lub m4a.",
       endBeforeStart: "endMs musi być większe niż startMs.",
       startPastEnd:
         "Start {{start}} wypada na końcu albo za końcem audio ({{duration}}).",

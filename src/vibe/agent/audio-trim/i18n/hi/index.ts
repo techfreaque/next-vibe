@@ -99,7 +99,8 @@ export const translations: typeof enTranslations = {
         "ऑडियो फ़ाइल खुल नहीं सकी। यहाँ बनाई या अपलोड की गई फ़ाइल का सटीक audioUrl इस्तेमाल करें।",
       notAudio:
         "इस फ़ाइल में ऐसी आवाज़ नहीं है जिसे यह टूल पढ़ सके। MP3, M4A, WAV या आवाज़ वाला वीडियो इस्तेमाल करें।",
-      boundsMissing: "ट्रिम रेंज तय करने के लिए कम से कम startMs या endMs दें।",
+      boundsMissing:
+        "किसी हिस्से को काटने के लिए startMs या endMs दें। पूरा ऑडियो बदलने के लिए format में mp3 या m4a चुनें।",
       endBeforeStart: "endMs, startMs से बड़ा होना चाहिए।",
       startPastEnd: "शुरुआत {{start}} ऑडियो के अंत पर या उसके बाद है ({{duration}})।",
       endPastEnd: "अंत {{end}} ऑडियो के अंत के बाद है ({{duration}})।",

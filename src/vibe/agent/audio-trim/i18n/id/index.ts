@@ -102,7 +102,7 @@ export const translations: typeof enTranslations = {
       notAudio:
         "File ini tidak berisi suara yang bisa dibaca alat ini. Gunakan MP3, M4A, WAV, atau video bersuara.",
       boundsMissing:
-        "Isi setidaknya startMs atau endMs untuk menentukan rentang.",
+        "Isi startMs atau endMs untuk memotong bagian tertentu. Untuk mengonversi seluruh trek, pilih mp3 atau m4a pada format.",
       endBeforeStart: "endMs harus lebih besar dari startMs.",
       startPastEnd:
         "Awal {{start}} berada di akhir audio atau sesudahnya ({{duration}}).",

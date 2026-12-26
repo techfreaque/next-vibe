@@ -101,7 +101,8 @@ export const translations: typeof enTranslations = {
         "No se pudo abrir el archivo de audio. Usa la audioUrl exacta de un archivo que creaste o subiste aquí.",
       notAudio:
         "Este archivo no tiene sonido que la herramienta pueda leer. Usa MP3, M4A, WAV o un vídeo con sonido.",
-      boundsMissing: "Indica al menos startMs o endMs para definir el tramo.",
+      boundsMissing:
+        "Indica startMs o endMs para recortar un tramo. Para convertir toda la pista, elige mp3 o m4a en format.",
       endBeforeStart: "endMs debe ser mayor que startMs.",
       startPastEnd:
         "El inicio {{start}} está en el final del audio o después ({{duration}}).",

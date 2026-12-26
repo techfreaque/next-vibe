@@ -99,7 +99,8 @@ export const translations: typeof enTranslations = {
         "Zvukový súbor sa nepodarilo otvoriť. Použi presnú audioUrl súboru, ktorý si tu vytvoril alebo nahral.",
       notAudio:
         "V tomto súbore nie je zvuk, ktorý nástroj vie prečítať. Použi MP3, M4A, WAV alebo video so zvukom.",
-      boundsMissing: "Zadaj aspoň startMs alebo endMs, aby bol úsek jasný.",
+      boundsMissing:
+        "Zadaj startMs alebo endMs, ak chceš vystrihnúť úsek. Ak chceš konvertovať celú zvukovú stopu, nastav format na mp3 alebo m4a.",
       endBeforeStart: "endMs musí byť väčšie ako startMs.",
       startPastEnd:
         "Začiatok {{start}} je na konci zvuku alebo za ním ({{duration}}).",

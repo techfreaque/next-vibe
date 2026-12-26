@@ -98,7 +98,7 @@ export const translations = {
       notAudio:
         "This file has no sound this tool can read. Use an MP3, M4A, WAV or a video with sound.",
       boundsMissing:
-        "Provide at least startMs or endMs to define the trim range.",
+        "Supply startMs or endMs to trim a section. To convert the entire track, set format to mp3 or m4a.",
       endBeforeStart: "endMs must be greater than startMs.",
       startPastEnd:
         "Start {{start}} is at or past the end of the audio ({{duration}}).",
