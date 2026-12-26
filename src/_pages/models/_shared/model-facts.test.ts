@@ -19,11 +19,13 @@ import {
   buildPickerModels,
   canonicalComparisonPath,
   FEATURED_COMPARISON_PAIRS,
+  findAbliteratedBase,
   findModelPageAlias,
   findPublicModelId,
   getModelFacts,
   isChatModelAvailable,
   isModelPageAlias,
+  isUncensoredVariantOf,
   listModelFacts,
   orderPickerModels,
   OWN_WORLDVIEW_UNCENSORED_MODEL_ID,
@@ -34,6 +36,7 @@ import {
 } from "./model-facts";
 import { findMediaFacts, listMediaFacts } from "./model-media-facts";
 import { isMediaApiCallable } from "./model-page-loaders";
+import { findRelatedModels } from "./model-seo";
 
 /** Every provider key configured: the registry-level public set. */
 const ALL: AgentEnvAvailability = {
@@ -137,6 +140,36 @@ describe("one public page per model", () => {
 });
 
 describe("compare picker payload", () => {
+  test("links the Obliteratus checkpoint to the original Kimi model", () => {
+    const original = getModelFacts(ChatModelId.KIMI_K3_1_PRO, PROD_LIKE);
+    const variant = getModelFacts(
+      ChatModelId.KIMI_K3_1_PRO_OBLITERATUS,
+      PROD_LIKE,
+    );
+    const otherVariant = getModelFacts(
+      ChatModelId.KIMI_K3_1_PRO_UNCENSORED,
+      PROD_LIKE,
+    );
+    if (original === null || variant === null || otherVariant === null) {
+      return expect.unreachable("expected available Kimi models");
+    }
+    expect(findAbliteratedBase(variant, listModelFacts(PROD_LIKE))?.id).toBe(
+      original.id,
+    );
+    expect(findAbliteratedBase(variant, [otherVariant])).toBeUndefined();
+    expect(isUncensoredVariantOf(otherVariant, original)).toBe(true);
+    expect(findRelatedModels(variant, PROD_LIKE)[0]).toMatchObject({
+      slug: original.slug,
+      reason: "original",
+    });
+    expect(findRelatedModels(original, PROD_LIKE)).toContainEqual(
+      expect.objectContaining({ slug: variant.slug, reason: "uncensored" }),
+    );
+    expect(suggestComparisons(variant, PROD_LIKE)).toContainEqual(
+      expect.objectContaining({ id: original.id }),
+    );
+  });
+
   test("shares candidates while preserving the suggestions for each side", () => {
     const left = getModelFacts(ChatModelId.CLAUDE_OPUS_5_5, PROD_LIKE);
     const right = getModelFacts(ChatModelId.CLAUDE_SONNET_5_5, PROD_LIKE);

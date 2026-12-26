@@ -607,13 +607,22 @@ function nameKey(name: string): string {
 
 const UNCENSORED_SUFFIXES = ["uncensored", "abliterated"];
 
-/** True when `variant` is `base` with only an uncensored/abliterated suffix. */
+/** Confirmed variants whose catalog names carry a checkpoint label. */
+const UNCENSORED_BASE_BY_VARIANT: Partial<Record<ChatModelId, ChatModelId>> = {
+  [ChatModelId.KIMI_K3_1_PRO_OBLITERATUS]: ChatModelId.KIMI_K3_1_PRO,
+};
+
+/** Match explicit catalog pairs before falling back to plain variant names. */
 export function isUncensoredVariantOf(
   variant: ModelFacts,
   base: ModelFacts,
 ): boolean {
   if (variant.content !== ContentLevel.UNCENSORED || variant.id === base.id) {
     return false;
+  }
+  const registeredBase = UNCENSORED_BASE_BY_VARIANT[variant.id];
+  if (registeredBase !== undefined) {
+    return registeredBase === base.id;
   }
   const variantKey = nameKey(variant.name);
   const baseKey = nameKey(base.name);
