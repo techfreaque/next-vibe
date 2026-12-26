@@ -54,6 +54,7 @@ import { IMAGE_CROP_ALIAS } from "../../../image-crop/constants";
 import { IMAGE_GEN_ALIAS } from "../../../image-generation/constants";
 import { ApiProvider } from "../../../models/models";
 import { imageBackgroundStringFormat } from "../../../shared/image-format";
+import { VIDEO_GEN_ALIAS } from "../../../video-generation/constants";
 import { parseNativeToolName } from "../../providers/native-agent/tool-name";
 import { takeToolCallWireEvidence } from "../../providers/shared/tool-call-delta-buffer";
 import { liveExecuteToolOutput } from "../context/tool-output";
@@ -222,7 +223,7 @@ function validationIssueKind(toolName: string, raw: WidgetData): string {
 
 function mediaReferenceFormat(
   input: WidgetData,
-  field: "fileUrl" | "inputMediaUrl",
+  field: "fileUrl" | "inputMediaUrl" | "url",
 ): string | undefined {
   if (!isPlainRecord(input) || !Object.hasOwn(input, field)) {
     return undefined;
@@ -265,6 +266,30 @@ function mediaReferenceFormat(
     return "bare-filename";
   }
   return URL.canParse(trimmed) ? "absolute-url" : "other-text";
+}
+
+/** Record frame structure and registered roles without recording media URLs. */
+function videoFrameReferenceEvidence(
+  input: WidgetData,
+): Record<string, LoggerMetadata> {
+  const frames = isPlainRecord(input) ? input["frameReferences"] : undefined;
+  return {
+    frameReferencesShape: describeToolArgShape(frames),
+    ...(Array.isArray(frames) && {
+      frameReferenceCount: frames.length,
+      frameReferenceEntries: frames.slice(0, 4).map((frame) => {
+        const role = isPlainRecord(frame) ? frame["role"] : undefined;
+        return {
+          shape: describeToolArgShape(frame),
+          role:
+            role === "first" || role === "last" || role === "reference"
+              ? role
+              : describeToolArgShape(role),
+          urlFormat: mediaReferenceFormat(frame, "url"),
+        };
+      }),
+    }),
+  };
 }
 
 /** Retain the shape of a rejected color without recording its value. */
@@ -506,6 +531,19 @@ async function logValidationFailure(
         schemaTarget === IMAGE_CONCAT_ALIAS || schemaTarget === IMAGE_CROP_ALIAS
           ? imageBackgroundFormat(targetInput)
           : undefined,
+      imagePromptLimit:
+        routeFailure?.denialCode === "image-prompt-too-long-for-model"
+          ? z
+              .object({
+                model: z.string(),
+                promptLength: z.number(),
+                promptLimit: z.number(),
+              })
+              .safeParse(routeFailure.evidence).data
+          : undefined,
+      ...(schemaTarget === VIDEO_GEN_ALIAS
+        ? videoFrameReferenceEvidence(targetInput)
+        : {}),
       targetFields,
       wrapperInputEncoding,
       wrapperInputShape: isExecuteWrapper
@@ -513,6 +551,15 @@ async function logValidationFailure(
         : undefined,
       ...(isExecuteWrapper ? describeNestedExecuteToolArgs(input) : {}),
       ...describeWrappedJsonFailure(input, wrapperInputEncoding),
+      ...(!isExecuteWrapper &&
+        isPlainRecord(raw) &&
+        Object.hasOwn(raw, "input") && {
+          nativeNestedInputShape: describeToolArgShape(input),
+          nativeNestedInputEncoding: describeExecuteToolInputEncoding(input),
+          nativeNestedTargetMatches:
+            typeof raw["toolName"] === "string" &&
+            raw["toolName"] === call.toolName,
+        }),
       ...(isExecuteWrapper && Array.isArray(arrayInput)
         ? {
             wrapperInputArrayLength: arrayInput.length,
@@ -531,7 +578,8 @@ async function logValidationFailure(
           }
         : {}),
       normalizedWrapperValidationStage: normalized
-        ? issueKind === "wrapper-callback-invalid"
+        ? issueKind === "wrapper-callback-invalid" ||
+          issueKind === "wrapper-callback-inside-input"
           ? "wrapper-callback-mode"
           : describeExecuteToolValidationStage(normalized)
         : undefined,

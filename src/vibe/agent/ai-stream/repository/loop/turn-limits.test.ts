@@ -3085,6 +3085,50 @@ it("distinguishes malformed wrapper arrays without logging their contents", asyn
   expect(JSON.stringify(warning)).not.toContain("private array");
 });
 
+it("keeps the shape of rejected video frames without recording their values", async () => {
+  const { loop, warnings, dispatch } = makeRenameReplay([
+    {
+      args: {
+        toolName: "generate_video",
+        input: {
+          prompt: "Animate the reference",
+          frameReferences: [
+            { url: "private-frame.png", role: "first" },
+            { url: "https://example.test/last.png", role: "private-role" },
+          ],
+        },
+      },
+    },
+    { args: rename },
+  ]);
+  dispatch.mockResolvedValueOnce(
+    fail({
+      message: imageGenTranslation
+        .scopedT(locale)
+        .t("post.errors.validation_failed.title"),
+      errorType: ErrorResponseTypes.VALIDATION_ERROR,
+    }),
+  );
+  await loop.run();
+  const warning = warnings.mock.calls.find(
+    ([message]) => message === "[AI Stream] Invalid model tool arguments",
+  );
+  expect(warning?.[1]).toMatchObject({
+    targetToolName: "generate_video",
+    toolValidationTurnEvidence: {
+      frameReferencesShape: "array",
+      frameReferenceCount: 2,
+      frameReferenceEntries: [
+        { shape: "record", role: "first", urlFormat: "bare-filename" },
+        { shape: "record", role: "string", urlFormat: "absolute-url" },
+      ],
+    },
+  });
+  expect(JSON.stringify(warning)).not.toContain("private-frame.png");
+  expect(JSON.stringify(warning)).not.toContain("private-role");
+  expect(JSON.stringify(warning)).not.toContain("last.png");
+});
+
 it("attributes an unknown rename field to the envelope that supplied it", async () => {
   const { loop, dispatch, warnings } = makeRenameReplay([
     {
