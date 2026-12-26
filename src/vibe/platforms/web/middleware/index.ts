@@ -69,6 +69,7 @@ import {
   getLeadIdFromRequest,
   isEdgeLastLane,
   isLeadIdValid,
+  leadCookieResponse,
   leadFailureResponse,
   LeadIdCheckResult,
   logLeadLookupServedOnLastLane,
@@ -118,6 +119,11 @@ import {
   GUEST_LEAD_DB_BUDGET_MS,
   readEdgeRequestId,
 } from "../../../realtime/core/proxy-timing";
+import {
+  FRAME_LEAD_ID_COOKIE_NAME,
+  frameIdentityCookies,
+  isFramePath,
+} from "../../vibe-frame/frame-identity";
 import { VIBE_FRAME_MOUNT_API_PATH } from "../../vibe-frame/mount/constants";
 import {
   isRendererWarmupRequest,
@@ -135,6 +141,7 @@ import {
 } from "./language/index";
 import { isPublicDocumentPath } from "./public-document";
 import { matchRegisteredApiRoute } from "./registered-api-route";
+import { signedInLeadId } from "./session-lead";
 import {
   extractLocaleFromPath,
   isPublicRootDocumentPath,
@@ -633,52 +640,24 @@ export async function middleware(
   }
 
   // Step 3: Frame routes - redeem exchange token (?et=) before any lead check.
-  // The embed script called the config API (credentials: include), which minted
-  // a short-lived token encoding lead_id + optional auth JWT. We redeem it here,
-  // set the real httpOnly cookies, then pass through - no redirect needed.
-  if (path.includes("/frame/")) {
+  // The embed script called the mount API, which minted a short-lived token for
+  // the identity the host page passed. It becomes the frame's own cookies; the
+  // visitor's main session on this site is never touched.
+  if (isFramePath(path)) {
     const et = request.nextUrl.searchParams.get("et");
-    if (et) {
-      const payload = await redeemExchangeToken(et);
-      if (payload) {
-        const response = NextResponseClass.next();
-        // Only set leadId cookie if the token carried one.
-        // If leadId is null, fall through - the leadId check below creates a new lead.
-        if (payload.leadId) {
-          response.cookies.set({
-            name: LEAD_ID_COOKIE_NAME,
-            value: payload.leadId,
-            httpOnly: true,
-            path: "/",
-            secure:
-              coreEnv.NODE_ENV === Environment.PRODUCTION &&
-              !coreEnv.IS_PREVIEW_MODE,
-            sameSite: "none" as const, // Required for cross-origin iframes
-            maxAge: 365 * 24 * 60 * 60 * 10,
-          });
-        }
-        if (payload.authToken) {
-          response.cookies.set({
-            name: AUTH_TOKEN_COOKIE_NAME,
-            value: payload.authToken,
-            httpOnly: true,
-            path: "/",
-            secure:
-              coreEnv.NODE_ENV === Environment.PRODUCTION &&
-              !coreEnv.IS_PREVIEW_MODE,
-            sameSite: "none" as const, // Required for cross-origin iframes
-            maxAge: 30 * 24 * 60 * 60, // 30 days
-          });
-        }
-        // If we set a leadId cookie, we're done - skip the leadId check
-        if (payload.leadId) {
-          stampCsrfCookie(request, response);
-          return response;
-        }
-        // No leadId in token - fall through to lead creation below
+    const payload = et ? await redeemExchangeToken(et) : null;
+    if (payload?.leadId) {
+      const response = NextResponseClass.next();
+      for (const cookie of frameIdentityCookies({
+        leadId: payload.leadId,
+        authToken: payload.authToken,
+      })) {
+        response.cookies.set(cookie);
       }
-      // Invalid/expired token or missing leadId - fall through to normal lead creation below
+      stampCsrfCookie(request, response);
+      return response;
     }
+    // No, expired or used token: the lead check below decides.
   }
 
   // Step 4: Handle leadId tracking
@@ -2245,8 +2224,38 @@ export async function middleware(
     // For page routes (including /frame/ without valid et), create a new leadId.
     // Frame routes: redirect is OK here because the iframe will reload with the
     // cookie set - browser follows the redirect transparently.
-    const leadIdResp = await createLeadId(request, locale, deadlineMs);
+    // A signed-in browser whose lead was replaced takes over the new one.
+    const sessionLeadId =
+      leadIdCheck === LeadIdCheckResult.INVALID
+        ? await signedInLeadId(
+            request,
+            locale,
+            createEndpointLogger(false, locale),
+          )
+        : null;
+    const leadIdResp = sessionLeadId
+      ? leadCookieResponse(sessionLeadId)
+      : await createLeadId(request, locale, deadlineMs);
     const newLeadId = leadIdResp.cookies.get(LEAD_ID_COOKIE_NAME)?.value;
+    if (
+      newLeadId &&
+      isFramePath(path) &&
+      (request.headers.get("sec-fetch-site") === "cross-site" ||
+        request.cookies.has(FRAME_LEAD_ID_COOKIE_NAME))
+    ) {
+      // Browsers drop a SameSite=Lax cookie inside another site's page.
+      const frameResp = NextResponseClass.next();
+      for (const cookie of frameIdentityCookies({
+        leadId: newLeadId,
+        authToken: sessionLeadId
+          ? (request.cookies.get(AUTH_TOKEN_COOKIE_NAME)?.value ?? null)
+          : null,
+      })) {
+        frameResp.cookies.set(cookie);
+      }
+      addCorsHeaders(request, frameResp, path);
+      return frameResp;
+    }
     if (newLeadId) {
       // The first document can make a same-origin POST immediately after paint.
       stampCsrfCookie(request, leadIdResp);

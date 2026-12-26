@@ -7,12 +7,19 @@
 import { AUTH_TOKEN_COOKIE_NAME, LEAD_ID_COOKIE_NAME } from "@/env/constants";
 import { INDEXNOW_KEY_PATH } from "@/seo/indexnow/constants";
 
+import {
+  FRAME_AUTH_TOKEN_COOKIE_NAME,
+  FRAME_LEAD_ID_COOKIE_NAME,
+  withFrameIdentity,
+} from "../../vibe-frame/frame-identity";
+
 /** Make identities set by middleware visible to the render of this request. */
 export function applyResponseIdentityCookies(
   requestHeaders: Headers,
   setCookies: readonly string[],
 ): void {
   const replacements = new Map<string, string>();
+  let frameIdentitySet = false;
   for (const setCookie of setCookies) {
     const pair = setCookie.split(";", 1)[0] ?? "";
     const equals = pair.indexOf("=");
@@ -22,6 +29,12 @@ export function applyResponseIdentityCookies(
     const name = pair.slice(0, equals);
     if (name === LEAD_ID_COOKIE_NAME || name === AUTH_TOKEN_COOKIE_NAME) {
       replacements.set(name, pair);
+    } else if (
+      name === FRAME_LEAD_ID_COOKIE_NAME ||
+      name === FRAME_AUTH_TOKEN_COOKIE_NAME
+    ) {
+      replacements.set(name, pair);
+      frameIdentitySet = true;
     }
   }
   if (replacements.size === 0) {
@@ -31,9 +44,10 @@ export function applyResponseIdentityCookies(
     .split(";")
     .map((pair) => pair.trim())
     .filter((pair) => pair && !replacements.has(pair.split("=", 1)[0] ?? ""));
+  const cookies = [...remainingCookies, ...replacements.values()].join("; ");
   requestHeaders.set(
     "cookie",
-    [...remainingCookies, ...replacements.values()].join("; "),
+    frameIdentitySet ? withFrameIdentity(cookies) : cookies,
   );
 }
 

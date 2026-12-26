@@ -34,6 +34,10 @@ import { UserPermissionRole } from "../../identity/roles/enum";
 import { OperationalOutcome } from "../../logger/operational-outcomes";
 import { createEndpointLogger } from "../../logger/server";
 import type { EndpointLogger } from "../../logger/types";
+import {
+  FRAME_SOCKET_PARAM,
+  withFrameIdentity,
+} from "../../platforms/vibe-frame/frame-identity";
 import { buildUserWsChannel, buildWsChannel } from "../core/channel";
 import type { WsChannelDescriptor } from "../core/types";
 import type { WsChannelEntry } from "./ws-channel-registry";
@@ -328,7 +332,11 @@ export async function authenticateWsRequest(
   // (frame-redeemed cookies are SameSite=None). Browsers mark the handshake;
   // server-to-server clients send no Sec-Fetch-Site and use query params.
   const crossSite = req.headers.get("sec-fetch-site") === "cross-site";
-  const cookieHeader = crossSite ? "" : (req.headers.get("cookie") ?? "");
+  const sentCookies = crossSite ? "" : (req.headers.get("cookie") ?? "");
+  const cookieHeader =
+    url.searchParams.get(FRAME_SOCKET_PARAM) === "1"
+      ? withFrameIdentity(sentCookies)
+      : sentCookies;
   if (crossSite && req.headers.has("cookie")) {
     logger.debug("[WS] Cross-site upgrade - cookies ignored", {
       origin: req.headers.get("origin") ?? undefined,

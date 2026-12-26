@@ -19,6 +19,7 @@ import { shouldUseColors } from "next-vibe/logger/colors";
 import { serverFileLog } from "next-vibe/logger/file";
 import { sanitizeRoutePath } from "next-vibe/logger/request-diagnostics";
 import { formatSinceStart } from "next-vibe/logger/uptime";
+import { applyFrameIdentity } from "next-vibe/platforms/vibe-frame/frame-identity";
 import { fetchServerFunction } from "next-vibe/platforms/web/frameworks/tanstack-start/server-function-fetch";
 import {
   DEGRADED_PUBLIC_DOCUMENT_HEADER,
@@ -238,6 +239,9 @@ const proxyMiddleware = createMiddleware().server(async ({ next, request }) => {
     logRequest(request, path, result.response.status, total, app);
     return result;
   }
+
+  // The handlers behind the proxy read this request's own headers.
+  applyFrameIdentity(request.headers, url.pathname);
 
   // Build a bodyless NextRequest for the proxy (it only needs URL + headers/cookies).
   // Do NOT pass the original request body - Bun transfers body ownership when passing

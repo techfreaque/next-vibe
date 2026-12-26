@@ -5,7 +5,10 @@
  */
 
 import type { NextRequest, NextResponse } from "next-vibe/ui/lib/request";
-import { NextResponse as NextResponseClass } from "next-vibe/ui/lib/request";
+import {
+  NextRequest as NextRequestClass,
+  NextResponse as NextResponseClass,
+} from "next-vibe/ui/lib/request";
 
 import { LEAD_ID_COOKIE_NAME } from "./env/constants";
 import { type languageDefaults } from "./vibe/core/i18n";
@@ -19,6 +22,7 @@ import {
   GUEST_DOCUMENT_PROOF_TIMING_METRIC,
   VERIFIED_CRAWLER_TIMING_METRIC,
 } from "./vibe/logger/document-lead-timing";
+import { applyFrameIdentity } from "./vibe/platforms/vibe-frame/frame-identity";
 // we have to use relative paths as vercel cant resolve import aliases from here
 import { middleware } from "./vibe/platforms/web/middleware";
 import { privateWhenSettingCookies } from "./vibe/platforms/web/middleware/cookie-cache-control";
@@ -52,7 +56,15 @@ const supportedLocales: CountryLanguage[] = availableCountries.flatMap(
 /**
  * Middleware implementation
  */
-export async function proxy(request: NextRequest): Promise<NextResponse> {
+export async function proxy(incoming: NextRequest): Promise<NextResponse> {
+  // Identity of an embedded frame, resolved before anything reads a cookie.
+  const incomingHeaders = new Headers(incoming.headers);
+  const request = applyFrameIdentity(incomingHeaders, incoming.nextUrl.pathname)
+    ? new NextRequestClass(incoming.url, {
+        headers: incomingHeaders,
+        method: incoming.method,
+      })
+    : incoming;
   const nativeForm = answerNativeForm(request);
   if (nativeForm) {
     return nativeForm;

@@ -30,7 +30,11 @@ import {
   addWindowListener,
   getVisibilityState,
 } from "next-vibe/ui/lib/dom";
-import { getCurrentHost, getCurrentProtocol } from "next-vibe/ui/lib/location";
+import {
+  getCurrentHost,
+  getCurrentPathname,
+  getCurrentProtocol,
+} from "next-vibe/ui/lib/location";
 import { getNetworkConnection, isOnline } from "next-vibe/ui/lib/media";
 
 import { CSRF_TOKEN_COOKIE_NAME } from "@/env/constants";
@@ -60,6 +64,10 @@ import {
 import { noteServerBuild } from "../../logger/stale-build";
 import type { EndpointLogger, LoggerMetadata } from "../../logger/types";
 import { mintRequestId } from "../../logger/with-log-context";
+import {
+  FRAME_SOCKET_PARAM,
+  isFramePath,
+} from "../../platforms/vibe-frame/frame-identity";
 import { EVENT_STREAM_PATH } from "../core/event-stream";
 import type { WsHandshakeRefusal } from "../core/handshake-refusal";
 import { parseWsHandshakeRefusal } from "../core/handshake-refusal";
@@ -2885,7 +2893,10 @@ function socketUrl(
   const documentBuild = documentBuildId
     ? `&${WS_DOCUMENT_BUILD_PARAM}=${encodeURIComponent(documentBuildId)}`
     : "";
-  return `${protocol}//${getCurrentHost()}${path}?requestId=${requestId}&rf=1&${WS_BROWSER_HEARTBEAT_PARAM}=1${retry}${restart}${documentBuild}${ticket === null ? "" : `&ticket=${encodeURIComponent(ticket)}`}`;
+  const frame = isFramePath(getCurrentPathname())
+    ? `&${FRAME_SOCKET_PARAM}=1`
+    : "";
+  return `${protocol}//${getCurrentHost()}${path}?requestId=${requestId}&rf=1&${WS_BROWSER_HEARTBEAT_PARAM}=1${frame}${retry}${restart}${documentBuild}${ticket === null ? "" : `&ticket=${encodeURIComponent(ticket)}`}`;
 }
 
 function openSocket(

@@ -21,6 +21,7 @@ interface CookieSetOptions {
   path?: string;
   secure?: boolean;
   sameSite?: "lax" | "strict" | "none";
+  partitioned?: boolean;
   maxAge?: number;
   expires?: Date;
   domain?: string;
@@ -122,6 +123,9 @@ export class NextResponse extends Response {
         }
         if (opts?.sameSite) {
           cookie += `; SameSite=${opts.sameSite}`;
+        }
+        if (opts?.partitioned) {
+          cookie += `; Partitioned`;
         }
         if (opts?.domain) {
           cookie += `; Domain=${opts.domain}`;

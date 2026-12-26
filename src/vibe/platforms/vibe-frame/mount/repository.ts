@@ -14,7 +14,8 @@
  * is always cross-origin and cannot read our domain cookies. The host page
  * operator passes their user's identity here.
  *
- * The redeemed token becomes real httpOnly cookies, so body identity is only
+ * The redeemed token becomes the frame's own httpOnly cookies (see
+ * frame-identity.ts), so body identity is only
  * carried when it is PROVEN (prober 2026-11-29 minted tokens with junk
  * authTokens and foreign leadIds): an authToken must be a valid signed JWT
  * with a live session, and its user's own lead is carried; a bare leadId is

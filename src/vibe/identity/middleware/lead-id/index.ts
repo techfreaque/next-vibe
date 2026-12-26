@@ -235,6 +235,23 @@ function leadlessPublicDocument(): NextResponse {
   return response;
 }
 
+/** Continue the request and give this browser the lead. */
+export function leadCookieResponse(leadId: string): NextResponse {
+  const response = NextResponseClass.next();
+
+  response.cookies.set({
+    name: LEAD_ID_COOKIE_NAME,
+    value: leadId,
+    httpOnly: true,
+    path: "/",
+    secure:
+      coreEnv.NODE_ENV === Environment.PRODUCTION && !coreEnv.IS_PREVIEW_MODE,
+    sameSite: "lax" as const,
+    maxAge: 365 * 24 * 60 * 60 * 10, // 10 years (effectively permanent)
+  });
+  return response;
+}
+
 type LeadCreationStage = "crawler-policy" | "geo" | "provision";
 type LeadCreationBudget = {
   entryRemainingMs: number;
@@ -710,18 +727,7 @@ export async function createLeadId(
       creationBudget,
     );
   }
-  const response = NextResponseClass.next();
-
-  response.cookies.set({
-    name: LEAD_ID_COOKIE_NAME,
-    value: leadId,
-    httpOnly: true,
-    path: "/",
-    secure:
-      coreEnv.NODE_ENV === Environment.PRODUCTION && !coreEnv.IS_PREVIEW_MODE,
-    sameSite: "lax" as const,
-    maxAge: 365 * 24 * 60 * 60 * 10, // 10 years (effectively permanent)
-  });
+  const response = leadCookieResponse(leadId);
 
   logger.debug("Lead ID cookie set in middleware", { leadId });
 
