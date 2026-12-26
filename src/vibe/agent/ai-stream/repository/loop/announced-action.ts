@@ -34,3 +34,22 @@ export function endsOnAnnouncedAction(content: string): boolean {
   }
   return ANNOUNCEMENT.test(last);
 }
+
+/**
+ * The visible answer is the turn's own reasoning repeated verbatim. T-237
+ * (2026-12-25/26, glm-5.3-flash-uncensored on Venice, ~0.3% of its turns):
+ * the stored message is `<think>X</think>X` with X the model's English plan
+ * ("Flow wants ... Let me search."), 218 output tokens for the whole turn and
+ * no tool call. The user saw the model's private planning as the answer, in
+ * the model's working language and ending on an announced action.
+ */
+export function visibleTextEchoesReasoning(content: string): boolean {
+  const open = content.toLowerCase().indexOf("<think>");
+  const end = content.lastIndexOf("</think>");
+  if (open === -1 || end === -1 || end < open) {
+    return false;
+  }
+  const reasoning = content.slice(open + "<think>".length, end).trim();
+  const visible = content.slice(end + "</think>".length).trim();
+  return reasoning.length >= 40 && visible === reasoning;
+}

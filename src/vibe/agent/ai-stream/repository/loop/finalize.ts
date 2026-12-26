@@ -45,7 +45,10 @@ import {
   explicitUpstreamHttpStatus,
   providerErrorTranslationKey,
 } from "../errors/provider-error-key";
-import { endsOnAnnouncedAction } from "./announced-action";
+import {
+  endsOnAnnouncedAction,
+  visibleTextEchoesReasoning,
+} from "./announced-action";
 import { endLoopNeedsAnswerStep, missingFinalAnswer } from "./helpers";
 import { summarizePromptImages } from "./prompt-size";
 import {
@@ -1263,6 +1266,20 @@ export async function complete(
     ctx.turnHasAnswerText &&
     (!headless || relayReceiver === true) &&
     endsOnAnnouncedAction(ctx.currentAssistantContent);
+  if (
+    finishReason === "stop" &&
+    visibleTextEchoesReasoning(ctx.currentAssistantContent)
+  ) {
+    state.p.logger.error(
+      "[AI Stream] Provider answer repeats the turn's reasoning verbatim (the user sees the model's plan as its reply)",
+      {
+        model: state.p.model,
+        threadId: state.p.threadId,
+        messageId: ctx.currentAssistantMessageId,
+        endedOnAnnouncement,
+      },
+    );
+  }
   const pausedAt: TurnPause | null =
     !providerFailed &&
     finishReason !== "content-filter" &&
