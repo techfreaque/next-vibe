@@ -89,6 +89,7 @@ import {
   SKILLS_LIST_ALIAS,
 } from "../../agent/skills/constants";
 import { ModelSelectionType } from "../../agent/skills/enum";
+import { TEXT_TO_SPEECH_ALIAS } from "../../agent/text-to-speech/constants";
 import { VIDEO_AUDIO_MUX_ALIAS } from "../../agent/video-audio-mux/constants";
 import { VIDEO_FRAME_ALIAS } from "../../agent/video-frame/constants";
 import { VIDEO_GEN_ALIAS } from "../../agent/video-generation/constants";
@@ -394,6 +395,12 @@ export function createToolFromEndpoint(
           context,
         )) {
           ctx.addIssue({ code: "custom", path: [field], message });
+        }
+      }
+      if (endpoint.aliases?.includes(TEXT_TO_SPEECH_ALIAS)) {
+        const message = speechTextLengthIssue(raw, schemaObj);
+        if (message) {
+          ctx.addIssue({ code: "custom", path: ["text"], message });
         }
       }
       const historyTool = endpoint.aliases?.find(
@@ -1196,9 +1203,7 @@ function explicitImageModelId(
     selection?.selectionType === ModelSelectionType.MANUAL
       ? selection.manualModelId
       : undefined;
-  return z
-    .enum(ImageGenModelId)
-    .safeParse(requestedModel ?? manualModel).data;
+  return z.enum(ImageGenModelId).safeParse(requestedModel ?? manualModel).data;
 }
 
 /** A known image model whose routes only take a text prompt. */
@@ -1270,7 +1275,10 @@ function imagePromptLimitIssue(
   ) {
     return undefined;
   }
-  const id = explicitImageModelId(input["model"], context?.toolExecutionContext);
+  const id = explicitImageModelId(
+    input["model"],
+    context?.toolExecutionContext,
+  );
   const model = id ? getImageGenModelById(id) : undefined;
   if (!model) {
     return undefined;
@@ -1477,6 +1485,24 @@ function threadMediaListArgumentIssue(input: WidgetData): string | undefined {
   return "Thread Media List finds media in a saved chat. When you already have the exact fileUrl and want to inspect it, use the available description tool for that file's media type and pass fileUrl and any context there.";
 }
 
+function speechTextLengthIssue(
+  input: WidgetData,
+  schema: JSONSchema7,
+): string | undefined {
+  const field = schema.properties?.["text"];
+  const maxLength =
+    field && typeof field === "object" ? field.maxLength : undefined;
+  const text = z.object({ text: z.string() }).safeParse(input).data?.text;
+  if (
+    maxLength === undefined ||
+    text === undefined ||
+    text.length <= maxLength
+  ) {
+    return undefined;
+  }
+  return `Each text-to-speech call accepts up to ${String(maxLength)} characters in text. For a full narration, split the text at paragraph or sentence boundaries and keep the requested voiceId and language for each part.`;
+}
+
 export async function modelTargetIssues(
   toolName: string,
   input: WidgetData,
@@ -1554,6 +1580,12 @@ export async function modelTargetIssues(
   }
   const offeredSchema = toolInputToJsonSchema(schema);
   const issues = unknownToolFields(offeredSchema, modelInput, "input");
+  if (source === "model" && endpoint.aliases?.includes(TEXT_TO_SPEECH_ALIAS)) {
+    const message = speechTextLengthIssue(modelInput, offeredSchema);
+    if (message) {
+      issues.push(`input.text: ${message}`);
+    }
+  }
   if (source === "model" && historyTool === THREAD_MEDIA_LIST_ALIAS) {
     const message = threadMediaListArgumentIssue(modelInput);
     if (message) {

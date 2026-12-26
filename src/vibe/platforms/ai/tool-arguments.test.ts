@@ -144,6 +144,25 @@ describe("model tool arguments", () => {
     expect(await modelTargetIssues("thread-media-list", {}, user)).toEqual([]);
   });
 
+  it("explains how to split speech text over the endpoint's character limit", async () => {
+    const user: JwtPrivatePayloadType = {
+      isPublic: false,
+      id: crypto.randomUUID(),
+      leadId: crypto.randomUUID(),
+      roles: [UserRole.CUSTOMER],
+    };
+    const request = { text: "x".repeat(5001) };
+    expect(await modelTargetIssues("text-to-speech", request, user))
+      .toContainEqual(
+        expect.stringContaining(
+          "split the text at paragraph or sentence boundaries",
+        ),
+      );
+    expect(
+      await modelTargetIssues("text-to-speech", { text: "An excerpt" }, user),
+    ).toEqual([]);
+  });
+
   it("distinguishes reading Studio defaults from changing saved settings", async () => {
     const user: JwtPrivatePayloadType = {
       isPublic: false,
@@ -2115,6 +2134,12 @@ describe("model tool arguments", () => {
     const validator = rawToolArgumentSchema(
       toolInputToJsonSchema(schema),
       schema,
+    );
+    expect(validator.safeParse({
+      input: '{"prompt":"unfinished fixture',
+      inputMediaUrl: "https://example.test/fixture.png",
+    }).error?.message).toContain(
+      "Send the complete prompt as prompt alongside inputMediaUrl",
     );
     const result = validator.safeParse({
       prompt: "A paper kite",

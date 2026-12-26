@@ -810,6 +810,15 @@ export function unknownToolFields(
           hints.push(
             "Send prompt and any frameReferences at the top level of the generate_video call. Omit input. Use duration in seconds when specifying a length",
           );
+        } else if (
+          key === "input" &&
+          Object.hasOwn(properties, "prompt") &&
+          Object.hasOwn(properties, "inputMediaUrl") &&
+          Object.hasOwn(properties, "model")
+        ) {
+          hints.push(
+            "Remove the extra input field. Send the complete prompt as prompt alongside inputMediaUrl and any requested model",
+          );
         } else if (key === "aspect_ratio" || key === "ratio") {
           hints.push(
             Object.hasOwn(value, "aspectRatio")
