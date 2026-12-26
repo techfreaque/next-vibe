@@ -72,6 +72,32 @@ describe("STT logging and client fingerprint ignore keys", () => {
     ).toBe("warn");
   });
 
+  it("counts Android refusing the browser app on a site that holds permission (prod tg3rC1PB8aKeX_Gn)", () => {
+    const refusedByAndroid = {
+      ...denied,
+      errorMessage: "Permission denied",
+      devicePlatform: "android" as const,
+      durationMs: 12_077,
+      diagnostics: { ...denied.diagnostics, permissionState: "granted" as const },
+    };
+    expect(classifyMicrophoneUnavailableLog(refusedByAndroid)).toEqual({
+      level: "info",
+      message: OperationalOutcome.MICROPHONE_PERMISSION_HANDLED,
+    });
+    expect(
+      classifyMicrophoneUnavailableLog({
+        ...refusedByAndroid,
+        devicePlatform: "windows",
+      }).level,
+    ).toBe("warn");
+    expect(
+      classifyMicrophoneUnavailableLog({
+        ...refusedByAndroid,
+        errorMessage: "Could not start audio source",
+      }).level,
+    ).toBe("warn");
+  });
+
   it("keeps ambiguous denials, policy blocks, and microphone failures at warn", () => {
     const warning: ReturnType<typeof classifyMicrophoneUnavailableLog> = {
       level: "warn",

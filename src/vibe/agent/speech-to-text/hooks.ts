@@ -11,6 +11,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { getVisibilityState } from "next-vibe/ui/lib/dom";
 import { downloadBinaryFile } from "next-vibe/ui/lib/download";
 import {
   getMicrophoneDiagnostics,
@@ -32,6 +33,7 @@ import {
   type DirectRecordingResult,
   finishDirectRecording,
   isBelowMinimumRecordingDuration,
+  type MicrophoneTrackEnd,
   MIN_STT_AUDIO_BYTES,
   preferredRecordingMimeType,
   sealRecordedChunk,
@@ -182,10 +184,18 @@ export function classifyMicrophoneUnavailableLog({
   // app has no iOS microphone permission rejects the same way, before any
   // prompt can show (prod Uqg4F87q 2026-12-11: FxiOS, 74 ms). A rejection
   // faster than a person can dismiss a prompt is the OS refusing.
+  // On Android the site can hold its permission while the browser app holds
+  // none: Chrome then asks through Android's own dialog, and a refusal there
+  // rejects with "Permission denied" while the site still reads "granted"
+  // (prod tg3rC1PB8aKeX_Gn: 12 s until the answer). The guidance names the
+  // Android app settings.
   const webkitPlatformRefusal =
     /not allowed by the user agent or the platform/i.test(errorMessage ?? "");
   const explicitPermissionDenied =
     diagnostics.permissionState === "denied" ||
+    (diagnostics.permissionState === "granted" &&
+      devicePlatform === "android" &&
+      /^\s*permission denied\.?\s*$/i.test(errorMessage ?? "")) ||
     ((diagnostics.permissionState === "prompt" ||
       diagnostics.permissionState === null) &&
       (/^\s*permission denied\.?\s*$/i.test(errorMessage ?? "") ||
@@ -492,6 +502,8 @@ export function useEdenAISpeech({
   const stoppingForBlobRef = useRef<boolean>(false);
   /** When the current recording started, to tell a mic tap from a silent device. */
   const recordingStartedAtRef = useRef<number | null>(null);
+  /** Set only when the browser or OS ended the track, never by our stop(). */
+  const trackEndedRef = useRef<MicrophoneTrackEnd | null>(null);
   const recordingStoppedAtRef = useRef<number | null>(null);
   // Saved chunks retained on failure so the user can retry without re-recording
   const savedAudioFilesRef = useRef<File[] | null>(null);
@@ -720,6 +732,7 @@ export function useEdenAISpeech({
       trackMuted: track?.muted ?? null,
       inputPeakRms: inputPeakRmsRef.current,
       inputLevelSamples: inputLevelSamplesRef.current,
+      trackEnded: trackEndedRef.current,
     };
   }, []);
 
@@ -988,6 +1001,20 @@ export function useEdenAISpeech({
           return;
         }
         streamRef.current = stream;
+        trackEndedRef.current = null;
+        const microphoneOpenedAt = Date.now();
+        stream.getAudioTracks()[0]?.addEventListener(
+          "ended",
+          () => {
+            if (streamRef.current === stream) {
+              trackEndedRef.current = {
+                afterMs: Date.now() - microphoneOpenedAt,
+                pageVisibility: getVisibilityState(),
+              };
+            }
+          },
+          { once: true },
+        );
 
         // Set up AnalyserNode for RMS-based silence detection on the context
         // the tap started. A suspended analyser reads pure silence (RMS 0),
@@ -1081,6 +1108,7 @@ export function useEdenAISpeech({
                       .getAudioTracks()
                       .map((track) => track.readyState)
                       .join(","),
+                    trackEnded: trackEndedRef.current,
                     mimeType: rec.mimeType,
                   });
                   activeRecordingRef.current = false;

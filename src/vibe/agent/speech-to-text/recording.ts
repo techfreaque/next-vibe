@@ -94,7 +94,15 @@ export interface ShortRecordingEvidence {
   inputPeakRms?: number | null;
   /** How many analyser frames that peak was taken from. */
   inputLevelSamples?: number;
+  /** The browser or OS ended the microphone track by itself. */
+  trackEnded?: MicrophoneTrackEnd | null;
 }
+
+/** When the platform took the microphone away, and whether the page showed. */
+export type MicrophoneTrackEnd = {
+  afterMs: number;
+  pageVisibility: DocumentVisibilityState | null;
+};
 
 /**
  * A real microphone always carries a noise floor (well above 1e-4 RMS, even
