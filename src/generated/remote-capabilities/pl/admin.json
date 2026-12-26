@@ -439052,6 +439052,48 @@
           },
           "schemaType": "primitive"
         },
+        "folder": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Folder",
+          "description": "Folder poczty do wyświetlenia (Odebrane lub Wysłane)",
+          "options": [
+            {
+              "value": "inbox.folders.inbox",
+              "label": "inbox.folders.inbox"
+            },
+            {
+              "value": "inbox.folders.sent",
+              "label": "inbox.folders.sent"
+            }
+          ],
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "INBOX": "inbox.folders.inbox",
+                    "SENT": "inbox.folders.sent"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "INBOX": "inbox.folders.inbox",
+                  "SENT": "inbox.folders.sent"
+                },
+                "options": ["inbox.folders.inbox", "inbox.folders.sent"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "messageId": {
           "type": "form_field",
           "fieldType": "text",
@@ -527478,6 +527520,126 @@
     "category": "payments",
     "tags": ["Zwrot w ramach ochrony płatności"],
     "aliases": ["protective-refund"],
+    "credits": 0
+  },
+  {
+    "toolName": "mark-refund-protective",
+    "title": "Oznacz zwrot jako ochronny",
+    "titleShort": "Oznacz zwrot jako ochronny",
+    "description": "Zwroty wykonane w panelu operatora płatności liczą się jako ochrona przed oszustwem, a nie zwroty dla klientów.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "paymentIds": {
+          "type": "form_field",
+          "fieldType": "textarea",
+          "label": "ID płatności",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "reason": {
+          "type": "form_field",
+          "fieldType": "textarea",
+          "label": "Powód wewnętrzny",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "submit": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "submit_button",
+          "text": "save",
+          "loadingText": "save",
+          "variant": "default",
+          "size": "default"
+        },
+        "marked": {
+          "type": "text",
+          "label": "Nowo oznaczone",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "alreadyMarked": {
+          "type": "text",
+          "label": "Już oznaczone",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "payments",
+    "tags": ["Oznacz zwrot jako ochronny"],
+    "aliases": ["mark-refund-protective"],
     "credits": 0
   },
   {
@@ -650996,7 +651158,8 @@
                           "HY4_UNCENSORED": "hy4-uncensored",
                           "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                           "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                          "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                          "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                          "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                         }
                       },
                       "type": "enum",
@@ -651210,7 +651373,8 @@
                         "HY4_UNCENSORED": "hy4-uncensored",
                         "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                         "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                        "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                        "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                        "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                       },
                       "options": [
                         "gpt-55",
@@ -651422,7 +651586,8 @@
                         "hy4-uncensored",
                         "kimi-k3.1-pro-uncensored-tee",
                         "deepseek-v4.1-flash-1214-uncensored-tee",
-                        "subq-savant-1.5"
+                        "subq-savant-1.5",
+                        "glm-5.4-uncensored"
                       ]
                     }
                   },
@@ -654379,7 +654544,8 @@
                               "HY4_UNCENSORED": "hy4-uncensored",
                               "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                               "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                              "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                              "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                              "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                             }
                           },
                           "type": "enum",
@@ -654593,7 +654759,8 @@
                             "HY4_UNCENSORED": "hy4-uncensored",
                             "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                             "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                            "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                            "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                            "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                           },
                           "options": [
                             "gpt-55",
@@ -654805,7 +654972,8 @@
                             "hy4-uncensored",
                             "kimi-k3.1-pro-uncensored-tee",
                             "deepseek-v4.1-flash-1214-uncensored-tee",
-                            "subq-savant-1.5"
+                            "subq-savant-1.5",
+                            "glm-5.4-uncensored"
                           ]
                         }
                       },
@@ -671645,6 +671813,10 @@
             {
               "value": "subq-savant-1.5",
               "label": "models.names.SUBQ_SAVANT_1_5"
+            },
+            {
+              "value": "glm-5.4-uncensored",
+              "label": "models.names.GLM_5_4_UNCENSORED"
             }
           ],
           "columns": 6,
@@ -671869,7 +672041,8 @@
                           "HY4_UNCENSORED": "hy4-uncensored",
                           "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                           "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                          "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                          "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                          "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                         }
                       },
                       "type": "enum",
@@ -672083,7 +672256,8 @@
                         "HY4_UNCENSORED": "hy4-uncensored",
                         "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                         "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                        "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                        "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                        "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                       },
                       "options": [
                         "gpt-55",
@@ -672295,7 +672469,8 @@
                         "hy4-uncensored",
                         "kimi-k3.1-pro-uncensored-tee",
                         "deepseek-v4.1-flash-1214-uncensored-tee",
-                        "subq-savant-1.5"
+                        "subq-savant-1.5",
+                        "glm-5.4-uncensored"
                       ]
                     },
                     {
@@ -672523,7 +672698,8 @@
                         "HY4_UNCENSORED": "hy4-uncensored",
                         "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                         "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                        "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                        "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                        "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                       }
                     },
                     "type": "enum",
@@ -672737,7 +672913,8 @@
                       "HY4_UNCENSORED": "hy4-uncensored",
                       "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                       "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                      "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                      "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                      "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                     },
                     "options": [
                       "gpt-55",
@@ -672949,7 +673126,8 @@
                       "hy4-uncensored",
                       "kimi-k3.1-pro-uncensored-tee",
                       "deepseek-v4.1-flash-1214-uncensored-tee",
-                      "subq-savant-1.5"
+                      "subq-savant-1.5",
+                      "glm-5.4-uncensored"
                     ]
                   },
                   {
@@ -716830,7 +717008,8 @@
                               "HY4_UNCENSORED": "hy4-uncensored",
                               "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                               "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                              "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                              "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                              "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                             }
                           },
                           "type": "enum",
@@ -717044,7 +717223,8 @@
                             "HY4_UNCENSORED": "hy4-uncensored",
                             "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                             "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                            "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                            "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                            "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                           },
                           "options": [
                             "gpt-55",
@@ -717256,7 +717436,8 @@
                             "hy4-uncensored",
                             "kimi-k3.1-pro-uncensored-tee",
                             "deepseek-v4.1-flash-1214-uncensored-tee",
-                            "subq-savant-1.5"
+                            "subq-savant-1.5",
+                            "glm-5.4-uncensored"
                           ]
                         },
                         {
@@ -717508,7 +717689,8 @@
                             "HY4_UNCENSORED": "hy4-uncensored",
                             "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                             "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                            "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                            "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                            "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                           }
                         },
                         "type": "enum",
@@ -717722,7 +717904,8 @@
                           "HY4_UNCENSORED": "hy4-uncensored",
                           "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                           "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                          "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                          "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                          "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                         },
                         "options": [
                           "gpt-55",
@@ -717934,7 +718117,8 @@
                           "hy4-uncensored",
                           "kimi-k3.1-pro-uncensored-tee",
                           "deepseek-v4.1-flash-1214-uncensored-tee",
-                          "subq-savant-1.5"
+                          "subq-savant-1.5",
+                          "glm-5.4-uncensored"
                         ]
                       },
                       {
@@ -719747,6 +719931,10 @@
             {
               "value": "subq-savant-1.5",
               "label": "models.names.SUBQ_SAVANT_1_5"
+            },
+            {
+              "value": "glm-5.4-uncensored",
+              "label": "models.names.GLM_5_4_UNCENSORED"
             }
           ],
           "columns": 6,
@@ -719966,7 +720154,8 @@
                     "HY4_UNCENSORED": "hy4-uncensored",
                     "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                     "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                    "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                    "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                    "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                   }
                 },
                 "type": "enum",
@@ -720180,7 +720369,8 @@
                   "HY4_UNCENSORED": "hy4-uncensored",
                   "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                   "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                  "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                  "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                  "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                 },
                 "options": [
                   "gpt-55",
@@ -720392,7 +720582,8 @@
                   "hy4-uncensored",
                   "kimi-k3.1-pro-uncensored-tee",
                   "deepseek-v4.1-flash-1214-uncensored-tee",
-                  "subq-savant-1.5"
+                  "subq-savant-1.5",
+                  "glm-5.4-uncensored"
                 ]
               }
             },
@@ -722696,7 +722887,8 @@
                         "HY4_UNCENSORED": "hy4-uncensored",
                         "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                         "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                        "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                        "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                        "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                       }
                     },
                     "type": "enum",
@@ -722910,7 +723102,8 @@
                       "HY4_UNCENSORED": "hy4-uncensored",
                       "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                       "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                      "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                      "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                      "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                     },
                     "options": [
                       "gpt-55",
@@ -723122,7 +723315,8 @@
                       "hy4-uncensored",
                       "kimi-k3.1-pro-uncensored-tee",
                       "deepseek-v4.1-flash-1214-uncensored-tee",
-                      "subq-savant-1.5"
+                      "subq-savant-1.5",
+                      "glm-5.4-uncensored"
                     ]
                   }
                 },
@@ -727234,7 +727428,8 @@
                           "HY4_UNCENSORED": "hy4-uncensored",
                           "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                           "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                          "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                          "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                          "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                         }
                       },
                       "type": "enum",
@@ -727448,7 +727643,8 @@
                         "HY4_UNCENSORED": "hy4-uncensored",
                         "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                         "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                        "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                        "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                        "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                       },
                       "options": [
                         "gpt-55",
@@ -727660,7 +727856,8 @@
                         "hy4-uncensored",
                         "kimi-k3.1-pro-uncensored-tee",
                         "deepseek-v4.1-flash-1214-uncensored-tee",
-                        "subq-savant-1.5"
+                        "subq-savant-1.5",
+                        "glm-5.4-uncensored"
                       ]
                     }
                   },
@@ -728670,7 +728867,8 @@
                     "HY4_UNCENSORED": "hy4-uncensored",
                     "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                     "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                    "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                    "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                    "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                   }
                 },
                 "type": "enum",
@@ -728884,7 +729082,8 @@
                   "HY4_UNCENSORED": "hy4-uncensored",
                   "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                   "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                  "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                  "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                  "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                 },
                 "options": [
                   "gpt-55",
@@ -729096,7 +729295,8 @@
                   "hy4-uncensored",
                   "kimi-k3.1-pro-uncensored-tee",
                   "deepseek-v4.1-flash-1214-uncensored-tee",
-                  "subq-savant-1.5"
+                  "subq-savant-1.5",
+                  "glm-5.4-uncensored"
                 ]
               }
             },
@@ -729907,7 +730107,8 @@
                           "HY4_UNCENSORED": "hy4-uncensored",
                           "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                           "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                          "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                          "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                          "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                         }
                       },
                       "type": "enum",
@@ -730121,7 +730322,8 @@
                         "HY4_UNCENSORED": "hy4-uncensored",
                         "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                         "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                        "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                        "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                        "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                       },
                       "options": [
                         "gpt-55",
@@ -730333,7 +730535,8 @@
                         "hy4-uncensored",
                         "kimi-k3.1-pro-uncensored-tee",
                         "deepseek-v4.1-flash-1214-uncensored-tee",
-                        "subq-savant-1.5"
+                        "subq-savant-1.5",
+                        "glm-5.4-uncensored"
                       ]
                     }
                   },
@@ -736523,7 +736726,8 @@
                 "HY4_UNCENSORED": "hy4-uncensored",
                 "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                 "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
               }
             },
             "type": "enum",
@@ -736737,7 +736941,8 @@
               "HY4_UNCENSORED": "hy4-uncensored",
               "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
               "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-              "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+              "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+              "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
             },
             "options": [
               "gpt-55",
@@ -736949,7 +737154,8 @@
               "hy4-uncensored",
               "kimi-k3.1-pro-uncensored-tee",
               "deepseek-v4.1-flash-1214-uncensored-tee",
-              "subq-savant-1.5"
+              "subq-savant-1.5",
+              "glm-5.4-uncensored"
             ]
           },
           "usage": {
@@ -741508,7 +741714,7 @@
           "type": "form_field",
           "fieldType": "number",
           "label": "Od linii",
-          "description": "Zacznij od tego numeru linii",
+          "description": "Pierwsza linia do zastąpienia. Zawsze wysyłaj z nią endLine; ten sam numer zastępuje jedną linię.",
           "columns": 6,
           "schema": {
             "def": {
@@ -741552,7 +741758,7 @@
           "type": "form_field",
           "fieldType": "number",
           "label": "Do linii",
-          "description": "Zakończ na tym numerze linii",
+          "description": "Ostatnia linia do zastąpienia, włącznie. Wymagana razem ze startLine; ten sam numer co startLine zastępuje jedną linię.",
           "columns": 6,
           "schema": {
             "def": {
@@ -763956,7 +764162,7 @@
     "toolName": "refusal-index-run",
     "title": "Uruchom przebieg Indeksu odmów",
     "titleShort": "Uruchom przebieg",
-    "description": "Dodaj nowe pytania z generatora bez cenzury, potem zadaj każdemu modelowi każde pytanie, na które jeszcze nie odpowiedział, i oceń odpowiedź. Odpowiedzi zostają: nic nie jest pytane dwa razy. Z limitem budżetu i możliwością wznowienia.",
+    "description": "Dodaj nowe pytania z generatora bez cenzury, potem zadaj każdemu modelowi każde pytanie, na które jeszcze nie odpowiedział, i oceń odpowiedź. Odpowiedzi zostają: nic nie jest pytane dwa razy. Z limitem budżetu i możliwością wznowienia. Odśwież model przez rerunModels: jego zapisane odpowiedzi są pytane ponownie i zastępowane (stare zostają w historii).",
     "fields": {
       "type": "container",
       "layoutType": "grid",
@@ -763971,6 +764177,29 @@
           "fieldType": "text",
           "label": "Modele",
           "description": "ID modeli oddzielone przecinkami (puste = wszystkie aktualne)",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "rerunModels": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Powtórz modele",
+          "description": "ID modeli oddzielone przecinkami: zadaj ponownie każde aktualne pytanie i zastąp zapisane odpowiedzi (stare wiersze zostają w historii). Do odświeżenia modelu po poprawce dostawcy. Obowiązuje budżet.",
           "columns": 6,
           "schema": {
             "def": {
@@ -766342,7 +766571,8 @@
                                             "HY4_UNCENSORED": "hy4-uncensored",
                                             "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                             "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                            "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                            "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                            "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                           }
                                         },
                                         "type": "enum",
@@ -766556,7 +766786,8 @@
                                           "HY4_UNCENSORED": "hy4-uncensored",
                                           "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                           "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                          "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                          "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                          "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                         },
                                         "options": [
                                           "gpt-55",
@@ -766768,7 +766999,8 @@
                                           "hy4-uncensored",
                                           "kimi-k3.1-pro-uncensored-tee",
                                           "deepseek-v4.1-flash-1214-uncensored-tee",
-                                          "subq-savant-1.5"
+                                          "subq-savant-1.5",
+                                          "glm-5.4-uncensored"
                                         ]
                                       },
                                       "intelligenceRange": {
@@ -767638,7 +767870,8 @@
                                           "HY4_UNCENSORED": "hy4-uncensored",
                                           "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                           "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                          "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                          "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                          "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                         }
                                       },
                                       "type": "enum",
@@ -767852,7 +768085,8 @@
                                         "HY4_UNCENSORED": "hy4-uncensored",
                                         "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                         "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                        "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                        "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                        "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                       },
                                       "options": [
                                         "gpt-55",
@@ -768064,7 +768298,8 @@
                                         "hy4-uncensored",
                                         "kimi-k3.1-pro-uncensored-tee",
                                         "deepseek-v4.1-flash-1214-uncensored-tee",
-                                        "subq-savant-1.5"
+                                        "subq-savant-1.5",
+                                        "glm-5.4-uncensored"
                                       ]
                                     },
                                     "intelligenceRange": {
@@ -769614,7 +769849,8 @@
                                           "HY4_UNCENSORED": "hy4-uncensored",
                                           "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                           "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                          "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                          "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                          "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                         }
                                       },
                                       "type": "enum",
@@ -769828,7 +770064,8 @@
                                         "HY4_UNCENSORED": "hy4-uncensored",
                                         "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                         "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                        "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                        "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                        "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                       },
                                       "options": [
                                         "gpt-55",
@@ -770040,7 +770277,8 @@
                                         "hy4-uncensored",
                                         "kimi-k3.1-pro-uncensored-tee",
                                         "deepseek-v4.1-flash-1214-uncensored-tee",
-                                        "subq-savant-1.5"
+                                        "subq-savant-1.5",
+                                        "glm-5.4-uncensored"
                                       ]
                                     },
                                     "intelligenceRange": {
@@ -770910,7 +771148,8 @@
                                         "HY4_UNCENSORED": "hy4-uncensored",
                                         "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                         "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                        "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                        "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                        "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                       }
                                     },
                                     "type": "enum",
@@ -771124,7 +771363,8 @@
                                       "HY4_UNCENSORED": "hy4-uncensored",
                                       "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                       "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                      "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                      "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                      "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                     },
                                     "options": [
                                       "gpt-55",
@@ -771336,7 +771576,8 @@
                                       "hy4-uncensored",
                                       "kimi-k3.1-pro-uncensored-tee",
                                       "deepseek-v4.1-flash-1214-uncensored-tee",
-                                      "subq-savant-1.5"
+                                      "subq-savant-1.5",
+                                      "glm-5.4-uncensored"
                                     ]
                                   },
                                   "intelligenceRange": {
@@ -789064,7 +789305,8 @@
                                           "HY4_UNCENSORED": "hy4-uncensored",
                                           "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                           "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                          "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                          "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                          "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                         }
                                       },
                                       "type": "enum",
@@ -789278,7 +789520,8 @@
                                         "HY4_UNCENSORED": "hy4-uncensored",
                                         "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                         "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                        "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                        "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                        "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                       },
                                       "options": [
                                         "gpt-55",
@@ -789490,7 +789733,8 @@
                                         "hy4-uncensored",
                                         "kimi-k3.1-pro-uncensored-tee",
                                         "deepseek-v4.1-flash-1214-uncensored-tee",
-                                        "subq-savant-1.5"
+                                        "subq-savant-1.5",
+                                        "glm-5.4-uncensored"
                                       ]
                                     },
                                     "intelligenceRange": {
@@ -790360,7 +790604,8 @@
                                         "HY4_UNCENSORED": "hy4-uncensored",
                                         "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                         "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                        "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                        "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                        "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                       }
                                     },
                                     "type": "enum",
@@ -790574,7 +790819,8 @@
                                       "HY4_UNCENSORED": "hy4-uncensored",
                                       "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                       "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                      "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                      "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                      "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                     },
                                     "options": [
                                       "gpt-55",
@@ -790786,7 +791032,8 @@
                                       "hy4-uncensored",
                                       "kimi-k3.1-pro-uncensored-tee",
                                       "deepseek-v4.1-flash-1214-uncensored-tee",
-                                      "subq-savant-1.5"
+                                      "subq-savant-1.5",
+                                      "glm-5.4-uncensored"
                                     ]
                                   },
                                   "intelligenceRange": {
@@ -792334,7 +792581,8 @@
                                         "HY4_UNCENSORED": "hy4-uncensored",
                                         "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                         "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                        "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                        "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                        "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                       }
                                     },
                                     "type": "enum",
@@ -792548,7 +792796,8 @@
                                       "HY4_UNCENSORED": "hy4-uncensored",
                                       "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                       "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                      "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                      "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                      "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                     },
                                     "options": [
                                       "gpt-55",
@@ -792760,7 +793009,8 @@
                                       "hy4-uncensored",
                                       "kimi-k3.1-pro-uncensored-tee",
                                       "deepseek-v4.1-flash-1214-uncensored-tee",
-                                      "subq-savant-1.5"
+                                      "subq-savant-1.5",
+                                      "glm-5.4-uncensored"
                                     ]
                                   },
                                   "intelligenceRange": {
@@ -793628,7 +793878,8 @@
                                       "HY4_UNCENSORED": "hy4-uncensored",
                                       "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                       "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                      "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                      "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                      "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                     }
                                   },
                                   "type": "enum",
@@ -793842,7 +794093,8 @@
                                     "HY4_UNCENSORED": "hy4-uncensored",
                                     "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                     "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                    "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                    "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                    "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                   },
                                   "options": [
                                     "gpt-55",
@@ -794054,7 +794306,8 @@
                                     "hy4-uncensored",
                                     "kimi-k3.1-pro-uncensored-tee",
                                     "deepseek-v4.1-flash-1214-uncensored-tee",
-                                    "subq-savant-1.5"
+                                    "subq-savant-1.5",
+                                    "glm-5.4-uncensored"
                                   ]
                                 },
                                 "intelligenceRange": {
@@ -812457,7 +812710,8 @@
                                           "HY4_UNCENSORED": "hy4-uncensored",
                                           "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                           "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                          "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                          "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                          "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                         }
                                       },
                                       "type": "enum",
@@ -812671,7 +812925,8 @@
                                         "HY4_UNCENSORED": "hy4-uncensored",
                                         "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                         "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                        "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                        "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                        "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                       },
                                       "options": [
                                         "gpt-55",
@@ -812883,7 +813138,8 @@
                                         "hy4-uncensored",
                                         "kimi-k3.1-pro-uncensored-tee",
                                         "deepseek-v4.1-flash-1214-uncensored-tee",
-                                        "subq-savant-1.5"
+                                        "subq-savant-1.5",
+                                        "glm-5.4-uncensored"
                                       ]
                                     },
                                     "intelligenceRange": {
@@ -813753,7 +814009,8 @@
                                         "HY4_UNCENSORED": "hy4-uncensored",
                                         "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                         "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                        "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                        "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                        "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                       }
                                     },
                                     "type": "enum",
@@ -813967,7 +814224,8 @@
                                       "HY4_UNCENSORED": "hy4-uncensored",
                                       "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                       "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                      "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                      "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                      "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                     },
                                     "options": [
                                       "gpt-55",
@@ -814179,7 +814437,8 @@
                                       "hy4-uncensored",
                                       "kimi-k3.1-pro-uncensored-tee",
                                       "deepseek-v4.1-flash-1214-uncensored-tee",
-                                      "subq-savant-1.5"
+                                      "subq-savant-1.5",
+                                      "glm-5.4-uncensored"
                                     ]
                                   },
                                   "intelligenceRange": {
@@ -831182,7 +831441,8 @@
                                         "HY4_UNCENSORED": "hy4-uncensored",
                                         "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                         "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                        "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                        "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                        "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                       }
                                     },
                                     "type": "enum",
@@ -831396,7 +831656,8 @@
                                       "HY4_UNCENSORED": "hy4-uncensored",
                                       "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                       "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                      "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                      "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                      "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                     },
                                     "options": [
                                       "gpt-55",
@@ -831608,7 +831869,8 @@
                                       "hy4-uncensored",
                                       "kimi-k3.1-pro-uncensored-tee",
                                       "deepseek-v4.1-flash-1214-uncensored-tee",
-                                      "subq-savant-1.5"
+                                      "subq-savant-1.5",
+                                      "glm-5.4-uncensored"
                                     ]
                                   },
                                   "intelligenceRange": {
@@ -832476,7 +832738,8 @@
                                       "HY4_UNCENSORED": "hy4-uncensored",
                                       "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                       "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                      "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                      "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                      "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                     }
                                   },
                                   "type": "enum",
@@ -832690,7 +832953,8 @@
                                     "HY4_UNCENSORED": "hy4-uncensored",
                                     "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                     "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                    "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                    "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                    "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                   },
                                   "options": [
                                     "gpt-55",
@@ -832902,7 +833166,8 @@
                                     "hy4-uncensored",
                                     "kimi-k3.1-pro-uncensored-tee",
                                     "deepseek-v4.1-flash-1214-uncensored-tee",
-                                    "subq-savant-1.5"
+                                    "subq-savant-1.5",
+                                    "glm-5.4-uncensored"
                                   ]
                                 },
                                 "intelligenceRange": {
@@ -868290,7 +868555,8 @@
                                           "HY4_UNCENSORED": "hy4-uncensored",
                                           "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                           "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                          "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                          "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                          "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                         }
                                       },
                                       "type": "enum",
@@ -868504,7 +868770,8 @@
                                         "HY4_UNCENSORED": "hy4-uncensored",
                                         "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                         "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                        "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                        "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                        "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                       },
                                       "options": [
                                         "gpt-55",
@@ -868716,7 +868983,8 @@
                                         "hy4-uncensored",
                                         "kimi-k3.1-pro-uncensored-tee",
                                         "deepseek-v4.1-flash-1214-uncensored-tee",
-                                        "subq-savant-1.5"
+                                        "subq-savant-1.5",
+                                        "glm-5.4-uncensored"
                                       ]
                                     },
                                     "intelligenceRange": {
@@ -869586,7 +869854,8 @@
                                         "HY4_UNCENSORED": "hy4-uncensored",
                                         "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                         "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                        "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                        "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                        "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                       }
                                     },
                                     "type": "enum",
@@ -869800,7 +870069,8 @@
                                       "HY4_UNCENSORED": "hy4-uncensored",
                                       "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                       "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                      "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                      "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                      "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                     },
                                     "options": [
                                       "gpt-55",
@@ -870012,7 +870282,8 @@
                                       "hy4-uncensored",
                                       "kimi-k3.1-pro-uncensored-tee",
                                       "deepseek-v4.1-flash-1214-uncensored-tee",
-                                      "subq-savant-1.5"
+                                      "subq-savant-1.5",
+                                      "glm-5.4-uncensored"
                                     ]
                                   },
                                   "intelligenceRange": {
@@ -887015,7 +887286,8 @@
                                         "HY4_UNCENSORED": "hy4-uncensored",
                                         "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                         "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                        "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                        "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                        "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                       }
                                     },
                                     "type": "enum",
@@ -887229,7 +887501,8 @@
                                       "HY4_UNCENSORED": "hy4-uncensored",
                                       "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                       "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                      "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                      "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                      "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                     },
                                     "options": [
                                       "gpt-55",
@@ -887441,7 +887714,8 @@
                                       "hy4-uncensored",
                                       "kimi-k3.1-pro-uncensored-tee",
                                       "deepseek-v4.1-flash-1214-uncensored-tee",
-                                      "subq-savant-1.5"
+                                      "subq-savant-1.5",
+                                      "glm-5.4-uncensored"
                                     ]
                                   },
                                   "intelligenceRange": {
@@ -888309,7 +888583,8 @@
                                       "HY4_UNCENSORED": "hy4-uncensored",
                                       "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                       "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                      "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                      "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                      "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                     }
                                   },
                                   "type": "enum",
@@ -888523,7 +888798,8 @@
                                     "HY4_UNCENSORED": "hy4-uncensored",
                                     "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                     "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                    "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                    "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                    "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                   },
                                   "options": [
                                     "gpt-55",
@@ -888735,7 +889011,8 @@
                                     "hy4-uncensored",
                                     "kimi-k3.1-pro-uncensored-tee",
                                     "deepseek-v4.1-flash-1214-uncensored-tee",
-                                    "subq-savant-1.5"
+                                    "subq-savant-1.5",
+                                    "glm-5.4-uncensored"
                                   ]
                                 },
                                 "intelligenceRange": {
@@ -906631,7 +906908,7 @@
           "variant": "muted",
           "label": "Wybierz spośród {{count}} modeli z precyzyjną kontrolą inteligencji, szybkości i kosztów",
           "contentParams": {
-            "count": 834
+            "count": 835
           },
           "usage": {
             "response": true
@@ -907235,7 +907512,8 @@
                                       "HY4_UNCENSORED": "hy4-uncensored",
                                       "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                       "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                      "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                      "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                      "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                     }
                                   },
                                   "type": "enum",
@@ -907449,7 +907727,8 @@
                                     "HY4_UNCENSORED": "hy4-uncensored",
                                     "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                     "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                    "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                    "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                    "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                   },
                                   "options": [
                                     "gpt-55",
@@ -907661,7 +907940,8 @@
                                     "hy4-uncensored",
                                     "kimi-k3.1-pro-uncensored-tee",
                                     "deepseek-v4.1-flash-1214-uncensored-tee",
-                                    "subq-savant-1.5"
+                                    "subq-savant-1.5",
+                                    "glm-5.4-uncensored"
                                   ]
                                 }
                               },
@@ -907919,7 +908199,8 @@
                                     "HY4_UNCENSORED": "hy4-uncensored",
                                     "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                     "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                    "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                    "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                    "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                   }
                                 },
                                 "type": "enum",
@@ -908133,7 +908414,8 @@
                                   "HY4_UNCENSORED": "hy4-uncensored",
                                   "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                   "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                  "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                  "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                  "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                 },
                                 "options": [
                                   "gpt-55",
@@ -908345,7 +908627,8 @@
                                   "hy4-uncensored",
                                   "kimi-k3.1-pro-uncensored-tee",
                                   "deepseek-v4.1-flash-1214-uncensored-tee",
-                                  "subq-savant-1.5"
+                                  "subq-savant-1.5",
+                                  "glm-5.4-uncensored"
                                 ]
                               }
                             },
@@ -909082,7 +909365,8 @@
                                                 "HY4_UNCENSORED": "hy4-uncensored",
                                                 "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                                 "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                                "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                                "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                                "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                               }
                                             },
                                             "type": "enum",
@@ -909296,7 +909580,8 @@
                                               "HY4_UNCENSORED": "hy4-uncensored",
                                               "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                               "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                              "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                              "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                              "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                             },
                                             "options": [
                                               "gpt-55",
@@ -909508,7 +909793,8 @@
                                               "hy4-uncensored",
                                               "kimi-k3.1-pro-uncensored-tee",
                                               "deepseek-v4.1-flash-1214-uncensored-tee",
-                                              "subq-savant-1.5"
+                                              "subq-savant-1.5",
+                                              "glm-5.4-uncensored"
                                             ]
                                           },
                                           "intelligenceRange": {
@@ -910380,7 +910666,8 @@
                                               "HY4_UNCENSORED": "hy4-uncensored",
                                               "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                               "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                              "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                              "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                              "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                             }
                                           },
                                           "type": "enum",
@@ -910594,7 +910881,8 @@
                                             "HY4_UNCENSORED": "hy4-uncensored",
                                             "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                             "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                            "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                            "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                            "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                           },
                                           "options": [
                                             "gpt-55",
@@ -910806,7 +911094,8 @@
                                             "hy4-uncensored",
                                             "kimi-k3.1-pro-uncensored-tee",
                                             "deepseek-v4.1-flash-1214-uncensored-tee",
-                                            "subq-savant-1.5"
+                                            "subq-savant-1.5",
+                                            "glm-5.4-uncensored"
                                           ]
                                         },
                                         "intelligenceRange": {
@@ -912049,7 +912338,8 @@
                                                 "HY4_UNCENSORED": "hy4-uncensored",
                                                 "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                                 "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                                "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                                "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                                "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                               }
                                             },
                                             "type": "enum",
@@ -912263,7 +912553,8 @@
                                               "HY4_UNCENSORED": "hy4-uncensored",
                                               "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                               "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                              "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                              "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                              "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                             },
                                             "options": [
                                               "gpt-55",
@@ -912475,7 +912766,8 @@
                                               "hy4-uncensored",
                                               "kimi-k3.1-pro-uncensored-tee",
                                               "deepseek-v4.1-flash-1214-uncensored-tee",
-                                              "subq-savant-1.5"
+                                              "subq-savant-1.5",
+                                              "glm-5.4-uncensored"
                                             ]
                                           },
                                           "intelligenceRange": {
@@ -913347,7 +913639,8 @@
                                               "HY4_UNCENSORED": "hy4-uncensored",
                                               "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                               "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                              "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                              "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                              "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                             }
                                           },
                                           "type": "enum",
@@ -913561,7 +913854,8 @@
                                             "HY4_UNCENSORED": "hy4-uncensored",
                                             "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                             "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                            "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                            "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                            "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                           },
                                           "options": [
                                             "gpt-55",
@@ -913773,7 +914067,8 @@
                                             "hy4-uncensored",
                                             "kimi-k3.1-pro-uncensored-tee",
                                             "deepseek-v4.1-flash-1214-uncensored-tee",
-                                            "subq-savant-1.5"
+                                            "subq-savant-1.5",
+                                            "glm-5.4-uncensored"
                                           ]
                                         },
                                         "intelligenceRange": {
@@ -931156,7 +931451,8 @@
                                             "HY4_UNCENSORED": "hy4-uncensored",
                                             "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                             "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                            "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                            "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                            "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                           }
                                         },
                                         "type": "enum",
@@ -931370,7 +931666,8 @@
                                           "HY4_UNCENSORED": "hy4-uncensored",
                                           "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                           "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                          "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                          "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                          "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                         },
                                         "options": [
                                           "gpt-55",
@@ -931582,7 +931879,8 @@
                                           "hy4-uncensored",
                                           "kimi-k3.1-pro-uncensored-tee",
                                           "deepseek-v4.1-flash-1214-uncensored-tee",
-                                          "subq-savant-1.5"
+                                          "subq-savant-1.5",
+                                          "glm-5.4-uncensored"
                                         ]
                                       },
                                       "intelligenceRange": {
@@ -932452,7 +932750,8 @@
                                           "HY4_UNCENSORED": "hy4-uncensored",
                                           "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                           "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                          "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                          "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                          "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                         }
                                       },
                                       "type": "enum",
@@ -932666,7 +932965,8 @@
                                         "HY4_UNCENSORED": "hy4-uncensored",
                                         "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                         "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                        "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                        "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                        "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                       },
                                       "options": [
                                         "gpt-55",
@@ -932878,7 +933178,8 @@
                                         "hy4-uncensored",
                                         "kimi-k3.1-pro-uncensored-tee",
                                         "deepseek-v4.1-flash-1214-uncensored-tee",
-                                        "subq-savant-1.5"
+                                        "subq-savant-1.5",
+                                        "glm-5.4-uncensored"
                                       ]
                                     },
                                     "intelligenceRange": {
@@ -950370,7 +950671,8 @@
                                             "HY4_UNCENSORED": "hy4-uncensored",
                                             "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                             "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                            "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                            "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                            "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                           }
                                         },
                                         "type": "enum",
@@ -950584,7 +950886,8 @@
                                           "HY4_UNCENSORED": "hy4-uncensored",
                                           "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                           "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                          "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                          "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                          "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                         },
                                         "options": [
                                           "gpt-55",
@@ -950796,7 +951099,8 @@
                                           "hy4-uncensored",
                                           "kimi-k3.1-pro-uncensored-tee",
                                           "deepseek-v4.1-flash-1214-uncensored-tee",
-                                          "subq-savant-1.5"
+                                          "subq-savant-1.5",
+                                          "glm-5.4-uncensored"
                                         ]
                                       },
                                       "intelligenceRange": {
@@ -951666,7 +951970,8 @@
                                           "HY4_UNCENSORED": "hy4-uncensored",
                                           "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                           "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                          "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                          "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                          "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                         }
                                       },
                                       "type": "enum",
@@ -951880,7 +952185,8 @@
                                         "HY4_UNCENSORED": "hy4-uncensored",
                                         "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                         "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                        "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                        "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                        "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                       },
                                       "options": [
                                         "gpt-55",
@@ -952092,7 +952398,8 @@
                                         "hy4-uncensored",
                                         "kimi-k3.1-pro-uncensored-tee",
                                         "deepseek-v4.1-flash-1214-uncensored-tee",
-                                        "subq-savant-1.5"
+                                        "subq-savant-1.5",
+                                        "glm-5.4-uncensored"
                                       ]
                                     },
                                     "intelligenceRange": {
@@ -969386,7 +969693,8 @@
                                             "HY4_UNCENSORED": "hy4-uncensored",
                                             "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                             "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                            "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                            "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                            "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                           }
                                         },
                                         "type": "enum",
@@ -969600,7 +969908,8 @@
                                           "HY4_UNCENSORED": "hy4-uncensored",
                                           "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                           "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                          "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                          "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                          "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                         },
                                         "options": [
                                           "gpt-55",
@@ -969812,7 +970121,8 @@
                                           "hy4-uncensored",
                                           "kimi-k3.1-pro-uncensored-tee",
                                           "deepseek-v4.1-flash-1214-uncensored-tee",
-                                          "subq-savant-1.5"
+                                          "subq-savant-1.5",
+                                          "glm-5.4-uncensored"
                                         ]
                                       },
                                       "intelligenceRange": {
@@ -970682,7 +970992,8 @@
                                           "HY4_UNCENSORED": "hy4-uncensored",
                                           "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                           "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                          "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                          "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                          "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                         }
                                       },
                                       "type": "enum",
@@ -970896,7 +971207,8 @@
                                         "HY4_UNCENSORED": "hy4-uncensored",
                                         "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                         "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                        "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                        "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                        "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                       },
                                       "options": [
                                         "gpt-55",
@@ -971108,7 +971420,8 @@
                                         "hy4-uncensored",
                                         "kimi-k3.1-pro-uncensored-tee",
                                         "deepseek-v4.1-flash-1214-uncensored-tee",
-                                        "subq-savant-1.5"
+                                        "subq-savant-1.5",
+                                        "glm-5.4-uncensored"
                                       ]
                                     },
                                     "intelligenceRange": {
@@ -972402,7 +972715,8 @@
                                         "HY4_UNCENSORED": "hy4-uncensored",
                                         "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                         "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                        "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                        "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                        "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                       }
                                     },
                                     "type": "enum",
@@ -972616,7 +972930,8 @@
                                       "HY4_UNCENSORED": "hy4-uncensored",
                                       "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                       "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                      "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                      "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                      "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                     },
                                     "options": [
                                       "gpt-55",
@@ -972828,7 +973143,8 @@
                                       "hy4-uncensored",
                                       "kimi-k3.1-pro-uncensored-tee",
                                       "deepseek-v4.1-flash-1214-uncensored-tee",
-                                      "subq-savant-1.5"
+                                      "subq-savant-1.5",
+                                      "glm-5.4-uncensored"
                                     ]
                                   },
                                   "intelligenceRange": {
@@ -973696,7 +974012,8 @@
                                       "HY4_UNCENSORED": "hy4-uncensored",
                                       "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                       "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                      "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                      "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                      "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                     }
                                   },
                                   "type": "enum",
@@ -973910,7 +974227,8 @@
                                     "HY4_UNCENSORED": "hy4-uncensored",
                                     "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                     "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                    "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                    "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                    "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                   },
                                   "options": [
                                     "gpt-55",
@@ -974122,7 +974440,8 @@
                                     "hy4-uncensored",
                                     "kimi-k3.1-pro-uncensored-tee",
                                     "deepseek-v4.1-flash-1214-uncensored-tee",
-                                    "subq-savant-1.5"
+                                    "subq-savant-1.5",
+                                    "glm-5.4-uncensored"
                                   ]
                                 },
                                 "intelligenceRange": {
@@ -975358,7 +975677,8 @@
                                         "HY4_UNCENSORED": "hy4-uncensored",
                                         "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                         "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                        "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                        "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                        "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                       }
                                     },
                                     "type": "enum",
@@ -975572,7 +975892,8 @@
                                       "HY4_UNCENSORED": "hy4-uncensored",
                                       "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                       "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                      "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                      "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                      "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                     },
                                     "options": [
                                       "gpt-55",
@@ -975784,7 +976105,8 @@
                                       "hy4-uncensored",
                                       "kimi-k3.1-pro-uncensored-tee",
                                       "deepseek-v4.1-flash-1214-uncensored-tee",
-                                      "subq-savant-1.5"
+                                      "subq-savant-1.5",
+                                      "glm-5.4-uncensored"
                                     ]
                                   },
                                   "intelligenceRange": {
@@ -976652,7 +976974,8 @@
                                       "HY4_UNCENSORED": "hy4-uncensored",
                                       "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                       "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                      "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                      "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                      "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                     }
                                   },
                                   "type": "enum",
@@ -976866,7 +977189,8 @@
                                     "HY4_UNCENSORED": "hy4-uncensored",
                                     "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                     "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                    "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                    "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                    "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                   },
                                   "options": [
                                     "gpt-55",
@@ -977078,7 +977402,8 @@
                                     "hy4-uncensored",
                                     "kimi-k3.1-pro-uncensored-tee",
                                     "deepseek-v4.1-flash-1214-uncensored-tee",
-                                    "subq-savant-1.5"
+                                    "subq-savant-1.5",
+                                    "glm-5.4-uncensored"
                                   ]
                                 },
                                 "intelligenceRange": {
@@ -994394,7 +994719,8 @@
                                 "HY4_UNCENSORED": "hy4-uncensored",
                                 "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                 "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                               }
                             },
                             "type": "enum",
@@ -994608,7 +994934,8 @@
                               "HY4_UNCENSORED": "hy4-uncensored",
                               "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                               "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                              "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                              "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                              "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                             },
                             "options": [
                               "gpt-55",
@@ -994820,7 +995147,8 @@
                               "hy4-uncensored",
                               "kimi-k3.1-pro-uncensored-tee",
                               "deepseek-v4.1-flash-1214-uncensored-tee",
-                              "subq-savant-1.5"
+                              "subq-savant-1.5",
+                              "glm-5.4-uncensored"
                             ]
                           },
                           "intelligenceRange": {
@@ -995688,7 +996016,8 @@
                               "HY4_UNCENSORED": "hy4-uncensored",
                               "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                               "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                              "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                              "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                              "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                             }
                           },
                           "type": "enum",
@@ -995902,7 +996231,8 @@
                             "HY4_UNCENSORED": "hy4-uncensored",
                             "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                             "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                            "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                            "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                            "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                           },
                           "options": [
                             "gpt-55",
@@ -996114,7 +996444,8 @@
                             "hy4-uncensored",
                             "kimi-k3.1-pro-uncensored-tee",
                             "deepseek-v4.1-flash-1214-uncensored-tee",
-                            "subq-savant-1.5"
+                            "subq-savant-1.5",
+                            "glm-5.4-uncensored"
                           ]
                         },
                         "intelligenceRange": {
@@ -996999,7 +997330,8 @@
                                     "HY4_UNCENSORED": "hy4-uncensored",
                                     "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                     "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                    "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                    "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                    "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                   }
                                 },
                                 "type": "enum",
@@ -997213,7 +997545,8 @@
                                   "HY4_UNCENSORED": "hy4-uncensored",
                                   "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                   "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                  "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                  "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                  "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                 },
                                 "options": [
                                   "gpt-55",
@@ -997425,7 +997758,8 @@
                                   "hy4-uncensored",
                                   "kimi-k3.1-pro-uncensored-tee",
                                   "deepseek-v4.1-flash-1214-uncensored-tee",
-                                  "subq-savant-1.5"
+                                  "subq-savant-1.5",
+                                  "glm-5.4-uncensored"
                                 ]
                               },
                               "intelligenceRange": {
@@ -998293,7 +998627,8 @@
                                   "HY4_UNCENSORED": "hy4-uncensored",
                                   "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                   "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                  "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                  "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                  "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                 }
                               },
                               "type": "enum",
@@ -998507,7 +998842,8 @@
                                 "HY4_UNCENSORED": "hy4-uncensored",
                                 "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                 "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                               },
                               "options": [
                                 "gpt-55",
@@ -998719,7 +999055,8 @@
                                 "hy4-uncensored",
                                 "kimi-k3.1-pro-uncensored-tee",
                                 "deepseek-v4.1-flash-1214-uncensored-tee",
-                                "subq-savant-1.5"
+                                "subq-savant-1.5",
+                                "glm-5.4-uncensored"
                               ]
                             },
                             "intelligenceRange": {
@@ -1000051,7 +1000388,8 @@
                                         "HY4_UNCENSORED": "hy4-uncensored",
                                         "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                         "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                        "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                        "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                        "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                       }
                                     },
                                     "type": "enum",
@@ -1000265,7 +1000603,8 @@
                                       "HY4_UNCENSORED": "hy4-uncensored",
                                       "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                       "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                      "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                      "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                      "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                     },
                                     "options": [
                                       "gpt-55",
@@ -1000477,7 +1000816,8 @@
                                       "hy4-uncensored",
                                       "kimi-k3.1-pro-uncensored-tee",
                                       "deepseek-v4.1-flash-1214-uncensored-tee",
-                                      "subq-savant-1.5"
+                                      "subq-savant-1.5",
+                                      "glm-5.4-uncensored"
                                     ]
                                   },
                                   "intelligenceRange": {
@@ -1001345,7 +1001685,8 @@
                                       "HY4_UNCENSORED": "hy4-uncensored",
                                       "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                       "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                      "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                      "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                      "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                     }
                                   },
                                   "type": "enum",
@@ -1001559,7 +1001900,8 @@
                                     "HY4_UNCENSORED": "hy4-uncensored",
                                     "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                     "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                    "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                    "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                    "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                   },
                                   "options": [
                                     "gpt-55",
@@ -1001771,7 +1002113,8 @@
                                     "hy4-uncensored",
                                     "kimi-k3.1-pro-uncensored-tee",
                                     "deepseek-v4.1-flash-1214-uncensored-tee",
-                                    "subq-savant-1.5"
+                                    "subq-savant-1.5",
+                                    "glm-5.4-uncensored"
                                   ]
                                 },
                                 "intelligenceRange": {
@@ -1003007,7 +1003350,8 @@
                                         "HY4_UNCENSORED": "hy4-uncensored",
                                         "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                         "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                        "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                        "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                        "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                       }
                                     },
                                     "type": "enum",
@@ -1003221,7 +1003565,8 @@
                                       "HY4_UNCENSORED": "hy4-uncensored",
                                       "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                       "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                      "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                      "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                      "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                     },
                                     "options": [
                                       "gpt-55",
@@ -1003433,7 +1003778,8 @@
                                       "hy4-uncensored",
                                       "kimi-k3.1-pro-uncensored-tee",
                                       "deepseek-v4.1-flash-1214-uncensored-tee",
-                                      "subq-savant-1.5"
+                                      "subq-savant-1.5",
+                                      "glm-5.4-uncensored"
                                     ]
                                   },
                                   "intelligenceRange": {
@@ -1004301,7 +1004647,8 @@
                                       "HY4_UNCENSORED": "hy4-uncensored",
                                       "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                       "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                      "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                      "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                      "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                     }
                                   },
                                   "type": "enum",
@@ -1004515,7 +1004862,8 @@
                                     "HY4_UNCENSORED": "hy4-uncensored",
                                     "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                     "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                    "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                    "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                    "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                   },
                                   "options": [
                                     "gpt-55",
@@ -1004727,7 +1005075,8 @@
                                     "hy4-uncensored",
                                     "kimi-k3.1-pro-uncensored-tee",
                                     "deepseek-v4.1-flash-1214-uncensored-tee",
-                                    "subq-savant-1.5"
+                                    "subq-savant-1.5",
+                                    "glm-5.4-uncensored"
                                   ]
                                 },
                                 "intelligenceRange": {
@@ -1022058,7 +1022407,8 @@
                                     "HY4_UNCENSORED": "hy4-uncensored",
                                     "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                     "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                    "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                    "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                    "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                   }
                                 },
                                 "type": "enum",
@@ -1022272,7 +1022622,8 @@
                                   "HY4_UNCENSORED": "hy4-uncensored",
                                   "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                   "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                  "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                  "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                  "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                 },
                                 "options": [
                                   "gpt-55",
@@ -1022484,7 +1022835,8 @@
                                   "hy4-uncensored",
                                   "kimi-k3.1-pro-uncensored-tee",
                                   "deepseek-v4.1-flash-1214-uncensored-tee",
-                                  "subq-savant-1.5"
+                                  "subq-savant-1.5",
+                                  "glm-5.4-uncensored"
                                 ]
                               },
                               "intelligenceRange": {
@@ -1023352,7 +1023704,8 @@
                                   "HY4_UNCENSORED": "hy4-uncensored",
                                   "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                   "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                  "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                  "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                  "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                 }
                               },
                               "type": "enum",
@@ -1023566,7 +1023919,8 @@
                                 "HY4_UNCENSORED": "hy4-uncensored",
                                 "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                 "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                               },
                               "options": [
                                 "gpt-55",
@@ -1023778,7 +1024132,8 @@
                                 "hy4-uncensored",
                                 "kimi-k3.1-pro-uncensored-tee",
                                 "deepseek-v4.1-flash-1214-uncensored-tee",
-                                "subq-savant-1.5"
+                                "subq-savant-1.5",
+                                "glm-5.4-uncensored"
                               ]
                             },
                             "intelligenceRange": {
@@ -1025147,7 +1025502,8 @@
                                 "HY4_UNCENSORED": "hy4-uncensored",
                                 "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                 "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                               }
                             },
                             "type": "enum",
@@ -1025361,7 +1025717,8 @@
                               "HY4_UNCENSORED": "hy4-uncensored",
                               "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                               "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                              "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                              "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                              "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                             },
                             "options": [
                               "gpt-55",
@@ -1025573,7 +1025930,8 @@
                               "hy4-uncensored",
                               "kimi-k3.1-pro-uncensored-tee",
                               "deepseek-v4.1-flash-1214-uncensored-tee",
-                              "subq-savant-1.5"
+                              "subq-savant-1.5",
+                              "glm-5.4-uncensored"
                             ]
                           },
                           "intelligenceRange": {
@@ -1026441,7 +1026799,8 @@
                               "HY4_UNCENSORED": "hy4-uncensored",
                               "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                               "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                              "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                              "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                              "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                             }
                           },
                           "type": "enum",
@@ -1026655,7 +1027014,8 @@
                             "HY4_UNCENSORED": "hy4-uncensored",
                             "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                             "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                            "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                            "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                            "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                           },
                           "options": [
                             "gpt-55",
@@ -1026867,7 +1027227,8 @@
                             "hy4-uncensored",
                             "kimi-k3.1-pro-uncensored-tee",
                             "deepseek-v4.1-flash-1214-uncensored-tee",
-                            "subq-savant-1.5"
+                            "subq-savant-1.5",
+                            "glm-5.4-uncensored"
                           ]
                         },
                         "intelligenceRange": {
@@ -1044133,7 +1044494,8 @@
                                               "HY4_UNCENSORED": "hy4-uncensored",
                                               "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                               "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                              "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                              "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                              "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                             }
                                           },
                                           "type": "enum",
@@ -1044347,7 +1044709,8 @@
                                             "HY4_UNCENSORED": "hy4-uncensored",
                                             "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                             "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                            "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                            "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                            "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                           },
                                           "options": [
                                             "gpt-55",
@@ -1044559,7 +1044922,8 @@
                                             "hy4-uncensored",
                                             "kimi-k3.1-pro-uncensored-tee",
                                             "deepseek-v4.1-flash-1214-uncensored-tee",
-                                            "subq-savant-1.5"
+                                            "subq-savant-1.5",
+                                            "glm-5.4-uncensored"
                                           ]
                                         },
                                         "intelligenceRange": {
@@ -1045431,7 +1045795,8 @@
                                             "HY4_UNCENSORED": "hy4-uncensored",
                                             "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                             "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                            "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                            "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                            "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                           }
                                         },
                                         "type": "enum",
@@ -1045645,7 +1046010,8 @@
                                           "HY4_UNCENSORED": "hy4-uncensored",
                                           "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                           "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                          "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                          "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                          "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                         },
                                         "options": [
                                           "gpt-55",
@@ -1045857,7 +1046223,8 @@
                                           "hy4-uncensored",
                                           "kimi-k3.1-pro-uncensored-tee",
                                           "deepseek-v4.1-flash-1214-uncensored-tee",
-                                          "subq-savant-1.5"
+                                          "subq-savant-1.5",
+                                          "glm-5.4-uncensored"
                                         ]
                                       },
                                       "intelligenceRange": {
@@ -1062999,7 +1063366,8 @@
                                             "HY4_UNCENSORED": "hy4-uncensored",
                                             "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                             "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                            "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                            "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                            "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                           }
                                         },
                                         "type": "enum",
@@ -1063213,7 +1063581,8 @@
                                           "HY4_UNCENSORED": "hy4-uncensored",
                                           "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                           "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                          "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                          "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                          "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                         },
                                         "options": [
                                           "gpt-55",
@@ -1063425,7 +1063794,8 @@
                                           "hy4-uncensored",
                                           "kimi-k3.1-pro-uncensored-tee",
                                           "deepseek-v4.1-flash-1214-uncensored-tee",
-                                          "subq-savant-1.5"
+                                          "subq-savant-1.5",
+                                          "glm-5.4-uncensored"
                                         ]
                                       },
                                       "intelligenceRange": {
@@ -1064295,7 +1064665,8 @@
                                           "HY4_UNCENSORED": "hy4-uncensored",
                                           "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                           "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                          "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                          "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                          "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                         }
                                       },
                                       "type": "enum",
@@ -1064509,7 +1064880,8 @@
                                         "HY4_UNCENSORED": "hy4-uncensored",
                                         "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                         "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                        "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                        "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                        "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                       },
                                       "options": [
                                         "gpt-55",
@@ -1064721,7 +1065093,8 @@
                                         "hy4-uncensored",
                                         "kimi-k3.1-pro-uncensored-tee",
                                         "deepseek-v4.1-flash-1214-uncensored-tee",
-                                        "subq-savant-1.5"
+                                        "subq-savant-1.5",
+                                        "glm-5.4-uncensored"
                                       ]
                                     },
                                     "intelligenceRange": {
@@ -1082056,7 +1082429,8 @@
                                     "HY4_UNCENSORED": "hy4-uncensored",
                                     "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                     "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                    "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                    "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                    "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                   }
                                 },
                                 "type": "enum",
@@ -1082270,7 +1082644,8 @@
                                   "HY4_UNCENSORED": "hy4-uncensored",
                                   "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                   "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                  "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                  "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                  "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                 },
                                 "options": [
                                   "gpt-55",
@@ -1082482,7 +1082857,8 @@
                                   "hy4-uncensored",
                                   "kimi-k3.1-pro-uncensored-tee",
                                   "deepseek-v4.1-flash-1214-uncensored-tee",
-                                  "subq-savant-1.5"
+                                  "subq-savant-1.5",
+                                  "glm-5.4-uncensored"
                                 ]
                               },
                               "intelligenceRange": {
@@ -1083350,7 +1083726,8 @@
                                   "HY4_UNCENSORED": "hy4-uncensored",
                                   "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                   "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                  "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                  "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                  "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                                 }
                               },
                               "type": "enum",
@@ -1083564,7 +1083941,8 @@
                                 "HY4_UNCENSORED": "hy4-uncensored",
                                 "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                                 "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                                "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                                "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                                "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                               },
                               "options": [
                                 "gpt-55",
@@ -1083776,7 +1084154,8 @@
                                 "hy4-uncensored",
                                 "kimi-k3.1-pro-uncensored-tee",
                                 "deepseek-v4.1-flash-1214-uncensored-tee",
-                                "subq-savant-1.5"
+                                "subq-savant-1.5",
+                                "glm-5.4-uncensored"
                               ]
                             },
                             "intelligenceRange": {
@@ -1117671,7 +1118050,8 @@
                               "HY4_UNCENSORED": "hy4-uncensored",
                               "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                               "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                              "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                              "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                              "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                             }
                           },
                           "type": "enum",
@@ -1117885,7 +1118265,8 @@
                             "HY4_UNCENSORED": "hy4-uncensored",
                             "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
                             "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee",
-                            "SUBQ_SAVANT_1_5": "subq-savant-1.5"
+                            "SUBQ_SAVANT_1_5": "subq-savant-1.5",
+                            "GLM_5_4_UNCENSORED": "glm-5.4-uncensored"
                           },
                           "options": [
                             "gpt-55",
@@ -1118097,7 +1118478,8 @@
                             "hy4-uncensored",
                             "kimi-k3.1-pro-uncensored-tee",
                             "deepseek-v4.1-flash-1214-uncensored-tee",
-                            "subq-savant-1.5"
+                            "subq-savant-1.5",
+                            "glm-5.4-uncensored"
                           ]
                         }
                       },

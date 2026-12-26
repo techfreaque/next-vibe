@@ -704,7 +704,6 @@ export const templateMetadataMap: Record<
     exampleProps: {
       publicName: "Max Mustermann",
       userId: "example-user-id-123",
-      totalModelCount: 42,
     },
   },
   "password-reset-request": {
@@ -718,7 +717,6 @@ export const templateMetadataMap: Record<
       publicName: "Max Mustermann",
       userId: "example-user-id-123",
       passwordResetUrl: "https://example.com/user/reset-password/token123",
-      totalModelCount: 42,
     },
   },
   "payment-customer-notice": {
@@ -733,7 +731,7 @@ export const templateMetadataMap: Record<
       privateName: "Alex",
       itemName: "Plus",
       amount: "€18.40",
-      date: "December 11th, 2026",
+      date: "2026-12-11",
       documentUrl:
         "https://example.com/invoice/00000000-0000-0000-0000-000000000000",
       accountUrl: "https://example.com/en-GLOBAL/subscription",
@@ -865,6 +863,7 @@ export const templateMetadataMap: Record<
       planName: "Plus",
       deadline: "15.12.2026",
       newEnd: "14.01.2027",
+      amount: "€8",
       yearly: false,
       pastDue: false,
       switchUrl:
