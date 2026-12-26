@@ -18,7 +18,17 @@ import { TextClassContext } from "./text";
 
 const StyledView = styledNative(View);
 
-function Popover({ children, ...props }: PopoverRootProps): React.JSX.Element {
+function Popover({
+  children,
+  // Web-only: a press opens the native popover and its overlay closes it.
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- Web-only props extracted for React Native compatibility
+  hint,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- Web-only props extracted for React Native compatibility
+  openDelay,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- Web-only props extracted for React Native compatibility
+  closeDelay,
+  ...props
+}: PopoverRootProps): React.JSX.Element {
   return <PopoverPrimitive.Root {...props}>{children}</PopoverPrimitive.Root>;
 }
 Popover.displayName = PopoverPrimitive.Root.displayName;

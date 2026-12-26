@@ -53,6 +53,7 @@ export function FieldInfoTooltip({
           className="max-w-[260px]"
           onEscapeKeyDown={dismiss}
           onPointerDownOutside={dismiss}
+          onTouchDismiss={dismiss}
         >
           <Span className="text-sm">{text}</Span>
         </TooltipContent>

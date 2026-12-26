@@ -25,7 +25,7 @@ import {
   useWidgetItem,
   useWidgetNavigation,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import React, { useState } from "react";
+import React from "react";
 
 import { scopedTranslation as creditsTranslation } from "@/credits/i18n";
 import {
@@ -395,8 +395,6 @@ function StatsBar({
   }> | null;
   t: ReturnType<typeof scopedTranslation.scopedT>["t"];
 }): React.JSX.Element {
-  const [tokensOpen, setTokensOpen] = useState(false);
-  const [timingOpen, setTimingOpen] = useState(false);
   const numberLocale = toIntlLocale(locale);
 
   const cachedPercent =
@@ -426,17 +424,9 @@ function StatsBar({
       )}
 
       {(promptTokens !== null || completionTokens !== null) && (
-        <Popover open={tokensOpen} onOpenChange={setTokensOpen}>
+        <Popover hint>
           <PopoverTrigger asChild>
-            <Span
-              className="text-muted-foreground/70 cursor-pointer hover:text-muted-foreground transition-colors"
-              onMouseEnter={() => {
-                setTokensOpen(true);
-              }}
-              onMouseLeave={() => {
-                setTokensOpen(false);
-              }}
-            >
+            <Span className="text-muted-foreground/70 cursor-pointer hover:text-muted-foreground transition-colors">
               •{" "}
               {((promptTokens ?? 0) + (completionTokens ?? 0)).toLocaleString(
                 numberLocale,
@@ -451,19 +441,8 @@ function StatsBar({
             align="end"
             sideOffset={6}
             className="w-auto min-w-40 p-0 text-xs"
-            onOpenAutoFocus={(e) => {
-              e.preventDefault();
-            }}
           >
-            <Div
-              className="flex flex-col gap-1.5 p-3"
-              onMouseEnter={() => {
-                setTokensOpen(true);
-              }}
-              onMouseLeave={() => {
-                setTokensOpen(false);
-              }}
-            >
+            <Div className="flex flex-col gap-1.5 p-3">
               <Div className="flex justify-between gap-4">
                 <Span className="text-muted-foreground">
                   {t("widget.common.assistantMessageActions.inputTokens")}
@@ -509,17 +488,9 @@ function StatsBar({
       )}
 
       {hasTimingData && (
-        <Popover open={timingOpen} onOpenChange={setTimingOpen}>
+        <Popover hint>
           <PopoverTrigger asChild>
-            <Span
-              className="text-muted-foreground/70 cursor-pointer hover:text-muted-foreground transition-colors"
-              onMouseEnter={() => {
-                setTimingOpen(true);
-              }}
-              onMouseLeave={() => {
-                setTimingOpen(false);
-              }}
-            >
+            <Span className="text-muted-foreground/70 cursor-pointer hover:text-muted-foreground transition-colors">
               •{" "}
               {timeToFirstToken !== null
                 ? t("widget.common.assistantMessageActions.timeToFirstToken", {
@@ -535,19 +506,8 @@ function StatsBar({
             align="end"
             sideOffset={6}
             className="w-auto min-w-40 p-0 text-xs"
-            onOpenAutoFocus={(e) => {
-              e.preventDefault();
-            }}
           >
-            <Div
-              className="flex flex-col gap-1.5 p-3"
-              onMouseEnter={() => {
-                setTimingOpen(true);
-              }}
-              onMouseLeave={() => {
-                setTimingOpen(false);
-              }}
-            >
+            <Div className="flex flex-col gap-1.5 p-3">
               {timeToFirstToken !== null && (
                 <Div className="flex justify-between gap-4">
                   <Span className="text-muted-foreground">

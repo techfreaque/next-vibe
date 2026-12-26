@@ -26,7 +26,6 @@ import { Span } from "next-vibe/ui/components/span";
 import { Strong } from "next-vibe/ui/components/strong";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
-import { useRef, useState } from "react";
 
 import { CREDIT_VALUE_USD } from "@/products/constants";
 import {
@@ -223,9 +222,6 @@ export function ModelCreditDisplay({
   const numberFormatter = creditNumberFormat(locale);
   const formatNumber = (value: number): string => numberFormatter.format(value);
   const model = modelOption ?? findModel(modelId);
-  const [isOpen, setIsOpen] = useState(false);
-  const openTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const closeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Credit value in the visitor's checkout currency (credit pack price)
   const creditValue = formatCreditUnitPrice(locale);
@@ -774,43 +770,18 @@ export function ModelCreditDisplay({
     return baseContent;
   }
 
-  const handleMouseEnter = (): void => {
-    if (closeTimeoutRef.current) {
-      clearTimeout(closeTimeoutRef.current);
-      closeTimeoutRef.current = null;
-    }
-    openTimeoutRef.current = setTimeout(() => {
-      setIsOpen(true);
-    }, 500);
-  };
-
-  const handleMouseLeave = (): void => {
-    if (openTimeoutRef.current) {
-      clearTimeout(openTimeoutRef.current);
-      openTimeoutRef.current = null;
-    }
-    closeTimeoutRef.current = setTimeout(() => {
-      setIsOpen(false);
-    }, 150);
-  };
-
   return (
     <Div
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
       className="inline-flex items-center"
       onClick={(e) => e.stopPropagation()}
     >
-      <Popover open={isOpen} onOpenChange={setIsOpen}>
+      <Popover hint openDelay={500} closeDelay={150}>
         <PopoverTrigger asChild>
           <Button
             variant="ghost"
             size="sm"
             className="h-auto min-h-0 p-0 hover:bg-transparent cursor-help leading-none"
-            onClick={(e) => {
-              e.stopPropagation();
-              setIsOpen(!isOpen);
-            }}
+            onClick={(e) => e.stopPropagation()}
           >
             {baseContent}
           </Button>
@@ -822,9 +793,6 @@ export function ModelCreditDisplay({
           sideOffset={8}
           avoidCollisions
           collisionPadding={{ top: 8, right: 8, bottom: 8, left: 8 }}
-          onPointerDownOutside={(e) => {
-            e.preventDefault();
-          }}
         >
           {popoverContent}
           <MediaRefusalWarning
