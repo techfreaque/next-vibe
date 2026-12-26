@@ -303,6 +303,9 @@ function logLeadFailure(
   const budgetOverrunMs = Math.round(performance.now() - deadlineMs);
   const elapsedMs = budgetOverrunMs + GUEST_LEAD_DB_BUDGET_MS;
   const overlappingStalls = rendererStallsBetween(Date.now() - elapsedMs);
+  const attemptEvidence =
+    databaseDeadline?.evidence ?? databaseAttempt?.evidence;
+  const phase = databaseDeadline?.phase ?? databaseAttempt?.phase;
   logger.error(
     operation === "create"
       ? "Anonymous lead creation failed in middleware"
@@ -320,6 +323,25 @@ function logLeadFailure(
       ...(creationStage && { creationStage, creationBudget }),
       requestId,
       requestAborted: request.signal.aborted,
+      occurrenceEvidence: {
+        requestId: requestId ?? null,
+        status: outcome.status,
+        renderWithoutLead: outcome.renderWithoutLead,
+        servedOnLastLane: outcome.servedOnLastLane === true,
+        creationStage: creationStage ?? null,
+        phase: phase ?? null,
+        databaseCode: details.databaseCode ?? null,
+        driverFailure: details.driverFailure ?? null,
+        budgetOverrunMs: Math.max(0, budgetOverrunMs),
+        poolWaiting: attemptEvidence?.poolAtFailure.waiting ?? null,
+        leadWaiting: attemptEvidence?.poolAtFailure.leadWaiting ?? null,
+        oldestDriverCheckoutMs:
+          attemptEvidence?.checkoutAtFailure?.oldestDriverCheckoutMs ?? null,
+        maxRendererStallMs: overlappingStalls.reduce(
+          (max, stall) => Math.max(max, stall.stallMs),
+          0,
+        ),
+      },
       elapsedMs,
       budgetOverrunMs: Math.max(0, budgetOverrunMs),
       databaseDeadlinePhase: databaseDeadline?.phase,

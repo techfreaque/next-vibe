@@ -1677,6 +1677,12 @@ it("limits public fallback to anonymous read-only documents and keeps real DB er
         status,
         requestId,
         renderWithoutLead: status === 200,
+        occurrenceEvidence: expect.objectContaining({
+          requestId,
+          status,
+          creationStage: "provision",
+          renderWithoutLead: status === 200,
+        }),
       }),
     );
     expect(JSON.stringify(report.mock.lastCall)).not.toContain("private-input");
