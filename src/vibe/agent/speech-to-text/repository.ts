@@ -178,6 +178,12 @@ export interface SttTranscription {
 }
 
 interface SttChunkResult {
+  durationReceipt?: {
+    responseSeconds?: number;
+    usageSeconds?: number;
+    uploadBytes: number;
+    preparation: "original" | "wav-transcode" | "compact-retry";
+  };
   text: string;
   confidence: number | undefined;
   duration: number;
@@ -1108,6 +1114,21 @@ export class SpeechToTextRepository {
             0,
           ),
           settlementAudioSeconds: duration,
+          ...(charge.credits > 0 && {
+            chunkDurationReceipts: results
+              .slice(0, 8)
+              .flatMap((result, index) =>
+                result.success && result.data.durationReceipt
+                  ? [
+                      {
+                        chunk: index,
+                        localSeconds: durations[index],
+                        ...result.data.durationReceipt,
+                      },
+                    ]
+                  : [],
+              ),
+          }),
           providerCostChunks: charge.providerCostChunks,
           upstreamCostUsd: charge.upstreamCostUsd,
           fallbackCostUsd: charge.fallbackCostUsd,
@@ -1553,6 +1574,16 @@ export class SpeechToTextRepository {
       text,
       confidence,
       duration,
+      durationReceipt: {
+        responseSeconds: data.duration,
+        usageSeconds: data.usage?.seconds,
+        uploadBytes: upload.size,
+        preparation: compactRetry
+          ? "compact-retry"
+          : needsWavTranscode
+            ? "wav-transcode"
+            : "original",
+      },
       providerCostUsd:
         target === "openRouter"
           ? await resolveOpenRouterUsageCost({

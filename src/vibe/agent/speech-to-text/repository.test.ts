@@ -1007,6 +1007,15 @@ describe("STT request cost", () => {
           chunkCount: 1,
           scannedAudioSeconds: 3,
           settlementAudioSeconds: 4,
+          chunkDurationReceipts: [
+            {
+              chunk: 0,
+              localSeconds: 3,
+              usageSeconds: 4,
+              uploadBytes: expect.any(Number),
+              preparation: "original",
+            },
+          ],
           providerCostChunks: 1,
           upstreamCostUsd: 0.003,
           fallbackCostUsd: 0,
