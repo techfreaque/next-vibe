@@ -59,7 +59,6 @@ import {
   normalizePath,
   normalizeToCanonicalPath,
   parentPath,
-  parseFrontmatter,
 } from "../repository";
 import type { CortexReadResponseOutput } from "./definition";
 import type { CortexReadT } from "./i18n";
@@ -485,7 +484,6 @@ export class CortexReadRepository {
       : await describePin({
           userId,
           path,
-          header: parseFrontmatter(node.content ?? "").frontmatter,
           stored: node.frontmatter,
           locale,
           logger,

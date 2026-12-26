@@ -20,13 +20,11 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import {
-  PINNED_RULES_FILE_CHARS,
-  STANDING_RULES_PATH_PATTERN,
-} from "../_shared/pinned-rules";
+import { PINNED_RULES_FILE_CHARS } from "../_shared/pinned-rules";
 import {
   needsDefaultPin,
   PINNED_FRONTMATTER,
+  STANDING_RULES_PATH_PATTERN,
 } from "../_shared/pinned-rules-sql";
 import { cortexNodes } from "../db";
 import type {

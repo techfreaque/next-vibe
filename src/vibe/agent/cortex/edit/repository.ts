@@ -456,7 +456,6 @@ export class CortexEditRepository {
           content: string;
           replacements: number;
           size: number;
-          header: CortexNode["frontmatter"];
           frontmatter: CortexNode["frontmatter"];
         }
       | { ok: false; failure: ErrorResponseType };
@@ -481,7 +480,6 @@ export class CortexEditRepository {
           }
           const header = parseFrontmatter(applied.content).frontmatter;
           const frontmatter = resolvePinFlags({
-            path,
             header,
             previous: {
               stored: locked?.frontmatter ?? node.frontmatter,
@@ -507,7 +505,6 @@ export class CortexEditRepository {
             content: applied.content,
             replacements: applied.replacements,
             size,
-            header,
             frontmatter,
           };
         }),
@@ -522,7 +519,7 @@ export class CortexEditRepository {
     if (!edited.ok) {
       return edited.failure;
     }
-    const { before, content, replacements, size, header, frontmatter } = edited;
+    const { before, content, replacements, size, frontmatter } = edited;
 
     logger.info(`Cortex edit: ${path} (${replacements} replacements)`);
 
@@ -577,7 +574,6 @@ export class CortexEditRepository {
         (await describePin({
           userId,
           path,
-          header,
           stored: frontmatter,
           locale,
           logger,

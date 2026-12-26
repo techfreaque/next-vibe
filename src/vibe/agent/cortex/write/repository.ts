@@ -371,7 +371,6 @@ export class CortexWriteRepository {
 
       const header = parseFrontmatter(content).frontmatter;
       const frontmatter = resolvePinFlags({
-        path,
         header,
         previous: existing
           ? { stored: existing.frontmatter, header: previousHeader }
@@ -472,7 +471,6 @@ export class CortexWriteRepository {
           (await describePin({
             userId,
             path,
-            header,
             stored: frontmatter,
             locale,
             logger,

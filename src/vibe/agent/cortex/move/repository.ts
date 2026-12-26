@@ -23,11 +23,6 @@ import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { createEndpointEmitter } from "next-vibe/realtime/core/emitter";
 
-import { isStandingRulesPath } from "../_shared/pinned-rules";
-import {
-  needsDefaultPin,
-  PINNED_FRONTMATTER,
-} from "../_shared/pinned-rules-sql";
 import { cortexNodes } from "../db";
 import { CortexCreditFeature, CortexNodeType } from "../enum";
 import {
@@ -249,21 +244,6 @@ export class CortexMoveRepository {
             sql`(${cortexNodes.path} = ${from} OR ${cortexNodes.path} LIKE ${`${escapeLikePattern(from)}/%`} ESCAPE ${"\\"})`,
           ),
         );
-
-      // A note moved or renamed into a standing-rules file is pinned, like
-      // one written there.
-      if (isStandingRulesPath(to)) {
-        await db
-          .update(cortexNodes)
-          .set({ frontmatter: PINNED_FRONTMATTER })
-          .where(
-            and(
-              eq(cortexNodes.userId, userId),
-              eq(cortexNodes.path, to),
-              needsDefaultPin,
-            ),
-          );
-      }
 
       // The templates now live at the destination: hide them at the source.
       await tombstoneTemplateEntries(userId, virtualSources);

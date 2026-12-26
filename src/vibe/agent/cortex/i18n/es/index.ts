@@ -11,8 +11,6 @@ export const translations: typeof enTranslations = {
       "Este archivo está fijado, pero es demasiado largo: {{chars}} caracteres, y de cada archivo fijado se cargan hasta {{fileLimit}}. Las líneas {{from}}-{{to}} no llegan a las conversaciones. Acorta el archivo o pasa esas líneas a otro archivo fijado.",
     cutByTotal:
       "Este archivo está fijado, pero entre todos los archivos fijados se cargan hasta {{totalLimit}} caracteres, primero los más recientes. Las líneas {{from}}-{{to}} no llegan a las conversaciones. Acorta o desfija otros archivos.",
-    byName:
-      "Este archivo contiene reglas permanentes, por eso está fijado y se aplica en cada conversación. Para desfijarlo, añade pinned: false en su encabezado.",
   },
   scaffold: {
     roots: {

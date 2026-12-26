@@ -12,7 +12,6 @@ import {
 } from "next-vibe/remote-connection/sync/provider";
 import { z } from "zod";
 
-import { withDefaultPin } from "./_shared/pinned-rules";
 import { cortexNodes } from "./db";
 import { CortexNodeType, CortexSyncPolicy } from "./enum";
 import {
@@ -271,10 +270,7 @@ function makeCortexNodeSyncProvider(
                   path: remoteNode.path,
                   content: remoteNode.content,
                   size: contentSize(remoteNode.content),
-                  frontmatter: withDefaultPin(
-                    remoteNode.path,
-                    remoteNode.frontmatter,
-                  ),
+                  frontmatter: remoteNode.frontmatter,
                   tags: remoteNode.tags,
                   nodeType: remoteNode.nodeType,
                   // A newer live remote node revives a local tombstone.
@@ -290,10 +286,7 @@ function makeCortexNodeSyncProvider(
               path: remoteNode.path,
               content: remoteNode.content,
               size: contentSize(remoteNode.content),
-              frontmatter: withDefaultPin(
-                remoteNode.path,
-                remoteNode.frontmatter,
-              ),
+              frontmatter: remoteNode.frontmatter,
               tags: remoteNode.tags,
               nodeType: remoteNode.nodeType,
               updatedAt: new Date(remoteNode.updatedAt),

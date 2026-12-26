@@ -4,11 +4,9 @@ import "server-only";
  * Pinned rules: which memory files ride along in every prompt, and how much
  * of each one fits.
  *
- * One rule for every writer (cortex-write, cortex-edit, restore, move, sync):
- * the pin lives in the node's stored frontmatter. A file kept as the user's
- * standing rules is pinned even when nobody typed `pinned: true` into it
- * (T-243: the model edits preferences.md without a header, so its rules never
- * reached the prompt). `pinned: false` in the header always wins.
+ * The pin lives in the node's stored frontmatter and is only ever set by an
+ * explicit `pinned: true`. Never guess it from the path or the text: a stored
+ * guess cannot be told apart from the user's own choice afterwards (T-243).
  */
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
@@ -25,50 +23,22 @@ export const PINNED_RULES_TOTAL_CHARS = 24_000;
 
 const MEMORIES_ROOT = "/memories/";
 
-/**
- * Files that hold standing rules by their place and name: the two rule files
- * of the memory scaffold, and files named "...-rule(s).md" next to them.
- * Shared with Postgres (`~*`) by the backfill, so keep it plain POSIX syntax.
- */
-export const STANDING_RULES_PATH_PATTERN =
-  "^/memories/(context/)?(preferences|constraints|([a-z0-9]+[-_])*rules?)[.]md$";
-
-const standingRulesPath = new RegExp(STANDING_RULES_PATH_PATTERN, "i");
-
-export function isStandingRulesPath(path: string): boolean {
-  return standingRulesPath.test(path);
-}
-
 function isArchived(frontmatter: Frontmatter): boolean {
   return frontmatter["archived"] === true || frontmatter["isArchived"] === true;
 }
 
-/** Pin a standing-rules file whose frontmatter does not say either way. */
-export function withDefaultPin(
-  path: string,
-  frontmatter: Frontmatter,
-): Frontmatter {
-  return "pinned" in frontmatter ||
-    isArchived(frontmatter) ||
-    !isStandingRulesPath(path)
-    ? frontmatter
-    : { ...frontmatter, pinned: true };
-}
-
 /**
  * Frontmatter to store after a change. `header` is what the new text says.
- * What it leaves out comes from the file as it was, then from the path:
+ * What it leaves out comes from the file as it was:
  *  - rewrite: a full rewrite that leaves the pin out does not unpin (T-235).
  *  - edit: removing the `pinned: true` line is an explicit unpin.
  *  - restore: the old text decides again, flags it does not name are dropped.
  */
 export function resolvePinFlags({
-  path,
   header,
   previous,
   change,
 }: {
-  path: string;
   header: Frontmatter;
   /** The live file being changed: its stored flags and its own header. */
   previous: { stored: Frontmatter; header: Frontmatter } | null;
@@ -96,7 +66,7 @@ export function resolvePinFlags({
       next["archived"] = true;
     }
   }
-  return withDefaultPin(path, next);
+  return next;
 }
 
 /** Write `pinned: false` into the header, so an unpin stays visible. */
@@ -197,7 +167,7 @@ export interface PinStatus {
   pinned?: boolean;
   /** Whether the whole file fits. Absent when it is not pinned. */
   pinFits?: boolean;
-  /** What is not loaded, or how to unpin a file pinned by its name. */
+  /** Which lines are not loaded, and why. */
   note?: TranslatedKeyType;
 }
 
@@ -205,14 +175,12 @@ export interface PinStatus {
 export async function describePin({
   userId,
   path,
-  header,
   stored,
   locale,
   logger,
 }: {
   userId: string;
   path: string;
-  header: Frontmatter;
   stored: Frontmatter;
   locale: CountryLanguage;
   logger: EndpointLogger;
@@ -245,11 +213,7 @@ export async function describePin({
           : t("pin.cutByFile", params),
       };
     }
-    return {
-      pinned: true,
-      pinFits: true,
-      ...(header["pinned"] !== true && { note: t("pin.byName") }),
-    };
+    return { pinned: true, pinFits: true };
   } catch (error) {
     // The file is stored; only the fit is unknown.
     logger.error("Failed to load pinned Cortex rules for a tool result", {

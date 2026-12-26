@@ -1,6 +1,6 @@
 import "server-only";
 
-/** SQL side of the pin rule in ./pinned-rules.ts, for updates in place. */
+/** Used only by cortex-pin-backfill, which is being removed (T-243). No writer pins by name. */
 import { and, eq, sql } from "drizzle-orm";
 
 import { cortexNodes } from "../db";
@@ -15,3 +15,6 @@ export const needsDefaultPin = and(
 );
 
 export const PINNED_FRONTMATTER = sql`${cortexNodes.frontmatter} || '{"pinned":true}'::jsonb`;
+
+export const STANDING_RULES_PATH_PATTERN =
+  "^/memories/(context/)?(preferences|constraints|([a-z0-9]+[-_])*rules?)[.]md$";
