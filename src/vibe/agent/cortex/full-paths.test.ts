@@ -13,6 +13,7 @@
 
 import "server-only";
 
+import { and, eq } from "drizzle-orm";
 import {
   DefaultFolderId,
   rootlessToolExecutionContext,
@@ -28,6 +29,8 @@ import {
 } from "next-vibe/tooling/testing/testing-suite/test-users";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { ChatModelId, getChatModelById } from "../ai-stream/models";
+import { ToolsSetupHandler } from "../ai-stream/repository/core/tools-setup-handler";
 import { buildSystemPrompt } from "../ai-stream/system-prompt/builder";
 import { cortexNodes } from "./db";
 import { CortexNodeType } from "./enum";
@@ -41,6 +44,20 @@ const NESTED_MEMORY = "/memories/protected/zq-preferences.md";
 const NESTED_DOCUMENT = "/documents/notes/zq-plan.md";
 const TWIN_A = "/memories/protected/zq-twin.md";
 const TWIN_B = "/documents/notes/zq-twin.md";
+
+/** Lines of real text (40+ characters) that occur more than once. */
+function repeatedLines(parts: string[]): string[] {
+  const seen = new Set<string>();
+  const repeated = new Set<string>();
+  for (const line of parts.join("\n").split("\n")) {
+    const text = line.trim();
+    if (text.length < 40) {
+      continue;
+    }
+    (seen.has(text) ? repeated : seen).add(text);
+  }
+  return [...repeated];
+}
 
 describe("Cortex full paths", () => {
   let user: JwtPrivatePayloadType | undefined;
@@ -170,7 +187,7 @@ describe("Cortex full paths", () => {
   }
 
   it(
-    "keeps full pinned rules in both system prompts without Cortex tools",
+    "sends each pinned file once, in the leading prompt, and rereads it within a turn",
     async () => {
       expect(user, "setup failed").toBeTruthy();
       const rule = "Verify claims against the supplied sources.";
@@ -215,21 +232,44 @@ describe("Cortex full paths", () => {
 
       const { systemPrompt, trailingSystemMessage } =
         await buildSystemPrompt(params);
-      const refreshed = await buildSystemPrompt(params, "trailing");
-      for (const prompt of [
-        systemPrompt,
-        trailingSystemMessage,
-        refreshed.trailingSystemMessage,
-      ]) {
-        expect(prompt).toContain("## Pinned Cortex rules");
-        expect(prompt).toContain(longBody);
-        expect(prompt).not.toContain("Archived standing rule");
-        expect(prompt).not.toContain("Deleted standing rule");
-        expect(prompt).not.toContain("pinned: true\n---");
-      }
+      const request = `${systemPrompt}\n\n${trailingSystemMessage}`;
+      expect(request.split("## Pinned Cortex rules")).toHaveLength(2);
+      expect(request.split(longBody)).toHaveLength(2);
+      expect(request).not.toContain("Archived standing rule");
+      expect(request).not.toContain("Deleted standing rule");
+      expect(request).not.toContain("pinned: true\n---");
+      // Leading: compaction rewrites only the messages, and a relay forwards
+      // only this part.
       expect(systemPrompt.trimEnd().endsWith(rule)).toBe(true);
-      expect(trailingSystemMessage.trimEnd().endsWith(rule)).toBe(true);
-      expect(refreshed.systemPrompt).toBe("");
+      const stepRefresh = await buildSystemPrompt(params, "trailing");
+      expect(stepRefresh.systemPrompt).toBe("");
+      expect(stepRefresh.trailingSystemMessage).not.toContain(rule);
+
+      const bound = await buildSystemPrompt(
+        { ...params, threadId: crypto.randomUUID() },
+        undefined,
+        true,
+      );
+      const tools = "\n\nTool catalog.";
+      const turn = bound.bindProjectRefresh?.(tools);
+      if (!turn) {
+        expect.unreachable("Expected the leading prompt to be refreshable");
+      }
+      // Unchanged rules give the same bytes: the provider cache stays valid.
+      expect(await turn.refresh(null, [])).toBe(bound.systemPrompt + tools);
+      const changed = "Name every source you used.";
+      await db
+        .update(cortexNodes)
+        .set({ content: `---\npinned: true\n---\n\n${changed}` })
+        .where(
+          and(
+            eq(cortexNodes.userId, user!.id),
+            eq(cortexNodes.path, "/memories/long-rules.md"),
+          ),
+        );
+      const next = await turn.refresh(null, []);
+      expect(next.split(changed)).toHaveLength(2);
+      expect(next).not.toContain(rule);
 
       for (const privacy of [
         { rootFolderId: DefaultFolderId.INCOGNITO },
@@ -237,8 +277,75 @@ describe("Cortex full paths", () => {
         { excludeMemories: true, toolsDisabled: false },
       ]) {
         const excluded = await buildSystemPrompt({ ...params, ...privacy });
-        expect(excluded.systemPrompt).not.toContain(rule);
+        expect(excluded.systemPrompt).not.toContain(changed);
         expect(excluded.trailingSystemMessage).not.toContain("long-rules.md");
+      }
+    },
+    TEST_TIMEOUT,
+  );
+
+  it(
+    "sends no block of the fixed prompt twice",
+    async () => {
+      expect(user, "setup failed").toBeTruthy();
+      await db.insert(cortexNodes).values(
+        ["pinned-a", "pinned-b", "plain-c", "plain-d"].map((name) => ({
+          userId: user!.id,
+          path: `/memories/${name}.md`,
+          nodeType: CortexNodeType.FILE,
+          content: `# ${name}\n${name}: this sentence belongs to one file and must reach the model once.`,
+          frontmatter: { pinned: name.startsWith("pinned") },
+        })),
+      );
+      const base = {
+        toolExecutionContext: rootlessToolExecutionContext(),
+        user: user!,
+        logger: createEndpointLogger(false, "en-GLOBAL"),
+        locale: "en-GLOBAL",
+        rootFolderId: DefaultFolderId.PRIVATE,
+        subFolderId: null,
+        skillId: null,
+        callMode: null,
+        threadId: crypto.randomUUID(),
+        subAgentDepth: 0,
+      } satisfies Parameters<typeof buildSystemPrompt>[0];
+      for (const variant of [
+        {},
+        { skillId: "hermes__hacker" },
+        { skillId: "uncensored-coder__deepseek" },
+        { callMode: true },
+        { headless: true, subAgentDepth: 1 },
+        { rootFolderId: DefaultFolderId.SHARED },
+        { rootFolderId: DefaultFolderId.PUBLIC },
+        { rootFolderId: DefaultFolderId.INCOGNITO },
+        { toolsDisabled: true },
+      ]) {
+        const prompt = await buildSystemPrompt({ ...base, ...variant });
+        const { tools, systemPrompt } =
+          await ToolsSetupHandler.setupStreamingTools({
+            modelConfig: getChatModelById(ChatModelId.GLM_5_3_UNCENSORED),
+            pinnedTools: null,
+            availableTools: null,
+            confirmationOverrides: null,
+            rootFolderId: base.rootFolderId,
+            user: base.user,
+            locale: base.locale,
+            logger: base.logger,
+            systemPrompt: prompt.systemPrompt,
+            toolConfirmationResults: [],
+            toolExecutionContext: rootlessToolExecutionContext(),
+          });
+        expect(Object.keys(tools ?? {}).length).toBeGreaterThan(0);
+        expect(
+          repeatedLines([
+            systemPrompt,
+            prompt.trailingSystemMessage,
+            ...Object.values(tools ?? {}).flatMap(({ description }) =>
+              typeof description === "string" ? [description] : [],
+            ),
+          ]),
+          JSON.stringify(variant),
+        ).toEqual([]);
       }
     },
     TEST_TIMEOUT,

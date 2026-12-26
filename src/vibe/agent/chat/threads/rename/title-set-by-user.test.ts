@@ -168,7 +168,7 @@ it("keeps a user-chosen title against model renames, on every path", async () =>
         callMode: false,
         subAgentDepth: 0,
       });
-      expect(prompt.trailingSystemMessage).toContain(releaseRule);
+      expect(prompt.systemPrompt).toContain(releaseRule);
       expect(prompt.trailingSystemMessage).toContain("standing rename instruction");
     }
 

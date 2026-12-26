@@ -39,6 +39,7 @@ import { createProjectRecallCache } from "../../../chat/folders/subfolders/[subF
 import { knowledgePath } from "../../../chat/folders/subfolders/[subFolderId]/project/repository";
 import { cortexNodes } from "../../../cortex/db";
 import { CortexNodeType } from "../../../cortex/enum";
+import { cortexPinnedRulesFragment } from "../../../cortex/system-prompt";
 import { ApiProvider } from "../../../models/models";
 import { ChatModelId, getChatModelById } from "../../models";
 import { OpenRouterGenerationAttempts } from "../../providers/openrouter/generation-attempts";
@@ -204,6 +205,14 @@ it("refreshes SHARED project instructions on the SDK wire after tools, compactio
       isDeleted: false,
       content: "The lighthouse secret of another project.",
     },
+    {
+      path: "/memories/rules.md",
+      userId: user.id,
+      nodeType: CortexNodeType.FILE,
+      isDeleted: false,
+      content: "Sign every page in blue ink.",
+      frontmatter: { pinned: true },
+    },
   ]);
 
   const locale = "en-US";
@@ -231,6 +240,9 @@ it("refreshes SHARED project instructions on the SDK wire after tools, compactio
       const project = trailingOnly
         ? null
         : await folderProjectFragment.build(params);
+      const rules = trailingOnly
+        ? null
+        : await cortexPinnedRulesFragment.build(params);
       return {
         leading: trailingOnly
           ? []
@@ -250,6 +262,15 @@ it("refreshes SHARED project instructions on the SDK wire after tools, compactio
                 priority: 700,
                 str: "Formatting instructions.",
               },
+              ...(rules
+                ? [
+                    {
+                      id: cortexPinnedRulesFragment.id,
+                      priority: cortexPinnedRulesFragment.priority,
+                      str: rules,
+                    },
+                  ]
+                : []),
             ],
         trailing: [
           { id: "cortex", priority: 300, str: "Account-wide memory fixture." },
@@ -408,6 +429,10 @@ it("refreshes SHARED project instructions on the SDK wire after tools, compactio
                 "# Orchard\nThe orchard ledger is under the stone.\n## Handoff\nThe quartermaster signs with a green seal.",
             })
             .where(eq(cortexNodes.path, source));
+          await fixtureDb
+            .update(cortexNodes)
+            .set({ content: "Sign every page in green ink." })
+            .where(eq(cortexNodes.path, "/memories/rules.md"));
           await fixtureDb.insert(chatMessages).values({
             id: queuedId,
             threadId,
@@ -518,6 +543,21 @@ it("refreshes SHARED project instructions on the SDK wire after tools, compactio
   expect(JSON.stringify(requests[3]?.messages)).not.toContain(
     "The quartermaster signs with a green seal.",
   );
+  // The pinned rule is in every request once: before and after it changed in
+  // the turn, and after the compaction in between.
+  expect(
+    requests.map((request) => {
+      const text = JSON.stringify(request.messages);
+      return ["blue", "green"].map(
+        (ink) => text.split(`Sign every page in ${ink} ink.`).length - 1,
+      );
+    }),
+  ).toEqual([
+    [1, 0],
+    [1, 0],
+    [0, 1],
+    [0, 1],
+  ]);
   expect(requests[3]?.tool_choice).toBe("none");
   expect(JSON.stringify(requests)).not.toContain("another project");
   for (const [index, raw] of leading.entries()) {
@@ -527,13 +567,15 @@ it("refreshes SHARED project instructions on the SDK wire after tools, compactio
     });
     expect(system[index]).toContain("Base instructions.");
     expect(system[index]).toContain(
-      "Formatting instructions.\n\nTool catalog fixture.",
+      "Formatting instructions.\n\n## Pinned Cortex rules",
     );
     expect(JSON.stringify(requests[index]?.messages)).toContain(
       "Account-wide memory fixture.",
     );
   }
-  expect(system[3]).toBe(projectRefresh.withoutProject);
+  expect(system[3]).toBe(
+    projectRefresh.withoutProject.replace("blue ink", "green ink"),
+  );
   expect(estimatedInstructions).toEqual(system);
   for (const [index, inputTokens] of inputEstimates.entries()) {
     if (inputTokens === undefined) {

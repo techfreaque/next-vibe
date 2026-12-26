@@ -576,7 +576,7 @@ describe("standing instructions", () => {
   });
 });
 
-describe("buildMemoriesDir - pinned excerpt budget", () => {
+describe("buildMemoriesDir - pinned files", () => {
   const memory = (
     path: string,
     body: string,
@@ -588,45 +588,32 @@ describe("buildMemoriesDir - pinned excerpt budget", () => {
     pinned,
   });
 
-  it("shows a whole rule-sized pinned file instead of 300 chars", () => {
-    // ~1,300 chars: a "<200 words" memory with the rule at the end.
-    const body = `${"Keep the project layout as agreed. ".repeat(36)}RULE: name files HHv2DIV_V{n}.ino`;
-    const pinned = memory("/memories/context/preferences.md", body, true);
+  it("lists a pinned file by path only: its text is in the pinned rules", () => {
     const dir = buildMemoriesDir(
-      { pinned: [pinned], recent: [], totalCount: 1, archivedCount: 0 },
+      {
+        pinned: [memory("/memories/context/preferences.md", "A rule.", true)],
+        recent: [memory("/memories/recent.md", "recent fact", false)],
+        totalCount: 2,
+        archivedCount: 0,
+      },
       [],
       30000,
       "/memories",
     );
-    const file = dir.children[0];
-    expect(file?.kind).toBe("file");
-    if (file?.kind === "file") {
-      expect(file.pinned).toBe(true);
-      expect(file.excerpt).toContain("RULE: name files HHv2DIV_V{n}.ino");
-    }
+    expect(
+      dir.children.map((c) => [
+        c.path,
+        c.kind === "file" ? c.excerpt : null,
+        c.kind === "file" ? c.pinned : null,
+      ]),
+    ).toEqual([
+      ["/memories/context/preferences.md", "", true],
+      ["/memories/recent.md", "recent fact", undefined],
+    ]);
   });
+});
 
-  it("caps pinned files at half the budget, then falls back to 300", () => {
-    const body = "x".repeat(2000);
-    const pinned = Array.from({ length: 30 }, (_, i) =>
-      memory(`/memories/p${String(i)}.md`, body, true),
-    );
-    const recent = [memory("/memories/recent.md", "recent fact", false)];
-    const dir = buildMemoriesDir(
-      { pinned, recent, totalCount: 31, archivedCount: 0 },
-      [],
-      30000,
-      "/memories",
-    );
-    const lengths = dir.children.map((c) =>
-      c.kind === "file" ? c.excerpt.length : 0,
-    );
-    expect(lengths[0]).toBe(1500);
-    expect(lengths[9]).toBe(1500);
-    expect(lengths[10]).toBe(300);
-    expect(dir.children.at(-1)?.path).toBe("/memories/recent.md");
-  });
-
+describe("skills directory note", () => {
   it("clarifies that /skills/ only edits existing custom skills and new ones use skill-create", () => {
     const out = renderCortexFragment(makeData());
     expect(out).toContain(

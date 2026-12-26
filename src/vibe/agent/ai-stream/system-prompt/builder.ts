@@ -23,6 +23,7 @@ import "server-only";
 
 import type { ModelMessage } from "ai";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
@@ -40,6 +41,10 @@ import {
   buildFolderProjectPrompt,
   folderProjectFragment,
 } from "../../chat/folders/system-prompt";
+import {
+  cortexPinnedRulesFragment,
+  renderPinnedRules,
+} from "../../cortex/system-prompt";
 import type {
   MediaCapabilitiesParams,
   SystemPromptServerParams,
@@ -50,6 +55,10 @@ import type {
 export const CONTINUE_CONVERSATION_PROMPT =
   "Continue as the assistant. Address the latest user request directly, following any additional instructions below. If a previous assistant did not complete the request, attempt it yourself with the available tools and original attachments. Do not summarize or critique the previous reply unless the user asks for that.";
 
+/**
+ * Rebuilds the leading system prompt before a later step of the same turn:
+ * the project section and the pinned rules are read again.
+ */
 export interface ProjectPromptRefresh {
   withoutProject: string;
   refresh: (
@@ -155,7 +164,7 @@ export interface SystemPromptParams {
 export async function buildSystemPrompt(
   params: SystemPromptParams,
   placement?: "trailing",
-  refreshProject = false,
+  refreshLeading = false,
 ): Promise<SystemPromptResult> {
   const {
     skillId,
@@ -189,7 +198,7 @@ export async function buildSystemPrompt(
   });
 
   const projectRecallCache =
-    refreshProject &&
+    refreshLeading &&
     placement !== "trailing" &&
     supportsFolderProjects(rootFolderId) &&
     subFolderId &&
@@ -229,7 +238,7 @@ export async function buildSystemPrompt(
   };
 
   const fragmentsStartedAt = performance.now();
-  const { leading, trailing, byId } = await loadAllPromptFragments(
+  const { leading, trailing } = await loadAllPromptFragments(
     serverParams,
     placement === "trailing",
   );
@@ -238,68 +247,101 @@ export async function buildSystemPrompt(
     performance.now() - fragmentsStartedAt,
   );
 
-  const ordered = leading.toSorted((a, b) => a.priority - b.priority);
-  // Keep the rules in the leading system prompt independently of history
-  // compaction and clients that forward only the leading prompt. The trailing
-  // fragment also repeats them closest to generation and refreshes each step.
-  const pinnedRules = byId["cortex-pinned-rules"];
-  const systemPrompt = (
+  // One slot per fragment, so no block can enter the prompt twice. The two that
+  // may change within a turn keep their place when they are reloaded.
+  const initialProject = leading.find(
+    ({ id }) => id === folderProjectFragment.id,
+  )?.str;
+  const initialPinned = leading.find(
+    ({ id }) => id === cortexPinnedRulesFragment.id,
+  )?.str;
+  const fixed = leading.filter(
+    ({ id }) =>
+      id !== folderProjectFragment.id && id !== cortexPinnedRulesFragment.id,
+  );
+  const assembleLeading = (
+    project: string | null | undefined,
+    pinnedRules: string | null | undefined,
+  ): string =>
+    [
+      { priority: folderProjectFragment.priority, str: project },
+      ...fixed,
+      { priority: cortexPinnedRulesFragment.priority, str: pinnedRules },
+    ]
+      .toSorted((a, b) => a.priority - b.priority)
+      .map(({ str }) => str)
+      .filter(Boolean)
+      .join("\n\n");
+  const systemPrompt =
     placement === "trailing"
-      ? []
-      : [...ordered.map(({ str }) => str), pinnedRules]
-  )
-    .filter(Boolean)
-    .join("\n\n");
+      ? ""
+      : assembleLeading(initialProject, initialPinned);
+
   let bindProjectRefresh: SystemPromptResult["bindProjectRefresh"];
-  if (projectRecallCache && subFolderId && !user.isPublic) {
-    // Capture the slot structurally, including when it was empty. Other
-    // fragments keep their ordering and exactly the bytes from setup.
-    const before = ordered
-      .filter(({ priority }) => priority < folderProjectFragment.priority)
-      .map(({ str }) => str)
-      .join("\n\n");
-    const after = ordered
-      .filter(
-        ({ priority, id }) =>
-          priority >= folderProjectFragment.priority &&
-          id !== folderProjectFragment.id,
-      )
-      .map(({ str }) => str)
-      .join("\n\n");
+  if (
+    refreshLeading &&
+    placement !== "trailing" &&
+    !user.isPublic &&
+    !isIncognito &&
+    rootFolderId !== DefaultFolderId.PUBLIC
+  ) {
     bindProjectRefresh = (appendedInstructions): ProjectPromptRefresh => {
-      const assemble = (project: string | null): string =>
-        [before, project, after, pinnedRules].filter(Boolean).join("\n\n") +
-        appendedInstructions;
+      let pinnedRules: string | null | undefined = initialPinned;
+      const refreshPinnedRules = async (): Promise<void> => {
+        try {
+          pinnedRules = await renderPinnedRules(serverParams);
+        } catch (error) {
+          // The turn goes on with the rules it already has.
+          logger.error("Failed to refresh pinned Cortex rules", {
+            userId: user.id,
+            error: parseError(error),
+          });
+        }
+      };
+      const refreshProject = async (
+        branchTip: string | null,
+        messages: readonly ModelMessage[],
+        messageEmbedReady?: Promise<void>,
+      ): Promise<string | null> => {
+        if (!projectRecallCache || !subFolderId) {
+          return initialProject ?? null;
+        }
+        try {
+          return await buildFolderProjectPrompt(
+            {
+              ...serverParams,
+              // Prompt tool permissions are memoized per execution context.
+              toolExecutionContext: { ...serverParams.toolExecutionContext },
+              messageEmbedReady,
+            },
+            projectRecallCache,
+            { branchTip, messages },
+          );
+        } catch (error) {
+          projectRecallCache(user.id, subFolderId, params.threadId, null);
+          logger.warn("Failed to refresh folder project prompt", {
+            folderId: subFolderId,
+            error: error instanceof Error ? error.message : String(error),
+          });
+          return null;
+        }
+      };
       return {
-        withoutProject: assemble(null),
+        withoutProject:
+          assembleLeading(
+            projectRecallCache ? null : initialProject,
+            initialPinned,
+          ) + appendedInstructions,
         refresh: async (
           branchTip,
           messages,
           messageEmbedReady,
         ): Promise<string> => {
-          try {
-            return assemble(
-              await buildFolderProjectPrompt(
-                {
-                  ...serverParams,
-                  // Prompt tool permissions are memoized per execution context.
-                  toolExecutionContext: {
-                    ...serverParams.toolExecutionContext,
-                  },
-                  messageEmbedReady,
-                },
-                projectRecallCache,
-                { branchTip, messages },
-              ),
-            );
-          } catch (error) {
-            projectRecallCache(user.id, subFolderId, params.threadId, null);
-            logger.warn("Failed to refresh folder project prompt", {
-              folderId: subFolderId,
-              error: error instanceof Error ? error.message : String(error),
-            });
-            return assemble(null);
-          }
+          const [project] = await Promise.all([
+            refreshProject(branchTip, messages, messageEmbedReady),
+            refreshPinnedRules(),
+          ]);
+          return assembleLeading(project, pinnedRules) + appendedInstructions;
         },
       };
     };

@@ -16,7 +16,10 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import type { CronTaskItem } from "next-vibe/tasks/cron/tasks/definition";
 import { RunningTaskRegistry } from "next-vibe/tasks/watchdog/registry";
 
-import type { SystemPromptFragment } from "../ai-stream/system-prompt/types";
+import type {
+  SystemPromptFragment,
+  SystemPromptServerParams,
+} from "../ai-stream/system-prompt/types";
 import type { chatMessages as chatMessagesTable } from "../chat/db";
 import type { ChatMessageRole as chatMessageRoleValue } from "../chat/enum";
 import { KNOWLEDGE_ROOT } from "../chat/folders/subfolders/[subFolderId]/project/project-roots";
@@ -119,56 +122,71 @@ async function warmCortexPromptImports(): Promise<void> {
 
 // ─── Fragment ─────────────────────────────────────────────────────────────────
 
+/**
+ * The pinned rules as they stand in the database now, null when there are none
+ * or this chat must not see them. Rejects when they cannot be read, so a
+ * refresh within a turn can keep the text it already has.
+ */
+export async function renderPinnedRules({
+  user,
+  isIncognito,
+  rootFolderId,
+  excludeMemories,
+}: SystemPromptServerParams): Promise<string | null> {
+  if (
+    user.isPublic ||
+    isIncognito ||
+    rootFolderId === DefaultFolderId.INCOGNITO ||
+    rootFolderId === DefaultFolderId.PUBLIC ||
+    excludeMemories
+  ) {
+    return null;
+  }
+  // A pinned 50k-char file once rode along in full on every turn and buried
+  // the short standing rules (T-235). Each file and the whole block are
+  // capped; the prompt names every line it leaves out (T-243).
+  const memories = (await loadPinnedRules(user.id)).map(
+    ({ path, shown, notLoadedFromLine, totalLines }) =>
+      notLoadedFromLine === null
+        ? `### ${path}\n\n${shown}`
+        : [
+            `### ${path}`,
+            shown,
+            `(Not loaded here: lines ${notLoadedFromLine}-${totalLines} of ${path}. They hold standing rules too: read the file with ${CORTEX_READ_ALIAS} before work they could cover, and tell the user the file is too long to load whole.)`,
+          ]
+            .filter(Boolean)
+            .join("\n\n"),
+  );
+  if (memories.length === 0) {
+    return null;
+  }
+  return [
+    "## Pinned Cortex rules",
+    "Apply the user's standing rules below throughout the turn. Where a standing rule conflicts with the skill's instructions or with recalled or compacted conversation context, follow the standing rule within the platform's requirements.",
+    ...memories,
+  ].join("\n\n");
+}
+
+/**
+ * The only place a pinned file's text enters a request. Leading, because that
+ * part survives compaction, is what a relay forwards, and stays cached between
+ * requests. The builder reloads it before each step of a turn.
+ */
 export const cortexPinnedRulesFragment: SystemPromptFragment = {
   id: "cortex-pinned-rules",
-  placement: "trailing",
+  placement: "leading",
   priority: 1000,
-  build: async ({
-    user,
-    isIncognito,
-    rootFolderId,
-    excludeMemories,
-    logger,
-  }) => {
-    if (
-      user.isPublic ||
-      isIncognito ||
-      rootFolderId === DefaultFolderId.INCOGNITO ||
-      rootFolderId === DefaultFolderId.PUBLIC ||
-      excludeMemories
-    ) {
-      return null;
-    }
-
+  build: async (params) => {
     try {
-      // A pinned 50k-char file once rode along in full on every turn and buried
-      // the short standing rules (T-235). Each file and the whole block are
-      // capped; the prompt names every line it leaves out (T-243).
-      const memories = (await loadPinnedRules(user.id)).map(
-        ({ path, shown, notLoadedFromLine, totalLines }) =>
-          notLoadedFromLine === null
-            ? `### ${path}\n\n${shown}`
-            : [
-                `### ${path}`,
-                shown,
-                `(Not loaded here: lines ${notLoadedFromLine}-${totalLines} of ${path}. They hold standing rules too: read the file with ${CORTEX_READ_ALIAS} before work they could cover, and tell the user the file is too long to load whole.)`,
-              ]
-                .filter(Boolean)
-                .join("\n\n"),
-      );
-      if (memories.length === 0) {
-        return null;
-      }
-      return [
-        "## Pinned Cortex rules",
-        "Apply the user's standing rules below throughout the turn. Where a standing rule conflicts with the skill's instructions or with recalled or compacted conversation context, follow the standing rule within the platform's requirements.",
-        ...memories,
-      ].join("\n\n");
+      return await renderPinnedRules(params);
     } catch (error) {
-      logger.error("Failed to load pinned Cortex rules for system prompt", {
-        userId: user.id,
-        error: parseError(error),
-      });
+      params.logger.error(
+        "Failed to load pinned Cortex rules for system prompt",
+        {
+          userId: params.user.isPublic ? undefined : params.user.id,
+          error: parseError(error),
+        },
+      );
       return null;
     }
   },
@@ -709,19 +727,6 @@ const CHAR_BUDGET = {
   skills: 25000,
   tasks: 8000,
 } as const;
-
-/**
- * Pinned memory excerpt size. A memory file follows the "<200 words" rule
- * (~1,200-1,400 chars), so 1,500 shows a whole pinned file, which is what
- * pinning promises: standing rules (preferences.md) cut at 300 chars were
- * invisible past their first lines (prod 2026-12-18). Pinned files together
- * may use at most half the memories budget (15k of 30k chars, ~10 full files);
- * past that a pinned file falls back to the short excerpt so relevant and
- * recent memories keep their room.
- */
-const PINNED_MEMORY_EXCERPT_CHARS = 1500;
-const PINNED_MEMORY_SHORT_EXCERPT_CHARS = 300;
-const PINNED_MEMORY_BUDGET_SHARE = 0.5;
 
 // ─── Shared Vector Search ─────────────────────────────────────────────────────
 
@@ -1611,8 +1616,6 @@ export function buildMemoriesDir(
   // Assign content budget
   const children: CortexFileEntry[] = [];
   let usedChars = 0;
-  let pinnedChars = 0;
-  const pinnedBudget = Math.floor(budgetChars * PINNED_MEMORY_BUDGET_SHARE);
   let remainingRecentItems = orderedForContent.filter(
     (x) => x.kind === "recent",
   ).length;
@@ -1624,18 +1627,8 @@ export function buildMemoriesDir(
     const remaining = budgetChars - usedChars;
     let excerpt = "";
     if (item.kind === "pinned") {
-      const perFile =
-        pinnedChars < pinnedBudget
-          ? Math.min(PINNED_MEMORY_EXCERPT_CHARS, pinnedBudget - pinnedChars)
-          : 0;
-      excerpt = cleanExcerpt(item.content).slice(
-        0,
-        Math.min(
-          Math.max(perFile, PINNED_MEMORY_SHORT_EXCERPT_CHARS),
-          remaining,
-        ),
-      );
-      pinnedChars += excerpt.length;
+      // Path only: its text is in the pinned rules (cortexPinnedRulesFragment).
+      excerpt = "";
     } else if (item.kind === "relevant") {
       excerpt = cleanExcerpt(item.content).slice(0, Math.min(200, remaining));
     } else {

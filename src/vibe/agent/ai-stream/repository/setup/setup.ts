@@ -1532,6 +1532,11 @@ async function prepareAiStream(
   if (!remotePromptResult.success) {
     return remotePromptResult;
   }
+  // A prompt taken over from the remote instance is not rebuilt from this one.
+  const bindProjectRefresh =
+    remotePromptResult.data === initialPrompt.systemPrompt
+      ? initialPrompt.bindProjectRefresh
+      : undefined;
   builtSystemPrompt = remotePromptResult.data;
 
   logger.debug("System prompt built", {
@@ -1796,7 +1801,7 @@ async function prepareAiStream(
         toolExecutionContext,
       });
 
-  systemPromptParams.projectPromptRefresh = initialPrompt.bindProjectRefresh?.(
+  systemPromptParams.projectPromptRefresh = bindProjectRefresh?.(
     updatedSystemPrompt.slice(builtSystemPrompt.length),
   );
 
