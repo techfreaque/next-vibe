@@ -10,6 +10,8 @@ import { drainHandoffTaskId, parkDrainHandoff } from "../../agent/ai-stream/repo
 import { chatMessages, chatThreads } from "../../agent/chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../agent/chat/enum";
 import { DefaultFolderId } from "../../core/execution-context";
+import { drainBackgroundWork } from "../../core/utils/background-work";
+import * as drain from "../../platforms/web/drain";
 import { defaultLocale } from "../../core/i18n/core/config";
 import { ErrorResponseTypes, fail, success } from "../../core/route/response.schema";
 import { db } from "../../database";
@@ -18,6 +20,7 @@ import { UserPermissionRole } from "../../identity/roles/enum";
 import { users } from "../../identity/user/db";
 import { createEndpointLogger } from "../../logger/server";
 import { cronTasks } from "../../tasks/cron/db";
+import { resolveTaskOwnerUser } from "../../tasks/cron/resolve-task-user";
 import { scopedTranslation } from "./i18n";
 import { RevivalRepository } from "./repository";
 
@@ -99,6 +102,14 @@ it("continues a parked tool batch once, using the existing leaf and remaining tu
     resume.resolve();
     await finish.promise;
     expect(errorLog).not.toHaveBeenCalled();
+    // The refusal ends the reply the person was reading: it stays in the thread.
+    const cards = await db
+      .select({ type: chatMessages.errorType, metadata: chatMessages.metadata })
+      .from(chatMessages)
+      .where(eq(chatMessages.parentId, leafMessageId));
+    expect(cards).toHaveLength(1);
+    expect(cards[0]?.type).toBe("402");
+    expect(cards[0]?.metadata?.streamError?.status).toBe(402);
     const [settled] = await db.select({ state: chatThreads.streamingState, claim: chatThreads.streamingRunId })
       .from(chatThreads).where(eq(chatThreads.id, threadId));
     expect(settled).toEqual({ state: ThreadStreamingState.IDLE, claim: null });
@@ -108,6 +119,55 @@ it("continues a parked tool batch once, using the existing leaf and remaining tu
     fire.mockRestore();
     emit.mockRestore();
     await db.delete(cronTasks).where(eq(cronTasks.id, resumeTaskId));
+    await db.delete(chatThreads).where(eq(chatThreads.id, threadId));
+  }
+});
+
+it("takes an announced checkpoint over at once, never on the draining node", async () => {
+  const threadId = crypto.randomUUID();
+  const leafMessageId = crypto.randomUUID();
+  const runId = crypto.randomUUID();
+  const taskId = drainHandoffTaskId(runId);
+  const draining = spyOn(drain, "isDrainRequested").mockReturnValue(true);
+  const fire = spyOn(revival, "fireWakeUpRevival").mockResolvedValue(
+    fail({ message: t("errors.modelNotResolved"), errorType: ErrorResponseTypes.PAYMENT_REQUIRED }),
+  );
+  const emit = spyOn(revival, "emitStreamFinished").mockResolvedValue({ delivered: false, relayed: false, dropped: true });
+  try {
+    await db.insert(chatThreads).values({
+      id: threadId, title: "Announced drain fixture", userId: owner.id,
+      rootFolderId: DefaultFolderId.PRIVATE,
+      streamingState: ThreadStreamingState.STREAMING, streamingRunId: runId,
+    });
+    await db.insert(chatMessages).values({
+      id: leafMessageId, threadId, authorId: owner.id, role: ChatMessageRole.TOOL,
+      metadata: { toolCall: { toolCallId: "completed", toolName: "cortex-read", args: {}, status: "completed" } },
+    });
+    await parkDrainHandoff({
+      threadId, userId: owner.id, modelId: model, skillId: "default", leafMessageId,
+      drainHandoff: { runId, remainingSteps: 3, remainingCredits: 0 },
+    });
+    await RevivalRepository.resumeAnnouncedDrainHandoff(taskId, logger);
+    expect(fire).not.toHaveBeenCalled();
+    draining.mockReturnValue(false);
+    // Creates the fixture account's lead once, before the two contenders race.
+    await resolveTaskOwnerUser({ type: "user", userId: owner.id }, defaultLocale, logger);
+    await Promise.all([0, 1].map(() => RevivalRepository.resumeAnnouncedDrainHandoff(taskId, logger)));
+    expect(await drainBackgroundWork(10_000)).toBe(true);
+    expect(fire).toHaveBeenCalledTimes(1);
+    expect(fire.mock.calls[0]?.[0]).toMatchObject({ explicitParentMessageId: leafMessageId, turnStepLimitOverride: 3 });
+    // The cron fallback finds the checkpoint taken.
+    const late = await RevivalRepository.resume(
+      { threadId, drainHandoff: { runId, remainingSteps: 3, remainingCredits: 0 }, resumeTaskId: taskId, subAgentDepth: 0 },
+      owner, defaultLocale, logger, t, new AbortController().signal, 0,
+    );
+    expect(late.success && late.data.resumed).toBe(false);
+    expect(fire).toHaveBeenCalledTimes(1);
+  } finally {
+    draining.mockRestore();
+    fire.mockRestore();
+    emit.mockRestore();
+    await db.delete(cronTasks).where(eq(cronTasks.id, taskId));
     await db.delete(chatThreads).where(eq(chatThreads.id, threadId));
   }
 });

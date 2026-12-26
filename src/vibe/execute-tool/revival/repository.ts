@@ -4,6 +4,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 
 import type { ChatModelId } from "../../agent/ai-stream/models";
+import { buildSseMessageRow } from "../../agent/ai-stream/repository/core/db-writer/sse-row";
 import { resolveModelSkill } from "../../agent/ai-stream/repository/core/modality-resolver";
 import {
   claimRevivalSlot,
@@ -11,6 +12,7 @@ import {
   resetStreamingToIdle as resetStreamingToIdleShared,
 } from "../../agent/ai-stream/repository/core/stream";
 import { walkToLeafMessage } from "../../agent/ai-stream/repository/core/tree-walk";
+import { serializeError } from "../../agent/ai-stream/repository/errors/error-utils";
 import { trackActiveRun } from "../../agent/ai-stream/repository/loop/active-loops";
 import { drainHandoffTaskId } from "../../agent/ai-stream/repository/revival/drain-handoff";
 import {
@@ -25,14 +27,25 @@ import type { AiStreamT } from "../../agent/ai-stream/stream/i18n";
 import { scopedTranslation as aiStreamScopedTranslation } from "../../agent/ai-stream/stream/i18n";
 import { chatMessages, chatThreads, type ToolCall } from "../../agent/chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../agent/chat/enum";
-import { createMessagesEmitter } from "../../agent/chat/threads/[threadId]/messages/emitter";
+import {
+  creditRefusalAuthor,
+  creditRefusalIsPrivate,
+} from "../../agent/chat/threads/[threadId]/messages/credit-refusal";
+import {
+  createCreditRefusalEmitter,
+  createMessagesEmitter,
+} from "../../agent/chat/threads/[threadId]/messages/emitter";
+import { MessagesRepository } from "../../agent/chat/threads/[threadId]/messages/repository";
 import type { FavoriteConfig } from "../../agent/skills/favorites/db";
 import {
   buildFavoriteConfig,
   resolveFavoriteConfig,
 } from "../../agent/skills/favorites/repository";
-import type { CountryLanguage } from "../../core/i18n/core/config";
-import type { ResponseType } from "../../core/route/response.schema";
+import { type CountryLanguage, defaultLocale } from "../../core/i18n/core/config";
+import type {
+  ErrorResponseType,
+  ResponseType,
+} from "../../core/route/response.schema";
 import {
   ErrorResponseTypes,
   fail,
@@ -43,13 +56,19 @@ import { parseError } from "../../core/utils/parse-error";
 import { db } from "../../database";
 import type { JwtPayloadType } from "../../identity/auth/types";
 import type { EndpointLogger } from "../../logger/types";
+import { isDrainRequested } from "../../platforms/web/drain";
+import { dbUserIdToOwner } from "../../tasks/cron/db";
 import { CronTasksRepository } from "../../tasks/cron/repository";
+import { resolveTaskOwnerUser } from "../../tasks/cron/resolve-task-user";
 import {
   endpoints as revivalEndpoints,
   type RevivalRequestOutput,
   type RevivalResponseOutput,
 } from "./definition";
-import type { RevivalT } from "./i18n";
+import {
+  type RevivalT,
+  scopedTranslation as revivalScopedTranslation,
+} from "./i18n";
 import { recordedRevivalModel } from "./model-source";
 
 export class RevivalRepository {
@@ -380,6 +399,97 @@ export class RevivalRepository {
     }
   }
 
+  /**
+   * The wallet cannot pay for the rest of a parked turn. A turn that runs dry
+   * without a deploy stores that notice under its last tool result; the parked
+   * one ends the same way. A broadcast alone was gone on the next page load,
+   * leaving a reply that stops after a tool call (prod 2026-12-22, 12-25).
+   */
+  private static async storeRefusedContinuation(params: {
+    refusal: ErrorResponseType;
+    threadId: string;
+    rootFolderId: DefaultFolderId;
+    leafMessageId: string;
+    sequenceId: string | null;
+    user: JwtPayloadType;
+    logger: EndpointLogger;
+  }): Promise<void> {
+    const { refusal, threadId, rootFolderId, sequenceId, user, logger } =
+      params;
+    const { errorCode, errorKey } = refusal.errorType;
+    const card = {
+      threadId,
+      content: serializeError(refusal),
+      errorType: String(errorCode),
+      parentId: params.leafMessageId,
+      sequenceId,
+    };
+    const streamError = { key: errorKey, status: errorCode };
+    const messageId = crypto.randomUUID();
+    await MessagesRepository.createErrorMessage({
+      ...card,
+      messageId,
+      streamError,
+      user,
+      logger,
+    });
+    const isPrivate = creditRefusalIsPrivate(rootFolderId);
+    const createEmitter = isPrivate
+      ? createCreditRefusalEmitter
+      : createMessagesEmitter;
+    createEmitter(logger, user, { threadId, rootFolderId })("message-created", {
+      responseData: {
+        streamingState: ThreadStreamingState.IDLE,
+        messages: [
+          buildSseMessageRow({
+            ...card,
+            id: messageId,
+            role: ChatMessageRole.ERROR,
+            authorId: creditRefusalAuthor(user),
+            metadata: { streamError },
+          }),
+        ],
+      },
+    });
+  }
+
+  /**
+   * A draining node parked a chat turn: take it over now. Runs on every node
+   * that hears the announcement, whatever its cron runner does; the claim on
+   * the checkpoint lets exactly one of them (or the cron fallback) continue it.
+   */
+  static async resumeAnnouncedDrainHandoff(
+    taskId: string,
+    logger: EndpointLogger,
+  ): Promise<void> {
+    if (isDrainRequested()) {
+      return;
+    }
+    const task = await CronTasksRepository.findByIdTyped(
+      revivalEndpoints.POST,
+      taskId,
+    );
+    if (!task?.enabled || !task.userId || !task.taskInput.drainHandoff) {
+      return;
+    }
+    const owner = await resolveTaskOwnerUser(
+      dbUserIdToOwner(task.userId),
+      defaultLocale,
+      logger,
+    );
+    if (!owner) {
+      return;
+    }
+    const { t } = revivalScopedTranslation.scopedT(owner.locale);
+    await RevivalRepository.resumeDrainHandoff(
+      task.taskInput,
+      owner.user,
+      owner.locale,
+      logger,
+      t,
+    );
+  }
+
   private static async resumeDrainHandoff(
     data: RevivalRequestOutput,
     user: JwtPayloadType,
@@ -494,9 +604,16 @@ export class RevivalRepository {
                 ErrorResponseTypes.PAYMENT_REQUIRED.errorCode
               ) {
                 // AiStreamRepository.createAiStream already logged
-                // OperationalOutcome.AI_STREAM_HEADLESS_CREDIT_REFUSED (info)
-                // and broadcast the credit message to the thread via
-                // emitSetupError.
+                // OperationalOutcome.AI_STREAM_HEADLESS_CREDIT_REFUSED (info).
+                await RevivalRepository.storeRefusedContinuation({
+                  refusal: result,
+                  threadId,
+                  rootFolderId,
+                  leafMessageId,
+                  sequenceId: leaf.sequenceId,
+                  user,
+                  logger,
+                });
                 logger.debug(
                   "[Revival] Deploy drain continuation stopped: insufficient credits",
                   {

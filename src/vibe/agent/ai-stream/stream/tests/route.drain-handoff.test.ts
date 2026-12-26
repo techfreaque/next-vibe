@@ -41,6 +41,7 @@ import { ChatModelId, getChatModelById } from "../../models";
 import { AiStreamRepository } from "../../repository";
 import { activeAiWork } from "../../repository/loop/active-loops";
 import { drainHandoffTaskId } from "../../repository/revival/drain-handoff";
+import * as handoffSignal from "../../repository/revival/drain-handoff-signal";
 import { createE2ECreditUser } from "../../testing/e2e-credit-user";
 import { until } from "../../testing/e2e-chat";
 import { cacheDir, isFixtureReplayOnly } from "../../testing/fetch-cache";
@@ -119,6 +120,10 @@ if (peerTaskId) {
     let toolCalls = 0;
     let taskId: string | undefined;
     const requested = spyOn(drain, "isDrainRequested").mockReturnValue(false);
+    const announced = spyOn(
+      handoffSignal,
+      "announceDrainHandoff",
+    ).mockImplementation(() => undefined);
     try {
       mkdirSync(cacheDir(prefix), { recursive: true });
       // Reuse the existing synthetic two-request recording, with a private
@@ -198,6 +203,7 @@ if (peerTaskId) {
         },
         10_000,
       );
+      expect(announced.mock.calls.map(([id]) => id)).toEqual([taskId]);
       const [parkedFixture] = await db
         .select()
         .from(fixtures)
@@ -276,6 +282,7 @@ if (peerTaskId) {
     } finally {
       result.resolve("fixture tool result");
       requested.mockRestore();
+      announced.mockRestore();
       if (taskId) {
         await db.delete(cronTasks).where(eq(cronTasks.id, taskId));
       }

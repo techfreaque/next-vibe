@@ -32,6 +32,11 @@ import { REQUEST_ID_HEADER_NAME } from "@/env/constants";
 import { hostingAsnFromCache } from "@/leads/geo/asn/lookup";
 
 import {
+  DRAIN_HANDOFF_CHANNEL,
+  DRAIN_HANDOFF_EVENT,
+  drainHandoffSignalSchema,
+} from "../../agent/ai-stream/repository/revival/drain-handoff-signal";
+import {
   PUBLIC_BAN_REVOCATION_CHANNEL,
   PUBLIC_BAN_REVOCATION_EVENT,
   publicBanRevocationSchema,
@@ -2325,6 +2330,28 @@ export function startWebSocketServer(
     }
   });
 
+  adapter.subscribe(DRAIN_HANDOFF_CHANNEL, (event, data) => {
+    if (event !== DRAIN_HANDOFF_EVENT) {
+      return;
+    }
+    const signal = drainHandoffSignalSchema.safeParse(data.payload);
+    if (!signal.success) {
+      logger.error("Invalid drain handoff event", parseError(signal.error));
+      return;
+    }
+    const { taskId } = signal.data;
+    void import("../../execute-tool/revival/repository")
+      .then(({ RevivalRepository }) =>
+        RevivalRepository.resumeAnnouncedDrainHandoff(taskId, logger),
+      )
+      .catch((error: Error) => {
+        logger.error("Announced drain handoff could not be resumed", {
+          taskId,
+          error: parseError(error).message,
+        });
+      });
+  });
+
   // Replay state of channels that still have subscribers must not expire
   // (Redis TTL / in-memory sweep); the last unsubscribe touches it once more.
   const replayTouchTimer = setInterval(() => {
@@ -2411,6 +2438,7 @@ export function startWebSocketServer(
       clearInterval(replayTouchTimer);
       clearInterval(heartbeatTimer);
       adapter.unsubscribe(PUBLIC_BAN_REVOCATION_CHANNEL);
+      adapter.unsubscribe(DRAIN_HANDOFF_CHANNEL);
       clearLocalBroadcast();
       // Close every client socket with 1012 "Service Restart" + a reason
       // first, so the browser's "[WS Client] Connection lost" row says the

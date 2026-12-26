@@ -178,7 +178,8 @@ import { shouldDrainQueueAfterTurn } from "./intake/queue-action";
 import { type ActiveRunPhase, trackActiveRun } from "./loop/active-loops";
 import { StreamLoop } from "./loop/loop";
 import { runRelayBranch } from "./relay/caller";
-import { parkDrainHandoff } from "./revival/drain-handoff";
+import { drainHandoffTaskId, parkDrainHandoff } from "./revival/drain-handoff";
+import { announceDrainHandoff } from "./revival/drain-handoff-signal";
 import {
   emitStreamFinished,
   handleWakeUpRevivalBatch,
@@ -1837,8 +1838,11 @@ export class AiStreamRepository {
       // The initiating composer renders the synchronous 402 with its
       // recovery actions. Broadcasting it as a message creates a second
       // credit card in this thread and in every other open tab.
+      // A refused continuation of a parked turn ends a reply the person is
+      // reading: revival stores its card (storeRefusedContinuation).
       if (
         !setupResult.expected &&
+        !(drainRevivalRunId && isCreditRefusal) &&
         (!isPersonTurn ||
           !request ||
           cronTaskId ||
@@ -3351,6 +3355,10 @@ export class AiStreamRepository {
               user,
               resolvedRelayContext,
             });
+        // After this run's last event, so the peer's own events follow it.
+        if (handoffAt && ownerRunId) {
+          announceDrainHandoff(drainHandoffTaskId(ownerRunId), user, logger);
+        }
         if (abortReasonName === AbortReason.USER_CANCELLED) {
           logger.info("[Cancel] Stopped stream finalized", {
             threadId: threadResultThreadId,
