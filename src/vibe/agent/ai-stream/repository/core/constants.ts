@@ -27,25 +27,6 @@ export const COMPACT_TRIGGER = 32_000;
 export const CODING_COMPACT_TRIGGER = 200_000;
 
 /**
- * Compact trigger for long work outside the coding skills: the Hacker
- * variants of the companions and long-form fiction. One 12-18K-token reply
- * on top of a 15-20K fixed prompt already passes COMPACT_TRIGGER.
- *
- * Not CODING_COMPACT_TRIGGER, because the user pays for the longer prompt on
- * every step. Replayed on the prod ledger 2026-12-19..26 (per-request input,
- * cached and output tokens; about 60% of chat input is a cache hit and a cached
- * token costs 38% of a fresh one on the GLM route), against the 32K default:
- *
- * | trigger | compactions avoided | credits per conversation |
- * | ------- | ------------------- | ------------------------ |
- * | 48K     | 43-54%              | +7-13%                   |
- * | 64K     | 56-67%              | +10-24%                  |
- * | 100K    | 72-77%              | +19-49%                  |
- * | 200K    | 79-90%              | +31-111%                 |
- */
-export const LONG_WORK_COMPACT_TRIGGER = 64_000;
-
-/**
  * Maximum fraction of the model's context window allowed before compacting is forced.
  * Acts as a ceiling on the effective trigger: even if COMPACT_TRIGGER is set higher,
  * compacting will fire once input tokens reach this fraction of the model's context window.

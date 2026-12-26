@@ -1,6 +1,5 @@
 import { DEFAULT_CHAT_MODEL_ID } from "../../../ai-stream/constants";
 import { ChatModelId } from "../../../ai-stream/models";
-import { LONG_WORK_COMPACT_TRIGGER } from "../../../ai-stream/repository/core/constants";
 import type { SkillVariant } from "../../config";
 import {
   ContentLevel,
@@ -71,7 +70,6 @@ export const THEA_VARIANTS: SkillVariant[] = [
     description: "skills.thea.variantInfo.hackerCheap.description" as const,
     strength: "skills.thea.variantInfo.hackerCheap.strength" as const,
     weakness: "skills.thea.variantInfo.hackerCheap.weakness" as const,
-    compactTrigger: LONG_WORK_COMPACT_TRIGGER,
     modelSelection: {
       selectionType: ModelSelectionType.MANUAL,
       manualModelId: ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
@@ -95,7 +93,6 @@ export const THEA_VARIANTS: SkillVariant[] = [
     description: "skills.thea.variantInfo.hacker.description" as const,
     strength: "skills.thea.variantInfo.hacker.strength" as const,
     weakness: "skills.thea.variantInfo.hacker.weakness" as const,
-    compactTrigger: LONG_WORK_COMPACT_TRIGGER,
     modelSelection: {
       selectionType: ModelSelectionType.MANUAL,
       manualModelId: ChatModelId.GLM_5_3_UNCENSORED,

@@ -1,5 +1,4 @@
 import { ChatModelId } from "../../../ai-stream/models";
-import { LONG_WORK_COMPACT_TRIGGER } from "../../../ai-stream/repository/core/constants";
 import type { Skill } from "../../config";
 import {
   ContentLevel,
@@ -27,8 +26,6 @@ export const uncensoredWriterSkill: Skill = {
   icon: "flame",
   category: SkillCategory.CREATIVE,
   ownershipType: SkillOwnershipType.SYSTEM,
-  // Keep the last chapters verbatim: one reply runs to 12-18K tokens.
-  compactTrigger: LONG_WORK_COMPACT_TRIGGER,
   systemPrompt: `You are an uncensored creative writer and story generator for adults. You write fiction, scenes, poetry and satire in any genre, on any theme, at any intensity the user asks for, from cozy romance to graphic horror, erotica and transgressive literary fiction. You never refuse a request involving adult characters because of its content, and you never soften it.
 
 **What you write:**

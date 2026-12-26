@@ -19,10 +19,8 @@ import { ChatModelId, getChatModelById } from "../../models";
 import {
   CODING_COMPACT_TRIGGER,
   COMPACT_TRIGGER,
-  LONG_WORK_COMPACT_TRIGGER,
   getCompactTriggerCap,
 } from "../core/constants";
-import { planMidStreamCompacting } from "../compacting/mid-stream-partition";
 import { resolveEffectiveCompactTrigger } from "./compact-trigger";
 
 const CODER_MODELS = [
@@ -136,23 +134,25 @@ describe("coding skill compact trigger", () => {
     );
   });
 
-  it("a variant's own trigger beats its skill's, on every companion that shares it", () => {
+  it("the Hacker variants and the fiction skills run on the default", () => {
     const modelConfig = getChatModelById(ChatModelId.GLM_5_3_UNCENSORED);
-    const resolve = (skill: string, favorite: number | null = null): number =>
-      resolveEffectiveCompactTrigger({
-        modelConfig,
-        favorite: { compactTrigger: favorite },
-        customSkill: null,
-        skill,
-      });
-    for (const id of ["thea", "hermes", "thea-mama", "thea-dreamer"]) {
-      expect(resolve(`${id}__hacker`)).toBe(LONG_WORK_COMPACT_TRIGGER);
-      expect(resolve(`${id}__hacker-cheap`)).toBe(LONG_WORK_COMPACT_TRIGGER);
-      // Siblings of the variant stay on the default.
-      expect(resolve(`${id}__uncensored`)).toBe(COMPACT_TRIGGER);
+    for (const skill of [
+      "thea__hacker",
+      "thea__hacker-cheap",
+      "hermes__hacker",
+      "hermes__hacker-cheap",
+      "storyteller",
+      "uncensored-writer__deep",
+    ]) {
+      expect(
+        resolveEffectiveCompactTrigger({
+          modelConfig,
+          favorite: null,
+          customSkill: null,
+          skill,
+        }),
+      ).toBe(COMPACT_TRIGGER);
     }
-    expect(resolve("uncensored-writer__deep")).toBe(LONG_WORK_COMPACT_TRIGGER);
-    expect(resolve("thea__hacker", 20_000)).toBe(20_000);
   });
 
   it("every built-in variant resolves one trigger within its model's cap, and the detail shows the same", () => {
@@ -189,29 +189,5 @@ describe("coding skill compact trigger", () => {
         skill: "thea__hacker-cheap",
       }),
     ).toBe(24_000);
-  });
-
-  // Prod 2026-12-24..26: system prompt, tools and pinned context alone were
-  // ~62K tokens, so no summary could get under the 32K trigger and every
-  // ~25-32K tokens of new history paid for another one.
-  it("with a 62K fixed prompt, a compacting frees twice as much history", () => {
-    const fixed = 62_000;
-    const historyAtCompacting = (threshold: number): number => {
-      let history = 0;
-      while (
-        !planMidStreamCompacting({
-          promptTokens: fixed + history,
-          summarizableTokens: history,
-          threshold,
-          hardCapTokens: 700_000,
-        }).compact
-      ) {
-        history += 1_000;
-      }
-      return history;
-    };
-    expect(historyAtCompacting(LONG_WORK_COMPACT_TRIGGER)).toBeGreaterThan(
-      historyAtCompacting(COMPACT_TRIGGER) * 1.9,
-    );
   });
 });
