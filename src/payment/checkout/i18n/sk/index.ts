@@ -230,7 +230,7 @@ export const translations: typeof enTranslations = {
   },
   availability: {
     upiLabel: "UPI",
-    upiDescription: "Zaplatíš raz za {{days}} dní. Samo sa to neobnoví.",
+    upiDescription: "Zaplatíš raz za {{days}} dní. Samo sa to neobnoví. Platíš v rupiách podľa kurzu Whop.",
     upiUnavailable:
       "UPI funguje iba v Indii a pri mesačných plánoch. Vyber si iný spôsob platby.",
     cardRenewsDescription:

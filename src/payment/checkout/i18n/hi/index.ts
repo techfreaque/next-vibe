@@ -220,7 +220,7 @@ export const translations: typeof enTranslations = {
   },
   availability: {
     upiLabel: "UPI",
-    upiDescription: "{{days}} दिनों के लिए एक बार पेमेंट। अपने आप रिन्यू नहीं होता।",
+    upiDescription: "{{days}} दिनों के लिए एक बार पेमेंट। अपने आप रिन्यू नहीं होता। पेमेंट रुपये में, Whop के एक्सचेंज रेट पर।",
     upiUnavailable:
       "UPI सिर्फ़ भारत में और मासिक प्लान के लिए चलता है। पेमेंट का दूसरा तरीका चुनें।",
     cardRenewsDescription:

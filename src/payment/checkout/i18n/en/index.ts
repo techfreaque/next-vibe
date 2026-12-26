@@ -228,7 +228,7 @@ export const translations = {
   },
   availability: {
     upiLabel: "UPI",
-    upiDescription: "Paid once for {{days}} days. It doesn't renew by itself.",
+    upiDescription: "Paid once for {{days}} days. It doesn't renew by itself. You pay in rupees at Whop's exchange rate.",
     upiUnavailable:
       "UPI only works in India and for monthly plans. Pick another way to pay.",
     cardRenewsDescription:

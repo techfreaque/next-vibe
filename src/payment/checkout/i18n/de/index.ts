@@ -231,7 +231,7 @@ export const translations: typeof enTranslations = {
   availability: {
     upiLabel: "UPI",
     upiDescription:
-      "Einmal zahlen, {{days}} Tage nutzen. Verlängert sich nicht von selbst.",
+      "Einmal zahlen, {{days}} Tage nutzen. Verlängert sich nicht von selbst. Du zahlst in Rupien zum Wechselkurs von Whop.",
     upiUnavailable:
       "UPI gibt es nur in Indien und nur zum Monatspreis. Wähle eine andere Zahlungsart.",
     cardRenewsDescription:

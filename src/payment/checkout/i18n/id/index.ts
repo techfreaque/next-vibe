@@ -231,7 +231,7 @@ export const translations: typeof enTranslations = {
   availability: {
     upiLabel: "UPI",
     upiDescription:
-      "Sekali bayar untuk {{days}} hari. Tidak diperpanjang otomatis.",
+      "Sekali bayar untuk {{days}} hari. Tidak diperpanjang otomatis. Kamu membayar dalam rupee dengan kurs Whop.",
     upiUnavailable:
       "UPI hanya bisa dipakai di India dan untuk paket bulanan. Pilih cara bayar lain.",
     cardRenewsDescription:

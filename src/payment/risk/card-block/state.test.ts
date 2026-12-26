@@ -11,6 +11,7 @@ import {
   UserRole,
 } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { NextRequest } from "next-vibe/ui/lib/request";
 
 import {
   ApiVerificationDecision,
@@ -51,6 +52,7 @@ void mock.module("../card-identity/resolver", () => ({
 void mock.module("@/api-keys/unlock/review-mail", () => ({
   buildPersonReviewNoticeLines: mock(),
   loadCardPaymentDetails: mock(),
+  loadRecordedCardHolderNames: mock(),
   PERSON_NOTICE_CLOSING_LINES: 3,
   sendPersonReviewNotice: mock(),
   sendDecisionMail: mock<() => Promise<void>>().mockResolvedValue(),
@@ -239,6 +241,39 @@ test("subscription and credit-pack entry points return the typed refusal before 
       ),
     ).toMatchObject(blockedError);
   }
+});
+
+test("a blocked customer cannot pay a plan once with UPI either", async () => {
+  const { SubscriptionCheckoutRepository } =
+    await import("../../checkout/repository");
+  const { t: checkoutT } = checkoutTranslation.scopedT(defaultLocale);
+  const buyer = await account();
+  await state.setCardPaymentsBlock({
+    userId: buyer.id,
+    blocked: true,
+    reason: state.cardPaymentBlockReasons.protectiveRefund,
+    actorUserId: null,
+  });
+  // From India, where UPI is offered: only the hold can refuse this.
+  const request = new NextRequest("http://localhost/subscription/buy", {
+    headers: { "x-forwarded-for": "49.36.10.10" },
+  });
+  expect(
+    await SubscriptionCheckoutRepository.createCheckoutSession(
+      {
+        provider: PaymentProvider.WHOP,
+        planId: SubscriptionPlan.SUBSCRIPTION,
+        billingInterval: BillingInterval.MONTHLY,
+        prefillPaymentEmail: true,
+        payOnce: true,
+      },
+      buyer,
+      defaultLocale,
+      logger,
+      checkoutT,
+      request,
+    ),
+  ).toMatchObject(blockedError);
 });
 
 test("an approved API check does not clear a protective refund hold", async () => {

@@ -231,7 +231,7 @@ export const translations: typeof enTranslations = {
   availability: {
     upiLabel: "UPI",
     upiDescription:
-      "Un solo pagamento per {{days}} giorni. Non si rinnova da solo.",
+      "Un solo pagamento per {{days}} giorni. Non si rinnova da solo. Paghi in rupie al cambio di Whop.",
     upiUnavailable:
       "UPI funziona solo in India e per i piani mensili. Scegli un altro metodo di pagamento.",
     cardRenewsDescription:
