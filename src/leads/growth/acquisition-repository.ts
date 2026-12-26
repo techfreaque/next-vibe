@@ -127,6 +127,7 @@ function leadSources(
   leadCondition: SQL,
   includeChats = false,
   excludeFlaggedBots = true,
+  firstVisitScope: "per-lead" | "all-leads" = "per-lead",
 ): SQL {
   const firstChat = includeChats
     ? sql`least(j.first_chat_at, account_chat.first_chat_at, guest_chat.first_chat_at)`
@@ -144,7 +145,7 @@ function leadSources(
         u.created_at AS signed_up_at,
         first_visit.id IS NOT NULL AS observed,
         first_visit.source, first_visit.medium, first_visit.campaign, first_visit.referrer_host,
-        coalesce(credited.code, first_visit.ref_code, last_code.code, linked.code, l.referral_code) AS candidate_code
+        coalesce(credited.code, first_visit_code.code, last_code.code, linked.code, l.referral_code) AS candidate_code
       FROM leads l
       LEFT JOIN growth_journeys j ON j.lead_id = l.id
       LEFT JOIN (
@@ -162,13 +163,23 @@ function leadSources(
       LEFT JOIN referral_codes last_code ON last_code.code = j.last_ref_code
       LEFT JOIN user_referrals ur ON ur.referred_user_id = u.id
       LEFT JOIN referral_codes credited ON credited.id = ur.referral_code_id
-      LEFT JOIN LATERAL (
-        SELECT v.id, v.source, v.medium, v.campaign, v.referrer_host, r.code AS ref_code
-        FROM growth_visits v LEFT JOIN referral_codes r ON r.code = v.ref_code
-        WHERE v.lead_id = l.id
-        ORDER BY v.visited_at, v.id
-        LIMIT 1
-      ) first_visit ON true
+      ${
+        firstVisitScope === "all-leads"
+          ? sql`LEFT JOIN (
+            SELECT DISTINCT ON (v.lead_id)
+              v.lead_id, v.id, v.source, v.medium, v.campaign, v.referrer_host, v.ref_code
+            FROM growth_visits v
+            ORDER BY v.lead_id, v.visited_at, v.id
+          ) first_visit ON first_visit.lead_id = l.id`
+          : sql`LEFT JOIN LATERAL (
+            SELECT v.id, v.source, v.medium, v.campaign, v.referrer_host, v.ref_code
+            FROM growth_visits v
+            WHERE v.lead_id = l.id
+            ORDER BY v.visited_at, v.id
+            LIMIT 1
+          ) first_visit ON true`
+      }
+      LEFT JOIN referral_codes first_visit_code ON first_visit_code.code = first_visit.ref_code
       LEFT JOIN (
         SELECT DISTINCT ON (lr.lead_id) lr.lead_id, r.code
         FROM lead_referrals lr JOIN referral_codes r ON r.id = lr.referral_code_id
@@ -537,9 +548,11 @@ export class AcquisitionRepository {
   }
 
   static matchingLeadIds(filters: AcquisitionFilters): SQL {
+    // Select first visits in one ordered scan instead of probing the
+    // visits index for every lead in the drill-down.
     return sql`
       WITH acquired_users AS (${acquiredUsers})
-      SELECT id FROM (${leadSources(sql``)}) sources ${filterConditions(filters)}
+      SELECT id FROM (${leadSources(sql``, false, true, "all-leads")}) sources ${filterConditions(filters)}
     `;
   }
 

@@ -123,6 +123,22 @@ test("keeps measured referral visits, signup credit and paid activity separate",
     page: 1,
   });
   expect(searchReport.rows[0]).toMatchObject({ visits: 1, leads: 1, referrerHost: "google.at" });
+  const creatorMatches = await drizzle(pg).execute<{ id: string }>(
+    AcquisitionRepository.matchingLeadIds({
+      sourceType: AcquisitionSource.CREATOR,
+      refCode: "CREATOR",
+    }),
+  );
+  expect(new Set(creatorMatches.rows.map(({ id }) => id))).toEqual(
+    new Set([visitor, converted]),
+  );
+  const searchMatches = await drizzle(pg).execute<{ id: string }>(
+    AcquisitionRepository.matchingLeadIds({
+      sourceType: AcquisitionSource.SEARCH,
+      referrerHost: "www.google.at",
+    }),
+  );
+  expect(searchMatches.rows).toEqual([{ id: search }]);
   const referralTotals = await AcquisitionRepository.referralCodeSummary(["CREATOR"], "USD");
   expect(referralTotals.get("CREATOR")).toMatchObject({
     visits: 2, leads: 2, firstChats: 1, payers: 1, revenue: 20,
