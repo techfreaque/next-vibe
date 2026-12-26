@@ -34,6 +34,11 @@ export const translations: typeof enTranslations = {
         title: "Súbor sa nenašiel",
         description: "Požadovaný súbor sa nenašiel alebo k nemu nemáte prístup",
       },
+      linkExpired: {
+        title: "Platnosť odkazu vypršala",
+        description:
+          "Odkazy na súbory fungujú len pár hodín. Otvorte súbor znova z chatu, v ktorom sa nachádza.",
+      },
       server: {
         title: "Chyba servera",
         description: "Súbor sa nepodarilo načítať pre chybu servera",

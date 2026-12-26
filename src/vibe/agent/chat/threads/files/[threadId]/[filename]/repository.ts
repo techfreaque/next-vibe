@@ -19,6 +19,7 @@ import {
   fileResponseSecurityHeaders,
   type HandlerResponse,
 } from "next-vibe/core/route/response.schema";
+import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import {
@@ -60,6 +61,7 @@ import type { FileMetadata } from "../../../../storage/index";
 import { bufferStoredFile, getStorageAdapter } from "../../../../storage/index";
 import { readInlineThreadImage } from "../../../../storage/inline-image";
 import { storedFileMetadataSchema } from "../../../../storage/local-adapter";
+import { findOwnedStoredFile } from "../../../../storage/owner-index/index-store";
 import {
   logChatFilesystemReadFailure,
   logChatStorageReadFailure,
@@ -280,13 +282,53 @@ function isUserOpenedAttachmentDocument(request: Request): boolean {
   );
 }
 
+/**
+ * A signed file link opened as a page after it expired: the person gets a page
+ * that says so instead of a JSON error (prod tpWXuW0OebEvVB1r 2026-12-24:
+ * phones without our cookies opening a shared or saved link hours later).
+ */
+export function isExpiredAttachmentLinkNavigation(
+  denialCode: string,
+  request: Request,
+): boolean {
+  return (
+    denialCode === "attachment-signed-link-expired" &&
+    request.method === "GET" &&
+    request.headers.get("sec-fetch-mode") === "navigate" &&
+    request.headers.get("sec-fetch-dest") === "document" &&
+    !new URL(request.url).searchParams.has(DOWNLOAD_NAME_PARAM)
+  );
+}
+
 export function buildDeletedAttachmentNotFoundResponse(
   locale: CountryLanguage,
   t: ChatFileT,
 ): Response {
+  return attachmentNoticePage(locale, t, 404, {
+    title: t("get.errors.notFound.title"),
+    description: t("get.errors.notFound.description"),
+  });
+}
+
+export function buildExpiredAttachmentLinkResponse(
+  locale: CountryLanguage,
+  t: ChatFileT,
+): Response {
+  return attachmentNoticePage(locale, t, 403, {
+    title: t("get.errors.linkExpired.title"),
+    description: t("get.errors.linkExpired.description"),
+  });
+}
+
+function attachmentNoticePage(
+  locale: CountryLanguage,
+  t: ChatFileT,
+  status: 403 | 404,
+  text: { title: string; description: string },
+): Response {
   const lang = escapeHtml(locale.split("-")[0] ?? "en");
-  const title = escapeHtml(t("get.errors.notFound.title"));
-  const description = escapeHtml(t("get.errors.notFound.description"));
+  const title = escapeHtml(text.title);
+  const description = escapeHtml(text.description);
   const backLabel = escapeHtml(t("category"));
   const backHref = `/${escapeHtml(locale)}/threads`;
   const html = `<!doctype html>
@@ -313,7 +355,7 @@ export function buildDeletedAttachmentNotFoundResponse(
 </body>
 </html>`;
   return new Response(html, {
-    status: 404,
+    status,
     headers: {
       "Content-Type": "text/html; charset=utf-8",
       "Cache-Control": "private, no-store",
@@ -733,6 +775,14 @@ export class ChatFileRepository {
           };
         }
         if (!fileMetadata) {
+          const ownFile = await ChatFileRepository.findOwnFileElsewhere(
+            data,
+            user,
+            logger,
+          );
+          if (ownFile) {
+            return { source: ownFile };
+          }
           // Not a permission question: nothing exists under this thread id
           // (deleted file, wrong link, probe). Served as 404 like a denial.
           // Same-origin user-activated document navigations are handled by
@@ -1163,12 +1213,74 @@ export class ChatFileRepository {
       return { source: null, denialCode: "attachment-thread-check-failed" };
     }
 
-    return ChatFileRepository.sourceAfterAccess(
+    const lookup = await ChatFileRepository.sourceAfterAccess(
       data,
       fileMetadata,
       authorizedThread,
       logger,
     );
+    if (
+      !lookup.source &&
+      lookup.denialCode === "attachment-thread-has-no-matching-file"
+    ) {
+      const ownFile = await ChatFileRepository.findOwnFileElsewhere(
+        data,
+        user,
+        logger,
+      );
+      if (ownFile) {
+        return { source: ownFile };
+      }
+    }
+    return lookup;
+  }
+
+  /**
+   * The caller's own file under another thread id than the link names. Models
+   * join the file name of one stored file with the thread id of another when
+   * they write an image link (prod DijfGa0IbWgI1xun 2026-12-24: 26 broken
+   * images, the file sat in the same person's other thread). File ids are
+   * UUIDs, so the name alone identifies the file; only a file the caller owns
+   * is served, never one of another person.
+   */
+  private static async findOwnFileElsewhere(
+    data: ChatFileUrlVariablesOutput,
+    user: JwtPayloadType,
+    logger: EndpointLogger,
+  ): Promise<StoredFileSource | null> {
+    if (agentEnv.CHAT_STORAGE_TYPE === "filesystem") {
+      return null;
+    }
+    try {
+      const owned = await findOwnedStoredFile(data.filename, {
+        userId: user.isPublic ? null : user.id,
+        leadId: user.leadId ?? null,
+      });
+      if (!owned || owned.threadId === data.threadId) {
+        return null;
+      }
+      const deleted = await findDeletedThreadNamespaces(db, [owned.threadId]);
+      if (deleted.size > 0) {
+        return null;
+      }
+      const metadata = await ChatFileRepository.resolveFileMetadata(
+        owned.threadId,
+        owned.filename,
+        logger,
+        false,
+      );
+      if (!metadata || !isStorageFileOwner(metadata, user)) {
+        return null;
+      }
+      return {
+        threadId: owned.threadId,
+        filename: metadata.filename,
+        contentType: metadata.mimeType || "application/octet-stream",
+      };
+    } catch (error) {
+      logger.error("Own chat file lookup failed", parseError(error));
+      return null;
+    }
   }
 
   /**
@@ -1410,6 +1522,14 @@ export class ChatFileRepository {
         );
       }
       if (lookup.source === null) {
+        if (isExpiredAttachmentLinkNavigation(lookup.denialCode, request)) {
+          logger.info(OperationalOutcome.EXPIRED_ATTACHMENT_LINK_OPENED, {
+            storage: agentEnv.CHAT_STORAGE_TYPE,
+          });
+          return createStreamingResponse(
+            buildExpiredAttachmentLinkResponse(locale, t),
+          );
+        }
         if (lookup.refusal) {
           return lookup.refusal;
         }

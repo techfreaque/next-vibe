@@ -36,6 +36,11 @@ export const translations: typeof enTranslations = {
         description:
           "Die angeforderte Datei wurde nicht gefunden oder der Zugriff wurde verweigert",
       },
+      linkExpired: {
+        title: "Dieser Link ist abgelaufen",
+        description:
+          "Links zu Dateien gelten nur ein paar Stunden. Öffne die Datei noch einmal im Chat, aus dem sie stammt.",
+      },
       server: {
         title: "Serverfehler",
         description:

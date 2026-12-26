@@ -33,7 +33,12 @@ export const translations: typeof enTranslations = {
       notFound: {
         title: "El archivo no se encontró",
         description:
-          "No se encontró el archivo solicitado ni se denegó el acceso.",
+          "No se encontró el archivo solicitado o se denegó el acceso.",
+      },
+      linkExpired: {
+        title: "Este enlace ha caducado",
+        description:
+          "Los enlaces a archivos duran unas horas. Vuelve a abrir el archivo desde el chat donde está.",
       },
       server: {
         title: "Error del servidor",

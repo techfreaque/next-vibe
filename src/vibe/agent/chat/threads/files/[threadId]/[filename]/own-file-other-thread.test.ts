@@ -1,0 +1,142 @@
+/**
+ * A chat image link that joins one stored file's name with another thread's id
+ * still opens the caller's own file, and never another person's (prod
+ * DijfGa0IbWgI1xun 2026-12-24). Runs against the Atlas dev DB and storage.
+ */
+
+import {
+  afterAll,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  mock,
+  spyOn,
+} from "bun:test";
+import { DefaultFolderId } from "next-vibe/core/execution-context";
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { createEndpointLogger } from "next-vibe/logger/server";
+
+import { agentEnv } from "../../../../../env";
+import { getStorageAdapter } from "../../../../storage";
+import {
+  forgetStoredFileOwner,
+  recordStoredFileOwner,
+} from "../../../../storage/owner-index/index-store";
+import {
+  createE2EUser,
+  deleteE2EUser,
+  type E2EAccount,
+  type SeededFile,
+  seedThread,
+  seedThreadFile,
+  TINY_PNG,
+} from "../../../../testing/e2e-seed";
+import { ChatFileRepository } from "./repository";
+
+const logger = createEndpointLogger(false, defaultLocale);
+
+describe("own file named under another thread id", () => {
+  let owner: E2EAccount;
+  let stranger: E2EAccount;
+  let fileThreadId: string;
+  let otherThreadId: string;
+  let strangerThreadId: string;
+  let file: SeededFile;
+  const storageType = Object.getOwnPropertyDescriptor(
+    agentEnv,
+    "CHAT_STORAGE_TYPE",
+  );
+
+  beforeAll(async () => {
+    const run = crypto.randomUUID().slice(0, 8);
+    owner = await createE2EUser(`e2e-own-file-${run}@example.invalid`);
+    stranger = await createE2EUser(`e2e-own-file-b-${run}@example.invalid`);
+    const seed = (account: E2EAccount): Promise<string> =>
+      seedThread(account, {
+        rootFolderId: DefaultFolderId.PRIVATE,
+        title: `own file ${run}`,
+      });
+    fileThreadId = await seed(owner);
+    otherThreadId = await seed(owner);
+    strangerThreadId = await seed(stranger);
+    file = await seedThreadFile(owner, fileThreadId, {
+      name: "image.png",
+      mimeType: "image/png",
+      bytes: TINY_PNG,
+    });
+    // Object storage records the owner on upload; the dev adapter does not.
+    await recordStoredFileOwner({
+      id: file.fileId,
+      threadId: fileThreadId,
+      filename: file.filename,
+      uploadedBy: owner.user.id,
+    });
+    // The adapter is fixed now. Object storage resolves a file only under the
+    // thread that holds it.
+    spyOn(getStorageAdapter(), "getFileMetadata").mockImplementation(
+      (fileId, threadId) =>
+        Promise.resolve(
+          fileId === file.fileId && threadId === fileThreadId
+            ? {
+                id: file.fileId,
+                threadId: fileThreadId,
+                filename: file.filename,
+                originalFilename: file.name,
+                mimeType: file.mimeType,
+                size: file.bytes,
+                uploadedAt: new Date(),
+                uploadedBy: owner.user.id,
+              }
+            : null,
+        ),
+    );
+    Object.defineProperty(agentEnv, "CHAT_STORAGE_TYPE", {
+      ...storageType,
+      value: "s3",
+    });
+  });
+
+  afterAll(async () => {
+    mock.restore();
+    if (storageType) {
+      Object.defineProperty(agentEnv, "CHAT_STORAGE_TYPE", storageType);
+    }
+    await forgetStoredFileOwner({ id: file.fileId, threadId: fileThreadId });
+    await file.remove();
+    await deleteE2EUser(owner);
+    await deleteE2EUser(stranger);
+  });
+
+  it("serves it to its owner from the thread that holds it", async () => {
+    for (const threadId of [otherThreadId, crypto.randomUUID()]) {
+      expect(
+        await ChatFileRepository.getFileSource(
+          { threadId, filename: file.filename },
+          owner.user,
+          logger,
+          defaultLocale,
+        ),
+      ).toMatchObject({ threadId: fileThreadId, filename: file.filename });
+    }
+  });
+
+  it("refuses it to anyone else and refuses a name nobody stored", async () => {
+    expect(
+      await ChatFileRepository.getFileSource(
+        { threadId: strangerThreadId, filename: file.filename },
+        stranger.user,
+        logger,
+        defaultLocale,
+      ),
+    ).toBeNull();
+    expect(
+      await ChatFileRepository.getFileSource(
+        { threadId: otherThreadId, filename: `${crypto.randomUUID()}.png` },
+        owner.user,
+        logger,
+        defaultLocale,
+      ),
+    ).toBeNull();
+  });
+});

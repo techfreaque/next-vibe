@@ -34,6 +34,11 @@ export const translations: typeof enTranslations = {
         description:
           "Żądany plik nie został znaleziony lub dostęp został odmówiony",
       },
+      linkExpired: {
+        title: "Ten link wygasł",
+        description:
+          "Linki do plików działają przez kilka godzin. Otwórz plik ponownie z czatu, w którym się znajduje.",
+      },
       server: {
         title: "Błąd serwera",
         description: "Nie udało się pobrać pliku z powodu błędu serwera",

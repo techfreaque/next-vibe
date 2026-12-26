@@ -36,6 +36,11 @@ export const translations: typeof enTranslations = {
         description:
           "Le fichier demandé est introuvable ou l'accès a été refusé",
       },
+      linkExpired: {
+        title: "Ce lien a expiré",
+        description:
+          "Les liens vers les fichiers restent valables quelques heures. Rouvrez le fichier depuis la discussion où il se trouve.",
+      },
       server: {
         title: "Erreur serveur",
         description:

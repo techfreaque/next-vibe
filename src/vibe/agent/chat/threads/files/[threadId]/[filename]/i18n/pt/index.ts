@@ -35,6 +35,11 @@ export const translations: typeof enTranslations = {
         description:
           "O arquivo solicitado não foi encontrado ou o acesso foi negado",
       },
+      linkExpired: {
+        title: "Este link expirou",
+        description:
+          "Os links de arquivos valem por algumas horas. Abra o arquivo de novo pela conversa em que ele está.",
+      },
       server: {
         title: "Erro no servidor",
         description:

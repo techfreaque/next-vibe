@@ -6,7 +6,7 @@
 
 import "server-only";
 
-import { and, eq, inArray, or, type SQL } from "drizzle-orm";
+import { and, desc, eq, inArray, or, type SQL } from "drizzle-orm";
 import { db } from "next-vibe/database";
 
 import type { FileMetadata, StoredFileOwnerIndex } from "../index";
@@ -70,6 +70,36 @@ export async function listStoredFilesByOwner(owners: {
     .select()
     .from(storedFileOwners)
     .where(or(...filters));
+}
+
+/**
+ * The newest stored file with this exact name that the user or lead owns, in
+ * any namespace.
+ */
+export async function findOwnedStoredFile(
+  filename: string,
+  owner: { userId: string | null; leadId: string | null },
+): Promise<Pick<StoredFileOwner, "threadId" | "filename"> | null> {
+  const owners: SQL[] = [];
+  if (owner.userId) {
+    owners.push(eq(storedFileOwners.userId, owner.userId));
+  }
+  if (owner.leadId) {
+    owners.push(eq(storedFileOwners.leadId, owner.leadId));
+  }
+  if (owners.length === 0) {
+    return null;
+  }
+  const [file] = await db
+    .select({
+      threadId: storedFileOwners.threadId,
+      filename: storedFileOwners.filename,
+    })
+    .from(storedFileOwners)
+    .where(and(eq(storedFileOwners.filename, filename), or(...owners)))
+    .orderBy(desc(storedFileOwners.updatedAt))
+    .limit(1);
+  return file ?? null;
 }
 
 export const storedFileOwnerIndex: StoredFileOwnerIndex = {

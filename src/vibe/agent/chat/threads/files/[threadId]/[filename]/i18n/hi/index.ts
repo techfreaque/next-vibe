@@ -34,6 +34,10 @@ export const translations: typeof enTranslations = {
         title: "फ़ाइल नहीं मिली",
         description: "माँगी गई फ़ाइल नहीं मिली या एक्सेस मना है",
       },
+      linkExpired: {
+        title: "इस लिंक का समय खत्म हो गया है",
+        description: "फ़ाइल के लिंक कुछ घंटे ही चलते हैं। फ़ाइल को उसकी चैट से दोबारा खोलें।",
+      },
       server: {
         title: "सर्वर एरर",
         description: "सर्वर एरर की वजह से फ़ाइल नहीं मिली",

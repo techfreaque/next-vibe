@@ -34,6 +34,11 @@ export const translations: typeof enTranslations = {
         title: "Berkas tidak ditemukan",
         description: "Berkas yang diminta tidak ditemukan atau akses ditolak",
       },
+      linkExpired: {
+        title: "Tautan ini sudah kedaluwarsa",
+        description:
+          "Tautan berkas hanya berlaku beberapa jam. Buka lagi berkasnya dari obrolan asalnya.",
+      },
       server: {
         title: "Kesalahan server",
         description: "Gagal mengambil berkas karena kesalahan server",

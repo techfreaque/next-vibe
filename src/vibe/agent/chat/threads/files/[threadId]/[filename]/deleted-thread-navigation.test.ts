@@ -4,7 +4,9 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { scopedTranslation } from "./i18n";
 import {
   buildDeletedAttachmentNotFoundResponse,
+  buildExpiredAttachmentLinkResponse,
   isDeletedThreadImageLoad,
+  isExpiredAttachmentLinkNavigation,
   isExternalMissingAttachmentNavigation,
   isMissingAttachmentNavigation,
   isStaleDeletedAttachmentNavigation,
@@ -132,6 +134,32 @@ describe("deleted thread attachment document navigation", () => {
     expect(body).toContain(t("get.errors.notFound.title"));
     expect(body).toContain(t("get.errors.notFound.description"));
     expect(body).toContain(`href="/${defaultLocale}/threads"`);
+  });
+});
+
+describe("expired file links", () => {
+  it("gets a page when a person opens it, the plain refusal otherwise (prod tpWXuW0OebEvVB1r)", async () => {
+    const phone = navRequest({
+      headers: { "sec-fetch-site": "none", "sec-fetch-user": null },
+    });
+    const expired = "attachment-signed-link-expired";
+    expect(isExpiredAttachmentLinkNavigation(expired, phone)).toBe(true);
+    expect(
+      isExpiredAttachmentLinkNavigation("attachment-signed-link-invalid", phone),
+    ).toBe(false);
+    expect(
+      isExpiredAttachmentLinkNavigation(
+        expired,
+        navRequest({
+          headers: { "sec-fetch-dest": "image", "sec-fetch-mode": "no-cors" },
+        }),
+      ),
+    ).toBe(false);
+
+    const { t } = scopedTranslation.scopedT(defaultLocale);
+    const response = buildExpiredAttachmentLinkResponse(defaultLocale, t);
+    expect(response.status).toBe(403);
+    expect(await response.text()).toContain(t("get.errors.linkExpired.title"));
   });
 });
 
