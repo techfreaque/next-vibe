@@ -280,10 +280,6 @@ export function getFreeTierCreditRatio(apiProvider?: string): number {
  *   $0.072405 on Qwen 3.8 Flash attempts with no matching debit. Venice
  *   reported $0.204155 across 11 unledgered Abliterated Large Flash calls.
  *   The factors cover these costs in proportion to paid delivered usage.
- * - AI/ML API Claude 5.5 (the fallback after NanoGPT), every call through
- *   Dec 26: billed content-filter stops cost $0.456198 on $0.709664 of
- *   delivered Sonnet and $0.161796 on $0.317240 of delivered Opus. Sixteen
- *   NanoGPT receipts once booked here too (fixed Dec 22) are left out.
  * - NanoGPT Kimi K3.1 Pro TEE: its Dec 24 day total put $0.127440 on three
  *   cancelled calls, against $0.886600 of delivered usage that week.
  */
@@ -303,10 +299,6 @@ export const PROVIDER_FAILED_JOB_FACTORS: Readonly<
   },
   [ApiProvider.VENICE_AI]: {
     "abliteration-abliterated-model-large-flash-v2": 1.3,
-  },
-  [ApiProvider.AIMLAPI]: {
-    "anthropic/claude-opus-5.5": 1.52,
-    "anthropic/claude-sonnet-5.5": 1.65,
   },
 };
 
