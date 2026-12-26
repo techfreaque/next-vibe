@@ -45,7 +45,10 @@ beforeAll(async () => {
   await pg.exec(`
     CREATE TABLE users (id uuid PRIMARY KEY, email text, locale text);
     CREATE TABLE payment_protective_refund_cases (
-      id uuid PRIMARY KEY, user_id uuid, mail_claimed_at timestamptz, mail_sent_at timestamptz
+      id uuid PRIMARY KEY, user_id uuid, mail_claimed_at timestamptz, mail_sent_at timestamptz, completed_at timestamptz
+    );
+    CREATE TABLE payment_protective_refund_payments (
+      payment_transaction_id uuid PRIMARY KEY, case_id uuid, confirmed_amount_minor bigint, confirmed_currency text
     );
     CREATE TABLE payment_protective_refund_memberships (id uuid, case_id uuid, status text);
     INSERT INTO payment_protective_refund_memberships VALUES (gen_random_uuid(), '${caseId}', 'canceled');
@@ -120,4 +123,32 @@ it("records the platform mailer failure detail when the notice cannot be confirm
     nextMailResult = { ok: true, detail: "sent" };
     errorSpy.mockRestore();
   }
+});
+
+it("sends a notice the mailer deferred on the next run, once (prod v24dYPo_QMGalMbf)", async () => {
+  const { sendProtectiveRefundNotice, sendDeferredProtectiveRefundNotices } =
+    await import("./send-mail");
+  const deferredCase = crypto.randomUUID();
+  const uncertainCase = crypto.randomUUID();
+  await pg.exec(`
+    INSERT INTO payment_protective_refund_cases (id, user_id, completed_at) VALUES ('${deferredCase}', '${owner}', now());
+    INSERT INTO payment_protective_refund_cases (id, user_id, completed_at, mail_claimed_at) VALUES ('${uncertainCase}', '${owner}', now(), now());
+    INSERT INTO payment_protective_refund_payments VALUES (gen_random_uuid(), '${deferredCase}', 900, 'EUR');
+    INSERT INTO payment_protective_refund_payments VALUES (gen_random_uuid(), '${uncertainCase}', 900, 'EUR');
+  `);
+  messages.length = 0;
+  nextMailResult = { ok: false, detail: "next slot in 33 s", deferred: true };
+  expect(
+    await sendProtectiveRefundNotice(
+      deferredCase,
+      owner,
+      [{ amountMinor: 900, currency: "EUR" }],
+      logger,
+    ),
+  ).toBe("pending");
+  nextMailResult = { ok: true, detail: "sent" };
+  expect(await sendDeferredProtectiveRefundNotices(20, logger)).toBe(1);
+  expect(await sendDeferredProtectiveRefundNotices(20, logger)).toBe(0);
+  // One held attempt, one real one; the uncertain case is never sent again.
+  expect(messages).toHaveLength(2);
 });

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, isNotNull, isNull } from "drizzle-orm";
 import { coreClientEnv as envClient } from "next-vibe/core/env-client";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
@@ -14,7 +14,11 @@ import {
 } from "@/messenger/system-mailbox/platform-send";
 
 import { buildProtectiveRefundAppealPath } from "../appeal/constants";
-import { protectiveRefundCases, protectiveRefundMemberships } from "./db";
+import {
+  protectiveRefundCases,
+  protectiveRefundMemberships,
+  protectiveRefundPayments,
+} from "./db";
 import { ProtectiveRefundEmail, type RefundMailAmount } from "./email";
 import type { ProtectiveRefundResult } from "./engine";
 import { scopedTranslation } from "./i18n";
@@ -117,6 +121,17 @@ export async function sendProtectiveRefundNotice(
       logger,
       locale,
     );
+    if (result.deferred) {
+      // Nothing left the app (prod 2026-12-21 08:12: the sixth notice to one
+      // mail provider in a minute was held by the send pace and never sent).
+      // Give the claim back: the resume task sends the notice on its next run.
+      await db
+        .update(protectiveRefundCases)
+        .set({ mailClaimedAt: null })
+        .where(eq(protectiveRefundCases.id, caseId));
+      ownedNotice = null;
+      return "pending";
+    }
     if (!result.ok) {
       logger.error("Protective refund notice could not be confirmed", {
         caseId,
@@ -161,4 +176,50 @@ export async function maybeSendCompletedProtectiveRefund(
     await sendCaseOpsMail(caseId, notice, logger);
   }
   return notice;
+}
+
+/** Send the notices of finished cases that no run has sent yet (deferred). */
+export async function sendDeferredProtectiveRefundNotices(
+  limit: number,
+  logger: EndpointLogger,
+): Promise<number> {
+  const cases = await db
+    .select({
+      id: protectiveRefundCases.id,
+      userId: protectiveRefundCases.userId,
+    })
+    .from(protectiveRefundCases)
+    .where(
+      and(
+        isNotNull(protectiveRefundCases.completedAt),
+        isNotNull(protectiveRefundCases.userId),
+        isNull(protectiveRefundCases.mailClaimedAt),
+        isNull(protectiveRefundCases.mailSentAt),
+      ),
+    )
+    .orderBy(asc(protectiveRefundCases.completedAt))
+    .limit(limit);
+  let sent = 0;
+  for (const { id, userId } of cases) {
+    if (!userId) {
+      continue;
+    }
+    const payments = await db
+      .select({
+        amountMinor: protectiveRefundPayments.confirmedAmountMinor,
+        currency: protectiveRefundPayments.confirmedCurrency,
+      })
+      .from(protectiveRefundPayments)
+      .where(eq(protectiveRefundPayments.caseId, id));
+    const refunds = payments.flatMap(({ amountMinor, currency }) =>
+      amountMinor && currency ? [{ amountMinor, currency }] : [],
+    );
+    if (
+      refunds.length === payments.length &&
+      (await sendProtectiveRefundNotice(id, userId, refunds, logger)) === "sent"
+    ) {
+      sent += 1;
+    }
+  }
+  return sent;
 }

@@ -37,6 +37,9 @@ export type PlatformMailInput = {
 export interface PlatformMailResult {
   ok: boolean;
   detail: string;
+  /** Held by the send pace or refused with a 4xx reply: nothing was accepted,
+   * so the caller may send the same mail again on a later run. */
+  deferred?: true;
   messageId?: string | undefined;
   sentCopy?: { accountId: string; raw: Buffer };
 }
@@ -79,7 +82,13 @@ export async function sendViaPlatformMailer(
     locale,
   );
   if (!result.success) {
-    return { ok: false, detail: result.message };
+    const { SmtpRepository } =
+      await import("../providers/email/smtp-client/repository");
+    return {
+      ok: false,
+      detail: result.message,
+      ...(SmtpRepository.isDeferredFailure(result) && { deferred: true }),
+    };
   }
   const { accountId, messageId, sentCopy } = result.data.result;
   return {

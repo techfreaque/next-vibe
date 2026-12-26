@@ -6,6 +6,7 @@
  * pack), then resends refunds the provider refused for lack of merchant
  * balance (payment marker `awaiting_balance`); a confirmed refund revokes
  * its credits and, once the whole case is refunded, the notice goes out.
+ * Last, notices the mailer deferred on an earlier run are sent.
  */
 
 import "server-only";
@@ -24,7 +25,10 @@ import {
   type ProtectiveRefundProvider,
   protectiveRefundProvider,
 } from "../providers";
-import { maybeSendCompletedProtectiveRefund } from "../send-mail";
+import {
+  maybeSendCompletedProtectiveRefund,
+  sendDeferredProtectiveRefundNotices,
+} from "../send-mail";
 import { checkUnusedPackCandidates } from "../unused-pack-check";
 import type {
   ProtectiveRefundResumeRequestOutput,
@@ -75,6 +79,10 @@ export class ProtectiveRefundResumeRepository {
           counts.noticesSent += 1;
         }
       }
+      counts.noticesSent += await sendDeferredProtectiveRefundNotices(
+        data.limit,
+        logger,
+      );
       return success(counts);
     } catch (error) {
       logger.error("Protective refund resume failed", parseError(error));
