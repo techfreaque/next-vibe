@@ -1115841,8 +1115841,8 @@
         "HOST_BOX_LABEL": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Name of the machine this instance runs on, as you would name it to its hosting vendor. Host CPU steal warnings are grouped per box and day under this name. Unset: the container hostname.",
-          "description": "Name of the machine this instance runs on, as you would name it to its hosting vendor. Host CPU steal warnings are grouped per box and day under this name. Unset: the container hostname.",
+          "label": "Name of the machine this instance runs on, as you would name it to its hosting vendor. Host CPU steal warnings are grouped per box and day under this name. In an HA pair HA_NODE names the box instead. Unset: the container hostname.",
+          "description": "Name of the machine this instance runs on, as you would name it to its hosting vendor. Host CPU steal warnings are grouped per box and day under this name. In an HA pair HA_NODE names the box instead. Unset: the container hostname.",
           "placeholder": "node-1",
           "columns": 12,
           "schema": {
