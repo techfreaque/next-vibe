@@ -77,7 +77,7 @@ const { GET } = createEndpoint({
         description: "inbox.fields.folder.description",
         options: MailListFolderOptions,
         columns: 12,
-        schema: z.enum(MailListFolder).default(MailListFolder.INBOX),
+        schema: z.enum(MailListFolder).optional(),
       }),
 
       messageId: requestField(scopedTranslation, {
