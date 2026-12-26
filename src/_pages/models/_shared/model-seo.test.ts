@@ -382,6 +382,7 @@ describe("fact sheets and trial links", () => {
   test("ties optional prices to the same provider as the reference turn", () => {
     const facts = factsOf(ChatModelId.CLAUDE_SONNET_5_5);
     const rows = buildFactRows(facts, "en-US");
+    expect(facts.priceApiProvider).toBe(ApiProvider.NANO_GPT);
     expect(facts.providers[0]).toBe(facts.priceProvider);
     expect(chatPlanPricing(facts, "en-US")?.footnote).toContain(
       "Cached input costs",

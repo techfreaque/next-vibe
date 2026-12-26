@@ -270,6 +270,10 @@ export function getFreeTierCreditRatio(apiProvider?: string): number {
  *   cost $0.038003 on top of $0.667198 of ledgered usage. On Dec 20,
  *   absorbed costs were $0.069795 on $0.686176 of ledgered usage. The
  *   1.15 factor covers that overhead at the observed credit funding mix.
+ * - NanoGPT Claude Sonnet 5.5: on Dec 24, cancellation and an unledgered
+ *   length finish cost $0.190470 against $1.047894 of paid delivery.
+ *   The 1.12 factor covers both at the observed paid credit mix, even if
+ *   the length finish still occurs. Compaction runs only when needed.
  */
 export const PROVIDER_FAILED_JOB_FACTORS: Readonly<
   Partial<Record<ApiProvider, Readonly<Record<string, number>>>>
@@ -278,6 +282,7 @@ export const PROVIDER_FAILED_JOB_FACTORS: Readonly<
     "x-ai/grok-4.7": 1.27,
   },
   [ApiProvider.NANO_GPT]: {
+    "anthropic/claude-sonnet-5.5": 1.12,
     "openai/gpt-6.1-terra": 1.15,
   },
 };

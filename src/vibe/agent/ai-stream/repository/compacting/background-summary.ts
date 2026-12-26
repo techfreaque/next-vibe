@@ -395,6 +395,10 @@ export function scheduleBackgroundSummary(
   if (
     params.modelConfig.apiProvider === ApiProvider.NATIVE_AGENT ||
     params.modelConfig.apiProvider === ApiProvider.CLAUDE_CODE ||
+    // NanoGPT billed an unused Claude summary on Dec 24 UTC. Start those
+    // summaries only when the next turn needs them, across the Claude family.
+    (params.modelConfig.apiProvider === ApiProvider.NANO_GPT &&
+      params.modelConfig.providerModel.startsWith("anthropic/claude-")) ||
     ("deferBackgroundSummary" in params.modelConfig &&
       params.modelConfig.deferBackgroundSummary === true) ||
     params.compactTrigger === Number.MAX_SAFE_INTEGER

@@ -6556,6 +6556,8 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         id: ChatModelId.CLAUDE_SONNET_5_5,
         apiProvider: ApiProvider.NANO_GPT,
         providerModel: "anthropic/claude-sonnet-5.5",
+        // Quote the serving route's price, including its failed-job factor.
+        preferred: true,
         creditCost: calculateCreditCost,
         inputTokenCost: 2, // updated: 2026-12-08 from nano-gpt-api
         outputTokenCost: 10, // updated: 2026-12-08 from nano-gpt-api

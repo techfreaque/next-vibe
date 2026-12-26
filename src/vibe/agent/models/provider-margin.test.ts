@@ -123,6 +123,34 @@ describe("provider net margin guard", () => {
 });
 
 describe("NanoGPT chat model net margin", () => {
+  it("covers Sonnet's remaining failed attempts after removing speculative summary spend", () => {
+    const sonnet = chatModelOptionsPool.find(
+      (option) =>
+        option.id === ChatModelId.CLAUDE_SONNET_5_5 &&
+        option.apiProvider === ApiProvider.NANO_GPT,
+    );
+    expect(sonnet).toBeDefined();
+    if (!sonnet) {
+      return;
+    }
+
+    // Attribute both Dec 24 attempts with no customer debit to paid usage.
+    const paidUsd = 1.0478942;
+    const remainingAbsorbedUsd = 0.086588 + 0.103882;
+    const credits = upstreamCostToCredits(paidUsd, sonnet);
+    const netMargin =
+      1 - (paidUsd + remainingAbsorbedUsd) / (credits * PAID_NET_CASH_PER_CREDIT_USD);
+    expect(netMargin).toBeGreaterThanOrEqual(TARGET_NET_MARGIN);
+
+    // The fallback prices all output, cache reads and both write durations.
+    const tariffUsd =
+      (5_000 * 2 + 2_000 * 10 + 2_000 * 0.1 + 2_000 * 2.5 + 1_000 * 4) /
+      1_000_000;
+    expect(calculateCreditCost(sonnet, 10_000, 2_000, 2_000, 3_000, 0, 1_000)).toBe(
+      upstreamCostToCredits(tariffUsd, sonnet),
+    );
+  });
+
   it("keeps Neon above target when compaction runs only on demand", () => {
     const neon = chatModelOptionsPool.find(
       (option) =>
