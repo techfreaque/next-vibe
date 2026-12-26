@@ -84,6 +84,7 @@ import {
   upstreamDisconnectCode,
   upstreamHttpAttempt,
 } from "../errors/error-utils";
+import { chatSamplingParams } from "../loop/helpers";
 import { readCacheUsage, TokenAccumulator } from "../loop/token-accumulator";
 import {
   boundCompactingCode,
@@ -426,7 +427,7 @@ export type CompactingLLMOutcome =
 
 /**
  * Run the summarization LLM stream shared by pre-stream and mid-stream
- * compacting: no system prompt, no tools, temperature 0.3 when supported,
+ * compacting: no system prompt, no tools, the model's own sampling,
  * hard timeout, text-delta accumulation with emitCompactingDelta, and on a
  * successful finish: usage-based credit accounting + emitCompactingDone.
  * All error/empty handling (emitCompactingFailed, emitError, aborts) stays
@@ -937,10 +938,9 @@ export async function runCompactingLLM(params: {
     unrefTimer(holdKeepAlive);
   }
 
-  const temperatureParam =
-    modelConfig?.features.supportsTemperature !== false
-      ? { temperature: 0.3 }
-      : {};
+  const temperatureParam = modelConfig
+    ? chatSamplingParams(modelConfig.features, 0.3)
+    : { temperature: 0.3 };
 
   const mediaListCallable = await threadMediaListCallable({
     isIncognito: params.isIncognito,

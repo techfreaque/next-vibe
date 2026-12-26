@@ -1701,8 +1701,7 @@ export class StreamLoop implements StreamLoopState {
     ctx.activeProviderRequestId = null;
     ctx.lastProviderErrorRecorded = false;
 
-    // The vendor's sampling (GLM 5, MiMo V2: a colder default made their
-    // reasoning loop); none for models that reject temperature.
+    // The vendor's published sampling; none for models that reject temperature.
     const temperatureParam = chatSamplingParams(modelConfig.features);
 
     this.lastPromptMessages = messages;

@@ -65,6 +65,9 @@ export interface ModelFeatures {
   /**
    * The vendor's published sampling for chat (model card or the official
    * generation_config). Unset: the loop's default temperature, no top_p.
+   * Sent on every route. Some hosts list neither parameter as supported and
+   * then sample with their own setting. An API caller's own values are used
+   * instead of these.
    */
   sampling?: ModelSampling;
 }
@@ -72,16 +75,155 @@ export interface ModelFeatures {
 export interface ModelSampling {
   temperature: number;
   topP?: number;
+  /** The vendor's page that names these values, and the day it was read. */
+  source: string;
+  checked: string;
 }
 
-/** GLM-5 family: zai-org/GLM-5 generation_config.json (temperature 1.0, top_p 0.95). */
-export const GLM_5_SAMPLING: ModelSampling = { temperature: 1, topP: 0.95 };
-
 /**
- * MiMo V2 family: XiaomiMiMo/MiMo-V2-Flash model card, chat and writing
- * (temperature 0.8, top_p 0.95; 0.3 is for agentic coding runs).
+ * Published chat sampling per model family, each from the vendor's model card
+ * or generation_config.json. Abliterated and fine-tuned models keep the values
+ * of the weights they were made from unless their own card names others.
  */
-export const MIMO_V2_SAMPLING: ModelSampling = { temperature: 0.8, topP: 0.95 };
+/** zai-org GLM 4.7, 5, 5.1, 5.2, 5.3 and 5.4. */
+export const GLM_5_SAMPLING: ModelSampling = {
+  temperature: 1,
+  topP: 0.95,
+  source:
+    "https://huggingface.co/zai-org/GLM-5.3/blob/main/generation_config.json",
+  checked: "2026-12-26",
+};
+/** zai-org/GLM-4.6: temperature 1.0, top_p only for coding evaluations. */
+export const GLM_4_6_SAMPLING: ModelSampling = {
+  temperature: 1,
+  source: "https://huggingface.co/zai-org/GLM-4.6",
+  checked: "2026-12-26",
+};
+/** XiaomiMiMo MiMo-V2.5 and V2.5-Pro cards; V2.6 lists the same on OpenRouter. */
+export const MIMO_V2_SAMPLING: ModelSampling = {
+  temperature: 1,
+  topP: 0.95,
+  source: "https://huggingface.co/XiaomiMiMo/MiMo-V2.5",
+  checked: "2026-12-26",
+};
+/** deepseek-ai DeepSeek-V4-Pro, V4-Flash, V4.1-Flash 1017 and 1214. */
+export const DEEPSEEK_V4_SAMPLING: ModelSampling = {
+  temperature: 1,
+  topP: 1,
+  source: "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214",
+  checked: "2026-12-26",
+};
+/** deepseek-ai/DeepSeek-V3.2. */
+export const DEEPSEEK_V3_2_SAMPLING: ModelSampling = {
+  temperature: 1,
+  topP: 0.95,
+  source: "https://huggingface.co/deepseek-ai/DeepSeek-V3.2",
+  checked: "2026-12-26",
+};
+/** deepseek-ai DeepSeek-V3.1, R1-0528 and the R1 distills. */
+export const DEEPSEEK_R1_SAMPLING: ModelSampling = {
+  temperature: 0.6,
+  topP: 0.95,
+  source:
+    "https://huggingface.co/deepseek-ai/DeepSeek-R1-0528/blob/main/generation_config.json",
+  checked: "2026-12-26",
+};
+/** moonshotai Kimi-K2.5, K2.6, K3 and K3.1-Pro in thinking mode. */
+export const KIMI_K3_SAMPLING: ModelSampling = {
+  temperature: 1,
+  topP: 0.95,
+  source: "https://huggingface.co/moonshotai/Kimi-K3.1-Pro",
+  checked: "2026-12-26",
+};
+/** moonshotai/Kimi-K2-Instruct-0905. */
+export const KIMI_K2_SAMPLING: ModelSampling = {
+  temperature: 0.6,
+  source: "https://huggingface.co/moonshotai/Kimi-K2-Instruct-0905",
+  checked: "2026-12-26",
+};
+/** moonshotai/Kimi-K2-Thinking. */
+export const KIMI_K2_THINKING_SAMPLING: ModelSampling = {
+  temperature: 1,
+  source: "https://huggingface.co/moonshotai/Kimi-K2-Thinking",
+  checked: "2026-12-26",
+};
+/** Qwen 3.8 and Qwen 4 open weights in thinking mode (their default). */
+export const QWEN_4_SAMPLING: ModelSampling = {
+  temperature: 1,
+  topP: 0.95,
+  source: "https://huggingface.co/Qwen/Qwen4-35B-A3B",
+  checked: "2026-12-26",
+};
+/** Qwen2.5-7B-Instruct and Qwen3-235B-A22B-Instruct-2507 (no thinking). */
+export const QWEN_INSTRUCT_SAMPLING: ModelSampling = {
+  temperature: 0.7,
+  topP: 0.8,
+  source: "https://huggingface.co/Qwen/Qwen3-235B-A22B-Instruct-2507",
+  checked: "2026-12-26",
+};
+/** MiniMaxAI MiniMax-M2.7, M3 and M3.1-Flash. */
+export const MINIMAX_M3_SAMPLING: ModelSampling = {
+  temperature: 1,
+  topP: 0.95,
+  source: "https://huggingface.co/MiniMaxAI/MiniMax-M3",
+  checked: "2026-12-26",
+};
+/** google gemma-4 instruction models. */
+export const GEMMA_4_SAMPLING: ModelSampling = {
+  temperature: 1,
+  topP: 0.95,
+  source: "https://huggingface.co/google/gemma-4-31B-it",
+  checked: "2026-12-26",
+};
+/** meta Muse Glimmer (defaults its OpenRouter listing publishes). */
+export const MUSE_GLIMMER_SAMPLING: ModelSampling = {
+  temperature: 1,
+  topP: 0.95,
+  source: "https://openrouter.ai/meta/muse-glimmer-1.5",
+  checked: "2026-12-26",
+};
+/** tencent Hy4 and Hy4-Flash. */
+export const HY_4_SAMPLING: ModelSampling = {
+  temperature: 0.9,
+  topP: 1,
+  source: "https://huggingface.co/tencent/Hy4",
+  checked: "2026-12-26",
+};
+/** NousResearch/Hermes-4-405B. */
+export const HERMES_4_SAMPLING: ModelSampling = {
+  temperature: 0.6,
+  topP: 0.95,
+  source: "https://huggingface.co/NousResearch/Hermes-4-405B",
+  checked: "2026-12-26",
+};
+/** PrimeIntellect/INTELLECT-4. */
+export const INTELLECT_4_SAMPLING: ModelSampling = {
+  temperature: 1,
+  topP: 0.95,
+  source: "https://huggingface.co/PrimeIntellect/INTELLECT-4",
+  checked: "2026-12-26",
+};
+/** inclusionAI/Ling-3.2-Flash. */
+export const LING_3_2_SAMPLING: ModelSampling = {
+  temperature: 1,
+  topP: 0.95,
+  source: "https://huggingface.co/inclusionAI/Ling-3.2-Flash",
+  checked: "2026-12-26",
+};
+/** xAI Grok 4.7 (defaults its OpenRouter listing publishes). */
+export const GROK_4_7_SAMPLING: ModelSampling = {
+  temperature: 0.7,
+  topP: 0.95,
+  source: "https://openrouter.ai/x-ai/grok-4.7",
+  checked: "2026-12-26",
+};
+/** OBLITERATUS/Kimi-K3.1-Pro-OBLITERATED names its own values. */
+export const KIMI_K3_1_OBLITERATUS_SAMPLING: ModelSampling = {
+  temperature: 0.95,
+  topP: 0.95,
+  source: "https://huggingface.co/OBLITERATUS/Kimi-K3.1-Pro-OBLITERATED",
+  checked: "2026-12-26",
+};
 
 /**
  * Model type discriminant - determines which interface the UI renders

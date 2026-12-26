@@ -8,10 +8,28 @@ import { ModelUtility } from "../models/enum";
 import {
   ApiProvider,
   calculateCreditCost,
+  DEEPSEEK_R1_SAMPLING,
+  DEEPSEEK_V3_2_SAMPLING,
+  DEEPSEEK_V4_SAMPLING,
   defaultFeatures,
+  GEMMA_4_SAMPLING,
+  GLM_4_6_SAMPLING,
   GLM_5_SAMPLING,
+  GROK_4_7_SAMPLING,
+  HERMES_4_SAMPLING,
+  HY_4_SAMPLING,
+  INTELLECT_4_SAMPLING,
+  KIMI_K2_SAMPLING,
+  KIMI_K2_THINKING_SAMPLING,
+  KIMI_K3_1_OBLITERATUS_SAMPLING,
+  KIMI_K3_SAMPLING,
+  LING_3_2_SAMPLING,
   MIMO_V2_SAMPLING,
+  MINIMAX_M3_SAMPLING,
   type ModelDefinition,
+  MUSE_GLIMMER_SAMPLING,
+  QWEN_4_SAMPLING,
+  QWEN_INSTRUCT_SAMPLING,
 } from "../models/models";
 import { ContentLevel, IntelligenceLevel } from "../skills/enum";
 
@@ -528,7 +546,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.QUICK,
     content: ContentLevel.UNCENSORED,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: GEMMA_4_SAMPLING,
+    },
     weaknesses: [ModelUtility.REASONING],
   },
   [ChatModelId.QWEN_3_6_PLUS_UNCENSORED]: {
@@ -636,7 +658,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     intelligence: IntelligenceLevel.QUICK,
     content: ContentLevel.UNCENSORED,
     uncensoredMethod: "abliterated",
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: GLM_5_SAMPLING,
+    },
     weaknesses: [ModelUtility.ANALYSIS],
   },
 
@@ -2637,7 +2663,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.BRILLIANT,
     content: ContentLevel.OPEN,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: KIMI_K3_SAMPLING,
+    },
   },
   [ChatModelId.KIMI_K2]: {
     enabled: false, // delisted: OpenRouter no longer lists "moonshotai/kimi-k2-0905" (verified 2026-11-26); page and stored picks resolve to the successor
@@ -2681,7 +2711,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.OPEN,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: KIMI_K2_SAMPLING,
+    },
   },
   [ChatModelId.KIMI_K2_5]: {
     name: "Kimi K2.5",
@@ -2725,7 +2759,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.BRILLIANT,
     content: ContentLevel.OPEN,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: KIMI_K3_SAMPLING,
+    },
   },
   [ChatModelId.KIMI_K2_THINKING]: {
     enabled: false, // delisted: OpenRouter no longer lists "moonshotai/kimi-k2-thinking" (verified 2026-11-26); page and stored picks resolve to the successor
@@ -2769,7 +2807,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.OPEN,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: KIMI_K2_THINKING_SAMPLING,
+    },
   },
 
   // eslint-disable-next-line i18next/no-literal-string
@@ -2813,7 +2855,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.BRILLIANT,
     content: ContentLevel.OPEN,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: GLM_5_SAMPLING,
+    },
   },
   [ChatModelId.GLM_5]: {
     name: "GLM-5",
@@ -2856,7 +2902,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.BRILLIANT,
     content: ContentLevel.OPEN,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: GLM_5_SAMPLING,
+    },
   },
   [ChatModelId.GLM_5_TURBO]: {
     name: "GLM-5 Turbo",
@@ -2942,7 +2992,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.OPEN,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: GLM_5_SAMPLING,
+    },
   },
   [ChatModelId.GLM_4_7_FLASH]: {
     name: "GLM 4.7 Flash",
@@ -2979,7 +3033,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.QUICK,
     content: ContentLevel.OPEN,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: GLM_5_SAMPLING,
+    },
   },
   [ChatModelId.GLM_4_5_AIR]: {
     name: "GLM 4.5 AIR",
@@ -3058,7 +3116,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.OPEN,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: GLM_4_6_SAMPLING,
+    },
   },
   [ChatModelId.GLM_4_5V]: {
     name: "GLM 4.5v",
@@ -3138,7 +3200,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.OPEN,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: MINIMAX_M3_SAMPLING,
+    },
   },
   [ChatModelId.MIMO_V2_PRO]: {
     enabled: false, // delisted: OpenRouter no longer lists "xiaomi/mimo-v2.5-pro" (verified 2026-11-26); page and stored picks resolve to the successor
@@ -3181,7 +3247,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.BRILLIANT,
     content: ContentLevel.OPEN,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: MIMO_V2_SAMPLING,
+    },
   },
   [ChatModelId.GEMINI_2_5_FLASH_LITE]: {
     name: "Gemini 2.5 Flash Lite",
@@ -3704,7 +3774,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.BRILLIANT,
     content: ContentLevel.OPEN,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: DEEPSEEK_V4_SAMPLING,
+    },
   },
   [ChatModelId.DEEPSEEK_V4_FLASH]: {
     name: "DeepSeek V4 Flash",
@@ -3746,7 +3820,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.OPEN,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: DEEPSEEK_V4_SAMPLING,
+    },
   },
   [ChatModelId.DEEPSEEK_V32]: {
     name: "DeepSeek V3.2",
@@ -3788,7 +3866,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.OPEN,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: DEEPSEEK_V3_2_SAMPLING,
+    },
   },
   [ChatModelId.DEEPSEEK_V31]: {
     name: "DeepSeek V3.1",
@@ -3825,7 +3907,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.OPEN,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: DEEPSEEK_R1_SAMPLING,
+    },
   },
   [ChatModelId.DEEPSEEK_R1]: {
     name: "DeepSeek R1",
@@ -3868,7 +3954,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.OPEN,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: DEEPSEEK_R1_SAMPLING,
+    },
   },
   [ChatModelId.QWEN3_235B_FREE]: {
     name: "Qwen3 235B",
@@ -3907,7 +3997,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.QUICK,
     content: ContentLevel.OPEN,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: QWEN_INSTRUCT_SAMPLING,
+    },
   },
   [ChatModelId.DEEPSEEK_R1_DISTILL]: {
     enabled: false, // delisted: OpenRouter lists no deepseek-r1-distill variant; the 32B Qwen distill is gone (verified 2026-11-11), r1-0528 is a different model, no honest price
@@ -3947,7 +4041,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.QUICK,
     content: ContentLevel.OPEN,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: DEEPSEEK_R1_SAMPLING,
+    },
   },
   [ChatModelId.QWEN_2_5_7B]: {
     enabled: false, // delisted: OpenRouter no longer lists "qwen/qwen-2.5-7b-instruct" (verified 2026-11-26); page and stored picks resolve to the successor
@@ -3982,7 +4080,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.QUICK,
     content: ContentLevel.OPEN,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: QWEN_INSTRUCT_SAMPLING,
+    },
     weaknesses: [ModelUtility.ANALYSIS, ModelUtility.CODING],
   },
   // Claude Code provider variant aliases - admin-only Claude Code API access points
@@ -6098,7 +6200,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.BRILLIANT,
     content: ContentLevel.OPEN,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: KIMI_K3_SAMPLING,
+    },
   },
 
   [ChatModelId.GLM_5_2]: {
@@ -6142,7 +6248,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.OPEN,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: GLM_5_SAMPLING,
+    },
   },
 
   [ChatModelId.MINIMAX_M3]: {
@@ -6185,7 +6295,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.OPEN,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: MINIMAX_M3_SAMPLING,
+    },
   },
 
   [ChatModelId.QWEN_3_7_FLASH]: {
@@ -6341,7 +6455,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.OPEN,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: MIMO_V2_SAMPLING,
+    },
   },
 
   [ChatModelId.MIMO_V2_5_PRO]: {
@@ -6384,7 +6502,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.BRILLIANT,
     content: ContentLevel.OPEN,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: MIMO_V2_SAMPLING,
+    },
   },
 
   [ChatModelId.META_MUSE_SPARK_1_2]: {
@@ -7498,7 +7620,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.BRILLIANT,
     content: ContentLevel.OPEN,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: GROK_4_7_SAMPLING,
+    },
   },
 
   [ChatModelId.KIMI_K3_1_PRO]: {
@@ -7544,7 +7670,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.BRILLIANT,
     content: ContentLevel.OPEN,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: KIMI_K3_SAMPLING,
+    },
   },
 
   [ChatModelId.DEEPSEEK_V4_1_FLASH]: {
@@ -7587,7 +7717,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.OPEN,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: DEEPSEEK_V4_SAMPLING,
+    },
   },
 
   [ChatModelId.QWEN_3_8_FLASH]: {
@@ -8166,7 +8300,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.OPEN,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: MINIMAX_M3_SAMPLING,
+    },
   },
 
   [ChatModelId.META_MUSE_EMBER]: {
@@ -8318,7 +8456,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.UNCENSORED,
     uncensoredMethod: "abliterated",
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: DEEPSEEK_V4_SAMPLING,
+    },
   },
   // Uncensored models added 2026-11-13
   [ChatModelId.DRUMMER_ARTEMIS_31B]: {
@@ -8372,7 +8514,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     intelligence: IntelligenceLevel.QUICK,
     content: ContentLevel.UNCENSORED,
     uncensoredMethod: "fineTuned",
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: GEMMA_4_SAMPLING,
+    },
     weaknesses: [ModelUtility.CODING, ModelUtility.ANALYSIS],
   },
   [ChatModelId.HERMES_4_405B]: {
@@ -8421,7 +8567,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: false,
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.OPEN,
-    features: { ...defaultFeatures, toolCalling: false },
+    features: {
+      ...defaultFeatures,
+      toolCalling: false,
+      sampling: HERMES_4_SAMPLING,
+    },
     weaknesses: [ModelUtility.CODING],
   },
 
@@ -8666,7 +8816,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.UNCENSORED,
     uncensoredMethod: "fineTuned",
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: GEMMA_4_SAMPLING,
+    },
   },
   [ChatModelId.DEEPSEEK_V4_1_FLASH_CSF]: {
     name: "DeepSeek V4.1 Flash Abliterated CSF",
@@ -8709,7 +8863,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.UNCENSORED,
     uncensoredMethod: "abliterated",
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: DEEPSEEK_V4_SAMPLING,
+    },
   },
   [ChatModelId.QWEN_4_MAX]: {
     name: "Qwen 4 Max",
@@ -8841,7 +8999,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     intelligence: IntelligenceLevel.BRILLIANT,
     content: ContentLevel.UNCENSORED,
     uncensoredMethod: "abliterated",
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: KIMI_K3_SAMPLING,
+    },
   },
   [ChatModelId.HY_4]: {
     // Tencent's flagship (official release, OpenRouter 2026-11-04). Reasoning
@@ -8895,7 +9057,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: HY_4_SAMPLING,
+    },
   },
   [ChatModelId.HY_4_FLASH]: {
     // Smaller, cheaper Hy4 (OpenRouter 2026-11-15). Smoke OK 2026-11-26.
@@ -8947,7 +9113,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.QUICK,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: HY_4_SAMPLING,
+    },
   },
   [ChatModelId.STEP_5]: {
     // StepFun's flagship (OpenRouter 2026-11-30): 600B MoE, 27B active.
@@ -9066,7 +9236,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.UNCENSORED,
     uncensoredMethod: "fineTuned",
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: QWEN_4_SAMPLING,
+    },
   },
   [ChatModelId.GLM_5_4]: {
     // Z.ai's first natively multimodal flagship (OpenRouter + NanoGPT
@@ -9335,7 +9509,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.QUICK,
     content: ContentLevel.OPEN,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: QWEN_4_SAMPLING,
+    },
   },
   [ChatModelId.QWEN_4_35B_UNCENSORED]: {
     // OpenUncensored's abliterated Qwen4 35B A3B (orthogonal refusal removal,
@@ -9396,7 +9574,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     intelligence: IntelligenceLevel.QUICK,
     content: ContentLevel.UNCENSORED,
     uncensoredMethod: "abliterated",
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: QWEN_4_SAMPLING,
+    },
   },
   [ChatModelId.META_MUSE_EMBER_1_1]: {
     // Meta's Muse Ember 1.1 (2026-12-09): successor of Muse Ember at $0.07 /
@@ -9610,7 +9792,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     intelligence: IntelligenceLevel.QUICK,
     content: ContentLevel.UNCENSORED,
     uncensoredMethod: "abliterated",
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: QWEN_4_SAMPLING,
+    },
   },
   [ChatModelId.QWEN4_CREEKSIDE]: {
     enabled: false, // NanoGPT returned 410 and delisted this route while its launch price is unverified.
@@ -9645,7 +9831,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     intelligence: IntelligenceLevel.QUICK,
     content: ContentLevel.UNCENSORED,
     uncensoredMethod: "abliterated",
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: QWEN_4_SAMPLING,
+    },
   },
   [ChatModelId.DEEPSEEK_V4_1_FLASH_CORALBRICKS]: {
     enabled: false, // NanoGPT returned 410 and delisted this route while its launch price is unverified.
@@ -9681,7 +9871,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.UNCENSORED,
     uncensoredMethod: "abliterated",
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: DEEPSEEK_V4_SAMPLING,
+    },
   },
   [ChatModelId.ABLITERATED_LARGE_FLASH_V2]: {
     name: "Abliterated Large Flash v2",
@@ -9759,7 +9953,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.UNCENSORED,
     uncensoredMethod: "abliterated",
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: LING_3_2_SAMPLING,
+    },
   },
   [ChatModelId.QWEN4_UNCENSORED_TEE]: {
     name: "Qwen4 35B A3B Uncensored TEE",
@@ -9793,7 +9991,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.UNCENSORED,
     uncensoredMethod: "fineTuned",
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: QWEN_4_SAMPLING,
+    },
   },
   [ChatModelId.GLM_5_3_FLASH_ROLEPLAY]: {
     name: "GLM 5.3 Flash Uncensored Roleplay",
@@ -9861,7 +10063,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: false,
     intelligence: IntelligenceLevel.QUICK,
     content: ContentLevel.UNCENSORED,
-    features: { ...defaultFeatures, toolCalling: false },
+    features: {
+      ...defaultFeatures,
+      toolCalling: false,
+      sampling: GEMMA_4_SAMPLING,
+    },
   },
   [ChatModelId.QWEN4_ROLEPLAY]: {
     name: "Qwen4 35B A3B Uncensored Roleplay",
@@ -9892,7 +10098,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.QUICK,
     content: ContentLevel.UNCENSORED,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: QWEN_4_SAMPLING,
+    },
   },
   [ChatModelId.INKLING_2_SMALL]: {
     name: "Inkling 2 Small",
@@ -10020,7 +10230,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.OPEN,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: DEEPSEEK_V4_SAMPLING,
+    },
   },
   [ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED]: {
     name: "DeepSeek V4.1 Flash 1214 Uncensored",
@@ -10145,7 +10359,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.UNCENSORED,
     uncensoredMethod: "abliterated",
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: DEEPSEEK_V4_SAMPLING,
+    },
   },
   [ChatModelId.INKLING_2_MINI_ORCA]: {
     name: "Inkling 2 Mini Uncensored (Orca)",
@@ -10223,7 +10441,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     intelligence: IntelligenceLevel.BRILLIANT,
     content: ContentLevel.UNCENSORED,
     uncensoredMethod: "abliterated",
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: KIMI_K3_1_OBLITERATUS_SAMPLING,
+    },
   },
   [ChatModelId.APEX_FLASH_1_ABLITERATED]: {
     name: "Apex Flash 1 Abliterated",
@@ -10368,7 +10590,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     intelligence: IntelligenceLevel.QUICK,
     content: ContentLevel.UNCENSORED,
     uncensoredMethod: "abliterated",
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: QWEN_4_SAMPLING,
+    },
   },
   [ChatModelId.QWEN_3_8_27B_UNCENSORED_TEE]: {
     name: "Qwen 3.8 27B Uncensored TEE",
@@ -10402,7 +10628,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     intelligence: IntelligenceLevel.QUICK,
     content: ContentLevel.UNCENSORED,
     uncensoredMethod: "fineTuned",
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: QWEN_4_SAMPLING,
+    },
   },
   [ChatModelId.QWEN4_ABLITERATED_ROUTERHUB]: {
     name: "Qwen4 Abliterated (RouterHub)",
@@ -10435,7 +10665,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     intelligence: IntelligenceLevel.QUICK,
     content: ContentLevel.UNCENSORED,
     uncensoredMethod: "abliterated",
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: QWEN_4_SAMPLING,
+    },
   },
   [ChatModelId.GEMMA_4_CHIMERA_X_HERETIC]: {
     name: "Gemma 4 26B Chimera X Heretic",
@@ -10468,7 +10702,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     intelligence: IntelligenceLevel.QUICK,
     content: ContentLevel.UNCENSORED,
     uncensoredMethod: "fineTuned",
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: GEMMA_4_SAMPLING,
+    },
   },
   [ChatModelId.GEMMA_4_31B_GEMBRAIN_HERETIC]: {
     name: "Gemma 4 31B Gembrain Uncensored Heretic",
@@ -10504,7 +10742,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     intelligence: IntelligenceLevel.QUICK,
     content: ContentLevel.UNCENSORED,
     uncensoredMethod: "fineTuned",
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: GEMMA_4_SAMPLING,
+    },
   },
   [ChatModelId.GEMMA_4_31B_SDFT_HERETIC_RP]: {
     name: "Gemma 4 31B SDFT Heretic RP",
@@ -10540,7 +10782,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     intelligence: IntelligenceLevel.QUICK,
     content: ContentLevel.UNCENSORED,
     uncensoredMethod: "fineTuned",
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: GEMMA_4_SAMPLING,
+    },
   },
   [ChatModelId.GEMMA_4_UNCENSORED_TEE]: {
     name: "Gemma 4 26B Uncensored TEE",
@@ -10572,7 +10818,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     intelligence: IntelligenceLevel.QUICK,
     content: ContentLevel.UNCENSORED,
     uncensoredMethod: "abliterated",
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: GEMMA_4_SAMPLING,
+    },
   },
   [ChatModelId.ABLITERATED_MODEL]: {
     name: "Abliterated Model (Abliteration AI)",
@@ -10844,7 +11094,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.MAINSTREAM,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: MUSE_GLIMMER_SAMPLING,
+    },
   },
   [ChatModelId.INTELLECT_4]: {
     name: "INTELLECT-4",
@@ -10886,7 +11140,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.OPEN,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: INTELLECT_4_SAMPLING,
+    },
   },
   [ChatModelId.NEX_IC]: {
     name: "Nex-IC",
@@ -10983,7 +11241,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     intelligence: IntelligenceLevel.QUICK,
     content: ContentLevel.UNCENSORED,
     uncensoredMethod: "abliterated",
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: MUSE_GLIMMER_SAMPLING,
+    },
   },
   [ChatModelId.INKLING_2_SMALL_UNCENSORED]: {
     name: "Inkling 2 Small Uncensored",
@@ -11112,7 +11374,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.UNCENSORED,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: KIMI_K3_SAMPLING,
+    },
   },
   [ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE]: {
     name: "DeepSeek V4.1 Flash 1214 Uncensored TEE",
@@ -11144,7 +11410,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.UNCENSORED,
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: DEEPSEEK_V4_SAMPLING,
+    },
   },
   [ChatModelId.SUBQ_SAVANT_1_5]: {
     name: "SubQ Savant 1.5",
@@ -11209,7 +11479,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.UNCENSORED,
     uncensoredMethod: "abliterated",
-    features: { ...defaultFeatures, toolCalling: true },
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: HY_4_SAMPLING,
+    },
   },
 };
 

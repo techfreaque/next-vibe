@@ -22,12 +22,16 @@ import { splitInlineThink } from "../core/inline-think-splitter";
 export const DEFAULT_TEMPERATURE = 0.7;
 
 /**
- * Sampling sent with every chat step: the vendor's published settings when
- * the model has them (ModelFeatures.sampling), else DEFAULT_TEMPERATURE.
+ * Sampling sent with every chat step and summary: the vendor's published
+ * settings when the model has them (ModelFeatures.sampling), else the
+ * caller's own temperature.
  * Nothing for models that reject temperature (e.g. gpt-5-image on
  * OpenRouter).
  */
-export function chatSamplingParams(features: ModelFeatures): {
+export function chatSamplingParams(
+  features: ModelFeatures,
+  unpublishedTemperature = DEFAULT_TEMPERATURE,
+): {
   temperature?: number;
   topP?: number;
 } {
@@ -40,7 +44,7 @@ export function chatSamplingParams(features: ModelFeatures): {
         temperature: sampling.temperature,
         ...(sampling.topP === undefined ? {} : { topP: sampling.topP }),
       }
-    : { temperature: DEFAULT_TEMPERATURE };
+    : { temperature: unpublishedTemperature };
 }
 
 /**
