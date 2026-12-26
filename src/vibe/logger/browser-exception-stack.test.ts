@@ -265,6 +265,34 @@ describe("isHostInjectedAnonymousExceptionStack and isHostWebViewBridgeException
     ).toBe(true);
   });
 
+  it("attributes Brave iOS Night Mode errors only for the injected document script", () => {
+    const errorMessage = "Can't find variable: DarkReader";
+    const stack = `global code@${pageUrl}:1:11`;
+    const params = {
+      isTrusted: true,
+      fromDocument: true,
+      errorName: "ReferenceError",
+      errorMessage,
+      attributed: classifyErrorSource({
+        message: errorMessage,
+        filename: pageUrl,
+        lineno: 1,
+        stack,
+        pageOrigin: origin,
+        pageUrl,
+      }),
+      stack,
+      documentUrls: [pageUrl],
+      userAgent: "Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1 Brave",
+    };
+    expect(isHostWebViewBridgeException(params)).toBe(true);
+    expect(isHostWebViewBridgeException({ ...params, userAgent: "Safari/604.1" })).toBe(false);
+    expect(isHostWebViewBridgeException({
+      ...params,
+      stack: `${stack}\nf@${origin}${asset}:1:1`,
+    })).toBe(false);
+  });
+
   it("preserves errors with bundle, script, extension, missing, or untrusted context", () => {
     const appStack = [
       "ReferenceError: WebViewJavascriptBridge is not defined",

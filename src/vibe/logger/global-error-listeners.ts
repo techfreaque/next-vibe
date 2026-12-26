@@ -970,6 +970,21 @@ export function isHostWebViewBridgeException(params: {
   ) {
     return true;
   }
+  // Brave for iOS calls the DarkReader API from its Night Mode script.
+  // Its document-only missing-global exception has no application frame.
+  if (
+    params.errorName === "ReferenceError" &&
+    params.errorMessage === "Can't find variable: DarkReader" &&
+    params.attributed.injectedGlobal === "DarkReader" &&
+    typeof params.userAgent === "string" &&
+    /\b(?:iPhone|iPad|iPod)\b.*\bAppleWebKit\/.*\bBrave\b/i.test(
+      params.userAgent,
+    ) &&
+    params.stack?.trim().startsWith("global code@") &&
+    isHostInjectedAnonymousExceptionStack(params.stack, params.documentUrls)
+  ) {
+    return true;
+  }
   // Brave for iOS injects WKUserScripts reading `window.__firefox__.<helper>`
   // (e.g. `reader`, `refresh_youtube_quality_<nonce>`) on back/forward and
   // initial navigations (prod _gwY5d082o2dCh37, 184x). Require Brave for iOS
