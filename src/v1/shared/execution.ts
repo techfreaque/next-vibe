@@ -131,6 +131,19 @@ const DEFAULT_ESTIMATED_OUTPUT_TOKENS = 4_096;
 export const V1_HEARTBEAT_MS = 15_000;
 /** Give an errored stream a short window to deliver terminal billing data. */
 const STREAM_ERROR_USAGE_GRACE_MS = 250;
+/**
+ * Providers that finish and bill a non-streaming completion after the caller
+ * hangs up. NanoGPT: five calls on Dec 26 were accounted 40-140 s after the
+ * hang-up at $0.00093-0.00183 each while the prompt-only estimate billed
+ * $0.00001-0.00002. OpenRouter documents the same ("the model will continue
+ * processing and you will be billed for the complete response"). Aborting
+ * saves nothing there and loses the usage, so the call runs to its end and is
+ * billed from the provider's own receipt.
+ */
+const FINISHES_ABANDONED_COMPLETIONS: ReadonlySet<ApiProvider> = new Set([
+  ApiProvider.NANO_GPT,
+  ApiProvider.OPENROUTER,
+]);
 
 /** Smaller of two optional limits; undefined only when both are. */
 function minDefined(
@@ -1346,7 +1359,17 @@ export async function runV1Generate(
   // error for a request the caller abandoned after 17 s).
   const requestSignal = call.inference.abortSignal;
   const hangUp = new AbortController();
+  const callerHungUp = (): boolean =>
+    (call.requestSignal ?? call.inference.abortSignal)?.aborted === true;
+  let dispatched = false;
   const onRequestAbort = (): void => {
+    if (
+      dispatched &&
+      callerHungUp() &&
+      FINISHES_ABANDONED_COMPLETIONS.has(call.inference.model.apiProvider)
+    ) {
+      return;
+    }
     if (!hangUp.signal.aborted) {
       hangUp.abort(
         new StreamAbortError(
@@ -1362,7 +1385,25 @@ export async function runV1Generate(
   } else {
     requestSignal?.addEventListener("abort", onRequestAbort, { once: true });
   }
+  const settleDisconnected = (): void => {
+    call.outcome?.settle({
+      status: "aborted",
+      errorClass: "client_disconnect",
+      errorCode: null,
+      httpStatus: 502,
+    });
+    // The caller closed the connection while the model was still working.
+    // Nobody is left to read an answer; what ran is billed and the
+    // outcome row says "aborted". A fault of ours would not set the flag.
+    call.logger.info(OperationalOutcome.V1_CALLER_DISCONNECTED, {
+      source: call.logTag,
+      model: call.model.id,
+      apiProvider: call.inference.model.apiProvider,
+      refusalDetail: { failureClass: "client_disconnect" },
+    });
+  };
   try {
+    dispatched = !hangUp.signal.aborted;
     const result = await runner.generate({
       ...call.inference,
       maxOutputTokens: reservation
@@ -1398,6 +1439,9 @@ export async function runV1Generate(
       result.providerMetadata,
       result.providerJobId,
     );
+    if (callerHungUp()) {
+      settleDisconnected();
+    }
     return { ok: true, result: { ...result, finishReason }, totals };
   } catch (error) {
     const errorClass = upstreamErrorClass(
@@ -1414,10 +1458,9 @@ export async function runV1Generate(
     const rateLimit = extractUpstreamRateLimit(
       error instanceof Error ? error : undefined,
     );
-    const aborted = call.inference.abortSignal?.aborted === true;
-    // The caller hung up (not an account-ban stop): bill like a cut-off step.
-    const callerHungUp =
-      (call.requestSignal ?? call.inference.abortSignal)?.aborted === true;
+    // Our own stop of the provider call. A call that kept running after the
+    // caller left can still fail at the provider: that is not a caller stop.
+    const aborted = hangUp.signal.aborted;
     if (
       !aborted &&
       !rateLimit &&
@@ -1428,13 +1471,14 @@ export async function runV1Generate(
       call.outcome?.settle(contentFilterVerdict(filterError.status));
       return { ok: false, error: filterError };
     }
-    if (callerHungUp) {
+    // The caller hung up (not an account-ban stop): bill like a cut-off step.
+    if (aborted && callerHungUp()) {
       await call.billCutOff();
     } else if (call.model.apiProvider === ApiProvider.OPENUNCENSORED) {
       await call.bill(undefined, 0, undefined);
     }
     if (rateLimit) {
-      if (canFailOverRateLimit(rateLimit, aborted || callerHungUp)) {
+      if (canFailOverRateLimit(rateLimit, aborted || callerHungUp())) {
         const next = await failoverCall(
           call,
           "upstream_model_overloaded",
@@ -1468,7 +1512,11 @@ export async function runV1Generate(
     if (openingHeldRefusal) {
       return { ok: false, error: openingHeldRefusal };
     }
-    if (!aborted && isUpstreamAvailabilityFailure(failureClass, message)) {
+    if (
+      !aborted &&
+      !callerHungUp() &&
+      isUpstreamAvailabilityFailure(failureClass, message)
+    ) {
       // What the failed route charged is billed above (OpenUncensored).
       const next = await failoverCall(call, failureClass, "completion");
       if (next) {
@@ -1477,21 +1525,7 @@ export async function runV1Generate(
       }
     }
     if (aborted) {
-      call.outcome?.settle({
-        status: "aborted",
-        errorClass: failureClass,
-        errorCode: null,
-        httpStatus: 502,
-      });
-      // The caller closed the connection while the model was still working.
-      // Nobody is left to read an answer; what ran is billed above and the
-      // outcome row says "aborted". A fault of ours would not set the flag.
-      call.logger.info(OperationalOutcome.V1_CALLER_DISCONNECTED, {
-        source: call.logTag,
-        model: call.model.id,
-        apiProvider: call.inference.model.apiProvider,
-        refusalDetail: { failureClass },
-      });
+      settleDisconnected();
     } else {
       call.outcome?.settle({
         status: "upstream_error",

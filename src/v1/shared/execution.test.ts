@@ -843,10 +843,10 @@ it("answers a /v1 call on a held provider account with 503 and never calls upstr
 
 it("hands the provider a client-disconnect reason when a /v1 caller hangs up and logs no error", async () => {
   const model = chatModelOptionsPool.find(
-    (route) => route.apiProvider === ApiProvider.NANO_GPT,
+    (route) => route.apiProvider === ApiProvider.VENICE_AI,
   );
   if (!model) {
-    expect.unreachable("missing NanoGPT chat model route");
+    expect.unreachable("missing Venice chat model route");
   }
   clearRouteStalls();
   const error = mock<EndpointLogger["error"]>();
@@ -907,7 +907,7 @@ it("hands the provider a client-disconnect reason when a /v1 caller hangs up and
 
 it.each([
   { provider: ApiProvider.OPENUNCENSORED, stop: "hang-up" },
-  { provider: ApiProvider.NANO_GPT, stop: "hang-up" },
+  { provider: ApiProvider.VENICE_AI, stop: "hang-up" },
   { provider: ApiProvider.OPENUNCENSORED, stop: "ban" },
   { provider: ApiProvider.NANO_GPT, stop: "ban" },
 ] as const)(
@@ -985,5 +985,81 @@ it.each([
         provider === ApiProvider.OPENUNCENSORED ? 1 : 0,
       );
     }
+  },
+);
+
+it.each([ApiProvider.NANO_GPT, ApiProvider.OPENROUTER])(
+  "bills the whole completion %s finishes after a non-streaming /v1 caller hangs up",
+  async (provider) => {
+    const model = chatModelOptionsPool.find(
+      (route) => route.apiProvider === provider,
+    );
+    if (!model) {
+      expect.unreachable(`missing ${provider} chat model route`);
+    }
+    clearRouteStalls();
+    const info = mock<EndpointLogger["info"]>();
+    const logger = { ...createEndpointLogger(false, defaultLocale), info };
+    const caller = new AbortController();
+    const usage = {
+      inputTokens: 71,
+      outputTokens: 4_800,
+      cachedInputTokens: 0,
+      cacheWriteTokens: 0,
+      reasoningTokens: 0,
+    };
+    let stoppedProvider: boolean | undefined;
+    const generate = mock<InferenceRunner["generate"]>(async (request) => {
+      caller.abort();
+      stoppedProvider = request.abortSignal?.aborted;
+      return {
+        text: "fixture answer",
+        parts: [{ type: "text", text: "fixture answer" }],
+        toolCalls: [],
+        finishReason: "stop",
+        usage,
+        providerMetadata: undefined,
+        providerJobId: "fixture-receipt",
+      };
+    });
+    const totals = { ...usage, credits: 0.31 };
+    const bill = mock<V1Call["bill"]>().mockResolvedValue(totals);
+    const billCutOff = mock<V1Call["billCutOff"]>().mockResolvedValue(totals);
+    const call: V1Call = {
+      model,
+      inference: {
+        model,
+        messages: [{ role: "user", content: "fixture" }],
+        logger,
+        toolExecutionContext: rootlessToolExecutionContext(),
+        temperature: undefined,
+        topP: undefined,
+        maxOutputTokens: 8_000,
+        stopSequences: undefined,
+        abortSignal: caller.signal,
+        tools: undefined,
+        toolChoice: undefined,
+      },
+      requestSignal: caller.signal,
+      estimatedInputTokens: 71,
+      logger,
+      logTag: "v1/fixture",
+      bill,
+      billCutOff,
+    };
+    const { t } = scopedTranslation.scopedT(defaultLocale);
+    await runV1Generate(
+      call,
+      { generate, stream: mock<InferenceRunner["stream"]>() },
+      t,
+    );
+    expect(stoppedProvider).toBe(false);
+    expect(billCutOff).not.toHaveBeenCalled();
+    expect(bill).toHaveBeenCalledTimes(1);
+    expect(bill.mock.calls[0]?.[0]).toEqual(usage);
+    expect(info).toHaveBeenCalledWith(
+      OperationalOutcome.V1_CALLER_DISCONNECTED,
+      expect.objectContaining({ source: "v1/fixture" }),
+    );
   },
 );
