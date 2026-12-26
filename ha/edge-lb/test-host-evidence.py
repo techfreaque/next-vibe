@@ -484,6 +484,25 @@ class Evidence(unittest.TestCase):
             ),
         )
 
+    def test_postgres_parallel_worker_termination_has_its_own_fatal_receipt(self):
+        prefix = "2026-12-26 12:14:23.973 UTC [416] "
+        for state in ("", "sqlstate=57P01 "):
+            with self.subTest(state=state):
+                line = prefix + state + 'FATAL: terminating background worker "parallel worker" due to administrator command'
+                self.assertEqual(
+                    host.runtime_diagnostic_receipt("postgres", line, "example.test"),
+                    (
+                        "error",
+                        "PostgreSQL FATAL: parallel worker terminated",
+                        {
+                            "postgresApplication": "unspecified",
+                            "postgresBackendPid": 416,
+                            **({"postgresSqlstate": "57P01"} if state else {}),
+                        },
+                        None,
+                    ),
+                )
+
     def test_postgres_samples_keep_only_exact_statement_kind(self):
         for state, error, statement, kind in (
             ("57014", "canceling statement due to statement timeout", "SELECT private_column FROM private_table", "select"),

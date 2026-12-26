@@ -343,6 +343,10 @@ PG_CAUSES = (
     (r"^canceling statement", "statement canceled"),
     (r"^duplicate key", "duplicate key"),
     (r"^password authentication failed", "authentication failed"),
+    (
+        r'^terminating background worker "parallel worker" due to administrator command(?:$|\s)',
+        "parallel worker terminated",
+    ),
     (r"^terminating connection", "connection terminated"),
 )
 CADDY_MESSAGES = {
@@ -997,7 +1001,7 @@ def runtime_diagnostic_receipt(role, line, domain):
             details = {"postgresApplication": app_class}
             if pid and cause in (
                 "connection terminated", "statement canceled", "recovery conflict", "undefined column",
-                "database does not exist", "role does not exist",
+                "database does not exist", "role does not exist", "parallel worker terminated",
             ):
                 details["postgresBackendPid"] = int(pid)
             if sqlstate:
