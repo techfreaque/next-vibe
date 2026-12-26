@@ -18,14 +18,16 @@ import { buildGeoTable, decodeGeoTable, encodeGeoTable } from "./compact";
 const requestSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.enum(["country", "hosting-asn", "full-asn"]),
-    csvGz: z.instanceof(Uint8Array),
+    payload: z.instanceof(Uint8Array),
   }),
-  z.object({ kind: z.literal("decode-country"), data: z.string() }),
-  z.object({ kind: z.literal("decode-asn"), data: z.string() }),
+  z.object({
+    kind: z.enum(["decode-country", "decode-asn"]),
+    payload: z.instanceof(Uint8Array),
+  }),
   z.object({
     kind: z.enum(["prepare-network", "decode-network"]),
     source: z.string(),
-    data: z.string(),
+    payload: z.instanceof(Uint8Array),
   }),
 ]);
 
@@ -108,10 +110,15 @@ function send(
 async function sendPayload(): Promise<void> {
   try {
     const request = requestSchema.parse(workerData);
-    if ("csvGz" in request) {
-      send(await prepare(request.kind, request.csvGz));
+    if (
+      request.kind === "country" ||
+      request.kind === "hosting-asn" ||
+      request.kind === "full-asn"
+    ) {
+      send(await prepare(request.kind, request.payload));
       return;
     }
+    const data = new TextDecoder().decode(request.payload);
     if ("source" in request) {
       const source = networkFeedSources.find(({ id }) => id === request.source);
       if (!source) {
@@ -120,19 +127,17 @@ async function sendPayload(): Promise<void> {
       }
       send(
         request.kind === "prepare-network"
-          ? compileNetworkFeed(source, request.data)
+          ? compileNetworkFeed(source, data)
           : decodeNetworkFeed(
               source,
-              gunzipSync(Buffer.from(request.data, "base64")).toString("utf8"),
+              gunzipSync(Buffer.from(data, "base64")).toString("utf8"),
             ),
       );
       return;
     }
     // Uint8Array slices in the country decoder own their buffers, so all
     // decoded ranges can transfer without copying on the receiving loop.
-    const bytes = new Uint8Array(
-      gunzipSync(Buffer.from(request.data, "base64")),
-    );
+    const bytes = new Uint8Array(gunzipSync(Buffer.from(data, "base64")));
     const table =
       request.kind === "decode-country"
         ? decodeGeoTable(bytes)

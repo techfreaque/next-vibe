@@ -18,8 +18,10 @@
  * saw it (unit over 40 chars, window of 600).
  */
 
-/** A unit repeated back to back at least 10 more times, at the end. */
-const TRAILING_LOOP_RE = /([\s\S]{3,40}?)\1{9,}$/u;
+const MIN_UNIT_CHARS = 3;
+const MAX_UNIT_CHARS = 40;
+/** A unit counts once it stands at least this often back to back. */
+const MIN_UNIT_REPEATS = 10;
 const LOOP_RE = /([\s\S]{3,40}?)\1{9,}/gu;
 const MIN_RUN_CHARS = 240;
 /** Tail of the answer the streaming check looks at. */
@@ -189,22 +191,24 @@ export interface TrailingRepetitionLoop {
  */
 const MIN_CHAR_RUN = 400;
 const CHAR_RUN_ANY_RE = /([^\p{L}\p{N}\s])\1{399,}/gu;
-const CHAR_RUN_RE = /([^\p{L}\p{N}\s])\1+$/u;
+const RUN_CHAR_RE = /^[^\p{L}\p{N}\s]$/u;
 
 function findTrailingCharRun(content: string): TrailingRepetitionLoop | null {
-  const match = CHAR_RUN_RE.exec(content.slice(-(MIN_CHAR_RUN * 4)));
-  if (!match || match[0].length < MIN_CHAR_RUN) {
+  const char = /[\s\S]$/u.exec(content.slice(-2))?.[0] ?? "";
+  if (!RUN_CHAR_RE.test(char)) {
     return null;
   }
-  const char = match[1] ?? "";
-  let start = content.length - match[0].length;
-  while (start > 0 && content[start - 1] === char) {
-    start--;
+  let start = content.length - char.length;
+  while (content.slice(start - char.length, start) === char) {
+    start -= char.length;
+  }
+  if (content.length - start < MIN_CHAR_RUN) {
+    return null;
   }
   return {
     keepLength: start + char.length,
     unitLength: char.length,
-    repeats: content.length - start,
+    repeats: (content.length - start) / char.length,
     kind: "charRun",
   };
 }
@@ -274,6 +278,43 @@ function findTrailingWordSalad(content: string): TrailingRepetitionLoop | null {
 }
 
 /**
+ * The longest run of one 3-40 character unit, repeated at least 10 times, that
+ * ends the text (the shorter unit on a tie). Same answer as
+ * /([\s\S]{3,40}?)\1{9,}$/u, which backtracked for up to 12 ms on ruled lines
+ * and padding. The stream asks on every delta, on the serving loop (prod
+ * 2026-12-26 17:05 5UNrcYvCAyAOhAvx: 198 ms).
+ */
+export function trailingUnitRun(
+  text: string,
+): { index: number; unit: string } | null {
+  const chars: string[] = [];
+  for (const char of text) {
+    chars.push(char);
+  }
+  let start = chars.length;
+  let size = 0;
+  for (let unit = MIN_UNIT_CHARS; unit <= MAX_UNIT_CHARS; unit++) {
+    let at = chars.length - 1;
+    while (at >= unit && chars[at] === chars[at - unit]) {
+      at--;
+    }
+    // Everything after `at - unit` repeats with this period.
+    const repeats = Math.floor((chars.length - 1 - at) / unit) + 1;
+    const unitStart = chars.length - repeats * unit;
+    if (repeats >= MIN_UNIT_REPEATS && unitStart < start) {
+      start = unitStart;
+      size = unit;
+    }
+  }
+  return size === 0
+    ? null
+    : {
+        index: chars.slice(0, start).join("").length,
+        unit: chars.slice(start, start + size).join(""),
+      };
+}
+
+/**
  * The answer currently ends in a repetition loop. `content` is the whole
  * assistant content so far; `userText` the latest user message.
  */
@@ -287,15 +328,15 @@ export function findTrailingRepetitionLoop(
   }
   const windowStart = Math.max(0, content.length - WINDOW_CHARS);
   const window = content.slice(windowStart);
-  const match = TRAILING_LOOP_RE.exec(window);
-  const unit = match?.[1];
-  if (!match || unit === undefined || !isLoopUnit(unit)) {
+  const match = trailingUnitRun(window);
+  if (!match || !isLoopUnit(match.unit)) {
     return (
       findTrailingBlockLoop(content, userText) ??
       findTrailingWordSalad(content) ??
       findTrailingCharRun(content)
     );
   }
+  const { unit } = match;
   // The loop can reach back before the window.
   let start = windowStart + match.index;
   while (

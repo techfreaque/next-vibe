@@ -3,6 +3,7 @@ import { describe, expect, it } from "bun:test";
 import {
   collapseRepetitionLoops,
   findTrailingRepetitionLoop,
+  trailingUnitRun,
 } from "./repetition-loop";
 
 const intro = "The rename is not needed in the visible answer. ";
@@ -179,5 +180,43 @@ describe("findTrailingRepetitionLoop character run", () => {
     expect(collapseRepetitionLoops(`ok ${"!".repeat(900)} end`)).toBe(
       "ok ! end",
     );
+  });
+});
+
+describe("trailing unit run", () => {
+  it("answers like the backtracking pattern it replaced (prod 5UNrcYvCAyAOhAvx)", () => {
+    const pattern = /([\s\S]{3,40}?)\1{9,}$/u;
+    let seed = 7;
+    const next = (max: number): number => {
+      seed = (seed * 48_271) % 2_147_483_647;
+      return seed % max;
+    };
+    const alphabet = ["a", "b", " ", "-", "\n", "é", "😀"];
+    const word = (length: number): string =>
+      Array.from({ length }, () => alphabet[next(alphabet.length)]).join("");
+    const cases = [
+      "",
+      "-".repeat(600),
+      `${"-".repeat(599)}x`,
+      `x${" ".repeat(599)}`,
+      "Done. ".repeat(100),
+      `${"Done. ".repeat(100)}Do`,
+    ];
+    for (let i = 0; i < 1500; i++) {
+      cases.push(
+        `${word(next(60))}${word(1 + next(44)).repeat(8 + next(8))}${word(next(3))}`.slice(
+          -600,
+        ),
+      );
+    }
+    let loops = 0;
+    for (const text of cases) {
+      const match = pattern.exec(text);
+      loops += match ? 1 : 0;
+      expect(trailingUnitRun(text)).toEqual(
+        match ? { index: match.index, unit: match[1] ?? "" } : null,
+      );
+    }
+    expect(loops).toBeGreaterThan(200);
   });
 });

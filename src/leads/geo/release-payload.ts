@@ -105,10 +105,21 @@ function runReleaseWorker<T>(
   request: ReleaseRequest,
   schema: z.ZodType<T>,
 ): Promise<T> {
+  // workerData is cloned on this thread before the worker starts: a feed or
+  // release of tens of MB held the serving loop for half a second (prod
+  // 2026-12-24 07:18 jXGxnPbInJd19TRv). Its bytes move instead.
+  const { payload, ...head } =
+    "csvGz" in request
+      ? { kind: request.kind, payload: new Uint8Array(request.csvGz) }
+      : { ...request, payload: new TextEncoder().encode(request.data) };
+  const message =
+    "source" in head
+      ? { kind: head.kind, source: head.source, payload }
+      : { kind: head.kind, payload };
   return new Promise((resolve, reject) => {
     const worker = new Worker(
       join(getSrcDir(), "leads/geo/release-payload.worker.ts"),
-      { workerData: request, env: {} },
+      { workerData: message, transferList: [payload.buffer], env: {} },
     );
     worker.once("message", (value: T | string) => {
       if (typeof value === "string") {
