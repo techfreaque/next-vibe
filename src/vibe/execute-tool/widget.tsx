@@ -56,6 +56,7 @@ import { EndpointsPage } from "../unified-ui/renderers/web/EndpointsPage";
 import { EXECUTE_TOOL_ALIAS } from "./constants";
 import type definition from "./definition";
 import { scopedTranslation as executeToolScopedTranslation } from "./i18n";
+import { StoredToolRead } from "./stored-tool-read";
 
 const EXECUTE_TOOL_PATH = "vibe/execute-tool";
 const MAX_EXECUTE_TOOL_NESTING_DEPTH = 1;
@@ -114,18 +115,6 @@ export function ExecuteToolWidget(): JSX.Element {
   const fieldValue = useWidgetValue<typeof definition.POST>();
 
   const rawToolName = form.watch("toolName") ?? "";
-
-  // In disabled mode, form is pre-filled with merged args+result data from the tool call.
-  // Use all form values as-is - the inner endpoint's widget knows what to render.
-  const allFormValues = form.watch();
-
-  // In disabled (tool call display) mode, the inner tool's response data lives in
-  // fieldValue.result (a response field from the widget context, seeded by ToolCallRenderer).
-  // allFormValues only contains request schema fields (toolName, input, callbackMode) —
-  // it does NOT include the result. Use fieldValue.result for the actual response data.
-  const resultData = disabled
-    ? (fieldValue?.result ?? allFormValues)
-    : fieldValue?.result;
 
   // Parse remote tool prefix: "hermes__ssh_exec_POST" → instanceId + toolName
   const remoteInfo = useMemo(() => {
@@ -193,6 +182,28 @@ export function ExecuteToolWidget(): JSX.Element {
     : resolveError;
 
   const method = resolvedEndpoint?.method;
+  // Older confirmed cards can store the target response directly. Accept
+  // that shape only if it matches the target's schema. Request form values
+  // are available even when history has no response at all.
+  const wrappedResult = fieldValue?.result;
+  const legacyResult =
+    disabled &&
+    fieldValue &&
+    (wrappedResult === null || wrappedResult === undefined) &&
+    resolvedEndpoint?.responseSchema.safeParse(fieldValue).success
+      ? fieldValue
+      : undefined;
+  const resultData = wrappedResult ?? legacyResult;
+  const remoteDisplayData =
+    resultData ?? (disabled ? (fieldValue ?? inputData) : undefined);
+  const mergedResult =
+    inputData &&
+    resultData &&
+    typeof resultData === "object" &&
+    !Array.isArray(resultData) &&
+    !(resultData instanceof Date)
+      ? { ...inputData, ...resultData }
+      : resultData;
 
   // Build endpointOptions to pre-fill the target endpoint's form
   // with data from the parent `input` JSON field
@@ -285,16 +296,8 @@ export function ExecuteToolWidget(): JSX.Element {
 
   const renderResponseEndpoint = (
     ep: CreateApiEndpointAny,
-    epMethod: Methods,
+    epMethod: Exclude<Methods, Methods.GET>,
   ): JSX.Element => {
-    const mergedResult =
-      inputData &&
-      resultData &&
-      typeof resultData === "object" &&
-      !Array.isArray(resultData) &&
-      !(resultData instanceof Date)
-        ? { ...inputData, ...resultData }
-        : resultData;
     const mergedPrefill =
       mergedResult !== null &&
       mergedResult !== undefined &&
@@ -305,14 +308,6 @@ export function ExecuteToolWidget(): JSX.Element {
         : undefined;
     const commonProps = { logger, locale, user, platform, disabled: true };
     switch (epMethod) {
-      case Methods.GET:
-        return (
-          <EndpointsPage
-            {...commonProps}
-            endpoint={{ GET: ep }}
-            endpointOptions={{ read: { initialData: mergedResult } }}
-          />
-        );
       case Methods.DELETE:
         return (
           <EndpointsPage
@@ -383,7 +378,7 @@ export function ExecuteToolWidget(): JSX.Element {
           </P>
         )}
 
-      {remoteInfo.instanceId !== undefined && !resultData && (
+      {remoteInfo.instanceId !== undefined && !disabled && !resultData && (
         <RemoteToolPanel
           instanceId={remoteInfo.instanceId}
           toolName={toolName}
@@ -395,6 +390,7 @@ export function ExecuteToolWidget(): JSX.Element {
         !isNestingBlocked &&
         resolvedEndpoint &&
         method &&
+        (!disabled || method !== Methods.GET) &&
         !resultData && (
           <ExecuteToolDepthContext.Provider value={nestingDepth + 1}>
             {renderInteractiveEndpoint(resolvedEndpoint, method)}
@@ -407,8 +403,19 @@ export function ExecuteToolWidget(): JSX.Element {
         resolvedEndpoint &&
         method &&
         Boolean(resultData) &&
-        (responseOnly ? (
-          // CLI/MCP responseOnly: use EndpointRenderer directly to avoid async query fetching
+        (method === Methods.GET ? (
+          <ExecuteToolDepthContext.Provider value={nestingDepth + 1}>
+            <StoredToolRead
+              endpoint={resolvedEndpoint}
+              locale={locale}
+              user={user}
+              logger={logger}
+              data={mergedResult}
+              result={resultData}
+              platform={platform}
+            />
+          </ExecuteToolDepthContext.Provider>
+        ) : responseOnly ? (
           <ExecuteToolDepthContext.Provider value={nestingDepth + 1}>
             <EndpointRenderer
               endpoint={resolvedEndpoint}
@@ -437,9 +444,9 @@ export function ExecuteToolWidget(): JSX.Element {
         )}
 
       {/* Remote tool response: render raw result data */}
-      {isRemoteTool && Boolean(resultData) && (
+      {isRemoteTool && Boolean(remoteDisplayData) && (
         <Div className="rounded-md bg-muted/50 p-3 text-xs font-mono overflow-x-auto">
-          <Pre>{JSON.stringify(resultData, null, 2)}</Pre>
+          <Pre>{JSON.stringify(remoteDisplayData, null, 2)}</Pre>
         </Div>
       )}
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { Div } from "next-vibe/ui/components/div";
+import { Pre } from "next-vibe/ui/components/pre";
 import { P } from "next-vibe/ui/components/typography";
 import type { JSX } from "react";
 import { useEffect, useMemo, useState } from "react";
@@ -11,6 +12,7 @@ import { getFullPath } from "../../core/core-utils/path";
 import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
 import { Methods } from "../../core/definition/enums";
 import type { WidgetData } from "../../core/utils/json";
+import { CronTaskStatus } from "../../tasks/enum";
 import {
   useWidgetDisabled,
   useWidgetLocale,
@@ -21,6 +23,7 @@ import {
   useWidgetValue,
 } from "../../unified-ui/_shared/use-widget-context";
 import { EndpointsPage } from "../../unified-ui/renderers/web/EndpointsPage";
+import { StoredToolRead } from "../stored-tool-read";
 import type definition from "./definition";
 
 function toRecord(
@@ -47,10 +50,12 @@ export function AwaitTaskWidget(): JSX.Element {
   const disabled = useWidgetDisabled();
 
   const responseData = useWidgetValue<typeof definition.POST>();
+  const taskStatus = responseData?.status;
+  const storedResult = responseData?.result;
 
   const originalToolName = responseData?.originalToolName ?? null;
   const originalArgs = toRecord(responseData?.originalArgs);
-  const resultData = toRecord(responseData?.result);
+  const resultData = toRecord(storedResult);
 
   const [resolvedEndpoint, setResolvedEndpoint] =
     useState<CreateApiEndpointAny | null>(null);
@@ -125,12 +130,23 @@ export function AwaitTaskWidget(): JSX.Element {
     };
     switch (resolvedMethod) {
       case Methods.GET:
+        if (taskStatus !== CronTaskStatus.COMPLETED) {
+          return storedResult === null || storedResult === undefined ? null : (
+            <Pre className="text-xs overflow-x-auto">
+              {JSON.stringify(storedResult, null, 2)}
+            </Pre>
+          );
+        }
         return (
-          <EndpointsPage
+          <StoredToolRead
             key={originalToolName}
-            {...commonProps}
-            endpoint={{ GET: resolvedEndpoint }}
-            endpointOptions={{ read: { initialData: mergedData } }}
+            logger={logger}
+            locale={locale}
+            user={user}
+            platform={platform}
+            endpoint={resolvedEndpoint}
+            data={mergedData}
+            result={storedResult}
           />
         );
       case Methods.DELETE:
@@ -184,6 +200,8 @@ export function AwaitTaskWidget(): JSX.Element {
     user,
     platform,
     mergedData,
+    taskStatus,
+    storedResult,
   ]);
 
   return (
