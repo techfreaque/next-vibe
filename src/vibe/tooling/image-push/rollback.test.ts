@@ -2,6 +2,11 @@
 
 import { describe, expect, it } from "bun:test";
 
+import type {
+  AppliedMigrationRow,
+  JournaledMigration,
+} from "next-vibe/database/migrate/journal";
+
 import {
   HA_NODES,
   type HaNode,
@@ -37,7 +42,7 @@ function inspected(
       ? { id: image(node, rollback), revision: rollback }
       : null,
     drained: extra.drained ?? false,
-    appliedThrough: 0,
+    applied: [],
   };
 }
 
@@ -51,7 +56,7 @@ describe("parseNodeInspection", () => {
   it("reads the inspection rows", () => {
     expect(
       parseNodeInspection(
-        `${running}\nrollback\t${image("s1", GOOD)}\t${GOOD}\ndrained\tno\napplied\t0\n`,
+        `${running}\nrollback\t${image("s1", GOOD)}\t${GOOD}\ndrained\tno\napplied\t[]\n`,
       ),
     ).toEqual(inspected("s1", BAD, GOOD));
   });
@@ -63,9 +68,17 @@ describe("parseNodeInspection", () => {
         ),
       ).toEqual({
         ...inspected("s1", BAD, null, { drained: true }),
-        appliedThrough: null,
+        applied: null,
       });
     }
+  });
+  it("reads the applied migrations", () => {
+    const applied = [{ hash: "h", createdAt: 1700 }];
+    expect(
+      parseNodeInspection(
+        `${running}\nrollback\t-\t-\ndrained\tno\napplied\t${JSON.stringify(applied)}\n`,
+      )?.applied,
+    ).toEqual(applied);
   });
   it("refuses partial output", () => {
     expect(parseNodeInspection("")).toBeNull();
@@ -276,20 +289,60 @@ describe("runRollback", () => {
 });
 
 describe("migrationsSince", () => {
-  const journal = (...entries: [string, number][]): string =>
-    JSON.stringify({ entries: entries.map(([tag, when]) => ({ tag, when })) });
-  const target = journal(["a", 1], ["b", 2]);
-  const newer = journal(["a", 1], ["b", 2], ["c", 3], ["d", 4]);
+  const migration = (tag: string, folderMillis: number): JournaledMigration => ({
+    tag,
+    hash: `hash-${tag}`,
+    folderMillis,
+    sql: [],
+  });
+  const row = ({
+    hash,
+    folderMillis,
+  }: JournaledMigration): AppliedMigrationRow => ({
+    hash,
+    createdAt: folderMillis,
+  });
+  const a = migration("a", 100);
+  const late = migration("late", 150);
+  const b = migration("b", 200);
+  const c = migration("c", 300);
+  const pending = migration("pending", 400);
+  const target = [a, b];
+  const newer = [a, late, b, c, pending];
+
   it("names only migrations the database has applied", () => {
-    expect(migrationsSince(target, [newer, newer], 3)).toEqual(["c"]);
-    expect(migrationsSince(target, [newer], 2)).toEqual([]);
-    expect(migrationsSince(target, [null], 3)).toEqual([
-      new Date(3).toISOString(),
+    expect(
+      migrationsSince(target, [newer, newer], [a, b, c].map(row)),
+    ).toEqual(["c"]);
+    expect(migrationsSince(target, [newer], [a, b].map(row))).toEqual([]);
+  });
+  it("names a late migration older than the target's newest", () => {
+    expect(
+      migrationsSince(target, [newer], [a, b, late].map(row)),
+    ).toEqual(["late"]);
+  });
+  it("knows the target's own late, re-dated and tag-stored migrations", () => {
+    expect(migrationsSince([a, late, b], [newer], [b, a, late].map(row))).toEqual(
+      [],
+    );
+    expect(
+      migrationsSince(
+        target,
+        [newer],
+        [
+          { hash: a.hash, createdAt: 999 },
+          { hash: "b", createdAt: 998 },
+        ],
+      ),
+    ).toEqual([]);
+  });
+  it("lists a row no release names by its date", () => {
+    expect(migrationsSince(target, [null], [a, b, late].map(row))).toEqual([
+      new Date(150).toISOString(),
     ]);
   });
   it("reports unknown instead of none", () => {
-    expect(migrationsSince(null, [newer], 3)).toBeNull();
-    expect(migrationsSince("broken", [newer], 3)).toBeNull();
+    expect(migrationsSince(null, [newer], [row(a)])).toBeNull();
     expect(migrationsSince(target, [newer], null)).toBeNull();
   });
 });

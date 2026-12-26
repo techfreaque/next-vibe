@@ -195,6 +195,7 @@ A coordinated handoff pauses while the next origin is shed. The preflight and th
 
 - A refusal names the owner, tag, start time and last heartbeat. A refused `image-push` keeps its built image: continue with `vibe ops-deploy --mode=resume`.
 - Every command sent to a locked node runs behind the same script. A step that outlives a crashed workstation keeps the node busy until it ends. If the holding session drops, the next step reconnects, unless another rollout ran in between.
+- The lock's own files are private to root. Steps keep the login umask, so release assets stay readable for the edge.
 - `--takeover` replaces a holder whose heartbeat has been silent for 120 s while none of its steps runs on the node. The old rollout's later steps are refused.
 - A single-node roll also locks the other node when it answers.
 - Commands typed on a host (`ha-node-drain.sh`, `ha-failover`) do not take the lock, so failover never waits for a rollout.
@@ -205,7 +206,7 @@ A coordinated handoff pauses while the next origin is shed. The preflight and th
 - It first reads both nodes with `ha-rollback-app.sh --inspect`, which changes nothing. It refuses when a node is unreadable, has no rollback image, or already runs it, and when the nodes share no release to return to. `--commit=<revision>` names the release explicitly.
 - When only one node runs the bad build, it restores that node to the release its peer runs and leaves the peer's app alone.
 - Traffic moves through the steps of a normal roll: preflight, asset staging on both boxes, soft and full drain, recreate, `soft-swap` (or `swap`), recreate, `edge-off --wait`. S1 goes first unless S2 is already drained or stopped. A CPU-shed peer pauses the handoff until its release. A stopped app is recreated without a drain.
-- It warns when the database holds migrations the restored release does not know, or when that cannot be read. The schema is never rolled back.
+- It warns when the database holds migrations the restored release does not know, matched by identity like the migrator does (`src/vibe/database/migrate/journal.ts`), or when that cannot be read. The schema is never rolled back.
 - It ends with the revision, browser and edge checks of a roll and writes the deployed-revision markers.
 - The state is kept in `.tmp/ops-deploy/rollback.json`. After an interruption or a failed step, `vibe ops-deploy --mode=resume` re-reads both nodes and continues. A new `image-push` rollout retires that state. If the second node fails, it stays drained so the pair never serves two builds.
 - The restored image keeps the rollback tag, so a second rollback is refused until the next roll. Only the app service of the configured Compose project is recreated on S2.

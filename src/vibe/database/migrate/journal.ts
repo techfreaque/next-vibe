@@ -66,16 +66,26 @@ export function readJournaledMigrations(
   }));
 }
 
+export interface MigrationMatch<T> {
+  /** Journal entries without an applied row. */
+  missing: T[];
+  /** Applied rows without a journal entry: another release applied them. */
+  unknown: AppliedMigrationRow[];
+}
+
 /**
- * Journal entries without an applied row. Each row proves one entry, matched
+ * Pairs journal entries with applied rows. Each row proves one entry, matched
  * from the strongest identity to the weakest:
  * 1. content hash, which survives a re-dated entry;
  * 2. tag, which early databases stored in the hash column;
  * 3. timestamp, for a file edited after it was applied.
  */
-export function findUnappliedMigrations<
+export function matchMigrations<
   T extends Pick<JournaledMigration, "tag" | "hash" | "folderMillis">,
->(migrations: readonly T[], applied: readonly AppliedMigrationRow[]): T[] {
+>(
+  migrations: readonly T[],
+  applied: readonly AppliedMigrationRow[],
+): MigrationMatch<T> {
   const matchers: ((migration: T, row: AppliedMigrationRow) => boolean)[] = [
     (migration, row): boolean => row.hash === migration.hash,
     (migration, row): boolean => row.hash === migration.tag,
@@ -93,7 +103,14 @@ export function findUnappliedMigrations<
       return false;
     });
   }
-  return missing;
+  return { missing, unknown: rows };
+}
+
+/** Journal entries the database has not applied. */
+export function findUnappliedMigrations<
+  T extends Pick<JournaledMigration, "tag" | "hash" | "folderMillis">,
+>(migrations: readonly T[], applied: readonly AppliedMigrationRow[]): T[] {
+  return matchMigrations(migrations, applied).missing;
 }
 
 export interface AppliedMigrations {

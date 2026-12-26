@@ -5,6 +5,11 @@
  * repository.ts supplies the ha-node-drain.sh steps.
  */
 
+import {
+  type AppliedMigrationRow,
+  type JournaledMigration,
+  matchMigrations,
+} from "next-vibe/database/migrate/journal";
 import { healthRevisionSchema } from "next-vibe/platforms/web/health/constants";
 import { z } from "zod";
 
@@ -17,8 +22,8 @@ export interface NodeInspection {
   rollback: { id: string; revision: string } | null;
   /** This node's own Caddy hands its traffic to the peer (deploy drain). */
   drained: boolean;
-  /** Timestamp of the newest applied migration. Null when unreadable. */
-  appliedThrough: number | null;
+  /** Every migration this node's database has applied. Null when unreadable. */
+  applied: AppliedMigrationRow[] | null;
 }
 
 export type PairInspection = Record<HaNode, NodeInspection | null>;
@@ -49,6 +54,18 @@ export type RollbackFailure =
 export type RollbackPlan =
   | { ok: true; revision: string; nodes: RollbackNodes }
   | { ok: false; reason: RollbackRefusal };
+
+const appliedRowsSchema = z.array(
+  z.object({ hash: z.string(), createdAt: z.number() }),
+);
+
+function parseAppliedRows(json: string | undefined): AppliedMigrationRow[] | null {
+  try {
+    return appliedRowsSchema.parse(JSON.parse(json ?? ""));
+  } catch {
+    return null;
+  }
+}
 
 /** Parses `ha-rollback-app.sh --inspect`. */
 export function parseNodeInspection(stdout: string): NodeInspection | null {
@@ -83,7 +100,7 @@ export function parseNodeInspection(stdout: string): NodeInspection | null {
         ? { id: rollbackId, revision: rollbackRevision }
         : null,
     drained: drained === "yes",
-    appliedThrough: applied && /^\d+$/u.test(applied) ? Number(applied) : null,
+    applied: parseAppliedRows(applied),
   };
 }
 
@@ -174,47 +191,36 @@ export function rollbackStillApplies(
   });
 }
 
-const migrationJournalSchema = z.object({
-  entries: z.array(z.object({ tag: z.string(), when: z.number() })),
-});
-
-function readMigrations(
-  raw: string | null,
-): z.infer<typeof migrationJournalSchema>["entries"] | null {
-  try {
-    return raw === null
-      ? null
-      : migrationJournalSchema.parse(JSON.parse(raw)).entries;
-  } catch {
-    return null;
-  }
-}
-
 /**
- * Migrations the database has applied that the target release does not know.
- * Drizzle applies entries newer than the newest applied timestamp, so the
- * same comparison tells what ran since. Null = could not be determined.
+ * Migrations the database has applied that the target release does not know,
+ * matched by identity like the migrator does: a late one can be older than the
+ * target's newest. Rows no newer release names are listed by their date.
+ * Null = could not be determined.
  */
 export function migrationsSince(
-  targetJournal: string | null,
-  newerJournals: (string | null)[],
-  appliedThrough: number | null,
+  target: JournaledMigration[] | null,
+  newer: (JournaledMigration[] | null)[],
+  applied: AppliedMigrationRow[] | null,
 ): string[] | null {
-  const target = readMigrations(targetJournal);
-  if (!target || appliedThrough === null) {
+  if (!target || !applied) {
     return null;
   }
-  const known = Math.max(0, ...target.map(({ when }) => when));
-  if (appliedThrough <= known) {
-    return [];
+  let { unknown } = matchMigrations(target, applied);
+  const tags: string[] = [];
+  for (const release of newer) {
+    const match = matchMigrations(release ?? [], unknown);
+    const missing = new Set(match.missing);
+    tags.push(
+      ...(release ?? [])
+        .filter((migration) => !missing.has(migration))
+        .map(({ tag }) => tag),
+    );
+    ({ unknown } = match);
   }
-  const tags = new Set(
-    newerJournals
-      .flatMap((raw) => readMigrations(raw) ?? [])
-      .filter(({ when }) => when > known && when <= appliedThrough)
-      .map(({ tag }) => tag),
-  );
-  return tags.size > 0 ? [...tags] : [new Date(appliedThrough).toISOString()];
+  return [
+    ...tags,
+    ...unknown.map(({ createdAt }) => new Date(createdAt).toISOString()),
+  ];
 }
 
 /** One node step per call. False = the step failed and logged why. */

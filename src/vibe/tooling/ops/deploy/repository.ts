@@ -35,7 +35,6 @@ import {
   loadHaDeployConfig,
 } from "../../image-push/ha-config";
 import { scopedTranslation as imagePushTranslation } from "../../image-push/i18n";
-import { MIGRATION_JOURNAL_REL } from "../../image-push/migration-journal";
 import { ImagePushRepository } from "../../image-push/repository";
 import {
   HA_NODES,
@@ -146,18 +145,6 @@ export async function runRelease(
       : result;
   }
 
-  /** drizzle's journal as committed in `commit`, or null. */
-  async function migrationJournal(commit: string): Promise<string | null> {
-    return await execOpsCommand(
-      "git",
-      ["show", `${commit}:./${MIGRATION_JOURNAL_REL}`],
-      { signal: abortSignal, maxBuffer: 64 * 1024 * 1024 },
-    ).then(
-      ({ stdout }) => stdout,
-      () => null,
-    );
-  }
-
   /** Starts or continues a rollback up to the point where both nodes serve. */
   async function rollBack(
     config: HaDeployConfig,
@@ -192,8 +179,13 @@ export async function runRelease(
           const from = plan.nodes[node]?.fromRevision;
           return from ? [from] : [];
         });
-        const [target, ...journals] = await Promise.all(
-          [plan.revision, ...newer, "HEAD"].map(migrationJournal),
+        const [target, ...later] = [
+          ...new Set([plan.revision, ...newer, "HEAD"]),
+        ].map((commit) =>
+          ImagePushRepository.releaseMigrations(
+            commit,
+            join(scripts, `release-${commit}`),
+          ),
         );
         record = {
           revision: plan.revision,
@@ -201,8 +193,8 @@ export async function runRelease(
           nodes: plan.nodes,
           migrations: migrationsSince(
             target ?? null,
-            journals,
-            pair.s1?.appliedThrough ?? pair.s2?.appliedThrough ?? null,
+            later,
+            pair.s1?.applied ?? pair.s2?.applied ?? null,
           ),
         };
         writeRollbackRecord(directory, record);

@@ -408,7 +408,7 @@ case "$*" in
   'inspect '*'{{.Image}}'*' fixture-app') echo sha256:bad ;;
   'inspect '*image.revision*' fixture-app') echo badrevision ;;
   'image inspect '*" $FALLBACK") [ "$RECORDED" = yes ] || exit 1; echo 'sha256:good goodrevision' ;;
-  'exec fixture-pg psql '*'select coalesce(max(created_at), 0)'*) echo 1700 ;;
+  'exec fixture-pg psql '*"'hash', hash, 'createdAt'"*) echo '[{"hash": "h", "createdAt": 1700}]' ;;
   *) echo "unexpected docker $*" >&2; exit 5 ;;
 esac
 """)
@@ -426,7 +426,7 @@ esac
         assert proc.stdout.splitlines() == [
             "running\tsha256:bad\tbadrevision\trunning",
             "rollback\tsha256:good\tgoodrevision" if recorded == "yes" else "rollback\t-\t-",
-            "drained\tyes", "applied\t1700",
+            "drained\tyes", 'applied\t[{"hash": "h", "createdAt": 1700}]',
         ], proc.stdout
         assert sorted(str(path) for path in root.rglob("*")) == before
 

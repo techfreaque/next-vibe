@@ -42,9 +42,9 @@ if [ "${1:-}" = --inspect ]; then
     printf 'rollback\t-\t-\n'
   fi
   if [ -f "${HA_CADDY_DRAIN_DIR:?}/$HA_NODE" ]; then echo $'drained\tyes'; else echo $'drained\tno'; fi
-  # Newest applied migration, read from this node's PostgreSQL (writer or standby).
+  # Applied migrations as one JSON line, from this node's PostgreSQL (writer or standby).
   applied=$(docker exec "${HA_LOCAL_PG:?}" psql -U postgres -d "${HA_DRAIN_PG_DB:-postgres}" -Atc \
-    'select coalesce(max(created_at), 0) from public.__drizzle_migrations__' 2>/dev/null) || applied=-
+    "select coalesce(jsonb_agg(jsonb_build_object('hash', hash, 'createdAt', coalesce(created_at, 0)) order by id), '[]') from public.__drizzle_migrations__" 2>/dev/null) || applied=-
   printf 'applied\t%s\n' "$applied"
   exit 0
 fi

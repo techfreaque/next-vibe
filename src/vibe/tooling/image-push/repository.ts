@@ -35,6 +35,10 @@ import {
   success,
 } from "../../core/route/response.schema";
 import { parseError } from "../../core/utils/parse-error";
+import {
+  type JournaledMigration,
+  readJournaledMigrations,
+} from "../../database/migrate/journal";
 import { getRawEnv } from "../../env/env-source";
 import type { EndpointLogger } from "../../logger/types";
 import { ServerFramework } from "../../platforms/web/enum";
@@ -457,6 +461,33 @@ export class ImagePushRepository {
 
   /** The committed HA scripts of `revision` in a fresh directory. */
   static exportHaScripts(revision: string, dir: string): boolean {
+    return ImagePushRepository.exportPaths(
+      revision,
+      dir,
+      HA_RELEASE_SCRIPTS.map(({ from }) => from),
+    );
+  }
+
+  /** The migrations committed in `revision`, or null when unreadable. */
+  static releaseMigrations(
+    revision: string,
+    dir: string,
+  ): JournaledMigration[] | null {
+    if (!ImagePushRepository.exportPaths(revision, dir, ["drizzle"])) {
+      return null;
+    }
+    try {
+      return readJournaledMigrations(join(dir, "drizzle"));
+    } catch {
+      return null;
+    }
+  }
+
+  private static exportPaths(
+    revision: string,
+    dir: string,
+    paths: string[],
+  ): boolean {
     mkdirSync(dir, { recursive: true });
     const result = spawnSync(
       "bash",
@@ -465,10 +496,10 @@ export class ImagePushRepository {
         "pipefail",
         "-c",
         'rev=$1 dir=$2; shift 2; git archive --format=tar "$rev" -- "$@" | tar -x -C "$dir"',
-        "ha-scripts-export",
+        "release-export",
         revision,
         dir,
-        ...HA_RELEASE_SCRIPTS.map(({ from }) => from),
+        ...paths,
       ],
       {
         stdio: ["ignore", "ignore", "inherit"],
