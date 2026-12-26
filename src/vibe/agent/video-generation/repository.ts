@@ -455,7 +455,7 @@ export class VideoGenerationRepository {
       user,
       locale,
       logger,
-      requestId: toolExecutionContext.requestId,
+      toolExecutionContext,
       generate: ({ progress: onProgress, recordProviderJobId }) =>
         VideoGenerationRepository.generateVideo(
           data,
@@ -1445,7 +1445,10 @@ export class VideoGenerationRepository {
             unusable.reason === "notMedia"
               ? "video-reference-not-media"
               : "video-reference-unreachable",
-            { publicHttpStatus: unusable.status, probeStage: unusable.probeStage },
+            {
+              publicHttpStatus: unusable.status,
+              probeStage: unusable.probeStage,
+            },
           );
         }
         return providerFailure(

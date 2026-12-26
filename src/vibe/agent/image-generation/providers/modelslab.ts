@@ -859,6 +859,22 @@ export async function generateImageWithModelsLab(params: {
         { provider: "ModelsLab", ...first.evidence },
       ]);
     }
+    if ((first.evidence.pollAttempt ?? 0) >= SLOW_JOB_POLL) {
+      // This job was not failed by the model: it sat in ModelsLab's queue until
+      // ModelsLab dropped it (z-image-base after ~17-20 min). The second job
+      // joins the same queue and ends the same way, prod 2026-12-15 (two jobs,
+      // 40 min) and 2026-12-26 (17 min + 18 min). Answer now, unbilled.
+      logger.error(
+        "[ModelsLab Image] Job dropped from the queue after a long wait",
+        {
+          providerModel,
+          outcome: "queue-expired",
+          attempts: [first.evidence],
+          elapsedMs: Math.round(performance.now() - startedAt),
+        },
+      );
+      return markMediaFailureLogged(first.result);
+    }
     // "provider_error" / "Request failed, try new API call" is ModelsLab's
     // upstream (e.g. BlackForestLabs) failing this one job, not our request:
     // a fresh submit usually works (prod 2026-11-29, flux-pro-1.1). Nothing

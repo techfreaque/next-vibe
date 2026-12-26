@@ -1,3 +1,4 @@
+import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { success } from "next-vibe/core/route/response.schema";
 import { createEndpointLogger } from "next-vibe/logger/server";
@@ -71,7 +72,10 @@ describe("E2E: Media Studio lost response", () => {
                 settings: { text: title },
                 locale: defaultLocale,
                 logger,
-                requestId,
+                toolExecutionContext: {
+                  ...rootlessToolExecutionContext(),
+                  requestId,
+                },
                 generate: async ({ progress }) => {
                   await progress?.("running");
                   return success({ audioUrl: "/test/lost-response.mp3" });

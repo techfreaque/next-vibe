@@ -49,6 +49,8 @@ export const translations: typeof enTranslations = {
   estimate: "Costo stimato",
   credits: "{{amount}} crediti",
   failed: "Generazione fallita",
+  runContinues:
+    "Ci sta mettendo più del solito. Continua a lavorare e lo trovi nella cronologia di Studio appena è pronto. Intanto puoi avviarne un altro. Paghi solo se arriva.",
   videoStillProcessing:
     "Il tuo video è ancora in elaborazione. Puoi seguirne lo stato nella cronologia di Studio.",
   historyError: "Impossibile aprire la cronologia dello Studio. Riprova.",

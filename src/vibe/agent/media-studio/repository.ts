@@ -1,6 +1,7 @@
 import "server-only";
 
 import { eq } from "drizzle-orm";
+import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -11,6 +12,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { holdInFlightRequest } from "next-vibe/platforms/web/in-flight-requests";
 import { createEndpointEmitter } from "next-vibe/realtime/core/emitter";
 
 import type { CreateKind } from "@/_pages/create/_shared/create-kinds";
@@ -23,6 +25,7 @@ import {
 import { studioGenerations } from "./db";
 import historyDefinitions from "./history/definition";
 import type { StudioSettings } from "./settings";
+import { moveSlowCallToBackground, onSlowMediaJob } from "./slow-job";
 
 export type StudioProgress = (status: "running" | "saving") => Promise<void>;
 export type ProviderJobIdRecorder = (providerJobId: string) => void;
@@ -41,30 +44,95 @@ interface MediaOutput {
   modelUsed?: string;
 }
 
+interface StudioRunParams<T extends MediaOutput> {
+  save: boolean | undefined;
+  user: JwtPayloadType;
+  kind: CreateKind;
+  model: string | undefined;
+  title: string;
+  /** Form values to prefill "Run again" with (see settings.ts). */
+  settings: StudioSettings;
+  locale: CountryLanguage;
+  logger: EndpointLogger;
+  /**
+   * Its requestId (x-request-id of the browser call) is stored so a client
+   * that lost the response finds its run.
+   */
+  toolExecutionContext: ToolExecutionContext;
+  generate: (callbacks: StudioRunCallbacks) => Promise<ResponseType<T>>;
+}
+
 export class MediaStudioRepository {
   /** Only Studio submissions opt in. Chat, incognito and API calls retain their own storage rules. */
-  static async run<T extends MediaOutput>(params: {
-    save: boolean | undefined;
-    user: JwtPayloadType;
-    kind: CreateKind;
-    model: string | undefined;
-    title: string;
-    /** Form values to prefill "Run again" with (see settings.ts). */
-    settings: StudioSettings;
-    locale: CountryLanguage;
-    logger: EndpointLogger;
-    /**
-     * x-request-id of the browser call (toolExecutionContext.requestId).
-     * Stored so a client that lost the response finds its run.
-     */
-    requestId?: string;
-    generate: (callbacks: StudioRunCallbacks) => Promise<ResponseType<T>>;
-  }): Promise<ResponseType<T>> {
+  static async run<T extends MediaOutput>(
+    params: StudioRunParams<T>,
+  ): Promise<ResponseType<T>> {
+    const { kind, model, locale, logger, user, toolExecutionContext } = params;
+    let providerJobId: string | null = null;
+    const generate = (
+      callbacks: StudioRunCallbacks,
+    ): Promise<ResponseType<T>> =>
+      params.generate({
+        ...callbacks,
+        recordProviderJobId: (jobId) => {
+          providerJobId = jobId;
+          callbacks.recordProviderJobId?.(jobId);
+        },
+      });
+    const released = Promise.withResolvers<null>();
+    const stop = onSlowMediaJob(kind, () => {
+      // The ModelsLab image client writes its own slow-job row.
+      if (kind !== "image") {
+        logger.warn("[MediaStudio] Provider job slow, still running", {
+          kind,
+          model: model ?? null,
+          providerJobId,
+        });
+      }
+      if (params.save) {
+        released.resolve(null);
+      } else {
+        moveSlowCallToBackground({ toolExecutionContext, user, logger });
+      }
+    });
     if (!params.save) {
-      return params.generate({});
+      try {
+        return await generate({});
+      } finally {
+        stop();
+      }
     }
-    const { user, kind, model, title, settings, locale, logger, requestId } =
-      params;
+    // The browser is let go once the provider job is slow; the run itself goes
+    // on, saves its result to the history and bills once, on delivery.
+    const endHold = holdInFlightRequest();
+    const settled = MediaStudioRepository.runSaved({
+      ...params,
+      generate,
+    }).finally(() => {
+      stop();
+      endHold();
+    });
+    const result = await Promise.race([settled, released.promise]);
+    if (result) {
+      return result;
+    }
+    void settled.catch((error: Error) => {
+      logger.error("Studio run failed after its answer", parseError(error));
+    });
+    const { t } = scopedTranslation.scopedT(locale);
+    // Not a failure: the run is still going (no error row, no failed card).
+    return fail({
+      message: t("runContinues"),
+      errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      expected: true,
+    });
+  }
+
+  private static async runSaved<T extends MediaOutput>(
+    params: StudioRunParams<T>,
+  ): Promise<ResponseType<T>> {
+    const { user, kind, model, title, settings, locale, logger } = params;
+    const { requestId } = params.toolExecutionContext;
     const { t } = scopedTranslation.scopedT(locale);
     const id = crypto.randomUUID();
     type Row = Partial<typeof studioGenerations.$inferInsert>;

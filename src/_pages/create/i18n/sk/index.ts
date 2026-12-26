@@ -49,6 +49,8 @@ export const translations: typeof enTranslations = {
   estimate: "Odhadovaná cena",
   credits: "Kredity: {{amount}}",
   failed: "Generovanie zlyhalo",
+  runContinues:
+    "Toto trvá dlhšie než zvyčajne. Úloha beží ďalej a hotový výsledok nájdeš v histórii Studia. Ďalšiu môžeš spustiť už teraz. Platíš, len ak výsledok dorazí.",
   videoStillProcessing:
     "Tvoje video sa ešte spracúva. Jeho stav nájdeš v histórii Studia.",
   historyError: "Históriu štúdia sa nepodarilo otvoriť. Skús to znova.",

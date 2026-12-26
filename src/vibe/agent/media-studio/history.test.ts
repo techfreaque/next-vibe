@@ -1,4 +1,4 @@
-import { DefaultFolderId } from "next-vibe/core/execution-context";
+import { DefaultFolderId, rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -47,6 +47,7 @@ it("persists async progress for its owner and keeps other visitors and kinds iso
       settings: { prompt: "Blue boat" },
       locale: defaultLocale,
       logger: createEndpointLogger(false, defaultLocale),
+      toolExecutionContext: rootlessToolExecutionContext(),
       generate: async ({ progress }) => {
         // Nothing is listed before the run passes its checks.
         expect(await recentStudioHistory(user, "video")).toEqual([]);
@@ -116,6 +117,7 @@ it("leaves no history card when a run is refused for missing credits", async () 
       settings: { prompt: "Too expensive" },
       locale: defaultLocale,
       logger: createEndpointLogger(false, defaultLocale),
+      toolExecutionContext: rootlessToolExecutionContext(),
       generate: async () =>
         fail({
           message: t("errors.insufficientCredits", { cost: 1000 }),
@@ -147,6 +149,7 @@ it("keeps an accepted provider video in Studio when foreground polling ends", as
       settings: { prompt: "Continuing video" },
       locale: defaultLocale,
       logger: createEndpointLogger(false, defaultLocale),
+      toolExecutionContext: rootlessToolExecutionContext(),
       generate: async ({ progress, recordProviderJobId }) => {
         await progress?.("running");
         recordProviderJobId?.("provider-receipt-original");
@@ -410,7 +413,10 @@ it("finds the Studio run a browser call started by its request id, for its owner
       settings: { prompt: "Lost response" },
       locale: defaultLocale,
       logger: createEndpointLogger(false, defaultLocale),
-      requestId,
+      toolExecutionContext: {
+        ...rootlessToolExecutionContext(),
+        requestId,
+      },
       generate: async ({ progress }) => {
         await progress?.("running");
         // While the run goes on (the phone lost the POST), the row is found.
@@ -432,7 +438,10 @@ it("finds the Studio run a browser call started by its request id, for its owner
       settings: { prompt: "Other call" },
       locale: defaultLocale,
       logger: createEndpointLogger(false, defaultLocale),
-      requestId: crypto.randomUUID(),
+      toolExecutionContext: {
+        ...rootlessToolExecutionContext(),
+        requestId: crypto.randomUUID(),
+      },
       generate: async () => success({ videoUrl: "/test/other.mp4" }),
     });
     const found = await studioHistoryPage(user, {

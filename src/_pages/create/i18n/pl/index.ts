@@ -49,6 +49,8 @@ export const translations: typeof enTranslations = {
   estimate: "Szacowany koszt",
   credits: "{{amount}} kred.",
   failed: "Nie udało się ukończyć pracy",
+  runContinues:
+    "To trwa dłużej niż zwykle. Zadanie działa dalej, a gotowy wynik znajdziesz w historii Studio. Możesz już zacząć następne. Płacisz tylko, jeśli wynik dotrze.",
   videoStillProcessing:
     "Twój film jest nadal przetwarzany. Jego status znajdziesz w historii Studio.",
   historyError: "Nie można otworzyć historii studia. Spróbuj ponownie.",

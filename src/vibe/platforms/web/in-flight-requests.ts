@@ -35,10 +35,15 @@ type InFlightHttp = HttpRequest & {
 
 declare global {
   var __vibeInFlightHttp: Map<symbol, InFlightHttp> | undefined;
-  var __vibeInFlightProgress: AsyncLocalStorage<() => void> | undefined;
+  var __vibeInFlightProgress: AsyncLocalStorage<InFlightScope> | undefined;
 }
 
-function progressScope(): AsyncLocalStorage<() => void> {
+type InFlightScope = {
+  progress: () => void;
+  hold: () => () => void;
+};
+
+function progressScope(): AsyncLocalStorage<InFlightScope> {
   globalThis.__vibeInFlightProgress ??= new AsyncLocalStorage();
   return globalThis.__vibeInFlightProgress;
 }
@@ -50,7 +55,17 @@ function progressScope(): AsyncLocalStorage<() => void> {
  * instead of looking leaked after the idle limit. No-op outside a request.
  */
 export function reportInFlightProgress(): void {
-  progressScope().getStore()?.();
+  progressScope().getStore()?.progress();
+}
+
+/**
+ * Keep the current HTTP request counted after its handler has answered, until
+ * the returned function is called. For work that goes on past the response
+ * (a Studio run whose slow provider job let the browser go): a drain waits for
+ * it instead of cutting it off. No-op outside a request.
+ */
+export function holdInFlightRequest(): () => void {
+  return progressScope().getStore()?.hold() ?? ((): void => undefined);
 }
 
 function state(): Map<symbol, InFlightHttp> {
@@ -83,13 +98,32 @@ function startTracking(
   const progress = (): void => {
     entry.lastProgressAt = performance.now();
   };
+  let holds = 0;
+  let finished = false;
+  const settle = (): void => {
+    if (finished && holds === 0) {
+      active.delete(key);
+    }
+  };
+  const hold = (): (() => void) => {
+    holds++;
+    let released = false;
+    return (): void => {
+      if (!released) {
+        released = true;
+        holds--;
+        settle();
+      }
+    };
+  };
   if (phase === "handler") {
     // Applies to the rest of the calling async chain, i.e. the handler.
-    progressScope().enterWith(progress);
+    progressScope().enterWith({ progress, hold });
   }
   return {
     finish: (): void => {
-      active.delete(key);
+      finished = true;
+      settle();
     },
     progress,
   };

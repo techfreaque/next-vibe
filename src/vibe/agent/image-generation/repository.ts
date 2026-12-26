@@ -439,7 +439,7 @@ export class ImageGenerationRepository {
       user,
       locale,
       logger,
-      requestId: toolExecutionContext.requestId,
+      toolExecutionContext,
       generate: ({ progress, recordProviderJobId }) =>
         ImageGenerationRepository.generateImage(
           { ...data, saveToStudio: undefined },
@@ -1251,7 +1251,10 @@ export class ImageGenerationRepository {
             unusable.reason === "notMedia"
               ? "image-reference-not-media"
               : "image-reference-unreachable",
-            { publicHttpStatus: unusable.status, probeStage: unusable.probeStage },
+            {
+              publicHttpStatus: unusable.status,
+              probeStage: unusable.probeStage,
+            },
           );
         }
         return providerFailure(

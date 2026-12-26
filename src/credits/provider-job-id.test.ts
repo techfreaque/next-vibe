@@ -14,6 +14,7 @@ import { MediaStudioRepository } from "next-vibe/agent/media-studio/repository";
 import { ApiProvider } from "next-vibe/agent/models/models";
 import { SttModelId } from "next-vibe/agent/speech-to-text/models";
 import { TtsModelId } from "next-vibe/agent/text-to-speech/models";
+import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -221,6 +222,7 @@ describe("provider job ID persistence", () => {
         settings: { prompt: "cube" },
         locale: defaultLocale,
         logger,
+        toolExecutionContext: rootlessToolExecutionContext(),
         generate: async ({ progress, recordProviderJobId }) => {
           await progress?.("running");
           recordProviderJobId?.("gen-img-studio-ok");
@@ -241,6 +243,7 @@ describe("provider job ID persistence", () => {
         settings: { prompt: "wave" },
         locale: defaultLocale,
         logger,
+        toolExecutionContext: rootlessToolExecutionContext(),
         generate: async ({ progress, recordProviderJobId }) => {
           await progress?.("running");
           recordProviderJobId?.("venice-q-failed-1");

@@ -624,6 +624,32 @@ test("resubmits once after a provider-side poll failure and logs the recovery", 
   );
 });
 
+test("does not queue a second job after ModelsLab dropped one from its queue (prod 2026-12-26)", async () => {
+  using error = spyOn(logger, "error").mockImplementation(() => undefined);
+  using warning = spyOn(logger, "warn").mockImplementation(() => undefined);
+  const { result, calls } = run("z-image-base", [
+    mockResponse({ status: "processing", id: 123 }),
+    ...Array.from({ length: 40 }, () =>
+      mockResponse({ status: "processing", id: 123 }),
+    ),
+    mockResponse({
+      status: "failed",
+      message: "Request failed, try new API call",
+    }),
+  ]);
+  expect((await result).success).toBe(false);
+  expect(calls.filter(({ url }) => url.endsWith("/text2img"))).toHaveLength(1);
+  expect(warning).toHaveBeenCalledTimes(1);
+  expect(error).toHaveBeenCalledTimes(1);
+  expect(error).toHaveBeenCalledWith(
+    "[ModelsLab Image] Job dropped from the queue after a long wait",
+    expect.objectContaining({
+      outcome: "queue-expired",
+      attempts: [expect.objectContaining({ jobId: "123", pollAttempt: 41 })],
+    }),
+  );
+});
+
 test("hands a provider-side poll failure back when another route serves the model", async () => {
   using info = spyOn(logger, "info").mockImplementation(() => undefined);
   using error = spyOn(logger, "error").mockImplementation(() => undefined);

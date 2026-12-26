@@ -578,7 +578,7 @@ export class SpeechToTextRepository {
       user,
       locale,
       logger,
-      requestId: toolExecutionContext.requestId,
+      toolExecutionContext,
       generate: ({ recordProviderJobId }) =>
         SpeechToTextRepository.transcribeAudio(
           data.fileUpload.files,

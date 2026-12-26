@@ -49,6 +49,8 @@ export const translations: typeof enTranslations = {
   estimate: "Geschätzte Kosten",
   credits: "{{amount}} Credits",
   failed: "Erstellung fehlgeschlagen",
+  runContinues:
+    "Das hier dauert länger als sonst. Es läuft weiter und liegt in deinem Studio-Verlauf, sobald es fertig ist. Du kannst schon das Nächste starten. Du zahlst nur, wenn es ankommt.",
   videoStillProcessing:
     "Dein Video wird noch verarbeitet. Den Status findest du im Studio-Verlauf.",
   historyError:

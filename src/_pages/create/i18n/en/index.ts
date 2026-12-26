@@ -47,6 +47,8 @@ export const translations = {
   estimate: "Estimated cost",
   credits: "{{amount}} credits",
   failed: "Generation failed",
+  runContinues:
+    "This one takes longer than usual. It keeps running and shows up in your Studio history when it is done. You can start the next one now. You only pay if it arrives.",
   videoStillProcessing:
     "Your video is still processing. Follow its status in Studio history.",
   historyError: "Could not open your Studio history. Please try again.",
