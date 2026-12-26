@@ -250,6 +250,31 @@ describe("guest lead database deadline (local Postgres)", () => {
     }
   });
 
+  it("gives a freeze back to a request that is still queued for a connection", async () => {
+    const pool = new Pool({ connectionString, max: 1 });
+    const held = await pool.connect();
+    let fixtureReleased = false;
+    try {
+      const deadline = performance.now() + 200;
+      const lookup = withLeadLookupDeadline(pool, deadline, async (db) => {
+        await db.select({ one: sql`1` }).from(sql`${relation}`);
+        return "served";
+      });
+      const settled = lookup.catch((error: Error) => error);
+      await Bun.sleep(20);
+      // The process freezes past the deadline, then the connection comes back.
+      Bun.sleepSync(Math.max(0, deadline - performance.now()) + 400);
+      held.release();
+      fixtureReleased = true;
+      expect(await settled).toBe("served");
+    } finally {
+      if (!fixtureReleased) {
+        held.release();
+      }
+      await pool.end();
+    }
+  });
+
   it("still expires when the process freezes again after the given-back time", async () => {
     const pool = new Pool({ connectionString, max: 1 });
     try {

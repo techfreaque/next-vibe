@@ -97,7 +97,13 @@ export function getLeadDriverFailure(
 }
 
 interface LeadCheckout {
-  deadline: number;
+  /**
+   * The request's own live check, not a copy of its deadline: the time a
+   * freeze gives back moves the deadline. With a copy, every queued checkout
+   * was dropped after a stall although its request had been granted more time
+   * (prod f39wjWpnYBr8_-mq 2026-12-24 00:00:06: phase checkout, 1.3 s stall).
+   */
+  isExpired: () => boolean;
   startedAt: number;
   resolve: (client: PoolClient | undefined, dispatchedAt?: number) => void;
   reject: (error: Error) => void;
@@ -160,10 +166,9 @@ export function guestLeadCheckoutDelayMs(now = performance.now()): number {
 }
 
 function takeLiveCheckout(queue: LeadCheckoutQueue): LeadCheckout | undefined {
-  const now = performance.now();
   for (const waiter of queue.waiters) {
     queue.waiters.delete(waiter);
-    if (waiter.deadline > now) {
+    if (!waiter.isExpired()) {
       return waiter;
     }
     waiter.resolve(undefined);
@@ -201,9 +206,8 @@ function dispatchLeadCheckout(
   }
   // A socket can return in a microtask before overdue timers fire. Drop
   // those waiters before they can reserve connections after a renderer stall.
-  const now = performance.now();
   for (const waiter of queue.waiters) {
-    if (waiter.deadline <= now) {
+    if (waiter.isExpired()) {
       queue.waiters.delete(waiter);
       waiter.resolve(undefined);
     }
@@ -264,7 +268,7 @@ function dispatchLeadCheckout(
 // waiter so a late checkout can still serve a request with time left.
 function checkoutLeadClient(
   pool: Pool,
-  deadline: number,
+  isExpired: () => boolean,
   signal: AbortSignal,
   recordDispatch: (dispatchedAt: number) => void,
 ): Promise<PoolClient | undefined> {
@@ -288,7 +292,7 @@ function checkoutLeadClient(
   }
   const result = Promise.withResolvers<PoolClient | undefined>();
   const waiter: LeadCheckout = {
-    deadline,
+    isExpired,
     startedAt: performance.now(),
     resolve: (client, dispatchedAt) => {
       if (dispatchedAt !== undefined) {
@@ -535,7 +539,7 @@ async function withBoundedCheckout<T>(
     let dispatchedAt: number | undefined;
     const client = await checkoutLeadClient(
       pool,
-      deadline,
+      isExpired,
       checkout.signal,
       (at) => {
         dispatchedAt = at;
