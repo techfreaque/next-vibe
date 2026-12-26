@@ -8,6 +8,7 @@ import "server-only";
 import { and, desc, eq, gt, inArray, isNotNull } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
+  type ErrorResponseType,
   ErrorResponseTypes,
   fail,
   type ResponseType,
@@ -50,7 +51,13 @@ export class NowPaymentsReconcileRepository {
     locale: CountryLanguage,
     t: NowPaymentsReconcileT,
     now: Date = new Date(),
+    signal?: AbortSignal,
   ): Promise<ResponseType<NowPaymentsReconcileResponseOutput>> {
+    const failed = (): ErrorResponseType =>
+      fail({
+        message: t("post.errors.server.description"),
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      });
     try {
       const rows = await db
         .select({
@@ -88,6 +95,9 @@ export class NowPaymentsReconcileRepository {
       const provider = new NOWPaymentsProvider();
       let updatedCount = 0;
       let failedCount = 0;
+      if (signal?.aborted) {
+        return failed();
+      }
       if (!(await registerManualPartialCredits())) {
         logger.error(
           "Could not link configured NOWPayments manual credit receipts",
@@ -109,12 +119,19 @@ export class NowPaymentsReconcileRepository {
         let credited = false;
         const verifiedEvents = [];
         for (const paymentId of paymentIds) {
+          if (signal?.aborted) {
+            return failed();
+          }
           const fetched = await provider.fetchPaymentEvent(
             paymentId,
             row.invoiceId,
             logger,
             locale,
+            signal,
           );
+          if (signal?.aborted) {
+            return failed();
+          }
           if (!fetched.success) {
             failedCount += 1;
             continue;
@@ -161,6 +178,9 @@ export class NowPaymentsReconcileRepository {
           updatedCount += 1;
         }
       }
+      if (signal?.aborted) {
+        return failed();
+      }
       failedCount += await sendPendingPartialCreditNotices(data.limit, logger);
       return success({
         checkedCount: rows.length,
@@ -173,10 +193,7 @@ export class NowPaymentsReconcileRepository {
         "Failed to reconcile NOWPayments payments",
         parseError(error),
       );
-      return fail({
-        message: t("post.errors.server.description"),
-        errorType: ErrorResponseTypes.INTERNAL_ERROR,
-      });
+      return failed();
     }
   }
 }

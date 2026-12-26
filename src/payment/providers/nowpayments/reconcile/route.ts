@@ -14,7 +14,14 @@ import { NowPaymentsReconcileRepository } from "./repository";
 export const { POST, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.POST]: {
-    handler: ({ data, logger, locale, t }) =>
-      NowPaymentsReconcileRepository.reconcile(data, logger, locale, t),
+    handler: async ({ data, logger, locale, t, toolExecutionContext }) =>
+      await NowPaymentsReconcileRepository.reconcile(
+        data,
+        logger,
+        locale,
+        t,
+        undefined,
+        toolExecutionContext.abortSignal,
+      ),
   },
 });

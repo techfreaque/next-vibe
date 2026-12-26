@@ -78,6 +78,41 @@ describe("NOWPayments reconcile", () => {
     expect(result.success && result.data.checkedCount).toBe(1);
   });
 
+  it("cancels the upstream lookup when the reconciliation deadline expires", async () => {
+    const { NowPaymentsReconcileRepository } = await import("./repository");
+    const controller = new AbortController();
+    const fetchMock = spyOn(globalThis, "fetch").mockImplementation(
+      Object.assign(
+        async () => {
+          controller.abort();
+          return Promise.reject(new DOMException("Aborted", "AbortError"));
+        },
+        { preconnect: globalThis.fetch.preconnect },
+      ),
+    );
+    try {
+      const result = await NowPaymentsReconcileRepository.reconcile(
+        { lookbackDays: 1, limit: 10, dryRun: false },
+        logger,
+        "en-US",
+        t,
+        new Date(),
+        controller.signal,
+      );
+      expect(result.success).toBe(false);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(fetchMock.mock.calls[0]?.[1]?.signal).toBe(controller.signal);
+      const [row] = await db
+        .select({ status: paymentTransactions.status })
+        .from(paymentTransactions)
+        .where(eq(paymentTransactions.providerSessionId, failingInvoiceId));
+      expect(row?.status).toBe(PaymentStatus.PENDING);
+      expect(await db.select().from(paymentWebhooks)).toHaveLength(0);
+    } finally {
+      fetchMock.mockRestore();
+    }
+  });
+
   it("marks a payment NOWPayments reports as failed, through the IPN path", async () => {
     const { NowPaymentsReconcileRepository } = await import("./repository");
     const fetchMock = spyOn(globalThis, "fetch").mockResolvedValue(

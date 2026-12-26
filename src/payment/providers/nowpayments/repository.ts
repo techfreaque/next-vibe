@@ -7,6 +7,7 @@
 import "server-only";
 
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { setTimeout as sleep } from "node:timers/promises";
 
 import { and, eq, sql } from "drizzle-orm";
 import { summarizeUpstreamError } from "next-vibe/agent/ai-stream/providers/shared/upstream-error";
@@ -899,6 +900,7 @@ export class NOWPaymentsProvider implements PaymentProvider {
     expectedInvoiceId: string,
     logger: EndpointLogger,
     locale: CountryLanguage,
+    signal?: AbortSignal,
   ): Promise<ResponseType<{ event: WebhookEvent; body: string }>> {
     const { t } = scopedTranslation.scopedT(locale);
     const fetched = await this.getPaymentStatus(
@@ -906,6 +908,8 @@ export class NOWPaymentsProvider implements PaymentProvider {
       logger,
       locale,
       expectedInvoiceId,
+      undefined,
+      signal,
     );
     if (!fetched.success) {
       return fail({
@@ -993,6 +997,7 @@ export class NOWPaymentsProvider implements PaymentProvider {
     locale: CountryLanguage,
     expectedInvoiceId?: string,
     retryDelaysMs: readonly number[] = NOWPaymentsProvider.STATUS_RETRY_DELAYS_MS,
+    signal?: AbortSignal,
   ): Promise<ResponseType<NOWPaymentsPaymentStatus>> {
     const { t } = scopedTranslation.scopedT(locale);
     const context = { provider: "NOWPayments", paymentId, expectedInvoiceId };
@@ -1006,6 +1011,7 @@ export class NOWPaymentsProvider implements PaymentProvider {
         // oxlint-disable-next-line restricted/no-raw-fetch -- external API
         response = await fetch(`${this.apiUrl}/payment/${paymentId}`, {
           method: "GET",
+          signal,
           headers: {
             ...this.getAuthHeaders(),
           },
@@ -1017,7 +1023,8 @@ export class NOWPaymentsProvider implements PaymentProvider {
           response.status === 429 ||
           (response.status >= 500 && response.status <= 599);
         const delayMs = retryDelaysMs[attempt];
-        const willRetry = isTransient && delayMs !== undefined;
+        const willRetry =
+          isTransient && delayMs !== undefined && !signal?.aborted;
         const ray = response.headers.get("cf-ray");
         logger.error("NOWPayments payment status request failed", {
           ...context,
@@ -1031,9 +1038,7 @@ export class NOWPaymentsProvider implements PaymentProvider {
         if (!willRetry) {
           break;
         }
-        await new Promise<void>((resolve) => {
-          setTimeout(resolve, delayMs);
-        });
+        await sleep(delayMs, undefined, { signal });
       }
 
       if (!response || !response.ok) {
@@ -1086,11 +1091,17 @@ export class NOWPaymentsProvider implements PaymentProvider {
 
       return success(paymentStatus);
     } catch (error) {
-      logger.error("Failed to get NOWPayments payment status", {
-        ...context,
-        attempt: attempts,
-        errorType: error instanceof Error ? error.name : "UnknownError",
-      });
+      if (
+        !signal?.aborted ||
+        (error !== signal.reason &&
+          (!(error instanceof Error) || error.name !== "AbortError"))
+      ) {
+        logger.error("Failed to get NOWPayments payment status", {
+          ...context,
+          attempt: attempts,
+          errorType: error instanceof Error ? error.name : "UnknownError",
+        });
+      }
       return fail({
         message: t("errors.paymentStatusFailed.detail", {
           error: parseError(error).message,
