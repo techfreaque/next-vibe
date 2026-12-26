@@ -270,7 +270,12 @@ export class EventStreamSocket implements RealtimeSocket {
       if (this.state === CLOSING || this.state === CLOSED) {
         return; // our own close() aborted the read
       }
-      readFailure = error instanceof Error ? error.name : "non-error";
+      // On WebKit, a native DOMException can sit outside the Error prototype chain.
+      readFailure =
+        error instanceof Error ||
+        (typeof DOMException !== "undefined" && error instanceof DOMException)
+          ? error.name
+          : "non-error";
     }
     if (this.state === CLOSING || this.state === CLOSED) {
       return;

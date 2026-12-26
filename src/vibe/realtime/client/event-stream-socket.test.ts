@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, spyOn } from "bun:test";
 
 import { browserRequestAbortEvidence } from "../../logger/browser-transport-evidence";
+import { encodeEventStreamOpen } from "../core/event-stream";
 import {
   createEventStreamSocket,
   describeEventStreamMode,
@@ -168,6 +169,61 @@ describe("event stream mode", () => {
     } finally {
       process.off("unhandledRejection", onUnhandled);
       globalThis.fetch = original;
+    }
+  });
+
+  it("reports a WebKit DOMException name after the stream opens", async () => {
+    class WebKitDOMException {
+      readonly name = "AbortError";
+    }
+
+    const originalFetch = globalThis.fetch;
+    const originalException = Object.getOwnPropertyDescriptor(globalThis, "DOMException");
+    const body = Promise.withResolvers<ReadableStreamDefaultController<Uint8Array>>();
+    const error = new WebKitDOMException();
+    Object.defineProperty(globalThis, "DOMException", {
+      configurable: true,
+      value: WebKitDOMException,
+    });
+    globalThis.fetch = Object.assign(
+      async (): Promise<Response> =>
+        new Response(
+          new ReadableStream<Uint8Array>({
+            start(controller) {
+              controller.enqueue(
+                new TextEncoder().encode(
+                  encodeEventStreamOpen({ streamId: "fixture-stream-id" }),
+                ),
+              );
+              body.resolve(controller);
+            },
+          }),
+          { headers: { "content-type": "text/event-stream" } },
+        ),
+      { preconnect: originalFetch.preconnect },
+    );
+    try {
+      const socket = createEventStreamSocket(URL_BASE);
+      const opened = new Promise<void>((resolve) =>
+        socket.addEventListener("open", () => resolve()),
+      );
+      const closed = new Promise<{ reason: string }>((resolve) =>
+        socket.addEventListener("close", resolve),
+      );
+      await opened;
+      expect(error).not.toBeInstanceOf(Error);
+      (await body.promise).error(error);
+      expect(await closed).toMatchObject({
+        code: 1006,
+        reason: "event-stream-read-failed:AbortError",
+      });
+    } finally {
+      globalThis.fetch = originalFetch;
+      if (originalException) {
+        Object.defineProperty(globalThis, "DOMException", originalException);
+      } else {
+        Reflect.deleteProperty(globalThis, "DOMException");
+      }
     }
   });
 });
