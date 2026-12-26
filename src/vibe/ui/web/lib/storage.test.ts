@@ -168,6 +168,58 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
     expect(calls).toEqual([]);
   });
 
+  it("reads the schema another tab committed during a missing-store repair", async () => {
+    const requestedVersions: Array<number | undefined> = [];
+    const descriptor = Object.getOwnPropertyDescriptor(globalThis, "indexedDB");
+    const initialDb = {
+      objectStoreNames: { contains: () => false },
+      version: 1,
+      close: () => undefined,
+    };
+    const currentDb = Object.assign(new EventTarget(), {
+      objectStoreNames: { contains: () => true },
+      version: 3,
+      transaction: () => ({
+        objectStore: () => ({
+          get: () => {
+            const read = Object.assign(new EventTarget(), { result: "stored" });
+            queueMicrotask(() => read.dispatchEvent(new Event("success")));
+            return read;
+          },
+        }),
+      }),
+    });
+    Object.defineProperty(globalThis, "indexedDB", {
+      configurable: true,
+      value: {
+        open: (_name: string, version?: number) => {
+          requestedVersions.push(version);
+          const opening = Object.assign(new EventTarget(), {
+            result: requestedVersions.length === 1 ? initialDb : currentDb,
+            error: new DOMException("A newer version exists", "VersionError"),
+          });
+          queueMicrotask(() =>
+            opening.dispatchEvent(new Event(version === 2 ? "error" : "success")),
+          );
+          return opening;
+        },
+      },
+    });
+
+    try {
+      const store = createLargeStorage(() => createIndexedDbBackend());
+      expect(await store.getItem("incognito_messages", logger)).toBe("stored");
+      expect(requestedVersions).toEqual([undefined, 2, undefined]);
+      expect(calls).toEqual([]);
+    } finally {
+      if (descriptor) {
+        Object.defineProperty(globalThis, "indexedDB", descriptor);
+      } else {
+        Reflect.deleteProperty(globalThis, "indexedDB");
+      }
+    }
+  });
+
   it("keeps the legacy value readable and reports when the move fails", async () => {
     const local = new FakeLocalStorage();
     local.items.set("incognito_messages", "{}");

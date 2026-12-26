@@ -1031,6 +1031,12 @@ export function createIndexedDbBackend(options?: {
       });
       request.addEventListener("error", () => {
         stopVisibilityWatch();
+        if (version !== undefined && request.error?.name === "VersionError") {
+          // Another tab advanced the schema before this repair opened it.
+          // Read its committed version without attempting a second upgrade.
+          void openAt(undefined, 0).then(resolve);
+          return;
+        }
         resolve({
           ok: false,
           error: domError(request.error, "indexedDB.open failed"),
