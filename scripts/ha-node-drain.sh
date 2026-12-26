@@ -808,6 +808,7 @@ cmd_app_undrain() {
 archive_app_logs() (
   umask 077
   local dir="${LOG_ARCHIVE_DIR:-$PWD/logs}" keep="${LOG_ARCHIVE_KEEP:-30}" out
+  local days="${LOG_ARCHIVE_DAYS:-14}"
   docker inspect "$APP" >/dev/null 2>&1 || return 0
   mkdir -p "$dir" || return 1
   out="$dir/app-$(date -u +%Y%m%d-%H%M%S).log"
@@ -820,7 +821,10 @@ archive_app_logs() (
     docker logs --timestamps "$APP" || printf '# container log capture failed\n'
   } > "$out" 2>&1
   gzip "$out" || return 1
-  ls -1t "$dir"/app-*.log.gz 2>/dev/null | tail -n +$((keep + 1)) | xargs -r rm -f
+  # Keep the newest $keep and everything younger than $days days: several
+  # deploys a day would push a week of history out of a plain count.
+  ls -1t "$dir"/app-*.log.gz 2>/dev/null | tail -n +$((keep + 1)) |
+    xargs -r -I{} find {} -mtime +"$days" -delete
 )
 
 # HA_HANDOFF_WAIT=1 (`ops-deploy --mode=rollback`): a shed peer pauses the

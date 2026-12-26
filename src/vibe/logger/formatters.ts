@@ -394,12 +394,59 @@ function prettyValue(
   return { inline, multi };
 }
 
+/** `VIBE_LOG_LAYOUT=record`: one console line per log record (`vibe start` without a terminal). */
+export const LOG_LAYOUT_ENV = "VIBE_LOG_LAYOUT";
+export const RECORD_LOG_LAYOUT = "record";
+
+/**
+ * The same `key: value` text on a single line, without fields that are
+ * undefined. A log collector stores a timestamp and a wrapper per line, so the
+ * indented form costs several times the record itself (prod 2026-12-26: about
+ * 85 lines per "Turn timing"; 30 MB of container log lasted under four hours).
+ */
+function recordValue(
+  value: LoggerMetadata,
+  depth: number,
+  seen: Set<LoggerMetadata>,
+): string {
+  if (
+    value === null ||
+    typeof value !== "object" ||
+    value instanceof Date ||
+    value instanceof Error ||
+    seen.has(value) ||
+    depth >= PRETTY_MAX_DEPTH
+  ) {
+    return prettyValue(value, depth, seen).inline.replaceAll(
+      /\r?\n/g,
+      String.raw`\n`,
+    );
+  }
+  seen.add(value);
+  const parts = Array.isArray(value)
+    ? value.map((entry) => recordValue(entry, depth + 1, seen))
+    : Object.entries(value)
+        .filter(([, entry]) => entry !== undefined)
+        .map(
+          ([key, entry]) => `${key}: ${recordValue(entry, depth + 1, seen)}`,
+        );
+  seen.delete(value);
+  const [open, close] = Array.isArray(value) ? ["[", "]"] : ["{", "}"];
+  return parts.length === 0
+    ? `${open}${close}`
+    : `${open} ${parts.join(", ")} ${close}`;
+}
+
 /**
  * Pretty-print a structured metadata value for the terminal.
  * Small values collapse onto one line; large ones are indented with dim keys.
+ * Server output nobody watches in a terminal stays on one line per record.
  * Console only - file logs keep full structured JSON.
  */
 export function formatMetadata(value: LoggerMetadata): string {
+  if (process.env[LOG_LAYOUT_ENV] === RECORD_LOG_LAYOUT) {
+    return recordValue(value, 0, new Set());
+  }
   const result = prettyValue(value, 0, new Set());
   return result.multi ? result.multi.join("\n") : result.inline;
 }

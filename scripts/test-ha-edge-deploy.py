@@ -301,6 +301,32 @@ esac
             ]
         assert archive.stat().st_mode & 0o077 == 0
 
+        # Pruned only when old AND outside the newest LOG_ARCHIVE_KEEP.
+        now = archive.stat().st_mtime
+        for name, days in (("recent", 6), ("kept", 20), ("expired", 30)):
+            old = archive.with_name(f"app-{name}.log.gz")
+            old.touch()
+            os.utime(old, (now - days * 86400,) * 2)
+        archive.rename(archive.with_name("app-first.log.gz"))
+        proc = subprocess.run(
+            ["bash", SCRIPTS / "ha-node-drain.sh", "archive-app"],
+            env={**env, "LOG_ARCHIVE_KEEP": "4"}, cwd=root, capture_output=True, text=True, timeout=5,
+        )
+        assert proc.returncode == 0, proc.stderr
+        names = {path.name for path in (root / "archive").glob("app-*.log.gz")}
+        assert "app-recent.log.gz" in names and "app-kept.log.gz" in names, names
+        assert "app-expired.log.gz" not in names, names
+        # Archive names carry seconds: the next one must not collide.
+        [second] = (root / "archive").glob("app-2*.log.gz")
+        second.rename(second.with_name("app-second.log.gz"))
+        proc = subprocess.run(
+            ["bash", SCRIPTS / "ha-node-drain.sh", "archive-app"],
+            env={**env, "LOG_ARCHIVE_KEEP": "1"}, cwd=root, capture_output=True, text=True, timeout=5,
+        )
+        assert proc.returncode == 0, proc.stderr
+        names = {path.name for path in (root / "archive").glob("app-*.log.gz")}
+        assert "app-recent.log.gz" in names and "app-kept.log.gz" not in names, names
+
 
 def verify_manual_rollback(node, scenario):
     """Run the operator command from another cwd, with no exported HA settings."""

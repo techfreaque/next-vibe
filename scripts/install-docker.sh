@@ -120,9 +120,11 @@ fi
 # wipes the prior container's 6-24h of history (this bit us triaging prod WS +
 # auth 403 errors after a redeploy). Dumping `docker logs` to a host dir makes
 # each outgoing container's history survive the swap. Non-fatal: a failure here
-# never blocks the deploy. Old archives are pruned to the newest LOG_ARCHIVE_KEEP.
+# never blocks the deploy. An archive is pruned once it is older than
+# LOG_ARCHIVE_DAYS and not one of the newest LOG_ARCHIVE_KEEP.
 LOG_ARCHIVE_DIR="${LOG_ARCHIVE_DIR:-$PWD/logs}"
 LOG_ARCHIVE_KEEP="${LOG_ARCHIVE_KEEP:-30}"
+LOG_ARCHIVE_DAYS="${LOG_ARCHIVE_DAYS:-14}"
 archive_app_logs() {
   mkdir -p "$LOG_ARCHIVE_DIR" 2>/dev/null || { echo "  (log archive: cannot create $LOG_ARCHIVE_DIR, skipping)"; return 0; }
   if docker inspect "$APP_CONTAINER" >/dev/null 2>&1; then
@@ -137,9 +139,11 @@ archive_app_logs() {
       docker logs --timestamps "$APP_CONTAINER" || printf '# container log capture failed\n'
     } > "$out" 2>&1 || echo "  (log archive: write failed, continuing)"
     gzip -f "$out" 2>/dev/null || true
-    # Prune: keep only the newest LOG_ARCHIVE_KEEP archives.
+    chmod 600 "$out" "$out.gz" 2>/dev/null || true
+    # Several deploys a day would push a week of history out of a plain count.
     ls -1t "$LOG_ARCHIVE_DIR"/app-*.log.gz "$LOG_ARCHIVE_DIR"/app-*.log 2>/dev/null \
-      | tail -n +$((LOG_ARCHIVE_KEEP + 1)) | xargs -r rm -f 2>/dev/null || true
+      | tail -n +$((LOG_ARCHIVE_KEEP + 1)) \
+      | xargs -r -I{} find {} -mtime +"$LOG_ARCHIVE_DAYS" -delete 2>/dev/null || true
   else
     echo "  (log archive: no running $APP_CONTAINER yet, nothing to archive)"
   fi

@@ -579,7 +579,7 @@ function memoryBreakdownMb(
   };
 }
 
-function allowProcessExit(handle: number | { unref?: () => void }): void {
+export function allowProcessExit(handle: number | { unref?: () => void }): void {
   if (typeof handle === "object") {
     handle.unref?.();
   }

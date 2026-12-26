@@ -61,6 +61,8 @@ import {
   formatStartup,
   formatTask,
   formatWarning,
+  LOG_LAYOUT_ENV,
+  RECORD_LOG_LAYOUT,
 } from "../../../logger/formatters";
 import { hostBoxLabel } from "../../../logger/host-box";
 import { HOST_CPU_STEAL_VENDOR_WARNING } from "../../../logger/host-cpu-steal";
@@ -1759,6 +1761,12 @@ export class ServerStartRepository {
     locale: CountryLanguage,
     logger: EndpointLogger,
   ): Promise<ResponseType<ServerStartResponseOutput>> {
+    // No terminal: the output goes to a log collector (Docker). Set before any
+    // spawn so the supervised child and the renderer inherit it.
+    if (!process.stdout.isTTY) {
+      process.env[LOG_LAYOUT_ENV] ??= RECORD_LOG_LAYOUT;
+    }
+
     // Enter supervisor mode unless we are already the supervised child.
     // The supervisor is a thin wrapper that restarts this process on any crash,
     // including OOM kills (SIGKILL) where the process itself cannot log anything.

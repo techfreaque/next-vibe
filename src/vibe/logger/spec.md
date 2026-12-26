@@ -40,6 +40,8 @@ sinks are env-driven (`debug.ts` reads them; all overridable in `.env`):
 `.tmp/.<name>.log`, one file per server mode; also owns log truncation and the
 `--- server offline ---` hint. **Formatting** (`formatters.ts`, `colors.ts`): consistent
 icon/ANSI styling (`formatStartup/Success/Error/…`), colors auto-disabled when not a TTY.
+`vibe start` without a terminal sets `VIBE_LOG_LAYOUT=record`: metadata stays on the message's
+line and undefined fields are left out, so a container log keeps several times the history.
 
 ---
 

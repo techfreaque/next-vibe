@@ -321,6 +321,7 @@ export async function register(): Promise<void> {
       { HOST_CPU_STEAL_VENDOR_WARNING },
       { loggerEnv },
       { hostBoxLabel },
+      { startRendererMemoryCensus },
     ] = await Promise.all([
       import("@/vibe/platforms/web/renderer-stalls"),
       import("@/vibe/platforms/web/in-flight-requests"),
@@ -331,7 +332,16 @@ export async function register(): Promise<void> {
       import("@/vibe/logger/host-cpu-steal"),
       import("@/vibe/logger/env"),
       import("@/vibe/logger/host-box"),
+      import("@/vibe/platforms/web/renderer-memory"),
     ]);
+    await startRendererMemoryCensus(
+      (census) => logger.info("[Renderer] Memory census", { ...census }),
+      (census) =>
+        logger.warn(
+          "[Renderer] Memory nears the collection budget; past 80 % the renderer spends a core on garbage collection",
+          { ...census, box: hostBoxLabel() },
+        ),
+    );
     // Sample the renderer's JS thread in back-to-back windows (Bun only), so
     // a pause row names the frames that held the loop. Prod 2026-12-18 23:06
     // (S2): a 1.3 s busy pause with +510 MB RSS during an AI turn and two
