@@ -340,6 +340,20 @@ describe("web search settlement", () => {
 
     expect(await run({}, Platform.AI)).toEqual(unavailable);
     expect(warning).toHaveBeenCalledTimes(2);
+    expect(warning).toHaveBeenCalledWith(
+      "Web search provider failed",
+      {
+        provider: SearchProvider.BRAVE,
+        phases: {
+          errorKey: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR.errorKey,
+          nextProvider: SearchProvider.MOJEEK,
+          searchMode: "sequential",
+          admissionMs: expect.any(Number),
+          adapterMs: expect.any(Number),
+          supplierStatus: null,
+        },
+      },
+    );
     expect(error).toHaveBeenCalledWith(
       "Web search exhausted providers without results",
       undefined,
@@ -355,6 +369,46 @@ describe("web search settlement", () => {
           resultCount: 0,
         }),
       }),
+    );
+  });
+
+  it("keeps a failed diverse search attempt visible when a spare engine serves results", async () => {
+    const unavailable = fail({
+      message: t("get.errors.searchFailed.title"),
+      errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+    });
+    stubEngine(SearchProvider.BRAVE, [hit("https://a.com/")]);
+    stubEngine(SearchProvider.MOJEEK, unavailable);
+    stubEngine(SearchProvider.YEP, [hit("https://b.com/")]);
+    disableEngine(SearchProvider.KAGI);
+    const warning = spyOn(logger, "warn").mockImplementation(() => undefined);
+    const deduct = spyOn(
+      CreditRepository,
+      "deductCreditsForFeature",
+    ).mockResolvedValue(success({}));
+    restores.push(
+      () => warning.mockRestore(),
+      () => deduct.mockRestore(),
+    );
+
+    expect(await run({ diverse: true }, Platform.AI)).toMatchObject({
+      success: true,
+      data: { results: [hit("https://a.com/"), hit("https://b.com/")] },
+    });
+    expect(warning).toHaveBeenCalledTimes(1);
+    expect(warning).toHaveBeenCalledWith(
+      "Web search provider failed",
+      {
+        provider: SearchProvider.MOJEEK,
+        phases: {
+          errorKey: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR.errorKey,
+          nextProvider: null,
+          searchMode: "diverse",
+          admissionMs: expect.any(Number),
+          adapterMs: expect.any(Number),
+          supplierStatus: null,
+        },
+      },
     );
   });
 

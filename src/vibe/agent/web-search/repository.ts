@@ -226,6 +226,7 @@ export class WebSearchRepository {
         },
         FEATURE_COSTS.BRAVE_SEARCH,
         true,
+        chain[index + 1]?.id,
       );
       const result = run.response;
       lastResult = result;
@@ -239,15 +240,6 @@ export class WebSearchRepository {
         served = run;
         break;
       }
-      if (!result.success) {
-        logger.warn("Web search provider failed", {
-          provider: providerConfig.id,
-          phases: {
-            errorKey: result.errorType.errorKey,
-            nextProvider: chain[index + 1]?.id ?? null,
-          },
-        });
-      }
       unsuccessfulAttempts.push(
         result.success
           ? {
@@ -259,6 +251,7 @@ export class WebSearchRepository {
               provider: providerConfig.id,
               outcome: "failed",
               errorKey: result.errorType.errorKey,
+              ...(supplier && { supplier }),
             },
       );
     }
@@ -412,6 +405,7 @@ export class WebSearchRepository {
     input: SearchDispatchInput,
     includedCredits: number,
     acceptAnswer: boolean,
+    nextProvider?: SearchProviderValue,
   ): Promise<SearchRun> {
     const {
       user,
@@ -553,6 +547,19 @@ export class WebSearchRepository {
         : response.success
           ? "empty"
           : "failed";
+      if (!response.success) {
+        logger.warn("Web search provider failed", {
+          provider: config.id,
+          phases: {
+            errorKey: response.errorType.errorKey,
+            nextProvider: nextProvider ?? null,
+            searchMode: acceptAnswer ? "sequential" : "diverse",
+            admissionMs: attempt.admissionMs,
+            adapterMs: attempt.adapterMs,
+            supplierStatus: attempt.supplierStatus ?? null,
+          },
+        });
+      }
       return { config, response, holdId, capReservationId, keepAlive };
     } finally {
       if (!served) {
