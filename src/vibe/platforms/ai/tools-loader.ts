@@ -62,17 +62,22 @@ import { IMAGE_GEN_ALIAS } from "../../agent/image-generation/constants";
 import { scopedTranslation as imageGenTranslation } from "../../agent/image-generation/i18n";
 import {
   getBestImageGenModel,
+  getImageGenModelById,
   getImageGenRoutes,
   ImageGenModelId,
   imageGenModelsAcceptingReference,
 } from "../../agent/image-generation/models";
-import { IMAGE_PROMPT_LIMITS } from "../../agent/image-generation/prompt-limits";
+import {
+  getImagePromptLimit,
+  IMAGE_PROMPT_LIMITS,
+} from "../../agent/image-generation/prompt-limits";
 import {
   STUDIO_DEFAULTS_ALIAS,
   STUDIO_DEFAULTS_SAVE_ALIAS,
 } from "../../agent/media-studio/defaults/constants";
 import { getUnavailableModelIds } from "../../agent/models/all-models";
 import { isModelOptionImageBased } from "../../agent/models/models";
+import { formatPromptChars } from "../../agent/models/prompt-limits";
 import { MUSIC_GEN_ALIAS } from "../../agent/music-generation/constants";
 import {
   RUN_CODE_ALIAS,
@@ -80,6 +85,7 @@ import {
 } from "../../agent/run-code/constants";
 import {
   SKILL_CREATE_ALIAS,
+  SKILL_UPDATE_ALIAS,
   SKILLS_LIST_ALIAS,
 } from "../../agent/skills/constants";
 import { ModelSelectionType } from "../../agent/skills/enum";
@@ -373,6 +379,14 @@ export function createToolFromEndpoint(
         if (message) {
           ctx.addIssue({ code: "custom", path: ["model"], message });
         }
+        const promptIssue = imagePromptLimitIssue(normalizeArgs(raw), context);
+        if (promptIssue) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["prompt"],
+            message: promptIssue,
+          });
+        }
       }
       if (endpoint.aliases?.includes(VIDEO_GEN_ALIAS)) {
         for (const { field, message } of videoModelIssues(
@@ -401,6 +415,12 @@ export function createToolFromEndpoint(
             ],
             message,
           });
+        }
+      }
+      if (historyTool === THREAD_MEDIA_LIST_ALIAS) {
+        const message = threadMediaListArgumentIssue(raw);
+        if (message) {
+          ctx.addIssue({ code: "custom", path: ["fileUrl"], message });
         }
       }
       if (endpoint.aliases?.includes(CONTACT_FORM_ALIAS)) {
@@ -1167,8 +1187,7 @@ async function withoutTrustedHiddenFields(
       );
 }
 
-/** A known image model whose routes only take a text prompt. */
-function textOnlyImageModel(
+function explicitImageModelId(
   requestedModel: WidgetData,
   context?: ToolExecutionContext,
 ): ImageGenModelId | undefined {
@@ -1177,9 +1196,17 @@ function textOnlyImageModel(
     selection?.selectionType === ModelSelectionType.MANUAL
       ? selection.manualModelId
       : undefined;
-  const model = z
+  return z
     .enum(ImageGenModelId)
     .safeParse(requestedModel ?? manualModel).data;
+}
+
+/** A known image model whose routes only take a text prompt. */
+function textOnlyImageModel(
+  requestedModel: WidgetData,
+  context?: ToolExecutionContext,
+): ImageGenModelId | undefined {
+  const model = explicitImageModelId(requestedModel, context);
   if (!model) {
     return undefined;
   }
@@ -1228,6 +1255,37 @@ function imageReferenceModelIssue(
         .map((option) => option.id)
         .join(", "),
     });
+}
+
+function imagePromptLimitIssue(
+  input: WidgetData,
+  context?: Pick<ServerDefaultContext, "locale" | "toolExecutionContext">,
+): string | undefined {
+  if (
+    !input ||
+    typeof input !== "object" ||
+    Array.isArray(input) ||
+    input instanceof Date ||
+    typeof input["prompt"] !== "string"
+  ) {
+    return undefined;
+  }
+  const id = explicitImageModelId(input["model"], context?.toolExecutionContext);
+  const model = id ? getImageGenModelById(id) : undefined;
+  if (!model) {
+    return undefined;
+  }
+  const length = input["prompt"].length;
+  const limit = getImagePromptLimit(model.id, Boolean(input["inputMediaUrl"]));
+  if (length <= limit) {
+    return undefined;
+  }
+  const locale = context?.locale ?? defaultLocale;
+  return imageGenTranslation.scopedT(locale).t("post.errors.promptTooLong", {
+    model: model.name,
+    limit: formatPromptChars(limit, locale),
+    length: formatPromptChars(length, locale),
+  });
 }
 
 function explicitVideoModelId(
@@ -1412,6 +1470,13 @@ function incognitoSupportAttachmentIssue(
   return undefined;
 }
 
+function threadMediaListArgumentIssue(input: WidgetData): string | undefined {
+  if (!z.object({ fileUrl: z.string() }).safeParse(input).success) {
+    return undefined;
+  }
+  return "Thread Media List finds media in a saved chat. When you already have the exact fileUrl and want to inspect it, use the available description tool for that file's media type and pass fileUrl and any context there.";
+}
+
 export async function modelTargetIssues(
   toolName: string,
   input: WidgetData,
@@ -1489,6 +1554,12 @@ export async function modelTargetIssues(
   }
   const offeredSchema = toolInputToJsonSchema(schema);
   const issues = unknownToolFields(offeredSchema, modelInput, "input");
+  if (source === "model" && historyTool === THREAD_MEDIA_LIST_ALIAS) {
+    const message = threadMediaListArgumentIssue(modelInput);
+    if (message) {
+      issues.push(`input.fileUrl: ${message}`);
+    }
+  }
   const modelFields =
     modelInput &&
     typeof modelInput === "object" &&
@@ -1577,6 +1648,10 @@ export async function modelTargetIssues(
     const message = imageReferenceModelIssue(modelInput, trusted);
     if (message) {
       issues.push(`input.model: ${message}`);
+    }
+    const promptIssue = imagePromptLimitIssue(modelInput, trusted);
+    if (promptIssue) {
+      issues.push(`input.prompt: ${promptIssue}`);
     }
   }
   if (source === "model" && endpoint.aliases?.includes(VIDEO_GEN_ALIAS)) {
@@ -1877,9 +1952,13 @@ function buildToolCatalog(
           ? "Pass the exact taskId returned by a detach call. If no taskId was returned, omit this call."
           : "Put the exact taskId returned by a detach call in input.taskId. If no taskId was returned, omit this call.",
       );
-    } else if (e.preferredName === SKILL_CREATE_ALIAS) {
+    } else if (
+      e.preferredName === SKILL_CREATE_ALIAS ||
+      e.preferredName === SKILL_UPDATE_ALIAS
+    ) {
       lines.push(
         "Keep the description within the listed character range. Put detailed instructions in systemPrompt.",
+        `For each variant's modelSelection, use selectionType "${ModelSelectionType.MANUAL}" with manualModelId, or "${ModelSelectionType.FILTERS}" with the intended filters.`,
       );
     } else if (e.preferredName === WEB_SEARCH_ALIAS) {
       lines.push(
@@ -1951,6 +2030,7 @@ function buildToolCatalog(
       }
     } else if (e.preferredName === CORTEX_READ_ALIAS) {
       lines.push(
+        "Use an exact file path from the user or a tool result. If no file is identified and you cannot locate it with your available tools, ask for the path or file.",
         "Use the returned downloadUrl when sharing a download link. Omit download from the tool arguments.",
         "When reading an inclusive range, send the smaller line number as startLine and the larger line number as endLine. To read a fixed number of lines, send startLine and maxLines.",
       );

@@ -26,6 +26,7 @@ import {
   IMAGE_GEN_ALIAS,
 } from "../../agent/image-generation/constants";
 import { ImageGenModelId } from "../../agent/image-generation/models";
+import { getImagePromptLimit } from "../../agent/image-generation/prompt-limits";
 import { DEFAULT_MUSIC_GEN_MODEL_SELECTION } from "../../agent/music-generation/constants";
 import { RUN_CODE_ALIAS } from "../../agent/run-code/constants";
 import { ModelSelectionType, SkillCategory } from "../../agent/skills/enum";
@@ -122,6 +123,25 @@ describe("model tool arguments", () => {
       .toContainEqual(expect.stringContaining("Use input.category with a category or subcategory name"));
     expect(await modelTargetIssues("tool-help", { category: "Generation" }, user))
       .toEqual([]);
+  });
+
+  it("directs a media inspection request away from thread-media-list", async () => {
+    const user: JwtPrivatePayloadType = {
+      isPublic: false,
+      id: crypto.randomUUID(),
+      leadId: crypto.randomUUID(),
+      roles: [UserRole.CUSTOMER],
+    };
+    const issues = await modelTargetIssues(
+      "thread-media-list",
+      { fileUrl: "https://example.test/known.png", context: "Read the label" },
+      user,
+    );
+    expect(issues).toContainEqual(
+      expect.stringContaining("use the available description tool"),
+    );
+    expect(JSON.stringify(issues)).not.toContain("known.png");
+    expect(await modelTargetIssues("thread-media-list", {}, user)).toEqual([]);
   });
 
   it("distinguishes reading Studio defaults from changing saved settings", async () => {
@@ -2068,6 +2088,21 @@ describe("model tool arguments", () => {
     expect(await nativeSchema.validate?.({
       prompt: input.prompt,
     })).toMatchObject({ success: true });
+    const limit = getImagePromptLimit(ImageGenModelId.CHROMA, false);
+    const longPrompt = { prompt: "x".repeat(limit + 1) };
+    for (const [schema, args] of [
+      [nativeSchema, longPrompt],
+      [wrappedSchema, { toolName: IMAGE_GEN_ALIAS, input: longPrompt }],
+    ] as const) {
+      const result = await schema.validate?.(args);
+      expect(result).toMatchObject({ success: false });
+      if (result && !result.success) {
+        expect(result.error.message).toContain("takes prompts up to");
+      }
+    }
+    expect(await nativeSchema.validate?.({
+      prompt: "x".repeat(limit),
+    })).toMatchObject({ success: true });
   });
 
   it("explains unsupported image generation arguments", () => {
@@ -2480,6 +2515,19 @@ describe("model tool arguments", () => {
     };
     expect(normalizeExecuteToolArgs(ambiguous)).toEqual(ambiguous);
     expect(argumentsSchema.safeParse(ambiguous).success).toBe(false);
+  });
+
+  it("explains how to correct a self-target with incomplete serialized input", () => {
+    const incomplete = {
+      toolName: "execute-tool",
+      input: '{"input":{"prompt":"private fixture',
+    };
+    expect(normalizeExecuteToolArgs(incomplete)).toEqual(incomplete);
+    const result = argumentsSchema.safeParse(incomplete);
+    expect(result.error?.message).toContain(
+      "Send the actual target's exact name as toolName",
+    );
+    expect(result.error?.message).not.toContain("private fixture");
   });
 
   it("joins the explicit model and a single nested prompt for a local image call", () => {
