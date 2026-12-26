@@ -1072,33 +1072,26 @@ export async function readRelatedFreeUsage(
       SELECT left(pool_key, 4) AS prefix, substring(pool_key FROM 6)::uuid AS id
       FROM ${freePoolClaims}
       WHERE ${memberFilter}
-    ), peer_leads AS MATERIALIZED (
+    ), peer_leads AS (
       SELECT related.lead_id FROM members
       CROSS JOIN LATERAL (${userPoolLeadIdsSql(sql`members.id`)}) related
       WHERE members.prefix = 'user'
-      UNION
+      UNION ALL
       (${peerGuestPoolWalletLeadIdsSql(sql`SELECT id FROM members WHERE prefix = 'lead'`)})
     )
-    SELECT coalesce(sum(used.credits), 0)::float8 AS spent,
+    SELECT coalesce(sum(${
+      since
+        ? sql`(${creditTransactions.metadata}->>'freeCreditsUsed')::numeric`
+        : monthlyFreeUsageCredits
+    }), 0)::float8 AS spent,
       ${carryover} AS carryover
-    FROM peer_leads
-    JOIN ${creditWallets} ON ${creditWallets.leadId} = peer_leads.lead_id
-    -- Few members ever spent. Reading their own rows by wallet index keeps
-    -- the cost with the pool instead of the whole ledger.
-    CROSS JOIN LATERAL (
-      SELECT sum(${
-        since
-          ? sql`(${creditTransactions.metadata}->>'freeCreditsUsed')::numeric`
-          : monthlyFreeUsageCredits
-      }) AS credits
-      FROM ${creditTransactions}
-      WHERE ${creditTransactions.walletId} = ${creditWallets.id}
-        AND ${since ? sql`${creditTransactions.createdAt} >= ${since}` : eq(creditTransactions.freePeriodId, pool.period)}
-        AND ${creditTransactions.type} = ${CreditTransactionType.USAGE}
-        AND ${hosting || since ? notSignupCarryover : sql`true`}
-      OFFSET 0
-    ) used
-    WHERE ${walletIds.length ? notInArray(creditWallets.id, walletIds) : sql`true`}
+    FROM ${creditTransactions}
+    JOIN ${creditWallets} ON ${creditWallets.id} = ${creditTransactions.walletId}
+    WHERE ${since ? sql`${creditTransactions.createdAt} >= ${since}` : eq(creditTransactions.freePeriodId, pool.period)}
+      AND ${creditTransactions.type} = ${CreditTransactionType.USAGE}
+      AND ${hosting || since ? notSignupCarryover : sql`true`}
+      AND ${walletIds.length ? notInArray(creditWallets.id, walletIds) : sql`true`}
+      AND ${creditWallets.leadId} IN (SELECT lead_id FROM peer_leads)
   `);
   const [holds] =
     includeHolds && peer
