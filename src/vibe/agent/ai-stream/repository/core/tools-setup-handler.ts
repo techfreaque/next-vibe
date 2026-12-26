@@ -7,6 +7,7 @@ import type { CoreTool } from "next-vibe/platforms/ai/tools-loader";
 import { loadTools } from "next-vibe/platforms/ai/tools-loader";
 
 import type { ToolExecutionContext } from "../../../../core/execution-context";
+import { EXECUTE_TOOL_ALIAS } from "../../../../execute-tool/constants";
 import { getDefaultToolIdsForFolder } from "../../../chat/constants";
 import type { ToolCall } from "../../../chat/db";
 import { THREAD_MESSAGES_ALIAS } from "../../../chat/threads/[threadId]/messages/constants";
@@ -198,9 +199,14 @@ export class ToolsSetupHandler {
       modelConfig.apiProvider === ApiProvider.OPENROUTER &&
       modelConfig.id === ChatModelId.MINIMAX_M3_1_FLASH
     ) {
-      // This route drops or flattens the nested web-search arguments in
-      // execute-tool. Offer its existing flat query schema when visible.
-      nativeCandidates = [WEB_SEARCH_ALIAS];
+      // This route drops or flattens the nested arguments of execute-tool
+      // whatever the target is: in ten days on prod 31 of 33 wrapped calls
+      // that named no target failed, 23 of them with no arguments at all.
+      // Every visible local tool gets its own flat schema.
+      nativeCandidates = visibleToolIds
+        .filter((id) => !id.includes("__"))
+        .map((id) => resolveToolIdToPreferredName(id))
+        .filter((name) => name !== EXECUTE_TOOL_ALIAS);
     } else if (modelConfig.id === ChatModelId.UNCENSORED_LM_V1_2) {
       nativeCandidates = [IMAGE_GEN_ALIAS];
     }
