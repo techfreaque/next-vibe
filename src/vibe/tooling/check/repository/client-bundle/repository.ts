@@ -13,9 +13,10 @@ import {
 } from "../../../../core/route/response.schema";
 import { parseError } from "../../../../core/utils/parse-error";
 import type { EndpointLogger } from "../../../../logger/types";
-import { findClientServerOnlyViolations } from "./graph";
+import { findClientServerOnlyViolations, isNodeOnlySpecifier } from "./graph";
 
 export const CLIENT_BUNDLE_RULE = "client-bundle/no-server-only";
+export const NODE_BUILTIN_RULE = "client-bundle/no-node-builtin";
 
 export interface ClientBundleIssue {
   file: string;
@@ -54,7 +55,17 @@ export class ClientBundleRepository {
       logger.debug(
         `[CLIENT-BUNDLE] ${result.rootCount} client roots, ${result.moduleCount} modules, ${result.violations.length} violation(s)`,
       );
-      const items = result.violations.map((violation): ClientBundleIssue => ({
+      const items = result.violations.map((violation): ClientBundleIssue => {
+        if (isNodeOnlySpecifier(violation.serverOnlyModule)) {
+          return {
+            file: violation.importer,
+            line: violation.line,
+            rule: NODE_BUILTIN_RULE,
+            severity: "error",
+            message: `"${violation.specifier}" does not exist in the browser but is reachable from the client bundle; the build passes and the page fails when the chunk loads. Import trace: ${violation.trace.join(" -> ")}. Move what the client needs into a module without Node imports.`,
+          };
+        }
+        return {
         file: violation.importer,
         line: violation.line,
         rule: CLIENT_BUNDLE_RULE,
@@ -63,7 +74,8 @@ export class ClientBundleRepository {
           violation.importer === violation.serverOnlyModule
             ? `Client module imports "server-only"; the Next.js production build fails on it. Client path: ${violation.trace.join(" -> ")}`
             : `"${violation.specifier}" imports "server-only" but is reachable from the client bundle; the Next.js production build fails on it. Import trace: ${violation.trace.join(" -> ")}. Move what the client needs into a module without "server-only", or keep this import out of client code.`,
-      }));
+        };
+      });
       return success({
         items,
         totalIssues: items.length,

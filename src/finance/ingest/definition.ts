@@ -33,7 +33,7 @@ import {
 } from "../enum";
 import { financeErrorTypes } from "../error-types";
 import { scopedTranslation } from "../i18n";
-import { openRouterComparisonSchema } from "../openrouter-reconciliation";
+import { openRouterComparisonSchema } from "../openrouter-comparison.schema";
 
 const FinanceIngestContainer = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.FinanceIngestContainer })),

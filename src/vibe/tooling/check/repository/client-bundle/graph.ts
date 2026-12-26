@@ -20,13 +20,20 @@
  * - not followed: modules the Next webpack config null-loads (*.native.*,
  *   *.cli.*, any native/ directory) and `"use server"` modules (the client
  *   only gets action references to those);
- * - violation: a reachable module with `import "server-only"`.
+ * - violation: a reachable module with `import "server-only"`, or one that
+ *   imports a Node builtin. next.config.ts turns `node:` imports into a plain
+ *   `require()`, also for the client: the build stays green and the page fails
+ *   in the browser when the chunk loads (2026-12-26: ops/deploy/definition.ts
+ *   -> image-push/rollback.ts -> migrate/journal.ts -> node:fs).
+ *
+ * Packages are not entered: a dependency that needs Node itself is not found.
  *
  * The framework uses Bun's native import scanner. The standalone npm
  * executable uses esbuild's emitted import metadata on Node.
  */
 
 import { readdirSync, readFileSync } from "node:fs";
+import { isBuiltin } from "node:module";
 import { join, relative, resolve as resolvePath, sep } from "node:path";
 
 import {
@@ -36,6 +43,37 @@ import {
 } from "../oxlint/plugins/restricted-syntax/src/index";
 
 export const SERVER_ONLY_SPECIFIER = "server-only";
+
+/** Bare builtin names Next.js replaces with a browser version. */
+const BROWSER_POLYFILLED = new Set([
+  "assert",
+  "buffer",
+  "constants",
+  "crypto",
+  "domain",
+  "events",
+  "http",
+  "https",
+  "os",
+  "path",
+  "process",
+  "punycode",
+  "querystring",
+  "stream",
+  "string_decoder",
+  "sys",
+  "timers",
+  "tty",
+  "url",
+  "util",
+  "vm",
+  "zlib",
+]);
+
+/** A Node module the browser does not have. */
+export function isNodeOnlySpecifier(specifier: string): boolean {
+  return isBuiltin(specifier) && !BROWSER_POLYFILLED.has(specifier);
+}
 
 /** The generated lazy registry: every definition is one `import()` away. */
 const ENDPOINT_REGISTRY_FILE = "src/generated/endpoints/endpoint.ts";
@@ -52,7 +90,7 @@ const YIELD_EVERY = 250;
 export interface ServerOnlyViolation {
   /** Module that imports a server-only module (where the fix usually goes). */
   importer: string;
-  /** The module containing `import "server-only"`. */
+  /** The module containing `import "server-only"`, or the Node builtin. */
   serverOnlyModule: string;
   /** 1-based line of the import in `importer`, when found. */
   line?: number;
@@ -74,6 +112,8 @@ export type ServerOnlyGraphResult =
 interface ModuleInfo {
   serverOnly: boolean;
   useServer: boolean;
+  /** Node builtins this module imports. */
+  nodeOnly: string[];
   /** Resolved project files this module pulls into the bundle. */
   edges: { target: string; specifier: string }[];
 }
@@ -273,7 +313,12 @@ export async function findClientServerOnlyViolations(
     if (cached) {
       return cached;
     }
-    const info: ModuleInfo = { serverOnly: false, useServer: false, edges: [] };
+    const info: ModuleInfo = {
+      serverOnly: false,
+      useServer: false,
+      nodeOnly: [],
+      edges: [],
+    };
     modules.set(file, info);
     const source = readSource(file);
     if (source === null) {
@@ -291,6 +336,8 @@ export async function findClientServerOnlyViolations(
       const target = resolveModuleSpecifier(specifier, file);
       if (target && !isNullLoaded(target)) {
         info.edges.push({ target, specifier });
+      } else if (!target && isNodeOnlySpecifier(specifier)) {
+        info.nodeOnly.push(specifier);
       }
     }
     return info;
@@ -382,6 +429,24 @@ export async function findClientServerOnlyViolations(
     return { status: "aborted" };
   }
 
+  /**
+   * Client root -> ... -> importer, through a touched file when scoped. Null
+   * when no touched file takes part.
+   */
+  const traceTo = (importer: string, target?: string): string[] | null => {
+    if (!fromTouched || !absScope) {
+      return pathTo(fromRoots, importer);
+    }
+    if (fromTouched.has(importer)) {
+      // root -> touched file, then touched file -> importer.
+      const tail = pathTo(fromTouched, importer);
+      return [...pathTo(fromRoots, tail[0]).slice(0, -1), ...tail];
+    }
+    return target && inScope(target, absScope)
+      ? pathTo(fromRoots, importer)
+      : null;
+  };
+
   const violations: ServerOnlyViolation[] = [];
   for (const [importer, parentFile] of fromRoots) {
     const info = await loadModule(importer);
@@ -405,25 +470,29 @@ export async function findClientServerOnlyViolations(
     if (info.serverOnly || info.useServer) {
       continue;
     }
+    for (const specifier of info.nodeOnly) {
+      const chain = traceTo(importer);
+      if (chain) {
+        violations.push({
+          importer: toPosix(relative(root, importer)),
+          serverOnlyModule: specifier,
+          line: findImportLine(readSource(importer) ?? "", specifier),
+          specifier,
+          trace: [
+            ...chain.map((file) => toPosix(relative(root, file))),
+            specifier,
+          ],
+        });
+      }
+    }
     for (const edge of info.edges) {
       const target = await loadModule(edge.target);
       if (!target.serverOnly) {
         continue;
       }
-      let chain: string[];
-      if (fromTouched && absScope) {
-        if (fromTouched.has(importer)) {
-          // root -> touched file, then touched file -> importer.
-          const tail = pathTo(fromTouched, importer);
-          const head = pathTo(fromRoots, tail[0]);
-          chain = [...head.slice(0, -1), ...tail];
-        } else if (inScope(edge.target, absScope)) {
-          chain = pathTo(fromRoots, importer);
-        } else {
-          continue;
-        }
-      } else {
-        chain = pathTo(fromRoots, importer);
+      const chain = traceTo(importer, edge.target);
+      if (!chain) {
+        continue;
       }
       const importerSource = readSource(importer) ?? "";
       violations.push({

@@ -11,6 +11,7 @@ import { VOICE_CLONE_ROUTES } from "@/vibe/agent/text-to-speech/voices/clone-mod
 
 import { FINANCE_CONFIG } from "./config";
 import { dayKey, startOfUtcDay } from "./logic";
+import type { OpenRouterComparison } from "./openrouter-comparison.schema";
 import type { FinanceHttp } from "./sources/http";
 
 const ACTIVITY_URL = "https://openrouter.ai/api/v1/activity";
@@ -128,18 +129,6 @@ export interface OpenRouterLedgerCost {
   absorbedUsd?: number;
 }
 
-export const openRouterComparisonSchema = z.object({
-  day: z.string(),
-  model: z.string(),
-  providerUsd: z.number(),
-  ledgerUsd: z.number(),
-  absorbedUsd: z.number(),
-  deltaUsd: z.number(),
-  requests: z.number(),
-  outsideTolerance: z.boolean(),
-});
-
-type OpenRouterComparison = z.output<typeof openRouterComparisonSchema>;
 type OpenRouterTotals = Omit<
   OpenRouterComparison,
   "deltaUsd" | "outsideTolerance"

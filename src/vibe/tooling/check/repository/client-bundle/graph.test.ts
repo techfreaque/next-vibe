@@ -165,6 +165,38 @@ describe("findClientServerOnlyViolations", () => {
     expect(await violations(["src/clean"])).toEqual([]);
   });
 
+  it("flags a Node builtin behind a definition, however far down it sits", async () => {
+    // The 2026-12-26 shape: definition -> schema -> helper -> node:fs.
+    write("src/ops/definition.ts", `import { s } from "./schema";\nexport default s;\n`);
+    write("src/ops/schema.ts", `import { read } from "./journal";\nexport const s = read;\n`);
+    write(
+      "src/ops/journal.ts",
+      `import type { Stats } from "node:fs";\nimport { readFileSync } from "node:fs";\nimport { join } from "path";\nexport const read = (s: Stats): string => readFileSync(join("a", String(s)), "utf8");\n`,
+    );
+    // Same helper, reached only from server code or only for a type.
+    write("src/ops/route.ts", `import { read } from "./journal";\nexport const r = read;\n`);
+    const expected = [
+      {
+        importer: "src/ops/journal.ts",
+        serverOnlyModule: "node:fs",
+        line: 1,
+        specifier: "node:fs",
+        trace: [
+          "src/ops/definition.ts",
+          "src/ops/schema.ts",
+          "src/ops/journal.ts",
+          "node:fs",
+        ],
+      },
+    ];
+    expect(await violations(["src/ops/journal.ts"])).toEqual(expected);
+    expect(await violations(["src/ops/schema.ts"])).toEqual(expected);
+    expect(await violations(["src/ops/route.ts"])).toEqual([]);
+
+    write("src/ops/schema.ts", `import type { read } from "./journal";\nexport type S = typeof read;\nexport const s = 1;\n`);
+    expect(await violations(["src/ops"])).toEqual([]);
+  });
+
   it("returns clean once the client helper reads the client env", async () => {
     write(
       "src/feature/public-url.ts",

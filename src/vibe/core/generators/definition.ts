@@ -5,7 +5,6 @@
 
 import { z } from "zod";
 
-import { GENERATED_DIR } from "@/env/paths";
 
 import { UserRole } from "../../identity/roles/enum";
 import { lazyWidget } from "../../unified-ui/_shared/lazy-widget";
@@ -264,7 +263,7 @@ const { POST } = createEndpoint({
           totalGenerators: 2,
           generatorsRun: 2,
           generatorsSkipped: 0,
-          outputDirectory: GENERATED_DIR,
+          outputDirectory: "src/generated",
           functionalGeneratorsCompleted: true,
         },
       },
@@ -301,7 +300,7 @@ const { POST } = createEndpoint({
           totalGenerators: 2,
           generatorsRun: 1,
           generatorsSkipped: 1,
-          outputDirectory: GENERATED_DIR,
+          outputDirectory: "src/generated",
           functionalGeneratorsCompleted: true,
         },
       },
