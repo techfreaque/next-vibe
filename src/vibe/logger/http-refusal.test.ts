@@ -128,6 +128,7 @@ it("keeps categorical browser evidence without retaining header values", () => {
     httpToolUserAgent: false,
     apiCredentialPresent: false,
     acceptLanguagePresent: false,
+    documentReceiptPresent: false,
     redirectOnlyReferer: false,
   });
   expect(JSON.stringify(callerEvidence)).not.toMatch(
@@ -626,6 +627,7 @@ it("records one refusal's signals with a hashed address only", () => {
     sessionCookie: false,
     authorization: false,
     httpTool: false,
+    documentReceipt: false,
     redirectOnlyReferer: false,
     scriptShape: true,
     ipTag: new Bun.CryptoHasher("sha256")
@@ -657,4 +659,86 @@ it("flags a Referer naming one of our redirect-only pages, never a real page", (
   // Without headers the Accept-Language signal comes from the caller.
   expect(evidence.acceptLanguage).toBe(false);
   expect(evidence.clientHints).toBeNull();
+});
+
+it("counts scripts in foreign documents and unbranded clients that copy our page headers", () => {
+  const describe = (headers: Record<string, string>): HttpCaller =>
+    describeHttpCaller(
+      new NextRequest(`${coreEnv.NEXT_PUBLIC_APP_URL}/api/en-US/credits`, {
+        method: "POST",
+        headers,
+      }),
+    );
+  const chrome =
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36";
+  const safari =
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.4 Safari/605.1.15";
+  const foreignDocument = {
+    "user-agent": chrome,
+    origin: "null",
+    "accept-language": "en-US",
+    "sec-fetch-site": "cross-site",
+    "sec-fetch-mode": "cors",
+    "sec-fetch-dest": "empty",
+  };
+  const receipt = { "x-vibe-document-edge-request": crypto.randomUUID() };
+  // Prod 2026-12-25 12:44-14:26, one address across 20 classes.
+  expect(foreignScriptRejectionOutcome(describe(foreignDocument))).toBe(
+    OperationalOutcome.FOREIGN_DOCUMENT_SCRIPT_REJECTED,
+  );
+  expect(
+    foreignScriptRejectionOutcome(
+      describe({ ...foreignDocument, authorization: "Bearer ####fixture" }),
+    ),
+  ).toBe(OperationalOutcome.FOREIGN_DOCUMENT_SCRIPT_REJECTED);
+  // Prod pTA4b80ybQWpqeAH, T35GIHgeE6P5xPHh and GOMGe-YBaiJ-d0Qo.
+  const copiedPage = {
+    "user-agent": "Mozilla/5.0",
+    origin: coreEnv.NEXT_PUBLIC_APP_URL,
+    referer: `${coreEnv.NEXT_PUBLIC_APP_URL}/en-GLOBAL/story`,
+    cookie: "lead_id=fixture",
+  };
+  const forgedSafari = {
+    "user-agent": safari,
+    origin: coreEnv.NEXT_PUBLIC_APP_URL,
+    "accept-language": "en-US",
+    "sec-fetch-site": "same-origin",
+    "sec-fetch-mode": "cors",
+    "sec-fetch-dest": "empty",
+  };
+  for (const headers of [
+    copiedPage,
+    {
+      "user-agent": "custom-agent",
+      "accept-language": "*",
+      "sec-fetch-mode": "cors",
+    },
+    forgedSafari,
+  ]) {
+    expect(foreignScriptRejectionOutcome(describe(headers))).toBe(
+      OperationalOutcome.BROWSER_IMPERSONATING_SCRIPT_REJECTED,
+    );
+  }
+  const visible: Record<string, string>[] = [
+    // The embed script names its host page, a customer sends an API key.
+    { ...foreignDocument, origin: "https://example.net" },
+    { ...foreignDocument, authorization: "Bearer sk-unb-fixture" },
+    { ...foreignDocument, "sec-fetch-dest": "image" },
+    // Our own page without a readable build id still sends the receipt.
+    { ...forgedSafari, ...receipt },
+    { ...copiedPage, ...receipt },
+    // An unrecognized real browser sends Accept-Language.
+    { ...copiedPage, "accept-language": "en-US" },
+    { ...copiedPage, authorization: "Bearer fixture.session.token" },
+    // Safari before 16.4 sends no fetch metadata.
+    {
+      "user-agent": safari,
+      origin: coreEnv.NEXT_PUBLIC_APP_URL,
+      "accept-language": "en-US",
+      cookie: "lead_id=fixture",
+    },
+  ];
+  for (const headers of visible) {
+    expect(foreignScriptRejectionOutcome(describe(headers))).toBeNull();
+  }
 });

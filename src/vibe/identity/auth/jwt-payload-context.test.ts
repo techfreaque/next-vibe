@@ -8,8 +8,20 @@
  * payload may take that branch now.
  */
 
-import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
+import {
+  afterAll,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  mock,
+  spyOn,
+} from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import {
+  ErrorResponseTypes,
+  fail,
+} from "next-vibe/core/route/response.schema";
 import { UserPermissionRole, UserRole } from "next-vibe/identity/roles/enum";
 import {
   httpValidationEvidence,
@@ -24,6 +36,7 @@ import {
 } from "next-vibe/tooling/testing/testing-suite/test-users";
 import { NextRequest } from "next-vibe/ui/lib/request";
 
+import { scopedTranslation as sessionTranslation } from "../session/i18n";
 import type { JwtPayloadType } from "./types";
 
 const requestHeaders = new Headers({
@@ -128,5 +141,48 @@ describe("getAuthMinimalUser ignores identity it does not own", () => {
     const evidence = httpValidationEvidence(requestLogger);
     expect(evidence.httpGuestAuthReason).toBe("token-verification-failed");
     expect(JSON.stringify(evidence)).not.toContain(credential);
+  });
+
+  it("fails an API request instead of serving a guest when the session lookup fails (prod oFvQ2kv69TgWprRK)", async () => {
+    const { AuthRepository } = await import("./repository");
+    const { SessionRepository } = await import("../session/repository");
+    const signed = await AuthRepository.signJwt(
+      { ...victim.user, roles: [...victim.user.roles] },
+      logger,
+      defaultLocale,
+    );
+    if (!signed.success) {
+      expect.unreachable(signed.message);
+      return;
+    }
+    const lookup = spyOn(SessionRepository, "findByToken").mockResolvedValue(
+      fail({
+        message: sessionTranslation
+          .scopedT(defaultLocale)
+          .t("errors.session_lookup_failed", { token: "", error: "" }),
+        errorType: ErrorResponseTypes.DATABASE_ERROR,
+      }),
+    );
+    try {
+      const request = new NextRequest("https://example.test/api/en-US/stream", {
+        method: "POST",
+        headers: { authorization: `Bearer ${signed.data}` },
+      });
+      await expect(
+        AuthRepository.getAuthMinimalUser(
+          [UserRole.PUBLIC, UserRole.CUSTOMER],
+          { platform: Platform.NEXT_API, locale: defaultLocale, request },
+          logger,
+        ),
+      ).rejects.toMatchObject({
+        errorResponse: {
+          success: false,
+          errorType: ErrorResponseTypes.DATABASE_ERROR,
+        },
+      });
+      expect(lookup).toHaveBeenCalled();
+    } finally {
+      lookup.mockRestore();
+    }
   });
 });

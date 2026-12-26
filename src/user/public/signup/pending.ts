@@ -431,7 +431,16 @@ export async function issueSignupChallenge(
         if (browserResendInCooldown) {
           logger.info("Signup confirmation send rate limited", evidence);
         } else {
-          logger.warn("Signup confirmation send rate limited", evidence);
+          // Name the caller: without it a refused person and an unknown
+          // client looked alike (prod e_ms0VtJxNBhwuS6 2026-12-23).
+          const limitedCaller = httpCallerForLogger(logger);
+          logger.warn("Signup confirmation send rate limited", {
+            ...evidence,
+            ...(limitedCaller !== undefined && {
+              httpCaller: limitedCaller,
+              occurrenceEvidence: refusalOccurrenceEvidence(limitedCaller),
+            }),
+          });
         }
       }
       const refusal = withRouteFailureSource(
@@ -823,7 +832,8 @@ export async function consumeSignupChallenge(
       logger.info(linkOutcome, { reason, ...challengeEvidence });
     } else if (!isHandledCodeMismatch) {
       const caller = httpCallerForLogger(logger);
-      logger.warn("Signup confirmation challenge rejected", {
+      const scriptedOutcome = foreignScriptRejectionOutcome(caller);
+      const evidence = {
         reason,
         ...challengeEvidence,
         ...(options?.callerPlatform !== undefined && {
@@ -841,7 +851,16 @@ export async function consumeSignupChallenge(
             request: options.requestDetail,
           },
         }),
-      });
+      };
+      if (scriptedOutcome === null) {
+        logger.warn("Signup confirmation challenge rejected", evidence);
+      } else {
+        // No person waits on a page for this code (prod nF-BGcIDphqb7bcr).
+        logger.info(scriptedOutcome, {
+          endpoint: "user/public/signup",
+          ...evidence,
+        });
+      }
     }
     const refusal = withRouteFailureSource(
       fail({

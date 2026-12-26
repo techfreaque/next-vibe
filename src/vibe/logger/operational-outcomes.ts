@@ -157,6 +157,8 @@ export const OperationalOutcome = {
     "[Edge] Client left while the response was being written, after the app had finished producing it",
   MISSING_THREAD_ATTACHMENT_NAVIGATED:
     "Attachment its thread does not hold opened by hand, answered with the 404 page",
+  EXPIRED_ATTACHMENT_LINK_OPENED:
+    "Expired file link opened as a page, answered with the expired-link page",
   DELETED_THREAD_IMAGE_LOAD_REFUSED:
     "App image of a deleted thread's file answered not found",
   INCOGNITO_EXPIRED_IMAGE_LOAD_REFUSED:
@@ -206,6 +208,8 @@ export const OperationalOutcome = {
   UNSUPPORTED_METHOD_PROBE: "API probe used a method its route does not serve",
   BROWSER_IMPERSONATING_SCRIPT_REJECTED:
     "API request from a script posing as a browser rejected",
+  FOREIGN_DOCUMENT_SCRIPT_REJECTED:
+    "API request from a script in a browser document that is not ours rejected",
   HTTP_TOOL_REQUEST_REJECTED:
     "API request from an HTTP tool like curl rejected",
   API_KEY_EMPTY_BODY_REJECTED:

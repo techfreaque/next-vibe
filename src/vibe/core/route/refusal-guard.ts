@@ -10,6 +10,7 @@ import { REQUEST_ID_HEADER_NAME } from "@/env/constants";
 import { Environment } from "../../env/env-util";
 import { readProxyCallerAddress } from "../../logger/http-client-address";
 import {
+  foreignScriptRejectionOutcome,
   type HttpCaller,
   httpRefusalMetadata,
   isNonBrowserScriptCaller,
@@ -245,7 +246,10 @@ export async function recordHttpRefusal(
     guard.sources.delete(ip);
     guard.sources.set(ip, source);
   }
-  if (!isNonBrowserScriptCaller(caller)) {
+  if (
+    !isNonBrowserScriptCaller(caller) &&
+    foreignScriptRejectionOutcome(caller) === null
+  ) {
     source.browserRefusals++;
   }
   if (source.routes.has(route)) {
@@ -280,7 +284,8 @@ export async function recordHttpRefusal(
       },
     };
     // Every refusal this node saw in the window came from a script (no
-    // browser user agent, or one posing as Chrome without fetch metadata),
+    // browser user agent, one posing as Chrome without fetch metadata, or a
+    // document that is not ours: foreignScriptRejectionOutcome),
     // and this node reached the threshold itself: the block is the designed
     // answer to a scanner (prod wJXo9HkmFS4TMe6X, VhEwiPE5Du0pOyt1). Any
     // refusal that may come from a user's browser keeps the warning.

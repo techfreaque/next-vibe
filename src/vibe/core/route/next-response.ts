@@ -306,9 +306,10 @@ export function wrapErrorResponse(
   const source = httpFailureSource(error);
   const toolRefusal = getToolRefusalEvidence(error);
   // The execute-tool handler serves the whole catalog. Keep a known target in
-  // its group so one tool's 409 cannot reopen an unrelated tool's incident.
+  // its group so one tool's refusal cannot reopen an unrelated tool's incident
+  // (409 first; prod -JwnllNa_BsfqCiG 2026-12-26 held 31 refusals of several
+  // tools in one 400 row).
   const toolHandlerRefusalShape =
-    errorCode === ErrorResponseTypes.CONFLICT.errorCode &&
     source?.stage === "handler-result" &&
     toolRefusal &&
     toolRefusal.targetTool !== "[unrecognized]"

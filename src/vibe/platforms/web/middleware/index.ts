@@ -93,6 +93,7 @@ import {
 import { HTTP_LOOPBACK_CALLER_HEADER } from "../../../logger/http-client-address";
 import {
   describeHttpCaller,
+  foreignScriptRejectionOutcome,
   httpRefusalMetadata,
   isBrowserImpersonatingScript,
   isScriptShapedCookieApiCaller,
@@ -1258,7 +1259,10 @@ export async function middleware(
           | typeof OperationalOutcome.CREDENTIALLESS_SCRIPT_READ
           | typeof OperationalOutcome.CREDENTIALLESS_HTTP_TOOL_REQUEST
           | typeof OperationalOutcome.CREDENTIALLESS_SCRIPT_WRITE
-          | typeof OperationalOutcome.API_ADDRESS_OPENED_WITHOUT_IDENTITY = OperationalOutcome.CREDENTIALLESS_SCRIPT_READ,
+          | typeof OperationalOutcome.API_ADDRESS_OPENED_WITHOUT_IDENTITY
+          | NonNullable<
+              ReturnType<typeof foreignScriptRejectionOutcome>
+            > = OperationalOutcome.CREDENTIALLESS_SCRIPT_READ,
       ): NextResponse => {
         const guardEvidence = refusalGuardEvidence(guardIp, route);
         void recordHttpRefusal(guardIp, route, scriptCaller, logger, requestId);
@@ -1359,7 +1363,8 @@ export async function middleware(
         request.method !== "GET" &&
         request.method !== "HEAD" &&
         originMatchesPublicApp === true &&
-        request.headers.has(PAGE_BUILD_HEADER_NAME);
+        (request.headers.has(PAGE_BUILD_HEADER_NAME) ||
+          request.headers.has(DOCUMENT_EDGE_REQUEST_HEADER));
       // None of the cookies the document sets (lead, auth, CSRF) came back.
       // Cookies the page writes from script (theme, locale) may still arrive,
       // so a Cookie header alone proves no identity of ours (prod
@@ -1378,17 +1383,31 @@ export async function middleware(
         leadIdCheck === LeadIdCheckResult.MISSING &&
         authHeader === null &&
         applicationCookiesAbsent &&
-        fetchSite === "same-origin" &&
+        (fetchSite === "same-origin" ||
+          // An in-app browser or proxy can strip every Sec-Fetch header. Our
+          // build header on a request from our own page is the same proof
+          // (prod j2vjoA_KH5zLqFn9 2026-12-25 02:41: Chrome mobile write).
+          (fetchSite === null &&
+            fetchMode === null &&
+            request.headers.has(PAGE_BUILD_HEADER_NAME) &&
+            // A crawler rendering our page is counted as a crawler below.
+            identifyBrowserAutomation(userAgent ?? "") === null &&
+            !describeHttpCaller(
+              request,
+              verifiedSession,
+            ).userAgentFamily.startsWith("bot"))) &&
         // Firefox reports mode "same-origin" for some of the page's own
         // beacons (prod 2026-12-10 13:15 CUkIka1o6I-MdYkE: leads/tracking,
         // build header and document lead state "cookie-set", no Cookie
         // header). Only a document of this origin can issue that mode.
-        (fetchMode === "cors" || fetchMode === "same-origin") &&
+        (fetchMode === "cors" ||
+          fetchMode === "same-origin" ||
+          (fetchSite === null && fetchMode === null)) &&
         refererMatchesPublicApp === true &&
         (request.headers.has(PAGE_BUILD_HEADER_NAME) ||
+          request.headers.has(DOCUMENT_EDGE_REQUEST_HEADER) ||
           (cookielessTelemetry !== null &&
-            (request.headers.has(DOCUMENT_LEAD_HEADER) ||
-              request.headers.has(DOCUMENT_EDGE_REQUEST_HEADER))))
+            request.headers.has(DOCUMENT_LEAD_HEADER)))
       ) {
         // A telemetry POST may lack both the build header and document-lead
         // header when the page could not read its build id or lead state
@@ -1396,7 +1415,9 @@ export async function middleware(
         // document-lead header; prod 2026-12-22 06:57 CUkIka1o6I: Chrome
         // threads client-log with document receipt header only). Both headers
         // are stamped by the same client block, so either proves our SPA sent
-        // the beacon just as well.
+        // the beacon just as well. The same holds for its other calls: a
+        // threads page without cookies or a readable build id sent ai-stream
+        // with the document receipt (prod uY7z3JUZO2vRi-a2, same minute).
         // Our own SPA (it stamps the page build header on every same-origin
         // call) reading after the browser dropped every cookie of this site.
         // The document that booted the page always set the 10-year lead
@@ -1676,6 +1697,22 @@ export async function middleware(
         // destination, a conditional revalidation of a cached thread file).
         return refuseExternalAttachmentFetcher("browser-internal");
       }
+      if (
+        attachment &&
+        (request.method === "GET" || request.method === "HEAD") &&
+        leadIdCheck === LeadIdCheckResult.MISSING &&
+        authHeader === null &&
+        !request.headers.has("cookie") &&
+        fetchSite === "cross-site" &&
+        fetchMode !== null &&
+        fetchMode !== "navigate"
+      ) {
+        // Another site's document embeds or fetches a private thread file.
+        // Browsers keep our SameSite cookies out of it and our own pages are
+        // never cross-site, so no session of ours is lost (prod
+        // j0n461orP0hAqWSU 2026-12-24 17:10 and 2026-12-25 13:01).
+        return refuseExternalAttachmentFetcher("cross-site-document");
+      }
       const telemetryEndpoint = getVisitorTelemetryEndpoint(
         request.method,
         path,
@@ -1935,6 +1972,25 @@ export async function middleware(
           false,
           OperationalOutcome.API_ADDRESS_OPENED_WITHOUT_IDENTITY,
         );
+      }
+      const foreignScript =
+        leadIdCheck === LeadIdCheckResult.MISSING &&
+        authHeader === null &&
+        applicationCookiesAbsent &&
+        verifiedCrawler === null &&
+        !botLikeCaller
+          ? foreignScriptRejectionOutcome(caller)
+          : null;
+      if (
+        foreignScript !== null &&
+        // Named HTTP tools have their own branches above; one that reaches
+        // this point sent browser fetch metadata and stays visible.
+        foreignScript !== OperationalOutcome.HTTP_TOOL_REQUEST_REJECTED
+      ) {
+        // Shapes the branches above do not name: a script in a document that
+        // is not ours, or an unbranded client that copied our Origin and
+        // Referer (prod j2vjoA_KH5zLqFn9 2026-12-25 01:21 and 12:44-13:01).
+        return refuseCredentiallessScript(caller, false, foreignScript);
       }
       logger.warn("API identity rejected in middleware", {
         ...httpRefusalMetadata(

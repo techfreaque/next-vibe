@@ -32,7 +32,10 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { UserRolesRepository } from "next-vibe/identity/roles/repository";
 import { SessionRepository } from "next-vibe/identity/session/repository";
 import { users } from "next-vibe/identity/user/db";
-import { refusalOccurrenceEvidence } from "next-vibe/logger/http-refusal";
+import {
+  foreignScriptRejectionOutcome,
+  refusalOccurrenceEvidence,
+} from "next-vibe/logger/http-refusal";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import {
   PAGE_BUILD_HEADER_NAME,
@@ -544,32 +547,43 @@ export class SignupRepository {
         );
       }
       if (!data.pendingId) {
-        logger.warn(
-          "Signup confirmation requested without a pending signup id",
-          {
-            resend: Boolean(data.resend),
-            changeEmail: Boolean(data.newEmail),
-            statusCheck: Boolean(data.includeConfirmedStatus),
-            callerPlatform: platform,
-            isPublic: user.isPublic,
-            // Which fields the body carried: an empty-string token (magic
-            // link opened without its #fragment) reads differently from a
-            // body with no field at all.
-            bodyFields: {
-              token: data.token === undefined ? "absent" : "empty",
-              code: data.code === undefined ? "absent" : "empty",
-              newEmail: data.newEmail === undefined ? "absent" : "present",
-              includeConfirmedStatus: data.includeConfirmedStatus,
-            },
-            refusalDetail: {
-              leadFingerprint: createHash("sha256")
-                .update(user.leadId)
-                .digest("hex")
-                .slice(0, 16),
-              request: request ? describeRequestForLog(request) : null,
-            },
-          },
+        const scriptedOutcome = foreignScriptRejectionOutcome(
+          httpCallerForLogger(logger),
         );
+        const evidence = {
+          resend: Boolean(data.resend),
+          changeEmail: Boolean(data.newEmail),
+          statusCheck: Boolean(data.includeConfirmedStatus),
+          callerPlatform: platform,
+          isPublic: user.isPublic,
+          // Which fields the body carried: an empty-string token (magic
+          // link opened without its #fragment) reads differently from a
+          // body with no field at all.
+          bodyFields: {
+            token: data.token === undefined ? "absent" : "empty",
+            code: data.code === undefined ? "absent" : "empty",
+            newEmail: data.newEmail === undefined ? "absent" : "present",
+            includeConfirmedStatus: data.includeConfirmedStatus,
+          },
+          refusalDetail: {
+            leadFingerprint: createHash("sha256")
+              .update(user.leadId)
+              .digest("hex")
+              .slice(0, 16),
+            request: request ? describeRequestForLog(request) : null,
+          },
+        };
+        if (scriptedOutcome === null) {
+          logger.warn(
+            "Signup confirmation requested without a pending signup id",
+            evidence,
+          );
+        } else {
+          logger.info(scriptedOutcome, {
+            endpoint: "user/public/signup",
+            ...evidence,
+          });
+        }
         return withRouteFailureSource(
           fail({
             message: t("confirmation.expired"),

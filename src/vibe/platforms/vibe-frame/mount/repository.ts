@@ -37,6 +37,8 @@ import {
 import { parseError } from "../../../core/utils/parse-error";
 import { db } from "../../../database";
 import type { JwtPayloadType } from "../../../identity/auth/types";
+import { foreignScriptRejectionOutcome } from "../../../logger/http-refusal";
+import { httpCallerForLogger } from "../../../logger/security-event";
 import type { EndpointLogger } from "../../../logger/types";
 import { frameExchangeTokens } from "../db";
 import { generateFrameId } from "../types";
@@ -171,9 +173,21 @@ export class VibeFrameConfigRepository {
       return success({ leadId: session.leadId, authToken });
     }
     if (leadId && leadId !== user.leadId) {
-      logger.warn("[VibeFrame] Ignored an unproven leadId", {
+      const caller = httpCallerForLogger(logger);
+      const scriptedOutcome = foreignScriptRejectionOutcome(caller);
+      const evidence = {
         callerIsPublic: user.isPublic,
-      });
+        ...(caller && { httpCaller: caller }),
+      };
+      if (scriptedOutcome === null) {
+        logger.warn("[VibeFrame] Ignored an unproven leadId", evidence);
+      } else {
+        logger.info(scriptedOutcome, {
+          endpoint: "vibe-frame/mount",
+          reason: "unproven-lead-id",
+          ...evidence,
+        });
+      }
       return success({ leadId: undefined, authToken: undefined });
     }
     return success({ leadId, authToken: undefined });

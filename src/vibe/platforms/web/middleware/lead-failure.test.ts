@@ -3335,3 +3335,95 @@ it("answers a script-shaped signup refusal with the public API and records its s
   ]);
   expect(JSON.stringify(evidence)).not.toContain("198.51.100.231");
 });
+
+it("counts identity refusals of foreign documents and of our own cookieless page without a build id", async () => {
+  useProxyAttestedCallers();
+  const logger = serverLogger.createEndpointLogger(false, defaultLocale);
+  const info = mock<EndpointLogger["info"]>();
+  const warn = mock<EndpointLogger["warn"]>();
+  spyOn(serverLogger, "createEndpointLogger").mockReturnValue({
+    ...logger,
+    info,
+    warn,
+  });
+  const appOrigin = new URL(coreEnv.NEXT_PUBLIC_APP_URL).origin;
+  const chrome =
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36";
+  const send = async (
+    ip: string,
+    method: string,
+    route: string,
+    headers: Record<string, string>,
+  ): Promise<number> =>
+    (
+      await middleware(
+        new NextRequest(
+          new URL(`/api/${defaultLocale}/${route}`, "https://example.test"),
+          {
+            method,
+            headers: {
+              "x-request-id": crypto.randomUUID(),
+              "x-forwarded-for": ip,
+              [HTTP_CALLER_ADDRESS_HEADER]: `ha-edge:${ip}`,
+              "user-agent": chrome,
+              "accept-language": "en-US",
+              ...headers,
+            },
+          },
+        ),
+        options,
+      )
+    ).status;
+  const foreignDocument = {
+    origin: "null",
+    "sec-fetch-site": "cross-site",
+    "sec-fetch-mode": "cors",
+    "sec-fetch-dest": "empty",
+  };
+  // Prod j2vjoA_KH5zLqFn9 and j0n461orP0hAqWSU 2026-12-25.
+  expect(
+    await send("203.0.113.201", "POST", "credits/purchase", foreignDocument),
+  ).toBe(401);
+  expect(
+    await send(
+      "203.0.113.202",
+      "GET",
+      "vibe/agent/chat/threads/files/00000000-0000-4000-8000-000000000001/00000000-0000-4000-8000-000000000002.jpeg",
+      foreignDocument,
+    ),
+  ).toBe(401);
+  // Prod uY7z3JUZO2vRi-a2 2026-12-22: the document receipt, no build id.
+  expect(
+    await send("203.0.113.203", "POST", "vibe/agent/ai-stream/stream", {
+      origin: appOrigin,
+      referer: `${appOrigin}/en-GLOBAL/threads`,
+      "sec-ch-ua": '"Chromium";v="158"',
+      "sec-fetch-site": "same-origin",
+      "sec-fetch-mode": "cors",
+      "sec-fetch-dest": "empty",
+      [DOCUMENT_EDGE_REQUEST_HEADER]: crypto.randomUUID(),
+    }),
+  ).toBe(401);
+  // Prod j2vjoA_KH5zLqFn9 2026-12-25 02:41: Sec-Fetch headers stripped.
+  expect(
+    await send("203.0.113.204", "POST", "vibe/agent/ai-stream/stream", {
+      origin: appOrigin,
+      referer: `${appOrigin}/en-GLOBAL/threads`,
+      "sec-ch-ua": '"Chromium";v="158"',
+      [PAGE_BUILD_HEADER_NAME]: "51c025510e38b5c565cfef971c87abf3a9bd2736",
+    }),
+  ).toBe(401);
+  expect(warn).not.toHaveBeenCalled();
+  const outcomes = info.mock.calls.map(([message]) => message);
+  expect(outcomes).toContain(
+    OperationalOutcome.FOREIGN_DOCUMENT_SCRIPT_REJECTED,
+  );
+  expect(outcomes).toContain(
+    OperationalOutcome.EXTERNAL_FETCHER_ATTACHMENT_REFUSED,
+  );
+  expect(
+    outcomes.filter(
+      (message) => message === OperationalOutcome.API_SESSION_COOKIES_CLEARED,
+    ),
+  ).toHaveLength(2);
+});

@@ -41,7 +41,9 @@ import type { CountryLanguage } from "../../core/i18n/core/config";
 import { getLanguageAndCountryFromLocale } from "../../core/i18n/core/language-utils";
 import { throwErrorResponse } from "../../core/route/error-response-error";
 import type { ResponseType } from "../../core/route/response.schema";
+import { foreignScriptRejectionOutcome } from "../../logger/http-refusal";
 import {
+  httpCallerForLogger,
   httpValidationEvidence,
   setHttpGuestAuthReason,
 } from "../../logger/security-event";
@@ -271,7 +273,13 @@ export class AuthRepository {
       if (isValid !== false) {
         return { leadId: existingLeadId, shouldUpdateCookie: false };
       }
-      logger.warn("Guest lead reference missing, creating replacement", {
+      // A lead id made up by a script gets a fresh lead like any other; there
+      // is no visitor whose lead was lost (prod dN2gvvVVd9vulOC4 and
+      // ONN-l4W_wLrC0x-F 2026-12-25: one address sending random bearer ids).
+      const scriptedOutcome = foreignScriptRejectionOutcome(
+        httpCallerForLogger(logger),
+      );
+      const evidence = {
         invalidLeadId: existingLeadId,
         platform,
         leadIdSource: headerLeadId ? "bearer-suffix" : "cookie",
@@ -283,7 +291,18 @@ export class AuthRepository {
           replacementAlreadyPending:
             AuthRepository.pendingLeadCreations.has(existingLeadId),
         },
-      });
+      };
+      if (scriptedOutcome === null) {
+        logger.warn(
+          "Guest lead reference missing, creating replacement",
+          evidence,
+        );
+      } else {
+        logger.info(scriptedOutcome, {
+          reason: "missing-lead-reference",
+          ...evidence,
+        });
+      }
     }
 
     // Anonymous document reads can pass middleware without an identity. Do
@@ -1158,6 +1177,20 @@ export class AuthRepository {
               ? "web-session-invalid"
               : "web-session-unavailable",
           );
+          if (
+            sessionState === "unavailable" &&
+            context.platform === Platform.NEXT_API
+          ) {
+            // Nobody knows whether this person is signed in. Answering as a
+            // guest told signed-in people to sign in or that their skill does
+            // not exist (prod oFvQ2kv69TgWprRK, 4e39mBdCPPWtxfA_ 2026-12-23,
+            // database outage), so the request fails and can be repeated.
+            const { t } = scopedTranslation.scopedT(context.locale);
+            return fail({
+              message: t("errors.session_retrieval_failed"),
+              errorType: ErrorResponseTypes.DATABASE_ERROR,
+            });
+          }
           logger.debug("Session validation failed - returning public user", {
             sessionState,
             userId: verifyResult.data.id,
@@ -1377,9 +1410,23 @@ export class AuthRepository {
     const rawBearer = context.request?.headers.get("authorization")?.slice(7);
     const bearerLeadId = AuthRepository.extractBearerLeadId(rawBearer);
 
-    try {
-      const authResult = await AuthRepository.authenticate(context, logger);
+    // Outside the try: the guest fallback below must not turn a failed session
+    // lookup into a guest.
+    const authResult = await AuthRepository.authenticate(context, logger);
+    if (
+      !authResult.success &&
+      context.platform === Platform.NEXT_API &&
+      authResult.errorType.errorKey ===
+        ErrorResponseTypes.DATABASE_ERROR.errorKey
+    ) {
+      const { t } = scopedTranslation.scopedT(context.locale);
+      return throwErrorResponse(
+        t("errors.session_retrieval_failed"),
+        ErrorResponseTypes.DATABASE_ERROR,
+      );
+    }
 
+    try {
       if (!authResult.success) {
         setHttpGuestAuthReason(logger, "authentication-failed");
         logger.error("Platform authentication failed", {

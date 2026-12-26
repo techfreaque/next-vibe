@@ -980,7 +980,11 @@ it("logs a stable message for dynamic EXTERNAL_SERVICE_ERROR chains while preser
   );
 });
 
-it("groups tool conflicts by catalog target rather than caller alone", () => {
+it.each([
+  ErrorResponseTypes.CONFLICT,
+  ErrorResponseTypes.NOT_FOUND,
+  ErrorResponseTypes.BAD_REQUEST,
+])("groups tool refusals by catalog target rather than caller alone (%o)", (errorType) => {
   const locale = "en-US";
   const { t } = scopedTranslation.scopedT(locale);
   const warn =
@@ -995,7 +999,7 @@ it("groups tool conflicts by catalog target rather than caller alone", () => {
   for (const toolName of ["restore-message", "fetch-url-content", "restore-message"]) {
     const result = fail({
       message: t("errorTypes.conflict"),
-      errorType: ErrorResponseTypes.CONFLICT,
+      errorType,
     });
     recordToolRefusal(result, {
       toolName,
@@ -1005,7 +1009,7 @@ it("groups tool conflicts by catalog target rather than caller alone", () => {
     });
     const marked = withRouteFailureSource(result, "handler-result");
     const response = wrapErrorResponse(marked, logger, locale, null, request);
-    expect(response.status).toBe(409);
+    expect(response.status).toBe(errorType.errorCode);
   }
 
   const groups = warn.mock.calls.map(([, meta]) =>

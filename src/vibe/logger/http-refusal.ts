@@ -14,6 +14,7 @@ import { coreEnv } from "../core/env";
 import type { CountryLanguage } from "../core/i18n/core/config";
 import type { VerifiedCrawlerId } from "../identity/middleware/lead-id/verified-crawler";
 import { serverSystemEnv } from "../platforms/web/env";
+import { DOCUMENT_EDGE_REQUEST_HEADER } from "../realtime/core/proxy-timing";
 import { hashHttpRefusalGroup } from "./fingerprint-identity";
 import {
   forwardedHttpClientIp,
@@ -72,6 +73,11 @@ export type HttpCaller = CallerIdentity & {
      * ({@link isRedirectOnlyPagePath}): browsers never send it.
      */
     redirectOnlyReferer?: boolean;
+    /**
+     * The request names the edge request that served its document. `callApi`
+     * sends it from our own page even when the page cannot read its build id.
+     */
+    documentReceiptPresent?: boolean;
   };
 };
 export type HttpRefusalLog = {
@@ -96,6 +102,9 @@ const FETCH_METADATA_BROWSER_FAMILIES = new Set([
 
 /** Safari and WebKit views: fetch metadata only from 16.4 on. */
 const SAFARI_FAMILIES = new Set(["safari", "safari-mobile"]);
+
+/** User agents no browser sends: HTTP libraries and unknown tools. */
+const NON_BROWSER_FAMILIES = new Set(["script", "other"]);
 
 /** True for user agent families that always send Sec-Fetch-* over HTTPS. */
 export function sendsFetchMetadata(family: string): boolean {
@@ -174,14 +183,19 @@ const HTTP_TOOL_USER_AGENT =
  * custom headers and are not matched. Prod 2026-12-09 05:55 and 06:07: two
  * ai-stream POSTs with `threadId: null` and with only `threadId` and
  * `userMessageId`, same IP, a fresh lead per request (the first request of
- * the context, no page load before it).
+ * the context, no page load before it). Safari counts only when it reports the
+ * same metadata (16.4 on), so an older one never matches (prod 2026-12-20
+ * GOMGe-YBaiJ-d0Qo: ai-stream POST with a partial favoriteConfig). A page of
+ * ours that could not read its build id still sends the document receipt.
  */
 export function isForgedBrowserScriptRequest(caller: HttpCaller): boolean {
   const context = caller.requestContext;
   return (
     context !== undefined &&
-    FETCH_METADATA_BROWSER_FAMILIES.has(caller.userAgentFamily) &&
+    (FETCH_METADATA_BROWSER_FAMILIES.has(caller.userAgentFamily) ||
+      SAFARI_FAMILIES.has(caller.userAgentFamily)) &&
     caller.reportedPageBuildId === null &&
+    context.documentReceiptPresent !== true &&
     context.fetchSite === "same-origin" &&
     context.fetchMode === "cors" &&
     context.fetchDestination === "empty" &&
@@ -212,6 +226,64 @@ export function isThirdPartyHttpToolCaller(caller: HttpCaller): boolean {
 }
 
 /**
+ * A script in a browser document that is not ours: the browser itself reports
+ * a cross-site `fetch()` whose document has an opaque origin (sandboxed frame,
+ * `data:` or local file) or withholds its origin and referer. Our pages call
+ * their own origin, the native app, CLI and remote instances send no fetch
+ * metadata, and the embed script names its host page's origin (prod
+ * 2026-12-25 12:44-14:26: one address walked login, signup, credits, chat and
+ * execute-tool routes this way and produced 20 separate error classes). A
+ * request with an API key stays visible, like every customer's.
+ */
+export function isForeignDocumentScript(caller: HttpCaller): boolean {
+  const context = caller.requestContext;
+  return (
+    context !== undefined &&
+    context.fetchSite === "cross-site" &&
+    context.fetchDestination === "empty" &&
+    (context.fetchMode === "cors" || context.fetchMode === "no-cors") &&
+    (context.origin === "opaque" || context.origin === null) &&
+    context.referer === null &&
+    context.apiCredentialPresent !== true &&
+    context.documentReceiptPresent !== true &&
+    caller.reportedPageBuildId === null &&
+    !context.electronUserAgent
+  );
+}
+
+/**
+ * A caller whose user agent names no browser but whose headers claim one of
+ * our pages (our Origin or Referer), or that sends `Sec-Fetch-Mode` without
+ * `Sec-Fetch-Site`, a pair only HTTP libraries send (undici). Our pages add
+ * the build header, and the native app, CLI and remote instances send neither
+ * our Origin nor fetch metadata, so no client of ours looks like this (prod
+ * pTA4b80ybQWpqeAH 2026-12-25: 1,200 ai-run POSTs in 90 s with a bare Mozilla
+ * user agent, our Origin and Referer and no Accept-Language;
+ * T35GIHgeE6P5xPHh: v1/responses with `{}` and no key). Accept-Language next
+ * to a claimed page keeps an unrecognized real browser visible.
+ */
+export function isUnbrandedClientPosingAsPage(caller: HttpCaller): boolean {
+  const context = caller.requestContext;
+  if (
+    context === undefined ||
+    !NON_BROWSER_FAMILIES.has(caller.userAgentFamily) ||
+    caller.reportedPageBuildId !== null ||
+    caller.authorizationPresent ||
+    context.apiCredentialPresent === true ||
+    context.documentReceiptPresent === true ||
+    context.electronUserAgent ||
+    context.fetchSite !== null
+  ) {
+    return false;
+  }
+  const claimsOurPage = context.origin === "app" || context.referer === "app";
+  return (
+    context.fetchMode !== null ||
+    (claimsOurPage && context.acceptLanguagePresent === false)
+  );
+}
+
+/**
  * The counted outcome for a rejected request from a caller that is provably
  * not one of our clients, or null when the rejection may concern our own
  * client and keeps its error or warning.
@@ -220,6 +292,7 @@ export function foreignScriptRejectionOutcome(
   caller: HttpCaller | undefined,
 ):
   | typeof OperationalOutcome.BROWSER_IMPERSONATING_SCRIPT_REJECTED
+  | typeof OperationalOutcome.FOREIGN_DOCUMENT_SCRIPT_REJECTED
   | typeof OperationalOutcome.HTTP_TOOL_REQUEST_REJECTED
   | null {
   if (caller === undefined) {
@@ -227,9 +300,13 @@ export function foreignScriptRejectionOutcome(
   }
   if (
     isBrowserImpersonatingScript(caller) ||
-    isForgedBrowserScriptRequest(caller)
+    isForgedBrowserScriptRequest(caller) ||
+    isUnbrandedClientPosingAsPage(caller)
   ) {
     return OperationalOutcome.BROWSER_IMPERSONATING_SCRIPT_REJECTED;
+  }
+  if (isForeignDocumentScript(caller)) {
+    return OperationalOutcome.FOREIGN_DOCUMENT_SCRIPT_REJECTED;
   }
   return isThirdPartyHttpToolCaller(caller)
     ? OperationalOutcome.HTTP_TOOL_REQUEST_REJECTED
@@ -257,9 +334,6 @@ export function emptyApiKeyBodyRejectionOutcome(
     ? OperationalOutcome.API_KEY_EMPTY_BODY_REJECTED
     : null;
 }
-
-/** User agents no browser sends: HTTP libraries and unknown tools. */
-const NON_BROWSER_FAMILIES = new Set(["script", "other"]);
 
 /**
  * A caller that is not a client of ours: a script posing as Chromium or
@@ -398,6 +472,7 @@ export function describeHttpCaller(
         headers.get("referer"),
         appOrigin,
       ),
+      documentReceiptPresent: headers.has(DOCUMENT_EDGE_REQUEST_HEADER),
     },
   };
 }
@@ -598,6 +673,7 @@ export function refusalOccurrenceEvidence(
     authorization: caller.authorizationPresent,
     httpTool: context?.httpToolUserAgent === true,
     redirectOnlyReferer: context?.redirectOnlyReferer === true,
+    documentReceipt: context?.documentReceiptPresent === true,
     scriptShape: isScriptShapedCookieApiCaller(caller),
     ipTag: caller.ip
       ? createHash("sha256").update(caller.ip).digest("hex").slice(0, 16)

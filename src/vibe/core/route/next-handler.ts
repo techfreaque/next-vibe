@@ -388,7 +388,11 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
         const scriptedOutcome = foreignScriptRejectionOutcome(csrfCaller);
         const securityRejection =
           csrfCheck.reason === "csrf_cross_site" &&
-          originMatchesPublicApp === false &&
+          // An opaque Origin ("null": sandboxed frame, data: page) is as
+          // foreign as a named one. The matcher answers null for it, which
+          // logged a cross-site write that carried cookies as a CSRF failure
+          // of our own page (prod -TczGqtOGqL9O8an 2026-12-25).
+          (originMatchesPublicApp === false || origin === "null") &&
           refererMatchesPublicApp !== true;
         if (securityRejection) {
           logSecurityRejection(logger, {
