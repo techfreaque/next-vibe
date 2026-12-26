@@ -80,7 +80,11 @@ export class ImageCropRepository {
         }),
         "handler-result",
         "image-crop-invalid-plan",
-        { reason: "ratioConflict" },
+        {
+          reason: "ratioConflict",
+          targetWidth: data.targetWidth,
+          targetHeight: data.targetHeight,
+        },
       );
     }
 
@@ -166,7 +170,17 @@ export class ImageCropRepository {
         }),
         "handler-result",
         "image-crop-invalid-plan",
-        { reason: plan.reason },
+        {
+          reason: plan.reason,
+          sourceWidth: source.width,
+          sourceHeight: source.height,
+          cropX: data.x,
+          cropY: data.y,
+          cropWidth: data.cropWidth,
+          cropHeight: data.cropHeight,
+          targetWidth: data.targetWidth,
+          targetHeight: data.targetHeight,
+        },
       );
     }
 

@@ -48,7 +48,6 @@ import {
   mediaUrlSchema,
   withMediaMarkdownLink,
 } from "../../../chat/storage/storage-url";
-import { DESCRIBE_IMAGE_ALIAS } from "../../../describe-image/constants";
 import { IMAGE_CONCAT_ALIAS } from "../../../image-concat/constants";
 import { IMAGE_CROP_ALIAS } from "../../../image-crop/constants";
 import { IMAGE_GEN_ALIAS } from "../../../image-generation/constants";
@@ -267,6 +266,30 @@ function mediaReferenceFormat(
   }
   return URL.canParse(trimmed) ? "absolute-url" : "other-text";
 }
+
+const mediaRefusalEvidence = z.object({
+  publicHttpStatus: z.number().nullable().optional(),
+  probeStage: z.enum([
+    "fetch-error",
+    "public-url-guard",
+    "http-status",
+    "content-type",
+    "body",
+    "magic-bytes",
+  ]).optional(),
+  deadlineExceeded: z.boolean().optional(),
+  storedFilesShown: z.number().optional(),
+  sourceWidth: z.number().optional(),
+  sourceHeight: z.number().optional(),
+  cropX: z.number().optional(),
+  cropY: z.number().optional(),
+  cropWidth: z.number().optional(),
+  cropHeight: z.number().optional(),
+  targetWidth: z.number().optional(),
+  targetHeight: z.number().optional(),
+  byteLength: z.number().optional(),
+  maxBytes: z.number().optional(),
+}).refine((value) => Object.values(value).some((entry) => entry !== undefined));
 
 /** Record frame structure and registered roles without recording media URLs. */
 function videoFrameReferenceEvidence(
@@ -523,10 +546,12 @@ async function logValidationFailure(
       issues: invalidJson ? detail : safeToolIssues(detail, raw),
       mediaReferenceFormat: invalidJson
         ? undefined
-        : mediaReferenceFormat(
-            targetInput,
-            schemaTarget === DESCRIBE_IMAGE_ALIAS ? "fileUrl" : "inputMediaUrl",
-          ),
+        : (mediaReferenceFormat(targetInput, "fileUrl") ??
+          mediaReferenceFormat(targetInput, "inputMediaUrl")),
+      mediaRefusal:
+        routeFailure?.stage === "handler-result" && routeFailure.evidence
+          ? mediaRefusalEvidence.safeParse(routeFailure.evidence).data
+          : undefined,
       imageBackgroundFormat:
         schemaTarget === IMAGE_CONCAT_ALIAS || schemaTarget === IMAGE_CROP_ALIAS
           ? imageBackgroundFormat(targetInput)

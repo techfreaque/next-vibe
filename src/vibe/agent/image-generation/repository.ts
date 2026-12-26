@@ -1251,6 +1251,7 @@ export class ImageGenerationRepository {
             unusable.reason === "notMedia"
               ? "image-reference-not-media"
               : "image-reference-unreachable",
+            { publicHttpStatus: unusable.status, probeStage: unusable.probeStage },
           );
         }
         return providerFailure(

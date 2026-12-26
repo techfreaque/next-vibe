@@ -1445,6 +1445,7 @@ export class VideoGenerationRepository {
             unusable.reason === "notMedia"
               ? "video-reference-not-media"
               : "video-reference-unreachable",
+            { publicHttpStatus: unusable.status, probeStage: unusable.probeStage },
           );
         }
         return providerFailure(
