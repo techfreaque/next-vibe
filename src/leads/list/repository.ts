@@ -210,8 +210,7 @@ export class LeadsListRepository {
           ? and(...base, inArray(leads.status, statuses))
           : baseWhere;
 
-      const [[{ total }], statusCounts, rows] = await Promise.all([
-        db.select({ total: count() }).from(leads).where(where),
+      const [statusCounts, rows] = await Promise.all([
         db
           .select({ status: leads.status, value: count() })
           .from(leads)
@@ -282,6 +281,15 @@ export class LeadsListRepository {
       ]);
       const byStatus = new Map(
         statusCounts.map(({ status, value }) => [status, value]),
+      );
+      // The status counts have already evaluated every other filter,
+      // including expensive drill-downs. Use them for pagination too.
+      const total = statusCounts.reduce(
+        (sum, { status, value }) =>
+          statuses.length === 0 || statuses.includes(status)
+            ? sum + value
+            : sum,
+        0,
       );
 
       return success({

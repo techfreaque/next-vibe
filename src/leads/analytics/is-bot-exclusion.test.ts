@@ -7,6 +7,7 @@ import {
   EngagementTypes,
   LeadSource,
   LeadStatus,
+  LeadStatusFilter,
 } from "next-vibe/identity/lead/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
@@ -311,6 +312,23 @@ test("leads list hides is_bot leads by default and shows them with includeBots o
     const botRow = withBots.data.response.leads.find((l) => l.id === id(3));
     expect(botRow?.isBot).toBe(true);
     expect(botRow?.hasLinkedUser).toBe(true);
+  }
+
+  const inContact = await LeadsListRepository.listLeads(
+    listDef.GET.requestSchema.parse({
+      includeBots: true,
+      statusFilters: { status: [LeadStatusFilter.IN_CONTACT] },
+    }),
+    t,
+    logger,
+    defaultLocale,
+  );
+  expect(inContact.success).toBe(true);
+  if (inContact.success) {
+    expect(inContact.data.paginationInfo.totalCount).toBe(1);
+    expect(inContact.data.response.leads.map((lead) => lead.id)).toEqual([id(4)]);
+    expect(inContact.data.countsByStatus?.websiteUser).toBe(3);
+    expect(inContact.data.countsByStatus?.inContact).toBe(1);
   }
 
   // Opt-in via traffic=BOTS or botFamily=GOOGLE shows matching bots
