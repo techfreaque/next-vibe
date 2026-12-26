@@ -6,7 +6,6 @@ import {
   eq,
   gte,
   isNotNull,
-  isNull,
   lt,
   ne,
   or,
@@ -37,6 +36,7 @@ import {
   storedMediaResultFilter,
   storedVideoResultFilter,
 } from "../chat/storage/video-result-filter";
+import { ownedThreads } from "../chat/threads/owner-filter";
 import { IMAGE_GEN_ALIAS } from "../image-generation/constants";
 import { UPSCALE_IMAGE_ALIAS } from "../image-upscale/constants";
 import { DEFAULT_UPSCALE_FACTOR } from "../image-upscale/models";
@@ -94,12 +94,6 @@ const storedArgs = z.object({
   scale: z.number().optional(),
 });
 
-function ownsThread(user: JwtPayloadType): SQL | undefined {
-  return user.isPublic
-    ? and(isNull(chatThreads.userId), eq(chatThreads.leadId, user.leadId))
-    : eq(chatThreads.userId, user.id);
-}
-
 export function chatFilter(
   user: JwtPayloadType,
   kind: CreateKind | undefined,
@@ -109,7 +103,7 @@ export function chatFilter(
   ).filter((name) => name !== VIDEO_GEN_ALIAS);
   const withVideo = !kind || kind === "video";
   return and(
-    ownsThread(user),
+    ownedThreads(user),
     ne(chatThreads.status, ThreadStatus.DELETED),
     ne(chatThreads.rootFolderId, DefaultFolderId.INCOGNITO),
     eq(chatMessages.role, ChatMessageRole.TOOL),

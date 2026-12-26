@@ -42,6 +42,7 @@ import {
   purgeDeletedThreadFiles,
   recordThreadDeletion,
 } from "../../storage/storage-purge/thread-deletion";
+import { ownedThreads } from "../../threads/owner-filter";
 import type {
   FolderContentsItem,
   FolderContentsRequestOutput,
@@ -191,7 +192,6 @@ export class FolderContentsRepository {
           threadIds,
           rootFolderId,
           user,
-          userIdentifier,
           t,
           logger,
           locale,
@@ -320,17 +320,9 @@ export class FolderContentsRepository {
         threadConditions.push(
           eq(chatThreads.rootFolderId, DefaultFolderId.SHARED),
         );
-        if (user.isPublic) {
-          threadConditions.push(eq(chatThreads.leadId, userIdentifier));
-        } else {
-          threadConditions.push(eq(chatThreads.userId, userIdentifier));
-        }
+        threadConditions.push(ownedThreads(user));
       } else {
-        if (user.isPublic) {
-          threadConditions.push(eq(chatThreads.leadId, userIdentifier));
-        } else {
-          threadConditions.push(eq(chatThreads.userId, userIdentifier));
-        }
+        threadConditions.push(ownedThreads(user));
         threadConditions.push(eq(chatThreads.rootFolderId, rootFolderId));
       }
 
@@ -505,7 +497,6 @@ export class FolderContentsRepository {
     threadIds: string[],
     rootFolderId: DefaultFolderId,
     user: JwtPayloadType,
-    userIdentifier: string,
     translate: FolderContentsT,
     logger: EndpointLogger,
     locale: CountryLanguage,
@@ -518,11 +509,7 @@ export class FolderContentsRepository {
 
       // Scope to user for non-public folders
       if (rootFolderId !== DefaultFolderId.PUBLIC) {
-        if (user.isPublic) {
-          threadConditions.push(eq(chatThreads.leadId, userIdentifier));
-        } else {
-          threadConditions.push(eq(chatThreads.userId, userIdentifier));
-        }
+        threadConditions.push(ownedThreads(user));
       }
 
       const dbThreads = await db

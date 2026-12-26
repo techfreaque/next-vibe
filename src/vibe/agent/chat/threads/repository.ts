@@ -62,6 +62,7 @@ import type {
 import definitions from "./definition";
 import { emitThreadCreated } from "./emitter";
 import { scopedTranslation, type ThreadsT } from "./i18n";
+import { ownedThreads } from "./owner-filter";
 import { hasPublicThreadCategory } from "./public-placement";
 
 /**
@@ -796,9 +797,7 @@ export class ThreadsRepository {
             errorType: ErrorResponseTypes.UNAUTHORIZED,
           });
         }
-        const ownedByUser = user.isPublic
-          ? eq(chatThreads.leadId, userIdentifier)
-          : eq(chatThreads.userId, userIdentifier);
+        const ownedByUser = ownedThreads(user);
         if (rootFolderId) {
           conditions.push(
             ownedByUser,

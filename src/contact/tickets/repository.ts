@@ -1,9 +1,9 @@
 /**
  * Support tickets: a ticket is a contact submission plus its messages.
  *
- * Ownership: a signed-in user owns tickets saved with their user id or their
- * lead id (submitted as a guest in the same browser before signing up). A
- * guest owns tickets of their lead only. The link in a support reply mail
+ * Ownership: a signed-in user owns tickets saved with their user id, and the
+ * guest tickets of their lead (submitted in the same browser before signing
+ * up). A guest owns guest tickets of their lead only. The link in a support reply mail
  * carries an access token that opens that one ticket for reading, replying
  * and resolving in any browser. Other tickets read as "not found", never
  * "forbidden", so ticket numbers cannot be probed. Internal notes only leave
@@ -189,13 +189,11 @@ function ticketMatch(ticketId: string): SQL | undefined {
 
 /** Tickets the caller may see as their own. */
 function ownerMatch(user: JwtPayloadType): SQL {
-  if (user.isPublic) {
-    return eq(contacts.leadId, user.leadId);
-  }
-  return (
-    or(eq(contacts.userId, user.id), eq(contacts.leadId, user.leadId)) ??
-    eq(contacts.userId, user.id)
-  );
+  // A lead id only proves ownership of tickets sent as a guest.
+  const guestTickets = sql`(${contacts.userId} is null and ${contacts.leadId} = ${user.leadId})`;
+  return user.isPublic
+    ? guestTickets
+    : sql`(${contacts.userId} = ${user.id} or ${guestTickets})`;
 }
 
 /** Whether the caller owns the ticket (same rule as ownerMatch). */
@@ -203,10 +201,10 @@ function ownsTicket(
   contact: Pick<Contact, "userId" | "leadId">,
   user: JwtPayloadType,
 ): boolean {
-  if (contact.leadId !== null && contact.leadId === user.leadId) {
-    return true;
+  if (contact.userId !== null) {
+    return !user.isPublic && contact.userId === user.id;
   }
-  return !user.isPublic && contact.userId === user.id;
+  return contact.leadId !== null && contact.leadId === user.leadId;
 }
 
 /**

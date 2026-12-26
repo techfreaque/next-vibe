@@ -64,8 +64,8 @@ export class cancelRepository {
     if (!user.isPublic && "id" in user && user.id && thread.userId) {
       return user.id === thread.userId;
     }
-    // Public user: match leadId
-    if (user.isPublic && user.leadId && thread.leadId) {
+    // Guest: only guest threads. An account's thread also carries a lead id.
+    if (user.isPublic && !thread.userId && user.leadId && thread.leadId) {
       return user.leadId === thread.leadId;
     }
     return false;

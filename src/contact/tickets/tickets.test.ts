@@ -498,6 +498,28 @@ describe("support tickets", () => {
       t,
     );
     expect(peek.success).toBe(false);
+
+    // The account's own tickets name its lead too. That lead alone, without
+    // the session, opens none of them.
+    const account = await openTicket(owner.user, `Account ticket. ${stamp}`);
+    const accountRef = formatTicketRef(account.ticketNumber);
+    const listed = await SupportTicketRepository.listOwn(
+      { paginationInfo: { page: 1, limit: 50 } },
+      stranger,
+      logger,
+      t,
+    );
+    expect(
+      listed.success ? listed.data.tickets.map((x) => x.ticketRef) : null,
+    ).not.toContain(accountRef);
+    const opened = await SupportTicketRepository.getOwn(
+      {},
+      { ticketId: accountRef },
+      stranger,
+      logger,
+      t,
+    );
+    expect(opened.success).toBe(false);
   });
 
   it("support replies are mailed with the ticket tag and link; notes stay internal", async () => {
