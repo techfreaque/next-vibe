@@ -23,7 +23,9 @@ import {
   readDeliveredMedia,
 } from "../../shared/delivered-media";
 import { MediaJobPoll } from "../../shared/media-job-poll";
+import type { MediaProviderAttempt } from "../../shared/media-tool-timing";
 import {
+  extractHeaderRequestId,
   normalizeProviderJobId,
   readProviderResponseDate,
 } from "../../shared/provider-job-id";
@@ -303,7 +305,10 @@ export async function generateVideoWithVenice(params: {
   generateAudio?: boolean;
   /** Seed image: a base64 data URI (own storage) or a public URL. */
   inputImageUrl?: string;
-  onProviderJobId?: (providerJobId: string) => void;
+  onProviderJobId?: (
+    providerJobId: string,
+    jobTiming: NonNullable<MediaProviderAttempt["jobTiming"]>,
+  ) => void;
   logger: EndpointLogger;
   locale: CountryLanguage;
   /** Fixture-aware fetch bound once per generation (see createFixtureFetch). */
@@ -315,6 +320,7 @@ export async function generateVideoWithVenice(params: {
     videoBytes: Uint8Array;
     mimeType: string;
     providerJobId?: string;
+    jobTiming: NonNullable<MediaProviderAttempt["jobTiming"]>;
     quotedUpstreamCostUsd?: number;
   }>
 > {
@@ -399,12 +405,22 @@ export async function generateVideoWithVenice(params: {
   });
 
   try {
+    const submitStartedAt = performance.now();
     const queueRes = await fetchImpl(`${VENICE_VIDEO_BASE_URL}/queue`, {
       method: "POST",
       headers,
       body: JSON.stringify(body),
     });
     const queueText = await queueRes.text();
+    const jobTiming: NonNullable<MediaProviderAttempt["jobTiming"]> = {
+      submitMs: Math.round(performance.now() - submitStartedAt),
+      pollDelayMs: 0,
+      pollRequestMs: 0,
+      pollCount: 0,
+      failedPollCount: 0,
+      initialEtaSeconds: null,
+      providerGenerationTime: null,
+    };
     if (!queueRes.ok) {
       logger.error("[Venice Video] Queue failed", {
         status: queueRes.status,
@@ -441,7 +457,7 @@ export async function generateVideoWithVenice(params: {
     }
     const providerJobId = normalizeProviderJobId(queueId);
     if (providerJobId) {
-      onProviderJobId?.(providerJobId);
+      onProviderJobId?.(providerJobId, jobTiming);
     }
     const downloadUrl = queueData.download_url;
     // Start the pricing lookup as soon as the job is accepted. Older recorded
@@ -473,8 +489,11 @@ export async function generateVideoWithVenice(params: {
     };
     const jobPoll = new MediaJobPoll(POLL_INTERVAL_MS);
     for (let attempt = 0; jobPoll.open; attempt++) {
+      const delayStartedAt = performance.now();
       await jobPoll.wait(lastResponse);
+      jobTiming.pollDelayMs += Math.round(performance.now() - delayStartedAt);
 
+      const retrieveStartedAt = performance.now();
       const retrieveRes = await fetchImpl(`${VENICE_VIDEO_BASE_URL}/retrieve`, {
         method: "POST",
         headers,
@@ -486,12 +505,21 @@ export async function generateVideoWithVenice(params: {
           delete_media_on_completion: !downloadUrl,
         }),
       });
+      jobTiming.pollCount++;
+      jobTiming.lastPollRequestId =
+        extractHeaderRequestId(retrieveRes.headers)?.match(
+          /^[a-z0-9_.:-]{1,160}$/i,
+        )?.[0] ?? jobTiming.lastPollRequestId;
       lastResponse = retrieveRes;
       const contentType = retrieveRes.headers.get("content-type") ?? "";
 
       if (retrieveRes.ok && contentType.startsWith("video/")) {
         const download = await readDeliveredMedia(retrieveRes);
+        jobTiming.pollRequestMs += Math.round(
+          performance.now() - retrieveStartedAt,
+        );
         if (!download.delivered) {
+          jobTiming.failedPollCount++;
           return fail({
             message: t("post.errors.noVideoUrl"),
             errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
@@ -504,12 +532,17 @@ export async function generateVideoWithVenice(params: {
           videoBytes: download.buffer,
           mimeType: contentType.split(";")[0]?.trim() ?? "video/mp4",
           providerJobId,
+          jobTiming,
           quotedUpstreamCostUsd: await quote,
         });
       }
 
       const retrieveText = await retrieveRes.text();
+      jobTiming.pollRequestMs += Math.round(
+        performance.now() - retrieveStartedAt,
+      );
       if (!retrieveRes.ok) {
+        jobTiming.failedPollCount++;
         // A failed job's receipt includes credits_refunded, even when the
         // upstream refund failed. A bare 503 or 429 can still be capacity.
         const providerError = parseVeniceError(retrieveText);
@@ -570,6 +603,7 @@ export async function generateVideoWithVenice(params: {
           JSON.parse(retrieveText),
         );
       } catch {
+        jobTiming.failedPollCount++;
         pollEvidence.nonJsonPolls++;
         logger.warn("[Venice Video] Non-JSON poll response, retrying", {
           attempt,
@@ -579,6 +613,8 @@ export async function generateVideoWithVenice(params: {
 
       pollEvidence.lastJobStatus = statusData.status ?? null;
       pollEvidence.executionMs = statusData.execution_duration ?? null;
+      jobTiming.providerGenerationTime =
+        statusData.execution_duration ?? jobTiming.providerGenerationTime;
       pollEvidence.p80ExecutionMs = statusData.average_execution_time ?? null;
       logger.debug("[Venice Video] Poll status", {
         attempt,
@@ -636,6 +672,7 @@ export async function generateVideoWithVenice(params: {
             ? (fileType.split(";")[0]?.trim() ?? "video/mp4")
             : "video/mp4",
           providerJobId,
+          jobTiming,
           quotedUpstreamCostUsd: await quote,
         });
       }

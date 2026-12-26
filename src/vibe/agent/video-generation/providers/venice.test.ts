@@ -136,6 +136,14 @@ describe("generateVideoWithVenice", () => {
     expect(result.data.mimeType).toBe("video/mp4");
     expect(result.data.videoBytes.byteLength).toBe(8);
     expect(result.data.providerJobId).toBe("q1");
+    expect(result.data.jobTiming).toMatchObject({
+      submitMs: expect.any(Number),
+      pollDelayMs: expect.any(Number),
+      pollRequestMs: expect.any(Number),
+      pollCount: 2,
+      failedPollCount: 0,
+      providerGenerationTime: 1,
+    });
     expect(calls[0]?.url).toBe("https://api.venice.ai/api/v1/video/queue");
     expect(calls[0]?.body).toEqual({
       model: "seedance-2-5-flash-text-to-video-basic",
