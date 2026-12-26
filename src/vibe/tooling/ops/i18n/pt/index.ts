@@ -60,6 +60,9 @@ export const translations: typeof enTranslations = {
     configMissing: "Configure os dois nós HA e os comandos de verificação.",
     locked: "Já há outra operação de implantação em andamento.",
     noCheckpoint: "Nenhuma implantação ou reversão salva para esse commit.",
+    takeover: "Assumir uma implantação morta",
+    takeoverDescription:
+      "Assume o bloqueio do nó de uma implantação que morreu sem liberá-lo. Só funciona se ela estiver há 2 minutos sem dar sinal e nenhuma etapa dela ainda rodar no nó.",
     rollbackNodes: "Nós da reversão: {{nodes}}",
     migrationsSince:
       "O banco tem migrações que esta versão não conhece: {{migrations}}. O código antigo roda com o esquema novo.",

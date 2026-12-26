@@ -98,6 +98,11 @@ export const translations: typeof enTranslations = {
         description:
           "Výslovná výnimka na obídenie kontroly pred zostavením (overenie vibe gen a úplný vibe check). Vyžaduje neprázdny dôvod, ktorý sa zapíše do záznamu. Nezapisuje značku .checked.",
       },
+      takeover: {
+        title: "Prevziať mŕtve nasadenie",
+        description:
+          "Prevezme zámok uzla po nasadení, ktoré spadlo a neuvoľnilo ho. Funguje, len ak 2 minúty nejaví známky života a žiadny jeho krok už na uzle nebeží.",
+      },
       checkOnly: {
         title: "Iba kontrola",
         description:
@@ -236,6 +241,14 @@ export const translations: typeof enTranslations = {
           "Predbežná kontrola na {{target}} zamietla nasadenie. Nič sa nezmenilo: {{error}}",
         drainScriptMissing:
           "V commite {{sha}} chýba scripts/ha-node-drain.sh. Nasadenie pokračuje bez čakania na dokončenie požiadaviek.",
+        rolloutLockHeld:
+          "Uzol {{target}} obsadilo iné nasadenie: {{holder}}. Žiadny krok sa nespustil. Počkajte, kým skončí, a spustite `vibe ops-deploy --mode=resume`. Ak jeho počítač vypadol, pridajte --takeover.",
+        rolloutLockAlive:
+          "Prevzatie zamietnuté, nasadenie na {{target}} beží alebo ešte pred chvíľou bežalo: {{holder}}. Musí byť ticho 120 s.",
+        rolloutLockStep:
+          "Na {{target}} stále beží krok predchádzajúceho nasadenia: {{holder}}. Počkajte, kým skončí.",
+        rolloutLockUnreachable:
+          "Zámok nasadenia na {{target}} sa nepodarilo získať: uzol je nedostupný alebo na ňom chýba flock.",
         drainStepFailed:
           "ha-node-drain.sh {{step}} na {{target}} zlyhalo: {{error}}",
         envSyncFailed:

@@ -62,6 +62,9 @@ export const translations: typeof enTranslations = {
     locked: "Ein Release-Vorgang läuft bereits.",
     noCheckpoint:
       "Für diesen Commit ist weder ein Release noch ein Rollback gespeichert.",
+    takeover: "Totes Rollout übernehmen",
+    takeoverDescription:
+      "Übernimmt die Knotensperre eines Rollouts, das ohne Freigabe abgebrochen ist. Geht nur, wenn sein Lebenszeichen seit 2 Minuten fehlt und keiner seiner Schritte mehr auf dem Knoten läuft.",
     rollbackNodes: "Vom Rollback betroffen: {{nodes}}",
     migrationsSince:
       "Die Datenbank enthält Migrationen, die dieses Release nicht kennt: {{migrations}}. Der ältere Code läuft mit dem neueren Schema.",

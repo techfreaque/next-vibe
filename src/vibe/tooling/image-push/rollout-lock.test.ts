@@ -1,0 +1,170 @@
+/** The node lock against real flocks in a fixture directory, no SSH. */
+
+import { type ChildProcess, spawn, spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, utimesSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+
+import { afterEach, beforeEach, describe, expect, it } from "bun:test";
+
+import { RolloutLock } from "./rollout-lock";
+
+const script = readFileSync(
+  resolve(import.meta.dir, "../../../../scripts/ha-rollout-lock.sh"),
+  "utf8",
+);
+let dir: string;
+let sessions: ChildProcess[];
+
+const env = (): NodeJS.ProcessEnv => ({
+  ...process.env,
+  HA_ROLLOUT_LOCK_DIR: dir,
+});
+
+function client(tag: string): RolloutLock {
+  return new RolloutLock(script, tag, (command) => {
+    const child = spawn("sh", ["-c", command], {
+      env: env(),
+      stdio: ["pipe", "pipe", "inherit"],
+    });
+    sessions.push(child);
+    return child;
+  });
+}
+
+async function step(lock: RolloutLock, command: string): Promise<string> {
+  const run = spawnSync("sh", ["-c", await lock.guard(command)], {
+    env: env(),
+    encoding: "utf8",
+  });
+  return run.status === 0 ? run.stdout : `exit ${String(run.status)}`;
+}
+
+/** The workstation vanished: no heartbeat reaches the node any more. */
+function silenceHolder(): void {
+  const old = new Date(Date.now() - 180_000);
+  utimesSync(join(dir, "heartbeat"), old, old);
+}
+
+async function until(done: () => boolean): Promise<void> {
+  while (!done()) {
+    await Bun.sleep(10);
+  }
+}
+
+async function drop(session: ChildProcess | undefined): Promise<void> {
+  session?.stdin?.end();
+  await until(() => session?.exitCode !== null);
+}
+
+describe("rollout lock", () => {
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), "rollout-lock-"));
+    sessions = [];
+  });
+  afterEach(() => {
+    for (const session of sessions) {
+      session.kill();
+    }
+    spawnSync("find", [dir, "-depth", "-delete"]);
+  });
+
+  it("refuses a second rollout by name and frees the node on release", async () => {
+    const first = client("r1 it's");
+    const second = client("rollback");
+    expect(await first.acquire(false)).toEqual({ ok: true });
+    const refused = await second.acquire(false);
+    expect(refused).toMatchObject({ ok: false, reason: "held" });
+    expect(!refused.ok && refused.holder).toMatch(
+      /owner=\S+@\S+:\d+ tag=r1 it's started=\d{4}-\S+Z heartbeat=\d+s ago/u,
+    );
+    expect(await step(first, "printf 'it'\\''s fine'")).toBe("it's fine");
+    await first.release();
+    expect(await second.acquire(false)).toEqual({ ok: true });
+  });
+
+  it("frees the node when the client process dies", async () => {
+    expect(await client("r1").acquire(false)).toEqual({ ok: true });
+    await drop(sessions[0]);
+    expect(await client("r2").acquire(false)).toEqual({ ok: true });
+  });
+
+  it("stays busy while a step outlives its client", async () => {
+    const first = client("r1");
+    await first.acquire(false);
+    const orphan = spawn(
+      "sh",
+      [
+        "-c",
+        await first.guard(
+          `touch ${dir}/started; while [ ! -e ${dir}/finish ]; do sleep 0.02; done`,
+        ),
+      ],
+      { env: env(), stdio: "ignore" },
+    );
+    await until(() => existsSync(join(dir, "started")));
+    await drop(sessions[0]);
+    expect(await client("r2").acquire(false)).toMatchObject({ reason: "step" });
+    // The refused attempt must not cost the live rollout its lock.
+    expect(await step(first, "echo on")).toBe("on\n");
+    spawnSync("touch", [join(dir, "finish")]);
+    await until(() => orphan.exitCode !== null);
+    await drop(sessions.at(-1));
+    expect(await client("r2").acquire(false)).toEqual({ ok: true });
+  });
+
+  it("reconnects a dropped session unless another rollout ran in between", async () => {
+    const first = client("r1");
+    await first.acquire(false);
+    await drop(sessions[0]);
+    expect(await step(first, "echo again")).toBe("again\n");
+    expect(await client("r2").acquire(false)).toMatchObject({ reason: "held" });
+
+    await drop(sessions[1]);
+    const second = client("r2");
+    expect(await second.acquire(false)).toEqual({ ok: true });
+    expect(await step(first, "echo stale")).toBe("exit 75");
+    await second.release();
+    expect(await step(first, "echo stale")).toBe("exit 75");
+  });
+
+  it("takes over only a silent holder and fences its later steps", async () => {
+    const first = client("r1");
+    await first.acquire(false);
+    expect(await client("r2").acquire(true)).toMatchObject({ reason: "alive" });
+    silenceHolder();
+    expect(await client("r2").acquire(false)).toMatchObject({ reason: "held" });
+    const second = client("r2");
+    expect(await second.acquire(true)).toEqual({ ok: true });
+    expect(await step(first, "echo stale")).toBe("exit 75");
+    expect(await step(second, "echo new")).toBe("new\n");
+  });
+
+  it("refuses the takeover while a step of the silent holder runs", async () => {
+    const first = client("r1");
+    await first.acquire(false);
+    const running = spawn(
+      "sh",
+      [
+        "-c",
+        await first.guard(
+          `touch ${dir}/started; while [ ! -e ${dir}/finish ]; do sleep 0.02; done`,
+        ),
+      ],
+      { env: env(), stdio: "ignore" },
+    );
+    await until(() => existsSync(join(dir, "started")));
+    silenceHolder();
+    expect(await client("r2").acquire(true)).toMatchObject({ reason: "step" });
+    spawnSync("touch", [join(dir, "finish")]);
+    await until(() => running.exitCode !== null);
+    expect(await client("r2").acquire(true)).toEqual({ ok: true });
+  });
+
+  it("reports a node that cannot lock as unreachable", async () => {
+    const lock = new RolloutLock(script, "r1", () =>
+      spawn("sh", ["-c", "exit 255"], { stdio: ["pipe", "pipe", "inherit"] }),
+    );
+    expect(await lock.acquire(false)).toMatchObject({ reason: "unreachable" });
+  });
+});

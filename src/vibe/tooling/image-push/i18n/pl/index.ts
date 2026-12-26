@@ -98,6 +98,11 @@ export const translations: typeof enTranslations = {
         description:
           "Jawna furtka pozwalająca ominąć bramkę przed buildem (weryfikacja vibe gen i pełny vibe check). Wymaga niepustego powodu, który trafia do logów. Nie zapisuje znacznika .checked.",
       },
+      takeover: {
+        title: "Przejmij martwe wdrożenie",
+        description:
+          "Przejmuje blokadę węzła po wdrożeniu, które padło i jej nie zwolniło. Działa tylko wtedy, gdy od 2 minut nie daje ono znaku życia i żaden jego krok nie działa już na węźle.",
+      },
       checkOnly: {
         title: "Tylko sprawdzenie",
         description:
@@ -234,6 +239,14 @@ export const translations: typeof enTranslations = {
           "Wstępna kontrola drainu na {{target}} odrzuciła wdrożenie, nic nie zmieniono: {{error}}",
         drainScriptMissing:
           "Brak scripts/ha-node-drain.sh w commicie {{sha}}: wdrożenie bez drainu",
+        rolloutLockHeld:
+          "Inne wdrożenie zajmuje {{target}}: {{holder}}. Nie wykonano żadnego kroku. Poczekaj, aż się skończy, i uruchom `vibe ops-deploy --mode=resume`. Jeśli jego komputer padł, dodaj --takeover.",
+        rolloutLockAlive:
+          "Odmowa przejęcia: wdrożenie na {{target}} działa lub działało przed chwilą: {{holder}}. Musi milczeć przez 120 s.",
+        rolloutLockStep:
+          "Na {{target}} wciąż działa krok poprzedniego wdrożenia: {{holder}}. Poczekaj, aż się skończy.",
+        rolloutLockUnreachable:
+          "Nie udało się założyć blokady wdrożenia na {{target}}: węzeł jest nieosiągalny albo brakuje flock.",
         drainStepFailed:
           "ha-node-drain.sh {{step}} na {{target}} nie powiódł się: {{error}}",
         envSyncFailed:

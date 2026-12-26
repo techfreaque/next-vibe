@@ -154,6 +154,14 @@ const { POST } = createEndpoint({
         schema: z.coerce.number().int().min(300).max(86_400).default(7200),
       }),
 
+      takeover: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "post.fields.takeover.title",
+        description: "post.fields.takeover.description",
+        schema: z.boolean().default(false),
+      }),
+
       cleanup: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.BOOLEAN,

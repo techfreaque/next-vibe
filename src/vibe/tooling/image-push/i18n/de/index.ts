@@ -98,6 +98,11 @@ export const translations: typeof enTranslations = {
         description:
           "Ausdrücklicher Notausgang, um die Vorab-Prüfung (vibe gen und vollständiges vibe check) zu überspringen. Erfordert einen nicht-leeren Grund, der geloggt wird. Schreibt keine .checked-Markierung.",
       },
+      takeover: {
+        title: "Totes Rollout übernehmen",
+        description:
+          "Übernimmt die Knotensperre eines Rollouts, das ohne Freigabe abgebrochen ist. Geht nur, wenn sein Lebenszeichen seit 2 Minuten fehlt und keiner seiner Schritte mehr auf dem Knoten läuft.",
+      },
       checkOnly: {
         title: "Nur prüfen",
         description:
@@ -234,6 +239,14 @@ export const translations: typeof enTranslations = {
           "Drain-Vorprüfung auf {{target}} hat das Deployment abgelehnt, nichts wurde geändert: {{error}}",
         drainScriptMissing:
           "scripts/ha-node-drain.sh fehlt in Commit {{sha}}: Deployment ohne Drain",
+        rolloutLockHeld:
+          "Ein anderes Rollout belegt {{target}}: {{holder}}. Kein Schritt wurde ausgeführt. Warte, bis es fertig ist, und starte dann `vibe ops-deploy --mode=resume`. Ist der Rechner ausgefallen, ergänze --takeover.",
+        rolloutLockAlive:
+          "Übernahme abgelehnt, das Rollout auf {{target}} lebt noch oder meldete sich gerade erst: {{holder}}. Es muss 120 s still sein.",
+        rolloutLockStep:
+          "Auf {{target}} läuft noch ein Schritt des vorherigen Rollouts: {{holder}}. Warte, bis er endet.",
+        rolloutLockUnreachable:
+          "Rollout-Sperre auf {{target}} nicht erhalten: Der Knoten ist nicht erreichbar oder flock fehlt.",
         drainStepFailed:
           "ha-node-drain.sh {{step}} auf {{target}} fehlgeschlagen: {{error}}",
         envSyncFailed:

@@ -62,6 +62,9 @@ export const translations: typeof enTranslations = {
     locked: "Une autre opération de déploiement est en cours.",
     noCheckpoint:
       "Aucun déploiement ni retour arrière enregistré pour ce commit.",
+    takeover: "Reprendre la main sur un déploiement mort",
+    takeoverDescription:
+      "Récupère le verrou du nœud d’un déploiement mort sans l’avoir libéré. Possible seulement après 2 minutes sans signe de vie et si aucune de ses étapes ne tourne encore sur le nœud.",
     rollbackNodes: "Nœuds concernés par le retour arrière : {{nodes}}",
     migrationsSince:
       "La base contient des migrations inconnues de cette version : {{migrations}}. L’ancien code tourne sur le nouveau schéma.",

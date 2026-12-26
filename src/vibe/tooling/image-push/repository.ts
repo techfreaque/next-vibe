@@ -44,6 +44,7 @@ import {
   readReleaseJournal,
   recordReleaseStep,
   releaseJournalPath,
+  retireRollback,
 } from "../ops/deploy/journal";
 import { smokeEdge, verifyBrowserRoll } from "./browser-smoke";
 import { dockerBuildArgs, productionImageTags } from "./build-args";
@@ -74,6 +75,7 @@ import {
   type RollbackNodes,
   runRollback,
 } from "./rollback";
+import { type RemoteSpawn, RolloutLock } from "./rollout-lock";
 import {
   planSecondaryRejoin,
   type PrimaryRejoinState,
@@ -114,8 +116,19 @@ const HA_RELEASE_SCRIPTS = [
 const serverLabel = (node: HaNode): string =>
   node === "s1" ? "Server 1" : "Server 2";
 
+/** Passed to the nodes over SSH, always from this checkout. */
+const ROLLOUT_LOCK_SCRIPT = "scripts/ha-rollout-lock.sh";
+
 /** Read-only check that prod-postgres and its compose image are real postgres. */
 const PG_GUARD_SCRIPT = "scripts/pg-image-guard.sh";
+
+/** A node whose rollout lock is needed. */
+interface RolloutTarget {
+  target: string;
+  password: string | undefined;
+  /** May be unreachable (the other node of a single-node roll). */
+  optional: boolean;
+}
 
 /** One HA box as the drain orchestration reaches it. */
 interface DrainBox {
@@ -141,6 +154,124 @@ interface DrainPlan {
 }
 
 export class ImagePushRepository {
+  /** Node locks this process holds, by SSH target. */
+  private static readonly rolloutLocks = new Map<string, RolloutLock>();
+
+  /**
+   * Takes the node lock on every target before the first node step, in a fixed
+   * order. `optional` targets may be down; a target that answers must be free.
+   * Returns the release of exactly the locks it took.
+   */
+  static async lockRollout(
+    targets: RolloutTarget[],
+    tag: string,
+    takeover: boolean,
+    logger: EndpointLogger,
+    t: ImagePushT,
+  ): Promise<ResponseType<() => Promise<void>>> {
+    const taken: string[] = [];
+    const release = async (): Promise<void> => {
+      await Promise.all(
+        taken.splice(0).map(async (target) => {
+          const lock = ImagePushRepository.rolloutLocks.get(target);
+          ImagePushRepository.rolloutLocks.delete(target);
+          await lock?.release();
+        }),
+      );
+    };
+    const script = readFileSync(
+      join(ImagePushRepository.buildPaths().repoRoot, ROLLOUT_LOCK_SCRIPT),
+      "utf8",
+    );
+    for (const { target, password, optional } of targets) {
+      const lock = new RolloutLock(
+        script,
+        tag,
+        ImagePushRepository.sessionSpawner(target, password),
+      );
+      const result = ImagePushRepository.rolloutLocks.has(target)
+        ? { ok: false as const, reason: "held" as const, holder: tag }
+        : await lock.acquire(takeover);
+      if (result.ok) {
+        ImagePushRepository.rolloutLocks.set(target, lock);
+        taken.push(target);
+        continue;
+      }
+      if (result.reason === "unreachable" && optional) {
+        logger.warn(
+          t("post.repository.messages.rolloutLockUnreachable", { target }),
+        );
+        continue;
+      }
+      await release();
+      const { holder } = result;
+      const message =
+        result.reason === "unreachable"
+          ? t("post.repository.messages.rolloutLockUnreachable", { target })
+          : result.reason === "alive"
+            ? t("post.repository.messages.rolloutLockAlive", { target, holder })
+            : result.reason === "step"
+              ? t("post.repository.messages.rolloutLockStep", {
+                  target,
+                  holder,
+                })
+              : t("post.repository.messages.rolloutLockHeld", {
+                  target,
+                  holder,
+                });
+      logger.error("Rollout refused by the node lock", {
+        target,
+        reason: result.reason,
+        holder,
+      });
+      return fail({ message, errorType: ErrorResponseTypes.CONFLICT });
+    }
+    return success(release);
+  }
+
+  /** Both HA nodes, for a rollout that needs the pair. */
+  static haLockTargets(): [RolloutTarget, RolloutTarget] {
+    return [
+      {
+        target: imagePushEnv.SSH_SERVER ?? "",
+        password: imagePushEnv.SSH_SERVER_PWD,
+        optional: false,
+      },
+      {
+        target: imagePushEnv.SSH_SERVER2 ?? "",
+        password: imagePushEnv.SSH_SERVER2_PWD,
+        optional: false,
+      },
+    ];
+  }
+
+  /** SSH session that notices a dead link within two minutes. */
+  private static sessionSpawner(
+    sshTarget: string,
+    password: string | undefined,
+  ): RemoteSpawn {
+    const { username, host, port } =
+      ImagePushRepository.parseSshTarget(sshTarget);
+    return (command) => {
+      const args = [
+        "-oServerAliveInterval=30",
+        "-oServerAliveCountMax=4",
+        "-oStrictHostKeyChecking=no",
+        ...ImagePushRepository.sshKeyArgs(),
+        `-oPort=${String(port)}`,
+        `${username}@${host}`,
+        command,
+      ];
+      const stdio: ["pipe", "pipe", "inherit"] = ["pipe", "pipe", "inherit"];
+      return password
+        ? spawn("sshpass", ["-e", "ssh", ...args], {
+            stdio,
+            env: { ...process.env, SSHPASS: password },
+          })
+        : spawn("ssh", args, { stdio });
+    };
+  }
+
   /** True when the local docker store holds `ref` built from `sha`. */
   static builtImageMatches(ref: string, sha: string): boolean {
     if (!ref) {
@@ -535,12 +666,39 @@ export class ImagePushRepository {
     if (journalPath) {
       beginReleaseJournal(journalPath, sha, data.tag);
     }
-    const result = await ImagePushRepository.buildAndDeploy(
-      data,
-      { sha, shortSha, transferTarget, startTime, ha, journalPath },
-      logger,
-      t,
-    );
+    const [primaryNode, secondaryNode] = ImagePushRepository.haLockTargets();
+    const lockTargets: RolloutTarget[] =
+      !data.push || data.checkOnly
+        ? []
+        : data.sshTarget
+          ? [
+              {
+                target: data.sshTarget,
+                password: imagePushEnv.SSH_SERVER_PWD,
+                optional: false,
+              },
+            ]
+          : [
+              { ...primaryNode, optional: !data.primary },
+              { ...secondaryNode, optional: data.primary && !data.secondary },
+            ].filter(
+              ({ target }) => target && (transferTarget || !data.primary),
+            );
+    const build: Parameters<typeof ImagePushRepository.buildAndDeploy>[1] = {
+      sha,
+      shortSha,
+      transferTarget,
+      startTime,
+      ha,
+      journalPath,
+      lockTargets,
+    };
+    let result: ResponseType<ImagePushResponseOutput>;
+    try {
+      result = await ImagePushRepository.buildAndDeploy(data, build, logger, t);
+    } finally {
+      await build.unlock?.();
+    }
     if (
       journalPath &&
       result.success &&
@@ -578,11 +736,22 @@ export class ImagePushRepository {
       ha: HaDeployConfig | undefined;
       startTime: number;
       journalPath: string | undefined;
+      lockTargets: RolloutTarget[];
+      /** Set once the node locks are held. */
+      unlock?: () => Promise<void>;
     },
     logger: EndpointLogger,
     t: ImagePushT,
   ): Promise<ResponseType<ImagePushResponseOutput>> {
-    const { sha, shortSha, transferTarget, startTime, ha, journalPath } = build;
+    const {
+      sha,
+      shortSha,
+      transferTarget,
+      startTime,
+      ha,
+      journalPath,
+      lockTargets,
+    } = build;
     const image = data.image ?? imagePushEnv.DOCKER_IMAGE_NAME;
 
     // Build a COMMIT, never the working tree: resolve the ref, export that
@@ -844,6 +1013,24 @@ export class ImagePushRepository {
 
     if (journalPath) {
       recordReleaseStep(journalPath, "built");
+    }
+
+    // Building runs beside another rollout. From here on the nodes change.
+    if (lockTargets.length > 0) {
+      const locked = await ImagePushRepository.lockRollout(
+        lockTargets,
+        `${data.tag} ${shortSha}`,
+        data.takeover,
+        logger,
+        t,
+      );
+      if (!locked.success) {
+        return locked;
+      }
+      build.unlock = locked.data;
+      if (journalPath) {
+        retireRollback(journalPath);
+      }
     }
 
     // Server 1 down (or fenced after a failover): --primary=false ships the
@@ -1404,7 +1591,9 @@ export class ImagePushRepository {
         senderHasPython3: localTools.has("python3"),
         compressCmd: compression.compressCmd,
       });
-      const remoteCmd = buildLoadCmd(compression.decompressCmd);
+      const loadCmd = buildLoadCmd(compression.decompressCmd);
+      const lock = ImagePushRepository.rolloutLocks.get(sshTarget);
+      const remoteCmd = lock ? await lock.guard(loadCmd) : loadCmd;
       const pipeline =
         `set -o pipefail; ${producer} | ` +
         `${password ? "sshpass -e " : ""}ssh ${sshOpts} ${q(`${username}@${host}`)} ${q(remoteCmd)}`;
@@ -2567,13 +2756,15 @@ export class ImagePushRepository {
    */
   private static async runRemote(
     sshTarget: string,
-    remoteCmd: string,
+    command: string,
     stdin?: Readable,
     password: string | undefined = imagePushEnv.SSH_SERVER_PWD,
     captureStdout = false,
   ): Promise<{ exitCode: number; error?: string; stdout: string }> {
     const { username, host, port } =
       ImagePushRepository.parseSshTarget(sshTarget);
+    const lock = ImagePushRepository.rolloutLocks.get(sshTarget);
+    const remoteCmd = lock ? await lock.guard(command) : command;
 
     // Prefer the system `ssh` client for every call. ssh2's app-level keepalive
     // is reset only by INBOUND packets, so a multi-GB `docker save | ssh docker

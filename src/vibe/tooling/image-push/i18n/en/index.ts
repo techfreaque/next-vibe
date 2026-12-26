@@ -96,6 +96,11 @@ export const translations = {
         description:
           "Explicit escape hatch to bypass the pre-build safety gate (vibe gen drift check and repo-wide vibe check). Requires a non-empty reason, which is logged. Does not write the .checked cache marker.",
       },
+      takeover: {
+        title: "Take over a dead rollout",
+        description:
+          "Take the node lock from a rollout that died without releasing it. Works only when its heartbeat has been silent for 2 minutes and none of its steps still runs on the node.",
+      },
       checkOnly: {
         title: "Check only",
         description:
@@ -226,6 +231,14 @@ export const translations = {
           "Drain pre-check on {{target}} refused the deploy, nothing was changed: {{error}}",
         drainScriptMissing:
           "scripts/ha-node-drain.sh is missing from commit {{sha}}: deploying without drain",
+        rolloutLockHeld:
+          "Another rollout holds {{target}}: {{holder}}. No step ran. Wait for it, then run `vibe ops-deploy --mode=resume`. If its machine is dead, add --takeover.",
+        rolloutLockAlive:
+          "Takeover refused, the rollout on {{target}} is alive or was too recently: {{holder}}. It must be silent for 120 s.",
+        rolloutLockStep:
+          "A step of the previous rollout still runs on {{target}}: {{holder}}. Wait until it ends.",
+        rolloutLockUnreachable:
+          "Could not take the rollout lock on {{target}}: the node is unreachable or lacks flock.",
         drainStepFailed:
           "ha-node-drain.sh {{step}} on {{target}} failed: {{error}}",
         envSyncFailed: "Copying Server 1's .env to Server 2 failed: {{error}}",

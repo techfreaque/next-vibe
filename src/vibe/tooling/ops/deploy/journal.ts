@@ -66,21 +66,27 @@ export function writeRollbackRecord(
   writeRecord(rollbackRecordPath(directory), record);
 }
 
+/**
+ * A forward rollout that starts changing nodes replaces what the rollback
+ * left: resuming it later would undo the new release.
+ */
+export function retireRollback(journalPath: string): void {
+  const directory = dirname(journalPath);
+  const rollback = readOpenRollback(directory);
+  if (rollback) {
+    writeRollbackRecord(directory, {
+      ...rollback,
+      supersededAt: new Date().toISOString(),
+    });
+  }
+}
+
 /** Creates the record on first use, so a direct image-push is resumable too. */
 export function beginReleaseJournal(
   path: string,
   revision: string,
   tag: string | undefined,
 ): ReleaseJournal {
-  // A forward rollout replaces what the rollback left: resuming it later would
-  // undo the new release.
-  const rollback = readOpenRollback(dirname(path));
-  if (rollback) {
-    writeRollbackRecord(dirname(path), {
-      ...rollback,
-      supersededAt: new Date().toISOString(),
-    });
-  }
   const existing = readReleaseJournal(path);
   if (existing && existing.revision === revision) {
     return existing;

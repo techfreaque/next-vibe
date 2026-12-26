@@ -11,6 +11,7 @@ import {
   readReleaseJournal,
   recordReleaseStep,
   releaseJournalPath,
+  retireRollback,
   writeRollbackRecord,
 } from "./journal";
 
@@ -84,12 +85,13 @@ it("resumes an open rollback until it is verified or a new rollout replaces it",
     expect(readOpenRollback(dir)).toBeNull();
 
     writeRollbackRecord(dir, record);
-    beginReleaseJournal(releaseJournalPath(dir, other), other, "r2");
-    // The journal lives in <root>/.tmp/ops-deploy, the record beside it.
-    expect(readOpenRollback(dir)).toEqual(record);
+    // Building beside a rollback keeps it resumable; rolling ends it.
     const releases = join(dir, ".tmp", "ops-deploy");
     writeRollbackRecord(releases, record);
-    beginReleaseJournal(releaseJournalPath(dir, other), other, "r2");
+    const forward = releaseJournalPath(dir, other);
+    beginReleaseJournal(forward, other, "r2");
+    expect(readOpenRollback(releases)).toEqual(record);
+    retireRollback(forward);
     expect(readOpenRollback(releases)).toBeNull();
   } finally {
     rmSync(dir, { recursive: true, force: true });

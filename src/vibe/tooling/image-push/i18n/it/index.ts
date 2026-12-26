@@ -99,6 +99,11 @@ export const translations: typeof enTranslations = {
         description:
           "Opzione esplicita per saltare il controllo di sicurezza pre-build (verifica di allineamento vibe gen e vibe check completo). Richiede un motivo non vuoto che viene registrato nei log. Non scrive il marcatore di cache .checked.",
       },
+      takeover: {
+        title: "Subentra a un rilascio morto",
+        description:
+          "Prende il blocco del nodo da un rilascio terminato senza liberarlo. Funziona solo se non dà segni di vita da 2 minuti e nessuno dei suoi passaggi è ancora attivo sul nodo.",
+      },
       checkOnly: {
         title: "Solo controllo",
         description:
@@ -243,6 +248,14 @@ export const translations: typeof enTranslations = {
           "Il controllo preliminare del drenaggio su {{target}} ha rifiutato il deploy, nulla è stato modificato: {{error}}",
         drainScriptMissing:
           "scripts/ha-node-drain.sh manca nel commit {{sha}}: deploy senza drenaggio",
+        rolloutLockHeld:
+          "Un altro rilascio occupa {{target}}: {{holder}}. Nessun passaggio è stato eseguito. Attendi che finisca, poi esegui `vibe ops-deploy --mode=resume`. Se la sua macchina è fuori uso, aggiungi --takeover.",
+        rolloutLockAlive:
+          "Subentro rifiutato: il rilascio su {{target}} è attivo o lo era poco fa: {{holder}}. Deve restare in silenzio per 120 s.",
+        rolloutLockStep:
+          "Un passaggio del rilascio precedente è ancora attivo su {{target}}: {{holder}}. Attendi che finisca.",
+        rolloutLockUnreachable:
+          "Impossibile ottenere il blocco di rilascio su {{target}}: il nodo non è raggiungibile o manca flock.",
         drainStepFailed:
           "ha-node-drain.sh {{step}} su {{target}} fallito: {{error}}",
         envSyncFailed:

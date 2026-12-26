@@ -191,7 +191,16 @@ A coordinated handoff pauses while the next origin is shed. The preflight and th
 
 **Single-node deployments and browser verification.** The node driver stages the candidate before recreating the app even when there is no pair drain. It publishes the running app's patched assets before reporting readiness. For an S2-only roll, S2 serves its release locally and S1 can fetch it through the existing authenticated edge relay. Configure `VIBE_OPS_DEPLOY_SMOKE` on the workstation with the executable that accepts `--edge`, `--out`, `--json`, and `--quiet`. For a managed HA deploy, `image-push` checks the affected edge after rejoin, both edges for a full roll, and S1 as well for an S2-only roll when the S1 app is reachable. A failed browser check restores the previous running images in reverse roll order and returns a failed deployment. The verified revision marker and image retention follow a passing check.
 
-**Pair rollback.** `vibe ops-deploy --mode=rollback` on the workstation returns the pair to the image recorded at the last roll (S1 `:rollback`, S2 `:<secondary tag>-rollback`). Use it instead of recreating a container by hand, and never while an `image-push` is running.
+**One rollout per node.** Every `image-push` rollout, `ops-deploy` roll, resume and rollback takes a lock on both nodes before its first node step and keeps it until its last. Building an image needs no lock. The lock is a `flock` in `/run/ha-rollout` held by an SSH session of the workstation (`scripts/ha-rollout-lock.sh`), so it works across machines and ends with the process.
+
+- A refusal names the owner, tag, start time and last heartbeat. A refused `image-push` keeps its built image: continue with `vibe ops-deploy --mode=resume`.
+- Every command sent to a locked node runs behind the same script. A step that outlives a crashed workstation keeps the node busy until it ends. If the holding session drops, the next step reconnects, unless another rollout ran in between.
+- `--takeover` replaces a holder whose heartbeat has been silent for 120 s while none of its steps runs on the node. The old rollout's later steps are refused.
+- A single-node roll also locks the other node when it answers.
+- Commands typed on a host (`ha-node-drain.sh`, `ha-failover`) do not take the lock, so failover never waits for a rollout.
+- Test: `bun test src/vibe/tooling/image-push/rollout-lock.test.ts`.
+
+**Pair rollback.** `vibe ops-deploy --mode=rollback` on the workstation returns the pair to the image recorded at the last roll (S1 `:rollback`, S2 `:<secondary tag>-rollback`). Use it instead of recreating a container by hand.
 
 - It first reads both nodes with `ha-rollback-app.sh --inspect`, which changes nothing. It refuses when a node is unreadable, has no rollback image, or already runs it, and when the nodes share no release to return to. `--commit=<revision>` names the release explicitly.
 - When only one node runs the bad build, it restores that node to the release its peer runs and leaves the peer's app alone.

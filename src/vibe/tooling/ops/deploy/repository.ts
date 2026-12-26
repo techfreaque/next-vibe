@@ -134,7 +134,12 @@ export async function runRelease(
       ...context,
       definition: imagePush.POST,
       handler: imagePushTools.POST,
-      input: { commit: revision, checkOnly, ...(tag ? { tag } : {}) },
+      input: {
+        commit: revision,
+        checkOnly,
+        takeover: request.takeover,
+        ...(tag ? { tag } : {}),
+      },
     });
     return result.success
       ? success({ report: { revision, status: "checked" } })
@@ -342,7 +347,24 @@ export async function runRelease(
         (request.mode === "resume" &&
           resumesRollback(readOpenRollback(stateDir), request.commit, revision))
       ) {
-        const result = await rollBack(config, stateDir, revision);
+        // Locked before the first read: the plan must describe a pair that no
+        // other rollout is changing.
+        const locked = await ImagePushRepository.lockRollout(
+          ImagePushRepository.haLockTargets(),
+          "rollback",
+          request.takeover,
+          logger,
+          imagePushTranslation.scopedT(locale).t,
+        );
+        if (!locked.success) {
+          return locked;
+        }
+        let result: Awaited<ReturnType<typeof rollBack>>;
+        try {
+          result = await rollBack(config, stateDir, revision);
+        } finally {
+          await locked.data();
+        }
         if ("report" in result) {
           return blocked({ ...result.report, nodes: await readNodes() });
         }
@@ -371,6 +393,9 @@ export async function runRelease(
         // Continues an interrupted rollout; the recorded built image is reused.
         const result = await push(revision, false, journal.tag);
         if (!result.success) {
+          if (result.errorType === ErrorResponseTypes.CONFLICT) {
+            return result;
+          }
           logger.error("Release resume failed", {
             errorType: result.errorType.errorKey,
           });
@@ -396,6 +421,9 @@ export async function runRelease(
         await writeAtomic(path, JSON.stringify(journal));
         const result = await push(revision, false);
         if (!result.success) {
+          if (result.errorType === ErrorResponseTypes.CONFLICT) {
+            return result;
+          }
           logger.error("Release rollout failed", {
             errorType: result.errorType.errorKey,
           });

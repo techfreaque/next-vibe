@@ -98,6 +98,11 @@ export const translations: typeof enTranslations = {
         description:
           "Ignore explicitamente as verificações de segurança antes do build (detecção de divergências com vibe gen e análise do repositório inteiro com vibe check). O motivo é obrigatório e fica no log. O marcador de cache .checked não é gravado.",
       },
+      takeover: {
+        title: "Assumir uma implantação morta",
+        description:
+          "Assume o bloqueio do nó de uma implantação que morreu sem liberá-lo. Só funciona se ela estiver há 2 minutos sem dar sinal e nenhuma etapa dela ainda rodar no nó.",
+      },
       checkOnly: {
         title: "Só verificar",
         description:
@@ -238,6 +243,14 @@ export const translations: typeof enTranslations = {
           "A verificação antes da drenagem em {{target}} bloqueou a implantação. Nenhuma alteração foi feita: {{error}}",
         drainScriptMissing:
           "scripts/ha-node-drain.sh não está no commit {{sha}}. Implantando sem drenar conexões",
+        rolloutLockHeld:
+          "Outra implantação ocupa {{target}}: {{holder}}. Nenhuma etapa foi executada. Espere terminar e rode `vibe ops-deploy --mode=resume`. Se a máquina dela caiu, acrescente --takeover.",
+        rolloutLockAlive:
+          "Não foi possível assumir: a implantação em {{target}} está ativa ou estava há pouco: {{holder}}. Ela precisa ficar 120 s em silêncio.",
+        rolloutLockStep:
+          "Uma etapa da implantação anterior ainda roda em {{target}}: {{holder}}. Espere ela terminar.",
+        rolloutLockUnreachable:
+          "Não foi possível obter o bloqueio de implantação em {{target}}: o nó está inacessível ou não tem flock.",
         drainStepFailed:
           "ha-node-drain.sh {{step}} falhou em {{target}}: {{error}}",
         envSyncFailed:

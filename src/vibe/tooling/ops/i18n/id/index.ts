@@ -57,6 +57,9 @@ export const translations: typeof enTranslations = {
     configMissing: "Konfigurasikan kedua node HA dan perintah verifikasi.",
     locked: "Operasi rilis lain sedang berjalan.",
     noCheckpoint: "Tidak ada rilis atau rollback tersimpan untuk commit ini.",
+    takeover: "Ambil alih rilis yang mati",
+    takeoverDescription:
+      "Ambil kunci node dari rilis yang mati tanpa melepasnya. Hanya bisa jika tidak ada tanda aktif selama 2 menit dan tidak ada langkahnya yang masih berjalan di node.",
     rollbackNodes: "Node dalam rollback: {{nodes}}",
     migrationsSince:
       "Database memuat migrasi yang tidak dikenal rilis ini: {{migrations}}. Kode lama berjalan dengan skema baru.",

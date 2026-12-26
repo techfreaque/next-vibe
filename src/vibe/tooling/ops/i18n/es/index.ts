@@ -61,6 +61,9 @@ export const translations: typeof enTranslations = {
     locked: "Hay otra operación de despliegue en curso.",
     noCheckpoint:
       "No hay ningún despliegue ni reversión guardados para este commit.",
+    takeover: "Tomar el control de un despliegue muerto",
+    takeoverDescription:
+      "Toma el bloqueo del nodo de un despliegue que murió sin liberarlo. Solo funciona si lleva 2 minutos sin dar señales y ninguno de sus pasos sigue activo en el nodo.",
     rollbackNodes: "Nodos de la reversión: {{nodes}}",
     migrationsSince:
       "La base de datos tiene migraciones que esta versión no conoce: {{migrations}}. El código anterior funciona con el esquema nuevo.",

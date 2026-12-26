@@ -99,6 +99,11 @@ export const translations: typeof enTranslations = {
         description:
           "Vía explícita para omitir la puerta de seguridad previa a la compilación (comprobación de desvío de vibe gen y vibe check completo). Exige un motivo no vacío que queda registrado. No escribe el marcador de caché .checked.",
       },
+      takeover: {
+        title: "Tomar el control de un despliegue muerto",
+        description:
+          "Toma el bloqueo del nodo de un despliegue que murió sin liberarlo. Solo funciona si lleva 2 minutos sin dar señales y ninguno de sus pasos sigue activo en el nodo.",
+      },
       checkOnly: {
         title: "Solo verificar",
         description:
@@ -239,6 +244,14 @@ export const translations: typeof enTranslations = {
           "La comprobación previa de drenaje en {{target}} rechazó el despliegue, no se cambió nada: {{error}}",
         drainScriptMissing:
           "Falta scripts/ha-node-drain.sh en el commit {{sha}}: desplegando sin drenaje",
+        rolloutLockHeld:
+          "Otro despliegue ocupa {{target}}: {{holder}}. No se ejecutó ningún paso. Espera a que termine y ejecuta `vibe ops-deploy --mode=resume`. Si su equipo está caído, añade --takeover.",
+        rolloutLockAlive:
+          "Toma de control rechazada: el despliegue en {{target}} sigue vivo o lo estaba hace muy poco: {{holder}}. Debe llevar 120 s en silencio.",
+        rolloutLockStep:
+          "Un paso del despliegue anterior sigue activo en {{target}}: {{holder}}. Espera a que termine.",
+        rolloutLockUnreachable:
+          "No se pudo obtener el bloqueo de despliegue en {{target}}: el nodo no responde o le falta flock.",
         drainStepFailed:
           "Falló ha-node-drain.sh {{step}} en {{target}}: {{error}}",
         envSyncFailed:

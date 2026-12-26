@@ -61,6 +61,9 @@ export const translations: typeof enTranslations = {
     configMissing: "Configura entrambi i nodi HA e i comandi di verifica.",
     locked: "È in corso un’altra operazione di rilascio.",
     noCheckpoint: "Nessun rilascio o ripristino salvato per questo commit.",
+    takeover: "Subentra a un rilascio morto",
+    takeoverDescription:
+      "Prende il blocco del nodo da un rilascio terminato senza liberarlo. Funziona solo se non dà segni di vita da 2 minuti e nessuno dei suoi passaggi è ancora attivo sul nodo.",
     rollbackNodes: "Nodi interessati dal ripristino: {{nodes}}",
     migrationsSince:
       "Il database contiene migrazioni che questa versione non conosce: {{migrations}}. Il codice precedente gira sullo schema nuovo.",

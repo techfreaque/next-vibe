@@ -98,6 +98,11 @@ export const translations: typeof enTranslations = {
         description:
           "Dérogation explicite pour contourner la barrière de sécurité avant build (dérive vibe gen et vibe check complet). Exige un motif non vide, consigné dans les logs. N'écrit pas le marqueur .checked.",
       },
+      takeover: {
+        title: "Reprendre la main sur un déploiement mort",
+        description:
+          "Récupère le verrou du nœud d’un déploiement mort sans l’avoir libéré. Possible seulement après 2 minutes sans signe de vie et si aucune de ses étapes ne tourne encore sur le nœud.",
+      },
       checkOnly: {
         title: "Vérifier uniquement",
         description:
@@ -240,6 +245,14 @@ export const translations: typeof enTranslations = {
           "La pré-vérification du drainage sur {{target}} a refusé le déploiement, rien n'a été modifié : {{error}}",
         drainScriptMissing:
           "scripts/ha-node-drain.sh est absent du commit {{sha}} : déploiement sans drainage",
+        rolloutLockHeld:
+          "Un autre déploiement occupe {{target}} : {{holder}}. Aucune étape n’a été lancée. Attendez sa fin, puis lancez `vibe ops-deploy --mode=resume`. Si sa machine est hors service, ajoutez --takeover.",
+        rolloutLockAlive:
+          "Reprise refusée : le déploiement sur {{target}} est actif ou l’était à l’instant : {{holder}}. Il doit rester silencieux 120 s.",
+        rolloutLockStep:
+          "Une étape du déploiement précédent tourne encore sur {{target}} : {{holder}}. Attendez qu’elle se termine.",
+        rolloutLockUnreachable:
+          "Impossible d’obtenir le verrou de déploiement sur {{target}} : le nœud est injoignable ou flock est absent.",
         drainStepFailed:
           "Échec de ha-node-drain.sh {{step}} sur {{target}} : {{error}}",
         envSyncFailed:

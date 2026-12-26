@@ -59,6 +59,9 @@ export const translations: typeof enTranslations = {
     configMissing: "Skonfiguruj oba węzły HA oraz polecenia weryfikacji.",
     locked: "Trwa inna operacja wdrożeniowa.",
     noCheckpoint: "Brak zapisanego wdrożenia lub wycofania dla tego commita.",
+    takeover: "Przejmij martwe wdrożenie",
+    takeoverDescription:
+      "Przejmuje blokadę węzła po wdrożeniu, które padło i jej nie zwolniło. Działa tylko wtedy, gdy od 2 minut nie daje ono znaku życia i żaden jego krok nie działa już na węźle.",
     rollbackNodes: "Węzły objęte wycofaniem: {{nodes}}",
     migrationsSince:
       "Baza zawiera migracje, których ta wersja nie zna: {{migrations}}. Starszy kod działa na nowszym schemacie.",

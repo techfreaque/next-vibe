@@ -97,6 +97,11 @@ export const translations: typeof enTranslations = {
         description:
           "बिल्ड से पहले के सेफ़्टी गेट (vibe gen ड्रिफ़्ट जाँच और पूरे रेपो का vibe check) को बायपास करने का स्पष्ट रास्ता। एक ग़ैर-ख़ाली वजह चाहिए, जो लॉग होती है। .checked कैश मार्कर नहीं लिखता।",
       },
+      takeover: {
+        title: "बंद पड़े रोलआउट की जगह लें",
+        description:
+          "उस रोलआउट का नोड लॉक लें जो लॉक छोड़े बिना बंद हो गया। यह तभी होगा जब 2 मिनट से उसका कोई संकेत न मिला हो और नोड पर उसका कोई चरण न चल रहा हो।",
+      },
       checkOnly: {
         title: "सिर्फ़ जाँच",
         description:
@@ -228,6 +233,14 @@ export const translations: typeof enTranslations = {
           "{{target}} पर ड्रेन प्री-चेक ने डिप्लॉय से मना किया, कुछ नहीं बदला: {{error}}",
         drainScriptMissing:
           "कमिट {{sha}} में scripts/ha-node-drain.sh ग़ायब है: ड्रेन के बिना डिप्लॉय हो रहा है",
+        rolloutLockHeld:
+          "{{target}} पर दूसरा रोलआउट चल रहा है: {{holder}}। कोई चरण नहीं चलाया गया। उसके पूरा होने पर `vibe ops-deploy --mode=resume` चलाएँ। उसकी मशीन बंद हो चुकी हो तो --takeover जोड़ें।",
+        rolloutLockAlive:
+          "लॉक नहीं लिया गया, {{target}} का रोलआउट चालू है या अभी-अभी चालू था: {{holder}}। उसे 120 सेकंड तक शांत रहना होगा।",
+        rolloutLockStep:
+          "{{target}} पर पिछले रोलआउट का एक चरण अब भी चल रहा है: {{holder}}। उसके खत्म होने तक रुकें।",
+        rolloutLockUnreachable:
+          "{{target}} पर रोलआउट लॉक नहीं मिला: नोड तक पहुँच नहीं है या flock मौजूद नहीं है।",
         drainStepFailed:
           "{{target}} पर ha-node-drain.sh {{step}} फ़ेल हुआ: {{error}}",
         envSyncFailed: "सर्वर 1 की .env सर्वर 2 पर कॉपी करना फ़ेल हुआ: {{error}}",

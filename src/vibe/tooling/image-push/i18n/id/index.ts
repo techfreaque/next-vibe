@@ -98,6 +98,11 @@ export const translations: typeof enTranslations = {
         description:
           "Opsi untuk melewati pemeriksaan sebelum build (pemeriksaan perubahan hasil vibe gen dan vibe check seluruh repositori). Alasan wajib diisi dan dicatat. Penanda cache .checked tidak ditulis.",
       },
+      takeover: {
+        title: "Ambil alih rilis yang mati",
+        description:
+          "Ambil kunci node dari rilis yang mati tanpa melepasnya. Hanya bisa jika tidak ada tanda aktif selama 2 menit dan tidak ada langkahnya yang masih berjalan di node.",
+      },
       checkOnly: {
         title: "Periksa saja",
         description:
@@ -235,6 +240,14 @@ export const translations: typeof enTranslations = {
           "Pemeriksaan awal pengalihan di {{target}} menolak penerapan. Tidak ada perubahan: {{error}}",
         drainScriptMissing:
           "scripts/ha-node-drain.sh tidak ada di commit {{sha}}. Penerapan berjalan tanpa pengalihan trafik.",
+        rolloutLockHeld:
+          "Rilis lain sedang memakai {{target}}: {{holder}}. Tidak ada langkah yang dijalankan. Tunggu sampai selesai, lalu jalankan `vibe ops-deploy --mode=resume`. Jika mesinnya mati, tambahkan --takeover.",
+        rolloutLockAlive:
+          "Pengambilalihan ditolak, rilis di {{target}} masih aktif atau baru saja aktif: {{holder}}. Harus diam selama 120 detik.",
+        rolloutLockStep:
+          "Satu langkah dari rilis sebelumnya masih berjalan di {{target}}: {{holder}}. Tunggu sampai selesai.",
+        rolloutLockUnreachable:
+          "Kunci rilis di {{target}} tidak bisa diambil: node tidak terjangkau atau flock tidak tersedia.",
         drainStepFailed:
           "ha-node-drain.sh {{step}} di {{target}} gagal: {{error}}",
         envSyncFailed:

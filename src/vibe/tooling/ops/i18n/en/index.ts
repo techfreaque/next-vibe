@@ -56,6 +56,9 @@ export const translations = {
       "Configure both HA nodes and the release verification commands.",
     locked: "Another release operation is running.",
     noCheckpoint: "No saved release or rollback for this commit.",
+    takeover: "Take over a dead rollout",
+    takeoverDescription:
+      "Take the node lock from a rollout that died without releasing it. Works only when its heartbeat has been silent for 2 minutes and none of its steps still runs on the node.",
     rollbackNodes: "Rollback scope: {{nodes}}",
     migrationsSince:
       "The database has migrations this release does not know: {{migrations}}. The older code runs against the newer schema.",

@@ -58,6 +58,9 @@ export const translations: typeof enTranslations = {
     locked: "Prebieha iná operácia nasadenia.",
     noCheckpoint:
       "Pre tento commit nie je uložené žiadne nasadenie ani návrat.",
+    takeover: "Prevziať mŕtve nasadenie",
+    takeoverDescription:
+      "Prevezme zámok uzla po nasadení, ktoré spadlo a neuvoľnilo ho. Funguje, len ak 2 minúty nejaví známky života a žiadny jeho krok už na uzle nebeží.",
     rollbackNodes: "Uzly zahrnuté do návratu: {{nodes}}",
     migrationsSince:
       "Databáza obsahuje migrácie, ktoré táto verzia nepozná: {{migrations}}. Starší kód beží na novšej schéme.",

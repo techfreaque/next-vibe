@@ -59,6 +59,13 @@ const { POST } = createEndpoint({
           .enum(["verify", "check", "roll", "resume", "rollback"])
           .default("verify"),
       }),
+      takeover: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "release.takeover",
+        description: "release.takeoverDescription",
+        schema: z.boolean().default(false),
+      }),
       report: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "release.title",
