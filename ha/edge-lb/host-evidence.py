@@ -365,6 +365,7 @@ CADDY_MESSAGES = {
 REDIS_SEVERITY_LINE = re.compile(r"^\d+:[MCSX]\s+\d+\s+[A-Za-z]+\s+\d{4}\s+\d\d:\d\d:\d\d\.\d+\s+#\s+(.*)")
 DNS_HEALTH_REMOVED = re.compile(r"ha-dns-health:\s+node\s+(s[12])\b.*\bREMOVED from rotation\b")
 DNS_HEALTH_NO_ORIGIN = re.compile(r"ha-dns-health:\s+no passing origin;.*origins:\s*(.*)")
+DNS_HEALTH_ORIGIN_STATE = re.compile(r"\b(s[12])=(drained|awaiting-rise|probe-failed)(?=\s|\(|$)")
 DNS_HEALTH_PROBE_FAIL = re.compile(r"ha-dns-health:\s+node\s+(s[12])\s+probe failing:\s*(.*)")
 READINESS_KV = re.compile(r"\b([A-Za-z][A-Za-z0-9_]*)=([^\s]+)")
 READINESS_TOKEN = re.compile(r"[a-z0-9][a-z0-9_-]{0,47}")
@@ -1197,17 +1198,19 @@ def runtime_diagnostic_receipt(role, line, domain):
         no_origin = DNS_HEALTH_NO_ORIGIN.search(line)
         if no_origin:
             origins = no_origin.group(1).lower()
+            states = dict(DNS_HEALTH_ORIGIN_STATE.findall(origins))
+            details = {f"dnsOrigin{node.upper()}": state for node, state in states.items()}
             if "probe-failed" in origins:
                 return (
                     "error",
                     "HA DNS health has no passing origin",
-                    {"dnsHealthEvent": "no-passing-origin-probe-failed"},
+                    {"dnsHealthEvent": "no-passing-origin-probe-failed", **details},
                     None,
                 )
             return (
                 "warn",
                 "HA DNS health has no passing origin during drain",
-                {"dnsHealthEvent": "no-passing-origin-during-drain"},
+                {"dnsHealthEvent": "no-passing-origin-during-drain", **details},
                 None,
             )
         probe_fail = DNS_HEALTH_PROBE_FAIL.search(line)

@@ -2558,12 +2558,18 @@ class Evidence(unittest.TestCase):
         no_origin = "10:59:39 ha-dns-health: no passing origin; keeping administratively eligible addresses; origins: s1=probe-failed(2 consecutive) s2=drained"
         self.assertEqual(
             host.runtime_diagnostic_receipt("dns-health", no_origin, domain),
-            ("error", "HA DNS health has no passing origin", {"dnsHealthEvent": "no-passing-origin-probe-failed"}, None),
+            ("error", "HA DNS health has no passing origin", {
+                "dnsHealthEvent": "no-passing-origin-probe-failed",
+                "dnsOriginS1": "probe-failed", "dnsOriginS2": "drained",
+            }, None),
         )
         drain_origin = "07:23:50 ha-dns-health: no passing origin; keeping administratively eligible addresses; origins: s1=awaiting-rise(1/2) s2=drained"
         self.assertEqual(
             host.runtime_diagnostic_receipt("dns-health", drain_origin, domain),
-            ("warn", "HA DNS health has no passing origin during drain", {"dnsHealthEvent": "no-passing-origin-during-drain"}, None),
+            ("warn", "HA DNS health has no passing origin during drain", {
+                "dnsHealthEvent": "no-passing-origin-during-drain",
+                "dnsOriginS1": "awaiting-rise", "dnsOriginS2": "drained",
+            }, None),
         )
         probe_fail = "10:59:35 ha-dns-health: node s1 probe failing: public http 000 (curl_exit=28 phase=connect)"
         self.assertEqual(
