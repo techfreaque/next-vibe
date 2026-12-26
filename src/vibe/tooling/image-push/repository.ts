@@ -38,6 +38,13 @@ import { parseError } from "../../core/utils/parse-error";
 import { getRawEnv } from "../../env/env-source";
 import type { EndpointLogger } from "../../logger/types";
 import { ServerFramework } from "../../platforms/web/enum";
+import {
+  beginReleaseJournal,
+  markReleaseRolled,
+  readReleaseJournal,
+  recordReleaseStep,
+  releaseJournalPath,
+} from "../ops/deploy/journal";
 import { smokeEdge, verifyBrowserRoll } from "./browser-smoke";
 import { dockerBuildArgs, productionImageTags } from "./build-args";
 import { ImagePushCleanup } from "./cleanup";
@@ -123,6 +130,25 @@ interface DrainPlan {
 }
 
 export class ImagePushRepository {
+  /** True when the local docker store holds `ref` built from `sha`. */
+  static builtImageMatches(ref: string, sha: string): boolean {
+    if (!ref) {
+      return false;
+    }
+    const result = spawnSync(
+      "docker",
+      [
+        "image",
+        "inspect",
+        "--format",
+        '{{ index .Config.Labels "org.opencontainers.image.revision" }}',
+        ref,
+      ],
+      { encoding: "utf8" },
+    );
+    return result.status === 0 && result.stdout.trim() === sha;
+  }
+
   private static async snapshotApp(box: DrainBox): Promise<string> {
     const result = await ImagePushRepository.runRemote(
       box.target,
@@ -319,12 +345,30 @@ export class ImagePushRepository {
       return commitResult;
     }
     const { sha, shortSha } = commitResult.data;
+    // Every real rollout leaves a release record, so `ops-deploy --mode=resume`
+    // can continue it after a stop without rebuilding.
+    const journalPath =
+      data.push && !data.checkOnly
+        ? releaseJournalPath(ImagePushRepository.buildPaths().repoRoot, sha)
+        : undefined;
+    if (journalPath) {
+      beginReleaseJournal(journalPath, sha, data.tag);
+    }
     const result = await ImagePushRepository.buildAndDeploy(
       data,
-      { sha, shortSha, transferTarget, startTime, ha },
+      { sha, shortSha, transferTarget, startTime, ha, journalPath },
       logger,
       t,
     );
+    if (
+      journalPath &&
+      result.success &&
+      data.primary &&
+      data.secondary &&
+      !data.sshTarget
+    ) {
+      markReleaseRolled(journalPath);
+    }
     // A registry-only push leaves no new image in the local Docker store.
     // Use the resolved commit for cleanup even if the input ref has moved.
     if (result.success && data.push && data.cleanup && !data.checkOnly) {
@@ -352,11 +396,12 @@ export class ImagePushRepository {
       transferTarget: string | undefined;
       ha: HaDeployConfig | undefined;
       startTime: number;
+      journalPath: string | undefined;
     },
     logger: EndpointLogger,
     t: ImagePushT,
   ): Promise<ResponseType<ImagePushResponseOutput>> {
-    const { sha, shortSha, transferTarget, startTime, ha } = build;
+    const { sha, shortSha, transferTarget, startTime, ha, journalPath } = build;
     const image = data.image ?? imagePushEnv.DOCKER_IMAGE_NAME;
 
     // Build a COMMIT, never the working tree: resolve the ref, export that
@@ -542,6 +587,17 @@ export class ImagePushRepository {
       }),
     ];
 
+    // A resumed release reuses the image its earlier run already built.
+    const reuseBuilt =
+      journalPath !== undefined &&
+      (readReleaseJournal(journalPath)?.steps ?? []).includes("built") &&
+      ImagePushRepository.builtImageMatches(refs[0] ?? "", sha);
+    if (reuseBuilt) {
+      logger.info("Reusing the image built by the earlier run", {
+        ref: refs[0],
+      });
+    }
+
     const [scriptPath = "", ...scriptArgs] = args;
     const snapshotArgs = buildSnapshotBashArgs(scriptPath, scriptArgs);
     if (!snapshotArgs.ok) {
@@ -557,10 +613,12 @@ export class ImagePushRepository {
       });
     }
 
-    const buildResult = spawnSync("bash", snapshotArgs.args, {
-      stdio: "inherit",
-      cwd: contextDir,
-    });
+    const buildResult = reuseBuilt
+      ? { status: 0, error: undefined, signal: null }
+      : spawnSync("bash", snapshotArgs.args, {
+          stdio: "inherit",
+          cwd: contextDir,
+        });
 
     if (buildResult.error) {
       logger.error("Docker buildx invocation failed", {
@@ -601,6 +659,10 @@ export class ImagePushRepository {
         }),
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
+    }
+
+    if (journalPath) {
+      recordReleaseStep(journalPath, "built");
     }
 
     // Server 1 down (or fenced after a failover): --primary=false ships the
@@ -784,6 +846,9 @@ export class ImagePushRepository {
             )
           : deployResult;
       }
+      if (journalPath) {
+        recordReleaseStep(journalPath, "s1Deployed");
+      }
       // A standalone box records readiness here. HA records the revision
       // after its browser checks and any required rejoin.
       if (imagePushEnv.SSH_DEPLOY_SCRIPT && !ha) {
@@ -821,6 +886,9 @@ export class ImagePushRepository {
         );
         if (!secondaryResult.success) {
           return secondaryResult;
+        }
+        if (journalPath) {
+          recordReleaseStep(journalPath, "s2Deployed");
         }
         if (prior.length > 0) {
           const verified = await ImagePushRepository.verifyHaBrowsers(

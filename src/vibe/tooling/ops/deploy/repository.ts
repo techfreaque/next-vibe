@@ -89,12 +89,13 @@ export async function runRelease(
   async function push(
     revision: string,
     checkOnly: boolean,
+    tag?: string,
   ): Promise<ResponseType<ReleaseResponse>> {
     const result = await runEndpoint({
       ...context,
       definition: imagePush.POST,
       handler: imagePushTools.POST,
-      input: { commit: revision, checkOnly },
+      input: { commit: revision, checkOnly, ...(tag ? { tag } : {}) },
     });
     return result.success
       ? success({ report: { revision, status: "checked" } })
@@ -207,6 +208,26 @@ export async function runRelease(
           errorType: ErrorResponseTypes.CONFLICT,
         });
       }
+      if (request.mode === "resume" && journal && !journal.rolledAt) {
+        // Continues an interrupted rollout; the recorded built image is reused.
+        const result = await push(revision, false, journal.tag);
+        if (!result.success) {
+          logger.error("Release resume failed", {
+            errorType: result.errorType.errorKey,
+          });
+          return blocked({
+            revision,
+            status: "blocked",
+            reason: "rollFailed",
+            nodes: await readNodes(),
+          });
+        }
+        journal = {
+          ...((await readJournal(path)) ?? journal),
+          rolledAt: new Date().toISOString(),
+        };
+        await writeAtomic(path, JSON.stringify(journal));
+      }
       if (request.mode === "roll" && !journal) {
         const gate = await push(revision, true);
         if (!gate.success) {
@@ -226,7 +247,10 @@ export async function runRelease(
             nodes: await readNodes(),
           });
         }
-        journal.rolledAt = new Date().toISOString();
+        journal = {
+          ...((await readJournal(path)) ?? journal),
+          rolledAt: new Date().toISOString(),
+        };
         await writeAtomic(path, JSON.stringify(journal));
       }
 

@@ -48,6 +48,7 @@ import {
 } from "../../core/route/response.schema";
 import { parseError } from "../../core/utils/parse-error";
 import type { EndpointLogger } from "../../logger/types";
+import { nodeModulesLinkRefusal } from "../check/repository/node-modules-guard";
 import type { ImagePushT } from "./i18n";
 import {
   describeMigrationJournalProblems,
@@ -568,6 +569,11 @@ export async function runDeployGate(
   const repoNodeModules = join(repoRoot, "node_modules");
   if (!deps.exists(repoNodeModules)) {
     return setupFail(`node_modules not found at ${repoNodeModules}`);
+  }
+
+  const linkRefusal = nodeModulesLinkRefusal(repoRoot);
+  if (linkRefusal) {
+    return setupFail(linkRefusal);
   }
 
   const vibeRuntimePath = join(contextDir, VIBE_RUNTIME_REL);

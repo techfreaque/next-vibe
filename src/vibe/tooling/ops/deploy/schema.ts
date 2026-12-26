@@ -21,6 +21,8 @@ export const releaseJournalSchema = z.object({
   revision: healthRevisionSchema,
   startedAt: z.string().datetime(),
   rolledAt: z.string().datetime().optional(),
+  tag: z.string().optional(),
+  steps: z.array(z.enum(["built", "s1Deployed", "s2Deployed"])).optional(),
   verifiedAt: z.string().datetime().optional(),
 });
 

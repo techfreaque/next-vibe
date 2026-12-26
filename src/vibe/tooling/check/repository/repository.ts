@@ -30,6 +30,7 @@ import { repoWideCheckRefusal } from "./agent-guard";
 import { ClientBundleRepository } from "./client-bundle/repository";
 import { calculateFilteredSummary, filterIssues } from "./filter-utils";
 import { LintRepository } from "./lint/repository";
+import { nodeModulesLinkRefusal } from "./node-modules-guard";
 import { OxlintRepository } from "./oxlint/repository";
 import { TypecheckRepository } from "./typecheck/repository";
 
@@ -338,6 +339,18 @@ export class VibeCheckRepository {
           message: refusal,
           errorType: ErrorResponseTypes.FORBIDDEN,
         });
+      }
+
+      if (data.full === true) {
+        const linkRefusal = nodeModulesLinkRefusal(
+          coreEnv.PROJECT_ROOT || process.cwd(),
+        );
+        if (linkRefusal) {
+          return failInline({
+            message: linkRefusal,
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          });
+        }
       }
 
       logger.debug("[VIBE-CHECK] ensureConfigReady start");
