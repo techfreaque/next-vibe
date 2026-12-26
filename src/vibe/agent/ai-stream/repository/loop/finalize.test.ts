@@ -316,6 +316,10 @@ it.each(completionCases)(
             messageKey === "errors.contentFiltered"
               ? expect.stringContaining(HOST_REFUSAL)
               : t(messageKey),
+          // A refusal inside a 200 answer keeps the provider's finish reason.
+          ...(messageKey === "errors.contentFiltered"
+            ? { refusal: { type: "content_filter" } }
+            : {}),
         }),
       );
     } else {

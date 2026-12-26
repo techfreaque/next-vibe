@@ -23,6 +23,7 @@ import {
 import { createCreditRefusalEmitter } from "../../../../chat/threads/[threadId]/messages/emitter";
 import { MessagesRepository } from "../../../../chat/threads/[threadId]/messages/repository";
 import { serializeError } from "../../errors/error-utils";
+import type { ProviderFailureDetail } from "../turn-timing-schema";
 import { type DbWriterState, noteThreadGoneWrite } from "./shared";
 import { buildSseMessageRow } from "./sse-row";
 
@@ -202,6 +203,8 @@ export async function emitErrorMessage(
      * cause never shares a row with another (fingerprint-evidence.ts).
      */
     causeKey?: string;
+    /** Why the provider refused the request; stored on the error message. */
+    refusal?: ProviderFailureDetail;
   },
 ): Promise<void> {
   const { threadId, errorType, error, parentId, sequenceId, user } = params;
@@ -213,6 +216,7 @@ export async function emitErrorMessage(
     status: error.errorType.errorCode,
     ...(runId ? { runId } : {}),
     ...(error.allowance ? { allowance: error.allowance } : {}),
+    ...(params.refusal ? { refusal: params.refusal } : {}),
     ...(params.causeKey ? { cause: params.causeKey } : {}),
   };
   w.deps.logger.info("AI stream error bubble created", {

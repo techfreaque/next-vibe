@@ -46,7 +46,10 @@ import {
 
 import type { CreditUsageChannelValue } from "@/credits/usage-channel";
 
-import type { TurnTimingMetadata } from "../ai-stream/repository/core/turn-timing-schema";
+import type {
+  ProviderFailureDetail,
+  TurnTimingMetadata,
+} from "../ai-stream/repository/core/turn-timing-schema";
 import type { AudioAttachmentMode } from "../ai-stream/stream/audio-attachment-mode";
 import { RecordedReportReasonDB } from "./moderation/report-reason";
 import type { RemovedAttachment } from "./threads/[threadId]/messages/attachment-moderation";
@@ -262,6 +265,11 @@ export type MessageMetadata = {
     runId?: string;
     /** Stable id of the cause (translation key or abort reason). */
     cause?: string;
+    /**
+     * Why the provider refused the request. A refused turn has no debit, so
+     * this is the only place its reason is kept.
+     */
+    refusal?: ProviderFailureDetail;
   };
   clientStreamFailure?: {
     key: string;

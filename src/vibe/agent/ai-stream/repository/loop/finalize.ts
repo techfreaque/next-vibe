@@ -1170,6 +1170,11 @@ export async function complete(
           upstream.costUsd === null &&
           !filterStep?.content.some((part) => part.type === "tool-call"))) &&
       reasoningTokens === 0;
+    const nativeFinishReason =
+      filterRawFinishReason &&
+      /^[A-Za-z0-9_.-]{1,80}$/.test(filterRawFinishReason)
+        ? filterRawFinishReason
+        : null;
     const logContentFilter = unbilledRefusal
       ? logger.info.bind(logger)
       : logger.warn.bind(logger);
@@ -1183,11 +1188,7 @@ export async function complete(
         apiProvider: modelConfig.apiProvider,
         providerModel: modelConfig.providerModel,
         finishReason,
-        providerNativeFinishReason:
-          filterRawFinishReason &&
-          /^[A-Za-z0-9_.-]{1,80}$/.test(filterRawFinishReason)
-            ? filterRawFinishReason
-            : null,
+        providerNativeFinishReason: nativeFinishReason,
         providerRequestIds: state.p.ctx.providerJobIds.join(","),
         providerStepEvidence,
         terminalFilterEvidence: {
@@ -1238,6 +1239,9 @@ export async function complete(
       parentId: ctx.lastParentId,
       sequenceId: ctx.lastSequenceId,
       user,
+      refusal:
+        state.p.timing?.latestProviderFailure() ??
+        (nativeFinishReason ? { type: nativeFinishReason } : undefined),
     });
   }
 

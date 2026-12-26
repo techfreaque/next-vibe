@@ -81,6 +81,7 @@ import {
   estimateTokensFromContext,
 } from "../core/token-estimator";
 import type { TurnTiming } from "../core/turn-timing";
+import type { ProviderFailureDetail } from "../core/turn-timing-schema";
 import { deliveredShareCredits } from "../loop/repetition-billing";
 import {
   billsUpstreamCost,
@@ -440,6 +441,7 @@ export class StreamErrorCatchHandler {
           model,
           modelConfig: params.modelConfig,
           providerErrorText: ctx.lastProviderErrorText,
+          providerFailure: ctx.turnTiming?.latestProviderFailure(),
           streamFailureEvidence: {
             streamRunId: ctx.streamRunId ?? null,
             providerRequestIds: ctx.providerJobIds.filter((id) =>
@@ -1336,6 +1338,8 @@ export class StreamErrorHandler {
     modelConfig: Pick<ChatModelOption, "apiProvider" | "providerModel">;
     /** The upstream error part that preceded the failure (if any) */
     providerErrorText: string | null;
+    /** The provider's own code, type and sanitized message for the refusal */
+    providerFailure?: ProviderFailureDetail;
     streamFailureEvidence: {
       streamRunId: string | null;
       providerRequestIds: readonly string[];
@@ -1645,6 +1649,10 @@ export class StreamErrorHandler {
       });
     }
 
+    // A refusal inside a 200 stream has no refused response to read; its text
+    // can quote the prompt, so only its status is kept.
+    const refusalStatus = explicitUpstreamHttpStatus(providerErrorText);
+
     // Emit MESSAGE_CREATED SSE + save to DB + emit ERROR SSE
     await dbWriter.emitErrorMessage({
       threadId,
@@ -1665,6 +1673,10 @@ export class StreamErrorHandler {
       causeKey: providerAccountHeld
         ? "errors.providerAccountHeld"
         : translationKey,
+      refusal: unbilledContentRefusal
+        ? (params.providerFailure ??
+          (refusalStatus ? { upstreamStatus: refusalStatus } : undefined))
+        : undefined,
     });
   }
 }

@@ -5,12 +5,16 @@ import {
   rootlessToolExecutionContext,
 } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
-import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import {
+  ErrorResponseTypes,
+  fail,
+} from "next-vibe/core/route/response.schema";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 
+import { messageMetadataSchema } from "../../../chat/message-schema";
 import { createMessagesEmitter } from "../../../chat/threads/[threadId]/messages/emitter";
 import { ApiProvider } from "../../../models/models";
 import { ChatModelId } from "../../models";
@@ -23,6 +27,7 @@ import { markProviderFailureLogged } from "../../providers/shared/provider-failu
 import { scopedTranslation } from "../../stream/i18n";
 import { StreamErrorType } from "../core/constants";
 import { MessageDbWriter } from "../core/message-db-writer";
+import { TurnTiming } from "../core/turn-timing";
 import { StreamErrorHandler } from "./errors";
 
 const THREAD_ID = "00000000-0000-4000-8000-0000000000c1";
@@ -33,6 +38,12 @@ const user = {
 };
 const TOS_REFUSAL =
   'The request is prohibited due to a violation of provider Terms Of Service. HTTP 403 {"error":{"code":403}}';
+
+const REFUSAL = {
+  code: "403",
+  type: "forbidden",
+  message: "The request is prohibited due to a violation of provider Terms",
+};
 
 function makeWriter(): MessageDbWriter {
   const logger = createEndpointLogger(false, defaultLocale);
@@ -75,6 +86,7 @@ it("counts an unbilled provider content refusal and keeps a billed one an error"
       model: ChatModelId.CLAUDE_SONNET_5_5,
       modelConfig: route,
       providerErrorText: TOS_REFUSAL,
+      providerFailure: REFUSAL,
       streamFailureEvidence: {
         streamRunId: null,
         providerRequestIds: [],
@@ -103,6 +115,8 @@ it("counts an unbilled provider content refusal and keeps a billed one an error"
       expect(emitted?.errorType).toBe(StreamErrorType.CONTENT_FILTERED);
       // T-204: a refusal was stored as status 500 of an external service.
       expect(emitted?.error.errorType).toEqual(ErrorResponseTypes.CONTENT_REFUSED);
+      // A refused turn has no debit: its reason is kept on the error message.
+      expect(emitted?.refusal).toEqual(REFUSAL);
       // Prod 12-08: OpenRouter refuses every Anthropic/Google/OpenAI request
       // of the account, so the next turn must take the model's next route.
       // One thread's refusal holds the route for that thread only; others
@@ -118,6 +132,7 @@ it("counts an unbilled provider content refusal and keeps a billed one an error"
         expect.objectContaining({ providerErrorKey: "errors.contentFiltered" }),
       );
       expect(emitted?.errorType).toBe(StreamErrorType.STREAM_ERROR);
+      expect(emitted?.refusal).toBeUndefined();
       expect(isRouteStalled(route, Date.now(), THREAD_ID)).toBe(false);
     }
   }
@@ -286,4 +301,39 @@ it("presents an unbilled turn on a held provider account as temporarily unavaila
   expect(emitted?.error.message).toContain("Claude Opus 5.5");
   expect(emitted?.error.message).toContain("not charged");
   clearRouteStalls();
+});
+
+it("keeps the refusal reason on the stored error message", async () => {
+  const timing = new TurnTiming(Date.now());
+  timing.startStep(0);
+  timing.startAttempt()?.headers(403, "req_refused", undefined, REFUSAL);
+  expect(timing.latestProviderFailure()).toEqual(REFUSAL);
+  // A later answered request is not the refused one.
+  timing.startAttempt()?.headers(200, "req_answered");
+  expect(timing.latestProviderFailure()).toBeUndefined();
+
+  const dbWriter = makeWriter();
+  const emitted = spyOn(dbWriter.deps, "wsEmit");
+  await dbWriter.emitErrorMessage({
+    threadId: THREAD_ID,
+    errorType: StreamErrorType.CONTENT_FILTERED,
+    error: fail({
+      message: scopedTranslation
+        .scopedT(defaultLocale)
+        .t("errors.contentFiltered"),
+      errorType: ErrorResponseTypes.CONTENT_REFUSED,
+    }),
+    parentId: null,
+    sequenceId: null,
+    user,
+    skipDb: true,
+    refusal: REFUSAL,
+  });
+  const [, payload] = emitted.mock.calls[0] ?? [];
+  const row = payload?.responseData?.messages?.[0];
+  expect(messageMetadataSchema.parse(row?.metadata).streamError).toEqual({
+    key: ErrorResponseTypes.CONTENT_REFUSED.errorKey,
+    status: 422,
+    refusal: REFUSAL,
+  });
 });

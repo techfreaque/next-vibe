@@ -25,7 +25,10 @@ import { CreditUsageChannel } from "@/credits/usage-channel";
 import type { ChatModelId } from "../ai-stream/models";
 import { NATIVE_CLIS } from "../ai-stream/providers/native-agent/tool-name";
 import type { MessageVariant } from "../ai-stream/repository/core/modality-resolver";
-import { turnTimingSchema } from "../ai-stream/repository/core/turn-timing-schema";
+import {
+  providerFailureDetailSchema,
+  turnTimingSchema,
+} from "../ai-stream/repository/core/turn-timing-schema";
 import { audioAttachmentModeSchema } from "../ai-stream/stream/audio-attachment-mode";
 import type { Modality } from "../models/enum";
 import { ttsLanguageSchema } from "../shared/speech-language";
@@ -192,6 +195,7 @@ export const messageMetadataSchema: z.ZodType<MessageMetadata> = z.object({
       allowance: tolerant(allowanceRefusalSchema),
       runId: tolerant(z.uuid()),
       cause: tolerant(z.string().max(120)),
+      refusal: tolerant(providerFailureDetailSchema),
     }),
   ),
   clientStreamFailure: tolerant(

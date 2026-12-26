@@ -50,6 +50,7 @@ import * as textWrites from "./db-writer/text";
 import { ThrottleEngine } from "./db-writer/throttle-engine";
 import * as toolWrites from "./db-writer/tools";
 import type { MessageVariant } from "./modality-resolver";
+import type { ProviderFailureDetail } from "./turn-timing-schema";
 
 export type { EmitThreadTitleFn } from "./db-writer/shared";
 export { buildThinThreadContent } from "./db-writer/shared";
@@ -601,6 +602,8 @@ export class MessageDbWriter {
      * cause never shares a row with another (fingerprint-evidence.ts).
      */
     causeKey?: string;
+    /** Why the provider refused the request; stored on the error message. */
+    refusal?: ProviderFailureDetail;
   }): Promise<void> {
     return notificationWrites.emitErrorMessage(this, params);
   }
