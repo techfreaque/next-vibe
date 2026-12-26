@@ -296,6 +296,36 @@ it.each([
   }
 });
 
+it.each([404, 410])(
+  "takes a static file host's %s as the answer without a render provider",
+  async (status) => {
+    coreEnv.NEXT_PUBLIC_VIBE_MODE = VibeMode.CLOUD;
+    const service = FetchUrlContentRepository.getFetchUrlService();
+    const list = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue([]);
+    const url = `https://raw.githubusercontent.com/example/${crypto.randomUUID()}`;
+    const calls: string[] = [];
+    const fixture = Object.assign(
+      async (input: RequestInfo | URL) => {
+        calls.push(String(input));
+        return new Response(null, { status: String(input) === url ? status : 404 });
+      },
+      { preconnect: fetch.preconnect },
+    );
+    try {
+      expect(await service.fetchUrl(url, fixture)).toMatchObject({
+        ok: false,
+        failureStage: "target-status",
+        targetStatusCode: status,
+        solutionVerified: true,
+        directLane: { outcome: "http-status", status },
+      });
+      expect(calls).toEqual(["https://raw.githubusercontent.com/robots.txt", url]);
+    } finally {
+      list.mockRestore();
+    }
+  },
+);
+
 it.each(["robots-disallowed", "robots-unavailable", "deadline", "transport-error"] as const)(
   "keeps a direct-first robots %s out of the render providers",
   async (outcome) => {

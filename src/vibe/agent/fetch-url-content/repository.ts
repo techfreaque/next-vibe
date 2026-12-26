@@ -1353,6 +1353,29 @@ class FetchUrlService {
               : "robots-policy",
           };
         }
+        if (
+          directFirstSource === "seed" &&
+          directFirstResult.evidence.outcome === "http-status" &&
+          (directFirstResult.evidence.status === 404 ||
+            directFirstResult.evidence.status === 410)
+        ) {
+          // A static file host without bot protection says the file does not
+          // exist. No scraper can find it (prod yM6fG744 2026-12-26: a 404
+          // from raw.githubusercontent.com went through two scraper lanes and
+          // answered the same 404 after 32 s).
+          return {
+            ok: false,
+            error: `Target HTTP ${directFirstResult.evidence.status}.`,
+            failureStage: "target-status",
+            targetStatusCode: directFirstResult.evidence.status,
+            solutionVerified: true,
+            isCallerError: false,
+            isTimeout: false,
+            cacheLookup,
+            requestModePreference,
+            directLane: directFirstResult.evidence,
+          };
+        }
       }
     }
 
