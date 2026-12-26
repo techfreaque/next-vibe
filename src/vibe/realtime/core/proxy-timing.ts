@@ -1,6 +1,21 @@
 export const PROXY_TIMING_METRIC = "vibe-proxy";
 export const EDGE_TIMING_METRIC = "vibe-edge";
 export const EDGE_REQUEST_TIMING_METRIC = "vibe-edge-request";
+export const IMAGE_BODY_LENGTH_TIMING_METRIC = "vibe-image-body-length";
+
+/** Expected decoded response bytes, including when a proxy reframes the body. */
+export function imageBodyLengthTimingHeader(bytes: number): string {
+  return `${IMAGE_BODY_LENGTH_TIMING_METRIC};desc="${bytes}"`;
+}
+
+export function readImageBodyLength(value: string | undefined): number | null {
+  if (!value || !/^\d{1,16}$/.test(value)) {
+    return null;
+  }
+  const bytes = Number(value);
+  return Number.isSafeInteger(bytes) ? bytes : null;
+}
+
 export const DOCUMENT_EDGE_REQUEST_HEADER = "x-vibe-document-edge-request";
 /**
  * Set by the HA edge (ha/edge-lb/routing) on a request it cannot move to

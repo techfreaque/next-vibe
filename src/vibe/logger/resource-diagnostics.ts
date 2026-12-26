@@ -13,10 +13,12 @@ import { sanitizeTelemetryUrl } from "../core/utils/telemetry-url";
 import {
   EDGE_REQUEST_TIMING_METRIC,
   EDGE_TIMING_METRIC,
+  IMAGE_BODY_LENGTH_TIMING_METRIC,
   PROXY_TIMING_METRIC,
   type ProxyTimingStage,
   readEdgeRequestId,
   readEdgeTimingNode,
+  readImageBodyLength,
   readProxyTimingStage,
 } from "../realtime/core/proxy-timing";
 import {
@@ -296,6 +298,7 @@ type ResourceTimingEvidence = {
   durationMs: number | null;
   encodedBodySize: number | null;
   decodedBodySize: number | null;
+  expectedDecodedImageBytes?: number;
   dnsMs: number | null;
   connectMs: number | null;
   tlsMs: number | null;
@@ -719,6 +722,16 @@ export function resourceTiming(
       "responseStatus" in entry && typeof entry.responseStatus === "number"
         ? entry.responseStatus
         : null;
+    // Use this only for an unambiguous same-origin image transfer. A size
+    // match still says nothing about whether the received bytes can decode.
+    const expectedDecodedImageBytes =
+      sameOrigin && candidates.length === 1 && responseStatus === 200
+        ? readImageBodyLength(
+            entry.serverTiming?.find(
+              ({ name }) => name === IMAGE_BODY_LENGTH_TIMING_METRIC,
+            )?.description,
+          )
+        : null;
     const evidence: ResourceTimingEvidence = {
       responseStatus,
       responseMediaType: responseMediaType(
@@ -750,6 +763,7 @@ export function resourceTiming(
           ? entry.encodedBodySize
           : null,
       ...describeResourceResponse(entry),
+      ...(expectedDecodedImageBytes !== null && { expectedDecodedImageBytes }),
       ...describeConnectionTiming(entry),
       // The navigation clock can diverge from wall time while a tab is
       // suspended. Anchor the recorded start to the current wall-clock sample.

@@ -20,11 +20,13 @@ import {
   setHttpSecurityContext,
 } from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { IMAGE_BODY_LENGTH_TIMING_METRIC } from "next-vibe/realtime/core/proxy-timing";
 import { NextRequest } from "next-vibe/ui/lib/request";
 
 import * as actualAgentEnv from "../../../../../env";
 
 const threadId = "54f3349f-5d1b-4f8c-b063-eb9ab2971bb0";
+const imageThreadId = "54f3349f-5d1b-4f8c-b063-eb9ab2971bb1";
 const leadId = "f03a097c-59aa-4ba6-8d30-b19fbe5ee563";
 const bytes = Buffer.from([0, 1, 2, 3, 4, 5, 6, 7, 8]);
 const pcmBytes = Buffer.from([0, 0, 0xff, 0x7f, 0, 0x80]);
@@ -89,7 +91,7 @@ let requestFile: (
   headers?: HeadersInit,
   owner?: boolean,
   query?: string,
-  kind?: "video" | "pcm",
+  kind?: "video" | "pcm" | "image",
 ) => Promise<Response | undefined>;
 let storedFileUrl: string;
 let storedFilename: string;
@@ -112,6 +114,13 @@ beforeAll(async () => {
     mimeType: "audio/pcm",
     leadId,
   });
+  const image = await storage.uploadFile(bytes, {
+    threadId: imageThreadId,
+    filename: "image.png",
+    mimeType: "image/png",
+    leadId,
+  });
+  const files = { video: stored, pcm, image };
   const { wrapNextApiRoute } = await import("next-vibe/platforms/web/frameworks/tanstack-start/nextjs-compat-wrapper");
   const handlers = wrapNextApiRoute(() => import("./route"));
   requestFile = (
@@ -121,14 +130,18 @@ beforeAll(async () => {
     query = "",
     kind = "video",
   ): Promise<Response | undefined> => {
-    const file = kind === "pcm" ? pcm : stored;
+    const file = files[kind];
     const requestHeaders = new Headers(headers);
     if (owner) {
       requestHeaders.set("X-Fixture-Lead", leadId);
     }
     return Promise.resolve(handlers[method]?.({
       request: new Request(`http://localhost${file.url}${query}`, { method, headers: requestHeaders }),
-      params: { locale: defaultLocale, threadId, filename: file.metadata.filename },
+      params: {
+        locale: defaultLocale,
+        threadId: kind === "image" ? imageThreadId : threadId,
+        filename: file.metadata.filename,
+      },
     }));
   };
 });
@@ -208,6 +221,22 @@ const fullResponseHeaders: HeadersInit[] = [
   { Range: "items=0-1" },
   { Range: "bytes=0-1", "If-Range": '"old"' },
 ];
+test("publishes the expected decoded bytes for a whole stored image", async () => {
+  const full = await requestFile("GET", undefined, true, "", "image");
+  expect(full?.status).toBe(200);
+  expect(full?.headers.get("Server-Timing")).toContain(
+    `${IMAGE_BODY_LENGTH_TIMING_METRIC};desc="${bytes.length}"`,
+  );
+  expect(await full?.bytes()).toEqual(new Uint8Array(bytes));
+
+  const partial = await requestFile("GET", { Range: "bytes=0-1" }, true, "", "image");
+  expect(partial?.status).toBe(206);
+  expect(partial?.headers.get("Server-Timing") ?? "").not.toContain(
+    IMAGE_BODY_LENGTH_TIMING_METRIC,
+  );
+  await partial?.bytes();
+});
+
 test.each(fullResponseHeaders)("serves the full file for %j", async (headers) => {
   const response = await requestFile("GET", headers);
   expect(response?.status).toBe(200);

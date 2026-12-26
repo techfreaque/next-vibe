@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 
+import { imageBodyLengthTimingHeader } from "../../../realtime/core/proxy-timing";
 import type { ByteRange, StoredFileStat } from "./index";
 import { getStorageAdapter } from "./index";
 
@@ -210,6 +211,12 @@ export async function serveStoredFile(
   const prefix = waveHeader?.subarray(range?.start ?? 0);
   const responsePrefixLength = prefix?.byteLength ?? 0;
   const status = range ? 206 : 200;
+  if (status === 200 && validators && contentType.startsWith("image/")) {
+    headers.append(
+      "Server-Timing",
+      imageBodyLengthTimingHeader(validators.size),
+    );
+  }
 
   if (inlineBytes) {
     const bytes = storedRange

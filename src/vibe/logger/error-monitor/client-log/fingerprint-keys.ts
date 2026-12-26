@@ -42,6 +42,7 @@ export const CLIENT_LOG_FINGERPRINT_IGNORE_KEYS: ReadonlySet<string> = new Set([
   "resourceReportedAtMs",
   "resourceTimingCandidateCount",
   "resourceTimingAgeMs",
+  "expectedDecodedImageBytes",
   "resourceLoadContext",
   "imageResponseReceipt",
   "scriptResponseReceipt",
