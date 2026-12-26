@@ -11,6 +11,10 @@
 import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { UserPermissionRole, UserRole } from "next-vibe/identity/roles/enum";
+import {
+  httpValidationEvidence,
+  setHttpSecurityContext,
+} from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 import {
@@ -18,6 +22,7 @@ import {
   deleteTestUser,
   type TestUser,
 } from "next-vibe/tooling/testing/testing-suite/test-users";
+import { NextRequest } from "next-vibe/ui/lib/request";
 
 import type { JwtPayloadType } from "./types";
 
@@ -103,5 +108,25 @@ describe("getAuthMinimalUser ignores identity it does not own", () => {
       logger,
     );
     expect(result).toMatchObject({ isPublic: false, id: victim.user.id });
+  });
+
+  it("explains an HTTP guest fallback without logging the rejected credential", async () => {
+    const { AuthRepository } = await import("./repository");
+    const requestLogger = createEndpointLogger(false, defaultLocale);
+    const credential = "invalid-fixture-token";
+    const request = new NextRequest("https://example.test/api/en-US/stream", {
+      method: "POST",
+      headers: { authorization: `Bearer ${credential}` },
+    });
+    setHttpSecurityContext(requestLogger, request.headers, () => ({ method: "POST" }), request);
+    const result = await AuthRepository.getAuthMinimalUser(
+      [UserRole.PUBLIC, UserRole.CUSTOMER],
+      { platform: Platform.NEXT_API, locale: defaultLocale, request },
+      requestLogger,
+    );
+    expect(result).toMatchObject({ isPublic: true });
+    const evidence = httpValidationEvidence(requestLogger);
+    expect(evidence.httpGuestAuthReason).toBe("token-verification-failed");
+    expect(JSON.stringify(evidence)).not.toContain(credential);
   });
 });

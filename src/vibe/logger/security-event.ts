@@ -72,6 +72,14 @@ type HttpRequestBodyEvidence = {
   parsedShape: "empty" | "record" | "array" | "null" | "primitive";
 };
 
+type HttpGuestAuthReason =
+  | "no-session-token"
+  | "token-verification-failed"
+  | "web-session-invalid"
+  | "web-session-unavailable"
+  | "suspended-account"
+  | "authentication-failed";
+
 const httpRejectionContext = new WeakMap<
   EndpointLogger,
   {
@@ -81,6 +89,7 @@ const httpRejectionContext = new WeakMap<
     bodyEvidence?: HttpRequestBodyEvidence;
     identity?: { userId: string | null; leadId: string | null };
     identityResolved?: boolean;
+    guestAuthReason?: HttpGuestAuthReason;
   }
 >();
 interface HttpFailureSource {
@@ -187,6 +196,17 @@ export function setHttpRequestBodyEvidence(
   }
 }
 
+/** Record the stage that produced a guest identity, without credential data. */
+export function setHttpGuestAuthReason(
+  logger: EndpointLogger,
+  reason: HttpGuestAuthReason,
+): void {
+  const context = httpRejectionContext.get(logger);
+  if (context?.request) {
+    context.guestAuthReason = reason;
+  }
+}
+
 export async function resolveHttpRefusalIdentity(
   logger: EndpointLogger,
   locale: CountryLanguage,
@@ -249,6 +269,7 @@ export function httpValidationEvidence(
 ): {
   [HTTP_VALIDATION_DETAIL_KEY]?: LoggerMetadata;
   httpRequestBody?: HttpRequestBodyEvidence;
+  httpGuestAuthReason?: HttpGuestAuthReason;
 } {
   const context = httpRejectionContext.get(logger);
   if (!context?.describeRequest) {
@@ -257,6 +278,9 @@ export function httpValidationEvidence(
   const request = context.describeRequest();
   return {
     ...callerEvidence(logger),
+    ...(context.guestAuthReason && {
+      httpGuestAuthReason: context.guestAuthReason,
+    }),
     ...(context.bodyEvidence && { httpRequestBody: context.bodyEvidence }),
     [HTTP_VALIDATION_DETAIL_KEY]: disposition
       ? { request, disposition }

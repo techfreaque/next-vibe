@@ -2,7 +2,10 @@ import { expect, it, spyOn } from "bun:test";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
-import { setHttpSecurityContext } from "next-vibe/logger/security-event";
+import {
+  setHttpGuestAuthReason,
+  setHttpSecurityContext,
+} from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 import { NextRequest } from "next-vibe/ui/lib/request";
@@ -24,7 +27,7 @@ function loggerFor(userAgent: string): {
     method: "POST",
     headers: { "user-agent": userAgent, cookie: "lead_id=fixture" },
   });
-  setHttpSecurityContext(logger, request.headers, undefined, request);
+  setHttpSecurityContext(logger, request.headers, () => ({ method: "POST" }), request);
   return { logger, warn, info };
 }
 
@@ -49,6 +52,7 @@ it("counts a guest root refusal for curl and warns for our clients", () => {
   );
 
   const app = loggerFor("okhttp/4.12.0");
+  setHttpGuestAuthReason(app.logger, "web-session-invalid");
   expect(
     checkStreamRootAccess(
       true,
@@ -62,6 +66,7 @@ it("counts a guest root refusal for curl and warns for our clients", () => {
     "[AiStream] Guest stream root refused",
     expect.objectContaining({
       rootFolderId: DefaultFolderId.PRIVATE,
+      httpGuestAuthReason: "web-session-invalid",
       refusalDetail: { decision: "guest-persistent-root", authenticationRequired: true },
     }),
   );

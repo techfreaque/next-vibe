@@ -41,7 +41,10 @@ import type { CountryLanguage } from "../../core/i18n/core/config";
 import { getLanguageAndCountryFromLocale } from "../../core/i18n/core/language-utils";
 import { throwErrorResponse } from "../../core/route/error-response-error";
 import type { ResponseType } from "../../core/route/response.schema";
-import { httpValidationEvidence } from "../../logger/security-event";
+import {
+  httpValidationEvidence,
+  setHttpGuestAuthReason,
+} from "../../logger/security-event";
 import type { EndpointLogger } from "../../logger/types";
 import { isCliPlatform, Platform } from "../../platforms/platforms";
 import {
@@ -1089,6 +1092,7 @@ export class AuthRepository {
         }
 
         // Fall back to public user
+        setHttpGuestAuthReason(logger, "no-session-token");
         const { leadId, shouldUpdateCookie } =
           await AuthRepository.getLeadIdFromDb(
             undefined,
@@ -1114,6 +1118,7 @@ export class AuthRepository {
         context.locale,
       );
       if (!verifyResult.success) {
+        setHttpGuestAuthReason(logger, "token-verification-failed");
         logger.debug(
           "Token verification failed - returning public user without clearing cookies",
         );
@@ -1147,6 +1152,12 @@ export class AuthRepository {
           context.locale,
         );
         if (sessionState !== "valid") {
+          setHttpGuestAuthReason(
+            logger,
+            sessionState === "invalid"
+              ? "web-session-invalid"
+              : "web-session-unavailable",
+          );
           logger.debug("Session validation failed - returning public user", {
             sessionState,
             userId: verifyResult.data.id,
@@ -1208,6 +1219,7 @@ export class AuthRepository {
       // A suspended (banned) or deactivated account loses every live token
       // at once, on every platform: its requests run as a guest.
       if (await isAccountSuspended(verifyResult.data.id)) {
+        setHttpGuestAuthReason(logger, "suspended-account");
         logger.debug("Suspended account token - treating as public", {
           userId: verifyResult.data.id,
         });
@@ -1369,6 +1381,7 @@ export class AuthRepository {
       const authResult = await AuthRepository.authenticate(context, logger);
 
       if (!authResult.success) {
+        setHttpGuestAuthReason(logger, "authentication-failed");
         logger.error("Platform authentication failed", {
           platform: context.platform,
           error: authResult.message,
