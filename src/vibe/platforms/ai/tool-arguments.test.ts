@@ -746,6 +746,20 @@ describe("model tool arguments", () => {
     );
   });
 
+  it("keeps a search query and parameters from being sent as a page address", () => {
+    const schema = toolInputToJsonSchema(z.object({
+      url: z.string(),
+      query: z.string().optional(),
+      saveTo: z.string().optional(),
+    }));
+    for (const path of ["arguments", "input"]) {
+      expect(unknownToolFields(schema, { query: "Vienna trains", parameters: "{}" }, path))
+        .toContainEqual(expect.stringContaining("Omit parameters. To read a page, supply its exact public HTTP or HTTPS address in url"));
+      expect(unknownToolFields(schema, { url: "https://example.com", query: "trains" }, path))
+        .toEqual([]);
+    }
+  });
+
   it("asks the model to identify the file before reading Cortex without a path", async () => {
     const user: JwtPrivatePayloadType = {
       isPublic: false,

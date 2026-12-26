@@ -325,6 +325,19 @@ export function unknownToolFields(
   const innerInput = value["input"] ?? null;
   if (
     properties &&
+    ["url", "query", "saveTo"].every((field) =>
+      Object.hasOwn(properties, field),
+    ) &&
+    schema.required?.includes("url") &&
+    !Object.hasOwn(value, "url") &&
+    Object.hasOwn(value, "parameters")
+  ) {
+    return [
+      `${path}.url: Omit parameters. To read a page, supply its exact public HTTP or HTTPS address in url. If query is a web search, use the web search tool when available and pass the chosen result's URL to this tool.`,
+    ];
+  }
+  if (
+    properties &&
     ["path", "startByte", "maxLines"].every((field) =>
       Object.hasOwn(properties, field),
     ) &&
