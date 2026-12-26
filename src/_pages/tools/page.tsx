@@ -4,7 +4,6 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { NOINDEX_FOLLOW_ROBOTS } from "next-vibe/core/i18n/core/metadata";
 import type { JSX } from "react";
 
-
 import { ToolsLoadError } from "./load-error";
 import type { ToolsPageData } from "./load-workspace";
 import { loadToolsWorkspace } from "./load-workspace";
