@@ -909,9 +909,16 @@ export async function attemptBridgeModel(params: {
           ? rawServingProvider
           : undefined;
       if (refusal) {
+        const stage = refusalStage(refusal, result.finishReason);
+        // A provider that stopped after returning only reasoning supplied
+        // neither an answer nor an explicit content refusal.
+        const reasoningOnly =
+          stage === "empty-output" &&
+          ((answerUsage.reasoningTokens ?? 0) > 0 ||
+            Boolean(result.reasoningText?.trim()));
         attempts.push({
           ...base,
-          stage: refusalStage(refusal, result.finishReason),
+          stage,
           durationMs,
           finishReason: result.finishReason,
           ...answerUsage,
@@ -929,7 +936,7 @@ export async function attemptBridgeModel(params: {
         return {
           kind: "fail",
           reason: refusal,
-          failureClass: "content-refusal",
+          failureClass: reasoningOnly ? "provider-error" : "content-refusal",
         };
       }
       attempts.push({

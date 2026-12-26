@@ -1195,7 +1195,10 @@ describe("attemptBridgeModel (prod uNAuFp 12-15)", () => {
         attempts,
         settleWireCharge: async () => undefined,
       });
-      expect(outcome.kind).toBe("fail");
+      expect(outcome).toMatchObject({
+        kind: "fail",
+        failureClass: "provider-error",
+      });
     } finally {
       provider.restore();
     }
