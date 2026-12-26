@@ -2849,6 +2849,44 @@ describe("model tool arguments", () => {
     }
   });
 
+  it("keeps Cortex reads, edits and keyword searches distinct when fields are mixed", () => {
+    const readSchema = toolInputToJsonSchema(
+      z.object({
+        path: z.string(),
+        startLine: z.number().optional(),
+        endLine: z.number().optional(),
+        maxLines: z.number().optional(),
+      }),
+    );
+    const searchSchema = toolInputToJsonSchema(
+      z.object({
+        path: z.string().optional(),
+        query: z.string(),
+        maxResults: z.number().optional(),
+      }),
+    );
+    const path = "/documents/notes/plan.md";
+    for (const scope of ["arguments", "input"]) {
+      expect(
+        unknownToolFields(
+          readSchema,
+          { path, startLine: 3, endLine: 5, newContent: "Fixture text" },
+          scope,
+        )[0],
+      ).toContain("call cortex-edit with path, startLine, endLine, and newContent");
+      expect(
+        unknownToolFields(searchSchema, { path, startLine: 3, maxLines: 5 }, scope)[0],
+      ).toContain("call cortex-read with path, startLine, and maxLines");
+      expect(
+        unknownToolFields(
+          searchSchema,
+          { path, query: "fixture keyword", maxLines: 5 },
+          scope,
+        )[0],
+      ).toContain("Use maxResults to limit the number of search matches");
+    }
+  });
+
   it("guides cortex-read callers to omit maxLines instead of sending 0 (prod 3ve3X3yWmGZx6KkF)", () => {
     const schema = z.object({
       path: z.string(),

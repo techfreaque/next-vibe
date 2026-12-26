@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import {
   CORTEX_EDIT_ALIAS,
+  CORTEX_READ_ALIAS,
   CORTEX_SEARCH_ALIAS,
   CORTEX_WRITE_ALIAS,
 } from "../../agent/cortex/constants";
@@ -655,6 +656,16 @@ export function unknownToolFields(
           `Omit find. To locate text, call ${CORTEX_SEARCH_ALIAS} with query if that tool is available. To read an excerpt, send path and optionally startLine and maxLines`,
         );
       } else if (
+        key === "newContent" &&
+        properties &&
+        ["path", "startLine", "endLine", "maxLines"].every((fieldName) =>
+          Object.hasOwn(properties, fieldName),
+        )
+      ) {
+        hints.push(
+          `To read the range, omit newContent. To change it, call ${CORTEX_EDIT_ALIAS} with path, startLine, endLine, and newContent if that tool is available`,
+        );
+      } else if (
         path === "input" &&
         key === "input" &&
         properties &&
@@ -731,7 +742,13 @@ export function unknownToolFields(
         Object.hasOwn(properties, "query") &&
         Object.hasOwn(properties, "maxResults")
       ) {
-        hints.push("Use maxResults to limit the number of search matches");
+        hints.push(
+          typeof value["path"] === "string" &&
+            typeof value["startLine"] === "number" &&
+            value["query"] === undefined
+            ? `To read lines of a known file, call ${CORTEX_READ_ALIAS} with path, startLine, and maxLines if that tool is available. For a keyword search, send query and optionally use maxResults to limit the matches`
+            : "Use maxResults to limit the number of search matches",
+        );
       } else if (
         key === "scope" &&
         properties &&
