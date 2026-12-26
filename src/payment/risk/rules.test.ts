@@ -47,6 +47,28 @@ it("requires a qualifying network, offer and prior usage", () => {
   }
 });
 
+it("declines a plan bought by a fresh account with no usage on any network", () => {
+  const offer = {
+    productId: ProductIds.SUBSCRIPTION_ULTRA,
+    prices: [{ amountMinor: 18698, currency: "EUR" }],
+    networks: ["unknown"] as const,
+    usageCredits: 0,
+    accountAgeMinutes: 1,
+  };
+  expect(mustDeclineHighRiskOffer(offer)).toBe(true);
+  expect(mustDeclineHighRiskOffer({ ...offer, accountAgeMinutes: 120 })).toBe(true);
+  expect(mustDeclineHighRiskOffer({ ...offer, accountAgeMinutes: 164 })).toBe(false);
+  expect(mustDeclineHighRiskOffer({ ...offer, usageCredits: 26 })).toBe(false);
+  expect(mustDeclineHighRiskOffer({ ...offer, accountAgeMinutes: null })).toBe(false);
+  expect(
+    mustDeclineHighRiskOffer({
+      ...offer,
+      productId: ProductIds.CREDIT_PACK,
+      prices: [{ amountMinor: 9000, currency: "EUR" }],
+    }),
+  ).toBe(false);
+});
+
 const missingEvidence: PaymentRiskFacts = {
   processorScore: null,
   processorRiskLevel: null,

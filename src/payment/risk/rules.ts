@@ -170,22 +170,46 @@ export function isHighRiskOfferNetwork(kind: IpNetwork["kind"]): boolean {
   return kind === "vpn" || kind === "proxy" || kind === "hosting";
 }
 
+/**
+ * A plan bought by an account this young with no usage is refused before
+ * capture on any network (2026-12-25: two Ultra plans from residential
+ * networks, 30 s after signup, 0 credits used). 30-day backtest: 15 paid
+ * Pro/Ultra purchases, 14 of them younger than this and all refunded.
+ */
+export const FRESH_ACCOUNT_PLAN_MINUTES = 120;
+
+export function isFreshAccountPlanOffer(
+  productId: ProductIds | null,
+  accountAgeMinutes: number | null | undefined,
+): boolean {
+  return (
+    (productId === ProductIds.SUBSCRIPTION_PRO ||
+      productId === ProductIds.SUBSCRIPTION_ULTRA) &&
+    accountAgeMinutes !== null &&
+    accountAgeMinutes !== undefined &&
+    accountAgeMinutes <= FRESH_ACCOUNT_PLAN_MINUTES
+  );
+}
+
 /** Decline-only policy evaluated before capture. */
 export function mustDeclineHighRiskOffer({
   productId,
   prices,
   networks,
   usageCredits,
+  accountAgeMinutes,
 }: {
   productId: ProductIds | null;
   prices: readonly PaymentAttemptAmount[];
   networks: readonly IpNetwork["kind"][];
   usageCredits: number | null;
+  accountAgeMinutes?: number | null;
 }): boolean {
   return (
     usageCredits !== null &&
     usageCredits <= LOW_USAGE_CREDITS &&
-    networks.some(isHighRiskOfferNetwork) &&
+    (networks.some(isHighRiskOfferNetwork) ||
+      isFreshAccountPlanOffer(productId, accountAgeMinutes)) &&
     isExpensiveRiskOffer(productId, prices)
   );
 }
