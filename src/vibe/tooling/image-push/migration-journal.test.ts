@@ -6,7 +6,7 @@ import {
 } from "./migration-journal";
 
 const journal = (tags: string[]): string =>
-  JSON.stringify({ version: "7", entries: tags.map((tag) => ({ tag })) });
+  JSON.stringify({ version: "7", entries: tags.map((tag, when) => ({ tag, when })) });
 
 describe("findMigrationJournalProblems", () => {
   it("accepts a journal whose every tag has its SQL file", () => {
@@ -46,5 +46,23 @@ describe("findMigrationJournalProblems", () => {
     expect(findMigrationJournalProblems("{}", [])[0]?.kind).toBe(
       "unreadableJournal",
     );
+  });
+
+  it("names an entry dated at or before one listed ahead of it", () => {
+    const problems = findMigrationJournalProblems(
+      JSON.stringify({
+        entries: [
+          { tag: "0001_a", when: 100 },
+          { tag: "0002_b", when: 300 },
+          { tag: "0003_c", when: 200 },
+          { tag: "0004_d", when: 300 },
+        ],
+      }),
+      ["0001_a.sql", "0002_b.sql", "0003_c.sql", "0004_d.sql"],
+    );
+    expect(problems).toEqual([
+      { kind: "outOfOrder", tag: "0003_c", after: "0002_b" },
+      { kind: "outOfOrder", tag: "0004_d", after: "0002_b" },
+    ]);
   });
 });

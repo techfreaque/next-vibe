@@ -1,18 +1,11 @@
-import { readMigrationFiles } from "drizzle-orm/migrator";
 import { Client } from "pg";
 
 import { databaseEnv } from "../src/vibe/database/env";
-
-export function pendingMigrationCount(
-  migrations: readonly { folderMillis: number }[],
-  appliedThrough: number,
-): number {
-  // Drizzle's PostgreSQL migrator applies journal entries newer than the
-  // most recent applied timestamp. Use its same comparison here.
-  return migrations.filter(
-    (migration) => migration.folderMillis > appliedThrough,
-  ).length;
-}
+import {
+  findUnappliedMigrations,
+  MIGRATIONS_TABLE,
+  readJournaledMigrations,
+} from "../src/vibe/database/migrate/journal";
 
 async function checkDeployMigrations(): Promise<number> {
   const client = new Client({
@@ -23,22 +16,23 @@ async function checkDeployMigrations(): Promise<number> {
     query_timeout: databaseEnv.DATABASE_QUERY_TIMEOUT_MS,
   });
   try {
-    const migrations = readMigrationFiles({ migrationsFolder: "./drizzle" });
+    const migrations = readJournaledMigrations("./drizzle");
     await client.connect();
     await client.query("BEGIN READ ONLY");
-    const { rows } = await client.query<{ applied_through: string }>(
-      "SELECT COALESCE(max(created_at), 0) AS applied_through FROM public.__drizzle_migrations__",
+    const { rows } = await client.query<{ hash: string; created_at: string }>(
+      `SELECT hash, created_at FROM public.${MIGRATIONS_TABLE}`,
     );
     await client.query("ROLLBACK");
-    const appliedThrough = Number(rows[0]?.applied_through);
-    if (!Number.isSafeInteger(appliedThrough)) {
-      process.stderr.write("Could not read the database migration position.\n");
-      return 1;
-    }
-    const pending = pendingMigrationCount(migrations, appliedThrough);
-    if (pending > 0) {
+    const missing = findUnappliedMigrations(
+      migrations,
+      rows.map((row) => ({
+        hash: row.hash,
+        createdAt: Number(row.created_at),
+      })),
+    );
+    if (missing.length > 0) {
       process.stderr.write(
-        `Candidate needs ${String(pending)} database migration(s). Run the writer migration before rolling this node.\n`,
+        `Candidate needs ${String(missing.length)} database migration(s): ${missing.map((migration) => migration.tag).join(", ")}. Run the writer migration before rolling this node.\n`,
       );
       return 1;
     }

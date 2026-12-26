@@ -4,6 +4,8 @@
  */
 
 import { spawn, spawnSync } from "node:child_process";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 
 import { buildPackageRunnerCommand, coreEnv } from "../../core/env";
 import { defaultLocale } from "../../core/i18n/core/config";
@@ -21,6 +23,7 @@ import {
 } from "../../logger/formatters";
 import type { EndpointLogger } from "../../logger/types";
 import { databaseEnv } from "../env";
+import { dateNewEntriesLast, parseMigrationJournal } from "../migrate/journal";
 import type { GenerateResponseOutput } from "./definition";
 import { scopedTranslation } from "./i18n";
 
@@ -46,6 +49,28 @@ export class DatabaseGenerateRepository {
     const invocation = `${runner.command} ${runner.args.join(" ")}`;
 
     try {
+      const journalPath = join(
+        process.cwd(),
+        "drizzle",
+        "meta",
+        "_journal.json",
+      );
+      const journalBefore = existsSync(journalPath)
+        ? parseMigrationJournal(readFileSync(journalPath, "utf8"))
+        : null;
+      const keepNewEntriesLast = (): void => {
+        if (!journalBefore) {
+          return;
+        }
+        const ordered = dateNewEntriesLast(
+          journalBefore,
+          parseMigrationJournal(readFileSync(journalPath, "utf8")),
+        );
+        if (ordered) {
+          writeFileSync(journalPath, JSON.stringify(ordered, null, 2));
+        }
+      };
+
       logger.debug(
         `⚙️  ${formatActionCommand("Generating migrations using:", invocation)}`,
       );
@@ -87,6 +112,7 @@ export class DatabaseGenerateRepository {
           });
         }
 
+        keepNewEntriesLast();
         logger.info(
           formatDatabase(
             `${formatActionCommand("Generated migrations using:", invocation)} in ${formatDuration(duration)}`,
@@ -161,6 +187,7 @@ export class DatabaseGenerateRepository {
         });
       }
 
+      keepNewEntriesLast();
       logger.info(
         formatDatabase(
           `${formatActionCommand("Generated migrations using:", invocation)} in ${formatDuration(duration)}`,

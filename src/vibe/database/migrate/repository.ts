@@ -7,7 +7,6 @@ import { join } from "node:path";
 import { setTimeout } from "node:timers/promises";
 
 import { drizzle } from "drizzle-orm/node-postgres";
-import { migrate } from "drizzle-orm/node-postgres/migrator";
 
 import { defaultLocale } from "../../core/i18n/core/config";
 import type { ResponseType } from "../../core/route/response.schema";
@@ -26,6 +25,7 @@ import { createStandardPool } from "../pool";
 import type { MigrateResponseOutput } from "./definition";
 import type { MigrateT } from "./i18n";
 import { scopedTranslation } from "./i18n";
+import { applyMissingMigrations, readJournaledMigrations } from "./journal";
 
 // Delays after a retryable failure. Zero marks the last attempt.
 const LOCK_RETRY_DELAYS_MS = [250, 500, 1_000, 2_000, 0];
@@ -173,6 +173,7 @@ export class DatabaseMigrationRepository {
     });
     try {
       const migrationDb = drizzle(migrationPool);
+      let migrationsRun = 0;
       for (const [index, retryDelayMs] of LOCK_RETRY_DELAYS_MS.entries()) {
         const attempt = index + 1;
         logger.info("Starting PostgreSQL migration attempt", {
@@ -180,13 +181,18 @@ export class DatabaseMigrationRepository {
           maxAttempts: LOCK_RETRY_DELAYS_MS.length,
         });
         try {
-          // Keep the journal location in sync with drizzle.config.ts.
-          // Drizzle rolls back the DDL and journal together before rejecting.
-          await migrate(migrationDb, {
-            migrationsFolder: join(process.cwd(), "drizzle"),
-            migrationsSchema: "public",
-            migrationsTable: "__drizzle_migrations__",
-          });
+          // The DDL and its journal rows roll back together before rejecting.
+          const result = await applyMissingMigrations(
+            migrationDb,
+            readJournaledMigrations(join(process.cwd(), "drizzle")),
+          );
+          migrationsRun = result.applied.length;
+          if (migrationsRun > 0) {
+            logger.info("PostgreSQL migrations applied", {
+              applied: result.applied.join(", "),
+              olderThanNewestApplied: result.late.join(", ") || "none",
+            });
+          }
           break;
         } catch (error) {
           const parsed = parseError(error);
@@ -224,11 +230,11 @@ export class DatabaseMigrationRepository {
       const duration = Date.now() - startTime;
       logger.info(
         formatDatabase(
-          `PostgreSQL migrations completed in ${formatDuration(duration)}`,
+          `PostgreSQL migrations completed (${String(migrationsRun)} applied) in ${formatDuration(duration)}`,
           "✅",
         ),
       );
-      return success({ success: true, migrationsRun: 1, output: "", duration });
+      return success({ success: true, migrationsRun, output: "", duration });
     } finally {
       await migrationPool.end();
     }

@@ -356,7 +356,7 @@ describe("runDeployGate orchestration", () => {
         [
           journalPath,
           JSON.stringify({
-            entries: [{ tag: "0001_first" }, { tag: "0002_second" }],
+            entries: [{ tag: "0001_first", when: 1 }, { tag: "0002_second", when: 2 }],
           }),
         ],
       ]),

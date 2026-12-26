@@ -2,12 +2,14 @@
 import "next-vibe/platforms/cli/runtime/cli-widget-plugin";
 
 import { and, eq } from "drizzle-orm";
-import { readMigrationFiles } from "drizzle-orm/migrator";
-import { NodePgSession } from "drizzle-orm/node-postgres";
-import { PgDialect } from "drizzle-orm/pg-core";
+import { drizzle } from "drizzle-orm/node-postgres";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import { databaseEnv } from "next-vibe/database/env";
+import {
+  applyMissingMigrations,
+  readJournaledMigrations,
+} from "next-vibe/database/migrate/journal";
 import { seedDatabase } from "next-vibe/database/seed/seed-manager";
 import { verifyPassword } from "next-vibe/identity/auth/password";
 import { identityEnv } from "next-vibe/identity/env";
@@ -17,15 +19,9 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { Client } from "pg";
 
 const logger = createEndpointLogger(false, defaultLocale);
-const config = {
-  migrationsFolder: "./drizzle",
-  migrationsSchema: "public",
-  migrationsTable: "__drizzle_migrations__",
-};
-
 // Keep the upstream hashes, journal timestamps, and PostgreSQL indexes. Only
 // the optional pgvector type needs adaptation on an extension-free database.
-const migrations = readMigrationFiles(config).map((migration) => ({
+const migrations = readJournaledMigrations("./drizzle").map((migration) => ({
   ...migration,
   sql: migration.sql
     .filter(
@@ -43,12 +39,7 @@ async function bootstrap(): Promise<void> {
   try {
     // Concurrent pod replacement must not race migrations or admin creation.
     await client.query("SELECT pg_advisory_lock(864122, 1)");
-    const dialect = new PgDialect();
-    await dialect.migrate(
-      migrations,
-      new NodePgSession(client, dialect, undefined),
-      config,
-    );
+    await applyMissingMigrations(drizzle(client), migrations);
     await seedDatabase("prod", logger, defaultLocale);
     const [admin] = await db
       .select({ password: users.password })
