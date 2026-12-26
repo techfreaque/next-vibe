@@ -148,6 +148,32 @@ describe("isWebExtensionApiRejection", () => {
       ),
     ).toBe(false);
   });
+
+  it("recognizes a stackless Safari WebExtension browser.storage quota rejection", () => {
+    // Prod cOsaXUY2Ptxsa_ia: Safari iOS WebExtension storage.local.set() quota exceeded.
+    const crossRealm: Record<string, string> = {};
+    Object.defineProperty(crossRealm, "message", {
+      value:
+        "Invalid call to browser.storage.local.set(). Exceeded storage quota.",
+      enumerable: false,
+    });
+    Object.defineProperty(crossRealm, "name", {
+      value: "Error",
+      enumerable: false,
+    });
+    const details = describeNonErrorRejection(crossRealm);
+    expect(details.summary).toBe(
+      "Error: Invalid call to browser.storage.local.set(). Exceeded storage quota.",
+    );
+    expect(isWebExtensionApiRejection(details)).toBe(true);
+    expect(
+      isWebExtensionApiRejection({
+        ...details,
+        reasonStack:
+          "Error: Invalid call\n    at https://unbottled.ai/_next/x.js:1:1",
+      }),
+    ).toBe(false);
+  });
 });
 
 describe("isInjectedWalletProviderRejection", () => {

@@ -5461,7 +5461,7 @@ export function isWebExtensionApiRejection(
   return (
     details.reasonType === "object" &&
     details.reasonStack === null &&
-    /^(?:Error: )?(?:Invalid call to runtime\.(?:sendMessage|connect)\(\)|Could not establish connection\. Receiving end does not exist\.|Extension context invalidated\.)/.test(
+    /^(?:Error: )?(?:Invalid call to (?:browser\.)?(?:runtime\.(?:sendMessage|connect)|storage\.(?:local|sync|session)\.(?:get|set|remove|clear))\(\)|Could not establish connection\. Receiving end does not exist\.|Extension context invalidated\.)/.test(
       details.summary,
     )
   );
