@@ -111,6 +111,58 @@ describe("model tool arguments", () => {
       .toEqual([]);
   });
 
+  it("explains how to filter tool-help by a subcategory", async () => {
+    const user: JwtPrivatePayloadType = {
+      isPublic: false,
+      id: crypto.randomUUID(),
+      leadId: crypto.randomUUID(),
+      roles: [UserRole.CUSTOMER],
+    };
+    expect(await modelTargetIssues("tool-help", { subCategory: "Generation" }, user))
+      .toContainEqual(expect.stringContaining("Use input.category with a category or subcategory name"));
+    expect(await modelTargetIssues("tool-help", { category: "Generation" }, user))
+      .toEqual([]);
+  });
+
+  it("distinguishes reading Studio defaults from changing saved settings", async () => {
+    const user: JwtPrivatePayloadType = {
+      isPublic: false,
+      id: crypto.randomUUID(),
+      leadId: crypto.randomUUID(),
+      roles: [UserRole.CUSTOMER],
+    };
+    expect(await modelTargetIssues("studio-defaults", { video: { duration: 5 } }, user))
+      .toContainEqual(expect.stringContaining("use studio-defaults-save with kind"));
+    expect(await modelTargetIssues("studio-defaults", {}, user)).toEqual([]);
+    expect(await modelTargetIssues("studio-defaults-save", { kind: "video", duration: 5 }, user))
+      .toEqual([]);
+  });
+
+  it("validates the normalized favorite-delete path parameter", async () => {
+    const user: JwtPrivatePayloadType = {
+      isPublic: false,
+      id: crypto.randomUUID(),
+      leadId: crypto.randomUUID(),
+      roles: [UserRole.CUSTOMER],
+    };
+    const toolName = "favorite-delete";
+    const parsed = argumentsSchema.safeParse({
+      toolName,
+      input: { favoriteId: "example-favorite" },
+    });
+    expect(parsed.success).toBe(true);
+    if (parsed.success) {
+      const normalized = normalizeExecuteToolArgs(parsed.data);
+      expect(normalized.input).toEqual({ id: "example-favorite" });
+      expect(await modelTargetIssues(toolName, normalized.input, user))
+        .toEqual([]);
+      expect(await modelTargetIssues(toolName, {
+        id: "example-favorite",
+        favoriteId: "different-favorite",
+      }, user)).toContainEqual(expect.stringContaining("Unknown key 'favoriteId'"));
+    }
+  });
+
   it("rejects an oversized wrapped Python file list before dispatch", async () => {
     const user: JwtPrivatePayloadType = {
       isPublic: false,
@@ -157,6 +209,31 @@ describe("model tool arguments", () => {
       .toContain("Send the complete file text in input.content for cortex-write. To change only part of a file, use cortex-edit with a text match or a line range.");
     expect(await modelTargetIssues("cortex-write", { path, content: "Draft" }, user))
       .toEqual([]);
+  });
+
+  it("explains both edit forms when Cortex Edit receives content and a path", async () => {
+    const user: JwtPrivatePayloadType = {
+      isPublic: false,
+      id: crypto.randomUUID(),
+      leadId: crypto.randomUUID(),
+      roles: [UserRole.CUSTOMER],
+    };
+    const path = "/documents/notes/plan.md";
+    const content = "Replacement text";
+    const schema = toolInputToJsonSchema(z.strictObject({
+      path: z.string(),
+      find: z.string().optional(),
+      replace: z.string().nullable().optional(),
+      startLine: z.number().optional(),
+      endLine: z.number().optional(),
+      newContent: z.string().optional(),
+    }));
+    const hint = expect.stringContaining(
+      "If content is the complete replacement file, call cortex-write with path and content.",
+    );
+    expect(unknownToolFields(schema, { path, content }, "arguments")).toContainEqual(hint);
+    expect(await modelTargetIssues("cortex-edit", { path, content }, user))
+      .toContainEqual(hint);
   });
 
   it("explains where memory flags belong in a Cortex Write request", async () => {

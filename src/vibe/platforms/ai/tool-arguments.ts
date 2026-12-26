@@ -639,6 +639,17 @@ export function unknownToolFields(
       } else if (key === "result") {
         hints.push("Omit result. The tool returns its result after the call");
       } else if (
+        key === "content" &&
+        typeof value["path"] === "string" &&
+        properties &&
+        ["path", "find", "replace", "startLine", "endLine", "newContent"].every(
+          (fieldName) => Object.hasOwn(properties, fieldName),
+        )
+      ) {
+        hints.push(
+          `If content is the complete replacement file, call ${CORTEX_WRITE_ALIAS} with path and content. For a partial change, keep ${CORTEX_EDIT_ALIAS} and send path with find and replace, or with startLine, endLine, and newContent`,
+        );
+      } else if (
         key === "raw" &&
         properties &&
         ["url", "query", "saveTo"].every((fieldName) =>

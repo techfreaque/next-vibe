@@ -563,6 +563,22 @@ describe("normalizeExecuteToolArgs", () => {
     });
   });
 
+  it("uses the supplied favorite ID for deletion and rejects conflicting IDs", () => {
+    const toolName = "favorite-delete";
+    const input = { favoriteId: "f1" };
+    expect(normalizeExecuteToolArgs({ toolName, input })).toEqual({
+      toolName,
+      input: { id: "f1" },
+    });
+    expect(renameToolFieldAliases(toolName, ["id"], input)).toEqual({ id: "f1" });
+
+    const conflicting = { ...input, id: "f2" };
+    expect(normalizeExecuteToolArgs({ toolName, input: conflicting })).toEqual({
+      toolName,
+      input: conflicting,
+    });
+  });
+
   it("unwraps a quoted image reference", () => {
     for (const wrapped of [
       "`https://a.example/cat.png`",

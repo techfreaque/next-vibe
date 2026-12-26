@@ -73,7 +73,10 @@ import {
   SKILL_CREATE_ALIAS,
   SKILL_UPDATE_ALIAS,
 } from "next-vibe/agent/skills/constants";
-import { FAVORITE_UPDATE_ALIAS } from "next-vibe/agent/skills/favorites/constants";
+import {
+  FAVORITE_DELETE_ALIAS,
+  FAVORITE_UPDATE_ALIAS,
+} from "next-vibe/agent/skills/favorites/constants";
 import { VIDEO_AUDIO_MUX_ALIAS } from "next-vibe/agent/video-audio-mux/constants";
 import { VIDEO_FRAME_ALIAS } from "next-vibe/agent/video-frame/constants";
 import { VIDEO_GEN_ALIAS } from "next-vibe/agent/video-generation/constants";
@@ -1365,6 +1368,9 @@ const TOOL_FIELD_ALIASES: Readonly<
   // deepseek-1214 named the favorite's id after the tool (prod 2026-12-19
   // dy3ChDxv: favorite-update { favoriteId, videoVisionModelSelection }).
   [FAVORITE_UPDATE_ALIAS]: {
+    favoriteId: "id",
+  },
+  [FAVORITE_DELETE_ALIAS]: {
     favoriteId: "id",
   },
   // qwen4 filtered the model list by provider (prod 2026-12-19 93s-qzbQ:

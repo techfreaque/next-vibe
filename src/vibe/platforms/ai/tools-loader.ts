@@ -67,6 +67,10 @@ import {
   imageGenModelsAcceptingReference,
 } from "../../agent/image-generation/models";
 import { IMAGE_PROMPT_LIMITS } from "../../agent/image-generation/prompt-limits";
+import {
+  STUDIO_DEFAULTS_ALIAS,
+  STUDIO_DEFAULTS_SAVE_ALIAS,
+} from "../../agent/media-studio/defaults/constants";
 import { getUnavailableModelIds } from "../../agent/models/all-models";
 import { isModelOptionImageBased } from "../../agent/models/models";
 import { MUSIC_GEN_ALIAS } from "../../agent/music-generation/constants";
@@ -1519,7 +1523,21 @@ export async function modelTargetIssues(
       "Copy the exact audio URL from an upload or a successful audio tool result into input.audioUrl. If the audio step failed or returned no file, explain that to the user before attempting the merge.",
     );
   }
+  if (
+    source === "model" &&
+    endpoint.aliases?.includes(STUDIO_DEFAULTS_ALIAS) &&
+    issues.length > 0
+  ) {
+    issues.push(
+      `Send an empty input to ${STUDIO_DEFAULTS_ALIAS} to read the saved image and video settings. If the user asked to change their saved settings, use ${STUDIO_DEFAULTS_SAVE_ALIAS} with kind and the complete settings to keep for that kind.`,
+    );
+  }
   if (source === "model" && endpoint.aliases?.includes(TOOL_HELP_ALIAS)) {
+    if (Object.hasOwn(modelFields, "subCategory")) {
+      issues.push(
+        "Use input.category with a category or subcategory name from tool-help, or input.query to search for tools. Omit input.subCategory.",
+      );
+    }
     const pagination = z
       .object({
         page: WidgetDataSchema.optional(),
