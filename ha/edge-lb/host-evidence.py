@@ -1553,6 +1553,7 @@ def collect_logs(db, name, start, end, role="app", cfg=None, before=None, *, arc
             str(start),
             "--until",
             str(end),
+            *reporter.docker_logs(name, str(start))[1],
             name,
         ],
         text=True,

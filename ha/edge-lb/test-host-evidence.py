@@ -29,6 +29,40 @@ host = load("host-evidence")
 
 
 class Evidence(unittest.TestCase):
+    def setUp(self):
+        # These tests feed the log through Popen; the tail probe needs Docker.
+        probe = patch.object(host.reporter, "docker_logs", return_value=(None, []))
+        probe.start()
+        self.addCleanup(probe.stop)
+
+    def test_log_window_is_read_from_the_end_and_never_cut(self):
+        def docker(entries_in_window):
+            calls = []
+
+            def run(command, **_kwargs):
+                tail = int(command[command.index("--tail") + 1]) if "--tail" in command else entries_in_window
+                calls.append(tail)
+                return MagicMock(returncode=0, stdout="{}\n" * min(tail, entries_in_window), stderr="")
+
+            return calls, run
+
+        for window, expected_calls, expected_tail in (
+            (300, [20_000], ["--tail", "20000"]),
+            (15_000, [20_000, 160_000], ["--tail", "160000"]),
+            (900_000, [20_000, 160_000, 1_280_000, 900_000], []),
+        ):
+            calls, run = docker(window)
+            with patch.object(edge.subprocess, "run", side_effect=run):
+                result, tail = edge.docker_logs("caddy", "1")
+            self.assertEqual(calls, expected_calls)
+            self.assertEqual(tail, expected_tail)
+            self.assertEqual(result.stdout.count("\n"), window)
+
+        gone = MagicMock(returncode=1, stdout="", stderr="No such container")
+        with patch.object(edge.subprocess, "run", return_value=gone) as run:
+            self.assertEqual(edge.docker_logs("caddy", "1")[0].returncode, 1)
+            run.assert_called_once()
+
     def test_acme_outcomes_are_archived_without_challenge_secrets(self):
         challenge = {
             "logger": "tls.issuance.acme",

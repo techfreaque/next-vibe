@@ -260,6 +260,9 @@ def group_key(event: dict) -> tuple[str, ...]:
     )
 
 
+# Lines read from the end of a container log; 0 reads the whole log.
+LOG_TAIL_STEPS = (20_000, 160_000, 1_280_000, 0)
+
 KEY_NAMES = (
     "edge", "edgePhase", "status", "upstreamReadiness", "edgeFirstFailureStatus",
     "edgeReplayed", "edgeReplayClosed", "edgeErrorStatus", "edgeErrorClass", "surface",
@@ -287,6 +290,29 @@ def archive(cfg: dict[str, str], lines: list[tuple[float, str]]) -> None:
             path.unlink()
 
 
+def docker_logs(container: str, since: str) -> tuple[subprocess.CompletedProcess[str], list[str]]:
+    """Read a container's log since `since` from its end, not from its start.
+
+    `docker logs --since` alone decodes the whole log file. On a node whose edge
+    log had no size limit (2.8 GB, prod S2 2026-12-26) the per-minute readers
+    kept dockerd at 0.7 vCPU around the clock. Docker applies --tail before
+    --since, so a result well below the tail size proves that the tail reached
+    past `since`; half leaves room for records Docker splits at 16 KB. Otherwise
+    the tail grows, and past the last step the whole log is read as before.
+    Also returns the --tail arguments that covered the window.
+    """
+    for lines in LOG_TAIL_STEPS:
+        tail = ["--tail", str(lines)] if lines else []
+        result = subprocess.run(
+            ["docker", "logs", "--since", since, *tail, container],
+            capture_output=True, text=True, errors="replace", timeout=120,
+        )
+        read = result.stdout.count("\n") + result.stderr.count("\n")
+        if result.returncode != 0 or not lines or read <= lines // 2:
+            break
+    return result, tail
+
+
 def collect(
     cfg: dict[str, str], since: str
 ) -> tuple[list[dict], float | None, list[tuple[float, str]], int]:
@@ -295,10 +321,7 @@ def collect(
     Also returns every failure-log line read (with its timestamp) for archive()
     and the number of app-counted sheds left out of the reports.
     """
-    result = subprocess.run(
-        ["docker", "logs", "--since", since, cfg["caddy"]],
-        capture_output=True, text=True, timeout=120,
-    )
+    result, _tail = docker_logs(cfg["caddy"], since)
     if result.returncode != 0:
         sys.exit(f"docker logs {cfg['caddy']} failed: {result.stderr.strip()[:300]}")
     counts: Counter[tuple[str, ...]] = Counter()
