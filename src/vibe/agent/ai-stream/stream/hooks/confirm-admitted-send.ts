@@ -19,7 +19,10 @@ import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { toast } from "next-vibe/ui/hooks/use-toast";
-import { waitForInterruptedWriteRetry } from "next-vibe/unified-ui/hooks/call-api";
+import {
+  waitForInterruptedWriteRetry,
+  waitForRequestRetry,
+} from "next-vibe/unified-ui/hooks/call-api";
 import {
   armLostWriteHold,
   settleLostWrite,
@@ -296,12 +299,10 @@ async function resendOnce<
       return first;
     }
   }
-  // A tab can sleep longer than the server's incognito claim. Past that
-  // window another upload could run and charge again.
-  if (
-    isResendableIncognitoSend(data) &&
-    Date.now() - startedAt >= INCOGNITO_SEND_CLAIM_TTL_MS
-  ) {
+  const replayUntil = isResendableIncognitoSend(data)
+    ? startedAt + INCOGNITO_SEND_CLAIM_TTL_MS
+    : Infinity;
+  if (Date.now() >= replayUntil) {
     settle({ recovered: false, settledBy: "resend-not-started" });
     return first;
   }
@@ -312,6 +313,34 @@ async function resendOnce<
     data.operation === "send" && data.attachments?.length
       ? await readAttachmentsForResend(data.attachments)
       : null;
+  if (
+    resendFiles?.copies &&
+    !signal.aborted &&
+    typeof document !== "undefined"
+  ) {
+    // Reading a picked file can cross another background/freeze cycle.
+    // Recheck the page before uploading the in-memory copy.
+    const readiness = await waitForRequestRetry(startedAt, signal);
+    if (readiness.outcome !== "retry") {
+      settle({
+        recovered: false,
+        settledBy: signal.aborted ? "caller-aborted" : "resend-not-started",
+      });
+      return first;
+    }
+  }
+  if (signal.aborted || Date.now() >= replayUntil) {
+    settle({
+      recovered: false,
+      settledBy: signal.aborted ? "caller-aborted" : "resend-not-started",
+    });
+    return first;
+  }
+  if (resendFiles && hasCachedAdmission(data, logger)) {
+    attempt.lostResponseAdmitted = true;
+    settle({ recovered: true, settledBy: "send-admitted" });
+    return first;
+  }
   const unreadable = resendFiles?.failure ?? null;
   if (unreadable) {
     settle({

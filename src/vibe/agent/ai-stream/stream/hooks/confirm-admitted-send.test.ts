@@ -294,6 +294,50 @@ describe("sendWithOneResend", () => {
     }
   });
 
+  it.each(["claim expires", "caller cancels"])(
+    "does not dispatch a prepared upload when the %s during the file read",
+    async (finish) => {
+      const now = spyOn(Date, "now").mockReturnValue(0);
+      const controller = new AbortController();
+      const source = new File(["draft"], "draft.txt");
+      Object.defineProperty(source, "stream", {
+        value: () =>
+          new ReadableStream<Uint8Array>({
+            start(stream): void {
+              if (finish === "claim expires") {
+                now.mockReturnValue(INCOGNITO_SEND_CLAIM_TTL_MS);
+              } else {
+                controller.abort();
+              }
+              stream.enqueue(new TextEncoder().encode("draft"));
+              stream.close();
+            },
+          }),
+      });
+      let calls = 0;
+      try {
+        const result = await sendWithOneResend({
+          data: {
+            ...send,
+            rootFolderId: DefaultFolderId.INCOGNITO,
+            attachments: [source],
+          },
+          attempt: { lostResponseAdmitted: false },
+          signal: controller.signal,
+          logger,
+          sendPost: async () => {
+            calls += 1;
+            return lost;
+          },
+        });
+        expect(result).toBe(lost);
+        expect(calls).toBe(1);
+      } finally {
+        now.mockRestore();
+      }
+    },
+  );
+
   it("backs off an isolated multipart send before reusing its stable message ID", async () => {
     const originalDocument = Object.getOwnPropertyDescriptor(globalThis, "document");
     const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
