@@ -96,7 +96,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Stand 26. Dezember. Wäre diese Liste leer, würde ich sie selbst nicht glauben.",
     overloaded:
-      "Manchmal meldet der Chat bei einer kurzen Anfrage, das Modell sei überlastet. Ein Fall ging auf einen ausgelasteten Anbieter zurück. Für die übrigen haben wir keine belegte Ursache.",
+      "Manchmal meldet der Chat bei einer kurzen Anfrage, das Modell sei überlastet. Am 21. Dezember brach ein Anbieter Anfragen immer wieder nach etwa einer Minute ab, egal wie kurz sie waren. Läuft das Modell noch bei einem zweiten Anbieter, geht die Antwort jetzt dort weiter. Wenn nicht, kann der Fehler weiter auftauchen.",
     repeats:
       "Manche Antworten kommen doppelt. Nachstellen konnten wir das bisher nicht.",
     continue:

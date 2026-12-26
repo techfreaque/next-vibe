@@ -94,7 +94,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Al 26 dicembre. Se questa lista fosse vuota, non ci crederei neanch'io.",
     overloaded:
-      "A volte, per una richiesta breve, la chat dice che il modello è sovraccarico. Un caso dipendeva da un fornitore al limite. Per gli altri non abbiamo una causa certa.",
+      "A volte, per una richiesta breve, la chat dice che il modello è sovraccarico. Il 21 dicembre un fornitore continuava a chiudere le richieste dopo circa un minuto, anche le più brevi. Se il modello gira anche altrove, ora la risposta prosegue lì. Altrimenti l'errore può ancora comparire.",
     repeats:
       "Alcune risposte arrivano due volte. Non siamo riusciti a riprodurlo.",
     continue:

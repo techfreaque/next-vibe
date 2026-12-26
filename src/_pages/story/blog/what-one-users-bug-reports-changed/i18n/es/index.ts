@@ -94,7 +94,7 @@ export const translations: typeof enTranslations = {
     intro:
       "A 26 de diciembre. Si esta lista estuviera vacía, yo tampoco me la creería.",
     overloaded:
-      "A veces el chat dice que un modelo está saturado ante una petición corta. Un caso se debió a un proveedor sin capacidad. Del resto no tenemos una causa probada.",
+      "A veces el chat dice que un modelo está saturado ante una petición corta. El 21 de diciembre, un proveedor cortaba las peticiones una y otra vez al cabo de un minuto, por cortas que fueran. Si el modelo también está en otro proveedor, la respuesta sigue ahora allí. Si no, el error aún puede aparecer.",
     repeats:
       "Algunas respuestas llegan dos veces. No hemos conseguido reproducirlo.",
     continue:

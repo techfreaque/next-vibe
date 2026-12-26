@@ -93,7 +93,7 @@ export const translations = {
     intro:
       "As of 26 December. If a list like this were empty, I wouldn't believe it either.",
     overloaded:
-      "Sometimes the chat calls a model overloaded on a short request. We traced one case to a busy provider. For the rest we have no proven cause.",
+      "Sometimes the chat calls a model overloaded on a short request. On 21 December one provider kept closing requests after about a minute, however short they were. If the model runs on another provider too, the answer now continues there. If it doesn't, the error can still show up.",
     repeats: "Some answers arrive twice. We haven't been able to reproduce it.",
     continue:
       "When a provider drops out halfway through a job, Continue doesn't always pick up cleanly. Part of that is fixed, part is not.",

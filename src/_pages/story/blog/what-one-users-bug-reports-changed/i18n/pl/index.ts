@@ -93,7 +93,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Stan na 26 grudnia. Gdyby ta lista była pusta, sam bym w nią nie uwierzył.",
     overloaded:
-      "Czasem przy krótkim pytaniu czat pisze, że model jest przeciążony. Jeden przypadek to był zajęty dostawca. W pozostałych nie mamy potwierdzonej przyczyny.",
+      "Czasem przy krótkim pytaniu czat pisze, że model jest przeciążony. 21 grudnia jeden z dostawców raz po raz zrywał zapytania po około minucie, nawet te najkrótsze. Jeśli model działa też u innego dostawcy, odpowiedź powstaje teraz tam. Jeśli nie, błąd nadal może się pojawić.",
     repeats:
       "Niektóre odpowiedzi przychodzą dwa razy. Nie udało nam się tego odtworzyć.",
     continue:

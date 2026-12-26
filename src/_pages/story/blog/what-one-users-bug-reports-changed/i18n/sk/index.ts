@@ -92,7 +92,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Stav k 26. decembru. Keby bol tento zoznam prázdny, sám by som mu neveril.",
     overloaded:
-      "Pri krátkej požiadavke čet občas hlási, že model je preťažený. V jednom prípade bol vyťažený poskytovateľ. Pri ostatných príčinu potvrdenú nemáme.",
+      "Pri krátkej požiadavke čet občas hlási, že model je preťažený. 21. decembra jeden poskytovateľ opakovane ukončoval požiadavky asi po minúte, aj tie najkratšie. Ak model beží aj inde, odpoveď teraz pokračuje tam. Ak nie, chyba sa ešte môže objaviť.",
     repeats:
       "Niektoré odpovede prídu dvakrát. Zatiaľ sa nám to nepodarilo zopakovať.",
     continue:

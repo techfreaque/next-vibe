@@ -94,7 +94,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Per 26 Desember. Kalau daftar ini kosong, saya sendiri tidak akan percaya.",
     overloaded:
-      "Kadang chat bilang model kelebihan beban, padahal permintaannya pendek. Satu kasus berasal dari penyedia yang sedang penuh. Untuk sisanya, penyebabnya belum terbukti.",
+      "Kadang chat bilang model kelebihan beban, padahal permintaannya pendek. Pada 21 Desember, satu penyedia berulang kali memutus permintaan setelah sekitar satu menit, sependek apa pun isinya. Kalau modelnya juga tersedia di penyedia lain, jawabannya sekarang dilanjutkan di sana. Kalau tidak, error ini masih bisa muncul.",
     repeats:
       "Ada jawaban yang datang dua kali. Kami belum berhasil mengulanginya.",
     continue:

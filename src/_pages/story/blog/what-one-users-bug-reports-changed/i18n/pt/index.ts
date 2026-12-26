@@ -95,7 +95,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Situação em 26 de dezembro. Se esta lista estivesse vazia, nem eu acreditaria.",
     overloaded:
-      "Às vezes o chat diz que o modelo está sobrecarregado num pedido curto. Um caso foi um provedor lotado. Para os outros, não temos causa comprovada.",
+      "Às vezes o chat diz que o modelo está sobrecarregado num pedido curto. Em 21 de dezembro, um provedor encerrava os pedidos repetidamente depois de cerca de um minuto, por mais curtos que fossem. Se o modelo também roda em outro provedor, a resposta agora continua lá. Se não, o erro ainda pode aparecer.",
     repeats:
       "Algumas respostas chegam duas vezes. A gente ainda não conseguiu reproduzir.",
     continue:

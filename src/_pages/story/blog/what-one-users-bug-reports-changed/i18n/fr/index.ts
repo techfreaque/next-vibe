@@ -96,7 +96,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Situation au 26 décembre. Si cette liste était vide, je n'y croirais pas moi-même.",
     overloaded:
-      "Il arrive que le chat annonce un modèle surchargé pour une demande très courte. Un cas venait d'un fournisseur saturé. Pour les autres, nous n'avons aucune cause établie.",
+      "Il arrive que le chat annonce un modèle surchargé pour une demande très courte. Le 21 décembre, un fournisseur coupait sans cesse les requêtes au bout d'une minute environ, même les plus courtes. Si le modèle tourne aussi ailleurs, la réponse y continue désormais. Sinon, l'erreur peut encore apparaître.",
     repeats:
       "Certaines réponses arrivent en double. Nous n'avons pas réussi à reproduire le problème.",
     continue:
