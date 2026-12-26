@@ -1043,7 +1043,12 @@ export async function processStreamingResponseWithToolCalls(
     } = { parseFailure: null };
     const scanLogger: EndpointLogger = {
       info: (message, ...metadata) => logger.info(message, ...metadata),
-      warn: (message, ...metadata) => logger.warn(message, ...metadata),
+      warn: (message, ...metadata) =>
+        logger.warn(message, ...metadata, {
+          provider: providerName,
+          model,
+          ...activeResponseReceipt(),
+        }),
       vibe: (message, ...metadata) => logger.vibe(message, ...metadata),
       debug: (message, ...metadata) => logger.debug(message, ...metadata),
       error: (message, evidence) => {

@@ -158,7 +158,21 @@ const ARG_KEYS = [
   "action_input",
 ];
 
-type EntryResult = ParsedToolCall | "nameless";
+const TOOL_CALL_SHAPE_KEYS = [
+  ...NAME_KEYS,
+  ...ARG_KEYS,
+  "function",
+  "toolName",
+  "callbackMode",
+  "path",
+  "startLine",
+  "endLine",
+  "newContent",
+];
+
+type EntryResult =
+  | ParsedToolCall
+  | { shape: string; keyCount: number; knownKeys: string[] };
 
 function normalizeEntry(
   entry: JSONValue,
@@ -169,7 +183,13 @@ function normalizeEntry(
   }
   const record = asRecord(entry);
   if (!record) {
-    return ["nameless"];
+    return [
+      {
+        shape: entry === null ? "null" : typeof entry,
+        keyCount: 0,
+        knownKeys: [],
+      },
+    ];
   }
   if (Array.isArray(record["tool_calls"])) {
     return normalizeEntry(record["tool_calls"], tools);
@@ -212,7 +232,15 @@ function normalizeEntry(
     }
   }
   if (!name) {
-    return ["nameless"];
+    return [
+      {
+        shape: "object",
+        keyCount: Object.keys(record).length,
+        knownKeys: TOOL_CALL_SHAPE_KEYS.filter((key) =>
+          Object.hasOwn(record, key),
+        ),
+      },
+    ];
   }
   name = name.replace(/^functions\./, "");
 
@@ -256,15 +284,14 @@ export function normalizePromptToolCalls(
     return null;
   }
   const entries = normalizeEntry(parsed, tools);
-  const calls = entries.filter(
-    (entry): entry is ParsedToolCall => entry !== "nameless",
-  );
-  const dropped = entries.length - calls.length;
-  if (dropped > 0) {
+  const calls = entries.filter((entry) => "name" in entry);
+  const dropped = entries.filter((entry) => "shape" in entry);
+  if (dropped.length > 0) {
     logger?.warn("Prompt tool call without a tool name dropped", {
-      droppedCount: dropped,
+      droppedCount: dropped.length,
       entryCount: entries.length,
       entryKeys: Object.keys(asRecord(parsed) ?? {}).slice(0, 10),
+      droppedEntries: dropped.slice(0, 4),
     });
   }
   return calls;

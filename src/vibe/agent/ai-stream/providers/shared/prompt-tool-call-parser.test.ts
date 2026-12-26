@@ -12,6 +12,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 
 import {
   indexPromptTools,
+  normalizePromptToolCalls,
   type ParsedToolCall,
   parseToolCalls,
   stripEchoedToolResults,
@@ -233,6 +234,31 @@ describe("prompt tool-call formats", () => {
       parse('Ok.<tool_calls>[{"name": "web-search", "arguments": {"query": "x"}}]</tool_calls>')
         .toolCalls,
     ).toEqual([{ name: "web-search", arguments: { query: "x" } }]);
+  });
+
+  it("reports the rejected entries inside a tool-call array without argument text", () => {
+    const warn = mock(() => undefined);
+    const calls = normalizePromptToolCalls(
+      [
+        { name: "execute-tool", arguments: { toolName: "web-search", input: { query: "test" } } },
+        { path: "private path", newContent: "private text", "private key": true },
+        null,
+      ],
+      { ...logger, warn },
+    );
+    expect(calls).toHaveLength(1);
+    expect(warn).toHaveBeenCalledWith(
+      "Prompt tool call without a tool name dropped",
+      {
+        droppedCount: 2,
+        entryCount: 3,
+        entryKeys: [],
+        droppedEntries: [
+          { shape: "object", keyCount: 3, knownKeys: ["path", "newContent"] },
+          { shape: "null", keyCount: 0, knownKeys: [] },
+        ],
+      },
+    );
   });
 
   it("parses a canonical block closed with </tool_calls] and the array left open", () => {
