@@ -511,7 +511,7 @@ export function unknownToolFields(
         // prod 63yZ97QX) may put execution fields in input or toolParams.
         // Both belong on the separate call to the target tool.
         hints.push(
-          `This tool only describes tools. To run ${loggedToolName(value["toolName"])}, call ${EXECUTE_TOOL_ALIAS} with this toolName and input`,
+          `This tool only describes tools. To run ${loggedToolName(value["toolName"])}, call ${EXECUTE_TOOL_ALIAS} with this toolName and input. In the new call, set the outer toolName to "${loggedToolName(value["toolName"])}" and copy the target's arguments directly into input. Remove the tool-help lookup layer`,
         );
       } else if (
         /^toolname\d*$/i.test(key) &&

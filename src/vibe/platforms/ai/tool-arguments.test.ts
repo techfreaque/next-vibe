@@ -674,6 +674,23 @@ describe("model tool arguments", () => {
     );
   });
 
+  it("shows the outer target in the repair for a wrapped tool-help call", async () => {
+    const user: JwtPrivatePayloadType = {
+      isPublic: false,
+      id: crypto.randomUUID(),
+      leadId: crypto.randomUUID(),
+      roles: [UserRole.CUSTOMER],
+    };
+    const issues = await modelTargetIssues("tool-help", {
+      toolName: "describe_image",
+      input: { fileUrl: "https://example.test/private.png", context: "Fixture" },
+    }, user);
+    expect(issues).toContainEqual(expect.stringContaining(
+      'set the outer toolName to "describe_image" and copy the target\'s arguments directly into input',
+    ));
+    expect(issues.join(" ")).not.toContain("private.png");
+  });
+
   it("shows how to remove a duplicate dispatch input envelope", () => {
     const schema = toolInputToJsonSchema(rename);
     expect(
