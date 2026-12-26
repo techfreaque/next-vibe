@@ -657,6 +657,18 @@ const PYTHON_EXCEPTION_CLASSES = new Set([
   "ZeroDivisionError",
 ]);
 
+const NODE_PERMISSION_SCOPES = new Set([
+  "FileSystemRead",
+  "FileSystemWrite",
+  "Net",
+  "ChildProcess",
+  "WorkerThreads",
+  "Addons",
+  "WASI",
+  "FFI",
+  "Inspector",
+]);
+
 /**
  * Pyodide exposes the exception class even when an async rejection has no
  * formatted traceback. Record known classes without copying user-defined
@@ -690,12 +702,23 @@ function reportFatal(
     error instanceof Error
       ? /\brunner\.ts:\d{1,5}:\d{1,5}\b/.exec(error.stack ?? "")?.[0]
       : undefined;
+  // The runtime's scope identifies the blocked operation without including
+  // the resource path or host. The error code alone is shared by all scopes.
+  const permissionScope =
+    code === "ERR_ACCESS_DENIED" &&
+    error &&
+    "permission" in error &&
+    typeof error.permission === "string" &&
+    NODE_PERMISSION_SCOPES.has(error.permission)
+      ? error.permission
+      : undefined;
   const detail = JSON.stringify({
     origin,
     errorName: /^[A-Za-z][A-Za-z0-9]{0,47}$/.test(name) ? name : "Error",
     errorCode: /^[A-Z][A-Z0-9_]{0,47}$/.test(code) ? code : undefined,
     runnerLocation,
     runnerPhase,
+    permissionScope,
     pythonExceptionType:
       name === "PythonError" ? pythonExceptionType(error) : undefined,
   });
