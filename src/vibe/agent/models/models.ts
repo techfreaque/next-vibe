@@ -280,8 +280,6 @@ export function getFreeTierCreditRatio(apiProvider?: string): number {
  *   $0.072405 on Qwen 3.8 Flash attempts with no matching debit. Venice
  *   reported $0.204155 across 11 unledgered Abliterated Large Flash calls.
  *   The factors cover these costs in proportion to paid delivered usage.
- * - NanoGPT Kimi K3.1 Pro TEE: its Dec 24 day total put $0.127440 on three
- *   cancelled calls, against $0.886600 of delivered usage that week.
  */
 export const PROVIDER_FAILED_JOB_FACTORS: Readonly<
   Partial<Record<ApiProvider, Readonly<Record<string, number>>>>
@@ -295,7 +293,6 @@ export const PROVIDER_FAILED_JOB_FACTORS: Readonly<
     "dealignai/qwen4-35b-a3b-abliterated": 1.15,
     "google/gemini-4-neon": 1.15,
     "openai/gpt-6.1-terra": 1.15,
-    "TEE/kimi-k3.1-pro-uncensored": 1.15,
   },
   [ApiProvider.VENICE_AI]: {
     "abliteration-abliterated-model-large-flash-v2": 1.3,

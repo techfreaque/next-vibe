@@ -330,7 +330,6 @@ describe("chat route paid margin after unsuccessful attempts", () => {
     [ChatModelId.QWEN4_DEALIGNAI, ApiProvider.NANO_GPT, 0.647606, 0.07679013],
     [ChatModelId.QWEN_3_8_FLASH, ApiProvider.OPENROUTER, 0.545893, 0.072404716],
     [ChatModelId.ABLITERATED_LARGE_FLASH_V2, ApiProvider.VENICE_AI, 0.789674, 0.20415475],
-    [ChatModelId.KIMI_K3_1_PRO_UNCENSORED_TEE, ApiProvider.NANO_GPT, 0.8866, 0.12744],
   ] as const)("covers absorbed costs for %s on %s", (modelId, provider, delivered, absorbed) => {
     const route = chatModelOptionsPool.find(
       (option) => option.id === modelId && option.apiProvider === provider,
