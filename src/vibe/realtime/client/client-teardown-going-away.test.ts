@@ -1,0 +1,138 @@
+import { expect, it, jest, spyOn } from "bun:test";
+
+import { OperationalOutcome } from "../../logger/operational-outcomes";
+import type { EndpointLogger } from "../../logger/types";
+
+class GoingAwaySocket extends EventTarget {
+  static readonly CONNECTING = 0;
+  static readonly OPEN = 1;
+  static readonly CLOSING = 2;
+  static readonly CLOSED = 3;
+  static readonly sockets: GoingAwaySocket[] = [];
+  readyState = 0;
+
+  constructor(readonly url: string) {
+    super();
+    GoingAwaySocket.sockets.push(this);
+  }
+
+  send(): void {
+    // no-op
+  }
+
+  close(): void {
+    this.readyState = 2;
+  }
+
+  open(): void {
+    this.readyState = 1;
+    this.dispatchEvent(new Event("open"));
+  }
+
+  frame(data: string): void {
+    this.dispatchEvent(Object.assign(new Event("message"), { data }));
+  }
+
+  drop(code: number, reason: string, wasClean = true): void {
+    this.readyState = 3;
+    this.dispatchEvent(
+      Object.assign(new Event("close"), { code, reason, wasClean }),
+    );
+  }
+}
+
+it("classifies a clean 1001 Going Away close right before pagehide as WS_CLOSED_ON_UNLOAD", async () => {
+  const originalSocket = globalThis.WebSocket;
+  const fakeWindow = Object.assign(new EventTarget(), {
+    location: { protocol: "https:", host: "example.com" },
+  });
+  const fakeDocument = Object.assign(new EventTarget(), {
+    visibilityState: "visible",
+  });
+  const onlineDescriptor = Object.getOwnPropertyDescriptor(navigator, "onLine");
+  const infos: string[] = [];
+  const errors: string[] = [];
+  const logger: EndpointLogger = {
+    isDebugEnabled: false,
+    debug: () => undefined,
+    info: (message) => {
+      infos.push(message);
+    },
+    warn: () => undefined,
+    vibe: () => undefined,
+    error: (message) => {
+      errors.push(message);
+    },
+  };
+  jest.useFakeTimers();
+  const baseDateNow = Date.now;
+  let offsetMs = 0;
+  const dateNowSpy = spyOn(Date, "now").mockImplementation(
+    () => baseDateNow() + offsetMs,
+  );
+  Object.defineProperty(globalThis, "window", {
+    configurable: true,
+    value: fakeWindow,
+  });
+  Object.defineProperty(globalThis, "document", {
+    configurable: true,
+    value: fakeDocument,
+  });
+  Object.defineProperty(globalThis, "WebSocket", {
+    configurable: true,
+    value: GoingAwaySocket,
+  });
+  Object.defineProperty(navigator, "onLine", {
+    configurable: true,
+    value: true,
+  });
+  try {
+    const { subscribeToChannel } = await import("./client");
+    subscribeToChannel<{ payload: { reply?: string } }>(
+      "thread",
+      "__event__",
+      () => undefined,
+      "en-US",
+      logger,
+    );
+    const socket = GoingAwaySocket.sockets[0];
+    socket?.open();
+    socket?.frame(
+      JSON.stringify({
+        type: "subscribed",
+        channel: "thread",
+        cursor: 1,
+        complete: true,
+      }),
+    );
+    jest.advanceTimersByTime(30_000);
+    // Firefox sends a clean 1001 Going Away ~150 ms before pagehide (prod MCWjWm6o03IdaTI5).
+    socket?.drop(1001, "", true);
+    offsetMs += 150;
+    fakeWindow.dispatchEvent(
+      Object.assign(new Event("pagehide"), { persisted: false }),
+    );
+    expect(errors).toEqual([]);
+    expect(infos).toContain(OperationalOutcome.WS_CLOSED_ON_UNLOAD);
+  } finally {
+    dateNowSpy.mockRestore();
+    jest.useRealTimers();
+    Object.defineProperty(globalThis, "WebSocket", {
+      configurable: true,
+      value: originalSocket,
+    });
+    Object.defineProperty(globalThis, "window", {
+      configurable: true,
+      value: undefined,
+    });
+    Object.defineProperty(globalThis, "document", {
+      configurable: true,
+      value: undefined,
+    });
+    Object.defineProperty(
+      navigator,
+      "onLine",
+      onlineDescriptor ?? { configurable: true, value: undefined },
+    );
+  }
+});

@@ -1631,6 +1631,31 @@ function reportDrop(
   if (
     dropReportTrigger === "pagehide" &&
     pendingDrop !== null &&
+    pendingDrop.connectedForMs !== null &&
+    pendingDrop.online &&
+    !pendingDrop.sawOfflineDuringDrop &&
+    dropReconnectCount === 0 &&
+    failedHandshakesDuringDrop === 0 &&
+    ((transportMode === "event-stream" &&
+      (pendingDrop.reason === "event-stream-read-failed:TypeError" ||
+        pendingDrop.reason === "event-stream-read-failed:AbortError")) ||
+      (pendingDrop.wasClean && pendingDrop.code === 1001)) &&
+    pageLifecycle().lifecycleCause({
+      startedAt: pendingDrop.closedAtMs,
+      failedAt: pendingDrop.closedAtMs,
+    })?.reason === "teardown"
+  ) {
+    // The browser tore down an open realtime connection right before
+    // dispatching pagehide: Chromium/WebKit reject the streaming GET body with
+    // TypeError/AbortError 1-20 ms before pagehide (prod VU0sKgSl7Ak0Lh7s,
+    // L8Y-HbrfLLMjhvfl on r1226b 0eaca68d41), and Firefox sends a clean 1001
+    // Going Away frame ~150 ms before pagehide (prod MCWjWm6o03IdaTI5).
+    logger.info(OperationalOutcome.WS_CLOSED_ON_UNLOAD, evidence);
+    return;
+  }
+  if (
+    dropReportTrigger === "pagehide" &&
+    pendingDrop !== null &&
     (pendingDrop.sawOfflineDuringDrop || !pendingDrop.online) &&
     dropDeadlineElapsedMs(disconnectedAt, reportedAt) < DROP_REPORT_AFTER_MS
   ) {
