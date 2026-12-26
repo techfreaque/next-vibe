@@ -388,6 +388,8 @@ export const translations: typeof enTranslations = {
     suppressionUnavailable:
       "La lista condivisa di esclusione non è disponibile.",
     suppressedRecipient: "Il destinatario è nella lista di esclusione.",
+    neverContactRecipient:
+      "Questo indirizzo è nella lista dei contatti vietati. Non è stato inviato nulla.",
     unauthorized: {
       title: "Non autorizzato",
       description: "Autenticazione richiesta",

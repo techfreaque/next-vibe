@@ -384,6 +384,8 @@ export const translations: typeof enTranslations = {
     suppressionUnavailable:
       "Die gemeinsame Sperrliste ist derzeit nicht verfügbar.",
     suppressedRecipient: "Die Empfängeradresse steht auf der Sperrliste.",
+    neverContactRecipient:
+      "Diese Adresse steht auf der Nie-kontaktieren-Liste. Es wurde nichts gesendet.",
     unauthorized: {
       title: "Nicht autorisiert",
       description: "Authentifizierung erforderlich",

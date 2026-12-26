@@ -375,6 +375,8 @@ export const translations = {
       "The inbox IDs have changed. Refresh the inbox and use its current IDs.",
     suppressionUnavailable: "The shared do-not-contact list is unavailable.",
     suppressedRecipient: "The recipient is on the do-not-contact list.",
+    neverContactRecipient:
+      "This address is on the never-contact list. Nothing was sent.",
     unauthorized: {
       title: "Unauthorized",
       description: "Authentication required",

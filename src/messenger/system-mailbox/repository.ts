@@ -46,6 +46,7 @@ import {
 } from "../accounts/enum";
 import { emails } from "../messages/db";
 import { MessageStatus, MessageType } from "../messages/enum";
+import { hasNeverContactRecipient } from "../never-contact";
 import {
   EmailImapAuthMethod,
   EmailSecurityType,
@@ -507,6 +508,13 @@ export class SystemMailboxRepository {
     t: SystemMailboxT,
   ): Promise<ResponseType<SystemMailboxSendResult>> {
     const deps = SystemMailboxRepository.deps;
+    if (hasNeverContactRecipient(input.to)) {
+      logger.warn("Mail refused: recipient is on the never-contact list");
+      return fail({
+        message: t("errors.neverContactRecipient"),
+        errorType: ErrorResponseTypes.FORBIDDEN,
+      });
+    }
     try {
       // Rate guard: hard cap per rolling hour, counted from persisted sends.
       const now = deps.now();

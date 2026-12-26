@@ -380,6 +380,8 @@ export const translations: typeof enTranslations = {
       "Identyfikatory skrzynki się zmieniły. Odśwież listę i użyj aktualnych UID.",
     suppressionUnavailable: "Wspólna lista blokad jest niedostępna.",
     suppressedRecipient: "Odbiorca jest na liście blokad.",
+    neverContactRecipient:
+      "Ten adres jest na liście zakazu kontaktu. Nic nie wysłano.",
     unauthorized: {
       title: "Brak autoryzacji",
       description: "Wymagane uwierzytelnienie",

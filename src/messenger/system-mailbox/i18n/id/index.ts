@@ -384,6 +384,8 @@ export const translations: typeof enTranslations = {
       "ID kotak masuk telah berubah. Muat ulang kotak masuk, lalu gunakan ID terbaru.",
     suppressionUnavailable: "Daftar larangan kontak bersama tidak tersedia.",
     suppressedRecipient: "Penerima ada dalam daftar larangan kontak.",
+    neverContactRecipient:
+      "Alamat ini ada di daftar jangan-hubungi. Tidak ada yang terkirim.",
     unauthorized: {
       title: "Perlu masuk",
       description: "Perlu autentikasi",

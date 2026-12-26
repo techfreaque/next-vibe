@@ -3,6 +3,8 @@
  * transport + rate guard) and the daily report composer. No network, no DB.
  */
 
+import { createHash } from "node:crypto";
+
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
@@ -10,6 +12,8 @@ import { hasReportedHttpRefusal } from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { describe, expect, it, vi } from "vitest";
 
+import { messengerEnv } from "../env";
+import { hasNeverContactRecipient } from "../never-contact";
 import type { MessengerAccount } from "../accounts/db";
 import { composeMessage, isValidRecipient } from "./compose";
 import type { SystemMailboxEnvValues } from "./config";
@@ -544,5 +548,44 @@ describe("system-mailbox send body", () => {
       sendDefinition.POST.requestSchema.safeParse({ ...base, body: " \n" })
         .success,
     ).toBe(false);
+  });
+});
+
+describe("never-contact list", () => {
+  const blocked = "blocked@example.com";
+
+  it("refuses a listed address in the mailbox send path before sending", async () => {
+    messengerEnv.MAIL_NEVER_CONTACT = `Other@example.com, ${blocked}`;
+    try {
+      const calls: Calls = { sent: [], appended: 0, recorded: 0 };
+      SystemMailboxRepository.deps = makeDeps({ sentLastHour: 0 }, calls);
+      const result = await SystemMailboxRepository.send(
+        { to: blocked.toUpperCase(), subject: "Hi", text: "Body" },
+        undefined,
+        logger,
+        t,
+      );
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(result.errorType).toBe(ErrorResponseTypes.FORBIDDEN);
+        expect(result.message).toBe(t("errors.neverContactRecipient"));
+      }
+      expect(calls.sent).toEqual([]);
+      expect(calls.recorded).toBe(0);
+    } finally {
+      messengerEnv.MAIL_NEVER_CONTACT = undefined;
+    }
+  });
+
+  it("matches sha256 digests and cc fields, and ignores unlisted addresses", () => {
+    const digest = createHash("sha256").update(blocked).digest("hex");
+    messengerEnv.MAIL_NEVER_CONTACT = digest;
+    try {
+      expect(hasNeverContactRecipient(blocked)).toBe(true);
+      expect(hasNeverContactRecipient("x@example.com", `A <${blocked}>`)).toBe(true);
+      expect(hasNeverContactRecipient("x@example.com")).toBe(false);
+    } finally {
+      messengerEnv.MAIL_NEVER_CONTACT = undefined;
+    }
   });
 });

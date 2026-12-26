@@ -47,6 +47,10 @@ import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { contactPartners } from "@/contacts/db";
+import {
+  hasNeverContactRecipient,
+  neverContactMessage,
+} from "@/messenger/never-contact";
 import { buildReplyHeaders } from "@/messenger/system-mailbox/mail-content";
 import { projectTasks } from "@/projects/db";
 
@@ -1142,6 +1146,21 @@ export class SupportTicketRepository {
         return notFound(t, urlPathParams.ticketId);
       }
       const kind = data.kind;
+      if (
+        kind === TicketReplyKind.REPLY &&
+        hasNeverContactRecipient(contact.email)
+      ) {
+        logger.warn(
+          "Ticket reply refused: requester is on the never-contact list",
+          {
+            ticketId: urlPathParams.ticketId,
+          },
+        );
+        return fail({
+          message: neverContactMessage(contact.locale ?? defaultLocale),
+          errorType: ErrorResponseTypes.FORBIDDEN,
+        });
+      }
       const nextStatus: TicketStatus =
         data.status ??
         (kind === TicketReplyKind.REPLY

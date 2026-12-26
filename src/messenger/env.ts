@@ -13,6 +13,13 @@ export const {
   schema: messengerEnvSchema,
   examples: messengerEnvExamples,
 } = defineEnv({
+  MAIL_NEVER_CONTACT: {
+    schema: z.string().optional(),
+    example: "person@example.com",
+    comment:
+      "Addresses no platform or ops mail may ever be sent to (comma or space separated). Plain addresses or lowercase sha256 hex digests of them. Refused in the shared SMTP layer and the system mailbox, so no sender can bypass it.",
+    commented: true,
+  },
   EMAIL_FROM_EMAIL: {
     schema: z.email().optional(),
     example: "noreply@example.com",

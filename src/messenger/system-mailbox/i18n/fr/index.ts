@@ -384,6 +384,8 @@ export const translations: typeof enTranslations = {
       "Les identifiants de la boîte ont changé. Actualisez la liste et utilisez les UID actuels.",
     suppressionUnavailable: "La liste d’exclusion commune est indisponible.",
     suppressedRecipient: "Le destinataire figure sur la liste d’exclusion.",
+    neverContactRecipient:
+      "Cette adresse figure sur la liste de contact interdit. Rien n’a été envoyé.",
     unauthorized: {
       title: "Non autorisé",
       description: "Authentification requise",

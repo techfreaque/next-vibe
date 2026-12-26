@@ -385,6 +385,8 @@ export const translations: typeof enTranslations = {
     suppressionUnavailable:
       "Spoločný zoznam blokovaných kontaktov nie je dostupný.",
     suppressedRecipient: "Príjemca je na zozname blokovaných kontaktov.",
+    neverContactRecipient:
+      "Táto adresa je na zozname zákazu kontaktu. Nič sa neodoslalo.",
     unauthorized: {
       title: "Vyžaduje sa prihlásenie",
       description: "Vyžaduje sa prihlásenie",

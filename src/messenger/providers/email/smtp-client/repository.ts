@@ -33,6 +33,11 @@ import type { SendMailOptions, Transporter } from "nodemailer";
 import { createTransport } from "nodemailer";
 import type SMTPTransport from "nodemailer/lib/smtp-transport";
 
+import {
+  hasNeverContactRecipient,
+  neverContactMessage,
+} from "@/messenger/never-contact";
+
 import type { MessengerAccount } from "../../../accounts/db";
 import { messengerAccounts } from "../../../accounts/db";
 import type { CampaignTypeValue } from "../../../accounts/enum";
@@ -267,6 +272,14 @@ export class SmtpRepository {
     logger: EndpointLogger,
     observe?: SubmissionObserver,
   ): Promise<ResponseType<SmtpSendResult>> {
+    if (hasNeverContactRecipient(data.to, data.ccEmail)) {
+      observe?.({ kind: "definite", phase: "pre-submit", retryable: false });
+      logger.warn("Mail refused: recipient is on the never-contact list");
+      return fail({
+        message: neverContactMessage(),
+        errorType: ErrorResponseTypes.FORBIDDEN,
+      });
+    }
     try {
       logger.info("Sending email via SMTP service", {
         userId: user.id,

@@ -366,6 +366,7 @@ export const translations: typeof enTranslations = {
     staleInbox: "इनबॉक्स के ID बदल गए हैं। सूची रीफ़्रेश करें और मौजूदा UID इस्तेमाल करें।",
     suppressionUnavailable: "साझा संपर्क-निषेध सूची उपलब्ध नहीं है।",
     suppressedRecipient: "प्राप्तकर्ता संपर्क-निषेध सूची में है।",
+    neverContactRecipient: "यह पता कभी-संपर्क-न-करें सूची में है। कुछ भेजा नहीं गया।",
     unauthorized: {
       title: "अनधिकृत",
       description: "लॉगिन ज़रूरी है",

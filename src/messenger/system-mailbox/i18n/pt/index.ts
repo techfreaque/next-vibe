@@ -386,6 +386,8 @@ export const translations: typeof enTranslations = {
     suppressionUnavailable:
       "A lista compartilhada de bloqueio de contato está indisponível.",
     suppressedRecipient: "O destinatário está na lista de bloqueio de contato.",
+    neverContactRecipient:
+      "Este endereço está na lista de nunca contatar. Nada foi enviado.",
     unauthorized: {
       title: "Acesso não autorizado",
       description: "Autenticação obrigatória",
