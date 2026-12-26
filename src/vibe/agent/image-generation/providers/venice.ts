@@ -52,7 +52,6 @@ import {
   VENICE_EDIT_REFERENCE_MAX_PIXELS,
   VENICE_GENERATION_PROMPT_LIMIT,
 } from "../venice-limits";
-import { padReferenceForQwenEdit } from "./venice-reference-shape";
 
 /**
  * Venice.ai image generation via its OpenAI-compatible endpoint.
@@ -101,8 +100,6 @@ export type VeniceImageResponseEvidence = {
     width: number | null;
     height: number | null;
     outputBytes: number;
-    /** The copy sent to Venice was padded to this size (Qwen Edit shape). */
-    paddedTo?: { width: number; height: number };
   };
 };
 
@@ -860,26 +857,10 @@ async function editWithVenice(params: {
       });
     }
 
-    // Qwen Edit blacks out tall (and wide) references: send a copy padded
-    // to 2:3 / 3:2 (venice-reference-shape.ts). An explicit ratio is the
-    // user's choice and stays as sent.
+    // The reference goes out in the user's own shape. Venice's black edit
+    // frame does not depend on it: it came back for square, 3:2 and tall
+    // references alike, while tall ones also edit fine (prod 2026-12).
     const userReferenceBytes = Buffer.byteLength(refBase64, "base64");
-    const paddedReference =
-      providerModel === "qwen-edit-uncensored" && aspectRatio === undefined
-        ? await padReferenceForQwenEdit(Buffer.from(refBase64, "base64"))
-        : null;
-    if (paddedReference) {
-      refBase64 = paddedReference.bytes.toString("base64");
-      referenceMimeType = "image/png";
-      logger.debug("[Venice Images] Padded a tall or wide edit reference", {
-        model: providerModel,
-        originalWidth: paddedReference.original.width,
-        originalHeight: paddedReference.original.height,
-        sentWidth: paddedReference.sent.width,
-        sentHeight: paddedReference.sent.height,
-      });
-    }
-
     phase = "edit-headers";
     let editRequestStartedAt = performance.now();
     const sendEdit = (image: string): Promise<Response> =>
@@ -1062,7 +1043,6 @@ async function editWithVenice(params: {
           width: referenceDimensions?.width ?? null,
           height: referenceDimensions?.height ?? null,
           outputBytes: outArrayBuf.byteLength,
-          ...(paddedReference && { paddedTo: paddedReference.sent }),
         },
       },
     });

@@ -147,22 +147,20 @@ it("sends an explicitly requested edit ratio and leaves the source ratio automat
   }
 });
 
-it("sends Qwen Edit a tall reference padded to 2:3 and keeps the user's ratio when set", async () => {
-  // Prod 2026-12-18 hK2O: a 1080x2400 reference came back all black.
+it("sends Qwen Edit a tall reference byte for byte in its own shape", async () => {
   const source = await sharp({
     create: { width: 108, height: 240, channels: 3, background: "#2b6ec6" },
   })
     .png()
     .toBuffer();
   for (const aspectRatio of [undefined, "9:16"]) {
-    let sentSize: [number | undefined, number | undefined] = [0, 0];
+    let sent = "";
     const handler = async (
       _input: RequestInfo | URL,
       init?: RequestInit,
     ): Promise<Response> => {
       const body: { image: string } = JSON.parse(String(init?.body));
-      const meta = await sharp(Buffer.from(body.image, "base64")).metadata();
-      sentSize = [meta.width, meta.height];
+      sent = body.image;
       return new Response(new Uint8Array([1]), {
         headers: { "content-type": "image/webp" },
       });
@@ -178,20 +176,12 @@ it("sends Qwen Edit a tall reference padded to 2:3 and keeps the user's ratio wh
       logger: createEndpointLogger(false, "en-US"),
     });
     assert(result.success);
-    if (aspectRatio === undefined) {
-      expect(sentSize).toEqual([160, 240]);
-      expect(result.data.veniceResponseEvidence.editReference).toMatchObject({
-        width: 108,
-        height: 240,
-        decodedBytes: source.byteLength,
-        paddedTo: { width: 160, height: 240 },
-      });
-    } else {
-      expect(sentSize).toEqual([108, 240]);
-      expect(
-        result.data.veniceResponseEvidence.editReference?.paddedTo,
-      ).toBeUndefined();
-    }
+    expect(sent).toBe(source.toString("base64"));
+    expect(result.data.veniceResponseEvidence.editReference).toMatchObject({
+      width: 108,
+      height: 240,
+      decodedBytes: source.byteLength,
+    });
   }
 });
 
