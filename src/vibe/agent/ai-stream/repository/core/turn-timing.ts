@@ -64,6 +64,11 @@ type AccessStage =
   | "queueAdmission"
   | "remoteEventContext"
   | "incognitoHistoryAccess";
+export type ModelCreditStage =
+  | "fixtureReplay"
+  | "quotaPromptHistory"
+  | "creditValidation";
+
 type ThreadPreparationTiming = {
   operationMs: number;
   ensureThreadMs: number;
@@ -710,6 +715,9 @@ function createsAssistantWithContent(
 export class TurnTiming {
   private readonly phases: TurnTimingMetadata["phases"] = {};
   private readonly accessStages: Partial<Record<AccessStage, number>> = {};
+  private readonly modelCreditStages: Partial<
+    Record<ModelCreditStage, number>
+  > = {};
   private readonly activePhases = new Map<Phase, number>();
   private readonly steps: Step[] = [];
   /**
@@ -860,6 +868,11 @@ export class TurnTiming {
       this.accessStages[stage] =
         (this.accessStages[stage] ?? 0) + Math.round(performance.now() - start);
     }
+  }
+
+  recordModelCreditStage(stage: ModelCreditStage, elapsedMs: number): void {
+    this.modelCreditStages[stage] =
+      (this.modelCreditStages[stage] ?? 0) + Math.round(elapsedMs);
   }
 
   startStep(index: number): void {
@@ -2709,6 +2722,8 @@ export class TurnTiming {
         slowStepIndex,
         slowAttemptIndex,
         accessStages: slowPhase === "access" ? this.accessStages : undefined,
+        modelCreditStages:
+          slowPhase === "modelAndCredits" ? this.modelCreditStages : undefined,
         threadPreparation:
           slowPhase === "threadAndUserMessage"
             ? this.threadPreparation

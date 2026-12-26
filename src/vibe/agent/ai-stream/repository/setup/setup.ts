@@ -1185,6 +1185,8 @@ async function prepareAiStream(
     aiStreamT,
     availability,
     onCreditRefusal: params.onCreditRefusal,
+    reportStage: (stage, elapsedMs) =>
+      timing.recordModelCreditStage(stage, elapsedMs),
     toolExecutionContext: threadFixtureContext,
   });
   endModelAndCredits();

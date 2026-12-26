@@ -332,6 +332,43 @@ it("counts a system prompt build that waited on the embedding API, with its stag
   }
 });
 
+it("names work within a slow model and credit preparation phase", () => {
+  let now = 0;
+  const clock = spyOn(performance, "now").mockImplementation(() => now);
+  try {
+    const timing = new TurnTiming(now);
+    const end = timing.phase("modelAndCredits");
+    timing.recordModelCreditStage("fixtureReplay", 7);
+    timing.recordModelCreditStage("fixtureReplay", 13);
+    timing.recordModelCreditStage("quotaPromptHistory", 32);
+    timing.recordModelCreditStage("creditValidation", 21_370);
+    now = 21_430;
+    end();
+    const warn = mock<typeof logger.warn>();
+    timing.log(
+      { ...logger, warn },
+      ChatModelId.GLM_5_3_UNCENSORED,
+      "openuncensored",
+      "run-fixture",
+    );
+    expect(warn).toHaveBeenCalledWith(
+      "[AI Stream] Slow turn phase",
+      expect.objectContaining({
+        slowPhase: "modelAndCredits",
+        slowTurnTiming: expect.objectContaining({
+          modelCreditStages: {
+            fixtureReplay: 20,
+            quotaPromptHistory: 32,
+            creditValidation: 21_370,
+          },
+        }),
+      }),
+    );
+  } finally {
+    clock.mockRestore();
+  }
+});
+
 it("keeps receipts for repeated compactions on the same slow turn", () => {
   let now = 0;
   const clock = spyOn(performance, "now").mockImplementation(() => now);

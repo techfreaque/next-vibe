@@ -58,6 +58,7 @@ import {
   type SetupCreditRefusal,
 } from "../core/credit-validator-handler";
 import { modelDownMessage } from "../core/route-refusal-failover";
+import type { ModelCreditStage } from "../core/turn-timing";
 
 /**
  * Prompt tokens of the thread's latest answer: the context the next turn
@@ -200,6 +201,7 @@ export async function runModelCreditPhase(params: {
   aiStreamT: AiStreamT;
   availability: AgentEnvAvailability;
   onCreditRefusal: (evidence: SetupCreditRefusal) => void;
+  reportStage?: (stage: ModelCreditStage, elapsedMs: number) => void;
   toolExecutionContext?: Pick<
     ToolExecutionContext,
     "fixtureScopeId" | "threadId" | "parentThreadId"
@@ -220,6 +222,21 @@ export async function runModelCreditPhase(params: {
     onCreditRefusal,
     toolExecutionContext,
   } = params;
+  async function measure<T>(
+    stage: ModelCreditStage,
+    work: () => Promise<T>,
+  ): Promise<T> {
+    const startedAt = performance.now();
+    try {
+      return await work();
+    } finally {
+      params.reportStage?.(stage, performance.now() - startedAt);
+    }
+  }
+  const checkFixtureReplay = (): Promise<boolean> =>
+    measure("fixtureReplay", () =>
+      hasActiveFixtureReplay(toolExecutionContext),
+    );
 
   if (!userId && !leadId && !isIncognito) {
     logger.error("User has neither userId nor leadId", {
@@ -254,7 +271,7 @@ export async function runModelCreditPhase(params: {
     availability,
     skipsImageRoute,
   );
-  const fixtureReplay = await hasActiveFixtureReplay(toolExecutionContext);
+  const fixtureReplay = await checkFixtureReplay();
   // Context size of the turn for the plan quota's reserve guard: read only
   // while a plan route could lead at all.
   const quotaPromptTokens =
@@ -262,7 +279,9 @@ export async function runModelCreditPhase(params: {
     coreEnv.NODE_ENV === Environment.TEST ||
     !isProviderQuotaOpen(ApiProvider.GAB_AI)
       ? null
-      : await lastThreadPromptTokens(data.threadId, logger);
+      : await measure("quotaPromptHistory", () =>
+          lastThreadPromptTokens(data.threadId, logger),
+        );
   // A plan route whose balance cannot cover its authorization is a certain
   // refusal: passed over like a stalled route (quota-routes.ts).
   const isRouteSkipped = (option: ChatModelOption): boolean =>
@@ -372,10 +391,7 @@ export async function runModelCreditPhase(params: {
     });
   }
 
-  if (
-    providerKeyMissing &&
-    !(await hasActiveFixtureReplay(toolExecutionContext))
-  ) {
+  if (providerKeyMissing && !(await checkFixtureReplay())) {
     logger.warn("AI provider API key not configured", { model: data.model });
     return fail({
       message: aiStreamT("route.errors.invalidRequestData", {
@@ -419,17 +435,19 @@ export async function runModelCreditPhase(params: {
     });
   }
 
-  const creditValidation = await CreditValidatorHandler.validateCredits({
-    user,
-    ipAddress,
-    modelInfo: modelConfig,
-    locale,
-    logger,
-    t: aiStreamT,
-    onCreditRefusal,
-    executionLoad:
-      relayReceiver || params.inboundRemoteLoad ? "inbound-remote" : "local",
-  });
+  const creditValidation = await measure("creditValidation", () =>
+    CreditValidatorHandler.validateCredits({
+      user,
+      ipAddress,
+      modelInfo: modelConfig,
+      locale,
+      logger,
+      t: aiStreamT,
+      onCreditRefusal,
+      executionLoad:
+        relayReceiver || params.inboundRemoteLoad ? "inbound-remote" : "local",
+    }),
+  );
   if (!creditValidation.success) {
     return creditValidation;
   }
@@ -470,7 +488,7 @@ export async function runModelCreditPhase(params: {
     failoverProviders.includes(nextRoute.apiProvider) &&
     !isRouteStalled(nextRoute, undefined, stallRequester) &&
     (getMissingProviderKeyMessage(nextRoute) === null ||
-      (await hasActiveFixtureReplay(toolExecutionContext)))
+      (await checkFixtureReplay()))
       ? nextRoute
       : undefined;
 
