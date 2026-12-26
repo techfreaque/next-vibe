@@ -598,8 +598,6 @@ export const translations: typeof enTranslations = {
       "Model mengakhiri giliran ini setelah menjalankan alat. Pilih Lanjutkan untuk memulai giliran baru dengan hasil yang tersimpan.",
     streamInterrupted:
       "Pembuatan respons dihentikan. Bagian yang sudah dihasilkan tersimpan.",
-    repetitionLoop:
-      "Dihentikan: model macet dan terus mengulang hal yang sama. Jawaban sampai titik itu tersimpan.",
     billingFailed:
       "Respons terhenti karena kami gagal memotong kredit. Data tetap tersimpan. Tunggu sebentar, lalu kirim ulang pesan.",
     budgetExceeded:
@@ -614,16 +612,10 @@ export const translations: typeof enTranslations = {
     turnCreditLimit:
       "AI berhenti sementara: jawaban ini sudah memakai {{used}} kredit (batas: {{limit}}). Ketik “lanjutkan” untuk menyambung dari langkah terakhir.",
     raiseTurnCreditLimit: "Ubah batas kredit di Pengaturan obrolan",
-    repeatedToolCall:
-      "AI berhenti sementara: ia memanggil “{{tool}}” {{count}} kali dengan input yang sama dan selalu mendapat hasil yang sama. Ketik “lanjutkan” agar ia mencoba cara lain, atau beri tahu apa yang harus dilakukan.",
-    repeatedToolCalls:
-      "AI berhenti sementara: ia mengulang {{count}} panggilan alat sebelumnya dengan input yang sama dan mendapat hasil yang sama lagi. Ketik “lanjutkan” agar ia mencoba cara lain, atau beri tahu apa yang harus dilakukan.",
     truncatedToolCall:
       "AI berhenti sementara: panggilan “{{tool}}” terpotong dua kali berturut-turut di batas output model, jadi tidak ada yang tersimpan. Ketik “lanjutkan” agar ia menulisnya dalam bagian-bagian yang lebih kecil.",
     unavailableNextStep:
       "AI berhenti sebelum langkah berikutnya: pemeriksaan kredit belum selesai. Tidak ada yang hilang. Ketik “lanjutkan” untuk melanjutkan dari titik terakhir.",
-    announcedAction:
-      "AI mengumumkan langkah berikutnya lalu berhenti tanpa melakukannya. Tidak ada yang hilang. Ketik “lanjutkan” dan ia meneruskan.",
   },
   errors: {
     toolExecutionError: "Alat gagal berjalan dengan semestinya. Coba lagi.",

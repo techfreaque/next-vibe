@@ -75,9 +75,9 @@ export const translations: typeof enTranslations = {
   },
   runaway: {
     title: "Quando o modelo desanda no meio da resposta",
-    p1: "Em 23 de dezembro, o Travis relatou uma resposta que tinha virado um monte de palavras soltas e parecidas, sem nenhuma frase. Criamos uma checagem que corta esse tipo de resposta e guarda a parte boa.",
-    p2: "Na manhã seguinte, um modelo repetiu um único caractere cerca de 12.000 vezes. A checagem nova só olhava palavras e teria deixado passar. Criamos outra. As duas estão no ar desde 24 de dezembro.",
-    p3: "Isso limita o estrago, mas não cura. A gente ainda não sabe por que o modelo desanda assim.",
+    p1: "Em 23 de dezembro, o Travis relatou uma resposta que tinha virado um monte de palavras soltas e parecidas, sem nenhuma frase. Criamos uma checagem que cortava esse tipo de resposta e guardava a parte boa.",
+    p2: "Na manhã seguinte, um modelo repetiu um único caractere cerca de 12.000 vezes. A checagem nova só olhava palavras e teria deixado passar. Criamos outra.",
+    p3: "Em 26 de dezembro, tiramos as duas. Nenhuma checagem separa com certeza uma resposta quebrada de uma só diferente, e cortar não cura nada. Agora estamos trabalhando nas causas. Ainda não sabemos todos os motivos que fazem um modelo desandar assim.",
   },
   small: {
     title: "As pequenas também contam",

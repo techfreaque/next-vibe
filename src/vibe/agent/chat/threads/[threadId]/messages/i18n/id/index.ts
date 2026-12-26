@@ -105,10 +105,6 @@ export const translations: typeof enTranslations = {
     label: "Pembuatan respons terhenti",
     hint: "Sebagian respons tersimpan. Kirim pesan baru untuk melanjutkan.",
   },
-  repetitionLoop: {
-    label: "Dihentikan: model terus mengulang kalimat yang sama",
-    hint: "Jawaban sampai titik itu tersimpan. Coba lagi atau kirim pesan baru.",
-  },
   contentFiltered: {
     label: "Filter konten penyedia",
   },

@@ -106,10 +106,6 @@ export const translations: typeof enTranslations = {
     label: "Generowanie zatrzymane",
     hint: "Częściowa odpowiedź zapisana. Wyślij nową wiadomość, aby kontynuować.",
   },
-  repetitionLoop: {
-    label: "Zatrzymano: model zaczął się powtarzać",
-    hint: "Odpowiedź do momentu powtórek jest zapisana. Spróbuj ponownie albo napisz nową wiadomość.",
-  },
   contentFiltered: {
     label: "Filtr treści dostawcy",
   },

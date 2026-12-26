@@ -73,9 +73,9 @@ export const translations = {
   },
   runaway: {
     title: "When a model falls apart mid-answer",
-    p1: "On 23 December Travis reported an answer that had dissolved into loose, related words with no sentences left. We added a check that cuts an answer like that and keeps the good part before it.",
-    p2: "The next morning a model repeated one single character about 12,000 times. The new check only looked at words, so it would have missed this. We added a second one. Both have been live since 24 December.",
-    p3: "This limits the damage. It is not a cure. We still don't know why the model breaks down like that.",
+    p1: "On 23 December Travis reported an answer that had dissolved into loose, related words with no sentences left. We added a check that cut an answer like that and kept the good part before it.",
+    p2: "The next morning a model repeated one single character about 12,000 times. The new check only looked at words, so it would have missed this. We added a second one.",
+    p3: "On 26 December we took both out again. No check can reliably tell a broken answer from an unusual one, and cutting it off cures nothing. We are working on the causes now. We still don't know every reason why a model breaks down like that.",
   },
   small: {
     title: "The small ones count too",

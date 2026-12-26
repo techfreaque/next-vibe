@@ -687,8 +687,6 @@ export const translations: typeof enTranslations = {
       "Das Modell hat den Durchlauf nach den Werkzeugaufrufen beendet. Mit „Weiter“ startest du einen neuen Durchlauf mit den gespeicherten Ergebnissen.",
     streamInterrupted:
       "Generierung wurde gestoppt. Teilantwort wurde gespeichert.",
-    repetitionLoop:
-      "Gestoppt: Das Modell hat sich im Kreis gedreht und immer wieder dasselbe geschrieben. Die Antwort bis dahin ist gespeichert.",
     billingFailed:
       "Gestoppt: Die Credits für diese Antwort ließen sich nicht abbuchen. Nichts ist verloren - senden Sie Ihre Nachricht gleich noch einmal.",
     budgetExceeded:
@@ -703,16 +701,10 @@ export const translations: typeof enTranslations = {
     turnCreditLimit:
       "Die KI hat pausiert: Diese Antwort hat {{used}} Credits verbraucht (Limit: {{limit}}). Schreib „Mach weiter“, um an dieser Stelle fortzufahren.",
     raiseTurnCreditLimit: "Credit-Limit in den Chat-Einstellungen ändern",
-    repeatedToolCall:
-      "Die KI hat pausiert: Sie hat „{{tool}}“ {{count}}-mal mit derselben Eingabe aufgerufen und jedes Mal dasselbe Ergebnis bekommen. Schreib „Mach weiter“ für einen neuen Anlauf oder sag ihr, was sie tun soll.",
-    repeatedToolCalls:
-      "Die KI hat pausiert: Sie hat {{count}} frühere Werkzeugaufrufe mit derselben Eingabe wiederholt und dieselben Ergebnisse noch einmal bekommen. Schreib „Mach weiter“ für einen neuen Anlauf oder sag ihr, was sie tun soll.",
     truncatedToolCall:
       "Die KI hat pausiert: Ihr Aufruf von „{{tool}}“ ist zweimal hintereinander am Ausgabelimit des Modells abgebrochen, gespeichert wurde nichts. Schreib „Mach weiter“, dann schreibt sie in kleineren Teilen.",
     unavailableNextStep:
       "Die KI hat vor dem nächsten Schritt pausiert: Die Guthabenprüfung dafür ist nicht durchgelaufen. Nichts ist verloren gegangen. Schreib „Mach weiter“, dann geht es an derselben Stelle weiter.",
-    announcedAction:
-      "Die KI hat angekündigt, was sie als Nächstes tut, und dann aufgehört, ohne es zu tun. Nichts ist verloren gegangen. Schreib „Mach weiter“, dann macht sie dort weiter.",
   },
   modelRetiredNotice:
     "{{model}} wurde eingestellt. {{successor}} ist der Nachfolger. Dein Chatverlauf bleibt erhalten.",

@@ -75,9 +75,9 @@ export const translations: typeof enTranslations = {
   },
   runaway: {
     title: "Saat model berantakan di tengah jawaban",
-    p1: "Pada 23 Desember Travis melaporkan jawaban yang berubah menjadi deretan kata lepas yang mirip-mirip, tanpa satu kalimat pun. Kami menambahkan pemeriksaan yang memotong jawaban seperti itu dan menyimpan bagian baik sebelumnya.",
-    p2: "Keesokan paginya sebuah model mengulang satu karakter sekitar 12.000 kali. Pemeriksaan baru itu hanya melihat kata, jadi pasti lolos. Kami menambahkan satu lagi. Keduanya aktif sejak 24 Desember.",
-    p3: "Ini membatasi kerusakan, bukan menyembuhkan. Kami masih belum tahu kenapa model bisa berantakan seperti itu.",
+    p1: "Pada 23 Desember Travis melaporkan jawaban yang berubah menjadi deretan kata lepas yang mirip-mirip, tanpa satu kalimat pun. Kami menambahkan pemeriksaan yang waktu itu memotong jawaban seperti itu dan menyimpan bagian baik sebelumnya.",
+    p2: "Keesokan paginya sebuah model mengulang satu karakter sekitar 12.000 kali. Pemeriksaan baru itu hanya melihat kata, jadi pasti lolos. Kami menambahkan satu lagi.",
+    p3: "Pada 26 Desember keduanya kami cabut lagi. Tidak ada pemeriksaan yang bisa membedakan dengan pasti jawaban yang rusak dari jawaban yang sekadar tidak biasa, dan memotongnya tidak menyembuhkan apa pun. Sekarang kami mengerjakan penyebabnya. Belum semua alasan kenapa model berantakan seperti itu kami ketahui.",
   },
   small: {
     title: "Yang kecil juga penting",

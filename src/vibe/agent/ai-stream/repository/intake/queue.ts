@@ -917,8 +917,8 @@ export async function processNextQueuedMessage(
  * Turn still-queued user messages of a thread into plain user messages, in
  * place: the row, its text and its parent stay, only the queue flag goes.
  *
- * - "turn-ended": the turn they waited for was stopped (user stop, error,
- *   loop guard). Without this they stayed queued and the NEXT turn that
+ * - "turn-ended": the turn they waited for was stopped (user stop,
+ *   error). Without this they stayed queued and the NEXT turn that
  *   ended naturally, minutes later and on whatever branch was live, started
  *   an AI turn for each of them: answers to messages nobody had just sent,
  *   and the stale row re-parented under the live tip with every reply the

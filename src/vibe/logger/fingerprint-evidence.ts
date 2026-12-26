@@ -117,10 +117,6 @@ const RUN_CODE_STOPPED = "[RunCode] Run stopped";
 const COMPACTING_SUMMARIZER_RUNNING = "[Compacting] Summarizer still running";
 const COMPACTING_OUTPUT_BUDGET =
   "[Compacting] Summary reached its output budget";
-const COMPACTING_SUMMARY_LOOPED =
-  "[Compacting] Summary looped - repeated text cut";
-const COMPACTING_REASONING_LOOPED =
-  "[Compacting] Summarizer reasoning looped - request stopped";
 const MID_STREAM_COMPACTING_FAILED =
   "[MidStreamCompacting] Summary failed - continuing with the original context";
 const TASK_BUDGET_BREACH = "[TaskWatchdog] budget: ";
@@ -287,8 +283,6 @@ const PROTECTIVE_REFUND_BALANCE_WAITS = new Set([
   "Protective refund still waiting for provider balance (not_enough_balance)",
   "Protective refund waiting for provider balance: Whop not_enough_balance, case stays open and retries",
 ]);
-const MODEL_OUTPUT_LOOPED =
-  "[AI Stream] Model output looped - repeated text cut";
 const REMOTE_MEDIA_LOAD_FAILED =
   /^\[Describe(?:Image|Video|Audio)\] Remote media could not be loaded$/;
 const INLINE_MEDIA_VISION_FAILED =
@@ -540,18 +534,6 @@ function getEvidence(
       : undefined;
   }
 
-  if (
-    message === COMPACTING_SUMMARY_LOOPED ||
-    message === COMPACTING_REASONING_LOOPED
-  ) {
-    const model = field("model");
-    const apiProvider = field("apiProvider");
-    const providerModel = field("providerModel");
-    return typeof model === "string" && typeof apiProvider === "string"
-      ? [model, apiProvider, providerModel]
-      : undefined;
-  }
-
   if (message === MID_STREAM_COMPACTING_FAILED) {
     const model = field("model");
     const apiProvider = field("apiProvider");
@@ -624,24 +606,6 @@ function getEvidence(
       return undefined;
     }
     return [kind, recoveryEvidence, paymentTransactionMatched];
-  }
-
-  if (message === MODEL_OUTPUT_LOOPED) {
-    const apiProvider = field("apiProvider");
-    const providerModel = field("providerModel");
-    const kind = field("kind");
-    if (
-      typeof apiProvider !== "string" ||
-      typeof providerModel !== "string" ||
-      typeof kind !== "string"
-    ) {
-      return undefined;
-    }
-    return [
-      field("model"),
-      field("servingRoute") ?? `${apiProvider}:${providerModel}`,
-      kind,
-    ];
   }
 
   if (REMOTE_MEDIA_LOAD_FAILED.test(message)) {
@@ -2397,8 +2361,6 @@ export function fingerprintFromEvidence(
     message !== RUN_CODE_STOPPED &&
     message !== COMPACTING_SUMMARIZER_RUNNING &&
     message !== COMPACTING_OUTPUT_BUDGET &&
-    message !== COMPACTING_SUMMARY_LOOPED &&
-    message !== COMPACTING_REASONING_LOOPED &&
     message !== MID_STREAM_COMPACTING_FAILED &&
     message !== IMAGE_ROUTE_FAILOVER &&
     message !== INVALID_MODEL_TOOL_ARGS &&
@@ -2428,7 +2390,6 @@ export function fingerprintFromEvidence(
     message !== PAYMENT_REVERSAL_UNRECOVERED &&
     message !== PROTECTIVE_REFUND_WHOP_NON_OK &&
     !PROTECTIVE_REFUND_BALANCE_WAITS.has(message) &&
-    message !== MODEL_OUTPUT_LOOPED &&
     !REMOTE_MEDIA_LOAD_FAILED.test(message) &&
     !MEDIA_VISION_FAILED.test(message) &&
     message !== OPENROUTER_VIDEO_REFUSAL_COST_UNVERIFIED &&

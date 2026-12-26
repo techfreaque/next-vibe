@@ -740,7 +740,7 @@ function reportOnDelivery(
       signal.reason instanceof Error ? signal.reason : null;
     const turnEnd = {
       aborted: streamAbortController.signal.aborted,
-      // Who ended the turn (user stop, tab closed, loop stop, timeout ...):
+      // Who ended the turn (user stop, tab closed, timeout ...):
       // prod ShKryx 12-09 05:41 had aborted + endLoop and no way to tell a
       // user's stop from our own.
       abortReason:
@@ -750,14 +750,6 @@ function reportOnDelivery(
       creditBudgetStopped: ctx.creditBudgetStopped,
       turnCreditLimit: ctx.reachedTurnCreditLimit !== null,
       turnStepLimit: ctx.reachedTurnStepLimit,
-      repeatedToolCall: ctx.reachedRepeatedToolCall !== null,
-      repeatedToolCallEvidence: ctx.reachedRepeatedToolCall && {
-        toolName: loggedToolName(ctx.reachedRepeatedToolCall.toolName),
-        count: ctx.reachedRepeatedToolCall.count,
-        ...(ctx.reachedRepeatedToolCall.repeatedCalls !== undefined && {
-          repeatedCalls: ctx.reachedRepeatedToolCall.repeatedCalls,
-        }),
-      },
       endLoop: ctx.sdkStopReason === "end-loop",
       sdkStopReason: ctx.sdkStopReason,
       renameRepairsExhausted: ctx.renameRepairsExhausted,

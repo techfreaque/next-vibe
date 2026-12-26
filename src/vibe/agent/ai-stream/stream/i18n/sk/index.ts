@@ -594,8 +594,6 @@ export const translations: typeof enTranslations = {
     turnEndedAfterTools:
       "Model ukončil tento ťah po použití nástrojov. Tlačidlom „Pokračovať“ spustíš nový ťah s uloženými výsledkami.",
     streamInterrupted: "Odpoveď sa prerušila. Doterajší text sme uložili.",
-    repetitionLoop:
-      "Zastavené: model sa zacyklil a opakoval stále to isté. Odpoveď po toto miesto sme uložili.",
     billingFailed:
       "Odpoveď sa zastavila, pretože sa nepodarilo odpočítať kredity. Nič sa nestratilo. O chvíľu odošli správu znova.",
     budgetExceeded:
@@ -610,16 +608,10 @@ export const translations: typeof enTranslations = {
     turnCreditLimit:
       "AI sa pozastavila. Táto odpoveď už minula {{used}} kreditov (limit: {{limit}}). Napíš „pokračuj“, aby nadviazala tam, kde skončila.",
     raiseTurnCreditLimit: "Zmeň limit kreditov v nastaveniach četu",
-    repeatedToolCall:
-      "AI sa pozastavila: nástroj „{{tool}}“ zavolala {{count}}-krát s rovnakým vstupom a vždy dostala rovnaký výsledok. Napíš „pokračuj“, nech to skúsi inak, alebo jej povedz, čo má urobiť.",
-    repeatedToolCalls:
-      "AI sa pozastavila: zopakovala {{count}} skorších volaní nástrojov s rovnakým vstupom a znova dostala rovnaké výsledky. Napíš „pokračuj“, nech to skúsi inak, alebo jej povedz, čo má urobiť.",
     truncatedToolCall:
       "AI sa pozastavila: volanie „{{tool}}“ sa dvakrát po sebe odseklo na výstupnom limite modelu, takže sa nič neuložilo. Napíš „pokračuj“ a napíše to po menších častiach.",
     unavailableNextStep:
       "AI sa zastavila pred ďalším krokom: kontrola kreditov sa nedokončila. Nič sa nestratilo. Napíš „pokračuj“ a naviaže tam, kde skončila.",
-    announcedAction:
-      "AI oznámila ďalší krok a zastavila sa bez toho, aby ho urobila. Nič sa nestratilo. Napíš „pokračuj“ a pokračuje.",
   },
   errors: {
     toolExecutionError: "Nástroj sa nepodarilo spustiť. Skús znova.",

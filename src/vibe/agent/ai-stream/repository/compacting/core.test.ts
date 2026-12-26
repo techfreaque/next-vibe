@@ -3,7 +3,7 @@ import type {
   LanguageModelV4StreamResult,
 } from "@ai-sdk/provider";
 import { APICallError, type ModelMessage, StreamProviderError } from "ai";
-import { MockLanguageModelV4 } from "ai/test";
+import { MockLanguageModelV4, simulateReadableStream } from "ai/test";
 import { afterAll, beforeEach, expect, it, spyOn } from "bun:test";
 import {
   DefaultFolderId,
@@ -806,120 +806,54 @@ it("restarts the summary when the provider wrapper replaces a reset attempt", as
   }
 });
 
-it("cuts a looping summary, stops the request and finishes with the kept text unbilled", async () => {
-  // Prod 2026-12-18 l2KyUqSN7Ou9Xyf5: with no wall-clock cap a DeepSeek
-  // summary streamed 194,727 chars for 819 s and never finished.
-  const locale = "en-US";
-  const logger = createEndpointLogger(false, locale);
-  const errorSpy = spyOn(logger, "error");
-  const ctx = new ToolExecutionContextImpl({
-    sequenceId: crypto.randomUUID(),
-    initialParentId: null,
-    initialAssistantMessageId: crypto.randomUUID(),
-    isIncognito: true,
-    logger,
-    creditsT: creditsScopedTranslation.scopedT(locale).t,
-    locale,
-    wsEmit: (): ReturnType<ToolExecutionContextImpl["wsEmit"]> => ({
-      delivered: false,
-      relayed: false,
-      dropped: true,
-    }),
-    emitTitle: (): void => undefined,
-    streamRunId: undefined,
-    toolExecutionContext: rootlessToolExecutionContext(),
-  });
-  const replaced = spyOn(ctx.dbWriter, "emitContentReplaced");
-  const done = spyOn(ctx.dbWriter, "emitCompactingDone");
+it("keeps and bills a summary that repeats itself as the model wrote it", async () => {
+  const { logger, ctx, modelConfig } = budgetTestSetup();
   const deductSpy = spyOn(
     CreditRepository,
     "deductCreditsForModelUsage",
-  ).mockResolvedValue(success({ deducted: 1.5 }));
-  const modelConfig = chatModelOptionsPool.find(
-    (option) =>
-      option.id === ChatModelId.KIMI_K3 &&
-      option.apiProvider === ApiProvider.OPENROUTER,
-  );
-  if (!modelConfig) {
-    expect.unreachable("OpenRouter Kimi K3 route is required by the fixture");
-  }
-  let sentDeltas = 0;
-  let requestAborted = false;
+  ).mockResolvedValue(success({ deducted: 1 }));
+  const summary = `The user asked for a trip plan. ${"Done again. ".repeat(200)}`;
   const providerModel = new MockLanguageModelV4({
-    doStream: async (options): Promise<LanguageModelV4StreamResult> => ({
-      stream: new ReadableStream<LanguageModelV4StreamPart>({
-        start(controller): void {
-          controller.enqueue({ type: "stream-start", warnings: [] });
-          controller.enqueue({ type: "text-start", id: "t1" });
-          controller.enqueue({
-            type: "text-delta",
-            id: "t1",
-            delta: "The user asked for a trip plan. ",
-          });
-          options.abortSignal?.addEventListener("abort", () => {
-            requestAborted = true;
-            controller.error(options.abortSignal?.reason);
-          });
-        },
-        async pull(controller): Promise<void> {
-          // Never finishes on its own: only the guard's stop ends it.
-          await new Promise((resolve) => setTimeout(resolve, 0));
-          if (requestAborted || sentDeltas > 2000) {
-            return;
-          }
-          sentDeltas++;
-          controller.enqueue({
-            type: "text-delta",
-            id: "t1",
-            delta: "Done again. ",
-          });
-        },
+    doStream: async (): Promise<LanguageModelV4StreamResult> => ({
+      stream: simulateReadableStream({
+        chunks: [
+          { type: "stream-start", warnings: [] },
+          { type: "text-start", id: "t1" },
+          { type: "text-delta", id: "t1", delta: summary },
+          { type: "text-end", id: "t1" },
+          {
+            type: "finish",
+            finishReason: { unified: "stop", raw: "stop" },
+            usage: {
+              inputTokens: { total: 100, noCache: 100, cacheRead: 0, cacheWrite: 0 },
+              outputTokens: { total: 600, text: 600, reasoning: 0 },
+            },
+          },
+        ],
       }),
     }),
   });
 
   try {
-    const compactingMessageId = crypto.randomUUID();
     const result = await runCompactingLLM({
       compactingMessages: [{ role: "user", content: "Summarize this thread." }],
       providerModel,
       modelConfig,
-      remainingCredits: 100,
+      remainingCredits: 1000,
       model: modelConfig.id,
-      compactingMessageId,
+      compactingMessageId: crypto.randomUUID(),
       threadId: crypto.randomUUID(),
       isIncognito: true,
       messagesToCompact: [],
-      user: {
-        isPublic: true,
-        leadId: crypto.randomUUID(),
-        roles: [UserPermissionRole.PUBLIC],
-      },
+      user: budgetRunUser,
       abortSignal: new AbortController().signal,
       ctx,
       logger,
     });
-
-    const kept = "The user asked for a trip plan. Done again. ";
-    expect(requestAborted).toBe(true);
-    expect(sentDeltas).toBeLessThan(100);
-    expect(result).toEqual({ status: "done", compactedSummary: kept });
-    expect(replaced).toHaveBeenCalledWith(compactingMessageId, kept);
-    expect(done).toHaveBeenCalledTimes(1);
-    expect(done.mock.calls[0]?.[0]).toMatchObject({
-      content: kept,
-      creditCost: 0,
-    });
-    expect(deductSpy).not.toHaveBeenCalled();
-    expect(errorSpy).toHaveBeenCalledWith(
-      "[Compacting] Summary looped - repeated text cut",
-      expect.objectContaining({ keptChars: kept.length }),
-    );
+    expect(result).toEqual({ status: "done", compactedSummary: summary });
+    expect(deductSpy).toHaveBeenCalledTimes(1);
   } finally {
     deductSpy.mockRestore();
-    replaced.mockRestore();
-    done.mockRestore();
-    errorSpy.mockRestore();
   }
 });
 
@@ -1170,77 +1104,6 @@ it("caps the summary at its budget instead of the route's output limit and logs 
     deductSpy.mockRestore();
     done.mockRestore();
     warnSpy.mockRestore();
-  }
-});
-
-it("stops a summarizer whose reasoning loops before any summary text", async () => {
-  const { logger, ctx, modelConfig } = budgetTestSetup();
-  const errorSpy = spyOn(logger, "error");
-  const deductSpy = spyOn(
-    CreditRepository,
-    "deductCreditsForModelUsage",
-  ).mockResolvedValue(success({ deducted: 1 }));
-  let sentDeltas = 0;
-  let requestAborted = false;
-  const providerModel = new MockLanguageModelV4({
-    doStream: async (options): Promise<LanguageModelV4StreamResult> => ({
-      stream: new ReadableStream<LanguageModelV4StreamPart>({
-        start(controller): void {
-          controller.enqueue({ type: "stream-start", warnings: [] });
-          controller.enqueue({ type: "reasoning-start", id: "r1" });
-          controller.enqueue({
-            type: "reasoning-delta",
-            id: "r1",
-            delta: "I need to summarize the thread. ",
-          });
-          options.abortSignal?.addEventListener("abort", () => {
-            requestAborted = true;
-            controller.error(options.abortSignal?.reason);
-          });
-        },
-        async pull(controller): Promise<void> {
-          await new Promise((resolve) => setTimeout(resolve, 0));
-          if (requestAborted || sentDeltas > 2000) {
-            return;
-          }
-          sentDeltas++;
-          controller.enqueue({
-            type: "reasoning-delta",
-            id: "r1",
-            delta: "Let me check again. ",
-          });
-        },
-      }),
-    }),
-  });
-
-  try {
-    const result = await runCompactingLLM({
-      compactingMessages: [{ role: "user", content: "Summarize this thread." }],
-      providerModel,
-      modelConfig,
-      remainingCredits: 1000,
-      model: modelConfig.id,
-      compactingMessageId: crypto.randomUUID(),
-      threadId: crypto.randomUUID(),
-      isIncognito: true,
-      messagesToCompact: [],
-      user: budgetRunUser,
-      abortSignal: new AbortController().signal,
-      ctx,
-      logger,
-    });
-    expect(requestAborted).toBe(true);
-    expect(sentDeltas).toBeLessThan(100);
-    // No summary text: the compaction fails visibly instead of looping on.
-    expect(result.status).toBe("no-finish");
-    expect(errorSpy).toHaveBeenCalledWith(
-      "[Compacting] Summarizer reasoning looped - request stopped",
-      expect.objectContaining({ summaryChars: 0 }),
-    );
-  } finally {
-    deductSpy.mockRestore();
-    errorSpy.mockRestore();
   }
 });
 

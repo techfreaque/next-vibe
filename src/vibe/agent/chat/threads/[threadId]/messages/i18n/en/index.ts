@@ -102,10 +102,6 @@ export const translations = {
     label: "Generation stopped",
     hint: "Partial response saved. Send a new message to continue.",
   },
-  repetitionLoop: {
-    label: "Stopped: the model repeated itself",
-    hint: "The answer up to the loop is saved. Retry or send a new message.",
-  },
   contentFiltered: {
     label: "Provider content filter",
   },

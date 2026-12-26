@@ -75,9 +75,9 @@ export const translations: typeof enTranslations = {
   },
   runaway: {
     title: "Wenn ein Modell mitten in der Antwort zerfällt",
-    p1: "Am 23. Dezember meldete Travis eine Antwort, die sich in lose, verwandte Wörter aufgelöst hatte. Kein einziger Satz mehr. Seitdem schneidet eine Prüfung solche Antworten ab und behält den brauchbaren Teil davor.",
-    p2: "Am nächsten Morgen wiederholte ein Modell rund 12.000 Mal ein einziges Zeichen. Die neue Prüfung achtete nur auf Wörter und hätte das übersehen. Also kam eine zweite dazu. Beide sind seit dem 24. Dezember live.",
-    p3: "Das begrenzt den Schaden. Geheilt ist damit nichts. Warum das Modell so entgleist, wissen wir noch nicht.",
+    p1: "Am 23. Dezember meldete Travis eine Antwort, die sich in lose, verwandte Wörter aufgelöst hatte. Kein einziger Satz mehr. Wir bauten eine Prüfung ein, die solche Antworten abschnitt und den brauchbaren Teil davor behielt.",
+    p2: "Am nächsten Morgen wiederholte ein Modell rund 12.000 Mal ein einziges Zeichen. Die neue Prüfung achtete nur auf Wörter und hätte das übersehen. Also kam eine zweite dazu.",
+    p3: "Am 26. Dezember haben wir beide wieder ausgebaut. Keine Prüfung erkennt zuverlässig, ob eine Antwort kaputt ist oder nur ungewöhnlich, und Abschneiden heilt nichts. Jetzt arbeiten wir an den Ursachen. Alle Gründe, warum ein Modell so entgleist, kennen wir noch nicht.",
   },
   small: {
     title: "Auch Kleinkram zählt",

@@ -34,7 +34,6 @@ import {
   type ToolCallHoldKind,
 } from "./prompt-tool-call-parser";
 import { markProviderRequestFailureLogged } from "./provider-failure-receipt";
-import { reasoningEchoRelation } from "./reasoning-echo";
 import {
   isJsonObject as isChunkObject,
   isNullishNumber,
@@ -1080,29 +1079,6 @@ export async function processStreamingResponseWithToolCalls(
         ? parsedToolCalls
         : undefined;
 
-    // T-237: the answer is the turn's reasoning repeated verbatim. Drop it so
-    // the turn counts as having no answer (the loop's recovery step runs)
-    // instead of showing the plan as the reply.
-    if (
-      !hasDetectedToolCalls &&
-      forwardedUpTo === 0 &&
-      finishReason === "stop" &&
-      reasoningEchoRelation(accumulatedContent, accumulatedReasoning) === "echo"
-    ) {
-      logger.error(
-        `[${providerName}] Provider repeated the reasoning as the answer text, dropped`,
-        {
-          model,
-          reasoningChars: accumulatedReasoning.length,
-          contentChars: accumulatedContent.length,
-          ...activeResponseReceipt(),
-          providerResponseId: readStreamTraceId(baseId),
-        },
-        { provider: providerName, model },
-      );
-      accumulatedContent = "";
-    }
-
     // Release visible text not streamed yet: a held-back partial tag that
     // never became `<tool_calls>` ("... <" at the very end), or text that
     // arrived in the finish chunk itself.
@@ -1840,18 +1816,6 @@ export async function processStreamingResponseWithToolCalls(
                       },
                     );
                   }
-                }
-                // Text that so far only repeats the reasoning stays held: if
-                // it ends up equal to it, the finish drops it (T-237).
-                if (
-                  !hasDetectedToolCalls &&
-                  forwardedUpTo === 0 &&
-                  reasoningEchoRelation(
-                    accumulatedContent,
-                    accumulatedReasoning,
-                  ) !== "none"
-                ) {
-                  visibleEnd = Math.min(visibleEnd, forwardedUpTo);
                 }
               }
 

@@ -678,8 +678,6 @@ export const translations: typeof enTranslations = {
       "Model zakończył tę turę po użyciu narzędzi. Wybierz „Kontynuuj”, aby rozpocząć nową turę z zapisanymi wynikami.",
     streamInterrupted:
       "Generowanie zostało zatrzymane. Częściowa odpowiedź została zapisana.",
-    repetitionLoop:
-      "Zatrzymano: model utknął i powtarzał w kółko to samo. Odpowiedź do tego miejsca jest zapisana.",
     billingFailed:
       "Zatrzymano: nie udało się pobrać kredytów za tę odpowiedź. Nic nie przepadło - wyślij wiadomość ponownie za chwilę.",
     budgetExceeded:
@@ -694,16 +692,10 @@ export const translations: typeof enTranslations = {
     turnCreditLimit:
       "AI zrobiła przerwę: ta odpowiedź zużyła {{used}} kredytów (limit: {{limit}}). Wpisz „Kontynuuj”, by wrócić do tego miejsca.",
     raiseTurnCreditLimit: "Zmień limit kredytów w ustawieniach czatu",
-    repeatedToolCall:
-      "AI zrobiła przerwę: wywołała „{{tool}}” {{count}} razy z tymi samymi danymi i za każdym razem dostała ten sam wynik. Wpisz „Kontynuuj”, by spróbowała inaczej, albo napisz, co ma zrobić.",
-    repeatedToolCalls:
-      "AI zrobiła przerwę: powtórzyła {{count}} wcześniejszych wywołań narzędzi z tymi samymi danymi i znów dostała te same wyniki. Wpisz „Kontynuuj”, by spróbowała inaczej, albo napisz, co ma zrobić.",
     truncatedToolCall:
       "AI zrobiła przerwę: wywołanie „{{tool}}” dwa razy z rzędu urwało się na limicie odpowiedzi modelu, więc nic nie zapisano. Wpisz „Kontynuuj”, a napisze to w mniejszych częściach.",
     unavailableNextStep:
       "AI zatrzymała się przed kolejnym krokiem: sprawdzenie kredytów nie zostało dokończone. Nic nie zginęło. Napisz „kontynuuj”, a wróci do miejsca, w którym przerwała.",
-    announcedAction:
-      "AI zapowiedziała następny krok i zatrzymała się, nie wykonując go. Nic nie przepadło. Napisz „kontynuuj”, a pójdzie dalej.",
   },
   modelRetiredNotice:
     "Model {{model}} został wycofany. Zastąpił go {{successor}}. Historia rozmowy pozostaje dostępna.",

@@ -101,7 +101,6 @@ import { accruedModelCreditsForTask } from "./finalize";
 import { StreamLoop } from "./loop";
 import { TokenAccumulator } from "./token-accumulator";
 import { onToolError, onToolResult, toolValidationCause } from "./tool-parts";
-import { REPEATED_TOOL_CALLS_TURN_STOP_AT } from "./tool-repetition";
 import {
   truncatedCallTarget,
   truncatedToolCallNote,
@@ -143,7 +142,6 @@ function makeToolLoop(params: {
     turnCreditLimit?: number;
   } | null>;
   creditBalance: number;
-  searchFixture?: boolean;
   recording?: Array<{
     answer?: string;
     finalAnswer?: string[];
@@ -349,8 +347,6 @@ function makeToolLoop(params: {
         noCatalog,
       )
     : createNanoGPT(logger, fetchReplay);
-  // A new result per call: identical call + identical result would be
-  // paused as a repeated tool call (tool-repetition.ts).
   let executions = 0;
   const execute = mock(async (): Promise<string> => {
     executions += 1;
@@ -364,9 +360,6 @@ function makeToolLoop(params: {
     systemPrompt: "",
     tools: {
       fixture_tool: tool({ inputSchema: z.object({}), execute }),
-      ...(params.searchFixture && {
-        "web-search": tool({ inputSchema: z.object({ query: z.string() }), execute }),
-      }),
     },
     toolsConfig: new Map(),
     activeToolNames: null,
@@ -3390,42 +3383,6 @@ it("says why the last rejected rename never reached the model", async () => {
   });
 });
 
-it("names the repeated call that stopped delivery of the last validation error", async () => {
-  const timing = new TurnTiming(performance.now());
-  const invalidCall = { toolName: "cortex-read", input: {} };
-  const { loop, replay } = makeRenameReplay(
-    [
-      { answer: "Hello!", args: invalidCall },
-      { args: invalidCall },
-      { args: invalidCall },
-      { args: invalidCall },
-      { args: invalidCall },
-    ],
-    false,
-    undefined,
-    timing,
-  );
-
-  const info = spyOn(loop.p.logger, "info");
-
-  await loop.run();
-  timing.log(loop.p.logger, loop.p.model, "fixture", undefined);
-
-  expect(replay).toHaveBeenCalledTimes(4);
-  expect(info).toHaveBeenCalledWith(
-    "[AI Stream] Invalid model tool arguments: not delivered to the model",
-    expect.objectContaining({ targetToolName: "cortex-read" }),
-    {
-      undeliveredValidation: expect.objectContaining({
-        laterProviderRequests: 0,
-        turnEnd: expect.objectContaining({
-          repeatedToolCallEvidence: { toolName: "cortex-read", count: 4 },
-        }),
-      }),
-    },
-  );
-});
-
 it("tells the model the turn is open if the rename was preceded only by thinking", async () => {
   const { loop, replay, requestBodies } = makeRenameReplay([
     { answer: "<think>Pick a title.</think>", args: rename },
@@ -4576,6 +4533,23 @@ it("applies raised turn credit and step limits mid-turn without restarting", asy
   );
 });
 
+it("runs repeated identical tool calls until the turn's own step limit", async () => {
+  const { loop, replay, execute, notice, requestBodies } = makeToolLoop({
+    turnStepLimit: 8,
+    creditBalance: 100_000,
+  });
+  execute.mockImplementation(async () => "same result");
+
+  await loop.run();
+
+  expect(replay).toHaveBeenCalledTimes(8);
+  expect(requestBodies.join("")).not.toContain("identical arguments");
+  expect(notice).toHaveBeenCalledTimes(1);
+  expect(notice).toHaveBeenCalledWith(
+    expect.objectContaining({ errorType: StreamErrorType.TURN_STEP_LIMIT }),
+  );
+});
+
 it("applies a lowered turn credit limit mid-turn", async () => {
   const unlimited = makeToolLoop({ turnStepLimit: 5, creditBalance: 100_000 });
   await unlimited.loop.run();
@@ -4610,134 +4584,6 @@ it("applies a lowered turn credit limit mid-turn", async () => {
   expect(notice).toHaveBeenCalledWith(
     expect.objectContaining({
       errorType: StreamErrorType.TURN_CREDIT_LIMIT,
-    }),
-  );
-});
-
-it("warns about and then pauses a repeated identical tool call", async () => {
-  const { loop, replay, execute, notice, requestBodies } = makeToolLoop({
-    turnStepLimit: 10,
-    creditBalance: 100_000,
-  });
-  execute.mockImplementation(async () => "same result");
-
-  await loop.run();
-
-  // Calls 2 and 3 are pointed out to the model, call 4 pauses the turn.
-  expect(replay).toHaveBeenCalledTimes(4);
-  expect(requestBodies[1]).not.toContain("identical arguments");
-  expect(requestBodies[2]).toContain("identical arguments");
-  expect(notice).toHaveBeenCalledTimes(1);
-  expect(notice).toHaveBeenCalledWith(
-    expect.objectContaining({
-      errorType: StreamErrorType.TURN_REPEATED_TOOL_CALL,
-      content: t("info.repeatedToolCall", { tool: "fixture_tool", count: "4" }),
-    }),
-  );
-});
-
-it("forces an answer using the existing evidence after three identical searches", async () => {
-  const modelConfig = chatModelOptionsPool.find(
-    (candidate) =>
-      candidate.id === ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED &&
-      candidate.apiProvider === ApiProvider.OPENUNCENSORED,
-  );
-  if (!modelConfig) {
-    expect.unreachable("missing OpenUncensored DeepSeek V4.1 Flash route");
-  }
-  const answer = "Use RP2040 for USB, ESP32-S3-WROOM-1-N8 for Wi-Fi, STM32G431CBT6 for motor control, nRF52840-QIAA for BLE, and ATSAMD21G18A-AU for data logging.";
-  const search = { toolName: "web-search", args: { query: "MCU part numbers" } };
-  const { loop, execute, replay, notice, requestBodies } = makeToolLoop({
-    creditBalance: 100_000,
-    modelConfig,
-    searchFixture: true,
-    recording: [
-      search,
-      search,
-      search,
-      { args: {}, finalAnswer: [answer] },
-    ],
-  });
-  execute.mockImplementation(async () => "RP2040 supports USB 1.1");
-  const published = spyOn(loop.p.ctx.dbWriter, "emitMessageCreated");
-  loop.p.messages = [{
-    role: "user",
-    content: "Suggest five different MCU designs with exact part numbers.",
-  }];
-
-  await loop.run();
-
-  expect(execute).toHaveBeenCalledTimes(3);
-  expect(replay).toHaveBeenCalledTimes(4);
-  expect(requestBodies[3]).toContain('"tool_choice":"none"');
-  expect(requestBodies[3]).toContain("RP2040 supports USB 1.1");
-  expect(published).toHaveBeenCalledWith(
-    expect.objectContaining({ content: answer }),
-  );
-  expect(notice).not.toHaveBeenCalled();
-});
-
-it("pauses without publishing a copied search instruction on consecutive turns", async () => {
-  const finalAnswer = [
-    '" You have now ',
-    'called "web-search" 3 times this turn with identical arguments and got ',
-    'the identical result each time. Calling it again will not change anything.',
-  ];
-
-  const openUncensored = chatModelOptionsPool.find(
-    (candidate) =>
-      candidate.id === ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED &&
-      candidate.apiProvider === ApiProvider.OPENUNCENSORED,
-  );
-  if (!openUncensored) {
-    expect.unreachable("missing OpenUncensored DeepSeek V4.1 Flash route");
-  }
-  for (const modelConfig of [undefined, openUncensored, openUncensored]) {
-    const { loop, notice, deduction } = makeToolLoop({
-      creditBalance: 100_000,
-      modelConfig,
-      recording: [{ args: {}, finalAnswer }],
-    });
-    const published = spyOn(loop.p.ctx.dbWriter, "emitMessageCreated");
-    await loop.run();
-    expect(published).not.toHaveBeenCalled();
-    expect(notice).toHaveBeenCalledTimes(1);
-    expect(notice).toHaveBeenCalledWith(
-      expect.objectContaining({ errorType: StreamErrorType.REPETITION_LOOP }),
-    );
-    expect(deduction).not.toHaveBeenCalled();
-    mock.restore();
-  }
-});
-
-// T-137 (prod 2026-12-18): a turn re-ran 9 different calls two or three
-// times each (14 repeats) before any single call reached the per-call limit.
-it("pauses a turn whose repeats add up across different calls", async () => {
-  const { loop, replay, execute, notice, requestBodies } = makeToolLoop({
-    turnStepLimit: 30,
-    creditBalance: 100_000,
-  });
-  // Five different results in a cycle: every call after the fifth repeats
-  // one earlier call + outcome, none reaches 4 before the 16th call.
-  let executions = 0;
-  execute.mockImplementation(async () => {
-    executions += 1;
-    return `cycled result ${String(((executions - 1) % 5) + 1)}`;
-  });
-
-  await loop.run();
-
-  // Before the turn budget the per-call limit paused at call 16; now the
-  // 8th repeat (call 13) pauses the turn.
-  expect(replay).toHaveBeenCalledTimes(REPEATED_TOOL_CALLS_TURN_STOP_AT + 5);
-  expect(requestBodies.at(-1)).toContain("More repeats pause the turn.");
-  expect(notice).toHaveBeenCalledTimes(1);
-  expect(notice).toHaveBeenCalledWith(
-    expect.objectContaining({
-      errorType: StreamErrorType.TURN_REPEATED_TOOL_CALL,
-      content: t("info.repeatedToolCalls", {
-        count: String(REPEATED_TOOL_CALLS_TURN_STOP_AT),
-      }),
     }),
   );
 });
@@ -4894,7 +4740,7 @@ it.each([
   ["es-ES", "Continúa"],
   ["sk-SK", "pokračuj"],
 ] as const)(
-  "renders the credit-limit and repeat pauses in %s",
+  "renders the credit-limit and truncated-call pauses in %s",
   (language, continueWord) => {
     const { t: streamT } = scopedTranslation.scopedT(language);
     const { t: settingsT } = settingsTranslation.scopedT(language);
@@ -4902,21 +4748,16 @@ it.each([
       used: "51.2",
       limit: "50",
     });
-    const repeat = streamT("info.repeatedToolCall", {
-      tool: "cortex-write",
-      count: "4",
-    });
     const truncated = streamT("info.truncatedToolCall", {
       tool: "cortex-write",
     });
     expect(truncated).toContain("cortex-write");
-    for (const notice of [credit, repeat, truncated]) {
+    for (const notice of [credit, truncated]) {
       expect(notice).toContain(continueWord);
       expect(notice).not.toContain("{{");
       expect(notice).not.toContain("—");
     }
     expect(credit).toContain("51.2");
-    expect(repeat).toContain("cortex-write");
     expect(streamT("info.raiseTurnCreditLimit")).not.toContain("info.");
     expect(settingsT("post.turnCreditLimit.label")).not.toContain("post.");
     expect(settingsT("post.turnCreditLimit.noLimit")).not.toContain("post.");

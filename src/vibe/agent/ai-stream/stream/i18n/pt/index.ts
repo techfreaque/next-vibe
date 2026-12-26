@@ -598,8 +598,6 @@ export const translations: typeof enTranslations = {
       "O modelo encerrou este turno depois de usar ferramentas. Selecione Continuar para iniciar um novo turno com os resultados salvos.",
     streamInterrupted:
       "A geração parou. Salvamos a parte da resposta que já estava pronta.",
-    repetitionLoop:
-      "Interrompido: o modelo travou e ficou repetindo a mesma frase. A resposta até esse ponto foi salva.",
     billingFailed:
       "Interrompemos a resposta porque não conseguimos cobrar os créditos. Nada se perdeu. Reenvie a mensagem daqui a pouco.",
     budgetExceeded:
@@ -615,16 +613,10 @@ export const translations: typeof enTranslations = {
       "A IA pausou: esta resposta já gastou {{used}} créditos (limite: {{limit}}). Digite “continue” para retomar de onde parou.",
     raiseTurnCreditLimit:
       "Alterar o limite de créditos nas configurações do chat",
-    repeatedToolCall:
-      "A IA pausou: ela chamou “{{tool}}” {{count}} vezes com os mesmos dados e recebeu sempre o mesmo resultado. Digite “continue” para ela tentar outro caminho, ou diga o que fazer.",
-    repeatedToolCalls:
-      "A IA pausou: ela repetiu {{count}} chamadas de ferramentas que já tinha feito, com os mesmos dados, e recebeu de novo os mesmos resultados. Digite “continue” para ela tentar outro caminho, ou diga o que fazer.",
     truncatedToolCall:
       "A IA pausou: a chamada de “{{tool}}” bateu duas vezes seguidas no limite de saída do modelo e foi cortada, então nada foi salvo. Digite “continue” e ela vai escrever em partes menores.",
     unavailableNextStep:
       "A IA parou antes do passo seguinte: a verificação de créditos não terminou. Nada se perdeu. Escreve «continua» para retomar de onde parou.",
-    announcedAction:
-      "A IA anunciou o próximo passo e parou sem o dar. Nada se perdeu. Escreve «continua» e ela segue.",
   },
   errors: {
     toolExecutionError:

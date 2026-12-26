@@ -245,7 +245,7 @@ export interface WireObserverHandle {
 
 /**
  * Forward wire output/prelude reports from a wrapper stream (such as the
- * OpenRouter garbled-output guard) to the underlying transport stream's
+ * OpenRouter replacement guard) to the underlying transport stream's
  * TurnTiming attempt, updating the source if the wrapper switches to a retry.
  */
 export function forwardWireObserver(

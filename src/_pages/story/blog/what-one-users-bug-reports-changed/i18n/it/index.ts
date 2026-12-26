@@ -75,9 +75,9 @@ export const translations: typeof enTranslations = {
   },
   runaway: {
     title: "Quando un modello si perde a metà risposta",
-    p1: "Il 23 dicembre Travis ha segnalato una risposta che si era sfaldata in parole sparse e simili tra loro, senza più una frase. Abbiamo aggiunto un controllo che taglia risposte così e tiene la parte buona.",
-    p2: "La mattina dopo un modello ha ripetuto un solo carattere circa 12.000 volte. Il nuovo controllo guardava solo le parole e non se ne sarebbe accorto. Ne abbiamo aggiunto un altro. Sono online tutti e due dal 24 dicembre.",
-    p3: "Questo limita i danni, ma non cura niente. Perché il modello si perda così, ancora non lo sappiamo.",
+    p1: "Il 23 dicembre Travis ha segnalato una risposta che si era sfaldata in parole sparse e simili tra loro, senza più una frase. Abbiamo aggiunto un controllo che tagliava risposte così e teneva la parte buona.",
+    p2: "La mattina dopo un modello ha ripetuto un solo carattere circa 12.000 volte. Il nuovo controllo guardava solo le parole e non se ne sarebbe accorto. Ne abbiamo aggiunto un altro.",
+    p3: "Il 26 dicembre li abbiamo tolti entrambi. Nessun controllo distingue con certezza una risposta rotta da una solo insolita, e tagliarla non cura niente. Ora lavoriamo sulle cause. Non conosciamo ancora tutti i motivi per cui un modello si perde così.",
   },
   small: {
     title: "Contano anche le piccole cose",

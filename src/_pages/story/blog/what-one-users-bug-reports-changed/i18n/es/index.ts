@@ -75,9 +75,9 @@ export const translations: typeof enTranslations = {
   },
   runaway: {
     title: "Cuando un modelo se descompone a media respuesta",
-    p1: "El 23 de diciembre Travis avisó de una respuesta que se había deshecho en palabras sueltas y parecidas, sin una sola frase. Añadimos un control que corta ese tipo de respuesta y conserva la parte buena.",
-    p2: "A la mañana siguiente, un modelo repitió un mismo carácter unas 12 000 veces. El control nuevo solo miraba palabras y se le habría escapado. Añadimos otro. Los dos funcionan desde el 24 de diciembre.",
-    p3: "Esto limita el daño, pero no cura nada. Seguimos sin saber por qué el modelo se descompone así.",
+    p1: "El 23 de diciembre Travis avisó de una respuesta que se había deshecho en palabras sueltas y parecidas, sin una sola frase. Añadimos un control que cortaba ese tipo de respuesta y conservaba la parte buena.",
+    p2: "A la mañana siguiente, un modelo repitió un mismo carácter unas 12 000 veces. El control nuevo solo miraba palabras y se le habría escapado. Añadimos otro.",
+    p3: "El 26 de diciembre quitamos los dos. Ningún control distingue con seguridad una respuesta rota de una simplemente rara, y cortarla no cura nada. Ahora trabajamos en las causas. Todavía no conocemos todos los motivos por los que un modelo se descompone así.",
   },
   small: {
     title: "Lo pequeño también cuenta",

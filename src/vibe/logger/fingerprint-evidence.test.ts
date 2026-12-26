@@ -2008,48 +2008,6 @@ it("keeps one protective refund group per case across retries", () => {
   ).not.toBe(stillA);
 });
 
-it("groups model output loops by provider, model and kind", () => {
-  const message = "[AI Stream] Model output looped - repeated text cut";
-  const fp = (
-    apiProvider: string,
-    providerModel: string,
-    kind: string,
-    messageId: string,
-    servingRoute?: string,
-  ): string | undefined =>
-    fingerprintFromEvidence("error", null, message, [
-      {
-        messageId,
-        kind,
-        model: "glm-5.3-uncensored",
-        apiProvider,
-        providerModel,
-        servingRoute,
-        unitLength: 221,
-        repeats: 5,
-        keptChars: 14335,
-        cutChars: 1033,
-        providerRequestId: `req-${messageId}`,
-      },
-    ]);
-  const a = fp("nano-gpt", "z-ai/glm-5.3-uncensored", "answer", "msg-1");
-  expect(a).toBeDefined();
-  expect(fp("nano-gpt", "z-ai/glm-5.3-uncensored", "answer", "msg-2")).toBe(a);
-  expect(
-    fp("nano-gpt", "z-ai/glm-5.3-uncensored", "reasoning", "msg-3"),
-  ).not.toBe(a);
-  expect(
-    fp("openuncensored", "glm-5.3-uncensored", "answer", "msg-4"),
-  ).not.toBe(a);
-  expect(fp(
-    "openuncensored",
-    "glm-5.3-uncensored",
-    "answer",
-    "msg-5",
-    "nano-gpt:z-ai/glm-5.3-uncensored",
-  )).toBe(a);
-});
-
 it("groups DescribeImage/Video/Audio remote media failures by disposition, reason/status and ownPathKind", () => {
   const message = "[DescribeImage] Remote media could not be loaded";
   const fp = (
@@ -2728,43 +2686,7 @@ it("groups Slow turn phase tool aliases under one canonical tool cause (prod yNv
   expect(pythonSnake).not.toBe(shortAlias);
 });
 
-it("groups compacting loop cuts and mid-stream compacting failures by model and route", () => {
-  const looped = "[Compacting] Summary looped - repeated text cut";
-  const loopA = fingerprintFromEvidence("warn", null, looped, [
-    { locale: "en-US" },
-    {
-      model: "venice-uncensored",
-      apiProvider: "venice-ai",
-      providerModel: "venice-uncensored-1-2",
-      repeats: 5,
-      cutChars: 848,
-      keptChars: 760,
-      unitLength: 207,
-      elapsedMs: 6169,
-      estimatedInputTokens: 28522,
-      threadId: "thread-a",
-      compactingMessageId: "msg-a",
-    },
-  ]);
-  const loopB = fingerprintFromEvidence("warn", null, looped, [
-    { locale: "de-DE" },
-    {
-      model: "venice-uncensored",
-      apiProvider: "venice-ai",
-      providerModel: "venice-uncensored-1-2",
-      repeats: 12,
-      cutChars: 2400,
-      keptChars: 1100,
-      unitLength: 180,
-      elapsedMs: 9100,
-      estimatedInputTokens: 41000,
-      threadId: "thread-b",
-      compactingMessageId: "msg-b",
-    },
-  ]);
-  expect(loopA).toBeDefined();
-  expect(loopB).toBe(loopA);
-
+it("groups mid-stream compacting failures by model and route", () => {
   const midStream =
     "[MidStreamCompacting] Summary failed - continuing with the original context";
   const midA = fingerprintFromEvidence("warn", null, midStream, [

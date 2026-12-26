@@ -40,7 +40,6 @@ import {
   RetryError,
   streamText as aiStreamText,
 } from "ai";
-import { WEB_SEARCH_ALIAS } from "next-vibe/agent/web-search/constants";
 import { errorResponseSchema } from "next-vibe/core/route/error-response.schema";
 import {
   type ErrorResponseType,
@@ -69,7 +68,6 @@ import { formatCreditAmount } from "@/products/credit-money";
 
 import { ChatMessageRole } from "../../../chat/enum";
 import { DEFAULT_TURN_STEP_LIMIT } from "../../../chat/settings/constants";
-import { findTrailingRepetitionLoop } from "../../../chat/threads/[threadId]/messages/repetition-loop";
 import { ApiProvider, calculateCreditCost } from "../../../models/models";
 import { type ChatModelOption, settlesOnWireReceipt } from "../../models";
 import {
@@ -100,7 +98,6 @@ import {
   activeProviderModelHold,
 } from "../../providers/route-stall-breaker";
 import { openCancellableStreamReader } from "../../providers/shared/cancellable-reader";
-import { TOOL_ARGUMENT_REPETITION } from "../../providers/shared/file-tool-repetition";
 import { readThoughtSignature } from "../../providers/shared/gemini-thought-signature";
 import {
   isProviderFailureLogged,
@@ -203,7 +200,6 @@ import {
   summarizePromptSize,
   summarizePromptToolHistory,
 } from "./prompt-size";
-import { repetitionDeliveredShare } from "./repetition-billing";
 import { searchProgressNote } from "./search-progress";
 import type {
   AssistantPrepResult,
@@ -233,18 +229,6 @@ import {
   onToolResult,
   type ToolCallResult,
 } from "./tool-parts";
-import {
-  recordStepToolCalls,
-  REPEATED_TOOL_CALL_STOP_AT,
-  REPEATED_TOOL_CALL_WARN_AT,
-  REPEATED_TOOL_CALLS_TURN_STOP_AT,
-  REPEATED_TOOL_CALLS_TURN_WARN_AT,
-  type RepeatedToolCall,
-  repeatedToolCallEcho,
-  repeatedToolCallNote,
-  repeatedToolCallsNote,
-  turnRepeatTotals,
-} from "./tool-repetition";
 import {
   toolValidationIssues,
   TruncatedToolCalls,
@@ -357,22 +341,6 @@ function onlyRejectedRenames(step: StepResult<ToolSet>): boolean {
       );
     })
   );
-}
-
-/** Text of the latest user message (loop guard: did they ask for repeats?). */
-function latestUserText(messages: readonly ModelMessage[]): string {
-  for (let index = messages.length - 1; index >= 0; index--) {
-    const message = messages[index];
-    if (message?.role !== "user") {
-      continue;
-    }
-    return typeof message.content === "string"
-      ? message.content
-      : message.content
-          .map((part) => (part.type === "text" ? part.text : ""))
-          .join("\n");
-  }
-  return "";
 }
 
 export class StreamLoop implements StreamLoopState {
@@ -490,7 +458,7 @@ export class StreamLoop implements StreamLoopState {
 
   settleFinishedModelCall(): boolean {
     const call = this.finishedModelCall;
-    if (call === null || this.p.nativeMeter || this.stepAnswerLoopCut) {
+    if (call === null || this.p.nativeMeter) {
       return false;
     }
     this.finishedModelCall = null;
@@ -541,7 +509,6 @@ export class StreamLoop implements StreamLoopState {
     this.failoverCharges ??= takeNanoGptRouteFailoverCharges(
       this.failoverBillingModel,
       this.turnRequestType(),
-      this.failoverRepetitionDeliveredShare,
     );
     return Promise.resolve(this.failoverCharges);
   }
@@ -563,8 +530,6 @@ export class StreamLoop implements StreamLoopState {
     this.wireCharge ??= takeOpenUncensoredCharge(
       this.wireBillingModel,
       requestType,
-      this.directRepetitionCut,
-      this.failoverRepetitionDeliveredShare,
     );
     return this.wireCharge;
   }
@@ -588,16 +553,7 @@ export class StreamLoop implements StreamLoopState {
   };
   /** The provider's text part started this step (its reasoning is closed). */
   private stepSawText = false;
-  /** This step's answer fell into a repetition loop: further text is dropped. */
-  private stepAnswerLoopCut = false;
   private stepFailoverRoute: string | undefined;
-  private stepUpstreamProvider: string | undefined;
-  private failoverRepetitionDeliveredShare: number | undefined;
-  private repeatNoteAnswerStart: string | null = "";
-  private directRepetitionCut?: { id: string | null; deliveredShare: number };
-  /** Content length at the last repetition check (checks every few chars). */
-  private answerLoopCheckedAt = 0;
-  private answerLoopCheckedMessageId: string | null = null;
   private taskDispatchStop: StreamAbortError | null = null;
   taskModelAdmission?: StreamLoopState["taskModelAdmission"];
   private inferenceRefusal: ErrorResponseType | undefined;
@@ -607,20 +563,6 @@ export class StreamLoop implements StreamLoopState {
   private lastPromptMessages: readonly ModelMessage[] = [];
   private lastPromptStep = 0;
   private lastPromptSystem = "";
-  private repetitionRequestSettings: {
-    temperature: number | null;
-    topP: number | null;
-    topK: number | null;
-    presencePenalty: number | null;
-    frequencyPenalty: number | null;
-    maxOutputTokens: number | null;
-    reasoning: string | null;
-    reasoningEffort: string | null;
-    stopSequenceCount: number;
-    messageCount: number;
-    lastMessageRole: ModelMessage["role"] | null;
-    toolCount: number;
-  } | null = null;
   private lastProviderHttpError: APICallError | RetryError | null = null;
 
   /** Credits left for the next step: turn-start balance minus what this turn
@@ -715,87 +657,22 @@ export class StreamLoop implements StreamLoopState {
   }
 
   /**
-   * Count the newest finished step's tool calls (tool-repetition.ts). Queues
-   * a note for the next step on a repeat; returns true when the turn must
-   * pause because the same call returned the same outcome too often.
-   */
-  private noteRepeatedToolCalls(steps: Array<StepResult<ToolSet>>): boolean {
-    const { ctx, logger, modelConfig, threadId } = this.p;
-    let worst: RepeatedToolCall | null = null;
-    for (const step of steps.slice(ctx.toolRepeatStepsCounted)) {
-      const repeat = recordStepToolCalls(ctx.toolCallRepeats, step);
-      if (repeat && (worst === null || repeat.count > worst.count)) {
-        worst = repeat;
-      }
-    }
-    ctx.toolRepeatStepsCounted = steps.length;
-    if (worst === null || worst.count < REPEATED_TOOL_CALL_WARN_AT) {
-      return false;
-    }
-    // Many different calls repeated two or three times each never reach the
-    // per-call limit: count the turn's repeats across all calls too.
-    const totals = turnRepeatTotals(ctx.toolCallRepeats);
-    const pausesOnCall = worst.count >= REPEATED_TOOL_CALL_STOP_AT;
-    const pausesOnTurn =
-      !pausesOnCall && totals.repeats >= REPEATED_TOOL_CALLS_TURN_STOP_AT;
-    logger.info("[AI Stream] Model repeated an identical tool call", {
-      model: modelConfig.id,
-      threadId,
-      steps: steps.length,
-      toolName: worst.toolName,
-      repeatCount: worst.count,
-      turnRepeats: totals.repeats,
-      turnRepeatedCalls: totals.repeatedCalls,
-      pauses: pausesOnCall || pausesOnTurn,
-    });
-    if (pausesOnCall) {
-      ctx.reachedRepeatedToolCall = worst;
-      return true;
-    }
-    if (pausesOnTurn) {
-      ctx.reachedRepeatedToolCall = {
-        toolName: worst.toolName,
-        count: totals.repeats,
-        repeatedCalls: totals.repeatedCalls,
-      };
-      return true;
-    }
-    if (
-      worst.toolName === WEB_SEARCH_ALIAS &&
-      worst.count === REPEATED_TOOL_CALL_STOP_AT - 1 &&
-      !ctx.forcedAnswerStepUsed
-    ) {
-      // Another identical search adds no evidence. Give the model one
-      // tool-free step to synthesize the results it already has.
-      ctx.forceAnswerNextStep = true;
-      return false;
-    }
-    ctx.pendingRepeatedToolCallNote =
-      totals.repeats >= REPEATED_TOOL_CALLS_TURN_WARN_AT
-        ? `${repeatedToolCallNote(worst)} ${repeatedToolCallsNote(totals.repeats)}`
-        : repeatedToolCallNote(worst);
-    return false;
-  }
-
-  /**
    * Count the newest finished steps' searches and fetches (search-progress.ts).
-   * Queues a nudge for the next step when they only repeat earlier research.
+   * Queues a cost note for the next step after many of them.
    * Never stops the turn.
    */
   private noteSearchProgress(steps: Array<StepResult<ToolSet>>): void {
     const { ctx, logger, modelConfig, threadId } = this.p;
     for (const step of steps.slice(ctx.searchProgressStepsCounted)) {
-      const nudge = ctx.searchProgress.recordStep(step);
-      if (nudge) {
-        logger.info("[AI Stream] Research loop is not adding information", {
+      const lookups = ctx.searchProgress.recordStep(step);
+      if (lookups !== null) {
+        logger.info("[AI Stream] Many research lookups in one turn", {
           model: modelConfig.id,
           threadId,
           steps: steps.length,
-          reason: nudge.reason,
-          lookups: nudge.lookups,
-          staleLookups: nudge.staleLookups,
+          lookups,
         });
-        ctx.pendingSearchProgressNote = searchProgressNote(nudge);
+        ctx.pendingSearchProgressNote = searchProgressNote(lookups);
       }
     }
     ctx.searchProgressStepsCounted = steps.length;
@@ -1825,8 +1702,8 @@ export class StreamLoop implements StreamLoopState {
     this.lastPromptMessages = messages;
     this.lastPromptSystem = systemPrompt;
     let nextStep: PreparedStep | null = null;
-    // OpenRouter: the garbled-output guard may replace a broken attempt with
-    // a retry mid-step; NanoGPT / OpenUncensored: a busy or malformed-tool-call
+    // OpenRouter: an attempt whose body failed is replaced on another host
+    // mid-step; NanoGPT / OpenUncensored: a busy or malformed-tool-call
     // attempt is re-sent once. Either in-band marker arrives as a `raw` part.
     // UncensoredAI: an attempt closed mid-answer is re-sent once (raw chunks
     // also let `readRawStreamResponseId` capture the SSE completion id).
@@ -1902,7 +1779,6 @@ export class StreamLoop implements StreamLoopState {
       model: languageModel,
       messages: withSdkImageFileParts(messages),
       onStepStart: ({ stepNumber }): void => {
-        this.repetitionRequestSettings = null;
         this.finishedModelCall = null;
         this.failoversAtStepStart = nanoGptRouteFailoversStarted(
           this.failoverBillingModel,
@@ -1914,39 +1790,6 @@ export class StreamLoop implements StreamLoopState {
         if (isToolOutput !== null) {
           this.p.timing?.recordSdkOutput(isToolOutput);
         }
-      },
-      onLanguageModelCallStart: ({
-        temperature,
-        topP,
-        topK,
-        presencePenalty,
-        frequencyPenalty,
-        maxOutputTokens,
-        reasoning,
-        stopSequences,
-        messages: callMessages,
-        tools: callTools,
-      }): void => {
-        // Keep only settings and structural counts. Stop strings and prompt
-        // messages can contain private text.
-        this.repetitionRequestSettings = {
-          temperature: temperature ?? null,
-          topP: topP ?? null,
-          topK: topK ?? null,
-          presencePenalty: presencePenalty ?? null,
-          frequencyPenalty: frequencyPenalty ?? null,
-          maxOutputTokens: maxOutputTokens ?? null,
-          reasoning: reasoning ?? null,
-          reasoningEffort:
-            typeof providerOptions["openaiCompatible"]?.["reasoningEffort"] ===
-            "string"
-              ? providerOptions["openaiCompatible"]["reasoningEffort"]
-              : null,
-          stopSequenceCount: stopSequences?.length ?? 0,
-          messageCount: callMessages.length,
-          lastMessageRole: callMessages.at(-1)?.role ?? null,
-          toolCount: callTools?.length ?? 0,
-        };
       },
       onLanguageModelCallEnd: ({
         content,
@@ -2229,12 +2072,6 @@ export class StreamLoop implements StreamLoopState {
                 ctx.sdkStopReason = "truncated-tool-calls";
                 return true;
               }
-              // Same call, same outcome again: tell the model once, pause
-              // the turn on the next repeat (tool-repetition.ts).
-              if (this.noteRepeatedToolCalls(steps)) {
-                ctx.sdkStopReason = "repeated-tool-calls";
-                return true;
-              }
               this.noteSearchProgress(steps);
               if (maxToolCalls !== undefined) {
                 // The text-only answer owed after the silent rename does not
@@ -2367,7 +2204,6 @@ export class StreamLoop implements StreamLoopState {
         pausedOrStopped: Boolean(
           ctx.reachedTurnStepLimit ||
           ctx.reachedTurnCreditLimit ||
-          ctx.reachedRepeatedToolCall ||
           ctx.reachedTruncatedToolCall ||
           ctx.renameRepairsExhausted ||
           ctx.drainHandoffBudget ||
@@ -2431,7 +2267,6 @@ export class StreamLoop implements StreamLoopState {
           model: languageModel,
           messages: withSdkImageFileParts(recoveryMessages),
           onStepStart: ({ stepNumber }): void => {
-            this.repetitionRequestSettings = null;
             this.finishedModelCall = null;
             this.failoversAtStepStart = nanoGptRouteFailoversStarted(
               this.failoverBillingModel,
@@ -2443,38 +2278,6 @@ export class StreamLoop implements StreamLoopState {
             if (isToolOutput !== null) {
               this.p.timing?.recordSdkOutput(isToolOutput);
             }
-          },
-          onLanguageModelCallStart: ({
-            temperature,
-            topP,
-            topK,
-            presencePenalty,
-            frequencyPenalty,
-            maxOutputTokens,
-            reasoning,
-            stopSequences,
-            messages: callMessages,
-            tools: callTools,
-          }): void => {
-            this.repetitionRequestSettings = {
-              temperature: temperature ?? null,
-              topP: topP ?? null,
-              topK: topK ?? null,
-              presencePenalty: presencePenalty ?? null,
-              frequencyPenalty: frequencyPenalty ?? null,
-              maxOutputTokens: maxOutputTokens ?? null,
-              reasoning: reasoning ?? null,
-              reasoningEffort:
-                typeof providerOptions["openaiCompatible"]?.[
-                  "reasoningEffort"
-                ] === "string"
-                  ? providerOptions["openaiCompatible"]["reasoningEffort"]
-                  : null,
-              stopSequenceCount: stopSequences?.length ?? 0,
-              messageCount: callMessages.length,
-              lastMessageRole: callMessages.at(-1)?.role ?? null,
-              toolCount: callTools?.length ?? 0,
-            };
           },
           onLanguageModelCallEnd: ({
             content,
@@ -2814,10 +2617,6 @@ export class StreamLoop implements StreamLoopState {
       if (typeof routeFailover === "string") {
         this.stepFailoverRoute = routeFailover;
       }
-      const upstreamProvider = metadata?.["upstreamProvider"];
-      if (typeof upstreamProvider === "string") {
-        this.stepUpstreamProvider = upstreamProvider;
-      }
       const requestId = metadata?.["requestId"];
       if (!this.stepFailoverRoute || routeFailover === this.stepFailoverRoute) {
         ctx.activeProviderRequestId =
@@ -2901,11 +2700,7 @@ export class StreamLoop implements StreamLoopState {
         messageId: ctx.currentAssistantMessageId,
       };
       this.stepSawText = false;
-      this.stepAnswerLoopCut = false;
       this.stepFailoverRoute = undefined;
-      this.stepUpstreamProvider = undefined;
-      this.repeatNoteAnswerStart = "";
-      ctx.stepLoopCutText = "";
       ctx.stepStreamedOutputChars = 0;
     } else if (part.type === "text-start" || part.type === "text-delta") {
       this.stepSawText = true;
@@ -2918,14 +2713,6 @@ export class StreamLoop implements StreamLoopState {
       await this.applyInlineThinkEvents(ctx.inlineThink.flushBuffer());
     } else if (part.type !== "text-delta" && part.type !== "text-start") {
       await this.applyInlineThinkEvents(ctx.inlineThink.flush());
-    }
-
-    if (part.type === "text-end" || part.type === "finish-step") {
-      const pendingText = this.repeatNoteAnswerStart;
-      if (pendingText) {
-        this.repeatNoteAnswerStart = null;
-        await this.handleTextDelta(pendingText);
-      }
     }
 
     if (part.type === "tool-input-start") {
@@ -3330,17 +3117,6 @@ export class StreamLoop implements StreamLoopState {
 
     if (part.type === "error") {
       const rawError = "error" in part ? part.error : undefined;
-      if (
-        z
-          .object({ message: z.literal(TOOL_ARGUMENT_REPETITION) })
-          .safeParse(rawError).success
-      ) {
-        this.handleReasoningEnd();
-        streamAbortController.abort(
-          new StreamAbortError(AbortReason.REPETITION_LOOP),
-        );
-        return { shouldAbort: true };
-      }
       // The SDK may append an empty-output part after a concrete upstream
       // failure. Keep the upstream cause for the error card and the run result.
       if (
@@ -3639,11 +3415,9 @@ export class StreamLoop implements StreamLoopState {
     // The dropped attempt's receipt id no longer identifies the stream in
     // flight; clear it so the replacement attempt's id is captured next.
     ctx.activeProviderRequestId = null;
-    this.stepUpstreamProvider = undefined;
     ctx.lastProviderErrorRecorded = false;
     // Discard a half-parsed inline <think> of the dropped attempt.
     ctx.inlineThink.flush();
-    this.repeatNoteAnswerStart = "";
     // The dropped attempt is absorbed provider cost, not the cut-off step.
     ctx.stepStreamedOutputChars = 0;
     ctx.dbWriter.stepAttempt++;
@@ -3664,7 +3438,6 @@ export class StreamLoop implements StreamLoopState {
     ctx.currentAssistantContent = providerReasoningOpen
       ? `${base}<think>`
       : base;
-    this.answerLoopCheckedAt = ctx.currentAssistantContent.length;
     ctx.isInReasoningBlock = providerReasoningOpen;
     ctx.lastEstimatedTokenEmitLength = 0;
     ctx.dbWriter.emitContentReplaced(messageId, ctx.currentAssistantContent);
@@ -3677,135 +3450,12 @@ export class StreamLoop implements StreamLoopState {
             ? "[AI Stream] Busy provider attempt replaced by retry"
             : rule === ROUTE_FAILOVER_RULE
               ? "[AI Stream] Dropped provider attempt replaced by the model's next route"
-              : "[AI Stream] Garbled provider attempt replaced by retry",
+              : "[AI Stream] Provider attempt replaced by retry",
       {
         messageId,
         keptChars: ctx.currentAssistantContent.length,
       },
     );
-  }
-
-  /**
-   * A model stuck repeating one phrase ("Done. Done. ..." thousands of times,
-   * prod 2026-12-06) floods the chat. Cut the answer back to one occurrence
-   * and stop the provider request: left running, the loop kept generating
-   * (and billing) thousands of tokens nobody sees. The abort takes the same
-   * path as a user stop (AbortErrorHandler): the kept answer is saved, the
-   * cut step bills what streamed up to here, and the thread shows a
-   * "repeated itself" notice. Local and relayed runs share this loop.
-   */
-  private cutOutputRepetitionLoop(kind: "answer" | "reasoning"): void {
-    const { ctx, streamAbortController } = this.p;
-    const messageId = ctx.currentAssistantMessageId;
-    const content = ctx.currentAssistantContent;
-    if (
-      messageId !== this.answerLoopCheckedMessageId ||
-      content.length < this.answerLoopCheckedAt
-    ) {
-      this.answerLoopCheckedMessageId = messageId;
-      this.answerLoopCheckedAt = 0;
-    }
-    if (!messageId || content.length - this.answerLoopCheckedAt < 32) {
-      return;
-    }
-    this.answerLoopCheckedAt = content.length;
-    const loop = findTrailingRepetitionLoop(
-      content,
-      latestUserText(this.p.messages),
-    );
-    if (!loop) {
-      return;
-    }
-    this.stepAnswerLoopCut = true;
-    ctx.stepLoopCutText += content.slice(loop.keepLength);
-    ctx.currentAssistantContent = content.slice(0, loop.keepLength);
-    this.answerLoopCheckedAt = ctx.currentAssistantContent.length;
-    ctx.lastEstimatedTokenEmitLength = 0;
-    ctx.dbWriter.emitContentReplaced(messageId, ctx.currentAssistantContent);
-    const keptChars = ctx.currentAssistantContent.length;
-    const cutChars = ctx.stepLoopCutText.length;
-    const deliveredShare = repetitionDeliveredShare(
-      ctx.currentAssistantContent,
-      cutChars,
-    );
-    this.logRepetitionCut({
-      messageId,
-      kind,
-      loopKind: loop.kind ?? "repeat",
-      unitLength: loop.unitLength,
-      repeats: loop.repeats,
-      keptChars,
-      cutChars,
-      deliveredShare,
-    });
-    if (!streamAbortController.signal.aborted) {
-      this.stopRepetition(deliveredShare);
-    }
-  }
-
-  private stopRepetition(deliveredShare: number): void {
-    if (this.stepFailoverRoute) {
-      this.failoverRepetitionDeliveredShare = deliveredShare;
-    } else {
-      this.directRepetitionCut = {
-        id: this.p.ctx.activeProviderRequestId,
-        deliveredShare,
-      };
-    }
-    const stop = new StreamAbortError(AbortReason.REPETITION_LOOP);
-    stop.repetitionDeliveredShare = deliveredShare;
-    this.p.streamAbortController.abort(stop);
-  }
-
-  private logRepetitionCut(cut: {
-    messageId: string | null;
-    kind: "answer" | "reasoning";
-    loopKind: string;
-    unitLength: number | null;
-    repeats: number | null;
-    keptChars: number;
-    cutChars: number;
-    deliveredShare: number;
-  }): void {
-    const { ctx, logger, modelConfig, skill } = this.p;
-    const { messageId, ...cutEvidence } = cut;
-    const occurrenceEvidence = {
-      ...cutEvidence,
-      model: modelConfig.id,
-      apiProvider: modelConfig.apiProvider,
-      providerModel: modelConfig.providerModel,
-      servingRoute:
-        this.stepFailoverRoute ??
-        `${modelConfig.apiProvider}:${modelConfig.providerModel}`,
-      upstreamProvider: this.stepFailoverRoute
-        ? null
-        : (this.stepUpstreamProvider ?? null),
-      skill,
-      estimatedInputTokens: ctx.estimatedInputTokens ?? null,
-      stepIndex: ctx.sdkStepCount,
-      providerAttempt: ctx.dbWriter.stepAttempt,
-      stepOutputChars: ctx.stepStreamedOutputChars,
-      finishReason: this.finishedModelCall?.finishReason ?? null,
-      ...this.repetitionRequestSettings,
-    };
-    logger.error("[AI Stream] Model output looped - repeated text cut", {
-      ...cutEvidence,
-      model: occurrenceEvidence.model,
-      apiProvider: occurrenceEvidence.apiProvider,
-      providerModel: occurrenceEvidence.providerModel,
-      servingRoute: occurrenceEvidence.servingRoute,
-      upstreamProvider: occurrenceEvidence.upstreamProvider,
-      messageId,
-      providerRequestId: ctx.activeProviderRequestId,
-      streamFailureEvidence: {
-        stepIndex: occurrenceEvidence.stepIndex,
-        providerAttempt: occurrenceEvidence.providerAttempt,
-        stepOutputChars: occurrenceEvidence.stepOutputChars,
-        sdkRequestSettings: this.repetitionRequestSettings,
-        outputBudget: ctx.outputBudgetSource ?? null,
-      },
-      occurrenceEvidence,
-    });
   }
 
   /** Dispatch the events the inline <think> splitter resolved. */
@@ -3829,41 +3479,12 @@ export class StreamLoop implements StreamLoopState {
    *  estimated token counter. */
   private async handleTextDelta(textContent: string): Promise<void> {
     const { ctx } = this.p;
-    if (this.stepAnswerLoopCut) {
-      return;
-    }
-    if (this.repeatNoteAnswerStart !== null) {
-      textContent = this.repeatNoteAnswerStart + textContent;
-      const verdict = repeatedToolCallEcho(textContent);
-      if (verdict === "pending") {
-        this.repeatNoteAnswerStart = textContent;
-        return;
-      }
-      this.repeatNoteAnswerStart = null;
-      if (verdict === "echo") {
-        this.stepAnswerLoopCut = true;
-        ctx.stepLoopCutText = textContent;
-        this.logRepetitionCut({
-          messageId: ctx.currentAssistantMessageId,
-          kind: "answer",
-          loopKind: "tool-instruction-echo",
-          unitLength: null,
-          repeats: null,
-          keptChars: 0,
-          cutChars: textContent.length,
-          deliveredShare: 0,
-        });
-        this.stopRepetition(0);
-        return;
-      }
-    }
     const result = await this.onTextDelta(textContent);
     ctx.currentAssistantMessageId = result.currentAssistantMessageId;
     ctx.currentAssistantContent = result.currentAssistantContent;
     if (result.currentAssistantMessageId) {
       ctx.lastAssistantMessageId = result.currentAssistantMessageId;
     }
-    this.cutOutputRepetitionLoop("answer");
 
     if (result.wasCreated) {
       // If pendingQueueParentId was the parent for this new message, the chain
@@ -3921,22 +3542,12 @@ export class StreamLoop implements StreamLoopState {
     }
   }
 
-  /** Apply the same repetition check to plain reasoning streamed as text. */
   private handleReasoningDelta(
     text: string,
     providerMetadata?: Parameters<StreamLoop["onReasoningDelta"]>[1],
   ): void {
     const { ctx } = this.p;
-    if (this.stepAnswerLoopCut) {
-      return;
-    }
     ctx.currentAssistantContent = this.onReasoningDelta(text, providerMetadata);
-    if (!ctx.currentReasoningSignature && !ctx.currentReasoningRedactedData) {
-      this.cutOutputRepetitionLoop("reasoning");
-    }
-    if (this.stepAnswerLoopCut) {
-      this.handleReasoningEnd();
-    }
   }
 
   /** Close the open reasoning block, if any. */
@@ -4188,10 +3799,6 @@ export class StreamLoop implements StreamLoopState {
   }): void {
     // The step is reported (billed or counted empty): no finished call waits.
     this.finishedModelCall = null;
-    if (this.stepAnswerLoopCut) {
-      // The abort path settles only the share the guard kept.
-      return;
-    }
     this.p.onModelStepUsage?.(stepResult, this.p.ctx.stepPricingStartedAt);
     return onStepFinish(this, stepResult);
   }

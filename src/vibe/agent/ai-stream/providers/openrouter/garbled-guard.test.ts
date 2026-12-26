@@ -1,8 +1,6 @@
 /**
- * Garbled-output guard + price routing at the fetch layer: a broken host's
- * attempt is dropped and re-run once with that host ignored; clean streams
- * pass through byte for byte; the chat loop's replace marker reaches the AI
- * SDK as a `raw` part through the real OpenRouter provider.
+ * OpenRouter fetch layer: output passes through as it arrives, and an attempt
+ * is replaced on another host only when its response body fails.
  */
 
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
@@ -17,7 +15,6 @@ import {
   fetchWithGarbledGuard,
   GARBLED_REPLACE_HEADER,
   garbledRetryMarkerSchema,
-  INITIAL_HOLD_CHARS,
 } from "./garbled-guard";
 import {
   applyPriceRouting,
@@ -229,145 +226,37 @@ describe("price routing", () => {
   });
 });
 
-describe("garbled guard: streaming", () => {
-  it("clean stream passes through byte for byte, one request", async () => {
-    const events = [...words("Wafer", CLEAN_ANSWER), finish("Wafer")];
+describe("replacement guard: streaming", () => {
+  it("broken-looking text passes through byte for byte, one request", async () => {
+    const events = [
+      ...words("Wafer", CLEAN_ANSWER),
+      ...words("Wafer", DSML),
+      ...words("Wafer", "Done. ".repeat(500)),
+      finish("Wafer"),
+    ];
     const fetchImpl = fakeFetch([() => sse(events)]);
     expect(await run(fetchImpl, true)).toBe(events.join(""));
     expect(fetchImpl.bodies.length).toBe(1);
   });
 
-  it("garbled inside the hold: invisible retry with the host ignored", async () => {
-    const bad = [
-      ...words("BadHost", "Sure. "),
-      ...words("BadHost", DSML),
-      finish("BadHost"),
-    ];
-    const good = [...words("Wafer", CLEAN_ANSWER), finish("Wafer")];
-    const fetchImpl = fakeFetch([() => sse(bad), () => sse(good)]);
-    const out = await run(fetchImpl, false);
-    expect(out).toBe(good.join(""));
-    expect(out).not.toContain("BadHost");
-    expect(fetchImpl.bodies.length).toBe(2);
-    expect(fetchImpl.bodies[1]?.["provider"]).toEqual({
-      sort: "price",
-      allow_fallbacks: true,
-      ignore: ["BadHost"],
+});
+
+describe("replacement guard: non-streaming (/v1 generate)", () => {
+  it("returns the answer unchanged whatever it says", async () => {
+    const body = JSON.stringify({
+      id: "gen-1",
+      provider: "Wafer",
+      choices: [
+        { index: 0, message: { role: "assistant", content: `Ok. ${DSML}` } },
+      ],
     });
-  });
-
-  it("garbled after release: marker, then the retry (chat loop)", async () => {
-    const bad = [
-      ...words("BadHost", CLEAN_ANSWER),
-      ...words("BadHost", DSML),
-      finish("BadHost"),
-    ];
-    const good = [...words("Wafer", CLEAN_ANSWER), finish("Wafer")];
-    const fetchImpl = fakeFetch([() => sse(bad), () => sse(good)]);
-    const out = await run(fetchImpl, true);
-    expect(CLEAN_ANSWER.length).toBeGreaterThan(INITIAL_HOLD_CHARS);
-    const markerAt = out.indexOf("unbottled_garbled_retry");
-    expect(markerAt).toBeGreaterThan(0);
-    expect(out.slice(markerAt)).toContain(good.join(""));
-    expect(out).not.toContain("DSML");
-    expect(out).not.toContain('"cost":0.0001,"prompt_tokens":10,"total_tokens":15},"provider":"BadHost"');
-    // The garbled attempt's usage chunk never reaches the SDK: only the retry bills.
-    expect(out.split('"finish_reason":"stop"').length - 1).toBe(1);
-  });
-
-  it("keeps the existing output path when Venice is the only allowed host", async () => {
-    const body = chatBody();
-    body["model"] = "minimax/minimax-m3.1-flash";
-    applyPriceRouting(body);
-    const events = [
-      ...words("Venice", CLEAN_ANSWER),
-      ...words("Venice", DSML),
-      finish("Venice"),
-    ];
-    const fetchImpl = fakeFetch([
-      () => sse(events),
-      () => new Response("No allowed provider remains", { status: 404 }),
-    ]);
-
-    expect(await run(fetchImpl, true, body)).toBe(events.join(""));
-    expect(fetchImpl.bodies).toHaveLength(1);
-    expect(fetchImpl.bodies[0]?.["provider"]).toMatchObject({
-      only: ["venice"],
-    });
-  });
-
-  it("garbled after release without a marker consumer: pass through", async () => {
-    const bad = [
-      ...words("BadHost", CLEAN_ANSWER),
-      ...words("BadHost", DSML),
-      finish("BadHost"),
-    ];
-    const fetchImpl = fakeFetch([() => sse(bad)]);
-    expect(await run(fetchImpl, false)).toBe(bad.join(""));
+    const fetchImpl = fakeFetch([() => new Response(body)]);
+    expect(await run(fetchImpl, false, chatBody(false))).toBe(body);
     expect(fetchImpl.bodies.length).toBe(1);
-  });
-
-  it("retries at most once", async () => {
-    const bad = (host: string): string[] => [
-      ...words(host, DSML),
-      finish(host),
-    ];
-    const fetchImpl = fakeFetch([
-      () => sse(bad("BadHost")),
-      () => sse(bad("OtherBad")),
-    ]);
-    const out = await run(fetchImpl, true);
-    expect(out).toBe(bad("OtherBad").join(""));
-    expect(fetchImpl.bodies.length).toBe(2);
   });
 });
 
-describe("garbled guard: non-streaming (/v1 generate)", () => {
-  function json(provider: string, content: string): Response {
-    return new Response(
-      JSON.stringify({
-        id: "gen-1",
-        provider,
-        choices: [{ index: 0, message: { role: "assistant", content } }],
-      }),
-      { status: 200, headers: { "content-type": "application/json" } },
-    );
-  }
-  it("garbled answer is re-run on another host", async () => {
-    const fetchImpl = fakeFetch([
-      () => json("BadHost", `Ok. ${DSML}`),
-      () => json("Wafer", "Clean answer."),
-    ]);
-    const out = await run(fetchImpl, false, chatBody(false));
-    expect(out).toContain("Clean answer.");
-    expect(fetchImpl.bodies[1]?.["provider"]).toEqual({
-      sort: "price",
-      allow_fallbacks: true,
-      ignore: ["BadHost"],
-    });
-  });
-  it("clean answer returns unchanged", async () => {
-    const fetchImpl = fakeFetch([() => json("Wafer", "Clean answer.")]);
-    expect(await run(fetchImpl, false, chatBody(false))).toContain(
-      "Clean answer.",
-    );
-    expect(fetchImpl.bodies.length).toBe(1);
-  });
-
-  it("does not exclude the only configured host for a nonstreaming answer", async () => {
-    const body = chatBody(false);
-    body["provider"] = { only: ["venice"] };
-    const content = `Ok. ${DSML}`;
-    const fetchImpl = fakeFetch([() => json("Venice", content)]);
-
-    expect(await run(fetchImpl, false, body)).toBe(
-      await json("Venice", content).text(),
-    );
-    expect(fetchImpl.bodies).toHaveLength(1);
-  });
-});
-
-describe("garbled guard through the real OpenRouter provider", () => {
+describe("replacement guard through the real OpenRouter provider", () => {
   it("retries an interrupted HTTP 200 stream on a different host", async () => {
     const upstream = fakeFetch([
       () => interruptedSse(words("BadHost", CLEAN_ANSWER)),
@@ -403,13 +292,11 @@ describe("garbled guard through the real OpenRouter provider", () => {
   });
 
   it("SDK sees the retry; the marker arrives as a raw part", async () => {
-    const bad = [
-      ...words("BadHost", CLEAN_ANSWER),
-      ...words("BadHost", DSML),
-      finish("BadHost"),
-    ];
     const good = [...words("Wafer", "Fresh clean answer."), finish("Wafer")];
-    const upstream = fakeFetch([() => sse(bad), () => sse(good)]);
+    const upstream = fakeFetch([
+      () => interruptedSse(words("BadHost", CLEAN_ANSWER)),
+      () => sse(good),
+    ]);
 
     const provider = createOpenRouter({
       apiKey: "test",
@@ -455,7 +342,6 @@ describe("garbled guard through the real OpenRouter provider", () => {
     expect(errors).toBe(0);
     expect(markers).toBe(1);
     expect(textAfterMarker).toBe("Fresh clean answer.");
-    expect(text).not.toContain("DSML");
     // The opt-in header never leaves the wrapper.
     expect(upstream.headers[0]?.get(GARBLED_REPLACE_HEADER)).toBeNull();
     expect(upstream.bodies[0]?.["provider"]).toEqual({

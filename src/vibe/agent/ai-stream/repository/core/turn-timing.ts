@@ -652,13 +652,6 @@ export type CompactionProviderTiming = {
   longestSummaryGapMs?: number;
   /** Provider attempts replaced mid-summary by the wrapper's retry. */
   summaryRetries?: number;
-  /** The repetition guard stopped a looping summary (compacting/core.ts). */
-  summaryLoopCut?: {
-    unitLength: number;
-    repeats: number;
-    keptChars: number;
-    cutChars: number;
-  };
   midStreamPartition?: {
     triggerTokens: number;
     fixedContextTokens: number;
@@ -2295,12 +2288,6 @@ export class TurnTiming {
             (attempt.endReason !== undefined &&
               attempt.headersAtMs === undefined),
         );
-      // A repetition guard ends the attempt locally. Its own warning records
-      // the bad output. Only measured upstream waits support a latency report.
-      const stoppedForRepetition = (attempt: Attempt | undefined): boolean =>
-        attempt !== undefined &&
-        this.providerTransportFailures.get(attempt)?.abortReason ===
-          AbortReason.REPETITION_LOOP;
       let hasSlowProviderWait = false;
       let hasSlowResendPreparation = false;
       for (const [attemptIndex, attempt] of step.attempts.entries()) {
@@ -2460,10 +2447,7 @@ export class TurnTiming {
         !steadyWriting
       ) {
         for (const [attemptIndex, attempt] of step.attempts.entries()) {
-          if (
-            attempt.endedAtMs !== undefined &&
-            !stoppedForRepetition(timedStep.attempts[attemptIndex])
-          ) {
+          if (attempt.endedAtMs !== undefined) {
             const generationMs = attempt.endedAtMs - attempt.sentAtMs;
             consider(
               "provider-stream",
@@ -2489,12 +2473,7 @@ export class TurnTiming {
         // duration includes productive work and would always outscore it.
         // Use the full duration only when neither measured output pause
         // explains the slow generation.
-        if (
-          !steadyWriting &&
-          !slowFirstOutput &&
-          !slowOutputGap &&
-          !stoppedForRepetition(timedStep?.attempts.at(-1))
-        ) {
+        if (!steadyWriting && !slowFirstOutput && !slowOutputGap) {
           consider(
             "provider-stream",
             step.sdkProviderMs,

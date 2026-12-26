@@ -701,8 +701,8 @@ it("retains the slow failed gateway attempt with server header and status even w
   }
 });
 
-it.each(["reset", "guard", "guard-after-gap", "guard-cancel"])(
-  "keeps upstream wait separate from a repetition stop: %s",
+it.each(["reset", "stop-after-gap"])(
+  "keeps upstream wait separate from a user stop: %s",
   async (ending) => {
     let now = 0;
     const clock = spyOn(performance, "now").mockImplementation(() => now);
@@ -748,27 +748,20 @@ it.each(["reset", "guard", "guard-after-gap", "guard-cancel"])(
       }
       const reader = body.getReader();
       for (let index = 0; index < 36; index += 1) {
-        now += ending === "guard-after-gap" && index === 1 ? 25_000 : 2_000;
+        now += ending === "stop-after-gap" && index === 1 ? 25_000 : 2_000;
         await reader.read();
         reportWireOutput(body, "text");
       }
       if (ending !== "reset") {
-        abort.abort(new StreamAbortError(AbortReason.REPETITION_LOOP));
+        abort.abort(new StreamAbortError(AbortReason.USER_CANCELLED));
       }
-      if (ending === "guard-cancel") {
-        await reader.cancel();
-      } else {
-        bodyEnded = true;
-        await expect(reader.read()).rejects.toBe(
-          abort.signal.aborted ? abort.signal.reason : reset,
-        );
-      }
+      bodyEnded = true;
+      await expect(reader.read()).rejects.toBe(
+        abort.signal.aborted ? abort.signal.reason : reset,
+      );
 
       const warn = mock<typeof logger.warn>(() => undefined);
       timing.log({ ...logger, warn }, ChatModelId.UNCENSORED_LM_V1_2, ApiProvider.UNCENSORED_AI, undefined);
-      if (ending === "guard" || ending === "guard-cancel") {
-        expect(warn).not.toHaveBeenCalled();
-      } else {
         expect(warn).toHaveBeenCalledWith(
           "[AI Stream] Slow upstream wait: uncensored-ai",
           expect.objectContaining({
@@ -779,13 +772,12 @@ it.each(["reset", "guard", "guard-after-gap", "guard-cancel"])(
                 transportFailure: expect.objectContaining(
                   ending === "reset"
                     ? { aborted: false, nativeErrorCode: "ECONNRESET" }
-                    : { aborted: true, abortReason: AbortReason.REPETITION_LOOP },
+                    : { aborted: true, abortReason: AbortReason.USER_CANCELLED },
                 ),
               })]),
             }),
           }),
         );
-      }
     } finally {
       clock.mockRestore();
     }

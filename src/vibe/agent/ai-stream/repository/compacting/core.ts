@@ -30,7 +30,6 @@ import {
 
 import type { ToolExecutionContext } from "../../../../core/execution-context";
 import type { ChatMessage } from "../../../chat/db";
-import { findTrailingRepetitionLoop } from "../../../chat/threads/[threadId]/messages/repetition-loop";
 import { THREAD_MEDIA_LIST_ALIAS } from "../../../chat/threads/media/constants";
 import { ModelUtility } from "../../../models/enum";
 import { ApiProvider } from "../../../models/models";
@@ -79,7 +78,6 @@ import {
   withRouteRefusalFailover,
 } from "../core/route-refusal-failover";
 import type { ToolExecutionContextImpl } from "../core/stream";
-import { estimateModelMessageTokens } from "../core/token-estimator";
 import type { CompactionProviderTiming } from "../core/turn-timing";
 import {
   upstreamConnectionCodes,
@@ -331,9 +329,6 @@ export function summaryOutputBudget(estimatedInputTokens: number): number {
   );
 }
 
-/** Reasoning tail the loop check keeps (the block check reads 12K). */
-const REASONING_LOOP_TAIL_CHARS = 48_000;
-
 /**
  * Interval of the "summarizer still running" diagnostic log. A healthy
  * summary of this user's prompts took 50-80 s; three minutes without a finish
@@ -362,8 +357,7 @@ type CompactingFailureEvidence = {
    * How much summary the failed request had streamed and its shape. Prod
    * LcN3GFJrMkHohPcD 2026-12-19 06:45: NanoGPT reset a DeepSeek summary
    * twice (472 s, then 898 s into the retry) at 230,336 chars, where stored
-   * summaries reach 69k; the row could not tell copying from a loop the
-   * trailing guard misses.
+   * summaries reach 69k.
    */
   summaryChars: number;
   summaryRetries: number;
@@ -1000,29 +994,6 @@ export async function runCompactingLLM(params: {
   // 2026-12-18 YnImNMAQ-tHi9myL: a 600 s cap cut GLM 5.3 180 ms after its
   // last reasoning delta (24,059 chars in 1,561 deltas), the turn failed.
   const compactingSignal = abortSignal;
-  // Our own stop for a summary caught looping (cutSummaryLoop). Kept apart
-  // from the run's signal: a loop cut finishes the compaction, a run abort
-  // fails it.
-  const summaryLoopAbort = new AbortController();
-  let summaryLoopCut: {
-    unitLength: number;
-    repeats: number;
-    keptChars: number;
-    cutChars: number;
-  } | null = null;
-  let summaryLoopCheckedAt = 0;
-  // Reasoning loops are cut like summary loops: prod summarizers spent
-  // minutes reasoning before any summary text, which the summary check
-  // never saw.
-  let reasoningTail = "";
-  let reasoningLoopCheckedAt = 0;
-  let reasoningLoopCut: {
-    unitLength: number;
-    repeats: number;
-    reasoningChars: number;
-  } | null = null;
-  const loopStopped = (): boolean =>
-    summaryLoopCut !== null || reasoningLoopCut !== null;
   const meterChargeKey = stage
     ? `compacting:${compactingMessageId}:stage-${stage.index + 1}`
     : `compacting:${compactingMessageId}`;
@@ -1087,9 +1058,7 @@ export async function runCompactingLLM(params: {
         providerModel,
         "compacting",
       );
-      // A summary the loop guard stopped is a model fault: absorbed, like a
-      // chat step stopped while still looping (loop/repetition-billing.ts).
-      if (charge && charge.credits > 0 && !loopStopped()) {
+      if (charge && charge.credits > 0) {
         settledWireCredits = await deductAndEmitCredits(ctx.dbWriter, {
           user,
           amount: charge.credits,
@@ -1156,42 +1125,6 @@ export async function runCompactingLLM(params: {
     };
   };
 
-  /**
-   * The kept text of a summary the loop guard stopped is the summary. The
-   * provider sent no usage for the stopped request, so the tokens are
-   * estimates and the call is absorbed (creditCost 0): the loop is the
-   * model's fault, never the user's.
-   */
-  const finishLoopCutSummary = async (): Promise<CompactingLLMOutcome> => {
-    if (compactedSummary.trim() === "") {
-      return withoutFinish();
-    }
-    finishHandled = true;
-    const outputTokens = estimateModelMessageTokens([
-      { role: "assistant", content: compactedSummary },
-    ]);
-    await finishSummary({
-      messageId: compactingMessageId,
-      threadId,
-      content: completedSummary(),
-      inputTokens: estimatedInputTokens,
-      outputTokens,
-      totalTokens: estimatedInputTokens + outputTokens,
-      uncachedInputTokens: estimatedInputTokens,
-      model,
-      apiProvider: servingConfig.apiProvider,
-      messagesToCompact,
-      user,
-      creditCost: 0,
-      settlesHoldIds: summaryHolds,
-      compactedAttachments,
-    });
-    return {
-      status: "done",
-      compactedSummary: publishedPrompt ?? completedSummary(),
-    };
-  };
-
   // The route that serves the summary: the setup route, or the model's next
   // route after a refusal before any output. Billing follows it.
   let servingConfig = modelConfig;
@@ -1254,7 +1187,7 @@ export async function runCompactingLLM(params: {
   };
 
   // The provider wrappers that re-send a broken attempt (body read reset,
-  // busy, malformed tool call, garbled output) do so after summary text was
+  // busy, malformed tool call) do so after summary text was
   // already streamed only when the caller handles their replace marker. Prod
   // 2026-12-18 LcN3GFJrMkHohPcD / oMan7v4V3BRLsjJZ: NanoGPT reset the socket
   // 3,862 summary chars into a DeepSeek summary; the retry was refused as
@@ -1274,8 +1207,8 @@ export async function runCompactingLLM(params: {
   // A summary still running after SUMMARIZER_PROGRESS_LOG_MS is logged (and
   // again every interval) with what the provider has sent so far, never
   // stopped: the log tells provider queueing (no request start or no output
-  // yet), a reasoning loop (reasoning chars growing, no summary) and a
-  // looping summary apart. Support report 2026-12-19: a DeepSeek summary of
+  // yet), long reasoning (reasoning chars growing, no summary) and a
+  // long summary apart. Support report 2026-12-19: a DeepSeek summary of
   // three messages ran 20+ minutes on prod with nothing in the logs.
   // Who waits on it and how fast it writes: prod sxB-sP4OL6Mb1Gh1
   // 2026-12-19 showed 30,521 summary chars still streaming at 180 s with no
@@ -1341,7 +1274,7 @@ export async function runCompactingLLM(params: {
       // Hard cap: a stalled provider must fail the compacting call quickly
       // (the caller aborts the stream cleanly) instead of holding the
       // thread until a network-level timeout minutes later.
-      abortSignal: AbortSignal.any([compactingSignal, summaryLoopAbort.signal]),
+      abortSignal: compactingSignal,
       onLanguageModelCallStart: (): void => {
         providerTiming.sdkRequestCount =
           (providerTiming.sdkRequestCount ?? 0) + 1;
@@ -1369,100 +1302,9 @@ export async function runCompactingLLM(params: {
       },
     });
 
-    /**
-     * A summarizer stuck repeating itself never finishes on its own: with no
-     * wall-clock cap (f666a4c869) prod 2026-12-18 l2KyUqSN7Ou9Xyf5 streamed
-     * a 194,727-char DeepSeek summary of a 34k-token input for 819 s before
-     * the turn ended without a finish (12-15 fBqbmmvdh2VfVMye: 521,466 chars,
-     * a loop by its shape). The chat stream's repetition guard applies here
-     * too: keep one occurrence, stop the request, finish with the kept text.
-     */
-    const cutSummaryLoop = (): void => {
-      if (compactedSummary.length - summaryLoopCheckedAt < 32) {
-        return;
-      }
-      summaryLoopCheckedAt = compactedSummary.length;
-      const loop = findTrailingRepetitionLoop(compactedSummary, "");
-      if (!loop) {
-        return;
-      }
-      const cutChars = compactedSummary.length - loop.keepLength;
-      compactedSummary = compactedSummary.slice(0, loop.keepLength);
-      summaryLoopCut = {
-        unitLength: loop.unitLength,
-        repeats: loop.repeats,
-        keptChars: compactedSummary.length,
-        cutChars,
-      };
-      providerTiming.summaryLoopCut = summaryLoopCut;
-      if (!background) {
-        ctx.dbWriter.emitContentReplaced(compactingMessageId, compactedSummary);
-      }
-      logger.error("[Compacting] Summary looped - repeated text cut", {
-        model,
-        apiProvider: servingConfig.apiProvider,
-        providerModel: servingConfig.providerModel,
-        threadId,
-        compactingMessageId,
-        ...summaryLoopCut,
-        elapsedMs: elapsedMs(),
-        estimatedInputTokens,
-        providerRequestId: providerTiming.providerRequestId ?? null,
-      });
-      summaryLoopAbort.abort(
-        new DOMException("Summary repetition loop cut", "AbortError"),
-      );
-    };
-
-    /**
-     * A summarizer stuck repeating itself in its reasoning never reaches the
-     * summary. Same guard as the chat stream's reasoning check: stop the
-     * request, finish with the summary text so far (none: the compaction
-     * fails and says so instead of burning the whole output budget).
-     */
     const noteReasoning = (text: string): void => {
       providerTiming.firstReasoningMs ??= elapsedMs();
       reasoningChars += text.length;
-      if (reasoningLoopCut || summaryLoopCut) {
-        return;
-      }
-      reasoningTail += text;
-      if (reasoningTail.length > REASONING_LOOP_TAIL_CHARS) {
-        const drop = reasoningTail.length - REASONING_LOOP_TAIL_CHARS;
-        reasoningTail = reasoningTail.slice(drop);
-        reasoningLoopCheckedAt = Math.max(0, reasoningLoopCheckedAt - drop);
-      }
-      if (reasoningTail.length - reasoningLoopCheckedAt < 32) {
-        return;
-      }
-      reasoningLoopCheckedAt = reasoningTail.length;
-      const loop = findTrailingRepetitionLoop(reasoningTail, "");
-      if (!loop) {
-        return;
-      }
-      reasoningLoopCut = {
-        unitLength: loop.unitLength,
-        repeats: loop.repeats,
-        reasoningChars,
-      };
-      logger.error(
-        "[Compacting] Summarizer reasoning looped - request stopped",
-        {
-          model,
-          apiProvider: servingConfig.apiProvider,
-          providerModel: servingConfig.providerModel,
-          threadId,
-          compactingMessageId,
-          ...reasoningLoopCut,
-          summaryChars: compactedSummary.length,
-          elapsedMs: elapsedMs(),
-          estimatedInputTokens,
-          providerRequestId: providerTiming.providerRequestId ?? null,
-        },
-      );
-      summaryLoopAbort.abort(
-        new DOMException("Summarizer reasoning loop cut", "AbortError"),
-      );
     };
 
     // Inline <think>…</think> reasoning never belongs in the summary.
@@ -1483,14 +1325,10 @@ export async function runCompactingLLM(params: {
             providerTiming.summaryDeltaCount =
               (providerTiming.summaryDeltaCount ?? 0) + 1;
           }
-          if (summaryLoopCut) {
-            continue;
-          }
           compactedSummary += event.text;
           if (!stage && !background) {
             ctx.dbWriter.emitCompactingDelta(compactingMessageId, event.text);
           }
-          cutSummaryLoop();
         } else if (event.type === "reasoning-delta") {
           noteReasoning(event.text);
         }
@@ -1501,9 +1339,6 @@ export async function runCompactingLLM(params: {
         // The dropped attempt's text and receipt must leave the summary.
         if (garbledRetryMarkerSchema.safeParse(part.rawValue).success) {
           compactedSummary = "";
-          summaryLoopCheckedAt = 0;
-          reasoningTail = "";
-          reasoningLoopCheckedAt = 0;
           providerTiming.providerRequestId = undefined;
           inlineThink = new InlineThinkSplitter();
           providerTiming.summaryRetries =
@@ -1661,9 +1496,6 @@ export async function runCompactingLLM(params: {
         if (!finishHandled && compactingSignal.aborted) {
           return withoutFinish();
         }
-        if (!finishHandled && loopStopped()) {
-          return await finishLoopCutSummary();
-        }
         const errorObj =
           part.error instanceof Error ? part.error : parseError(part.error);
         return (
@@ -1678,9 +1510,6 @@ export async function runCompactingLLM(params: {
   } catch (error) {
     if (!finishHandled && compactingSignal.aborted) {
       return withoutFinish();
-    }
-    if (!finishHandled && loopStopped()) {
-      return await finishLoopCutSummary();
     }
     const errorObj = error instanceof Error ? error : new Error(String(error));
     return (
@@ -1735,9 +1564,6 @@ export async function runCompactingLLM(params: {
     }
   }
 
-  if (!finishHandled && loopStopped() && !compactingSignal.aborted) {
-    return await finishLoopCutSummary();
-  }
   if (!finishHandled) {
     const incomplete = withoutFinish();
     if (

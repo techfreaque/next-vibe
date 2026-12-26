@@ -105,10 +105,6 @@ export const translations: typeof enTranslations = {
     label: "Se detuvo la generación",
     hint: "Respuesta parcial salvada. Envía un nuevo mensaje para continuar.",
   },
-  repetitionLoop: {
-    label: "Detenido: el modelo entró en bucle",
-    hint: "Se guardó la respuesta hasta ese punto. Reintenta o envía otro mensaje.",
-  },
   contentFiltered: {
     label: "Filtro de contenido del proveedor",
   },

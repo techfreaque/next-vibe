@@ -81,7 +81,6 @@ import {
   isNanoGptClaude55,
 } from "./shared/claude-55-reasoning";
 import { logProviderRequest } from "./shared/debug-file-logger";
-import { fileToolRepetitionPrompt } from "./shared/file-tool-repetition";
 import type { ClientPromptCache } from "./shared/prompt-cache";
 import {
   markResponseFailureLogged,
@@ -724,11 +723,8 @@ class NanoGptChatModel extends OpenAICompatibleChatLanguageModel {
     super(modelId, config);
   }
 
-  takeRouteFailoverCharges(
-    operation: UsageRequestType,
-    repetitionDeliveredShare?: number,
-  ): RouteFailoverCharge[] {
-    return this.failover?.take(operation, repetitionDeliveredShare) ?? [];
+  takeRouteFailoverCharges(operation: UsageRequestType): RouteFailoverCharge[] {
+    return this.failover?.take(operation) ?? [];
   }
 
   /** Failover requests started so far (never reset by take). */
@@ -770,10 +766,9 @@ export function nanoGptRouteFailoversStarted(
 export function takeNanoGptRouteFailoverCharges(
   model: string | { provider: string },
   operation: UsageRequestType,
-  repetitionDeliveredShare?: number,
 ): RouteFailoverCharge[] {
   return model instanceof NanoGptChatModel
-    ? model.takeRouteFailoverCharges(operation, repetitionDeliveredShare)
+    ? model.takeRouteFailoverCharges(operation)
     : [];
 }
 
@@ -1828,9 +1823,6 @@ export function createNanoGPT(
                   ...outcome,
                 });
               }
-            : undefined,
-          fileToolRepetitionPrompt: replaceVisibleRequested
-            ? fileToolRepetitionPrompt(requestModel, init?.body)
             : undefined,
           logger,
           // A clean empty close after the answer and a silent rename is the

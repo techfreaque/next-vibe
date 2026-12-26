@@ -7,8 +7,8 @@
  * "upstream connection closed" error part, a response body that the
  * upstream terminated without any abort on our side, or EOF before the
  * terminal event (bufferToolCallDeltas `onUpstreamStall`). A single
- * busy/overloaded answer and our own aborts (user stop, client disconnect,
- * repetition guard) never count. Exceptions: an OpenUncensored key-check
+ * busy/overloaded answer and our own aborts (user stop, client
+ * disconnect) never count. Exceptions: an OpenUncensored key-check
  * throttle or empty-body front-proxy 503 on every SDK retry of a request, and
  * a busy answer on the busy retry, because that route served nothing for the
  * whole turn, an in-band upstream timeout part after the stream opened, and a

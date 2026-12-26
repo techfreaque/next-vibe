@@ -65,9 +65,6 @@ export interface ModelFeatures {
   /**
    * The vendor's published sampling for chat (model card or the official
    * generation_config). Unset: the loop's default temperature, no top_p.
-   * Reasoning models run colder than they were trained for fall into
-   * repetition loops (prod 2026-12-16..18: GLM 5.3 and MiMo reasoning cut
-   * by the loop guard at temperature 0.7).
    */
   sampling?: ModelSampling;
 }

@@ -75,7 +75,6 @@ import {
 } from "./route-failover";
 import { recordRouteStall, routeStallRequester } from "./route-stall-breaker";
 import { logProviderRequest } from "./shared/debug-file-logger";
-import { fileToolRepetitionPrompt } from "./shared/file-tool-repetition";
 import type { ClientPromptCache } from "./shared/prompt-cache";
 import { markResponseFailureLogged } from "./shared/provider-failure-receipt";
 import {
@@ -193,15 +192,9 @@ export function openUncensoredRouteFailoverCredits(
 export async function takeOpenUncensoredCharge(
   model: string | { provider: string },
   operation: UsageRequestType,
-  repetitionCut?: { id: string | null; deliveredShare: number },
-  failoverRepetitionDeliveredShare?: number,
 ): Promise<OpenUncensoredCharge | null> {
   return model instanceof OpenUncensoredChatModel
-    ? model.takeCharge(
-        operation,
-        repetitionCut,
-        failoverRepetitionDeliveredShare,
-      )
+    ? model.takeCharge(operation)
     : null;
 }
 
@@ -454,24 +447,8 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
     return this.failover?.finishedCredits(operation) ?? 0;
   }
 
-  async takeCharge(
-    operation: UsageRequestType,
-    repetitionCut?: { id: string | null; deliveredShare: number },
-    failoverRepetitionDeliveredShare?: number,
-  ): Promise<OpenUncensoredCharge> {
+  async takeCharge(operation: UsageRequestType): Promise<OpenUncensoredCharge> {
     const taken = this.attempts.take();
-    if (repetitionCut) {
-      // The response body can finish before the SDK consumer detects a
-      // repetition loop. Settle the attempt that supplied the cut output
-      // by the delivered share even if it missed the abort signal.
-      const attempt = repetitionCut.id
-        ? taken.findLast((receipt) => receipt.requestId === repetitionCut.id)
-        : taken.at(-1);
-      if (attempt) {
-        attempt.abortReason = AbortReason.REPETITION_LOOP;
-        attempt.repetitionDeliveredShare = repetitionCut.deliveredShare;
-      }
-    }
     const priced = await Promise.all(
       taken.map((attempt) => this.priceAttempt(attempt, operation)),
     );
@@ -542,12 +519,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
         upstreamCostUsd += charge.receipt.usd;
       }
       const attempt = attempts[index];
-      const billedAttemptUsd =
-        attempt?.abortReason === AbortReason.REPETITION_LOOP &&
-        attempt.repetitionDeliveredShare !== undefined
-          ? charge.receipt.usd *
-            Math.min(1, Math.max(0, attempt.repetitionDeliveredShare))
-          : charge.receipt.usd;
+      const billedAttemptUsd = charge.receipt.usd;
       billedUsd += billedAttemptUsd;
       if (billedAttemptUsd > 0 && charge.receipt.id) {
         billedRequestIds.push(charge.receipt.id);
@@ -586,8 +558,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
       // ledger's job IDs identify the attempts that contributed to its debit.
       providerJob: mergeProviderJobIds(billedRequestIds),
       requestCount: attempts.length,
-      failoverCharges:
-        this.failover?.take(operation, failoverRepetitionDeliveredShare) ?? [],
+      failoverCharges: this.failover?.take(operation) ?? [],
     };
   }
 
@@ -711,7 +682,6 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
         (status === null || failedBeforeBody) &&
         abortReason !== AbortReason.USER_CANCELLED &&
         abortReason !== AbortReason.SUPERSEDED &&
-        abortReason !== AbortReason.REPETITION_LOOP &&
         !disconnected
           ? this.logger.warn.bind(this.logger)
           : this.logger.info.bind(this.logger);
@@ -823,20 +793,13 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
         (endedBy === "body" && attempt.sawSseDone === false) ||
         (endedBy === "body-error" &&
           attempt.transportFailure?.signalAborted === false));
-    // The repetition-loop guard stopped the request (a deliberate stop like
-    // the user's, see StreamLoop.cutAnswerRepetitionLoop).
-    const loopStopped = abortReason === AbortReason.REPETITION_LOOP;
     // A new run in the same thread replaced this one (the user sent again
     // while it streamed): a deliberate stop like the user's own cancel.
     const replaced = abortReason === AbortReason.SUPERSEDED;
     const log =
       estimated &&
       !(
-        (cancelledByUser ||
-          replaced ||
-          loopStopped ||
-          disconnected ||
-          providerFailed) &&
+        (cancelledByUser || replaced || disconnected || providerFailed) &&
         rates
       )
         ? this.logger.warn.bind(this.logger)
@@ -853,13 +816,11 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
           ? "[OpenUncensored] User-cancelled chat attempt billed from estimated usage"
           : replaced && rates
             ? "[OpenUncensored] Replaced chat attempt billed from estimated usage"
-            : loopStopped && rates
-              ? "[OpenUncensored] Loop-stopped chat attempt billed from estimated usage"
-              : disconnected && rates
-                ? "[OpenUncensored] Disconnected chat attempt billed from estimated usage"
-                : providerFailed && rates
-                  ? OperationalOutcome.OPENUNCENSORED_FAILED_STREAM_ESTIMATE
-                  : "[OpenUncensored] Chat attempt billed from estimated usage or tariff"
+            : disconnected && rates
+              ? "[OpenUncensored] Disconnected chat attempt billed from estimated usage"
+              : providerFailed && rates
+                ? OperationalOutcome.OPENUNCENSORED_FAILED_STREAM_ESTIMATE
+                : "[OpenUncensored] Chat attempt billed from estimated usage or tariff"
         : "[OpenUncensored] Chat attempt measured",
       {
         ...evidence,
@@ -979,10 +940,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
           attempt.bodyKind === "sse" &&
           attempt.wireFinishReason === undefined) ||
         abortReason === AbortReason.PROVIDER_STALL_TIMEOUT ||
-        abortReason === AbortReason.PROVIDER_FIRST_TOKEN_TIMEOUT ||
-        // Our loop guard stopped a model looping before any answer text:
-        // the user got nothing (repetition-billing.ts).
-        (loopStopped && attempt.repetitionDeliveredShare === 0),
+        abortReason === AbortReason.PROVIDER_FIRST_TOKEN_TIMEOUT,
     };
   }
 
@@ -2287,9 +2245,6 @@ export function createOpenUncensored(
         {
           provider: "OpenUncensored",
           providerModel: modelId,
-          fileToolRepetitionPrompt: replaceVisibleRequested
-            ? fileToolRepetitionPrompt(modelId, init?.body)
-            : undefined,
           requiresTerminalEvent: true,
           onStreamOutcome: streamRecoveries.get(response),
           responseHost: readResponseHost(response.headers),

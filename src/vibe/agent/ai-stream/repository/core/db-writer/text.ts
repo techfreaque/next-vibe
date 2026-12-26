@@ -38,7 +38,7 @@ export function emitDelta(
 
 /**
  * Replace a still-streaming message's content (SET, not append) and schedule
- * the DB write. Used when a garbled provider attempt is thrown away mid-stream
+ * the DB write. Used when a failed provider attempt is thrown away mid-stream
  * and a retry's answer takes its place. `content-done` is the only event that
  * SETs content; `isStreaming: true` keeps the message in its streaming state.
  */

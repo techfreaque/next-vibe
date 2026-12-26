@@ -121,13 +121,13 @@ export enum StreamErrorType {
   TURN_OUTPUT_LIMIT = "TURN_OUTPUT_LIMIT",
   /** Paused: the turn spent the user's per-turn credit limit. */
   TURN_CREDIT_LIMIT = "TURN_CREDIT_LIMIT",
-  /** Paused: the model repeated an identical tool call with an identical outcome. */
+  /** Stored messages only (written until 2026-12-26): a pause after repeated tool calls. */
   TURN_REPEATED_TOOL_CALL = "TURN_REPEATED_TOOL_CALL",
   /** Paused: the output limit cut the same tool's arguments in two consecutive steps. */
   TURN_TRUNCATED_TOOL_CALL = "TURN_TRUNCATED_TOOL_CALL",
   /** Paused: the credit hold for the next step failed, so the loop ended silently before. */
   TURN_NEXT_STEP_UNAVAILABLE = "TURN_NEXT_STEP_UNAVAILABLE",
-  /** Paused: the model ended its turn on a sentence announcing a tool call it never made. */
+  /** Stored messages only (written until 2026-12-26): a pause after an announced action. */
   TURN_ANNOUNCED_ACTION = "TURN_ANNOUNCED_ACTION",
   MEDIA_ROUTE_UNAVAILABLE = "MEDIA_ROUTE_UNAVAILABLE",
   /**
@@ -136,11 +136,7 @@ export enum StreamErrorType {
    * finish reasons and request ids); the bubble does not re-report it as a fault.
    */
   CONTENT_FILTERED = "CONTENT_FILTERED",
-  /**
-   * The model fell into a repetition loop ("Done. Done. ..."): the stream cut
-   * the repeated text, stopped the provider request and kept the answer so
-   * far. Shown as a neutral "stopped" notice, not a fault.
-   */
+  /** Stored messages only (written until 2026-12-26). Shown as a stopped stream. */
   REPETITION_LOOP = "REPETITION_LOOP",
   /**
    * Our own account at the model's only provider refuses every request for
@@ -150,9 +146,6 @@ export enum StreamErrorType {
    */
   PROVIDER_ACCOUNT_HELD = "PROVIDER_ACCOUNT_HELD",
 }
-
-/** Finish reason stored on an answer the repetition-loop guard stopped. */
-export const REPETITION_LOOP_FINISH_REASON = "repetition-loop";
 
 /**
  * Stream abort reasons - typed enum for control flow.
@@ -190,12 +183,6 @@ export enum AbortReason {
    * resume/retry.
    */
   SERVER_SHUTDOWN = "server_shutdown",
-  /**
-   * The model's answer fell into a repetition loop. The provider request is
-   * aborted like a user stop so the looping tokens are no longer generated or
-   * billed; the delivered answer is kept and the cut step bills what streamed.
-   */
-  REPETITION_LOOP = "repetition_loop",
 }
 
 const streamAbortMarker = Symbol.for("next-vibe.agent.StreamAbortError");
@@ -247,13 +234,6 @@ export class StreamAbortError extends Error {
     this.reason = reason;
     this.detail = detail;
   }
-
-  /**
-   * REPETITION_LOOP only: the share of the stopped step's output the user got
-   * (0 = cut while reasoning, no answer). Billing charges only that share
-   * (loop/repetition-billing.ts).
-   */
-  repetitionDeliveredShare?: number;
 
   get isToolPause(): boolean {
     return (

@@ -103,10 +103,6 @@ export const translations: typeof enTranslations = {
     label: "जनरेशन रुक गया",
     hint: "अधूरा जवाब सेव हो गया। आगे बढ़ने के लिए नया मैसेज भेजें।",
   },
-  repetitionLoop: {
-    label: "रोका गया: मॉडल एक ही बात दोहराने लगा",
-    hint: "दोहराव से पहले तक का जवाब सेव है। दोबारा कोशिश करें या नया मैसेज भेजें।",
-  },
   contentFiltered: {
     label: "प्रोवाइडर कंटेंट फ़िल्टर",
   },

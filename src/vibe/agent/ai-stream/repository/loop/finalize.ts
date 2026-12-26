@@ -45,10 +45,6 @@ import {
   explicitUpstreamHttpStatus,
   providerErrorTranslationKey,
 } from "../errors/provider-error-key";
-import {
-  endsOnAnnouncedAction,
-  visibleTextEchoesReasoning,
-} from "./announced-action";
 import { endLoopNeedsAnswerStep, missingFinalAnswer } from "./helpers";
 import { summarizePromptImages } from "./prompt-size";
 import {
@@ -608,14 +604,8 @@ export async function runAbortHandler(
   // (thrown as an APICallError on the 2xx response). The handler billed
   // nothing for it; the request is absorbed provider cost. A user stop or a
   // client disconnect keeps its own billing in the handler.
-  // The loop guard cut the step before any answer text (repetition-billing.ts):
-  // the handler billed nothing, the request is absorbed like a provider cut.
-  const loopStopNoAnswer =
-    isStreamAbort(error) &&
-    error.reason === AbortReason.REPETITION_LOOP &&
-    error.repetitionDeliveredShare === 0;
   const providerCut = isStreamAbort(error)
-    ? isProviderTimeoutAbort(error) || loopStopNoAnswer
+    ? isProviderTimeoutAbort(error)
     : !result.wasHandled && isResponseBodyFailure(error);
   if (
     providerCut &&
@@ -627,11 +617,7 @@ export async function runAbortHandler(
     absorbProviderCutStep(
       state.p.modelConfig,
       {
-        cause: loopStopNoAnswer
-          ? "repetition-loop"
-          : isStreamAbort(error)
-            ? "provider-timeout"
-            : "stream-failed",
+        cause: isStreamAbort(error) ? "provider-timeout" : "stream-failed",
         inputTokens: 0,
         outputTokens: 0,
         reportedCostUsd: null,
@@ -1261,39 +1247,11 @@ export async function complete(
     ctx.currentAssistantMessageId !== null &&
     ctx.currentAssistantContent.length > 0 &&
     (!headless || relayReceiver === true);
-  // T-226: finishReason "stop" with no tool call after text that announces
-  // one. Nothing was dropped (the provider sent no call); the user gets the
-  // same Continue as every other pause instead of a silent stop.
-  const endedOnAnnouncement =
-    finishReason === "stop" &&
-    !ctx.sdkLastStepCalledTools &&
-    ctx.turnHasAnswerText &&
-    (!headless || relayReceiver === true) &&
-    endsOnAnnouncedAction(ctx.currentAssistantContent);
-  if (
-    finishReason === "stop" &&
-    visibleTextEchoesReasoning(ctx.currentAssistantContent)
-  ) {
-    state.p.logger.error(
-      "[AI Stream] Provider answer repeats the turn's reasoning verbatim (the user sees the model's plan as its reply)",
-      {
-        model: state.p.model,
-        threadId: state.p.threadId,
-        messageId: ctx.currentAssistantMessageId,
-        endedOnAnnouncement,
-      },
-    );
-  }
   const pausedAt: TurnPause | null =
     !providerFailed &&
     finishReason !== "content-filter" &&
     !ctx.creditBudgetStopped
-      ? (turnPause(ctx) ??
-        (hitOutputLimit
-          ? { kind: "output" }
-          : endedOnAnnouncement
-            ? { kind: "announced" }
-            : null))
+      ? (turnPause(ctx) ?? (hitOutputLimit ? { kind: "output" } : null))
       : null;
   const checkpointedToolStep =
     ctx.drainHandoffBudget !== undefined &&
@@ -1742,18 +1700,6 @@ export async function complete(
         content = t("info.turnOutputLimit");
         errorType = StreamErrorType.TURN_OUTPUT_LIMIT;
         break;
-      case "repeat":
-        content =
-          pausedAt.repeatedCalls === undefined
-            ? t("info.repeatedToolCall", {
-                tool: pausedAt.toolName,
-                count: pausedAt.count.toString(),
-              })
-            : t("info.repeatedToolCalls", {
-                count: pausedAt.count.toString(),
-              });
-        errorType = StreamErrorType.TURN_REPEATED_TOOL_CALL;
-        break;
       case "truncated":
         content = t("info.truncatedToolCall", { tool: pausedAt.toolName });
         errorType = StreamErrorType.TURN_TRUNCATED_TOOL_CALL;
@@ -1761,10 +1707,6 @@ export async function complete(
       case "unavailable":
         content = t("info.unavailableNextStep");
         errorType = StreamErrorType.TURN_NEXT_STEP_UNAVAILABLE;
-        break;
-      case "announced":
-        content = t("info.announcedAction");
-        errorType = StreamErrorType.TURN_ANNOUNCED_ACTION;
         break;
     }
     await ctx.dbWriter.emitErrorMessage({

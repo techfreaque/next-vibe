@@ -75,9 +75,9 @@ export const translations: typeof enTranslations = {
   },
   runaway: {
     title: "Kiedy model sypie się w połowie odpowiedzi",
-    p1: "23 grudnia Travis zgłosił odpowiedź, która rozpadła się na luźne, podobne do siebie słowa. Ani jednego zdania. Dodaliśmy kontrolę, która ucina taką odpowiedź i zostawia dobry fragment sprzed rozpadu.",
-    p2: "Następnego ranka model powtórzył jeden znak około 12 000 razy. Nowa kontrola patrzyła tylko na słowa, więc by tego nie wyłapała. Dodaliśmy drugą. Obie działają od 24 grudnia.",
-    p3: "To ogranicza szkody, ale niczego nie leczy. Wciąż nie wiemy, dlaczego model tak się rozsypuje.",
+    p1: "23 grudnia Travis zgłosił odpowiedź, która rozpadła się na luźne, podobne do siebie słowa. Ani jednego zdania. Dodaliśmy kontrolę, która ucinała taką odpowiedź i zostawiała dobry fragment sprzed rozpadu.",
+    p2: "Następnego ranka model powtórzył jeden znak około 12 000 razy. Nowa kontrola patrzyła tylko na słowa, więc by tego nie wyłapała. Dodaliśmy drugą.",
+    p3: "26 grudnia usunęliśmy obie. Żadna kontrola nie odróżni na pewno zepsutej odpowiedzi od po prostu nietypowej, a ucięcie niczego nie leczy. Teraz pracujemy nad przyczynami. Wciąż nie znamy wszystkich powodów, dla których model tak się rozsypuje.",
   },
   small: {
     title: "Drobiazgi też się liczą",

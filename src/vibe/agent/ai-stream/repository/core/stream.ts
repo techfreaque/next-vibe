@@ -219,28 +219,12 @@ export class ToolExecutionContextImpl {
   /** stopWhen ended the loop because the next step's credit hold could not be
    *  taken (a failed hold, not a short balance). Finalize pauses the turn. */
   nextStepUnavailable = false;
-  /** Tool call signature (name + arguments + outcome) -> times seen this turn. */
-  toolCallRepeats = new Map<string, number>();
-  /** SDK steps already counted into toolCallRepeats. */
-  toolRepeatStepsCounted = 0;
-  /** Note for the next step's prompt after a repeated identical tool call.
-   *  Consumed by prepareStep. */
-  pendingRepeatedToolCallNote: string | null = null;
-  /** Re-worded searches / re-read pages of this turn (search-progress.ts). */
+  /** Searches and page reads of this turn (search-progress.ts). */
   searchProgress = new SearchProgressTracker();
   /** SDK steps already counted into searchProgress. */
   searchProgressStepsCounted = 0;
-  /** Nudge for the next step's prompt after a no-progress research step. */
+  /** Nudge for the next step's prompt after many lookups. */
   pendingSearchProgressNote: string | null = null;
-  /** stopWhen paused the loop: the same tool call returned the same outcome
-   *  REPEATED_TOOL_CALL_STOP_AT times, or (with `repeatedCalls`) the turn's
-   *  repeats across calls reached REPEATED_TOOL_CALLS_TURN_STOP_AT; `count`
-   *  is then the turn's total repeats. */
-  reachedRepeatedToolCall: {
-    toolName: string;
-    count: number;
-    repeatedCalls?: number;
-  } | null = null;
   /** stopWhen paused the loop: the output limit cut the same tool's call in
    *  two consecutive steps (truncated-tool-calls.ts). */
   reachedTruncatedToolCall: {
@@ -349,10 +333,6 @@ export class ToolExecutionContextImpl {
    *  finishes and is billed. A cut-off step bills them as estimated image
    *  tokens (see estimateCutOffStepCost). */
   stepImageCount = 0;
-  /** Text the in-flight step generated that the repetition-loop guard cut
-   *  from the answer: the provider still produced (and charges) it, so the
-   *  cut-off estimate counts it. Reset when a step starts. */
-  stepLoopCutText = "";
   /** Output characters (text, reasoning, tool input) the in-flight provider
    *  attempt streamed. Visible content is reset once a tool result lands, so
    *  a step cut off while its tools ran (or while it streamed only tool

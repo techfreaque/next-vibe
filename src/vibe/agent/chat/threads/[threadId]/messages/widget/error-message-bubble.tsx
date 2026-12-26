@@ -267,7 +267,7 @@ function VisibleErrorMessageBubble({
   // Report a freshly-rendered error bubble once - the user is looking at it.
   useEffect(() => {
     // STREAM_INTERRUPTED = user pressed stop - a user-initiated cancel, not a fault
-    // REPETITION_LOOP = the loop guard stopped a model repeating itself (logged server-side)
+    // REPETITION_LOOP = stored messages from before 2026-12-26, shown the same way
     if (
       isStepLimit ||
       inferenceAccess.success ||
@@ -457,14 +457,11 @@ function VisibleErrorMessageBubble({
     );
   }
 
-  // Stopped streams (user stop, server restart mid-answer, a model stuck
-  // repeating itself) get a compact "stopped" indicator with a retry, not an
-  // error bubble. Continue is not offered after a loop: it would resume it.
-  const isRepetitionLoop =
-    message.errorType === StreamErrorType.REPETITION_LOOP;
+  // Stopped streams (user stop, server restart mid-answer) get a compact
+  // "stopped" indicator with a retry, not an error bubble.
   if (
     message.errorType === StreamErrorType.STREAM_INTERRUPTED ||
-    isRepetitionLoop
+    message.errorType === StreamErrorType.REPETITION_LOOP
   ) {
     return (
       <Div className={cn("flex items-start gap-3", group)}>
@@ -479,17 +476,13 @@ function VisibleErrorMessageBubble({
               <StopCircle className="h-4 w-4 text-muted-foreground flex-shrink-0" />
               <Div className="flex-1">
                 <Span className="text-sm font-medium text-muted-foreground">
-                  {isRepetitionLoop
-                    ? ts("repetitionLoop.label")
-                    : ts("streamInterrupted.label")}
+                  {ts("streamInterrupted.label")}
                 </Span>
                 <Span className="text-xs text-muted-foreground/70 ml-2">
-                  {isRepetitionLoop
-                    ? ts("repetitionLoop.hint")
-                    : ts("streamInterrupted.hint")}
+                  {ts("streamInterrupted.hint")}
                 </Span>
               </Div>
-              {canContinue && !isRepetitionLoop && (
+              {canContinue && (
                 <Button
                   type="button"
                   size="sm"

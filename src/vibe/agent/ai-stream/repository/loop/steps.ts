@@ -61,7 +61,6 @@ import {
   TokenAccumulator,
   withoutFailoverTokens,
 } from "./token-accumulator";
-import { repeatedToolCallEcho } from "./tool-repetition";
 
 /**
  * Process finish-step event and handle tool confirmation checks.
@@ -283,13 +282,6 @@ export async function prepareStep(
   const finalStepGuard: { toolChoice?: "none" } = isFinalStep
     ? { toolChoice: "none" }
     : {};
-  // A repeated identical tool call (tool-repetition.ts) is pointed out to
-  // the model once, in the step right after it.
-  const repeatNote =
-    stepNumber > 0 ? state.p.ctx.pendingRepeatedToolCallNote : null;
-  if (repeatNote !== null) {
-    state.p.ctx.pendingRepeatedToolCallNote = null;
-  }
   const progressNote =
     stepNumber > 0 ? state.p.ctx.pendingSearchProgressNote : null;
   if (progressNote !== null) {
@@ -299,9 +291,6 @@ export async function prepareStep(
   state.p.ctx.turnStillOpenNote = false;
   const withFinalStepNote = (messages: ModelMessage[]): ModelMessage[] => [
     ...messages,
-    ...(repeatNote !== null
-      ? [{ role: "system" as const, content: repeatNote }]
-      : []),
     ...(progressNote !== null
       ? [{ role: "system" as const, content: progressNote }]
       : []),
@@ -438,7 +427,6 @@ export async function prepareStep(
     state.p.ctx.turnCreditOffset =
       settledBudgetCredits(state.p.ctx.dbWriter) +
       accruedModelCreditsForTask(state);
-    state.p.ctx.toolCallRepeats.clear();
     state.p.ctx.searchProgress.reset();
     state.truncatedToolCalls.resetTurn();
     state.p.ctx.sdkTurnHasAnswerText = false;
@@ -1040,9 +1028,8 @@ export function onStepFinish(
   const { ctx, modelConfig } = state.p;
 
   const answer = splitInlineThink(stepResult.text).text;
-  const echoedRepeatNote = repeatedToolCallEcho(answer) === "echo";
-  ctx.sdkTurnHasAnswerText ||= !echoedRepeatNote && answer.trim().length > 0;
-  ctx.sdkLastStepWroteAnswer = !echoedRepeatNote && answer.trim().length > 0;
+  ctx.sdkTurnHasAnswerText ||= answer.trim().length > 0;
+  ctx.sdkLastStepWroteAnswer = answer.trim().length > 0;
   const followedToolResults =
     ctx.sdkLastStepCalledTools ||
     ctx.sdkLastStepHousekeepingAfterAnswer !== null;
@@ -1094,7 +1081,7 @@ export function onStepFinish(
   }
 
   const producedOutput = stepProducedOutput({
-    text: echoedRepeatNote ? "" : stepResult.text,
+    text: stepResult.text,
     toolCallCount: stepResult.toolCallCount,
     fileCount: stepResult.files?.length ?? 0,
   });
@@ -1104,11 +1091,10 @@ export function onStepFinish(
   );
   // A completed continuation consumed the tool results even if it returned
   // no visible answer. Meter that request with the preceding tool step;
-  // refusals, provider faults and discarded repetition keep their own rules.
+  // refusals and provider faults keep their own rules.
   const meteredToolContinuation =
     followedToolResults &&
     ctx.tokenStepCount > 0 &&
-    !echoedRepeatNote &&
     (stepResult.finishReason === "stop" ||
       stepResult.finishReason === "length") &&
     (inputTokens > 0 || outputTokens > 0 || upstream.costUsd !== null);
@@ -1142,19 +1128,8 @@ export function onStepFinish(
   // provider cost (provider-cut.ts). Its partial text and the error bubble
   // stay as they are. Native agent runs settle from their own run meter.
   // UncensoredAI also charges a flat fee for a completed empty step.
-  const completedEchoWithoutOutput = echoedRepeatNote && !billStep;
   if (
-    completedEchoWithoutOutput &&
-    modelConfig.apiProvider === ApiProvider.OPENUNCENSORED
-  ) {
-    // The wire receipt is settled by OpenUncensored after the stream pump
-    // discards the copied note. Avoid counting it again from SDK usage.
-    ctx.stepImageCount = 0;
-    return;
-  }
-  if (
-    (completedEchoWithoutOutput ||
-      stepResult.finishReason === "error" ||
+    (stepResult.finishReason === "error" ||
       meteredRefusal ||
       nanoGptRefusal ||
       meteredEmptyStop) &&
@@ -1178,9 +1153,8 @@ export function onStepFinish(
     absorbProviderCutStep(
       modelConfig,
       {
-        cause: completedEchoWithoutOutput
-          ? "repetition-loop"
-          : meteredRefusal || nanoGptRefusal
+        cause:
+          meteredRefusal || nanoGptRefusal
             ? "content-filter"
             : meteredEmptyStop
               ? "empty-stop"

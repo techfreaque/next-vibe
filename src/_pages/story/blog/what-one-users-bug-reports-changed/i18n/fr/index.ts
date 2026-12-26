@@ -76,9 +76,9 @@ export const translations: typeof enTranslations = {
   },
   runaway: {
     title: "Quand un modèle déraille en pleine réponse",
-    p1: "Le 23 décembre, Travis a signalé une réponse qui s'était défaite en une suite de mots voisins, sans la moindre phrase. Nous avons ajouté un contrôle qui coupe ce genre de réponse et garde la partie correcte.",
-    p2: "Le lendemain matin, un modèle a répété un seul et même caractère environ 12 000 fois. Le nouveau contrôle ne regardait que les mots et serait passé à côté. Nous en avons ajouté un second. Les deux sont en ligne depuis le 24 décembre.",
-    p3: "Cela limite les dégâts sans soigner le mal. Nous ne savons toujours pas pourquoi le modèle déraille ainsi.",
+    p1: "Le 23 décembre, Travis a signalé une réponse qui s'était défaite en une suite de mots voisins, sans la moindre phrase. Nous avons ajouté un contrôle qui coupait ce genre de réponse et gardait la partie correcte.",
+    p2: "Le lendemain matin, un modèle a répété un seul et même caractère environ 12 000 fois. Le nouveau contrôle ne regardait que les mots et serait passé à côté. Nous en avons ajouté un second.",
+    p3: "Le 26 décembre, nous avons retiré les deux. Aucun contrôle ne distingue à coup sûr une réponse cassée d'une réponse simplement inhabituelle, et la couper ne soigne rien. Nous travaillons maintenant sur les causes. Nous ne connaissons pas encore toutes les raisons pour lesquelles un modèle déraille ainsi.",
   },
   small: {
     title: "Les petits défauts comptent aussi",

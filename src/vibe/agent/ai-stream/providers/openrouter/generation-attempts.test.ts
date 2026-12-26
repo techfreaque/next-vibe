@@ -85,7 +85,6 @@ const FIRST_ID = "gen-1794848461-UF154O8ZjiTM2jscVkdb";
 const SECOND_ID = "gen-1794848464-A0ngoE5CLdIU2aIMVrxl";
 const ATTEMPT_HEADER = "x-unbottled-openrouter-attempt-id";
 const ANSWER = "Quantum computers encode information in qubits.";
-const GARBLED = '<｜DSML｜ calls>\n<｜DSML｜ invoke name="execute-tool">';
 
 const retryCases: [
   string,
@@ -93,7 +92,6 @@ const retryCases: [
     firstCost?: number;
     retryCost?: number;
     retryId: "body" | "header" | "none";
-    malformedTool?: boolean;
     noFirstHeader?: boolean;
   },
 ][] = [
@@ -112,10 +110,6 @@ const retryCases: [
   [
     "does not reuse the original id when the delivered resend has no id",
     { firstCost: 0.0002, retryId: "none" },
-  ],
-  [
-    "attributes a tool-buffer resend with a header-only id and no dollar receipt",
-    { firstCost: 0.0002, retryId: "header", malformedTool: true },
   ],
   [
     "associates a header-only resend with a request missing its original generation header",
@@ -453,37 +447,25 @@ describe("OpenRouterGenerationAttempts", () => {
 
   it.each(retryCases)(
     "%s",
-    async (_label, { firstCost, retryCost, retryId, malformedTool, noFirstHeader }) => {
+    async (_label, { firstCost, retryCost, retryId, noFirstHeader }) => {
       const rec = recorder();
       const attempts = new OpenRouterGenerationAttempts({
         recorder: rec.recorder,
         modelId: null,
         now: () => 1,
       });
-      // The tracker sees the first receipt before the guard drops its events.
+      // The tracker sees the first receipt before the buffer drops its events.
       const bad = { id: FIRST_ID, provider: "BadHost", model: "fixture" };
-      const rejected = malformedTool
-        ? [
-            {
-              ...bad,
-              error: {
-                code: "malformed_tool_call",
-                message: "Provider could not complete the request",
-              },
-              usage: tokenUsage(firstCost),
-            },
-          ]
-        : [
-            {
-              ...bad,
-              choices: [{ index: 0, delta: { content: GARBLED } }],
-            },
-            {
-              ...bad,
-              choices: [{ index: 0, delta: {}, finish_reason: "stop" }],
-              usage: tokenUsage(firstCost),
-            },
-          ];
+      const rejected = [
+        {
+          ...bad,
+          error: {
+            code: "malformed_tool_call",
+            message: "Provider could not complete the request",
+          },
+          usage: tokenUsage(firstCost),
+        },
+      ];
       const good = {
         id: retryId === "body" ? SECOND_ID : undefined,
         provider: "Wafer",
@@ -560,8 +542,8 @@ describe("OpenRouterGenerationAttempts", () => {
   );
 
   it.each([false, true])(
-    "attributes a non-SSE JSON reply without provider generation headers (resend: %s)",
-    async (resend) => {
+    "attributes a non-SSE JSON reply without provider generation headers (JSON content type: %s)",
+    async (jsonContentType) => {
       const rec = recorder();
       const attempts = new OpenRouterGenerationAttempts({
         recorder: rec.recorder,
@@ -579,19 +561,15 @@ describe("OpenRouterGenerationAttempts", () => {
           }],
           usage: tokenUsage(0.0001),
         };
-        return resend ? Response.json(reply) : new Response(JSON.stringify(reply));
+        return jsonContentType ? Response.json(reply) : new Response(JSON.stringify(reply));
       };
-      const upstream = replay(
-        resend
-          ? [() => json(FIRST_ID, "BadHost", GARBLED), () => json(SECOND_ID, "Wafer", ANSWER)]
-          : [() => json(FIRST_ID, "Wafer", ANSWER)],
-      );
+      const upstream = replay([() => json(FIRST_ID, "Wafer", ANSWER)]);
       const provider = guardedProvider(attempts, upstream);
       const result = await generateText({
         model: provider.chat("fixture"),
         prompt: "Explain quantum computing briefly.",
       });
-      const delivered = resend ? SECOND_ID : FIRST_ID;
+      const delivered = FIRST_ID;
       expect(result.text).toBe(ANSWER);
       expect(result.response.headers?.["x-generation-id"]).toBeUndefined();
       expect(result.response.headers?.[ATTEMPT_HEADER]).toBe(rec.started.at(-1)?.id);

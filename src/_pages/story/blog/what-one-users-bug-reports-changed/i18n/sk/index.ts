@@ -75,9 +75,9 @@ export const translations: typeof enTranslations = {
   },
   runaway: {
     title: "Keď sa model rozsype uprostred odpovede",
-    p1: "23. decembra Travis nahlásil odpoveď, ktorá sa rozpadla na voľné, navzájom podobné slová. Ani jedna veta. Pridali sme kontrolu, ktorá takú odpoveď utne a nechá dobrú časť pred ňou.",
-    p2: "Na druhý deň ráno jeden model zopakoval jediný znak asi 12 000-krát. Nová kontrola sledovala iba slová, takže by to prehliadla. Pridali sme druhú. Obe fungujú od 24. decembra.",
-    p3: "Obmedzuje to škody, ale nelieči to. Prečo sa model takto rozsype, stále nevieme.",
+    p1: "23. decembra Travis nahlásil odpoveď, ktorá sa rozpadla na voľné, navzájom podobné slová. Ani jedna veta. Pridali sme kontrolu, ktorá takú odpoveď uťala a nechala dobrú časť pred ňou.",
+    p2: "Na druhý deň ráno jeden model zopakoval jediný znak asi 12 000-krát. Nová kontrola sledovala iba slová, takže by to prehliadla. Pridali sme druhú.",
+    p3: "26. decembra sme obe odstránili. Žiadna kontrola spoľahlivo nerozozná pokazenú odpoveď od takej, ktorá je len nezvyčajná, a uťatie nič nelieči. Teraz pracujeme na príčinách. Všetky dôvody, prečo sa model takto rozsype, zatiaľ nepoznáme.",
   },
   small: {
     title: "Počítajú sa aj drobnosti",

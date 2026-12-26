@@ -3,7 +3,7 @@
  *
  * OpenRouter bills every generation it starts. The SDK only sees the
  * generation id of the request it consumes, and only once a step finishes:
- * a stream cut before its usage chunk, a guard resend (garbled output,
+ * a stream cut before its usage chunk, a guard resend (failed body read,
  * malformed tool call), a content_filter finish or a failed turn left
  * OpenRouter charges with no id on our side (trace 2026-12-06: ~5% of the
  * weekly OpenRouter bill).
@@ -288,7 +288,7 @@ export class OpenRouterGenerationAttempts {
 
   /**
    * Fetch for ONE SDK request: attempts through it are numbered 1, 2, ...
-   * (2+ = a resend by the garbled guard or the tool-call buffer). For a
+   * (2+ = a resend by the replacement guard or the tool-call buffer). For a
    * media or embedding operation the number counts its billed HTTP calls
    * (a retry without aspect ratio, embedding chunks).
    */

@@ -72,11 +72,6 @@ import {
 import type { RouteStallEvidence } from "../route-stall-breaker";
 import { openCancellableStreamReader } from "./cancellable-reader";
 import {
-  findFileToolArgumentLoop,
-  TOOL_ARGUMENT_REPETITION,
-  TOOL_ARGUMENT_REPETITION_CHECK_CHARS,
-} from "./file-tool-repetition";
-import {
   markProviderFailureLogged,
   markProviderRequestFailureLogged,
   PROVIDER_FAILURE_LOGGED_HEADER,
@@ -632,7 +627,6 @@ interface PendingCall {
   deltaCount: number;
   deltaShapes: ToolCallDeltaShape[];
   firstParsableChars: number | null;
-  repetitionCheckedAt: number;
   /** Provider extras on the first delta (e.g. Gemini thought signatures). */
   extra: { [key: string]: JSONValue };
 }
@@ -771,8 +765,6 @@ export interface ToolCallBufferOptions {
   readonly providerModel?: string;
   /** The provider promises a finish reason or SSE [DONE] before EOF. */
   readonly requiresTerminalEvent?: boolean;
-  /** Latest GLM chat prompt, provided only when the consumer handles the loop notice. */
-  readonly fileToolRepetitionPrompt?: string;
   /** Serving host from a provider-specific response header. */
   readonly responseHost?: string;
   readonly providerRequestId?: string;
@@ -1518,7 +1510,6 @@ async function* transformEvents(
       deltaCount: 0,
       deltaShapes: [],
       firstParsableChars: null,
-      repetitionCheckedAt: 0,
       extra: {},
     };
     if (current.deltaShapes.length < MAX_DELTA_SHAPES) {
@@ -1752,11 +1743,6 @@ async function* transformEvents(
           upstreamAborted &&
           next.name === "AbortError" &&
           abortReason === AbortReason.SUPERSEDED;
-        // The repetition-loop guard stopped the request on purpose.
-        const loopStopped =
-          upstreamAborted &&
-          next.name === "AbortError" &&
-          abortReason === AbortReason.REPETITION_LOOP;
         const clientDisconnected =
           upstreamAborted &&
           next.name === "AbortError" &&
@@ -1810,13 +1796,11 @@ async function* transformEvents(
           ? `[${opts.provider}] User cancelled upstream response body read`
           : replaced
             ? `[${opts.provider}] Replacement run ended upstream response body read`
-            : loopStopped
-              ? `[${opts.provider}] Repetition-loop stop ended upstream response body read`
-              : clientDisconnected
-                ? `[${opts.provider}] Client disconnected during upstream response body read`
-                : toolCancelled
-                  ? `[${opts.provider}] Tool call stop ended upstream response body read`
-                  : `[${opts.provider}] Upstream response body read failed`;
+            : clientDisconnected
+              ? `[${opts.provider}] Client disconnected during upstream response body read`
+              : toolCancelled
+                ? `[${opts.provider}] Tool call stop ended upstream response body read`
+                : `[${opts.provider}] Upstream response body read failed`;
         const evidence = {
           model,
           host,
@@ -1878,7 +1862,6 @@ async function* transformEvents(
         } else if (
           userCancelled ||
           replaced ||
-          loopStopped ||
           clientDisconnected ||
           toolCancelled
         ) {
@@ -2767,34 +2750,6 @@ async function* transformEvents(
         const call = absorb(delta);
         if (!previous || call.id !== previousId || call.name !== previousName) {
           yield* preview(call);
-        }
-        const userText = opts.fileToolRepetitionPrompt;
-        if (
-          userText === undefined ||
-          call.arguments.length - call.repetitionCheckedAt <
-            TOOL_ARGUMENT_REPETITION_CHECK_CHARS
-        ) {
-          continue;
-        }
-        call.repetitionCheckedAt = call.arguments.length;
-        const loop = findFileToolArgumentLoop(
-          call.name,
-          call.arguments,
-          userText,
-        );
-        if (loop) {
-          opts.logger.error(`[${opts.provider}] ${TOOL_ARGUMENT_REPETITION}`, {
-            host: responseHost ?? host,
-            providerRequestId,
-            model,
-            toolName: call.name,
-            argumentChars: call.arguments.length,
-            unitLength: loop.unitLength,
-            repeats: loop.repeats,
-          });
-          pending.clear();
-          yield sseData({ error: { message: TOOL_ARGUMENT_REPETITION } });
-          return;
         }
       }
       // Same delta without its tool calls (undefined keys are not serialized).

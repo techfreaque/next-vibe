@@ -1,6 +1,6 @@
 /**
  * OpenRouter generation attempts through the real ProviderFactory chain
- * (stream transport, garbled guard, tool-call buffer): a garbled first
+ * (stream transport, replacement guard, tool-call buffer): a rejected first
  * attempt and its resend are each persisted with their own generation id,
  * and the step bills the resend's id, not the header id of the aborted
  * attempt that the SDK reports. Fake upstream, no live calls.
@@ -84,17 +84,20 @@ const CLEAN =
   "Quantum computers use qubits, which can hold a superposition of 0 and 1. This lets some problems run much faster than on classical machines. ".repeat(
     2,
   );
-const DSML =
-  '<｜DSML｜ calls>\n<｜DSML｜ invoke name="execute-tool">\n<｜DSML｜ parameter name="toolName" string="true">rename-thread</｜DSML｜ parameter>';
-
 describe("OpenRouter attempts through ProviderFactory", () => {
   it("persists both attempts of a guard resend and bills the resend's id", async () => {
     const responses = [
       (): Response =>
         sse(BAD_ID, [
-          ...words(BAD_ID, "BadHost", "Sure. "),
-          ...words(BAD_ID, "BadHost", DSML),
-          finish(BAD_ID, "BadHost", 0.0002),
+          `data: ${JSON.stringify({
+            id: BAD_ID,
+            provider: "BadHost",
+            model: "fixture",
+            error: {
+              code: "malformed_tool_call",
+              message: "Provider could not complete the request",
+            },
+          })}\n\n`,
         ]),
       (): Response =>
         sse(GOOD_ID, [
@@ -143,7 +146,7 @@ describe("OpenRouter attempts through ProviderFactory", () => {
       const text = await result.text;
       const response = await result.response;
       expect(call).toBe(2);
-      expect(text).not.toContain("DSML");
+      expect(text).toBe(CLEAN);
       // The SDK reports the aborted attempt's header id ...
       expect(response.headers?.["x-generation-id"]).toBe(BAD_ID);
       // ... the step bills the resend.
@@ -169,7 +172,7 @@ describe("OpenRouter attempts through ProviderFactory", () => {
         apiProvider: ApiProvider.OPENROUTER,
         modelId: model.id,
         attempt: 1,
-        endedBy: "cancelled",
+        endedBy: "body",
         upstreamProvider: "BadHost",
         lookupState: "pending",
       });

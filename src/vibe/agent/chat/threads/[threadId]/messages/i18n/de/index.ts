@@ -106,10 +106,6 @@ export const translations: typeof enTranslations = {
     label: "Generierung gestoppt",
     hint: "Teilantwort gespeichert. Neue Nachricht senden zum Fortfahren.",
   },
-  repetitionLoop: {
-    label: "Gestoppt: Das Modell drehte sich im Kreis",
-    hint: "Alles bis zur Wiederholung ist gespeichert. Neu generieren oder einfach weiterschreiben.",
-  },
   contentFiltered: {
     label: "Inhaltsfilter des Anbieters",
   },

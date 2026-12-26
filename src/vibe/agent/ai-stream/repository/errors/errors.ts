@@ -59,7 +59,6 @@ import {
   AbortReason,
   isProviderTimeoutAbort,
   isStreamAbort,
-  REPETITION_LOOP_FINISH_REASON,
   type StreamAbortError,
   StreamErrorType,
 } from "../core/constants";
@@ -82,7 +81,6 @@ import {
 } from "../core/token-estimator";
 import type { TurnTiming } from "../core/turn-timing";
 import type { ProviderFailureDetail } from "../core/turn-timing-schema";
-import { deliveredShareCredits } from "../loop/repetition-billing";
 import {
   billsUpstreamCost,
   type CutOffStepEstimate,
@@ -681,24 +679,6 @@ export class AbortErrorHandler {
     const isNoErrorStop =
       streamAbort?.reason === AbortReason.CLIENT_DISCONNECTED ||
       streamAbort?.reason === AbortReason.USER_CANCELLED;
-    // REPETITION_LOOP: the loop guard stopped a model repeating itself. The
-    // kept answer is the reply: it is saved with its own finish reason.
-    const isRepetitionLoop =
-      streamAbort?.reason === AbortReason.REPETITION_LOOP;
-    const partialFinishReason = isRepetitionLoop
-      ? REPETITION_LOOP_FINISH_REASON
-      : "stop";
-    // The output guard's cut (not a tool-argument repeat) carries the share
-    // of the step the user got: 0 = cut while reasoning, nothing delivered,
-    // the step is absorbed; else only the prompt and the kept text are
-    // billed, never the repeats it cut (loop/repetition-billing.ts).
-    const loopDeliveredShare = isRepetitionLoop
-      ? streamAbort?.repetitionDeliveredShare
-      : undefined;
-    const loopStopNoAnswer = loopDeliveredShare === 0;
-    const loopStopPartial =
-      loopDeliveredShare !== undefined && loopDeliveredShare > 0;
-
     logger.debug("[AI Stream] Stream aborted", {
       reason: streamAbort?.reason ?? error.name,
       isToolConfirmation,
@@ -743,9 +723,6 @@ export class AbortErrorHandler {
               .filter(Boolean)
               .join("\n\n") || undefined;
 
-          // The repeated text the loop guard cut is the model's fault: a
-          // stop with a delivered share bills only the kept text. A
-          // tool-argument repeat (no share) still counts the cut text.
           const usage = settledNativeUsage
             ? {
                 promptTokens: settledNativeUsage.inputTokens,
@@ -755,20 +732,16 @@ export class AbortErrorHandler {
                 systemPrompt: fullSystemPrompt,
                 messages,
                 tools,
-                aiResponse:
-                  loopDeliveredShare === undefined
-                    ? ctx.currentAssistantContent + ctx.stepLoopCutText
-                    : ctx.currentAssistantContent,
+                aiResponse: ctx.currentAssistantContent,
               });
           // Reasoning and tool input the attempt streamed count even where
           // the visible content no longer holds them.
-          const estimatedCompletionTokens =
-            settledNativeUsage || loopStopPartial
-              ? usage.completionTokens
-              : Math.max(
-                  usage.completionTokens,
-                  estimateCompletionTokens(cutOffOutputChars),
-                );
+          const estimatedCompletionTokens = settledNativeUsage
+            ? usage.completionTokens
+            : Math.max(
+                usage.completionTokens,
+                estimateCompletionTokens(cutOffOutputChars),
+              );
 
           // Delivered images are priced at the image token rate: the text
           // estimate above never sees them.
@@ -793,8 +766,7 @@ export class AbortErrorHandler {
             !params.cutOffStepSettled &&
             !params.openUncensoredSettled &&
             !params.cutOffStepFailedOver &&
-            !providerTimedOut &&
-            !loopStopNoAnswer;
+            !providerTimedOut;
           if (params.cutOffStepFailedOver) {
             logger.info(
               "[AI Stream] Cut-off step was served by the failover route - billed as its own charge row",
@@ -803,21 +775,6 @@ export class AbortErrorHandler {
                 apiProvider: modelConfig.apiProvider,
                 abortReason: streamAbort?.reason ?? error.name,
                 estimatedCredits: stepEstimate.credits,
-              },
-            );
-          } else if (
-            loopStopNoAnswer &&
-            !params.openUncensoredSettled &&
-            !params.cutOffStepSettled
-          ) {
-            logger.info(
-              "[AI Stream] Loop guard stopped the step before any answer - not billed, absorbed",
-              {
-                model,
-                apiProvider: modelConfig.apiProvider,
-                estimatedCredits: stepEstimate.credits,
-                streamedChars: ctx.currentAssistantContent.length,
-                loopCutChars: ctx.stepLoopCutText.length,
               },
             );
           } else if (
@@ -838,12 +795,8 @@ export class AbortErrorHandler {
           }
 
           // Start the provider cost lookup before saving the partial reply.
-          // A partial loop stop bills the kept text, not the provider's
-          // receipt for the whole step (which includes the cut repeats).
           const costLookup =
-            billsCutOffStep &&
-            !loopStopPartial &&
-            billsUpstreamCost(modelConfig)
+            billsCutOffStep && billsUpstreamCost(modelConfig)
               ? reconcileCutOffStepCost({
                   apiProvider: modelConfig.apiProvider,
                   generationId: ctx.activeProviderRequestId,
@@ -883,7 +836,7 @@ export class AbortErrorHandler {
             await ctx.dbWriter.emitContentDone({
               messageId: partialMessageId,
               content: ctx.currentAssistantContent,
-              finishReason: partialFinishReason,
+              finishReason: "stop",
               totalTokens,
               promptTokens: usage.promptTokens,
               completionTokens,
@@ -906,7 +859,7 @@ export class AbortErrorHandler {
               messageId: partialMessageId,
               content: ctx.currentAssistantContent,
               totalTokens: null,
-              finishReason: partialFinishReason,
+              finishReason: "stop",
             });
           }
 
@@ -917,13 +870,7 @@ export class AbortErrorHandler {
             typeof modelConfig.creditCost !== "number"
               ? upstreamCostToCredits(costResult.costUsd, modelConfig)
               : billsCutOffStep
-                ? loopStopPartial && typeof modelConfig.creditCost === "number"
-                  ? // A flat per-request price: the delivered share of it.
-                    deliveredShareCredits(
-                      stepEstimate.credits,
-                      loopDeliveredShare ?? 1,
-                    )
-                  : stepEstimate.credits
+                ? stepEstimate.credits
                 : 0;
           totalCredits += modelCreditCost;
 
@@ -1004,7 +951,6 @@ export class AbortErrorHandler {
                   ? null
                   : Date.now() - ctx.stepPricingStartedAt,
               streamedChars: ctx.currentAssistantContent.length,
-              loopCutChars: ctx.stepLoopCutText.length,
             });
             if (lateLookupFollows) {
               void lateCutOffCostLookup({
@@ -1020,7 +966,6 @@ export class AbortErrorHandler {
                   promptTokens: usage.promptTokens,
                   completionTokens,
                   streamedChars: ctx.currentAssistantContent.length,
-                  loopCutChars: ctx.stepLoopCutText.length,
                 },
                 logger,
               });
@@ -1039,7 +984,7 @@ export class AbortErrorHandler {
             const metadata = {
               promptTokens: usage.promptTokens,
               completionTokens,
-              finishReason: partialFinishReason,
+              finishReason: "stop",
               cachedInputTokens: settledNativeUsage?.cachedInputTokens ?? 0,
               cacheWriteTokens: settledNativeUsage?.cacheWriteTokens ?? 0,
               creditCost,
@@ -1178,11 +1123,9 @@ export class AbortErrorHandler {
           }
           const emitErrorType = isProviderTimeout
             ? StreamErrorType.TIMEOUT_ERROR
-            : isRepetitionLoop
-              ? StreamErrorType.REPETITION_LOOP
-              : streamAbort?.reason === AbortReason.SERVER_SHUTDOWN
-                ? StreamErrorType.STREAM_INTERRUPTED
-                : StreamErrorType.STREAM_ERROR;
+            : streamAbort?.reason === AbortReason.SERVER_SHUTDOWN
+              ? StreamErrorType.STREAM_INTERRUPTED
+              : StreamErrorType.STREAM_ERROR;
           // An abort that carries its own failure (a failed compaction) was
           // logged where it happened; this line only joins it to the bubble.
           const presentedError = streamAbort?.presentedError;
@@ -1299,8 +1242,7 @@ export class AbortErrorHandler {
     // cancel finds WAITING → sends StreamControl to a dead stream → stuck forever.
     if (
       (streamAbort?.reason === AbortReason.USER_CANCELLED ||
-        streamAbort?.reason === AbortReason.SERVER_SHUTDOWN ||
-        isRepetitionLoop) &&
+        streamAbort?.reason === AbortReason.SERVER_SHUTDOWN) &&
       threadId
     ) {
       const { PendingCalls } =

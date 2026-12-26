@@ -601,8 +601,6 @@ export const translations: typeof enTranslations = {
       "Il modello ha concluso il turno dopo aver usato gli strumenti. Seleziona «Continua» per iniziare un nuovo turno con i risultati salvati.",
     streamInterrupted:
       "La generazione e' stata fermata. La risposta parziale è stata salvata.",
-    repetitionLoop:
-      "Fermato: il modello si è bloccato e ripeteva sempre la stessa frase. La risposta fino a quel punto è salvata.",
     billingFailed:
       "Fermati: non potevamo addebitare crediti per questa risposta. Non c'era nulla da perdere - rimandare il tuo messaggio in un momento.",
     budgetExceeded:
@@ -618,16 +616,10 @@ export const translations: typeof enTranslations = {
       "L’IA si è fermata: questa risposta ha già speso {{used}} crediti (limite: {{limit}}). Scrivi «Continua» per riprendere da dove si era fermata.",
     raiseTurnCreditLimit:
       "Modifica il limite di crediti nelle impostazioni della chat",
-    repeatedToolCall:
-      "L’IA si è fermata: ha chiamato «{{tool}}» {{count}} volte con gli stessi dati, ottenendo sempre lo stesso risultato. Scrivi «Continua» per farle tentare un’altra strada, oppure dille cosa fare.",
-    repeatedToolCalls:
-      "L’IA si è fermata: ha rifatto {{count}} chiamate a strumenti già eseguite, con gli stessi dati, ottenendo di nuovo gli stessi risultati. Scrivi «Continua» per farle tentare un’altra strada, oppure dille cosa fare.",
     truncatedToolCall:
       "L’IA si è fermata: la sua chiamata a «{{tool}}» ha sbattuto due volte di fila contro il limite di output del modello ed è stata troncata, quindi non è stato salvato nulla. Scrivi «Continua» e lo scriverà in parti più piccole.",
     unavailableNextStep:
       "L'IA si è fermata prima del passo successivo: il controllo dei crediti non è andato a buon fine. Non si è perso nulla. Scrivi «continua» per riprendere da dove si era fermata.",
-    announcedAction:
-      "L’IA ha annunciato il passo successivo e si è fermata senza farlo. Non si è perso nulla. Scrivi «continua» e riparte.",
   },
   errors: {
     toolExecutionError:

@@ -106,10 +106,6 @@ export const translations: typeof enTranslations = {
     label: "Generovanie sa zastavilo",
     hint: "Čiastočná odpoveď sa uložila. Ak chceš pokračovať, odošli novú správu.",
   },
-  repetitionLoop: {
-    label: "Zastavené: model sa začal opakovať",
-    hint: "Odpoveď po miesto opakovania je uložená. Skús znova alebo pošli novú správu.",
-  },
   contentFiltered: {
     label: "Filter obsahu poskytovateľa",
   },

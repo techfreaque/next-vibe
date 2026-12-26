@@ -589,8 +589,6 @@ export const translations = {
       "The model ended this turn after running tools. Continue starts a new turn with the saved results.",
     streamInterrupted:
       "Generation was stopped. Partial response has been saved.",
-    repetitionLoop:
-      "Stopped: the model got stuck repeating itself. The answer up to the loop is saved.",
     billingFailed:
       "Stopped: we couldn't charge credits for this reply. Nothing was lost - send your message again in a moment.",
     budgetExceeded:
@@ -605,16 +603,10 @@ export const translations = {
     turnCreditLimit:
       "The AI paused after spending {{used}} credits on this answer (limit: {{limit}}). Type “continue” to pick up where it left off.",
     raiseTurnCreditLimit: "Change the credit limit in Chat Settings",
-    repeatedToolCall:
-      "The AI paused: it ran “{{tool}}” {{count}} times with the same input and got the same result. Type “continue” to let it try another way, or tell it what to do.",
-    repeatedToolCalls:
-      "The AI paused: it repeated {{count}} earlier tool calls with the same input and got the same results again. Type “continue” to let it try another way, or tell it what to do.",
     truncatedToolCall:
       "The AI paused: its “{{tool}}” call hit the model's output limit twice in a row and was cut off, so nothing was saved. Type “continue” to let it write in smaller parts.",
     unavailableNextStep:
       "The AI paused before its next step: the credit check for it did not complete. Nothing was lost. Type “continue” to pick up where it left off.",
-    announcedAction:
-      "The AI stopped after announcing its next step without taking it. Nothing was lost. Type “continue” and it carries on.",
   },
   errors: {
     toolExecutionError: "A tool failed to execute properly. Please try again.",

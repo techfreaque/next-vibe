@@ -107,10 +107,6 @@ export const translations: typeof enTranslations = {
     label: "Génération interrompue",
     hint: "Réponse partielle enregistrée. Envoyez un nouveau message pour continuer.",
   },
-  repetitionLoop: {
-    label: "Arrêté : le modèle tournait en boucle",
-    hint: "La réponse jusqu'à ce point est enregistrée. Relancez ou envoyez un nouveau message.",
-  },
   contentFiltered: {
     label: "Filtre de contenu du fournisseur",
   },

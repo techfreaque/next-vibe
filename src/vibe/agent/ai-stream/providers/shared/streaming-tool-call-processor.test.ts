@@ -2482,13 +2482,13 @@ describe("reasoning repeated as the answer (T-237)", () => {
     };
   }
 
-  it("drops an answer identical to the reasoning so the turn has no answer", async () => {
+  it("delivers an answer identical to the reasoning as the provider sent it", async () => {
     const { text, shapeVisibleChars } = await runVenice([
       plan.slice(0, 20),
       plan.slice(20),
     ]);
-    expect(text).toBe("");
-    expect(shapeVisibleChars).toBe(0);
+    expect(text).toBe(plan);
+    expect(shapeVisibleChars).toBe(plan.length);
   });
 
   it("still delivers an answer that only starts like the reasoning", async () => {

@@ -1,8 +1,7 @@
 /**
- * A model stuck repeating one phrase (prod 2026-12-06: GLM 5.3 Flash wrote
- * "Done." 4,173 times) must not keep generating, and billing, tokens nobody
- * sees: the loop guard cuts the answer AND aborts the provider request like a
- * user stop. Synthetic provider stream, no network.
+ * The model's output reaches the user as the provider sent it, repeats
+ * included, and only the user's Stop ends a running request. Synthetic
+ * provider stream, no network.
  */
 
 import { afterEach, expect, it, mock, spyOn } from "bun:test";
@@ -29,12 +28,9 @@ import { scopedTranslation } from "../../stream/i18n";
 import {
   AbortReason,
   isStreamAbort,
-  REPETITION_LOOP_FINISH_REASON,
-  StreamErrorType,
+  StreamAbortError,
 } from "../core/constants";
 import * as stream from "../core/stream";
-import { estimateTokensFromContext } from "../core/token-estimator";
-import { estimateCutOffStepCost } from "./token-accumulator";
 import { StreamLoop } from "./loop";
 
 const locale = "en-US";
@@ -68,6 +64,8 @@ function sse(content: string): string {
 
 function setup(
   output: "answer" | "reasoning" | "failover-reasoning" | "tool" | "retry-content-filter" | "reasoning-delimiter" = "answer",
+  /** Press Stop once the provider sent this many chunks. */
+  stopAfterChunks?: number,
 ): {
   loop: StreamLoop;
   ctx: stream.ToolExecutionContextImpl;
@@ -129,9 +127,12 @@ function setup(
   );
   spyOn(CreditRepository, "releaseCreditHolds").mockResolvedValue(undefined);
   spyOn(CreditRepository, "shrinkCreditHold").mockResolvedValue(undefined);
+  spyOn(CreditRepository, "gateFreeTierCap").mockResolvedValue(success(null));
 
-  // The provider streams the answer, then loops for 4,000 chunks; the stream
-  // is pulled lazily so the test sees how far the model got before the abort.
+  // The provider streams the answer, then repeats itself for 4,000 chunks; the
+  // stream is pulled lazily so the test sees how far a stopped request got.
+  const streamAbortController =
+    stream.AbortControllerSetup.setupAbortController();
   let pulledChunks = 0;
   let signal: AbortSignal | undefined;
   const encoder = new TextEncoder();
@@ -233,6 +234,11 @@ function setup(
             controller.close();
           }
           pulledChunks += 1;
+          if (pulledChunks === stopAfterChunks) {
+            streamAbortController.abort(
+              new StreamAbortError(AbortReason.USER_CANCELLED),
+            );
+          }
         },
       });
       return new Response(body, {
@@ -248,7 +254,7 @@ function setup(
     provider,
     modelConfig,
     messages: [{ role: "user", content: "Update the three files." }],
-    streamAbortController: stream.AbortControllerSetup.setupAbortController(),
+    streamAbortController,
     systemPrompt: "",
     tools: undefined,
     toolsConfig: new Map(),
@@ -308,166 +314,64 @@ it("keeps typed provider reasoning out of every live and final answer projection
   });
 });
 
-it("aborts the provider request when the answer loops and bills only what streamed", async () => {
-  const { loop, ctx, pulled, requestSignal } = setup();
-  const notice = spyOn(ctx.dbWriter, "emitErrorMessage").mockResolvedValue(
-    undefined,
-  );
-  const done = spyOn(ctx.dbWriter, "emitContentDoneRaw");
-  const deduction = spyOn(
-    ctx.dbWriter,
-    "deductAndEmitCredits",
-  ).mockResolvedValue(undefined);
-  const warnings = spyOn(loop.p.logger, "warn");
-  const errors = spyOn(loop.p.logger, "error").mockImplementation(() => undefined);
+it.each(["answer", "reasoning"] as const)(
+  "delivers a repeating %s whole and bills the reported usage",
+  async (output) => {
+    const { loop, ctx, pulled, requestSignal } = setup(output);
+    const done = spyOn(ctx.dbWriter, "emitContentDone");
+    const doneRaw = spyOn(ctx.dbWriter, "emitContentDoneRaw");
+    const notice = spyOn(ctx.dbWriter, "emitErrorMessage").mockResolvedValue(
+      undefined,
+    );
+    const deduction = spyOn(
+      ctx.dbWriter,
+      "deductAndEmitCredits",
+    ).mockResolvedValue(undefined);
 
-  await loop.run();
+    await loop.run();
 
-  // The upstream request was aborted with the loop reason, long before the
-  // model's own 4,000 repeats.
-  const signal = requestSignal();
-  expect(signal?.aborted).toBe(true);
-  const reason: Error | undefined = signal?.reason;
-  expect(
-    reason instanceof Error && isStreamAbort(reason) ? reason.reason : null,
-  ).toBe(AbortReason.REPETITION_LOOP);
-  // An answer was delivered: the stop carries the kept share for billing.
-  const share =
-    reason instanceof Error && isStreamAbort(reason)
-      ? reason.repetitionDeliveredShare
-      : undefined;
-  expect(share).toBeGreaterThan(0);
-  expect(share).toBeLessThan(1);
-  expect(pulled()).toBeLessThan(200);
+    expect(requestSignal()?.aborted).toBe(false);
+    expect(pulled()).toBeGreaterThanOrEqual(LOOP_CHUNKS + 2);
+    const content = [...done.mock.calls, ...doneRaw.mock.calls]
+      .map(([event]) => event.content)
+      .join("");
+    // Every repeat reaches the saved message.
+    expect(content.split("Done.").length - 1).toBe(
+      output === "answer" ? LOOP_CHUNKS : LOOP_CHUNKS + 1,
+    );
+    expect(
+      notice.mock.calls.filter(
+        ([event]) => event.errorType === "REPETITION_LOOP",
+      ),
+    ).toEqual([]);
+    if (output === "answer") {
+      expect(notice).not.toHaveBeenCalled();
+      const charged = deduction.mock.calls.reduce(
+        (sum, [event]) => sum + event.amount,
+        0,
+      );
+      expect(charged).toBeGreaterThan(0);
+    }
+  },
+);
 
-  // The delivered answer is kept with one occurrence of the phrase.
-  const [finished] = done.mock.calls.map(([event]) => event);
-  expect(finished?.content).toBe(`${ANSWER}${LOOP_UNIT}`);
-  expect(finished?.finishReason).toBe(REPETITION_LOOP_FINISH_REASON);
+it.each(["answer", "reasoning", "tool", "failover-reasoning"] as const)(
+  "the user's Stop ends the upstream request of a running %s",
+  async (output) => {
+    const { loop, ctx, pulled, requestSignal } = setup(output, 40);
+    spyOn(ctx.dbWriter, "emitErrorMessage").mockResolvedValue(undefined);
+    spyOn(ctx.dbWriter, "deductAndEmitCredits").mockResolvedValue(undefined);
 
-  // One neutral "repeated itself" notice, no stream error.
-  expect(notice.mock.calls.map(([event]) => event.errorType)).toEqual([
-    StreamErrorType.REPETITION_LOOP,
-  ]);
-  expect(notice.mock.calls[0]?.[0].content).toBe(t("info.repetitionLoop"));
-  expect(errors).toHaveBeenCalledWith(
-    "[AI Stream] Model output looped - repeated text cut",
-    expect.objectContaining({
-      streamFailureEvidence: expect.objectContaining({
-        stepIndex: 0,
-        sdkRequestSettings: {
-          temperature: 0.7,
-          topP: null,
-          topK: null,
-          presencePenalty: null,
-          frequencyPenalty: null,
-          maxOutputTokens: expect.any(Number),
-          reasoning: null,
-          reasoningEffort: null,
-          stopSequenceCount: 0,
-          messageCount: 1,
-          lastMessageRole: "user",
-          toolCount: 0,
-        },
-      }),
-    }),
-  );
-  expect(
-    warnings.mock.calls.map(([message]) => message).filter((message) =>
-      message.includes("Interruption shown to chat"),
-    ),
-  ).toEqual([]);
+    await loop.run();
 
-  // One cut-off charge for what was delivered (the prompt and the kept
-  // answer), never the repeats the guard cut, let alone the 8,000
-  // completion tokens a full loop would have cost.
-  expect(deduction).toHaveBeenCalledTimes(1);
-  const charged = deduction.mock.calls[0]?.[0].amount ?? 0;
-  expect(charged).toBeGreaterThan(0);
-  const kept = estimateTokensFromContext({
-    messages: [{ role: "user", content: "Update the three files." }],
-    aiResponse: `${ANSWER}${LOOP_UNIT}`,
-  });
-  const deliveredOnly = estimateCutOffStepCost(
-    getChatModelById(ChatModelId.GROK_4_7),
-    kept.promptTokens,
-    kept.completionTokens,
-    0,
-  ).credits;
-  expect(charged).toBe(deliveredOnly);
-  const fullLoop = estimateCutOffStepCost(
-    getChatModelById(ChatModelId.GROK_4_7),
-    50,
-    8_000,
-    0,
-  ).credits;
-  expect(charged).toBeLessThan(fullLoop / 4);
-  expect(ctx.stepLoopCutText.length).toBeGreaterThan(0);
-});
-
-it("closes a repetitive reasoning block, stops its provider stream and absorbs the step", async () => {
-  const { loop, ctx, pulled, requestSignal } = setup("reasoning");
-  const done = spyOn(ctx.dbWriter, "emitContentDoneRaw");
-  const notice = spyOn(ctx.dbWriter, "emitErrorMessage").mockResolvedValue(undefined);
-  const deduction = spyOn(ctx.dbWriter, "deductAndEmitCredits").mockResolvedValue(undefined);
-  const info = spyOn(loop.p.logger, "info");
-
-  await loop.run();
-
-  expect(pulled()).toBeLessThan(200);
-  const reason: Error | undefined = requestSignal()?.reason;
-  expect(
-    reason instanceof Error && isStreamAbort(reason)
-      ? reason.repetitionDeliveredShare
-      : undefined,
-  ).toBe(0);
-  // No answer was delivered: the user pays nothing for the looping step.
-  expect(deduction.mock.calls.every(([event]) => event.amount === 0)).toBe(true);
-  expect(info).toHaveBeenCalledWith(
-    "[AI Stream] Loop guard stopped the step before any answer - not billed, absorbed",
-    expect.objectContaining({ model: ChatModelId.GROK_4_7 }),
-  );
-  expect(done.mock.calls[0]?.[0]).toMatchObject({
-    content: `<think>${LOOP_UNIT}</think>`,
-    finishReason: REPETITION_LOOP_FINISH_REASON,
-  });
-  expect(notice.mock.calls[0]?.[0].errorType).toBe(StreamErrorType.REPETITION_LOOP);
-});
-
-it("names the replacement and never debits its looping reasoning", async () => {
-  const { loop, ctx, requestSignal } = setup("failover-reasoning");
-  const errors = spyOn(loop.p.logger, "error").mockImplementation(() => undefined);
-  const deduction = spyOn(ctx.dbWriter, "deductAndEmitCredits").mockResolvedValue(undefined);
-
-  await loop.run();
-
-  expect(requestSignal()?.aborted).toBe(true);
-  expect(errors).toHaveBeenCalledWith(
-    "[AI Stream] Model output looped - repeated text cut",
-    expect.objectContaining({
-      occurrenceEvidence: expect.objectContaining({
-        servingRoute: "nano-gpt:z-ai/glm-5.3-uncensored",
-        kind: "reasoning",
-        deliveredShare: 0,
-        skill: "fixture",
-      }),
-    }),
-  );
-  expect(deduction.mock.calls.every(([event]) => event.amount === 0)).toBe(true);
-});
-
-it("stops a looping unexecuted tool without an estimated charge for the step", async () => {
-  const { loop, ctx, pulled, requestSignal } = setup("tool");
-  const notice = spyOn(ctx.dbWriter, "emitErrorMessage").mockResolvedValue(undefined);
-  const deduction = spyOn(ctx.dbWriter, "deductAndEmitCredits").mockResolvedValue(undefined);
-
-  await loop.run();
-
-  expect(pulled()).toBeLessThan(80);
-  expect(requestSignal()?.aborted).toBe(true);
-  expect(notice.mock.calls[0]?.[0].errorType).toBe(StreamErrorType.REPETITION_LOOP);
-  expect(deduction.mock.calls.every(([event]) => event.amount === 0)).toBe(true);
-});
+    const reason: Error | undefined = requestSignal()?.reason;
+    expect(
+      reason instanceof Error && isStreamAbort(reason) ? reason.reason : null,
+    ).toBe(AbortReason.USER_CANCELLED);
+    // The provider is not read any further.
+    expect(pulled()).toBeLessThan(60);
+  },
+);
 
 it("clears activeProviderRequestId on provider retry so the replacement attempt id is recorded", async () => {
   const { loop, ctx } = setup("retry-content-filter");

@@ -36,7 +36,6 @@ import {
   creditRefusalIsPrivate,
   isCreditRefusalMessage,
 } from "../../../chat/threads/[threadId]/messages/credit-refusal";
-import { collapseRepetitionLoops } from "../../../chat/threads/[threadId]/messages/repetition-loop";
 import {
   compactVideoForVision,
   DESCRIBE_VIDEO_PROBE_THRESHOLD_BYTES,
@@ -738,14 +737,10 @@ export async function toAiSdkMessage(
         .map((m) => decodeReasoningText(m[1]))
         .join("\n\n")
         .trim();
-      // A stored model loop ("Done." x4173) would cost tokens every turn
-      // and pull the model back into the loop: send the phrase once.
-      const strippedContent = collapseRepetitionLoops(
-        rawContent
-          .replaceAll(/<think>[\s\S]*?<\/think>/g, "")
-          .replace(/<think>[\s\S]*$/i, "")
-          .trim(),
-      );
+      const strippedContent = rawContent
+        .replaceAll(/<think>[\s\S]*?<\/think>/g, "")
+        .replace(/<think>[\s\S]*$/i, "")
+        .trim();
 
       if (reasoningText) {
         const reasoningSignature =

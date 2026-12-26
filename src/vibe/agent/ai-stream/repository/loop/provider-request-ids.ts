@@ -2,7 +2,7 @@
  * Which provider request ids a step bills, and which request is in flight.
  *
  * OpenRouter: the provider's generation-attempt tracker is authoritative. A
- * guard resend (garbled output, malformed tool call) keeps the first
+ * guard resend (failed body read, malformed tool call) keeps the first
  * attempt's response headers, so the `x-generation-id` the SDK reports names
  * the original attempt while the billed usage is the resend's. The tracker
  * resolves the delivered stream independently of the cost receipt.

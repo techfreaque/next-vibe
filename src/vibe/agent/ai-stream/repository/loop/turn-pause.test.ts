@@ -4,7 +4,6 @@ import { turnPause } from "./turn-pause";
 
 const none = {
   nextStepUnavailable: false,
-  reachedRepeatedToolCall: null,
   reachedTruncatedToolCall: null,
   reachedTurnCreditLimit: null,
   reachedTurnStepLimit: null,

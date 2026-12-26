@@ -1,31 +1,21 @@
 /**
- * Garbled-output guard for OpenRouter chat completions (fetch layer).
+ * Replacement attempts for OpenRouter chat completions (fetch layer), and the
+ * in-band replace marker every provider wrapper uses.
  *
- * Some OpenRouter hosts return broken output (see garbled-detector.ts). We do
- * not block hosts; we detect and recover per request:
+ * The text of an answer is never judged: every event goes out as it arrives.
+ * A request is replaced only for a transport or account reason:
  *
- *   1. HOLD: the start of every streamed response is held back until about
- *      {@link INITIAL_HOLD_CHARS} chars of answer/reasoning text were judged
- *      clean (or a tool call / finish / usage chunk arrives, or the hold is
- *      older than {@link MAX_INITIAL_HOLD_MS}). After that the stream flows
- *      with only the last {@link TRAILING_HOLD_CHARS} chars held back, so a
- *      broken tail is caught before it is forwarded.
- *   2. RECOVER: on a garbled verdict the attempt is aborted and re-sent ONCE
- *      with `provider.ignore += [host]` (the host name from the chunk's
- *      `provider` field; OpenRouter accepts that display name).
- *        - Nothing visible forwarded yet: the retry's stream simply continues
- *          the response. The caller never notices.
- *        - Text was already forwarded and the caller consumes the in-band
- *          replace marker (the chat loop, `replaceAfterRelease`): a marker
- *          chunk ({@link GARBLED_RETRY_MARKER_KEY}) precedes the retry so the
- *          caller drops the partial text and shows the retry's answer instead.
- *        - Otherwise (the /v1 API already sent it to the client, or a tool
- *          call already went out): no recovery, the stream passes through.
- *   3. BILLING: the aborted attempt's usage chunk never reaches the SDK, so
- *      only the retry is billed. The aborted partial generation is absorbed.
+ *   - The serving host's response body fails mid-read: re-sent once with
+ *     `provider.ignore += [host]` (the display name from the chunk's
+ *     `provider` field). If text already went out and the caller consumes the
+ *     marker (the chat loop, `replaceAfterRelease`), a marker chunk
+ *     ({@link GARBLED_RETRY_MARKER_KEY}) precedes the new answer so the caller
+ *     drops the partial one. Otherwise the failure reaches the caller.
+ *   - OpenRouter states an affordable max_tokens before any output: re-sent
+ *     with that limit.
  *
- * Non-streaming requests (the /v1 generate path) are judged on the full body
- * and retried the same way.
+ * The aborted attempt's usage chunk never reaches the SDK, so only the
+ * replacement is billed.
  */
 
 import "server-only";
@@ -43,11 +33,6 @@ import {
 } from "../shared/sse-events";
 import { forwardWireObserver } from "../shared/stream-transport";
 import {
-  buildGarbledPromptContext,
-  GarbledOutputDetector,
-  type GarbledVerdict,
-} from "./garbled-detector";
-import {
   fitOpenRouterAffordableMaxTokens,
   isChatCompletionBody,
   isJsonArray,
@@ -55,13 +40,6 @@ import {
   type JsonRecord,
   withIgnoredProvider,
 } from "./routing";
-
-/** Chars of text judged before anything is forwarded. */
-export const INITIAL_HOLD_CHARS = 240;
-/** Chars always held back behind the stream head after the initial hold. */
-export const TRAILING_HOLD_CHARS = 64;
-/** A slow host never holds the start back longer than this. */
-export const MAX_INITIAL_HOLD_MS = 4000;
 
 /**
  * Request header a caller sets ("1") to opt in to the replace marker. The
@@ -110,16 +88,9 @@ interface ParsedChunkDelta {
   readonly tool_calls?: JsonObject[] | null;
 }
 
-interface ParsedChunkMessage {
-  readonly content?: string | null;
-  readonly reasoning?: string | null;
-  readonly reasoning_content?: string | null;
-}
-
 interface ParsedChunkChoice {
   readonly finish_reason?: string | null;
   readonly delta?: ParsedChunkDelta | null;
-  readonly message?: ParsedChunkMessage | null;
 }
 
 interface ParsedChunk {
@@ -134,7 +105,7 @@ interface ChunkInfo {
   readonly text: string;
   readonly reasoning: string;
   readonly toolCall: boolean;
-  /** finish_reason / usage / error / [DONE]: release everything held. */
+  /** finish_reason / usage / error / [DONE]. */
   readonly terminal: boolean;
   /** In-band error message when the chunk is an upstream error frame. */
   readonly errorMessage: string | undefined;
@@ -191,11 +162,7 @@ function parseJsonChunk(data: string): ParsedChunk | undefined {
       if (!isJsonObject(rawChoice)) {
         return undefined;
       }
-      const {
-        finish_reason: finishReason,
-        delta: rawDelta,
-        message: rawMessage,
-      } = rawChoice;
+      const { finish_reason: finishReason, delta: rawDelta } = rawChoice;
       if (!isNullishString(finishReason)) {
         return undefined;
       }
@@ -270,35 +237,9 @@ function parseJsonChunk(data: string): ParsedChunk | undefined {
         };
       }
 
-      let message: ParsedChunkMessage | null | undefined;
-      if (rawMessage === undefined || rawMessage === null) {
-        message = rawMessage;
-      } else if (!isJsonObject(rawMessage)) {
-        return undefined;
-      } else {
-        const {
-          content,
-          reasoning,
-          reasoning_content: reasoningContent,
-        } = rawMessage;
-        if (
-          !isNullishString(content) ||
-          !isNullishString(reasoning) ||
-          !isNullishString(reasoningContent)
-        ) {
-          return undefined;
-        }
-        message = {
-          content,
-          reasoning,
-          reasoning_content: reasoningContent,
-        };
-      }
-
       parsedChoices.push({
         finish_reason: finishReason,
         delta,
-        message,
       });
     }
     choices = parsedChoices;
@@ -307,7 +248,7 @@ function parseJsonChunk(data: string): ParsedChunk | undefined {
   return { provider, usage, error, choices };
 }
 
-/** Pull the judged text out of one raw SSE event block. */
+/** Read the output kinds of one raw SSE event block. */
 export function parseSseEvent(raw: string): ChunkInfo {
   let info = EMPTY_INFO;
   for (const line of raw.split(/\r?\n/)) {
@@ -346,31 +287,6 @@ export function parseSseEvent(raw: string): ChunkInfo {
     };
   }
   return info;
-}
-
-/** All message text of a chat body (system, user, assistant, tool). */
-export function promptTextOf(body: JsonRecord): string {
-  const messages = body["messages"];
-  if (!isJsonArray(messages)) {
-    return "";
-  }
-  const out: string[] = [];
-  for (const message of messages) {
-    if (!isJsonRecord(message)) {
-      continue;
-    }
-    const content = message["content"];
-    if (typeof content === "string") {
-      out.push(content);
-    } else if (isJsonArray(content)) {
-      for (const part of content) {
-        if (isJsonRecord(part) && typeof part["text"] === "string") {
-          out.push(part["text"]);
-        }
-      }
-    }
-  }
-  return out.join("\n");
 }
 
 /** Split an SSE byte stream into raw event blocks (each ends with a blank line). */
@@ -439,24 +355,6 @@ function linkedAbort(signal: AbortSignal | null | undefined): AbortController {
   return controller;
 }
 
-function logGarbled(
-  logger: EndpointLogger,
-  message: string,
-  verdict: GarbledVerdict,
-  meta: { host: string | undefined; model: string; stage: string },
-): void {
-  if (!verdict.garbled) {
-    return;
-  }
-  logger.warn(message, {
-    rule: verdict.rule,
-    sample: verdict.sample,
-    host: meta.host ?? null,
-    model: meta.model,
-    stage: meta.stage,
-  });
-}
-
 function allowsOtherHost(body: JsonRecord): boolean {
   const provider = body["provider"];
   if (!isJsonRecord(provider)) {
@@ -493,13 +391,10 @@ async function retryOnOtherHost(
   return response;
 }
 
-/** Stream the retry's events (judged for logging only: one retry, no loop). */
+/** Stream the replacement's events, or its failure as an in-band error. */
 async function* retryEvents(
   response: Response,
-  detector: GarbledOutputDetector,
-  opts: GarbledGuardOptions,
-  model: string,
-  failurePrefix = "Retry after garbled output failed",
+  failurePrefix: string,
 ): AsyncGenerator<string> {
   if (!response.ok || !response.body) {
     const detail = await response.text().catch(() => "");
@@ -511,38 +406,15 @@ async function* retryEvents(
     });
     return;
   }
-  let reported = false;
-  for await (const raw of readSseEvents(response.body)) {
-    if (!reported) {
-      const info = parseSseEvent(raw);
-      const verdict = info.reasoning
-        ? detector.push("reasoning", info.reasoning)
-        : detector.push("text", info.text);
-      if (verdict.garbled) {
-        reported = true;
-        logGarbled(
-          opts.logger,
-          "[OpenRouter] Retry host ALSO returned garbled output - passing it through",
-          verdict,
-          { host: info.provider, model, stage: "retry" },
-        );
-      }
-    }
-    yield raw;
-  }
-}
-
-interface HeldEvent {
-  readonly raw: string;
-  readonly chars: number;
+  yield* readSseEvents(response.body);
 }
 
 /**
  * Longest stretch of back-to-back event handling before the guard yields to
  * the event loop. Buffered SSE events resolve through microtasks only, so a
  * large burst ran as one task (prod 5UNrcYvCAyAOhAvx 2026-12-18 08:26: 161 ms
- * of CPU in this loop and the detector, an event-loop lag warning for every
- * request on the node).
+ * of CPU in this loop, an event-loop lag warning for every request on the
+ * node).
  */
 const EVENT_SLICE_MS = 20;
 
@@ -561,34 +433,12 @@ async function* guardStream(
   opts: GarbledGuardOptions,
   onRetryBody?: (next: ReadableStream<Uint8Array> | null) => void,
 ): AsyncGenerator<string> {
-  const prompt = buildGarbledPromptContext(promptTextOf(body));
-  const detector = new GarbledOutputDetector(prompt);
   const model = typeof body["model"] === "string" ? body["model"] : "";
-  let held: HeldEvent[] = [];
-  let heldChars = 0;
-  let holdStartedAt: number | undefined;
-  let initialHoldDone = false;
   let textForwarded = false;
   let toolCallForwarded = false;
   let terminalForwarded = false;
   const allowFallback = allowsOtherHost(body);
-  let monitoring = true;
   let host: string | undefined;
-
-  function* release(all: boolean): Generator<string> {
-    while (held.length > 0) {
-      const next = held[0];
-      if (!next || (!all && heldChars - next.chars < TRAILING_HOLD_CHARS)) {
-        return;
-      }
-      held.shift();
-      heldChars -= next.chars;
-      if (next.chars > 0) {
-        textForwarded = true;
-      }
-      yield next.raw;
-    }
-  }
 
   const events = readSseEvents(first);
   let sliceStartedAt = performance.now();
@@ -628,7 +478,6 @@ async function* guardStream(
             fallbackEnabled: allowFallback,
             servingHostKnown: host !== undefined,
             mayReplaceVisible: opts.replaceAfterRelease,
-            heldOutputChars: heldChars,
           },
         });
         if (host !== undefined && canRetry) {
@@ -640,13 +489,10 @@ async function* guardStream(
           onRetryBody?.(retry.body);
           yield* retryEvents(
             retry,
-            new GarbledOutputDetector(prompt),
-            opts,
-            model,
+            "Retry after a failed response body read failed",
           );
           return;
         }
-        yield* release(true);
         await Promise.reject(next.error);
         return;
       }
@@ -679,134 +525,27 @@ async function* guardStream(
             },
           );
           attempt.abort();
-          held = [];
           const retry = await opts.fetchImpl(url, {
             ...init,
             body: opts.serialize(fitted.body),
           });
           onRetryBody?.(retry.body);
-          yield* retryEvents(
-            retry,
-            new GarbledOutputDetector(prompt),
-            opts,
-            model,
-            "Retry with affordable max_tokens failed",
-          );
+          yield* retryEvents(retry, "Retry with affordable max_tokens failed");
           return;
         }
       }
-      if (!monitoring) {
-        textForwarded ||= info.text !== "" || info.reasoning !== "";
-        toolCallForwarded ||= info.toolCall;
-        terminalForwarded ||= info.terminal;
-        yield raw;
-        continue;
-      }
-
-      let verdict: GarbledVerdict = info.reasoning
-        ? detector.push("reasoning", info.reasoning)
-        : { garbled: false };
-      if (!verdict.garbled && info.text) {
-        verdict = detector.push("text", info.text);
-      }
-
-      if (verdict.garbled) {
-        const canRetry =
-          allowFallback &&
-          host !== undefined &&
-          !toolCallForwarded &&
-          (!textForwarded || opts.replaceAfterRelease);
-        if (host !== undefined && canRetry) {
-          logGarbled(
-            opts.logger,
-            "[OpenRouter] Garbled output detected - retrying on another host",
-            verdict,
-            { host, model, stage: textForwarded ? "after-release" : "held" },
-          );
-          attempt.abort();
-          held = [];
-          if (textForwarded) {
-            yield markerEvent(verdict.rule, host);
-          }
-          const retry = await retryOnOtherHost(url, init, body, host, opts);
-          onRetryBody?.(retry.body);
-          yield* retryEvents(
-            retry,
-            new GarbledOutputDetector(prompt),
-            opts,
-            model,
-          );
-          return;
-        }
-        logGarbled(
-          opts.logger,
-          "[OpenRouter] Garbled output detected - cannot recover, passing through",
-          verdict,
-          {
-            host,
-            model,
-            stage: toolCallForwarded
-              ? "after-tool-call"
-              : textForwarded
-                ? "after-release"
-                : "no-host",
-          },
-        );
-        monitoring = false;
-        yield* release(true);
-        textForwarded ||= info.text !== "" || info.reasoning !== "";
-        toolCallForwarded ||= info.toolCall;
-        terminalForwarded ||= info.terminal;
-        yield raw;
-        continue;
-      }
-
-      const chars = info.text.length + info.reasoning.length;
-      if (
-        !initialHoldDone &&
-        held.length === 0 &&
-        chars === 0 &&
-        !info.toolCall &&
-        !info.terminal &&
-        raw.trimStart().startsWith(":")
-      ) {
-        // SSE keepalive comments carry no visible text; pass them straight
-        // through so downstream wire-prelude timing records their arrival.
-        yield raw;
-        continue;
-      }
-      held.push({ raw, chars });
-      heldChars += chars;
-      if (chars > 0 && holdStartedAt === undefined) {
-        holdStartedAt = Date.now();
-      }
-
-      if (info.toolCall || info.terminal) {
-        toolCallForwarded ||= info.toolCall;
-        terminalForwarded ||= info.terminal;
-        yield* release(true);
-        continue;
-      }
-
-      if (!initialHoldDone) {
-        const heldTooLong =
-          holdStartedAt !== undefined &&
-          Date.now() - holdStartedAt > MAX_INITIAL_HOLD_MS;
-        if (heldChars < INITIAL_HOLD_CHARS && !heldTooLong) {
-          continue;
-        }
-        initialHoldDone = true;
-      }
-      yield* release(false);
+      textForwarded ||= info.text !== "" || info.reasoning !== "";
+      toolCallForwarded ||= info.toolCall;
+      terminalForwarded ||= info.terminal;
+      yield raw;
     }
-    yield* release(true);
   } finally {
     await events.return(undefined);
   }
 }
 
 /**
- * Fetch an OpenRouter chat completion through the garbled-output guard.
+ * Fetch an OpenRouter chat completion with its replacement attempts.
  * Non-chat bodies pass straight through.
  */
 export async function fetchWithGarbledGuard(
@@ -862,7 +601,7 @@ export async function fetchWithGarbledGuard(
   }
 
   if (activeBody["stream"] !== true) {
-    return guardJson(first, url, init, activeBody, opts);
+    return first;
   }
 
   let observer: ReturnType<typeof forwardWireObserver> | undefined;
@@ -901,50 +640,4 @@ export async function fetchWithGarbledGuard(
     statusText: first.statusText,
     headers: first.headers,
   });
-}
-
-/** Non-streaming: judge the whole answer, retry once on another host. */
-async function guardJson(
-  first: Response,
-  url: string | Request | URL,
-  init: RequestInit | undefined,
-  body: JsonRecord,
-  opts: GarbledGuardOptions,
-): Promise<Response> {
-  const text = await first.text();
-  const rebuilt = (): Response =>
-    new Response(text, {
-      status: first.status,
-      statusText: first.statusText,
-      headers: first.headers,
-    });
-  const chunk = parseJsonChunk(text);
-  const message = chunk?.choices?.[0]?.message;
-  const host = chunk?.provider;
-  if (!message || host === undefined || !allowsOtherHost(body)) {
-    return rebuilt();
-  }
-  const detector = new GarbledOutputDetector(
-    buildGarbledPromptContext(promptTextOf(body)),
-  );
-  let verdict = detector.push("reasoning", message.reasoning ?? "");
-  if (!verdict.garbled) {
-    // Judge the full answer, not just its last window.
-    const content = message.content ?? "";
-    for (let at = 0; at < content.length && !verdict.garbled; at += 200) {
-      verdict = detector.push("text", content.slice(at, at + 200));
-    }
-  }
-  if (!verdict.garbled) {
-    return rebuilt();
-  }
-  const model = typeof body["model"] === "string" ? body["model"] : "";
-  logGarbled(
-    opts.logger,
-    "[OpenRouter] Garbled output detected - retrying on another host",
-    verdict,
-    { host, model, stage: "non-stream" },
-  );
-  const retry = await retryOnOtherHost(url, init, body, host, opts);
-  return retry.ok ? retry : rebuilt();
 }

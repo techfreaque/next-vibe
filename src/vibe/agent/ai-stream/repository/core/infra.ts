@@ -377,7 +377,7 @@ export class ProviderFactory {
               }
             }
 
-            // 3. Chat completions: route by price + garbled-output guard.
+            // 3. Chat completions: route by price + replacement attempts.
             if (isJsonRecord(parsed) && isChatCompletionBody(parsed)) {
               if (clientCache) {
                 applyClientCache(parsed, clientCache);

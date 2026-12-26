@@ -59,7 +59,6 @@ import { withAttachmentLinkVia } from "../../../../storage/signed-file-url-param
 import { useSignedChatFileUrl } from "../../../../storage/use-signed-file-url";
 import type { CollapseStateStore } from "../hooks/use-collapse-state";
 import { scopedTranslation } from "../i18n";
-import { collapseRepetitionLoops } from "../repetition-loop";
 import { AssistantMessageActions } from "./assistant-message-actions";
 import { RemovedAttachments } from "./attachment-moderation";
 import { CompactingMessage } from "./compacting-message";
@@ -500,9 +499,6 @@ const AssistantContentMessage = memo(
     collapseState,
     locale,
   }: AssistantContentMessageProps): JSX.Element | null {
-    // Answers stored before the stream cut model loops (4,173 "Done." in one
-    // answer) show the looping phrase once.
-    const content = useMemo(() => collapseRepetitionLoops(text), [text]);
     const generatedMedia = message.metadata?.generatedMedia;
     const mediaUrl = generatedMedia?.url;
     const [failedUrl, setFailedUrl] = useState<string>();
@@ -514,7 +510,7 @@ const AssistantContentMessage = memo(
     );
 
     if (
-      !content.trim() &&
+      !text.trim() &&
       !generatedMedia &&
       !message.metadata?.removedAttachments?.length
     ) {
@@ -523,9 +519,9 @@ const AssistantContentMessage = memo(
 
     return (
       <Div className="mb-3 last:mb-0">
-        {content.trim() ? (
+        {text.trim() ? (
           <Markdown
-            content={content}
+            content={text}
             messageId={message.id}
             hasContentAfter={hasContentAfter}
             collapseState={collapseState ?? undefined}
