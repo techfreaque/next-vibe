@@ -783,6 +783,18 @@ describe("model tool arguments", () => {
     }
   });
 
+  it("asks for the finished file instead of saving a Cortex Write description", () => {
+    const schema = toolInputToJsonSchema(z.object({
+      path: z.string(),
+      content: z.string(),
+      createParents: z.boolean().optional(),
+    }));
+    for (const path of ["arguments", "input"]) {
+      expect(unknownToolFields(schema, { description: "Draft a plan" }, path))
+        .toContainEqual(expect.stringContaining("If the description is only a brief, draft the file first"));
+    }
+  });
+
   it("places the file path and text together in a wrapped Cortex Write call", () => {
     const schema = toolInputToJsonSchema(
       z.object({ toolName: z.string(), input: z.record(z.string(), z.string()) }),

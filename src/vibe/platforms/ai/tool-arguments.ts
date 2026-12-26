@@ -341,6 +341,20 @@ export function unknownToolFields(
       Object.hasOwn(properties, field),
     ) &&
     schema.required?.includes("path") &&
+    typeof value["description"] === "string" &&
+    !Object.hasOwn(properties, "description") &&
+    !Object.hasOwn(value, "content")
+  ) {
+    return [
+      `${path}.content: Cortex Write saves the complete file text. If the description is only a brief, draft the file first. Send the full destination in path and the complete text in content. Omit description.`,
+    ];
+  }
+  if (
+    properties &&
+    ["path", "content", "createParents"].every((field) =>
+      Object.hasOwn(properties, field),
+    ) &&
+    schema.required?.includes("path") &&
     typeof value["content"] === "string" &&
     !Object.hasOwn(value, "path")
   ) {
