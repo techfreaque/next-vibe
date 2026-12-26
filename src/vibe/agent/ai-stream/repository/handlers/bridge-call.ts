@@ -14,6 +14,7 @@ import {
   TypeValidationError,
 } from "ai";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { MAX_UPLOAD_BYTES } from "next-vibe/core/route/body-limit";
 import {
   ErrorResponseTypes,
   fail,
@@ -1519,6 +1520,24 @@ async function runBridgeCall(params: {
     media instanceof ArrayBuffer || ArrayBuffer.isView(media)
       ? media.byteLength
       : undefined;
+  if (modality === "audio") {
+    if (params.abortSignal.aborted) {
+      return null;
+    }
+    const inlineAudioBytes =
+      typeof media === "string"
+        ? Buffer.byteLength(media, "base64")
+        : mediaBytes;
+    if (inlineAudioBytes !== undefined && inlineAudioBytes > MAX_UPLOAD_BYTES) {
+      logger.warn("[GapFill] Audio exceeds the inline vision payload limit", {
+        inlineAudioBytes,
+        maxBytes: MAX_UPLOAD_BYTES,
+        bridgeType,
+        continuesWith: params.continuesWith,
+      });
+      return bridgeFail("audio exceeds the inline vision payload limit");
+    }
+  }
   const inputContext = {
     mediaType: contentPart.mediaType,
     inputRepresentation:

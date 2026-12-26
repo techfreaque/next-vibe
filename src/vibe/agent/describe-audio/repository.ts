@@ -12,7 +12,9 @@ import { generateText as aiGenerateText } from "ai";
 import { isOwnerMetered } from "next-vibe/agent/usage-meter/policy";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { MAX_UPLOAD_BYTES } from "next-vibe/core/route/body-limit";
 import {
+  type ErrorResponseType,
   ErrorResponseTypes,
   fail,
   type ResponseType,
@@ -192,6 +194,18 @@ export class DescribeAudioRepository {
 
     let downloadMs = 0;
     const attempts: MediaProviderAttempt[] = [];
+    const oversizedAudio = (byteLength: number): ErrorResponseType =>
+      withRouteFailureSource(
+        fail({
+          message: t("post.errors.audioPayloadTooLarge", {
+            model: visionModel.name,
+          }),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        }),
+        "handler-result",
+        "describe-audio-inline-payload-too-large",
+        { byteLength, maxBytes: MAX_UPLOAD_BYTES },
+      );
     try {
       const downloadStartedAt = performance.now();
       const downloaded = remoteUrl
@@ -208,6 +222,12 @@ export class DescribeAudioRepository {
       }
       if (downloaded && !downloaded.ok) {
         const { evidence } = downloaded;
+        if (
+          evidence.disposition === "too-large" &&
+          evidence.byteLength !== undefined
+        ) {
+          return oversizedAudio(evidence.byteLength);
+        }
         const ownPath = describeOwnMediaPath(remoteUrl);
         logger.warn("[DescribeAudio] Remote media could not be loaded", {
           mediaDownload: evidence,
@@ -270,6 +290,15 @@ export class DescribeAudioRepository {
           "describe-audio-media-empty",
         );
       }
+      // URL downloads already use the upload cap. Apply it to caller-owned
+      // storage and inline data before the SDK serializes the bytes to JSON.
+      const inlineAudioBytes =
+        typeof mediaData === "string"
+          ? Buffer.byteLength(mediaData, "base64")
+          : mediaData.byteLength;
+      if (inlineAudioBytes > MAX_UPLOAD_BYTES) {
+        return oversizedAudio(inlineAudioBytes);
+      }
       const receivedMimeType = inlineFile?.mimeType ?? downloaded?.mediaType;
       const declaredMimeType = receivedMimeType?.startsWith("audio/")
         ? receivedMimeType
@@ -288,10 +317,7 @@ export class DescribeAudioRepository {
             : "storage-file"
           : "remote-url",
         mediaContext: {
-          inlineAudioBytes:
-            typeof mediaData === "string"
-              ? Buffer.byteLength(mediaData, "base64")
-              : mediaData.byteLength,
+          inlineAudioBytes,
           remoteHost: remoteUrl?.hostname,
           urlExt: remoteUrl
             ? (/\.([a-z0-9]{2,6})$/i
