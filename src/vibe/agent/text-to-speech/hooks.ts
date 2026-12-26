@@ -7,17 +7,14 @@
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
-import {
-  isBrowserNetworkLossMessage,
-  parseError,
-} from "next-vibe/core/utils/parse-error";
+import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger, LoggerMetadata } from "next-vibe/logger/types";
 import { toast } from "next-vibe/ui/hooks/use-toast";
 import { getVisibilityState } from "next-vibe/ui/lib/dom";
 import { isOnline } from "next-vibe/ui/lib/media";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
-import { useEndpointCreate } from "next-vibe/unified-ui/hooks/use-endpoint-create";
+import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
 import { useCallback } from "react";
 
 import { scopedTranslation as chatScopedTranslation } from "../chat/i18n";
@@ -58,24 +55,6 @@ export function getCachedRetryChunk(
     return null;
   }
   return refs.audioQueue[idx] ? idx : null;
-}
-
-/** One retry for a browser-level network failure, after a short pause. */
-const TTS_MAX_ATTEMPTS = 2;
-const TTS_RETRY_DELAY_MS = 1500;
-
-interface ChunkFetchResult {
-  /** Audio data URL for the chunk; null on failure or cancel. */
-  audio: string | null;
-  /** Display message when the fetch failed; null on success or cancel. */
-  error: string | null;
-  /**
-   * The server refused the chunk for credits (402). It logged the refusal
-   * with balance and minimum ("[TTS] Insufficient credits", same request);
-   * the UI shows the top-up message, so the client does not report it again.
-   */
-  creditRefusal?: boolean;
-  failure?: { requestId: string | null; errorKey: string; errorCode: number };
 }
 
 interface UseTTSAudioOptions {
@@ -127,14 +106,10 @@ export function useTTSAudio({
   // Use voiceId from props (set by chat settings)
   const voicePreference = voiceId ?? DEFAULT_TTS_VOICE_ID;
 
-  // Use endpoint create directly - avoids shared instance key problem that causes
-  // infinite re-renders when multiple messages each call useTTSAudio simultaneously.
-  const ttsForm = useEndpointCreate(
+  const { mutateAsync: generateChunk } = useApiMutation(
     textToSpeechDefinitions.POST,
     logger,
     user,
-    locale,
-    {},
   );
 
   // Cancel loading (interrupt API request and playback)
@@ -189,181 +164,100 @@ export function useTTSAudio({
     setStore(messageId, { isPlaying: false });
   }, [logger, messageId, setStore]);
 
-  // Fetch audio for a specific chunk. A browser-level fetch failure ("Failed
-  // to fetch" / NetworkError - connection blip, tab backgrounded on mobile,
-  // proxy drop) is retried once while online; anything else fails at once.
-  // Named function expression so the retry can recurse without reading the
-  // binding during its own initialization.
   const fetchChunkAudio = useCallback(
-    function fetchChunk(
-      chunkIndex: number,
-      chunkText: string,
-      attempt = 1,
-    ): Promise<ChunkFetchResult> {
-      if (!ttsForm) {
-        return Promise.resolve({ audio: null, error: null });
-      }
-
+    async (chunkIndex: number, chunkText: string): Promise<string | null> => {
       const refs = getTtsRefs(messageId);
       const startedAt = Date.now();
-
-      logger.debug(
-        `TTS: Fetching chunk ${chunkIndex + 1}/${refs.chunks.length}`,
-        {
-          chunkLength: chunkText.length,
-          attempt,
-        },
-      );
-
-      // Create new AbortController for this chunk
       const controller = new AbortController();
       refs.abortController = controller;
 
-      // An account can pick one of its cloned voices for reading replies.
-      return fetchReadAloudVoiceId(
+      const customVoiceId = await fetchReadAloudVoiceId(
         user,
         logger,
         locale,
         controller.signal,
-      ).then((customVoiceId): Promise<ChunkFetchResult> | ChunkFetchResult => {
-        if (controller.signal.aborted) {
-          return { audio: null, error: null };
-        }
-        return new Promise<ChunkFetchResult>((resolve) => {
-          // Set form values for this chunk
-          ttsForm.form.setValue("text", chunkText);
-          ttsForm.form.setValue("voiceId", voicePreference);
-          ttsForm.form.setValue("customVoiceId", customVoiceId);
-          const settings = apiClient.getEndpointData(
-            chatSettingsDefinition.GET,
-            logger,
-          );
-          ttsForm.form.setValue(
-            "language",
-            settings?.success ? settings.data.ttsLanguage : undefined,
-          );
-
-          // Submit form
-          void ttsForm.submitForm({
-            onSuccess: ({ responseData }) => {
-              if (controller.signal.aborted) {
-                resolve({ audio: null, error: null });
-                return;
-              }
-              const audioDataUrl = responseData.audioUrl;
-              logger.debug(`TTS: Got audio for chunk ${chunkIndex + 1}`, {
-                urlLength: audioDataUrl.length,
-                attempt,
-              });
-
-              resolve({ audio: audioDataUrl, error: null });
-            },
-            onError: ({ error: endpointError, requestId }) => {
-              const refs2 = getTtsRefs(messageId);
-              // Check if this was an abort
-              if (controller.signal.aborted) {
-                logger.debug(`TTS: Chunk ${chunkIndex + 1} was cancelled`);
-                resolve({ audio: null, error: null });
-                return;
-              }
-
-              const isNetworkLoss = isBrowserNetworkLossMessage(
-                endpointError.message,
-              );
-              const online = isOnline();
-              if (isNetworkLoss && attempt < TTS_MAX_ATTEMPTS && online) {
-                logger.debug(
-                  `TTS: Network loss on chunk ${chunkIndex + 1}, retrying once`,
-                  {
-                    elapsedMs: Date.now() - startedAt,
-                  },
-                );
-                setTimeout(() => {
-                  // Cancelled (stop/cancelLoading reset the refs) meanwhile
-                  if (
-                    controller.signal.aborted ||
-                    !getTtsRefs(messageId).isProcessing
-                  ) {
-                    resolve({ audio: null, error: null });
-                    return;
-                  }
-                  void fetchChunk(chunkIndex, chunkText, attempt + 1).then(
-                    resolve,
-                  );
-                }, TTS_RETRY_DELAY_MS);
-                return;
-              }
-
-              const creditRefusal =
-                endpointError.errorType.errorCode ===
-                ErrorResponseTypes.PAYMENT_REQUIRED.errorCode;
-              const failure = {
-                requestId: requestId ?? null,
-                errorKey: endpointError.errorType.errorKey,
-                errorCode: endpointError.errorType.errorCode,
-              };
-              const chunkContext = {
-                ...failure,
-                errorType: endpointError.errorType,
-                errorMessage: endpointError.message,
-                isNetworkLoss,
-                attempt,
-                chunkIndex,
-                chunkLength: chunkText.length,
-                totalChunks: refs2.chunks.length,
-                elapsedMs: Date.now() - startedAt,
-                voiceId: voicePreference,
-                // Network-loss triage: offline -> user connectivity; hidden ->
-                // backgrounded tab; online + visible -> server/proxy drop.
-                online,
-                visibilityState: getVisibilityState(),
-              };
-              if (creditRefusal) {
-                // Logged by the server with balance + minimum; 2026-11-27 one
-                // refused play wrote 4 client rows on top of the server's 2.
-                logger.debug(
-                  `TTS: Chunk ${chunkIndex + 1} refused for credits`,
-                  chunkContext,
-                );
-              } else {
-                logger.error(
-                  `TTS: Failed to fetch chunk ${chunkIndex + 1}`,
-                  chunkContext,
-                );
-              }
-              const errorMsg =
-                endpointError.message || t("hooks.tts.failed-to-generate");
-              setStore(messageId, { error: errorMsg });
-              if (onError) {
-                onError(errorMsg);
-              } else {
-                toast({
-                  title: t("hooks.tts.failed-to-generate"),
-                  description: errorMsg,
-                  variant: "destructive",
-                });
-              }
-              resolve({
-                audio: null,
-                error: errorMsg,
-                creditRefusal,
-                failure,
-              });
-            },
-          });
-        });
+      );
+      if (controller.signal.aborted) {
+        return null;
+      }
+      const settings = apiClient.getEndpointData(
+        chatSettingsDefinition.GET,
+        logger,
+      );
+      const receipt: {
+        requestId: string | null;
+        reportedRequestId: string | null;
+      } = {
+        requestId: null,
+        reportedRequestId: null,
+      };
+      // callApi resends this request with the original idempotency key.
+      const result = await generateChunk({
+        requestData: {
+          text: chunkText,
+          voiceId: voicePreference,
+          customVoiceId,
+          language: settings?.success ? settings.data.ttsLanguage : undefined,
+        },
+        signal: controller.signal,
+        onRequestId: (id) => {
+          receipt.requestId = id;
+        },
+        onTransportFailureReported: (id) => {
+          receipt.reportedRequestId = id;
+        },
       });
+      if (controller.signal.aborted) {
+        return null;
+      }
+      if (result.success) {
+        return result.data.audioUrl;
+      }
+
+      const creditRefusal =
+        result.errorType.errorCode ===
+        ErrorResponseTypes.PAYMENT_REQUIRED.errorCode;
+      if (
+        !creditRefusal &&
+        (receipt.requestId === null ||
+          receipt.requestId !== receipt.reportedRequestId)
+      ) {
+        logger.error(`TTS: Failed to fetch chunk ${chunkIndex + 1}`, {
+          requestId: receipt.requestId,
+          errorType: result.errorType,
+          errorMessage: result.message,
+          chunkIndex,
+          chunkLength: chunkText.length,
+          totalChunks: refs.chunks.length,
+          elapsedMs: Date.now() - startedAt,
+          voiceId: voicePreference,
+          online: isOnline(),
+          visibilityState: getVisibilityState(),
+        });
+      }
+      const errorMsg = result.message || t("hooks.tts.failed-to-generate");
+      setStore(messageId, { error: errorMsg });
+      if (onError) {
+        onError(errorMsg);
+      } else {
+        toast({
+          title: t("hooks.tts.failed-to-generate"),
+          description: errorMsg,
+          variant: "destructive",
+        });
+      }
+      return null;
     },
     [
-      ttsForm,
+      generateChunk,
+      locale,
       logger,
       messageId,
-      t,
       onError,
-      voicePreference,
       setStore,
+      t,
       user,
-      locale,
+      voicePreference,
     ],
   );
 
@@ -446,46 +340,19 @@ export function useTTSAudio({
             void fetchChunkAudio(
               nextFetchIndex,
               currentRefs.chunks[nextFetchIndex],
-            ).then(
-              ({ audio: nextAudio, error: prefetchError, creditRefusal }) => {
-                if (nextAudio) {
-                  const r = getTtsRefs(messageId);
-                  r.audioQueue[nextFetchIndex] = nextAudio;
-                  r.currentFetchingIndex++;
-
-                  if (
-                    r.isProcessing &&
-                    r.currentPlayingIndex === nextFetchIndex
-                  ) {
-                    playQueuedChunk();
-                  }
-                } else {
-                  const r = getTtsRefs(messageId);
-                  // error null = cancelled, not a failure
-                  if (prefetchError !== null && creditRefusal === true) {
-                    logger.debug(
-                      `TTS: Prefetch of chunk ${nextFetchIndex + 1} refused for credits`,
-                    );
-                  } else if (prefetchError !== null) {
-                    logger.error(
-                      `TTS: Failed to prefetch chunk ${nextFetchIndex + 1}`,
-                      {
-                        error: prefetchError,
-                        chunkIndex: nextFetchIndex,
-                        totalChunks: r.chunks.length,
-                        currentPlayingIndex: r.currentPlayingIndex,
-                        voiceId: voicePreference,
-                      },
-                    );
-                  } else {
-                    logger.debug(
-                      `TTS: Prefetch of chunk ${nextFetchIndex + 1} cancelled`,
-                    );
-                  }
+            ).then((nextAudio) => {
+              if (nextAudio && getTtsRefs(messageId) === currentRefs) {
+                currentRefs.audioQueue[nextFetchIndex] = nextAudio;
+                currentRefs.currentFetchingIndex++;
+                if (
+                  currentRefs.isProcessing &&
+                  currentRefs.currentPlayingIndex === nextFetchIndex
+                ) {
+                  playQueuedChunk();
                 }
-                return undefined;
-              },
-            );
+              }
+              return undefined;
+            });
           }
         }, prefetchDelay);
       };
@@ -674,14 +541,6 @@ export function useTTSAudio({
       return;
     }
 
-    if (!ttsForm) {
-      const errorMsg = t("hooks.tts.endpoint-not-available");
-      logger.error("TTS: Endpoint not available", errorMsg);
-      setStore(messageId, { error: errorMsg });
-      onError?.(errorMsg);
-      return;
-    }
-
     refs.retryChunkIndex = null;
     refs.playRequestedAt = Date.now();
     refs.primeOutcome = typeof Audio !== "undefined" ? "pending" : "skipped";
@@ -740,25 +599,12 @@ export function useTTSAudio({
       refs.currentPlayingIndex = 0;
       refs.currentFetchingIndex = 1;
 
-      const {
-        audio: firstAudio,
-        error: firstError,
-        creditRefusal: firstCreditRefusal,
-        failure: firstFailure,
-      } = await fetchChunkAudio(0, chunks[0]);
+      const firstAudio = await fetchChunkAudio(0, chunks[0]);
 
       if (getTtsRefs(messageId) !== refs) {
         return;
       }
       if (!firstAudio) {
-        if (firstError !== null && firstCreditRefusal !== true) {
-          logger.error("TTS: Failed to fetch first chunk", {
-            ...firstFailure,
-            error: firstError,
-            totalChunks: chunks.length,
-            voiceId: voicePreference,
-          });
-        }
         refs.isProcessing = false;
         setStore(messageId, { isLoading: false });
         return;
@@ -783,7 +629,6 @@ export function useTTSAudio({
     }
   }, [
     text,
-    ttsForm,
     logger,
     messageId,
     t,
@@ -791,7 +636,6 @@ export function useTTSAudio({
     fetchChunkAudio,
     playNextChunk,
     setStore,
-    voicePreference,
   ]);
 
   return {
