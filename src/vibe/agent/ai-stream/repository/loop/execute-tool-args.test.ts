@@ -331,6 +331,63 @@ describe("normalizeExecuteToolArgs", () => {
     }
   });
 
+  it("normalizes the exact Cortex move source and destination aliases", () => {
+    const toolName = "cortex-move";
+    const input = {
+      path: "/documents/draft.md",
+      destination: "/documents/final.md",
+    };
+    const expected = { from: input.path, to: input.destination };
+    expect(normalizeExecuteToolArgs({ toolName, input })).toEqual({
+      toolName,
+      input: expected,
+    });
+    expect(renameToolFieldAliases(toolName, ["from", "to"], input)).toEqual(
+      expected,
+    );
+    const conflicting = { ...input, to: "/documents/other.md" };
+    expect(
+      renameToolFieldAliases(toolName, ["from", "to"], conflicting),
+    ).toBe(conflicting);
+  });
+
+  it.each(["false", "true"])("uses a literal quoted %s for Cortex Write createParents", (createParents) => {
+    const toolName = "cortex-write";
+    const input = {
+      path: "/documents/draft.md",
+      content: "Draft",
+      createParents,
+    };
+    const expected = { ...input, createParents: createParents === "true" };
+    expect(normalizeExecuteToolArgs({ toolName, input })).toEqual({
+      toolName,
+      input: expected,
+    });
+    expect(
+      renameToolFieldAliases(toolName, ["path", "content", "createParents"], input),
+    ).toEqual(expected);
+    const ambiguous = { ...input, createParents: "yes" };
+    expect(
+      renameToolFieldAliases(toolName, ["path", "content", "createParents"], ambiguous),
+    ).toBe(ambiguous);
+  });
+
+  it("preserves Python code and omits the null optional files list", () => {
+    const toolName = "run_code";
+    const input = { code: "print(1)", files: null };
+    expect(normalizeExecuteToolArgs({ toolName, input })).toEqual({
+      toolName,
+      input: { code: input.code },
+    });
+    expect(renameToolFieldAliases(toolName, ["code", "files"], input)).toEqual({
+      code: input.code,
+    });
+    const explicit = { ...input, files: ["/documents/example.md"] };
+    expect(renameToolFieldAliases(toolName, ["code", "files"], explicit)).toBe(
+      explicit,
+    );
+  });
+
   it("uses a single video media URL as a guiding reference", () => {
     const url = "https://example.com/reference.png";
     const input = {

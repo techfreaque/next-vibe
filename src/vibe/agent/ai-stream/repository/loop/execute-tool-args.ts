@@ -46,6 +46,7 @@ import { CHAT_THREADS_ALIAS } from "next-vibe/agent/chat/threads/constants";
 import { THREAD_RENAME_ALIAS } from "next-vibe/agent/chat/threads/rename/constants";
 import {
   CORTEX_EDIT_ALIAS,
+  CORTEX_MOVE_ALIAS,
   CORTEX_READ_ALIAS,
   CORTEX_SAVE_MEDIA_ALIAS,
   CORTEX_WRITE_ALIAS,
@@ -1458,6 +1459,36 @@ export function renameToolFieldAliases(
   args: ArgsRecord,
 ): ArgsRecord {
   let result = args;
+  if (
+    toolName === CORTEX_MOVE_ALIAS &&
+    (schemaFields === null ||
+      (schemaFields.includes("from") && schemaFields.includes("to"))) &&
+    Object.keys(args).length === 2 &&
+    Object.hasOwn(args, "path") &&
+    Object.hasOwn(args, "destination") &&
+    typeof args["path"] === "string" &&
+    typeof args["destination"] === "string"
+  ) {
+    // Both names are explicit in this form, including their direction.
+    return { from: args["path"], to: args["destination"] };
+  }
+  const createParents = result["createParents"];
+  if (
+    toolName === CORTEX_WRITE_ALIAS &&
+    (schemaFields === null || schemaFields.includes("createParents")) &&
+    Object.hasOwn(result, "createParents") &&
+    (createParents === "true" || createParents === "false")
+  ) {
+    result = { ...result, createParents: createParents === "true" };
+  }
+  if (
+    (toolName === RUN_CODE_ALIAS || toolName === RUN_CODE_KEBAB_ALIAS) &&
+    (schemaFields === null || schemaFields.includes("files")) &&
+    Object.hasOwn(result, "files") &&
+    result["files"] === null
+  ) {
+    result = without(result, "files");
+  }
   const folderId = result["folderId"];
   if (
     toolName === CHAT_THREADS_ALIAS &&
