@@ -2339,7 +2339,7 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
         // shared teardown policy now that pagehide has arrived.
         const teardown = previous.teardownCandidate;
         if (
-          teardown &&
+          teardown?.abortedReadBody &&
           !previous.diag.lostResponseAdmitted &&
           !teardown.concurrentTransportDrop &&
           isReadTornDownByPageUnload({
@@ -2349,7 +2349,10 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
             cause: readFailureLifecycle({
               diag: previous.diag,
               failedAt: teardown.failedAt,
-              abortedReadBody: teardown.abortedReadBody,
+              // The second request has already started. Use the ordinary
+              // pagehide correlation, without the wider browser abort lead
+              // used to observe the teardown of a still-running request.
+              abortedReadBody: false,
             }),
           })
         ) {
