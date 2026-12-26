@@ -28,6 +28,10 @@ import {
 import { fetchAncestorBranch } from "../core/tree-walk";
 import { stripAttachmentsFromMessages } from "./attachments";
 import { toAiSdkMessages } from "./convert";
+import {
+  failedAttemptNote,
+  fetchFailedAttemptCalls,
+} from "./failed-attempt-calls";
 
 // ─── Stage: fetch (history DB/incognito, branch walk) ───
 // Full-history fetch (DB via MessagesRepository / passed incognito history) lives
@@ -556,6 +560,20 @@ export async function buildMessageContext(
     params.logger.debug(
       "[BuildMessageContext] Added wakeup-resume revival hint",
     );
+  }
+
+  if (params.operation === "retry" && !params.isIncognito && params.threadId) {
+    const note = failedAttemptNote(
+      await fetchFailedAttemptCalls({
+        threadId: params.threadId,
+        parentMessageId: params.parentMessageId ?? null,
+        content: params.content,
+        userMessageId: params.userMessageId,
+      }),
+    );
+    if (note) {
+      messages.push({ role: "system", content: note });
+    }
   }
 
   // Build [Context:] line for the trailing messages
