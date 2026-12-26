@@ -31,6 +31,7 @@ import type { FavoriteConfig } from "../../../skills/favorites/db";
 import { DEFAULT_TTS_VOICE_ID } from "../../../text-to-speech/constants";
 import type { ChatModelId } from "../../models";
 import { scopedTranslation } from "../i18n";
+import { downscaleAttachmentsForUpload } from "./attachment-downscale";
 import { isBackingFileGone } from "./attachment-readability";
 import { forgetRefusedIncognitoSend } from "./incognito-refused-send";
 import { selectIncognitoBranchHistory } from "./upload-limit";
@@ -120,14 +121,8 @@ export async function createAndSendUserMessage(
     setLeafMessageId,
   } = deps;
 
-  const {
-    content,
-    parentMessageId,
-    threadId,
-    audioInput,
-    attachments,
-    operation,
-  } = params;
+  const { content, parentMessageId, threadId, audioInput, operation } = params;
+  const attachments = await downscaleAttachmentsForUpload(params.attachments);
 
   // Large video/audio files and heavy server-thread attachment batches go to
   // chat storage in parts before the send (chat/uploads); the stream request

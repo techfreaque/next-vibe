@@ -30,6 +30,35 @@ export function fileExtension(filename: string): string | null {
   return match?.[1] ? match[1].toLowerCase() : null;
 }
 
+/** Image types whose stored extension must match: readers go by it. */
+const IMAGE_EXTENSIONS: Readonly<Partial<Record<string, readonly string[]>>> = {
+  "image/jpeg": ["jpg", "jpeg"],
+  "image/png": ["png"],
+  "image/webp": ["webp"],
+  "image/gif": ["gif"],
+};
+
+/**
+ * `{fileId}.{ext}`, the stored name every adapter uses. The extension comes
+ * from the uploaded name, except for an image whose type says otherwise: the
+ * browser sends a large opaque PNG as a JPEG copy under its picked name, and
+ * a `.png` URL makes readers declare the bytes as PNG to the model.
+ */
+export function storedFilenameFor(
+  fileId: string,
+  filename: string,
+  mimeType: string,
+): string {
+  const named = filename.split(".").pop();
+  const mediaType = mimeType.split(";", 1)[0]?.trim().toLowerCase() ?? "";
+  const real = Object.hasOwn(IMAGE_EXTENSIONS, mediaType)
+    ? IMAGE_EXTENSIONS[mediaType]
+    : undefined;
+  const ext =
+    real && !real.includes(named?.toLowerCase() ?? "") ? real[0] : named;
+  return `${fileId}${ext ? `.${ext}` : ""}`;
+}
+
 /**
  * Safe download name that always ends in the stored file's real extension.
  * Null when nothing usable is left (the caller then sends no disposition).

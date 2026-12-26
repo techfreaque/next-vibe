@@ -23,6 +23,7 @@ import { z } from "zod";
 
 import { RunningTaskRegistry } from "../../../tasks/watchdog/registry";
 import { agentEnv } from "../../env";
+import { storedFilenameFor } from "./download-name";
 import { createStorageFileId } from "./file-id";
 import type {
   ByteRange,
@@ -94,12 +95,6 @@ function yieldToEventLoop(): Promise<void> {
   });
 }
 
-/** `{fileId}.{ext}`, the stored name every adapter uses. */
-function storedNameFor(fileId: string, filename: string): string {
-  const ext = filename.split(".").pop();
-  return `${fileId}${ext ? `.${ext}` : ""}`;
-}
-
 export class S3StorageAdapter implements StorageAdapter {
   private client!: S3Client;
   private bucket!: string;
@@ -154,7 +149,11 @@ export class S3StorageAdapter implements StorageAdapter {
     metadata: FileUploadMetadata,
   ): Promise<MultipartUploadTarget> {
     const fileId = createStorageFileId(metadata.fileIdPrefix);
-    const storedFilename = storedNameFor(fileId, metadata.filename);
+    const storedFilename = storedFilenameFor(
+      fileId,
+      metadata.filename,
+      metadata.mimeType,
+    );
     const created = await this.client.send(
       new CreateMultipartUploadCommand({
         Bucket: this.bucket,
@@ -330,8 +329,11 @@ export class S3StorageAdapter implements StorageAdapter {
       };
     }
 
-    const ext = metadata.filename.split(".").pop();
-    const storedFilename = `${fileId}${ext ? `.${ext}` : ""}`;
+    const storedFilename = storedFilenameFor(
+      fileId,
+      metadata.filename,
+      metadata.mimeType,
+    );
 
     // Key structure: chat-attachments/{threadId}/{fileId}.{ext}
     const fileKey = `chat-attachments/${metadata.threadId}/${storedFilename}`;

@@ -12,6 +12,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { z } from "zod";
 
 import { agentEnv } from "../../env";
+import { storedFilenameFor } from "./download-name";
 import { createStorageFileId } from "./file-id";
 import type {
   ByteRange,
@@ -87,7 +88,6 @@ export class LocalStorageAdapter implements StorageAdapter {
     metadata: FileUploadMetadata,
   ): Promise<MultipartUploadTarget> {
     const fileId = createStorageFileId(metadata.fileIdPrefix);
-    const ext = metadata.filename.split(".").pop();
     const uploadId = randomUUID();
     const stagingDir = partStagingDir(uploadId);
     if (stagingDir) {
@@ -96,7 +96,11 @@ export class LocalStorageAdapter implements StorageAdapter {
     return {
       threadId: metadata.threadId,
       fileId,
-      storedFilename: `${fileId}${ext ? `.${ext}` : ""}`,
+      storedFilename: storedFilenameFor(
+        fileId,
+        metadata.filename,
+        metadata.mimeType,
+      ),
       uploadId,
     };
   }
@@ -245,8 +249,11 @@ export class LocalStorageAdapter implements StorageAdapter {
       };
     }
 
-    const ext = metadata.filename.split(".").pop();
-    const storedFilename = `${fileId}${ext ? `.${ext}` : ""}`;
+    const storedFilename = storedFilenameFor(
+      fileId,
+      metadata.filename,
+      metadata.mimeType,
+    );
 
     // Create directory structure: basePath/threadId/
     const threadDir = path.join(agentEnv.CHAT_STORAGE_PATH, metadata.threadId);

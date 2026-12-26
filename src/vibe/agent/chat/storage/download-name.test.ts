@@ -5,6 +5,7 @@ import {
   mediaDownloadHref,
   mediaDownloadName,
   sanitizeDownloadName,
+  storedFilenameFor,
 } from "./download-name";
 
 const URL_MP4 =
@@ -48,5 +49,18 @@ describe("media download names", () => {
     expect(attachmentDisposition("a.mp4")).toBe(
       "attachment; filename=\"a.mp4\"; filename*=UTF-8''a.mp4",
     );
+  });
+});
+
+describe("storedFilenameFor", () => {
+  it("names an image after its real type when the picked name disagrees", () => {
+    expect(storedFilenameFor("id", "shot.png", "image/jpeg")).toBe("id.jpg");
+    expect(storedFilenameFor("id", "photo", "image/webp")).toBe("id.webp");
+  });
+
+  it("keeps the uploaded extension otherwise", () => {
+    expect(storedFilenameFor("id", "photo.JPEG", "image/jpeg")).toBe("id.JPEG");
+    expect(storedFilenameFor("id", "notes.md", "text/plain")).toBe("id.md");
+    expect(storedFilenameFor("id", "clip.mov", "video/mp4")).toBe("id.mov");
   });
 });

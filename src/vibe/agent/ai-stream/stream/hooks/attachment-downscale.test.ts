@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import {
   ATTACHMENT_DOWNSCALE_MIN_BYTES,
+  downscaleAttachmentsForUpload,
   downscaleLargeAttachment,
 } from "./attachment-downscale";
 
@@ -24,5 +25,31 @@ describe("downscaleLargeAttachment", () => {
       { type: "image/png" },
     );
     expect(await downscaleLargeAttachment(bigPng)).toBeNull();
+  });
+});
+
+describe("downscaleAttachmentsForUpload", () => {
+  test("keeps order and the files it cannot shrink", async () => {
+    const text = new File(["a"], "a.txt", { type: "text/plain" });
+    const photo = new File(
+      [new Uint8Array(ATTACHMENT_DOWNSCALE_MIN_BYTES)],
+      "b.jpg",
+      { type: "image/jpeg" },
+    );
+    const files = await downscaleAttachmentsForUpload([text, photo]);
+    expect(files?.[0]).toBe(text);
+    expect(files?.[1]).toBe(photo);
+    expect(await downscaleAttachmentsForUpload(undefined)).toBeUndefined();
+  });
+
+  test("encodes a picked file once for the composer and the send", () => {
+    const photo = new File(
+      [new Uint8Array(ATTACHMENT_DOWNSCALE_MIN_BYTES)],
+      "b.png",
+      { type: "image/png" },
+    );
+    expect(downscaleLargeAttachment(photo)).toBe(
+      downscaleLargeAttachment(photo),
+    );
   });
 });
