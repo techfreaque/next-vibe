@@ -274,16 +274,28 @@ export function getFreeTierCreditRatio(apiProvider?: string): number {
  *   length finish cost $0.190470 against $1.047894 of paid delivery.
  *   The 1.12 factor covers both at the observed paid credit mix, even if
  *   the length finish still occurs. Compaction runs only when needed.
+ * - Dec 19–26 UTC: NanoGPT billed $0.568137 on undelivered Neon calls
+ *   beyond its unused summary, and $0.076790 on DealignAI Qwen failures
+ *   and cancellations with generation receipts. OpenRouter billed
+ *   $0.072405 on Qwen 3.8 Flash attempts with no matching debit. Venice
+ *   reported $0.204155 across 11 unledgered Abliterated Large Flash calls.
+ *   The factors cover these costs in proportion to paid delivered usage.
  */
 export const PROVIDER_FAILED_JOB_FACTORS: Readonly<
   Partial<Record<ApiProvider, Readonly<Record<string, number>>>>
 > = {
   [ApiProvider.OPENROUTER]: {
     "x-ai/grok-4.7": 1.27,
+    "qwen/qwen3.8-flash": 1.15,
   },
   [ApiProvider.NANO_GPT]: {
     "anthropic/claude-sonnet-5.5": 1.12,
+    "dealignai/qwen4-35b-a3b-abliterated": 1.15,
+    "google/gemini-4-neon": 1.15,
     "openai/gpt-6.1-terra": 1.15,
+  },
+  [ApiProvider.VENICE_AI]: {
+    "abliteration-abliterated-model-large-flash-v2": 1.3,
   },
 };
 
@@ -390,8 +402,6 @@ interface LongContextPricing {
 export interface ModelProviderConfigTokenBased {
   longContextPricing?: LongContextPricing;
   pricingTiers?: readonly TokenTariff[];
-  /** Run history compaction when a turn needs it, without speculative precomputation. */
-  deferBackgroundSummary?: true;
   id: ChatModelId | ImageGenModelId | VideoGenModelId | MusicGenModelId;
   apiProvider: ApiProvider;
   providerModel: string;
@@ -787,7 +797,6 @@ export interface ModelOptionBase extends CreditCostInput {
 export interface ModelOptionTokenBased extends ModelOptionBase {
   longContextPricing?: LongContextPricing;
   pricingTiers?: readonly TokenTariff[];
-  deferBackgroundSummary?: true;
   creditCost: typeof calculateCreditCost;
   inputTokenCost: number;
   /**

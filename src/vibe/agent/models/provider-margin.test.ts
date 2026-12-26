@@ -157,8 +157,7 @@ describe("NanoGPT chat model net margin", () => {
         option.id === ChatModelId.GEMINI_4_NEON &&
         option.apiProvider === ApiProvider.NANO_GPT,
     );
-    expect(neon).toMatchObject({ deferBackgroundSummary: true });
-    expect(neon && getRouteFailedJobFactor(neon)).toBe(1);
+    expect(neon && getRouteFailedJobFactor(neon)).toBe(1.15);
 
     // December 25 UTC: observed debits, provider costs and the unused summary.
     const revenue = 194.898518 * PAID_NET_CASH_PER_CREDIT_USD;
@@ -320,5 +319,27 @@ describe("media model net margin guard", () => {
         videoClipCredits(lite, lite.defaultDurationSeconds, undefined),
       );
     }
+  });
+});
+
+describe("chat route paid margin after unsuccessful attempts", () => {
+  // December 19–26 UTC: allocate route overhead in proportion to delivered
+  // provider cost. $0.008414 reflects the pricing ramp's lower cash yield.
+  it.each([
+    [ChatModelId.GEMINI_4_NEON, ApiProvider.NANO_GPT, 4.75183, 0.568137],
+    [ChatModelId.QWEN4_DEALIGNAI, ApiProvider.NANO_GPT, 0.647606, 0.07679013],
+    [ChatModelId.QWEN_3_8_FLASH, ApiProvider.OPENROUTER, 0.545893, 0.072404716],
+    [ChatModelId.ABLITERATED_LARGE_FLASH_V2, ApiProvider.VENICE_AI, 0.789674, 0.20415475],
+  ] as const)("covers absorbed costs for %s on %s", (modelId, provider, delivered, absorbed) => {
+    const route = chatModelOptionsPool.find(
+      (option) => option.id === modelId && option.apiProvider === provider,
+    );
+    expect(route).toBeDefined();
+    if (!route) {
+      return;
+    }
+    const cash = (delivered + absorbed) * getProviderFundingFactor(provider);
+    const revenue = upstreamCostToCredits(delivered, route) * 0.008414;
+    expect(1 - cash / revenue).toBeGreaterThanOrEqual(TARGET_NET_MARGIN);
   });
 });

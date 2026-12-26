@@ -316,7 +316,6 @@ function buildChatOption(
       maxInputTokenCost: provider.maxInputTokenCost,
       longContextPricing: provider.longContextPricing,
       pricingTiers: provider.pricingTiers,
-      deferBackgroundSummary: provider.deferBackgroundSummary,
     } satisfies ModelOptionTokenBased & { id: ChatModelId };
   }
   return null;
