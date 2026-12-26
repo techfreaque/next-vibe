@@ -12,6 +12,7 @@ export const translations = {
     database_error: "Database error",
     email_error: "Email error",
     external_service_error: "External service error",
+    content_refused: "Provider content filter",
     forbidden: "Forbidden",
     http_error: "HTTP error",
     internal_error: "Internal error",

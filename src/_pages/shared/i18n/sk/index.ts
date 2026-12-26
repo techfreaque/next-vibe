@@ -14,6 +14,7 @@ export const translations: typeof enTranslations = {
     database_error: "Chyba databázy",
     email_error: "Chyba e-mailu",
     external_service_error: "Chyba externej služby",
+    content_refused: "Filter obsahu poskytovateľa",
     forbidden: "Prístup zamietnutý",
     http_error: "Chyba HTTP",
     internal_error: "Interná chyba",

@@ -21,6 +21,7 @@ export const translations: typeof enTranslations = {
     database_error: "Error de base",
     email_error: "Error de correo electrónico",
     external_service_error: "Error de servicio externo",
+    content_refused: "Filtro de contenido del proveedor",
     forbidden: "Acceso denegado",
     http_error: "Error HTTP",
     internal_error: "Error interno",

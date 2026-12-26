@@ -1232,7 +1232,7 @@ export async function complete(
       errorType: StreamErrorType.CONTENT_FILTERED,
       error: fail({
         message: refusalText,
-        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+        errorType: ErrorResponseTypes.CONTENT_REFUSED,
       }),
       content: refusalText,
       parentId: ctx.lastParentId,

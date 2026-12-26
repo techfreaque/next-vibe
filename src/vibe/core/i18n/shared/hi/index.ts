@@ -19,6 +19,7 @@ export const translations: typeof enTranslations = {
     database_error: "डेटाबेस एरर",
     email_error: "ईमेल एरर",
     external_service_error: "बाहरी सर्विस एरर",
+    content_refused: "प्रोवाइडर कंटेंट फ़िल्टर",
     forbidden: "प्रतिबंधित",
     http_error: "HTTP एरर",
     internal_error: "आंतरिक एरर",

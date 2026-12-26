@@ -5,6 +5,7 @@ import {
   rootlessToolExecutionContext,
 } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
@@ -100,6 +101,8 @@ it("counts an unbilled provider content refusal and keeps a billed one an error"
         }),
       );
       expect(emitted?.errorType).toBe(StreamErrorType.CONTENT_FILTERED);
+      // T-204: a refusal was stored as status 500 of an external service.
+      expect(emitted?.error.errorType).toEqual(ErrorResponseTypes.CONTENT_REFUSED);
       // Prod 12-08: OpenRouter refuses every Anthropic/Google/OpenAI request
       // of the account, so the next turn must take the model's next route.
       // One thread's refusal holds the route for that thread only; others

@@ -1521,6 +1521,20 @@ export class StreamErrorHandler {
       providerAccountHeld ||
       familyHold !== undefined ||
       modelHold !== undefined;
+    // The provider refused the request under its content rules before any
+    // output (prod 12-08 03:02-03:20: OpenRouter 403 "prohibited due to a
+    // violation of provider Terms Of Service" on Claude Sonnet and Nano
+    // Banana while Kimi answered 200 on the same account). No step completed,
+    // so nothing was billed; the user gets the content-filter bubble with
+    // Retry / Try another model, same as a finish_reason content_filter.
+    const unbilledContentRefusal =
+      !providerHeld &&
+      providerKey === "errors.contentFiltered" &&
+      params.streamFailureEvidence.streamedChars === 0 &&
+      params.streamFailureEvidence.completedSteps === 0;
+    if (unbilledContentRefusal) {
+      errorType = ErrorResponseTypes.CONTENT_REFUSED;
+    }
     const structuredError = fail({
       message: providerAccountHeld
         ? t("errors.providerAccountHeld", {
@@ -1541,17 +1555,6 @@ export class StreamErrorHandler {
       errorType,
     });
     const errorMessageId = crypto.randomUUID();
-    // The provider refused the request under its content rules before any
-    // output (prod 12-08 03:02-03:20: OpenRouter 403 "prohibited due to a
-    // violation of provider Terms Of Service" on Claude Sonnet and Nano
-    // Banana while Kimi answered 200 on the same account). No step completed,
-    // so nothing was billed; the user gets the content-filter bubble with
-    // Retry / Try another model, same as a finish_reason content_filter.
-    const unbilledContentRefusal =
-      !providerHeld &&
-      providerKey === "errors.contentFiltered" &&
-      params.streamFailureEvidence.streamedChars === 0 &&
-      params.streamFailureEvidence.completedSteps === 0;
     const streamErrorMeta = {
       errorType: errorName,
       ...(databaseError && {

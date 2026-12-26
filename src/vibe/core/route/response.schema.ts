@@ -524,6 +524,7 @@ type ErrorTypes =
   | "DATABASE_ERROR"
   | "FORBIDDEN"
   | "EXTERNAL_SERVICE_ERROR"
+  | "CONTENT_REFUSED"
   | "INVALID_RESPONSE_ERROR"
   | "BAD_REQUEST"
   | "EMAIL_CONFIRMATION_REQUIRED"
@@ -568,6 +569,11 @@ export const ErrorResponseTypes: ErrorResponseTypesElements = {
   EXTERNAL_SERVICE_ERROR: {
     errorKey: "errorTypes.external_service_error",
     errorCode: 500,
+  },
+  /** The provider refused the request under its own rules; nothing broke. */
+  CONTENT_REFUSED: {
+    errorKey: "errorTypes.content_refused",
+    errorCode: 422,
   },
   EMAIL_CONFIRMATION_REQUIRED: {
     errorKey: "errorTypes.email_confirmation_required",
