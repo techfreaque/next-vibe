@@ -172,7 +172,7 @@ export const translations: typeof enTranslations = {
       "Štandardné rozhranie OpenAI chat completions. Pošleš správy a dostaneš jednu odpoveď asistenta. Na vstupe môže byť text aj obrázok (`image_url` ako HTTPS URL alebo dátová URL s Base64).",
     nonStream: {
       title: "Bez streamovania",
-      body: "Predvolené správanie. Po dokončení modelu dostaneš jedno telo JSON. Cena volania je v poli `usage.credits_charged`.",
+      body: "Predvolené správanie. Po dokončení modelu dostaneš jedno telo JSON. Cena volania je v poli `usage.credits_charged`. Ak spojenie zatvoríš skôr, model sa nemusí zastaviť: keď poskytovateľ odpoveď dokončí, zaplatíš ju celú. Ak chceš mať možnosť volanie prerušiť, použi `stream: true`.",
     },
     stream: {
       title: "Streamovanie",

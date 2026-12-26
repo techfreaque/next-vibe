@@ -171,7 +171,7 @@ export const translations: typeof enTranslations = {
       "Standard-Chat-Completions im OpenAI-Format. Nachrichten rein, eine Assistenten-Nachricht raus. Text- und Bildeingaben (`image_url` als https-URL oder base64-Data-URL).",
     nonStream: {
       title: "Ohne Streaming",
-      body: "Der Standard. Du bekommst einen JSON-Body, sobald das Modell fertig ist. `usage.credits_charged` zeigt, was der Aufruf gekostet hat.",
+      body: "Der Standard. Du bekommst einen JSON-Body, sobald das Modell fertig ist. `usage.credits_charged` zeigt, was der Aufruf gekostet hat. Trennst du die Verbindung vorher, läuft das Modell unter Umständen weiter: Schreibt der Anbieter die Antwort zu Ende, zahlst du sie ganz. Willst du Aufrufe abbrechen können, nutze `stream: true`.",
     },
     stream: {
       title: "Streaming",

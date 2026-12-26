@@ -169,7 +169,7 @@ export const translations = {
       "Standard OpenAI chat completions. Messages in, one assistant message out. Text and image inputs (`image_url` as https URL or base64 data URL).",
     nonStream: {
       title: "Non-streaming",
-      body: "The default. You get one JSON body when the model is done. `usage.credits_charged` is what this call cost you.",
+      body: "The default. You get one JSON body when the model is done. `usage.credits_charged` is what this call cost you. Closing the connection early may not stop the model: if the provider finishes the answer, you pay for all of it. To be able to stop a call, use `stream: true`.",
     },
     stream: {
       title: "Streaming",

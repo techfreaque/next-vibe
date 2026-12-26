@@ -172,7 +172,7 @@ export const translations: typeof enTranslations = {
       "Completaciones estándar de chat OpenAI. Mensajes, un mensaje asistente. Entradas de texto e imagen (`image_url` como https URL o base64 datos URL).",
     nonStream: {
       title: "Incorporación",
-      body: "Por defecto. Usted consigue un cuerpo JSON cuando se hace el modelo. `usage.credits_charged` es lo que esta llamada le costó.",
+      body: "Por defecto. Usted consigue un cuerpo JSON cuando se hace el modelo. `usage.credits_charged` es lo que esta llamada le costó. Si cierras la conexión antes, puede que el modelo no se detenga: si el proveedor termina la respuesta, la pagas entera. Para poder cortar una llamada, usa `stream: true`.",
     },
     stream: {
       title: "Streaming",

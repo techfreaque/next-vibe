@@ -170,7 +170,7 @@ export const translations: typeof enTranslations = {
       "स्टैंडर्ड OpenAI chat completions। मैसेज अंदर, एक assistant मैसेज बाहर। टेक्स्ट और इमेज input (`image_url` https URL या base64 data URL के रूप में)।",
     nonStream: {
       title: "बिना स्ट्रीमिंग",
-      body: "डिफ़ॉल्ट यही है। मॉडल का काम पूरा होने पर आपको एक JSON body मिलती है। `usage.credits_charged` बताता है कि इस कॉल की कीमत कितनी रही।",
+      body: "डिफ़ॉल्ट यही है। मॉडल का काम पूरा होने पर आपको एक JSON body मिलती है। `usage.credits_charged` बताता है कि इस कॉल की कीमत कितनी रही। कनेक्शन पहले बंद करने पर भी हो सकता है कि मॉडल न रुके: प्रोवाइडर जवाब पूरा कर दे, तो आपको पूरे जवाब का पेमेंट करना होगा। कॉल बीच में रोकनी हो, तो `stream: true` इस्तेमाल करें।",
     },
     stream: {
       title: "स्ट्रीमिंग",

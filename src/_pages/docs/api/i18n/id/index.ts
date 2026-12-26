@@ -171,7 +171,7 @@ export const translations: typeof enTranslations = {
       "Chat completions OpenAI standar. Pesan masuk, satu pesan assistant keluar. Input teks dan gambar (`image_url` sebagai URL https atau data URL base64).",
     nonStream: {
       title: "Tanpa streaming",
-      body: "Default. Anda menerima satu body JSON setelah model selesai. `usage.credits_charged` adalah biaya panggilan ini.",
+      body: "Default. Anda menerima satu body JSON setelah model selesai. `usage.credits_charged` adalah biaya panggilan ini. Menutup koneksi lebih awal belum tentu menghentikan model: jika penyedia menyelesaikan jawabannya, Anda membayar seluruhnya. Agar panggilan bisa dihentikan, gunakan `stream: true`.",
     },
     stream: {
       title: "Streaming",
