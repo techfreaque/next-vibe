@@ -125,6 +125,26 @@ afterAll(async () => {
   await pg.close();
 });
 
+test("distinguishes an exact stored attachment reference from a namespace reference", async () => {
+  const { findStoredNamespaceReferences } = await import("./references");
+  expect(await findStoredNamespaceReferences(studioInput, "ref.webp")).toEqual({
+    namespaceReferenced: true,
+    exactFileSources: ["studio-input"],
+  });
+  expect(await findStoredNamespaceReferences(studio, "other.png")).toEqual({
+    namespaceReferenced: true,
+    exactFileSources: [],
+  });
+  expect(await findStoredNamespaceReferences(cortexMedia, "fox.png")).toEqual({
+    namespaceReferenced: true,
+    exactFileSources: ["cortex-file"],
+  });
+  expect(await findStoredNamespaceReferences(untracked, "gone.png")).toEqual({
+    namespaceReferenced: false,
+    exactFileSources: [],
+  });
+});
+
 test("a dry run counts orphans and deletes nothing", async () => {
   listedNamespaces.length = 0;
   sawParallelMetadataReads = false;

@@ -72,7 +72,10 @@ import {
   parseStorageFileRef,
 } from "../../../../storage/storage-url";
 import { THREAD_TOMBSTONES_LIVE_AT } from "../../../../storage/thread-orphan-sweep/constants";
-import { findReferencedNamespaces } from "../../../../storage/thread-orphan-sweep/references";
+import {
+  findReferencedNamespaces,
+  findStoredNamespaceReferences,
+} from "../../../../storage/thread-orphan-sweep/references";
 import { isThreadNamespaceCandidate } from "../../../../storage/thread-orphan-sweep/selection";
 import {
   hasLinkedStorageFileLead,
@@ -756,18 +759,18 @@ export class ChatFileRepository {
                 ?.replace(/[^a-z0-9._:/ -]/gi, "")
                 .trim()
                 .slice(0, 64) || null;
-            // This supplementary query checks namespace references, not
-            // whether a stored record names this exact filename. A lookup
-            // failure must preserve the attachment's missing-file diagnosis.
+            // Distinguish a stored link to the missing file from another
+            // file in the same namespace. The source labels contain no URLs.
             const namespaceReferences = isThreadNamespaceCandidate(
               data.threadId,
             )
-              ? await findReferencedNamespaces([data.threadId]).catch(
-                  () => null,
-                )
+              ? await findStoredNamespaceReferences(
+                  data.threadId,
+                  data.filename,
+                ).catch(() => null)
               : undefined;
             const referencedByStoredRecord =
-              namespaceReferences?.has(data.threadId.toLowerCase()) ?? null;
+              namespaceReferences?.namespaceReferenced ?? null;
             // Tells a mistyped filename in a real namespace (the caller's own
             // files sit there) from a namespace that holds nothing at all
             // (a mutated or foreign thread id). Prod 4gkKsh5b / eQntbCax:
@@ -897,6 +900,8 @@ export class ChatFileRepository {
                     data.threadId.toLowerCase() === user.leadId.toLowerCase(),
                   refusalDetail: {
                     ...requestEvidence,
+                    exactFileReferenceSources:
+                      namespaceReferences?.exactFileSources ?? null,
                     attachmentTargetTag: await attachmentTargetTag(
                       targetUrl,
                       targetUrl,

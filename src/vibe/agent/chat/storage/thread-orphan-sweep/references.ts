@@ -16,6 +16,7 @@ import { v1MediaJobs } from "@/v1/db";
 import { cortexNodes } from "../../../cortex/db";
 import { studioGenerations } from "../../../media-studio/db";
 import { customVoices } from "../../../text-to-speech/voices/db";
+import { findStorageUrls, parseStorageFileRef } from "../storage-url";
 import { referencedNamespaces } from "./selection";
 
 const UUID_PATH_PATTERN =
@@ -68,14 +69,10 @@ export async function findAllReferencedNamespaces(): Promise<Set<string>> {
   return found;
 }
 
-/** Lowercase ids of `ids` that a Studio result/settings URL, a /v1 result URL, a voice clip or a live Cortex file points into. */
-export async function findReferencedNamespaces(
+async function readNamespaceReferences(
   ids: readonly string[],
-): Promise<Set<string>> {
-  if (ids.length === 0) {
-    return new Set();
-  }
-  const candidates = new Set(ids.map((id) => id.toLowerCase()));
+): Promise<Record<string, (string | null)[]>> {
+  const patterns = ids.map((id) => `%/${id}/%`);
   const studioRows = await db
     .select({
       url: studioGenerations.url,
@@ -84,20 +81,24 @@ export async function findReferencedNamespaces(
     .from(studioGenerations)
     .where(
       or(
-        ...ids.flatMap((id) => [
-          like(studioGenerations.url, `%/${id}/%`),
-          sql`${studioGenerations.settings}::text LIKE ${`%/${id}/%`}`,
+        ...patterns.flatMap((pattern) => [
+          like(studioGenerations.url, pattern),
+          sql`${studioGenerations.settings}::text LIKE ${pattern}`,
         ]),
       ),
     );
   const jobRows = await db
     .select({ url: v1MediaJobs.resultUrl })
     .from(v1MediaJobs)
-    .where(or(...ids.map((id) => like(v1MediaJobs.resultUrl, `%/${id}/%`))));
+    .where(
+      or(...patterns.map((pattern) => like(v1MediaJobs.resultUrl, pattern))),
+    );
   const voiceRows = await db
     .select({ url: customVoices.sampleUrl })
     .from(customVoices)
-    .where(or(...ids.map((id) => like(customVoices.sampleUrl, `%/${id}/%`))));
+    .where(
+      or(...patterns.map((pattern) => like(customVoices.sampleUrl, pattern))),
+    );
   // Saved media: the Cortex file's frontmatter carries the copy's URL. A
   // tombstoned (deleted) file no longer keeps its copy.
   const cortexRows = await db
@@ -106,16 +107,61 @@ export async function findReferencedNamespaces(
     .where(
       and(
         eq(cortexNodes.isDeleted, false),
-        or(...ids.map((id) => like(cortexNodes.content, `%/${id}/%`))),
+        or(...patterns.map((pattern) => like(cortexNodes.content, pattern))),
       ),
     );
+  return {
+    "studio-result": studioRows.map((row) => row.url),
+    "studio-input": studioRows.map((row) => row.settingsText),
+    "api-result": jobRows.map((row) => row.url),
+    "voice-sample": voiceRows.map((row) => row.url),
+    "cortex-file": cortexRows.map((row) => row.content),
+  };
+}
+
+/** Lowercase ids that still have references from a stored record. */
+export async function findReferencedNamespaces(
+  ids: readonly string[],
+): Promise<Set<string>> {
+  if (ids.length === 0) {
+    return new Set();
+  }
+  const sources = await readNamespaceReferences(ids);
   return referencedNamespaces(
-    [
-      ...studioRows.flatMap((row) => [row.url, row.settingsText]),
-      ...jobRows.map((row) => row.url),
-      ...voiceRows.map((row) => row.url),
-      ...cortexRows.map((row) => row.content),
-    ],
-    candidates,
+    Object.values(sources).flat(),
+    new Set(ids.map((id) => id.toLowerCase())),
   );
+}
+
+/** Storage reference evidence from the records that keep a namespace alive. */
+export async function findStoredNamespaceReferences(
+  threadId: string,
+  filename: string,
+): Promise<{ namespaceReferenced: boolean; exactFileSources: string[] }> {
+  const namespace = threadId.toLowerCase();
+  const sources = await readNamespaceReferences([threadId]);
+  const namespaceReferenced = referencedNamespaces(
+    Object.values(sources).flat(),
+    new Set([namespace]),
+  ).has(namespace);
+  const exactFileSources: string[] = [];
+  if (namespaceReferenced) {
+    for (const [source, values] of Object.entries(sources)) {
+      const matches = values.some(
+        (value) =>
+          value !== null &&
+          findStorageUrls(value).some((url) => {
+            const ref = parseStorageFileRef(url);
+            return (
+              ref?.threadId.toLowerCase() === namespace &&
+              ref.filename === filename
+            );
+          }),
+      );
+      if (matches) {
+        exactFileSources.push(source);
+      }
+    }
+  }
+  return { namespaceReferenced, exactFileSources };
 }
