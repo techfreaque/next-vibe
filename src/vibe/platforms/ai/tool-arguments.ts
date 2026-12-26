@@ -699,6 +699,10 @@ export function unknownToolFields(
         hints.push(
           "Use voiceId for a catalog voice or omit it to use the default",
         );
+      } else if (speechFields && key === "style") {
+        hints.push(
+          "The speech tool has no style control. Use a catalog voiceId or a previously uploaded customVoiceId for the requested voice. If the requested style is essential, tell the user before generating",
+        );
       } else if (speechFields && (key === "rate" || key === "pitch")) {
         hints.push(`Omit ${key}`);
       } else if (

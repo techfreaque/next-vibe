@@ -664,6 +664,21 @@ describe("model tool arguments", () => {
     );
   });
 
+  it("explains unsupported speech style while preserving the explicit voice", () => {
+    const schema = toolInputToJsonSchema(z.object({
+      text: z.string(),
+      voiceId: z.string().optional(),
+      customVoiceId: z.string().optional(),
+      language: z.string().optional(),
+    }));
+    const speech = { text: "Fixture text", voiceId: "example-voice", language: "en" };
+    for (const path of ["arguments", "input"]) {
+      expect(unknownToolFields(schema, { ...speech, style: "expressive" }, path))
+        .toContainEqual(expect.stringContaining("Use a catalog voiceId or a previously uploaded customVoiceId"));
+      expect(unknownToolFields(schema, speech, path)).toEqual([]);
+    }
+  });
+
   it("shows string limits from the target schema", () => {
     const schema = z.object({
       description: z.string().min(10).max(500),
