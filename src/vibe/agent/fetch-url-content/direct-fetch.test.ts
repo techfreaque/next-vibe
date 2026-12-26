@@ -771,3 +771,17 @@ it("names a thrown transport error by name and system code only", async () => {
     "203.0.113.5",
   );
 });
+
+it("skips HTML conversion for plain text, Markdown, CSS, and JSON", async () => {
+  const { skipsHtmlConversion } = await loadDirect();
+  expect(skipsHtmlConversion("text/plain")).toBe(true);
+  expect(skipsHtmlConversion("text/plain; charset=utf-8")).toBe(true);
+  expect(skipsHtmlConversion("text/markdown")).toBe(true);
+  expect(skipsHtmlConversion("text/css")).toBe(true);
+  expect(skipsHtmlConversion("application/json")).toBe(true);
+  expect(skipsHtmlConversion("application/x-ndjson")).toBe(true);
+  expect(skipsHtmlConversion("application/rdap+json")).toBe(true);
+  expect(skipsHtmlConversion("text/html")).toBe(false);
+  expect(skipsHtmlConversion("application/xhtml+xml")).toBe(false);
+  expect(skipsHtmlConversion(undefined)).toBe(false);
+});

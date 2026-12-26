@@ -202,6 +202,21 @@ export function isJsonContentType(mime: string | undefined): boolean {
   );
 }
 
+/**
+ * Readable text formats that are already plain text, Markdown, CSS, or JSON
+ * and must not be parsed as HTML. Running Turndown on them strips markup-like
+ * literals, escapes Markdown syntax, and can time out on large source files.
+ */
+export function skipsHtmlConversion(mime: string | undefined): boolean {
+  const normalized = mime?.split(";")[0]?.trim().toLowerCase();
+  return (
+    isJsonContentType(normalized) ||
+    normalized === "text/css" ||
+    normalized === "text/plain" ||
+    normalized === "text/markdown"
+  );
+}
+
 export type DirectLaneOutcome =
   | "recovered"
   | "robots-disallowed"

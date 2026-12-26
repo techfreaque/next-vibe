@@ -63,11 +63,11 @@ import {
   type DirectLaneResult,
   fetchDirect,
   hostedRenderRedirectBlocked,
-  isJsonContentType,
   isRobotsPolicyReset,
   isTlsCertificateFailure,
   looksLikeText,
   readableContentKind,
+  skipsHtmlConversion,
 } from "./direct-fetch";
 import {
   type BotChallengeMarker,
@@ -1629,16 +1629,15 @@ class FetchUrlService {
     }
 
     const conversionStartedAt = performance.now();
-    // JSON and CSS are already text. HTML conversion can strip markup-like
-    // literals and alter whitespace inside their values.
-    const markdownResult =
-      isJsonContentType(directLane?.contentType) ||
-      directLane?.contentType === "text/css"
-        ? null
-        : await convertHtmlInWorker(
-            scrappeyResponse.solution.response,
-            scrappeyResponse.solution.currentUrl,
-          );
+    // Plain text, Markdown, JSON, and CSS are already text. HTML conversion
+    // strips markup-like literals, escapes Markdown syntax, and can time out on
+    // large source files.
+    const markdownResult = skipsHtmlConversion(directLane?.contentType)
+      ? null
+      : await convertHtmlInWorker(
+          scrappeyResponse.solution.response,
+          scrappeyResponse.solution.currentUrl,
+        );
     const htmlConversionMs = Math.round(
       performance.now() - conversionStartedAt,
     );
@@ -3233,11 +3232,10 @@ export class FetchUrlContentRepository {
     if (body.trim() === "") {
       return notice(t("get.errors.target.emptyBody"));
     }
-    // JSON and CSS stay as they are, like on the direct lane.
-    const converted =
-      isJsonContentType(file.mimeType) || file.mimeType === "text/css"
-        ? null
-        : await convertHtmlInWorker(body, url);
+    // Plain text, Markdown, JSON, and CSS stay as they are, like on the direct lane.
+    const converted = skipsHtmlConversion(file.mimeType)
+      ? null
+      : await convertHtmlInWorker(body, url);
     if (converted && !converted.ok) {
       return fail({
         message: t("get.errors.internal.detail", { message: converted.error }),

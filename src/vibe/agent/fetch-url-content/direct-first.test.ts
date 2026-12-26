@@ -137,6 +137,42 @@ describe("direct-first lane", () => {
     },
   );
 
+  it.each(["text/plain", "text/markdown"])(
+    "returns a direct %s body verbatim without running HTML conversion",
+    async (contentType) => {
+      const { service, storage } = await loadModules();
+      const cache = spyOn(
+        storage.getStorageAdapter(),
+        "listFilesByThread",
+      ).mockResolvedValue([]);
+      const htmlConversion = await import("./html-conversion");
+      const convert = spyOn(htmlConversion, "convertHtmlInWorker");
+      const calls: string[] = [];
+      const body = "# Heading\n\nfn map<T>(x: T) -> Result<T> { /* *raw* */ }\n";
+      try {
+        const result = await service.fetchUrl(
+          `${RAW_URL}?case=${contentType}`,
+          routedFetch(calls, (url) =>
+            url.endsWith("/robots.txt")
+              ? new Response(null, { status: 404 })
+              : new Response(body, {
+                  headers: { "content-type": `${contentType}; charset=utf-8` },
+                }),
+          ),
+        );
+        expect(result).toMatchObject({
+          ok: true,
+          data: { content: body, statusCode: 200 },
+          directLane: { outcome: "recovered", contentType },
+        });
+        expect(convert).not.toHaveBeenCalled();
+      } finally {
+        convert.mockRestore();
+        cache.mockRestore();
+      }
+    },
+  );
+
   it("delivers a seed host from our own fetch without calling the scraper", async () => {
     const { looksLikeBotChallenge } = await import("./direct-first");
     expect(looksLikeBotChallenge("# plain readme about a captcha")).toBe(false);

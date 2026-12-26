@@ -114,6 +114,16 @@ describe("fetch-url on own chat storage files", () => {
     expect(jsonResult.success && jsonResult.data.content).toBe(
       '{"name":"<b>kept</b>"}',
     );
+
+    const plain = await upload(
+      Buffer.from("fn map<T>(x: T) -> Result<T> { /* *raw* */ }"),
+      "code.txt",
+      "text/plain",
+    );
+    const plainResult = await fetchAs(plain, owner);
+    expect(plainResult.success && plainResult.data.content).toBe(
+      "fn map<T>(x: T) -> Result<T> { /* *raw* */ }",
+    );
   });
 
   it("answers an own image with the same saveTo guidance as a public image", async () => {
