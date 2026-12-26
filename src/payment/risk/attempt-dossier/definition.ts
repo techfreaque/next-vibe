@@ -30,6 +30,7 @@ export const dossierProviders = [
   PaymentProvider.WHOP,
 ] as const;
 export const dossierPageSize = 25;
+export const PAYMENT_ATTEMPT_DOSSIER_ALIAS = "payment-attempt-dossier" as const;
 
 const widget = lazyWidget(() =>
   import("./widget").then((module) => ({
@@ -54,7 +55,7 @@ const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
   path: ["payment", "risk", "attempt-dossier"],
-  aliases: ["payment-attempt-dossier"],
+  aliases: [PAYMENT_ATTEMPT_DOSSIER_ALIAS],
   title: "title",
   titleShort: "title",
   description: "description",

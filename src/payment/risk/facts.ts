@@ -606,19 +606,16 @@ export interface ClearRefundDispatcherDeps {
     paymentId: string;
   }) => Promise<void>;
   decideUnusedPack: (paymentId: string) => Promise<void>;
-  refundClearPayment: (input: {
-    userId: string;
-    paymentIds: string[];
-  }) => Promise<void>;
+  alertReview: (paymentId: string) => Promise<void>;
 }
 
 /**
- * Shared pay-time dispatcher: every CLEAR class auto-refunds (protective
- * refund + plan cancel + card block + credit revoke + customer mail).
- * Specialized handlers keep their multi-payment scope (stolen card refunds
- * all un-cased card payments; unused-plan pack refunds pack + plan); every
- * other CLEAR class (card testing, purchase cluster, script card abuse,
- * composite score >= 95, and future CLEAR rules) runs `runCardRiskRefund`.
+ * Shared pay-time dispatcher. Only two approved classes refund on their own
+ * (protective refund + plan cancel + card block + credit revoke + customer
+ * mail): stolen card (all un-cased card payments) and unused-plan pack (pack
+ * + plan). Every other CLEAR payment (card testing, purchase cluster,
+ * scripted card abuse, composite score >= 95, and any future CLEAR rule)
+ * alerts ops: a person decides on the refund.
  */
 export async function dispatchClearProtectiveRefund(
   paymentId: string,
@@ -626,7 +623,7 @@ export async function dispatchClearProtectiveRefund(
   assessment: PaymentRiskAssessment,
   logger: EndpointLogger,
   deps?: ClearRefundDispatcherDeps,
-): Promise<"stolenCard" | "unusedPlanPack" | "clearCardRisk" | "none"> {
+): Promise<"stolenCard" | "unusedPlanPack" | "review" | "none"> {
   const codes = new Set(assessment.signals.map(({ code }) => code));
   const packCandidate = codes.has(
     PaymentRiskSignalCode.PACK_UNUSED_SUBSCRIPTION,
@@ -662,28 +659,29 @@ export async function dispatchClearProtectiveRefund(
   }
   if (assessment.level === PaymentRiskLevel.CLEAR) {
     if (deps) {
-      await deps.refundClearPayment({ userId, paymentIds: [paymentId] });
+      await deps.alertReview(paymentId);
     } else {
-      const [{ runCardRiskRefund }, { maybeSendCompletedProtectiveRefund }] =
-        await Promise.all([
-          import("./protective-refund/engine"),
-          import("./protective-refund/send-mail"),
-        ]);
-      const result = await runCardRiskRefund(
-        { userId, paymentIds: [paymentId] },
-        logger,
-      );
-      if (!result.success) {
-        logger.error("Clear card risk protective refund could not start", {
+      const { sendRiskReviewAlert } = await import("./review-alert");
+      await sendRiskReviewAlert(
+        {
           paymentId,
           userId,
-          message: result.message,
-        });
-        return "clearCardRisk";
-      }
-      await maybeSendCompletedProtectiveRefund(result.data, logger);
+          reason: "clearScore",
+          subject: `[risk review] Payment ${paymentId} needs a refund decision`,
+          lines: [
+            "This captured card payment matches a fraud rule that does not refund on its own. Nothing was refunded.",
+            `Payment: ${paymentId}`,
+            `Risk: v${PAYMENT_RISK_RULES_VERSION} score ${assessment.score}`,
+            `Signals: ${assessment.signals
+              .map(({ code, points }) => `${code} (${points})`)
+              .join(", ")}`,
+            `Refund: vibe --hermes --thea protective-refund --paymentIds="${paymentId}"`,
+          ],
+        },
+        logger,
+      );
     }
-    return "clearCardRisk";
+    return "review";
   }
   if (packCandidate) {
     if (deps) {
@@ -698,9 +696,8 @@ export async function dispatchClearProtectiveRefund(
 }
 
 /**
- * Max 2026-12-18: every CLEAR assessment triggers an automatic protective
- * refund at pay time. A held payment is not SUCCEEDED yet: the hold review
- * voids a CLEAR one before capture.
+ * Refund or alert for a CLEAR assessment at pay time. A held payment is not
+ * SUCCEEDED yet: the hold review voids a CLEAR one before capture.
  */
 async function refundAtPayTime(
   paymentId: string,

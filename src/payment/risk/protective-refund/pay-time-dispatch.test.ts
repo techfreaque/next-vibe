@@ -11,6 +11,7 @@ import {
   buildPreCaptureAttemptSnapshot,
   preCaptureSnapshotSchema,
 } from "../pre-capture-snapshot";
+import { dossierUrl } from "../review-alert";
 import { type PaymentRiskFacts, scorePaymentRisk } from "../rules";
 
 const logger = createEndpointLogger(false, defaultLocale);
@@ -50,15 +51,15 @@ function makeSpyDeps(): {
       decideUnusedPack: async (paymentId) => {
         calls.push(`unusedPlanPack:${paymentId}`);
       },
-      refundClearPayment: async ({ paymentIds }) => {
-        calls.push(`clearCardRisk:${paymentIds.join(",")}`);
+      alertReview: async (paymentId) => {
+        calls.push(`review:${paymentId}`);
       },
     },
   };
 }
 
 describe("dispatchClearProtectiveRefund", () => {
-  it("auto-refunds card-testing CLEAR payments (score 75)", async () => {
+  it("alerts for review instead of refunding card-testing CLEAR payments (score 75)", async () => {
     const assessment = scorePaymentRisk({
       ...cleanFacts,
       processorScore: 26,
@@ -83,11 +84,11 @@ describe("dispatchClearProtectiveRefund", () => {
       logger,
       deps,
     );
-    expect(route).toBe("clearCardRisk");
-    expect(calls).toEqual(["clearCardRisk:pay-card-testing"]);
+    expect(route).toBe("review");
+    expect(calls).toEqual(["review:pay-card-testing"]);
   });
 
-  it("auto-refunds purchase cluster and script card abuse CLEAR payments", async () => {
+  it("alerts for review instead of refunding purchase cluster and script card abuse", async () => {
     const cluster = scorePaymentRisk({
       ...cleanFacts,
       purchaseCluster: { payments: 3, names: 2 },
@@ -102,8 +103,8 @@ describe("dispatchClearProtectiveRefund", () => {
         logger,
         s1.deps,
       ),
-    ).toBe("clearCardRisk");
-    expect(s1.calls).toEqual(["clearCardRisk:pay-cluster"]);
+    ).toBe("review");
+    expect(s1.calls).toEqual(["review:pay-cluster"]);
 
     const script = scorePaymentRisk({
       ...cleanFacts,
@@ -122,8 +123,8 @@ describe("dispatchClearProtectiveRefund", () => {
         logger,
         s2.deps,
       ),
-    ).toBe("clearCardRisk");
-    expect(s2.calls).toEqual(["clearCardRisk:pay-script"]);
+    ).toBe("review");
+    expect(s2.calls).toEqual(["review:pay-script"]);
   });
 
   it("auto-refunds stolen card and unused-plan pack CLEAR classes via their specialized handlers", async () => {
@@ -183,7 +184,7 @@ describe("dispatchClearProtectiveRefund", () => {
     expect(s2.calls).toEqual(["unusedPlanPack:pay-pack"]);
   });
 
-  it("auto-refunds composite score >= 95 CLEAR classes (immediateEscalation)", async () => {
+  it("alerts for review instead of refunding composite score >= 95 (immediateEscalation)", async () => {
     const escalation = scorePaymentRisk({
       ...cleanFacts,
       processorScore: 70,
@@ -207,8 +208,8 @@ describe("dispatchClearProtectiveRefund", () => {
       logger,
       deps,
     );
-    expect(route).toBe("clearCardRisk");
-    expect(calls).toEqual(["clearCardRisk:pay-escalation"]);
+    expect(route).toBe("review");
+    expect(calls).toEqual(["review:pay-escalation"]);
   });
 
   it("does not shadow card-testing CLEAR when an exempt unused-plan pack signal is also present", async () => {
@@ -244,8 +245,8 @@ describe("dispatchClearProtectiveRefund", () => {
         logger,
         deps,
       ),
-    ).toBe("clearCardRisk");
-    expect(calls).toEqual(["clearCardRisk:pay-combined"]);
+    ).toBe("review");
+    expect(calls).toEqual(["review:pay-combined"]);
   });
 
   it("does not auto-refund LOW or HIGH_UNCLEAR payments", async () => {
@@ -330,4 +331,12 @@ describe("pre-capture attempt snapshot", () => {
       failureCode: "do_not_honor",
     });
   });
+});
+
+it("links the review alert to the account's dossier", () => {
+  const url = new URL(dossierUrl("3f6b2a1e-9c4d-4e8a-b7f2-5d1c0a9e8b47"));
+  expect(url.pathname).toEndWith("/tools/payment-attempt-dossier");
+  expect(url.searchParams.get("arg.userId")).toBe(
+    "3f6b2a1e-9c4d-4e8a-b7f2-5d1c0a9e8b47",
+  );
 });
