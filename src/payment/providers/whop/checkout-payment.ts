@@ -130,7 +130,17 @@ export async function claimWhopCheckoutPayment(params: {
                 secondPaymentOfTransactionId: checkout.id,
                 firstPaymentId,
               }),
-            })}::jsonb`,
+            })}::jsonb ||
+            CASE
+              WHEN COALESCE(${JSON.stringify(checkout.metadata)}::jsonb->'preCaptureSnapshot', '{}'::jsonb) ||
+                   COALESCE(${paymentTransactions.metadata}->'preCaptureSnapshot', '{}'::jsonb) <> '{}'::jsonb
+              THEN jsonb_build_object(
+                'preCaptureSnapshot',
+                COALESCE(${JSON.stringify(checkout.metadata)}::jsonb->'preCaptureSnapshot', '{}'::jsonb) ||
+                COALESCE(${paymentTransactions.metadata}->'preCaptureSnapshot', '{}'::jsonb)
+              )
+              ELSE '{}'::jsonb
+            END`,
           updatedAt: new Date(),
         })
         .where(eq(paymentTransactions.id, existing.id))

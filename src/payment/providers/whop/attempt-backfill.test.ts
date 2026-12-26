@@ -158,6 +158,13 @@ it("keeps a verified earlier decline on a settled payment and ignores failures a
       failureCode: "bank_declined",
       metadata: {
         type: "credit_pack",
+        preCaptureSnapshot: {
+          attempt: expect.objectContaining({
+            capturedAt: beforePay,
+            providerPaymentId: paymentId,
+            failureCode: "bank_declined",
+          }),
+        },
         whopAttempt: {
           attemptedAt: beforePay,
           cardDisplayKey: whopCardDisplayKey({ brand: "visa", last4: "4444" }),
@@ -486,6 +493,13 @@ it("scopes Whop backfill by account, follows cursors, and defaults to dry-run", 
         metadata: {
           type: "credit_pack",
           checkoutSessionId: blocked.checkout_configuration_id,
+          preCaptureSnapshot: {
+            attempt: expect.objectContaining({
+              capturedAt: attemptedAt,
+              providerPaymentId: blocked.id,
+              failureCode: "high_risk",
+            }),
+          },
           whopAttempt: {
             attemptedAt,
             cardDisplayKey: whopCardDisplayKey({ brand: "visa", last4: "3456" }),

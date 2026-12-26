@@ -11,6 +11,10 @@ import { subscriptionRenewalSessionKey } from "../../../subscription/renewal-key
 import { paymentTransactions, paymentWebhooks } from "../../db";
 import { CheckoutMode, PaymentProvider, PaymentStatus } from "../../enum";
 import { minorToDecimal } from "../../money";
+import {
+  PRE_CAPTURE_SNAPSHOT_METADATA_KEY,
+  preCaptureSnapshotSchema,
+} from "../../risk/pre-capture-snapshot";
 import type { WebhookData } from "../types";
 import { whopAttemptEvidenceSchema } from "./attempt-evidence";
 import type { WhopFailureData } from "./events";
@@ -26,6 +30,7 @@ const attemptMetadataSchema = z.object({
   whopAttempt: whopAttemptEvidenceSchema.optional(),
   checkoutSessionId: z.string().optional(),
   subscriptionId: z.string().optional(),
+  [PRE_CAPTURE_SNAPSHOT_METADATA_KEY]: preCaptureSnapshotSchema.optional(),
 });
 const safeCheckoutMetadata = z.object({
   type: z
@@ -212,27 +217,30 @@ export async function recordWhopFailure(
       priorAttempt?.attemptedAt === data.whopAttempt.attemptedAt;
     const newerAttempt =
       !priorAttempt || data.whopAttempt.attemptedAt > priorAttempt.attemptedAt;
+    const { preCaptureAttempt: incomingAttemptSnapshot, ...incomingAttempt } =
+      data.whopAttempt;
     const whopAttempt = sameAttempt
       ? {
           cardDisplayKey:
-            data.whopAttempt.cardDisplayKey ?? priorAttempt?.cardDisplayKey,
+            incomingAttempt.cardDisplayKey ?? priorAttempt?.cardDisplayKey,
           cardFingerprint:
-            data.whopAttempt.cardFingerprint ?? priorAttempt?.cardFingerprint,
+            incomingAttempt.cardFingerprint ?? priorAttempt?.cardFingerprint,
           cardNumberKey:
-            data.whopAttempt.cardNumberKey ?? priorAttempt?.cardNumberKey,
-          cardholderTokens: data.whopAttempt.cardholderTokens?.length
-            ? data.whopAttempt.cardholderTokens
+            incomingAttempt.cardNumberKey ?? priorAttempt?.cardNumberKey,
+          cardholderTokens: incomingAttempt.cardholderTokens?.length
+            ? incomingAttempt.cardholderTokens
             : priorAttempt?.cardholderTokens,
           providerAccount:
-            data.whopAttempt.providerAccount ?? priorAttempt?.providerAccount,
+            incomingAttempt.providerAccount ?? priorAttempt?.providerAccount,
+          riskScore: incomingAttempt.riskScore ?? priorAttempt?.riskScore,
           cardholderKey:
-            data.whopAttempt.cardholderKey ?? priorAttempt?.cardholderKey,
-          attemptedAt: data.whopAttempt.attemptedAt,
-          price: data.whopAttempt.price ?? priorAttempt?.price,
+            incomingAttempt.cardholderKey ?? priorAttempt?.cardholderKey,
+          attemptedAt: incomingAttempt.attemptedAt,
+          price: incomingAttempt.price ?? priorAttempt?.price,
         }
       : newerAttempt
-        ? data.whopAttempt
-        : (priorAttempt ?? data.whopAttempt);
+        ? incomingAttempt
+        : (priorAttempt ?? incomingAttempt);
     const observedCode = data.failureCode?.slice(0, 100) ?? null;
     const observedMessage = deletedUserRef
       ? null
@@ -257,14 +265,36 @@ export async function recordWhopFailure(
     );
     const checkoutMetadata = canonical.success ? canonical.data : {};
     const renewal = data.billing_reason === "subscription_cycle";
+    const priorSnapshot = stored?.[PRE_CAPTURE_SNAPSHOT_METADATA_KEY];
+    const resolvedAttemptSnapshot =
+      newerAttempt || sameAttempt
+        ? (incomingAttemptSnapshot ?? priorSnapshot?.attempt)
+        : (priorSnapshot?.attempt ?? incomingAttemptSnapshot);
+    const attemptSnapshot = resolvedAttemptSnapshot
+      ? {
+          ...resolvedAttemptSnapshot,
+          failureCode: failureCode ?? resolvedAttemptSnapshot.failureCode,
+        }
+      : undefined;
+    const preCaptureSnapshot = attemptSnapshot
+      ? { ...priorSnapshot, attempt: attemptSnapshot }
+      : priorSnapshot;
     const metadata = paymentClaimed
-      ? { whopAttempt }
+      ? {
+          whopAttempt,
+          ...(preCaptureSnapshot && {
+            [PRE_CAPTURE_SNAPSHOT_METADATA_KEY]: preCaptureSnapshot,
+          }),
+        }
       : {
           ...checkoutMetadata,
           ...(renewal && { type: "subscription_renewal" }),
           ...(checkoutSessionId && { checkoutSessionId }),
           ...(subscriptionId && { subscriptionId }),
           whopAttempt,
+          ...(preCaptureSnapshot && {
+            [PRE_CAPTURE_SNAPSHOT_METADATA_KEY]: preCaptureSnapshot,
+          }),
         };
 
     if (existing) {
@@ -283,9 +313,12 @@ export async function recordWhopFailure(
         JSON.stringify(priorAttempt?.cardholderTokens) ===
           JSON.stringify(whopAttempt.cardholderTokens) &&
         priorAttempt?.providerAccount === whopAttempt.providerAccount &&
+        priorAttempt?.riskScore === whopAttempt.riskScore &&
         priorAttempt?.cardholderKey === whopAttempt.cardholderKey &&
         priorAttempt?.price?.amountMinor === whopAttempt.price?.amountMinor &&
-        priorAttempt?.price?.currency === whopAttempt.price?.currency
+        priorAttempt?.price?.currency === whopAttempt.price?.currency &&
+        JSON.stringify(priorSnapshot?.attempt) ===
+          JSON.stringify(attemptSnapshot)
       ) {
         return settled ? "settled" : "unchanged";
       }

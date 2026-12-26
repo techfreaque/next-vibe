@@ -61,8 +61,13 @@ import {
   loadCheckoutRisk,
 } from "../checkout-prevention";
 import { PaymentRiskLevel, PaymentRiskSignalCode } from "../enum";
-import { assessHeldCardPayment, loadRelatedAccountIds } from "../facts";
+import {
+  assessHeldCardPayment,
+  loadRelatedAccountIds,
+  persistPreCaptureSnapshot,
+} from "../facts";
 import { shouldDeclineHighRiskOffer } from "../high-risk-offer";
+import { PRE_CAPTURE_SNAPSHOT_METADATA_KEY } from "../pre-capture-snapshot";
 import type { RefundMailAmount } from "../protective-refund/email";
 import {
   type CardPaymentEvidence,
@@ -71,6 +76,7 @@ import {
   whopEvidenceFromPayment,
 } from "../provider-evidence";
 import type { PaymentRiskAssessment } from "../rules";
+import { PAYMENT_RISK_RULES_VERSION } from "../rules";
 import { paymentHoldReviews } from "./db";
 import { HoldVoidedEmail } from "./email";
 import {
@@ -300,6 +306,50 @@ type HoldRisk = {
   reason: typeof HoldReasonValue;
 };
 
+async function recordHoldSnapshot(
+  transactionId: string,
+  update: {
+    capturedAt: string;
+    providerPaymentId: string;
+    decision: typeof HoldDecisionValue;
+    reason: typeof HoldReasonValue;
+    score: number | null;
+    level: PaymentRiskAssessment["level"] | null;
+    highRiskOfferDeclined: boolean;
+    admissionOutcome: "void" | "review" | null;
+    signals: PaymentRiskAssessment["signals"];
+  },
+): Promise<void> {
+  const patch = JSON.stringify({
+    capturedAt: update.capturedAt,
+    rulesVersion: PAYMENT_RISK_RULES_VERSION,
+    providerPaymentId: update.providerPaymentId,
+    decision: update.decision,
+    reason: update.reason,
+    score: update.score,
+    level: update.level,
+    highRiskOfferDeclined: update.highRiskOfferDeclined,
+    admissionOutcome: update.admissionOutcome,
+    signals: update.signals,
+  });
+  await db
+    .update(paymentTransactions)
+    .set({
+      metadata: sql`jsonb_set(
+        coalesce(${paymentTransactions.metadata}, '{}'::jsonb),
+        ${sql.raw(`'{${PRE_CAPTURE_SNAPSHOT_METADATA_KEY}}'`)},
+        coalesce(${paymentTransactions.metadata}->${PRE_CAPTURE_SNAPSHOT_METADATA_KEY}, '{}'::jsonb) ||
+          jsonb_build_object(
+            'authorization',
+            coalesce(${paymentTransactions.metadata}->${PRE_CAPTURE_SNAPSHOT_METADATA_KEY}->'authorization', '{"facts":null}'::jsonb) || ${patch}::jsonb
+          ),
+        true
+      )`,
+      updatedAt: new Date(),
+    })
+    .where(eq(paymentTransactions.id, transactionId));
+}
+
 async function scoreHold(
   row: Payment | undefined,
   event: HeldPaymentEvent,
@@ -345,6 +395,21 @@ async function scoreHold(
             logger,
           ))
         ) {
+          await persistPreCaptureSnapshot(row.id, {
+            authorization: {
+              capturedAt: observedAt.toISOString(),
+              rulesVersion: PAYMENT_RISK_RULES_VERSION,
+              providerPaymentId: event.paymentId,
+              decision: HoldDecision.VOID,
+              reason: HoldReason.HIGH_RISK_OFFER,
+              score: null,
+              level: null,
+              highRiskOfferDeclined: true,
+              admissionOutcome: "void",
+              facts: null,
+              signals: [],
+            },
+          });
           return {
             assessment: null,
             decision: HoldDecision.VOID,
@@ -379,10 +444,22 @@ async function scoreHold(
         admission === "void" ||
         (admission === "review" && scored === HoldDecision.CAPTURE)
       ) {
+        const decision =
+          admission === "void" ? HoldDecision.VOID : HoldDecision.REVIEW;
+        await recordHoldSnapshot(row.id, {
+          capturedAt: observedAt.toISOString(),
+          providerPaymentId: event.paymentId,
+          decision,
+          reason: HoldReason.CHECKOUT_POLICY,
+          score: assessment?.score ?? null,
+          level: assessment?.level ?? null,
+          highRiskOfferDeclined: false,
+          admissionOutcome: admission,
+          signals: assessment?.signals ?? [],
+        });
         return {
           assessment,
-          decision:
-            admission === "void" ? HoldDecision.VOID : HoldDecision.REVIEW,
+          decision,
           reason: HoldReason.CHECKOUT_POLICY,
         };
       }
@@ -392,12 +469,24 @@ async function scoreHold(
             code === PaymentRiskSignalCode.LOWER_AFTER_INSUFFICIENT_FUNDS ||
             code === PaymentRiskSignalCode.RAPID_CARDS,
         );
+        const decision =
+          needsReview && scored === HoldDecision.CAPTURE
+            ? HoldDecision.REVIEW
+            : scored;
+        await recordHoldSnapshot(row.id, {
+          capturedAt: observedAt.toISOString(),
+          providerPaymentId: event.paymentId,
+          decision,
+          reason: HoldReason.SCORE,
+          score: assessment.score,
+          level: assessment.level,
+          highRiskOfferDeclined: false,
+          admissionOutcome: admission,
+          signals: assessment.signals,
+        });
         return {
           assessment,
-          decision:
-            needsReview && scored === HoldDecision.CAPTURE
-              ? HoldDecision.REVIEW
-              : scored,
+          decision,
           reason: HoldReason.SCORE,
         };
       }

@@ -18,7 +18,15 @@ import {
 } from "./rules";
 import { loadSignupNetwork } from "./signup-evidence";
 
-export async function shouldDeclineHighRiskOffer(
+export interface HighRiskOfferEvaluation {
+  declined: boolean;
+  accountAgeMinutes: number | null;
+  usageCredits: number | null;
+  checkoutNetworkKind: string | null;
+  signupNetworkKind: string | null;
+}
+
+export async function evaluateHighRiskOffer(
   offer: {
     userId: string;
     productId: ProductIds | null;
@@ -27,15 +35,24 @@ export async function shouldDeclineHighRiskOffer(
   },
   observedAt: Date,
   logger: EndpointLogger,
-): Promise<boolean> {
+): Promise<HighRiskOfferEvaluation> {
   if (!isExpensiveRiskOffer(offer.productId, offer.prices)) {
-    return false;
+    return {
+      declined: false,
+      accountAgeMinutes: null,
+      usageCredits: null,
+      checkoutNetworkKind: null,
+      signupNetworkKind: null,
+    };
   }
   const lookup = await ipNetworkLookup(logger);
   const checkout = lookup(offer.checkoutIp);
+  const signup = isHighRiskOfferNetwork(checkout.kind)
+    ? null
+    : await loadSignupNetwork(offer.userId, lookup);
   const network = isHighRiskOfferNetwork(checkout.kind)
     ? checkout
-    : await loadSignupNetwork(offer.userId, lookup);
+    : (signup ?? checkout);
   const [account] = await db
     .select({ createdAt: users.createdAt })
     .from(users)
@@ -48,12 +65,39 @@ export async function shouldDeclineHighRiskOffer(
     !isHighRiskOfferNetwork(network.kind) &&
     !isFreshAccountPlanOffer(offer.productId, accountAgeMinutes)
   ) {
-    return false;
+    return {
+      declined: false,
+      accountAgeMinutes,
+      usageCredits: null,
+      checkoutNetworkKind: checkout.kind,
+      signupNetworkKind: signup?.kind ?? null,
+    };
   }
-  return mustDeclineHighRiskOffer({
+  const usageCredits = await loadCreditUsageBefore(offer.userId, observedAt);
+  const declined = mustDeclineHighRiskOffer({
     ...offer,
     networks: [network.kind],
-    usageCredits: await loadCreditUsageBefore(offer.userId, observedAt),
+    usageCredits,
     accountAgeMinutes,
   });
+  return {
+    declined,
+    accountAgeMinutes,
+    usageCredits,
+    checkoutNetworkKind: checkout.kind,
+    signupNetworkKind: signup?.kind ?? null,
+  };
+}
+
+export async function shouldDeclineHighRiskOffer(
+  offer: {
+    userId: string;
+    productId: ProductIds | null;
+    prices: readonly PaymentAttemptAmount[];
+    checkoutIp?: string | null;
+  },
+  observedAt: Date,
+  logger: EndpointLogger,
+): Promise<boolean> {
+  return (await evaluateHighRiskOffer(offer, observedAt, logger)).declined;
 }

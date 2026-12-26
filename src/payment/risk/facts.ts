@@ -56,6 +56,10 @@ import {
   PaymentRiskSignalCode,
 } from "./enum";
 import {
+  PRE_CAPTURE_SNAPSHOT_METADATA_KEY,
+  type PreCaptureSnapshot,
+} from "./pre-capture-snapshot";
+import {
   type CardPaymentEvidence,
   isCardPaymentMethod,
   loadWhopEvidence,
@@ -75,6 +79,7 @@ import {
   type PaymentRiskAssessment,
   type PaymentRiskFacts,
   scorePaymentRisk,
+  unusedPackCandidate,
 } from "./rules";
 import { loadScriptSignup } from "./signup-evidence";
 import { usAddressMismatch, usAddressStates } from "./us-address";
@@ -550,6 +555,21 @@ async function assessPayment(
         ),
       ),
     });
+  if (authorizedPaymentId) {
+    await persistPreCaptureSnapshot(payment.id, {
+      authorization: {
+        capturedAt: observedAt.toISOString(),
+        rulesVersion: PAYMENT_RISK_RULES_VERSION,
+        providerPaymentId: authorizedPaymentId,
+        decision: null,
+        reason: null,
+        score: assessment.score,
+        level: assessment.level,
+        facts,
+        signals: assessment.signals,
+      },
+    });
+  }
   if (!authorizedPaymentId && payment.status === PaymentStatus.SUCCEEDED) {
     await refundAtPayTime(payment.id, userId, assessment, logger);
   }
@@ -557,31 +577,93 @@ async function assessPayment(
 }
 
 /**
- * Max 2026-12-18: a stolen-card pattern refunds the buyer's card payments;
- * a pack on an unused plan with a strong fraud factor refunds pack and plan.
- * A held payment is not SUCCEEDED yet: the hold review voids a CLEAR one.
+ * Merge a pre-capture stage snapshot into `payment_transactions.metadata`
+ * without clobbering earlier stages (checkout, attempt, authorization).
  */
-async function refundAtPayTime(
+export async function persistPreCaptureSnapshot(
+  transactionId: string,
+  partial: PreCaptureSnapshot,
+): Promise<void> {
+  const payload = JSON.stringify(partial);
+  await db
+    .update(paymentTransactions)
+    .set({
+      metadata: sql`jsonb_set(
+        coalesce(${paymentTransactions.metadata}, '{}'::jsonb),
+        ${sql.raw(`'{${PRE_CAPTURE_SNAPSHOT_METADATA_KEY}}'`)},
+        coalesce(${paymentTransactions.metadata}->${PRE_CAPTURE_SNAPSHOT_METADATA_KEY}, '{}'::jsonb) || ${payload}::jsonb,
+        true
+      )`,
+      updatedAt: new Date(),
+    })
+    .where(eq(paymentTransactions.id, transactionId));
+}
+
+export interface ClearRefundDispatcherDeps {
+  refundStolenCard: (input: {
+    userId: string;
+    reason: "threeCountries";
+    paymentId: string;
+  }) => Promise<void>;
+  decideUnusedPack: (paymentId: string) => Promise<void>;
+  refundClearPayment: (input: {
+    userId: string;
+    paymentIds: string[];
+  }) => Promise<void>;
+}
+
+/**
+ * Shared pay-time dispatcher: every CLEAR class auto-refunds (protective
+ * refund + plan cancel + card block + credit revoke + customer mail).
+ * Specialized handlers keep their multi-payment scope (stolen card refunds
+ * all un-cased card payments; unused-plan pack refunds pack + plan); every
+ * other CLEAR class (card testing, purchase cluster, script card abuse,
+ * composite score >= 95, and future CLEAR rules) runs `runCardRiskRefund`.
+ */
+export async function dispatchClearProtectiveRefund(
   paymentId: string,
   userId: string,
   assessment: PaymentRiskAssessment,
   logger: EndpointLogger,
-): Promise<void> {
+  deps?: ClearRefundDispatcherDeps,
+): Promise<"stolenCard" | "unusedPlanPack" | "clearCardRisk" | "none"> {
   const codes = new Set(assessment.signals.map(({ code }) => code));
-  try {
-    if (codes.has(PaymentRiskSignalCode.STOLEN_CARD)) {
+  const packCandidate = codes.has(
+    PaymentRiskSignalCode.PACK_UNUSED_SUBSCRIPTION,
+  )
+    ? unusedPackCandidate(assessment.signals)
+    : null;
+  if (codes.has(PaymentRiskSignalCode.STOLEN_CARD)) {
+    if (deps) {
+      await deps.refundStolenCard({
+        userId,
+        reason: "threeCountries",
+        paymentId,
+      });
+    } else {
       const { refundStolenCardPayments } =
         await import("./protective-refund/stolen-card");
       await refundStolenCardPayments(
         { userId, reason: "threeCountries", paymentId },
         logger,
       );
-      return;
     }
-    if (
-      codes.has(PaymentRiskSignalCode.PURCHASE_CLUSTER) ||
-      codes.has(PaymentRiskSignalCode.SCRIPT_CARD_ABUSE)
-    ) {
+    return "stolenCard";
+  }
+  if (packCandidate?.refundNow) {
+    if (deps) {
+      await deps.decideUnusedPack(paymentId);
+    } else {
+      const { decideUnusedPackAtPayTime } =
+        await import("./protective-refund/unused-pack-check");
+      await decideUnusedPackAtPayTime(paymentId, logger);
+    }
+    return "unusedPlanPack";
+  }
+  if (assessment.level === PaymentRiskLevel.CLEAR) {
+    if (deps) {
+      await deps.refundClearPayment({ userId, paymentIds: [paymentId] });
+    } else {
       const [{ runCardRiskRefund }, { maybeSendCompletedProtectiveRefund }] =
         await Promise.all([
           import("./protective-refund/engine"),
@@ -597,16 +679,37 @@ async function refundAtPayTime(
           userId,
           message: result.message,
         });
-        return;
+        return "clearCardRisk";
       }
       await maybeSendCompletedProtectiveRefund(result.data, logger);
-      return;
     }
-    if (codes.has(PaymentRiskSignalCode.PACK_UNUSED_SUBSCRIPTION)) {
+    return "clearCardRisk";
+  }
+  if (packCandidate) {
+    if (deps) {
+      await deps.decideUnusedPack(paymentId);
+    } else {
       const { decideUnusedPackAtPayTime } =
         await import("./protective-refund/unused-pack-check");
       await decideUnusedPackAtPayTime(paymentId, logger);
     }
+  }
+  return "none";
+}
+
+/**
+ * Max 2026-12-18: every CLEAR assessment triggers an automatic protective
+ * refund at pay time. A held payment is not SUCCEEDED yet: the hold review
+ * voids a CLEAR one before capture.
+ */
+async function refundAtPayTime(
+  paymentId: string,
+  userId: string,
+  assessment: PaymentRiskAssessment,
+  logger: EndpointLogger,
+): Promise<void> {
+  try {
+    await dispatchClearProtectiveRefund(paymentId, userId, assessment, logger);
   } catch (error) {
     logger.error("Automatic protective refund at pay time failed", {
       paymentId,

@@ -41,7 +41,8 @@ import {
   PaymentProvider as PaymentProviderEnum,
 } from "../../enum";
 import { decimalToMinor, minorToDecimal } from "../../money";
-import { checkHostedCardCheckout } from "../../risk/checkout-prevention";
+import { evaluateHostedCardCheckout } from "../../risk/checkout-prevention";
+import { PRE_CAPTURE_SNAPSHOT_METADATA_KEY } from "../../risk/pre-capture-snapshot";
 import type {
   CancelSubscriptionFeedback,
   CheckoutSessionParams,
@@ -193,12 +194,13 @@ export class WhopProvider implements PaymentProvider {
           errorType: ErrorResponseTypes.BAD_REQUEST,
         });
       }
-      const denied = await checkHostedCardCheckout(
-        { ...params, price: { amountMinor: totalMinor, currency } },
-        PaymentProviderEnum.WHOP,
-        locale,
-        logger,
-      );
+      const { denied, snapshot: checkoutSnapshot } =
+        await evaluateHostedCardCheckout(
+          { ...params, price: { amountMinor: totalMinor, currency } },
+          PaymentProviderEnum.WHOP,
+          locale,
+          logger,
+        );
       if (denied) {
         return denied;
       }
@@ -301,7 +303,10 @@ export class WhopProvider implements PaymentProvider {
           params.interval === "one_time"
             ? CheckoutMode.PAYMENT
             : CheckoutMode.SUBSCRIPTION,
-        metadata,
+        metadata: {
+          ...metadata,
+          [PRE_CAPTURE_SNAPSHOT_METADATA_KEY]: { checkout: checkoutSnapshot },
+        },
       });
 
       logger.info("Whop checkout opened", {

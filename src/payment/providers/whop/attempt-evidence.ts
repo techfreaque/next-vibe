@@ -15,6 +15,10 @@ import {
   whopCardFingerprint,
   whopCardNumberKey,
 } from "../../risk/card-identity/whop";
+import {
+  buildPreCaptureAttemptSnapshot,
+  preCaptureAttemptSnapshotSchema,
+} from "../../risk/pre-capture-snapshot";
 import { type WhopPayment, whopPaymentSchema } from "./api";
 
 export const whopAttemptEvidenceSchema = z.object({
@@ -28,6 +32,7 @@ export const whopAttemptEvidenceSchema = z.object({
   cardholderKey: z.string().optional(),
   attemptedAt: z.iso.datetime(),
   price: paymentAttemptAmountSchema.optional(),
+  preCaptureAttempt: preCaptureAttemptSnapshotSchema.optional(),
 });
 
 export type WhopAttemptEvidence = z.infer<typeof whopAttemptEvidenceSchema>;
@@ -72,6 +77,11 @@ export function whopAttemptEvidence(
     attemptedAt: attemptDate
       ? new Date(attemptDate).toISOString()
       : new Date(0).toISOString(),
+    preCaptureAttempt: buildPreCaptureAttemptSnapshot(
+      payment,
+      occurredAt,
+      payment.decline_code,
+    ),
   };
 }
 

@@ -108,6 +108,9 @@ let risk: typeof CheckoutPrevention;
 beforeAll(async () => {
   risk = await import("./checkout-prevention");
   await pg.exec(`
+    create table users (
+      id uuid primary key, created_at timestamp not null
+    );
     create table payment_transactions (
       id uuid primary key default gen_random_uuid(), user_id uuid,
       provider_session_id text, provider_payment_intent_id text,

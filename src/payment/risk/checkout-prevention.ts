@@ -47,8 +47,12 @@ import { hasMultipleUnrelatedCardholderNames } from "./card-identity/names";
 import { paymentRiskAssessments } from "./db";
 import { PaymentRiskLevel, PaymentRiskSignalCode } from "./enum";
 import { loadRelatedAccountIds } from "./facts";
-import { shouldDeclineHighRiskOffer } from "./high-risk-offer";
+import { evaluateHighRiskOffer } from "./high-risk-offer";
 import { scopedTranslation as holdTranslation } from "./hold-review/i18n";
+import {
+  PRE_CAPTURE_SNAPSHOT_METADATA_KEY,
+  type PreCaptureCheckoutSnapshot,
+} from "./pre-capture-snapshot";
 import { protectiveRefundCases } from "./protective-refund/db";
 import {
   isCardPaymentMethod,
@@ -63,6 +67,7 @@ import {
 import {
   isScriptCardAbuse,
   knownCountry,
+  PAYMENT_RISK_RULES_VERSION,
   shouldRefuseUnusedPlanPackCheckout,
 } from "./rules";
 import { loadScriptSignup } from "./signup-evidence";
@@ -404,21 +409,47 @@ export async function loadCheckoutRisk(
       : null;
 }
 
-/** Card providers call this before requesting a hosted checkout. */
-export async function checkHostedCardCheckout(
+/** Evaluate checkout admission and return both any denial and the pre-capture snapshot. */
+export async function evaluateHostedCardCheckout(
   offer: CheckoutOffer & { price: PaymentAttemptAmount },
   provider: CheckoutProvider,
   locale: CountryLanguage,
   logger: EndpointLogger,
-): Promise<ErrorResponseType | null> {
+): Promise<{
+  denied: ErrorResponseType | null;
+  snapshot: PreCaptureCheckoutSnapshot;
+}> {
   const observedAt = new Date();
-  if (
-    await shouldDeclineHighRiskOffer(
+  const [highRiskEval, checkoutIpCountry] = await Promise.all([
+    evaluateHighRiskOffer(
       { ...offer, prices: [offer.price] },
       observedAt,
       logger,
-    )
-  ) {
+    ),
+    offer.checkoutIp
+      ? geoCountryForIp(offer.checkoutIp, logger, { allowStale: true })
+      : Promise.resolve(null),
+  ]);
+  const baseSnapshot: PreCaptureCheckoutSnapshot = {
+    capturedAt: observedAt.toISOString(),
+    rulesVersion: PAYMENT_RISK_RULES_VERSION,
+    provider,
+    offerProductId: offer.productId,
+    offerInterval: offer.interval,
+    amountMinor: offer.price.amountMinor,
+    currency: offer.price.currency.toUpperCase(),
+    accountAgeMinutes: highRiskEval.accountAgeMinutes,
+    usageCredits: highRiskEval.usageCredits,
+    checkoutIpCountry: knownCountry(checkoutIpCountry),
+    checkoutNetworkKind: highRiskEval.checkoutNetworkKind,
+    signupNetworkKind: highRiskEval.signupNetworkKind,
+    highRiskOfferDeclined: highRiskEval.declined,
+    cardBlocked: false,
+    checkoutRiskReason: null,
+    relatedAccounts: 0,
+    strongRelatedAccounts: 0,
+  };
+  if (highRiskEval.declined) {
     const currency = z.enum(CurrenciesArr).safeParse(offer.price.currency);
     if (currency.success) {
       await db
@@ -434,7 +465,11 @@ export async function checkHostedCardCheckout(
               : CheckoutMode.SUBSCRIPTION,
           status: PaymentStatus.FAILED,
           failureCode: HIGH_RISK_PRE_PAYMENT_FAILURE_CODE,
-          metadata: { productId: offer.productId, interval: offer.interval },
+          metadata: {
+            productId: offer.productId,
+            interval: offer.interval,
+            [PRE_CAPTURE_SNAPSHOT_METADATA_KEY]: { checkout: baseSnapshot },
+          },
           createdAt: observedAt,
           updatedAt: observedAt,
         })
@@ -451,11 +486,14 @@ export async function checkHostedCardCheckout(
       provider,
       reason: "highRiskOffer",
     });
-    return fail({
-      message: holdTranslation.scopedT(locale).t("reason.highRiskOffer"),
-      errorType: ErrorResponseTypes.FORBIDDEN,
-      expected: true,
-    });
+    return {
+      denied: fail({
+        message: holdTranslation.scopedT(locale).t("reason.highRiskOffer"),
+        errorType: ErrorResponseTypes.FORBIDDEN,
+        expected: true,
+      }),
+      snapshot: baseSnapshot,
+    };
   }
   const anchors = await loadRelatedAccountIds(
     offer.userId,
@@ -464,6 +502,11 @@ export async function checkHostedCardCheckout(
     undefined,
     logger,
   );
+  const withAnchors: PreCaptureCheckoutSnapshot = {
+    ...baseSnapshot,
+    relatedAccounts: anchors.count,
+    strongRelatedAccounts: anchors.strongCount,
+  };
   const blocked = await checkCardCheckout(
     offer.userId,
     provider,
@@ -472,7 +515,10 @@ export async function checkHostedCardCheckout(
     () => Promise.resolve(anchors),
   );
   if (blocked) {
-    return blocked;
+    return {
+      denied: blocked,
+      snapshot: { ...withAnchors, cardBlocked: true },
+    };
   }
   const reason = await loadCheckoutRisk(
     offer,
@@ -482,17 +528,31 @@ export async function checkHostedCardCheckout(
     anchors,
   );
   if (!reason) {
-    return null;
+    return { denied: null, snapshot: withAnchors };
   }
   logger.info("Hosted card checkout refused by payment risk policy", {
     userId: offer.userId,
     provider,
     reason,
   });
-  return fail({
-    message: scopedTranslation.scopedT(locale).t("errors.checkoutBlocked"),
-    errorType: ErrorResponseTypes.FORBIDDEN,
-    cardPaymentAccess: { reason: "CARD_PAYMENTS_BLOCKED" },
-    expected: true,
-  });
+  return {
+    denied: fail({
+      message: scopedTranslation.scopedT(locale).t("errors.checkoutBlocked"),
+      errorType: ErrorResponseTypes.FORBIDDEN,
+      cardPaymentAccess: { reason: "CARD_PAYMENTS_BLOCKED" },
+      expected: true,
+    }),
+    snapshot: { ...withAnchors, checkoutRiskReason: reason },
+  };
+}
+
+/** Card providers call this before requesting a hosted checkout. */
+export async function checkHostedCardCheckout(
+  offer: CheckoutOffer & { price: PaymentAttemptAmount },
+  provider: CheckoutProvider,
+  locale: CountryLanguage,
+  logger: EndpointLogger,
+): Promise<ErrorResponseType | null> {
+  return (await evaluateHostedCardCheckout(offer, provider, locale, logger))
+    .denied;
 }

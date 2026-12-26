@@ -102,9 +102,16 @@ export const whopPaymentSchema = z.object({
     .nullable()
     .optional(),
   risk_score: z.number().min(0).max(100).nullish().catch(null),
+  risk_level: z.string().nullish(),
   three_ds_verified: z.boolean().nullable().optional(),
+  avs_check: z.string().nullish(),
+  payment_method_type: z.string().nullish(),
   verification_checks: z
-    .object({ card_holder_name: z.string().nullable().optional() })
+    .object({
+      card_holder_name: z.string().nullable().optional(),
+      address_line1: z.string().nullish(),
+      zip_code: z.string().nullish(),
+    })
     .nullable()
     .optional(),
   dispute_alerted_at: z.string().nullable().optional(),
