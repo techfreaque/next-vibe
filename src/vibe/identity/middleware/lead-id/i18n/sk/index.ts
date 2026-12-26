@@ -6,4 +6,10 @@ export const translations: typeof enTranslations = {
     description: "O chvíľu znova načítajte stránku.",
     reload: "Znova načítať stránku",
   },
+  formNotSent: {
+    title: "Formulár sa neodoslal",
+    description:
+      "Stránka sa ešte nestihla celá načítať. Vráťte sa v prehliadači späť k vyplneným údajom alebo stránku znova načítajte a formulár vyplňte ešte raz.",
+    reload: "Znova načítať stránku",
+  },
 };

@@ -6,4 +6,10 @@ export const translations: typeof enTranslations = {
     description: "Vuelve a cargar la página en unos instantes.",
     reload: "Recargar la página",
   },
+  formNotSent: {
+    title: "Tu formulario no se ha enviado",
+    description:
+      "La página aún no había terminado de cargar. Vuelve atrás para recuperar lo que escribiste, o recarga la página y rellena el formulario de nuevo.",
+    reload: "Recargar la página",
+  },
 };

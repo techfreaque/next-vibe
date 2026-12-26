@@ -6,4 +6,10 @@ export const translations: typeof enTranslations = {
     description: "Tunggu sebentar, lalu muat ulang halaman ini.",
     reload: "Muat ulang halaman",
   },
+  formNotSent: {
+    title: "Formulir Anda belum terkirim",
+    description:
+      "Halaman belum selesai dimuat. Kembali ke halaman sebelumnya untuk melihat isian Anda, atau muat ulang halaman dan isi formulirnya lagi.",
+    reload: "Muat ulang halaman",
+  },
 };

@@ -6,4 +6,10 @@ export const translations: typeof enTranslations = {
     description: "Laden Sie die Seite in einem Moment erneut.",
     reload: "Seite neu laden",
   },
+  formNotSent: {
+    title: "Ihr Formular wurde nicht gesendet",
+    description:
+      "Die Seite war noch nicht fertig geladen. Gehen Sie im Browser zurück, um Ihre Eingaben wiederzufinden, oder laden Sie die Seite neu und füllen Sie das Formular noch einmal aus.",
+    reload: "Seite neu laden",
+  },
 };

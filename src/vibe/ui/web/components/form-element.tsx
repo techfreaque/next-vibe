@@ -24,7 +24,15 @@ export type FormElementProps = {
  * Provides semantic HTML5 form element with platform consistency
  */
 export const FormElement = forwardRef(function FormElement(
-  { className, style, action, method, onSubmit, children }: FormElementProps,
+  {
+    className,
+    style,
+    action,
+    // The browser default (get) would put every field into the URL.
+    method = "post",
+    onSubmit,
+    children,
+  }: FormElementProps,
   ref: ForwardedRef<FormElementRefObject>,
 ) {
   return (

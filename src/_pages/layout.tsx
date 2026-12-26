@@ -37,6 +37,7 @@ import { Outlet } from "next-vibe/ui/components/outlet";
 import { Script } from "next-vibe/ui/components/script";
 import { Scripts } from "next-vibe/ui/components/scripts";
 import type { ThemePreference } from "next-vibe/ui/components/theme-provider";
+import { FORM_SUBMIT_QUEUE_SCRIPT } from "next-vibe/ui/lib/form-submit-queue";
 import { cookies } from "next-vibe/ui/lib/headers";
 import { notFound } from "next-vibe/ui/lib/not-found";
 import type { JSX, ReactNode } from "react";
@@ -200,6 +201,9 @@ export function TanstackPage({
         {verifiedCrawler && (
           <Meta name={VERIFIED_CRAWLER_META_NAME} content="1" />
         )}
+        {/* The browser default, stated for browsers that still send full
+            URLs to other sites. */}
+        <Meta name="referrer" content="strict-origin-when-cross-origin" />
         <LinkTag rel="manifest" href={`/api/${locale}/manifest`} />
         {/* Sync cookie → localStorage before next-themes reads it, preventing theme flash */}
         <Script
@@ -214,6 +218,11 @@ export function TanstackPage({
           id="document-hints"
           strategy="beforeInteractive"
           dangerouslySetInnerHTML={{ __html: DOCUMENT_HINTS_SCRIPT }}
+        />
+        <Script
+          id="form-submit-queue"
+          strategy="beforeInteractive"
+          dangerouslySetInnerHTML={{ __html: FORM_SUBMIT_QUEUE_SCRIPT }}
         />
       </Head>
       <Body>

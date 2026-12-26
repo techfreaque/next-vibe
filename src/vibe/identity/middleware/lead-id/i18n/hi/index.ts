@@ -6,4 +6,10 @@ export const translations: typeof enTranslations = {
     description: "थोड़ी देर में पेज फिर लोड करें।",
     reload: "पेज रीलोड करें",
   },
+  formNotSent: {
+    title: "आपका फ़ॉर्म नहीं भेजा गया",
+    description:
+      "पेज पूरा लोड नहीं हुआ था। अपना लिखा हुआ वापस पाने के लिए ब्राउज़र में पीछे जाएँ, या पेज रीलोड करके फ़ॉर्म फिर से भरें।",
+    reload: "पेज रीलोड करें",
+  },
 };

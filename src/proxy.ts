@@ -27,6 +27,7 @@ import {
   issueGuestDocumentProof,
   permitsGuestDocumentProof,
 } from "./vibe/platforms/web/middleware/guest-document-proof";
+import { answerNativeForm } from "./vibe/platforms/web/middleware/native-form";
 import {
   forwardDegradedPublicDocument,
   forwardVerifiedCrawlerDocument,
@@ -52,6 +53,10 @@ const supportedLocales: CountryLanguage[] = availableCountries.flatMap(
  * Middleware implementation
  */
 export async function proxy(request: NextRequest): Promise<NextResponse> {
+  const nativeForm = answerNativeForm(request);
+  if (nativeForm) {
+    return nativeForm;
+  }
   const response = await middleware(request, {
     supportedLocales,
     defaultLocale,

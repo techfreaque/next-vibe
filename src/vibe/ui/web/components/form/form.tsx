@@ -19,6 +19,7 @@ import {
   useInsideForm,
 } from "../../../../unified-ui/_shared/form-nesting";
 import { useWidgetResponseOnly } from "../../../../unified-ui/_shared/use-widget-context";
+import { claimForm, QUEUE_SUBMIT_ATTRIBUTE } from "../../lib/form-submit-queue";
 import type { LabelRootProps } from "../label";
 import { Label } from "../label";
 
@@ -119,6 +120,13 @@ export function Form<TRequest extends FieldValues>(
     });
   }, []);
   const hydratedAttr = hydrated ? "" : undefined;
+  const topFormRef = React.useRef<HTMLFormElement>(null);
+  // Same signal: only now can the fields take back what was typed before.
+  React.useEffect(() => {
+    if (hydrated && topFormRef.current) {
+      claimForm(topFormRef.current);
+    }
+  }, [hydrated]);
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>): void => {
     e.preventDefault();
@@ -212,6 +220,11 @@ export function Form<TRequest extends FieldValues>(
   const topForm = (children: React.ReactNode): React.JSX.Element => (
     // oxlint-disable-next-line jsx-a11y/click-events-have-key-events -- only clicks of slotted submit buttons, which keyboards activate as clicks
     <form
+      ref={topFormRef}
+      // Without it a submit the page's code never sees puts every field,
+      // passwords included, into the URL.
+      method="post"
+      {...{ [QUEUE_SUBMIT_ATTRIBUTE]: "" }}
       className={cn(props.className)}
       onSubmit={handleSubmit}
       onClick={handleSlottedSubmitClick}

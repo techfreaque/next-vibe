@@ -38,8 +38,23 @@ export const toolsDocumentHeaders = {
 /** A navigation failure can precede every app asset, including its style sheet. */
 export function toolsDocumentHtml(locale: CountryLanguage): string {
   const { t } = scopedTranslation.scopedT(locale);
+  return noticeDocumentHtml(locale, {
+    title: t("toolsUnavailable.title"),
+    description: t("toolsUnavailable.description"),
+    reload: t("toolsUnavailable.reload"),
+  });
+}
+
+/** A self-contained page: one message and a link that reloads the address. */
+export function noticeDocumentHtml(
+  locale: CountryLanguage,
+  {
+    title,
+    description,
+    reload,
+  }: { title: string; description: string; reload: string },
+): string {
   const { language } = getLanguageAndCountryFromLocale(locale);
-  const title = t("toolsUnavailable.title");
   return `<!doctype html><html lang="${language}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title}</title><style>
 :root {
   color-scheme: light dark;
@@ -97,5 +112,5 @@ a:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
   a, a:visited { border-color: ButtonText; }
   a:focus-visible { outline-color: Highlight; }
 }
-</style></head><body><main><h1>${title}</h1><p>${t("toolsUnavailable.description")}</p><a href="">${t("toolsUnavailable.reload")}</a></main></body></html>`;
+</style></head><body><main><h1>${title}</h1><p>${description}</p><a href="">${reload}</a></main></body></html>`;
 }

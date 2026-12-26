@@ -2,7 +2,10 @@
 // (jsdom ships without types and @types/jsdom is not installed).
 declare module "jsdom" {
   export class JSDOM {
-    constructor(html?: string, options?: { url?: string });
+    constructor(
+      html?: string,
+      options?: { url?: string; runScripts?: "dangerously" },
+    );
     readonly window: Window & typeof globalThis;
   }
 }
