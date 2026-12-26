@@ -276,6 +276,7 @@ describe("describeWithVisionFallback", () => {
               upstreamStatus: 400,
               upstreamRetryable: false,
               errorName: "AI_APICallError",
+              failureStage: "generation",
             },
             {
               apiProvider: fallback!.apiProvider,

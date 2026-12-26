@@ -67,6 +67,7 @@ type VisionFailureAttempt = {
   /** The provider's own finish reason behind an SDK "other" (prod ApIFre89). */
   rawFinishReason?: string;
   outputEmpty?: boolean;
+  inputTokens?: number;
   outputTokens?: number;
   reasoningTokens?: number;
   requestId?: string;
@@ -76,6 +77,7 @@ type VisionFailureAttempt = {
   providerResponseDate?: string;
   edgeRequestId?: string;
   errorName?: string;
+  failureStage?: "generation" | "description-result";
 };
 
 export type VisionDescribeOutcome<TOption extends ModelOptionTokenBased> =
@@ -302,8 +304,10 @@ export async function describeWithVisionFallback<
       providerModel: current.providerModel,
       isFallback,
     };
+    let failureStage: VisionFailureAttempt["failureStage"] = "generation";
     try {
       const result = await run(current, callerSignal);
+      failureStage = "description-result";
       const text = result.text.trim();
       const refusal = detectVisionRefusal(text, result.finishReason);
       const requestId = extractLanguageModelRequestId(
@@ -338,10 +342,12 @@ export async function describeWithVisionFallback<
         ...(rawFinishReason !== undefined &&
           rawFinishReason !== result.finishReason && { rawFinishReason }),
         outputEmpty: text.length === 0,
-        ...(emptyAtOutputLimit && {
-          outputTokens: result.usage?.outputTokens,
-          reasoningTokens: result.usage?.outputTokenDetails?.reasoningTokens,
+        ...(result.usage && {
+          inputTokens: result.usage.inputTokens,
+          outputTokens: result.usage.outputTokens,
+          reasoningTokens: result.usage.outputTokenDetails?.reasoningTokens,
         }),
+        ...mediaResponseReceipt(result.response?.headers),
         ...(requestId ? { requestId } : {}),
       };
       const outcome =
@@ -393,6 +399,7 @@ export async function describeWithVisionFallback<
       )?.match(/^[a-z0-9_.:-]{1,160}$/i)?.[0];
       const failedAttempt = {
         ...attemptRoute,
+        failureStage,
         ...(requestId ? { requestId } : {}),
         upstreamStatus: upstreamError?.statusCode,
         upstreamRetryable: upstreamError?.isRetryable,
