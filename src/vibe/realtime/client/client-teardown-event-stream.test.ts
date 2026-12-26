@@ -1,5 +1,9 @@
 import { expect, it, jest, spyOn } from "bun:test";
 
+import {
+  recordBrowserHttpSettled,
+  recordBrowserHttpStart,
+} from "../../logger/browser-transport-evidence";
 import { OperationalOutcome } from "../../logger/operational-outcomes";
 import type { EndpointLogger } from "../../logger/types";
 import type { RealtimeCloseEvent, RealtimeMessageEvent, RealtimeSocket } from "./event-stream-socket";
@@ -245,9 +249,35 @@ it("classifies an open event-stream read-failed TypeError right before pagehide 
     fakeWindow.dispatchEvent(
       Object.assign(new Event("pagehide"), { persisted: false }),
     );
-    unregister();
     expect(errors).toEqual([]);
     expect(unloads()).toBe(3);
+
+    // Chromium can end the body cleanly instead. A read of the page lost with
+    // it shows the navigation; the same end while HTTP works stays an error.
+    for (const readLost of [true, false]) {
+      const ended = await reopen();
+      ended?.open();
+      ended?.frame(
+        JSON.stringify({
+          type: "subscribed",
+          channel: "thread",
+          cursor: 1,
+          complete: true,
+        }),
+      );
+      const requestId = `read-${String(readLost)}`;
+      recordBrowserHttpStart(requestId, Date.now());
+      offsetMs += 268;
+      ended?.drop(1006, "event-stream-ended", false);
+      offsetMs += 2;
+      recordBrowserHttpSettled(requestId, Date.now(), !readLost);
+      fakeWindow.dispatchEvent(
+        Object.assign(new Event("pagehide"), { persisted: false }),
+      );
+      expect(unloads()).toBe(4);
+      expect(errors).toHaveLength(readLost ? 0 : 1);
+    }
+    unregister();
   } finally {
     dateNowSpy.mockRestore();
     jest.useRealTimers();

@@ -1546,6 +1546,22 @@ function handshakeRefusalForDrop(): WsHandshakeRefusal | null {
   return dropHandshakes.has(refusal.requestId.toLowerCase()) ? refusal : null;
 }
 
+/**
+ * Chromium can also end the stream body cleanly when a navigation begins (prod
+ * gTHqL-oPjrcGru6r: ended 2 ms before pagehide, and a read in flight since
+ * before the end lost 2 ms after it). The hub always writes a close event
+ * first, so an end without one is not the hub's, and a request that was
+ * already running and died with the stream shows that the page's whole
+ * traffic was cancelled. The caller checks that the page then unloaded.
+ */
+function streamEndedWithPageRequests(drop: DropInfo): boolean {
+  if (drop.reason !== "event-stream-ended") {
+    return false;
+  }
+  const across = browserHttpAcross(drop.closedAtMs);
+  return across !== null && across.settledAfterMs !== null && !across.responded;
+}
+
 /** The browser rejected the event stream itself, opening or already open. */
 const BROWSER_CUT_STREAM =
   /^event-stream-(?:network|read-failed):(?:TypeError|AbortError)$/;
@@ -1664,6 +1680,7 @@ function reportDrop(
     !pendingDrop.sawOfflineDuringDrop &&
     failedHandshakesDuringDrop === 0 &&
     (BROWSER_CUT_STREAM.test(pendingDrop.reason ?? "") ||
+      streamEndedWithPageRequests(pendingDrop) ||
       (pendingDrop.connectedForMs !== null &&
         dropReconnectCount === 0 &&
         pendingDrop.wasClean &&
