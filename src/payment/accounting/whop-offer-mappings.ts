@@ -79,8 +79,11 @@ export function parseWhopVariantSku(params: {
  * Ensure active `payment_accounting_offers` rows across every currency in
  * `currencies` (default `CurrenciesArr`) for each live Whop offer, using the
  * operator company's existing active Whop mapping for the same catalog SKU as
- * the exact ledger template. Idempotent; never guesses accounts when no active
- * template exists for a SKU.
+ * the exact ledger template. A SKU sold on Whop for the first time takes the
+ * accounts every active Whop mapping of this merchant shares (prod 2026-12-20:
+ * the first yearly Pro sales had no Pro-yearly template and stayed unposted).
+ * Idempotent; never guesses accounts when those mappings disagree or the
+ * company has no catalog product for the SKU.
  */
 export async function ensureWhopOfferAccountingMappings(params: {
   merchantId: string;
@@ -128,6 +131,50 @@ export async function ensureWhopOfferAccountingMappings(params: {
     }
   }
 
+  const firstSaleSkus = distinctSkus.filter((sku) => !templateBySku.has(sku));
+  if (firstSaleSkus.length > 0) {
+    const sharedAccounts = await db
+      .selectDistinct({
+        companyId: paymentAccountingOffers.companyId,
+        recognition: paymentAccountingOffers.recognition,
+        receivableAccountId: paymentAccountingOffers.receivableAccountId,
+        clearingAccountId: paymentAccountingOffers.clearingAccountId,
+        considerationAccountId: paymentAccountingOffers.considerationAccountId,
+        vatAccountId: paymentAccountingOffers.vatAccountId,
+        expenseAccountId: paymentAccountingOffers.expenseAccountId,
+        allowUnstatedZeroTax: paymentAccountingOffers.allowUnstatedZeroTax,
+      })
+      .from(paymentAccountingOffers)
+      .where(
+        and(
+          eq(paymentAccountingOffers.provider, PaymentProvider.WHOP),
+          eq(paymentAccountingOffers.merchantId, params.merchantId),
+          eq(paymentAccountingOffers.active, true),
+        ),
+      )
+      .limit(2);
+    const [accounts] = sharedAccounts;
+    if (accounts && sharedAccounts.length === 1) {
+      const products = await db
+        .select({ id: catalogProducts.id, sku: catalogProducts.sku })
+        .from(catalogProducts)
+        .where(
+          and(
+            eq(catalogProducts.companyId, accounts.companyId),
+            inArray(catalogProducts.sku, firstSaleSkus),
+          ),
+        );
+      for (const sku of firstSaleSkus) {
+        const [product, ...duplicates] = products.filter(
+          (candidate) => candidate.sku === sku,
+        );
+        if (product && duplicates.length === 0) {
+          templateBySku.set(sku, { ...accounts, sku, productId: product.id });
+        }
+      }
+    }
+  }
+
   const missingTemplates = new Set<string>();
   const rowsToInsert: Array<typeof paymentAccountingOffers.$inferInsert> = [];
 
@@ -172,6 +219,12 @@ export async function ensureWhopOfferAccountingMappings(params: {
       merchantId: params.merchantId,
       offers: params.offers.length,
       inserted,
+    });
+  }
+  if (missingTemplates.size > 0) {
+    params.logger.warn("Whop offers have no accounting template", {
+      merchantId: params.merchantId,
+      productSkus: [...missingTemplates].toSorted(),
     });
   }
   return { inserted, missingTemplates: [...missingTemplates].toSorted() };

@@ -385,7 +385,9 @@ const whopSale = z.object({
   // (prod 2026-12-15 00:31: payment.succeeded, status paid, substatus
   // incomplete). The ledger lookup still has to corroborate it before any
   // evidence is saved; refusing the envelope here left it unretriable.
-  substatus: z.enum(["succeeded", "incomplete"]).nullish(),
+  // "requires_capture" arrives the same way when the sale is announced while
+  // the released card hold is still being captured (prod 2026-12-23 06:21).
+  substatus: z.enum(["succeeded", "incomplete", "requires_capture"]).nullish(),
   billing_reason: z.enum([
     "one_time",
     "subscription_create",
@@ -415,13 +417,23 @@ const whopAmounts = z.object({
   tax_amount: whopMoney.nullable(),
   surcharge: z.null().optional(),
 });
+// The card network disputes what the cardholder was billed, in any currency:
+// one we never sell in must not make a lost dispute unreadable (prod
+// 2026-12-23: 25.81 SGD on a USD sale).
+const billedCurrency = z
+  .string()
+  .regex(/^[a-z]{3}$/iu)
+  .transform((value) => value.toUpperCase());
 const whopDispute = z.object({
   ...whopAccountFields,
   id: opaqueId.regex(/^dspt_[a-zA-Z0-9_]+$/u),
   status: z.literal("lost"),
   payment: z.object({ id: whopPaymentId }),
-  amount: z.union([whopMoney, nativeAmount]),
-  currency: isoCurrency.nullish(),
+  amount: z.union([
+    whopMoney.extend({ currency: billedCurrency }),
+    nativeAmount,
+  ]),
+  currency: billedCurrency.nullish(),
   updated_at: sourceTimestamp,
 });
 const whopMerchantEvidenceSchema = z.object({
@@ -460,7 +472,8 @@ export interface WhopDisputeScope {
   accountId: string;
   paymentId: string;
   disputeId: string;
-  currency: z.infer<typeof isoCurrency>;
+  /** What the cardholder was billed in; not always a currency we sell in. */
+  currency: string;
   grossMinor: number;
   closedAt: Date;
 }
@@ -699,7 +712,11 @@ function readWhopEvidence(
     } else {
       // Only a signed account-side amount which reconciles without any deductions
       // proves consideration by itself. A buyer subtotal or fee-net alone does not.
-      if (scope.proceedsMinor !== scope.totalMinor) {
+      // A card hold proves nothing yet: only the ledger shows its capture.
+      if (
+        scope.proceedsMinor !== scope.totalMinor ||
+        sale.substatus === "requires_capture"
+      ) {
         return undefined;
       }
       grossMinor = scope.proceedsMinor;

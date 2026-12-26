@@ -8,6 +8,7 @@ import {
   merchantCredentialId,
   mergeHistoricalAccountingEvidence,
   readVerifiedAccountingEvidence,
+  readVerifiedWhopDisputeScope,
   readVerifiedWhopRefundScope,
   readVerifiedWhopSaleScope,
   type WhopMerchantEvidence,
@@ -364,6 +365,32 @@ it("requires complete exact Whop merchant ledger activity and independently clas
   expect(await readWhopSaleCredit(scope)).toMatchObject({
     merchant: { considerationMinor: 600 },
   });
+  // The network disputes what the cardholder was billed (SGD); the account is
+  // debited in the currency of the sale.
+  const { verifyWhopDisputeDebit } =
+    await import("../providers/whop/accounting");
+  const lost = {
+    accountId: scope.accountId,
+    paymentId: scope.paymentId,
+    disputeId: "dspt_fixture",
+    currency: "SGD",
+    grossMinor: 775,
+    closedAt: new Date("2026-11-27T12:00:00.000Z"),
+  };
+  expect(await verifyWhopDisputeDebit(lost, "USD")).toEqual({
+    currency: "USD",
+    minor: 600,
+  });
+  expect(
+    await verifyWhopDisputeDebit({ ...lost, currency: "USD" }, "USD"),
+  ).toBeUndefined();
+  expect(
+    await verifyWhopDisputeDebit(
+      { ...lost, currency: "USD", grossMinor: 600 },
+      "USD",
+    ),
+  ).toEqual({ currency: "USD", minor: 600 });
+  expect(await verifyWhopDisputeDebit(lost, "EUR")).toBeUndefined();
   ledger = { ...ledger, data: [gross, fee, debit] };
   expect(await readWhopSaleCredit(scope)).toBeUndefined();
   const wrongPayment = { ...later, payment_id: "pay_other" };
@@ -748,9 +775,43 @@ it("reads a paid Whop sale whose substatus is still incomplete, never a failed o
       whopSaleBody({ ...whopSale, substatus: "incomplete" }),
     ),
   ).toBeDefined();
+  // Announced while the released card hold is still being captured.
+  expect(
+    readVerifiedWhopSaleScope(
+      whopSaleBody({ ...whopSale, substatus: "requires_capture" }),
+    ),
+  ).toBeDefined();
   expect(
     readVerifiedWhopSaleScope(
       whopSaleBody({ ...whopSale, substatus: "failed" }),
     ),
   ).toBeUndefined();
+});
+
+it("reads a lost Whop dispute billed in a currency we never sell in", () => {
+  // Prod 2026-12-23: 25.81 SGD disputed on a 20.00 USD sale.
+  expect(
+    readVerifiedWhopDisputeScope(
+      JSON.stringify({
+        id: "msg_fixture",
+        type: "dispute.updated",
+        company_id: "biz_fixture",
+        data: {
+          id: "dspt_fixture",
+          status: "lost",
+          payment: { id: "pay_fixture" },
+          amount: 25.81,
+          currency: "sgd",
+          updated_at: date,
+        },
+      }),
+    ),
+  ).toEqual({
+    accountId: "biz_fixture",
+    paymentId: "pay_fixture",
+    disputeId: "dspt_fixture",
+    currency: "SGD",
+    grossMinor: 2581,
+    closedAt: new Date(date),
+  });
 });

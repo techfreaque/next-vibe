@@ -292,7 +292,16 @@ export async function readWhopAccountingEvidence(
   ) {
     const { verifyWhopDisputeDebit } =
       await import("../providers/whop/accounting");
-    if (await verifyWhopDisputeDebit(dispute)) {
+    const disputedSale = await readProcessedWhopSale(dispute.paymentId);
+    const debit =
+      disputedSale?.accountId === dispute.accountId
+        ? await verifyWhopDisputeDebit(
+            dispute,
+            disputedSale.currency,
+            providerEventId,
+          )
+        : undefined;
+    if (debit) {
       const merchantId = `${environment}:${dispute.accountId}`;
       return [
         {
@@ -301,15 +310,15 @@ export async function readWhopAccountingEvidence(
           sourceKind: "chargeback",
           externalId: dispute.disputeId,
           paymentIntentId: dispute.paymentId,
-          currency: dispute.currency,
-          grossMinor: dispute.grossMinor,
+          currency: debit.currency,
+          grossMinor: debit.minor,
           sourceDate: dispute.closedAt,
         },
         ...(await whopPostSaleFeeEvidence(
           merchantId,
           dispute.accountId,
           dispute.paymentId,
-          dispute.currency,
+          debit.currency,
         )),
       ];
     }
@@ -369,6 +378,30 @@ async function whopPostSaleFeeEvidence(
   }));
 }
 
+/** The signed sale of a processed Whop payment delivery. */
+async function readProcessedWhopSale(
+  paymentId: string,
+): Promise<ReturnType<typeof readVerifiedWhopSaleScope>> {
+  const [original] = await db
+    .select({ body: paymentWebhooks.data })
+    .from(paymentWebhooks)
+    .where(
+      and(
+        eq(paymentWebhooks.providerEventId, `whop_payment_${paymentId}`),
+        eq(paymentWebhooks.processed, true),
+      ),
+    );
+  if (!original) {
+    return undefined;
+  }
+  const sale = readVerifiedWhopSaleScope(
+    typeof original.body === "string"
+      ? original.body
+      : JSON.stringify(original.body),
+  );
+  return sale?.paymentId === paymentId ? sale : undefined;
+}
+
 export async function verifyWhopRefundDebit(
   body: string,
   environment: string,
@@ -384,26 +417,9 @@ export async function verifyWhopRefundDebit(
   ) {
     return undefined;
   }
-  const [original] = await db
-    .select({ body: paymentWebhooks.data })
-    .from(paymentWebhooks)
-    .where(
-      and(
-        eq(paymentWebhooks.providerEventId, `whop_payment_${refund.paymentId}`),
-        eq(paymentWebhooks.processed, true),
-      ),
-    );
-  if (!original) {
-    return undefined;
-  }
-  const sale = readVerifiedWhopSaleScope(
-    typeof original.body === "string"
-      ? original.body
-      : JSON.stringify(original.body),
-  );
+  const sale = await readProcessedWhopSale(refund.paymentId);
   if (
     !sale ||
-    sale.paymentId !== refund.paymentId ||
     sale.accountId !== refund.accountId ||
     sale.currency !== refund.currency ||
     sale.totalMinor < refund.refundedMinor

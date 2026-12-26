@@ -12,7 +12,7 @@
 
 import "server-only";
 
-import { and, asc, eq, inArray, lte, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, lte, or, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -275,8 +275,18 @@ export class PaymentAccountingCaptureRepository {
       if (!(await PaymentAccountingCaptureRepository.captureEnabled())) {
         return success(counts);
       }
+      // Only a new offer mapping can post a sale that has none, and that can
+      // arrive after the last retry: such a row keeps its daily attempt.
+      // Six Whop sales and refunds of 2026-12-20/21 were given up for good
+      // before their offer could be mapped (prod Y4tkpvtlAFSSK9V6).
       const dueWhere = and(
-        eq(table.status, "pending"),
+        or(
+          eq(table.status, "pending"),
+          and(
+            eq(table.status, "abandoned"),
+            eq(table.lastOutcome, "missingMapping"),
+          ),
+        ),
         lte(table.nextAttemptAt, now),
       );
       if (data.dryRun) {
@@ -369,7 +379,9 @@ export class PaymentAccountingCaptureRepository {
         } else {
           counts.abandonedCount++;
           logger.error(
-            "Payment accounting capture gave up after all retries; book it by hand",
+            lastOutcome === "missingMapping"
+              ? "Payment accounting waits for an offer mapping; retried daily until it exists"
+              : "Payment accounting capture gave up after all retries; book it by hand",
             {
               provider: row.provider,
               eventType: row.eventType,

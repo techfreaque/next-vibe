@@ -74,6 +74,7 @@ import {
 import { paymentEnv } from "../env";
 import { findCheckoutDraftForUpdate } from "../invoice/checkout-drafts";
 import { minorToDecimal } from "../money";
+import { getWhopOfferSku } from "../providers/whop/catalog";
 import { germanSmallBusinessRevenueCode } from "./constants";
 import {
   paymentAccountingEvidence,
@@ -101,6 +102,7 @@ import {
   issueProviderDocument,
   ProviderDocumentIssuer,
 } from "./sale-document";
+import { ensureWhopOfferAccountingMappings } from "./whop-offer-mappings";
 
 type Offer = typeof paymentAccountingOffers.$inferSelect;
 type Evidence = typeof paymentAccountingEvidence.$inferSelect;
@@ -487,7 +489,7 @@ export class SalesAccountingRepository {
     }
     let companyId: string | undefined;
     if (evidence.sourceKind === "sale") {
-      const mappings = await db
+      let mappings = await db
         .select({
           companyId: paymentAccountingOffers.companyId,
           currency: paymentAccountingOffers.currency,
@@ -501,9 +503,48 @@ export class SalesAccountingRepository {
             eq(paymentAccountingOffers.offerId, evidence.offerId ?? ""),
           ),
         );
-      const exact = mappings.find(
+      let offerLookup:
+        | { productSku: string | null }
+        | { status: number; error: string }
+        | undefined;
+      let exact = mappings.find(
         ({ currency }) => currency === evidence.currency,
       );
+      if (
+        !exact &&
+        evidence.provider === PaymentProvider.WHOP &&
+        evidence.offerId
+      ) {
+        const lookup = await getWhopOfferSku(evidence.offerId);
+        const productSku = lookup.ok ? lookup.data : null;
+        offerLookup = lookup.ok
+          ? { productSku }
+          : { status: lookup.status, error: lookup.message };
+        if (productSku) {
+          await ensureWhopOfferAccountingMappings({
+            merchantId: evidence.merchantId,
+            offers: [{ offerId: evidence.offerId, productSku }],
+            logger,
+          });
+          mappings = await db
+            .select({
+              companyId: paymentAccountingOffers.companyId,
+              currency: paymentAccountingOffers.currency,
+              active: paymentAccountingOffers.active,
+            })
+            .from(paymentAccountingOffers)
+            .where(
+              and(
+                eq(paymentAccountingOffers.provider, evidence.provider),
+                eq(paymentAccountingOffers.merchantId, evidence.merchantId),
+                eq(paymentAccountingOffers.offerId, evidence.offerId),
+              ),
+            );
+          exact = mappings.find(
+            ({ currency }) => currency === evidence.currency,
+          );
+        }
+      }
       if (!exact?.active) {
         logger.warn(
           "Sale posting needs an active exact merchant offer mapping",
@@ -512,6 +553,7 @@ export class SalesAccountingRepository {
             offerId: evidence.offerId,
             currency: evidence.currency,
             exactMappingInactive: exact !== undefined,
+            ...(offerLookup && { offerLookup }),
             activeCurrencies: mappings
               .filter(({ active }) => active)
               .map(({ currency }) => currency)

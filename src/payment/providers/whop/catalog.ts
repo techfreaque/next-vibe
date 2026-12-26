@@ -323,6 +323,32 @@ export interface EnsuredWhopVariant {
 }
 
 /**
+ * Look up a single Whop variant by ID and derive its canonical catalog SKU from
+ * its metadata (`ubProductId`, `ubKey`). The SKU is null when the variant does
+ * not belong to this shop.
+ */
+export async function getWhopOfferSku(
+  offerId: string,
+): Promise<WhopResult<string | null>> {
+  const response = await whopRequest({
+    method: "GET",
+    path: `/variants/${encodeURIComponent(offerId)}`,
+    schema: whopVariantSchema,
+  });
+  if (!response.ok) {
+    return response;
+  }
+  return {
+    ok: true,
+    data: parseWhopVariantSku({
+      metadata: response.data.metadata,
+      billingType: response.data.billing_type,
+      billingPeriod: response.data.billing_period,
+    }),
+  };
+}
+
+/**
  * List every live non-archived shop variant in the Whop catalog (including
  * on-demand multi-quantity credit packs) with its canonical `catalog_products`
  * SKU so accounting offer mappings cover every live plan.

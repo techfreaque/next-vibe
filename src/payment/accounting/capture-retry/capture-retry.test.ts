@@ -426,6 +426,67 @@ describe("payment accounting capture retry rows", () => {
     });
   });
 
+  it("posts a given-up sale once its offer mapping exists, and leaves other given-up rows alone", async () => {
+    const waiting = event();
+    const unmatched = event();
+    const past = new Date("2026-12-20T12:00:00.000Z");
+    await db.insert(table).values(
+      [waiting, unmatched].map((delivery) => ({
+        provider: PaymentProvider.WHOP,
+        providerEventId: delivery.id,
+        eventType: delivery.type,
+        eventData: delivery.data,
+        stage: "post" as const,
+        status: "abandoned" as const,
+        lastOutcome:
+          delivery === waiting ? "missingMapping" : "unmatchedTransaction",
+        attempts: 12,
+        nextAttemptAt: past,
+      })),
+    );
+    await db.insert(paymentWebhooks).values({
+      providerEventId: waiting.id,
+      eventType: waiting.type,
+      processed: true,
+      data: JSON.stringify(waiting.data),
+    });
+    const enabled = vi
+      .spyOn(PaymentAccountingCaptureRepository, "captureEnabled")
+      .mockResolvedValue(true);
+    const attempt = vi
+      .spyOn(PaymentAccountingCaptureRepository, "attempt")
+      .mockResolvedValue({
+        kind: "posted",
+        evidenceId: crypto.randomUUID(),
+        status: "posted",
+      });
+    try {
+      const { t } = scopedTranslation.scopedT(defaultLocale);
+      const run = await PaymentAccountingCaptureRepository.run(
+        { limit: 200, dryRun: false },
+        createEndpointLogger(false, defaultLocale),
+        defaultLocale,
+        t,
+        new Date(past.getTime() + MINUTE),
+      );
+      expect(run.success).toBe(true);
+    } finally {
+      attempt.mockRestore();
+      enabled.mockRestore();
+      await db
+        .delete(paymentWebhooks)
+        .where(eq(paymentWebhooks.providerEventId, waiting.id));
+    }
+    expect((await rows(waiting.id))[0]).toMatchObject({
+      status: "done",
+      lastOutcome: "posted",
+    });
+    expect((await rows(unmatched.id))[0]).toMatchObject({
+      status: "abandoned",
+      attempts: 12,
+    });
+  });
+
   it("stores nothing for a delivery that posted at once or books no money", async () => {
     const posted = event();
     await PaymentAccountingCaptureRepository.recordDelivery(

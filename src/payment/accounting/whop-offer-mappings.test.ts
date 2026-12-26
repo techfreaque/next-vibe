@@ -247,4 +247,69 @@ describe("Whop multi-currency accounting offer mappings", () => {
     expect(rerunEnsure.inserted).toBe(0);
     expect(rerunBackfill.inserted).toBe(0);
   });
+
+  it("maps the first Whop sale of a SKU to the accounts all mappings share", async () => {
+    const [product] = await db
+      .insert(catalogProducts)
+      .values({
+        companyId,
+        ownerUserId: owner.user.id,
+        name: "Yearly Pro fixture",
+        sku: `${ProductIds.SUBSCRIPTION_PRO}-yearly`,
+        type: ProductType.DIGITAL,
+        currency: "EUR",
+        defaultTaxRate: 0,
+      })
+      .returning({ id: catalogProducts.id });
+    const [shared] = await db
+      .select()
+      .from(paymentAccountingOffers)
+      .where(eq(paymentAccountingOffers.offerId, usdOnlyOffer));
+    if (!product || !shared) {
+      expect.unreachable("fixture rows missing");
+      return;
+    }
+    const sync = (
+      offerId: string,
+    ): ReturnType<typeof ensureWhopOfferAccountingMappings> =>
+      ensureWhopOfferAccountingMappings({
+        merchantId,
+        offers: [
+          { offerId, productSku: `${ProductIds.SUBSCRIPTION_PRO}-yearly` },
+        ],
+        logger,
+      });
+    const firstSale = `plan_pro_year_${key}`;
+    expect(await sync(firstSale)).toEqual({
+      inserted: CurrenciesArr.length,
+      missingTemplates: [],
+    });
+    const rows = await db
+      .select()
+      .from(paymentAccountingOffers)
+      .where(eq(paymentAccountingOffers.offerId, firstSale));
+    for (const row of rows) {
+      expect(row.productId).toBe(product.id);
+      expect(row.receivableAccountId).toBe(shared.receivableAccountId);
+      expect(row.clearingAccountId).toBe(shared.clearingAccountId);
+      expect(row.considerationAccountId).toBe(shared.considerationAccountId);
+    }
+
+    // Mappings that disagree on an account are an accountant's decision.
+    await db
+      .delete(paymentAccountingOffers)
+      .where(eq(paymentAccountingOffers.offerId, firstSale));
+    await db
+      .update(paymentAccountingOffers)
+      .set({ clearingAccountId: shared.receivableAccountId })
+      .where(eq(paymentAccountingOffers.id, shared.id));
+    expect(await sync(firstSale)).toEqual({
+      inserted: 0,
+      missingTemplates: [`${ProductIds.SUBSCRIPTION_PRO}-yearly`],
+    });
+    await db
+      .update(paymentAccountingOffers)
+      .set({ clearingAccountId: shared.clearingAccountId })
+      .where(eq(paymentAccountingOffers.id, shared.id));
+  });
 });

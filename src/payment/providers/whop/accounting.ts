@@ -136,10 +136,17 @@ export async function readWhopPostSaleFees(scope: {
     : undefined;
 }
 
-/** Confirm the Whop account lost the stated amount and never received a reversal. */
+/**
+ * What the Whop account lost to a dispute, unless it was reversed. The ledger
+ * is kept in the currency of the sale while the card network disputes the
+ * amount the cardholder was billed (prod 2026-12-23: a 20.00 USD sale disputed
+ * as 25.81 SGD), so the stated amount is compared only in the same currency.
+ */
 export async function verifyWhopDisputeDebit(
   dispute: WhopDisputeScope,
-): Promise<boolean> {
+  saleCurrency: WhopSaleScope["currency"],
+  providerEventId?: string,
+): Promise<{ currency: WhopSaleScope["currency"]; minor: number } | undefined> {
   const result = await whopRequest({
     method: "GET",
     path: "/financial_activity",
@@ -152,8 +159,22 @@ export async function verifyWhopDisputeDebit(
       limit: "25",
     },
   });
+  const reject = (reason: string): undefined => {
+    createEndpointLogger(false, defaultLocale).warn(
+      "Whop dispute ledger did not corroborate the lost dispute",
+      {
+        reason,
+        occurrenceEvidence: {
+          status: result.ok ? undefined : result.status,
+          remoteRequestId: result.remoteRequestId,
+          providerEventId,
+        },
+      },
+    );
+    return undefined;
+  };
   if (!result.ok) {
-    return false;
+    return reject("lookupFailed");
   }
   const lines = result.data.data.filter(
     (line) =>
@@ -165,14 +186,27 @@ export async function verifyWhopDisputeDebit(
     ({ line_type }) => line_type === "payment_dispute",
   );
   const [debit] = debits;
-  return (
-    !!debit &&
-    debits.length === 1 &&
-    !lines.some(({ line_type }) => line_type === "payment_dispute_reversal") &&
-    debit.currency.code.toUpperCase() === dispute.currency &&
-    ledgerMinor(debit) === -dispute.grossMinor &&
-    new Date(debit.posted_at) <= dispute.closedAt
-  );
+  if (!debit || debits.length !== 1) {
+    return reject(debit ? "severalDebits" : "debitMissing");
+  }
+  if (lines.some(({ line_type }) => line_type === "payment_dispute_reversal")) {
+    return reject("debitReversed");
+  }
+  if (debit.currency.code.toUpperCase() !== saleCurrency) {
+    return reject("debitCurrencyIsNotTheSaleCurrency");
+  }
+  const minor = ledgerMinor(debit);
+  if (
+    minor === undefined ||
+    minor >= 0 ||
+    (dispute.currency === saleCurrency && minor !== -dispute.grossMinor)
+  ) {
+    return reject("debitAmountMismatch");
+  }
+  if (new Date(debit.posted_at) > dispute.closedAt) {
+    return reject("debitAfterClosing");
+  }
+  return { currency: saleCurrency, minor: -minor };
 }
 
 /** Reconcile sale-time credits and debits in a complete account snapshot. */
