@@ -430,21 +430,22 @@ export function withChunkLoadRetry(
         evidence.webpackRetryStartedAtMs = record.retryStartedAt;
         const visibilityAtRetry = environment.getLastVisibilityChangeAt?.();
         const connectivityAtRetry = environment.getConnectivityEpoch?.();
-        // webpack computes the script URL synchronously inside ensureChunk,
-        // so the busting query applies to exactly this one download.
-        const restoreUrl =
+        const bypassCache =
           isGatewayChunkFailure(diagnostics) ||
-          isCachedMissingScript(diagnostics)
-            ? bustNextLoad?.(key)
-            : undefined;
-        let retryLoad: Promise<void>;
-        try {
-          retryLoad = ensureChunk(chunkId);
-        } finally {
-          restoreUrl?.();
-        }
+          isCachedMissingScript(diagnostics);
+        const downloadAgain = (): Promise<void> => {
+          // A suspended retry did not replace the bad cache entry. Keep
+          // bypassing it when the existing recovery resumes. webpack reads
+          // the URL synchronously, so this applies to this download alone.
+          const restoreUrl = bypassCache ? bustNextLoad?.(key) : undefined;
+          try {
+            return ensureChunk(chunkId);
+          } finally {
+            restoreUrl?.();
+          }
+        };
         let attempts = 1;
-        const retry = retryLoad.catch(async (retryError: Error) => {
+        const retry = downloadAgain().catch(async (retryError: Error) => {
           // A retry that starts in the foreground can still be cut by a tab
           // switch. A suspended browser can deliver the rejection after the
           // page is visible again, so also check for a transition in flight.
@@ -466,7 +467,7 @@ export function withChunkLoadRetry(
             await environment.waitForReachable(Date.now());
             await waitUntilReady(environment);
             attempts = 2;
-            return ensureChunk(chunkId);
+            return downloadAgain();
           }
           if (
             (environment.isReady() && !browserInterruptedRetry) ||
@@ -477,7 +478,7 @@ export function withChunkLoadRetry(
           }
           await waitUntilReady(environment);
           attempts = 2;
-          return ensureChunk(chunkId);
+          return downloadAgain();
         });
         return retry.then(
           () => {

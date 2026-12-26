@@ -484,6 +484,58 @@ describe("chunk load retry", () => {
     }
   });
 
+  it("keeps bypassing the bad cache after the first fresh download is interrupted", async () => {
+    const first = chunkError("missing");
+    const interrupted = chunkError("error");
+    const timings = spyOn(diagnostics, "chunkLoadDiagnostics").mockImplementation(
+      (message) =>
+        message === first.message
+          ? {
+              chunkUrl: CHUNK_PATH,
+              chunkFailKind: "missing",
+              resourceOrigin: "same-origin",
+              resourceTimingInitiator: "script",
+              resourceTimingCandidateCount: 1,
+              responseStatus: 200,
+              deliveryType: "cache",
+            }
+          : { chunkUrl: CHUNK_PATH, chunkFailKind: "error" },
+    );
+    try {
+      let connectivityEpoch = 0;
+      const urls: string[] = [];
+      const runtime: WebpackChunkRuntime = {
+        u: () => CHUNK_PATH,
+        e: (chunkId) => {
+          urls.push(runtime.u?.(chunkId) ?? "");
+          if (urls.length === 1) {
+            return Promise.reject(first);
+          }
+          if (urls.length === 2) {
+            connectivityEpoch += 1;
+            return Promise.reject(interrupted);
+          }
+          return Promise.resolve();
+        },
+      };
+      installChunkLoadRetry(runtime, {
+        ...readyEnvironment(),
+        getConnectivityEpoch: () => connectivityEpoch,
+      });
+
+      await expect(runtime.e(111787)).resolves.toBeUndefined();
+      expect(urls).toEqual([
+        CHUNK_PATH,
+        expect.stringContaining("?vibe-retry="),
+        expect.stringContaining("?vibe-retry="),
+      ]);
+      expect(runtime.u?.(111787)).toBe(CHUNK_PATH);
+      expect(await chunkRetryFor(CHUNK_PATH)?.settlement).toBe(true);
+    } finally {
+      timings.mockRestore();
+    }
+  });
+
   it("retries a partially received edge script that missed registration during suspension", async () => {
     const timings = spyOn(diagnostics, "chunkLoadDiagnostics").mockReturnValue({
       chunkUrl: CHUNK_PATH,
