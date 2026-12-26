@@ -233,8 +233,9 @@ describe("useEndpointSubscription resync replays missed side effects", () => {
     queryClient.setQueryData([CACHE_KEY], response("idle"));
     const stopObserving = observer.subscribe(() => undefined);
     try {
-      store.setAborting(THREAD_ID, true);
+      // Send, then stop: a new pending turn clears an older stop state.
       store.setPending(THREAD_ID, true);
+      store.setAborting(THREAD_ID, true);
 
       // The failed fetch leaves an idle response from before the run.
       await resync();
