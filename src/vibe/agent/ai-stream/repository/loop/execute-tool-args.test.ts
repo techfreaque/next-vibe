@@ -4,6 +4,7 @@ import { MusicGenModelId } from "next-vibe/agent/music-generation/models";
 import { ModelSelectionType } from "next-vibe/agent/skills/enum";
 import { VIDEO_AUDIO_MUX_ALIAS } from "next-vibe/agent/video-audio-mux/constants";
 import { VideoGenModelId } from "next-vibe/agent/video-generation/models";
+import { DefaultFolderId } from "next-vibe/core/execution-context";
 
 import {
   describeExecuteToolInputEncoding,
@@ -50,6 +51,25 @@ describe("describeToolArgShape", () => {
 });
 
 describe("normalizeExecuteToolArgs", () => {
+  it("uses the registered Background root for each ai-run alias", () => {
+    for (const toolName of ["ai-run", "run-ai", "agent-run"]) {
+      const input = {
+        prompt: "Review the fixture",
+        skill: "fixture",
+        rootFolderId: "background",
+      };
+      expect(normalizeExecuteToolArgs({ toolName, input })).toEqual({
+        toolName,
+        input: { ...input, rootFolderId: DefaultFolderId.BACKGROUND },
+      });
+      expect(renameToolFieldAliases(toolName, Object.keys(input), input))
+        .toMatchObject({ rootFolderId: DefaultFolderId.BACKGROUND });
+    }
+    const unrelated = { rootFolderId: "background" };
+    expect(renameToolFieldAliases("chat-threads", null, unrelated))
+      .toEqual(unrelated);
+  });
+
   it("uses the supplied video URL in the mux tool's source field", () => {
     const videoUrl = "https://example.test/clip.mp4";
     const audioUrl = "https://example.test/track.mp3";

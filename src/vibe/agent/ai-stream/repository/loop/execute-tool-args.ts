@@ -1554,6 +1554,14 @@ export function renameToolFieldAliases(
   }
   const folderId = result["folderId"];
   if (
+    [AI_RUN_ALIAS, "run-ai", "agent-run"].includes(toolName) &&
+    (schemaFields === null || schemaFields.includes("rootFolderId")) &&
+    result["rootFolderId"] === "background"
+  ) {
+    // The catalog's Background label refers to this existing root.
+    result = { ...result, rootFolderId: DefaultFolderId.BACKGROUND };
+  }
+  if (
     toolName === CHAT_THREADS_ALIAS &&
     (schemaFields === null ||
       (schemaFields.includes("rootFolderId") &&
