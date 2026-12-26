@@ -324,6 +324,19 @@ export function unknownToolFields(
   const innerTarget = value["toolName"];
   const innerInput = value["input"] ?? null;
   if (
+    properties &&
+    ["path", "content", "createParents"].every((field) =>
+      Object.hasOwn(properties, field),
+    ) &&
+    schema.required?.includes("path") &&
+    typeof value["content"] === "string" &&
+    !Object.hasOwn(value, "path")
+  ) {
+    return [
+      `${path}.path: Supply the full destination path in the same call as content. Use ${CORTEX_SEARCH_ALIAS} to find an existing file when its location is unclear. For a new file, use the requested destination or ask for it if it is missing.`,
+    ];
+  }
+  if (
     path === "input" &&
     typeof innerTarget === "string" &&
     isRecord(innerInput) &&

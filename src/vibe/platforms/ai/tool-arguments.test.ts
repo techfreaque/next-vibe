@@ -467,9 +467,9 @@ describe("model tool arguments", () => {
 
     expect(
       await modelTargetIssues("cortex-write", { content: "" }, signed),
-    ).toEqual([
-      'input.path: required. Send every field in one call: {"toolName":"cortex-write","input":{"content":...,"path":...}}',
-    ]);
+    ).toContainEqual(
+      expect.stringContaining("input.path: Supply the full destination path"),
+    );
     expect(
       await modelTargetIssues(
         "cortex-edit",
@@ -729,6 +729,21 @@ describe("model tool arguments", () => {
     expect(issue).toContain(
       "This tool takes its fields at the top level. To run cortex-write, call that tool directly",
     );
+  });
+
+  it("requires a destination before a Cortex Write with content can run", () => {
+    const schema = toolInputToJsonSchema(z.object({
+      path: z.string(),
+      content: z.string(),
+      createParents: z.boolean().optional(),
+    }));
+    const content = "Fixture text";
+    for (const path of ["arguments", "input"]) {
+      expect(unknownToolFields(schema, { content }, path)).toContainEqual(
+        expect.stringContaining(`${path}.path: Supply the full destination path`),
+      );
+      expect(unknownToolFields(schema, { path: "/documents/fixture.md", content }, path)).toEqual([]);
+    }
   });
 
   it("places the file path and text together in a wrapped Cortex Write call", () => {
