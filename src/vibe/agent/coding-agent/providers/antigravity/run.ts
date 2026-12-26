@@ -58,6 +58,11 @@ const acpIncomingSchema = z.object({
 
 const sessionOpenedSchema = z.object({
   sessionId: z.string(),
+  models: z
+    .object({
+      availableModels: z.array(z.object({ modelId: z.string() })).optional(),
+    })
+    .optional(),
 });
 
 const sessionCapsSchema = z.object({
@@ -407,6 +412,7 @@ export class AntigravityRun {
   private sawToolSinceText = false;
   private needsResponseHeading = false;
   private stderr = "";
+  private availableModelIds: string[] = [];
   private error: string | undefined;
   private interrupted = false;
   private ended = false;
@@ -654,6 +660,9 @@ export class AntigravityRun {
           await this.rpcRequest("session/new", sessionParams, openTimeout),
         );
         this.threadId = opened.sessionId;
+        this.availableModelIds = (opened.models?.availableModels ?? []).map(
+          (model) => model.modelId,
+        );
         reconnectMode = "new";
       }
 
@@ -669,11 +678,23 @@ export class AntigravityRun {
       this.onThread(this.threadId);
       this.emit(this.mapper.session(this.threadId));
 
+      const requestedModel = this.input.model ?? DEFAULT_ANTIGRAVITY_MODEL;
+      if (
+        this.availableModelIds.length > 0 &&
+        !this.availableModelIds.includes(requestedModel)
+      ) {
+        await Promise.reject(
+          new AgentError(
+            "unavailable",
+            `Antigravity does not offer model "${requestedModel}" any more. Available: ${this.availableModelIds.join(", ")}.`,
+          ),
+        );
+      }
       await this.rpcRequest(
         "session/set_model",
         {
           sessionId: this.threadId,
-          modelId: this.input.model ?? DEFAULT_ANTIGRAVITY_MODEL,
+          modelId: requestedModel,
         },
         this.options.sandboxed ? undefined : CONFIG_TIMEOUT_MS,
       );
@@ -716,6 +737,8 @@ export class AntigravityRun {
         return Promise.reject(error);
       }
       if (error instanceof AgentError) {
+        this.error ??= error.message;
+        this.end("failed", error.message);
         await this.close();
         return Promise.reject(error);
       }
@@ -731,6 +754,10 @@ export class AntigravityRun {
         await this.close();
         return Promise.reject(mismatch);
       }
+      // Record the real reason first: closing the child makes it exit 0, and
+      // that exit must not become the generic "exited before the turn completed".
+      this.error ??= raw;
+      this.end("failed", this.formatDiagnostic(raw));
       await this.close();
       const hint =
         this.input.resume && !this.threadId

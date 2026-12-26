@@ -16,6 +16,7 @@ import type {
   JwtPrivatePayloadType,
 } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { httpFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { isCliPlatform, type Platform } from "next-vibe/platforms/platforms";
 import { z } from "zod";
@@ -583,7 +584,7 @@ export async function runNativeCodingAgent(params: {
       status === AgentStatus.FAILED
         ? result.success
           ? streamTranslation.scopedT(locale).t("errors.noResponse")
-          : result.message
+          : withProviderReason(result)
         : undefined;
     const errorType = !result.success ? result.errorType : undefined;
     const errorCode = errorType
@@ -628,4 +629,22 @@ export async function runNativeCodingAgent(params: {
     process.removeListener("SIGTERM", stop);
     control?.close();
   }
+}
+
+/**
+ * The localized stream message hides why the provider failed ("The AI response
+ * failed to complete"). A coding agent's orchestrator needs the upstream reason
+ * (unknown model, auth expiry, quota), so append the recorded provider error.
+ */
+function withProviderReason(result: ErrorResponseType): string {
+  const evidence = httpFailureSource(result)?.evidence;
+  const reason =
+    typeof evidence === "object" &&
+    evidence !== null &&
+    "providerError" in evidence
+      ? evidence.providerError
+      : undefined;
+  return typeof reason === "string" && reason.trim()
+    ? `${result.message}: ${reason.trim()}`
+    : result.message;
 }

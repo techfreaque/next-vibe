@@ -167,6 +167,7 @@ export async function shapeRunResult(params: {
         contentFiltered,
         providerFailure: providerFailure ?? null,
         providerErrorKey: providerErrorKey ?? null,
+        providerError,
         threadId,
       },
     );

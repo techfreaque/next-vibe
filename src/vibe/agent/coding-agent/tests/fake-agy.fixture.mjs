@@ -411,7 +411,18 @@ createInterface({ input: process.stdin }).on("line", (raw) => {
       mcpServers = params?.mcpServers ?? [];
       sessionId = `agy-session-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
       resumed = false;
-      reply({ sessionId });
+      reply({
+        sessionId,
+        ...(process.env.AGY_FIXTURE_MODELS
+          ? {
+              models: {
+                availableModels: process.env.AGY_FIXTURE_MODELS.split(",").map(
+                  (modelId) => ({ modelId }),
+                ),
+              },
+            }
+          : {}),
+      });
       break;
     case "session/fork":
       if (params?.sessionId === undefined) {

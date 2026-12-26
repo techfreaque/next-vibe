@@ -197,6 +197,19 @@ describe(
       }
     });
 
+    it("names the unavailable model instead of a generic exit", async () => {
+      process.env.AGY_FIXTURE_MODELS = "gemini-helium-high,gemini-4-hydrogen-high";
+      try {
+        const { run } = fixture({ prompt: "hello", model: "gemini-4-neon-high" });
+        await assert.rejects(run.start(), /does not offer model "gemini-4-neon-high"[\s\S]*gemini-helium-high/);
+        const result = await run.result();
+        assert.equal(result.status, "failed");
+        assert.match(result.error ?? "", /does not offer model "gemini-4-neon-high"/);
+      } finally {
+        delete process.env.AGY_FIXTURE_MODELS;
+      }
+    });
+
     it("resumes a saved session and applies model and effort config", async () => {
       const { probeFile, run, threads } = fixture({
         prompt: "continue work",
