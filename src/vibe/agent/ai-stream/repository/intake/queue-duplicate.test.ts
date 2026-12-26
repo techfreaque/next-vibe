@@ -37,10 +37,14 @@ describe("runAutoQueueBranch duplicate send", () => {
   const storedId = crypto.randomUUID();
   const freshId = crypto.randomUUID();
 
-  const sendData = (userMessageId: string) => ({
+  const sendData = (
+    userMessageId: string,
+    operation: "send" | "retry" | "edit" = "send",
+  ) => ({
     ...definitions.POST.requestSchema.parse(
       definitions.POST.examples.requests?.default,
     ),
+    operation,
     threadId,
     rootFolderId: DefaultFolderId.PRIVATE,
     userMessageId,
@@ -65,9 +69,12 @@ describe("runAutoQueueBranch duplicate send", () => {
     await db.delete(chatThreads).where(eq(chatThreads.id, threadId));
   });
 
-  const run = (userMessageId: string) =>
+  const run = (
+    userMessageId: string,
+    operation: "send" | "retry" | "edit" = "send",
+  ) =>
     runAutoQueueBranch({
-      data: sendData(userMessageId),
+      data: sendData(userMessageId, operation),
       user: caller,
       userId: undefined,
       t,
@@ -87,6 +94,14 @@ describe("runAutoQueueBranch duplicate send", () => {
       .where(eq(chatMessages.threadId, threadId));
     expect(rows).toHaveLength(1);
   });
+
+  for (const operation of ["retry", "edit"] as const) {
+    it(`answers a copy of a stored ${operation} as accepted and lets a new one through`, async () => {
+      const copy = await run(storedId, operation);
+      expect(copy?.success).toBe(true);
+      expect(await run(freshId, operation)).toBeNull();
+    });
+  }
 
   it("lets the queue processor's dequeued message through to the normal stream path", async () => {
     // The dequeued row is stored by design. Answering it as a duplicate

@@ -38,6 +38,7 @@ import { sttLanguageSchema } from "../../../shared/speech-language";
 import { buildFavoriteConfig } from "../../../skills/favorites/repository";
 import { DEFAULT_CHAT_MODEL_ID } from "../../constants";
 import { persistBackgroundQueuedMessage } from "../../run/scheduling/queue";
+import { storesUserMessage } from "../../stream/constants";
 import type {
   AiStreamPostRequestOutput,
   AiStreamPostResponseOutput,
@@ -257,7 +258,7 @@ export async function runAutoQueueBranch(params: {
   // Fast reject the non-queue shape before the DB read.
   if (
     !(
-      data.operation === "send" &&
+      storesUserMessage(data.operation) &&
       data.threadId &&
       data.userMessageId &&
       data.rootFolderId !== DefaultFolderId.INCOGNITO
@@ -266,8 +267,8 @@ export async function runAutoQueueBranch(params: {
     return null;
   }
 
-  // The browser sends a send again with the same userMessageId when the first
-  // upload died on the wire and the admission proof found nothing. If the
+  // The browser sends a message (new, regenerated or edited) again with the
+  // same userMessageId when the first upload died on the wire and the admission proof found nothing. If the
   // first copy did arrive late, its message and run already exist: answer the
   // copy as accepted instead of starting a second run.
   // A dequeued message is stored by design (processNextQueuedMessage), so its
@@ -298,6 +299,12 @@ export async function runAutoQueueBranch(params: {
       messageId: data.userMessageId,
       responseThreadId: data.threadId,
     });
+  }
+
+  // Only a plain send joins a running stream's queue; a regenerated or edited
+  // message starts its own branch on the normal path.
+  if (data.operation !== "send") {
+    return null;
   }
 
   // A stream is live iff the DB says so (streaming/waiting) — the cross-process

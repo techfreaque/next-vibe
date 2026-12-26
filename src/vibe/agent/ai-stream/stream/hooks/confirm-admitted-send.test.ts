@@ -57,7 +57,10 @@ describe("lost stream send admission proof", () => {
       ),
     ).toBe(false);
     expect(
-      canProveSendAdmission({ ...send, operation: "retry" }, notPending),
+      canProveSendAdmission(
+        { ...send, operation: "answer-as-ai" },
+        notPending,
+      ),
     ).toBe(false);
     expect(
       canProveSendAdmission({ ...send, userMessageId: null }, notPending),
@@ -154,6 +157,22 @@ describe("sendWithOneResend", () => {
     const { calls, result } = await run(send, false);
     expect(calls).toBe(2);
     expect(result.success).toBe(true);
+  });
+
+  it.each(["retry", "edit"] as const)(
+    "sends a lost %s once more under the same message id",
+    async (operation) => {
+      const { calls, result } = await run({ ...send, operation }, false);
+      expect(calls).toBe(2);
+      expect(result.success).toBe(true);
+      const stored = await run({ ...send, operation }, true);
+      expect(stored.calls).toBe(1);
+    },
+  );
+
+  it("never sends an AI answer again: the server cannot recognise its copy", async () => {
+    const { calls } = await run({ ...send, operation: "answer-as-ai" }, false);
+    expect(calls).toBe(1);
   });
 
   it("never sends a third time", async () => {

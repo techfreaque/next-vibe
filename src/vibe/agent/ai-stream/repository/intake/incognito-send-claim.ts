@@ -20,7 +20,10 @@ import {
   realtimeRedisKv,
   type SharedExpiryStore,
 } from "../../../../realtime/shared-expiry-store";
-import { INCOGNITO_SEND_CLAIM_TTL_MS } from "../../stream/constants";
+import {
+  INCOGNITO_SEND_CLAIM_TTL_MS,
+  storesUserMessage,
+} from "../../stream/constants";
 
 const KEY_PREFIX = "ai-stream:incognito-send:";
 
@@ -60,7 +63,7 @@ export async function isDuplicateIncognitoSend(
   store: SendClaimStore = defaultStore,
 ): Promise<boolean> {
   if (
-    data.operation !== "send" ||
+    !storesUserMessage(data.operation) ||
     data.rootFolderId !== DefaultFolderId.INCOGNITO ||
     !data.threadId ||
     !data.userMessageId

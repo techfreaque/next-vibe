@@ -12,6 +12,8 @@ import {
   recordSendAnswer,
 } from "next-vibe/realtime/server/request-receipts";
 
+import { storesUserMessage } from "./constants";
+
 /**
  * A chat send refused with a 4xx (out of credits, consent, validation) whose
  * answer the browser lost on the wire (prod MC8EMYt1tqiS9GYk 12-19: 402 sent
@@ -34,7 +36,7 @@ export async function rememberSendRefusal<T>(
 ): Promise<void> {
   if (
     result.success ||
-    data.operation !== "send" ||
+    !storesUserMessage(data.operation) ||
     !data.userMessageId ||
     result.errorType.errorCode < 400 ||
     result.errorType.errorCode >= 500

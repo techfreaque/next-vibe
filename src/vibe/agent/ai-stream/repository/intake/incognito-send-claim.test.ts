@@ -47,6 +47,18 @@ describe("isDuplicateIncognitoSend", () => {
     expect(await isDuplicateIncognitoSend(send, "u1", nodeB)).toBe(true);
   });
 
+  it("claims regenerated and edited messages, never an approval or AI answer", async () => {
+    const store = sharedRedis({ now: 0 });
+    for (const operation of ["retry", "edit"]) {
+      const data = { ...send, operation, userMessageId: operation };
+      expect(await isDuplicateIncognitoSend(data, "u1", store)).toBe(false);
+      expect(await isDuplicateIncognitoSend(data, "u1", store)).toBe(true);
+    }
+    const answer = { ...send, operation: "answer-as-ai" };
+    expect(await isDuplicateIncognitoSend(answer, "u1", store)).toBe(false);
+    expect(await isDuplicateIncognitoSend(answer, "u1", store)).toBe(false);
+  });
+
   it("keeps owners and messages apart", async () => {
     const store = sharedRedis({ now: 0 });
     expect(await isDuplicateIncognitoSend(send, "u1", store)).toBe(false);
@@ -64,14 +76,11 @@ describe("isDuplicateIncognitoSend", () => {
     expect(await isDuplicateIncognitoSend(send, "u1", store)).toBe(false);
   });
 
-  it("ignores stored-folder sends and non-send operations", async () => {
+  it("ignores stored-folder sends", async () => {
     const store = sharedRedis({ now: 0 });
     const stored = { ...send, rootFolderId: DefaultFolderId.PRIVATE };
     expect(await isDuplicateIncognitoSend(stored, "u1", store)).toBe(false);
     expect(await isDuplicateIncognitoSend(stored, "u1", store)).toBe(false);
-    const retry = { ...send, operation: "retry" };
-    expect(await isDuplicateIncognitoSend(retry, "u1", store)).toBe(false);
-    expect(await isDuplicateIncognitoSend(retry, "u1", store)).toBe(false);
   });
 
   it("falls back to this process without Redis", async () => {

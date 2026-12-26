@@ -66,7 +66,7 @@ describe("send refusal kept for a lost answer (prod MC8EMYt1tqiS9GYk)", () => {
     );
     await rememberSendRefusal(
       guest,
-      { operation: "retry", userMessageId: messageId },
+      { operation: "answer-as-ai", userMessageId: messageId },
       creditRefusal,
       store,
     );

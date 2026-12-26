@@ -36,13 +36,13 @@ import type { MessageGetResponseOutput } from "../../../chat/threads/[threadId]/
 import messageDefinition from "../../../chat/threads/[threadId]/messages/[messageId]/definition";
 import messagesDefinitions from "../../../chat/threads/[threadId]/messages/definition";
 import { getCachedMessages } from "../../../chat/threads/[threadId]/messages/hooks/update-messages";
-import { INCOGNITO_SEND_CLAIM_TTL_MS } from "../constants";
+import { INCOGNITO_SEND_CLAIM_TTL_MS, storesUserMessage } from "../constants";
 import type { AiStreamPostRequestOutput } from "../definition";
 import { scopedTranslation } from "../i18n";
 import { readAttachmentsForResend } from "./attachment-full-read";
 import { isBackingFileGone } from "./attachment-readability";
 
-/** One chat send across its lost first try and its single resend. */
+/** One chat message (new, regenerated or edited): lost first try and resend. */
 export interface SendAttempt {
   requestId?: string;
   lostResponseAdmitted?: boolean;
@@ -62,7 +62,7 @@ export function canProveSendAdmission(
   isThreadPendingCreate: (threadId: string) => boolean,
 ): boolean {
   return (
-    data.operation === "send" &&
+    storesUserMessage(data.operation) &&
     !!data.threadId &&
     !!data.userMessageId &&
     data.rootFolderId !== DefaultFolderId.INCOGNITO &&
@@ -120,7 +120,7 @@ export function isResendableNewThreadSend(
   isThreadPendingCreate: (threadId: string) => boolean,
 ): boolean {
   return (
-    data.operation === "send" &&
+    storesUserMessage(data.operation) &&
     !!data.threadId &&
     !!data.userMessageId &&
     data.rootFolderId !== DefaultFolderId.INCOGNITO &&
@@ -136,7 +136,7 @@ export function isResendableIncognitoSend(
   data: AiStreamPostRequestOutput,
 ): boolean {
   return (
-    data.operation === "send" &&
+    storesUserMessage(data.operation) &&
     !!data.threadId &&
     !!data.userMessageId &&
     data.rootFolderId === DefaultFolderId.INCOGNITO
@@ -149,7 +149,7 @@ function hasCachedAdmission(
   logger: EndpointLogger,
 ): boolean {
   return (
-    data.operation === "send" &&
+    storesUserMessage(data.operation) &&
     !!data.threadId &&
     !!data.userMessageId &&
     getCachedMessages(data.threadId, data.rootFolderId, logger).some(
@@ -310,7 +310,7 @@ async function resendOnce<
   // way: name it and let the user select it again instead. Files it reads
   // whole go out again as in-memory copies (readAttachmentsForResend).
   const resendFiles =
-    data.operation === "send" && data.attachments?.length
+    storesUserMessage(data.operation) && data.attachments?.length
       ? await readAttachmentsForResend(data.attachments)
       : null;
   if (
@@ -509,7 +509,7 @@ export async function confirmSendAdmitted({
   if (hasCachedAdmission(data, logger)) {
     return true;
   }
-  if (data.operation !== "send" || !threadId || !userMessageId) {
+  if (!storesUserMessage(data.operation) || !threadId || !userMessageId) {
     return false;
   }
   if (data.rootFolderId === DefaultFolderId.INCOGNITO) {
