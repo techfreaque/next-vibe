@@ -108,6 +108,7 @@ import type {
 import { encryptWhopAttemptMailEvidence } from "./providers/whop/attempt-evidence";
 import {
   PROVIDER_SUBSCRIPTION_STATE_EVENT,
+  WHOP_ISSUER_ALERT_EVENT,
   WHOP_PAYMENT_CANCELED_EVENT,
   WHOP_PAYMENT_HELD_EVENT,
   WHOP_PAYMENT_PENDING_EVENT,
@@ -914,6 +915,20 @@ export class PaymentRepository {
               errorType: ErrorResponseTypes.INTERNAL_ERROR,
               cause: reversal,
             });
+          }
+          break;
+        }
+        case WHOP_ISSUER_ALERT_EVENT: {
+          if (eventData.payment_intent) {
+            const { reviewWhopIssuerAlert } =
+              await import("./risk/issuer-flag");
+            await reviewWhopIssuerAlert(
+              {
+                providerPaymentId: eventData.payment_intent,
+                reason: eventData.reason ?? null,
+              },
+              logger,
+            );
           }
           break;
         }

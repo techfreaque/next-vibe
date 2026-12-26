@@ -189,6 +189,14 @@ export const whopDisputeSchema = z.object({
     .optional(),
 });
 
+/** `dispute_alert.created`: an issuer alert or early fraud warning. */
+export const whopDisputeAlertSchema = z.object({
+  id: z.string(),
+  payment_id: z.string(),
+  type: z.string().nullable().optional(),
+  reason: z.string().nullable().optional(),
+});
+
 export const whopCheckoutConfigurationSchema = z.object({
   id: z.string(),
   purchase_url: z.string(),

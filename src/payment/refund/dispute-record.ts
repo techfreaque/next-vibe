@@ -154,5 +154,16 @@ export async function recordProviderDispute(
       ],
     })
     .returning({ id: paymentDisputes.id });
-  return inserted ? "recorded" : "unchanged";
+  if (!inserted) {
+    return "unchanged";
+  }
+  if (input.status !== DisputeStatus.WON) {
+    // One flagged payment puts the buyer's other payments in question.
+    const { reviewIssuerFlag } = await import("../risk/issuer-flag");
+    await reviewIssuerFlag(
+      { transactionId: payment.id, reason: input.reason },
+      logger,
+    );
+  }
+  return "recorded";
 }

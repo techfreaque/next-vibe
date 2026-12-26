@@ -33,6 +33,7 @@ import type { WebhookData, WebhookEvent } from "../types";
 import {
   isWhopPaymentHeld,
   WHOP_DISPUTE_ALERT_REASON,
+  whopDisputeAlertSchema,
   whopDisputeSchema,
   type WhopMembership,
   whopMembershipSchema,
@@ -53,6 +54,9 @@ export const WHOP_PAYMENT_HELD_EVENT = "whop.payment.held";
 export const WHOP_HELD_EVENT_PREFIX = "whop_hold_";
 export const WHOP_PAYMENT_CANCELED_EVENT = "whop.payment.canceled";
 export const WHOP_PAYMENT_PENDING_EVENT = "whop.payment.pending";
+
+/** Whop reports a card issuer's alert or early fraud warning on a payment. */
+export const WHOP_ISSUER_ALERT_EVENT = "whop.issuer.alert";
 
 /** Internal event for a provider-side subscription state change. */
 export const PROVIDER_SUBSCRIPTION_STATE_EVENT = "provider.subscription.state";
@@ -569,6 +573,27 @@ function mapDispute(envelope: WhopEnvelope): WhopMapResult {
   };
 }
 
+function mapIssuerAlert(envelope: WhopEnvelope): WhopMapResult {
+  const parsed = whopDisputeAlertSchema.safeParse(envelope.data);
+  if (!parsed.success) {
+    return { kind: "ignored", reason: "dispute alert payload unreadable" };
+  }
+  const { id, payment_id: paymentId, reason, type } = parsed.data;
+  return {
+    kind: "event",
+    event: {
+      id: `whop_alert_${id}`,
+      type: WHOP_ISSUER_ALERT_EVENT,
+      data: {
+        id,
+        payment_intent: paymentId,
+        reason: reason ?? undefined,
+        status: type ?? undefined,
+      },
+    },
+  };
+}
+
 export function mapWhopWebhook(
   envelope: WhopEnvelope,
   related: WhopRelated,
@@ -590,6 +615,9 @@ export function mapWhopWebhook(
     envelope.type === "dispute.updated"
   ) {
     return mapDispute(envelope);
+  }
+  if (envelope.type === "dispute_alert.created") {
+    return mapIssuerAlert(envelope);
   }
   return { kind: "ignored", reason: `${envelope.type} not handled` };
 }
