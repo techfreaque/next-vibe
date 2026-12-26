@@ -218,6 +218,16 @@ export class RouteExecutionExecutor {
           ? null
           : getGluedSuffixAliasHint(trimmedToolName);
         const hasAngleBracket = /[<>]/.test(trimmedToolName);
+        const hasBrace = /[{}]/.test(trimmedToolName);
+        const hasWhitespace = /\s/.test(trimmedToolName);
+        const nameWithArguments =
+          hasBrace && hasWhitespace
+            ? /^[a-z][a-z0-9_-]*(?=\s+\{)/i.exec(trimmedToolName)?.[0]
+            : undefined;
+        const registeredNameBeforeArguments =
+          nameWithArguments && typeof getFullPath(nameWithArguments) === "string"
+            ? nameWithArguments
+            : undefined;
         // Retain catalog names only. A model may put its markup, a
         // placeholder or user text in the name, so the raw segments stay out.
         const angleBracketAliases = hasAngleBracket
@@ -245,10 +255,14 @@ export class RouteExecutionExecutor {
                     toolName: params.toolName,
                     suggestedTool: gluedAliasHint,
                   })
-                : tCatalog("errors.toolCatalogMiss", {
-                    toolName: params.toolName,
-                    toolHelp: TOOL_HELP_ALIAS,
-                  }),
+                : hasBrace && hasWhitespace
+                  ? tCatalog("errors.toolCatalogMissWithArguments", {
+                      toolHelp: TOOL_HELP_ALIAS,
+                    })
+                  : tCatalog("errors.toolCatalogMiss", {
+                      toolName: params.toolName,
+                      toolHelp: TOOL_HELP_ALIAS,
+                    }),
             errorType: ErrorResponseTypes.INVALID_REQUEST_ERROR,
           }),
           "handler-result",
@@ -266,10 +280,13 @@ export class RouteExecutionExecutor {
               .slice(0, 16),
             requestedToolLength: trimmedToolName.length,
             requestedToolHadOuterSpace: trimmedToolName !== params.toolName,
-            requestedToolHasWhitespace: /\s/.test(trimmedToolName),
+            requestedToolHasWhitespace: hasWhitespace,
             requestedToolHasNewline: /[\r\n]/.test(trimmedToolName),
             requestedToolStartsWithBrace: trimmedToolName.startsWith("{"),
-            requestedToolHasBrace: trimmedToolName.includes("{"),
+            requestedToolHasBrace: hasBrace,
+            ...(registeredNameBeforeArguments && {
+              registeredNameBeforeArguments,
+            }),
             requestedToolHasAngleBracket: hasAngleBracket,
             ...(angleBracketAliases && {
               angleBracketAliasCandidates: angleBracketAliases,

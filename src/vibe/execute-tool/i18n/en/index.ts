@@ -7,6 +7,8 @@ export const translations = {
   errors: {
     toolCatalogMiss:
       'Tool "{{toolName}}" was not found. Use {{toolHelp}} to find the registered tool name and try again.',
+    toolCatalogMissWithArguments:
+      "Put only the exact registered name in toolName. Put the arguments in input as a JSON object. Use {{toolHelp}} to find the name and fields if needed.",
     toolCatalogMissReadAlias:
       'Tool "{{toolName}}" was not found. The registered read tool is "{{suggestedTool}}".',
     toolCatalogMissGluedAlias:

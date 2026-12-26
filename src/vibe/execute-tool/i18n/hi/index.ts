@@ -9,6 +9,8 @@ export const translations: typeof enTranslations = {
   errors: {
     toolCatalogMiss:
       "“{{toolName}}” टूल नहीं मिला। पंजीकृत टूल का नाम ढूँढने के लिए {{toolHelp}} का इस्तेमाल करें और फिर से कोशिश करें।",
+    toolCatalogMissWithArguments:
+      "toolName में केवल पंजीकृत नाम ज्यों का त्यों दें। आर्ग्युमेंट input में JSON ऑब्जेक्ट के रूप में दें। ज़रूरत पड़ने पर नाम और फ़ील्ड देखने के लिए {{toolHelp}} चलाएँ।",
     toolCatalogMissReadAlias:
       "“{{toolName}}” टूल नहीं मिला। पढ़ने वाला पंजीकृत टूल “{{suggestedTool}}” है।",
     toolCatalogMissGluedAlias:

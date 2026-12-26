@@ -9,6 +9,8 @@ export const translations: typeof enTranslations = {
   errors: {
     toolCatalogMiss:
       "Alat “{{toolName}}” tidak ditemukan. Gunakan {{toolHelp}} untuk menemukan nama alat yang terdaftar, lalu coba lagi.",
+    toolCatalogMissWithArguments:
+      "Isi toolName hanya dengan nama terdaftar yang persis. Masukkan argumen sebagai objek JSON di input. Gunakan {{toolHelp}} jika perlu mencari nama dan kolomnya.",
     toolCatalogMissReadAlias:
       "Alat “{{toolName}}” tidak ditemukan. Alat baca yang terdaftar adalah “{{suggestedTool}}”.",
     toolCatalogMissGluedAlias:

@@ -9,6 +9,8 @@ export const translations: typeof enTranslations = {
   errors: {
     toolCatalogMiss:
       "Nástroj „{{toolName}}“ sa nenašiel. Použi {{toolHelp}} na vyhľadanie registrovaného názvu nástroja a skús to znova.",
+    toolCatalogMissWithArguments:
+      "Do toolName zadaj iba presný zaregistrovaný názov. Argumenty vlož do input ako objekt JSON. Názov a polia si v prípade potreby vyhľadaj pomocou {{toolHelp}}.",
     toolCatalogMissReadAlias:
       "Nástroj „{{toolName}}“ neexistuje. Registrovaný nástroj na čítanie je „{{suggestedTool}}“.",
     toolCatalogMissGluedAlias:

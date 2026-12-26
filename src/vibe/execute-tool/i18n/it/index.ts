@@ -9,6 +9,8 @@ export const translations: typeof enTranslations = {
   errors: {
     toolCatalogMiss:
       "Lo strumento «{{toolName}}» non è stato trovato. Usa {{toolHelp}} per trovare il nome registrato dello strumento e riprova.",
+    toolCatalogMissWithArguments:
+      "In toolName inserisci solo il nome registrato esatto. Passa gli argomenti come oggetto JSON in input. Usa {{toolHelp}} per trovare il nome e i campi se necessario.",
     toolCatalogMissReadAlias:
       "Lo strumento «{{toolName}}» non esiste. Lo strumento di lettura registrato è «{{suggestedTool}}».",
     toolCatalogMissGluedAlias:
