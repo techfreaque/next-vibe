@@ -115,6 +115,7 @@ export function SubscriptionReceipt({
       date: DEMO_DATE.toISOString(),
       snippet: translate(`hero.receipt.drafts.${key}.snippet`),
       unread: true,
+      answered: false,
     }));
     const inbox = mkDemoToolMsg<Inbox>({
       id: "receipt-inbox",
