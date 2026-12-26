@@ -63,6 +63,7 @@ const WEBSOCKET_FAILURE_MESSAGES = new Set([
   "[WS Client] Connection did not recover by the outage deadline",
   WS_PAGE_LEAVE_MESSAGE,
   "[WS Client] Fast reconnect attempts exhausted",
+  "[WS Client] Event stream race candidate failed before opening",
 ]);
 
 function extractTabId(

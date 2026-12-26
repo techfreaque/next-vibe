@@ -53,7 +53,10 @@ import {
   pageLifecycle,
   WAKE_SETTLE_MS,
 } from "../../logger/page-lifecycle";
-import { navigationTimingEvidence } from "../../logger/resource-diagnostics";
+import {
+  navigationTimingEvidence,
+  resourceTiming,
+} from "../../logger/resource-diagnostics";
 import { noteServerBuild } from "../../logger/stale-build";
 import type { EndpointLogger, LoggerMetadata } from "../../logger/types";
 import { mintRequestId } from "../../logger/with-log-context";
@@ -509,11 +512,16 @@ function raceEventStream(proof: EdgeResponse): void {
   const startedAt = Date.now();
   const requestId = mintRequestId();
   const firstDropRequestId = pendingDrop?.requestId ?? handshake.requestId;
+  const raceUrl = socketUrl(
+    "event-stream",
+    requestId,
+    null,
+    firstDropRequestId,
+  );
+  const startedAtMonotonic = performance.now();
   let socket: RealtimeSocket;
   try {
-    socket = factory(
-      socketUrl("event-stream", requestId, null, firstDropRequestId),
-    );
+    socket = factory(raceUrl);
   } catch (error) {
     logger.error("[WS Client] Could not start event stream race candidate", {
       requestId,
@@ -565,6 +573,7 @@ function raceEventStream(proof: EdgeResponse): void {
       return;
     }
     eventStreamRace = null;
+    const closedAt = Date.now();
     logger.error(
       "[WS Client] Event stream race candidate failed before opening",
       {
@@ -575,7 +584,17 @@ function raceEventStream(proof: EdgeResponse): void {
         edgeRequestId: proof.edgeRequestId,
         code: event.code,
         reason: event.reason.slice(0, 200),
-        elapsedMs: Date.now() - startedAt,
+        elapsedMs: closedAt - startedAt,
+        primaryReadyState: primary.readyState,
+        primaryErrorObserved: race.primaryErrorObserved,
+        onlineAtClose: isOnline(),
+        visibleAtClose: isTabVisible(),
+        fetchTimingCandidate: resourceTiming(raceUrl, startedAtMonotonic),
+        lifecycle:
+          pageLifecycle().lifecycleCause({
+            startedAt,
+            failedAt: closedAt,
+          })?.reason ?? null,
       },
     );
   });
@@ -853,6 +872,7 @@ const resyncAfterAck = new Map<string, RealtimeSocket | null>();
 /** Close details of the socket that started the current outage. */
 interface DropInfo {
   requestId: string;
+  transport: RealtimeTransport;
   closedAtMs: number;
   closeObservation: {
     source:
@@ -948,6 +968,7 @@ interface FailedRetry {
   startedAtMs: number;
   durationMs: number;
   closeCode: number;
+  closeReason: string;
   timedOut: boolean;
   visibleAtStart: boolean;
   onlineAtClose: boolean;
@@ -1355,7 +1376,11 @@ function dropEvidence(
   reportedAt: number,
   droppedAt: number,
 ): Record<string, LoggerMetadata> {
-  const { firstBackgroundRetryAt = null, ...observedDrop } = pendingDrop ?? {};
+  const {
+    firstBackgroundRetryAt = null,
+    transport = transportMode,
+    ...observedDrop
+  } = pendingDrop ?? {};
   return {
     ...observedDrop,
     firstBackgroundRetryDelayMs:
@@ -1411,7 +1436,7 @@ function dropEvidence(
     // fallback count got: prod uFAUD0NKlji0i3rS 12-19 (Windows Chrome,
     // HTTP reached both edges, three attempts reached neither) did not say
     // whether the third attempt was already the event stream.
-    transportMode,
+    transportMode: transport,
     wsFallbackFailedHandshakes: failedWsHandshakes,
     eventStreamAvailable: eventStreamFactory !== null,
     msSinceVisibilityChangeAtReport:
@@ -1636,7 +1661,7 @@ function reportDrop(
     !pendingDrop.sawOfflineDuringDrop &&
     dropReconnectCount === 0 &&
     failedHandshakesDuringDrop === 0 &&
-    ((transportMode === "event-stream" &&
+    ((pendingDrop.transport === "event-stream" &&
       (pendingDrop.reason === "event-stream-read-failed:TypeError" ||
         pendingDrop.reason === "event-stream-read-failed:AbortError")) ||
       (pendingDrop.wasClean && pendingDrop.code === 1001)) &&
@@ -3070,6 +3095,7 @@ function openSocket(
         startedAtMs: connectStartedAt,
         durationMs: lastFailedHandshakeMs,
         closeCode: event.code,
+        closeReason: event.reason.slice(0, 200),
         timedOut,
         visibleAtStart: handshakeVisibleAtStart,
         onlineAtClose,
@@ -3129,6 +3155,7 @@ function openSocket(
       updateDropVisibility();
       pendingDrop = {
         requestId,
+        transport,
         closedAtMs: closedAt,
         closeObservation,
         code: event.code,

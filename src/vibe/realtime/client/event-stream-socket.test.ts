@@ -226,4 +226,51 @@ describe("event stream mode", () => {
       }
     }
   });
+
+  it("distinguishes a rejected fetch, rejected opening body, and opening EOF", async () => {
+    const originalFetch = globalThis.fetch;
+    try {
+      const failures = [
+        {
+          reason: "event-stream-network:TypeError",
+          fetchResponse: () => Promise.reject(new TypeError("fetch failed")),
+        },
+        {
+          reason: "event-stream-no-open-read-failed:AbortError",
+          fetchResponse: () =>
+            Promise.resolve(
+              new Response(
+                new ReadableStream<Uint8Array>({
+                  start(controller) {
+                    controller.error(new DOMException("body lost", "AbortError"));
+                  },
+                }),
+                { headers: { "content-type": "text/event-stream" } },
+              ),
+            ),
+        },
+        {
+          reason: "event-stream-no-open",
+          fetchResponse: () =>
+            Promise.resolve(
+              new Response("", {
+                headers: { "content-type": "text/event-stream" },
+              }),
+            ),
+        },
+      ];
+      for (const { reason, fetchResponse } of failures) {
+        globalThis.fetch = Object.assign(fetchResponse, {
+          preconnect: originalFetch.preconnect,
+        });
+        const socket = new EventStreamSocket(URL_BASE);
+        const closed = new Promise<{ reason: string }>((resolve) =>
+          socket.addEventListener("close", resolve),
+        );
+        expect(await closed).toMatchObject({ code: 1006, reason, wasClean: false });
+      }
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
 });

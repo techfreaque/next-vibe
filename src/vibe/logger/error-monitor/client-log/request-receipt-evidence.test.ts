@@ -214,6 +214,32 @@ describe("requestReceiptEvidence", () => {
 });
 
 describe("websocketReceiptEvidence", () => {
+  test("joins the competing WebSocket upgrade for an event-stream race failure", async () => {
+    const store = storeWith({
+      [ID]: JSON.stringify({
+        outcome: "client-left-before-response",
+        elapsedMs: 200,
+        at: Date.now(),
+      }),
+      [`ws:${RETRY_ID}`]: JSON.stringify({
+        outcome: "websocket-upgrade-aborted",
+        elapsedMs: 205,
+        at: Date.now(),
+      }),
+    });
+    const evidence = await websocketReceiptEvidence(
+      [{ requestId: ID, upgradeRequestId: RETRY_ID }],
+      store,
+    );
+    expect(evidence?.["websocketServerReceipts"]).toEqual([
+      { serverReceipt: "none-recorded", serverReceiptRequestId: ID },
+      expect.objectContaining({
+        serverReceiptRequestId: RETRY_ID,
+        serverReceiptOutcome: "websocket-upgrade-aborted",
+      }),
+    ]);
+  });
+
   test("finds a reconnect attempt even when the previous socket ID is absent", async () => {
     const store = storeWith({
       [`ws:${RETRY_ID}`]: JSON.stringify({

@@ -219,8 +219,16 @@ export class EventStreamSocket implements RealtimeSocket {
         cache: "no-store",
         signal: this.abort.signal,
       });
-    } catch {
-      this.fail("event-stream-network");
+    } catch (error) {
+      this.fail(
+        `event-stream-network:${streamFailureName(
+          error instanceof Error ||
+            (typeof DOMException !== "undefined" &&
+              error instanceof DOMException)
+            ? error
+            : null,
+        )}`,
+      );
       return;
     }
     const contentType = response.headers.get("content-type") ?? "";
@@ -271,11 +279,12 @@ export class EventStreamSocket implements RealtimeSocket {
         return; // our own close() aborted the read
       }
       // On WebKit, a native DOMException can sit outside the Error prototype chain.
-      readFailure =
+      readFailure = streamFailureName(
         error instanceof Error ||
-        (typeof DOMException !== "undefined" && error instanceof DOMException)
-          ? error.name
-          : "non-error";
+          (typeof DOMException !== "undefined" && error instanceof DOMException)
+          ? error
+          : null,
+      );
     }
     if (this.state === CLOSING || this.state === CLOSED) {
       return;
@@ -290,7 +299,9 @@ export class EventStreamSocket implements RealtimeSocket {
     }
     this.fail(
       this.state !== OPEN
-        ? "event-stream-no-open"
+        ? readFailure === null
+          ? "event-stream-no-open"
+          : `event-stream-no-open-read-failed:${readFailure}`
         : readFailure === null
           ? "event-stream-ended"
           : `event-stream-read-failed:${readFailure}`,
@@ -351,6 +362,17 @@ export class EventStreamSocket implements RealtimeSocket {
     );
     this.emit("close", { code, reason, wasClean });
   }
+}
+
+/** Retain the exception class without putting a fetch URL or message in logs. */
+function streamFailureName(error: Error | DOMException | null): string {
+  const name = error?.name;
+  return name &&
+    /^(?:AbortError|NetworkError|SecurityError|TypeError)$/.test(name)
+    ? name
+    : error
+      ? "other-error"
+      : "non-error";
 }
 
 /** POST frames to a stream's sink; the HTTP status, or null on no answer. */

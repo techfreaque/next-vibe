@@ -190,6 +190,7 @@ export async function websocketReceiptEvidence(
       ...new Set(
         [
           entry["requestId"],
+          entry["upgradeRequestId"],
           lastFailed,
           pending,
           handshakeRequestId(entry["firstFailedRetry"]),
