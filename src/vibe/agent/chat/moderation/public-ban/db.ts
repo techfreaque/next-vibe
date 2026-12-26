@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  boolean,
   check,
   index,
   pgTable,
@@ -17,6 +18,10 @@ export const chatPublicBans = pgTable(
     // Keep the audit even if a target or moderator account is deleted.
     subjectId: uuid("subject_id").notNull(),
     accountIds: uuid("account_ids").array().notNull(),
+    // Also covers accounts that link to the subject after the ban.
+    includeLinkedAccounts: boolean("include_linked_accounts")
+      .default(false)
+      .notNull(),
     reason: text("reason", { enum: PublicBanReasonDB }).notNull(),
     note: text("note").notNull(),
     until: timestamp("until", { withTimezone: true }),

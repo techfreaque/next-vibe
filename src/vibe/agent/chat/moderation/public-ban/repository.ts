@@ -6,6 +6,7 @@ import {
   desc,
   eq,
   gt,
+  inArray,
   isNull,
   or,
   type SQL,
@@ -20,12 +21,17 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
-import { users } from "next-vibe/identity/user/db";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { userRoles, users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { isAgentPlatform, type Platform } from "next-vibe/platforms/platforms";
 
-import { readLinkedPoolAccountIds } from "@/credits/anti-farming/related-pool";
+import {
+  readLinkedPoolAccountIds,
+  readPoolLinkedAccountIds,
+} from "@/credits/anti-farming/related-pool";
 import { findAliasAccounts } from "@/user/public/signup/email-guard";
+import { normalizeEmailForUniqueness } from "@/user/public/signup/email-identity";
 
 import { chatPublicBans } from "./db";
 import type {
@@ -45,24 +51,89 @@ export class PublicBanRepository {
     );
   }
 
+  /**
+   * Active bans that reach this account only through its link to the banned
+   * one: a ban with linked accounts also covers accounts created later on the
+   * same inbox or in the same confirmed pool. Admins stay out, they moderate.
+   */
+  private static async linkedBanIds(
+    accountId: string,
+    bans: { id: string; subjectId: string; bannedAt: Date }[],
+  ): Promise<Set<string>> {
+    if (bans.length === 0) {
+      return new Set();
+    }
+    const [admin] = await db
+      .select({ id: userRoles.id })
+      .from(userRoles)
+      .where(
+        and(
+          eq(userRoles.userId, accountId),
+          eq(userRoles.role, UserPermissionRole.ADMIN),
+        ),
+      )
+      .limit(1);
+    if (admin) {
+      return new Set();
+    }
+    const subjectIds = [...new Set(bans.map(({ subjectId }) => subjectId))];
+    const accounts = await db
+      .select({ id: users.id, email: users.email })
+      .from(users)
+      .where(inArray(users.id, [accountId, ...subjectIds]));
+    const inbox = new Map(
+      accounts.map(({ id, email }) => [id, normalizeEmailForUniqueness(email)]),
+    );
+    const ownInbox = inbox.get(accountId);
+    const linked = new Set(
+      subjectIds.filter((id) => ownInbox && inbox.get(id) === ownInbox),
+    );
+    const since = new Date(
+      Math.min(...bans.map(({ bannedAt }) => bannedAt.getTime())),
+    );
+    for (const id of await readPoolLinkedAccountIds(
+      accountId,
+      subjectIds.filter((subjectId) => !linked.has(subjectId)),
+      since,
+    )) {
+      linked.add(id);
+    }
+    return new Set(
+      bans.filter(({ subjectId }) => linked.has(subjectId)).map(({ id }) => id),
+    );
+  }
+
   static async activeReason(
     accountId: string,
     logger: EndpointLogger,
     t: PublicBanT,
   ): Promise<ResponseType<typeof PublicBanReasonValue | null>> {
     try {
-      const [ban] = await db
-        .select({ reason: chatPublicBans.reason })
+      const bans = await db
+        .select({
+          id: chatPublicBans.id,
+          subjectId: chatPublicBans.subjectId,
+          accountIds: chatPublicBans.accountIds,
+          reason: chatPublicBans.reason,
+          bannedAt: chatPublicBans.bannedAt,
+        })
         .from(chatPublicBans)
         .where(
           and(
-            arrayContains(chatPublicBans.accountIds, [accountId]),
+            or(
+              arrayContains(chatPublicBans.accountIds, [accountId]),
+              eq(chatPublicBans.includeLinkedAccounts, true),
+            ),
             this.isActive(new Date()),
           ),
         )
-        .orderBy(desc(chatPublicBans.bannedAt), desc(chatPublicBans.id))
-        .limit(1);
-      return success(ban?.reason ?? null);
+        .orderBy(desc(chatPublicBans.bannedAt), desc(chatPublicBans.id));
+      const direct = bans.find((ban) => ban.accountIds.includes(accountId));
+      if (direct) {
+        return success(direct.reason);
+      }
+      const linked = await this.linkedBanIds(accountId, bans);
+      return success(bans.find(({ id }) => linked.has(id))?.reason ?? null);
     } catch (error) {
       return this.databaseFailure(
         error instanceof Error ? error : undefined,
@@ -78,10 +149,31 @@ export class PublicBanRepository {
     t: PublicBanT,
   ): Promise<ResponseType<PublicBanHistory>> {
     try {
+      const linked = await this.linkedBanIds(
+        accountId,
+        await db
+          .select({
+            id: chatPublicBans.id,
+            subjectId: chatPublicBans.subjectId,
+            bannedAt: chatPublicBans.bannedAt,
+          })
+          .from(chatPublicBans)
+          .where(
+            and(
+              eq(chatPublicBans.includeLinkedAccounts, true),
+              this.isActive(new Date()),
+            ),
+          ),
+      );
       const bans = await db
         .select()
         .from(chatPublicBans)
-        .where(arrayContains(chatPublicBans.accountIds, [accountId]))
+        .where(
+          or(
+            arrayContains(chatPublicBans.accountIds, [accountId]),
+            inArray(chatPublicBans.id, [...linked]),
+          ),
+        )
         .orderBy(desc(chatPublicBans.bannedAt), desc(chatPublicBans.id));
       const now = new Date();
       return success({
@@ -152,6 +244,10 @@ export class PublicBanRepository {
               eq(chatPublicBans.reason, data.reason),
               eq(chatPublicBans.note, data.note),
               eq(chatPublicBans.accountIds, targets),
+              eq(
+                chatPublicBans.includeLinkedAccounts,
+                data.includeLinkedAccounts === true,
+              ),
               data.until
                 ? eq(chatPublicBans.until, data.until)
                 : isNull(chatPublicBans.until),
@@ -168,6 +264,7 @@ export class PublicBanRepository {
           .values({
             subjectId: data.accountId,
             accountIds: targets,
+            includeLinkedAccounts: data.includeLinkedAccounts === true,
             reason: data.reason,
             note: data.note,
             until: data.until,

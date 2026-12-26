@@ -8,6 +8,7 @@ import {
   gt,
   gte,
   inArray,
+  like,
   lte,
   ne,
   notInArray,
@@ -15,6 +16,7 @@ import {
   type SQL,
   sql,
 } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { isPrivateAddress } from "next-vibe/core/utils/ssrf-guard";
 import { db } from "next-vibe/database";
@@ -1070,26 +1072,33 @@ export async function readRelatedFreeUsage(
       SELECT left(pool_key, 4) AS prefix, substring(pool_key FROM 6)::uuid AS id
       FROM ${freePoolClaims}
       WHERE ${memberFilter}
-    ), peer_leads AS (
+    ), peer_leads AS MATERIALIZED (
       SELECT related.lead_id FROM members
       CROSS JOIN LATERAL (${userPoolLeadIdsSql(sql`members.id`)}) related
       WHERE members.prefix = 'user'
-      UNION ALL
+      UNION
       (${peerGuestPoolWalletLeadIdsSql(sql`SELECT id FROM members WHERE prefix = 'lead'`)})
     )
-    SELECT coalesce(sum(${
-      since
-        ? sql`(${creditTransactions.metadata}->>'freeCreditsUsed')::numeric`
-        : monthlyFreeUsageCredits
-    }), 0)::float8 AS spent,
+    SELECT coalesce(sum(used.credits), 0)::float8 AS spent,
       ${carryover} AS carryover
-    FROM ${creditTransactions}
-    JOIN ${creditWallets} ON ${creditWallets.id} = ${creditTransactions.walletId}
-    WHERE ${since ? sql`${creditTransactions.createdAt} >= ${since}` : eq(creditTransactions.freePeriodId, pool.period)}
-      AND ${creditTransactions.type} = ${CreditTransactionType.USAGE}
-      AND ${hosting || since ? notSignupCarryover : sql`true`}
-      AND ${walletIds.length ? notInArray(creditWallets.id, walletIds) : sql`true`}
-      AND ${creditWallets.leadId} IN (SELECT lead_id FROM peer_leads)
+    FROM peer_leads
+    JOIN ${creditWallets} ON ${creditWallets.leadId} = peer_leads.lead_id
+    -- Few members ever spent. Reading their own rows by wallet index keeps
+    -- the cost with the pool instead of the whole ledger.
+    CROSS JOIN LATERAL (
+      SELECT sum(${
+        since
+          ? sql`(${creditTransactions.metadata}->>'freeCreditsUsed')::numeric`
+          : monthlyFreeUsageCredits
+      }) AS credits
+      FROM ${creditTransactions}
+      WHERE ${creditTransactions.walletId} = ${creditWallets.id}
+        AND ${since ? sql`${creditTransactions.createdAt} >= ${since}` : eq(creditTransactions.freePeriodId, pool.period)}
+        AND ${creditTransactions.type} = ${CreditTransactionType.USAGE}
+        AND ${hosting || since ? notSignupCarryover : sql`true`}
+      OFFSET 0
+    ) used
+    WHERE ${walletIds.length ? notInArray(creditWallets.id, walletIds) : sql`true`}
   `);
   const [holds] =
     includeHolds && peer
@@ -1161,4 +1170,57 @@ export async function readLinkedPoolAccountIds(
   return peers.flatMap((key) =>
     key.startsWith("USER_POOL:") ? [key.slice("USER_POOL:".length)] : [],
   );
+}
+
+/**
+ * Which of `candidateIds` shared a confirmed account pool with this user in
+ * any month since `since`. Pool links are recorded per month, so a later
+ * account can miss the current month's row of an account that went quiet.
+ */
+export async function readPoolLinkedAccountIds(
+  userId: string,
+  candidateIds: string[],
+  since: Date,
+  reader: Reader = db,
+): Promise<string[]> {
+  if (candidateIds.length === 0) {
+    return [];
+  }
+  const periods: string[] = [];
+  const now = new Date();
+  for (
+    let month = new Date(since.getFullYear(), since.getMonth(), 1);
+    month <= now;
+    month = new Date(month.getFullYear(), month.getMonth() + 1, 1)
+  ) {
+    periods.push(monthPeriod(month));
+  }
+  const own = alias(freePoolClaims, "own_claims");
+  const peer = alias(freePoolClaims, "peer_claims");
+  const rows = await reader
+    .selectDistinctOn([peer.poolKey], { key: peer.poolKey })
+    .from(own)
+    .innerJoin(
+      peer,
+      and(
+        eq(peer.kind, "related"),
+        eq(peer.period, own.period),
+        eq(peer.subnet, own.subnet),
+      ),
+    )
+    .where(
+      and(
+        eq(own.kind, "related"),
+        inArray(own.period, periods),
+        eq(own.poolKey, `user:${userId}`),
+        // Hosting providers and shared mail infrastructure group unrelated
+        // people (same rule as readLinkedPoolAccountIds).
+        like(own.subnet, "user:%"),
+        inArray(
+          peer.poolKey,
+          candidateIds.map((id) => `user:${id}`),
+        ),
+      ),
+    );
+  return rows.map(({ key }) => key.slice("user:".length));
 }

@@ -1,0 +1,1 @@
+ALTER TABLE "chat_public_bans" ADD COLUMN "include_linked_accounts" boolean DEFAULT false NOT NULL;
