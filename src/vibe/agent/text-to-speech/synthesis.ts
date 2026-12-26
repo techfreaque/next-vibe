@@ -72,6 +72,7 @@ import {
   isTtsAvailabilityRejection,
   type TtsFetchImpl,
   ttsProviderHttpFailureClass,
+  ttsProviderMessageForLog,
   type TtsProviderResult,
   unavailableTtsProvider,
 } from "./provider-retry";
@@ -1230,6 +1231,12 @@ export class TtsSynthesis {
           providerRequestId,
           providerEdgeRay,
           inputChars: text.length,
+          providerMessage: await ttsProviderMessageForLog(
+            label,
+            response,
+            errorText,
+            text,
+          ),
           ...fetchResult.httpFailure,
         },
       });
@@ -1444,7 +1451,15 @@ export class TtsSynthesis {
           rejection.providerErrorCode,
         ),
         status: response.status,
-        ttsRequestEvidence: rejection,
+        ttsRequestEvidence: {
+          ...rejection,
+          providerMessage: await ttsProviderMessageForLog(
+            edenLabel,
+            response,
+            errorText,
+            text,
+          ),
+        },
         model,
         attempts: fetchResult.attempts,
       });

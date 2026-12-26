@@ -25,6 +25,7 @@ import {
   parseRetryAfterMs,
   type TtsFetchImpl,
   ttsProviderHttpFailureClass,
+  ttsProviderMessageForLog,
 } from "./provider-retry";
 
 const { t } = scopedTranslation.scopedT(defaultLocale);
@@ -91,6 +92,31 @@ describe("TTS provider rejection diagnostics", () => {
       providerRequestId: "tts_fixture_1",
       providerEdgeRay: "fixture-FRA",
     });
+  });
+
+  it("logs the provider's reason but never the spoken text", async () => {
+    const log = (message: string, spokenText: string): Promise<string> =>
+      ttsProviderMessageForLog(
+        "OpenRouter",
+        new Response(null, { status: 400 }),
+        JSON.stringify({ error: { code: 400, message } }),
+        spokenText,
+      );
+    const spoken = "Good evening, this line belongs to one listener only.";
+    expect(await log("Voice matilda is not supported", spoken)).toBe(
+      "Voice matilda is not supported",
+    );
+    for (const message of [
+      `Invalid input: "${spoken}"`,
+      'Invalid input near "this LINE  belongs to"',
+    ]) {
+      expect(await log(message, spoken)).toBe(
+        "withheld: repeats the request text",
+      );
+    }
+    expect(await log('Cannot speak "hush"', "hush")).toBe(
+      "withheld: repeats the request text",
+    );
   });
 
   it("retains a valid code when a sibling field is malformed", async () => {

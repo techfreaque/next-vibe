@@ -201,6 +201,48 @@ export async function extractTtsProviderErrorMessage(
   return trimmed.slice(0, MAX_USER_ERROR_CHARS);
 }
 
+/** Shared text this long means the provider quoted what the user asked for. */
+const QUOTED_INPUT_CHARS = 12;
+
+function wordsOnly(value: string): string {
+  return value
+    .toLowerCase()
+    .replaceAll(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+}
+
+/**
+ * The provider's own words for a rejection, for the error log. A message that
+ * repeats part of the spoken text is withheld: that text is private (prod
+ * rFUuStWHZz4jjQgO 2026-12-24: a gateway 400 without code, type or field left
+ * no hint of its cause).
+ */
+export async function ttsProviderMessageForLog(
+  providerLabel: string,
+  response: Pick<Response, "headers" | "status">,
+  rawBody: string,
+  spokenText: string,
+): Promise<string> {
+  const message = await extractTtsProviderErrorMessage(
+    providerLabel,
+    response.status,
+    response.headers,
+    rawBody,
+  );
+  const haystack = wordsOnly(message);
+  const input = wordsOnly(spokenText);
+  if (input.length === 0) {
+    return message;
+  }
+  const width = Math.min(QUOTED_INPUT_CHARS, input.length);
+  for (let start = 0; start + width <= input.length; start++) {
+    if (haystack.includes(input.slice(start, start + width))) {
+      return "withheld: repeats the request text";
+    }
+  }
+  return message;
+}
+
 // Keep routing decisions independent of the localized error shown to the caller.
 type TtsProviderFailure = ErrorResponseType & { availabilityFailure?: true };
 export type TtsProviderResult<T> = SuccessResponseType<T> | TtsProviderFailure;
