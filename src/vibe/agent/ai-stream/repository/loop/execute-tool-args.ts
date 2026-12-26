@@ -74,6 +74,7 @@ import {
   SKILL_UPDATE_ALIAS,
 } from "next-vibe/agent/skills/constants";
 import { FAVORITE_UPDATE_ALIAS } from "next-vibe/agent/skills/favorites/constants";
+import { VIDEO_AUDIO_MUX_ALIAS } from "next-vibe/agent/video-audio-mux/constants";
 import { VIDEO_FRAME_ALIAS } from "next-vibe/agent/video-frame/constants";
 import { VIDEO_GEN_ALIAS } from "next-vibe/agent/video-generation/constants";
 import { VideoGenModelId } from "next-vibe/agent/video-generation/models";
@@ -1339,6 +1340,8 @@ const TOOL_FIELD_ALIASES: Readonly<
   [DESCRIBE_AUDIO_ALIAS]: { audioUrl: "fileUrl", url: "fileUrl" },
   // Frame extraction received the same source field used by video inspection.
   [VIDEO_FRAME_ALIAS]: { fileUrl: "videoUrl" },
+  // The mux audio field is audioUrl, but its source video is inputVideoUrl.
+  [VIDEO_AUDIO_MUX_ALIAS]: { videoUrl: "inputVideoUrl" },
   // deepseek-1214 named the favorite's id after the tool (prod 2026-12-19
   // dy3ChDxv: favorite-update { favoriteId, videoVisionModelSelection }).
   [FAVORITE_UPDATE_ALIAS]: {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { ImageGenModelId } from "next-vibe/agent/image-generation/models";
 import { MusicGenModelId } from "next-vibe/agent/music-generation/models";
+import { VIDEO_AUDIO_MUX_ALIAS } from "next-vibe/agent/video-audio-mux/constants";
 import { VideoGenModelId } from "next-vibe/agent/video-generation/models";
 
 import {
@@ -48,6 +49,20 @@ describe("describeToolArgShape", () => {
 });
 
 describe("normalizeExecuteToolArgs", () => {
+  it("uses the supplied video URL in the mux tool's source field", () => {
+    const videoUrl = "https://example.test/clip.mp4";
+    const audioUrl = "https://example.test/track.mp3";
+    const input = { videoUrl, audioUrl };
+    const fields = ["inputVideoUrl", "audioUrl"];
+    expect(normalizeExecuteToolArgs({ toolName: VIDEO_AUDIO_MUX_ALIAS, input }))
+      .toEqual({ toolName: VIDEO_AUDIO_MUX_ALIAS, input: { inputVideoUrl: videoUrl, audioUrl } });
+    expect(renameToolFieldAliases(VIDEO_AUDIO_MUX_ALIAS, fields, input))
+      .toEqual({ inputVideoUrl: videoUrl, audioUrl });
+    const conflicting = { ...input, inputVideoUrl: "https://example.test/other.mp4" };
+    expect(renameToolFieldAliases(VIDEO_AUDIO_MUX_ALIAS, fields, conflicting))
+      .toBe(conflicting);
+  });
+
   it("wraps run_code code sent as the plain-text input (prod 2026-12-19 msbEktNrJTEsqBY4)", () => {
     const script = "import math\nprint(math.sqrt(2))\n";
     expect(
