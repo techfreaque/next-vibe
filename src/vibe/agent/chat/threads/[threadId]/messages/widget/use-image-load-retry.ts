@@ -59,11 +59,23 @@ export function useImageLoadRetry(url: string | null): ImageLoadRetry {
     }
     let timer: ReturnType<typeof setTimeout> | null = null;
     const retryWhenReady = (): void => {
-      if (getVisibilityState() !== "visible" || !isOnline() || timer !== null) {
+      if (getVisibilityState() !== "visible" || !isOnline()) {
+        if (timer !== null) {
+          clearTimeout(timer);
+          timer = null;
+        }
+        return;
+      }
+      if (timer !== null) {
         return;
       }
       timer = setTimeout(() => {
         timer = null;
+        // A suspended page can run the timer before it delivers the queued
+        // visibility or connectivity event. Keep the retry for when it can run.
+        if (getVisibilityState() !== "visible" || !isOnline()) {
+          return;
+        }
         setState((prev) =>
           prev.url !== url || !prev.pending
             ? prev
@@ -82,12 +94,14 @@ export function useImageLoadRetry(url: string | null): ImageLoadRetry {
       retryWhenReady,
     );
     const removeOnline = addWindowListener("online", retryWhenReady);
+    const removeOffline = addWindowListener("offline", retryWhenReady);
     return (): void => {
       if (timer !== null) {
         clearTimeout(timer);
       }
       removeVisibility();
       removeOnline();
+      removeOffline();
     };
   }, [pending, url]);
 

@@ -16,11 +16,17 @@ function Probe({ url }: { url: string | null }): JSX.Element {
 
 it("reads a failed chat image once more before it counts as unavailable (prod W02o2NYy06N3aZDj)", async () => {
   const dom = new JSDOM("<!doctype html><body></body>");
+  let visibility = "visible";
+  let online = true;
   Object.defineProperty(dom.window.document, "visibilityState", {
     configurable: true,
-    value: "visible",
+    get: () => visibility,
   });
-  const globals = ["window", "document", "IS_REACT_ACT_ENVIRONMENT"];
+  Object.defineProperty(dom.window.navigator, "onLine", {
+    configurable: true,
+    get: () => online,
+  });
+  const globals = ["window", "document", "navigator", "IS_REACT_ACT_ENVIRONMENT"];
   const previous = globals.map(
     (key): [string, PropertyDescriptor | undefined] => [
       key,
@@ -35,6 +41,10 @@ it("reads a failed chat image once more before it counts as unavailable (prod W0
       setTimeout(resolve, ms);
     });
   try {
+    Object.defineProperty(globalThis, "navigator", {
+      configurable: true,
+      value: dom.window.navigator,
+    });
     Object.assign(globalThis, {
       window: dom.window,
       document: dom.window.document,
@@ -47,9 +57,27 @@ it("reads a failed chat image once more before it counts as unavailable (prod W0
     });
     const firstKey = latest?.key;
 
-    // First failure (tab just resumed): a retry, not the fallback.
+    // Hide the tab after the retry was scheduled. The timer must leave
+    // the retry pending even if visibilitychange has yet to reach the hook.
     await act(async () => latest?.onError());
     expect(latest?.failed).toBe(false);
+    visibility = "hidden";
+    await act(async () => wait(600));
+    expect(latest?.key).toBe(firstKey);
+
+    await act(async () => {
+      visibility = "visible";
+      dom.window.document.dispatchEvent(new dom.window.Event("visibilitychange"));
+      online = false;
+      dom.window.dispatchEvent(new dom.window.Event("offline"));
+    });
+    await act(async () => wait(600));
+    expect(latest?.key).toBe(firstKey);
+
+    await act(async () => {
+      online = true;
+      dom.window.dispatchEvent(new dom.window.Event("online"));
+    });
     await act(async () => wait(600));
     expect(latest?.key).not.toBe(firstKey);
     expect(latest?.failed).toBe(false);
