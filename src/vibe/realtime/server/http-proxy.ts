@@ -834,14 +834,13 @@ function finishUpstreamHeaders(r: UpstreamHeadersReport): void {
     );
     const upstreamRequestIdMatched =
       headers.get(REQUEST_ID_HEADER_NAME) === requestId;
-    logger.error("[Proxy] Upstream returned an HTTP failure", {
+    const occurrenceEvidence = {
       requestId,
       // The public ingress assigns this UUID and relays preserve it. Keep
       // the application request ID alongside it to join both failure logs.
       edgeRequestId: readEdgeRequestId(
         req.headers.get("x-vibe-edge-request-id") ?? undefined,
       ),
-      path: sanitizeRoutePath(url.pathname),
       method: req.method,
       status,
       transport: r.transport,
@@ -852,7 +851,6 @@ function finishUpstreamHeaders(r: UpstreamHeadersReport): void {
             ? "html-api-not-found"
             : "source-script-response",
       upstreamRequestIdMatched,
-      upstreamRequestIdPresent: headers.has(REQUEST_ID_HEADER_NAME),
       requestKind: r.isApi
         ? "api"
         : r.isSourceScript
@@ -862,7 +860,6 @@ function finishUpstreamHeaders(r: UpstreamHeadersReport): void {
             : req.headers.get("sec-fetch-dest") === "document"
               ? "document"
               : "other",
-      contentType: responseContentType,
       leadFailurePhase,
       leadDatabasePhase: leadFailurePhase
         ? leadDatabaseFailure?.phase
@@ -875,6 +872,13 @@ function finishUpstreamHeaders(r: UpstreamHeadersReport): void {
         : upstreamRequestIdMatched
           ? "correlated-upstream-response"
           : "uncorrelated-upstream-response",
+    };
+    logger.error("[Proxy] Upstream returned an HTTP failure", {
+      ...occurrenceEvidence,
+      occurrenceEvidence,
+      path: sanitizeRoutePath(url.pathname),
+      contentType: responseContentType,
+      upstreamRequestIdPresent: headers.has(REQUEST_ID_HEADER_NAME),
       elapsedMs: lastUpstreamOkAt - r.proxyStartMs,
       previousUpstreamResponseAgeMs:
         r.previousUpstreamResponseAt > 0

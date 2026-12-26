@@ -309,6 +309,12 @@ it("correlates framework API failures and preserves the upstream responses", asy
       failureKind: "server-status",
       upstreamRequestIdMatched: true,
       upstreamRequestIdPresent: true,
+      occurrenceEvidence: expect.objectContaining({
+        requestId: "fixture-request-error",
+        edgeRequestId,
+        status: 500,
+        upstreamFailureBoundary: "correlated-upstream-response",
+      }),
     }),
   );
   expect(error).toHaveBeenCalledWith(
@@ -342,6 +348,11 @@ it("correlates framework API failures and preserves the upstream responses", asy
       transport: "node-http",
       failureKind: "server-status",
       upstreamRequestIdPresent: true,
+      occurrenceEvidence: expect.objectContaining({
+        method: "POST",
+        transport: "node-http",
+        edgeRequestId: null,
+      }),
       upstreamRequestIdMatched: true,
     }),
   );
