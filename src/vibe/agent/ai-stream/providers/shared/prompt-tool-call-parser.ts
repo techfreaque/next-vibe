@@ -1756,7 +1756,10 @@ function parseNamePrefixedBody(
   ctx: ScanContext,
   body: string,
 ): ParsedToolCall[] | null {
-  const match = /^([\w.:-]+)\s*>?\s*([\s\S]*)$/.exec(body);
+  // T-236: GLM broke the name across a line (`execute-\ntool<arg_key>`). No tool
+  // name ends in a separator, so a trailing one means the name continues.
+  const joined = body.replace(/^([\w.:-]*[-_.:])\s+(?=\w)/, "$1");
+  const match = /^([\w.:-]+)\s*>?\s*([\s\S]*)$/.exec(joined);
   if (!match) {
     return null;
   }

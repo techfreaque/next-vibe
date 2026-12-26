@@ -185,6 +185,11 @@ describe("prompt tool-call formats", () => {
       [{ name: "web-search", arguments: { query: "x", maxResults: 5 } }],
     ],
     [
+      "GLM native call whose name wraps onto the next line (T-236, prod 2026-12-25)",
+      'Done.<tool_call>web-\nsearch<arg_key>query</arg_key><arg_value>x</arg_value></tool_call>',
+      [{ name: "web-search", arguments: { query: "x" } }],
+    ],
+    [
       "Llama <function=name>{...}</function>",
       'Done.<function=web-search>{"query": "x"}</function>',
       [{ name: "web-search", arguments: { query: "x" } }],
