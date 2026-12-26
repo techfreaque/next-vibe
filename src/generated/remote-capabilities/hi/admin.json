@@ -523109,6 +523109,58 @@
                                 },
                                 "type": "optional"
                               },
+                              "failedCardholderNames24h": {
+                                "def": {
+                                  "type": "optional",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "number",
+                                      "checks": [
+                                        {
+                                          "def": {
+                                            "type": "number",
+                                            "check": "number_format",
+                                            "abort": false,
+                                            "format": "safeint"
+                                          },
+                                          "type": "number",
+                                          "isFinite": true
+                                        },
+                                        {}
+                                      ]
+                                    },
+                                    "type": "number",
+                                    "isFinite": true
+                                  }
+                                },
+                                "type": "optional"
+                              },
+                              "failedDistinctCards24h": {
+                                "def": {
+                                  "type": "optional",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "number",
+                                      "checks": [
+                                        {
+                                          "def": {
+                                            "type": "number",
+                                            "check": "number_format",
+                                            "abort": false,
+                                            "format": "safeint"
+                                          },
+                                          "type": "number",
+                                          "isFinite": true
+                                        },
+                                        {}
+                                      ]
+                                    },
+                                    "type": "number",
+                                    "isFinite": true
+                                  }
+                                },
+                                "type": "optional"
+                              },
                               "cardholderNames24h": {
                                 "def": {
                                   "type": "optional",
@@ -524649,6 +524701,58 @@
                               "type": "optional"
                             },
                             "failedAttempts24h": {
+                              "def": {
+                                "type": "optional",
+                                "innerType": {
+                                  "def": {
+                                    "type": "number",
+                                    "checks": [
+                                      {
+                                        "def": {
+                                          "type": "number",
+                                          "check": "number_format",
+                                          "abort": false,
+                                          "format": "safeint"
+                                        },
+                                        "type": "number",
+                                        "isFinite": true
+                                      },
+                                      {}
+                                    ]
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              },
+                              "type": "optional"
+                            },
+                            "failedCardholderNames24h": {
+                              "def": {
+                                "type": "optional",
+                                "innerType": {
+                                  "def": {
+                                    "type": "number",
+                                    "checks": [
+                                      {
+                                        "def": {
+                                          "type": "number",
+                                          "check": "number_format",
+                                          "abort": false,
+                                          "format": "safeint"
+                                        },
+                                        "type": "number",
+                                        "isFinite": true
+                                      },
+                                      {}
+                                    ]
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              },
+                              "type": "optional"
+                            },
+                            "failedDistinctCards24h": {
                               "def": {
                                 "type": "optional",
                                 "innerType": {
