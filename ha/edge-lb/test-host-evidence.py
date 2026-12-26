@@ -28,6 +28,45 @@ host = load("host-evidence")
 
 
 class Evidence(unittest.TestCase):
+    def test_delivery_preserves_allowlisted_evidence_from_each_report_window(self):
+        windows = [
+            {"lastSeen": "2026-12-26T13:35:45Z", "reason": "renderer-deadline"},
+            {"lastSeen": "2026-12-26T13:36:45Z", "reason": "renderer-socket-error"},
+        ]
+        sent = []
+
+        def request(cfg, peer, path, body, cookie):
+            sent.append(json.loads(body))
+            return 200, {}
+
+        with patch.object(edge, "request", side_effect=request):
+            for window in windows:
+                report = {
+                    "message": "Caddy health or drain check returned HTTP 503",
+                    "level": "error",
+                    "metadata": [{
+                        "lastSeen": window["lastSeen"],
+                        "occurrences": 2,
+                        "reportedBy": "s1",
+                        "hostRuntimeReceipt": {
+                            "upstreamReadinessDetail": window["reason"],
+                            "notInHistory": "full diagnostic",
+                        },
+                    }],
+                }
+                self.assertTrue(edge.deliver({}, report, {"local": "lead_id=fixture"}, set()))
+                self.assertEqual(len(report["metadata"]), 1)
+
+        self.assertEqual([report["metadata"][1]["occurrenceEvidence"] for report in sent], [
+            {
+                "lastSeen": window["lastSeen"],
+                "occurrences": 2,
+                "reportedBy": "s1",
+                "upstreamReadinessDetail": window["reason"],
+            }
+            for window in windows
+        ])
+
     def test_drift_check_defers_only_while_a_routing_install_holds_its_lock(self):
         with tempfile.TemporaryDirectory() as tmp:
             env = {"HA_ROUTING_INSTALL_LOCK": str(Path(tmp) / "routing.lock")}
@@ -118,6 +157,39 @@ class Evidence(unittest.TestCase):
         self.assertEqual(edge.request_dispatch_fields({
             "edge_method": "private-method", "edge_request_outcome": "private-value",
         }), {})
+
+    def test_user_503_receipt_keeps_latest_request_id_past_sample_limit(self):
+        response = {
+            "logger": edge.FAILURE_LOGGER,
+            "edge": "s2",
+            "edge_phase": "local-first-selection",
+            "status": 503,
+        }
+        ids = [f"00000000-0000-4000-8000-{i:012d}" for i in range(edge.SAMPLE_IDS + 1)]
+        events = [
+            {**response, "ts": 1765639800 + i, "edge_ingress_request_id": request_id}
+            for i, request_id in enumerate(ids)
+        ]
+        proc = MagicMock(returncode=0, stdout="\n".join(map(json.dumps, events[::-1])), stderr="")
+        with tempfile.TemporaryDirectory() as tmp, patch.object(edge.subprocess, "run", return_value=proc):
+            reports, _, _, _ = edge.collect(
+                {"node": "s2", "caddy": "fixture", "zone_dir": tmp, "drain_dir": tmp},
+                "2026-01-03T08:00:00Z",
+            )
+        report, = reports
+        metadata, = report["metadata"]
+        self.assertEqual(metadata["occurrences"], len(ids))
+        self.assertEqual(metadata["hostRuntimeReceipt"]["latestEdgeRequestId"], ids[-1])
+
+        proc.stdout = "\n".join(map(json.dumps, events))
+        with tempfile.TemporaryDirectory() as tmp, patch.object(edge.subprocess, "run", return_value=proc):
+            reports, _, _, _ = edge.collect(
+                {"node": "s2", "caddy": "fixture", "zone_dir": tmp, "drain_dir": tmp},
+                "2026-01-03T08:00:00Z",
+            )
+        metadata, = reports[0]["metadata"]
+        self.assertEqual(metadata["edgeRequestIds"].split(","), ids[:-1])
+        self.assertEqual(metadata["hostRuntimeReceipt"]["latestEdgeRequestId"], ids[-1])
 
     def test_peer_admission_under_host_steal_joins_the_readiness_steal_group(self):
         base = {

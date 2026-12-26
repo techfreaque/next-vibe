@@ -60,6 +60,19 @@ FAILURE_LOGGER = "http.log.access.unbottled_failures"
 NOT_USER_PHASES = {"readiness", "drained-peer-admission"}
 NOT_USER_SURFACES = {"ha-admission-health"}
 RECEIPTED_METHODS = {"GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "CONNECT"}
+REPORT_OCCURRENCE_FIELDS = (
+    "reportedBy", "occurrences", "firstSeen", "lastSeen",
+    "edgeWindowStartedAt", "edgeWindowEndedAt", "edgePhase",
+    "edgeErrorClass", "upstreamReadiness",
+)
+RECEIPT_OCCURRENCE_FIELDS = (
+    "upstreamReadiness", "upstreamReadinessDetail", "rendererProbe",
+    "probeFailure", "probePhase", "probeStatus", "caddyCause",
+    "responsePhase", "incomingRequestCanceled", "downstreamWriterClosed",
+    "edgeHop", "edgeRequestId", "dockerCause", "causeAttribution",
+    "postgresApplication", "postgresSqlstate", "postgresDiagnostic",
+    "postgresColumnContext", "lastStealPct",
+)
 # 503s the app's own proxy chose and already counts as an operational outcome:
 # the anonymous-render cap answers a burst with its auto-retrying page
 # (`[Proxy] Anonymous page render over the network or node cap answered with
@@ -83,6 +96,7 @@ MAX_PENDING = 200
 SQLITE_BUSY_SECONDS = 60
 FIRST_RUN_LOOKBACK = datetime.timedelta(minutes=2)
 SAMPLE_IDS = 5
+REQUEST_ID = re.compile(r"[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}", re.I)
 ARCHIVE_DAYS = 30
 ARCHIVE_PREFIX = "edge-failures-"
 READINESS_DETAIL = re.compile(
@@ -308,16 +322,19 @@ def collect(
             lead_failures.setdefault(key, set()).add(phase)
         if route_kind:
             handoff_routes.setdefault(key, set()).add(route_kind)
+        rid = event.get("edge_ingress_request_id") or event.get("edge_request_id")
+        request_id = rid if isinstance(rid, str) and REQUEST_ID.fullmatch(rid) else None
         if ts >= last.get(key, ts):
             last[key] = ts
             latest_receipt = request_dispatch_fields(event)
             detail = readiness_detail(event)
             if detail:
                 latest_receipt["upstreamReadinessDetail"] = detail
+            if request_id:
+                latest_receipt["latestEdgeRequestId"] = request_id
             latest_receipts[key] = latest_receipt
-        rid = event.get("edge_ingress_request_id") or event.get("edge_request_id")
-        if isinstance(rid, str) and len(samples.setdefault(key, [])) < SAMPLE_IDS:
-            samples[key].append(rid)
+        if request_id and len(samples.setdefault(key, [])) < SAMPLE_IDS:
+            samples[key].append(request_id)
     drain = drain_state(cfg)
     reports = []
     for key, count in counts.items():
@@ -389,7 +406,23 @@ def request(cfg, peer, path, body=None, cookie=None):
         return 0, {}
 
 
+def report_with_occurrence_evidence(report):
+    """Keep the received host report window when a newer window updates the group."""
+    metadata = report.get("metadata")
+    if not metadata:
+        return report
+    header = metadata[0]
+    timestamp = header.get("lastSeen") or header.get("edgeWindowEndedAt")
+    if not timestamp:
+        return report
+    receipt = header.get("hostRuntimeReceipt", {})
+    evidence = {key: header[key] for key in REPORT_OCCURRENCE_FIELDS if key in header}
+    evidence.update({key: receipt[key] for key in RECEIPT_OCCURRENCE_FIELDS if key in receipt})
+    return {**report, "metadata": [*metadata, {"occurrenceEvidence": evidence}]}
+
+
 def deliver(cfg, report, cookies, unavailable):
+    report = report_with_occurrence_evidence(report)
     for target in ("local", "peer"):
         peer = target == "peer"
         if target in unavailable or (peer and not (cfg["domain"] and cfg["peer"])):
