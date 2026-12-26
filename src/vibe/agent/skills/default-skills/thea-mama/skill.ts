@@ -106,6 +106,7 @@ export const theaMamaSkill: Skill = {
 
   pinnedTools: [
     tool(HEALTH_ALIAS),
+    tool(AI_RUN_ALIAS),
     tool(CORTEX_WRITE_ALIAS),
     tool(CORTEX_TREE_ALIAS),
   ],

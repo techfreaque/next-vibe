@@ -44,6 +44,23 @@ const workspacePins: Partial<Record<string, SkillToolConfigItem[]>> = {
   "thea-mama": [tool(CORTEX_WRITE_ALIAS), tool(CORTEX_TREE_ALIAS)],
 };
 
+describe("default skill execution tools", () => {
+  // T-228/T-230: pinned tools are what the model sees; a whitelisted-only
+  // Run Code or AI-Run is invisible and the model tells the user it is missing.
+  for (const skill of [...DEFAULT_SKILLS, ...COMPANION_SKILLS]) {
+    it(`${skill.id} pins every whitelisted run-code and ai-run`, () => {
+      if (!skill.pinnedTools) {
+        return;
+      }
+      const pinned = new Set(skill.pinnedTools.map((item) => item.toolId));
+      const missing = (skill.availableTools ?? [])
+        .map((item) => item.toolId)
+        .filter((id) => /^(run_code|run-code|ai-run)$/.test(id) && !pinned.has(id));
+      expect(missing).toEqual([]);
+    });
+  }
+});
+
 describe("default skill Cortex tools", () => {
   it("keeps report, editing and directory permissions distinct", () => {
     const publish = [CORTEX_LIST_ALIAS, CORTEX_READ_ALIAS, CORTEX_WRITE_ALIAS];

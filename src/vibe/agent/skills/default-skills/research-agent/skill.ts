@@ -3,8 +3,10 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
 import { DEFAULT_CHAT_MODEL_ID } from "../../../ai-stream/constants";
 import { ChatModelId } from "../../../ai-stream/models";
+import { AI_RUN_ALIAS } from "../../../ai-stream/run/constants";
 import { CORTEX_DELETE_ALIAS } from "../../../cortex/constants";
 import { FETCH_URL_SHORT_ALIAS } from "../../../fetch-url-content/constants";
+import { RUN_CODE_ALIAS } from "../../../run-code/constants";
 import { WEB_SEARCH_ALIAS } from "../../../web-search/constants";
 import type { Skill } from "../../config";
 import { tool } from "../../constants";
@@ -40,6 +42,9 @@ export const researchAgentSkill: Skill = {
     tool(WEB_SEARCH_ALIAS),
     tool(FETCH_URL_SHORT_ALIAS),
     tool(TOOL_HELP_ALIAS),
+    // T-230: file processing and sub-agent runs need these listed, not hidden.
+    tool(RUN_CODE_ALIAS),
+    tool(AI_RUN_ALIAS),
     ...workspaceTools("edit"),
     tool(CORTEX_DELETE_ALIAS, true),
   ],
@@ -48,6 +53,8 @@ export const researchAgentSkill: Skill = {
 **Your core tools:**
 - \`web-search\` - search the web (leave the engine unset unless a hint fits; set diverse for contested topics)
 - \`fetch-url\` - read any URL and extract content as markdown
+- \`run-code\` - process files and data in a sandbox
+- \`ai-run\` - hand a sub-task to another agent
 - Memories - store findings for future sessions
 - \`tool-help\` - discover additional tools (browser automation, etc.)
 
