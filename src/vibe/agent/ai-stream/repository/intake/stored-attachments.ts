@@ -29,10 +29,7 @@ import {
   buildStorageFilePath,
   parseStorageFileRef,
 } from "../../../chat/storage/storage-url";
-import {
-  hasLinkedStorageFileLead,
-  isStorageFileOwner,
-} from "../../../chat/storage/url-utils";
+import { mayReadStorageFile } from "../../../chat/storage/url-utils";
 import { maxPreUploadBytes } from "../../../chat/uploads/constants";
 import type { AiStreamT } from "../../stream/i18n";
 import type { StoredAttachment } from "./attachment-upload";
@@ -59,10 +56,7 @@ export async function storedAttachmentRefusal(params: {
   if (metadata.filename !== ref.filename) {
     return "metadata-missing";
   }
-  if (
-    !isStorageFileOwner(metadata, user) &&
-    !(await hasLinkedStorageFileLead(metadata.leadId, user))
-  ) {
+  if (!(await mayReadStorageFile(metadata, user))) {
     return "not-owner";
   }
   if (

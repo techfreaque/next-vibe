@@ -1,5 +1,6 @@
 import { afterEach, beforeAll, beforeEach, expect, it, mock } from "bun:test";
 
+import { DefaultFolderId } from "../../../core/execution-context";
 import type { EndpointLogger } from "../../../logger/types";
 import type { ChatMessage } from "../db";
 import { ChatMessageRole } from "../enum";
@@ -383,4 +384,91 @@ it("keeps the newer copy of a message both stores hold", async () => {
   await storage.saveMessage(fresh, logger);
   stored.set("incognito_messages", legacyBlob([stale]));
   expect((await storage.getMessagesForThread("t1", logger)).map((row) => row.content)).toEqual(["fresh"]);
+});
+
+const PASS_A = "a".repeat(64);
+const PASS_B = "b".repeat(64);
+
+async function newChat(): Promise<string> {
+  const chat = await storage.createIncognitoThread(
+    "chat",
+    DefaultFolderId.INCOGNITO,
+    null,
+    crypto.randomUUID(),
+    logger,
+  );
+  return chat.id;
+}
+
+/** Open the chat; returns the passes each request to the server carried. */
+async function openChat(
+  threadId: string,
+  leadId: string,
+  issued: string[] | null,
+): Promise<string[][]> {
+  const sent: string[][] = [];
+  await storage.openStoredChat(threadId, leadId, logger, async (passes) => {
+    sent.push(passes);
+    return issued;
+  });
+  // A first pass is fetched behind the chat.
+  await Bun.sleep(5);
+  return sent;
+}
+
+it("asks for a chat's pass once and presents it to each new guest id", async () => {
+  const chat = await newChat();
+  const first = crypto.randomUUID();
+  const second = crypto.randomUUID();
+  expect(await openChat(chat, first, [PASS_A])).toEqual([[]]);
+  expect(await openChat(chat, first, [PASS_A])).toEqual([]);
+
+  // A failed request is sent again on the next opening.
+  expect(await openChat(chat, second, null)).toEqual([[PASS_A]]);
+  expect(await openChat(chat, second, [PASS_A, PASS_B])).toEqual([[PASS_A]]);
+  expect(await openChat(chat, second, null)).toEqual([]);
+  expect(await openChat(chat, crypto.randomUUID(), null)).toEqual([
+    [PASS_A, PASS_B],
+  ]);
+
+  // A guest id signs its holder in: never written next to the chat.
+  const saved = stored.get("incognito_chat_passes") ?? "";
+  expect(saved).toContain(PASS_B);
+  expect(saved).not.toContain(first);
+  expect(saved).not.toContain(second);
+});
+
+it("shows a chat at once and waits only for another guest id's media", async () => {
+  const chat = await newChat();
+  let answer = (_passes: string[] | null): void => undefined;
+  const request = (): Promise<string[] | null> =>
+    new Promise((resolve) => {
+      answer = resolve;
+    });
+  await storage.openStoredChat(chat, crypto.randomUUID(), logger, request);
+  answer([PASS_A]);
+  await Bun.sleep(5);
+
+  let shown = false;
+  const opening = storage
+    .openStoredChat(chat, crypto.randomUUID(), logger, request)
+    .then(() => {
+      shown = true;
+      return undefined;
+    });
+  await Bun.sleep(5);
+  expect(shown).toBe(false);
+  answer([PASS_A, PASS_B]);
+  await opening;
+  expect(shown).toBe(true);
+});
+
+it("keeps no pass for a chat this browser does not hold", async () => {
+  expect(
+    await openChat(crypto.randomUUID(), crypto.randomUUID(), [PASS_A]),
+  ).toEqual([]);
+  const chat = await newChat();
+  await openChat(chat, crypto.randomUUID(), [PASS_A]);
+  await storage.deleteThread(chat, logger);
+  expect(stored.get("incognito_chat_passes")).toBe("{}");
 });

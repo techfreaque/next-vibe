@@ -8,25 +8,31 @@ import "server-only";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
+  ErrorResponseTypes,
+  fail,
   type ResponseType,
   success,
 } from "next-vibe/core/route/response.schema";
+import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { incognitoVideoFilePrefix } from "../../../../video-generation/incognito-video-file";
-import { getStorageAdapter } from "../../../storage";
+import { type FileMetadata, getStorageAdapter } from "../../../storage";
+import { openIncognitoChat } from "../../../storage/chat-pass";
 import { signChatFileUrl } from "../../../storage/signed-file-url";
 import {
   buildStorageFilePath,
   isStorageThreadUuid,
   parseStorageFileRef,
 } from "../../../storage/storage-url";
+import { mayReadStorageFile } from "../../../storage/url-utils";
 import { ChatFileRepository } from "../[threadId]/[filename]/repository";
 import type {
   SignedChatFileUrlsRequestOutput,
   SignedChatFileUrlsResponseOutput,
 } from "./definition";
+import { scopedTranslation } from "./i18n";
 
 function classifyUnsignedReason(denialCode: string): string {
   switch (denialCode) {
@@ -58,6 +64,21 @@ export class SignedChatFileUrlsRepository {
   ): Promise<ResponseType<SignedChatFileUrlsResponseOutput>> {
     const urls: SignedChatFileUrlsResponseOutput["urls"] = [];
     const missingReasons: Record<string, number> = {};
+    let chatPasses: string[] | undefined;
+    // Opens the chat first, so every file check in and after this request agrees.
+    if (data.openIncognitoChat) {
+      const { threadId, passes } = data.openIncognitoChat;
+      try {
+        chatPasses = await openIncognitoChat(threadId, passes, user);
+      } catch (error) {
+        logger.error("Incognito chat could not be opened", parseError(error));
+        const { t } = scopedTranslation.scopedT(locale);
+        return fail({
+          message: t("post.errors.server.title"),
+          errorType: ErrorResponseTypes.INTERNAL_ERROR,
+        });
+      }
+    }
     for (const path of new Set(data.paths)) {
       const ref = parseStorageFileRef(path);
       if (!ref || !isStorageThreadUuid(ref.threadId)) {
@@ -90,6 +111,7 @@ export class SignedChatFileUrlsRepository {
     if (!recovery) {
       return success({
         urls,
+        ...(chatPasses ? { chatPasses } : {}),
         ...(hasMissingReasons ? { missingReasons } : {}),
       });
     }
@@ -106,13 +128,18 @@ export class SignedChatFileUrlsRepository {
       const files = await storage.listFilesByThread(recovery.threadId, {
         fileIdPrefix,
       });
-      const video = files.find(
-        (file) =>
-          file.leadId === user.leadId &&
+      let video: FileMetadata | undefined;
+      for (const file of files) {
+        if (
           !file.uploadedBy &&
           file.messageId === messageId &&
-          file.mimeType.startsWith("video/"),
-      );
+          file.mimeType.startsWith("video/") &&
+          (await mayReadStorageFile(file, user))
+        ) {
+          video = file;
+          break;
+        }
+      }
       const stat = video
         ? await storage.getFileStat(recovery.threadId, video.filename)
         : null;
@@ -126,6 +153,7 @@ export class SignedChatFileUrlsRepository {
     return success({
       urls,
       recoveredVideos,
+      ...(chatPasses ? { chatPasses } : {}),
       ...(hasMissingReasons ? { missingReasons } : {}),
     });
   }

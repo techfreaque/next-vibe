@@ -23,6 +23,7 @@ import { ThreadStreamingState } from "../../../enum";
 import {
   createIncognitoMessage,
   getMessagesForThread,
+  openStoredChat,
 } from "../../../incognito/storage";
 import signedUrls, {
   MAX_INCOGNITO_VIDEO_RECOVERY_MESSAGES,
@@ -57,6 +58,20 @@ export class ChatMessagesRepositoryClient {
   ): Promise<ResponseType<MessageListResponseOutput>> {
     const { t } = scopedTranslation.scopedT(locale);
     try {
+      if (user && z.uuid().safeParse(threadId).success) {
+        // Text and media open together, also under a new guest id.
+        await openStoredChat(threadId, user.leadId, logger, async (passes) => {
+          const result = await apiClient.mutate(
+            signedUrls.POST,
+            logger,
+            user,
+            { paths: [], openIncognitoChat: { threadId, passes } },
+            undefined,
+            locale,
+          );
+          return result.success ? (result.data.chatPasses ?? null) : null;
+        });
+      }
       const messages = await getMessagesForThread(
         threadId,
         logger,

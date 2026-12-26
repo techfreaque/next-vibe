@@ -18,10 +18,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { getStorageAdapter } from "../chat/storage/index";
 import { parseStorageFileRef } from "../chat/storage/storage-url";
-import {
-  hasLinkedStorageFileLead,
-  isStorageFileOwner,
-} from "../chat/storage/url-utils";
+import { mayReadStorageFile } from "../chat/storage/url-utils";
 
 export interface OwnStorageFile {
   bytes: Uint8Array;
@@ -51,13 +48,7 @@ export async function readOwnStorageFile(params: {
   const metadata = await getStorageAdapter()
     .getFileMetadata(fileId, ref.threadId)
     .catch(() => null);
-  if (
-    !metadata ||
-    !(
-      isStorageFileOwner(metadata, user) ||
-      (await hasLinkedStorageFileLead(metadata.leadId, user))
-    )
-  ) {
+  if (!metadata || !(await mayReadStorageFile(metadata, user))) {
     return null;
   }
   const { ChatFileRepository } =

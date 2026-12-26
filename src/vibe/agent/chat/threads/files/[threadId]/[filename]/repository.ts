@@ -48,6 +48,7 @@ import {
   PCM_PLAYBACK_FORMAT,
   PCM_PLAYBACK_PARAM,
 } from "../../../../storage/audio-playback-url";
+import { mayOpenGuestFile } from "../../../../storage/chat-pass";
 import {
   attachmentDisposition,
   DOWNLOAD_NAME_PARAM,
@@ -80,7 +81,6 @@ import {
 } from "../../../../storage/thread-orphan-sweep/references";
 import { isThreadNamespaceCandidate } from "../../../../storage/thread-orphan-sweep/selection";
 import {
-  hasLinkedStorageFileLead,
   isSinglePathSegment,
   isStorageFileOwner,
 } from "../../../../storage/url-utils";
@@ -993,11 +993,17 @@ export class ChatFileRepository {
           !fileMetadata.mimeType.includes("svg");
         const directOwner =
           isPublicSkillAvatar || isStorageFileOwner(fileMetadata, user);
-        const linkedLeadMatchesFile =
-          directOwner || user.isPublic || !fileMetadata.leadId
-            ? null
-            : await hasLinkedStorageFileLead(fileMetadata.leadId, user);
-        if (!directOwner && linkedLeadMatchesFile !== true) {
+        // Whoever holds an incognito chat opens its files, also under a guest
+        // id newer than the upload (storage/chat-pass).
+        if (
+          !directOwner &&
+          !(await mayOpenGuestFile(
+            { threadId: data.threadId, leadId: fileMetadata.leadId },
+            user,
+          ))
+        ) {
+          const linkedLeadMatchesFile =
+            user.isPublic || !fileMetadata.leadId ? null : false;
           if (suppressDenialLog) {
             return { source: null, denialCode: "attachment-owner-mismatch" };
           }

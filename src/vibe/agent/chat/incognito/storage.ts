@@ -23,6 +23,7 @@ import {
   ThreadStatus,
   ThreadStreamingState,
 } from "../enum";
+import { MAX_CHAT_PASSES } from "../storage/chat-pass/constants";
 
 const threadsMapSchema = z.record(
   z.string(),
@@ -36,6 +37,15 @@ const foldersMapSchema = z.record(
   z.string(),
   z.custom<ChatFolder>((v) => typeof v === "object" && v !== null),
 );
+const chatPassesSchema = z.record(
+  z.string(),
+  z.object({
+    passes: z.array(z.string()),
+    /** Tag of the guest id the chat was last opened for. */
+    openedAs: z.string().nullable(),
+  }),
+);
+type ChatPasses = z.infer<typeof chatPassesSchema>;
 const messageThreadSizesSchema = z.record(z.string(), z.number());
 const nullableStringSchema = z.string().nullable();
 const stringSchema = z.string();
@@ -49,6 +59,8 @@ const STORAGE_KEYS = {
   MESSAGES: "incognito_messages",
   /** Per-thread message maps live at `incognito_messages:<threadId>`. */
   MESSAGE_THREADS: "incognito_message_threads",
+  /** Per-thread proof that this browser holds the chat (storage/chat-pass). */
+  CHAT_PASSES: "incognito_chat_passes",
   FOLDERS: "incognito_folders",
   ACTIVE_THREAD: "incognito_active_thread",
   CURRENT_ROOT_FOLDER: "incognito_current_root_folder",
@@ -156,7 +168,8 @@ async function setItem(
   value:
     | Record<string, ChatThread>
     | Record<string, ChatMessage>
-    | Record<string, ChatFolder>,
+    | Record<string, ChatFolder>
+    | ChatPasses,
   logger: EndpointLogger,
 ): Promise<void> {
   if (typeof window === "undefined") {
@@ -753,6 +766,109 @@ export async function deleteThread(
 
   // Also delete all messages in this thread
   await removeThreadMessages(threadId, logger);
+  await updateChatPasses(logger, (stored) => {
+    if (!(threadId in stored)) {
+      return false;
+    }
+    delete stored[threadId];
+    return true;
+  });
+}
+
+function updateChatPasses(
+  logger: EndpointLogger,
+  update: (stored: ChatPasses) => boolean,
+): Promise<void> {
+  return inMessageQueue(logger, async () => {
+    const stored = await getItem(
+      STORAGE_KEYS.CHAT_PASSES,
+      chatPassesSchema,
+      {},
+      logger,
+    );
+    if (update(stored)) {
+      await setItem(STORAGE_KEYS.CHAT_PASSES, stored, logger);
+    }
+  });
+}
+
+/**
+ * One-way tag of the caller's guest id. The id itself signs a guest in, so it
+ * is never written next to the chat. Null where the page has no Web Crypto.
+ */
+async function identityTag(leadId: string | undefined): Promise<string | null> {
+  if (!leadId || !globalThis.crypto?.subtle) {
+    return null;
+  }
+  const digest = new Uint8Array(
+    await globalThis.crypto.subtle.digest(
+      "SHA-256",
+      new TextEncoder().encode(leadId),
+    ),
+  );
+  return [...digest.slice(0, 16)]
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+const openingChats = new Map<string, Promise<void>>();
+
+/**
+ * Open a chat's stored media for this browser's current guest id, once per
+ * chat and identity. `request` sends the passes kept with the chat and returns
+ * the ones to keep, or null when it failed (the next opening tries again).
+ *
+ * Waits only when the chat has passes from another guest id: its media stays
+ * closed until they are presented. A chat's first pass is fetched behind it.
+ */
+export async function openStoredChat(
+  threadId: string,
+  leadId: string | undefined,
+  logger: EndpointLogger,
+  request: (passes: string[]) => Promise<string[] | null>,
+): Promise<void> {
+  const [thread, records, tag] = await Promise.all([
+    getIncognitoThread(threadId, logger),
+    getItem(STORAGE_KEYS.CHAT_PASSES, chatPassesSchema, {}, logger),
+    identityTag(leadId),
+  ]);
+  const held = records[threadId];
+  if (!thread || (tag !== null && held?.openedAs === tag)) {
+    return;
+  }
+  const key = `${tag}|${threadId}`;
+  let opening = openingChats.get(key);
+  if (!opening) {
+    opening = request(held?.passes ?? [])
+      .then(async (issued) => {
+        if (issued) {
+          await updateChatPasses(logger, (stored) => {
+            const known = stored[threadId]?.passes ?? [];
+            stored[threadId] = {
+              passes: [...new Set([...known, ...issued])].slice(
+                -MAX_CHAT_PASSES,
+              ),
+              openedAs: tag,
+            };
+            return true;
+          });
+        }
+        return undefined;
+      })
+      .catch((error: Error) => {
+        logger.warn("Incognito chat media could not be opened", {
+          errorName: error.name,
+          errorMessage: error.message,
+        });
+      })
+      .finally(() => {
+        openingChats.delete(key);
+      });
+    openingChats.set(key, opening);
+  }
+  if (held) {
+    await opening;
+  }
 }
 
 /**

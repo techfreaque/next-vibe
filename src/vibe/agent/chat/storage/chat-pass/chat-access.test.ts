@@ -1,0 +1,388 @@
+/**
+ * Whoever may open a chat opens everything in it, whoever may not opens
+ * neither. One case per situation: guest, sign-up, sign-in, sign-out, lost
+ * cookie, account on another device, stranger. Runs against the Atlas dev DB
+ * and storage.
+ */
+
+import { afterAll, beforeAll, describe, expect, it } from "bun:test";
+import { eq, inArray } from "drizzle-orm";
+import { DefaultFolderId } from "next-vibe/core/execution-context";
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { getLanguageAndCountryFromLocale } from "next-vibe/core/i18n/core/language-utils";
+import { db } from "next-vibe/database";
+import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { leads, userLeadLinks } from "next-vibe/identity/lead/db";
+import { LeadSource, LeadStatus } from "next-vibe/identity/lead/enum";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { createEndpointLogger } from "next-vibe/logger/server";
+
+import { storedAttachmentRefusal } from "../../../ai-stream/repository/intake/stored-attachments";
+import { readOwnStorageFile } from "../../../fetch-url-content/own-storage-file";
+import { chatThreads } from "../../db";
+import {
+  createE2EUser,
+  deleteE2EUser,
+  type E2EAccount,
+  type SeededFile,
+  seedPublicChatConsent,
+  seedThread,
+  seedThreadFile,
+  TINY_PNG,
+} from "../../testing/e2e-seed";
+import { canReadThread } from "../../threads/[threadId]/read-access";
+import { ChatFileRepository } from "../../threads/files/[threadId]/[filename]/repository";
+import { SignedChatFileUrlsRepository } from "../../threads/files/signed-urls/repository";
+import { getStorageAdapter } from "../index";
+import { checkStorageFileAccess, isStorageFileOwner } from "../url-utils";
+import { incognitoChatViewers } from "./db";
+import { chatPass, openIncognitoChat } from "./index";
+
+const logger = createEndpointLogger(false, defaultLocale);
+const guestLeads: string[] = [];
+const cleanups: Array<() => Promise<void>> = [];
+
+async function newGuest(): Promise<JwtPayloadType> {
+  const id = crypto.randomUUID();
+  const { language, country } = getLanguageAndCountryFromLocale(defaultLocale);
+  await db.insert(leads).values({
+    id,
+    email: null,
+    businessName: "",
+    country,
+    language,
+    source: LeadSource.WEBSITE,
+    status: LeadStatus.NEW,
+  });
+  guestLeads.push(id);
+  return { isPublic: true, leadId: id, roles: [UserPermissionRole.PUBLIC] };
+}
+
+interface GuestFile {
+  threadId: string;
+  url: string;
+  fileId: string;
+  filename: string;
+}
+
+/** A file an incognito chat stored under `guest`'s id. */
+async function storeGuestFile(
+  guest: JwtPayloadType,
+  threadId: string = crypto.randomUUID(),
+): Promise<GuestFile> {
+  const storage = getStorageAdapter();
+  const stored = await storage.uploadFile(TINY_PNG, {
+    filename: "generated.png",
+    mimeType: "image/png",
+    threadId,
+    leadId: guest.leadId,
+  });
+  cleanups.push(async () => {
+    await storage.deleteFile(stored.fileId, threadId);
+  });
+  return {
+    threadId,
+    url: stored.url,
+    fileId: stored.fileId,
+    filename: stored.metadata.filename,
+  };
+}
+
+/** The answer of every path that opens a stored file; they must agree. */
+async function opens(file: GuestFile, user: JwtPayloadType): Promise<boolean> {
+  const ref = { threadId: file.threadId, filename: file.filename };
+  const metadata = await getStorageAdapter().getFileMetadata(
+    file.fileId,
+    file.threadId,
+  );
+  expect(metadata).not.toBeNull();
+  if (!metadata) {
+    return false;
+  }
+  const route = await ChatFileRepository.getFileSource(
+    ref,
+    user,
+    logger,
+    defaultLocale,
+  );
+  const signed = await SignedChatFileUrlsRepository.sign(
+    { paths: [file.url] },
+    user,
+    logger,
+    defaultLocale,
+    undefined,
+  );
+  const answers = {
+    route: route !== null,
+    signed: signed.success && signed.data.urls.length === 1,
+    history: (await checkStorageFileAccess(file, user)) === "allowed",
+    fetchUrl:
+      (await readOwnStorageFile({
+        url: file.url,
+        user,
+        locale: defaultLocale,
+        logger,
+      })) !== null,
+    attachment:
+      (await storedAttachmentRefusal({
+        ref,
+        threadId: file.threadId,
+        metadata,
+        user,
+      })) !== "not-owner",
+  };
+  expect(new Set(Object.values(answers)).size, JSON.stringify(answers)).toBe(1);
+  return answers.route;
+}
+
+/** What the browser keeps with the chat after opening it. */
+async function issuedPasses(
+  file: GuestFile,
+  user: JwtPayloadType,
+  passes: string[] = [],
+): Promise<string[]> {
+  const opened = await SignedChatFileUrlsRepository.sign(
+    { paths: [], openIncognitoChat: { threadId: file.threadId, passes } },
+    user,
+    logger,
+    defaultLocale,
+    undefined,
+  );
+  return opened.success ? (opened.data.chatPasses ?? []) : [];
+}
+
+function ownPass(file: GuestFile, user: JwtPayloadType): string {
+  return chatPass(file.threadId, user.leadId ?? "");
+}
+
+let account: E2EAccount;
+let stranger: E2EAccount;
+
+beforeAll(async () => {
+  const run = crypto.randomUUID().slice(0, 8);
+  account = await createE2EUser(`e2e-chat-access-${run}@example.invalid`);
+  stranger = await createE2EUser(`e2e-chat-access-b-${run}@example.invalid`);
+  await seedPublicChatConsent(account);
+  await seedPublicChatConsent(stranger);
+});
+
+afterAll(async () => {
+  for (const cleanup of cleanups) {
+    await cleanup();
+  }
+  if (guestLeads.length > 0) {
+    await db
+      .delete(incognitoChatViewers)
+      .where(inArray(incognitoChatViewers.ownerLeadId, guestLeads));
+    await db.delete(leads).where(inArray(leads.id, guestLeads));
+  }
+  await deleteE2EUser(account);
+  await deleteE2EUser(stranger);
+});
+
+describe("chat kept in the browser", () => {
+  it("opens for the guest who made it and issues the chat's pass", async () => {
+    const guest = await newGuest();
+    const file = await storeGuestFile(guest);
+    expect(await opens(file, guest)).toBe(true);
+    expect(await issuedPasses(file, guest)).toEqual([ownPass(file, guest)]);
+  });
+
+  it("stays open through sign-up, sign-in and sign-out in the same browser", async () => {
+    const guest = await newGuest();
+    const file = await storeGuestFile(guest);
+    await db.insert(userLeadLinks).values({
+      userId: account.user.id,
+      leadId: guest.leadId ?? "",
+      linkReason: "signup",
+    });
+    expect(await opens(file, { ...account.user, leadId: guest.leadId })).toBe(
+      true,
+    );
+    // Signed in with another primary guest id, as on a second device.
+    expect(await opens(file, account.user)).toBe(true);
+    // The chat then keeps the pass of both guest ids.
+    expect(await issuedPasses(file, account.user)).toEqual([
+      ownPass(file, guest),
+      ownPass(file, account.user),
+    ]);
+    // Signed out: the browser keeps its guest cookie.
+    expect(await opens(file, guest)).toBe(true);
+  });
+
+  it("opens under a new guest id only after the chat's pass was presented", async () => {
+    const before = await newGuest();
+    const file = await storeGuestFile(before);
+    const passes = await issuedPasses(file, before);
+    const after = await newGuest();
+    expect(await opens(file, after)).toBe(false);
+
+    const kept = [ownPass(file, before), ownPass(file, after)];
+    expect(await issuedPasses(file, after, passes)).toEqual(kept);
+    expect(await opens(file, after)).toBe(true);
+    // Opening it again changes nothing.
+    expect(await issuedPasses(file, after, passes)).toEqual(kept);
+
+    // Opening is not owning: only the uploader deletes.
+    const metadata = await getStorageAdapter().getFileMetadata(
+      file.fileId,
+      file.threadId,
+    );
+    expect(metadata && isStorageFileOwner(metadata, after)).toBe(false);
+
+    // Signing in afterwards keeps the chat whole, in this browser and account.
+    await db.insert(userLeadLinks).values({
+      userId: stranger.user.id,
+      leadId: after.leadId ?? "",
+      linkReason: "login",
+    });
+    expect(await opens(file, stranger.user)).toBe(true);
+  });
+
+  it("recovers a finished video under the new guest id", async () => {
+    const before = await newGuest();
+    const after = await newGuest();
+    const threadId = crypto.randomUUID();
+    const messageId = crypto.randomUUID();
+    const storage = getStorageAdapter();
+    const stored = await storage.uploadFile(TINY_PNG, {
+      filename: "video.mp4",
+      mimeType: "video/mp4",
+      threadId,
+      messageId,
+      leadId: before.leadId,
+      fileIdPrefix: messageId.slice(0, 14),
+    });
+    cleanups.push(async () => {
+      await storage.deleteFile(stored.fileId, threadId);
+    });
+    const recover = async (): Promise<number> => {
+      const result = await SignedChatFileUrlsRepository.sign(
+        {
+          paths: [],
+          incognitoVideoResults: { threadId, messageIds: [messageId] },
+        },
+        after,
+        logger,
+        defaultLocale,
+        undefined,
+      );
+      return result.success ? (result.data.recoveredVideos?.length ?? 0) : -1;
+    };
+    expect(await recover()).toBe(0);
+    await openIncognitoChat(
+      threadId,
+      [chatPass(threadId, before.leadId ?? "")],
+      after,
+    );
+    expect(await recover()).toBe(1);
+  });
+
+  it("stays closed for a visitor who has the links but not the chat", async () => {
+    const guest = await newGuest();
+    const file = await storeGuestFile(guest);
+    const otherChat = await storeGuestFile(guest);
+    const visitor = await newGuest();
+    for (const passes of [
+      ["0".repeat(64)],
+      [chatPass(otherChat.threadId, guest.leadId ?? "")],
+      [chatPass(file.threadId, visitor.leadId ?? "")],
+      [guest.leadId ?? ""],
+    ]) {
+      expect(await openIncognitoChat(file.threadId, passes, visitor)).toEqual([
+        ownPass(file, visitor),
+      ]);
+    }
+    expect(await opens(file, visitor)).toBe(false);
+    expect(await opens(file, stranger.user)).toBe(false);
+  });
+
+  it("opens only the files of the guest id the pass names", async () => {
+    const first = await newGuest();
+    const second = await newGuest();
+    const file = await storeGuestFile(first);
+    const planted = await storeGuestFile(second, file.threadId);
+    const viewer = await newGuest();
+    await openIncognitoChat(
+      file.threadId,
+      [chatPass(file.threadId, first.leadId ?? "")],
+      viewer,
+    );
+    expect(await opens(file, viewer)).toBe(true);
+    expect(await opens(planted, viewer)).toBe(false);
+  });
+});
+
+describe("chat kept on the server", () => {
+  for (const root of [
+    DefaultFolderId.PRIVATE,
+    DefaultFolderId.BACKGROUND,
+    DefaultFolderId.SHARED,
+    DefaultFolderId.PUBLIC,
+  ]) {
+    it(`gives text and media the same answer in ${root}`, async () => {
+      const threadId = await seedThread(account, {
+        rootFolderId: root,
+        title: `chat access ${root}`,
+      });
+      const file: SeededFile = await seedThreadFile(account, threadId, {
+        name: "image.png",
+        mimeType: "image/png",
+        bytes: TINY_PNG,
+      });
+      cleanups.push(file.remove);
+      const [thread] = await db
+        .select()
+        .from(chatThreads)
+        .where(eq(chatThreads.id, threadId));
+      expect(thread).toBeDefined();
+      if (!thread) {
+        return;
+      }
+      const otherDevice = await newGuest();
+      const signedOut: JwtPayloadType = {
+        isPublic: true,
+        leadId: account.user.leadId,
+        roles: [UserPermissionRole.PUBLIC],
+      };
+      const viewers: Array<[string, JwtPayloadType, boolean | null]> = [
+        ["owner", account.user, true],
+        [
+          "owner on another device",
+          { ...account.user, leadId: otherDevice.leadId },
+          true,
+        ],
+        [
+          "owner's browser after signing out",
+          signedOut,
+          root === DefaultFolderId.PRIVATE ||
+          root === DefaultFolderId.BACKGROUND
+            ? false
+            : null,
+        ],
+        [
+          "another account",
+          stranger.user,
+          root === DefaultFolderId.PRIVATE ||
+          root === DefaultFolderId.BACKGROUND
+            ? false
+            : null,
+        ],
+        ["a visitor", otherDevice, null],
+      ];
+      for (const [name, viewer, expected] of viewers) {
+        const text = await canReadThread(thread, viewer, logger, defaultLocale);
+        const media = await ChatFileRepository.getFileSource(
+          { threadId, filename: file.filename },
+          viewer,
+          logger,
+          defaultLocale,
+        );
+        expect({ name, media: media !== null }).toEqual({ name, media: text });
+        if (expected !== null) {
+          expect({ name, text }).toEqual({ name, text: expected });
+        }
+      }
+    });
+  }
+});

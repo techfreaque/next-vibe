@@ -1,10 +1,8 @@
-import { and, eq } from "drizzle-orm";
 import { coreEnv } from "next-vibe/core/env";
-import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
-import { userLeadLinks } from "next-vibe/identity/lead/db";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
+import { mayOpenGuestFile } from "./chat-pass";
 import {
   buildStorageFilePath,
   parseStorageFileRef,
@@ -99,9 +97,6 @@ export function parseStorageUrl(
     : null;
 }
 
-const UUID_RE =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 /**
  * Does `user` own this stored file? A logged-in user owns files they
  * uploaded (`uploadedBy`); anyone owns files stamped with their own `leadId`
@@ -120,39 +115,20 @@ export function isStorageFileOwner(
 }
 
 /**
- * Check whether a signed-in user owns a guest/incognito file's `leadId` via
- * `user_lead_links` (e.g. uploaded before signing in or on another linked
- * device whose cookie carries a different `leadId`).
+ * May `user` open this stored file outside a thread row? Its owner, an account
+ * the file's guest id is linked to, or whoever holds the chat (./chat-pass).
+ * Deleting stays with `isStorageFileOwner`.
  */
-export async function hasLinkedStorageFileLead(
-  fileLeadId: string | undefined,
+export async function mayReadStorageFile(
+  meta: { threadId: string; uploadedBy?: string; leadId?: string },
   user: JwtPayloadType,
 ): Promise<boolean> {
-  if (
-    user.isPublic ||
-    !fileLeadId ||
-    !UUID_RE.test(fileLeadId) ||
-    !UUID_RE.test(user.id)
-  ) {
-    return false;
-  }
-  const [link] = await db
-    .select({ leadId: userLeadLinks.leadId })
-    .from(userLeadLinks)
-    .where(
-      and(
-        eq(userLeadLinks.userId, user.id),
-        eq(userLeadLinks.leadId, fileLeadId),
-      ),
-    )
-    .limit(1);
-  return link !== undefined;
+  return isStorageFileOwner(meta, user) || (await mayOpenGuestFile(meta, user));
 }
 
 /**
  * May `user` read this stored file? Admins read any file; everyone else only
- * files they own (`isStorageFileOwner` or a guest `leadId` linked to their
- * account in `user_lead_links`).
+ * files `mayReadStorageFile` allows.
  * Strict metadata reads surface storage errors separately from missing files.
  */
 export async function checkStorageFileAccess(
@@ -173,13 +149,9 @@ export async function checkStorageFileAccess(
   if (!meta) {
     return "storage-metadata-missing";
   }
-  if (
-    isStorageFileOwner(meta, user) ||
-    (await hasLinkedStorageFileLead(meta.leadId, user))
-  ) {
-    return "allowed";
-  }
-  return "storage-access-denied";
+  return (await mayReadStorageFile(meta, user))
+    ? "allowed"
+    : "storage-access-denied";
 }
 
 export type StorageFileReadFailure =
