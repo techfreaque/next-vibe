@@ -133,7 +133,7 @@ export const {
     schema: z.string().optional(),
     example: "node-1",
     comment:
-      "Name of the machine this instance runs on, as you would name it to its hosting vendor. Host CPU steal warnings are grouped per box and day under this name. Unset: the container hostname.",
+      "Name of the machine this instance runs on, as you would name it to its hosting vendor. Host CPU steal warnings are grouped per box and day under this name. In an HA pair HA_NODE names the box instead. Unset: the container hostname.",
     commented: true,
   },
   HOST_VENDOR: {

@@ -312,11 +312,7 @@ export async function register(): Promise<void> {
     // process. Report admitted stalls with the work in flight and attribute
     // those explained by hypervisor steal to the hosting vendor.
     const [
-      {
-        startRendererStallMonitor,
-        RENDERER_STALL_ERROR_MS,
-        rendererStallHostSteal,
-      },
+      { startRendererStallMonitor, rendererStallReport },
       inFlight,
       { isRendererAdmitted },
       { rendererWarmupDuring },
@@ -324,7 +320,7 @@ export async function register(): Promise<void> {
       { readHostContainerCpu },
       { HOST_CPU_STEAL_VENDOR_WARNING },
       { loggerEnv },
-      { hostname },
+      { hostBoxLabel },
     ] = await Promise.all([
       import("@/vibe/platforms/web/renderer-stalls"),
       import("@/vibe/platforms/web/in-flight-requests"),
@@ -334,7 +330,7 @@ export async function register(): Promise<void> {
       import("@/vibe/platforms/web/start/event-loop-scheduler"),
       import("@/vibe/logger/host-cpu-steal"),
       import("@/vibe/logger/env"),
-      import("node:os"),
+      import("@/vibe/logger/host-box"),
     ]);
     // Sample the renderer's JS thread in back-to-back windows (Bun only), so
     // a pause row names the frames that held the loop. Prod 2026-12-18 23:06
@@ -375,9 +371,10 @@ export async function register(): Promise<void> {
             hostContainerCpu,
             ...profile,
           };
-          if (stall.stallMs < RENDERER_STALL_ERROR_MS) {
-            // Under 2 s: long enough to miss the edge's 850 ms readiness
-            // probe. Info only (container log), the evidence for that row.
+          // Only a stall after `vibe start` opened the public proxy held user
+          // requests. Before that (boot, warm-up) the node was not admitted.
+          const report = rendererStallReport(stall.stallMs, admitted, cpu);
+          if (report.kind === "container-log") {
             logger.info("[Renderer] Event loop paused", profiled);
             return;
           }
@@ -397,23 +394,27 @@ export async function register(): Promise<void> {
               hotFrames: profile?.profiledHotFrames ?? null,
             },
           };
-          // Only a stall after `vibe start` opened the public proxy held user
-          // requests. Before that (boot, warm-up) the node was not admitted.
-          if (admitted) {
-            const hostSteal = rendererStallHostSteal(stall.stallMs, cpu);
-            if (hostSteal) {
-              logger.warn(HOST_CPU_STEAL_VENDOR_WARNING, {
-                ...evidence,
-                ...hostSteal,
-                vendor: loggerEnv.HOST_VENDOR ?? "unknown",
-                box: loggerEnv.HOST_BOX_LABEL ?? hostname(),
-                dayUtc: details.stallStartedAt.slice(0, 10),
-                lagMs: stall.stallMs,
-              });
-              return;
-            }
+          if (report.kind === "host-steal") {
+            logger.warn(HOST_CPU_STEAL_VENDOR_WARNING, {
+              ...evidence,
+              ...report.steal,
+              vendor: loggerEnv.HOST_VENDOR ?? "unknown",
+              box: hostBoxLabel(),
+              dayUtc: details.stallStartedAt.slice(0, 10),
+              lagMs: stall.stallMs,
+            });
+            return;
+          }
+          if (report.kind === "stalled") {
             logger.error(
               "[Renderer] Event loop stalled while taking traffic",
+              evidence,
+            );
+            return;
+          }
+          if (report.kind === "readiness-missed") {
+            logger.warn(
+              "[Renderer] Event loop paused past the edge readiness deadline",
               evidence,
             );
             return;

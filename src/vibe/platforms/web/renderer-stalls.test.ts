@@ -1,11 +1,13 @@
 import { afterEach, describe, expect, it, jest, mock, spyOn } from "bun:test";
 
 import {
+  EDGE_READINESS_DEADLINE_MS,
   hostReclaimDelta,
   observeShortRendererTick,
   parseHostReclaim,
   recordRendererTick,
   rendererStallHostSteal,
+  rendererStallReport,
   rendererStallsBetween,
   resetRendererStallsForTests,
   startRendererStallMonitor,
@@ -30,6 +32,45 @@ describe("renderer stalls", () => {
       stolenEstimateMs: 907,
       ownCpuEstimateMs: 621,
     });
+  });
+
+  it("stores an admitted pause that outlasts the edge readiness probe", () => {
+    // Prod S1 2026-12-26 20:04:22: 853 ms, 5% steal, 89% main-thread CPU.
+    const busy = {
+      hostCpuStealPct: 5,
+      mainThreadCpuMs: 760,
+      cpuUserMs: 1700,
+      cpuSystemMs: 90,
+    };
+    expect(rendererStallReport(853, true, busy)).toEqual({
+      kind: "readiness-missed",
+    });
+    expect(rendererStallReport(1999, true, busy)).toEqual({
+      kind: "readiness-missed",
+    });
+    expect(rendererStallReport(2000, true, busy)).toEqual({ kind: "stalled" });
+    expect(rendererStallReport(750, true, busy)).toEqual({
+      kind: "readiness-missed",
+    });
+    expect(rendererStallReport(749, true, busy)).toEqual({
+      kind: "container-log",
+    });
+    expect(rendererStallReport(1999, false, busy)).toEqual({
+      kind: "container-log",
+    });
+    expect(rendererStallReport(2000, false, busy)).toEqual({
+      kind: "stalled-during-boot",
+    });
+    expect(
+      rendererStallReport(900, true, { ...busy, hostCpuStealPct: 77 }),
+    ).toMatchObject({ kind: "host-steal" });
+  });
+
+  it("keeps the deadline equal to the edge probe's own", async () => {
+    const probe = await Bun.file(
+      `${import.meta.dir}/../../../../ha/edge-lb/readiness.cjs`,
+    ).text();
+    expect(probe).toContain(`}, ${String(EDGE_READINESS_DEADLINE_MS)});`);
   });
 
   it("requires strong steal evidence even when the renderer used little CPU", () => {

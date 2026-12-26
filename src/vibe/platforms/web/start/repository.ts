@@ -11,7 +11,7 @@ import type { ChildProcess } from "node:child_process";
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { readdirSync, readFileSync, statSync } from "node:fs";
-import { hostname, loadavg } from "node:os";
+import { loadavg } from "node:os";
 import { monitorEventLoopDelay } from "node:perf_hooks";
 import { setTimeout as waitForTimer } from "node:timers/promises";
 
@@ -62,6 +62,7 @@ import {
   formatTask,
   formatWarning,
 } from "../../../logger/formatters";
+import { hostBoxLabel } from "../../../logger/host-box";
 import { HOST_CPU_STEAL_VENDOR_WARNING } from "../../../logger/host-cpu-steal";
 import { resolveLogTarget } from "../../../logger/log-target";
 import { OperationalOutcome } from "../../../logger/operational-outcomes";
@@ -1211,7 +1212,7 @@ export class ServerStartRepository {
                 };
                 logger.warn(HOST_CPU_STEAL_VENDOR_WARNING, {
                   vendor: loggerEnv.HOST_VENDOR ?? "unknown",
-                  box: loggerEnv.HOST_BOX_LABEL ?? hostname(),
+                  box: hostBoxLabel(),
                   dayUtc: stallStartedAt.slice(0, 10),
                   ...stealSample,
                   occurrenceEvidence: stealSample,

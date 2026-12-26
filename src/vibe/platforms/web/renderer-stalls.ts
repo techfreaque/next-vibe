@@ -44,6 +44,11 @@ export const RENDERER_STALL_ERROR_MS = 2000;
  * each right after an AI stream started, below the 1 s record floor.
  */
 export const RENDERER_STALL_OBSERVE_MS = 700;
+/**
+ * Deadline of the edge's robots.txt readiness probe (ha/edge-lb/readiness.cjs).
+ * An admitted renderer silent for this long takes the node out of rotation.
+ */
+export const EDGE_READINESS_DEADLINE_MS = 850;
 const MAX_RECORDED_STALLS = 8;
 const RENDERER_STEAL_MIN_PCT = 30;
 
@@ -120,6 +125,12 @@ interface RendererCpuSample {
   heapDeltaMb?: number;
 }
 
+interface RendererHostSteal {
+  stallHostCpuStealPct: number;
+  stolenEstimateMs: number;
+  ownCpuEstimateMs: number;
+}
+
 /**
  * On guest kernels without paravirtual time accounting, CPU counters can
  * include time stolen by the hypervisor. Attribute a stall to host steal
@@ -132,13 +143,7 @@ export function rendererStallHostSteal(
     RendererCpuSample,
     "hostCpuStealPct" | "mainThreadCpuMs" | "cpuUserMs" | "cpuSystemMs"
   >,
-):
-  | {
-      stallHostCpuStealPct: number;
-      stolenEstimateMs: number;
-      ownCpuEstimateMs: number;
-    }
-  | undefined {
+): RendererHostSteal | undefined {
   const { hostCpuStealPct, mainThreadCpuMs, cpuUserMs, cpuSystemMs } = cpu;
   if (
     hostCpuStealPct === undefined ||
@@ -158,6 +163,48 @@ export function rendererStallHostSteal(
     stallHostCpuStealPct: hostCpuStealPct,
     stolenEstimateMs,
     ownCpuEstimateMs,
+  };
+}
+
+export type RendererStallReport =
+  | { kind: "container-log" }
+  | { kind: "host-steal"; steal: RendererHostSteal }
+  | { kind: "readiness-missed" }
+  | { kind: "stalled" }
+  | { kind: "stalled-during-boot" };
+
+/**
+ * Where a pause is reported. Prod S1 2026-12-26 20:04:22: the readiness row
+ * said "renderer unavailable" at 5% steal and 89% main-thread CPU, while the
+ * profile naming the code went to the container log only. The failure archive
+ * keeps warnings and errors, and the next deploy removes the container, so
+ * 192 readiness misses had lost their cause. A pause that can miss the probe
+ * is stored with its profile; shorter ones and boot pauses stay in the log.
+ */
+export function rendererStallReport(
+  stallMs: number,
+  admitted: boolean,
+  cpu: Parameters<typeof rendererStallHostSteal>[1],
+): RendererStallReport {
+  if (!admitted) {
+    return {
+      kind:
+        stallMs >= RENDERER_STALL_ERROR_MS
+          ? "stalled-during-boot"
+          : "container-log",
+    };
+  }
+  // The recorded length leaves out the tick interval, so the loop was silent
+  // for up to one tick longer than `stallMs`.
+  if (stallMs + TICK_MS < EDGE_READINESS_DEADLINE_MS) {
+    return { kind: "container-log" };
+  }
+  const steal = rendererStallHostSteal(stallMs, cpu);
+  if (steal) {
+    return { kind: "host-steal", steal };
+  }
+  return {
+    kind: stallMs >= RENDERER_STALL_ERROR_MS ? "stalled" : "readiness-missed",
   };
 }
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
 import { fingerprintFromEvidence } from "./fingerprint-evidence";
+import { hostBoxLabel } from "./host-box";
 import {
   formatHostCpuStealWarningMessage,
   HOST_CPU_STEAL_VENDOR_WARNING,
@@ -23,6 +24,11 @@ function key(box: string, dayUtc: string, lagMs: number): string | undefined {
 }
 
 describe("host CPU steal vendor warning", () => {
+  it("names the HA node even when both nodes share one box label", () => {
+    expect(hostBoxLabel("s2", "S1")).toBe("S2");
+    expect(hostBoxLabel("s1", "S1")).toBe("S1");
+  });
+
   it("names the vendor, box, and measured steal/lag evidence in the stored message", () => {
     expect(
       formatHostCpuStealWarningMessage(HOST_CPU_STEAL_VENDOR_WARNING, {
