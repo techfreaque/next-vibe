@@ -112,6 +112,27 @@ function signalCodes(facts: PaymentRiskFacts): PaymentRiskSignal["code"][] {
 }
 
 describe("Card payment risk", () => {
+  it("does not score a failed address check for a card issued outside the billing country (T-232)", () => {
+    const facts: PaymentRiskFacts = {
+      ...missingEvidence,
+      processorScore: 22,
+      threeDsVerified: false,
+      cardCountry: "SG",
+      billingCountry: "IN",
+      accountIpCountry: "IN",
+      checkoutIpCountry: "IN",
+      avsAddressFailed: true,
+      avsZipFailed: true,
+    };
+    const result = scorePaymentRisk(facts);
+    expect(result.level).toBe(PaymentRiskLevel.LOW);
+    expect(signalCodes(facts)).not.toContain(PaymentRiskSignalCode.ADDRESS);
+    const sameCountry = scorePaymentRisk({ ...facts, cardCountry: "IN" });
+    expect(sameCountry.signals.map(({ code }) => code)).toContain(
+      PaymentRiskSignalCode.ADDRESS,
+    );
+  });
+
   it("flags missing payment evidence for review instead of low risk, while clean verified payments stay low", () => {
     expect(scorePaymentRisk(missingEvidence)).toEqual({
       score: MISSING_EVIDENCE_POINTS,

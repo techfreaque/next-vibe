@@ -228,7 +228,7 @@ export const UNUSED_SUBSCRIPTION_USAGE_RATIO = 0.1;
 export const UNUSED_SUBSCRIPTION_CHECK_DELAY_MS = 24 * 3_600_000;
 export const UNUSED_PLAN_PACK_PROCESSOR_RISK = 30;
 export const MISSING_EVIDENCE_POINTS = 50;
-export const PAYMENT_RISK_RULES_VERSION = 17;
+export const PAYMENT_RISK_RULES_VERSION = 18;
 
 /**
  * Pure ASCII consonant-only street line (e.g. "hzbx"): no vowels, no digits,
@@ -635,11 +635,21 @@ export function scorePaymentRisk(
   const avsStreetOnlyFailed = avsAddressFailed === true && !avsFailed;
   const bothAvsChecksFailed = avsFailed && avsAddressFailed === true;
   const earlyAvsFailedPayments = facts.earlyAvsFailedPayments ?? 0;
-  const addressMismatch = billingAddressMismatch || avsFailed;
+  // The bank compares the billing address with the address it holds for the
+  // card. A card issued in another country than the billing address cannot
+  // match (a Singapore card billed in India, T-232 2026-12-25: 8 + 12 + 30 =
+  // 50 voided a first $8 plan); that difference is already scored as the
+  // payment-country signal, so a failed check adds nothing there.
+  const avsComparable =
+    cardCountry === null ||
+    billingCountry === null ||
+    cardCountry === billingCountry;
+  const avsScored = avsFailed && avsComparable;
+  const addressMismatch = billingAddressMismatch || avsScored;
   if (addressMismatch) {
     signals.push({
       code: PaymentRiskSignalCode.ADDRESS,
-      points: avsFailed ? 30 : 20,
+      points: avsScored ? 30 : 20,
       evidence: {
         country: billingCountry,
         ...facts.addressStates,
@@ -649,7 +659,7 @@ export function scorePaymentRisk(
       },
     });
   }
-  if (avsStreetOnlyFailed) {
+  if (avsStreetOnlyFailed && avsComparable) {
     signals.push({
       code: PaymentRiskSignalCode.ADDRESS_STREET,
       points: 6,

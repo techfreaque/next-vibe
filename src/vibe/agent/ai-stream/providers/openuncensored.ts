@@ -1629,6 +1629,7 @@ const failureCode = z.string().regex(/^[a-z][a-z0-9_.-]{0,63}$/i);
 const KEYCHECK_THROTTLE_MESSAGE = /unrecogni[sz]ed api keys/i;
 const KEYCHECK_THROTTLE_CODE = "key_lookup_throttled";
 export const OU_KEYCHECK_THROTTLE_ATTEMPTS = 3;
+const OU_INSUFFICIENT_QUOTA_CODE = "insufficient_quota";
 /** Attempts the AI SDK makes per request (default maxRetries 2). */
 const OU_SDK_ATTEMPTS = 3;
 /**
@@ -2100,6 +2101,26 @@ export function createOpenUncensored(
                 upstreamError.body.length,
               )
             : null;
+        // 402 insufficient_quota: our OpenUncensored balance is used up (prod
+        // 2026-12-25 16:35-17:22 UTC, kimi-k3.1-pro-uncensored: every turn
+        // failed as "unknown error 500" while the model has other routes).
+        // One answer proves the route cannot serve anyone, so new turns start
+        // on the model's next route until the hold lapses and re-probes.
+        if (
+          kind === "sdk-request" &&
+          response.status === 402 &&
+          upstreamErrorCode === OU_INSUFFICIENT_QUOTA_CODE
+        ) {
+          const record = recordRouteStall(ApiProvider.OPENUNCENSORED, modelId, {
+            kind: "key-refused",
+            providerRequestId,
+            attemptElapsedMs: Math.round(performance.now() - startedAt),
+          });
+          logger.info(
+            "[OpenUncensored] Credits used up: route held for new turns",
+            { model: modelId, stallsInHold: record.stalls },
+          );
+        }
         if (failureKind) {
           blockingFailures =
             failureKind === blockingKind ? blockingFailures + 1 : 1;

@@ -394,6 +394,11 @@ describe("providerErrorTranslationKey", () => {
     expect(providerErrorTranslationKey("insufficient API credits", 503)).toBe(
       "errors.providerCreditsUnavailable",
     );
+    expect(
+      providerErrorTranslationKey(
+        "Your OpenUncensored credits are used up. HTTP 402 insufficient_quota",
+      ),
+    ).toBe("errors.providerCreditsUnavailable");
     expect(upstreamHttpFailureClass(429)).toBe("rate-limit");
     expect(upstreamHttpFailureClass(529)).toBe("upstream-overload");
     expect(upstreamHttpFailureClass(504)).toBe("upstream-timeout");

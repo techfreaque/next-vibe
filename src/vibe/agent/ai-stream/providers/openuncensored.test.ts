@@ -126,6 +126,46 @@ describe("readOpenUncensoredCostUsd", () => {
 });
 
 describe("OpenUncensored chat model", () => {
+  it("holds the route after one 402 insufficient_quota answer", async () => {
+    clearRouteStalls();
+    const seen: SeenRequest[] = [];
+    const quotaLogger = createEndpointLogger(false, defaultLocale);
+    spyOn(quotaLogger, "error").mockImplementation(() => {
+      // The 402 stays logged; keep the fixture quiet.
+    });
+    const route = {
+      apiProvider: ApiProvider.OPENUNCENSORED,
+      providerModel: "quota-fixture",
+    };
+    try {
+      const provider = createOpenUncensored(
+        quotaLogger,
+        fakeFetch(seen, () =>
+          Response.json(
+            {
+              error: {
+                message: "Your OpenUncensored credits are used up.",
+                type: "insufficient_quota",
+                param: null,
+                code: "insufficient_quota",
+              },
+            },
+            { status: 402 },
+          ),
+        ),
+      );
+      await expect(
+        generateText({
+          model: provider.chat("quota-fixture"),
+          prompt: "fixture",
+        }),
+      ).rejects.toThrow();
+      expect(isRouteStalled(route)).toBe(true);
+    } finally {
+      clearRouteStalls();
+    }
+  });
+
   it("holds the route for new turns when the key-check throttle exhausts every retry", async () => {
     clearRouteStalls();
     const seen: SeenRequest[] = [];
