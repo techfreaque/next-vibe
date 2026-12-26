@@ -19,6 +19,7 @@ export interface FailedRecipient {
 
 export interface DeliveryReport {
   failures: FailedRecipient[];
+  complaint?: true;
   messageId?: string;
   envelopeMessageId?: string;
   reportedAt?: Date;
@@ -179,12 +180,21 @@ export async function parseDeliveryReport(
     /^multipart\/report\b.*\breport-type\s*=\s*"?delivery-status\b/i.test(
       root.get("content-type") ?? "",
     );
+  const feedbackReport =
+    /^multipart\/report\b.*\breport-type\s*=\s*"?feedback-report\b/i.test(
+      root.get("content-type") ?? "",
+    );
   const failedRecipients = root.get("x-failed-recipients");
   const deliveryAgent =
     /(?:mailer-daemon|postmaster)@|mail delivery (?:system|subsystem)/i.test(
       root.get("from") ?? "",
     );
-  if (!standardReport && !deliveryAgent && !failedRecipients) {
+  if (
+    !standardReport &&
+    !feedbackReport &&
+    !deliveryAgent &&
+    !failedRecipients
+  ) {
     return null;
   }
   const endParse = RunningTaskRegistry.beginPhase(
@@ -196,6 +206,25 @@ export async function parseDeliveryReport(
     skipTextToHtml: true,
     maxHtmlLengthToParse: 256_000,
   }).finally(endParse);
+  const relaySender = parsed.from?.value[0]?.address ?? "";
+  if (feedbackReport) {
+    const sesComplaint =
+      /^complaints@(?:[a-z0-9-]+\.)?email-abuse\.amazonses\.com$/i.test(
+        relaySender,
+      ) &&
+      /\bdkim=pass\s+header\.d=amazonses\.com(?:\s|;|$)/i.test(
+        parsed.headerLines.find(({ key }) => key === "authentication-results")
+          ?.line ?? "",
+      ) &&
+      parsed.attachments.some(
+        (part) =>
+          part.contentType === "message/feedback-report" &&
+          readHeaders(part.content.toString("utf8"))
+            .get("feedback-type")
+            ?.toLowerCase() === "abuse",
+      );
+    return sesComplaint ? { failures: [], complaint: true } : null;
+  }
   const status = parsed.attachments
     .filter((part) => part.contentType === "message/delivery-status")
     .map((part) => part.content.toString("utf8"));
@@ -223,7 +252,19 @@ export async function parseDeliveryReport(
         skipTextToHtml: true,
       })
     : undefined;
+  // SES replaces Message-ID on delivery. The SMTP relay copies it to a
+  // separate header before submitting the original message to SES.
+  const preservedMessageId =
+    standardReport &&
+    originalPart &&
+    /^mailer-daemon@(?:[a-z0-9-]+\.)?amazonses\.com$/i.test(relaySender) &&
+    /@(?:[a-z0-9-]+\.)?amazonses\.com>$/i.test(original?.messageId ?? "")
+      ? readHeaders(
+          originalPart.content.toString("utf8").split(/\r?\n\r?\n/, 1)[0],
+        ).get("x-original-transport-message-id")
+      : undefined;
   const messageId = [
+    preservedMessageId,
     original?.messageId,
     root.get("original-message-id"),
     root.get("x-original-message-id"),

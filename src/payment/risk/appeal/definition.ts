@@ -93,6 +93,7 @@ const { GET } = createEndpoint({
         label: "customer.title",
         schema: z.array(
           appealPaymentSchema.extend({
+            voided: z.boolean(),
             appeal: appealSummarySchema.nullable(),
           }),
         ),
@@ -131,6 +132,7 @@ const { GET } = createEndpoint({
             amount: "20.00",
             currency: "USD",
             paymentCreatedAt: "2026-01-02T10:00:00.000Z",
+            voided: false,
             appeal: null,
           },
         ],

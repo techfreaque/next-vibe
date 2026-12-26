@@ -1,9 +1,10 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "Regras de revisão de pagamentos da Whop",
+  title: "Regras de pagamento da Whop",
   description:
-    "Segure na Whop os pagamentos com cartão de risco, para que a nossa análise decida antes de o dinheiro sair.",
+    "Veja quando a Whop bloqueia um pagamento, pede autenticação 3D Secure ou retém um pagamento para análise.",
+  preAuthorizationOnly: "Somente regras antes da autorização",
   tag: "Risco de pagamentos",
   apply: "Aplicar na Whop",
   applyHelp:

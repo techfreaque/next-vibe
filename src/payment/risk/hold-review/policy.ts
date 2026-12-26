@@ -1,6 +1,7 @@
 /**
- * Review holds for risky card payments: the Whop payment rules we keep as
- * code, and how our risk score decides a held payment.
+ * The Whop payment rules we manage and how our risk score decides a held
+ * payment. Whop evaluates its own risk score and requests 3DS at checkout,
+ * where a customer's first attempt can be screened without account history.
  *
  * Whop authorizes a card payment that matches a `review` rule without
  * capturing it and auto-captures it after 48 h. We decide within seconds of
@@ -51,10 +52,15 @@ export const SAVED_CARD_WATCH_MAX_EMAILS = 150;
  */
 export const SAVED_CARD_WATCH_EMPTY = "nobody@watch.invalid";
 
+// Highest recorded Whop score among retained payments in the incident backtest.
+export const WHOP_PREAUTH_RISK_CUTOFF = 75;
+
 /** Metadata key that marks a Whop payment rule as ours. */
 export const MANAGED_RULE_METADATA_KEY = "managed_by_next_vibe";
 
 export const ManagedWhopRule = {
+  PREAUTH_RISK_BLOCK: "preauth-risk-block",
+  CARD_3DS: "card-3ds",
   AVS_REVIEW: "avs-review",
   SAVED_CARD_WATCH: "saved-card-watch",
   RISK_SCORE_REVIEW: "risk-score-review",
@@ -68,9 +74,39 @@ export interface ManagedWhopRuleInput extends WhopPaymentRuleInput {
 
 export function managedWhopRules(
   watchEmails: readonly string[],
+  preAuthorizationOnly = false,
 ): ManagedWhopRuleInput[] {
+  const preAuthorizationRules: ManagedWhopRuleInput[] = [
+    {
+      key: ManagedWhopRule.PREAUTH_RISK_BLOCK,
+      name: "Block payments above the Whop risk cutoff",
+      action: "block",
+      conditions: [
+        {
+          field: "risk_score",
+          operator: "gt",
+          value: WHOP_PREAUTH_RISK_CUTOFF,
+        },
+      ],
+      metadata: {
+        [MANAGED_RULE_METADATA_KEY]: ManagedWhopRule.PREAUTH_RISK_BLOCK,
+      },
+    },
+    {
+      key: ManagedWhopRule.CARD_3DS,
+      name: "Require 3D Secure on eligible card payments",
+      action: "enforce_3ds",
+      // Whop skips the challenge when the method or checkout cannot carry it.
+      conditions: [{ field: "amount_in_usd", operator: "gte", value: 0 }],
+      metadata: { [MANAGED_RULE_METADATA_KEY]: ManagedWhopRule.CARD_3DS },
+    },
+  ];
+  if (preAuthorizationOnly) {
+    return preAuthorizationRules;
+  }
   const emails = [...watchEmails];
   return [
+    ...preAuthorizationRules,
     {
       key: ManagedWhopRule.AVS_REVIEW,
       name: "Hold card payments with a failed address check",

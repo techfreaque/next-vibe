@@ -434,14 +434,26 @@ it("voids CLEAR, holds elevated or unscored payments, and keeps the rule set rep
   expect(holdDecisionForLevel(null)).toBe(HoldDecision.REVIEW);
   const rules = managedWhopRules([]);
   expect(rules.map((rule) => rule.key)).toEqual([
+    ManagedWhopRule.PREAUTH_RISK_BLOCK,
+    ManagedWhopRule.CARD_3DS,
     ManagedWhopRule.AVS_REVIEW,
     ManagedWhopRule.SAVED_CARD_WATCH,
     ManagedWhopRule.RISK_SCORE_REVIEW,
   ]);
-  expect(rules[0]?.conditions).toEqual([
+  const [block, challenge] = managedWhopRules([], true);
+  expect(managedWhopRules([], true)).toEqual(rules.slice(0, 2));
+  expect(block?.action).toBe("block");
+  expect(block?.conditions).toEqual([
+    { field: "risk_score", operator: "gt", value: 75 },
+  ]);
+  expect(challenge?.action).toBe("enforce_3ds");
+  expect(challenge?.conditions).toEqual([
+    { field: "amount_in_usd", operator: "gte", value: 0 },
+  ]);
+  expect(rules[2]?.conditions).toEqual([
     { field: "avs_check", operator: "in", value: ["FAIL", "PARTIAL"] },
   ]);
-  expect(rules[1]?.conditions[0]?.value).toEqual([SAVED_CARD_WATCH_EMPTY]);
+  expect(rules[3]?.conditions[0]?.value).toEqual([SAVED_CARD_WATCH_EMPTY]);
 });
 
 function watchedPaymentBody(data: { [key: string]: Json }): string {

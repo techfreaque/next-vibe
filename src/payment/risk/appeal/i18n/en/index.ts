@@ -1,19 +1,21 @@
 export const translations = {
   tag: "Protective refund appeals",
   customer: {
-    title: "Refund appeals",
+    title: "Card payment appeals",
     description:
-      "View payments refunded for security reasons and track your appeals.",
+      "See card payments we refunded or cancelled for security reasons and track your appeals.",
     appeal: "Appeal with ID check",
     decidedOn: "Decision recorded on {{date}}",
     reason:
       "We refunded this payment because we couldn't confirm the cardholder made it.",
+    reasonVoided:
+      "We cancelled this payment before charging your card because we couldn't confirm the cardholder made it.",
     notStarted: "Not started",
     approved: "You can make a new card purchase.",
     denied: "You can still pay with crypto and use the free plan.",
   },
   submit: {
-    title: "Appeal a refund",
+    title: "Appeal a payment decision",
     description:
       "Enter the card details for this payment. Upload an ID that shows the cardholder’s name and a selfie holding the ID and the handwritten code. You can cover everything on the ID except your name and photo.",
     cardLast4: "Last four digits of the card",
@@ -25,7 +27,7 @@ export const translations = {
     privacy:
       "A person reviews your appeal and compares the photos. We keep the photos in our database until the decision, then delete them. No AI provider receives them.",
     consent:
-      "I consent to a person comparing my face in the selfie with my ID photo for this refund appeal.",
+      "I consent to a person comparing my face in the selfie with my ID photo for this appeal.",
     message: "What happened?",
     send: "Send appeal",
     done: "Your appeal is on file.",

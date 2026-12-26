@@ -2,7 +2,7 @@ import "server-only";
 
 import { createHash } from "node:crypto";
 
-import { and, desc, eq, gt, isNotNull, ne, or } from "drizzle-orm";
+import { and, desc, eq, gt, isNotNull, ne, or, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -36,8 +36,6 @@ import {
 import { sendRefundAppealReviewNotice } from "@/api-keys/unlock/review-mail";
 import { issueSelfieCode } from "@/api-keys/unlock/status";
 import { paymentTransactions } from "@/payment/db";
-import { paymentRiskAssessments } from "@/payment/risk/db";
-import { PaymentRiskAction } from "@/payment/risk/enum";
 
 import { protectiveRefundPayments } from "../protective-refund/db";
 import { loadRefundAppealCard } from "./card-evidence";
@@ -49,6 +47,7 @@ import type {
   RefundAppealPostRequest,
   RefundAppealPostResponse,
 } from "./definition";
+import { appealablePayment, voidedHoldPayment } from "./eligibility";
 import { RefundAppealStatus } from "./enum";
 import type { RefundAppealT } from "./i18n";
 
@@ -73,16 +72,10 @@ export class RefundAppealRepository {
           amount: paymentTransactions.amount,
           currency: paymentTransactions.currency,
           paymentCreatedAt: paymentTransactions.createdAt,
+          voided: sql<boolean>`${voidedHoldPayment(paymentTransactions.id)}`,
           appeal: RefundAppealRepository.summary,
         })
         .from(paymentTransactions)
-        .innerJoin(
-          paymentRiskAssessments,
-          eq(
-            paymentRiskAssessments.paymentTransactionId,
-            paymentTransactions.id,
-          ),
-        )
         .leftJoin(
           protectiveRefundPayments,
           eq(protectiveRefundPayments.paymentId, paymentTransactions.id),
@@ -101,7 +94,7 @@ export class RefundAppealRepository {
         .where(
           and(
             eq(paymentTransactions.userId, user.id),
-            eq(paymentRiskAssessments.action, PaymentRiskAction.REFUNDED),
+            appealablePayment(paymentTransactions.id),
             data.caseId
               ? eq(protectiveRefundPayments.caseId, data.caseId)
               : undefined,
@@ -111,7 +104,7 @@ export class RefundAppealRepository {
           ),
         )
         .orderBy(
-          desc(paymentRiskAssessments.assessedAt),
+          desc(paymentTransactions.createdAt),
           desc(paymentTransactions.id),
         )
         .limit(REFUND_APPEAL_PAGE_SIZE + 1)
@@ -170,7 +163,7 @@ export class RefundAppealRepository {
       const eligiblePayment = and(
         eq(paymentTransactions.id, data.paymentTransactionId),
         eq(paymentTransactions.userId, user.id),
-        eq(paymentRiskAssessments.action, PaymentRiskAction.REFUNDED),
+        appealablePayment(paymentTransactions.id),
       );
       const [payment] = await db
         .select({
@@ -178,13 +171,6 @@ export class RefundAppealRepository {
           providerPaymentIntentId: paymentTransactions.providerPaymentIntentId,
         })
         .from(paymentTransactions)
-        .innerJoin(
-          paymentRiskAssessments,
-          eq(
-            paymentRiskAssessments.paymentTransactionId,
-            paymentTransactions.id,
-          ),
-        )
         .where(eligiblePayment);
       const ineligible = fail({
         message: t("errors.ineligible"),
@@ -214,15 +200,8 @@ export class RefundAppealRepository {
         const [eligible] = await tx
           .select({ id: paymentTransactions.id })
           .from(paymentTransactions)
-          .innerJoin(
-            paymentRiskAssessments,
-            eq(
-              paymentRiskAssessments.paymentTransactionId,
-              paymentTransactions.id,
-            ),
-          )
           .where(eligiblePayment)
-          .for("update", { of: [paymentTransactions, paymentRiskAssessments] });
+          .for("update", { of: [paymentTransactions] });
         if (!eligible) {
           return ineligible;
         }

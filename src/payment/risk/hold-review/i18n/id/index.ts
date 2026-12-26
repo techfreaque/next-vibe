@@ -1,9 +1,10 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "Aturan peninjauan pembayaran Whop",
+  title: "Aturan pembayaran Whop",
   description:
-    "Tahan pembayaran kartu berisiko di Whop, supaya pemeriksaan risiko kami memutuskan sebelum uang berpindah.",
+    "Lihat kapan Whop memblokir pembayaran, meminta verifikasi 3D Secure, atau menahan pembayaran untuk ditinjau.",
+  preAuthorizationOnly: "Hanya aturan sebelum otorisasi",
   tag: "Risiko pembayaran",
   apply: "Terapkan di Whop",
   applyHelp:

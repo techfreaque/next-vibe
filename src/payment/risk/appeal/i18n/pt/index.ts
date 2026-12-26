@@ -3,19 +3,21 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   tag: "Contestações de reembolsos por segurança",
   customer: {
-    title: "Contestações de reembolsos",
+    title: "Contestações de pagamentos",
     description:
-      "Veja quais pagamentos foram reembolsados por segurança e acompanhe suas contestações.",
+      "Veja quais pagamentos com cartão reembolsamos ou cancelamos por segurança e acompanhe suas contestações.",
     appeal: "Pedir revisão com verificação de identidade",
     decidedOn: "Decisão registrada em {{date}}",
     reason:
       "Estornamos o valor porque não conseguimos confirmar que o titular do cartão fez o pagamento.",
+    reasonVoided:
+      "Cancelamos este pagamento antes de cobrar seu cartão porque não conseguimos confirmar que o titular fez a compra.",
     notStarted: "Pedido ainda não enviado",
     approved: "Você pode voltar a pagar com cartão.",
     denied: "Você ainda pode pagar com criptomoeda e usar o plano gratuito.",
   },
   submit: {
-    title: "Contestar um reembolso",
+    title: "Contestar a decisão sobre um pagamento",
     description:
       "Informe os dados do cartão usado nesse pagamento. Envie um documento com o nome do titular e uma selfie segurando o documento e o código escrito à mão. No documento, você pode cobrir tudo, exceto seu nome e sua foto.",
     cardLast4: "Quatro últimos dígitos do cartão",

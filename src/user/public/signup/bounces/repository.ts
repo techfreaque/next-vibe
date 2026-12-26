@@ -753,6 +753,12 @@ export async function syncSignupBounces(
             if (!report) {
               return { markSeen: false };
             }
+            if (report.complaint) {
+              logger.error("Amazon SES delivery complaint received", {
+                mailboxRole: mailbox.address === ops ? "ops" : "platform",
+              });
+              return { markSeen: true };
+            }
             const challenges = await recordSignupDeliveryReport(
               report,
               receivedAt,

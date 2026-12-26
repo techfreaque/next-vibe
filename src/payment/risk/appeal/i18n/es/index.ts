@@ -3,20 +3,22 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   tag: "Apelaciones de reembolsos por seguridad",
   customer: {
-    title: "Apelaciones de reembolsos",
+    title: "Apelaciones de pagos",
     description:
-      "Consulta qué pagos se reembolsaron por motivos de seguridad y sigue el estado de tus apelaciones.",
+      "Consulta los pagos con tarjeta que reembolsamos o cancelamos por motivos de seguridad y sigue el estado de tus apelaciones.",
     appeal: "Solicitar revisión con un documento de identidad",
     decidedOn: "Decisión del {{date}}",
     reason:
       "Te devolvimos el importe porque no pudimos confirmar que el titular de la tarjeta hiciera el pago.",
+    reasonVoided:
+      "Cancelamos este pago antes de cobrártelo porque no pudimos confirmar que el titular de la tarjeta lo hiciera.",
     notStarted: "Sin iniciar",
     approved: "Ya puedes volver a pagar con tarjeta.",
     denied:
       "Puedes seguir pagando con criptomonedas y usando el plan gratuito.",
   },
   submit: {
-    title: "Apelar un reembolso",
+    title: "Apelar la decisión sobre un pago",
     description:
       "Introduce los datos de la tarjeta que se usó para este pago. Sube un documento con el nombre del titular y una selfie en la que sostengas el documento y el código escrito a mano. Puedes tapar todo lo que aparece en el documento salvo tu nombre y tu foto.",
     cardLast4: "Últimos cuatro dígitos de la tarjeta",
@@ -29,7 +31,7 @@ export const translations: typeof enTranslations = {
     privacy:
       "Una persona revisará la solicitud y comparará las fotos. Las guardamos en nuestra base de datos hasta que se tome una decisión y luego las borramos. Ningún proveedor de IA las recibe.",
     consent:
-      "Acepto que una persona compare mi rostro en la selfie con la foto del documento para revisar este reembolso.",
+      "Acepto que una persona compare mi rostro en la selfie con la foto del documento para revisar esta apelación.",
     message: "¿Qué pasó?",
     send: "Enviar apelación",
     done: "Recibimos tu apelación.",

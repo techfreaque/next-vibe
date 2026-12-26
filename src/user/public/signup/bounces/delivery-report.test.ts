@@ -78,6 +78,55 @@ describe("signup delivery reports", () => {
     });
   });
 
+  it("uses the relay's original message ID when SES rewrites the returned ID", async () => {
+    const raw = await readFile(
+      new URL("./fixtures/office365-policy.eml", import.meta.url),
+      "utf8",
+    );
+    const ses = raw
+      .replace(/^(From: ).*$/m, "$1MAILER-DAEMON@eu-north-1.amazonses.com")
+      .replace(
+        /^Message-ID: <signup-office365@unbottled\.ai>$/m,
+        "Message-ID: <replacement@eu-north-1.amazonses.com>\n" +
+          "X-Original-Transport-Message-ID: <signup-office365@unbottled.ai>",
+      );
+    expect(await parseDeliveryReport(Buffer.from(ses))).toMatchObject({
+      messageId: "<signup-office365@unbottled.ai>",
+      sender: "hi@unbottled.ai",
+    });
+    expect(
+      await parseDeliveryReport(
+        Buffer.from(ses.replace("MAILER-DAEMON@eu-north-1.amazonses.com", "postmaster@example.com")),
+      ),
+    ).toMatchObject({ messageId: "<replacement@eu-north-1.amazonses.com>" });
+  });
+
+  it("recognizes an authenticated SES abuse report as a complaint", async () => {
+    const raw = await readFile(
+      new URL("./fixtures/office365-policy.eml", import.meta.url),
+      "utf8",
+    );
+    const complaint = raw
+      .replace(
+        /^From: .*$/m,
+        "From: complaints@eu-north-1.email-abuse.amazonses.com\n" +
+          "Authentication-Results: mx.example.com;\n" +
+          " dkim=pass header.d=amazonses.com header.s=example;",
+      )
+      .replace("report-type=delivery-status", "report-type=feedback-report")
+      .replace("message/delivery-status", "message/feedback-report")
+      .replace(/Reporting-MTA:[\s\S]*?(?=\n--report)/, "Feedback-Type: abuse\n");
+    expect(await parseDeliveryReport(Buffer.from(complaint))).toMatchObject({
+      complaint: true,
+      failures: [],
+    });
+    expect(
+      await parseDeliveryReport(
+        Buffer.from(complaint.replace("dkim=pass", "dkim=fail")),
+      ),
+    ).toBeNull();
+  });
+
   it("reads RFC 3464 recipients independently and flags a delay as temporary", async () => {
     const report = await sample("rfc3464-mixed-outcomes");
     expect(report).toEqual({

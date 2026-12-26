@@ -29,6 +29,10 @@ export function WhopPaymentRulesWidget({
       <WidgetHeader title={t("title")} subtitle={t("description")} />
       <FormAlertWidget field={{}} />
       <BooleanFieldWidget fieldName="apply" field={field.children.apply} />
+      <BooleanFieldWidget
+        fieldName="preAuthorizationOnly"
+        field={field.children.preAuthorizationOnly}
+      />
       <SubmitButtonWidget field={field.children.submit} />
       {result ? (
         <>

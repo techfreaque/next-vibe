@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, desc, eq, exists, isNotNull, ne, or, sql } from "drizzle-orm";
+import { and, desc, eq, isNotNull, ne, or, sql } from "drizzle-orm";
 import {
   ErrorResponseTypes,
   fail,
@@ -30,11 +30,10 @@ import {
   cardPaymentBlockReasons,
   setCardPaymentsBlock,
 } from "@/payment/risk/card-block/state";
-import { paymentRiskAssessments } from "@/payment/risk/db";
-import { PaymentRiskAction } from "@/payment/risk/enum";
 
 import { REFUND_APPEAL_PAGE_SIZE } from "../constants";
 import { paymentRiskAppeals } from "../db";
+import { appealablePayment } from "../eligibility";
 import { RefundAppealDecision, RefundAppealStatus } from "../enum";
 import type { RefundAppealT } from "../i18n";
 import type {
@@ -218,23 +217,7 @@ export class RefundAppealReviewRepository {
               eq(paymentRiskAppeals.id, data.appealId),
               eq(paymentRiskAppeals.status, RefundAppealStatus.PENDING),
               ne(paymentRiskAppeals.userId, reviewer.id),
-              exists(
-                tx
-                  .select({ id: paymentRiskAssessments.paymentTransactionId })
-                  .from(paymentRiskAssessments)
-                  .where(
-                    and(
-                      eq(
-                        paymentRiskAssessments.paymentTransactionId,
-                        paymentRiskAppeals.paymentTransactionId,
-                      ),
-                      eq(
-                        paymentRiskAssessments.action,
-                        PaymentRiskAction.REFUNDED,
-                      ),
-                    ),
-                  ),
-              ),
+              appealablePayment(paymentRiskAppeals.paymentTransactionId),
             ),
           )
           .returning(this.auditFields);

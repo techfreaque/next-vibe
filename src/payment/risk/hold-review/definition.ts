@@ -17,7 +17,7 @@ import { z } from "zod";
 
 import { WhopRuleChange, WhopRuleChangeDB } from "./enum";
 import { scopedTranslation } from "./i18n";
-import { ManagedWhopRule } from "./policy";
+import { ManagedWhopRule, WHOP_PREAUTH_RISK_CUTOFF } from "./policy";
 
 const widget = lazyWidget(() =>
   import("./widget").then((module) => ({
@@ -62,6 +62,12 @@ const { POST } = createEndpoint({
         fieldType: FieldDataType.BOOLEAN,
         label: "apply",
         description: "applyHelp",
+        schema: z.boolean().default(false),
+      }),
+      preAuthorizationOnly: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "preAuthorizationOnly",
         schema: z.boolean().default(false),
       }),
       submit: submitButton(scopedTranslation, {
@@ -132,8 +138,8 @@ const { POST } = createEndpoint({
   successTypes: { title: "done", description: "done" },
   examples: {
     requests: {
-      default: { apply: false },
-      apply: { apply: true },
+      default: { apply: false, preAuthorizationOnly: false },
+      apply: { apply: true, preAuthorizationOnly: true },
     },
     responses: {
       default: {
@@ -141,6 +147,26 @@ const { POST } = createEndpoint({
         applied: false,
         watchedEmails: 2,
         rules: [
+          {
+            key: ManagedWhopRule.PREAUTH_RISK_BLOCK,
+            name: "Block payments above the Whop risk cutoff",
+            action: "block",
+            conditions: `risk_score gt ${WHOP_PREAUTH_RISK_CUTOFF}`,
+            change: WhopRuleChange.CREATE,
+            ruleId: null,
+            status: null,
+            error: null,
+          },
+          {
+            key: ManagedWhopRule.CARD_3DS,
+            name: "Require 3D Secure on eligible card payments",
+            action: "enforce_3ds",
+            conditions: "amount_in_usd gte 0",
+            change: WhopRuleChange.CREATE,
+            ruleId: null,
+            status: null,
+            error: null,
+          },
           {
             key: "avs-review",
             name: "Hold card payments with a failed address check",

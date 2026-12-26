@@ -16,9 +16,11 @@ import { z } from "zod";
 import { authPageHref } from "@/user/public/login/callback-url";
 
 import {
+  buildCardPaymentAppealLink,
   buildProtectiveRefundAppealPath,
   REFUND_APPEAL_ANCHOR,
   REFUND_APPEAL_CASE_PARAM,
+  REFUND_APPEAL_OPEN_PARAM,
 } from "./constants";
 import definitions from "./definition";
 import { scopedTranslation } from "./i18n";
@@ -35,12 +37,15 @@ export function RefundAppeals({
   const logger = useLogger();
   const query = useSearchParams();
   const refundCase = z.uuid().safeParse(query.get(REFUND_APPEAL_CASE_PARAM));
+  const opened = query.get(REFUND_APPEAL_OPEN_PARAM) === "1";
   if (user.isPublic) {
-    if (!refundCase.success) {
+    if (!refundCase.success && !opened) {
       return null;
     }
     const { t } = scopedTranslation.scopedT(locale);
-    const callback = buildProtectiveRefundAppealPath(locale, refundCase.data);
+    const callback = refundCase.success
+      ? buildProtectiveRefundAppealPath(locale, refundCase.data)
+      : buildCardPaymentAppealLink(locale);
     return (
       <Div
         id={REFUND_APPEAL_ANCHOR}

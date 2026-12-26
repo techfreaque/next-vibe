@@ -3,19 +3,21 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   tag: "Odwołania od zwrotów ze względów bezpieczeństwa",
   customer: {
-    title: "Odwołania od zwrotów",
+    title: "Odwołania od decyzji o płatności",
     description:
-      "Sprawdź płatności zwrócone ze względów bezpieczeństwa i zobacz, na jakim etapie są Twoje odwołania.",
+      "Zobacz płatności kartą, które zwróciliśmy lub anulowaliśmy ze względów bezpieczeństwa, i sprawdź, na jakim etapie są Twoje odwołania.",
     appeal: "Odwołaj się i potwierdź tożsamość",
     decidedOn: "Data decyzji: {{date}}",
     reason:
       "Zwróciliśmy pieniądze, bo nie udało się potwierdzić, że płaciła osoba, do której należy karta.",
+    reasonVoided:
+      "Anulowaliśmy tę płatność, zanim pobraliśmy pieniądze z karty, bo nie udało się potwierdzić, że płaciła osoba, do której należy karta.",
     notStarted: "Nie złożono",
     approved: "Możesz znów zapłacić kartą.",
     denied: "Nadal możesz płacić kryptowalutą i korzystać z bezpłatnego planu.",
   },
   submit: {
-    title: "Odwołaj się od zwrotu",
+    title: "Odwołaj się od decyzji o płatności",
     description:
       "Podaj dane karty użytej do tej płatności. Prześlij zdjęcie dokumentu z imieniem i nazwiskiem posiadacza karty oraz selfie, na którym trzymasz dokument i odręcznie zapisany kod. Na dokumencie możesz zasłonić wszystko poza imieniem, nazwiskiem i zdjęciem.",
     cardLast4: "Ostatnie cztery cyfry karty",

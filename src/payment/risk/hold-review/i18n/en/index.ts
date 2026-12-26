@@ -1,7 +1,8 @@
 export const translations = {
-  title: "Whop payment review rules",
+  title: "Whop payment rules",
   description:
-    "Hold risky card payments at Whop so our risk check decides before any money moves.",
+    "Check how Whop blocks payments, requests 3D Secure, or holds payments for review.",
+  preAuthorizationOnly: "Pre-authorization rules only",
   tag: "Payment risk",
   apply: "Apply to Whop",
   applyHelp: "Off: show what would change. On: create or update the rules.",

@@ -3,19 +3,21 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   tag: "Banding atas pengembalian dana demi keamanan",
   customer: {
-    title: "Banding pengembalian dana",
+    title: "Banding pembayaran",
     description:
-      "Lihat pembayaran yang dikembalikan demi keamanan dan pantau status banding Anda.",
+      "Lihat pembayaran kartu yang kami kembalikan atau batalkan demi keamanan dan pantau status banding Anda.",
     appeal: "Ajukan keberatan dengan verifikasi identitas",
     decidedOn: "Keputusan dicatat pada {{date}}",
     reason:
       "Kami mengembalikan dana karena tidak dapat memastikan bahwa pemilik kartu yang melakukan pembayaran ini.",
+    reasonVoided:
+      "Kami membatalkan pembayaran ini sebelum kartu Anda ditagih karena tidak dapat memastikan bahwa pemilik kartu yang melakukan pembayaran ini.",
     notStarted: "Belum diajukan",
     approved: "Anda bisa kembali membayar dengan kartu.",
     denied: "Anda masih bisa membayar dengan kripto dan memakai paket gratis.",
   },
   submit: {
-    title: "Ajukan banding pengembalian dana",
+    title: "Ajukan banding atas keputusan pembayaran",
     description:
       "Masukkan informasi kartu yang dipakai untuk pembayaran ini. Unggah foto identitas atas nama pemilik kartu dan swafoto saat Anda memegang identitas serta kode yang ditulis tangan. Anda boleh menutupi semua informasi pada identitas kecuali nama dan foto.",
     cardLast4: "Empat digit terakhir kartu",
@@ -27,7 +29,7 @@ export const translations: typeof enTranslations = {
     privacy:
       "Petugas akan meninjau keberatan dan membandingkan foto Anda. Kami menyimpan foto di basis data hingga keputusan dibuat, lalu menghapusnya. Foto tidak dikirim ke penyedia layanan AI.",
     consent:
-      "Saya setuju petugas membandingkan wajah saya di swafoto dengan foto pada identitas untuk meninjau pengembalian dana ini.",
+      "Saya setuju petugas membandingkan wajah saya di swafoto dengan foto pada identitas untuk meninjau banding ini.",
     message: "Apa yang terjadi?",
     send: "Kirim banding",
     done: "Banding Anda sudah kami terima.",

@@ -3,20 +3,22 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   tag: "Einsprüche gegen Sicherheitserstattungen",
   customer: {
-    title: "Erstattungen prüfen lassen",
+    title: "Zahlungen prüfen lassen",
     description:
-      "Sieh, welche Zahlungen aus Sicherheitsgründen erstattet wurden und wie weit deine Einsprüche sind.",
+      "Sieh, welche Kartenzahlungen wir aus Sicherheitsgründen erstattet oder storniert haben und wie weit deine Einsprüche sind.",
     appeal: "Einspruch mit Ausweis einlegen",
     decidedOn: "Entschieden am {{date}}",
     reason:
       "Wir haben diese Zahlung erstattet, weil wir nicht bestätigen konnten, dass sie von der Person stammt, der die Karte gehört.",
+    reasonVoided:
+      "Wir haben diese Zahlung storniert, bevor Geld von deiner Karte floss, weil wir nicht bestätigen konnten, dass sie von der Person stammt, der die Karte gehört.",
     notStarted: "Noch nicht eingereicht",
     approved: "Du kannst wieder mit Karte bezahlen.",
     denied:
       "Du kannst mit Kryptowährung bezahlen und den kostenlosen Tarif weiter nutzen.",
   },
   submit: {
-    title: "Erstattung prüfen lassen",
+    title: "Zahlung prüfen lassen",
     description:
       "Gib die Kartendaten zu dieser Zahlung ein. Lade einen Ausweis mit dem Namen der Person hoch, der die Karte gehört, und ein Selfie, auf dem du den Ausweis und den handgeschriebenen Code in die Kamera hältst. Auf dem Ausweis darfst du alles außer Name und Foto abdecken.",
     cardLast4: "Letzte vier Ziffern der Karte",

@@ -1,9 +1,10 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "Whop-Prüfregeln für Zahlungen",
+  title: "Whop-Zahlungsregeln",
   description:
-    "Riskante Kartenzahlungen bei Whop zurückhalten, damit unsere Risikoprüfung entscheidet, bevor Geld fließt.",
+    "Prüfe, wie Whop Zahlungen ablehnt, per 3D Secure bestätigt oder zur Prüfung zurückhält.",
+  preAuthorizationOnly: "Nur Regeln vor der Autorisierung",
   tag: "Zahlungsrisiko",
   apply: "Bei Whop anwenden",
   applyHelp:

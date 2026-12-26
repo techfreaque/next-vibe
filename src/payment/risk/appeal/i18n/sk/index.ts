@@ -3,19 +3,21 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   tag: "Odvolania proti vráteniu platieb z bezpečnostných dôvodov",
   customer: {
-    title: "Odvolania proti vráteniu platieb",
+    title: "Odvolania proti rozhodnutiu o platbe",
     description:
-      "Pozrite si platby vrátené z bezpečnostných dôvodov a sledujte stav svojich odvolaní.",
+      "Pozrite si platby kartou, ktoré sme z bezpečnostných dôvodov vrátili alebo zrušili, a sledujte stav svojich odvolaní.",
     appeal: "Požiadať o prehodnotenie s dokladom",
     decidedOn: "Rozhodnutie z {{date}}",
     reason:
       "Peniaze sme vrátili, lebo sme nevedeli potvrdiť, že platil držiteľ karty.",
+    reasonVoided:
+      "Platbu sme zrušili skôr, než sme stiahli peniaze z karty, lebo sme nevedeli potvrdiť, že platil držiteľ karty.",
     notStarted: "Žiadosť ešte nebola odoslaná",
     approved: "Kartou môžeš opäť zaplatiť.",
     denied: "Naďalej môžeš platiť kryptomenou a používať bezplatný plán.",
   },
   submit: {
-    title: "Odvolanie proti vráteniu platby",
+    title: "Odvolanie proti rozhodnutiu o platbe",
     description:
       "Vyplň údaje karty použitej na túto platbu. Nahraj doklad na meno držiteľa karty a selfie, na ktorom držíš doklad aj ručne napísaný kód. Na doklade môžeš zakryť všetko okrem mena a fotografie.",
     cardLast4: "Posledné štyri číslice karty",

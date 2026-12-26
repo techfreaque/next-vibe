@@ -10,6 +10,7 @@ import { StatusPill } from "next-vibe/ui/components/status-pill";
 import { P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
+import { useSearchParams } from "next-vibe/ui/hooks/use-navigation";
 import {
   useWidgetForm,
   useWidgetLocale,
@@ -31,6 +32,7 @@ import type { JSX } from "react";
 
 import { SelfieCodeHint } from "@/api-keys/unlock/widget";
 
+import { REFUND_APPEAL_OPEN_PARAM } from "./constants";
 import definitions from "./definition";
 import { RefundAppealStatus, type RefundAppealStatusDB } from "./enum";
 
@@ -62,8 +64,9 @@ export function CustomerRefundAppealsWidget(): JSX.Element | null {
   const form = useWidgetForm<typeof definitions.GET>();
   const locale = useWidgetLocale();
   const navigation = useWidgetNavigation();
+  const opened = useSearchParams().get(REFUND_APPEAL_OPEN_PARAM) === "1";
   if (!data || (data.payments.length === 0 && data.currentPage === 1)) {
-    return data && form?.getValues("caseId") ? (
+    return data && (form?.getValues("caseId") || opened) ? (
       <P className="m-0 p-4 text-sm">{t("errors.ineligible")}</P>
     ) : null;
   }
@@ -99,7 +102,11 @@ export function CustomerRefundAppealsWidget(): JSX.Element | null {
           }
           meta={
             <Div className="flex flex-col gap-1">
-              <P className="m-0">{t("customer.reason")}</P>
+              <P className="m-0">
+                {t(
+                  payment.voided ? "customer.reasonVoided" : "customer.reason",
+                )}
+              </P>
               {payment.appeal?.status === RefundAppealStatus.APPROVED && (
                 <P className="m-0">{t("customer.approved")}</P>
               )}

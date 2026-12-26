@@ -118,6 +118,7 @@ function idempotencyKey(prefix: string, rule: ManagedWhopRuleInput): string {
 export async function planWhopPaymentRules(
   apply: boolean,
   logger: EndpointLogger,
+  preAuthorizationOnly = false,
 ): Promise<PlanResult> {
   const accountId = await getWhopAccountId();
   if (!accountId.ok) {
@@ -131,7 +132,7 @@ export async function planWhopPaymentRules(
     return { ok: false, message: existing.message };
   }
   const entries: WhopRulePlanEntry[] = [];
-  for (const wanted of managedWhopRules(emails)) {
+  for (const wanted of managedWhopRules(emails, preAuthorizationOnly)) {
     const current = findManaged(existing.data, wanted.key);
     const change = !current
       ? WhopRuleChange.CREATE

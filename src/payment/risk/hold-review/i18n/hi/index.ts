@@ -1,9 +1,10 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "Whop भुगतान जांच नियम",
+  title: "Whop के भुगतान नियम",
   description:
-    "जोखिम वाले कार्ड भुगतान Whop पर रोकें, ताकि पैसा जाने से पहले हमारी जोखिम जांच फैसला करे।",
+    "देखें कि Whop कब भुगतान रोकता है, 3D Secure सत्यापन मांगता है या जांच के लिए भुगतान लंबित रखता है।",
+  preAuthorizationOnly: "सिर्फ़ भुगतान की मंज़ूरी से पहले के नियम",
   tag: "भुगतान जोखिम",
   apply: "Whop पर लागू करें",
   applyHelp: "बंद: दिखाएं क्या बदलेगा। चालू: नियम बनाएं या अपडेट करें।",

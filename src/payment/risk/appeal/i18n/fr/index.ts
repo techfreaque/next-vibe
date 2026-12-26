@@ -3,20 +3,22 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   tag: "Contestations de remboursements de sécurité",
   customer: {
-    title: "Contestations de remboursements",
+    title: "Contestations de paiements",
     description:
-      "Retrouvez les paiements remboursés par mesure de sécurité et suivez vos contestations.",
+      "Retrouvez les paiements par carte que nous avons remboursés ou annulés par mesure de sécurité et suivez vos contestations.",
     appeal: "Demander un réexamen avec une pièce d’identité",
     decidedOn: "Décision rendue le {{date}}",
     reason:
       "Nous avons remboursé le paiement car nous n’avons pas pu confirmer qu’il venait du titulaire de la carte.",
+    reasonVoided:
+      "Nous avons annulé ce paiement avant de débiter votre carte, car nous n’avons pas pu confirmer qu’il venait du titulaire.",
     notStarted: "Aucune demande envoyée",
     approved: "Vous pouvez de nouveau payer par carte.",
     denied:
       "Vous pouvez toujours payer en cryptomonnaie et utiliser l’offre gratuite.",
   },
   submit: {
-    title: "Contester un remboursement",
+    title: "Contester une décision de paiement",
     description:
       "Indiquez les données de la carte utilisée pour ce paiement. Envoyez une pièce d’identité au nom du titulaire et un selfie où vous tenez la pièce et le code écrit à la main. Vous pouvez masquer tout ce qui figure sur la pièce sauf votre nom et votre photo.",
     cardLast4: "Quatre derniers chiffres de la carte",
@@ -28,7 +30,7 @@ export const translations: typeof enTranslations = {
     privacy:
       "Une personne examine votre demande et compare les photos. Nous les conservons dans notre base de données jusqu’à la décision, puis nous les supprimons. Aucun fournisseur d’IA ne les reçoit.",
     consent:
-      "Je consens à ce qu’une personne compare mon visage sur le selfie à la photo de ma pièce pour examiner ce remboursement.",
+      "Je consens à ce qu’une personne compare mon visage sur le selfie à la photo de ma pièce pour examiner cette contestation.",
     message: "Que s’est-il passé ?",
     send: "Envoyer la contestation",
     done: "Votre contestation a bien été reçue.",

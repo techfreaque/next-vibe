@@ -18,6 +18,7 @@ import { paymentTransactions } from "@/payment/db";
 import { PaymentProvider, PaymentStatus } from "@/payment/enum";
 import { cardPaymentBlockDecisions } from "@/payment/risk/card-block/db";
 import { paymentRiskAssessments } from "@/payment/risk/db";
+import { HoldOutcome, HoldReason } from "@/payment/risk/hold-review/enum";
 import {
   PaymentRiskAction,
   type PaymentRiskActionValue,
@@ -67,6 +68,11 @@ beforeAll(async () => {
     );
     CREATE TABLE payment_webhooks (
       provider_event_id text PRIMARY KEY, event_type text, data jsonb
+    );
+    CREATE TABLE payment_hold_reviews (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      payment_transaction_id uuid REFERENCES payment_transactions(id),
+      outcome text NOT NULL, reason text NOT NULL
     );
     CREATE TABLE payment_protective_refund_payments (
       payment_transaction_id uuid PRIMARY KEY, case_id uuid
@@ -238,6 +244,58 @@ test("lists and accepts only the caller's own recorded protective refunds", asyn
   }
   expect(!refused.success && refused.errorType.errorCode).toBe(404);
   expect((await submit(buyer, eligible)).success).toBe(true);
+});
+
+test("a card payment we voided before the charge can be appealed with an ID check", async () => {
+  const buyer = await account(UserRole.CUSTOMER);
+  const reviewer = await account(UserRole.ADMIN);
+  const voided = await payment(buyer.id, PaymentRiskAction.NONE);
+  const offerDeclined = await payment(buyer.id, PaymentRiskAction.NONE);
+  const captured = await payment(buyer.id, PaymentRiskAction.NONE);
+  for (const [id, outcome, reason] of [
+    [voided, HoldOutcome.VOIDED, HoldReason.SCORE],
+    [offerDeclined, HoldOutcome.VOIDED, HoldReason.HIGH_RISK_OFFER],
+    [captured, HoldOutcome.CAPTURED, HoldReason.SCORE],
+  ]) {
+    await pg.query(
+      "INSERT INTO payment_hold_reviews (payment_transaction_id, outcome, reason) VALUES ($1, $2, $3)",
+      [id, outcome, reason],
+    );
+  }
+  await cardBlock.setCardPaymentsBlock({
+    userId: buyer.id,
+    blocked: true,
+    reason: cardBlock.cardPaymentBlockReasons.riskHoldVoid,
+    actorUserId: null,
+  });
+  const list = await RefundAppealRepository.list(buyer, { page: 1 }, logger, t);
+  expect(
+    list.success &&
+      list.data.payments.map((entry) => [entry.paymentTransactionId, entry.voided]),
+  ).toEqual([[voided, true]]);
+  for (const id of [offerDeclined, captured]) {
+    const refused = await submit(buyer, id);
+    expect(!refused.success && refused.errorType.errorCode).toBe(404);
+  }
+  const submitted = await submit(buyer, voided);
+  expect(submitted.success).toBe(true);
+  if (!submitted.success) {
+    return;
+  }
+  const approved = await RefundAppealReviewRepository.decide(
+    reviewer,
+    {
+      appealId: submitted.data.appeal.id,
+      decision: RefundAppealDecision.APPROVE,
+      reviewNote: "Confirmed by buyer.",
+    },
+    logger,
+    t,
+  );
+  expect(approved.success).toBe(true);
+  expect(await cardBlock.loadCardPaymentsBlock(buyer.id)).toEqual({
+    blocked: false,
+  });
 });
 
 test("concurrent submissions preserve the first accepted appeal", async () => {

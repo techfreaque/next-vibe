@@ -3,20 +3,22 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   tag: "Ricorsi sui rimborsi di sicurezza",
   customer: {
-    title: "Ricorsi sui rimborsi",
+    title: "Ricorsi sui pagamenti",
     description:
-      "Consulta i pagamenti rimborsati per motivi di sicurezza e segui l’esito dei tuoi ricorsi.",
+      "Consulta i pagamenti con carta che abbiamo rimborsato o annullato per motivi di sicurezza e segui l’esito dei tuoi ricorsi.",
     appeal: "Chiedi un riesame con un documento",
     decidedOn: "Decisione del {{date}}",
     reason:
       "Abbiamo rimborsato il pagamento perché non siamo riusciti a confermare che l’avesse fatto il titolare della carta.",
+    reasonVoided:
+      "Abbiamo annullato il pagamento prima di addebitarlo sulla carta perché non siamo riusciti a confermare che l’avesse fatto il titolare.",
     notStarted: "Richiesta non inviata",
     approved: "Puoi tornare a pagare con carta.",
     denied:
       "Puoi continuare a pagare in criptovaluta e usare il piano gratuito.",
   },
   submit: {
-    title: "Contesta un rimborso",
+    title: "Contesta la decisione su un pagamento",
     description:
       "Inserisci i dati della carta usata per il pagamento. Carica un documento intestato al titolare della carta e un selfie in cui tieni il documento e il codice scritto a mano. Puoi coprire tutto sul documento tranne il nome e la foto.",
     cardLast4: "Ultime quattro cifre della carta",
@@ -28,7 +30,7 @@ export const translations: typeof enTranslations = {
     privacy:
       "Una persona esamina la richiesta e confronta le foto. Le conserviamo nel nostro database fino alla decisione e poi le cancelliamo. Nessun fornitore di IA le riceve.",
     consent:
-      "Acconsento che una persona confronti il mio volto nel selfie con la foto sul documento per riesaminare questo rimborso.",
+      "Acconsento che una persona confronti il mio volto nel selfie con la foto sul documento per riesaminare questa richiesta.",
     message: "Cos’è successo?",
     send: "Invia il ricorso",
     done: "Abbiamo ricevuto il tuo ricorso.",
