@@ -139,12 +139,14 @@ export const translations: typeof enTranslations = {
       "Ważne w sprawie Twojego planu {{planName}}: zmień operatora płatności",
     previewText:
       "Twój plan {{planName}} zostaje, jeśli zmienisz operatora płatności. Kredyty zostają na Twoim koncie.",
+    previewTextPastDue:
+      "Zapłać u nowego operatora, a plan {{planName}} od razu znów zadziała.",
     headline: "Zmień operatora płatności i zachowaj plan",
     greeting: "Cześć {{privateName}},",
     intro:
       "Nasz operator płatności kartą nie obsługuje już płatności dla {{appName}}. Aby zachować plan {{planName}}, przejdź do nowego operatora do {{deadline}}. Do tego czasu opłacony okres biegnie normalnie. Bez zmiany plan kończy się {{deadline}}. Kredyty zostają na Twoim koncie.",
     introPastDue:
-      "Nasz operator płatności kartą nie obsługuje już płatności dla {{appName}}, dlatego ostatnie odnowienie się nie udało. Zmień operatora teraz, aby zachować plan {{planName}}. W przeciwnym razie się skończy. Kredyty zostają na Twoim koncie.",
+      "Nasz operator płatności kartą nie obsługuje już płatności dla {{appName}}, dlatego ostatnie odnowienie się nie udało. Zmień operatora teraz, aby zachować plan {{planName}}. W przeciwnym razie się skończy.",
     introNoDate:
       "Nasz operator płatności kartą nie obsługuje już płatności dla {{appName}}. Przejdź do nowego operatora, aby zachować plan {{planName}}. Bez zmiany plan kończy się wraz z opłaconym okresem. Kredyty zostają na Twoim koncie.",
     carry:
@@ -163,6 +165,8 @@ export const translations: typeof enTranslations = {
     methods: "Możesz wybrać kartę albo krypto.",
     reassurance:
       "Ten sam plan, ta sama cena. Dni, które już opłaciłeś, przechodzą w całości. Kredyty zostają na Twoim koncie.",
+    reassurancePastDue:
+      "Ten sam plan, ta sama cena. Kredyty na nowy miesiąc dostaniesz zaraz po potwierdzeniu płatności.",
     help: "Pytania? Po prostu odpowiedz na tę wiadomość. Nasz zespół wsparcia pomoże Ci osobiście.",
     signoff:
       "Przepraszamy za dodatkowy wysiłek i dziękujemy za zrozumienie.\nZespół {{appName}}",

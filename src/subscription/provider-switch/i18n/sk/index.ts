@@ -64,6 +64,8 @@ export const translations: typeof enTranslations = {
       "Presun si hneď strhne celý mesiac, aj keď si zaplatil len nedávno. Nič nestrácaš: ten mesiac sa pripočíta po skončení aktuálneho, takže tvoj plán beží do {{date}}.",
     carryExtendYear:
       "Presun si hneď strhne celý rok, aj keď si zaplatil len nedávno. Nič nestrácaš: ten rok sa pripočíta po skončení aktuálneho, takže tvoj plán beží do {{date}}.",
+    carryPastDue: "Dnes zaplatíš za mesiac a tvoj plán beží do {{date}}.",
+    carryPastDueYear: "Dnes zaplatíš za rok a tvoj plán beží do {{date}}.",
     carryDeferred:
       "Dnes sa nič nestrhne. Fakturácia u nového poskytovateľa začne {{date}}, keď skončí tvoj zaplatený čas.",
     pastDue:

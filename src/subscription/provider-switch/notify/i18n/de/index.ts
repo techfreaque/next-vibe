@@ -141,12 +141,14 @@ export const translations: typeof enTranslations = {
       "Wichtige Information zu deinem {{planName}}-Abo: Zahlungsanbieter wechseln",
     previewText:
       "Dein {{planName}}-Abo bleibt, wenn du den Zahlungsanbieter wechselst. Deine Credits bleiben auf deinem Konto.",
+    previewTextPastDue:
+      "Einmal beim neuen Anbieter bezahlen und dein {{planName}}-Abo läuft sofort weiter.",
     headline: "Zahlungsanbieter wechseln und Abo behalten",
     greeting: "Hallo {{privateName}},",
     intro:
       "Unser bisheriger Kartenzahlungsanbieter verarbeitet keine weiteren Zahlungen für {{appName}}. Damit du dein {{planName}}-Abo weiter nutzen kannst, wechsle bitte bis zum {{deadline}} zum neuen Zahlungsanbieter. Bis dahin läuft dein bezahlter Zeitraum normal weiter. Ohne Wechsel endet dein Abo am {{deadline}}. Deine Credits bleiben auf deinem Konto.",
     introPastDue:
-      "Unser bisheriger Kartenzahlungsanbieter verarbeitet keine weiteren Zahlungen für {{appName}}, deshalb ist deine letzte Verlängerung fehlgeschlagen. Wechsle bitte jetzt den Zahlungsanbieter, damit du dein {{planName}}-Abo behältst. Sonst endet es. Deine Credits bleiben auf deinem Konto.",
+      "Unser bisheriger Kartenzahlungsanbieter verarbeitet keine weiteren Zahlungen für {{appName}}, deshalb ist deine letzte Verlängerung fehlgeschlagen. Wechsle bitte jetzt den Zahlungsanbieter, damit du dein {{planName}}-Abo behältst. Sonst endet es.",
     introNoDate:
       "Unser bisheriger Kartenzahlungsanbieter verarbeitet keine weiteren Zahlungen für {{appName}}. Wechsle bitte zum neuen Zahlungsanbieter, damit du dein {{planName}}-Abo behältst. Ohne Wechsel endet es mit dem bezahlten Zeitraum. Deine Credits bleiben auf deinem Konto.",
     carry:
@@ -165,6 +167,8 @@ export const translations: typeof enTranslations = {
     methods: "Du kannst zwischen Kartenzahlung und Kryptowährung wählen.",
     reassurance:
       "Dein Abo und der Preis bleiben gleich. Bereits bezahlte Tage werden vollständig übernommen. Deine Credits bleiben auf deinem Konto.",
+    reassurancePastDue:
+      "Gleiches Abo, gleicher Preis. Die Credits für den neuen Monat bekommst du, sobald die Zahlung bestätigt ist.",
     help: "Fragen? Antworte einfach auf diese Mail. Unser Support-Team hilft dir persönlich weiter.",
     signoff:
       "Wir entschuldigen uns für den zusätzlichen Aufwand und danken dir für dein Verständnis.\nDein {{appName}}-Team",

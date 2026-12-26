@@ -64,6 +64,9 @@ export const translations: typeof enTranslations = {
       "Spostare addebita subito un mese intero, anche se hai appena pagato. Non perdi nulla: quel mese si aggiunge dopo la fine di quello attuale, quindi il tuo piano dura fino al {{date}}.",
     carryExtendYear:
       "Spostare addebita subito un anno intero, anche se hai appena pagato. Non perdi nulla: quell'anno si aggiunge dopo la fine di quello attuale, quindi il tuo piano dura fino al {{date}}.",
+    carryPastDue: "Oggi paghi un mese e il tuo piano dura fino al {{date}}.",
+    carryPastDueYear:
+      "Oggi paghi un anno e il tuo piano dura fino al {{date}}.",
     carryDeferred:
       "Oggi non paghi nulla. La fatturazione con il nuovo fornitore inizia il {{date}}, quando finisce il tempo già pagato.",
     pastDue:

@@ -140,12 +140,14 @@ export const translations: typeof enTranslations = {
       "Importante sobre seu plano {{planName}}: troque a processadora de pagamentos",
     previewText:
       "Seu plano {{planName}} continua se você trocar a processadora de pagamentos. Seus créditos ficam na conta.",
+    previewTextPastDue:
+      "Pague pela nova processadora e seu plano {{planName}} volta na hora.",
     headline: "Troque a processadora de pagamentos e mantenha seu plano",
     greeting: "Oi, {{privateName}},",
     intro:
       "Nossa processadora de pagamentos por cartão não processa mais pagamentos do {{appName}}. Para manter seu plano {{planName}}, passe para a nova processadora até {{deadline}}. Até lá, o período já pago segue normalmente. Sem a troca, o plano termina em {{deadline}}. Seus créditos ficam na conta.",
     introPastDue:
-      "Nossa processadora de pagamentos por cartão não processa mais pagamentos do {{appName}}, por isso sua última renovação falhou. Troque a processadora agora para manter seu plano {{planName}}. Caso contrário, ele termina. Seus créditos ficam na conta.",
+      "Nossa processadora de pagamentos por cartão não processa mais pagamentos do {{appName}}, por isso sua última renovação falhou. Troque a processadora agora para manter seu plano {{planName}}. Caso contrário, ele termina.",
     introNoDate:
       "Nossa processadora de pagamentos por cartão não processa mais pagamentos do {{appName}}. Passe para a nova processadora para manter seu plano {{planName}}. Sem a troca, ele termina com o período pago. Seus créditos ficam na conta.",
     carry:
@@ -164,6 +166,8 @@ export const translations: typeof enTranslations = {
     methods: "Você pode escolher entre cartão e cripto.",
     reassurance:
       "Mesmo plano, mesmo preço. Os dias já pagos são aproveitados por completo. Seus créditos ficam na conta.",
+    reassurancePastDue:
+      "Mesmo plano, mesmo preço. Os créditos do novo mês entram assim que o pagamento é confirmado.",
     help: "Dúvidas? É só responder a este e-mail. Nossa equipe de suporte ajuda você pessoalmente.",
     signoff:
       "Pedimos desculpas pelo trabalho extra e agradecemos a compreensão.\nEquipe {{appName}}",

@@ -138,12 +138,14 @@ export const translations: typeof enTranslations = {
       "Dôležité k tvojmu plánu {{planName}}: zmeň poskytovateľa platieb",
     previewText:
       "Tvoj plán {{planName}} ostane, ak zmeníš poskytovateľa platieb. Kredity ti zostanú na účte.",
+    previewTextPastDue:
+      "Zaplať cez nového poskytovateľa a plán {{planName}} ti hneď zase pobeží.",
     headline: "Zmeň poskytovateľa platieb a nechaj si plán",
     greeting: "Ahoj {{privateName}},",
     intro:
       "Náš poskytovateľ platieb kartou už nespracúva platby pre {{appName}}. Aby si si plán {{planName}} nechal, prejdi k novému poskytovateľovi do {{deadline}}. Dovtedy beží už zaplatené obdobie normálne. Bez zmeny plán skončí {{deadline}}. Kredity ti zostanú na účte.",
     introPastDue:
-      "Náš poskytovateľ platieb kartou už nespracúva platby pre {{appName}}, preto zlyhalo tvoje posledné predĺženie. Zmeň poskytovateľa teraz, aby si si plán {{planName}} nechal. Inak skončí. Kredity ti zostanú na účte.",
+      "Náš poskytovateľ platieb kartou už nespracúva platby pre {{appName}}, preto zlyhalo tvoje posledné predĺženie. Zmeň poskytovateľa teraz, aby si si plán {{planName}} nechal. Inak skončí.",
     introNoDate:
       "Náš poskytovateľ platieb kartou už nespracúva platby pre {{appName}}. Prejdi k novému poskytovateľovi, aby si si plán {{planName}} nechal. Bez zmeny skončí so zaplateným obdobím. Kredity ti zostanú na účte.",
     carry:
@@ -162,6 +164,8 @@ export const translations: typeof enTranslations = {
     methods: "Môžeš si vybrať kartu alebo krypto.",
     reassurance:
       "Rovnaký plán, rovnaká cena. Dni, ktoré si už zaplatil, sa prenesú celé. Kredity ti zostanú na účte.",
+    reassurancePastDue:
+      "Rovnaký plán, rovnaká cena. Kredity na nový mesiac dostaneš hneď po potvrdení platby.",
     help: "Otázky? Jednoducho odpíš na tento e-mail. Náš tím podpory ti osobne pomôže.",
     signoff:
       "Ospravedlňujeme sa za zvýšenú námahu a ďakujeme za pochopenie.\nTím {{appName}}",

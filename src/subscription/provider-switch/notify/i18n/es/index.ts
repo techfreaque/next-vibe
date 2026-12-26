@@ -140,12 +140,14 @@ export const translations: typeof enTranslations = {
       "Importante sobre tu plan {{planName}}: cambia de proveedor de pago",
     previewText:
       "Tu plan {{planName}} sigue si cambias de proveedor de pago. Tus créditos se quedan en tu cuenta.",
+    previewTextPastDue:
+      "Paga con el nuevo proveedor y recupera tu plan {{planName}} al momento.",
     headline: "Cambia de proveedor de pago y conserva tu plan",
     greeting: "Hola, {{privateName}}:",
     intro:
       "Nuestro proveedor de pagos con tarjeta ya no procesa pagos de {{appName}}. Para conservar tu plan {{planName}}, cambia al nuevo proveedor antes del {{deadline}}. Hasta entonces, el periodo que ya pagaste sigue normal. Sin el cambio, el plan termina el {{deadline}}. Tus créditos se quedan en tu cuenta.",
     introPastDue:
-      "Nuestro proveedor de pagos con tarjeta ya no procesa pagos de {{appName}}, por eso falló tu última renovación. Cambia ahora de proveedor para conservar tu plan {{planName}}. Si no, termina. Tus créditos se quedan en tu cuenta.",
+      "Nuestro proveedor de pagos con tarjeta ya no procesa pagos de {{appName}}, por eso falló tu última renovación. Cambia ahora de proveedor para conservar tu plan {{planName}}. Si no, termina.",
     introNoDate:
       "Nuestro proveedor de pagos con tarjeta ya no procesa pagos de {{appName}}. Cambia al nuevo proveedor para conservar tu plan {{planName}}. Sin el cambio, termina con el periodo pagado. Tus créditos se quedan en tu cuenta.",
     carry:
@@ -164,6 +166,8 @@ export const translations: typeof enTranslations = {
     methods: "Puedes elegir entre tarjeta y criptomonedas.",
     reassurance:
       "Mismo plan, mismo precio. Los días que ya pagaste se mantienen por completo. Tus créditos se quedan en tu cuenta.",
+    reassurancePastDue:
+      "Mismo plan, mismo precio. Recibes los créditos del nuevo mes en cuanto se confirme el pago.",
     help: "¿Preguntas? Responde a este correo. Nuestro equipo de soporte te ayuda personalmente.",
     signoff:
       "Sentimos las molestias y te damos las gracias por tu comprensión.\nEl equipo de {{appName}}",

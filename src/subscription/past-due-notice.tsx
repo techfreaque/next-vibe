@@ -58,6 +58,9 @@ export function SubscriptionPastDueNotice({
   const { t } = scopedTranslation.scopedT(locale);
   const { t: switchT } = switchScopedTranslation.scopedT(locale);
   const buyPath = `/${locale}/subscription/buy`;
+  // While the move is offered, crypto renews the plan through it. The buy page
+  // only sells packs to a plan in its grace period.
+  const cryptoPath = switchAvailable ? `#${PROVIDER_SWITCH_ANCHOR}` : buyPath;
   const [checkedAt, setCheckedAt] = useState(Date.now);
   const graceEnd = gracePeriodEndsAt ? new Date(gracePeriodEndsAt) : null;
   const graceEndMs = graceEnd?.getTime();
@@ -150,7 +153,7 @@ export function SubscriptionPastDueNotice({
                 size="sm"
                 className="h-auto min-h-9 whitespace-normal"
               >
-                <Link href={buyPath}>
+                <Link href={cryptoPath}>
                   <Bitcoin className="h-4 w-4 mr-2 text-orange-500" />
                   {t("pastDue.payCrypto")}
                 </Link>

@@ -64,6 +64,8 @@ export const translations: typeof enTranslations = {
       "Przeniesienie pobiera teraz pełny miesiąc, nawet jeśli zapłaciłeś dopiero co. Nic nie tracisz: ten miesiąc dochodzi po zakończeniu obecnego, więc Twój plan działa do {{date}}.",
     carryExtendYear:
       "Przeniesienie pobiera teraz pełny rok, nawet jeśli zapłaciłeś dopiero co. Nic nie tracisz: ten rok dochodzi po zakończeniu obecnego, więc Twój plan działa do {{date}}.",
+    carryPastDue: "Dziś płacisz za miesiąc, a plan działa do {{date}}.",
+    carryPastDueYear: "Dziś płacisz za rok, a plan działa do {{date}}.",
     carryDeferred:
       "Dziś nic nie pobieramy. Rozliczanie u nowego operatora zaczyna się {{date}}, gdy kończy się opłacony czas.",
     pastDue:

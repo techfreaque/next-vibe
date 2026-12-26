@@ -8,6 +8,7 @@ import {
   SubscriptionStatus,
 } from "../../enum";
 import { planMoveNoticeCarryKey } from "./email";
+import { scopedTranslation } from "./i18n";
 import { buildNoticeProps, PlanMoveNoticeRepository } from "./repository";
 
 const LOCALES: CountryLanguage[] = [
@@ -52,6 +53,34 @@ describe("plan move notice email", () => {
       expect(props.newEnd).not.toBe("");
       expect(html).toContain(props.newEnd);
       expect(html).toContain("Ada");
+    });
+  }
+
+  for (const locale of LOCALES) {
+    it(`promises new credits, not the expired ones, to a past-due plan in ${locale}`, async () => {
+      const props = buildNoticeProps(
+        {
+          privateName: "Ada",
+          locale,
+          status: SubscriptionStatus.PAST_DUE,
+          planId: SubscriptionPlan.PLUS,
+          billingInterval: BillingInterval.MONTHLY,
+          deadline: null,
+        },
+        "https://unbottled.ai",
+      );
+      const { t } = scopedTranslation.scopedT(locale);
+      const { jsx } = await PlanMoveNoticeRepository.renderNotice(
+        props,
+        locale,
+        "ada@example.com",
+      );
+      const text = (await render(jsx, { plainText: true })).replaceAll(
+        /\s+/g,
+        " ",
+      );
+      expect(text).toContain(t("email.reassurancePastDue"));
+      expect(text).not.toContain(t("email.reassurance"));
     });
   }
 

@@ -2,8 +2,22 @@ import "server-only";
 
 import type { DbTransaction } from "next-vibe/database/utils/repository-helpers";
 
-import { type NewSubscription, subscriptions } from "./db";
+import { PaymentProvider } from "../payment/enum";
+import { type NewSubscription, type Subscription, subscriptions } from "./db";
 import { SubscriptionStatus } from "./enum";
+
+/** Stripe id of a plan row that no longer runs here; Stripe may still hold it open. */
+export function lapsedStripePlanId(
+  row:
+    | Pick<Subscription, "provider" | "status" | "providerSubscriptionId">
+    | undefined,
+): string | null {
+  return row?.provider === PaymentProvider.STRIPE &&
+    row.status !== SubscriptionStatus.ACTIVE &&
+    row.status !== SubscriptionStatus.TRIALING
+    ? row.providerSubscriptionId
+    : null;
+}
 
 export async function activateCheckoutSubscription(
   tx: DbTransaction,

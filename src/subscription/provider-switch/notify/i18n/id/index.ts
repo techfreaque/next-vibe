@@ -138,12 +138,14 @@ export const translations: typeof enTranslations = {
       "Penting untuk paket {{planName}} Anda: ganti penyedia pembayaran",
     previewText:
       "Paket {{planName}} Anda tetap berjalan jika Anda mengganti penyedia pembayaran. Kredit Anda tetap ada di akun.",
+    previewTextPastDue:
+      "Bayar lewat penyedia baru dan paket {{planName}} Anda langsung aktif lagi.",
     headline: "Ganti penyedia pembayaran dan pertahankan paket Anda",
     greeting: "Hai {{privateName}},",
     intro:
       "Penyedia pembayaran kartu kami tidak lagi memproses pembayaran untuk {{appName}}. Agar paket {{planName}} tetap berjalan, pindah ke penyedia pembayaran baru sebelum {{deadline}}. Sampai saat itu, periode yang sudah Anda bayar berjalan seperti biasa. Tanpa pergantian, paket berakhir pada {{deadline}}. Kredit Anda tetap ada di akun.",
     introPastDue:
-      "Penyedia pembayaran kartu kami tidak lagi memproses pembayaran untuk {{appName}}, sehingga perpanjangan terakhir Anda gagal. Ganti penyedia pembayaran sekarang agar paket {{planName}} tetap berjalan. Jika tidak, paket berakhir. Kredit Anda tetap ada di akun.",
+      "Penyedia pembayaran kartu kami tidak lagi memproses pembayaran untuk {{appName}}, sehingga perpanjangan terakhir Anda gagal. Ganti penyedia pembayaran sekarang agar paket {{planName}} tetap berjalan. Jika tidak, paket berakhir.",
     introNoDate:
       "Penyedia pembayaran kartu kami tidak lagi memproses pembayaran untuk {{appName}}. Pindah ke penyedia pembayaran baru agar paket {{planName}} tetap berjalan. Tanpa pergantian, paket berakhir bersama periode yang sudah dibayar. Kredit Anda tetap ada di akun.",
     carry:
@@ -162,6 +164,8 @@ export const translations: typeof enTranslations = {
     methods: "Anda bisa memilih antara kartu dan kripto.",
     reassurance:
       "Paket sama, harga sama. Hari yang sudah Anda bayar dihitung penuh. Kredit Anda tetap ada di akun.",
+    reassurancePastDue:
+      "Paket sama, harga sama. Kredit untuk bulan baru masuk begitu pembayaran dikonfirmasi.",
     help: "Ada pertanyaan? Balas saja email ini. Tim dukungan kami membantu Anda secara pribadi.",
     signoff:
       "Kami mohon maaf atas tambahan usaha ini dan berterima kasih atas pengertian Anda.\nTim {{appName}}",

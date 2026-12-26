@@ -41,6 +41,7 @@ import { GrowthJourneyRepository } from "@/leads/growth/repository";
 import { readNowPaymentsPeriodCredits } from "@/payment/providers/nowpayments/payment-record";
 
 import type { CreditsT } from "../../credits/i18n";
+import { firstSubscriptionPaymentId } from "../../credits/payment-grant";
 import { CreditRepository } from "../../credits/repository";
 import {
   filterProvidersForCardBlock,
@@ -756,6 +757,68 @@ export class ProviderSwitchRepository {
   }
 
   /**
+   * A lapsed Stripe plan bought again through the regular checkout (buy page,
+   * chat offers) never passes a switch, yet Stripe can still hold it open: a
+   * paused account neither renews nor ends it, and would bill it again once
+   * charges resume. Records the move and stops the old plan like a switch.
+   */
+  static async stopReplacedStripePlan(
+    params: {
+      userId: string;
+      fromSubscriptionId: string;
+      toProvider: typeof PaymentProviderValue;
+      toSubscriptionId: string | undefined;
+    },
+    logger: EndpointLogger,
+  ): Promise<void> {
+    const stripe = StripeProvider.getStripe();
+    try {
+      const remote = await stripe?.subscriptions.retrieve(
+        params.fromSubscriptionId,
+      );
+      if (
+        remote?.status === "canceled" ||
+        remote?.status === "incomplete_expired"
+      ) {
+        return;
+      }
+    } catch (error) {
+      if (
+        typeof error === "object" &&
+        error !== null &&
+        "code" in error &&
+        error.code === "resource_missing"
+      ) {
+        return;
+      }
+      // Status unknown: still try to stop it. stopOldPlan records a failure.
+      logger.warn("Replaced Stripe plan could not be read before stopping it", {
+        subscriptionId: params.fromSubscriptionId,
+        error: parseError(error),
+      });
+    }
+    const now = new Date();
+    const [row] = await db
+      .insert(subscriptionProviderSwitches)
+      .values({
+        userId: params.userId,
+        fromProvider: PaymentProvider.STRIPE,
+        fromSubscriptionId: params.fromSubscriptionId,
+        toProvider: params.toProvider,
+        toSubscriptionId: params.toSubscriptionId ?? null,
+        carryOver: SwitchCarryOver.EXTEND_FIRST_PERIOD,
+        billingStartAt: now,
+        status: SwitchStatus.COMPLETED,
+        cancelMode: OldPlanCancelMode.IMMEDIATE,
+        completedAt: now,
+      })
+      .returning({ id: subscriptionProviderSwitches.id });
+    if (row) {
+      await ProviderSwitchRepository.stopOldPlan(row.id, logger);
+    }
+  }
+
+  /**
    * True when a Stripe subscription was moved away by a switch. Its late
    * webhooks (updated / deleted / payment failed) then find no row on
    * purpose and must not be logged as errors.
@@ -873,6 +936,15 @@ export class ProviderSwitchRepository {
           newPeriodEnd,
         ),
         subscriptionRenewalSessionKey(toSubscriptionId, newPeriodEnd.getTime()),
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        await firstSubscriptionPaymentId(
+          row.userId,
+          row.toProvider,
+          toSubscriptionId,
+        ),
       );
       if (!grant.success) {
         logger.error("Provider switch period-start grant failed", {

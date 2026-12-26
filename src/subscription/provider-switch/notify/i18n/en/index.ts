@@ -135,12 +135,14 @@ export const translations = {
       "Important about your {{planName}} plan: switch payment provider",
     previewText:
       "Your {{planName}} plan stays if you switch payment provider. Your credits stay on your account.",
+    previewTextPastDue:
+      "Pay once with the new provider and your {{planName}} plan is back right away.",
     headline: "Switch payment provider and keep your plan",
     greeting: "Hi {{privateName}},",
     intro:
       "Our card payment provider no longer processes payments for {{appName}}. To keep your {{planName}} plan, switch to the new payment provider by {{deadline}}. Your paid time runs as normal until then. Without the switch, your plan ends on {{deadline}}. Your credits stay on your account.",
     introPastDue:
-      "Our card payment provider no longer processes payments for {{appName}}, so your last renewal failed. Switch payment provider now to keep your {{planName}} plan. Otherwise it ends. Your credits stay on your account.",
+      "Our card payment provider no longer processes payments for {{appName}}, so your last renewal failed. Switch payment provider now to keep your {{planName}} plan. Otherwise it ends.",
     introNoDate:
       "Our card payment provider no longer processes payments for {{appName}}. Switch to the new payment provider to keep your {{planName}} plan. Without the switch, it ends with the time you paid for. Your credits stay on your account.",
     carry:
@@ -159,6 +161,8 @@ export const translations = {
     methods: "You can choose between card and crypto.",
     reassurance:
       "Same plan, same price. The days you already paid for carry over in full. Your credits stay on your account.",
+    reassurancePastDue:
+      "Same plan, same price. This month's credits are added as soon as the payment is confirmed.",
     help: "Questions? Just reply to this email. Our support team will help you personally.",
     signoff:
       "We are sorry for the extra effort and thank you for your understanding.\nThe {{appName}} team",

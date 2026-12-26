@@ -64,6 +64,8 @@ export const translations: typeof enTranslations = {
       "Al moverlo se cobra ahora un mes completo, aunque hayas pagado hace nada. No pierdes nada: ese mes se suma cuando termine el actual, así que tu plan dura hasta el {{date}}.",
     carryExtendYear:
       "Al moverlo se cobra ahora un año completo, aunque hayas pagado hace nada. No pierdes nada: ese año se suma cuando termine el actual, así que tu plan dura hasta el {{date}}.",
+    carryPastDue: "Hoy pagas un mes y tu plan dura hasta el {{date}}.",
+    carryPastDueYear: "Hoy pagas un año y tu plan dura hasta el {{date}}.",
     carryDeferred:
       "Hoy no se cobra nada. La facturación con el nuevo proveedor empieza el {{date}}, cuando termina tu tiempo pagado.",
     pastDue:

@@ -64,6 +64,10 @@ export const translations: typeof enTranslations = {
       "Saat pindah, Anda membayar satu bulan penuh sekarang, meski baru saja membayar. Tidak ada masa aktif yang hilang. Sebulan itu ditambahkan setelah periode berjalan berakhir, jadi langganan aktif sampai {{date}}.",
     carryExtendYear:
       "Saat pindah, Anda membayar satu tahun penuh sekarang, meski baru saja membayar. Tidak ada masa aktif yang hilang. Setahun itu ditambahkan setelah periode berjalan berakhir, jadi langganan aktif sampai {{date}}.",
+    carryPastDue:
+      "Hari ini Anda membayar satu bulan dan paket berlaku hingga {{date}}.",
+    carryPastDueYear:
+      "Hari ini Anda membayar satu tahun dan paket berlaku hingga {{date}}.",
     carryDeferred:
       "Tidak ada tagihan hari ini. Penyedia baru mulai menagih pada {{date}}, setelah masa langganan yang sudah dibayar habis.",
     pastDue:

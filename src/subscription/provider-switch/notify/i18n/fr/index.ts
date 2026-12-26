@@ -141,12 +141,14 @@ export const translations: typeof enTranslations = {
       "Important pour votre forfait {{planName}} : changer de prestataire de paiement",
     previewText:
       "Votre forfait {{planName}} continue si vous changez de prestataire de paiement. Vos crédits restent sur votre compte.",
+    previewTextPastDue:
+      "Réglez avec le nouveau prestataire et votre forfait {{planName}} reprend aussitôt.",
     headline: "Changez de prestataire de paiement et gardez votre forfait",
     greeting: "Bonjour {{privateName}},",
     intro:
       "Notre prestataire de paiement par carte ne traite plus les paiements pour {{appName}}. Pour garder votre forfait {{planName}}, passez au nouveau prestataire avant le {{deadline}}. Jusque-là, la période déjà payée continue normalement. Sans changement, le forfait prend fin le {{deadline}}. Vos crédits restent sur votre compte.",
     introPastDue:
-      "Notre prestataire de paiement par carte ne traite plus les paiements pour {{appName}}, c'est pourquoi votre dernier renouvellement a échoué. Changez de prestataire maintenant pour garder votre forfait {{planName}}. Sinon, il prend fin. Vos crédits restent sur votre compte.",
+      "Notre prestataire de paiement par carte ne traite plus les paiements pour {{appName}}, c'est pourquoi votre dernier renouvellement a échoué. Changez de prestataire maintenant pour garder votre forfait {{planName}}. Sinon, il prend fin.",
     introNoDate:
       "Notre prestataire de paiement par carte ne traite plus les paiements pour {{appName}}. Passez au nouveau prestataire pour garder votre forfait {{planName}}. Sans changement, il prend fin avec la période payée. Vos crédits restent sur votre compte.",
     carry:
@@ -165,6 +167,8 @@ export const translations: typeof enTranslations = {
     methods: "Vous pouvez choisir entre carte et crypto.",
     reassurance:
       "Même forfait, même prix. Les jours déjà payés sont repris en totalité. Vos crédits restent sur votre compte.",
+    reassurancePastDue:
+      "Même forfait, même prix. Les crédits du nouveau mois arrivent dès que le paiement est confirmé.",
     help: "Des questions ? Répondez simplement à cet e-mail. Notre équipe support vous aide personnellement.",
     signoff:
       "Nous nous excusons pour ce surcroît d'efforts et vous remercions de votre compréhension.\nL'équipe {{appName}}",

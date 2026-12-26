@@ -120,7 +120,10 @@ function PlanMoveNoticeEmail({
     <EmailTemplate
       locale={locale}
       title={t("email.headline")}
-      previewText={t("email.previewText", params)}
+      previewText={t(
+        props.pastDue ? "email.previewTextPastDue" : "email.previewText",
+        params,
+      )}
       recipientEmail={recipientEmail}
       tracking={tracking}
       showFeedback={false}
@@ -151,7 +154,9 @@ function PlanMoveNoticeEmail({
         {t("email.methods")}
       </Span>
 
-      <Span style={text}>{t("email.reassurance")}</Span>
+      <Span style={text}>
+        {t(props.pastDue ? "email.reassurancePastDue" : "email.reassurance")}
+      </Span>
 
       <Span style={text}>{t("email.help")}</Span>
       <Span style={{ ...text, whiteSpace: "pre-line" }}>

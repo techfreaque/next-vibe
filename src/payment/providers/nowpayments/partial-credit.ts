@@ -21,7 +21,11 @@ import {
   getTierCredits,
   getTierProductForPlan,
 } from "@/products/repository-client";
-import { activateCheckoutSubscription } from "@/subscription/checkout-activation";
+import {
+  activateCheckoutSubscription,
+  lapsedStripePlanId,
+} from "@/subscription/checkout-activation";
+import { subscriptions } from "@/subscription/db";
 import { BillingInterval, BillingIntervalDB } from "@/subscription/enum";
 import {
   nowPaymentsInvoiceGrantId,
@@ -171,6 +175,7 @@ export async function settleNowPaymentsPartialCredit(
     status: "credited" | "unchanged" | "failed";
     userId?: string;
     cancelOldSwitchId?: string;
+    replacedStripePlan?: { id: string; invoiceId: string };
   }>(
     logger,
     async (tx) => {
@@ -281,6 +286,16 @@ export async function settleNowPaymentsPartialCredit(
             return tx.rollback();
           }
         }
+        const [prior] = await tx
+          .select({
+            provider: subscriptions.provider,
+            status: subscriptions.status,
+            providerSubscriptionId: subscriptions.providerSubscriptionId,
+          })
+          .from(subscriptions)
+          .where(eq(subscriptions.userId, checkout.userId))
+          .limit(1);
+        const replacedId = switched ? null : lapsedStripePlanId(prior);
         await activateCheckoutSubscription(tx, {
           userId: checkout.userId,
           planId: getPlanForTierProduct(productId),
@@ -309,6 +324,9 @@ export async function settleNowPaymentsPartialCredit(
           status: "credited",
           userId: checkout.userId,
           cancelOldSwitchId: switched?.cancelOld ? switchId : undefined,
+          replacedStripePlan: replacedId
+            ? { id: replacedId, invoiceId: payment.invoiceId }
+            : undefined,
         };
       }
       const grant = await CreditRepository.addUserCredits(
@@ -349,6 +367,19 @@ export async function settleNowPaymentsPartialCredit(
         await import("@/subscription/provider-switch/repository");
       await ProviderSwitchRepository.stopOldPlan(
         result.cancelOldSwitchId,
+        logger,
+      );
+    }
+    if (result.replacedStripePlan) {
+      const { ProviderSwitchRepository } =
+        await import("@/subscription/provider-switch/repository");
+      await ProviderSwitchRepository.stopReplacedStripePlan(
+        {
+          userId: result.userId,
+          fromSubscriptionId: result.replacedStripePlan.id,
+          toProvider: PaymentProvider.NOWPAYMENTS,
+          toSubscriptionId: result.replacedStripePlan.invoiceId,
+        },
         logger,
       );
     }

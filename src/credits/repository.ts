@@ -985,6 +985,8 @@ export class CreditRepository {
             .update(subscriptions)
             .set({
               status: SubscriptionStatus.CANCELED,
+              endedAt:
+                sub.endedAt ?? sub.gracePeriodEndsAt ?? sub.currentPeriodEnd,
               updatedAt: new Date(),
             })
             .where(

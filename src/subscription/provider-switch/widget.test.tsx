@@ -76,6 +76,8 @@ it("leads with the failed renewal for a past-due plan", async () => {
   const markup = await renderCard();
   expect(markup).toContain("widget.pastDue");
   expect(markup).not.toContain("widget.deadline");
+  expect(markup).toContain("widget.carryPastDue");
+  expect(markup).not.toContain("widget.carryExtend");
 });
 
 it("shows the card-blocked notice and hides the move CTA when mixed-fiat blocks all switch rails", async () => {

@@ -80,7 +80,10 @@ import {
   stripeCancellationDetails,
   toStripeFeedback,
 } from "./cancellation-details";
-import { activateCheckoutSubscription } from "./checkout-activation";
+import {
+  activateCheckoutSubscription,
+  lapsedStripePlanId,
+} from "./checkout-activation";
 import type {
   SubscriptionCreatePostRequestOutput,
   SubscriptionCreatePostResponseOutput,
@@ -1865,7 +1868,11 @@ export class SubscriptionRepository {
               (currentMembership !== priorWhopMembership ||
                 priorWhopMembershipLive)));
         if (duplicate) {
-          return { duplicate: true, primary: currentMembership };
+          return {
+            duplicate: true,
+            primary: currentMembership,
+            replacedStripePlan: null,
+          };
         }
         await activateCheckoutSubscription(tx, {
           userId,
@@ -1877,7 +1884,14 @@ export class SubscriptionRepository {
           currentPeriodStart,
           currentPeriodEnd,
         });
-        return { duplicate: false, primary: currentMembership };
+        return {
+          duplicate: false,
+          primary: currentMembership,
+          replacedStripePlan:
+            !switched && currentMembership !== providerSubscriptionId
+              ? lapsedStripePlanId(current)
+              : null,
+        };
       });
 
       if (stored.duplicate && providerSubscriptionId) {
@@ -1895,6 +1909,20 @@ export class SubscriptionRepository {
           },
           logger,
           locale,
+        );
+      }
+
+      if (stored.replacedStripePlan) {
+        const { ProviderSwitchRepository } =
+          await import("./provider-switch/repository");
+        await ProviderSwitchRepository.stopReplacedStripePlan(
+          {
+            userId,
+            fromSubscriptionId: stored.replacedStripePlan,
+            toProvider: providerEnum,
+            toSubscriptionId: providerSubscriptionId,
+          },
+          logger,
         );
       }
 

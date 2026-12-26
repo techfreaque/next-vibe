@@ -62,6 +62,9 @@ export const translations = {
       "Moving charges one full month now, even if you just paid. Nothing is lost: that month is added after your current one ends, so your plan runs until {{date}}.",
     carryExtendYear:
       "Moving charges one full year now, even if you just paid. Nothing is lost: that year is added after your current one ends, so your plan runs until {{date}}.",
+    carryPastDue: "You pay for one month today. Your plan runs until {{date}}.",
+    carryPastDueYear:
+      "You pay for one year today. Your plan runs until {{date}}.",
     carryDeferred:
       "Nothing is charged today. Billing on the new provider starts on {{date}}, when your paid time ends.",
     pastDue:

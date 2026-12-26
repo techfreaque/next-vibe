@@ -140,12 +140,14 @@ export const translations: typeof enTranslations = {
       "Importante sul tuo piano {{planName}}: cambia gestore dei pagamenti",
     previewText:
       "Il tuo piano {{planName}} resta attivo se cambi gestore dei pagamenti. I tuoi crediti restano sul tuo account.",
+    previewTextPastDue:
+      "Paga con il nuovo gestore e il tuo piano {{planName}} riparte subito.",
     headline: "Cambia gestore dei pagamenti e tieni il tuo piano",
     greeting: "Ciao {{privateName}},",
     intro:
       "Il nostro gestore dei pagamenti con carta non elabora più pagamenti per {{appName}}. Per tenere il tuo piano {{planName}}, passa al nuovo gestore entro il {{deadline}}. Fino ad allora il periodo già pagato prosegue normalmente. Senza il cambio il piano termina il {{deadline}}. I tuoi crediti restano sul tuo account.",
     introPastDue:
-      "Il nostro gestore dei pagamenti con carta non elabora più pagamenti per {{appName}}, per questo il tuo ultimo rinnovo non è riuscito. Cambia gestore ora per tenere il tuo piano {{planName}}. Altrimenti termina. I tuoi crediti restano sul tuo account.",
+      "Il nostro gestore dei pagamenti con carta non elabora più pagamenti per {{appName}}, per questo il tuo ultimo rinnovo non è riuscito. Cambia gestore ora per tenere il tuo piano {{planName}}. Altrimenti termina.",
     introNoDate:
       "Il nostro gestore dei pagamenti con carta non elabora più pagamenti per {{appName}}. Passa al nuovo gestore per tenere il tuo piano {{planName}}. Senza il cambio termina con il periodo pagato. I tuoi crediti restano sul tuo account.",
     carry:
@@ -164,6 +166,8 @@ export const translations: typeof enTranslations = {
     methods: "Puoi scegliere tra carta e crypto.",
     reassurance:
       "Stesso piano, stesso prezzo. I giorni già pagati vengono riportati per intero. I tuoi crediti restano sul tuo account.",
+    reassurancePastDue:
+      "Stesso piano, stesso prezzo. Ricevi i crediti del nuovo mese appena il pagamento è confermato.",
     help: "Domande? Rispondi semplicemente a questa e-mail. Il nostro supporto ti aiuta di persona.",
     signoff:
       "Ci scusiamo per il lavoro in più e ti ringraziamo per la comprensione.\nIl team di {{appName}}",

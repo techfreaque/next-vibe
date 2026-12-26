@@ -64,6 +64,8 @@ export const translations: typeof enTranslations = {
       "A transferência cobra um mês inteiro agora, mesmo que você tenha acabado de pagar. Esse mês começa quando termina o período já pago, então sua assinatura vai até {{date}}.",
     carryExtendYear:
       "A transferência cobra um ano inteiro agora, mesmo que você tenha acabado de pagar. Esse ano começa quando termina o período já pago, então sua assinatura vai até {{date}}.",
+    carryPastDue: "Você paga um mês hoje e seu plano vale até {{date}}.",
+    carryPastDueYear: "Você paga um ano hoje e seu plano vale até {{date}}.",
     carryDeferred:
       "Você não paga nada hoje. O novo provedor começa a cobrar em {{date}}, quando termina o período já pago.",
     pastDue:

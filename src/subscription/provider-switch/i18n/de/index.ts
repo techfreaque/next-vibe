@@ -64,6 +64,10 @@ export const translations: typeof enTranslations = {
       "Beim Umziehen wird jetzt ein voller Monat berechnet, auch wenn du gerade erst bezahlt hast. Du verlierst nichts: Der Monat kommt nach deinem aktuellen dazu, dein Abo läuft bis zum {{date}}.",
     carryExtendYear:
       "Beim Umziehen wird jetzt ein volles Jahr berechnet, auch wenn du gerade erst bezahlt hast. Du verlierst nichts: Das Jahr kommt nach deinem aktuellen dazu, dein Abo läuft bis zum {{date}}.",
+    carryPastDue:
+      "Du zahlst heute einen Monat. Dein Abo läuft dann bis zum {{date}}.",
+    carryPastDueYear:
+      "Du zahlst heute ein Jahr. Dein Abo läuft dann bis zum {{date}}.",
     carryDeferred:
       "Heute wird nichts abgebucht. Die Abrechnung beim neuen Anbieter beginnt am {{date}}, wenn deine bezahlte Zeit endet.",
     pastDue:
