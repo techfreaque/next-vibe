@@ -3104,12 +3104,14 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
     isWebVitalsPost ||
     (endpoint.method === Methods.POST &&
       isFunnelBeaconPath(endpoint.path.join("/")));
-  // Logout and Stop are small writes whose effect is still needed after the
-  // page leaves. Let an in-flight attempt finish through that unload.
+  // These small writes have an effect that is still needed after the page
+  // leaves. In particular, closing the favorites view must not undo a delete
+  // that the user just submitted.
   const isPageExitSafePost =
     endpoint.method === Methods.POST &&
     (endpoint.path.join("/") === "user/private/logout" ||
-      endpoint.path.join("/") === "vibe/agent/ai-stream/cancel");
+      endpoint.path.join("/") === "vibe/agent/ai-stream/cancel" ||
+      endpoint.path.join("/") === "vibe/agent/skills/favorites/delete-batch");
   if (isTrackingPost) {
     diag.trackingEngagementType = extractTrackingEngagementType(requestData);
   }

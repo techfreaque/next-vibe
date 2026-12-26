@@ -50,6 +50,7 @@ import { ErrorResponseTypes } from "../../core/route/response.schema";
 import { coreClientEnv, platform } from "../../core/env-client";
 import cancelDefinition from "../../agent/ai-stream/cancel/definition";
 import aiStreamDefinition from "../../agent/ai-stream/stream/definition";
+import favoriteDeleteBatchDefinition from "../../agent/skills/favorites/delete-batch/definition";
 import helpDefinition from "../../help-tool/definition";
 import chatSettingsDefinition from "../../agent/chat/settings/definition";
 import { onGuestLeadRecovered } from "../../identity/auth/tab-sync";
@@ -1028,7 +1029,11 @@ describe("request id propagation", () => {
       );
       expect(sentKeepalive.slice(before)).toEqual([true, true, undefined]);
       // These small writes must finish even if the visible page leaves.
-      queuedResponses.push(recordedResponse(), recordedResponse());
+      queuedResponses.push(
+        recordedResponse(),
+        recordedResponse(),
+        recordedResponse(),
+      );
       const beforePageExitWrites = sentKeepalive.length;
       await callApi<CreateApiEndpointAny>(
         logoutDefinition.POST,
@@ -1046,7 +1051,20 @@ describe("request id propagation", () => {
         { threadId: "00000000-0000-4000-8000-000000000004" },
         undefined,
       );
-      expect(sentKeepalive.slice(beforePageExitWrites)).toEqual([true, true]);
+      await callApi<CreateApiEndpointAny>(
+        favoriteDeleteBatchDefinition.POST,
+        recordingLogger([]),
+        {
+          isPublic: false,
+          id: "00000000-0000-4000-8000-000000000005",
+          leadId: user.leadId,
+          roles: [],
+        },
+        "en-US",
+        { ids: ["favorite"] },
+        undefined,
+      );
+      expect(sentKeepalive.slice(beforePageExitWrites)).toEqual([true, true, true]);
       expect(
         sentHeaders
           .slice(before, beforePageExitWrites)
@@ -2939,6 +2957,9 @@ describe("request id propagation", () => {
       // 2. Leaving while an active retry is pending retains the first
       // failure, even when pagehide followed it almost immediately.
       rows.length = 0;
+      // These probes are independent. Previous drops would activate sibling
+      // request backoff before this probe's retry can reach pagehide.
+      resetBrowserTransportEvidenceForTests();
       fetchFailures = 1;
       queuedResponses.push(pagehideRetry.promise);
       const interruptedResult = callApi<CreateApiEndpointAny>(
@@ -2968,6 +2989,7 @@ describe("request id propagation", () => {
 
       // 3. Leaving later during the retry retains the same evidence.
       rows.length = 0;
+      resetBrowserTransportEvidenceForTests();
       const slowPagehideRetry = Promise.withResolvers<Response>();
       fetchFailures = 1;
       queuedResponses.push(slowPagehideRetry.promise);
@@ -3038,6 +3060,7 @@ describe("request id propagation", () => {
       // Attempt 1 with retryOutcome: "pending", do not emit a duplicate error
       // row for Retry 1 (prod 3o-uGXOeL5Iwts0q + _YWar9kTzQ1n649w).
       rows.length = 0;
+      resetBrowserTransportEvidenceForTests();
       const failAfterPagehide = Promise.withResolvers<Response>();
       fetchFailures = 1;
       queuedResponses.push(failAfterPagehide.promise);
@@ -3069,6 +3092,7 @@ describe("request id propagation", () => {
       // 5. Hiding before unload also cannot erase a read that failed while
       // the page was visible and whose retry never completed.
       rows.length = 0;
+      resetBrowserTransportEvidenceForTests();
       const hiddenUnloadRetry = Promise.withResolvers<Response>();
       fetchFailures = 1;
       queuedResponses.push(hiddenUnloadRetry.promise);
