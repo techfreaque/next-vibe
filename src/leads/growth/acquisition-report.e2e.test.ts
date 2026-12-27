@@ -8,12 +8,12 @@ import type { Request } from "playwright";
 import { describe, expect } from "vitest";
 
 import { scopedTranslation as reportTranslation } from "@/leads/analytics/acquisition/i18n";
-import { scopedTranslation } from "@/leads/list/i18n";
+import { scopedTranslation as segmentTranslation } from "@/leads/analytics/i18n";
 
-const { t } = scopedTranslation.scopedT(E2E_LOCALE);
 const { t: stateT } = stateTranslation.scopedT(E2E_LOCALE);
 const { t: reportT } = reportTranslation.scopedT(E2E_LOCALE);
 const { t: panelT } = panelTranslation.scopedT(E2E_LOCALE);
+const { t: segmentT } = segmentTranslation.scopedT(E2E_LOCALE);
 
 describe("Lead acquisition reports", () => {
   const e2e = useE2E("leads/growth/acquisition-report");
@@ -28,7 +28,10 @@ describe("Lead acquisition reports", () => {
         .filter({ visible: true })
         .first()
         .waitFor();
-      const search = page.getByPlaceholder(t("filters.search.placeholder"));
+      const search = page.getByRole("textbox", {
+        name: panelT("searchLabel"),
+        exact: true,
+      });
       const missing = "no-results.example.invalid";
       const searches = (request: Request): boolean =>
         new URL(request.url()).pathname.endsWith("/leads/list") &&
@@ -42,6 +45,25 @@ describe("Lead acquisition reports", () => {
         .getByText(panelT("noRecords"), { exact: true })
         .filter({ visible: true })
         .waitFor();
+
+      await page.getByRole("button", {
+        name: panelT("toggleSearchPanel"),
+        exact: true,
+      }).click();
+      const referrer = page.getByRole("textbox", {
+        name: segmentT("leadAnalytics.filters.referrerHost.label"),
+        exact: true,
+      });
+      const host = "referrer.example.invalid";
+      await referrer.fill(host);
+      const [filtered] = await Promise.all([
+        page.waitForResponse((response) =>
+          new URL(response.url()).pathname.endsWith("/leads/list") &&
+          readFields(response.request()).get("referrerHost") === host,
+        ),
+        page.getByRole("button", { name: panelT("applyFilters"), exact: true }).click(),
+      ]);
+      expect(filtered.ok()).toBe(true);
 
       const [report] = await Promise.all([
         page.waitForResponse((result) =>
