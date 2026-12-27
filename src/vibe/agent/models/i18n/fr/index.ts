@@ -96,6 +96,7 @@ export const translations: typeof enTranslations = {
       manual: "Votre choix",
     },
     facts: {
+      weakerAt: "Moins adapté pour {{tasks}}",
       context: "{{tokens}} de contexte",
       editsImages: "Retouche des images",
       needsStartImage: "Demande une image de départ",

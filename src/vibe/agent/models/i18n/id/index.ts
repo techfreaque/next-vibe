@@ -93,6 +93,7 @@ export const translations: typeof enTranslations = {
       manual: "Pilihanmu",
     },
     facts: {
+      weakerAt: "Kurang cocok untuk {{tasks}}",
       context: "Konteks {{tokens}}",
       editsImages: "Mengedit gambar",
       needsStartImage: "Butuh gambar awal",

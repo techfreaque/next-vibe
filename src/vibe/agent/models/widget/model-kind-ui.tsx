@@ -64,6 +64,12 @@ export function modelFactLabel(
       return t("kind.facts.context", {
         tokens: formatContextWindow(fact.tokens, locale),
       });
+    case "weakerAt": {
+      const tasks = new Intl.ListFormat(stableIntlLocale(locale), {
+        style: "short",
+      }).format(fact.tasks.map((task) => t(task)));
+      return t("kind.facts.weakerAt", { tasks });
+    }
     case "editsImages":
       return t("kind.facts.editsImages");
     case "needsStartImage":

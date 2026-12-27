@@ -88,6 +88,7 @@ export const translations = {
       manual: "Your pick",
     },
     facts: {
+      weakerAt: "Less suited to {{tasks}}",
       context: "{{tokens}} context",
       editsImages: "Edits images",
       needsStartImage: "Needs a start image",

@@ -11,7 +11,7 @@ import type { IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-fiel
 
 import { ModelSortField } from "../../skills/enum";
 import type { AnyModelOptionWithVision } from "../all-models";
-import type { ModelRole } from "../enum";
+import type { ModelRole, ModelUtilityValue } from "../enum";
 import { calculateSttCreditCost } from "../models";
 import type { ModelSortState, SortField } from "./model-sort";
 
@@ -213,6 +213,7 @@ export function sortForKind(
 /** A fact worth knowing before picking a model, as a translation key + params. */
 export type ModelFact =
   | { key: "context"; tokens: number }
+  | { key: "weakerAt"; tasks: readonly (typeof ModelUtilityValue)[] }
   | { key: "editsImages" }
   | { key: "needsStartImage" }
   | { key: "startsFromImage" }
@@ -232,6 +233,9 @@ export function modelFactsFor(
     case "chat":
       if (model.contextWindow > 0) {
         facts.push({ key: "context", tokens: model.contextWindow });
+      }
+      if (model.weaknesses?.length) {
+        facts.push({ key: "weakerAt", tasks: model.weaknesses });
       }
       break;
     case "imageGen":

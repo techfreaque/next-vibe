@@ -87,6 +87,7 @@ export const translations: typeof enTranslations = {
       manual: "आपकी पसंद",
     },
     facts: {
+      weakerAt: "{{tasks}} जैसे कामों के लिए कम उपयुक्त",
       context: "{{tokens}} कॉन्टेक्स्ट",
       editsImages: "इमेज एडिट करता है",
       needsStartImage: "शुरुआती इमेज चाहिए",

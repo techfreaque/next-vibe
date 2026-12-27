@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
+import { chatModelOptions } from "../../ai-stream/models";
 import { imageGenModelOptions } from "../../image-generation/models";
 import { ModelSortDirection, ModelSortField } from "../../skills/enum";
 import { ttsModelOptions } from "../../text-to-speech/models";
@@ -62,6 +63,19 @@ describe("sortForKind", () => {
 });
 
 describe("modelFactsFor", () => {
+  test("chat rows report the catalog limitations for every model that has them", () => {
+    const modelsWithWeaknesses = chatModelOptions.filter(
+      (model) => model.weaknesses?.length,
+    );
+    expect(modelsWithWeaknesses.length).toBeGreaterThan(1);
+    for (const model of modelsWithWeaknesses) {
+      expect(modelFactsFor(model, "chat")).toContainEqual({
+        key: "weakerAt",
+        tasks: model.weaknesses ?? [],
+      });
+    }
+  });
+
   test("voices show gender and language", () => {
     const voice = ttsModelOptions.find(
       (option) => option.voiceMeta?.gender && option.voiceMeta.language,
