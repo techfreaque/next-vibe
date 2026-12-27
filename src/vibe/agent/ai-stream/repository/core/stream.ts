@@ -31,11 +31,12 @@ import {
 import { ThreadStreamingState } from "../../../chat/enum";
 import type { MessagesWsEmit } from "../../../chat/threads/[threadId]/messages/emitter";
 import type { EmptyToolContinuation } from "../../providers/route-failover";
+import type { AiStreamTranslationKey } from "../../stream/i18n";
 import type { MeasuredPrompt } from "../loop/cut-off-prompt";
 import { EndLoopLedger } from "../loop/end-loop";
 import type { EmptyStepAfterTools } from "../loop/helpers";
-import type { FinishedStep } from "../loop/step-outcome";
 import { SearchProgressTracker } from "../loop/search-progress";
+import type { FinishedStep } from "../loop/step-outcome";
 import type { WakeUpPayload } from "../revival/revival";
 import { InlineThinkSplitter } from "./inline-think-splitter";
 import { type EmitThreadTitleFn, MessageDbWriter } from "./message-db-writer";
@@ -254,6 +255,7 @@ export class ToolExecutionContextImpl {
    *  transient/real, where it arrived). finalize uses it to avoid re-logging a
    *  finishReason=error that carries no detail of its own. */
   lastProviderErrorText: string | null = null;
+  lastProviderErrorKey: AiStreamTranslationKey | null = null;
   /** Whether the last provider error part has an error row for this run. */
   lastProviderErrorRecorded = false;
   /** Normalized finish reason when the loop reached its completion handler. */

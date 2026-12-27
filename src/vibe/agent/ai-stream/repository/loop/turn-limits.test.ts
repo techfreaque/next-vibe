@@ -819,6 +819,17 @@ it("ends a visible answer plus a successful rename in one model step", async () 
   expect(dispatch.mock.calls.map(([data]) => data)).toEqual([rename]);
 });
 
+it("keeps a guest reply to one provider request after automatic naming", async () => {
+  const args = { toolName: rename.toolName, input: rename.input };
+  const { loop, replay, dispatch } = makeRenameReplay(
+    [{ answer: "You can edit it here.", args }],
+    true,
+  );
+  await loop.run();
+  expect(replay).toHaveBeenCalledTimes(1);
+  expect(dispatch.mock.calls.map(([data]) => data.input)).toEqual([rename.input]);
+});
+
 // Prod 2026-12-24..26 (41 turns, 19 users): the model wrote an introduction,
 // called a tool, then renamed the thread in a step of its own; the loop took
 // the introduction for the answer and ended the turn.

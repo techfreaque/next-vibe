@@ -197,11 +197,8 @@ function formatPromptCreditCost(credits: number): string {
   return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
 }
 
-/**
- * Surface catalog cost on media tools whose representative price exceeds the
- * standard tier boundary so the model can quote it before ambiguous runs.
- */
-function buildExpensiveMediaCostDetail(
+/** Surface catalog estimates for in-chat recommendations. */
+function buildMediaCostDetail(
   creditCost: number | null | undefined,
   unit: string,
   headless?: boolean,
@@ -210,8 +207,7 @@ function buildExpensiveMediaCostDetail(
     headless ||
     creditCost === null ||
     creditCost === undefined ||
-    !Number.isFinite(creditCost) ||
-    creditCost <= PRICE_TIER_STANDARD_MAX_CREDITS
+    !Number.isFinite(creditCost)
   ) {
     return "";
   }
@@ -231,7 +227,7 @@ function buildImageReferenceDetail(
     return "";
   }
   const models = reference.referenceModels.join(", ");
-  return `The configured image model${modelName ? ` (${modelName})` : ""} takes no reference image. For an edit or restyle, ask the user to approve a model that accepts an image (${models}) before calling the tool. After approval, set \`model\` to that model's ID and copy the original image's exact URL or file path into \`inputMediaUrl\`.`;
+  return `The configured image model${modelName ? ` (${modelName})` : ""} takes no reference image. For edits, use the models tool (modelType=image) for prices and ask approval for an image-capable model (${models}) before calling the tool with its ID and the exact source in \`inputMediaUrl\`.`;
 }
 
 /**
@@ -519,7 +515,7 @@ export const toolExecutionControlFragment: SystemPromptFragment = {
     }
     const confirmHeavySpend = params.headless
       ? ""
-      : `\n\n**Confirm before heavy spend:** When a request is open-ended or ambiguous and would take many tool calls or an expensive generation (above ${String(PRICE_TIER_STANDARD_MAX_CREDITS)} credits, such as video, long music, or a multi-image batch), state your interpreted request, brief plan and estimated credit cost and ask one short clarifying question before starting. Never hold up a clear, specific request.\n\n**Recommend the right model for the task:** When the user asks which model to use, describes a goal they are unsure how to run (such as animating a photo, editing an image, uncensored writing, or coding), or is unhappy with a previous model's result, recommend the best-fitting tool or model with its approximate credit cost before spending. Point them to Video Studio (\`/create/video\`) for animating photos, Image Studio (\`/create/image?mode=edit\`) for image edits, or the task guide (\`/models/guide\`) to browse models by task. When exploring, suggest starting with a lower-cost model first, and if a result falls short, ask what missed and suggest a concrete alternative model.`;
+      : `\n\n**Do it in chat:** Use available tools for requests, and offer to act here when asked how or which model to use. For photo edits, ask them to attach the photo and say what to change. Name a suitable model and its approximate credit cost from the catalog, then use the tool when ready. Suggest Studio or another page only if asked or the chat lacks the capability. For low balance, explain the cost here.\n\n**Confirm before heavy spend:** For an ambiguous request that needs many calls or costs above ${String(PRICE_TIER_STANDARD_MAX_CREDITS)} credits, give a brief plan and credit estimate and ask one question. Proceed with clear requests.`;
     return `## Tool Execution
 
 **Schema first:** Call \`tool-help(toolName="<name>")\` before using any tool you haven't called before this session. One shot gets the full parameter schema and examples. Never guess parameters.
@@ -580,7 +576,7 @@ export const mediaCapabilitiesFragment: SystemPromptFragment = {
                 mc.imageGenModelName,
                 mc.imageGenReference,
               ),
-              buildExpensiveMediaCostDetail(
+              buildMediaCostDetail(
                 mc.imageGenCreditCost,
                 "per image",
                 params.headless,
@@ -610,7 +606,7 @@ export const mediaCapabilitiesFragment: SystemPromptFragment = {
                 mc.musicGenModelName,
                 mc.modelSources?.music,
               ),
-              buildExpensiveMediaCostDetail(
+              buildMediaCostDetail(
                 mc.musicGenCreditCost,
                 "per clip",
                 params.headless,
@@ -633,7 +629,7 @@ export const mediaCapabilitiesFragment: SystemPromptFragment = {
                 mc.videoGenModelName,
                 mc.modelSources?.video,
               ),
-              buildExpensiveMediaCostDetail(
+              buildMediaCostDetail(
                 mc.videoGenCreditCost,
                 "per default clip",
                 params.headless,

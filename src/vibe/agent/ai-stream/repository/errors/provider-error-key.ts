@@ -11,6 +11,7 @@
 import { ANTIGRAVITY_TOOL_PERMISSION_DENIED } from "../../../coding-agent/providers/antigravity/constants";
 import { REQUEST_TEXT_FIREWALL_ERROR } from "../../providers/shared/upstream-error";
 import type { AiStreamTranslationKey } from "../../stream/i18n";
+import type { ProviderFailureDetail } from "../core/turn-timing-schema";
 import { isContextOverflowText } from "../loop/prompt-size";
 import { UPSTREAM_INTERRUPTED_PATTERN } from "./transient";
 
@@ -75,7 +76,7 @@ export function upstreamHttpFailureClass(
 
 /** Our provider account, the provider's edge, or the model itself refused. */
 const UNAVAILABLE_PATTERN =
-  /requires more credits|can only afford|can use up to \d+ credits based on its maximum output setting|only \d+ credits are available|insufficient (balance|quota|funds)|\b403\b|forbidden|\binvalid or inactive API key\b|\bselected model provider denied access\b|\bmodel_retired\b|model.{0,40}(not found|unavailable|does not exist)/i;
+  /requires more credits|can only afford|can use up to \d+ credits based on its maximum output setting|only \d+ credits are available|insufficient (balance|quota|funds)|\b403\b|forbidden|\binvalid or inactive API key\b|\bselected model provider denied access\b|\bmodel_retired\b/i;
 
 const API_CREDITS_PATTERN =
   /\binsufficient[ _-]+api[ _-]+credits?\b|\binsufficient_quota\b|\bcredits are used up\b|"code"\s*:\s*"api_key_usd_limit"/i;
@@ -137,8 +138,35 @@ const DURATION_LIMIT_PATTERN =
 export function providerErrorTranslationKey(
   providerErrorText: string | null,
   upstreamStatus?: number,
+  detail?: ProviderFailureDetail,
 ): AiStreamTranslationKey | null {
-  const httpFailure = upstreamHttpFailureClass(upstreamStatus);
+  for (const token of [detail?.code, detail?.type]) {
+    switch (token?.toLowerCase()) {
+      case "empty_response":
+        return "errors.noResponse";
+      case "model_not_found":
+      case "model_unavailable":
+      case "model_retired":
+      case "worker_resource_limit":
+        return "errors.modelUnavailable";
+      case "provider_unavailable":
+      case "upstream_unavailable":
+      case "rate_limit_exceeded":
+        return "errors.providerBusy";
+      case "content_filter":
+      case "content_policy_violation":
+      case "censorship_blocked":
+        return "errors.contentFiltered";
+      case "insufficient_quota":
+      case "api_key_usd_limit":
+        return "errors.providerCreditsUnavailable";
+      case "response_budget_exhausted":
+        return "errors.reasoningBudgetExhausted";
+    }
+  }
+  const httpFailure = upstreamHttpFailureClass(
+    detail?.upstreamStatus ?? upstreamStatus,
+  );
   if (!providerErrorText) {
     return httpFailure ? "errors.providerBusy" : null;
   }

@@ -21,6 +21,21 @@ interface Step {
 const rename = { tool: "execute-tool", wrapped: "rename-thread", endLoop: true };
 const edit = { tool: "execute-tool", wrapped: "cortex-edit" };
 
+it("closes after automatic naming without an explicit endLoop", () => {
+  const ledger = new EndLoopLedger();
+  ledger.recordCall("rename", "execute-tool", "rename-thread");
+  expect(ledger.canCloseAfterRename()).toBe(false);
+  ledger.recordText(true);
+  expect(ledger.canCloseAfterRename()).toBe(true);
+  ledger.rejectCall("rename");
+  expect(ledger.canCloseAfterRename()).toBe(false);
+  expect(ledger.hasCompletedAnswer()).toBe(true);
+  ledger.finishStep();
+  expect(ledger.hasCompletedAnswer()).toBe(true);
+  ledger.recordCall("edit", edit.tool, edit.wrapped);
+  expect(ledger.hasCompletedAnswer()).toBe(false);
+});
+
 function run(
   steps: Step[],
   turn = { needsAnswer: true, forcedAnswerStepUsed: false },

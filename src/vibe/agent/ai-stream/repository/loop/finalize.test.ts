@@ -33,6 +33,7 @@ const completionCases: {
   providerError?: string;
   messageKey?: AiStreamTranslationKey;
   hasAnswer?: boolean;
+  completedAnswer?: boolean;
   headless?: boolean;
   relayReceiver?: boolean;
   unmetered?: boolean;
@@ -86,6 +87,12 @@ const completionCases: {
     providerError: "Stream interrupted: peer closed connection",
     messageKey: "errors.upstreamConnectionClosed",
     hasAnswer: true,
+    errorFinish: true,
+  },
+  {
+    scenario: "upstream interruption after an already delivered answer",
+    finishReason: "stop",
+    completedAnswer: true,
     errorFinish: true,
   },
   {
@@ -154,6 +161,7 @@ it.each(completionCases)(
     providerError,
     messageKey,
     hasAnswer = false,
+    completedAnswer = false,
     headless = false,
     relayReceiver = false,
     unmetered = false,
@@ -201,6 +209,12 @@ it.each(completionCases)(
     });
     ctx.lastProviderErrorText = providerError ?? null;
     ctx.activeProviderRequestId = "fixture-terminal-attempt";
+    if (completedAnswer) {
+      ctx.turnHasAnswerText = true;
+      ctx.sdkEndLoop.recordText(true);
+      ctx.sdkEndLoop.recordCall("rename", "rename-thread", undefined);
+      ctx.sdkEndLoop.finishStep();
+    }
     const partialAnswer = "The answer starts here.";
     const partialMessageId = crypto.randomUUID();
     if (hasAnswer) {
@@ -335,6 +349,17 @@ it.each(completionCases)(
       );
     } else {
       expect(reportedError).not.toHaveBeenCalled();
+    }
+    if (completedAnswer) {
+      expect(error).toHaveBeenCalledWith(
+        "[AI Stream] Provider returned finishReason=error",
+        expect.objectContaining({
+          occurrenceEvidence: expect.objectContaining({
+            completedAnswerPreserved: true,
+          }),
+        }),
+      );
+      return;
     }
     if (hasAnswer) {
       expect(finalizeText).toHaveBeenCalledWith(

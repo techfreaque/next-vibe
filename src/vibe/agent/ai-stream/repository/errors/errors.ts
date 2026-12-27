@@ -92,7 +92,11 @@ import {
   reconcileCutOffStepCost,
   sleepWhileOpen,
 } from "./cut-off-cost";
-import { serializeError, upstreamDisconnectCode } from "./error-utils";
+import {
+  serializeError,
+  upstreamDisconnectCode,
+  upstreamHttpAttempt,
+} from "./error-utils";
 import {
   explicitUpstreamHttpStatus,
   isProviderTermsRefusalText,
@@ -456,6 +460,7 @@ export class StreamErrorCatchHandler {
           modelConfig: params.modelConfig,
           providerErrorText: ctx.lastProviderErrorText,
           providerFailure: ctx.turnTiming?.latestProviderFailure(),
+          completedAnswer: ctx.sdkEndLoop.hasCompletedAnswer(),
           streamFailureEvidence: {
             streamRunId: ctx.streamRunId ?? null,
             providerRequestIds: ctx.providerJobIds.filter((id) =>
@@ -1310,6 +1315,7 @@ export class StreamErrorHandler {
     providerErrorText: string | null;
     /** The provider's own code, type and sanitized message for the refusal */
     providerFailure?: ProviderFailureDetail;
+    completedAnswer?: boolean;
     streamFailureEvidence: {
       streamRunId: string | null;
       providerRequestIds: readonly string[];
@@ -1364,13 +1370,22 @@ export class StreamErrorHandler {
     const upstreamError = APICallError.isInstance(lastAttempt)
       ? lastAttempt
       : null;
+    const upstreamAttempt = upstreamError
+      ? upstreamHttpAttempt(upstreamError)
+      : null;
+    const providerDetail = {
+      ...params.providerFailure,
+      code: params.providerFailure?.code ?? upstreamAttempt?.code?.toString(),
+    };
     const providerKey =
       (params.streamFailureEvidence.finishFailure === "content-filter"
         ? "errors.contentFiltered"
         : null) ??
       providerErrorTranslationKey(
-        providerErrorText,
-        explicitUpstreamHttpStatus(providerErrorText),
+        upstreamError?.responseBody ?? providerErrorText,
+        upstreamError?.statusCode ??
+          explicitUpstreamHttpStatus(providerErrorText),
+        providerDetail,
       ) ??
       (upstreamError &&
         providerErrorTranslationKey(
@@ -1424,13 +1439,6 @@ export class StreamErrorHandler {
     ) {
       translationKey = "errors.noResponse";
       errorType = ErrorResponseTypes.EXTERNAL_SERVICE_ERROR;
-    } else if (
-      errorMessage.toLowerCase().includes("model") &&
-      (errorMessage.toLowerCase().includes("not found") ||
-        errorMessage.toLowerCase().includes("unavailable"))
-    ) {
-      translationKey = "errors.modelUnavailable";
-      errorType = ErrorResponseTypes.NOT_FOUND;
     } else if (
       errorMessage.toLowerCase().includes("connection") ||
       errorMessage.toLowerCase().includes("network") ||
@@ -1528,7 +1536,11 @@ export class StreamErrorHandler {
               : t(translationKey),
       errorType,
     });
-    const errorMessageId = crypto.randomUUID();
+    const preserveAnswer =
+      params.completedAnswer === true &&
+      !databaseError &&
+      (hasUpstreamCause || upstreamError !== null || disconnectCode !== null);
+    const errorMessageId = preserveAnswer ? null : crypto.randomUUID();
     const streamErrorMeta = {
       errorType: errorName,
       ...(databaseError && {
@@ -1557,6 +1569,19 @@ export class StreamErrorHandler {
       threadId,
       userId: user.isPublic ? null : user.id,
       leadId: user.leadId,
+      occurrenceEvidence: {
+        runId: params.streamFailureEvidence.streamRunId,
+        providerRequestId:
+          upstreamAttempt?.providerRequestId ??
+          params.streamFailureEvidence.providerRequestIds.at(-1) ??
+          null,
+        upstreamCode: providerDetail.code ?? providerDetail.type ?? null,
+        upstreamStatus:
+          providerDetail.upstreamStatus ?? upstreamAttempt?.status ?? null,
+        errorMessageId,
+        errorKey: translationKey,
+        completedAnswerPreserved: preserveAnswer,
+      },
     };
     // The SDK can reject directly when the provider body resets, without an
     // error part. Its cause still carries the receipt for the failing attempt.
@@ -1617,6 +1642,10 @@ export class StreamErrorHandler {
         // route until a second thread is refused too.
         requester: threadId,
       });
+    }
+
+    if (errorMessageId === null) {
+      return;
     }
 
     // A refusal inside a 200 stream has no refused response to read; its text

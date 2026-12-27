@@ -880,10 +880,16 @@ export async function complete(
 
   const providerErrorText = state.p.ctx.lastProviderErrorText;
   const providerFailed = finishReason === "error" || providerErrorText !== null;
-  const providerKey = providerErrorTranslationKey(
-    providerErrorText,
-    explicitUpstreamHttpStatus(providerErrorText),
-  );
+  const providerKey =
+    state.p.ctx.lastProviderErrorKey ??
+    providerErrorTranslationKey(
+      providerErrorText,
+      explicitUpstreamHttpStatus(providerErrorText),
+      state.p.timing?.latestProviderFailure(),
+    );
+  const preserveAnswer =
+    state.p.ctx.sdkEndLoop.hasCompletedAnswer() &&
+    (providerFailed || finishReason === "content-filter");
   const activeProviderRequestId = state.p.ctx.activeProviderRequestId;
   // Empty steps can be absent from the billed request list. The aggregate
   // response can then refer to the earlier step that produced the tool call.
@@ -949,6 +955,12 @@ export async function complete(
       messageCount: messages.length,
       messageRoles: messages.map((m) => m.role).join(","),
       lastMessageRole: messages[messages.length - 1]?.role,
+      occurrenceEvidence: {
+        runId: state.p.ctx.streamRunId ?? null,
+        providerRequestId: terminalRequestId,
+        errorKey: providerKey,
+        completedAnswerPreserved: preserveAnswer,
+      },
     });
   }
 
@@ -1001,7 +1013,9 @@ export async function complete(
         : null;
     const logContentFilter = unbilledRefusal
       ? logger.info.bind(logger)
-      : logger.warn.bind(logger);
+      : preserveAnswer
+        ? logger.error.bind(logger)
+        : logger.warn.bind(logger);
     logContentFilter(
       unbilledRefusal
         ? OperationalOutcome.UNBILLED_CONTENT_FILTER_REFUSAL
@@ -1047,28 +1061,30 @@ export async function complete(
         reasoningTokens,
       },
     );
-    const { ctx, user, t } = state.p;
-    const refusalText = hostContentRefusalMessage(
-      t,
-      { id: modelConfig.id, apiProvider: modelConfig.apiProvider },
-      user,
-      await getEnvAvailability(),
-    );
-    await ctx.dbWriter.emitErrorMessage({
-      threadId,
-      errorType: StreamErrorType.CONTENT_FILTERED,
-      error: fail({
-        message: refusalText,
-        errorType: ErrorResponseTypes.CONTENT_REFUSED,
-      }),
-      content: refusalText,
-      parentId: ctx.lastParentId,
-      sequenceId: ctx.lastSequenceId,
-      user,
-      refusal:
-        state.p.timing?.latestProviderFailure() ??
-        (nativeFinishReason ? { type: nativeFinishReason } : undefined),
-    });
+    if (!preserveAnswer) {
+      const { ctx, user, t } = state.p;
+      const refusalText = hostContentRefusalMessage(
+        t,
+        { id: modelConfig.id, apiProvider: modelConfig.apiProvider },
+        user,
+        await getEnvAvailability(),
+      );
+      await ctx.dbWriter.emitErrorMessage({
+        threadId,
+        errorType: StreamErrorType.CONTENT_FILTERED,
+        error: fail({
+          message: refusalText,
+          errorType: ErrorResponseTypes.CONTENT_REFUSED,
+        }),
+        content: refusalText,
+        parentId: ctx.lastParentId,
+        sequenceId: ctx.lastSequenceId,
+        user,
+        refusal:
+          state.p.timing?.latestProviderFailure() ??
+          (nativeFinishReason ? { type: nativeFinishReason } : undefined),
+      });
+    }
   }
 
   // ── Stream completion: finalize message, flush TTS, deduct credits, cleanup.
@@ -1319,6 +1335,7 @@ export async function complete(
       });
     } else if (
       pausedAt === null &&
+      !preserveAnswer &&
       ((isEmptyAnswer && !checkpointedToolStep) || providerFailed) &&
       finishReason !== "content-filter"
     ) {
@@ -1468,12 +1485,14 @@ export async function complete(
       streamFailureEvidence: {
         ...toolLoopFailureEvidence,
         errorMessageId:
+          preserveAnswer ||
           pausedAt !== null ||
           checkpointedToolStep ||
           finishReason === "content-filter"
             ? null
             : errorMessageId,
         presentedErrorKey:
+          preserveAnswer ||
           pausedAt !== null ||
           checkpointedToolStep ||
           finishReason === "content-filter"
@@ -1537,6 +1556,7 @@ export async function complete(
     // empty streams need a visible explanation, including balance caps.
     if (
       finishReason !== "content-filter" &&
+      !preserveAnswer &&
       pausedAt === null &&
       !checkpointedToolStep
     ) {

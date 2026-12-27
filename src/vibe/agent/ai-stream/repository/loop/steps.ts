@@ -1008,12 +1008,22 @@ export function onStepFinish(
   const followedToolResults =
     ctx.sdkLastStepCalledTools ||
     ctx.sdkLastStepHousekeepingAfterAnswer !== null;
+  const producedOutput = stepProducedOutput({
+    text: stepResult.text,
+    toolCallCount: stepResult.toolCallCount,
+    fileCount: stepResult.files?.length ?? 0,
+  });
   const emptyContinuation =
     (followedToolResults || stepResult.toolResultsInPrompt === true) &&
-    !(stepResult.providerTextPresent ?? stepResult.text.length > 0) &&
+    (!(stepResult.providerTextPresent ?? stepResult.text.length > 0) ||
+      (ctx.sdkLastStepHousekeepingAfterAnswer !== null && !producedOutput)) &&
     stepResult.toolCallCount === 0;
   trackEmptyStepAfterTools(state, stepResult);
-  ctx.sdkEndLoop.recordText(ctx.sdkLastStepWroteAnswer);
+  ctx.sdkEndLoop.recordText(
+    ctx.sdkLastStepWroteAnswer &&
+      (stepResult.finishReason === "stop" ||
+        stepResult.finishReason === "tool-calls"),
+  );
   const inputTokens = stepResult.usage.inputTokens ?? 0;
   const outputTokens = stepResult.usage.outputTokens ?? 0;
   const { cachedInputTokens, cacheWriteTokens, hourWriteTokens } =
@@ -1065,11 +1075,7 @@ export function onStepFinish(
   const outcome = classifyStep({
     model: modelConfig,
     finishReason: stepResult.finishReason,
-    producedOutput: stepProducedOutput({
-      text: stepResult.text,
-      toolCallCount: stepResult.toolCallCount,
-      fileCount: stepResult.files?.length ?? 0,
-    }),
+    producedOutput,
     emptyContinuation,
     continuesPaidTurn: followedToolResults && ctx.tokenStepCount > 0,
     metered,

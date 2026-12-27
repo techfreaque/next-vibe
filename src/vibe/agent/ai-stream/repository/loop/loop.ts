@@ -1927,6 +1927,10 @@ export class StreamLoop implements StreamLoopState {
                 }
               }
               const endLoop = endLoopVerdict(this, ctx.sdkEndLoop);
+              const closedAfterRename =
+                ctx.sdkEndLoop.canCloseAfterRename() &&
+                ctx.pendingWakeUpInjections.length === 0 &&
+                !QueueRegistry.hasQueued(this.p.threadId);
               if (endLoop !== null && endLoop !== "stop") {
                 logger.info(
                   "[AI Stream] endLoop ignored: the turn still owes its answer",
@@ -1952,6 +1956,7 @@ export class StreamLoop implements StreamLoopState {
               if (
                 streamAbortController.signal.aborted ||
                 endLoop === "stop" ||
+                closedAfterRename ||
                 ctx.stepHasToolsAwaitingConfirmation ||
                 toolExecutionContext.stepHasToolsAwaitingConfirmation ===
                   true ||
@@ -1961,7 +1966,7 @@ export class StreamLoop implements StreamLoopState {
                 // already: its abort keeps that reason.
                 ctx.sdkStopReason = streamAbortController.signal.aborted
                   ? (ctx.sdkStopReason ?? "aborted")
-                  : endLoop === "stop"
+                  : endLoop === "stop" || closedAfterRename
                     ? "end-loop"
                     : toolExecutionContext.waitingForRemoteResult === true
                       ? "remote-wait"
@@ -3202,9 +3207,17 @@ export class StreamLoop implements StreamLoopState {
             : "unknown";
       // Keep transient upstream failures identifiable for routing and triage.
       const transient = isTransientErrorText(errorText);
+      const lastHttpAttempt = upstreamError
+        ? upstreamHttpAttempt(upstreamError)
+        : null;
+      const failureDetail = this.p.timing?.latestProviderFailure();
       const upstreamReason = providerErrorTranslationKey(
         errorText,
         upstreamError?.statusCode ?? explicitUpstreamHttpStatus(errorText),
+        {
+          ...failureDetail,
+          code: failureDetail?.code ?? lastHttpAttempt?.code?.toString(),
+        },
       );
       // The route named its image cap in the rejection: later requests of
       // this process keep the newest images within it (context/attachments).
@@ -3212,9 +3225,6 @@ export class StreamLoop implements StreamLoopState {
         upstreamReason === "errors.tooManyImages"
           ? rememberAnnouncedImageCap(this.p.modelConfig, errorText)
           : null;
-      const lastHttpAttempt = upstreamError
-        ? upstreamHttpAttempt(upstreamError)
-        : null;
       const failedHttpAttempts = retryError?.errors
         .slice(-5)
         .filter((attempt) => APICallError.isInstance(attempt))
@@ -3285,14 +3295,16 @@ export class StreamLoop implements StreamLoopState {
         upstreamResponseBytes: upstreamError?.responseBody?.length,
         completedTokenSteps: this.p.ctx.tokenStepCount,
         providerRequestId,
-        ...(upstreamReason === "errors.providerBillingUncertain"
-          ? {
-              occurrenceEvidence: {
-                providerRequestId,
-                providerModel: this.p.modelConfig.providerModel,
-              },
-            }
-          : {}),
+        occurrenceEvidence: {
+          runId: ctx.streamRunId ?? null,
+          providerRequestId,
+          providerModel: this.p.modelConfig.providerModel,
+          upstreamCode: failureDetail?.code ?? lastHttpAttempt?.code ?? null,
+          upstreamStatus:
+            failureDetail?.upstreamStatus ?? upstreamError?.statusCode ?? null,
+          errorKey: upstreamReason,
+          stepIndex: this.lastPromptStep,
+        },
         errorPartPhase: this.p.ctx.stepHasAnswerText
           ? "after-answer-text"
           : this.p.ctx.currentAssistantContent.length > 0
@@ -3322,6 +3334,7 @@ export class StreamLoop implements StreamLoopState {
         partialOutputChars: this.p.ctx.currentAssistantContent.length,
       };
       this.p.ctx.lastProviderErrorText = errorText;
+      ctx.lastProviderErrorKey = upstreamReason;
       ctx.lastProviderErrorRecorded = false;
       this.lastProviderHttpError = upstreamError
         ? (retryError ?? upstreamError)

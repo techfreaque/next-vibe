@@ -531,26 +531,26 @@ describe("system prompt tool availability", () => {
     });
 
     expect(systemPrompt).toContain("**Confirm before heavy spend:**");
-    expect(systemPrompt).toContain(
-      "**Recommend the right model for the task:**",
-    );
-    expect(systemPrompt).toContain("/models/guide");
+    expect(systemPrompt).toContain("**Do it in chat:**");
+    expect(systemPrompt).toContain("attach the photo and say what to change");
+    expect(systemPrompt).not.toContain("/create/");
+    expect(systemPrompt).not.toContain("/models/guide");
     expect(systemPrompt).toContain(
       `above ${String(PRICE_TIER_STANDARD_MAX_CREDITS)} credits`,
     );
-    expect(systemPrompt).toContain("Never hold up a clear, specific request.");
+    expect(systemPrompt).toContain("Proceed with clear requests.");
     expect(systemPrompt).toContain(
       `Costs about ${String(expensiveVideoCost)} credits per default clip.`,
     );
     expect(systemPrompt).toContain(
       `Costs about ${expensiveMusicCost.toFixed(1)} credits per clip.`,
     );
-    expect(systemPrompt).not.toContain("credits per image.");
     expect(systemPrompt).toContain(
-      "state your interpreted request, brief plan and estimated credit cost and ask one short clarifying question before starting.",
+      `Costs about ${String(cheapImageCost)} credits per image.`,
     );
-    // The rule stands once, not again in the media section.
-    expect(systemPrompt.match(/estimated credit cost/g)).toHaveLength(1);
+    expect(systemPrompt).toContain(
+      "give a brief plan and credit estimate and ask one question",
+    );
 
     const { systemPrompt: headlessPrompt } = await buildSystemPrompt({
       ...params,
@@ -558,11 +558,9 @@ describe("system prompt tool availability", () => {
       mediaCapabilities: media,
     });
     expect(headlessPrompt).not.toContain("**Confirm before heavy spend:**");
-    expect(headlessPrompt).not.toContain(
-      "**Recommend the right model for the task:**",
-    );
+    expect(headlessPrompt).not.toContain("**Do it in chat:**");
     expect(headlessPrompt).not.toContain("Costs about");
-    expect(headlessPrompt).not.toContain("estimated credit cost");
+    expect(headlessPrompt).not.toContain("approximate credit cost");
   });
 });
 

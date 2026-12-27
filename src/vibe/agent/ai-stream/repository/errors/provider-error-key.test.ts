@@ -255,6 +255,22 @@ describe("providerErrorTranslationKey", () => {
     ).toBe("errors.modelUnavailable");
   });
 
+  it("uses the provider's error code before interpreting its message", () => {
+    expect(
+      providerErrorTranslationKey("Model unavailable", 502, {
+        code: "empty_response",
+      }),
+    ).toBe("errors.noResponse");
+    expect(
+      providerErrorTranslationKey("Request failed", 404, {
+        code: "model_not_found",
+      }),
+    ).toBe("errors.modelUnavailable");
+    expect(
+      providerErrorTranslationKey("A file for this model was not found"),
+    ).toBeNull();
+  });
+
   it("offers another model when the provider has no route for the attachment", () => {
     expect(
       providerErrorTranslationKey(

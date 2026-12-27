@@ -129,6 +129,21 @@ export class EndLoopLedger {
     return this.owedBefore || this.stepCalls().some((call) => !call.silent);
   }
 
+  /** Automatic naming has no result that requires another model request. */
+  canCloseAfterRename(): boolean {
+    const calls = this.stepCalls();
+    return (
+      calls.length > 0 &&
+      calls.every((call) => call.silent && !call.rejected) &&
+      this.hasCompletedAnswer()
+    );
+  }
+
+  /** SDK text is recorded only once a step has finished successfully. */
+  hasCompletedAnswer(): boolean {
+    return this.finishedSteps >= this.turnStartStep && !this.owesAnswer();
+  }
+
   /** null: no call of the current step asked to end the loop. */
   verdict(turn: {
     /** Background tasks may end on a tool call without prose. */
