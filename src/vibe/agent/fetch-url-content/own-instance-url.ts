@@ -35,7 +35,8 @@ const LOCALE_SEGMENT_RE = /^[a-z]{2}(?:-[a-z]{2,6})?$/i;
  * True when the URL points at this instance: its public origin or the same
  * host with or without `www.`. The fetch tool runs on an external scraper, so
  * such a URL could only come back as a login wall while leaking the private
- * path to a third party. Own routes are resolved in-process instead.
+ * path to a third party. Own routes are resolved in-process instead, and
+ * public pages (isOwnPublicPage) are fetched like any other site.
  */
 export function isOwnInstanceUrl(value: string, appUrl: string): boolean {
   const app = parseUrl(appUrl);
@@ -112,4 +113,29 @@ export function ownInstancePathCategory(
     default:
       return "other";
   }
+}
+
+/** Pages anyone can read without an account: they show no account data. */
+const PUBLIC_PAGE_CATEGORIES: ReadonlySet<OwnInstancePathCategory> = new Set([
+  "docs",
+  "help",
+  "models",
+  "pricing",
+  "root",
+  "story",
+]);
+
+/**
+ * A public page of this instance. People ask the assistant how the app works,
+ * and it looked in the help, docs, pricing and blog pages (prod 2026-12-24
+ * A2YDko13, 31 refusals). No query string: it could carry a private value.
+ */
+export function isOwnPublicPage(value: string, appUrl: string): boolean {
+  const url = parseUrl(value);
+  return (
+    url !== null &&
+    url.search === "" &&
+    isOwnInstanceUrl(value, appUrl) &&
+    PUBLIC_PAGE_CATEGORIES.has(ownInstancePathCategory(value, appUrl))
+  );
 }

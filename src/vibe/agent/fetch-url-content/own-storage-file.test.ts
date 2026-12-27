@@ -215,6 +215,13 @@ describe("fetch-url on own chat storage files", () => {
     expect(await save([UserPermissionRole.PUBLIC])).not.toContain(RUN_CODE_ALIAS);
   });
 
+  it("finds the caller's file behind a host the model added to its link (prod qTlIwd6k)", async () => {
+    const url = await upload(Buffer.from("alpha line"), "notes.md", "text/markdown");
+    const elsewhere = `https://app.example.com${new URL(url).pathname}`;
+    const result = await fetchAs(elsewhere, owner);
+    expect(result.success && result.data.content).toBe("alpha line");
+  });
+
   it("refuses another user's file", async () => {
     const url = await upload(Buffer.from("secret text"), "secret.txt", "text/plain");
     const result = await fetchAs(url, stranger);

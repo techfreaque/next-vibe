@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
       url: {
         title: "URL",
         description:
-          "L'URL pubblica esterna completa da acquisire (deve includere http:// o https://). Non passare mai link a questa app, percorsi relativi o indirizzi privati o locali (come localhost o IP locali); usa invece lo strumento dell'app appropriato.",
+          "L'URL completo, che inizia con http:// o https://. Il link di un file di questa chat inizia con /api/: copialo così com'è, senza aggiungere un dominio. Gli indirizzi privati e locali (come localhost o IP di rete locale) non sono raggiungibili.",
         placeholder: "https://example.com",
       },
       query: {
@@ -106,7 +106,7 @@ export const translations: typeof enTranslations = {
           "Il file è stato scaricato ma non è stato possibile salvarlo. Riprova.",
       },
       ownInstanceUrl:
-        "Questo link punta all'app stessa e richiede l'account connesso, quindi non si può recuperare come una pagina web. Usa lo strumento adatto (cortex-read per i file).",
+        "Questa pagina fa parte dell'app e mostra dati dell'account, quindi non si può recuperare come una pagina web. Usa lo strumento adatto (cortex-read per i file). Le pagine pubbliche dell'app, come guida, documentazione, prezzi e blog, si leggono dal loro URL senza parametri.",
       privateCortexFile:
         "Questo link apre un file privato di Cortex. Per leggerlo, usa {{tool}} con il percorso {{path}}.",
       privateStorageFile:

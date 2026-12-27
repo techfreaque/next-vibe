@@ -370,7 +370,7 @@ it("sends the request lane through a proxy in the host's country", async () => {
   const bodies: string[] = [];
   const fetch = spyOn(globalThis, "fetch").mockImplementation(
     Object.assign(
-      async (...[, init]: Parameters<typeof globalThis.fetch>) => {
+      async (...[, init]: [RequestInfo | URL, RequestInit?]) => {
         bodies.push(typeof init?.body === "string" ? init.body : "");
         return Response.json(
           { status: "error", error: "fixture supplier failure" },

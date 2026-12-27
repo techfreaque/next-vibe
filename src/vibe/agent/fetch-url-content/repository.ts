@@ -48,6 +48,7 @@ import {
 } from "../../realtime/shared-expiry-store";
 import { createFixtureFetch } from "../ai-stream/testing/fetch-cache";
 import { getStorageAdapter } from "../chat/storage/index";
+import { isStorageUrl } from "../chat/storage/storage-url";
 import { THREAD_MESSAGES_ALIAS } from "../chat/threads/[threadId]/messages/constants";
 import { cortexReadUrlPath } from "../cortex/_shared/document-download";
 import { CORTEX_READ_ALIAS } from "../cortex/constants";
@@ -85,7 +86,11 @@ import { hostedFetchBlock, isHostedFetch } from "./hosted-policy";
 import { convertHtmlInWorker } from "./html-conversion";
 import type { FetchUrlContentT } from "./i18n";
 import { stripInlineImageData } from "./inline-image-data";
-import { isOwnInstanceUrl, ownInstancePathCategory } from "./own-instance-url";
+import {
+  isOwnInstanceUrl,
+  isOwnPublicPage,
+  ownInstancePathCategory,
+} from "./own-instance-url";
 import type { OwnStorageFile } from "./own-storage-file";
 import {
   recordScrappeySessionReceipt,
@@ -1119,7 +1124,10 @@ class FetchUrlService {
     ) {
       return "challenge-wall";
     }
-    if (DIRECT_FIRST_SEED_HOSTS.has(host)) {
+    if (
+      DIRECT_FIRST_SEED_HOSTS.has(host) ||
+      isOwnPublicPage(url, coreEnv.NEXT_PUBLIC_APP_URL)
+    ) {
       return "seed";
     }
     return (await this.directFirstLearned.until(host, Date.now())) === undefined
@@ -3192,11 +3200,11 @@ export class FetchUrlContentRepository {
     locale: CountryLanguage | undefined,
     logger: EndpointLogger,
   ): Promise<OwnStorageFile | "unreadable" | null> {
-    if (
-      !user ||
-      !locale ||
-      !isLocalStorageUrl(url, coreEnv.NEXT_PUBLIC_APP_URL)
-    ) {
+    // Any host: the storage route's thread and file ids name the file, and the
+    // ownership check decides. Stored links are root-relative, and a model
+    // put an invented subdomain in front of one (prod 2026-12-25 qTlIwd6k,
+    // ten calls), which the media tools already accept.
+    if (!user || !locale || !isStorageUrl(url)) {
       return null;
     }
     const { readOwnStorageFile } = await import("./own-storage-file");
@@ -3360,7 +3368,10 @@ export class FetchUrlContentRepository {
         "fetch-target-private-thread",
       );
     }
-    if (isOwnInstanceUrl(url, coreEnv.NEXT_PUBLIC_APP_URL)) {
+    if (
+      isOwnInstanceUrl(url, coreEnv.NEXT_PUBLIC_APP_URL) &&
+      !isOwnPublicPage(url, coreEnv.NEXT_PUBLIC_APP_URL)
+    ) {
       return withRouteFailureSource(
         fail({
           message: t("get.errors.ownInstanceUrl"),

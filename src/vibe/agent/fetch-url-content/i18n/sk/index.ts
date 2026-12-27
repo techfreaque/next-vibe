@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
       url: {
         title: "URL",
         description:
-          "Úplná externá verejná adresa URL vrátane http:// alebo https://. Nikdy neposielaj odkazy na túto aplikáciu, relatívne cesty ani súkromné či lokálne adresy (napr. localhost alebo lokálne IP); použi príslušný nástroj aplikácie.",
+          "Úplná adresa URL, ktorá sa začína na http:// alebo https://. Odkaz na súbor z tohto chatu sa začína na /api/: skopíruj ho presne tak a nepridávaj doménu. Súkromné a lokálne adresy (napr. localhost alebo IP v sieti LAN) nie sú dostupné.",
         placeholder: "https://example.com",
       },
       query: {
@@ -104,7 +104,7 @@ export const translations: typeof enTranslations = {
           "Súbor sa stiahol, ale nepodarilo sa ho uložiť. Skús to znova.",
       },
       ownInstanceUrl:
-        "Tento odkaz vedie na samotnú aplikáciu a vyžaduje prihlásený účet, preto sa nedá načítať ako webová stránka. Použi vhodný nástroj (cortex-read pre súbory).",
+        "Táto stránka patrí aplikácii a zobrazuje údaje účtu, preto sa nedá načítať ako webová stránka. Použi vhodný nástroj (cortex-read pre súbory). Verejné stránky aplikácie, ako pomoc, dokumentácia, cenník a blog, sa dajú načítať cez ich URL bez parametrov.",
       privateCortexFile:
         "Tento odkaz vedie na súkromný súbor v Cortexe. Na jeho prečítanie použi {{tool}} s cestou {{path}}.",
       privateStorageFile:

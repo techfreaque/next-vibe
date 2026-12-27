@@ -385,7 +385,7 @@ describe("system prompt tool availability", () => {
       "Making files (xlsx, docx, pdf, csv, charts) or running code needs a free account.",
     );
     expect(customerCoder.systemPrompt).toContain(
-      "Only pass external websites: never pass links to this app or relative paths",
+      "For a file stored in this chat, pass its /api/ link exactly as shown, without adding a domain",
     );
     expect(customerCoder.systemPrompt).toContain(
       "GET only: it reads public web pages or files and does not accept `method`, `headers`, or `body`.",

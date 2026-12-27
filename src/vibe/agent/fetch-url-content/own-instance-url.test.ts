@@ -1,6 +1,10 @@
 import { describe, expect, it } from "bun:test";
 
-import { isOwnInstanceUrl, ownInstancePathCategory } from "./own-instance-url";
+import {
+  isOwnInstanceUrl,
+  isOwnPublicPage,
+  ownInstancePathCategory,
+} from "./own-instance-url";
 
 describe("isOwnInstanceUrl", () => {
   const app = "https://unbottled.ai";
@@ -49,5 +53,35 @@ describe("ownInstancePathCategory", () => {
     expect(
       ownInstancePathCategory("https://unbottled.ai/en-US/unknown/id", app),
     ).toBe("other");
+  });
+});
+
+describe("isOwnPublicPage", () => {
+  const app = "https://app.example.com";
+  it("lets Fetch URL read pages that need no account (prod A2YDko13)", () => {
+    for (const path of [
+      "/",
+      "/en-GLOBAL/help",
+      "/en-US/docs/api",
+      "/de-DE/pricing",
+      "/pl-PL/story/blog/some-post",
+      "/en-US/models/guide",
+    ]) {
+      expect(isOwnPublicPage(`${app}${path}`, app), path).toBe(true);
+    }
+  });
+  it("keeps account pages, API routes, query strings and other sites out", () => {
+    for (const url of [
+      `${app}/en-US/user/api-keys`,
+      `${app}/en-US/threads/private/x`,
+      `${app}/en-US/subscription/overview`,
+      `${app}/en-US/tools/x`,
+      `${app}/api/en-US/vibe/agent/user/me`,
+      `${app}/en-US/help?token=1`,
+      "/en-US/help",
+      "https://example.org/en-US/help",
+    ]) {
+      expect(isOwnPublicPage(url, app), url).toBe(false);
+    }
   });
 });

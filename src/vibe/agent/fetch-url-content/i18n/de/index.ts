@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
       url: {
         title: "URL",
         description:
-          "Die vollständige externe öffentliche URL zum Abrufen (muss http:// oder https:// enthalten). Gib niemals Links zu dieser App, relative Pfade oder private bzw. lokale Adressen (wie localhost oder LAN-IPs) an; nutze stattdessen das passende App-Tool.",
+          "Die vollständige URL, beginnend mit http:// oder https://. Der Link einer Datei aus diesem Chat beginnt mit /api/: übernimm ihn genau so und setze keine Domain davor. Private und lokale Adressen (etwa localhost oder LAN-IPs) sind nicht erreichbar.",
         placeholder: "https://beispiel.de",
       },
       query: {
@@ -105,7 +105,7 @@ export const translations: typeof enTranslations = {
           "Die Datei wurde heruntergeladen, konnte aber nicht gespeichert werden. Versuch es noch einmal.",
       },
       ownInstanceUrl:
-        "Dieser Link zeigt auf die App selbst und braucht das angemeldete Konto. Er lässt sich nicht wie eine Webseite abrufen. Nimm das passende Tool (cortex-read für Dateien).",
+        "Diese Seite gehört zur App und zeigt Kontodaten. Sie lässt sich nicht wie eine Webseite abrufen. Nimm das passende Tool (cortex-read für Dateien). Öffentliche Seiten der App wie Hilfe, Doku, Preise und Blog lassen sich über ihre URL ohne Parameter abrufen.",
       privateCortexFile:
         "Dieser Link öffnet eine private Cortex-Datei. Lies sie mit {{tool}} und dem Pfad {{path}}.",
       privateStorageFile:
