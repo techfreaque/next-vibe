@@ -91,12 +91,18 @@ export const translations: typeof enTranslations = {
     refund: "Crédit de TVA",
   },
   reconciliation: {
-    title: "Rapprochement de la TVA",
-    summary: "{{affected}} enregistrements à vérifier sur {{checked}}.",
+    openDocument: "Ouvrir le document",
+    hide: "Masquer",
+    show: "Afficher",
+    uncheckedHint: "Ils ont été comptabilisés sans leurs informations fiscales, par exemple lors d’un import. Leurs montants figurent dans la déclaration. Comparez la TVA avec le document d’origine.",
+    unchecked: "Impossible à vérifier automatiquement : {{count}}",
+    differences: "Ne concordent pas : {{count}}",
+    allGood: "Tous les documents concordent avec la comptabilité.",
+    title: "Vérification avant le dépôt",
+    summary: "{{affected}} documents sur {{checked}} sont à regarder.",
     empty:
       "Aucune facture de vente ou d’achat comptabilisée pour cette période.",
-    scope:
-      "Les factures sont rapprochées du journal. Les écarts sont affichés en valeur absolue dans leur devise d’origine. Vérifiez les pièces avant de déposer la déclaration.",
+    scope: "La TVA de chaque facture est comparée à ce qui est comptabilisé.",
     profileUnavailable:
       "Aucun profil de TVA ne couvre le pays de cette entreprise.",
     sourceDelta: "Écarts sur les pièces {{amount}}",
@@ -114,19 +120,13 @@ export const translations: typeof enTranslations = {
       supplierCreditNote: "Avoir fournisseur",
     },
     reason: {
-      sourceAmount:
-        "La TVA calculée diffère du montant enregistré sur cette ligne.",
-      postedAmount:
-        "La TVA comptabilisée diffère du montant qui ressort des pièces.",
-      unresolvedRate:
-        "Vérifiez le taux de TVA applicable au pays et à la date fiscale.",
-      missingHistory:
-        "Le traitement fiscal de l’époque ou les données de calcul restent à confirmer.",
-      missingLines: "La pièce ne comporte aucune ligne à vérifier.",
-      sourceTotals:
-        "Les lignes ne concordent pas avec la base imposable ou les totaux de la pièce.",
-      missingPosting:
-        "Aucune écriture comptabilisée n’est rattachée à cette pièce.",
+      sourceAmount: "La TVA de cette ligne ne correspond pas à quantité × prix × taux.",
+      postedAmount: "La comptabilité indique une autre TVA que le document.",
+      unresolvedRate: "Ce taux de TVA est-il le bon pour ce pays et cette date ?",
+      missingHistory: "Aucune information fiscale n’est enregistrée avec ce document.",
+      missingLines: "Ce document n’a pas de lignes à vérifier.",
+      sourceTotals: "Les lignes ne donnent pas le total du document.",
+      missingPosting: "Ce document n’est pas encore comptabilisé.",
       postingLink: "Vérifiez le lien entre la pièce et l’écriture.",
       postingPeriod:
         "La date de l’écriture est hors de la période comptable associée.",
@@ -237,6 +237,16 @@ export const translations: typeof enTranslations = {
     D2: "D.2 Autres opérations (clients sans numéro de TVA)",
   },
   warnings: {
+    direction: {
+      sales: "Factures clients",
+      posSales: "Ventes en caisse",
+      creditNotes: "Avoirs",
+      purchases: "Factures fournisseurs",
+      reverseCharge: "Autoliquidation",
+      nonDeductible: "Non déductible",
+    },
+    noRate: "sans taux de TVA",
+    rowAmounts: "{{net}} HT, {{tax}} de TVA",
     unclassifiedReverseCharge:
       "Vérifiez la base en EUR et le pays du fournisseur pour {{count}} écritures d’autoliquidation avant le dépôt.",
     noVatId:
@@ -245,8 +255,7 @@ export const translations: typeof enTranslations = {
       "L'entreprise n'a pas de numéro fiscal configuré. Ajoutez-le avant l'export.",
     customerVatIds:
       "{{count}} factures concernent des clients sans numéro de TVA et sont déclarées en D.2.",
-    unmappedRates:
-      "{{count}} lignes utilisent des taux non standards et ne figurent pas dans les lignes mappées. Vérifiez-les.",
+    unmappedRates: "{{count}} montants ont un taux de TVA sans ligne dans cette déclaration. Ils manquent dans les chiffres ci-dessous.",
     b32Required:
       "La TVA déduite sur les factures simplifiées a atteint 3 000 EUR. Détaillez-les par fournisseur en B.3.2 avant le dépôt.",
   },

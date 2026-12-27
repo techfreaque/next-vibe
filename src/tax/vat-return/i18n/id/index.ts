@@ -90,12 +90,18 @@ export const translations: typeof enTranslations = {
     refund: "PPN lebih bayar",
   },
   reconciliation: {
-    title: "Rekonsiliasi PPN",
-    summary: "{{affected}} dari {{checked}} catatan perlu diperiksa.",
+    openDocument: "Buka dokumen",
+    hide: "Sembunyikan",
+    show: "Tampilkan",
+    uncheckedHint: "Dokumen ini dibukukan tanpa data pajaknya, misalnya lewat impor. Jumlahnya sudah masuk laporan. Bandingkan PPN dengan dokumen asli.",
+    unchecked: "Tidak bisa diperiksa otomatis: {{count}}",
+    differences: "Tidak cocok: {{count}}",
+    allGood: "Semua dokumen cocok dengan pembukuan.",
+    title: "Pemeriksaan sebelum lapor",
+    summary: "{{affected}} dari {{checked}} dokumen perlu dilihat.",
     empty:
       "Tidak ada faktur penjualan atau pembelian yang dibukukan pada masa pajak ini.",
-    scope:
-      "Faktur dicocokkan dengan jurnal. Selisih ditampilkan sebagai nilai absolut dalam mata uang asal. Periksa bukti sebelum melaporkan pajak.",
+    scope: "PPN di setiap faktur dibandingkan dengan yang dibukukan.",
     profileUnavailable:
       "Profil PPN untuk negara perusahaan ini belum tersedia.",
     sourceDelta: "Selisih pada dokumen {{amount}}",
@@ -113,17 +119,13 @@ export const translations: typeof enTranslations = {
       supplierCreditNote: "Nota kredit pemasok",
     },
     reason: {
-      sourceAmount:
-        "Hasil perhitungan PPN berbeda dari jumlah yang dicatat pada baris ini.",
-      postedAmount:
-        "PPN yang dibukukan berbeda dari jumlah yang didukung oleh bukti.",
-      unresolvedRate: "Periksa tarif PPN sesuai negara dan tanggal pajak.",
-      missingHistory:
-        "Perlakuan pajak atau data perhitungan pada saat itu perlu dipastikan.",
-      missingLines: "Rincian baris dokumen tidak tersedia.",
-      sourceTotals:
-        "Rincian tidak cocok dengan dasar pengenaan pajak atau total dokumen.",
-      missingPosting: "Tidak ada entri jurnal terkait yang sudah dibukukan.",
+      sourceAmount: "PPN baris ini tidak sama dengan jumlah × harga × tarif.",
+      postedAmount: "PPN di pembukuan berbeda dengan dokumen.",
+      unresolvedRate: "Apakah tarif PPN ini benar untuk negara dan tanggalnya?",
+      missingHistory: "Dokumen ini tidak menyimpan data pajak.",
+      missingLines: "Dokumen ini tidak punya baris untuk diperiksa.",
+      sourceTotals: "Jumlah baris tidak sama dengan total dokumen.",
+      missingPosting: "Dokumen ini belum dibukukan.",
       postingLink: "Periksa tautan antara dokumen dan entri jurnal.",
       postingPeriod: "Tanggal entri berada di luar periode akuntansi terkait.",
       postingCurrency:
@@ -234,6 +236,16 @@ export const translations: typeof enTranslations = {
     D2: "D.2 Penyerahan lainnya (pelanggan tanpa ID PPN)",
   },
   warnings: {
+    direction: {
+      sales: "Faktur penjualan",
+      posSales: "Penjualan kasir",
+      creditNotes: "Nota kredit",
+      purchases: "Tagihan pemasok",
+      reverseCharge: "Reverse charge",
+      nonDeductible: "Tidak dapat dikreditkan",
+    },
+    noRate: "tanpa tarif PPN",
+    rowAmounts: "{{net}} neto, PPN {{tax}}",
     unclassifiedReverseCharge:
       "Periksa dasar pajak dalam EUR dan negara pemasok pada {{count}} transaksi pungut sendiri sebelum melapor.",
     noVatId:
@@ -242,8 +254,7 @@ export const translations: typeof enTranslations = {
       "Nomor pajak (Steuernummer) belum tercantum. Tambahkan di pengaturan perusahaan sebelum mengekspor laporan untuk ELSTER.",
     customerVatIds:
       "{{count}} faktur untuk pelanggan tanpa ID PPN dilaporkan di D.2.",
-    unmappedRates:
-      "{{count}} baris dengan tarif pajak nonstandar tidak tercantum dalam baris laporan yang dipetakan. Periksa baris tersebut.",
+    unmappedRates: "{{count}} jumlah memakai tarif PPN yang tidak punya baris di laporan ini. Jumlah itu tidak termasuk dalam angka di bawah.",
     b32Required:
       "PPN masukan yang dikreditkan dari faktur sederhana sudah mencapai 3.000 EUR. Rinci per pemasok di B.3.2 sebelum mengirim laporan.",
   },

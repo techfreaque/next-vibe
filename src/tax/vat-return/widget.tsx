@@ -35,6 +35,7 @@ import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import {
   formatDocDate,
   formatMoney,
+  formatPercent,
 } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetEndpointMutations,
@@ -122,7 +123,15 @@ export function VatReturnWidget(): JSX.Element {
     void import("@/chart-of-accounts/reports/tax-report/definition").then(
       ({ default: routes }) =>
         navigation.push(routes.GET, {
-          data: { companyId: companyId || prepared?.returnCompanyId },
+          data: {
+            companyId: companyId || prepared?.returnCompanyId,
+            ...(prepared
+              ? {
+                  from: new Date(prepared.periodFrom),
+                  to: new Date(prepared.periodTo),
+                }
+              : {}),
+          },
         }),
     );
   };
@@ -342,10 +351,37 @@ export function VatReturnWidget(): JSX.Element {
                     className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400"
                     aria-hidden
                   />
-                  <P className="text-sm">
-                    {t(warning.code, { count: warning.count ?? 0 })}
-                  </P>
+                  <Div className="flex min-w-0 flex-col gap-1">
+                    <P className="text-sm">
+                      {t(warning.code, { count: warning.count ?? 0 })}
+                    </P>
+                    {warning.rows?.map((row) => (
+                      <P
+                        key={`${row.direction}-${row.rate}`}
+                        className="text-sm tabular-nums"
+                      >
+                        {`${t(`warnings.direction.${row.direction}`)}, ${row.rate === null ? t("warnings.noRate") : formatPercent(row.rate, locale)}: ${t(
+                          "warnings.rowAmounts",
+                          {
+                            net: money(row.taxableAmount),
+                            tax: money(row.taxAmount),
+                          },
+                        )}`}
+                      </P>
+                    ))}
+                  </Div>
                 </Div>
+                {interactive && warning.rows && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="self-start shrink-0 @md:self-center"
+                    onClick={openLedgerVat}
+                  >
+                    {t("actions.openLedgerVat")}
+                  </Button>
+                )}
                 {interactive && isCompanyConfigWarning && (
                   <Button
                     type="button"

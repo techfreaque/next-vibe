@@ -89,13 +89,18 @@ export const translations: typeof enTranslations = {
     refund: "Erstattung vom Finanzamt",
   },
   reconciliation: {
-    title: "Umsatzsteuerabgleich",
-    summary:
-      "{{affected}} von {{checked}} Belegen und Buchungen sind zu prüfen.",
+    openDocument: "Beleg öffnen",
+    hide: "Ausblenden",
+    show: "Anzeigen",
+    uncheckedHint: "Diese Belege wurden ohne Steuerangaben gebucht, zum Beispiel über einen Import. Ihre Beträge sind in der Voranmeldung enthalten. Vergleichen Sie die Steuer mit dem Originalbeleg.",
+    unchecked: "Nicht automatisch prüfbar: {{count}}",
+    differences: "Stimmt nicht überein: {{count}}",
+    allGood: "Alle Belege stimmen mit der Buchhaltung überein.",
+    title: "Prüfung vor der Abgabe",
+    summary: "{{affected}} von {{checked}} Belegen sollten Sie ansehen.",
     empty:
       "Für diesen Zeitraum liegen keine gebuchten Rechnungen oder Eingangsrechnungen vor.",
-    scope:
-      "Der Abgleich prüft Belege gegen das Journal. Abweichungen stehen als Absolutbeträge in der jeweiligen Währung. Prüfen Sie die Belege vor der Abgabe.",
+    scope: "Die Steuer auf jeder Rechnung wird mit der Buchung verglichen.",
     profileUnavailable:
       "Für dieses Unternehmen fehlt ein länderspezifisches Umsatzsteuerprofil.",
     sourceDelta: "Abweichungen auf Belegen {{amount}}",
@@ -113,16 +118,13 @@ export const translations: typeof enTranslations = {
       supplierCreditNote: "Lieferantengutschrift",
     },
     reason: {
-      sourceAmount: "Die berechnete Steuer weicht von der erfassten Steuer ab.",
-      postedAmount: "Die gebuchte Steuer weicht vom Beleg ab.",
-      unresolvedRate:
-        "Prüfen Sie den erfassten Steuersatz für das betreffende Land und Steuerdatum.",
-      missingHistory:
-        "Die damalige steuerliche Behandlung oder Berechnungsgrundlage ist zu klären.",
-      missingLines: "Zu diesem Beleg fehlen prüfbare Positionen.",
-      sourceTotals:
-        "Die Positionen stimmen nicht mit der Bemessungsgrundlage oder den Belegsummen überein.",
-      missingPosting: "Es fehlt eine zugeordnete Buchung im Journal.",
+      sourceAmount: "Die Steuer dieser Position ergibt sich nicht aus Menge × Preis × Satz.",
+      postedAmount: "In der Buchhaltung steht ein anderer Steuerbetrag als auf dem Beleg.",
+      unresolvedRate: "Passt dieser Steuersatz zu Land und Datum?",
+      missingHistory: "Zu diesem Beleg sind keine Steuerangaben gespeichert.",
+      missingLines: "Dieser Beleg hat keine Positionen zum Prüfen.",
+      sourceTotals: "Die Positionen ergeben nicht die Summe des Belegs.",
+      missingPosting: "Dieser Beleg ist noch nicht gebucht.",
       postingLink:
         "Prüfen Sie die Zuordnung zwischen Beleg und Journalbuchung.",
       postingPeriod:
@@ -236,6 +238,16 @@ export const translations: typeof enTranslations = {
     D2: "D.2 Sonstige Umsätze (Kunden ohne USt-IdNr.)",
   },
   warnings: {
+    direction: {
+      sales: "Rechnungen",
+      posSales: "Kassenverkäufe",
+      creditNotes: "Korrekturrechnungen",
+      purchases: "Eingangsrechnungen",
+      reverseCharge: "Reverse Charge",
+      nonDeductible: "Nicht abziehbar",
+    },
+    noRate: "ohne Steuersatz",
+    rowAmounts: "{{net}} netto, {{tax}} Steuer",
     unclassifiedReverseCharge:
       "Bei {{count}} Reverse-Charge-Buchungen fehlen die Bemessungsgrundlage in EUR oder das bestätigte Lieferantenland. Prüfen Sie die Buchungen vor der Abgabe.",
     noVatId:
@@ -244,8 +256,7 @@ export const translations: typeof enTranslations = {
       "Das Unternehmen hat keine Steuernummer hinterlegt. Ergänzen Sie diese in den Unternehmensdaten vor dem ELSTER-Export.",
     customerVatIds:
       "{{count}} Rechnungen an Kunden ohne USt-IdNr. werden in D.2 gemeldet.",
-    unmappedRates:
-      "{{count}} Zeilen haben abweichende Steuersätze und fehlen in den zugeordneten Zeilen. Prüfen Sie diese.",
+    unmappedRates: "{{count}} Beträge haben einen Steuersatz, für den es in der Voranmeldung keine Zeile gibt. Sie fehlen in den Zahlen unten.",
     b32Required:
       "Die Vorsteuer aus vereinfachten Rechnungen hat 3.000 EUR erreicht. Melden Sie diese vor der Einreichung je Lieferant in B.3.2.",
   },

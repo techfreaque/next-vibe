@@ -251,6 +251,29 @@ const { GET } = createEndpoint({
               label: "sections.count",
               schema: z.number().int().optional(),
             }),
+            /** The amounts the warning is about, one per kind and rate. */
+            rows: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "lines.amount",
+              hidden: true,
+              schema: z
+                .array(
+                  z.object({
+                    direction: z.enum([
+                      "sales",
+                      "posSales",
+                      "creditNotes",
+                      "purchases",
+                      "reverseCharge",
+                      "nonDeductible",
+                    ]),
+                    rate: z.number().nullable(),
+                    taxableAmount: z.number(),
+                    taxAmount: z.number(),
+                  }),
+                )
+                .optional(),
+            }),
           },
         }),
       }),

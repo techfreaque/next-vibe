@@ -15,10 +15,43 @@ import {
   useWidgetNavigation,
   useWidgetTranslation,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import type { JSX } from "react";
+import { type JSX, useState } from "react";
 
 import type definition from "./definition";
-import type { VatReconciliation } from "./reconciliation-schema";
+import type { VatFinding, VatReconciliation } from "./reconciliation-schema";
+
+/** Says only that the check had nothing to go by, not that a sum is wrong. */
+const UNCHECKED_REASONS: ReadonlySet<VatFinding["reason"]> = new Set([
+  "missingHistory",
+  "missingLines",
+  "unresolvedRate",
+] as const);
+/** Up to this many are shown without a click. */
+const SHORT_LIST = 3;
+
+interface VatDocument {
+  key: string;
+  findings: VatFinding[];
+}
+
+/** One entry per document and booking; every finding stays with it. */
+export function groupVatFindings(findings: readonly VatFinding[]): {
+  differences: VatDocument[];
+  unchecked: VatDocument[];
+} {
+  const documents = new Map<string, VatFinding[]>();
+  for (const finding of findings) {
+    const key = `${finding.source}:${finding.sourceId ?? finding.reference}:${finding.journalEntryId ?? ""}`;
+    documents.set(key, [...(documents.get(key) ?? []), finding]);
+  }
+  const all = [...documents].map(([key, own]) => ({ key, findings: own }));
+  const isUnchecked = (entry: VatDocument): boolean =>
+    entry.findings.every(({ reason }) => UNCHECKED_REASONS.has(reason));
+  return {
+    differences: all.filter((entry) => !isUnchecked(entry)),
+    unchecked: all.filter(isUnchecked),
+  };
+}
 
 export function VatReconciliationWidget({
   reconciliation,
@@ -45,6 +78,128 @@ export function VatReconciliationWidget({
         navigation.push(routes.GET, { urlPathParams: { entryId } }),
     );
   };
+  const { differences, unchecked } = groupVatFindings(findings);
+  const [opened, setOpened] = useState<boolean>();
+  const showUnchecked =
+    !interactive || (opened ?? unchecked.length <= SHORT_LIST);
+
+  const documentOpener = (finding: VatFinding): (() => void) | undefined => {
+    const { source, sourceId } = finding;
+    if (!sourceId) {
+      return undefined;
+    }
+    if (source === "invoice" || source === "creditNote") {
+      return (): void => {
+        void import("@/payment/invoice/[invoiceId]/get/definition").then(
+          ({ default: routes }) =>
+            navigation.push(routes.GET, {
+              urlPathParams: { invoiceId: sourceId },
+            }),
+        );
+      };
+    }
+    if (source === "bill") {
+      return (): void => {
+        void import("@/payment/bill/[billId]/get/definition").then(
+          ({ default: routes }) =>
+            navigation.push(routes.GET, { urlPathParams: { billId: sourceId } }),
+        );
+      };
+    }
+    if (source === "expenseReport") {
+      return (): void => {
+        void import("@/expenses/report/[reportId]/get/definition").then(
+          ({ default: routes }) =>
+            navigation.push(routes.GET, {
+              urlPathParams: { reportId: sourceId },
+            }),
+        );
+      };
+    }
+    return (): void => {
+      void import("@/payment/vendor-credit/[creditNoteId]/get/definition").then(
+        ({ default: routes }) =>
+          navigation.push(routes.GET, {
+            urlPathParams: { creditNoteId: sourceId },
+          }),
+      );
+    };
+  };
+
+  const findingLine = (finding: VatFinding, index: number): JSX.Element => {
+    const { expected, actual, currency } = finding;
+    const line = [
+      finding.lineNumber
+        ? t("reconciliation.line", { number: finding.lineNumber })
+        : null,
+      finding.description,
+      finding.rate === null ? null : formatPercent(finding.rate, locale),
+    ].filter(Boolean);
+    return (
+      <Div key={index} className="flex flex-col">
+        <P className="text-sm">
+          {t(`reconciliation.reason.${finding.reason}`)}
+          {line.length > 0 && (
+            <Span className="text-xs text-muted-foreground">{` ${line.join(" · ")}`}</Span>
+          )}
+        </P>
+        {expected !== null && actual !== null && currency && (
+          <P className="text-sm font-medium tabular-nums">
+            {t(`reconciliation.amount.${finding.kind}`, {
+              expected: money(expected, currency),
+              actual: money(actual, currency),
+            })}
+          </P>
+        )}
+      </Div>
+    );
+  };
+
+  const documentRow = ({ key, findings: own }: VatDocument): JSX.Element => {
+    const [first] = own;
+    const open = documentOpener(first);
+    const entryId = first.journalEntryId;
+    return (
+      <Div
+        key={key}
+        className="flex flex-col items-start justify-between gap-2 border-t p-3 @md:flex-row"
+      >
+        <Div className="flex min-w-0 flex-col gap-1">
+          <Span className="break-words text-sm font-medium">
+            {t(`reconciliation.document.${first.source}`)} {first.reference}
+            {first.reversal && ` · ${t("reconciliation.reversal")}`}
+          </Span>
+          <P className="break-words text-xs text-muted-foreground">
+            {formatDocDate(first.date, locale)}
+            {first.taxDate &&
+              first.taxDate !== first.date &&
+              ` · ${t("reconciliation.taxDate", { date: formatDocDate(first.taxDate, locale) })}`}
+          </P>
+          {own.map(findingLine)}
+        </Div>
+        {interactive && (open ?? entryId) && (
+          <Div className="flex shrink-0 flex-wrap gap-2">
+            {open && (
+              <Button type="button" size="sm" variant="outline" onClick={open}>
+                {t("reconciliation.openDocument")}
+              </Button>
+            )}
+            {entryId && (
+              <Button
+                type="button"
+                size="sm"
+                variant={open ? "ghost" : "outline"}
+                onClick={() => openEntry(entryId)}
+              >
+                {t("reconciliation.openJournal")}
+              </Button>
+            )}
+          </Div>
+        )}
+      </Div>
+    );
+  };
+
   return (
     <Div className="rounded-lg border bg-card">
       <Div className="flex flex-col gap-1 p-3">
@@ -52,9 +207,11 @@ export function VatReconciliationWidget({
           {t("reconciliation.title")}
         </Span>
         <P className="text-sm">
-          {checked
-            ? t("reconciliation.summary", { checked, affected })
-            : t("reconciliation.empty")}
+          {checked === 0
+            ? t("reconciliation.empty")
+            : affected === 0
+              ? t("reconciliation.allGood")
+              : t("reconciliation.summary", { checked, affected })}
         </P>
         <P className="text-xs text-muted-foreground">
           {t("reconciliation.scope")}
@@ -86,55 +243,39 @@ export function VatReconciliationWidget({
           </Span>
         </Div>
       ))}
-      {findings.map((finding, index) => {
-        const { expected, actual, currency, journalEntryId } = finding;
-        return (
-          <Div
-            key={`${finding.journalEntryId ?? finding.sourceId}-${finding.lineId}-${finding.reason}-${index}`}
-            className="flex flex-col items-start justify-between gap-2 border-t p-3 @md:flex-row"
-          >
-            <Div className="flex min-w-0 flex-col gap-1">
-              <Span className="break-words text-sm font-medium">
-                {t(`reconciliation.document.${finding.source}`)}{" "}
-                {finding.reference}
-                {finding.reversal && ` · ${t("reconciliation.reversal")}`}
-              </Span>
-              <P className="break-words text-xs text-muted-foreground">
-                {formatDocDate(finding.date, locale)}
-                {finding.taxDate &&
-                  finding.taxDate !== finding.date &&
-                  ` · ${t("reconciliation.taxDate", { date: formatDocDate(finding.taxDate, locale) })}`}
-                {finding.lineNumber &&
-                  ` · ${t("reconciliation.line", { number: finding.lineNumber })}`}
-                {finding.description && ` · ${finding.description}`}
-                {finding.rate !== null &&
-                  ` · ${formatPercent(finding.rate, locale)}`}
-              </P>
-              <P className="text-sm">
-                {t(`reconciliation.reason.${finding.reason}`)}
-              </P>
-              {expected !== null && actual !== null && currency && (
-                <P className="text-sm tabular-nums">
-                  {t(`reconciliation.amount.${finding.kind}`, {
-                    expected: money(expected, currency),
-                    actual: money(actual, currency),
-                  })}
-                </P>
-              )}
-            </Div>
-            {interactive && journalEntryId && (
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => openEntry(journalEntryId)}
-              >
-                {t("reconciliation.openJournal")}
-              </Button>
-            )}
+      {differences.length > 0 && (
+        <Div className="border-t px-3 py-2">
+          <Span className="text-sm font-medium text-amber-600 dark:text-amber-400">
+            {t("reconciliation.differences", { count: differences.length })}
+          </Span>
+        </Div>
+      )}
+      {differences.map(documentRow)}
+      {unchecked.length > 0 && (
+        <Div className="flex flex-col items-start justify-between gap-2 border-t p-3 @md:flex-row">
+          <Div className="flex min-w-0 flex-col gap-1">
+            <Span className="text-sm font-medium">
+              {t("reconciliation.unchecked", { count: unchecked.length })}
+            </Span>
+            <P className="max-w-3xl text-sm text-muted-foreground">
+              {t("reconciliation.uncheckedHint")}
+            </P>
           </Div>
-        );
-      })}
+          {interactive && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="shrink-0"
+              aria-expanded={showUnchecked}
+              onClick={() => setOpened(!showUnchecked)}
+            >
+              {t(showUnchecked ? "reconciliation.hide" : "reconciliation.show")}
+            </Button>
+          )}
+        </Div>
+      )}
+      {showUnchecked && unchecked.map(documentRow)}
     </Div>
   );
 }

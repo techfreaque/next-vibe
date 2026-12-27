@@ -92,12 +92,18 @@ export const translations: typeof enTranslations = {
     refund: "IVA a recuperar",
   },
   reconciliation: {
-    title: "Conciliação do IVA",
-    summary: "{{affected}} de {{checked}} registros precisam de revisão.",
+    openDocument: "Abrir documento",
+    hide: "Ocultar",
+    show: "Mostrar",
+    uncheckedHint: "Foram lançados sem os dados fiscais, por exemplo por importação. Os valores estão na declaração. Compare o IVA com o documento original.",
+    unchecked: "Não foi possível verificar sozinho: {{count}}",
+    differences: "Não batem: {{count}}",
+    allGood: "Todos os documentos batem com a contabilidade.",
+    title: "Verificação antes de enviar",
+    summary: "Vale olhar {{affected}} de {{checked}} documentos.",
     empty:
       "Não há faturas de venda nem de fornecedor contabilizadas neste período.",
-    scope:
-      "Comparamos as faturas com o diário contábil. As diferenças são mostradas em valor absoluto na moeda original. Confira os comprovantes antes de entregar a declaração.",
+    scope: "O IVA de cada fatura é comparado com o que foi lançado.",
     profileUnavailable:
       "Não há perfil de IVA específico para o país desta empresa.",
     sourceDelta: "Diferenças nos documentos {{amount}}",
@@ -115,16 +121,13 @@ export const translations: typeof enTranslations = {
       supplierCreditNote: "Nota de crédito do fornecedor",
     },
     reason: {
-      sourceAmount: "O IVA calculado para a linha difere do valor registrado.",
-      postedAmount:
-        "O IVA contabilizado difere do valor que consta nos comprovantes.",
-      unresolvedRate: "Confira a alíquota de IVA para o país e a data fiscal.",
-      missingHistory:
-        "Confirme o tratamento fiscal da época ou os dados de cálculo.",
-      missingLines: "O documento está sem o detalhamento dos itens.",
-      sourceTotals:
-        "Os itens não conferem com a base de cálculo ou com os totais do documento.",
-      missingPosting: "Falta um lançamento contábil vinculado.",
+      sourceAmount: "O IVA desta linha não é quantidade × preço × taxa.",
+      postedAmount: "A contabilidade tem um IVA diferente do documento.",
+      unresolvedRate: "Esta taxa de IVA está certa para o país e a data?",
+      missingHistory: "Este documento não tem dados fiscais guardados.",
+      missingLines: "Este documento não tem linhas para verificar.",
+      sourceTotals: "As linhas não somam o total do documento.",
+      missingPosting: "Este documento ainda não foi lançado.",
       postingLink:
         "Confira o vínculo entre o documento e o lançamento contábil.",
       postingPeriod:
@@ -233,6 +236,16 @@ export const translations: typeof enTranslations = {
     D2: "D.2 Outras operações (clientes sem número de IVA)",
   },
   warnings: {
+    direction: {
+      sales: "Faturas emitidas",
+      posSales: "Vendas no caixa",
+      creditNotes: "Notas de crédito",
+      purchases: "Contas de fornecedores",
+      reverseCharge: "Autoliquidação",
+      nonDeductible: "Não dedutível",
+    },
+    noRate: "sem taxa de IVA",
+    rowAmounts: "{{net}} líquidos, {{tax}} de IVA",
     unclassifiedReverseCharge:
       "Antes de declarar, confira a base em EUR e o país do fornecedor em {{count}} lançamentos de autoliquidação.",
     noVatId:
@@ -241,8 +254,7 @@ export const translations: typeof enTranslations = {
       "A empresa não tem número fiscal (Steuernummer) cadastrado. Adicione-o nas configurações da empresa antes do envio pelo ELSTER.",
     customerVatIds:
       "{{count}} faturas de clientes sem número de IVA entram na seção D.2.",
-    unmappedRates:
-      "{{count}} registros usam alíquotas fora do padrão e ficaram fora dos campos da declaração. Confira esses registros.",
+    unmappedRates: "{{count}} valores usam uma taxa de IVA sem linha nesta declaração. Eles faltam nos números abaixo.",
     b32Required:
       "O IVA deduzido de faturas simplificadas chegou a 3.000 EUR. Liste as faturas por fornecedor na seção B.3.2 antes do envio.",
   },

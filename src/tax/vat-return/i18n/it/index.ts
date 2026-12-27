@@ -88,12 +88,18 @@ export const translations: typeof enTranslations = {
     refund: "IVA a rimborso",
   },
   reconciliation: {
-    title: "Riconciliazione IVA",
-    summary: "{{affected}} registrazioni da verificare su {{checked}}.",
+    openDocument: "Apri documento",
+    hide: "Nascondi",
+    show: "Mostra",
+    uncheckedHint: "Sono stati registrati senza i dati fiscali, ad esempio con un’importazione. Gli importi sono nella dichiarazione. Confronta l’IVA con il documento originale.",
+    unchecked: "Non verificabili in automatico: {{count}}",
+    differences: "Non tornano: {{count}}",
+    allGood: "Tutti i documenti coincidono con la contabilità.",
+    title: "Controllo prima dell’invio",
+    summary: "Da guardare: {{affected}} documenti su {{checked}}.",
     empty:
       "Non risultano fatture di vendita o acquisto contabilizzate nel periodo.",
-    scope:
-      "Confrontiamo le fatture con il libro giornale. Gli scostamenti sono espressi in valore assoluto nella valuta di origine. Verifica i documenti prima di presentare la dichiarazione.",
+    scope: "L’IVA di ogni fattura viene confrontata con quella registrata.",
     profileUnavailable:
       "Per il Paese dell’azienda manca un profilo IVA specifico.",
     sourceDelta: "Scostamenti sui documenti {{amount}}",
@@ -111,17 +117,13 @@ export const translations: typeof enTranslations = {
       supplierCreditNote: "Nota di credito del fornitore",
     },
     reason: {
-      sourceAmount:
-        "L’IVA calcolata per la riga differisce dall’importo registrato.",
-      postedAmount:
-        "L’IVA contabilizzata non coincide con quella che risulta dai documenti.",
-      unresolvedRate: "Verifica l’aliquota IVA per il Paese e la data fiscale.",
-      missingHistory:
-        "Il trattamento fiscale dell’epoca o i dati di calcolo vanno confermati.",
-      missingLines: "Mancano le righe del documento da verificare.",
-      sourceTotals:
-        "Le righe non coincidono con l’imponibile o i totali del documento.",
-      missingPosting: "Manca una scrittura contabile collegata.",
+      sourceAmount: "L’IVA di questa riga non è quantità × prezzo × aliquota.",
+      postedAmount: "In contabilità c’è un’IVA diversa da quella del documento.",
+      unresolvedRate: "Questa aliquota è giusta per il paese e la data?",
+      missingHistory: "Con questo documento non sono salvati dati fiscali.",
+      missingLines: "Questo documento non ha righe da controllare.",
+      sourceTotals: "Le righe non danno il totale del documento.",
+      missingPosting: "Questo documento non è ancora registrato.",
       postingLink:
         "Verifica il collegamento tra il documento e la scrittura contabile.",
       postingPeriod:
@@ -232,6 +234,16 @@ export const translations: typeof enTranslations = {
     D2: "D.2 Altre cessioni (clienti senza partita IVA)",
   },
   warnings: {
+    direction: {
+      sales: "Fatture emesse",
+      posSales: "Vendite in cassa",
+      creditNotes: "Note di credito",
+      purchases: "Fatture fornitori",
+      reverseCharge: "Inversione contabile",
+      nonDeductible: "Non detraibile",
+    },
+    noRate: "senza aliquota",
+    rowAmounts: "{{net}} netti, {{tax}} di IVA",
     unclassifiedReverseCharge:
       "Verifica l’imponibile in EUR e il paese del fornitore per {{count}} registrazioni di reverse charge prima dell’invio.",
     noVatId:
@@ -240,8 +252,7 @@ export const translations: typeof enTranslations = {
       "L'azienda non ha un codice fiscale configurato. Lo inserisca prima dell'esportazione.",
     customerVatIds:
       "{{count}} fatture a clienti senza partita IVA sono riportate in D.2.",
-    unmappedRates:
-      "{{count}} righe usano aliquote non standard e non sono incluse nei righi mappati. Le verifichi.",
+    unmappedRates: "{{count}} importi hanno un’aliquota senza rigo in questa dichiarazione. Mancano nelle cifre qui sotto.",
     b32Required:
       "L'IVA detratta dalle fatture semplificate ha raggiunto 3.000 EUR. Le indichi per fornitore in B.3.2 prima dell'invio.",
   },

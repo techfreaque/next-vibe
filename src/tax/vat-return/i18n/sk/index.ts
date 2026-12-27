@@ -87,12 +87,18 @@ export const translations: typeof enTranslations = {
     refund: "Nadmerný odpočet",
   },
   reconciliation: {
-    title: "Kontrola DPH",
-    summary: "Skontrolujte {{affected}} z {{checked}} dokladov a zápisov.",
+    openDocument: "Otvoriť doklad",
+    hide: "Skryť",
+    show: "Zobraziť",
+    uncheckedHint: "Boli zaúčtované bez daňových údajov, napríklad pri importe. Ich sumy sú v priznaní. Porovnajte DPH s pôvodným dokladom.",
+    unchecked: "Nedalo sa skontrolovať automaticky: {{count}}",
+    differences: "Nesedí: {{count}}",
+    allGood: "Všetky doklady súhlasia s účtovníctvom.",
+    title: "Kontrola pred podaním",
+    summary: "Pozrite si {{affected}} z {{checked}} dokladov.",
     empty:
       "Za toto obdobie nemáme údaje zo zaúčtovaných vydaných ani prijatých faktúr.",
-    scope:
-      "Doklady porovnávame s účtovným denníkom. Rozdiely uvádzame v absolútnych sumách v príslušnej mene. Pred podaním si overte doklady.",
+    scope: "DPH na každej faktúre porovnávame so zaúčtovanou sumou.",
     profileUnavailable: "Pre krajinu tejto firmy nemáme profil DPH.",
     sourceDelta: "Rozdiely na dokladoch {{amount}}",
     inputDelta: "Rozdiely v DPH na vstupe {{amount}}",
@@ -109,15 +115,13 @@ export const translations: typeof enTranslations = {
       supplierCreditNote: "Dobropis od dodávateľa",
     },
     reason: {
-      sourceAmount: "Vypočítaná DPH sa líši od sumy evidovanej pri položke.",
-      postedAmount: "Zaúčtovaná DPH sa líši od sumy vyplývajúcej z dokladu.",
-      unresolvedRate: "Overte sadzbu DPH pre príslušnú krajinu a dátum.",
-      missingHistory:
-        "Overte vtedajší režim DPH alebo údaje potrebné na výpočet.",
-      missingLines: "Na doklade chýbajú položky na kontrolu.",
-      sourceTotals:
-        "Položky nesedia so základom dane alebo so súčtami na doklade.",
-      missingPosting: "K dokladu chýba zaúčtovaný zápis.",
+      sourceAmount: "DPH na tejto položke nie je množstvo × cena × sadzba.",
+      postedAmount: "V účtovníctve je iná suma DPH ako na doklade.",
+      unresolvedRate: "Je táto sadzba DPH správna pre krajinu a dátum?",
+      missingHistory: "K tomuto dokladu nie sú uložené daňové údaje.",
+      missingLines: "Tento doklad nemá položky na kontrolu.",
+      sourceTotals: "Položky nedávajú súčet dokladu.",
+      missingPosting: "Tento doklad ešte nie je zaúčtovaný.",
       postingLink: "Overte prepojenie dokladu so zápisom v denníku.",
       postingPeriod: "Dátum zápisu je mimo priradeného účtovného obdobia.",
       postingCurrency: "Zaúčtovaná DPH je v inej mene ako podklad.",
@@ -226,6 +230,16 @@ export const translations: typeof enTranslations = {
     D2: "D.2 Ostatné plnenia (odberatelia bez IČ DPH)",
   },
   warnings: {
+    direction: {
+      sales: "Vystavené faktúry",
+      posSales: "Predaj cez pokladňu",
+      creditNotes: "Dobropisy",
+      purchases: "Dodávateľské faktúry",
+      reverseCharge: "Prenesenie daňovej povinnosti",
+      nonDeductible: "Neodpočítateľné",
+    },
+    noRate: "bez sadzby DPH",
+    rowAmounts: "{{net}} bez dane, {{tax}} DPH",
     unclassifiedReverseCharge:
       "Pred podaním overte základ v EUR a krajinu dodávateľa pri {{count}} zápisoch s prenesením dane.",
     noVatId:
@@ -234,8 +248,7 @@ export const translations: typeof enTranslations = {
       "Firma nemá vyplnené daňové číslo. Doplňte ho v nastaveniach firmy pred exportom.",
     customerVatIds:
       "{{count}} faktúr pre odberateľov bez IČ DPH sa uvádza v časti D.2.",
-    unmappedRates:
-      "{{count}} riadkov má neštandardnú sadzbu a nie sú v priradených riadkoch. Skontrolujte ich.",
+    unmappedRates: "{{count}} súm má sadzbu DPH, pre ktorú v tomto priznaní nie je riadok. V číslach nižšie chýbajú.",
     b32Required:
       "Odpočítaná daň zo zjednodušených faktúr dosiahla 3 000 EUR. Pred podaním ich uveďte v časti B.3.2 podľa dodávateľov.",
   },

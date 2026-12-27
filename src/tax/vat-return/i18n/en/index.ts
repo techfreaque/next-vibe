@@ -82,11 +82,17 @@ export const translations = {
     refund: "VAT refund due",
   },
   reconciliation: {
-    title: "VAT reconciliation",
-    summary: "{{affected}} of {{checked}} records need review.",
+    openDocument: "Open document",
+    hide: "Hide",
+    show: "Show",
+    uncheckedHint: "These were booked without their tax details, for example by an import. Their amounts are in the return. Compare the VAT with the original document.",
+    unchecked: "Could not be checked automatically: {{count}}",
+    differences: "Does not add up: {{count}}",
+    allGood: "Every document matches the books.",
+    title: "Check before you file",
+    summary: "{{affected}} of {{checked}} documents need a look.",
     empty: "No posted invoice or supplier bill evidence in this period.",
-    scope:
-      "Checks invoice and bill records against the ledger. Differences are absolute and shown in the original currency. Review the evidence before filing.",
+    scope: "The VAT on every invoice and bill is compared with what is booked.",
     profileUnavailable:
       "No country-specific VAT profile is available for this company.",
     sourceDelta: "Source differences {{amount}}",
@@ -104,16 +110,13 @@ export const translations = {
       supplierCreditNote: "Supplier credit note",
     },
     reason: {
-      sourceAmount: "The line calculation differs from the recorded VAT.",
-      postedAmount: "The posted VAT differs from the evidence.",
-      unresolvedRate:
-        "Check the recorded VAT rate against the relevant country and tax date.",
-      missingHistory:
-        "The historical tax treatment or calculation inputs need confirmation.",
-      missingLines: "The source has no line details to check.",
-      sourceTotals:
-        "The line amounts do not reconcile with the recorded base or document totals.",
-      missingPosting: "There is no linked posted journal entry.",
+      sourceAmount: "The VAT on this line is not quantity × price × rate.",
+      postedAmount: "The books hold a different VAT amount than the document.",
+      unresolvedRate: "Is this VAT rate right for the country and the date?",
+      missingHistory: "No tax details were stored with this document.",
+      missingLines: "This document has no lines to check.",
+      sourceTotals: "The lines do not add up to the total of the document.",
+      missingPosting: "This document is not in the books yet.",
       postingLink:
         "Verify the link between the source and the posted journal entry.",
       postingPeriod:
@@ -223,6 +226,16 @@ export const translations = {
     D2: "D.2 Other supplies (customers without VAT ID)",
   },
   warnings: {
+    direction: {
+      sales: "Invoices",
+      posSales: "Till sales",
+      creditNotes: "Credit notes",
+      purchases: "Supplier bills",
+      reverseCharge: "Reverse charge",
+      nonDeductible: "Not deductible",
+    },
+    noRate: "no VAT rate",
+    rowAmounts: "{{net}} net, {{tax}} VAT",
     unclassifiedReverseCharge:
       "{{count}} reverse-charge entries need their taxable amount in EUR and a confirmed supplier country. Review them before filing.",
     noVatId:
@@ -231,8 +244,7 @@ export const translations = {
       "The company has no tax number (Steuernummer) configured. Add it in company settings before submitting to ELSTER.",
     customerVatIds:
       "{{count}} invoices have customers without a VAT ID and are reported in D.2.",
-    unmappedRates:
-      "{{count}} rows use non-standard tax rates and are not included in the mapped lines. Review them.",
+    unmappedRates: "{{count}} amounts use a VAT rate this return has no line for. They are missing from the figures below.",
     b32Required:
       "Deducted VAT from simplified invoices reached 3,000 EUR. List them per supplier in B.3.2 before submitting.",
   },

@@ -91,12 +91,18 @@ export const translations: typeof enTranslations = {
     refund: "Zwrot VAT",
   },
   reconciliation: {
-    title: "Uzgodnienie VAT",
-    summary: "Do sprawdzenia: {{affected}} z {{checked}} dokumentów i zapisów.",
+    openDocument: "Otwórz dokument",
+    hide: "Ukryj",
+    show: "Pokaż",
+    uncheckedHint: "Zaksięgowano je bez danych podatkowych, na przykład przy imporcie. Ich kwoty są w deklaracji. Porównaj VAT z oryginałem dokumentu.",
+    unchecked: "Nie udało się sprawdzić automatycznie: {{count}}",
+    differences: "Nie zgadza się: {{count}}",
+    allGood: "Wszystkie dokumenty zgadzają się z księgami.",
+    title: "Kontrola przed złożeniem",
+    summary: "Do obejrzenia: {{affected}} z {{checked}} dokumentów.",
     empty:
       "W tym okresie nie ma danych z zaksięgowanych faktur sprzedaży ani zakupu.",
-    scope:
-      "Porównujemy dokumenty z zapisami w dzienniku. Różnice pokazujemy jako wartości bezwzględne w ich własnej walucie. Sprawdź dokumenty przed złożeniem deklaracji.",
+    scope: "VAT z każdej faktury porównujemy z zapisem w księgach.",
     profileUnavailable: "Brakuje profilu VAT dla kraju tej firmy.",
     sourceDelta: "Różnice na dokumentach {{amount}}",
     inputDelta: "Różnice w VAT naliczonym {{amount}}",
@@ -113,18 +119,13 @@ export const translations: typeof enTranslations = {
       supplierCreditNote: "Korekta od dostawcy",
     },
     reason: {
-      sourceAmount:
-        "Obliczony VAT różni się od kwoty wprowadzonej dla tej pozycji.",
-      postedAmount:
-        "Zaksięgowany VAT różni się od kwoty wynikającej z dokumentu.",
-      unresolvedRate:
-        "Sprawdź stawkę VAT dla właściwego kraju i daty podatkowej.",
-      missingHistory:
-        "Trzeba potwierdzić zasady lub dane z okresu rozliczenia.",
-      missingLines: "Dokument nie ma pozycji, które można sprawdzić.",
-      sourceTotals:
-        "Kwoty pozycji nie dają zapisanej podstawy opodatkowania lub sum dokumentu.",
-      missingPosting: "Brakuje powiązanego zapisu w dzienniku.",
+      sourceAmount: "VAT w tej pozycji nie wynika z ilość × cena × stawka.",
+      postedAmount: "W księgach jest inna kwota VAT niż na dokumencie.",
+      unresolvedRate: "Czy ta stawka VAT jest właściwa dla kraju i daty?",
+      missingHistory: "Z tym dokumentem nie zapisano danych podatkowych.",
+      missingLines: "Ten dokument nie ma pozycji do sprawdzenia.",
+      sourceTotals: "Pozycje nie sumują się do kwoty dokumentu.",
+      missingPosting: "Tego dokumentu nie ma jeszcze w księgach.",
       postingLink:
         "Sprawdź powiązanie między dokumentem a zapisem w dzienniku.",
       postingPeriod: "Data księgowania wypada poza powiązanym okresem.",
@@ -232,6 +233,16 @@ export const translations: typeof enTranslations = {
     D2: "D.2 Pozostałe dostawy (klienci bez numeru VAT)",
   },
   warnings: {
+    direction: {
+      sales: "Faktury sprzedaży",
+      posSales: "Sprzedaż z kasy",
+      creditNotes: "Faktury korygujące",
+      purchases: "Faktury kosztowe",
+      reverseCharge: "Odwrotne obciążenie",
+      nonDeductible: "Bez prawa do odliczenia",
+    },
+    noRate: "bez stawki VAT",
+    rowAmounts: "{{net}} netto, {{tax}} VAT",
     unclassifiedReverseCharge:
       "Sprawdź podstawę w EUR i kraj dostawcy dla {{count}} zapisów przed złożeniem deklaracji.",
     noVatId:
@@ -240,8 +251,7 @@ export const translations: typeof enTranslations = {
       "Firma nie ma wpisanego numeru podatkowego. Uzupełnij go w ustawieniach firmy przed eksportem.",
     customerVatIds:
       "{{count}} faktur dla klientów bez numeru VAT trafia do sekcji D.2.",
-    unmappedRates:
-      "{{count}} wierszy ma niestandardowe stawki i nie trafia do przypisanych pozycji. Sprawdź je.",
+    unmappedRates: "{{count}} kwot ma stawkę VAT, dla której w tej deklaracji nie ma pozycji. Brakuje ich w liczbach poniżej.",
     b32Required:
       "VAT odliczony z faktur uproszczonych osiągnął 3000 EUR. Przed złożeniem wykaż je w B.3.2 osobno dla każdego dostawcy.",
   },

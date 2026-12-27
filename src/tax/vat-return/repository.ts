@@ -177,6 +177,18 @@ async function loadEurAccounts(
   }));
 }
 
+/** The amounts a warning speaks of, so that nobody has to search for them. */
+function warningRows(
+  rows: readonly VatReportRow[],
+): VatReturnResponseOutput["warnings"][number]["rows"] {
+  return rows.map(({ direction, rate, taxableAmount, taxAmount }) => ({
+    direction,
+    rate,
+    taxableAmount,
+    taxAmount,
+  }));
+}
+
 export class VatReturnRepository {
   static async prepare(
     data: VatReturnRequestOutput,
@@ -535,6 +547,9 @@ export class VatReturnRepository {
           warnings.push({
             code: "warnings.unclassifiedReverseCharge",
             count: unclassified,
+            rows: warningRows(
+              ustva.unmapped.filter((row) => row.direction === "reverseCharge"),
+            ),
           });
         }
         const unmappedRates = ustva.unmapped.length - unclassified;
@@ -542,6 +557,9 @@ export class VatReturnRepository {
           warnings.push({
             code: "warnings.unmappedRates",
             count: unmappedRates,
+            rows: warningRows(
+              ustva.unmapped.filter((row) => row.direction !== "reverseCharge"),
+            ),
           });
         }
         return success({
@@ -589,6 +607,7 @@ export class VatReturnRepository {
           warnings.push({
             code: "warnings.unmappedRates",
             count: uva.unmapped.length,
+            rows: warningRows(uva.unmapped),
           });
         }
         return success({
@@ -892,6 +911,7 @@ export class VatReturnRepository {
         warnings.push({
           code: "warnings.unmappedRates",
           count: dph.unmapped.length,
+          rows: warningRows(dph.unmapped),
         });
       }
       if (b31.tax >= 3000) {

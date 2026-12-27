@@ -87,12 +87,18 @@ export const translations: typeof enTranslations = {
     refund: "IVA a devolver",
   },
   reconciliation: {
-    title: "Conciliación del IVA",
-    summary: "Hay que revisar {{affected}} de {{checked}} registros.",
+    openDocument: "Abrir documento",
+    hide: "Ocultar",
+    show: "Mostrar",
+    uncheckedHint: "Se contabilizaron sin sus datos fiscales, por ejemplo al importarlos. Sus importes están en la declaración. Compara el IVA con el documento original.",
+    unchecked: "No se pudieron comprobar solos: {{count}}",
+    differences: "No cuadran: {{count}}",
+    allGood: "Todos los documentos coinciden con la contabilidad.",
+    title: "Comprobación antes de presentar",
+    summary: "Conviene revisar {{affected}} de {{checked}} documentos.",
     empty:
       "No hay justificantes de facturas de venta o compra contabilizadas en este período.",
-    scope:
-      "Comparamos las facturas con el diario. Las diferencias se muestran en valor absoluto y en su moneda original. Revisa los justificantes antes de presentar la declaración.",
+    scope: "El IVA de cada factura se compara con lo contabilizado.",
     profileUnavailable:
       "Esta empresa no dispone de un perfil de IVA específico para su país.",
     sourceDelta: "Diferencias en facturas {{amount}}",
@@ -110,18 +116,13 @@ export const translations: typeof enTranslations = {
       supplierCreditNote: "Nota de crédito del proveedor",
     },
     reason: {
-      sourceAmount:
-        "El IVA calculado difiere del importe registrado en esta línea.",
-      postedAmount:
-        "El IVA contabilizado difiere del que se desprende de los justificantes.",
-      unresolvedRate:
-        "Comprueba el tipo de IVA según el país y la fecha fiscal.",
-      missingHistory:
-        "Hay que confirmar el tratamiento fiscal o los datos de cálculo de aquel momento.",
-      missingLines: "Falta el detalle de las líneas de la factura.",
-      sourceTotals:
-        "Las líneas no cuadran con la base imponible o los totales de la factura.",
-      missingPosting: "No hay un asiento contabilizado asociado.",
+      sourceAmount: "El IVA de esta línea no es cantidad × precio × tipo.",
+      postedAmount: "La contabilidad tiene un IVA distinto al del documento.",
+      unresolvedRate: "¿Es correcto este tipo de IVA para el país y la fecha?",
+      missingHistory: "Este documento no tiene datos fiscales guardados.",
+      missingLines: "Este documento no tiene líneas que comprobar.",
+      sourceTotals: "Las líneas no suman el total del documento.",
+      missingPosting: "Este documento aún no está contabilizado.",
       postingLink: "Comprueba la relación entre la factura y el asiento.",
       postingPeriod:
         "La fecha del asiento queda fuera del período contable asignado.",
@@ -235,6 +236,16 @@ export const translations: typeof enTranslations = {
     D2: "D.2 Otras entregas (clientes sin NIF-IVA)",
   },
   warnings: {
+    direction: {
+      sales: "Facturas emitidas",
+      posSales: "Ventas en caja",
+      creditNotes: "Facturas rectificativas",
+      purchases: "Facturas de proveedores",
+      reverseCharge: "Inversión del sujeto pasivo",
+      nonDeductible: "No deducible",
+    },
+    noRate: "sin tipo de IVA",
+    rowAmounts: "{{net}} netos, {{tax}} de IVA",
     unclassifiedReverseCharge:
       "Antes de declarar, comprueba la base en EUR y el país del proveedor en {{count}} apuntes de inversión del sujeto pasivo.",
     noVatId:
@@ -243,8 +254,7 @@ export const translations: typeof enTranslations = {
       "La empresa no tiene un número fiscal configurado. Añádalo antes de exportar.",
     customerVatIds:
       "{{count}} facturas a clientes sin NIF-IVA se declaran en D.2.",
-    unmappedRates:
-      "{{count}} filas usan tipos no estándar y no entran en las casillas asignadas. Revíselas.",
+    unmappedRates: "{{count}} importes llevan un tipo de IVA que no tiene casilla en esta declaración. Faltan en las cifras de abajo.",
     b32Required:
       "El IVA deducido de facturas simplificadas ha llegado a 3.000 EUR. Detállelas por proveedor en B.3.2 antes de presentar.",
   },
