@@ -220,6 +220,32 @@ const { GET } = createEndpoint({
         label: "get.response.coverage.content" as const,
         schema: coverageSchema.optional(),
       }),
+      // How a note points at this file, and what its own links point at.
+      link: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.response.link.content" as const,
+        schema: z.string().optional(),
+      }),
+      links: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.response.links.content" as const,
+        schema: z
+          .array(
+            z.object({
+              link: z.string(),
+              path: z.string(),
+              title: z.string(),
+              mimeType: z.string().optional(),
+              deletedRevisionId: z.string().optional(),
+            }),
+          )
+          .optional(),
+      }),
+      usedIn: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.response.usedIn.content" as const,
+        schema: z.array(z.string()).optional(),
+      }),
       downloadUrl: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "get.response.downloadUrl.content" as const,

@@ -31,6 +31,7 @@ export const translations: typeof enTranslations = {
     },
     response: {
       path: { content: "पाथ" },
+      usedIn: { content: "अब भी यहाँ लिंक है" },
       nodesDeleted: { text: "हटाए गए" },
     },
     errors: {

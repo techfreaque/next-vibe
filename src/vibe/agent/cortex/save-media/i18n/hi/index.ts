@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "मीडिया Cortex में रखें",
     titleShort: "Cortex में रखें",
     description:
-      "बनाई गई या अपलोड की गई फ़ाइल को हमेशा के लिए रखता है। /gens/ और /uploads/ चैट से जुड़े अपने-आप बनने वाले कलेक्शन हैं: चैट हटाने पर उसका मीडिया भी हट जाता है। यह टूल फ़ाइल की एक अलग कॉपी रखता है और एक Cortex फ़ाइल लिखता है जो उसे दिखाती है (डिफ़ॉल्ट फ़ोल्डर /documents/media/)। बाद में चैट हटाने से कॉपी पर कोई असर नहीं पड़ता। source दें: cortex-list से मिला /gens/ या /uploads/ पाथ, या यहाँ बनाई या अपलोड की गई फ़ाइल का सटीक सेव्ड फ़ाइल URL (imageUrl, audioUrl, videoUrl)। path वैकल्पिक: Cortex फ़ाइल कहाँ जाए, /documents/ या /memories/ के अंदर, आख़िर में .md। title वैकल्पिक। इनकॉग्निटो चैट में उपलब्ध नहीं। path और mediaUrl लौटाता है (mediaUrl को दूसरे मीडिया टूल में इनपुट की तरह इस्तेमाल करें)। फ़ाइल पाथ को दिखाए गए imageUrl, videoUrl, audioUrl या fileUrl से अक्षरशः कॉपी करें; फ़ाइल ID कभी खुद टाइप या दोबारा न बनाएँ।",
+      "बनाई गई या अपलोड की गई फ़ाइल को हमेशा के लिए रखता है। /gens/ और /uploads/ चैट से जुड़े अपने-आप बनने वाले कलेक्शन हैं: चैट हटाने पर उसका मीडिया भी हट जाता है। यह टूल फ़ाइल की एक अलग कॉपी रखता है और एक Cortex फ़ाइल लिखता है जो उसे दिखाती है (डिफ़ॉल्ट फ़ोल्डर /documents/media/)। बाद में चैट हटाने से कॉपी पर कोई असर नहीं पड़ता। source दें: cortex-list से मिला /gens/ या /uploads/ पाथ, या यहाँ बनाई या अपलोड की गई फ़ाइल का सटीक सेव्ड फ़ाइल URL (imageUrl, audioUrl, videoUrl)। path वैकल्पिक: Cortex फ़ाइल कहाँ जाए, /documents/ या /memories/ के अंदर, आख़िर में .md। title वैकल्पिक। इनकॉग्निटो चैट में उपलब्ध नहीं। path, link (फ़ाइल की ओर इशारा करने के लिए नोट में लिखें; जगह या नाम बदलने पर भी चलता है) और mediaUrl लौटाता है (mediaUrl को दूसरे मीडिया टूल में इनपुट की तरह इस्तेमाल करें)। फ़ाइल पाथ को दिखाए गए imageUrl, videoUrl, audioUrl या fileUrl से अक्षरशः कॉपी करें; फ़ाइल ID कभी खुद टाइप या दोबारा न बनाएँ।",
     dynamicTitle: "{{path}} में सेव हुआ",
     status: {
       loading: "सेव हो रहा है...",
@@ -37,6 +37,7 @@ export const translations: typeof enTranslations = {
     },
     response: {
       path: { content: "यहाँ सेव हुआ" },
+      link: { content: "नोट के लिए लिंक" },
       mediaUrl: { content: "रखी गई फ़ाइल" },
       mimeType: { content: "टाइप" },
       size: { text: "साइज़" },

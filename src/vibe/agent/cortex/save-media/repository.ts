@@ -36,6 +36,7 @@ import { getStorageAdapter } from "../../chat/storage/index";
 import { parseStorageFileRef } from "../../chat/storage/storage-url";
 import { collectMediaFailure } from "../../shared/media-generation";
 import { loadOwnMediaFile } from "../../shared/own-media-file";
+import { linkedFilePath, linkToFile } from "../_shared/file-links";
 import { resolveGenMedia } from "../mounts/gens";
 import { resolveUploadAttachment } from "../mounts/uploads";
 import {
@@ -91,13 +92,16 @@ function yamlString(value: string): string {
 /** Markdown for the Cortex file: frontmatter + the media inline. */
 export function buildSavedMediaNode(params: {
   title: string;
+  /** What it shows, in the words it was made or uploaded with. */
+  description: string;
   mediaUrl: string;
   mimeType: string;
   size: number;
   savedFrom: string;
   savedAt: Date;
 }): string {
-  const { title, mediaUrl, mimeType, size, savedFrom, savedAt } = params;
+  const { title, description, mediaUrl, mimeType, size, savedFrom, savedAt } =
+    params;
   const label = title.replaceAll(/[[\]]/g, "").slice(0, 120);
   // Images and MP4/WebM videos render inline from image syntax (the markdown
   // renderer plays videos); everything else is a link.
@@ -113,6 +117,7 @@ export function buildSavedMediaNode(params: {
     "",
     `# ${label}`,
     "",
+    ...(description && description !== title ? [description, ""] : []),
     inline ? `![${label}](${mediaUrl})` : `[${label}](${mediaUrl})`,
     "",
   ].join("\n");
@@ -135,6 +140,14 @@ async function resolveSource(
   if (trimmed.startsWith("/uploads/")) {
     const upload = await resolveUploadAttachment(userId, trimmed);
     return upload ? { url: upload.url, title: upload.filename } : null;
+  }
+  // A file kept before, by its link or path.
+  const kept = await getNode(userId, await linkedFilePath(userId, trimmed));
+  if (kept) {
+    const url = kept.frontmatter["mediaUrl"];
+    return typeof url === "string"
+      ? { url, title: kept.path.slice(kept.path.lastIndexOf("/") + 1) }
+      : null;
   }
   const ref = parseStorageFileRef(trimmed);
   return ref ? { url: trimmed, title: ref.filename } : null;
@@ -233,7 +246,7 @@ export class CortexSaveMediaRepository {
     const destination = normalizeToCanonicalPath(
       normalizePath(
         rawPath?.trim() ||
-          `${CORTEX_SAVE_MEDIA_DEFAULT_DIR}/${slugify(title)}-${crypto.randomUUID().slice(0, 8)}.md`,
+          `${CORTEX_SAVE_MEDIA_DEFAULT_DIR}/${new Date().toISOString().slice(0, 7)}/${slugify(title)}-${crypto.randomUUID().slice(0, 8)}.md`,
       ),
       locale,
     );
@@ -294,6 +307,7 @@ export class CortexSaveMediaRepository {
       path: destination,
       content: buildSavedMediaNode({
         title,
+        description: resolved.title.replaceAll(/\s+/g, " ").slice(0, 300),
         mediaUrl: stored.url,
         mimeType,
         size: file.bytes.length,
@@ -327,8 +341,10 @@ export class CortexSaveMediaRepository {
           ? "uploads"
           : "storage-url",
     });
+    const node = await getNode(user.id, written.data.responsePath);
     return success({
       responsePath: written.data.responsePath,
+      ...(node && { link: linkToFile(node) }),
       mediaUrl: stored.url,
       mimeType,
       size: file.bytes.length,

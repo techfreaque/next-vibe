@@ -37,6 +37,12 @@ import {
   cortexReadUrlPath,
 } from "../_shared/document-download";
 import { listNearbyFilePaths } from "../_shared/nearby-file-paths";
+import {
+  filesLinkingTo,
+  linkedFilePath,
+  linkToFile,
+  resolveFileLinks,
+} from "../_shared/file-links";
 import { describePin } from "../_shared/pinned-rules";
 import {
   cortexCoverage,
@@ -394,7 +400,11 @@ export class CortexReadRepository {
     includeMediaPreview?: boolean;
     workspaceLink?: "matches" | "differs" | "absent";
   } & ReadLineRange): Promise<ResponseType<CortexReadResponseOutput>> {
-    const path = CortexReadRepository.normalizeReadPath(rawPath, locale);
+    // A link names a file by its id, wherever it is today.
+    const path = CortexReadRepository.normalizeReadPath(
+      await linkedFilePath(userId, rawPath),
+      locale,
+    );
     const range = { startLine, startByte, maxLines, maxBytes };
 
     const pathError = getPathValidationError(path);
@@ -541,8 +551,17 @@ export class CortexReadRepository {
           locale,
           logger,
         });
+    const [links, usedIn] = fileProbe
+      ? [[], []]
+      : await Promise.all([
+          resolveFileLinks(userId, node.content ?? ""),
+          filesLinkingTo(userId, path),
+        ]);
     return success({
       responsePath: path,
+      ...(!fileProbe && { link: linkToFile(node) }),
+      ...(links.length > 0 && { links }),
+      ...(usedIn.length > 0 && { usedIn }),
       ...CortexReadRepository.preview(
         node.content ?? "",
         range,

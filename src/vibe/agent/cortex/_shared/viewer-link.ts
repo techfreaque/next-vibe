@@ -4,6 +4,7 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 
 import { CORTEX_MAX_PATH_LENGTH } from "../constants";
 import { cortexReadUrlPath } from "./document-download";
+import { linkedFileId } from "./file-link";
 import {
   getLocaleRootsSync,
   NATIVE_WRITABLE_PREFIXES,
@@ -105,6 +106,10 @@ export function cortexLinkDestination(
       : null;
   if (readPath) {
     return cortexViewerPath(readPath, roots);
+  }
+  // A link by id: the server says which file it is.
+  if (linkedFileId(href)) {
+    return href;
   }
   // CommonMark percent-encodes spaces and Unicode in link destinations.
   try {

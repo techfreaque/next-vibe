@@ -31,6 +31,7 @@ export const translations: typeof enTranslations = {
     },
     response: {
       path: { content: "Cesta" },
+      usedIn: { content: "Stále odkazované v" },
       nodesDeleted: { text: "Odstránené" },
     },
     errors: {

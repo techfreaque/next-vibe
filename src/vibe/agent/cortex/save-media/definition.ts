@@ -101,6 +101,11 @@ const { POST } = createEndpoint({
         schema: z.string(),
         fieldName: "path",
       }),
+      link: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "post.response.link.content" as const,
+        schema: z.string().optional(),
+      }),
       mediaUrl: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "post.response.mediaUrl.content" as const,

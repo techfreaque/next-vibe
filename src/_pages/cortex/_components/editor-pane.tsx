@@ -28,6 +28,7 @@ import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { type JSX, useMemo } from "react";
 
 import { scopedTranslation } from "../i18n";
+import { FileLinks } from "./file-links";
 
 /** The editor grows with the file; the pane scrolls. */
 const EDITOR_MIN_ROWS = 24;
@@ -45,7 +46,8 @@ interface EditorPaneProps {
   /** undefined = back to the saved content (tab is clean again). */
   onDraftChange: (path: string, draft: string | undefined) => void;
   onSave: (path: string) => void;
-  onDelete: () => void;
+  onDelete: (usedIn: readonly string[]) => void;
+  onOpenFile: (path: string) => void;
   onToggleHistory: () => void;
 }
 
@@ -65,6 +67,7 @@ export function EditorPane({
   onDraftChange,
   onSave,
   onDelete,
+  onOpenFile,
   onToggleHistory,
 }: EditorPaneProps): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
@@ -164,7 +167,7 @@ export function EditorPane({
             type="button"
             variant="outline"
             size="xs"
-            onClick={onDelete}
+            onClick={() => onDelete(data.usedIn ?? [])}
             className="gap-1.5"
           >
             <Trash2 className="h-3.5 w-3.5" />
@@ -206,6 +209,13 @@ export function EditorPane({
           {data.note}
         </Div>
       ) : null}
+
+      <FileLinks
+        locale={locale}
+        links={data?.links}
+        usedIn={data?.usedIn}
+        onOpenFile={onOpenFile}
+      />
 
       {/* Body */}
       <Div className="min-h-0 flex-1 overflow-auto">

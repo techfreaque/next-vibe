@@ -436,6 +436,7 @@ export async function saveWorkspaceFile(params: {
     path,
     content: buildSavedMediaNode({
       title: basename(path),
+      description: basename(path),
       mediaUrl: stored.url,
       mimeType,
       size: bytes.byteLength,

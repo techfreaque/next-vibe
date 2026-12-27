@@ -31,6 +31,7 @@ export function CortexSaveMediaWidget({ field }: CliWidgetProps): JSX.Element {
     if (isMcp) {
       return [
         `Saved to Cortex: ${v.responsePath}`,
+        `Link for a note: ${v.link ?? v.responsePath}`,
         `Kept file (${v.mimeType}, ${String(v.size)} bytes): ${url}`,
         "The copy stays when the original chat is deleted.",
       ].join("\n");

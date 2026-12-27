@@ -115,7 +115,7 @@ describe("cortex-save-media", () => {
       return;
     }
     expect(res.data.responsePath).toMatch(
-      /^\/documents\/media\/red-fox-[0-9a-f]{8}\.md$/,
+      /^\/documents\/media\/\d{4}-\d{2}\/red-fox-[0-9a-f]{8}\.md$/,
     );
     expect(res.data.mimeType).toBe("image/png");
     expect(res.data.size).toBe(PNG.length);

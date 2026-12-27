@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Simpan Media ke Cortex",
     titleShort: "Simpan ke Cortex",
     description:
-      "Menyimpan file hasil generate atau unggahan untuk selamanya. /gens/ dan /uploads/ adalah koleksi otomatis yang terikat ke chat: menghapus chat ikut menghapus medianya. Alat ini menyimpan salinan mandiri file tersebut dan menulis file Cortex yang menampilkannya (folder bawaan /documents/media/). Menghapus chat nanti tidak menyentuh salinan ini. Berikan source: path /gens/ atau /uploads/ dari cortex-list, atau URL file tersimpan yang persis (imageUrl, audioUrl, videoUrl) dari file yang dibuat atau diunggah di sini. path opsional: lokasi file Cortex, di bawah /documents/ atau /memories/, berakhiran .md. title opsional. Tidak tersedia di chat samaran. Mengembalikan path dan mediaUrl (pakai mediaUrl sebagai input untuk alat media lain). Salin path file huruf demi huruf dari imageUrl, videoUrl, audioUrl, atau fileUrl yang ditampilkan; jangan pernah mengetik atau menyusun ulang ID file.",
+      "Menyimpan file hasil generate atau unggahan untuk selamanya. /gens/ dan /uploads/ adalah koleksi otomatis yang terikat ke chat: menghapus chat ikut menghapus medianya. Alat ini menyimpan salinan mandiri file tersebut dan menulis file Cortex yang menampilkannya (folder bawaan /documents/media/). Menghapus chat nanti tidak menyentuh salinan ini. Berikan source: path /gens/ atau /uploads/ dari cortex-list, atau URL file tersimpan yang persis (imageUrl, audioUrl, videoUrl) dari file yang dibuat atau diunggah di sini. path opsional: lokasi file Cortex, di bawah /documents/ atau /memories/, berakhiran .md. title opsional. Tidak tersedia di chat samaran. Mengembalikan path, link (taruh di catatan untuk menunjuk file; tetap berlaku setelah file dipindahkan atau ganti nama) dan mediaUrl (pakai mediaUrl sebagai input untuk alat media lain). Salin path file huruf demi huruf dari imageUrl, videoUrl, audioUrl, atau fileUrl yang ditampilkan; jangan pernah mengetik atau menyusun ulang ID file.",
     dynamicTitle: "Disimpan di {{path}}",
     status: {
       loading: "Menyimpan...",
@@ -38,6 +38,7 @@ export const translations: typeof enTranslations = {
     },
     response: {
       path: { content: "Disimpan sebagai" },
+      link: { content: "Tautan untuk catatan" },
       mediaUrl: { content: "File tersimpan" },
       mimeType: { content: "Jenis" },
       size: { text: "Ukuran" },

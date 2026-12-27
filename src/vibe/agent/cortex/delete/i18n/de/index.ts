@@ -30,6 +30,7 @@ export const translations: typeof enTranslations = {
     },
     response: {
       path: { content: "Pfad" },
+      usedIn: { content: "Noch verlinkt in" },
       nodesDeleted: { text: "Gelöscht" },
     },
     errors: {

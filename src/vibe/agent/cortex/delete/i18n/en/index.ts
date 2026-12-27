@@ -29,6 +29,7 @@ export const translations = {
     },
     response: {
       path: { content: "Path" },
+      usedIn: { content: "Still linked in" },
       nodesDeleted: { text: "Deleted" },
     },
     errors: {

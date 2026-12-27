@@ -31,6 +31,7 @@ export const translations: typeof enTranslations = {
     },
     response: {
       path: { content: "Chemin" },
+      usedIn: { content: "Encore lié dans" },
       nodesDeleted: { text: "Supprimés" },
     },
     errors: {

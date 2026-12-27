@@ -31,6 +31,7 @@ export const translations: typeof enTranslations = {
     },
     response: {
       path: { content: "Sentiero" },
+      usedIn: { content: "Ancora collegato in" },
       nodesDeleted: { text: "Cancellato" },
     },
     errors: {

@@ -62,6 +62,7 @@ import {
 import { mimeFromUrl } from "../chat/storage/url-utils";
 import { ChatFileRepository } from "../chat/threads/files/[threadId]/[filename]/repository";
 import { cortexReadUrlPath } from "../cortex/_shared/document-download";
+import { linkedFileId } from "../cortex/_shared/file-link";
 import type { UploadLookupFailure } from "../cortex/mounts/uploads";
 import { scopedTranslation as agentScopedTranslation } from "../i18n";
 import { MEDIA_PROVIDER_REFUSAL_REASON } from "../models/media-refusal";
@@ -207,7 +208,14 @@ export async function resolveMediaSource(
     typeof options === "object" ? options.caller : "resolve-media-reference";
   const onFailure =
     typeof options === "function" ? options : options?.onFailure;
-  const trimmed = url.trim();
+  const given = url.trim();
+  // The link a Cortex note shows a picture with is the file it names.
+  const trimmed =
+    linkedFileId(given) && !user.isPublic
+      ? await (
+          await import("../cortex/_shared/file-links")
+        ).linkedFilePath(user.id, given)
+      : given;
   if (trimmed.startsWith("data:")) {
     const inline = parseBase64DataUri(trimmed);
     if (inline) {

@@ -31,6 +31,7 @@ export const translations: typeof enTranslations = {
     },
     response: {
       path: { content: "Path" },
+      usedIn: { content: "Masih ditautkan di" },
       nodesDeleted: { text: "Dihapus" },
     },
     errors: {

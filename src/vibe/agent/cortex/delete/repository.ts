@@ -25,6 +25,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { Platform } from "next-vibe/platforms/platforms";
 import { createEndpointEmitter } from "next-vibe/realtime/core/emitter";
 
+import { filesLinkingTo } from "../_shared/file-links";
 import { CORTEX_LIST_ALIAS } from "../constants";
 import { cortexNodes } from "../db";
 import { CortexNodeType } from "../enum";
@@ -134,6 +135,8 @@ export class CortexDeleteRepository {
     ResponseType<{
       responsePath: string;
       nodesDeleted: number;
+      /** Files that still point at what was deleted. */
+      usedIn?: string[];
     }>
   > {
     const path = normalizeToCanonicalPath(normalizePath(rawPath), locale);
@@ -369,7 +372,12 @@ export class CortexDeleteRepository {
         });
       }
 
-      return success({ responsePath: path, nodesDeleted });
+      const usedIn = await filesLinkingTo(userId, path);
+      return success({
+        responsePath: path,
+        nodesDeleted,
+        ...(usedIn.length > 0 && { usedIn }),
+      });
     } catch (error) {
       logger.error("Cortex delete failed", parseError(error), { path });
       return fail({

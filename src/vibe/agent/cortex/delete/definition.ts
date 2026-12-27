@@ -94,6 +94,11 @@ const { DELETE } = createEndpoint({
         schema: z.string(),
         fieldName: "path",
       }),
+      usedIn: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "delete.response.usedIn.content" as const,
+        schema: z.array(z.string()).optional(),
+      }),
       nodesDeleted: responseField(scopedTranslation, {
         type: WidgetType.BADGE,
         text: "delete.response.nodesDeleted.text" as const,

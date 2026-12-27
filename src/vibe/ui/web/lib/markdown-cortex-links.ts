@@ -1,4 +1,6 @@
 import type { Element, ElementContent, Root, RootContent } from "hast";
+import { cortexDownloadUrl } from "next-vibe/agent/cortex/_shared/document-download";
+import { linkedFileId } from "next-vibe/agent/cortex/_shared/file-link";
 import {
   cortexLinkDestination,
   cortexViewerHref,
@@ -78,6 +80,13 @@ export function rehypeCortexLinks(
           typeof href === "string" &&
           cortexLinkDestination(href, origin, roots);
         return [path ? annotateLink(node, path) : node];
+      }
+      if (node.tagName === "img") {
+        const { src } = node.properties;
+        if (typeof src === "string" && linkedFileId(src)) {
+          node.properties.src = cortexDownloadUrl("", locale, src);
+        }
+        return [node];
       }
       if (node.tagName === "code") {
         const code = node.children[0];

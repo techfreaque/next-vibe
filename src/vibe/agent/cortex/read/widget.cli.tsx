@@ -40,7 +40,16 @@ export function CortexReadWidget({ field }: CliWidgetProps): JSX.Element {
         .join(" | ");
       const link = v.downloadUrl ? `\ndownload: ${v.downloadUrl}` : "";
       const note = v.note ? `\n${v.note}` : "";
-      return `${meta}${link}${note}\n\n${v.content}`;
+      const files = [
+        v.link ? `link to this file: ${v.link}` : "",
+        ...(v.links ?? []).map((entry) =>
+          entry.deletedRevisionId
+            ? `${entry.link}: deleted (${entry.path}), restore with ${entry.deletedRevisionId}`
+            : `${entry.link}: ${entry.path}`,
+        ),
+        v.usedIn ? `used in: ${v.usedIn.join(", ")}` : "",
+      ].filter(Boolean);
+      return `${[meta, ...files].join("\n")}${link}${note}\n\n${v.content}`;
     }
 
     // CLI

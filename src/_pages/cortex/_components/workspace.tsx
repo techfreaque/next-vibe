@@ -3,6 +3,7 @@
 import { getLocaleRootsSync } from "next-vibe/agent/cortex/_shared/roots";
 import deleteDefinitions from "next-vibe/agent/cortex/delete/definition";
 import cortexListDefinitions from "next-vibe/agent/cortex/list/definition";
+import { scopedTranslation as readTranslation } from "next-vibe/agent/cortex/read/i18n";
 import changesDefinitions from "next-vibe/agent/cortex/revisions/changes/definition";
 import { scopedTranslation as revisionsScopedTranslation } from "next-vibe/agent/cortex/revisions/i18n";
 import trashDefinitions from "next-vibe/agent/cortex/revisions/trash/definition";
@@ -135,6 +136,7 @@ export function CortexWorkspace({
   user,
 }: CortexWorkspaceProps): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
+  const { t: readT } = readTranslation.scopedT(locale);
   const { t: tr } = revisionsScopedTranslation.scopedT(locale);
   const logger = useLogger();
   const { width } = useWindowSize();
@@ -181,6 +183,7 @@ export function CortexWorkspace({
   const [newFileError, setNewFileError] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [deleteUsedIn, setDeleteUsedIn] = useState<readonly string[]>([]);
 
   const onFolderSnapshot = useCallback(
     (path: string, state: FolderState): void => {
@@ -715,8 +718,10 @@ export function CortexWorkspace({
                 historyOpen={historyOpen}
                 onDraftChange={setDraft}
                 onSave={(path) => void save(path)}
-                onDelete={() => {
+                onOpenFile={openFile}
+                onDelete={(usedIn) => {
                   setDeleteError(null);
+                  setDeleteUsedIn(usedIn);
                   setPendingDelete(activeTab.path);
                 }}
                 onToggleHistory={() => setHistoryOpen((open) => !open)}
@@ -918,6 +923,12 @@ export function CortexWorkspace({
               {t("workspace.deleteMessage")}
             </AlertDialogDescription>
           </AlertDialogHeader>
+          {deleteUsedIn.length > 0 ? (
+            <Div className="text-sm">
+              {readT("get.response.usedIn.content")}:{" "}
+              {deleteUsedIn.map(baseName).join(", ")}
+            </Div>
+          ) : null}
           {deleteError ? (
             <Div className="text-xs text-destructive">{deleteError}</Div>
           ) : null}
