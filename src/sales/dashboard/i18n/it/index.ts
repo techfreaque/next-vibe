@@ -27,6 +27,16 @@ export const translations: typeof enTranslations = {
       recent: "Ultimi ordini e preventivi",
     },
     widget: {
+      workQueue: "Attività di vendita",
+      invoiceWork: "{{count}} ordini da fatturare",
+      invoiceWorkHelp: "Controlla l’ordine e crea la fattura.",
+      reviewOrders: "Controlla gli ordini",
+      invoices: "Fatture",
+      requests: "Richieste",
+      drafts: "Bozze di ordine",
+      openRequest: "Apri richiesta",
+      allRequests: "Tutte le richieste",
+      reviewOrder: "Controlla ordine",
       loading: "Carico le vendite...",
       noCompany:
         "Non fa ancora parte di nessuna azienda. Ne crei una o chieda un invito.",

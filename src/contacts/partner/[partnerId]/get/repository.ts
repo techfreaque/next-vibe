@@ -4,7 +4,7 @@
 
 import "server-only";
 
-import { and, asc, count, eq } from "drizzle-orm";
+import { and, asc, count, desc, eq, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -19,10 +19,21 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
+import { crmOpportunities, crmStages } from "@/crm/db";
+import { OpportunityStatus } from "@/crm/enum";
+import { scopedTranslation as crmTranslation } from "@/crm/i18n";
+import { stageDisplayName } from "@/crm/shared/access";
 import { readSupportTicketActivity } from "@/crm/shared/support-ticket-activity";
-import { paymentBills, paymentEstimates, paymentInvoices } from "@/payment/db";
+import { getInvoiceOpenBalanceParts } from "@/finance/document-balance";
+import {
+  documentEmailDeliveries,
+  paymentBills,
+  paymentEstimates,
+  paymentInvoices,
+} from "@/payment/db";
+import { InvoiceStatus } from "@/payment/enum";
 import { termNameFor } from "@/payment/payment-terms/shared";
-import { salesPricelists } from "@/sales/db";
+import { salesOrders, salesPricelists } from "@/sales/db";
 
 import { contactPartners } from "../../../db";
 import { scopedTranslation } from "../../../i18n";
@@ -35,6 +46,149 @@ const writerRoles = [
   CompanyMemberRole.ACCOUNTANT,
   CompanyMemberRole.MEMBER,
 ];
+
+async function contactWorkspace(
+  companyId: string,
+  partnerId: string,
+  locale: CountryLanguage,
+): Promise<PartnerGetResponseOutput["workspace"]> {
+  const invoiceScope = and(
+    eq(paymentInvoices.companyId, companyId),
+    eq(paymentInvoices.partnerId, partnerId),
+  );
+  const orderScope = and(
+    eq(salesOrders.companyId, companyId),
+    eq(salesOrders.partnerId, partnerId),
+  );
+  const { openAmount, payments, credits, paymentJoin, creditJoin } =
+    getInvoiceOpenBalanceParts(db, companyId);
+  const overdue =
+    sql<boolean>`(${paymentInvoices.status} = ${InvoiceStatus.OPEN} AND coalesce(${paymentInvoices.dueDate} < CURRENT_DATE, false) AND ${openAmount} > 0)`.mapWith(
+      Boolean,
+    );
+  const [orders, [orderCount], invoices, openByCurrency, requests, mail] =
+    await Promise.all([
+      db
+        .select({
+          id: salesOrders.id,
+          number: salesOrders.orderNumber,
+          currency: salesOrders.currency,
+          amount: salesOrders.total,
+          status: salesOrders.status,
+          createdAt: salesOrders.createdAt,
+        })
+        .from(salesOrders)
+        .where(orderScope)
+        .orderBy(desc(salesOrders.createdAt), desc(salesOrders.id))
+        .limit(5),
+      db.select({ value: count() }).from(salesOrders).where(orderScope),
+      db
+        .select({
+          id: paymentInvoices.id,
+          number: sql<string>`coalesce(${paymentInvoices.invoiceNumber}, ${paymentInvoices.providerInvoiceId})`,
+          currency: paymentInvoices.currency,
+          amount: sql<number>`${paymentInvoices.amount}`.mapWith(Number),
+          openAmount:
+            sql<number>`case when ${paymentInvoices.status} = ${InvoiceStatus.OPEN} then ${openAmount} else 0 end`.mapWith(
+              Number,
+            ),
+          overdue,
+          status: paymentInvoices.status,
+          dueDate: paymentInvoices.dueDate,
+          createdAt: paymentInvoices.createdAt,
+        })
+        .from(paymentInvoices)
+        .leftJoin(payments, paymentJoin)
+        .leftJoin(credits, creditJoin)
+        .where(invoiceScope)
+        .orderBy(
+          desc(overdue),
+          desc(paymentInvoices.createdAt),
+          desc(paymentInvoices.id),
+        )
+        .limit(5),
+      db
+        .select({
+          currency: paymentInvoices.currency,
+          amount: sql<number>`sum(${openAmount})`.mapWith(Number),
+        })
+        .from(paymentInvoices)
+        .leftJoin(payments, paymentJoin)
+        .leftJoin(credits, creditJoin)
+        .where(
+          and(
+            invoiceScope,
+            eq(paymentInvoices.status, InvoiceStatus.OPEN),
+            sql`${openAmount} > 0`,
+          ),
+        )
+        .groupBy(paymentInvoices.currency),
+      db
+        .select({
+          id: crmOpportunities.id,
+          title: crmOpportunities.title,
+          name: crmStages.name,
+          nameKey: crmStages.nameKey,
+        })
+        .from(crmOpportunities)
+        .innerJoin(
+          crmStages,
+          and(
+            eq(crmOpportunities.stageId, crmStages.id),
+            eq(crmStages.companyId, companyId),
+          ),
+        )
+        .where(
+          and(
+            eq(crmOpportunities.companyId, companyId),
+            eq(crmOpportunities.partnerId, partnerId),
+            eq(crmOpportunities.status, OpportunityStatus.OPEN),
+          ),
+        )
+        .orderBy(desc(crmOpportunities.updatedAt), desc(crmOpportunities.id))
+        .limit(5),
+      db
+        .select({
+          id: documentEmailDeliveries.id,
+          invoiceId: paymentInvoices.id,
+          subject: documentEmailDeliveries.subject,
+          sentAt: documentEmailDeliveries.sentAt,
+          sent: sql<boolean>`${documentEmailDeliveries.status} = 'sent'`.mapWith(
+            Boolean,
+          ),
+        })
+        .from(documentEmailDeliveries)
+        .innerJoin(
+          paymentInvoices,
+          eq(documentEmailDeliveries.documentId, paymentInvoices.id),
+        )
+        .where(
+          and(
+            invoiceScope,
+            eq(documentEmailDeliveries.companyId, companyId),
+            eq(documentEmailDeliveries.documentType, "invoice"),
+          ),
+        )
+        .orderBy(
+          desc(documentEmailDeliveries.sentAt),
+          desc(documentEmailDeliveries.id),
+        )
+        .limit(5),
+    ]);
+  const { t } = crmTranslation.scopedT(locale);
+  return {
+    orderCount: orderCount?.value ?? 0,
+    openByCurrency,
+    orders,
+    invoices,
+    requests: requests.map(({ id, title, name, nameKey }) => ({
+      id,
+      title,
+      stage: stageDisplayName({ name, nameKey }, t),
+    })),
+    mail,
+  };
+}
 
 export class PartnerGetRepository {
   static async getPartner(
@@ -140,11 +294,12 @@ export class PartnerGetRepository {
               ),
             )
         : [];
-      const [customerTermsName, vendorTermsName, supportTickets] =
+      const [customerTermsName, vendorTermsName, supportTickets, workspace] =
         await Promise.all([
           termNameFor(db, partner.customerPaymentTermsId, locale),
           termNameFor(db, partner.vendorPaymentTermsId, locale),
           readSupportTicketActivity(db, user, partner.companyId, partner.id),
+          contactWorkspace(partner.companyId, partner.id, locale),
         ]);
 
       return success({
@@ -156,6 +311,7 @@ export class PartnerGetRepository {
         parentName: parent?.name ?? null,
         children,
         supportTickets,
+        workspace,
         quoteCount: quotes?.value ?? 0,
         invoiceCount: invoices?.value ?? 0,
         billCount: bills?.value ?? 0,

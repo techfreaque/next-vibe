@@ -27,6 +27,16 @@ export const translations: typeof enTranslations = {
       recent: "Pesanan dan penawaran terbaru",
     },
     widget: {
+      workQueue: "Antrean penjualan",
+      invoiceWork: "{{count}} pesanan perlu ditagih",
+      invoiceWorkHelp: "Tinjau pesanan dan buat faktur.",
+      reviewOrders: "Tinjau pesanan",
+      invoices: "Faktur",
+      requests: "Permintaan",
+      drafts: "Draf pesanan",
+      openRequest: "Buka permintaan",
+      allRequests: "Semua permintaan",
+      reviewOrder: "Tinjau pesanan",
       loading: "Memuat penjualan...",
       noCompany:
         "Anda belum tergabung di perusahaan mana pun. Buat perusahaan atau minta undangan.",

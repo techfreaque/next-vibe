@@ -8,8 +8,10 @@ import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { MetricCard } from "next-vibe/ui/components/metric-card";
 import { MetricGrid } from "next-vibe/ui/components/metric-grid";
 import { RecordTable } from "next-vibe/ui/components/record-table";
+import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { Span } from "next-vibe/ui/components/span";
-import { WidgetHeader } from "next-vibe/ui/components/widget-header";
+import { StatusPill } from "next-vibe/ui/components/status-pill";
+import { P } from "next-vibe/ui/components/typography";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import {
   formatDocDate,
@@ -23,8 +25,10 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import type { JSX } from "react";
+import { ControlPanel } from "next-vibe/unified-ui/templates/control-panel";
+import { type JSX, useState } from "react";
 
+import { scopedTranslation as salesTranslation } from "../i18n";
 import type definition from "./definition";
 
 type RecentRow = NonNullable<
@@ -38,6 +42,8 @@ export function SalesDashboardWidget(): JSX.Element {
   const embedded = useWidgetResponseOnly() && interactive;
   const navigation = useWidgetNavigation();
   const t = useWidgetTranslation<typeof definition.GET>();
+  const { t: salesT } = salesTranslation.scopedT(locale);
+  const [focusInvoices, setFocusInvoices] = useState(false);
   const companyId = data?.selectedCompanyId ?? undefined;
 
   const handleNewQuote = (e: ButtonMouseEvent): void => {
@@ -118,6 +124,53 @@ export function SalesDashboardWidget(): JSX.Element {
     );
   };
 
+  const openRequests = (): void => {
+    void import("@/crm/opportunity/list/definition").then(
+      ({ default: pipeline }) =>
+        navigation.push(pipeline.GET, { data: { companyId } }),
+    );
+  };
+  const openRequest = (opportunityId: string): void => {
+    void import("@/crm/opportunity/[opportunityId]/get/definition").then(
+      ({ default: request }) =>
+        navigation.push(request.GET, { urlPathParams: { opportunityId } }),
+    );
+  };
+  const openOrder = (orderId: string): void => {
+    void import("../order/[orderId]/get/definition").then(
+      ({ default: order }) =>
+        navigation.push(order.GET, { urlPathParams: { orderId } }),
+    );
+  };
+  const openQuote = (estimateId: string): void => {
+    void import("@/payment/estimate/[estimateId]/get/definition").then(
+      ({ default: quote }) =>
+        navigation.push(quote.GET, { urlPathParams: { estimateId } }),
+    );
+  };
+  const createInvoice = (orderId: string): void => {
+    void Promise.all([
+      import("../order/[orderId]/invoice/definition"),
+      import("@/payment/invoice/[invoiceId]/get/definition"),
+    ]).then(([create, invoice]) =>
+      navigation.push(create.default.POST, {
+        urlPathParams: { orderId },
+        replaceOnSuccess: {
+          endpoint: invoice.default.GET,
+          getUrlPathParams: (response) => ({
+            invoiceId: response.invoice.invoiceId,
+          }),
+        },
+      }),
+    );
+  };
+  const openInvoiceList = (): void => {
+    void import("@/payment/invoice/list/definition").then(
+      ({ default: invoices }) =>
+        navigation.push(invoices.GET, { data: { companyId } }),
+    );
+  };
+
   if (!data) {
     return <LoadingBlock message={t("get.widget.loading")} />;
   }
@@ -162,10 +215,10 @@ export function SalesDashboardWidget(): JSX.Element {
       padding={embedded ? "none" : "md"}
     >
       {!embedded && (
-        <WidgetHeader
-          size="page"
-          title={t("get.title")}
-          subtitle={t("get.description")}
+        <ControlPanel
+          locale={locale}
+          title={t("category")}
+          caption={<P>{t("get.description")}</P>}
           actions={
             canCreate && (
               <Div className="flex flex-wrap gap-2">
@@ -184,6 +237,215 @@ export function SalesDashboardWidget(): JSX.Element {
             )
           }
         />
+      )}
+      {!embedded && data.workQueue && (
+        <Div data-sales-work-queue="" className="flex min-w-0 flex-col gap-3">
+          {data.toInvoiceCount > 0 && (
+            <Div className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/20 bg-primary/5 p-4">
+              <Div className="min-w-0">
+                <P className="font-semibold">
+                  {t("get.widget.invoiceWork", {
+                    count: new Intl.NumberFormat(toIntlLocale(locale)).format(
+                      data.toInvoiceCount,
+                    ),
+                  })}
+                </P>
+                <P className="text-sm text-muted-foreground">
+                  {t("get.widget.invoiceWorkHelp")}
+                </P>
+              </Div>
+              {interactive && (
+                <Button
+                  onClick={() => setFocusInvoices((current) => !current)}
+                  aria-pressed={focusInvoices}
+                >
+                  {t(
+                    focusInvoices
+                      ? "get.widget.workQueue"
+                      : "get.widget.reviewOrders",
+                  )}
+                </Button>
+              )}
+            </Div>
+          )}
+          <Div className="flex flex-wrap gap-2">
+            {interactive && (
+              <Button variant="outline" onClick={handleAllOrders}>
+                {t("get.widget.allOrders")}
+              </Button>
+            )}
+            {interactive && (
+              <Button variant="outline" onClick={openInvoiceList}>
+                {t("get.widget.invoices")}
+              </Button>
+            )}
+          </Div>
+          <Div
+            className={
+              focusInvoices
+                ? "grid min-w-0 gap-3"
+                : "grid min-w-0 items-start gap-3 @3xl:grid-cols-3"
+            }
+          >
+            {!focusInvoices && (
+              <>
+                <SectionGroup
+                  title={t("get.widget.requests")}
+                  subtitle={String(data.workQueue.requestCount)}
+                >
+                  <Div className="flex flex-col gap-2">
+                    {data.workQueue.requests.slice(0, 3).map((request) => (
+                      <Div
+                        key={request.id}
+                        className="min-w-0 rounded-lg border bg-card p-3"
+                      >
+                        <P className="break-words font-semibold">
+                          {request.title}
+                        </P>
+                        <P className="text-xs text-muted-foreground">
+                          {request.customer}
+                        </P>
+                        <Div className="my-2 flex flex-wrap items-center justify-between gap-1">
+                          <StatusPill status={request.stage} variant="info" />
+                          {request.value !== null && (
+                            <Span className="text-sm tabular-nums">
+                              {formatMoney(
+                                request.value,
+                                request.currency,
+                                locale,
+                              )}
+                            </Span>
+                          )}
+                        </Div>
+                        {interactive && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="w-full"
+                            onClick={() => openRequest(request.id)}
+                          >
+                            {t("get.widget.openRequest")}
+                          </Button>
+                        )}
+                        {interactive && request.estimateId && (
+                          <Button
+                            size="sm"
+                            variant="link"
+                            className="w-full"
+                            onClick={() => {
+                              if (request.estimateId) {
+                                openQuote(request.estimateId);
+                              }
+                            }}
+                          >
+                            {t("get.widget.kindQuote")}
+                          </Button>
+                        )}
+                      </Div>
+                    ))}
+                    {interactive && (
+                      <Button variant="ghost" size="sm" onClick={openRequests}>
+                        {t("get.widget.allRequests")}
+                      </Button>
+                    )}
+                  </Div>
+                </SectionGroup>
+                <SectionGroup
+                  title={t("get.widget.drafts")}
+                  subtitle={String(data.workQueue.draftCount)}
+                >
+                  {data.workQueue.drafts.map((order) => (
+                    <Div
+                      key={order.id}
+                      data-sales-order={order.number}
+                      className="min-w-0 rounded-lg border bg-card p-3"
+                    >
+                      <P className="break-words font-semibold">
+                        {order.customer ?? order.number}
+                      </P>
+                      <P className="text-xs text-muted-foreground">
+                        {order.number}
+                      </P>
+                      <P className="my-2 text-sm tabular-nums">
+                        {formatMoney(order.total, order.currency, locale)}
+                      </P>
+                      {interactive && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="w-full"
+                          onClick={() => openOrder(order.id)}
+                        >
+                          {t("get.widget.reviewOrder")}
+                        </Button>
+                      )}
+                    </Div>
+                  ))}
+                </SectionGroup>
+              </>
+            )}
+            <SectionGroup
+              className="order-first @3xl:order-none"
+              title={t("get.widget.kpiToInvoice")}
+              subtitle={String(data.toInvoiceCount)}
+            >
+              <Div
+                className={
+                  focusInvoices
+                    ? "grid min-w-0 gap-2 @3xl:grid-cols-3"
+                    : "flex flex-col gap-2"
+                }
+              >
+                {data.workQueue.toInvoice.map((order) => (
+                  <Div
+                    key={order.id}
+                    data-sales-order={order.number}
+                    className="min-w-0 rounded-lg border bg-card p-3"
+                  >
+                    <P className="break-words font-semibold">
+                      {order.customer ?? order.number}
+                    </P>
+                    <P className="text-xs text-muted-foreground">{`${order.number} · ${formatDocDate(order.date, locale)}`}</P>
+                    <Div className="my-2 flex flex-wrap items-center justify-between gap-1">
+                      <Span className="text-sm tabular-nums">
+                        {formatMoney(order.total, order.currency, locale)}
+                      </Span>
+                      <StatusPill
+                        status={salesT(order.invoiceStatus)}
+                        variant="warning"
+                      />
+                    </Div>
+                    {interactive && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="w-full"
+                        onClick={() => openOrder(order.id)}
+                      >
+                        {t("get.widget.reviewOrder")}
+                      </Button>
+                    )}
+                    {interactive && data.workQueue?.canInvoice && (
+                      <Button
+                        size="sm"
+                        className="mt-2 w-full"
+                        onClick={() => createInvoice(order.id)}
+                      >
+                        {salesT("orderInvoice.title")}
+                      </Button>
+                    )}
+                  </Div>
+                ))}
+                {interactive &&
+                  data.toInvoiceCount > data.workQueue.toInvoice.length && (
+                    <Button variant="ghost" size="sm" onClick={handleAllOrders}>
+                      {t("get.widget.allOrders")}
+                    </Button>
+                  )}
+              </Div>
+            </SectionGroup>
+          </Div>
+        </Div>
       )}
       <MetricGrid
         columns={4}

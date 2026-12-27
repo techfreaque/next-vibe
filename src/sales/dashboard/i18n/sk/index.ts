@@ -27,6 +27,16 @@ export const translations: typeof enTranslations = {
       recent: "Najnovšie objednávky a ponuky",
     },
     widget: {
+      workQueue: "Úlohy predaja",
+      invoiceWork: "Objednávky na fakturáciu: {{count}}",
+      invoiceWorkHelp: "Skontrolujte objednávku a vystavte faktúru.",
+      reviewOrders: "Skontrolovať objednávky",
+      invoices: "Faktúry",
+      requests: "Dopyty",
+      drafts: "Rozpracované objednávky",
+      openRequest: "Otvoriť dopyt",
+      allRequests: "Všetky dopyty",
+      reviewOrder: "Skontrolovať objednávku",
       loading: "Načítavam predaj...",
       noCompany:
         "Zatiaľ nepatríte do žiadnej firmy. Založte si ju alebo požiadajte o pozvánku.",

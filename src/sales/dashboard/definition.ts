@@ -20,6 +20,7 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { SalesInvoiceStatusDB, SalesOrderStatusDB } from "../enum";
 import { salesAllowedRoles } from "../order/definition-shared";
 import { SALES_DASHBOARD_ALIAS } from "./constants";
 import { scopedTranslation } from "./i18n";
@@ -119,6 +120,52 @@ const { GET } = createEndpoint({
             total: z.number(),
           }),
         ),
+      }),
+      workQueue: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.widget.workQueue",
+        schema: z
+          .object({
+            canInvoice: z.boolean(),
+            requestCount: z.number(),
+            draftCount: z.number(),
+            requests: z.array(
+              z.object({
+                id: z.uuid(),
+                title: z.string(),
+                customer: z.string().nullable(),
+                stage: z.string(),
+                currency: z.string(),
+                value: z.number().nullable(),
+                estimateId: z.uuid().nullable(),
+              }),
+            ),
+            drafts: z.array(
+              z.object({
+                id: z.uuid(),
+                number: z.string(),
+                customer: z.string().nullable(),
+                currency: z.string(),
+                total: z.number(),
+                date: z.string(),
+                status: z.enum(SalesOrderStatusDB),
+                invoiceStatus: z.enum(SalesInvoiceStatusDB),
+              }),
+            ),
+            toInvoice: z.array(
+              z.object({
+                id: z.uuid(),
+                number: z.string(),
+                customer: z.string().nullable(),
+                currency: z.string(),
+                total: z.number(),
+                date: z.string(),
+                status: z.enum(SalesOrderStatusDB),
+                invoiceStatus: z.enum(SalesInvoiceStatusDB),
+              }),
+            ),
+          })
+          .optional(),
       }),
       recent: responseField(scopedTranslation, {
         type: WidgetType.TEXT,

@@ -24,6 +24,8 @@ import {
 import { z } from "zod";
 
 import { supportTicketActivitySchema } from "@/crm/shared/support-ticket-activity.schema";
+import { InvoiceStatusDB } from "@/payment/enum";
+import { SalesOrderStatusDB } from "@/sales/enum";
 
 import {
   PartnerAddressType,
@@ -290,6 +292,53 @@ const { GET } = createEndpoint({
         label: "response.updatedAt" as const,
         hidden: true,
         schema: supportTicketActivitySchema,
+      }),
+      workspace: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "widget.documentsTitle",
+        schema: z
+          .object({
+            orderCount: z.number(),
+            openByCurrency: z.array(
+              z.object({ currency: z.string(), amount: z.number() }),
+            ),
+            orders: z.array(
+              z.object({
+                id: z.uuid(),
+                number: z.string(),
+                currency: z.string(),
+                amount: z.number(),
+                status: z.enum(SalesOrderStatusDB),
+                createdAt: dateSchema,
+              }),
+            ),
+            invoices: z.array(
+              z.object({
+                id: z.uuid(),
+                number: z.string(),
+                currency: z.string(),
+                amount: z.number(),
+                openAmount: z.number(),
+                overdue: z.boolean(),
+                status: z.enum(InvoiceStatusDB),
+                dueDate: dateSchema.nullable(),
+                createdAt: dateSchema,
+              }),
+            ),
+            requests: z.array(
+              z.object({ id: z.uuid(), title: z.string(), stage: z.string() }),
+            ),
+            mail: z.array(
+              z.object({
+                id: z.uuid(),
+                invoiceId: z.uuid(),
+                subject: z.string(),
+                sentAt: dateSchema,
+                sent: z.boolean(),
+              }),
+            ),
+          })
+          .optional(),
       }),
       quoteCount: responseField(scopedTranslation, {
         type: WidgetType.TEXT,

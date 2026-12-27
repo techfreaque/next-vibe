@@ -9,15 +9,26 @@ import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { Pencil } from "next-vibe/ui/components/icons/Pencil";
 import { RotateCcw } from "next-vibe/ui/components/icons/RotateCcw";
 import { UserPlus } from "next-vibe/ui/components/icons/UserPlus";
+import { ExternalLink } from "next-vibe/ui/components/link";
 import { ListItem } from "next-vibe/ui/components/list-item";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
 import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "next-vibe/ui/components/tabs";
+import {
   type AdminRecordAction,
   AdminRecordDetail,
   type AdminRecordFact,
 } from "next-vibe/unified-ui/_shared/admin-record-detail";
+import {
+  formatDocDate,
+  formatMoney,
+} from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetEndpointMutations,
   useWidgetForm,
@@ -31,7 +42,10 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
-import { RecordChatter } from "next-vibe/unified-ui/templates/record/chatter";
+import {
+  RecordChatter,
+  type RecordChatterEvent,
+} from "next-vibe/unified-ui/templates/record/chatter";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useMemo } from "react";
@@ -43,6 +57,8 @@ import { ContactTicketActivity } from "@/contact/tickets/admin/list/widget";
 import { supportTicketEvents } from "@/crm/shared/support-ticket-events";
 import { RecordAttachmentsPanel } from "@/documents/attachment/list/widget";
 import { AttachmentRecordType } from "@/documents/enum";
+import { scopedTranslation as invoiceTranslation } from "@/payment/invoice/[invoiceId]/get/i18n";
+import { scopedTranslation as salesTranslation } from "@/sales/i18n";
 
 import archiveDefinition from "../archive/definition";
 import type definition from "./definition";
@@ -57,6 +73,8 @@ export function PartnerGetWidget({
   const t = useWidgetTranslation<typeof definition.GET>();
   const locale = useWidgetLocale();
   const interactive = useWidgetIsInteractive();
+  const { t: salesT } = salesTranslation.scopedT(locale);
+  const { t: invoiceT } = invoiceTranslation.scopedT(locale);
   const response = useWidgetResponse();
   const read = useWidgetEndpointMutations()?.read;
   const logger = useWidgetLogger();
@@ -176,6 +194,86 @@ export function PartnerGetWidget({
       }),
     );
   };
+
+  const openOrders = (): void => {
+    if (!result) {
+      return;
+    }
+    void import("@/sales/order/list/definition").then(
+      ({ default: orders }): void =>
+        navigation.push(orders.GET, {
+          data: { companyId: result.companyId, partnerId: result.id },
+        }),
+    );
+  };
+  const openOrder = (orderId: string): void => {
+    void import("@/sales/order/[orderId]/get/definition").then(
+      ({ default: order }): void =>
+        navigation.push(order.GET, { urlPathParams: { orderId } }),
+    );
+  };
+  const openInvoice = (invoiceId: string): void => {
+    void import("@/payment/invoice/[invoiceId]/get/definition").then(
+      ({ default: invoice }): void =>
+        navigation.push(invoice.GET, { urlPathParams: { invoiceId } }),
+    );
+  };
+  const openRequest = (opportunityId: string): void => {
+    void import("@/crm/opportunity/[opportunityId]/get/definition").then(
+      ({ default: request }): void =>
+        navigation.push(request.GET, { urlPathParams: { opportunityId } }),
+    );
+  };
+  const workspace = result?.workspace;
+  const nextInvoice = workspace?.invoices.find(
+    (invoice): boolean => invoice.overdue,
+  );
+  const number = new Intl.NumberFormat(stableIntlLocale(locale));
+  const orderRows = workspace?.orders.map((order): JSX.Element => (
+    <ListItem
+      key={order.id}
+      title={order.number}
+      subtitle={salesT(order.status)}
+      meta={formatMoney(order.amount, order.currency, locale)}
+      onClick={interactive ? () => openOrder(order.id) : undefined}
+    />
+  ));
+  const invoiceRows = workspace?.invoices.map((invoice): JSX.Element => (
+    <ListItem
+      key={invoice.id}
+      title={invoice.number}
+      subtitle={
+        invoice.dueDate
+          ? formatDocDate(invoice.dueDate, locale)
+          : formatDocDate(invoice.createdAt, locale)
+      }
+      badges={
+        invoice.overdue ? (
+          <StatusPill status={invoiceT("widget.overdue")} variant="danger" />
+        ) : undefined
+      }
+      meta={formatMoney(
+        invoice.openAmount || invoice.amount,
+        invoice.currency,
+        locale,
+      )}
+      onClick={interactive ? () => openInvoice(invoice.id) : undefined}
+    />
+  ));
+  const mailRows = workspace?.mail.map((entry): JSX.Element => (
+    <ListItem
+      key={entry.id}
+      title={entry.subject}
+      subtitle={formatDocDate(entry.sentAt, locale)}
+      badges={
+        <StatusPill
+          status={t(entry.sent ? "widget.mailSent" : "widget.mailFailed")}
+          variant={entry.sent ? "success" : "danger"}
+        />
+      }
+      onClick={interactive ? () => openInvoice(entry.invoiceId) : undefined}
+    />
+  ));
 
   const address = result
     ? [
@@ -379,6 +477,75 @@ export function PartnerGetWidget({
             }
           : undefined
       }
+      summary={
+        workspace
+          ? [
+              {
+                key: "balance",
+                label: t("widget.openBalance"),
+                value: workspace.openByCurrency.length
+                  ? workspace.openByCurrency
+                      .map((row) =>
+                        formatMoney(row.amount, row.currency, locale),
+                      )
+                      .join(" · ")
+                  : t("widget.noOpenBalance"),
+              },
+              {
+                key: "orders",
+                label: t("widget.orders"),
+                value: number.format(workspace.orderCount),
+              },
+              {
+                key: "invoices",
+                label: t("widget.invoices"),
+                value: number.format(result?.invoiceCount ?? 0),
+              },
+            ]
+          : undefined
+      }
+      nextAction={
+        interactive && nextInvoice
+          ? {
+              key: "overdue",
+              label: t("widget.reviewInvoice"),
+              detail: invoiceT("widget.recordDue", {
+                amount: formatMoney(
+                  nextInvoice.openAmount,
+                  nextInvoice.currency,
+                  locale,
+                ),
+              }),
+              onClick: () => openInvoice(nextInvoice.id),
+            }
+          : undefined
+      }
+      timeline={
+        workspace ? (
+          <RecordChatter
+            locale={locale}
+            events={[
+              ...workspace.orders.map((order): RecordChatterEvent => ({
+                id: order.id,
+                label: order.number,
+                date: new Date(order.createdAt),
+                detail: salesT(order.status),
+              })),
+              ...workspace.invoices.map((invoice): RecordChatterEvent => ({
+                id: invoice.id,
+                label: invoice.number,
+                date: new Date(invoice.createdAt),
+              })),
+              ...workspace.mail.map((entry): RecordChatterEvent => ({
+                id: entry.id,
+                label: entry.subject,
+                date: new Date(entry.sentAt),
+              })),
+              ...supportTicketEvents(supportTickets, locale),
+            ]}
+          />
+        ) : undefined
+      }
       secondaryActions={secondaryActions}
       moreActions={
         interactive && result?.canEdit && archive
@@ -446,6 +613,104 @@ export function PartnerGetWidget({
     >
       {result ? (
         <Div className="flex flex-col gap-4">
+          {workspace && (
+            <Tabs defaultValue="overview" className="min-w-0">
+              <TabsList className="max-w-full justify-start overflow-x-auto">
+                <TabsTrigger value="overview">
+                  {t("widget.relationship")}
+                </TabsTrigger>
+                <TabsTrigger value="orders">{t("widget.orders")}</TabsTrigger>
+                <TabsTrigger value="invoices">
+                  {t("widget.invoices")}
+                </TabsTrigger>
+                <TabsTrigger value="mail">
+                  {t("widget.documentMail")}
+                </TabsTrigger>
+                <TabsTrigger value="tickets">{t("widget.tickets")}</TabsTrigger>
+              </TabsList>
+              <TabsContent value="overview">
+                <SectionGroup title={t("widget.relationship")}>
+                  <Div className="divide-y">
+                    {invoiceRows}
+                    {orderRows}
+                    {workspace.requests.map((request) => (
+                      <ListItem
+                        key={request.id}
+                        title={request.title}
+                        subtitle={request.stage}
+                        onClick={
+                          interactive
+                            ? () => openRequest(request.id)
+                            : undefined
+                        }
+                      />
+                    ))}
+                    {workspace.orders.length === 0 &&
+                      workspace.invoices.length === 0 &&
+                      workspace.requests.length === 0 && (
+                        <EmptyBlock title={t("widget.noRelationship")} />
+                      )}
+                  </Div>
+                </SectionGroup>
+              </TabsContent>
+              <TabsContent value="orders">
+                <SectionGroup title={t("widget.orders")}>
+                  {orderRows?.length ? (
+                    <Div className="divide-y">{orderRows}</Div>
+                  ) : (
+                    <EmptyBlock title={t("widget.noRelationship")} />
+                  )}
+                  {interactive && (
+                    <Button variant="outline" onClick={openOrders}>
+                      {t("widget.orders")}
+                    </Button>
+                  )}
+                </SectionGroup>
+              </TabsContent>
+              <TabsContent value="invoices">
+                <SectionGroup title={t("widget.invoices")}>
+                  {invoiceRows?.length ? (
+                    <Div className="divide-y">{invoiceRows}</Div>
+                  ) : (
+                    <EmptyBlock title={t("widget.noRelationship")} />
+                  )}
+                  {interactive && (
+                    <Button variant="outline" onClick={openInvoices}>
+                      {t("widget.invoices")}
+                    </Button>
+                  )}
+                </SectionGroup>
+              </TabsContent>
+              <TabsContent value="mail">
+                <SectionGroup title={t("widget.documentMail")}>
+                  {mailRows?.length ? (
+                    <Div className="divide-y">{mailRows}</Div>
+                  ) : (
+                    <EmptyBlock title={t("widget.noDocumentMail")} />
+                  )}
+                  {interactive && result.email && (
+                    <ExternalLink href={`mailto:${result.email}`}>
+                      {t("widget.writeMail")}
+                    </ExternalLink>
+                  )}
+                </SectionGroup>
+              </TabsContent>
+              <TabsContent value="tickets">
+                {interactive && (
+                  <ContactTicketActivity
+                    key={result.id}
+                    partnerId={result.id}
+                  />
+                )}
+                {supportTickets.length > 0 && (
+                  <RecordChatter
+                    locale={locale}
+                    events={supportTicketEvents(supportTickets, locale)}
+                  />
+                )}
+              </TabsContent>
+            </Tabs>
+          )}
           <SectionGroup title={t("widget.documentsTitle")}>
             <Div className="flex flex-wrap gap-2">
               <Button
@@ -539,13 +804,13 @@ export function PartnerGetWidget({
           )}
         </Div>
       ) : null}
-      {supportTickets.length > 0 && (
+      {!workspace && supportTickets.length > 0 && (
         <RecordChatter
           locale={locale}
           events={supportTicketEvents(supportTickets, locale)}
         />
       )}
-      {interactive && result && (
+      {!workspace && interactive && result && (
         <ContactTicketActivity key={result.id} partnerId={result.id} />
       )}
       {interactive && result ? (

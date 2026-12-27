@@ -25,6 +25,16 @@ export const translations = {
       recent: "Latest orders and quotes",
     },
     widget: {
+      workQueue: "Work queue",
+      invoiceWork: "{{count}} orders to invoice",
+      invoiceWorkHelp: "Review the order and create its invoice.",
+      reviewOrders: "Review orders",
+      invoices: "Invoices",
+      requests: "Requests",
+      drafts: "Draft orders",
+      openRequest: "Open request",
+      allRequests: "All requests",
+      reviewOrder: "Review order",
       loading: "Loading your sales...",
       noCompany:
         "You are not part of a company yet. Create one or ask to be invited.",
