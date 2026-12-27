@@ -3970,11 +3970,17 @@ it.each(["before preparation", "after compaction"] as const)(
       stopPhase === "after compaction" ? 1 : 0,
     );
     expect(admission.mock.calls.map(([params]) => params)).toEqual([
-      { taskId, accruedModelCredits: 0, threadId: loop.p.threadId },
+      {
+        taskId,
+        accruedModelCredits: 0,
+        threadId: loop.p.threadId,
+        nextStepMinCredits: 0,
+      },
       {
         taskId,
         accruedModelCredits: requestCredits,
         threadId: loop.p.threadId,
+        nextStepMinCredits: 0,
       },
       ...(stopPhase === "after compaction"
         ? [
@@ -3982,6 +3988,7 @@ it.each(["before preparation", "after compaction"] as const)(
               taskId,
               accruedModelCredits: requestCredits,
               threadId: loop.p.threadId,
+              nextStepMinCredits: 0,
             },
           ]
         : []),
@@ -4016,7 +4023,12 @@ it("refuses a scheduled first request when preparation already reached the task 
     errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
   });
   expect(admission).toHaveBeenCalledWith(
-    { taskId, accruedModelCredits: 0, threadId: loop.p.threadId },
+    {
+      taskId,
+      accruedModelCredits: 0,
+      threadId: loop.p.threadId,
+      nextStepMinCredits: expect.any(Number),
+    },
     loop.p.logger,
   );
   expect(replay).not.toHaveBeenCalled();

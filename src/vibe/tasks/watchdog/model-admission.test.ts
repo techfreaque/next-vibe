@@ -117,6 +117,49 @@ test.each([Number.NaN, Number.POSITIVE_INFINITY, -1])(
   },
 );
 
+test("does not start a step whose prompt alone passes the cap", async () => {
+  // Prod 2026-12-24 qHqkswMx: 71 of 100 credits spent, the next step was
+  // admitted without a look at its price.
+  const { TaskGuard } = await import("./guard");
+  spyOn(TaskGuard, "loadCaps").mockResolvedValue([
+    { scope: BudgetScope.TASK, key: "fixture-task", maxCredits: 100 },
+  ]);
+  spyOn(TaskGuard, "runStats").mockResolvedValue({
+    turns: 2,
+    toolCalls: 0,
+    spend: 37,
+    lastBilledAt: new Date(),
+  });
+  spyOn(TaskGuard, "goalSpend").mockResolvedValue(37);
+  spyOn(TaskGuard, "daySpend").mockResolvedValue(37);
+  const incident = spyOn(TaskGuard, "recordIncident").mockResolvedValue({
+    success: true,
+    data: null,
+  });
+  const step = {
+    taskId: "fixture-task",
+    accruedModelCredits: 34,
+    threadId: "fixture-thread",
+  };
+  expect(
+    await TaskGuard.beforeModelDispatch(
+      { ...step, nextStepMinCredits: 29 },
+      logger,
+    ),
+  ).toEqual({ ok: true });
+  expect(incident).not.toHaveBeenCalled();
+  expect(
+    await TaskGuard.beforeModelDispatch(
+      { ...step, nextStepMinCredits: 30 },
+      logger,
+    ),
+  ).toMatchObject({
+    ok: false,
+    abortReason: AbortReason.BUDGET_EXCEEDED,
+    reason: expect.stringContaining("the step needs at least 30"),
+  });
+});
+
 test("counts the unsettled credits of the task's other running turns", async () => {
   // Prod 2026-12-18 09:32 forum-host: three turns of one task ran at once and
   // settled 8 + 3.2 credits on top of a 9.3 ledger against a 15 cap.

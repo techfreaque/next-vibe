@@ -350,10 +350,13 @@ export class TaskGuard {
       accruedModelCredits: number;
       /** The turn's thread: its accrual is shared with the task's other turns. */
       threadId: string;
+      /** The least the prepared step can cost (its prompt alone). */
+      nextStepMinCredits?: number;
     },
     logger: EndpointLogger,
   ): Promise<GuardVerdict> {
-    const { taskId, accruedModelCredits, threadId } = params;
+    const { taskId, accruedModelCredits, threadId, nextStepMinCredits } =
+      params;
     if (!Number.isFinite(accruedModelCredits) || accruedModelCredits < 0) {
       logger.error("[TaskWatchdog] Invalid accrued model spend", {
         taskId,
@@ -366,7 +369,7 @@ export class TaskGuard {
       logger,
       new Date(),
       "before-model-dispatch",
-      { accruedModelCredits, threadId },
+      { accruedModelCredits, threadId, nextStepMinCredits },
     );
   }
 
@@ -384,11 +387,13 @@ export class TaskGuard {
       billedStep,
       accruedModelCredits = 0,
       threadId,
+      nextStepMinCredits = 0,
     }: {
       billedStep?: BilledStep;
       accruedModelCredits?: number;
       /** Set by the dispatch check: the turn whose accrual this is. */
       threadId?: string;
+      nextStepMinCredits?: number;
     } = {},
   ): Promise<GuardVerdict> {
     let stepHandled = false;
@@ -457,14 +462,18 @@ export class TaskGuard {
         TaskGuard.loadCaps(),
       ]);
 
-      const budget = evaluateBudget(resolveApplicableCaps(caps, taskId, goal), {
-        task: stats.spend + accruedModelCredits + concurrent.task,
-        day: daySpent + accruedModelCredits + concurrent.day,
-        goal:
-          goalSpent === null
-            ? null
-            : goalSpent + accruedModelCredits + concurrent.goal,
-      });
+      const budget = evaluateBudget(
+        resolveApplicableCaps(caps, taskId, goal),
+        {
+          task: stats.spend + accruedModelCredits + concurrent.task,
+          day: daySpent + accruedModelCredits + concurrent.day,
+          goal:
+            goalSpent === null
+              ? null
+              : goalSpent + accruedModelCredits + concurrent.goal,
+        },
+        nextStepMinCredits,
+      );
       if (!budget.ok) {
         await TaskGuard.recordIncident(
           {
@@ -481,6 +490,7 @@ export class TaskGuard {
               enforcementPhase: checkPhase,
               ...(checkPhase === "before-model-dispatch" && {
                 accruedModelCredits,
+                nextStepMinCredits,
               }),
               // Unsettled model credits of the task's other running turns.
               ...(concurrent.turns > 0 && {

@@ -298,6 +298,8 @@ export type BudgetVerdict =
 export function evaluateBudget(
   caps: readonly BudgetCap[],
   spend: BudgetSpend,
+  /** The least the next model step can cost: it is not started without room. */
+  nextStepMinCredits = 0,
 ): BudgetVerdict {
   const order = [
     BudgetScopeEnum.TASK,
@@ -323,6 +325,16 @@ export function evaluateBudget(
           spent,
           cap: cap.maxCredits,
           reason: `${SCOPE_WORD[scope]} cap "${cap.key}" reached: ${round(spent)} of ${round(cap.maxCredits)} credits`,
+        };
+      }
+      if (cap.scope === scope && spent + nextStepMinCredits > cap.maxCredits) {
+        return {
+          ok: false,
+          scope,
+          key: cap.key,
+          spent,
+          cap: cap.maxCredits,
+          reason: `${SCOPE_WORD[scope]} cap "${cap.key}" has no room for the next step: ${round(spent)} of ${round(cap.maxCredits)} credits spent, the step needs at least ${round(nextStepMinCredits)}`,
         };
       }
     }

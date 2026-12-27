@@ -102,6 +102,31 @@ export function worstCaseInputCredits(
   return upstreamCostToCredits((perMillion / 1_000_000) * inputTokens, model);
 }
 
+/**
+ * The least a request with this prompt can cost: every token at the lowest
+ * input price the route lists (its cache-read price when it has one). A step
+ * that does not fit at this price fits at no other; 0 for flat-priced models.
+ */
+export function minimumInputCredits(
+  model: ChatModelOption,
+  modelCost: number,
+  inputTokens: number,
+): number {
+  if (
+    modelCost === 0 ||
+    inputTokens <= 0 ||
+    typeof model.inputTokenCost !== "number"
+  ) {
+    return 0;
+  }
+  const rates = activeTokenRates(model, inputTokens);
+  const perMillion = Math.min(
+    rates.inputTokenCost ?? model.inputTokenCost,
+    rates.cacheReadTokenCost ?? Number.POSITIVE_INFINITY,
+  );
+  return upstreamCostToCredits((perMillion / 1_000_000) * inputTokens, model);
+}
+
 export interface InputCostGateResult {
   allowed: boolean;
   inputTokens: number;

@@ -18,6 +18,7 @@ import { ChatModelId, getChatModelById } from "../../models";
 import {
   checkInputCost,
   estimatePreflightInputTokens,
+  minimumInputCredits,
   worstCaseInputCredits,
   worstCaseInputTokenCost,
 } from "./input-cost-gate";
@@ -41,6 +42,22 @@ const estimate = (
     tools: undefined,
     compactTrigger: NO_COMPACT,
   });
+
+describe("minimum input price", () => {
+  it("prices the prompt at the lowest listed input price, cached if listed", () => {
+    const tokens = 10_000;
+    const listed = kimi.inputTokenCost ?? 0;
+    const cached = kimi.cacheReadTokenCost ?? listed;
+    expect(cached).toBeLessThan(listed);
+    const minimum = minimumInputCredits(kimi, 1, tokens);
+    expect(minimum).toBeGreaterThan(0);
+    expect(minimum).toBeLessThan(worstCaseInputCredits(kimi, tokens));
+    expect(
+      minimum / minimumInputCredits(kimi, 1, tokens / 2),
+    ).toBeCloseTo(2, 1);
+    expect(minimumInputCredits(kimi, 0, tokens)).toBe(0);
+  });
+});
 
 describe("worst-case input price", () => {
   it("kimi-k3 prices input at its most expensive endpoint, not the cheapest listed one", () => {

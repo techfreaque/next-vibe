@@ -137,6 +137,7 @@ import { buildSseMessageRow } from "../core/db-writer/sse-row";
 import { settleInterruptedToolMessages } from "../core/db-writer/tools";
 import { ProviderFactory } from "../core/infra";
 import type { InlineThinkEvent } from "../core/inline-think-splitter";
+import { minimumInputCredits } from "../core/input-cost-gate";
 import { takeNativeWireCharge } from "../core/native-run-meter";
 import { computeOutputCap, type OutputCap } from "../core/output-cost-cap";
 import {
@@ -716,6 +717,8 @@ export class StreamLoop implements StreamLoopState {
 
   private async taskDispatchRefusal(
     dispatching: boolean,
+    /** Prompt size of the step about to be sent, once it is prepared. */
+    next?: { inputTokens: number; model: ChatModelOption },
   ): Promise<StreamAbortError | null> {
     const { ctx, logger, streamAbortController, toolExecutionContext } = this.p;
     const taskId = toolExecutionContext.cronTaskId;
@@ -726,7 +729,14 @@ export class StreamLoop implements StreamLoopState {
     // Compaction and tool spend is already in the watchdog ledger.
     const accruedModelCredits = accruedModelCreditsForTask(this);
     const verdict = await TaskGuard.beforeModelDispatch(
-      { taskId, accruedModelCredits, threadId: this.p.threadId },
+      {
+        taskId,
+        accruedModelCredits,
+        threadId: this.p.threadId,
+        nextStepMinCredits: next
+          ? minimumInputCredits(next.model, this.p.modelCost, next.inputTokens)
+          : 0,
+      },
       logger,
     );
     if (dispatching && verdict.ok && !streamAbortController.signal.aborted) {
@@ -740,8 +750,11 @@ export class StreamLoop implements StreamLoopState {
       : new StreamAbortError(verdict.abortReason);
   }
 
-  private async canDispatchFollowup(dispatching: boolean): Promise<boolean> {
-    this.taskDispatchStop = await this.taskDispatchRefusal(dispatching);
+  private async canDispatchFollowup(
+    dispatching: boolean,
+    next?: { inputTokens: number; model: ChatModelOption },
+  ): Promise<boolean> {
+    this.taskDispatchStop = await this.taskDispatchRefusal(dispatching, next);
     return (
       !this.taskDispatchStop && !this.p.streamAbortController.signal.aborted
     );
@@ -1267,7 +1280,12 @@ export class StreamLoop implements StreamLoopState {
       return null;
     }
     // Preparation may have posted new tool or compaction spend.
-    if (!(await this.canDispatchFollowup(true))) {
+    if (
+      !(await this.canDispatchFollowup(true, {
+        inputTokens,
+        model: effectiveBudgetModel,
+      }))
+    ) {
       return null;
     }
     const maxOutputTokens = this.stepOutputBudget(inputTokens);
@@ -1702,7 +1720,10 @@ export class StreamLoop implements StreamLoopState {
       });
       return error;
     }
-    const taskRefusal = await this.taskDispatchRefusal(true);
+    const taskRefusal = await this.taskDispatchRefusal(true, {
+      inputTokens,
+      model: modelConfig,
+    });
     if (taskRefusal) {
       const message = abortInterruptionMessage(taskRefusal, t);
       const error = fail({
@@ -2515,7 +2536,12 @@ export class StreamLoop implements StreamLoopState {
     if (held.kind !== "granted") {
       return null;
     }
-    if (!(await this.canDispatchFollowup(true))) {
+    if (
+      !(await this.canDispatchFollowup(true, {
+        inputTokens,
+        model: budgetModel,
+      }))
+    ) {
       return null;
     }
     return {
