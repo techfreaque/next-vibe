@@ -82,6 +82,33 @@ it("keeps warm-up timing when a streamed page fails after headers", async () => 
   expect(step?.errorPhase).toBe("body");
 });
 
+it("reads the entire warm-up stream without buffering the response", async () => {
+  let bytesRemaining = 3;
+  const response = new Response(
+    new ReadableStream<Uint8Array>({
+      pull(controller) {
+        if (bytesRemaining === 0) {
+          controller.close();
+          return;
+        }
+        bytesRemaining--;
+        controller.enqueue(Uint8Array.of(bytesRemaining));
+      },
+    }),
+  );
+  response.arrayBuffer = () =>
+    Promise.reject(new Error("Warm-up must discard chunks as they arrive"));
+  const [step] = await warmRenderer({
+    baseUrl: "http://127.0.0.1:1",
+    token: "t".repeat(48),
+    paths: ["/story"],
+    fetchImpl: async () => response,
+  });
+  expect(step?.status).toBe(200);
+  expect(bytesRemaining).toBe(0);
+  expect(response.body?.locked).toBe(false);
+});
+
 it("warms the read API modules using an unimplemented method", async () => {
   const paths = [
     "/api/en-US/vibe/agent/models/uncensored-consent",

@@ -118,8 +118,18 @@ export async function warmRenderer(options: {
         signal: AbortSignal.timeout(WARMUP_REQUEST_DEADLINE_MS),
       });
       headersMs = Math.round(performance.now() - started);
-      // Drain the body: a streamed page finishes rendering only when read.
-      await response.arrayBuffer();
+      // Read through the last chunk so rendering completes, discarding each
+      // chunk instead of allocating a contiguous copy of the page.
+      const reader = response.body?.getReader();
+      if (reader) {
+        try {
+          while (!(await reader.read()).done) {
+            // The warm-up only needs the status and headers.
+          }
+        } finally {
+          reader.releaseLock();
+        }
+      }
       cookie = mergeCookies(jar, response.headers.getSetCookie());
       const localeRedirect = localeRedirectTarget(
         path,
