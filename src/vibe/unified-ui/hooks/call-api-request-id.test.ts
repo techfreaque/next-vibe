@@ -5,6 +5,7 @@
  * scope, and server modules (the database start-up) would run inside it.
  */
 
+import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { setImmediate as nextTurn } from "node:timers/promises";
 
 import {
@@ -50,6 +51,7 @@ import { IDEMPOTENCY_KEY_HEADER_NAME } from "../../core/route/idempotency/consta
 import { ErrorResponseTypes } from "../../core/route/response.schema";
 import { coreClientEnv, platform } from "../../core/env-client";
 import cancelDefinition from "../../agent/ai-stream/cancel/definition";
+import streamDefinition from "../../agent/ai-stream/stream/definition";
 import aiStreamDefinition from "../../agent/ai-stream/stream/definition";
 import favoriteDeleteBatchDefinition from "../../agent/skills/favorites/delete-batch/definition";
 import helpDefinition from "../../help-tool/definition";
@@ -1070,7 +1072,30 @@ describe("request id propagation", () => {
         { ids: ["favorite"] },
         undefined,
       );
-      expect(sentKeepalive.slice(beforePageExitWrites)).toEqual([true, true, true]);
+      expect(sentKeepalive.slice(beforePageExitWrites)).toEqual([
+        true,
+        true,
+        true,
+      ]);
+      // A chat message reaches the server when the page closes behind it. An
+      // incognito chat ends with its page.
+      const beforeSends = sentKeepalive.length;
+      const send = streamDefinition.POST.examples.requests.default;
+      for (const rootFolderId of [
+        DefaultFolderId.PRIVATE,
+        DefaultFolderId.INCOGNITO,
+      ]) {
+        queuedResponses.push(recordedResponse());
+        await callApi<CreateApiEndpointAny>(
+          streamDefinition.POST,
+          recordingLogger([]),
+          user,
+          "en-US",
+          { ...send, rootFolderId },
+          undefined,
+        );
+      }
+      expect(sentKeepalive.slice(beforeSends)).toEqual([true, undefined]);
       expect(
         sentHeaders
           .slice(before, beforePageExitWrites)

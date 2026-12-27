@@ -1,4 +1,5 @@
 import { combineAbortSignals } from "next-vibe/core/utils/combine-abort-signals";
+import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { CREDIT_USAGE_NATIVE_HEADER } from "next-vibe/platforms/platforms";
 import { toast } from "next-vibe/ui/hooks/use-toast";
 import { getCookie } from "next-vibe/ui/lib/cookies";
@@ -2165,6 +2166,22 @@ function isUserActionWrite<TEndpoint extends CreateApiEndpointAny>(
   );
 }
 
+/**
+ * A message is answered also when the page closes right after sending it. An
+ * incognito chat lives only in the page: its message leaves with it.
+ */
+function isStoredChatSend<TEndpoint extends CreateApiEndpointAny>(
+  endpoint: TEndpoint,
+  requestData: TEndpoint["types"]["RequestOutput"],
+): boolean {
+  return (
+    endpoint.method === Methods.POST &&
+    endpoint.path.join("/") === "vibe/agent/ai-stream/stream" &&
+    isJsonObject(requestData) &&
+    requestData["rootFolderId"] !== DefaultFolderId.INCOGNITO
+  );
+}
+
 async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
   endpoint: TEndpoint,
   logger: EndpointLogger,
@@ -3267,6 +3284,7 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
   // keepalive here. The retry policy separately decides whether to resend.
   const isPageExitSafeWrite =
     isUserActionWrite(endpoint, requestData) ||
+    isStoredChatSend(endpoint, requestData) ||
     endpoint.resendSafe === true ||
     diag.idempotencyKey !== undefined;
   if (isTrackingPost) {
