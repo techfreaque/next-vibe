@@ -39,6 +39,7 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { CollectionSlots } from "next-vibe/unified-ui/templates/collection/slots";
 import { type JSX, type ReactNode, useState } from "react";
+import { useWatch } from "react-hook-form";
 
 import { DocumentScopePicker } from "@/finance/document-list-ui";
 
@@ -136,8 +137,7 @@ function PlatformCheckoutReference(): JSX.Element {
 }
 
 /**
- * Shared list extras: platform admins get the checkout reference of the
- * platform's own offers under the product list.
+ * The checkout reference belongs to the platform's unscoped catalog.
  */
 export function CatalogCollectionControls({
   children,
@@ -145,11 +145,20 @@ export function CatalogCollectionControls({
   children: ReactNode;
 }): JSX.Element {
   const user = useWidgetUser();
-  const isPlatformAdmin =
-    !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN);
+  const form = useWidgetForm<typeof definition.GET>();
+  const data = useWidgetValue<typeof definition.GET>();
+  const companyId = useWatch({
+    control: form.control,
+    name: "filters.companyId",
+  });
+  const canSeeCheckout =
+    !companyId &&
+    data?.companyName === undefined &&
+    !user.isPublic &&
+    user.roles.includes(UserPermissionRole.ADMIN);
   return (
     <CollectionSlots
-      footer={isPlatformAdmin ? <PlatformCheckoutReference /> : undefined}
+      footer={canSeeCheckout ? <PlatformCheckoutReference /> : undefined}
     >
       {children}
     </CollectionSlots>
@@ -169,12 +178,14 @@ export function CatalogListWidget(_props: {
   const interactive = useWidgetIsInteractive();
   const mutations = useWidgetEndpointMutations();
   const [showCheckout, setShowCheckout] = useState(false);
-  // Platform plans and credit packs only matter to platform admins, never in a company catalog.
-  const user = useWidgetUser();
-  const isPlatformAdmin =
-    !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN);
   const [search, setSearch] = useState("");
   const companyId = form.watch("filters.companyId");
+  const user = useWidgetUser();
+  const canSeeCheckout =
+    !companyId &&
+    data?.companyName === undefined &&
+    !user.isPublic &&
+    user.roles.includes(UserPermissionRole.ADMIN);
   const page = form.watch("page") ?? 1;
   const pageSize = form.watch("pageSize") ?? 20;
   const onPick =
@@ -345,7 +356,7 @@ export function CatalogListWidget(_props: {
         actions={
           interactive && !isPickerMode ? (
             <>
-              {isPlatformAdmin && (
+              {canSeeCheckout && (
                 <Button
                   type="button"
                   variant="outline"
@@ -379,7 +390,7 @@ export function CatalogListWidget(_props: {
           ) : undefined
         }
       />
-      {isPlatformAdmin && showCheckout && <PlatformCheckoutReference />}
+      {canSeeCheckout && showCheckout && <PlatformCheckoutReference />}
 
       {/* Filter bar — full mode only */}
       {interactive && !isPickerMode ? (

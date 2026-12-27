@@ -336,27 +336,10 @@ describe("Product catalog administration on Atlas", () => {
         await capture(page, `catalog-products-${name}`, () =>
           service.waitFor(),
         );
-        const offers = page.getByRole("button", {
-          name: listT("get.widget.checkout"),
-          exact: true,
-        });
-        await offers.click();
-        const creditPack = page.getByText("credit_pack", { exact: true });
-        await creditPack.waitFor();
         expect(
-          await page.getByText("subscription_plus", { exact: true }).count(),
-        ).toBe(1);
-        if (name === "en") {
-          await capture(page, "catalog-checkout-en", async () => {
-            if (!(await creditPack.isVisible())) {
-              await offers.click();
-            }
-            await creditPack.waitFor();
-          });
-        }
-        if (await creditPack.isVisible()) {
-          await offers.click();
-        }
+          await catalog.getByText(listT("get.widget.checkout"), { exact: true }).count(),
+        ).toBe(0);
+        expect(await catalog.getByText("credit_pack", { exact: true }).count()).toBe(0);
 
         const search = page.getByRole("textbox", {
           name: listT("get.widget.searchPage"),
