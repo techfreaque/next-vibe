@@ -576,9 +576,9 @@ export function describeSubscribeIdentity(
  * - Page rendered for another account ("foreign"): the browser switched
  *   accounts in another tab and this tab missed the tab-sync broadcast (prod
  *   hcio2t/RUGHa7, 2026-12-18: a rendered listener replaying another user's
- *   folder list and favorites). Only a rendered browser listener that asks
- *   for an identity refresh qualifies; the notice tells the socket's own
- *   page to reload its identity from the cookie and admits nothing.
+ *   folder list and favorites). Signed-in pages replay their listeners
+ *   without the guest refresh hint. The rendered browser listener qualifies
+ *   for the same notice, which reloads its identity from the current cookie.
  */
 export function shouldRefreshSignedInSocketPage(
   socketAuthSource:
@@ -594,7 +594,7 @@ export function shouldRefreshSignedInSocketPage(
   if (mismatch === "client-guest-socket-user") {
     return refreshRequested || renderedBrowserListener;
   }
-  return mismatch === "foreign" && refreshRequested && renderedBrowserListener;
+  return mismatch === "foreign" && renderedBrowserListener;
 }
 
 /**

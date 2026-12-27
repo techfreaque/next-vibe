@@ -1188,14 +1188,6 @@ describe("describeSubscribeIdentity", () => {
     ).toBe(false);
     expect(
       shouldRefreshSignedInSocketPage(
-        "browser-session",
-        foreign.identityMismatch,
-        false,
-        true,
-      ),
-    ).toBe(false);
-    expect(
-      shouldRefreshSignedInSocketPage(
         "query-token",
         foreign.identityMismatch,
         true,
@@ -1214,7 +1206,7 @@ describe("describeSubscribeIdentity", () => {
       shouldRefreshSignedInSocketPage(
         "browser-session",
         foreign.identityMismatch,
-        true,
+        false,
         true,
       ),
     ).toBe(true);
