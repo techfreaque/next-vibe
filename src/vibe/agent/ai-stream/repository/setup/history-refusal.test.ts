@@ -145,6 +145,7 @@ it.each([
         modelConfig: getChatModelById(model),
         modelCost: 1,
         balance: 100,
+        walletBalance: 100,
       }),
     );
     const ensure = spyOn(ThreadsRepository, "ensureThread").mockResolvedValue(

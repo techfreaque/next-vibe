@@ -352,6 +352,7 @@ describe("ai-run tool loading and execution enforcement", () => {
         effectiveLeadId: guestUser.leadId,
         modelCost: 0.1,
         balance: 100,
+        walletBalance: 100,
       }),
     );
     const providerSpy = spyOn(
