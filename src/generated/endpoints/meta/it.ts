@@ -60162,6 +60162,7 @@ const chunk6: EndpointMeta[] = [
               resolutionNote: null,
               resolvedBy: null,
               resolvedAt: null,
+              detailsCleared: null,
               level: "error",
               source: "server",
               endpoint: "vibe/tasks/cron/stats",
@@ -60193,7 +60194,7 @@ const chunk6: EndpointMeta[] = [
     title: "Aggiorna il registro degli errori",
     titleShort: "Aggiorna il log",
     description:
-      "Risolvi o riapri gruppi di errori oppure salva una nota di passaggio di consegne su un gruppo aperto.",
+      "Risolvi o riapri gruppi di errori oppure salva una nota di passaggio di consegne su un gruppo aperto. Può anche cancellare per sempre i dettagli salvati di un gruppo.",
     icon: "alert-triangle",
     category: "devTools",
     subCategory: "tasksMonitoring",
@@ -60212,6 +60213,7 @@ const chunk6: EndpointMeta[] = [
             "Reproduced on a test account. Check the request trace next.",
         },
         bulk: { fingerprints: ["abc123", "def456"], resolved: true },
+        clearDetails: { fingerprint: "abc123", clearDetails: true },
       },
       responses: {
         default: {
@@ -60223,6 +60225,12 @@ const chunk6: EndpointMeta[] = [
           responseFingerprint: "abc123,def456",
           responseResolved: true,
           affectedRows: 2,
+        },
+        clearDetails: {
+          responseFingerprint: "abc123",
+          detailsClearedAt: "2026-11-24T08:12:00.000Z",
+          affectedRows: 1,
+          affectedFingerprints: ["abc123"],
         },
       },
     },

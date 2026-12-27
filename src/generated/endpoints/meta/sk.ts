@@ -60047,6 +60047,7 @@ const chunk6: EndpointMeta[] = [
               resolutionNote: null,
               resolvedBy: null,
               resolvedAt: null,
+              detailsCleared: null,
               level: "error",
               source: "server",
               endpoint: "vibe/tasks/cron/stats",
@@ -60078,7 +60079,7 @@ const chunk6: EndpointMeta[] = [
     title: "Aktualizovať záznam o chybe",
     titleShort: "Aktualizovať záznam",
     description:
-      "Označte skupiny chýb ako vyriešené, znova ich otvorte alebo uložte poznámku k odovzdaniu otvorenej skupiny.",
+      "Označte skupiny chýb ako vyriešené, znova ich otvorte alebo uložte poznámku k odovzdaniu otvorenej skupiny. Môže tiež natrvalo vymazať uložené podrobnosti skupiny.",
     icon: "alert-triangle",
     category: "devTools",
     subCategory: "tasksMonitoring",
@@ -60097,6 +60098,7 @@ const chunk6: EndpointMeta[] = [
             "Reproduced on a test account. Check the request trace next.",
         },
         bulk: { fingerprints: ["abc123", "def456"], resolved: true },
+        clearDetails: { fingerprint: "abc123", clearDetails: true },
       },
       responses: {
         default: {
@@ -60108,6 +60110,12 @@ const chunk6: EndpointMeta[] = [
           responseFingerprint: "abc123,def456",
           responseResolved: true,
           affectedRows: 2,
+        },
+        clearDetails: {
+          responseFingerprint: "abc123",
+          detailsClearedAt: "2026-11-24T08:12:00.000Z",
+          affectedRows: 1,
+          affectedFingerprints: ["abc123"],
         },
       },
     },

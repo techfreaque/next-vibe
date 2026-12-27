@@ -1128470,6 +1128470,38 @@
                       },
                       "type": "nullable"
                     },
+                    "detailsCleared": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "object",
+                            "shape": {
+                              "detailsClearedAt": {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              },
+                              "detailsClearedBy": {
+                                "def": {
+                                  "type": "nullable",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "string"
+                                    },
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "nullable"
+                              }
+                            }
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "nullable"
+                    },
                     "level": {
                       "def": {
                         "type": "string"
@@ -1128731,6 +1128763,38 @@
                     },
                     "type": "nullable"
                   },
+                  "detailsCleared": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "object",
+                          "shape": {
+                            "detailsClearedAt": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            "detailsClearedBy": {
+                              "def": {
+                                "type": "nullable",
+                                "innerType": {
+                                  "def": {
+                                    "type": "string"
+                                  },
+                                  "type": "string"
+                                }
+                              },
+                              "type": "nullable"
+                            }
+                          }
+                        },
+                        "type": "object"
+                      }
+                    },
+                    "type": "nullable"
+                  },
                   "level": {
                     "def": {
                       "type": "string"
@@ -1128956,7 +1129020,7 @@
     "toolName": "update-error-log",
     "title": "Aktualizuj log błędu",
     "titleShort": "Aktualizuj log",
-    "description": "Oznacz grupy błędów jako rozwiązane, otwórz je ponownie lub zapisz notatkę do przekazania otwartej sprawy.",
+    "description": "Oznacz grupy błędów jako rozwiązane, otwórz je ponownie lub zapisz notatkę do przekazania otwartej sprawy. Może też trwale usunąć zapisane szczegóły grupy.",
     "fields": {
       "usage": {
         "request": "data",
@@ -1129431,6 +1129495,50 @@
           },
           "schemaType": "primitive"
         },
+        "clearDetails": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Usuń zapisane szczegóły",
+          "description": "Usuwa metadane, ostatnie wystąpienia i ślad stosu podanych odcisków. Tego nie da się cofnąć. Liczniki, daty, poziom, status i notatki zostają.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "clearMessage": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Usuń też komunikat",
+          "description": "Razem z clearDetails: zastępuje komunikat odciskiem, gdy sam komunikat zawiera prywatny tekst.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "submit": {
           "schemaType": "widget",
           "usage": {
@@ -1129462,9 +1129570,35 @@
           "label": "Rozwiązane",
           "schema": {
             "def": {
-              "type": "boolean"
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
             },
-            "type": "boolean"
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "detailsClearedAt": {
+          "type": "text",
+          "label": "Szczegóły usunięto",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "response": true
