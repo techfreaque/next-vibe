@@ -16,6 +16,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { publishAccountToolsChange } from "next-vibe/help-tool/list-invalidation";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { cronTasks } from "next-vibe/tasks/cron/db";
@@ -523,6 +524,15 @@ export class ChatSettingsRepository {
           message: t("post.errors.server.title") ?? "post.errors.server.title",
           errorType: ErrorResponseTypes.INTERNAL_ERROR,
         });
+      }
+
+      if (
+        data.toolPreference !== undefined ||
+        data.webPinnedTools !== undefined ||
+        data.activeFavoriteId !== undefined ||
+        data.selectedSkill !== undefined
+      ) {
+        publishAccountToolsChange(userId, logger);
       }
 
       // Side-effects: sync pulse tasks when dreamer/autopilot settings change

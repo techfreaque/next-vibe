@@ -3,6 +3,7 @@ import "server-only";
 import { eq } from "drizzle-orm";
 
 import { db } from "../../database";
+import { publishInstallationToolsChange } from "../../help-tool/list-invalidation";
 import {
   enableModuleRequirements,
   type InstallationModuleId,
@@ -53,7 +54,11 @@ export async function saveModuleSelection(
       })
       .onConflictDoNothing()
       .returning({ revision: installationModuleSettings.revision });
-    return inserted.length === 1 ? "saved" : "changed";
+    if (inserted.length === 1) {
+      publishInstallationToolsChange();
+      return "saved";
+    }
+    return "changed";
   }
 
   const [current] = await db
@@ -74,7 +79,11 @@ export async function saveModuleSelection(
     })
     .where(eq(installationModuleSettings.revision, revision))
     .returning({ revision: installationModuleSettings.revision });
-  return updated.length === 1 ? "saved" : "changed";
+  if (updated.length === 1) {
+    publishInstallationToolsChange();
+    return "saved";
+  }
+  return "changed";
 }
 
 /** Setup only supplies defaults when settings have not already been saved. */

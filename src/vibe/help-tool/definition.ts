@@ -26,11 +26,12 @@ import { installationModuleIds } from "../core/installation-modules/catalog";
 import { WidgetDataSchema } from "../core/utils/json";
 import { UserPermissionRole, UserRole } from "../identity/roles/enum";
 import { Platform } from "../platforms/platforms";
+import { SharedCollection } from "../realtime/core/account-collection";
 import { lazyWidget } from "../unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "../unified-ui/_shared/utils";
 import { requestField, responseField } from "../unified-ui/_shared/utils-i18n";
 import { adminTaskSchema } from "./admin-task-types";
-import { TOOL_HELP_ALIAS } from "./constants";
+import { TOOL_HELP_ALIAS, TOOLS_COLLECTION } from "./constants";
 import { scopedTranslation } from "./i18n";
 import { libraryCatalogSchema } from "./library/schema";
 
@@ -97,6 +98,10 @@ const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
   path: ["vibe", "help-tool"],
+  options: {
+    accountCollection: TOOLS_COLLECTION,
+    sharedCollection: SharedCollection.TOOLS,
+  },
   aliases: [
     TOOL_HELP_ALIAS,
     "help",

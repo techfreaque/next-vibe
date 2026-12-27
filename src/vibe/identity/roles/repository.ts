@@ -17,6 +17,7 @@ import {
 import { parseError } from "../../core/utils/parse-error";
 import { db, retryPgliteOperation } from "../../database";
 import { databaseFailureDiagnostics } from "../../database/error-diagnostics";
+import { publishAccountToolsChange } from "../../help-tool/list-invalidation";
 import type { EndpointLogger } from "../../logger/types";
 import { createDefaultCliUser } from "../../platforms/cli/auth/cli-user";
 import type { NewUserRole, UserRole } from "../user/db";
@@ -194,6 +195,7 @@ export class UserRolesRepository {
         });
       }
 
+      publishAccountToolsChange(data.userId, logger);
       return success(inserted);
     } catch (error) {
       logger.error("Error adding role to user", parseError(error));
@@ -234,6 +236,9 @@ export class UserRolesRepository {
         .where(and(eq(userRoles.userId, userId), eq(userRoles.role, dbRole)))
         .returning({ id: userRoles.id });
 
+      if (results.length > 0) {
+        publishAccountToolsChange(userId, logger);
+      }
       return success(results.length > 0);
     } catch (error) {
       logger.error("Error removing role from user", parseError(error));
