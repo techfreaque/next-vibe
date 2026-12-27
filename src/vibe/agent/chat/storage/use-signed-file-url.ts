@@ -134,6 +134,9 @@ async function flush(): Promise<void> {
       requestData: { paths: chunk.map(([, { path }]) => path) },
       pathParams: undefined,
       locale: context.locale,
+      // This batch only reads file access and signs links. The same endpoint
+      // can also open incognito chats, so opt in here for the paths-only call.
+      options: { retryIdempotentTransport: true },
       onRequestId: (id) => {
         requestId = id;
       },
