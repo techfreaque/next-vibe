@@ -1,9 +1,10 @@
-import { transliterate } from "transliteration";
-
 import {
   cardholderNameScripts,
   cardholderTokenKeys,
+  consonantSkeleton,
+  type NamePart,
   normalizeCardholderNameTokens,
+  romanizedNameTokens,
   splitCardholderTokenKeys,
 } from "./name-tokens";
 
@@ -74,10 +75,6 @@ function sameFirstChar(a: string, b: string): boolean {
   return first.length > 0 && b.startsWith(first);
 }
 
-function consonantSkeleton(token: string): string {
-  return token.replace(/[aeiouwy]/gu, "").replace(/(.)\1+/gu, "$1");
-}
-
 // A one-letter edit in a four-letter name is the weakest spelling match
 // accepted. Initials require a separate matching full token.
 export const CARDHOLDER_NAME_SIMILARITY_THRESHOLD = 0.75;
@@ -101,8 +98,8 @@ function tokenSimilarity(
     return 0.8;
   }
   if (allowConsonantMatch) {
-    // Arabic spelling may omit vowels. The Devanagari transliteration can
-    // also place a vowel differently from the Latin spelling.
+    // Arabic spelling may omit vowels, the Devanagari transliteration can
+    // place one differently, and Cyrillic has several common romanizations.
     const skeleton = consonantSkeleton(left);
     if (skeleton.length >= 2 && skeleton === consonantSkeleton(right)) {
       return 0.8;
@@ -115,12 +112,56 @@ function tokenSimilarity(
   return isSmallEdit ? 1 - distance / longLength : 0;
 }
 
-/** One-to-one token matching, so two initials cannot reuse one full name. */
-function canMatchAllTokens(
-  shorter: readonly string[],
-  longer: readonly string[],
+function shares(left: readonly string[], right: readonly string[]): boolean {
+  return left.some((value) => right.includes(value));
+}
+
+/**
+ * The same decisions on hashed parts. Two shared left-out-letter variants
+ * stand in for the edit distance, which errs towards the same person.
+ */
+function partsSimilar(
+  left: NamePart,
+  right: NamePart,
   allowInitials: boolean,
   allowConsonantMatch: boolean,
+): boolean {
+  if (left.exact === right.exact) {
+    return true;
+  }
+  const [short, long] =
+    left.length <= right.length ? [left, right] : [right, left];
+  const sameInitial = left.initial === right.initial;
+  if (
+    (allowInitials && short.length === 1 && sameInitial) ||
+    (short.length >= 3 && long.prefixes.includes(short.exact)) ||
+    (allowConsonantMatch && left.skeleton && left.skeleton === right.skeleton)
+  ) {
+    return true;
+  }
+  if (long.length < 4) {
+    return false;
+  }
+  return (
+    ((short.length >= 4 || sameInitial) &&
+      (long.oneLess.includes(short.exact) ||
+        (short.length === long.length &&
+          shares(short.oneLess, long.oneLess)))) ||
+    (sameInitial &&
+      short.length >= 7 &&
+      long.length >= 8 &&
+      long.length - short.length <= 2 &&
+      (long.twoLess.includes(short.exact) ||
+        shares(short.oneLess, long.twoLess) ||
+        shares(short.twoLess, long.twoLess)))
+  );
+}
+
+/** One-to-one token matching, so two initials cannot reuse one full name. */
+function canMatchAllTokens<Token>(
+  shorter: readonly Token[],
+  longer: readonly Token[],
+  similar: (left: Token, right: Token) => boolean,
 ): boolean {
   const matches = new Map<number, number>();
   const assign = (source: number, visited: Set<number>): boolean => {
@@ -129,11 +170,7 @@ function canMatchAllTokens(
       return false;
     }
     for (const [target, candidate] of longer.entries()) {
-      if (
-        visited.has(target) ||
-        tokenSimilarity(token, candidate, allowInitials, allowConsonantMatch) <
-          CARDHOLDER_NAME_SIMILARITY_THRESHOLD
-      ) {
+      if (visited.has(target) || !similar(token, candidate)) {
         continue;
       }
       visited.add(target);
@@ -153,35 +190,34 @@ function canMatchAllTokens(
   return true;
 }
 
-function areSameRawTokenLists(
-  left: readonly string[],
-  right: readonly string[],
-  allowConsonantMatch: boolean,
+function areSameTokenLists<Token extends { length: number }>(
+  left: readonly Token[],
+  right: readonly Token[],
+  similar: (left: Token, right: Token, allowInitials: boolean) => boolean,
 ): boolean {
   const [shorter, longer] =
     left.length <= right.length ? [left, right] : [right, left];
-  if (canMatchAllTokens(shorter, longer, false, allowConsonantMatch)) {
+  const full = (a: Token, b: Token): boolean => similar(a, b, false);
+  if (canMatchAllTokens(shorter, longer, full)) {
     return true;
   }
   const hasSharedFullToken = shorter.some(
     (token) =>
       token.length > 1 &&
       longer.some(
-        (candidate) =>
-          candidate.length > 1 &&
-          tokenSimilarity(token, candidate, false, allowConsonantMatch) >=
-            CARDHOLDER_NAME_SIMILARITY_THRESHOLD,
+        (candidate) => candidate.length > 1 && full(token, candidate),
       ),
   );
   return (
     hasSharedFullToken &&
-    canMatchAllTokens(shorter, longer, true, allowConsonantMatch)
+    canMatchAllTokens(shorter, longer, (a, b) => similar(a, b, true))
   );
 }
 
 interface NormalizedEntry {
   rawTokens: string[];
   tokenKeys: readonly string[];
+  parts: readonly NamePart[];
   key: string | null;
   scripts: readonly string[];
 }
@@ -189,16 +225,10 @@ interface NormalizedEntry {
 function normalizeEntry(entry: CardholderNameEvidence): NormalizedEntry | null {
   const rawName = entry.rawName?.slice(0, 256);
   const original = normalizeCardholderNameTokens(rawName);
-  // Preserve vowel marks through romanization. NFKD and accent folding
-  // happen inside the normalizer after the script has been converted.
-  const romanized = rawName ? transliterate(rawName) : "";
-  const rawTokens = normalizeCardholderNameTokens(romanized);
-  const { tokenKeys, scripts } = splitCardholderTokenKeys(
-    entry.tokens && entry.tokens.length > 0
-      ? entry.tokens
-      : rawTokens.length > 0
-        ? cardholderTokenKeys(rawName)
-        : [],
+  const rawTokens = romanizedNameTokens(rawName);
+  // A readable name is keyed again: the stored keys may predate the parts.
+  const { tokenKeys, scripts, parts } = splitCardholderTokenKeys(
+    rawTokens.length > 0 ? cardholderTokenKeys(rawName) : (entry.tokens ?? []),
   );
   const key = entry.key?.trim() ? entry.key : null;
   if (rawTokens.length === 0 && tokenKeys.length === 0 && key === null) {
@@ -207,6 +237,7 @@ function normalizeEntry(entry: CardholderNameEvidence): NormalizedEntry | null {
   return {
     rawTokens,
     tokenKeys,
+    parts,
     key,
     scripts: original.length ? cardholderNameScripts(original) : scripts,
   };
@@ -229,30 +260,42 @@ function entriesMatch(
     !left.scripts.includes("other") &&
     left.scripts.length === right.scripts.length &&
     isSubset(left.scripts, right.scripts);
-  if (left.rawTokens.length > 0 && right.rawTokens.length > 0) {
-    const scripts = [...left.scripts, ...right.scripts];
-    const allowConsonantMatch =
-      !sameScripts &&
-      scripts.some((script) => script === "Arabic" || script === "Devanagari");
-    if (
-      areSameRawTokenLists(left.rawTokens, right.rawTokens, allowConsonantMatch)
-    ) {
+  const scripts = [...left.scripts, ...right.scripts];
+  const readable = left.rawTokens.length > 0 && right.rawTokens.length > 0;
+  if (readable || (left.parts.length > 0 && right.parts.length > 0)) {
+    const allowConsonantMatch = !sameScripts;
+    const same = readable
+      ? areSameTokenLists(
+          left.rawTokens,
+          right.rawTokens,
+          (a, b, allowInitials) =>
+            tokenSimilarity(a, b, allowInitials, allowConsonantMatch) >=
+            CARDHOLDER_NAME_SIMILARITY_THRESHOLD,
+        )
+      : areSameTokenLists(left.parts, right.parts, (a, b, allowInitials) =>
+          partsSimilar(a, b, allowInitials, allowConsonantMatch),
+        );
+    if (same) {
       return true;
     }
     // A name in one of these scripts may have several valid romanizations.
     // Unknown cross-script pairs stay inconclusive outside the supported
     // comparisons, rather than producing an adverse identity signal.
-    if (
-      sameScripts ||
+    return sameScripts ||
       scripts.every((script) =>
         ["Latin", "Cyrillic", "Greek", "Arabic", "Devanagari"].includes(script),
       )
-    ) {
-      return false;
-    }
+      ? false
+      : null;
   }
-  // Legacy token keys can prove an exact match but have no spelling
-  // distance. Missing readable evidence cannot establish a second person.
+  // Keys stored before the parts existed prove only an exact match. Without
+  // any shared token in the same script they are two people; a partial match
+  // may be one person's spelling.
+  if (sameScripts && left.tokenKeys.length > 0 && right.tokenKeys.length > 0) {
+    return left.tokenKeys.some((token) => right.tokenKeys.includes(token))
+      ? null
+      : false;
+  }
   return null;
 }
 

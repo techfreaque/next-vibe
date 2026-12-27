@@ -575,6 +575,44 @@ it("refuses known card testing using only attempts before checkout", async () =>
   ).toBe("cardTesting");
 });
 
+it.each([
+  ["different people sharing a surname", ["John Smith", "Jane Smith", "Robert Smith"], true, "cardTesting"],
+  ["different people in keys stored before spelling parts", ["Alice Smith", "Robert Chen", "Maria Garcia"], false, "cardTesting"],
+  ["one person in several spellings", ["John Smythe", "Jon Smythe", "J. Smythe", "SMYTHE John"], true, null],
+  ["one person in two scripts", ["Мира Цветкова", "Mira Tsvetkova", "Mira Cvetkova"], true, null],
+] as const)("decides on stored name keys alone: %s", async (_label, names, withParts, expected) => {
+  const userId = crypto.randomUUID();
+  const at = date("00:20:00");
+  await db.insert(paymentTransactions).values(
+    names.map<typeof paymentTransactions.$inferInsert>((name) => ({
+      userId,
+      provider: PaymentProvider.WHOP,
+      providerPaymentIntentId: crypto.randomUUID(),
+      mode: CheckoutMode.PAYMENT,
+      status: PaymentStatus.FAILED,
+      amount: "20.00",
+      currency: "EUR",
+      failureCode: "bank_declined",
+      metadata: {
+        whopAttempt: {
+          attemptedAt: at.toISOString(),
+          cardholderTokens: cardholderTokenKeys(name).filter(
+            (key) => withParts || !key.startsWith("part:"),
+          ),
+        },
+      },
+      createdAt: at,
+      updatedAt: at,
+    })),
+  );
+  expect(
+    await risk.loadCheckoutRisk(
+      { userId, interval: "one_time", productId: null },
+      PaymentProvider.WHOP, logger, date("00:45:00"),
+    ),
+  ).toBe(expected);
+});
+
 it("allows a new checkout after a review based only on the cardholder name check", async () => {
   const userId = crypto.randomUUID();
   const id = await checkout(userId, date("19:30:00"), "20.00",

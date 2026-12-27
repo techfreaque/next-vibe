@@ -115,9 +115,9 @@ it("counts distinct names across Whop accounts and failed attempts using only th
   );
   expect(evidence?.cardIdentity).toBe(fingerprint);
   expect(evidence?.attemptCardIdentity).toBe(numberKey);
-  // Áda/Ada, Reissued and Third have comparable names. Legacy hashes alone cannot identify another person.
+  // Áda/Ada, Reissued, Different (full key), Third, Fourth (number key).
   expect(await loadWhopCardholderNameCount(evidence, new Date(current))).toBe(
-    3,
+    5,
   );
-  expect(await loadWhopCardholderNameCount(evidence, new Date(future))).toBe(4);
+  expect(await loadWhopCardholderNameCount(evidence, new Date(future))).toBe(6);
 });
