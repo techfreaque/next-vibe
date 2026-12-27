@@ -97,6 +97,99 @@ interface CustomWidgetProps {
 
 // ─── Chat area (messages + input + modals) ────────────────────────────────────
 
+interface MessagesGetEndpoint {
+  GET: typeof messagesDefinition.GET;
+}
+
+/**
+ * The open thread's messages. It owns their subscription, so a streaming
+ * answer renders this part of the chat and not the input, toolbar and dialogs
+ * around it.
+ */
+function ThreadMessages({
+  threadId,
+  rootFolderId,
+  isPendingNewThread,
+  initialData,
+}: {
+  threadId: string;
+  rootFolderId: DefaultFolderId;
+  isPendingNewThread: boolean;
+  initialData: MessagesGetEndpoint["GET"]["types"]["ResponseOutput"] | null;
+}): JSX.Element {
+  const locale = useWidgetLocale();
+  const user = useWidgetUser();
+  const logger = useWidgetLogger();
+  const widgetPlatform = useWidgetPlatform();
+  const messagesReadOptions = useMemo(
+    () => ({
+      read: {
+        urlPathParams: { threadId: threadId },
+        initialState: { rootFolderId },
+        queryOptions: {
+          enabled: !isPendingNewThread,
+          staleTime: rootFolderId === DefaultFolderId.PUBLIC ? 0 : Infinity,
+          refetchOnWindowFocus: rootFolderId === DefaultFolderId.PUBLIC,
+          onError: ({ error }: { error: ErrorResponseType }): void => {
+            if (
+              error.errorType.errorKey ===
+              ErrorResponseTypes.PUBLIC_RULES_CONSENT_REQUIRED.errorKey
+            ) {
+              refreshPublicFolderConsent(logger);
+            }
+          },
+        },
+        ...(initialData ? { initialData } : {}),
+      },
+      create: {
+        urlPathParams: { threadId: threadId },
+      },
+      subscribeToEvents: true,
+    }),
+    [
+      threadId,
+      isPendingNewThread,
+      rootFolderId,
+      initialData,
+      logger,
+    ],
+  );
+  const messagesEndpointInstance = useEndpoint(
+    messagesDefinition,
+    messagesReadOptions,
+    logger,
+    user,
+  );
+  const messagesEndpointOptions = useMemo(
+    (): UseEndpointOptions<MessagesGetEndpoint> => ({
+      read: {
+        urlPathParams: { threadId: threadId },
+        initialState: { rootFolderId },
+        queryOptions: {
+          enabled: !isPendingNewThread,
+          staleTime: Infinity,
+        },
+        ...(initialData ? { initialData } : {}),
+      },
+    }),
+    [threadId, isPendingNewThread, rootFolderId, initialData],
+  );
+
+  return (
+    <EndpointsPage<MessagesGetEndpoint>
+      logger={logger}
+      key={threadId}
+      endpoint={{ GET: messagesDefinition.GET }}
+      endpointOptions={messagesEndpointOptions}
+      endpointInstance={messagesEndpointInstance}
+      className="flex flex-col flex-1 min-h-0"
+      locale={locale}
+      user={user}
+      platform={widgetPlatform}
+    />
+  );
+}
+
 function AiStreamChatArea(): JSX.Element {
   const {
     initialMessagesData,
@@ -163,63 +256,6 @@ function AiStreamChatArea(): JSX.Element {
   const inputHeight = useInputHeight(inputContainerRef);
   const insets = useSafeAreaInsets();
 
-  const messagesReadOptions = useMemo(
-    () => ({
-      read: {
-        urlPathParams: { threadId: threadIdToRender ?? "" },
-        initialState: { rootFolderId },
-        queryOptions: {
-          enabled: !!threadIdToRender && !isPendingNewThread,
-          staleTime: rootFolderId === DefaultFolderId.PUBLIC ? 0 : Infinity,
-          refetchOnWindowFocus: rootFolderId === DefaultFolderId.PUBLIC,
-          onError: ({ error }: { error: ErrorResponseType }): void => {
-            if (
-              error.errorType.errorKey ===
-              ErrorResponseTypes.PUBLIC_RULES_CONSENT_REQUIRED.errorKey
-            ) {
-              refreshPublicFolderConsent(logger);
-            }
-          },
-        },
-        ...(messagesInitialData ? { initialData: messagesInitialData } : {}),
-      },
-      create: {
-        urlPathParams: { threadId: threadIdToRender ?? "" },
-      },
-      subscribeToEvents: !!threadIdToRender,
-    }),
-    [
-      threadIdToRender,
-      isPendingNewThread,
-      rootFolderId,
-      messagesInitialData,
-      logger,
-    ],
-  );
-  const messagesEndpointInstance = useEndpoint(
-    messagesDefinition,
-    messagesReadOptions,
-    logger,
-    user,
-  );
-  interface MessagesGetEndpoint {
-    GET: typeof messagesDefinition.GET;
-  }
-  const messagesEndpointOptions = useMemo(
-    (): UseEndpointOptions<MessagesGetEndpoint> => ({
-      read: {
-        urlPathParams: { threadId: threadIdToRender ?? "" },
-        initialState: { rootFolderId },
-        queryOptions: {
-          enabled: !!threadIdToRender && !isPendingNewThread,
-          staleTime: Infinity,
-        },
-        ...(messagesInitialData ? { initialData: messagesInitialData } : {}),
-      },
-    }),
-    [threadIdToRender, isPendingNewThread, rootFolderId, messagesInitialData],
-  );
-
   return (
     <KeyboardAvoidingView
       className={
@@ -252,16 +288,11 @@ function AiStreamChatArea(): JSX.Element {
           <ErrorBoundary locale={locale}>
             <Div className="flex flex-col flex-1 min-w-0 min-h-0">
               {threadIdToRender ? (
-                <EndpointsPage<MessagesGetEndpoint>
-                  logger={logger}
-                  key={threadIdToRender}
-                  endpoint={{ GET: messagesDefinition.GET }}
-                  endpointOptions={messagesEndpointOptions}
-                  endpointInstance={messagesEndpointInstance}
-                  className="flex flex-col flex-1 min-h-0"
-                  locale={locale}
-                  user={user}
-                  platform={widgetPlatform}
+                <ThreadMessages
+                  threadId={threadIdToRender}
+                  rootFolderId={rootFolderId}
+                  isPendingNewThread={isPendingNewThread}
+                  initialData={messagesInitialData}
                 />
               ) : (
                 <ChatEmptyState

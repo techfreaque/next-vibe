@@ -44,6 +44,7 @@ import {
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
 import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
+import { useCachedEndpointValue } from "next-vibe/unified-ui/hooks/use-cached-endpoint-value";
 import type { JSX } from "react";
 import { useCallback, useLayoutEffect, useMemo, useState } from "react";
 
@@ -645,36 +646,27 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
     s.pendingSubmissions.has(draftKey),
   );
 
-  const isPendingNewThread = useChatStore(
-    (s) =>
-      activeThreadId !== null &&
-      activeThreadId !== NEW_MESSAGE_ID &&
-      s.pendingNewThreadIds.has(activeThreadId),
-  );
 
   // Background tasks for this thread (wakeUp tasks still pending/running)
-  const messagesQuery = useApiQuery({
+  // Only these two fields: the input must not render for every piece of a
+  // streaming answer. The messages view reads the thread itself.
+  const cachedMessages = {
     endpoint: messagesDefinition.GET,
-    urlPathParams: activeThreadId
-      ? { threadId: activeThreadId }
-      : { threadId: "" },
+    urlPathParams: { threadId: activeThreadId ?? "" },
     requestData: { rootFolderId: currentRootFolderId },
     logger,
-    user,
-    options: {
-      enabled:
-        !!activeThreadId &&
-        activeThreadId !== NEW_MESSAGE_ID &&
-        !isPendingNewThread,
-      // Must match the main messages query staleTime to prevent this independent
-      // useApiQuery from refetching and overwriting optimistic cache data with a 404
-      // (the thread doesn't exist in the DB yet during optimistic creation).
-      staleTime: Infinity,
-    },
+  };
+  const cachedBackgroundTasks = useCachedEndpointValue({
+    ...cachedMessages,
+    select: (data) => data.backgroundTasks,
+  });
+  const cachedStreamingState = useCachedEndpointValue({
+    ...cachedMessages,
+    select: (data) => data.streamingState,
   });
   const backgroundTasks =
     activeThreadId && activeThreadId !== NEW_MESSAGE_ID
-      ? (messagesQuery.data?.backgroundTasks ?? [])
+      ? (cachedBackgroundTasks ?? [])
       : [];
 
   const deleteTaskMutation = useApiMutation(
@@ -723,7 +715,7 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
   // "waiting" = stream ended but a background task is still in flight (set by streaming-state-changed WS event).
   const cacheStreamingState =
     activeThreadId && activeThreadId !== NEW_MESSAGE_ID
-      ? messagesQuery.data?.streamingState
+      ? cachedStreamingState
       : undefined;
   const isActivelyStreaming =
     cacheStreamingState === ThreadStreamingState.STREAMING;

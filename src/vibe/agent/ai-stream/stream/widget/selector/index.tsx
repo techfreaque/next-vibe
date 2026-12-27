@@ -9,7 +9,7 @@ import {
 import { Span } from "next-vibe/ui/components/span";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
-import { useContext, useMemo, useSyncExternalStore } from "react";
+import { useContext, useMemo, useRef, useSyncExternalStore } from "react";
 
 // The server and first client render use the same prefetched skill.
 function useIsClient(): boolean {
@@ -28,7 +28,7 @@ import {
 import { queryClient, useApiStore } from "next-vibe/unified-ui/hooks/store";
 import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-component";
 
-import { NEW_MESSAGE_ID } from "../../../../chat/enum";
+import { NEW_MESSAGE_ID, ThreadStreamingState } from "../../../../chat/enum";
 import { useChatBootContext } from "../../../../chat/hooks/context";
 import { useChatNavigationStore } from "../../../../chat/hooks/use-chat-navigation-store";
 import { useModelSelectorState } from "../../../../chat/model-selector-state";
@@ -115,6 +115,12 @@ export function Selector(props: SelectorProps): JSX.Element {
     composerThread && composerThread === initialThreadId
       ? initialMessagesData?.messages
       : undefined;
+  // The price is for the next message. Counting a running answer again for
+  // every piece of its text would keep the page busy for nothing.
+  const counted = useRef<{
+    branch: string;
+    messages: MessageListResponseOutput["messages"];
+  } | null>(null);
   const messages = useSyncExternalStore(
     subscribeToMessages,
     () => {
@@ -131,7 +137,17 @@ export function Selector(props: SelectorProps): JSX.Element {
           urlPathParams: { threadId: composerThread },
           requestData: { rootFolderId },
         });
-      return cached?.success ? cached.data.messages : bootMessages;
+      if (!cached?.success) {
+        return bootMessages;
+      }
+      const branch = `${composerThread}:${leafMessageId}`;
+      if (
+        counted.current?.branch !== branch ||
+        cached.data.streamingState !== ThreadStreamingState.STREAMING
+      ) {
+        counted.current = { branch, messages: cached.data.messages };
+      }
+      return counted.current.messages;
     },
     () => bootMessages,
   );

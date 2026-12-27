@@ -51,6 +51,7 @@ import { useLogger } from "../hooks/use-logger";
 import { scopedTranslation } from "../i18n";
 import { copyToClipboard } from "../lib/clipboard";
 import { inlineCodeLinkUrl } from "../lib/inline-code-url";
+import { splitMarkdownBlocks } from "../lib/markdown-blocks";
 import { type CodeChunk, splitCodeChunks } from "../lib/markdown-code-chunks";
 import { rehypeCortexLinks } from "../lib/markdown-cortex-links";
 import {
@@ -407,6 +408,33 @@ function processChatTags(content: string): string {
   processedContent = processedContent.replace(/<Chat>([\s\S]*)$/i, "$1");
 
   return processedContent;
+}
+
+const REMARK_PLUGINS = [remarkGfm, remarkBreaks];
+const MarkdownBlock = memo(ReactMarkdown);
+
+/** Renders Markdown so that text added at its end parses only the last part. */
+function MarkdownBlocks({
+  children,
+  components,
+  rehypePlugins,
+}: Pick<ComponentProps<typeof ReactMarkdown>, "components" | "rehypePlugins"> & {
+  children: string;
+}): JSX.Element {
+  return (
+    <>
+      {splitMarkdownBlocks(children).map((block, index) => (
+        <MarkdownBlock
+          key={index}
+          remarkPlugins={REMARK_PLUGINS}
+          components={components}
+          rehypePlugins={rehypePlugins}
+        >
+          {block}
+        </MarkdownBlock>
+      ))}
+    </>
+  );
 }
 
 export const Markdown = memo(function Markdown({
@@ -875,12 +903,9 @@ export const Markdown = memo(function Markdown({
                     <div className="px-3 py-2 rounded-md bg-card border border-border text-sm">
                       <div className="text-foreground prose prose-sm dark:prose-invert max-w-none">
                         {parseNow ? (
-                          <ReactMarkdown
-                            remarkPlugins={[remarkGfm, remarkBreaks]}
-                            components={thinkingComponents}
-                          >
+                          <MarkdownBlocks components={thinkingComponents}>
                             {thinking}
-                          </ReactMarkdown>
+                          </MarkdownBlocks>
                         ) : (
                           <div className="whitespace-pre-wrap wrap-break-word">
                             {thinking}
@@ -898,13 +923,12 @@ export const Markdown = memo(function Markdown({
 
       {/* Render main content */}
       {parseNow ? (
-        <ReactMarkdown
-          remarkPlugins={[remarkGfm, remarkBreaks]}
+        <MarkdownBlocks
           components={mainComponents}
           rehypePlugins={cortexPlugins}
         >
           {contentWithoutThinking}
-        </ReactMarkdown>
+        </MarkdownBlocks>
       ) : (
         <div className="whitespace-pre-wrap wrap-break-word">
           {contentWithoutThinking}

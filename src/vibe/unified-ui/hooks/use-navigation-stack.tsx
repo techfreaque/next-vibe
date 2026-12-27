@@ -5,6 +5,7 @@ import {
   createContext,
   type ReactNode,
   useContext,
+  useMemo,
   useState,
 } from "react";
 import { createStore, type StoreApi, useStore } from "zustand";
@@ -375,18 +376,20 @@ export function useNavigationStack(): {
   const pop = useStore(store, (state) => state.pop);
   const isPushPending = useStore(store, (state) => state.isPushPending);
 
-  const canGoBack = stack.length > 0;
-  const current = stack.length > 0 ? stack[stack.length - 1] : null;
-
-  return {
-    push,
-    replace,
-    pop,
-    stack,
-    canGoBack,
-    current,
-    isPushPending,
-  };
+  // The same object until the stack changes: every widget below reads it from
+  // the context, and a new one would render all of them with their container.
+  return useMemo(
+    () => ({
+      push,
+      replace,
+      pop,
+      stack,
+      canGoBack: stack.length > 0,
+      current: stack.at(-1) ?? null,
+      isPushPending,
+    }),
+    [push, replace, pop, stack, isPushPending],
+  );
 }
 
 export type UseNavigationStackReturn = ReturnType<typeof useNavigationStack>;

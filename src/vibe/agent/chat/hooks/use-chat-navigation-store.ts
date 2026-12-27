@@ -24,7 +24,7 @@ import {
   silentPushState,
   silentReplaceState,
 } from "next-vibe/ui/lib/location";
-import { createContext, useContext } from "react";
+import { type Context, createContext, useContext } from "react";
 import type { StoreApi } from "zustand";
 import { createStore, useStore } from "zustand";
 
@@ -151,9 +151,19 @@ export function createChatNavigationStore(opts?: {
 
 // ─── Context ─────────────────────────────────────────────────────────────────
 
-export const ChatNavigationContext = createContext<ChatNavigationStore | null>(
-  null,
-);
+declare global {
+  var __vibeChatNavigationContext:
+    | Context<ChatNavigationStore | null>
+    | undefined;
+}
+
+/**
+ * One context per page, also after a hot update runs this module again. With a
+ * second one, readers no longer find the page's store: the open chat turned
+ * into an empty new one, and the next message started another thread.
+ */
+export const ChatNavigationContext = (globalThis.__vibeChatNavigationContext ??=
+  createContext<ChatNavigationStore | null>(null));
 
 // ─── Fallback store (outside provider) ───────────────────────────────────────
 

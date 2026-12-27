@@ -37,6 +37,7 @@ import {
   useState,
 } from "react";
 
+import type { SendMessageParams } from "../../../../../ai-stream/stream/hooks/send-message";
 import { Logo } from "@/_pages/_components/logo";
 import {
   DOM_IDS,
@@ -869,12 +870,20 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
   // Memoized callback: onStartRetry wrapper for linear view (looks up message by ID)
   const handleLinearStartRetry = useCallback(
     (messageId: string): void => {
-      const msg = realMessages.find((m) => m.id === messageId);
+      const msg = displayedMessages.current.find((m) => m.id === messageId);
       if (msg) {
         void startRetry(msg);
       }
     },
-    [realMessages, startRetry],
+    [startRetry],
+  );
+  // Same function on every render: a new one would render every message of the
+  // thread again for each piece of a streaming answer.
+  const answerConfirmation = useCallback(
+    (params: SendMessageParams): void => {
+      void sendMessage(params);
+    },
+    [sendMessage],
   );
 
   // Sticky-bottom scroll listener.
@@ -1330,9 +1339,7 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
                           isLoadingRetryAttachments={isLoadingRetryAttachments}
                           selectedSkill={selectedSkill}
                           selectedModel={selectedModel ?? null}
-                          sendMessage={(params) => {
-                            void sendMessage(params);
-                          }}
+                          sendMessage={answerConfirmation}
                           onLoadNewerHistory={loadNewerHistory}
                           isLoadingNewerHistory={isLoadingNewerHistory}
                           onCancelQueued={cancelQueuedMessage}
@@ -1373,9 +1380,7 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
                             }
                             selectedSkill={selectedSkill}
                             selectedModel={selectedModel ?? null}
-                            sendMessage={(params) => {
-                              void sendMessage(params);
-                            }}
+                            sendMessage={answerConfirmation}
                             onLoadNewerHistory={loadNewerHistory}
                             isLoadingNewerHistory={isLoadingNewerHistory}
                             onCancelQueued={cancelQueuedMessage}

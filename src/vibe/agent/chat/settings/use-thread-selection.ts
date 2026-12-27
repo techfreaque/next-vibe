@@ -147,7 +147,10 @@ export function useThreadSelection(params: {
     messagesByThread,
     {
       read: {
-        urlPathParams,
+        // Only an old thread without a saved choice reads its messages. Named
+        // by its id, a switched-off read still follows the thread's cache and
+        // rendered the composer for every piece of a streaming answer.
+        urlPathParams: legacy ? urlPathParams : { threadId: "" },
         initialState: requestData,
         queryOptions: { enabled: legacy, staleTime: Infinity },
       },

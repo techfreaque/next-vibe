@@ -184,6 +184,15 @@ export const LinearMessageView = React.memo(function LinearMessageView({
   debugTrailing,
 }: LinearMessageViewProps): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
+  const retryUserMessage = useMemo(
+    () =>
+      onStartRetry
+        ? async (message: ChatMessage): Promise<void> => {
+            onStartRetry(message.id);
+          }
+        : undefined,
+    [onStartRetry],
+  );
 
   const messageGroups = useMemo(
     () => groupMessagesBySequence(messages),
@@ -334,13 +343,7 @@ export const LinearMessageView = React.memo(function LinearMessageView({
                           logger={logger}
                           user={user}
                           onBranch={onStartEdit ?? undefined}
-                          onRetry={
-                            onStartRetry
-                              ? async (msg): Promise<void> => {
-                                  onStartRetry(msg.id);
-                                }
-                              : undefined
-                          }
+                          onRetry={retryUserMessage}
                           onCancelQueued={onCancelQueued ?? undefined}
                           showAuthor={rootFolderId === DefaultFolderId.PUBLIC}
                           rootFolderId={rootFolderId}

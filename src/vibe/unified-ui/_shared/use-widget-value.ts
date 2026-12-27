@@ -44,6 +44,24 @@ export function useWidgetValue<TEndpoint extends CreateApiEndpointAny>():
   );
 }
 
+/** A selector may build a new object: the same response keeps its result. */
+function rememberLast<TEndpoint extends CreateApiEndpointAny, TSelected>(
+  selector: (data: ResponseOutput<TEndpoint> | undefined) => TSelected,
+): (
+  state: WidgetContextStore<TEndpoint, ReactWidgetContext<TEndpoint>>,
+) => TSelected {
+  let last:
+    | { data: ResponseOutput<TEndpoint> | undefined; value: TSelected }
+    | undefined;
+  return (state) => {
+    const data = selectData(state);
+    if (!last || last.data !== data) {
+      last = { data, value: selector(data) };
+    }
+    return last.value;
+  };
+}
+
 /**
  * Subscribe to a specific slice of the response data.
  * Re-renders when the selected slice changes (reference equality).
@@ -66,20 +84,18 @@ export function useWidgetSelector<TEndpoint extends CreateApiEndpointAny>(): <
   selector: (data: ResponseOutput<TEndpoint> | undefined) => TSelected,
 ) => TSelected {
   const store = useWidgetContextStore<TEndpoint>();
-  const data = store(
-    (state: WidgetContextStore<TEndpoint, ReactWidgetContext<TEndpoint>>) =>
-      selectData(state),
-  );
-  return function select<TSelected>(
+  // A hook of its own: the store compares what was selected, not the response.
+  return function useSelected<TSelected>(
     selector: (data: ResponseOutput<TEndpoint> | undefined) => TSelected,
   ): TSelected {
-    return selector(data);
+    return store(rememberLast(selector));
   };
 }
 
 /**
  * Subscribe to a single item inside a nested array in the response data.
- * Re-renders when the full data changes.
+ * Re-renders only when that item changes: in a list, one changed row must not
+ * render all the others.
  *
  * Use this to avoid prop-drilling in list renderers.
  *
@@ -103,21 +119,17 @@ export function useWidgetItem<TEndpoint extends CreateApiEndpointAny>(): <
   id: string | number,
 ) => TItem | undefined {
   const store = useWidgetContextStore<TEndpoint>();
-  const data = store(
-    (state: WidgetContextStore<TEndpoint, ReactWidgetContext<TEndpoint>>) =>
-      selectData(state),
-  );
-  return function selectItem<TItem>(
+  // A hook of its own: the store compares the item, not the whole response.
+  return function useItem<TItem>(
     arraySelector: (
       data: ResponseOutput<TEndpoint> | undefined,
     ) => TItem[] | null | undefined,
     keyFn: (item: TItem) => string | number,
     id: string | number,
   ): TItem | undefined {
-    const arr = arraySelector(data);
-    if (!arr) {
-      return undefined;
-    }
-    return arr.find((item) => keyFn(item) === id);
+    return store(
+      (state: WidgetContextStore<TEndpoint, ReactWidgetContext<TEndpoint>>) =>
+        arraySelector(selectData(state))?.find((item) => keyFn(item) === id),
+    );
   };
 }
