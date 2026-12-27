@@ -232,9 +232,11 @@ class ErrorRouter {
                 ? creditRefusalAuthor(user)
                 : (user.id ?? null),
               errorType,
-              ...(params.streamError
-                ? { metadata: { streamError: params.streamError } }
-                : {}),
+              metadata: {
+                ...(params.streamError && { streamError: params.streamError }),
+                // No server row: a new message must not name it as its parent.
+                ...(!persist && { isLocalOnly: true }),
+              },
               ...(repeated ? { createdAt: repeated.createdAt } : {}),
             }),
           ],
@@ -322,13 +324,15 @@ export async function emitSetupError(params: {
 }): Promise<void> {
   const { setupResult, data, user, logger, cronTaskId } = params;
   const threadId = data.threadId;
-  if (!(threadId && !user.isPublic && "id" in user)) {
+  const isAnswered = params.acceptedTip !== undefined;
+  if (!threadId || (user.isPublic && !isAnswered)) {
     return;
   }
   // A recording the speech provider could not use (too short, rejected
   // audio) is about that clip, not thread state: the sender shows it from the
   // HTTP answer (a voice call drops it silently) and the thread gets no card.
   const isRecordingRefusal =
+    !isAnswered &&
     !!data.audioInput?.file &&
     (setupResult.errorType?.errorKey ===
       ErrorResponseTypes.VALIDATION_ERROR.errorKey ||
@@ -342,8 +346,8 @@ export async function emitSetupError(params: {
     return;
   }
   const isIncognito = data.rootFolderId === DefaultFolderId.INCOGNITO;
-  // Credit errors (FORBIDDEN / PAYMENT_REQUIRED) must never be stored in DB —
-  // they are transient validation failures, not persistent thread state.
+  // A credit refusal (FORBIDDEN / PAYMENT_REQUIRED) that the request itself
+  // answers is not stored: the composer shows it with its recovery actions.
   const isPaymentRequired =
     setupResult.errorType?.errorCode ===
     ErrorResponseTypes.PAYMENT_REQUIRED.errorCode;
@@ -374,7 +378,7 @@ export async function emitSetupError(params: {
     user,
     persist:
       !isIncognito &&
-      (params.acceptedTip !== undefined ||
+      (isAnswered ||
         (!isCreditError && !params.threadUncreated)),
     logger,
     cronTaskId,

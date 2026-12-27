@@ -74,6 +74,7 @@ import {
 import { withUserWords } from "../compacting/user-words";
 import { controlAbort } from "../core/constants";
 import { registerOwnedRun } from "../core/run-heartbeat";
+import { stoppedBeforeListening } from "../core/early-stop";
 import { StreamControl } from "../core/stream-control";
 import { emitSetupError } from "../errors/errors";
 import { createUserMessageWithAttachments } from "../intake/messages";
@@ -745,6 +746,31 @@ export async function runRelayBranch(
     stopPeer.abort(controlAbort(source));
     return undefined;
   });
+  if (
+    await stoppedBeforeListening({
+      user,
+      messageId: data.userMessageId,
+      claim: params.lease.claim,
+    })
+  ) {
+    // Stopped before anything left: the message stays, nothing is asked or
+    // billed there, and the end of this request frees the thread.
+    control.cancel();
+    requestSignal?.removeEventListener("abort", onRequestGone);
+    logger.info("[Cancel] Relayed turn was stopped before it was sent", {
+      threadId: localThreadId,
+      runId,
+    });
+    params.onAccepted?.({
+      threadId: localThreadId,
+      messageId: localUserMessageId,
+    });
+    return fail({
+      message: aiStreamT("post.errors.serviceUnavailable.title"),
+      errorType: ErrorResponseTypes.CONFLICT,
+      expected: true,
+    });
+  }
   toolExecutionContext.peerStopSignal = stopPeer.signal;
   const acceptSignalId = headless ? undefined : crypto.randomUUID();
   const acceptance = acceptSignalId

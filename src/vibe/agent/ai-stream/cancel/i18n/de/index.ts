@@ -21,6 +21,11 @@ export const translations: typeof enTranslations = {
       label: "Thread-ID",
       description: "ID des Threads, dessen Stream abgebrochen werden soll",
     },
+    messageId: {
+      label: "Nachrichten-ID",
+      description:
+        "Die Nachricht, deren Antwort gestoppt werden soll, auch wenn die Antwort noch nicht begonnen hat",
+    },
     response: {
       title: "Abbruchergebnis",
       description: "Ergebnis des Abbruchvorgangs",

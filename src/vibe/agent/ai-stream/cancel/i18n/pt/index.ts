@@ -22,6 +22,11 @@ export const translations: typeof enTranslations = {
       label: "ID da conversa",
       description: "ID da conversa com a resposta a interromper",
     },
+    messageId: {
+      label: "ID da mensagem",
+      description:
+        "A mensagem cuja resposta deve parar, mesmo que ainda não tenha começado",
+    },
     response: {
       title: "Resultado da interrupção",
       description: "Resultado da tentativa de interromper a resposta",

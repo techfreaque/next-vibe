@@ -15,11 +15,13 @@
  * the next waiting message (takeNextQueued). A new thread is inserted with its
  * run's claim. A thread whose loop runs on another instance is admitted there.
  *
- * Two rules keep every message answered, in the order it was sent:
+ * Three rules keep every message answered, in the order it was sent:
  * - A send never passes a message that already waits.
  * - Whoever stores a waiting message, or ends a run, calls
  *   processNextQueuedMessage afterwards. It takes the message only from a free
  *   thread, so either that call or the running turn's end starts it.
+ * - A taken message keeps its queue data until its run is accepted, so a start
+ *   that dies goes back to the queue (queued-start).
  */
 
 import "server-only";
@@ -291,7 +293,7 @@ export interface NextQueuedTurn {
   claim: ThreadRunClaim;
   message: ChatMessage;
   parentId: string | null;
-  /** The row's metadata without its queue fields. */
+  /** The row's metadata as the chat shows it, without its queue fields. */
   metadata: MessageMetadata;
   startedAt: Date;
 }
@@ -345,25 +347,30 @@ export async function takeNextQueued(params: {
       return { released, next: null };
     }
     const parentId = await conversationTip(tx, threadId, message.parentId);
-    const metadata: MessageMetadata = {
+    const claim = await takeThread(tx, threadId, thread);
+    const starting: MessageMetadata = {
       ...message.metadata,
       // The reply ended before a next step read it: it runs as its own turn.
       queueDelivery: "after-reply",
+      startingRunId: claim.runId,
+      startAttempts: (message.metadata?.startAttempts ?? 0) + 1,
     };
-    delete metadata.isQueued;
+    delete starting.isQueued;
+    const metadata = { ...starting };
     delete metadata.queuedSettings;
+    delete metadata.startingRunId;
+    delete metadata.startAttempts;
     await tx
       .update(chatMessages)
       .set({
         parentId,
-        metadata,
+        metadata: starting,
         // The UI sorts by createdAt: place the message after the reply it
         // waited for, not at its original send time.
         createdAt: startedAt,
         updatedAt: startedAt,
       })
       .where(eq(chatMessages.id, message.id));
-    const claim = await takeThread(tx, threadId, thread);
     return {
       released,
       next: { claim, message, parentId, metadata, startedAt },

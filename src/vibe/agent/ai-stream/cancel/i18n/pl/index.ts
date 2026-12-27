@@ -20,6 +20,11 @@ export const translations: typeof enTranslations = {
       label: "ID wątku",
       description: "ID wątku, którego strumień ma zostać anulowany",
     },
+    messageId: {
+      label: "ID wiadomości",
+      description:
+        "Wiadomość, na którą odpowiedź ma zostać zatrzymana, także gdy jeszcze się nie zaczęła",
+    },
     response: {
       title: "Wynik anulowania",
       description: "Wynik operacji anulowania",

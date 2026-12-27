@@ -29,8 +29,11 @@ import streamDefinition from "../../stream/definition";
 /** Extensible; only `cancel` today (add e.g. `pause` later if needed). */
 export type StreamControlAction = "cancel";
 
+export type StreamControlSource =
+  "replacement" | "watchdog" | "cancel-request" | "legacy-control";
+
 interface StreamControlSignal {
-  source: "replacement" | "watchdog" | "cancel-request" | "legacy-control";
+  source: StreamControlSource;
 }
 
 type StreamControlDelivery =

@@ -88,11 +88,10 @@ import {
 
 /**
  * Stream POSTs still in flight, per thread: resolves true when the server
- * accepted the stream. A cancel sent in this window can reach the server
- * before the run subscribed to its control channel (incognito) or before the
- * thread was marked streaming (stored threads): the server then has nothing to
- * stop, the run starts anyway and no stream-finished ever answers the cancel.
- * cancelStream waits for the POST and sends the cancel again.
+ * accepted the stream. A cancel sent in this window names the message it stops,
+ * so the server ends its run even when the run starts later and this page is
+ * gone. Its answer can still describe the moment before the run existed:
+ * cancelStream waits for the POST and asks again, to settle the button.
  */
 const streamPostsInFlight = new Map<
   string,
@@ -100,6 +99,7 @@ const streamPostsInFlight = new Map<
     accepted: Promise<boolean>;
     attempt: { requestId?: string };
     startedAt: number;
+    messageId?: string;
     abortController: AbortController;
     cancelledByUser: boolean;
     hasMultipartUpload: boolean;
@@ -195,6 +195,8 @@ export interface CancelStreamInFlightPost {
   accepted: Promise<boolean>;
   attempt: { requestId?: string };
   startedAt: number;
+  /** The message this send asks to answer. */
+  messageId?: string;
   hasMultipartUpload: boolean;
   abortController: AbortController;
   cancelledByUser: boolean;
@@ -205,7 +207,7 @@ export interface ExecuteCancelStreamParams {
   logger: EndpointLogger;
   postAtCancel: CancelStreamInFlightPost | null;
   sendCancel: (params: {
-    requestData: { threadId: string };
+    requestData: { threadId: string; messageId?: string };
     onRequestId: (id: string) => void;
     /**
      * A cancel is safe to send twice: the server answers a repeat with
@@ -469,7 +471,7 @@ export async function executeCancelStream({
   // Call server-side cancel endpoint via typesafe mutation
   try {
     const result = await sendCancel({
-      requestData: { threadId },
+      requestData: { threadId, messageId: postAtCancel?.messageId },
       // Prod 338415f6: Android cut a Stop POST 20 s after the tab hid,
       // before it left the browser; the run went on until its own end.
       retryPreRequestTransport: { idempotent: true },
@@ -554,7 +556,7 @@ export async function executeCancelStream({
   const resendStartedAt = Date.now();
   try {
     const second = await sendCancel({
-      requestData: { threadId },
+      requestData: { threadId, messageId: postAtCancel?.messageId },
       retryPreRequestTransport: { idempotent: true },
       onRequestId: (id) => {
         resend.requestId = id;
@@ -887,6 +889,7 @@ export function useAIStream(): UseAIStreamReturn {
         accepted: postStarted,
         attempt,
         startedAt: requestStartedAt,
+        messageId: requestData.userMessageId ?? undefined,
         abortController,
         cancelledByUser: false,
         hasMultipartUpload,

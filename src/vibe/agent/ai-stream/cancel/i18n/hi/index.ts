@@ -21,6 +21,11 @@ export const translations: typeof enTranslations = {
       label: "थ्रेड ID",
       description: "जिस थ्रेड की स्ट्रीम रद्द करनी है उसकी ID",
     },
+    messageId: {
+      label: "मैसेज ID",
+      description:
+        "जिस मैसेज का जवाब रोकना है, भले ही जवाब अभी शुरू न हुआ हो",
+    },
     response: {
       title: "रद्द करने का नतीजा",
       description: "रद्द करने की कार्रवाई का नतीजा",

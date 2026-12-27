@@ -291,6 +291,8 @@ export const messageMetadataSchema: z.ZodType<MessageMetadata> = z.object({
   isQueued: tolerant(z.boolean()),
   queueDelivery: tolerant(z.enum(QUEUE_DELIVERIES)),
   queuedSettings: tolerant(queuedSettingsSchema),
+  startingRunId: tolerant(z.string()),
+  startAttempts: tolerant(z.number()),
 });
 
 /**

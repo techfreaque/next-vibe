@@ -27,7 +27,7 @@ export async function releaseQueuedRows(
   return writer
     .update(chatMessages)
     .set({
-      metadata: sql`(${chatMessages.metadata} - 'isQueued' - 'queuedSettings')`,
+      metadata: sql`(${chatMessages.metadata} - 'isQueued' - 'queuedSettings' - 'startAttempts')`,
       updatedAt: now,
     })
     .where(

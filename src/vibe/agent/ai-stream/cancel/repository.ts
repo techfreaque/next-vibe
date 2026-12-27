@@ -35,6 +35,7 @@ import {
 } from "../repository/core/native-chat-lifecycle/claim";
 import { scopedTranslation as nativeLifecycleTranslation } from "../repository/core/native-chat-lifecycle/i18n";
 import { attachNativeChat } from "../repository/core/native-chat-lifecycle/recovery";
+import { stopMessage } from "../repository/core/early-stop";
 import {
   clearStreamingState,
   setStreamingStateAborting,
@@ -164,7 +165,11 @@ export class cancelRepository {
     let markAbortingMs: number | null = null;
     let initialState: ThreadStreamingState | "rowless" | null = null;
     try {
-      const { threadId } = data;
+      const { threadId, messageId } = data;
+      if (messageId) {
+        // Before the lookup: a run that is not found yet finds this (early-stop).
+        await stopMessage(user, messageId);
+      }
 
       // Look up the thread to verify ownership + read its streaming state (the
       // cross-process truth of whether a stream is live, replacing the old

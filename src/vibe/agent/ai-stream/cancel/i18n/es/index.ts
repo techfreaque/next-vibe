@@ -21,6 +21,11 @@ export const translations: typeof enTranslations = {
       label: "ID del hilo",
       description: "ID del hilo cuyo flujo para cancelar",
     },
+    messageId: {
+      label: "ID del mensaje",
+      description:
+        "El mensaje cuya respuesta quieres detener, aunque todavía no haya empezado",
+    },
     response: {
       title: "Cancelar Resultado",
       description: "Resultado de la operación de cancelación",

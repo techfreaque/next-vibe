@@ -22,6 +22,11 @@ export const translations: typeof enTranslations = {
       label: "ID percakapan",
       description: "ID percakapan yang responsnya akan dihentikan",
     },
+    messageId: {
+      label: "ID pesan",
+      description:
+        "Pesan yang jawabannya ingin dihentikan, meski jawabannya belum dimulai",
+    },
     response: {
       title: "Hasil penghentian",
       description: "Hasil operasi penghentian",

@@ -258,7 +258,16 @@ function receiptKey(requestId: string, scope: RequestReceiptScope): string {
   return `${scope === "websocket" ? "ws" : scope}:${requestId}`;
 }
 
-const localReceipts = new Map<string, { value: string; expiresAt: number }>();
+declare global {
+  var __vibeRequestReceipts:
+    Map<string, { value: string; expiresAt: number }> | undefined;
+}
+
+// The endpoints that write and read a receipt can land in different bundles.
+const localReceipts = (globalThis.__vibeRequestReceipts ??= new Map<
+  string,
+  { value: string; expiresAt: number }
+>());
 
 function putLocal(key: string, value: string, ttlMs: number): void {
   const now = Date.now();
@@ -464,6 +473,45 @@ export async function readSendAnswer(
     return await store.get(sendAnswerKey(ownerKey, userMessageId));
   } catch {
     return null;
+  }
+}
+
+/**
+ * The message whose answer its sender stopped. The run may start only after the
+ * Stop, on the other node, so it reads this once it listens for itself.
+ */
+function stoppedMessageKey(ownerKey: string, messageId: string): string {
+  return `stopped-message:${ownerKey}:${messageId}`;
+}
+
+export async function noteStoppedMessage(
+  ownerKey: string,
+  messageId: string,
+  store: RequestReceiptStore = defaultStore,
+): Promise<void> {
+  if (!REQUEST_ID_PATTERN.test(messageId) || ownerKey.length === 0) {
+    return;
+  }
+  try {
+    await store.put(
+      stoppedMessageKey(ownerKey, messageId),
+      "1",
+      RECEIPT_TTL_MS,
+    );
+  } catch {
+    // The Stop still reaches a run that listens already.
+  }
+}
+
+export async function wasMessageStopped(
+  ownerKey: string,
+  messageId: string,
+  store: RequestReceiptStore = defaultStore,
+): Promise<boolean> {
+  try {
+    return (await store.get(stoppedMessageKey(ownerKey, messageId))) !== null;
+  } catch {
+    return false;
   }
 }
 

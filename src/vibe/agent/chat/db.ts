@@ -430,6 +430,12 @@ export type MessageMetadata = {
      */
     recording?: QueuedRecording;
   };
+  /**
+   * The run that took this message from the queue and has not been accepted
+   * yet. `queuedSettings` stay until then, so a dead start can wait again.
+   */
+  startingRunId?: string;
+  startAttempts?: number;
 };
 
 /** Voice recording of a queued send, stored until the queue processor runs it. */

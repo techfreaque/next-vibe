@@ -65,6 +65,7 @@ describe("stale-run reaper", () => {
     queued: crypto.randomUUID(),
     queuedLongAgo: crypto.randomUUID(),
     beating: crypto.randomUUID(),
+    deadStart: crypto.randomUUID(),
   };
   const allIds = Object.values(ids);
   const runIdOf = (threadId: string): string => `run-${threadId}`;
@@ -223,6 +224,11 @@ describe("stale-run reaper", () => {
       updatedAt: ago(4400),
       lastMessageAt: ago(4400),
       queuedMinutesAgo: 4320,
+    });
+    await seedThread(ids.deadStart, {
+      heartbeatAt: ago(13),
+      updatedAt: ago(14),
+      lastMessageAt: ago(13),
     });
     await seedThread(ids.beating, {
       heartbeatAt: ago(40),
@@ -422,6 +428,51 @@ describe("stale-run reaper", () => {
     const errors = await interruptions(ids.queued);
     expect(errors).toHaveLength(1);
     expect(errors[0]?.parentId).toBe(assistantIdOf.get(ids.queued));
+  });
+
+  it("starts a message again whose own start died, without an interruption", async () => {
+    const threadId = ids.deadStart;
+    const [question] = await db
+      .select({ id: chatMessages.id })
+      .from(chatMessages)
+      .where(
+        and(
+          eq(chatMessages.threadId, threadId),
+          eq(chatMessages.role, ChatMessageRole.USER),
+        ),
+      );
+    // Queued behind the finished answer, taken, and the process died there.
+    const waitingId = crypto.randomUUID();
+    await db.insert(chatMessages).values({
+      id: waitingId,
+      threadId,
+      role: ChatMessageRole.USER,
+      content: "sent while it was running",
+      parentId: assistantIdOf.get(threadId) ?? question?.id,
+      authorId: admin.id,
+      metadata: { startingRunId: runIdOf(threadId), startAttempts: 1 },
+      createdAt: ago(12),
+      updatedAt: ago(12),
+    });
+    const candidate = await candidateFor(threadId);
+    expect(candidate).toBeDefined();
+    if (!candidate) {
+      return;
+    }
+    const result = await StaleRunReaperRepository.reapThread(
+      candidate,
+      cutoffs(),
+      defaultLocale,
+      logger,
+      () => Promise.resolve(true),
+    );
+    expect(result).toEqual({ outcome: "reaped", queuedStarted: true });
+    expect(await interruptions(threadId)).toEqual([]);
+    const [waiting] = await db
+      .select({ metadata: chatMessages.metadata })
+      .from(chatMessages)
+      .where(eq(chatMessages.id, waitingId));
+    expect(waiting?.metadata?.isQueued).toBe(true);
   });
 
   it("does not replay a queue abandoned long ago", async () => {

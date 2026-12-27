@@ -13,6 +13,7 @@ import {
   type ResponseType,
   success,
 } from "next-vibe/core/route/response.schema";
+import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { users } from "next-vibe/identity/user/db";
@@ -54,6 +55,7 @@ import { releaseThreadRun } from "../core/streaming-state";
 import { FileAttachmentHandler } from "../handlers/attachments";
 import type { StoredAttachment } from "./attachment-upload";
 import { releaseQueuedRows } from "./queue-release";
+import { refuseQueuedStart } from "./queued-start";
 import { resolveStoredAttachments } from "./stored-attachments";
 import { admitSend, takeNextQueued, type TurnLease } from "./turn-admission";
 
@@ -663,6 +665,8 @@ export async function processNextQueuedMessage(
     logger,
     endedRunId,
   });
+  // Never between the claim and the start: a failed read here would leave the
+  // thread held by a run nobody starts.
   await announceReleasedRows({
     released,
     threadId,
@@ -670,6 +674,11 @@ export async function processNextQueuedMessage(
     user,
     rootFolderId,
     reason: "replied-under",
+  }).catch((error: Error) => {
+    logger.error("[Queue] Released messages could not be announced", {
+      threadId,
+      error: parseError(error).message,
+    });
   });
   if (!next) {
     return false;
@@ -732,57 +741,76 @@ export async function processNextQueuedMessage(
     // and updated DB — but we still proceed since DB showed isQueued=true.
   }
 
+  const start = { messageId: queuedMessage.id, runId: next.claim.runId };
+  const queuedModel = queuedSettings?.model ?? DEFAULT_CHAT_MODEL_ID;
+  const data: AiStreamPostRequestOutput = {
+    operation: "send",
+    rootFolderId: queuedSettings?.rootFolderId ?? rootFolderId,
+    subFolderId: queuedSettings?.subFolderId ?? null,
+    threadId,
+    userMessageId: queuedMessage.id,
+    parentMessageId: resolvedParentId,
+    content: queuedMessage.content ?? "",
+    role: ChatMessageRole.USER,
+    model: queuedModel,
+    skill: queuedSettings?.skill ?? "default",
+    favoriteConfig: queuedSettings?.favoriteConfig ?? null,
+    toolConfirmations: null,
+    messageHistory: [],
+    attachments: null,
+    voiceMode: queuedSettings?.voiceMode ?? { enabled: false },
+    audioInput: { file: null },
+    timezone: queuedSettings?.timezone ?? "UTC",
+    executionContext: { mode: "local" as const },
+  };
+
   // A queued recording reaches the run as its audio input: setup transcribes
   // it with the favorite's STT model, bills it and fills the row's text.
   const recording = queuedSettings?.recording;
-  const recordingInput = recording
-    ? await readQueuedRecording({
-        recording,
-        threadId,
-        messageId: queuedMessage.id,
-        logger,
-      })
-    : null;
-  if (recording && !recordingInput) {
-    await releaseThreadRun(next.claim, user, logger);
-    return processNextQueuedMessage(
+  if (recording) {
+    const recordingInput = await readQueuedRecording({
+      recording,
       threadId,
+      messageId: queuedMessage.id,
       logger,
-      user,
-      locale,
-      aiStreamT,
-      rootFolderId,
-      subAgentDepth,
-      endedRunId,
-    );
+    }).catch((error: Error) => {
+      logger.error("[Queue] Queued recording could not be read", {
+        messageId: queuedMessage.id,
+        threadId,
+        error: parseError(error).message,
+      });
+      return null;
+    });
+    if (!recordingInput) {
+      await refuseQueuedStart({
+        start,
+        failure: fail({
+          message: aiStreamT("route.errors.streamCreationFailed"),
+          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+        }),
+        data,
+        user,
+        logger,
+      });
+      await releaseThreadRun(next.claim, user, logger);
+      return processNextQueuedMessage(
+        threadId,
+        logger,
+        user,
+        locale,
+        aiStreamT,
+        rootFolderId,
+        subAgentDepth,
+        endedRunId,
+      );
+    }
+    data.audioInput = recordingInput;
   }
 
   // Start the AI stream for this dequeued message using its saved settings
   const { AiStreamRepository } = await import("../index");
-  type AiStreamParams = Parameters<typeof AiStreamRepository.createAiStream>[0];
-  const queuedModel = queuedSettings?.model ?? DEFAULT_CHAT_MODEL_ID;
-
   const streamResult = await AiStreamRepository.createAiStream({
-    data: {
-      operation: "send",
-      rootFolderId: queuedSettings?.rootFolderId ?? rootFolderId,
-      subFolderId: queuedSettings?.subFolderId ?? null,
-      threadId,
-      userMessageId: queuedMessage.id,
-      parentMessageId: resolvedParentId,
-      content: queuedMessage.content ?? "",
-      role: ChatMessageRole.USER,
-      model: queuedModel,
-      skill: queuedSettings?.skill ?? "default",
-      favoriteConfig: queuedSettings?.favoriteConfig ?? null,
-      toolConfirmations: null,
-      messageHistory: [],
-      attachments: null,
-      voiceMode: queuedSettings?.voiceMode ?? { enabled: false },
-      audioInput: recordingInput ?? { file: null },
-      timezone: queuedSettings?.timezone ?? "UTC",
-      executionContext: { mode: "local" as const },
-    } satisfies AiStreamParams["data"],
+    data,
     locale,
     logger,
     user,
@@ -793,36 +821,30 @@ export async function processNextQueuedMessage(
     // the auto-queue branch) - never strand an accepted message here.
     skipUncensoredConsentGate: true,
     turnClaim: next.claim,
+    queuedStart: start,
   });
 
   if (!streamResult.success) {
-    // 4xx (e.g. 402 out of credits) was already reported by the stream's
-    // "Setup failed" and shown to the user as its error event; only server
-    // failures are errors of the queue itself.
-    const errorCode = streamResult.errorType?.errorCode ?? 500;
-    // A signed-in user's queued message refused for credits: setup logged
-    // the refusal with its amounts and emitSetupError delivered it to the
-    // thread (no request, so the composer never saw it). The message stays
-    // as a plain user message the next send continues. Prod 2026-12-08
-    // (BINGPh): balance 2.1 < 2.3 after 46 s queued. Guests get no thread
-    // event from emitSetupError, so their refusal keeps the warn.
-    const creditRefusalShown =
-      errorCode === ErrorResponseTypes.PAYMENT_REQUIRED.errorCode &&
-      !user.isPublic;
-    const logFn = creditRefusalShown
-      ? logger.info.bind(logger)
-      : errorCode >= 500
-        ? logger.error.bind(logger)
-        : logger.warn.bind(logger);
+    // The chat shows the reason below the message (queued-start). Setup logged
+    // a refusal with its amounts; only server failures are errors of the queue.
+    const { errorCode, errorKey } = streamResult.errorType;
+    const isCreditRefusal =
+      errorCode === ErrorResponseTypes.PAYMENT_REQUIRED.errorCode;
+    const logFn =
+      isCreditRefusal || streamResult.expected
+        ? logger.info.bind(logger)
+        : errorCode >= 500
+          ? logger.error.bind(logger)
+          : logger.warn.bind(logger);
     logFn(
-      creditRefusalShown
+      isCreditRefusal
         ? OperationalOutcome.QUEUED_MESSAGE_CREDIT_REFUSED
         : "[Queue] Failed to start stream for queued message",
       {
         messageId: queuedMessage.id,
         error: streamResult.message,
         errorCode,
-        errorKey: streamResult.errorType.errorKey,
+        errorKey,
         streamFailureEvidence: {
           threadId,
           model: queuedModel,

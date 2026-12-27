@@ -23,6 +23,11 @@
  * in the DB through the throttled writes); append a STREAM_INTERRUPTED message
  * after the last message (shown as "stopped" with a retry); clear the state
  * owner-guarded; emit to every view; start the oldest queued message.
+ *
+ * Two kinds of messages get no answer to interrupt and start again instead: one
+ * whose own start died before its run was accepted (queued-start), and one that
+ * waits in a thread no run holds, because the process died or shut down between
+ * the end of the previous turn and the next start.
  */
 
 import "server-only";
@@ -69,6 +74,7 @@ import {
   recoverNativeChatsAtBoot,
 } from "../repository/core/native-chat-lifecycle/recovery";
 import { clearStreamingState } from "../repository/core/stream";
+import { requeueDeadStart } from "../repository/intake/queued-start";
 import { scopedTranslation as aiStreamScopedTranslation } from "../stream/i18n";
 import {
   STALE_RUN_QUEUED_MAX_AGE_MS,
@@ -188,6 +194,15 @@ export class StaleRunReaperRepository {
             failed++;
           }
         }
+      }
+
+      if (!data.dryRun) {
+        queuedStarted += await StaleRunReaperRepository.startStranded(
+          data.batchSize,
+          locale,
+          logger,
+          processQueued,
+        );
       }
 
       // Remote calls parked for a result that can no longer arrive (peer
@@ -351,6 +366,75 @@ export class StaleRunReaperRepository {
     return fresh !== undefined;
   }
 
+  /** Start messages that wait in a thread no run holds. */
+  private static async startStranded(
+    limit: number,
+    locale: CountryLanguage,
+    logger: EndpointLogger,
+    processQueued: ProcessQueuedFn,
+  ): Promise<number> {
+    const threads = await db
+      .selectDistinct({
+        id: chatThreads.id,
+        streamingState: chatThreads.streamingState,
+        streamingRunId: chatThreads.streamingRunId,
+        loopInstanceId: chatThreads.loopInstanceId,
+        userId: chatThreads.userId,
+        leadId: chatThreads.leadId,
+        rootFolderId: chatThreads.rootFolderId,
+      })
+      .from(chatMessages)
+      .innerJoin(chatThreads, eq(chatThreads.id, chatMessages.threadId))
+      .where(
+        and(
+          gt(
+            chatMessages.createdAt,
+            new Date(Date.now() - STALE_RUN_QUEUED_MAX_AGE_MS),
+          ),
+          eq(chatMessages.role, ChatMessageRole.USER),
+          sql`${chatMessages.metadata}->>'isQueued' = 'true'`,
+          eq(chatThreads.streamingState, ThreadStreamingState.IDLE),
+          isNull(chatThreads.loopInstanceId),
+        ),
+      )
+      .limit(limit);
+    let started = 0;
+    for (const thread of threads) {
+      const identity = await StaleRunReaperRepository.resolveThreadUser(
+        thread,
+        locale,
+        logger,
+      );
+      if (!identity?.canRun) {
+        continue;
+      }
+      const isStarted = await processQueued({
+        threadId: thread.id,
+        rootFolderId: thread.rootFolderId,
+        user: identity.user,
+        locale: identity.locale,
+        logger,
+      }).catch((error: Error) => {
+        logger.error("[StaleRuns] Failed to start stranded message", {
+          threadId: thread.id,
+          error: parseError(error).message,
+        });
+        return false;
+      });
+      if (isStarted) {
+        started++;
+      }
+    }
+    if (threads.length > 0) {
+      logger.warn("[StaleRuns] Messages waited in threads without a run", {
+        threads: threads.length,
+        started,
+        threadIds: threads.map(({ id }) => id).join(","),
+      });
+    }
+    return started;
+  }
+
   /** Resolve who the thread's events and queued turn run as. */
   private static async resolveThreadUser(
     candidate: StaleRunCandidate,
@@ -471,6 +555,9 @@ export class StaleRunReaperRepository {
         return { outcome: "reaped", queuedStarted: false };
       }
       const { user } = identity;
+      const requeuedId = candidate.streamingRunId
+        ? await requeueDeadStart(threadId, candidate.streamingRunId)
+        : null;
 
       // 2. Partial answer: content is already persisted by the throttled
       //    writes; only the live-streaming flags are left over.
@@ -505,7 +592,7 @@ export class StaleRunReaperRepository {
         .orderBy(desc(chatMessages.createdAt))
         .limit(1);
       let interruptionRow: ReturnType<typeof buildSseMessageRow> | null = null;
-      if (leaf && leaf.role !== ChatMessageRole.ERROR) {
+      if (!requeuedId && leaf && leaf.role !== ChatMessageRole.ERROR) {
         const { t } = scopedTranslation.scopedT(identity.locale);
         const content = t("interrupted.content");
         const messageId = crypto.randomUUID();
@@ -571,6 +658,7 @@ export class StaleRunReaperRepository {
         loopInstanceId: candidate.loopInstanceId,
         finalState: cleared.state,
         interrupted: interruptionRow !== null,
+        startRequeued: requeuedId !== null,
         streamFailureEvidence: {
           lastThreadUpdateAt: candidate.updatedAt?.toISOString() ?? null,
           lastHeartbeatAt:

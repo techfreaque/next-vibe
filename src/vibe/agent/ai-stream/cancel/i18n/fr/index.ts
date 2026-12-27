@@ -21,6 +21,11 @@ export const translations: typeof enTranslations = {
       label: "ID du fil",
       description: "ID du fil dont le flux doit être annulé",
     },
+    messageId: {
+      label: "ID du message",
+      description:
+        "Le message dont la réponse doit s'arrêter, même si elle n'a pas encore commencé",
+    },
     response: {
       title: "Résultat de l'annulation",
       description: "Résultat de l'opération d'annulation",

@@ -19,6 +19,11 @@ export const translations = {
       label: "Thread ID",
       description: "ID of the thread whose stream to cancel",
     },
+    messageId: {
+      label: "Message ID",
+      description:
+        "The message whose answer to stop, also when that answer has not started yet",
+    },
     response: {
       title: "Cancel Result",
       description: "Result of the cancel operation",

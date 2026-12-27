@@ -188,7 +188,12 @@ import { InitialEventsHandler } from "./handlers/initial-events-handler";
 import { StreamStartHandler } from "./handlers/stream-start-handler";
 import { isDuplicateIncognitoSend } from "./intake/incognito-send-claim";
 import { runAutoQueueBranch } from "./intake/queue";
-import { shouldDrainQueueAfterTurn } from "./intake/queue-action";
+import { queueAfterTurn } from "./intake/queue-action";
+import {
+  endQueuedStart,
+  type QueuedStart,
+  refuseQueuedStart,
+} from "./intake/queued-start";
 import {
   type AcceptedTurn,
   admitReplacing,
@@ -235,6 +240,8 @@ export interface CreateAiStreamParams {
   backgroundOccurrence?: { attemptId: string; messageId: string };
   /** The queue took this stored message together with the thread's claim. */
   turnClaim?: ThreadRunClaim;
+  /** The run answers a message taken from the queue, under `turnClaim`. */
+  queuedStart?: QueuedStart;
   /**
    * Nothing can refuse this turn any more and its run has the thread. A caller
    * that does not wait for the answer returns now; the run goes on, here or on
@@ -1137,6 +1144,7 @@ export class AiStreamRepository {
             user: params.user,
             logger: params.logger,
             requestHeaders: params.request?.headers,
+            acceptedTip: data.userMessageId ?? undefined,
           });
         }
         return failure;
@@ -1153,20 +1161,54 @@ export class AiStreamRepository {
     | ResponseType<HeadlessAiStreamResult>
   > {
     const lease: TurnLease = { claim: params.turnClaim };
+    const { queuedStart, onAccepted } = params;
+    let isAccepted = false;
+    const run: typeof params = {
+      ...params,
+      onAccepted: (turn) => {
+        isAccepted = true;
+        if (queuedStart) {
+          trackPendingDbWork(endQueuedStart(queuedStart));
+        }
+        onAccepted?.(turn);
+      },
+    };
+    // Stands until the run returns: a throw is answered like a refusal.
+    let failure: ErrorResponseType | undefined = fail({
+      message: params.t("route.errors.streamCreationFailed"),
+      errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+    });
+    const refuseStart = async (reason: ErrorResponseType): Promise<void> => {
+      if (queuedStart && !isAccepted) {
+        await refuseQueuedStart({
+          start: queuedStart,
+          failure: reason,
+          data: params.data,
+          user: params.user,
+          logger: params.logger,
+        });
+      }
+    };
     try {
       const usageChannel =
         currentCreditUsageChannel() ??
         (params.cronTaskId
           ? { channel: CreditUsageChannel.TASK, taskId: params.cronTaskId }
           : undefined);
-      return await runWithChatCreditUsage(
+      const result = await runWithChatCreditUsage(
         params.creditUsageRootFolderId ?? params.data.rootFolderId,
         params.data.threadId,
         params.user.leadId,
         usageChannel,
-        () => AiStreamRepository.runAiStreamWithSetup(params, lease),
+        () => AiStreamRepository.runAiStreamWithSetup(run, lease),
       );
+      failure = result.success ? undefined : result;
+      return result;
     } finally {
+      // Before the thread is released: the next message continues below the card.
+      if (failure) {
+        await refuseStart(failure);
+      }
       if (lease.claim && !lease.handedOff) {
         const { logger, user, locale, t, subAgentDepth } = params;
         const claim = lease.claim;
@@ -1195,7 +1237,8 @@ export class AiStreamRepository {
     }
   }
 
-  private static async runAiStreamWithSetup(
+  /** Open for the queued-start tests, which replace it. */
+  static async runAiStreamWithSetup(
     {
       data,
       locale,
@@ -1243,6 +1286,7 @@ export class AiStreamRepository {
       enclosingCall,
       skipUncensoredConsentGate,
       onAccepted,
+      queuedStart,
       backgroundOccurrence,
     }: CreateAiStreamParams & {
       awaitResult?: boolean;
@@ -1799,6 +1843,7 @@ export class AiStreamRepository {
       childFolder: effectiveHeadlessIntake?.childFolder,
       allowGuestBackgroundCreation,
       claimedRunId: lease.claim?.runId ?? drainRevivalRunId,
+      isQueuedStart: queuedStart !== undefined,
       replacedRunId: lease.claim?.replacedRunId,
       subAgentDepth,
       isRevival,
@@ -1960,8 +2005,10 @@ export class AiStreamRepository {
       // credit card in this thread and in every other open tab.
       // A refused continuation of a parked turn ends a reply the person is
       // reading: revival stores its card (storeRefusedContinuation).
+      // A queued start stores its own card, whatever refused it (queued-start).
       if (
         !setupResult.expected &&
+        !queuedStart &&
         !(drainRevivalRunId && isCreditRefusal) &&
         (!isPersonTurn ||
           !request ||
@@ -3629,15 +3676,16 @@ export class AiStreamRepository {
           });
         }
 
-        // On abort/cancel: clear the in-memory queue so orphaned QueueRegistry
-        // entries don't leak, and release the queued rows as plain user
-        // messages. A stopped turn starts nothing: left queued, the next turn
-        // that ended naturally (minutes later, on whatever branch was live)
-        // started an AI turn for each of them, answering messages nobody had
-        // just sent (prod 2026-12-06). Released, they stay in the thread and
-        // the user's next send continues from them. A newer stream that
-        // superseded this claim owns the queue and is left alone.
-        if (wasAborted && !clearResult.superseded) {
+        // The messages that waited behind this turn (rules: queue-action).
+        const queued = queueAfterTurn({
+          handedOff: Boolean(handoffAt),
+          superseded: clearResult.superseded === true,
+          abort:
+            streamAbortController.signal.reason instanceof Error
+              ? streamAbortController.signal.reason
+              : null,
+        });
+        if (queued === "release") {
           QueueRegistry.clear(threadResultThreadId);
           const { releaseQueuedMessages } = await import("./intake/queue");
           await releaseQueuedMessages({
@@ -3652,21 +3700,7 @@ export class AiStreamRepository {
               threadId: threadResultThreadId,
             });
           });
-        }
-
-        // Queue processing: if the stream completed naturally, start the next
-        // queued message. An injection mid-stream never skips this: it clears
-        // the injected row's isQueued first, so the DB holds exactly the sends
-        // nobody read yet (T-224: a send queued after an injection stayed
-        // greyed out and unanswered). A newer stream that superseded this
-        // claim owns the queue.
-        if (
-          shouldDrainQueueAfterTurn({
-            handedOff: Boolean(handoffAt),
-            aborted: wasAborted,
-            superseded: clearResult.superseded === true,
-          })
-        ) {
+        } else if (queued === "start-next") {
           setPhase("queued-message");
           const { processNextQueuedMessage } = await import("./intake/queue");
           await processNextQueuedMessage(

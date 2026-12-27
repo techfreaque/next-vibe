@@ -123,6 +123,7 @@ import {
 } from "../core/output-cost-cap";
 import { registerOwnedRun } from "../core/run-heartbeat";
 import { AbortControllerSetup, clearStreamingState } from "../core/stream";
+import { stoppedBeforeListening } from "../core/early-stop";
 import { StreamControl } from "../core/stream-control";
 import {
   clearSettledBackgroundHeartbeat,
@@ -634,6 +635,8 @@ interface AiStreamSetupParams {
   /** Carries the claim a thread created here was inserted with. */
   onThreadEnsured?: (claim?: ThreadRunClaim) => void;
   onAccepted?: (turn: AcceptedTurn) => void;
+  /** The message was stored long before this run: a refusal leaves it there. */
+  isQueuedStart?: boolean;
   timing: TurnTiming;
 }
 
@@ -937,11 +940,25 @@ async function prepareAiStream(
         logger,
       );
     }
+    const stopped = await stoppedBeforeListening({
+      user,
+      messageId: data.userMessageId,
+      claim: isIncognito ? undefined : { threadId, runId: streamRunId },
+    });
+    if (stopped) {
+      logger.info("[Cancel] Run was stopped before it listened", {
+        threadId,
+        runId: streamRunId,
+        source: stopped,
+      });
+      streamAbortController.abort(controlAbort(stopped));
+    }
   };
 
   if (params.claimedRunId) {
     // Admission has already written the owner token. Never write another token
-    // here, even if a cancellation or a reaper won before setup was reached.
+    // here, even if a newer run or a reaper won before setup was reached. A
+    // stopped run goes on and ends like any stopped one, with its message kept.
     const [ownsMain] = await db
       .select({ id: chatThreads.id })
       .from(chatThreads)
@@ -949,7 +966,6 @@ async function prepareAiStream(
         and(
           eq(chatThreads.id, data.threadId),
           eq(chatThreads.streamingRunId, params.claimedRunId),
-          eq(chatThreads.streamingState, ThreadStreamingState.STREAMING),
         ),
       );
     if (!ownsMain || streamAbortController.signal.aborted) {
@@ -1860,6 +1876,7 @@ async function prepareAiStream(
           });
       } else if (
         !hasToolConfirmations &&
+        !params.isQueuedStart &&
         userMessageResult.data.userMessageId
       ) {
         const refusedMessageId = userMessageResult.data.userMessageId;

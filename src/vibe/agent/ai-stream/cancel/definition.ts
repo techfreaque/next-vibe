@@ -100,6 +100,13 @@ const { POST } = createEndpoint({
         description: "post.threadId.description",
         schema: z.string().uuid(),
       }),
+      messageId: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "post.messageId.label",
+        description: "post.messageId.description",
+        schema: z.string().uuid().optional(),
+      }),
 
       // === RESPONSE ===
       cancelled: responseField(scopedTranslation, {

@@ -21,6 +21,11 @@ export const translations: typeof enTranslations = {
       label: "ID vlákna",
       description: "ID vlákna, v ktorom sa má odpoveď zastaviť",
     },
+    messageId: {
+      label: "ID správy",
+      description:
+        "Správa, ktorej odpoveď sa má zastaviť, aj keď sa ešte nezačala",
+    },
     response: {
       title: "Výsledok zastavenia",
       description: "Výsledok zastavenia odpovede",

@@ -21,6 +21,11 @@ export const translations: typeof enTranslations = {
       label: "File ID",
       description: "ID del filo il cui flusso per annullare",
     },
+    messageId: {
+      label: "ID messaggio",
+      description:
+        "Il messaggio di cui fermare la risposta, anche se non è ancora iniziata",
+    },
     response: {
       title: "Annullare il risultato",
       description: "Risultato dell'operazione di cancellazione",
