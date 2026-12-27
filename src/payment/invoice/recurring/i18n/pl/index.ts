@@ -7,10 +7,14 @@ export const translations: typeof enTranslations = {
     settings: "ustawienia",
   },
   settings: {
-    title: "Ustawienia płatności firmy",
-    description:
-      "Ustaw IBAN/BIC drukowany na fakturach PDF i w kodach QR, włącz linki do płatności online na fakturach i faktury cykliczne.",
-    saveTitle: "Zapisz ustawienia płatności",
+    stripeAccountLabelHint: "Notatka dla Ciebie. Klienci jej nie widzą.",
+    invalidBic: "BIC {{value}} jest nieprawidłowy. Ma 8 albo 11 znaków.",
+    invalidIban: "IBAN {{value}} jest nieprawidłowy. Porównaj go z wyciągiem bankowym.",
+    noBankHint: "Klienci nie wiedzą, dokąd zrobić przelew. Dodaj właściciela rachunku i IBAN.",
+    noBankTitle: "Na fakturach nie ma numeru konta",
+    title: "Ustawienia płatności",
+    description: "Jak płacą klienci: przelewem, online albo na podstawie faktur cyklicznych.",
+    saveTitle: "Edytuj ustawienia płatności",
     saveSuccess: "Ustawienia płatności zapisane",
     loadSuccess: "Ustawienia płatności wczytane",
     bankSection: "Dane rachunku bankowego",
@@ -25,9 +29,8 @@ export const translations: typeof enTranslations = {
     onlinePaymentProvider: "Płatności kartą obsługuje",
     onlinePaymentsPaused:
       "Linki do płatności online są teraz wyłączone: żaden operator kart nie obsługuje płatności za faktury. Klienci płacą przelewem na konto powyżej.",
-    recurringSection: "Automatyzacja faktur cyklicznych",
-    recurringInvoicesEnabled:
-      "Włącz automatyczne wystawianie faktur cyklicznych dla tej firmy",
+    recurringSection: "Faktury cykliczne",
+    recurringInvoicesEnabled: "Wystawiaj faktury cykliczne automatycznie w ustalonym dniu",
     saveAction: "Zapisz ustawienia",
     editAction: "Edytuj ustawienia",
     notConfigured: "Nie skonfigurowano",

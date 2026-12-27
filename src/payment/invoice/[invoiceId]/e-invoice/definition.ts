@@ -140,6 +140,19 @@ const { GET } = createEndpoint({
         hidden: true,
         schema: z.string(),
       }),
+      records: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "response.missingFields" as const,
+        hidden: true,
+        schema: z
+          .object({
+            companyId: z.uuid().nullable(),
+            partnerId: z.uuid().nullable(),
+            /** The parties were fixed when the invoice was issued. */
+            frozen: z.boolean(),
+          })
+          .optional(),
+      }),
       training: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "sandbox.run",

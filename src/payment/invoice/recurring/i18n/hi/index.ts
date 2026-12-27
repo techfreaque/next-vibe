@@ -7,10 +7,14 @@ export const translations: typeof enTranslations = {
     settings: "सेटिंग्स",
   },
   settings: {
-    title: "कंपनी की पेमेंट सेटिंग्स",
-    description:
-      "इनवॉइस PDF और QR कोड पर छपने वाला IBAN/BIC सेट करें, जारी इनवॉइस पर ऑनलाइन पेमेंट लिंक और रिकरिंग इनवॉइस चालू करें।",
-    saveTitle: "पेमेंट सेटिंग्स सेव करें",
+    stripeAccountLabelHint: "आपके लिए एक नोट। ग्राहकों को यह नहीं दिखता।",
+    invalidBic: "BIC {{value}} सही नहीं है। इसमें 8 या 11 अक्षर होते हैं।",
+    invalidIban: "IBAN {{value}} सही नहीं है। इसे अपने बैंक स्टेटमेंट से मिलाएँ।",
+    noBankHint: "ग्राहक नहीं देख पाते कि पैसा कहाँ भेजना है। खाताधारक और IBAN जोड़ें।",
+    noBankTitle: "आपके इनवॉइस पर कोई बैंक खाता नहीं दिखता",
+    title: "पेमेंट सेटिंग्स",
+    description: "आपके ग्राहक कैसे भुगतान करते हैं: बैंक ट्रांसफ़र, ऑनलाइन या आवर्ती इनवॉइस से।",
+    saveTitle: "पेमेंट सेटिंग्स बदलें",
     saveSuccess: "पेमेंट सेटिंग्स सेव हुईं",
     loadSuccess: "पेमेंट सेटिंग्स लोड हुईं",
     bankSection: "बैंक ट्रांसफ़र का ब्योरा",
@@ -25,9 +29,8 @@ export const translations: typeof enTranslations = {
     onlinePaymentProvider: "कार्ड पेमेंट इसके ज़रिए",
     onlinePaymentsPaused:
       "ऑनलाइन पेमेंट लिंक अभी बंद हैं: इनवॉइस पेमेंट के लिए कोई कार्ड प्रोवाइडर चालू नहीं है। ग्राहक ऊपर दिए खाते में बैंक ट्रांसफर से भुगतान करें।",
-    recurringSection: "आवर्ती इनवॉइस ऑटोमेशन",
-    recurringInvoicesEnabled:
-      "इस कंपनी के लिए शेड्यूल्ड आवर्ती इनवॉइस का ऑटो-इश्यू चालू करें",
+    recurringSection: "आवर्ती इनवॉइस",
+    recurringInvoicesEnabled: "आवर्ती इनवॉइस तय तारीख पर अपने-आप जारी करें",
     saveAction: "सेटिंग्स सेव करें",
     editAction: "सेटिंग्स बदलें",
     notConfigured: "सेट नहीं है",

@@ -105,6 +105,11 @@ const settingsShape = {
     label: "settings.stripeClearingAccountId" as const,
     schema: z.uuid().nullable(),
   }),
+  stripeClearingAccountName: responseField(scopedTranslation, {
+    type: WidgetType.TEXT,
+    label: "settings.stripeClearingAccountId" as const,
+    schema: z.string().nullable().optional(),
+  }),
   autoBookStripePayments: responseField(scopedTranslation, {
     type: WidgetType.TEXT,
     label: "settings.autoBookStripePayments" as const,
@@ -255,6 +260,7 @@ const { POST } = createEndpoint({
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXT,
         label: "settings.stripeAccountLabel" as const,
+        description: "settings.stripeAccountLabelHint" as const,
         schema: z.string().max(120).nullable().optional(),
       }),
       stripeClearingAccountId: requestField(scopedTranslation, {

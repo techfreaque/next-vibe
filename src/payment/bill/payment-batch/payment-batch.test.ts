@@ -26,6 +26,7 @@ import {
   formatCentsDecimal,
   isValidBic,
   isValidIban,
+  usesIban,
   normalizeIban,
   sanitizeSepaText,
   SEPA_PAIN_001_NAMESPACE,
@@ -366,6 +367,10 @@ describe("SEPA pain.001.001.03 & IBAN Mod-97 pure unit tests", () => {
     expect(isValidIban("de89 3704 0044 0532 0130 00")).toBe(true);
     expect(isValidIban(CREDITOR_IBAN_SK)).toBe(true);
     expect(isValidIban(CREDITOR_IBAN_AT)).toBe(true);
+    // Companies outside the IBAN area keep their plain account number.
+    expect(usesIban("DE")).toBe(true);
+    expect(usesIban("IN")).toBe(false);
+    expect(usesIban(null)).toBe(false);
     expect(isValidIban(CREDITOR_IBAN_NL)).toBe(true);
     expect(normalizeIban(" sk31 1200 0000 1987 4263 7541 ")).toBe(
       CREDITOR_IBAN_SK,

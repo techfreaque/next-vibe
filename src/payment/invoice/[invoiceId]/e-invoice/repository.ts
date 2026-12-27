@@ -348,6 +348,11 @@ export class InvoiceEInvoiceRepository {
         fileName: `${isCreditNote ? "credit-note" : "invoice"}-${safeNumber}.xml`,
         ready: missing.length === 0,
         missingFields: missing,
+        records: {
+          companyId: access.canManage ? invoice.companyId : null,
+          partnerId: access.canManage ? invoice.partnerId : null,
+          frozen: Boolean(snapshot),
+        },
         xml,
         training,
         canRunSandbox: Boolean(invoice.companyId && access.canManage),

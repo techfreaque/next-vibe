@@ -163,6 +163,13 @@ export function CompanyPaymentSettingsGetWidget(): JSX.Element {
         <LoadingBlock />
       ) : (
         <Div className="flex flex-col gap-4">
+          {!matchedData.bankIban && (
+            <ResultBanner
+              variant="warning"
+              title={t("settings.noBankTitle")}
+              message={t("settings.noBankHint")}
+            />
+          )}
           <SectionGroup title={t("settings.bankSection")}>
             <DetailGrid columns={3}>
               <DetailField
@@ -213,6 +220,10 @@ export function CompanyPaymentSettingsGetWidget(): JSX.Element {
               <DetailField
                 label={t("settings.stripeAccountLabel")}
                 value={matchedData.stripeAccountLabel || notConfigured}
+              />
+              <DetailField
+                label={t("settings.stripeClearingAccountId")}
+                value={matchedData.stripeClearingAccountName || notConfigured}
               />
               <DetailField
                 label={t("settings.autoBookStripePayments")}
@@ -395,9 +406,6 @@ export function CompanyPaymentSettingsWidget({
         ) : null
       }
     >
-      {data?.saved && (
-        <ResultBanner variant="success" title={t("settings.saveSuccess")} />
-      )}
       {!toolCompanyId && (
         <AdminFormSection title={t("fields.companyId")}>
           <EntityPickerFieldWidget
@@ -469,6 +477,9 @@ export function CompanyPaymentSettingsWidget({
             />
           </AdminFormSection>
         </>
+      )}
+      {data?.saved && (
+        <ResultBanner variant="success" title={t("settings.saveSuccess")} />
       )}
     </AdminForm>
   );

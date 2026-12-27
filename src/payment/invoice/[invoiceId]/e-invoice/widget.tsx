@@ -45,6 +45,120 @@ import { DocumentTextExportButton } from "@/finance/document-text-export";
 import definition from "./definition";
 import { SandboxStatus } from "./enum";
 
+type EInvoice = NonNullable<
+  ReturnType<typeof useWidgetValue<typeof definition.GET>>
+>;
+type MissingField = EInvoice["missingFields"][number];
+
+const COMPANY_FIELDS: ReadonlySet<MissingField["field"]> = new Set([
+  "BT-27",
+  "BT-31",
+  "BT-34",
+  "BT-35",
+  "BT-37",
+  "BT-38",
+  "BT-40",
+  "BT-42",
+  "BT-43",
+] as const);
+const CUSTOMER_FIELDS: ReadonlySet<MissingField["field"]> = new Set([
+  "BT-44",
+  "BT-48",
+  "BT-49",
+  "BT-50",
+  "BT-52",
+  "BT-53",
+  "BT-55",
+] as const);
+
+/** What is missing, by the record it belongs to, with the way to that record. */
+function MissingDetails({
+  fields,
+  records,
+  interactive,
+}: {
+  fields: MissingField[];
+  records: EInvoice["records"];
+  interactive: boolean;
+}): JSX.Element {
+  const t = useWidgetTranslation<typeof definition.GET>();
+  const { push } = useWidgetNavigation();
+  const companyId = records?.companyId;
+  const partnerId = records?.partnerId;
+  const groups = [
+    {
+      key: "company",
+      title: t("widget.groupCompany"),
+      rows: fields.filter(({ field }) => COMPANY_FIELDS.has(field)),
+      action: t("widget.editCompany"),
+      open: companyId
+        ? (): void => {
+            void import("@/companies/[companyId]/update/definition").then(
+              ({ default: routes }) => {
+                push(routes.PATCH, { urlPathParams: { companyId } });
+                return undefined;
+              },
+            );
+          }
+        : undefined,
+    },
+    {
+      key: "customer",
+      title: t("widget.groupCustomer"),
+      rows: fields.filter(({ field }) => CUSTOMER_FIELDS.has(field)),
+      action: t("widget.editCustomer"),
+      open: partnerId
+        ? (): void => {
+            void import("@/contacts/partner/[partnerId]/update/definition").then(
+              ({ default: routes }) => {
+                push(routes.PATCH, { urlPathParams: { partnerId } });
+                return undefined;
+              },
+            );
+          }
+        : undefined,
+    },
+    {
+      key: "invoice",
+      title: t("widget.groupInvoice"),
+      rows: fields.filter(
+        ({ field }) => !COMPANY_FIELDS.has(field) && !CUSTOMER_FIELDS.has(field),
+      ),
+      action: "",
+      open: undefined,
+    },
+  ].filter(({ rows }) => rows.length > 0);
+  return (
+    <Div className="flex w-full flex-col gap-3">
+      {groups.map(({ key, title, rows, action, open }) => (
+        <Div
+          key={key}
+          className="flex flex-wrap items-start justify-between gap-2"
+        >
+          <Div className="flex min-w-0 flex-col gap-1">
+            <Span className="text-sm font-semibold text-foreground">
+              {title}
+            </Span>
+            <Ul className="flex flex-col gap-1 text-sm text-foreground">
+              {rows.map((missing) => (
+                <Li key={missing.field}>
+                  {missing.label}
+                  <Span className="text-xs text-muted-foreground">{` (${missing.field})`}</Span>
+                </Li>
+              ))}
+            </Ul>
+          </Div>
+          {interactive && open && (
+            <Button type="button" variant="outline" size="sm" onClick={open}>
+              {action}
+            </Button>
+          )}
+        </Div>
+      ))}
+    </Div>
+  );
+}
+
 export function InvoiceEInvoiceWidget({
   field,
 }: {
@@ -146,6 +260,12 @@ export function InvoiceEInvoiceWidget({
     );
   }
 
+  // The first list already names what every e-invoice needs.
+  const listed = new Set(data?.missingFields.map((missing) => missing.field));
+  const onlyXrechnung = (data?.xrechnung?.missingFields ?? []).filter(
+    (missing) => !listed.has(missing.field),
+  );
+
   const backButton = canGoBack ? (
     <Button
       type="button"
@@ -211,15 +331,18 @@ export function InvoiceEInvoiceWidget({
       {data.ready ? (
         <ResultBanner variant="success" title={t("widget.ready")} />
       ) : (
-        <ResultBanner variant="warning" title={t("widget.missing")}>
-          <Ul className="flex flex-col gap-1 text-sm">
-            {data.missingFields.map((missing) => (
-              <Li key={missing.field}>
-                {missing.label}
-                <Span className="text-xs text-muted-foreground">{` (${missing.field})`}</Span>
-              </Li>
-            ))}
-          </Ul>
+        <ResultBanner
+          variant="warning"
+          title={t(
+            data.records?.frozen ? "widget.missingFrozen" : "widget.missing",
+          )}
+          message={data.records?.frozen ? t("widget.frozenHint") : undefined}
+        >
+          <MissingDetails
+            fields={data.missingFields}
+            records={data.records}
+            interactive={interactive}
+          />
         </ResultBanner>
       )}
       <Collapsible>
@@ -257,16 +380,15 @@ export function InvoiceEInvoiceWidget({
           )}
           {canDownload &&
             (data.xrechnung.missingFields.length > 0 ? (
-              <ResultBanner variant="warning" title={t("widget.xrechnung")}>
-                <Ul className="flex flex-col gap-1 text-sm">
-                  {data.xrechnung.missingFields.map((missing) => (
-                    <Li key={missing.field}>
-                      {missing.label}
-                      <Span className="text-xs text-muted-foreground">{` (${missing.field})`}</Span>
-                    </Li>
-                  ))}
-                </Ul>
-              </ResultBanner>
+              onlyXrechnung.length > 0 && (
+                <ResultBanner variant="info" title={t("widget.xrechnungMore")}>
+                  <MissingDetails
+                    fields={onlyXrechnung}
+                    records={data.records}
+                    interactive={interactive}
+                  />
+                </ResultBanner>
+              )
             ) : (
               <DocumentTextExportButton
                 filename={data.xrechnung.fileName}

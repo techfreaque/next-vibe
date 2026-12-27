@@ -7,10 +7,14 @@ export const translations: typeof enTranslations = {
     settings: "configuracion",
   },
   settings: {
-    title: "Configuración de pagos de la empresa",
-    description:
-      "Configura el IBAN/BIC que aparece en los PDF y códigos QR de tus facturas, activa los enlaces de pago online y las facturas recurrentes.",
-    saveTitle: "Guardar configuración de pagos",
+    stripeAccountLabelHint: "Una nota para usted. Los clientes no la ven.",
+    invalidBic: "El BIC {{value}} no es correcto. Tiene 8 u 11 caracteres.",
+    invalidIban: "El IBAN {{value}} no es correcto. Compárelo con su extracto bancario.",
+    noBankHint: "Los clientes no ven a dónde transferir el dinero. Añada el titular y el IBAN.",
+    noBankTitle: "Sus facturas no muestran ninguna cuenta bancaria",
+    title: "Ajustes de cobro",
+    description: "Cómo le pagan sus clientes: por transferencia, en línea o con facturas recurrentes.",
+    saveTitle: "Editar ajustes de cobro",
     saveSuccess: "Configuración guardada",
     loadSuccess: "Configuración cargada",
     bankSection: "Datos bancarios",
@@ -25,9 +29,8 @@ export const translations: typeof enTranslations = {
     onlinePaymentProvider: "Los pagos con tarjeta van por",
     onlinePaymentsPaused:
       "Los enlaces de pago online están desactivados: ahora mismo no hay ningún proveedor de tarjetas para cobrar facturas. Tus clientes pagan por transferencia a la cuenta de arriba.",
-    recurringSection: "Automatización de facturas recurrentes",
-    recurringInvoicesEnabled:
-      "Activar emisión automática de facturas recurrentes para esta empresa",
+    recurringSection: "Facturas recurrentes",
+    recurringInvoicesEnabled: "Emitir las facturas recurrentes automáticamente en su fecha",
     saveAction: "Guardar configuración",
     editAction: "Editar ajustes",
     notConfigured: "Sin configurar",

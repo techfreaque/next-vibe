@@ -5,10 +5,14 @@ export const translations = {
     settings: "settings",
   },
   settings: {
-    title: "Company payment settings",
-    description:
-      "Set the IBAN/BIC printed on invoice PDFs and QR codes, turn on pay-online links for issued invoices, and switch on recurring invoices.",
-    saveTitle: "Save payment settings",
+    stripeAccountLabelHint: "A note for you. Customers do not see it.",
+    invalidBic: "The BIC {{value}} is not correct. It has 8 or 11 characters.",
+    invalidIban: "The IBAN {{value}} is not correct. Compare it with your bank statement.",
+    noBankHint: "Customers cannot see where to transfer the money. Add the account holder and the IBAN.",
+    noBankTitle: "Your invoices show no bank account",
+    title: "Payment settings",
+    description: "How your customers pay: by bank transfer, online, or on a regular invoice.",
+    saveTitle: "Edit payment settings",
     saveSuccess: "Payment settings saved",
     loadSuccess: "Payment settings loaded",
     bankSection: "Bank transfer details",
@@ -23,9 +27,8 @@ export const translations = {
     onlinePaymentProvider: "Card payments run on",
     onlinePaymentsPaused:
       "Pay-online links are off right now: no card provider for invoice payments is active. Customers pay by bank transfer to the account above.",
-    recurringSection: "Recurring invoices automation",
-    recurringInvoicesEnabled:
-      "Enable scheduled recurring invoice auto-issuance for this company",
+    recurringSection: "Recurring invoices",
+    recurringInvoicesEnabled: "Issue recurring invoices automatically on their date",
     saveAction: "Save settings",
     editAction: "Edit settings",
     notConfigured: "Not configured",

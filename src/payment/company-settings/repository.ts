@@ -13,10 +13,18 @@ import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { accountNodes } from "@/chart-of-accounts/db";
+import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { companyPaymentSettings } from "@/payment/db";
 
+import {
+  isValidBic,
+  isValidIban,
+  normalizeBic,
+  normalizeIban,
+  usesIban,
+} from "../bill/payment-batch/sepa-pain001";
 import { PaymentProvider } from "../enum";
 import { scopedTranslation } from "../invoice/recurring/i18n";
 import { getConfiguredCheckoutProviders } from "../providers/availability";
@@ -51,6 +59,18 @@ export class CompanyPaymentSettingsRepository {
         .from(companyPaymentSettings)
         .where(eq(companyPaymentSettings.companyId, data.companyId))
         .limit(1);
+      const [clearing] = row?.stripeClearingAccountId
+        ? await db
+            .select({ code: accountNodes.code, name: accountNodes.name })
+            .from(accountNodes)
+            .where(
+              and(
+                eq(accountNodes.id, row.stripeClearingAccountId),
+                eq(accountNodes.companyId, data.companyId),
+              ),
+            )
+            .limit(1)
+        : [];
       return success({
         selectedCompanyId: data.companyId,
         bankAccountHolder: row?.bankAccountHolder ?? null,
@@ -59,6 +79,9 @@ export class CompanyPaymentSettingsRepository {
         stripeEnabled: row?.stripeEnabled ?? false,
         stripeAccountLabel: row?.stripeAccountLabel ?? null,
         stripeClearingAccountId: row?.stripeClearingAccountId ?? null,
+        stripeClearingAccountName: clearing
+          ? `${clearing.code} · ${clearing.name}`
+          : null,
         autoBookStripePayments: row?.autoBookStripePayments ?? true,
         recurringInvoicesEnabled: row?.recurringInvoicesEnabled ?? false,
         // Pay-online links run through Stripe Checkout; when Stripe takes no
@@ -118,12 +141,31 @@ export class CompanyPaymentSettingsRepository {
           });
         }
       }
-      const ibanClean = data.bankIban
-        ? data.bankIban.replaceAll(/\s+/gu, "").toUpperCase()
+      // Both are printed on every invoice: a typo sends customers' money astray.
+      // Countries without IBAN keep their account number as entered.
+      const ibanClean = data.bankIban?.trim()
+        ? normalizeIban(data.bankIban)
         : null;
-      const bicClean = data.bankBic
-        ? data.bankBic.replaceAll(/\s+/gu, "").toUpperCase()
-        : null;
+      if (ibanClean && !isValidIban(ibanClean)) {
+        const [company] = await db
+          .select({ country: companies.country })
+          .from(companies)
+          .where(eq(companies.id, data.companyId))
+          .limit(1);
+        if (usesIban(company?.country) || /^[A-Z]{2}\d{2}/u.test(ibanClean)) {
+          return fail({
+            message: t("settings.invalidIban", { value: ibanClean }),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          });
+        }
+      }
+      const bicClean = normalizeBic(data.bankBic);
+      if (bicClean && !isValidBic(bicClean)) {
+        return fail({
+          message: t("settings.invalidBic", { value: bicClean }),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
+      }
       await db
         .insert(companyPaymentSettings)
         .values({

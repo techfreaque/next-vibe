@@ -144,6 +144,11 @@ export function isValidIban(raw: string): boolean {
   return remainder === 1;
 }
 
+/** Whether bank accounts of this country are named by an IBAN. */
+export function usesIban(country: string | null | undefined): boolean {
+  return Boolean(country) && Object.hasOwn(IBAN_COUNTRY_LENGTHS, country ?? "");
+}
+
 /** Normalize an optional BIC/SWIFT code. */
 export function normalizeBic(raw: string | null | undefined): string | null {
   const trimmed = raw?.replace(/\s+/g, "").toUpperCase() ?? "";
