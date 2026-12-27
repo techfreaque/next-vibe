@@ -48,7 +48,8 @@ beforeAll(async () => {
       id uuid PRIMARY KEY, created_at timestamp, country text, email text, business_name text,
       device_type text, browser text, os text, ip_address text, user_agent text,
       referral_code text, converted_user_id uuid, signed_up_at timestamp,
-      geo_country text, accept_language text, accept_languages text, metadata jsonb NOT NULL DEFAULT '{}'::jsonb,
+      geo_country text, accept_language text, accept_languages text, last_engagement_at timestamp,
+      metadata jsonb NOT NULL DEFAULT '{}'::jsonb,
       is_bot boolean NOT NULL DEFAULT false
     );
     CREATE TABLE users (id uuid PRIMARY KEY, created_at timestamp, email_verified boolean, email text);
@@ -644,6 +645,70 @@ test("acquisition, funnel and drill-down agree on the Chrome 131 crawler", async
     { key: "emailConfirmed", value: 1 },
     { key: "payers", value: 0 },
   ]);
+});
+
+test("a Google arrival without a browser language is automation unless it acted", async () => {
+  const at = "2026-12-22 12:00:00";
+  const rows = [
+    { n: 401, host: "google.com" },
+    { n: 402, host: "google.com", language: "en" },
+    { n: 403, host: null },
+    { n: 404, host: "google.com", engagedAt: at },
+    { n: 405, host: "google.com" },
+    { n: 406, host: "google.com", signedUpAt: at },
+    { n: 407, host: "google.com", api: true },
+  ];
+  for (const { n, host, language, engagedAt, signedUpAt, api } of rows) {
+    await pg.query(
+      `INSERT INTO leads (id, created_at, country, business_name, user_agent,
+         accept_language, accept_languages, last_engagement_at, signed_up_at, metadata)
+       VALUES ($1, $2, 'US', '', $3, $4, $4, $5, $6, $7)`,
+      [
+        id(n),
+        at,
+        CHROME_131_CRAWLER_UA,
+        language ?? null,
+        engagedAt ?? null,
+        signedUpAt ?? null,
+        JSON.stringify(
+          api ? { anonymous: true } : { anonymous: true, browserSession: true },
+        ),
+      ],
+    );
+    await pg.query(
+      `INSERT INTO growth_journeys (lead_id, first_referrer_host, first_touch_at)
+       VALUES ($1, $2, $3)`,
+      [id(n), host, at],
+    );
+  }
+  await pg.query(
+    "INSERT INTO chat_threads (lead_id, created_at) VALUES ($1, $2)",
+    [id(405), at],
+  );
+  const { db } = await import("next-vibe/database");
+  const { matchingLeadIdsSql } = await import("./segment-sql");
+  const day = { createdFrom: "2026-12-22", createdTo: "2026-12-22" };
+  const bots = matchingLeadIdsSql({
+    ...day,
+    botFamily: BotFamily.AUTOMATION,
+  });
+  expect(bots && (await db.execute(bots)).rows.map((row) => row.id)).toEqual([
+    id(401),
+  ]);
+  const everyone = matchingLeadIdsSql(day);
+  expect(everyone && (await db.execute(everyone)).rows.length).toBe(7);
+
+  const { computeAcquisitionCore } = await import("./acquisition/repository");
+  const { getAcquisitionHeadline } = await import("./overview");
+  const window = resolveAnalyticsWindow(
+    { range: AnalyticsRange.CUSTOM, from: "2026-12-22", to: "2026-12-22" },
+    new Date("2026-12-22T12:00:00Z"),
+  );
+  const core = await computeAcquisitionCore(window, {});
+  expect(core.kpis.humanLeads.value).toBe(6);
+  expect((await getAcquisitionHeadline(window)).humanLeads).toEqual(
+    core.kpis.humanLeads,
+  );
 });
 
 test("Mac Chrome crawler cohort is flagged only without referrer, account or chat", async () => {

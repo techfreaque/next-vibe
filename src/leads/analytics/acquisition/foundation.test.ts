@@ -21,7 +21,8 @@ beforeAll(async () => {
       id uuid PRIMARY KEY, created_at timestamp, country text, email text, business_name text,
       device_type text, browser text, os text, ip_address text, user_agent text,
       referral_code text, converted_user_id uuid, signed_up_at timestamp,
-      geo_country text, accept_language text, accept_languages text, metadata jsonb NOT NULL DEFAULT '{}'::jsonb,
+      geo_country text, accept_language text, accept_languages text, last_engagement_at timestamp,
+      metadata jsonb NOT NULL DEFAULT '{}'::jsonb,
       is_bot boolean NOT NULL DEFAULT false
     );
     CREATE TABLE growth_journeys (
