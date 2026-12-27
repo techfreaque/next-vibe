@@ -19,6 +19,7 @@ import { serverSystemEnv } from "../../platforms/web/env";
 import { WS_SIDECAR_OFFSET } from "../../platforms/web/proxy";
 import { getLocalBroadcast } from "../core/local-broadcast";
 import { KeyedRemoteSignal, type KeyedSignalLoss } from "./keyed-signal";
+import { authenticateWsRequest } from "./ws-channel-auth";
 
 const logger = createEndpointLogger(false, defaultLocale);
 const publicUser: JwtPayloadType = {
@@ -114,6 +115,37 @@ describe("KeyedRemoteSignal cross-process ready/lost", () => {
       expect(await within(sub.lost, 100)).toBe("timeout");
       sub.cancel();
       expect(frames.some((f) => f.includes('"subscribe"'))).toBe(true);
+    } finally {
+      void hub.stop(true);
+    }
+  });
+
+  it("proves a guest to the hub instead of only naming its id", async () => {
+    const seen = Promise.withResolvers<Request>();
+    const hub = Bun.serve({
+      port: 0,
+      fetch(req, server) {
+        seen.resolve(new Request(req.url, { headers: req.headers }));
+        return server.upgrade(req)
+          ? undefined
+          : new Response("no", { status: 400 });
+      },
+      websocket: { message: () => undefined },
+    });
+    try {
+      coreClientEnv.NEXT_PUBLIC_APP_URL = `http://127.0.0.1:${String(appPortFor(hub.port ?? 0))}`;
+      const sub = KeyedRemoteSignal.subscribe({
+        ref,
+        user: publicUser,
+        parse: () => null,
+        logger,
+      });
+      const upgrade = await seen.promise;
+      sub.cancel();
+      expect(upgrade.url).not.toContain(publicUser.leadId);
+      expect(
+        await authenticateWsRequest(upgrade, logger, { selfHub: true }),
+      ).toEqual({ user: publicUser, source: "ticket" });
     } finally {
       void hub.stop(true);
     }

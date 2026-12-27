@@ -75,7 +75,7 @@ const HUB_RESUBSCRIBE_DELAY_MS = 500;
 function redactHubSocketError(detail: string): string {
   return detail
     .replace(/\b(?:wss?|https?):\/\/[^\s'"]+/gi, "[hub URL]")
-    .replace(/\b(?:token|leadId)=[^&\s'"]+/gi, "[credential]");
+    .replace(/\b(?:token|leadId|ticket)=[^&\s'"]+/gi, "[credential]");
 }
 
 /** A signal's payload as it rides the wire (`payload` on the event envelope). */
@@ -677,10 +677,9 @@ export const KeyedRemoteSignal = {
  * hub's channel auth admits the per-key channel exactly as it would the
  * user's own socket.
  *
- * Public (incognito/anonymous) users: no session exists to sign a JWT for —
- * connects with `?leadId=` and no `token`, the same token-less path a real
- * public browser session already authenticates through
- * (authenticateWsRequest in ws-channel-auth.ts). The hub then authorizes this
+ * Public (incognito/anonymous) users: no session exists to sign a JWT for,
+ * so the socket carries a signed upgrade ticket for this visitor (ws-ticket.ts),
+ * the same one a browser without cookies uses. The hub then authorizes this
  * exactly as it would the user's own socket: per-key channels are scoped by
  * `user/${leadId}/...`, so this only ever admits the SAME public identity's
  * own channels (e.g. their own thread's stream-control) — never another
@@ -703,7 +702,9 @@ async function openHubWs(
   // signal) stays in this process and cannot move to the peer node.
   const wsBase = `${base}?${WS_SELF_HUB_PARAM}=1&requestId=${encodeURIComponent(requestId)}`;
   if (user.isPublic) {
-    const url = `${wsBase}&leadId=${encodeURIComponent(user.leadId)}`;
+    const { signWsTicket } = await import("./ws-ticket");
+    const { ticket } = await signWsTicket(user);
+    const url = `${wsBase}&ticket=${encodeURIComponent(ticket)}`;
     try {
       return new WebSocket(url);
     } catch (err) {
