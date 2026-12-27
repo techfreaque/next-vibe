@@ -9,12 +9,14 @@
 
 import "server-only";
 
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, spyOn } from "bun:test";
 import {
   makeHeadlessContext,
   type ToolExecutionContext,
 } from "next-vibe/core/execution-context";
 
+import { buildStorageFilePath } from "../../agent/chat/storage/storage-url";
+import { ChatFileRepository } from "../../agent/chat/threads/files/[threadId]/[filename]/repository";
 import { defaultLocale } from "../../core/i18n/core/config";
 import type { JwtPrivatePayloadType } from "../../identity/auth/types";
 import { UserPermissionRole } from "../../identity/roles/enum";
@@ -170,5 +172,41 @@ describe("validateBeforeConfirmation", () => {
         },
       },
     });
+  });
+
+  it("CV-MEDIA: a clip whose picture was never stored is refused before anyone is asked (prod 65rbHChps1IX3Mt5)", async () => {
+    const chat = crypto.randomUUID();
+    const pathOf = (id: string): string => buildStorageFilePath(chat, `${id}.png`);
+    const video = (url: string): Parameters<typeof validateBeforeConfirmation>[0] => ({
+      ctx: { ...ctx(), toolName: "generate_video" },
+      input: {
+        prompt: "The cat turns its head.",
+        frameReferences: [{ url, role: "first" }],
+      },
+    });
+    const read = spyOn(ChatFileRepository, "getFile").mockImplementation(
+      async ({ filename }) =>
+        filename.startsWith("stored")
+          ? { buffer: Buffer.from("png"), contentType: "image/png" }
+          : {
+              buffer: Buffer.alloc(0),
+              contentType: "text/plain",
+              failure: "attachment-thread-has-no-matching-file",
+              ownFilePaths: [pathOf("stored")],
+            },
+    );
+    try {
+      const refused = await validateBeforeConfirmation(video(pathOf("invented")));
+      expect(refused?.success).toBe(false);
+      expect(refused?.message).toContain(pathOf("stored"));
+      expect(await validateBeforeConfirmation(video(pathOf("stored")))).toBeNull();
+      read.mockClear();
+      expect(
+        await validateBeforeConfirmation(video("https://example.com/cat.png")),
+      ).toBeNull();
+      expect(read).not.toHaveBeenCalled();
+    } finally {
+      read.mockRestore();
+    }
   });
 });

@@ -13,6 +13,8 @@ export const translations: typeof enTranslations = {
       "Tautan ini membuka halaman masuk, jadi file tidak dibagikan secara publik. Minta pengguna mengatur berbagi ke “Siapa saja yang memiliki link” atau mengunggah file-nya.",
     pdfInImageTool:
       "Alat ini memerlukan gambar. Lampirkan PDF ke chat untuk membaca teksnya, atau unggah halaman sebagai gambar untuk memeriksanya.",
+    fileUnavailable:
+      "File itu tidak tersedia. File sudah dihapus atau berasal dari chat yang tidak dapat Anda buka. Gunakan file dari chat ini atau minta agar diunggah lagi.",
     storedFilesHint:
       "Tidak ada file dengan ID itu di chat ini. File Anda yang tersimpan di sini, dari yang terbaru:\n{{files}}\nSalin salah satu path ini persis.",
     unsupportedImageFormat:

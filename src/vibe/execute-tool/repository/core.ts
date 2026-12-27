@@ -70,6 +70,24 @@ import { toAiToolResult } from "./result-ai-parts";
 const paidCalls =
   createPaidCallDedupe<Awaited<ReturnType<GenericHandlerBase>>>();
 
+/** Registered tool names that stand alone between markup in a tool name. */
+function markupAliases(toolName: string): string[] {
+  if (!/[<>]/.test(toolName)) {
+    return [];
+  }
+  return [
+    ...new Set(
+      toolName
+        .split(/[<>]/)
+        .filter(
+          (segment) =>
+            /^[a-z][a-z0-9_-]*$/i.test(segment) &&
+            typeof getFullPath(segment) === "string",
+        ),
+    ),
+  ];
+}
+
 export class RouteExecutionExecutor {
   /** Show callers registered alternatives allowed in their execution context. */
   private static async catalogMiss(params: {
@@ -224,6 +242,21 @@ export class RouteExecutionExecutor {
                 effectiveToolName = readAlias;
               }
             }
+            // The name inside leftovers of the model's own call markup
+            // ("<tag>rename-thread", prod VCl3oMioZeQV-hOx 2026-12-27). With
+            // exactly one registered name and nothing but markup around it,
+            // that is the tool it named; its arguments came separately and
+            // are validated as always.
+            const markedUpAlias =
+              handlerResult || /[\s{}]/.test(trimmedToolName)
+                ? []
+                : markupAliases(trimmedToolName);
+            if (markedUpAlias.length === 1 && markedUpAlias[0]) {
+              handlerResult = await getRouteHandler(markedUpAlias[0]);
+              if (handlerResult) {
+                effectiveToolName = markedUpAlias[0];
+              }
+            }
             break;
           } catch (importError) {
             if (attempt === 7) {
@@ -261,17 +294,7 @@ export class RouteExecutionExecutor {
         // Retain catalog names only. A model may put its markup, a
         // placeholder or user text in the name, so the raw segments stay out.
         const angleBracketAliases = hasAngleBracket
-          ? [
-              ...new Set(
-                trimmedToolName
-                  .split(/[<>]/)
-                  .filter(
-                    (segment) =>
-                      /^[a-z][a-z0-9_-]*$/i.test(segment) &&
-                      typeof getFullPath(segment) === "string",
-                  ),
-              ),
-            ].slice(0, 4)
+          ? markupAliases(trimmedToolName).slice(0, 4)
           : undefined;
         return withRouteFailureSource(
           fail({

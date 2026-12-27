@@ -11,6 +11,8 @@ export const translations = {
       "That link opens a sign-in page, so the file isn’t shared publicly. Ask the user to set link sharing to “Anyone with the link” or to upload the file.",
     pdfInImageTool:
       "This tool needs an image. Attach the PDF to a chat to read its text, or upload a page as an image to inspect it.",
+    fileUnavailable:
+      "That file isn’t available. It was deleted, or it belongs to a chat you can’t open. Use a file from this chat or ask for it to be uploaded again.",
     storedFilesHint:
       "No file with that id is stored in this chat. Your files stored here, newest first:\n{{files}}\nCopy one of these paths exactly.",
     unsupportedImageFormat:

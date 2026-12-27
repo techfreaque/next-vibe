@@ -295,13 +295,16 @@ export class MusicGenerationRepository {
           { caller: MUSIC_GEN_ALIAS, onFailure: referenceMissing.onFailure },
         );
         if (!resolvedReference) {
-          return fail({
-            message: referenceMissing.withHint(
-              t("post.errors.referenceUnavailable"),
-              locale,
-            ),
-            errorType: ErrorResponseTypes.NOT_FOUND,
-          });
+          return referenceMissing.refusal(
+            fail({
+              message: referenceMissing.withHint(
+                t("post.errors.referenceUnavailable"),
+                locale,
+              ),
+              errorType: ErrorResponseTypes.NOT_FOUND,
+            }),
+            "music-reference-unavailable",
+          );
         }
         inputMediaUrl = resolvedReference;
       }

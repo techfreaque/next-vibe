@@ -179,6 +179,31 @@ it("keeps safe catalog evidence when a malformed tool name contains brackets", a
   }
 });
 
+it("runs the one tool named inside leftovers of the model's call markup", async () => {
+  const run = async (toolName: string): Promise<string | undefined> => {
+    const result = await RouteExecutionExecutor.executeGenericHandler({
+      toolName,
+      data: {},
+      user: admin,
+      locale: defaultLocale,
+      logger,
+      platform: Platform.AI,
+      toolExecutionContext: makeHeadlessContext(undefined, undefined, "UTC"),
+    });
+    return result.success
+      ? "ran"
+      : (httpFailureSource(result)?.denialCode ?? "reached-the-tool");
+  };
+  const missing = "tool-route-not-in-local-catalog";
+  for (const name of ["<tag>rename-thread", "<tag>rename-thread</tag>"]) {
+    expect(await run(name)).toBe(await run("rename-thread"));
+    expect(await run(name)).not.toBe(missing);
+  }
+  // Two tools, or text beside the markup: nothing says which one was meant.
+  expect(await run("<tag>rename-thread<cortex-read>")).toBe(missing);
+  expect(await run("<tag>rename-thread some text")).toBe(missing);
+});
+
 it("corrects arguments sent as part of a tool name without dispatch or echo", async () => {
   const result = await RouteExecutionExecutor.executeGenericHandler({
     toolName: 'cortex-read {"path": "/documents/private-fixture.md"}',

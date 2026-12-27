@@ -13,6 +13,8 @@ export const translations: typeof enTranslations = {
       "Odkaz otvára prihlasovaciu stránku, takže súbor nie je zdieľaný verejne. Požiadaj používateľa, aby nastavil zdieľanie na „Ktokoľvek s odkazom“ alebo súbor nahral.",
     pdfInImageTool:
       "Tento nástroj pracuje s obrázkami. Priložte PDF k rozhovoru, ak chcete prečítať text. Na analýzu strany ju nahrajte ako obrázok.",
+    fileUnavailable:
+      "Tento súbor nie je dostupný. Bol odstránený alebo patrí do chatu, ku ktorému nemáš prístup. Použi súbor z tohto chatu alebo požiadaj o nové nahratie.",
     storedFilesHint:
       "V tomto chate nie je uložený súbor s takým ID. Tvoje súbory uložené tu, od najnovšieho:\n{{files}}\nSkopíruj presne jednu z týchto ciest.",
     unsupportedImageFormat:

@@ -13,6 +13,8 @@ export const translations: typeof enTranslations = {
       "El enlace abre una página de inicio de sesión: el archivo no está compartido públicamente. Pide al usuario que active «Cualquier persona con el enlace» o que suba el archivo.",
     pdfInImageTool:
       "Esta herramienta necesita una imagen. Adjunta el PDF al chat para leer el texto o sube una página como imagen para examinarla.",
+    fileUnavailable:
+      "Ese archivo no está disponible. Se borró o pertenece a un chat que no puedes abrir. Usa un archivo de este chat o pide que lo suban de nuevo.",
     storedFilesHint:
       "En este chat no hay ningún archivo con ese ID. Tus archivos guardados aquí, del más reciente al más antiguo:\n{{files}}\nCopia una de estas rutas tal cual.",
     unsupportedImageFormat:

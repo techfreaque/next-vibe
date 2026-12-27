@@ -865,7 +865,7 @@ export class VideoGenerationRepository {
             ? mediaSourceUrl(normalizedSource)
             : null;
           if (!url) {
-            return withRouteFailureSource(
+            return frameMissing.refusal(
               fail({
                 message: frameMissing.withHint(
                   t("post.errors.referenceUnavailable"),
@@ -873,9 +873,7 @@ export class VideoGenerationRepository {
                 ),
                 errorType: ErrorResponseTypes.NOT_FOUND,
               }),
-              "handler-result",
               "video-reference-unavailable",
-              { storedFilesShown: frameMissing.storedFilesShown() },
             );
           }
           const resolvedFrame = { ...frame, url };
@@ -922,7 +920,7 @@ export class VideoGenerationRepository {
           : null;
         const url = normalizedSource ? mediaSourceUrl(normalizedSource) : null;
         if (!url) {
-          return withRouteFailureSource(
+          return seedMissing.refusal(
             fail({
               message: seedMissing.withHint(
                 t("post.errors.referenceUnavailable"),
@@ -930,9 +928,7 @@ export class VideoGenerationRepository {
               ),
               errorType: ErrorResponseTypes.NOT_FOUND,
             }),
-            "handler-result",
             "video-reference-unavailable",
-            { storedFilesShown: seedMissing.storedFilesShown() },
           );
         }
         resolvedSeedImageUrl = url;
