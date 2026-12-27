@@ -32,7 +32,7 @@ import {
   StatusPill,
   type StatusPillProps,
 } from "next-vibe/ui/components/status-pill";
-import { P } from "next-vibe/ui/components/typography";
+import { H3, P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { type JSX, type ReactNode, useState } from "react";
@@ -41,6 +41,7 @@ import type { CountryLanguage } from "../../core/i18n/core/config";
 import { defaultLocale } from "../../core/i18n/core/config";
 import { scopedTranslation } from "../hooks/i18n";
 import { useDeclaredRecordStatusShown } from "../templates/record/declared-status-context";
+import { scopedTranslation as recordTranslation } from "../templates/record/i18n";
 import { useRecordPage } from "../templates/record/page-context";
 import { cn } from "./cn";
 import { useOptionalWidgetLocale } from "./use-widget-context";
@@ -94,6 +95,9 @@ export interface AdminRecordDetailProps {
   actions?: ReactNode;
   /** The one filled button: the next step for this record. */
   primaryAction?: AdminRecordAction;
+  nextAction?: AdminRecordAction & { detail?: string };
+  summary?: readonly AdminRecordFact[];
+  wideBody?: boolean;
   /** Outline buttons next to the primary action (keep it to two). */
   secondaryActions?: readonly AdminRecordAction[];
   /** Everything else, including destructive actions, behind "More". */
@@ -215,6 +219,9 @@ export function AdminRecordDetail({
   backButton,
   actions,
   primaryAction,
+  nextAction,
+  summary,
+  wideBody,
   secondaryActions,
   moreActions,
   border,
@@ -234,6 +241,9 @@ export function AdminRecordDetail({
   const statusbarShown = useDeclaredRecordStatusShown();
   const contextLocale = useOptionalWidgetLocale();
   const { t } = scopedTranslation.scopedT(
+    localeProp ?? contextLocale ?? defaultLocale,
+  );
+  const { t: recordT } = recordTranslation.scopedT(
     localeProp ?? contextLocale ?? defaultLocale,
   );
   const [pending, setPending] = useState<AdminRecordAction | null>(null);
@@ -359,8 +369,9 @@ export function AdminRecordDetail({
     ));
   const split =
     inTools &&
-    Boolean(inlineAction || factsPanel) &&
-    Boolean(children || timeline);
+    !wideBody &&
+    Boolean(inlineAction || factsPanel || timeline) &&
+    Boolean(children);
 
   const header = (
     <WidgetHeader
@@ -369,7 +380,7 @@ export function AdminRecordDetail({
       subtitle={subtitle}
       breadcrumb={breadcrumb}
       backButton={backButton}
-      actions={inTools ? undefined : headerActions}
+      actions={headerActions}
       border={inTools ? false : border}
       className={cn(
         inTools &&
@@ -383,26 +394,21 @@ export function AdminRecordDetail({
       {inTools ? (
         <Div
           data-record-header
-          className="flex min-w-0 flex-col gap-3 border-b pb-4 @2xl:flex-row @2xl:items-end @2xl:justify-between"
+          className="flex min-w-0 flex-col gap-3 empty:hidden"
         >
-          <Div className="flex min-w-0 flex-col gap-2">
+          <Div className="flex min-w-0 flex-col gap-2 empty:hidden">
             {header}
-            {answer && (
+            {answer && !summary?.length && (
               <P className="max-w-[72ch] text-sm leading-relaxed text-foreground">
                 {answer}
               </P>
             )}
-            {identity && (
+            {identity && !summary?.length && (
               <Div className="flex min-w-0 flex-wrap items-center gap-1.5">
                 {identity}
               </Div>
             )}
           </Div>
-          {headerActions && (
-            <Div className="flex min-w-0 flex-wrap items-center gap-2 @2xl:max-w-[55%] @2xl:justify-end">
-              {headerActions}
-            </Div>
-          )}
         </Div>
       ) : (
         header
@@ -413,15 +419,51 @@ export function AdminRecordDetail({
           {!inTools && answer && (
             <P className="text-sm font-medium">{answer}</P>
           )}
+          {!!summary?.length && (
+            <Div
+              data-record-summary=""
+              className="flex min-w-0 flex-wrap divide-x rounded-xl border bg-card"
+            >
+              {summary.map(({ key, label, value }) => (
+                <Div
+                  key={key}
+                  className="min-w-[7rem] flex-1 px-3 py-3 @xl:px-4"
+                >
+                  <P className="text-xs text-muted-foreground">{label}</P>
+                  <Div className="mt-1 break-words text-base font-semibold tabular-nums @xl:text-xl">
+                    {value}
+                  </Div>
+                </Div>
+              ))}
+            </Div>
+          )}
+          {nextAction && (
+            <Div
+              data-record-next-action=""
+              className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/20 bg-primary/5 p-4"
+            >
+              <Div className="flex min-w-0 flex-col gap-1">
+                <P className="text-xs font-medium text-muted-foreground">
+                  {recordT("nextStep")}
+                </P>
+                {nextAction.detail && (
+                  <H3 className="text-sm font-semibold">{nextAction.detail}</H3>
+                )}
+              </Div>
+              <RecordActionButton
+                action={nextAction}
+                variant="default"
+                onRequest={request}
+              />
+            </Div>
+          )}
           {overview}
           {split ? (
             <Div className="grid min-w-0 items-start gap-5 @4xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-              <Div className="order-2 flex min-w-0 flex-col gap-5 @4xl:order-1">
-                {children}
-                {timeline}
-              </Div>
-              <Div className="order-1 flex min-w-0 flex-col gap-5 @4xl:order-2">
+              <Div className="flex min-w-0 flex-col gap-5">{children}</Div>
+              <Div className="flex min-w-0 flex-col gap-5">
                 {inlineAction}
+                {timeline}
                 {factsPanel}
               </Div>
             </Div>

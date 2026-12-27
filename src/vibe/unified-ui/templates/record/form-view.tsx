@@ -34,6 +34,7 @@ export function RecordFormView({
   buttons,
   statusbar,
   chatter,
+  wideBody,
   children,
 }: {
   locale: CountryLanguage;
@@ -47,6 +48,7 @@ export function RecordFormView({
   buttons?: ReactNode;
   statusbar?: ReactNode;
   chatter?: ReactNode;
+  wideBody?: boolean;
   children: ReactNode;
 }): JSX.Element {
   const declared = useDeclaredRecordStatusbar();
@@ -75,12 +77,14 @@ export function RecordFormView({
         data-record-chatter={chatter ? "" : undefined}
         className={cn(
           "grid min-w-0 items-start gap-4",
-          chatter && "@7xl/rf:grid-cols-[minmax(0,1fr)_minmax(20rem,28rem)]",
+          chatter &&
+            !wideBody &&
+            "@4xl/rf:grid-cols-[minmax(0,2fr)_minmax(17rem,1fr)]",
         )}
       >
         <Div className="min-w-0">{children}</Div>
         {chatter && (
-          <Div className="min-w-0 rounded-xl border bg-card p-4 @7xl/rf:sticky @7xl/rf:top-2 @7xl/rf:max-h-[calc(100dvh-7rem)] @7xl/rf:overflow-y-auto @7xl/rf:border-0 @7xl/rf:bg-transparent @7xl/rf:p-1">
+          <Div className="min-w-0 rounded-xl border bg-card p-4 @4xl/rf:sticky @4xl/rf:top-2 @4xl/rf:max-h-[calc(100dvh-7rem)] @4xl/rf:overflow-y-auto">
             {chatter}
           </Div>
         )}

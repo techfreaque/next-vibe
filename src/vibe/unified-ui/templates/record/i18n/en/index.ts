@@ -1,4 +1,5 @@
 export const translations = {
+  nextStep: "Next step",
   status: "Status",
   moreStages: "More stages",
   setStatus: "Set status to {{status}}",

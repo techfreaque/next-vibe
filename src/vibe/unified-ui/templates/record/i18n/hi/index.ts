@@ -1,6 +1,7 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  nextStep: "अगला कदम",
   status: "स्टेटस",
   moreStages: "और स्टेज",
   setStatus: "स्टेटस {{status}} करें",

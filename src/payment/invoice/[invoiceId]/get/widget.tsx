@@ -10,7 +10,10 @@ import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
 import { P } from "next-vibe/ui/components/typography";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
-import { AdminRecordDetail } from "next-vibe/unified-ui/_shared/admin-record-detail";
+import {
+  type AdminRecordAction,
+  AdminRecordDetail,
+} from "next-vibe/unified-ui/_shared/admin-record-detail";
 import {
   formatDocDate,
   formatMoney,
@@ -25,9 +28,9 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { RecordChatter } from "next-vibe/unified-ui/templates/record/chatter";
 import { RecordStageActions } from "next-vibe/unified-ui/templates/record/declared-status";
 import { readBoundRecord } from "next-vibe/unified-ui/templates/record/model";
-import { RecordTimeline } from "next-vibe/unified-ui/templates/record/timeline";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
@@ -151,8 +154,7 @@ export function InvoiceGetWidget({
     });
   };
 
-  const handleAddLine = (e: ButtonMouseEvent): void => {
-    e.stopPropagation();
+  const handleAddLine = (): void => {
     navigate(invoiceLineAddDefinitions.POST, {
       renderInModal: true,
       popNavigationOnSuccess: 1,
@@ -170,16 +172,14 @@ export function InvoiceGetWidget({
     });
   };
 
-  const handleSendReminder = (e: ButtonMouseEvent): void => {
-    e.stopPropagation();
+  const handleSendReminder = (): void => {
     navigate(invoiceSendReminderDefinitions.POST, {
       urlPathParams: { invoiceId: data.id },
       renderInModal: true,
     });
   };
 
-  const handleVoid = (e: ButtonMouseEvent): void => {
-    e.stopPropagation();
+  const handleVoid = (): void => {
     navigate(invoiceVoidDefinitions.POST, {
       urlPathParams: { invoiceId: data.id },
       renderInModal: true,
@@ -324,79 +324,142 @@ export function InvoiceGetWidget({
   const canShare =
     data.canManage &&
     (data.status === InvoiceStatus.OPEN || data.status === InvoiceStatus.PAID);
-  const secondaryActions = isInteractive && (
-    <Div className="flex min-w-0 flex-wrap gap-2">
-      {isDraft && data.canManage && (
-        <Button
-          type="button"
-          variant={canIssue ? "outline" : "default"}
-          onClick={handleAddLine}
-        >
-          {t("widget.addLine")}
-        </Button>
-      )}
-      {canDuplicate && (
-        <Button type="button" variant="outline" onClick={handleDuplicate}>
-          {duplicateI18n.t("widget.duplicate")}
-        </Button>
-      )}
-      {!isVoid && (
-        <Button type="button" variant="outline" onClick={openPdf}>
-          {deliveryI18n.t("pdf.downloadAction")}
-        </Button>
-      )}
-      {canShare && (
-        <Button type="button" variant="outline" onClick={openDeliveryLog}>
-          {deliveryI18n.t("deliver.logTitle")}
-        </Button>
-      )}
-      {data.canManage && hasBalance && (
-        <Button type="button" variant="outline" onClick={openCheckoutLink}>
-          {checkoutI18n.t("checkout.action")}
-        </Button>
-      )}
-      {data.canManage && isOverdue && (
-        <Button type="button" variant="outline" onClick={handleSendReminder}>
-          {t("widget.sendReminder")}
-        </Button>
-      )}
-      {data.canManage && hasBalance && data.amountDue === totalAmount && (
-        <Button
-          type="button"
-          variant="ghost"
-          onClick={handleVoid}
-          className="text-destructive"
-        >
-          {t("widget.void")}
-        </Button>
-      )}
-      {data.canCreateCreditNote &&
-        data.companyId &&
-        totalAmount > 0 &&
-        (isOpen || data.status === InvoiceStatus.PAID) && (
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => {
-              const companyId = data.companyId;
-              if (companyId) {
-                void import("@/payment/credit-note/create/definition").then(
-                  (module) => {
-                    navigate(module.default.POST, {
-                      data: { companyId, invoiceId: data.id },
-                      renderInModal: true,
-                    });
-                    return undefined;
-                  },
-                );
-              }
-            }}
-          >
-            {t("widget.createCreditNote")}
-          </Button>
-        )}
-    </Div>
+  const openShare = (): void =>
+    navigate(invoiceSendDefinitions.GET, {
+      urlPathParams: { invoiceId: data.id },
+      renderInModal: true,
+    });
+  const openEInvoice = (): void =>
+    navigate(invoiceEInvoiceDefinitions.GET, {
+      urlPathParams: { invoiceId: data.id },
+      renderInModal: true,
+    });
+  const createCredit = (): void => {
+    const companyId = data.companyId;
+    if (companyId) {
+      void import("@/payment/credit-note/create/definition").then(
+        ({ default: credit }) => {
+          navigate(credit.POST, {
+            data: { companyId, invoiceId: data.id },
+            renderInModal: true,
+          });
+          return undefined;
+        },
+      );
+    }
+  };
+  const moreActions: AdminRecordAction[] = [];
+  if (isInteractive) {
+    if (canShare) {
+      moreActions.push(
+        {
+          key: "email",
+          label: deliveryI18n.t("deliver.sendAction"),
+          onClick: openEmailDeliver,
+        },
+        {
+          key: "share",
+          label: shareI18n.t("delivery.share"),
+          onClick: openShare,
+        },
+        {
+          key: "delivery",
+          label: deliveryI18n.t("deliver.logTitle"),
+          onClick: openDeliveryLog,
+        },
+      );
+    }
+    if (canRecord && isOverdue) {
+      moreActions.push({
+        key: "payment",
+        label: t("widget.recordPayment"),
+        onClick: handleRecordPayment,
+      });
+    }
+    if (!isDraft && !isVoid) {
+      moreActions.push({
+        key: "e-invoice",
+        label: eInvoiceI18n.t("titleShort"),
+        onClick: openEInvoice,
+      });
+    }
+    if (canDuplicate) {
+      moreActions.push({
+        key: "duplicate",
+        label: duplicateI18n.t("widget.duplicate"),
+        onClick: handleDuplicate,
+      });
+    }
+    if (!isVoid) {
+      moreActions.push({
+        key: "pdf",
+        label: deliveryI18n.t("pdf.downloadAction"),
+        onClick: openPdf,
+      });
+    }
+    if (data.canManage && hasBalance) {
+      moreActions.push({
+        key: "checkout",
+        label: checkoutI18n.t("checkout.action"),
+        onClick: openCheckoutLink,
+      });
+      if (data.amountDue === totalAmount) {
+        moreActions.push({
+          key: "void",
+          label: t("widget.void"),
+          onClick: handleVoid,
+        });
+      }
+    }
+    if (
+      data.canCreateCreditNote &&
+      data.companyId &&
+      totalAmount > 0 &&
+      (isOpen || data.status === InvoiceStatus.PAID)
+    ) {
+      moreActions.push({
+        key: "credit",
+        label: t("widget.createCreditNote"),
+        onClick: createCredit,
+      });
+    }
+  }
+  const statusLabel = isOverdue
+    ? t("widget.overdue")
+    : hasBalance && data.amountPaid > 0
+      ? t("widget.partlyPaid")
+      : getStatusLabel(data.status);
+  const status = (
+    <StatusPill
+      status={statusLabel}
+      variant={documentStatusVariant(data.status, {
+        overdue: isOverdue,
+        partialPayment: hasBalance && data.amountPaid > 0,
+      })}
+    />
   );
+  const amountLabel = t(hasBalance ? "get.response.amountDue" : "widget.total");
+  const nextAction =
+    isInteractive && data.canManage && isOverdue
+      ? {
+          key: "reminder",
+          label: t("widget.sendReminder"),
+          detail: t("widget.recordDue", { amount: money(data.amountDue) }),
+          onClick: handleSendReminder,
+        }
+      : canRecord
+        ? {
+            key: "payment",
+            label: t("widget.recordPayment"),
+            onClick: handleRecordPayment,
+          }
+        : canIssue
+          ? {
+              key: "issue",
+              label: t("widget.issueInvoice"),
+              onClick: handleSend,
+            }
+          : undefined;
 
   return (
     <>
@@ -409,33 +472,56 @@ export function InvoiceGetWidget({
         }}
       />
       <AdminRecordDetail
-        title={documentNumber}
-        subtitle={data.customerName ?? data.companyName ?? undefined}
-        answer={
-          hasBalance
-            ? t("widget.recordDue", { amount: money(data.amountDue) })
-            : t("widget.recordTotal", { amount: money(totalAmount) })
+        title={data.customerName ?? documentNumber}
+        subtitle={
+          data.customerName ? documentNumber : (data.companyName ?? undefined)
+        }
+        summary={[
+          {
+            key: "amount",
+            label: amountLabel,
+            value: money(hasBalance ? data.amountDue : totalAmount),
+          },
+          ...(data.dueDate
+            ? [
+                {
+                  key: "due",
+                  label: t("widget.due"),
+                  value: formatDocDate(data.dueDate, locale),
+                },
+              ]
+            : []),
+          { key: "status", label: t("get.response.status"), value: status },
+        ]}
+        nextAction={nextAction}
+        moreActions={moreActions}
+        secondaryActions={
+          isInteractive && isDraft && data.canManage
+            ? [
+                {
+                  key: "line",
+                  label: t("widget.addLine"),
+                  onClick: () => handleAddLine(),
+                },
+              ]
+            : undefined
         }
         timeline={
-          <RecordTimeline
+          <RecordChatter
+            locale={locale}
             title={t("widget.recordTimeline")}
             events={[
               {
                 id: "created",
                 label: t("get.response.createdAt"),
-                date: formatDocDate(data.createdAt, locale),
-              },
-              {
-                id: "invoiceDate",
-                label: t("get.response.invoiceDate"),
-                date: formatDocDate(data.invoiceDate, locale),
+                date: new Date(data.createdAt),
               },
               ...(data.paidAt
                 ? [
                     {
                       id: "paid",
                       label: t("widget.paid"),
-                      date: formatDocDate(data.paidAt, locale),
+                      date: new Date(data.paidAt),
                     },
                   ]
                 : []),
@@ -444,13 +530,16 @@ export function InvoiceGetWidget({
                     {
                       id: "void",
                       label: getStatusLabel(InvoiceStatus.VOID),
-                      date: formatDocDate(
-                        data.voidReversal.effectiveDate,
-                        locale,
-                      ),
+                      date: new Date(data.voidReversal.effectiveDate),
                     },
                   ]
                 : []),
+              ...(data.recentReminders ?? []).map((reminder) => ({
+                id: reminder.id,
+                label: t("widget.recentReminderDrafts"),
+                date: new Date(reminder.preparedAt),
+                detail: formatMoney(reminder.amount, reminder.currency, locale),
+              })),
             ]}
           />
         }
@@ -467,94 +556,51 @@ export function InvoiceGetWidget({
             </Button>
           ) : undefined
         }
-        titleAccessory={
-          !isDraft || data.invoiceNumber ? (
-            <StatusPill
-              status={
-                isOverdue
-                  ? t("widget.overdue")
-                  : hasBalance && data.amountPaid > 0
-                    ? t("widget.partlyPaid")
-                    : getStatusLabel(data.status)
-              }
-              className={
-                isVoid ? "border border-border text-foreground" : undefined
-              }
-              variant={documentStatusVariant(data.status, {
-                overdue: isOverdue,
-                partialPayment: hasBalance && data.amountPaid > 0,
-              })}
-            />
-          ) : undefined
-        }
-        actions={
-          <>
-            {canIssue && (
-              <Button
-                type="button"
-                className="w-full @sm:w-auto"
-                onClick={handleSend}
-              >
-                {t("widget.issueInvoice")}
-              </Button>
-            )}
-            {isInteractive && canShare && (
-              <Button type="button" onClick={openEmailDeliver}>
-                {deliveryI18n.t("deliver.sendAction")}
-              </Button>
-            )}
-            {canRecord && (
-              <Button
-                type="button"
-                variant="outline"
-                className="w-full @sm:w-auto"
-                onClick={handleRecordPayment}
-              >
-                {t("widget.recordPayment")}
-              </Button>
-            )}
-            {isInteractive && canShare && (
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() =>
-                  navigate(invoiceSendDefinitions.GET, {
-                    urlPathParams: { invoiceId: data.id },
-                    renderInModal: true,
-                  })
-                }
-              >
-                {shareI18n.t("delivery.share")}
-              </Button>
-            )}
-            {isInteractive && !isDraft && !isVoid && (
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() =>
-                  navigate(invoiceEInvoiceDefinitions.GET, {
-                    urlPathParams: { invoiceId: data.id },
-                    renderInModal: true,
-                  })
-                }
-              >
-                {eInvoiceI18n.t("titleShort")}
-              </Button>
-            )}
-            {secondaryActions}
-          </>
-        }
       >
-        <Div
-          className={
-            isVoid
-              ? "grid min-w-0 grid-cols-1 items-start gap-4 @3xl:grid-cols-[minmax(0,1fr)_minmax(20rem,0.58fr)]"
-              : "grid min-w-0 grid-cols-1 items-start gap-4 @3xl:grid-cols-[minmax(0,1fr)_18rem]"
-          }
-        >
+        <Div className="flex min-w-0 flex-col gap-4">
           <Div className="flex min-w-0 flex-col gap-4">
+            {data.lines.length > 0 && (
+              <DocumentLineItems
+                title={t("widget.lineItems")}
+                lines={data.lines}
+                labels={{
+                  description: t("get.response.lineDescription"),
+                  quantity: t("widget.qty"),
+                  unitPrice: t("widget.unitPrice"),
+                  tax: t("widget.tax"),
+                  total: t("widget.total"),
+                }}
+                money={money}
+                action={
+                  isInteractive && isDraft && data.canManage
+                    ? {
+                        label: removeLineI18n.t("widget.lineActions"),
+                        render: (line): JSX.Element => (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            className="min-h-10 self-start text-destructive"
+                            aria-label={removeLineI18n.t("widget.removeNamed", {
+                              description: line.description,
+                            })}
+                            onClick={() => handleRemoveLine(line)}
+                          >
+                            {removeLineI18n.t("widget.remove")}
+                          </Button>
+                        ),
+                      }
+                    : undefined
+                }
+              />
+            )}
+
             <SectionGroup title={t("widget.details")}>
               <DetailGrid columns={2}>
+                <DetailField
+                  label={t("get.response.invoiceDate")}
+                  value={formatDocDate(data.invoiceDate, locale)}
+                />
                 {sourceEstimate && (
                   <DetailField
                     label={t("widget.sourceQuote")}
@@ -595,42 +641,6 @@ export function InvoiceGetWidget({
                 </P>
               )}
             </SectionGroup>
-
-            {data.lines.length > 0 && (
-              <DocumentLineItems
-                title={t("widget.lineItems")}
-                lines={data.lines}
-                labels={{
-                  description: t("get.response.lineDescription"),
-                  quantity: t("widget.qty"),
-                  unitPrice: t("widget.unitPrice"),
-                  tax: t("widget.tax"),
-                  total: t("widget.total"),
-                }}
-                money={money}
-                action={
-                  isInteractive && isDraft && data.canManage
-                    ? {
-                        label: removeLineI18n.t("widget.lineActions"),
-                        render: (line): JSX.Element => (
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="ghost"
-                            className="min-h-10 self-start text-destructive"
-                            aria-label={removeLineI18n.t("widget.removeNamed", {
-                              description: line.description,
-                            })}
-                            onClick={() => handleRemoveLine(line)}
-                          >
-                            {removeLineI18n.t("widget.remove")}
-                          </Button>
-                        ),
-                      }
-                    : undefined
-                }
-              />
-            )}
 
             {!!data.receipts?.length && (
               <SectionGroup title={t("widget.receipts")}>
@@ -764,7 +774,6 @@ export function InvoiceGetWidget({
           </Div>
 
           <SectionGroup
-            className="order-first @3xl:order-last"
             title={t(
               isVoid
                 ? "widget.remainingBalance"
