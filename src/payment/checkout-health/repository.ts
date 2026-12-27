@@ -27,7 +27,7 @@ import {
   REPORTABLE_PAYMENT_SQL,
   utcTs,
 } from "../analytics/money-sql";
-import { paymentTransactions } from "../db";
+import { paymentTransactions, paymentWebhooks } from "../db";
 import {
   CheckoutMode,
   PaymentProvider,
@@ -61,10 +61,24 @@ async function readCheckoutHealth(
     WITH checkout AS MATERIALIZED (
       SELECT pt.id, pt.user_id, pt.provider, pt.provider_session_id, pt.created_at,
         CASE
+          WHEN NOT (${paidStatusSql("pt")}) THEN NULL
+          WHEN pg_input_is_valid(receipt.paid_at, 'timestamptz')
+            THEN receipt.paid_at::timestamptz AT TIME ZONE 'UTC'
           WHEN pt.status = ${PaymentStatus.REFUNDED} THEN pt.created_at
-          WHEN ${paidStatusSql("pt")} THEN pt.updated_at
+          ELSE pt.updated_at
         END AS paid_at
       FROM ${paymentTransactions} pt
+      LEFT JOIN ${paymentWebhooks} w ON pt.provider = ${PaymentProvider.WHOP}
+        AND ${paidStatusSql("pt")}
+        AND w.provider_event_id = 'whop_payment_' || pt.provider_payment_intent_id
+        AND w.event_type = 'checkout.session.completed'
+      LEFT JOIN LATERAL (
+        SELECT CASE
+          WHEN jsonb_typeof(w.data) = 'object' THEN w.data #>> '{data,paid_at}'
+          WHEN jsonb_typeof(w.data) = 'string' AND pg_input_is_valid(w.data #>> '{}', 'jsonb')
+            THEN (w.data #>> '{}')::jsonb #>> '{data,paid_at}'
+        END AS paid_at
+      ) receipt ON true
       WHERE ${REPORTABLE_PAYMENT_SQL}
         AND pt.mode <> ${CheckoutMode.SETUP} AND ${paymentKindSql("pt")} <> 'renewal'
         AND pt.provider_session_id IS NOT NULL

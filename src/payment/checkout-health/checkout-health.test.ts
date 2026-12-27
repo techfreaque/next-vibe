@@ -14,7 +14,7 @@ import {
   deleteTestUser,
 } from "next-vibe/tooling/testing/testing-suite/test-users";
 
-import { paymentTransactions } from "../db";
+import { paymentTransactions, paymentWebhooks } from "../db";
 import { CheckoutMode, PaymentProvider, PaymentStatus } from "../enum";
 import { scopedTranslation } from "./i18n";
 import { PaymentCheckoutHealthRepository } from "./repository";
@@ -185,6 +185,54 @@ describe("checkout health", () => {
       await db
         .delete(paymentTransactions)
         .where(inArray(paymentTransactions.id, [crypto.id, attempt.id, fresh.id]));
+    }
+  });
+
+  it("uses the signed Whop payment time even when the ledger was updated later", async () => {
+    const paymentId = `pay_health_${crypto.randomUUID()}`;
+    const receiptId = `whop_payment_${paymentId}`;
+    const [paid] = await db
+      .insert(paymentTransactions)
+      .values({
+        userId,
+        providerSessionId: `ch_health_${crypto.randomUUID()}`,
+        providerPaymentIntentId: paymentId,
+        provider: PaymentProvider.WHOP,
+        status: PaymentStatus.SUCCEEDED,
+        mode: CheckoutMode.PAYMENT,
+        amount: "8.00",
+        currency: "EUR",
+        createdAt: at(8.1),
+        updatedAt: at(0.1),
+      })
+      .returning({ id: paymentTransactions.id });
+    try {
+      await db.insert(paymentWebhooks).values({
+        providerEventId: receiptId,
+        eventType: "checkout.session.completed",
+        processed: true,
+        data: JSON.stringify({ data: { paid_at: at(8).toISOString() } }),
+      });
+      const result = await PaymentCheckoutHealthRepository.check(
+        { dryRun: true },
+        logger,
+        "en-US",
+        t,
+        now,
+      );
+      expect(result.success && result.data).toEqual({
+        checkoutsStarted: 7,
+        checkoutsPaid: 1,
+        hoursSinceLastPaid: 8,
+        alertDelivery: "dry-run",
+      });
+    } finally {
+      await db
+        .delete(paymentWebhooks)
+        .where(eq(paymentWebhooks.providerEventId, receiptId));
+      await db
+        .delete(paymentTransactions)
+        .where(eq(paymentTransactions.id, paid.id));
     }
   });
 
