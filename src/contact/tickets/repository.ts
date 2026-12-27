@@ -1069,10 +1069,14 @@ export class SupportTicketRepository {
       !data.category &&
       data.assignedToUserId === undefined
     ) {
-      return fail({
-        message: t("errors.nothingToUpdate"),
-        errorType: ErrorResponseTypes.VALIDATION_ERROR,
-      });
+      return withRouteFailureSource(
+        fail({
+          message: t("errors.nothingToUpdate"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        }),
+        "handler-result",
+        "support-ticket-update-empty",
+      );
     }
     try {
       const contact = await SupportTicketRepository.findTicket(
@@ -1085,10 +1089,14 @@ export class SupportTicketRepository {
       if (assigneeId) {
         const agents = await listSupportAgents();
         if (!agents.some((agent) => agent.userId === assigneeId)) {
-          return fail({
-            message: t("errors.assigneeNotSupport"),
-            errorType: ErrorResponseTypes.VALIDATION_ERROR,
-          });
+          return withRouteFailureSource(
+            fail({
+              message: t("errors.assigneeNotSupport"),
+              errorType: ErrorResponseTypes.VALIDATION_ERROR,
+            }),
+            "handler-result",
+            "support-ticket-assignee-not-support",
+          );
         }
       }
       const feedbackTaskIds = data.feedbackTaskIds?.map((id) =>
@@ -1101,10 +1109,14 @@ export class SupportTicketRepository {
           .from(projectTasks)
           .where(inArray(projectTasks.id, uniqueTaskIds));
         if (tasks.length !== uniqueTaskIds.length) {
-          return fail({
-            message: t("feedback.invalidTasks"),
-            errorType: ErrorResponseTypes.VALIDATION_ERROR,
-          });
+          return withRouteFailureSource(
+            fail({
+              message: t("feedback.invalidTasks"),
+              errorType: ErrorResponseTypes.VALIDATION_ERROR,
+            }),
+            "handler-result",
+            "support-ticket-feedback-tasks-missing",
+          );
         }
       }
       if (
@@ -1114,10 +1126,14 @@ export class SupportTicketRepository {
           data.feedbackLegacyGrantId,
         ))
       ) {
-        return fail({
-          message: t("feedback.invalidLegacyGrant"),
-          errorType: ErrorResponseTypes.VALIDATION_ERROR,
-        });
+        return withRouteFailureSource(
+          fail({
+            message: t("feedback.invalidLegacyGrant"),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          }),
+          "handler-result",
+          "support-ticket-feedback-grant-invalid",
+        );
       }
       const [updated] = await db
         .update(contacts)

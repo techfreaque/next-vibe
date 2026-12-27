@@ -41,6 +41,7 @@ import { db } from "next-vibe/database";
 import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole, UserRole } from "next-vibe/identity/roles/enum";
 import { userRoles } from "next-vibe/identity/user/db";
+import { httpFailureSource } from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
@@ -966,6 +967,24 @@ describe("support tickets", () => {
       t,
     );
     expect(notSupport.success).toBe(false);
+    if (!notSupport.success) {
+      expect(httpFailureSource(notSupport)?.denialCode).toBe(
+        "support-ticket-assignee-not-support",
+      );
+    }
+
+    const empty = await SupportTicketRepository.updateAdmin(
+      {},
+      { ticketId: ref },
+      logger,
+      t,
+    );
+    expect(empty.success).toBe(false);
+    if (!empty.success) {
+      expect(httpFailureSource(empty)?.denialCode).toBe(
+        "support-ticket-update-empty",
+      );
+    }
 
     const reply = await SupportTicketRepository.replyAdmin(
       {
