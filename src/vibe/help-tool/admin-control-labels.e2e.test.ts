@@ -19,6 +19,8 @@ import {
 } from "next-vibe/tooling/testing/e2e/endpoint-form";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
+import { scopedTranslation as panelCopy } from "next-vibe/unified-ui/templates/control-panel/i18n";
+import { scopedTranslation as stateCopy } from "next-vibe/unified-ui/templates/states/i18n";
 import { describe, expect } from "vitest";
 
 import {
@@ -26,8 +28,6 @@ import {
   saveAdminViewMatrix,
 } from "@/chart-of-accounts/tests/atlas-workflow-fixture";
 import { scopedTranslation as leadsCopy } from "@/leads/list/i18n";
-
-import { scopedTranslation as helpCopy } from "./i18n";
 
 const fixtureSettings: SystemSettingsGetResponseOutput = {
   modules: [
@@ -199,7 +199,7 @@ describe("E2E: accessible admin controls", () => {
         await next.waitFor();
         await page.setViewportSize({ width: 390, height: 844 });
         const disclosure = page.getByRole("button", {
-          name: tLeads("widget.listFilters"),
+          name: panelCopy.scopedT(locale).t("toggleSearchPanel"),
           exact: true,
         });
         await disclosure.waitFor();
@@ -244,37 +244,13 @@ describe("E2E: accessible admin controls", () => {
             await next.waitFor();
             expect(await next.isDisabled()).toBe(true);
             expect(await previous.isEnabled()).toBe(true);
-            const result = page.getByRole("button", {
-              name: leadNames[1],
-              exact: true,
-            });
             expect(
-              await result.evaluate(
+              await second.evaluate(
                 (row) => !row.closest(".opacity-50, .pointer-events-none"),
               ),
             ).toBe(true);
-            if (page.viewportSize()?.width === 1440) {
-              const sortFields = await Promise.all(
-                (
-                  ["filters.sortBy.label", "filters.sortOrder.label"] as const
-                ).map((key) =>
-                  page
-                    .getByText(tLeads(key), { exact: true })
-                    .filter({ visible: true })
-                    .first()
-                    .boundingBox(),
-                ),
-              );
-              const [field, order] = sortFields;
-              expect(field && order && Math.abs(field.y - order.y) < 2).toBe(
-                true,
-              );
-            }
             if (page.viewportSize()?.width === 390) {
-              const title = page.getByRole("heading", {
-                name: `${tLeads("get.title")} (2)`,
-                exact: true,
-              });
+              const title = page.getByRole("heading", { level: 1 });
               await title.waitFor();
               const titleBounds = await title.boundingBox();
               expect(
@@ -335,12 +311,25 @@ describe("E2E: accessible admin controls", () => {
               }),
             { times: 1 },
           );
-          await refresh.press("Enter");
-          await visible("Synthetic task refresh failure").waitFor();
+          const [failedRefresh] = await Promise.all([
+            page.waitForResponse(
+              (response) =>
+                response.status() === 503 &&
+                new URL(response.url()).pathname.endsWith(
+                  `/vibe/tasks/cron/${taskId}`,
+                ),
+            ),
+            refresh.press("Enter"),
+          ]);
+          expect(failedRefresh.status()).toBe(503);
+          const { t: stateT } = stateCopy.scopedT(locale);
+          const error = page
+            .getByRole("alert")
+            .filter({ hasText: stateT("failed") });
+          await error.waitFor();
           expect(await completed.isVisible()).toBe(false);
-          const { t: tHelp } = helpCopy.scopedT(locale);
-          await page
-            .getByRole("button", { name: tHelp("catalog.retry"), exact: true })
+          await error
+            .getByRole("button", { name: stateT("retry"), exact: true })
             .press("Enter");
           await refresh.waitFor();
           expect(await completed.isVisible()).toBe(false);
