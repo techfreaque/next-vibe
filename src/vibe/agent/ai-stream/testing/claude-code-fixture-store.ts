@@ -32,6 +32,7 @@ import type { ToolExecutionContext } from "../../../core/execution-context";
 import {
   cacheDir,
   fileStem,
+  fixtureScopeOf,
   isFixtureReplayOnly,
   readAndBumpFixture,
   resolveInstanceName,
@@ -125,7 +126,7 @@ export async function withPartsFixture(
   producer: () => Promise<ReadableStream<LanguageModelV4StreamPart>>,
 ): Promise<ReadableStream<LanguageModelV4StreamPart>> {
   const threadId =
-    toolExecutionContext?.fixtureScopeId ?? toolExecutionContext?.threadId;
+    fixtureScopeOf(toolExecutionContext) ?? toolExecutionContext?.threadId;
   const replayOnly = isFixtureReplayOnly(threadId);
   // No thread → not a fixture run. Read prefix + bump the run's single ordinal
   // in one round-trip (same counter the HTTP engine bumps).
@@ -183,7 +184,7 @@ export async function withPartsFixture(
     return Promise.reject(new Error(`Invalid native agent fixture: ${stem}`));
   }
 
-  if (replayOnly) {
+  if (replayOnly || !fx.record) {
     return Promise.reject(
       new Error(
         // eslint-disable-next-line i18next/no-literal-string

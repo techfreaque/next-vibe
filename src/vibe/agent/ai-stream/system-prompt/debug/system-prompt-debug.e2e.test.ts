@@ -2,7 +2,7 @@
  * E2E: system prompt debug tool page — real browser against the running server.
  * The cortex query embedding (userMessage) records once into
  * src/generated/ai-fixtures/http-cache/e2e-vibe-agent-ai-stream-system-prompt-debug-<test>/
- * and replays on every later run (delete the folder to re-record).
+ * and replays on every later run (VIBE_TEST_ALLOW_PAID=1 records a missing one).
  */
 
 import { DefaultFolderId } from "next-vibe/core/execution-context";

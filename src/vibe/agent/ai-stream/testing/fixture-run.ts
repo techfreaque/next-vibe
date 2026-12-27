@@ -4,7 +4,11 @@ import { coreEnv } from "next-vibe/core/env";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import { Environment } from "next-vibe/env/env-util";
 
-import { readFixturePrefix, resolveFixtureRootThreadId } from "./fetch-cache";
+import {
+  fixtureScopeOf,
+  readFixturePrefix,
+  resolveFixtureRootThreadId,
+} from "./fetch-cache";
 
 /**
  * Is this execution part of a fixture run (recording or replaying)?
@@ -26,7 +30,7 @@ export async function isFixtureRun(
   }
   // An explicit E2E scope wins over the thread (createFixtureFetch does the same).
   const scopeId =
-    toolExecutionContext.fixtureScopeId ??
+    fixtureScopeOf(toolExecutionContext) ??
     (toolExecutionContext.threadId
       ? await resolveFixtureRootThreadId(
           toolExecutionContext.threadId,

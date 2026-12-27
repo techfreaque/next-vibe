@@ -164,9 +164,17 @@ streaming state. A reply that never reached browser storage cannot be recovered
 from the server.
 
 The departure E2E suites use a separate Chromium session. Run them with
-`VIBE_FIXTURE_REPLAY_ONLY=e2e` on the dev server to block live provider calls
-and with provider availability matching the recorded routes. The Studio speech
+provider availability matching the recorded routes. The Studio speech
 fixture uses OpenAI Nova through Eden AI.
+
+## Tests and paid providers
+
+Tests never call a paid provider on their own. Recorded suites replay
+`src/generated/ai-fixtures/`; a missing recording fails the test. Suites without
+recordings can load public pages, and any request that carries a provider key or
+submits work is refused. To record or call live on purpose, name that one test
+file and start the run with `VIBE_TEST_ALLOW_PAID=1`. The dev server reads the
+permission from the test's fixture row, so it needs no setting of its own.
 
 ## Tool Discovery
 

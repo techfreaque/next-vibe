@@ -34,6 +34,7 @@ import type { CreateApiEndpointAny } from "../../../core/definition/endpoint-bas
 import { FIXTURE_SCOPE_HEADER } from "../../../core/execution-context";
 import type { CountryLanguage } from "../../../core/i18n/core/config";
 import type { JwtPrivatePayloadType } from "../../../identity/auth/types";
+import { E2E_NO_PAID_SCOPE, testPaidCallsAllowed } from "../paid-calls";
 import { newTestBrowserPage } from "../playwright-test-guard.mjs";
 import {
   chromiumProductionBlockArgs,
@@ -74,10 +75,11 @@ export interface E2EOpenOptions {
 
 export interface E2ESuiteOptions {
   /**
-   * Record/replay external HTTP (AI providers, media, email) per test: the
-   * first run calls the provider live and writes
-   * src/generated/ai-fixtures/http-cache/e2e-<suite>--<test>/, every later run
-   * replays it. Delete that folder to re-record.
+   * Replay external HTTP (AI providers, media, email) per test from
+   * src/generated/ai-fixtures/http-cache/e2e-<suite>--<test>/. A missing
+   * recording fails the test; VIBE_TEST_ALLOW_PAID=1 calls the provider live
+   * and records it. Suites without this option cannot reach a provider either,
+   * unless the same switch is set.
    */
   fixtures?: boolean;
   /**
@@ -289,6 +291,11 @@ export function useE2E(
             await context.setExtraHTTPHeaders({
               "x-forwarded-for": testIp,
               [FIXTURE_SCOPE_HEADER]: scopeId,
+            });
+          } else if (!testPaidCallsAllowed()) {
+            await context.setExtraHTTPHeaders({
+              "x-forwarded-for": testIp,
+              [FIXTURE_SCOPE_HEADER]: E2E_NO_PAID_SCOPE,
             });
           }
           await context.tracing.start({ screenshots: true, snapshots: true });

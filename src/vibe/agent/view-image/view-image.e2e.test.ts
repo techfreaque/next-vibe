@@ -1,7 +1,7 @@
 /**
  * E2E: view-image tool page — real browser against the running server.
  * The external image fetch records once into src/generated/ai-fixtures/http-cache/e2e-vibe-agent-view-image-<test>/
- * and replays on every later run (delete the folder to re-record).
+ * and replays on every later run (VIBE_TEST_ALLOW_PAID=1 records a missing one).
  */
 
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";

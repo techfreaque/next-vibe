@@ -19,19 +19,25 @@ import {
   makeHeadlessContext,
   type ToolExecutionContext,
 } from "../../../core/execution-context";
+import { testPaidCallsAllowed } from "../../../tooling/testing/paid-calls";
+import { recordingPrefix } from "./fixture-prefix";
 import { fixtures } from "./fixtures.db";
 
 /**
  * Create the run's ONE fixtures entry: threadId → the file's cache folder
  * (prefix), counter 0. Called once per run. Always writes local (atlas); when
  * `alsoRemote` is set (Hermes/cross-instance), also writes remote (hermes) so a
- * relayed thread replays on the receiver.
+ * relayed thread replays on the receiver. A missing recording fails the run
+ * unless it was started with VIBE_TEST_ALLOW_PAID=1.
  */
 export async function seedFixtureThread(
   threadId: string,
-  prefix: string,
+  folder: string,
   alsoRemote: boolean,
 ): Promise<void> {
+  // The row travels to whichever process makes the calls (dev server, Hermes),
+  // so it also carries whether this run may record.
+  const prefix = testPaidCallsAllowed() ? recordingPrefix(folder) : folder;
   await db
     .insert(fixtures)
     .values({ threadId, prefix, counter: 0 })

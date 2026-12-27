@@ -1,3 +1,8 @@
+import {
+  isPaidRequest,
+  paidCallRefusal,
+  testPaidCallsAllowed,
+} from "./paid-calls";
 import { abortTest, isProductionTarget } from "./production-guard.mjs";
 
 const nativeFetch = globalThis.fetch;
@@ -9,12 +14,30 @@ function assertRequestTarget(url: URL | null): void {
   }
 }
 
+/** Mocks sit above this guard, so only a request that really leaves is refused. */
+function assertUnpaid(url: URL | null, method: string, headers: Headers): void {
+  if (
+    url &&
+    !testPaidCallsAllowed() &&
+    isPaidRequest(url, method, headers)
+  ) {
+    abortTest(paidCallRefusal(method, url));
+  }
+}
+
 async function guardedFetch(
   input: Parameters<typeof fetch>[0],
   init?: Parameters<typeof fetch>[1],
 ): Promise<Response> {
   const url = URL.parse(input instanceof Request ? input.url : input);
   assertRequestTarget(url);
+  assertUnpaid(
+    url,
+    init?.method ?? (input instanceof Request ? input.method : "GET"),
+    new Headers(
+      init?.headers ?? (input instanceof Request ? input.headers : undefined),
+    ),
+  );
   const redirect =
     init?.redirect ?? (input instanceof Request ? input.redirect : "follow");
   if (redirect !== "follow" || !url || !/^https?:$/.test(url.protocol)) {

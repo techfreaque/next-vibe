@@ -4,7 +4,7 @@
  *
  * Paid: the AI call records once to
  * src/generated/ai-fixtures/http-cache/e2e-vibe-agent-ai-stream-run--<test>/
- * and replays on every run after (delete the folder to re-record).
+ * and replays on every run after (VIBE_TEST_ALLOW_PAID=1 records a missing one).
  * Requires a server (Atlas dev by default): `vibe dev`.
  */
 

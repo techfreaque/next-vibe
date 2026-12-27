@@ -1,0 +1,69 @@
+{
+  "type": "json",
+  "url": "https://api.openuncensored.com/v1/chat/completions",
+  "status": 200,
+  "headers": {
+    "content-encoding": "zstd",
+    "content-type": "application/json",
+    "date": "Sat, 26 Dec 2026 23:56:22 GMT",
+    "fly-request-id": "01MATCHE2QCRWG2PZ3PJP8ZMAP-fra",
+    "server": "Fly/4477299af (2026-12-18)",
+    "transfer-encoding": "chunked",
+    "vary": "Origin",
+    "via": "1.1 Caddy, 1.1 fly.io, 1.1 fly.io",
+    "x-ou-attempts": "1",
+    "x-ou-latency-ms": "4369",
+    "x-ou-model": "deepseek-v4.1-flash-1214-uncensored",
+    "x-ou-provider": "openuncensored",
+    "x-ou-strategy": "cost",
+    "x-request-id": "[redacted]",
+    "x-robots-tag": "noindex"
+  },
+  "body": {
+    "id": "chatcmpl-d09b9053",
+    "object": "chat.completion",
+    "created": 1798329383,
+    "model": "deepseek-v4.1-flash-1214-uncensored",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "This image features the Google logo on a white background, spelling \"Google\" in a clean sans-serif font with the letters colored blue, red, yellow, blue, green, and red from left to right.",
+          "reasoning": "1.  **Identify the core request:** The user wants a detailed description of the provided image, constrained to one short sentence.\n2.  **Analyze the image:**\n    *   Content: The classic Google logo.\n    *   Text: \"Google\" in a clean sans-serif font.\n    *   Colors per letter: 'G' (blue), 'o' (red), 'o' (yellow), 'g' (blue), 'l' (green), 'e' (red).\n    *   Background: White/transparent.\n    *   Typography: Uppercase 'G', lowercase 'oogle', font style is Product Sans (flat design, modern).\n3.  **Draft a one-sentence description:**\n    *   \"This image displays the Google logo in a clean, sans-serif font against a white background, with each letter colored distinctly: a blue 'G', red 'o', yellow 'o', blue 'g', green 'l', and red 'e'.\"\n    *   Check constraints: One short sentence? It's a bit long but fits \"one short sentence\" reasonably well. Can tighten it.\n    *   Shorter version: \"The image shows the word 'Google' in a clean sans-serif font against a white background, with its letters colored blue, red, yellow, blue, green, and red respectively.\"\n4.  **Refine for maximum detail + brevity:**\n    *   \"The image displays the word 'Google' in a clean, lowercase-heavy sans-serif logo on a white background, featuring blue, red, yellow, blue, green, and red letters respectively.\" (\"lowercase-heavy\" is clunky).\n    *   \"This image features the Google logo on a white background, spelling 'Google' in a clean sans-serif font with letters colored blue, red, yellow, blue, green, and red from left to right.\"\n    *   Length: 27 words. Short enough, one sentence, detailed."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "system_fingerprint": "vllm-0.35.0-tp2-396826b5",
+    "usage": {
+      "prompt_tokens": 237,
+      "total_tokens": 692,
+      "completion_tokens": 455,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "created_cache_tokens": 128
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 411
+      },
+      "cost": 0.00067881
+    },
+    "ou": {
+      "request_id": "req_6909e0c396fc4c6cb34c",
+      "provider": "openuncensored",
+      "model": "deepseek-v4.1-flash-1214-uncensored",
+      "strategy": "cost",
+      "latency_ms": 4368.9,
+      "usage_estimated": false,
+      "attempts": [
+        {
+          "provider": "openuncensored",
+          "outcome": "ok",
+          "latency_ms": 4366.2
+        }
+      ]
+    }
+  }
+}

@@ -1,7 +1,7 @@
 /**
  * E2E: describe-video tool page — real browser against the running server.
  * Vision calls record once into src/generated/ai-fixtures/http-cache/e2e-vibe-agent-describe-video-<test>/
- * and replay on every later run (delete the folder to re-record).
+ * and replay on every later run (VIBE_TEST_ALLOW_PAID=1 records a missing one).
  */
 
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
@@ -13,11 +13,12 @@ import describeVideoEndpoints from "./definition";
 
 const endpoint = describeVideoEndpoints.POST;
 /**
- * 30KB silent 1s clip (Chromium media test data). OpenRouter can't take video
- * by URL, so the server downloads it — through the fixture chain.
+ * 24KB clip of 2.7 s (Chromium media test data): vision models refuse videos
+ * under 2 s. OpenRouter can't take video by URL, so the server downloads it —
+ * through the fixture chain.
  */
 const VIDEO_URL =
-  "https://raw.githubusercontent.com/chromium/chromium/main/media/test/data/bear_silent.mp4";
+  "https://raw.githubusercontent.com/chromium/chromium/main/media/test/data/bear-av1.mp4";
 
 describe("E2E: describe video", () => {
   const e2e = useE2E("vibe/agent/describe-video", { fixtures: true });

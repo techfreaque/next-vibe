@@ -63,7 +63,14 @@ import { requireTestPreload } from "next-vibe/tooling/testing/production-guard.m
 import { z } from "zod";
 
 import type { ToolExecutionContext } from "../../../core/execution-context";
+import {
+  E2E_NO_PAID_SCOPE,
+  isPaidRequest,
+  paidCallRefusal,
+  TEST_PAID_SWITCH,
+} from "../../../tooling/testing/paid-calls";
 import { isJsonRecord } from "../providers/openrouter/routing";
+import { parseFixturePrefix } from "./fixture-prefix";
 
 export const HTTP_CACHE_DIR = join(
   dirname(fileURLToPath(import.meta.url)),
@@ -89,6 +96,14 @@ export function isFixtureReplayOnly(threadId: string | undefined): boolean {
   );
 }
 
+/** The recording scope of a browser run; a suite without recordings has none. */
+export function fixtureScopeOf(
+  context: Partial<Pick<ToolExecutionContext, "fixtureScopeId">> | undefined,
+): string | undefined {
+  const scope = context?.fixtureScopeId;
+  return scope === E2E_NO_PAID_SCOPE ? undefined : scope;
+}
+
 /**
  * True when the execution context belongs to an active fixture-replay-only run
  * (fixtures enabled, strict replay-only mode on, and a seeded `fixtures` row
@@ -109,7 +124,7 @@ export async function hasActiveFixtureReplay(
     return false;
   }
   const scopeId =
-    toolExecutionContext.fixtureScopeId ??
+    fixtureScopeOf(toolExecutionContext) ??
     (toolExecutionContext.threadId
       ? await resolveFixtureRootThreadId(
           toolExecutionContext.threadId,
@@ -454,7 +469,7 @@ export async function resolveFixtureRootThreadId(
 
 export async function readAndBumpFixture(
   threadId: string,
-): Promise<{ prefix: string; ordinal: number } | null> {
+): Promise<{ prefix: string; ordinal: number; record: boolean } | null> {
   const { db } = await import("next-vibe/database");
   const { fixtures } = await import("./fixtures.db");
   const { eq, sql } = await import("drizzle-orm");
@@ -466,7 +481,7 @@ export async function readAndBumpFixture(
   if (!row?.prefix) {
     return null;
   }
-  return { prefix: row.prefix, ordinal: row.ordinal };
+  return { ...parseFixturePrefix(row.prefix), ordinal: row.ordinal };
 }
 
 /**
@@ -505,6 +520,12 @@ export async function reserveFixtureOrdinals(
 export async function readFixturePrefix(
   threadId: string,
 ): Promise<string | null> {
+  return (await readFixtureFolder(threadId))?.prefix ?? null;
+}
+
+async function readFixtureFolder(
+  threadId: string,
+): Promise<{ prefix: string; record: boolean } | null> {
   const { db } = await import("next-vibe/database");
   const { fixtures } = await import("./fixtures.db");
   const { eq } = await import("drizzle-orm");
@@ -513,7 +534,7 @@ export async function readFixturePrefix(
     .from(fixtures)
     .where(eq(fixtures.threadId, threadId))
     .limit(1);
-  return row?.prefix ?? null;
+  return row?.prefix ? parseFixturePrefix(row.prefix) : null;
 }
 
 /**
@@ -855,6 +876,8 @@ async function engineFetch(
   /** In-context spawning thread for a sub-stream (lineage walk first hop). */
   contextParentThreadId: string | undefined,
   fixtureScopeId: string | undefined,
+  /** The browser suite has no recordings: refuse provider calls. */
+  noPaid: boolean,
 ): Promise<Response> {
   // oxlint-disable-next-line restricted/restricted-syntax -- the record/replay engine's live leg
   const originalFetch = fetch;
@@ -939,21 +962,35 @@ async function engineFetch(
       `[FetchCache STRICT] live fetch blocked (no fixture prefix for thread ${threadId ?? "none"}) for ${init?.method ?? "GET"} ${redactUrl(url)}`,
     );
   };
+  // Not a recorded run: live, unless a test suite without the switch owns it.
+  const unrecorded = (): Promise<Response> => {
+    if (replayOnly) {
+      strictNoLive();
+    }
+    const target = URL.parse(url);
+    const method =
+      init?.method ?? (input instanceof Request ? input.method : "GET");
+    const headers = new Headers(
+      init?.headers ?? (input instanceof Request ? input.headers : undefined),
+    );
+    if (noPaid && target && isPaidRequest(target, method, headers)) {
+      return Promise.reject(new Error(paidCallRefusal(method, target)));
+    }
+    return originalFetch(input, init);
+  };
   if (!threadId) {
-    return strictNoLive();
+    return noPaid ? unrecorded() : strictNoLive();
   }
 
   let prefix: string;
+  let record: boolean;
   let ordinalStem: string;
   if (isContentAddressed) {
-    const p = await readFixturePrefix(threadId);
-    if (!p) {
-      if (replayOnly) {
-        strictNoLive();
-      }
-      return originalFetch(input, init);
+    const folder = await readFixtureFolder(threadId);
+    if (!folder) {
+      return unrecorded();
     }
-    prefix = p;
+    ({ prefix, record } = folder);
     // Content-address embeddings by a NORMALIZED body: the embedded text carries
     // per-message context metadata that is VOLATILE across runs — the auto-added
     // `[Context: ID:<shortId> | ... | Posted:<timestamp>]` line has a fresh random
@@ -971,26 +1008,20 @@ async function engineFetch(
       .slice(0, 16);
     ordinalStem = `${isCompactingCall ? "cmp" : "emb"}-${bodyHash}`;
   } else if (pinnedOrdinal !== undefined) {
-    const p = await readFixturePrefix(threadId);
-    if (!p) {
-      if (replayOnly) {
-        strictNoLive();
-      }
-      return originalFetch(input, init);
+    const folder = await readFixtureFolder(threadId);
+    if (!folder) {
+      return unrecorded();
     }
-    prefix = p;
+    ({ prefix, record } = folder);
     const modelName = deriveModelName(url, bodyStr);
     const instanceName = await resolveInstanceName();
     ordinalStem = fileStem(instanceName, modelName, pinnedOrdinal);
   } else {
     const fx = await readAndBumpFixture(threadId);
     if (!fx) {
-      if (replayOnly) {
-        strictNoLive();
-      }
-      return originalFetch(input, init);
+      return unrecorded();
     }
-    prefix = fx.prefix;
+    ({ prefix, record } = fx);
     const modelName = deriveModelName(url, bodyStr);
     const instanceName = await resolveInstanceName();
     ordinalStem = fileStem(instanceName, modelName, fx.ordinal);
@@ -1042,11 +1073,13 @@ async function engineFetch(
     });
 
     // ── Cache miss ────────────────────────────────────────────────────────────
-    if (replayOnly) {
+    // A renamed model or changed route shifts the expected file name. That used
+    // to buy a new recording on whichever run came next; now it takes a decision.
+    if (replayOnly || !record) {
       // oxlint-disable-next-line restricted-syntax -- intentional throw to fail test on uncached fetch
       throw new Error(
         // eslint-disable-next-line i18next/no-literal-string
-        `[FetchCache STRICT] cache miss for ${init?.method ?? "GET"} ${redactUrl(url)}\n  context: ${dir}\n  expected: ${stem}-res.json`,
+        `[FetchCache STRICT] cache miss for ${init?.method ?? "GET"} ${redactUrl(url)}\n  context: ${dir}\n  expected: ${stem}-res.json\n  record it on purpose: ${TEST_PAID_SWITCH}=1`,
       );
     }
 
@@ -1247,11 +1280,12 @@ export function createFixtureFetch(
   requireTestPreload();
   // An explicit E2E fixture scope wins over the thread (browser requests to
   // standalone tools have no thread; streams inside an E2E run share its scope).
-  const fixtureScopeId = toolExecutionContext?.fixtureScopeId;
+  const fixtureScopeId = fixtureScopeOf(toolExecutionContext);
+  const noPaid = toolExecutionContext?.fixtureScopeId === E2E_NO_PAID_SCOPE;
   const threadId = toolExecutionContext?.threadId;
   if (
     !fixturesEnabled() ||
-    (!fixtureScopeId && !threadId && !isFixtureReplayOnly(undefined))
+    (!noPaid && !fixtureScopeId && !threadId && !isFixtureReplayOnly(undefined))
   ) {
     // oxlint-disable-next-line restricted/restricted-syntax -- live fetch outside dev/test or for an unscoped recording run
     return fetch;
@@ -1275,6 +1309,7 @@ export function createFixtureFetch(
         pinnedOrdinal,
         contextParentThreadId,
         fixtureScopeId,
+        noPaid,
       ),
     // preconnect is a Bun-only DNS/TLS warmup — irrelevant in record/replay.
     // Use a no-op stub: fetch.preconnect is lost when Next.js patches globalThis.fetch.
