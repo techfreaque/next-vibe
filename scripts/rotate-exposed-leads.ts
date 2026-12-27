@@ -23,9 +23,8 @@ import {
   type StorageAdapter,
 } from "../src/vibe/agent/chat/storage";
 import { db } from "../src/vibe/database";
-
-/** Written to the new lead's metadata. Marks it as done and finds its files. */
-const ROTATED_FROM = "rotatedFromLeadId";
+// Written to the new lead's metadata. Marks it as done and finds its files.
+import { ROTATED_FROM_METADATA_KEY as ROTATED_FROM } from "../src/vibe/identity/lead/rotated-lead";
 
 export interface RotationReport {
   /** Linked leads still to rotate (dry run) or rotated by this run. */

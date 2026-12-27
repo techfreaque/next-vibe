@@ -26,6 +26,7 @@ import {
   createAnonymousLead,
   validateLeadIdExists,
 } from "next-vibe/identity/lead/middleware-ops";
+import { findRotatedLead } from "next-vibe/identity/lead/rotated-lead";
 import type { UserRoleValue } from "next-vibe/identity/roles/enum";
 import { cookies, headers } from "next-vibe/ui/lib/headers";
 
@@ -487,9 +488,9 @@ export class AuthRepository {
   }
 
   /**
-   * The JWT's leadId when that lead still exists, else the user's linked lead
-   * (created when none is left). A failed lookup keeps the JWT value: never
-   * swap identity on a DB blip.
+   * The JWT's leadId when that lead still exists, else the lead that took its
+   * place, else any lead linked to the user (created when none is left). A
+   * failed lookup keeps the JWT value: never swap identity on a DB blip.
    */
   private static async resolveLiveUserLeadId(
     userId: string,
@@ -499,6 +500,15 @@ export class AuthRepository {
   ): Promise<string> {
     const exists = await validateLeadIdExists(jwtLeadId);
     if (exists !== false) {
+      return jwtLeadId;
+    }
+    try {
+      const rotated = await findRotatedLead(userId, jwtLeadId);
+      if (rotated) {
+        return rotated;
+      }
+    } catch (error) {
+      logger.error("Error looking up a rotated lead", parseError(error));
       return jwtLeadId;
     }
     const liveLeadId = await AuthRepository.getLeadIdForUser(

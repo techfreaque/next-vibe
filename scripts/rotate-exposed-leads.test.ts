@@ -1,5 +1,5 @@
 import { expect, it } from "bun:test";
-import { eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 
 import { creditWallets } from "../src/credits/db";
 import { chatThreads } from "../src/vibe/agent/chat/db";
@@ -12,9 +12,16 @@ import {
   seedThread,
 } from "../src/vibe/agent/chat/testing/e2e-seed";
 import { DefaultFolderId } from "../src/vibe/core/execution-context";
+import { defaultLocale } from "../src/vibe/core/i18n/core/config";
 import { db } from "../src/vibe/database";
+import { AuthRepository } from "../src/vibe/identity/auth/repository";
 import { leads, userLeadLinks } from "../src/vibe/identity/lead/db";
+import { UserRole } from "../src/vibe/identity/roles/enum";
+import { sessions } from "../src/vibe/identity/session/db";
 import { users } from "../src/vibe/identity/user/db";
+import { createEndpointLogger } from "../src/vibe/logger/server";
+import { Platform } from "../src/vibe/platforms/platforms";
+import { NextRequest } from "next-vibe/ui/lib/request";
 import { rotateExposedLeads } from "./rotate-exposed-leads";
 
 it("moves an exposed lead to a new id and keeps chats, credits and files", async () => {
@@ -29,6 +36,27 @@ it("moves an exposed lead to a new id and keeps chats, credits and files", async
     }
     const [owner, intruder] = accounts;
     const oldLead = owner.user.leadId;
+    // Two sessions from before the change: the first names the exposed lead,
+    // the second one that vanished without a successor.
+    const logger = createEndpointLogger(false, defaultLocale);
+    const signIn = async (leadId: string): Promise<string> => {
+      const token = await AuthRepository.signJwt(
+        { ...owner.user, leadId },
+        logger,
+        defaultLocale,
+      );
+      if (!token.success) {
+        expect.unreachable(token.message);
+      }
+      await db.insert(sessions).values({
+        userId: owner.user.id,
+        token: token.data,
+        expiresAt: new Date(Date.now() + 3_600_000),
+      });
+      return token.data;
+    };
+    const oldSession = await signIn(oldLead);
+    const lostSession = await signIn(crypto.randomUUID());
     const email = `rotate-lead-${stamp}@example.invalid`;
     await db.update(leads).set({ email }).where(eq(leads.id, oldLead));
     const threadIds: string[] = [];
@@ -154,6 +182,53 @@ it("moves an exposed lead to a new id and keeps chats, credits and files", async
       .from(userLeadLinks)
       .where(eq(userLeadLinks.userId, intruder.user.id));
     expect(banned.map((row) => row.leadId)).toEqual([intruder.user.leadId]);
+
+    // The old session keeps working as the new lead and reports nothing. The
+    // account's other lead must not be picked, whatever order the links have.
+    await db.insert(userLeadLinks).values({
+      userId: owner.user.id,
+      leadId: intruder.user.leadId,
+      linkReason: "login",
+    });
+    await db
+      .update(userLeadLinks)
+      .set({ linkReason: "signup" })
+      .where(
+        and(
+          eq(userLeadLinks.userId, owner.user.id),
+          eq(userLeadLinks.leadId, newLead),
+        ),
+      );
+    const authenticate = async (
+      token: string,
+    ): Promise<{ leadId: string | undefined; warnings: string[] }> => {
+      const warnings: string[] = [];
+      const user = await AuthRepository.getAuthMinimalUser(
+        [UserRole.CUSTOMER],
+        {
+          platform: Platform.NEXT_API,
+          locale: defaultLocale,
+          request: new NextRequest("http://localhost/api/en-US/test", {
+            headers: { authorization: `Bearer ${token}` },
+          }),
+        },
+        {
+          ...logger,
+          warn: (message: string) => {
+            warnings.push(message);
+          },
+        },
+      );
+      return { leadId: user.leadId, warnings };
+    };
+    expect(await authenticate(oldSession)).toEqual({
+      leadId: newLead,
+      warnings: [],
+    });
+    // A lead that is gone without a successor is still reported.
+    expect((await authenticate(lostSession)).warnings).toEqual([
+      "JWT leadId no longer exists, using the user's live lead",
+    ]);
 
     // A second run finds nothing left to do, for the new id either.
     const again = await rotateExposedLeads({
