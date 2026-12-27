@@ -239,7 +239,7 @@ it("races only a current edge-proven upgrade and elects one replay owner", async
     const streamsBeforeCheck = streamSockets.length;
     try {
       expect((await askHub(1_000)).answered).toBe(false);
-      expect((await askHub(1_000)).answered).toBe(true);
+      expect((await askHub(1_000)).answered).toBe(false);
       expect(streamSockets).toHaveLength(streamsBeforeCheck);
       expect((await askHub(1_000)).answered).toBe(true);
       expect(streamSockets).toHaveLength(streamsBeforeCheck + 1);

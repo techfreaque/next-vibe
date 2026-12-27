@@ -191,6 +191,7 @@ const websocketProgressSchema = z.object({
     "response-aborted",
   ]),
   elapsedMs: z.number(),
+  lastInboundAgeMs: z.number().optional(),
   pingWrite: z.enum(["sent", "queued", "dropped"]).nullable(),
   heartbeatWrite: z.enum(["sent", "queued", "dropped"]).nullable(),
   lastInboundFrame: z

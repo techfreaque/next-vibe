@@ -68,7 +68,12 @@ it("answers a handshake with a wrong-length key before auth and counts it", asyn
     return;
   }
   const base = createEndpointLogger(false, "en-US");
-  const info = mock<EndpointLogger["info"]>();
+  const originalDropped = Promise.withResolvers<void>();
+  const info = mock<EndpointLogger["info"]>((message) => {
+    if (message === "[WS] Socket dropped without close frame") {
+      originalDropped.resolve();
+    }
+  });
   const warn = mock<EndpointLogger["warn"]>();
   const server = startWebSocketServer({
     port,
@@ -116,11 +121,17 @@ it("answers a handshake with a wrong-length key before auth and counts it", asyn
     // A valid RFC 6455 key from the same client still upgrades.
     const acceptedId = crypto.randomUUID();
     expect(
-      await sendUpgrade(port, "dGhlIHNhbXBsZSBub25jZQ==", acceptedId),
+      await sendUpgrade(port, "dGhlIHNhbXBsZSBub25jZQ==", acceptedId, "&hb=1"),
     ).toBe("HTTP/1.1 101 Switching Protocols");
     expect(
       await readRequestReceipt(acceptedId, undefined, "websocket"),
     ).toBeNull();
+    await originalDropped.promise;
+    expect(await readWebsocketProgress(acceptedId)).toMatchObject({
+      stage: "closed",
+      closeCode: 1006,
+      lastInboundAgeMs: expect.any(Number),
+    });
     const retriedId = crypto.randomUUID();
     expect(
       await sendUpgrade(
