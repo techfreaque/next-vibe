@@ -225,6 +225,26 @@ describe("model changelog extraction", () => {
     expect(diffSnapshots(before, after, "2026-11-21", "abc")).toEqual([]);
   });
 
+  test("drops the settlement factor once a provider is listed at its receipts", () => {
+    const factors = parsePriceFactors({
+      constants: "export const STANDARD_MARKUP_PERCENTAGE = 0.6;\n",
+      openUncensored:
+        "export const OPENUNCENSORED_SETTLEMENT_MULTIPLIER = 1.2;\n",
+      models: [
+        "export const PROVIDER_SETTLEMENT_FACTORS: Readonly<",
+        "  Partial<Record<ApiProvider, number>>",
+        "> = {",
+        "  [ApiProvider.OPENUNCENSORED]: OPENUNCENSORED_SETTLEMENT_MULTIPLIER,",
+        "};",
+        "export const RECEIPT_SETTLED_PROVIDERS: ReadonlySet<ApiProvider> = new Set([",
+        "  ApiProvider.OPENUNCENSORED,",
+        "]);",
+      ].join("\n"),
+      video: "",
+    });
+    expect(factors.settlement).toEqual({});
+  });
+
   test("reads every historical shape of the price factor files", () => {
     const current = parsePriceFactors({
       constants:

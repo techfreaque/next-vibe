@@ -25,6 +25,8 @@ const ALL: AgentEnvAvailability = {
   claudeCode: true,
   voice: true,
   braveSearch: true,
+  mojeekSearch: true,
+  yepSearch: true,
   kagiSearch: true,
   anySearch: true,
   uncensoredAI: true,

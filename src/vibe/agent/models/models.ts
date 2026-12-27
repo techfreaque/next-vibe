@@ -560,6 +560,23 @@ export function getProviderSettlementFactor(apiProvider: ApiProvider): number {
 }
 
 /**
+ * Providers that report the USD cost of a request on the response, and whose
+ * requests are charged from that figure alone. Their settlement factor only
+ * covers holds and answers that arrive without a cost, so it is no part of a
+ * listed price: with it every listed rate read 20% above the charge.
+ */
+export const RECEIPT_SETTLED_PROVIDERS: ReadonlySet<ApiProvider> = new Set([
+  ApiProvider.OPENUNCENSORED,
+]);
+
+/** Settlement multiplier in a price we show (1 when the receipt settles). */
+export function getListedSettlementFactor(apiProvider: ApiProvider): number {
+  return RECEIPT_SETTLED_PROVIDERS.has(apiProvider)
+    ? 1
+    : getProviderSettlementFactor(apiProvider);
+}
+
+/**
  * Cash cost per dollar of provider charge, applied to every price path of the
  * provider (tariffs, fixed media prices, reported costs). Providers omitted
  * here cost 1x. Evidence and the 30% net margin guard: provider-margin.ts.
@@ -833,7 +850,7 @@ export interface ModelProviderConfigTokenBased {
    * Context window THIS route accepts (input plus output budget), when the
    * provider's catalog lists less than the model's contextWindow (NanoGPT
    * context_length). The route's request clamps its output budget to it.
-   * Prod 12-19 mYJvnoKM: dealignai DeepSeek V4.1 Flash on NanoGPT takes
+   * Prod 12-19 mYJvnoKM: a DeepSeek V4.1 Flash host on NanoGPT takes
    * 262,144 tokens while the model lists 1,000,000; a 148k compaction
    * prompt with a 128k output budget was refused as context_length_exceeded.
    */
@@ -2051,7 +2068,7 @@ export function listedTokenRateToCredits(
     usd *
       (apiProvider === undefined
         ? 1
-        : getProviderSettlementFactor(apiProvider)),
+        : getListedSettlementFactor(apiProvider)),
     route,
   );
 }
@@ -2125,6 +2142,22 @@ export function estimateTurnCredits(
   textOutputTokens: number,
 ): number {
   const imageTokens = getEstimatedImageOutputTokens(model);
+  if (
+    model.inputTokenCost !== undefined &&
+    RECEIPT_SETTLED_PROVIDERS.has(model.apiProvider)
+  ) {
+    return listedCostToCredits(
+      calculateTokenCostUsd(
+        model,
+        inputTokens,
+        textOutputTokens + imageTokens,
+        0,
+        0,
+        imageTokens,
+      ),
+      model,
+    );
+  }
   return calculateCreditCost(
     model,
     inputTokens,

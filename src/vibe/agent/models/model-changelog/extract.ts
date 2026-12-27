@@ -167,7 +167,7 @@ function numericConstants(text: string): Map<string, number> {
 /** Body of `const|export const NAME ... = {` / `= [` up to its closing line. */
 function declarationBody(text: string, name: string): string | null {
   const start = new RegExp(
-    `(?:export )?const ${name}\\b[^=]*=\\s*(?:new Map\\()?[[{]`,
+    `(?:export )?const ${name}\\b[^=]*=\\s*(?:new (?:Map|Set)\\()?[[{]`,
   ).exec(text);
   if (start === null) {
     return null;
@@ -239,6 +239,12 @@ export function parsePriceFactors(texts: PriceFactorTexts): PriceFactors {
         settlement[match[1]] = value;
       }
     }
+  }
+  // From the commit that declares it on, these providers are listed (and
+  // charged) at the reported request cost, without the settlement factor.
+  const receiptSettled = declarationBody(models, "RECEIPT_SETTLED_PROVIDERS");
+  for (const match of (receiptSettled ?? "").matchAll(/ApiProvider\.(\w+)/g)) {
+    delete settlement[match[1]];
   }
 
   const failedJob: Record<string, Record<string, number>> = {};

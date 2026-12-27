@@ -123,11 +123,6 @@ const chatRoutes: readonly (readonly [ChatModelId, ApiProvider, string])[] = [
     "openuncensored/deepseek-v4.1-flash-1214-uncensored",
   ],
   [
-    ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
-    ApiProvider.NANO_GPT,
-    "deepseek/deepseek-v4.1-flash-1214-uncensored",
-  ],
-  [
     ChatModelId.INKLING_2_MINI_ORCA,
     ApiProvider.NANO_GPT,
     "orca/orcacyber-inkling-2-mini",
@@ -238,34 +233,9 @@ const chatRoutes: readonly (readonly [ChatModelId, ApiProvider, string])[] = [
     "xtools-at/deepseek-v4-pro-qwen3.5-9b-uncensored-heretic",
   ],
   [
-    ChatModelId.QWEN_4_35B_UNCENSORED,
-    ApiProvider.NANO_GPT,
-    "qwen/qwen4-35b-a3b-abliterated",
-  ],
-  [
     ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
     ApiProvider.NANO_GPT,
     "deepseek/deepseek-v4.1-flash-1017-uncensored",
-  ],
-  [
-    ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
-    ApiProvider.NANO_GPT,
-    "heabsy/deepseek-v4.1-flash-1214-uncensored",
-  ],
-  [
-    ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
-    ApiProvider.NANO_GPT,
-    "dealignai/deepseek-v4.1-flash-1214-uncensored",
-  ],
-  [
-    ChatModelId.MIMO_V2_6_FLASH_ABLITERATED,
-    ApiProvider.NANO_GPT,
-    "xiaomi/mimo-v2.6-flash-uncensored",
-  ],
-  [
-    ChatModelId.KIMI_K3_1_PRO_UNCENSORED,
-    ApiProvider.NANO_GPT,
-    "astorias/kimi-k3.1-pro-uncensored",
   ],
   [ChatModelId.QWEN_FLASH, ApiProvider.NANO_GPT, "alibaba/qwen-flash"],
 ];

@@ -1383,41 +1383,54 @@ describe("empty close after the written answer", () => {
 
 describe("nextWiderContextRoute (prod 2026-12-21 d8L0nDBWCMdHwl8s)", () => {
   it("picks a sibling route of the same model whose context window fits the prompt", async () => {
-    const dealign = chatModelOptionsPool.find(
+    const route = chatModelOptionsPool.find(
       (option) =>
         option.id === ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED &&
-        option.providerModel === "dealignai/deepseek-v4.1-flash-1214-uncensored",
+        option.providerModel ===
+          "openuncensored/deepseek-v4.1-flash-1214-uncensored",
     );
-    expect(dealign).toBeDefined();
-    if (!dealign) {
+    expect(route).toBeDefined();
+    if (!route) {
       return;
     }
-    expect(dealign.contextWindow).toBe(262_144);
+    // The host of the incident served 262,144 tokens of the model's 1,000,000.
+    const narrow = {
+      ...route,
+      providerModel: "narrow-host/deepseek-v4.1-flash-1214-uncensored",
+      contextWindow: 262_144,
+    };
     const wider = await nextWiderContextRoute(
-      dealign,
+      narrow,
       266_198,
       user,
       null,
       false,
     );
     expect(wider).toBeDefined();
-    expect(wider?.id).toBe(dealign.id);
-    expect(wider?.providerModel).not.toBe(dealign.providerModel);
+    expect(wider?.id).toBe(narrow.id);
+    expect(wider?.providerModel).not.toBe(narrow.providerModel);
     expect(wider?.contextWindow).toBeGreaterThan(266_198 + 4096);
   });
 
   it("returns undefined when no route of the model can fit the prompt", async () => {
-    const dealign = chatModelOptionsPool.find(
+    const route = chatModelOptionsPool.find(
       (option) =>
         option.id === ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED &&
-        option.providerModel === "dealignai/deepseek-v4.1-flash-1214-uncensored",
+        option.providerModel ===
+          "openuncensored/deepseek-v4.1-flash-1214-uncensored",
     );
-    expect(dealign).toBeDefined();
-    if (!dealign) {
+    expect(route).toBeDefined();
+    if (!route) {
       return;
     }
+    // The host of the incident served 262,144 tokens of the model's 1,000,000.
+    const narrow = {
+      ...route,
+      providerModel: "narrow-host/deepseek-v4.1-flash-1214-uncensored",
+      contextWindow: 262_144,
+    };
     expect(
-      await nextWiderContextRoute(dealign, 1_100_000, user, null, false),
+      await nextWiderContextRoute(narrow, 1_100_000, user, null, false),
     ).toBeUndefined();
   });
 });

@@ -16,6 +16,7 @@ import {
   type ModelOptionBase,
   type ModelOptionCreditBased,
   type ModelOptionTokenBased,
+  RECEIPT_SETTLED_PROVIDERS,
 } from "../models/models";
 import {
   type FiltersModelSelection,
@@ -86,6 +87,10 @@ type ChatProviderConfig = ModelDefinition["providers"][number];
  */
 const ROUTE_ONLY_PROVIDERS: ReadonlySet<ApiProvider> = new Set([
   ApiProvider.OPENUNCENSORED,
+  // Serves only instances that hold its key; NanoGPT serves all others.
+  ApiProvider.COMPUTE_CHEAP,
+  // A self-hosted instance's way to unbottled.ai: never a price of our own.
+  ApiProvider.UNBOTTLED,
 ]);
 
 /**
@@ -126,7 +131,7 @@ function isPreferredRoute(p: ChatProviderConfig): boolean {
 export function settlesOnWireReceipt(route: {
   apiProvider: ApiProvider;
 }): boolean {
-  return route.apiProvider === ApiProvider.OPENUNCENSORED;
+  return RECEIPT_SETTLED_PROVIDERS.has(route.apiProvider);
 }
 
 /**

@@ -25,7 +25,7 @@ import { PAID_NET_CASH_PER_CREDIT_USD } from "@/products/constants";
 import {
   ApiProvider,
   getProviderFundingFactor,
-  getProviderSettlementFactor,
+  getListedSettlementFactor,
   providerUsdToCredits,
 } from "./models";
 
@@ -43,10 +43,10 @@ export const PROVIDER_WALLET_EVIDENCE: Readonly<
   Partial<Record<ApiProvider, ProviderWalletEvidence>>
 > = {
   [ApiProvider.OPENUNCENSORED]: {
-    // Ledger recorded tariff x 1.065; the wallet debited 1.120x that.
-    cashPerTariffUsd: 1.065 * 1.12,
+    // Requests are charged from the cost on the response; the wallet debits it.
+    cashPerTariffUsd: 501.18 / 494.49,
     source:
-      "balance delta $52.06 vs ledger $46.49 at the 1.065 factor, 42 clean hours 2026-12-04 13:00..12-06 13:00 UTC (margin-1205: 1.109x over 27 h)",
+      "balance delta $501.18 vs $494.49 cost recorded per request, 161 hourly wallet readings 2026-12-18..12-27 UTC",
   },
   [ApiProvider.OPENROUTER]: {
     cashPerTariffUsd: 1.134,
@@ -270,7 +270,7 @@ export const MEDIA_MODEL_COST_EVIDENCE: readonly MediaModelCostEvidence[] = [
 export function revenuePerTariffUsd(apiProvider: ApiProvider): number {
   return (
     providerUsdToCredits(
-      getProviderSettlementFactor(apiProvider),
+      getListedSettlementFactor(apiProvider),
       apiProvider,
     ) * PAID_NET_CASH_PER_CREDIT_USD
   );

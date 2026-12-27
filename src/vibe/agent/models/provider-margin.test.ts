@@ -92,8 +92,7 @@ describe("provider net margin guard", () => {
     );
   });
 
-  it("lifts OpenUncensored above target with the 1.20 settlement factor", () => {
-    // margin-1205: 22.4% at the old 1.065 factor.
+  it("keeps OpenUncensored above target when requests are charged at the reported cost", () => {
     expect(providerNetMargin(ApiProvider.OPENUNCENSORED)).toBeGreaterThan(
       TARGET_NET_MARGIN,
     );

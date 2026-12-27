@@ -10,6 +10,7 @@ import { ChatModelId } from "next-vibe/agent/ai-stream/models-definitions";
 import {
   ApiProvider,
   calculateCreditCost,
+  estimateTurnCredits,
   getProviderFundingFactor,
   getProviderSettlementFactor,
   listedTokenRateToCredits,
@@ -72,7 +73,7 @@ describe("fee-adjusted chat rates", () => {
     );
   });
 
-  it("uses the OpenUncensored settlement factor only on listed rates", () => {
+  it("lists OpenUncensored at the reported cost and keeps its settlement factor for holds", () => {
     const option = {
       apiProvider: ApiProvider.OPENUNCENSORED,
       inputTokenCost: 1,
@@ -82,8 +83,11 @@ describe("fee-adjusted chat rates", () => {
     expect(settlement).toBeGreaterThan(1);
     const pricing = chatTokenPricing(option);
     expect(pricing.input_credits_per_million_tokens).toBeCloseTo(
-      STANDARD_CREDITS_PER_USD * settlement,
+      STANDARD_CREDITS_PER_USD,
       6,
+    );
+    expect(estimateTurnCredits(option, 1_000_000, 0)).toBe(
+      Number(STANDARD_CREDITS_PER_USD.toFixed(6)),
     );
     expect(calculateCreditCost(option, 1_000_000, 0)).toBe(
       Number((STANDARD_CREDITS_PER_USD * settlement).toFixed(6)),

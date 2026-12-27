@@ -54,7 +54,7 @@ import {
   ApiProvider,
   getProviderFundingFactor,
   getProviderMarkupFactor,
-  getProviderSettlementFactor,
+  getListedSettlementFactor,
 } from "../../models";
 import { tokenTariffs } from "../../token-tariffs";
 import { parseNumberMap } from "../source-patch";
@@ -100,7 +100,7 @@ function findEnumKey(
 function markup(value: number, apiProvider: ApiProvider): number {
   const raw =
     value *
-    getProviderSettlementFactor(apiProvider) *
+    getListedSettlementFactor(apiProvider) *
     getProviderFundingFactor(apiProvider) *
     getProviderMarkupFactor(apiProvider);
   return roundUpPrice(raw, 4);

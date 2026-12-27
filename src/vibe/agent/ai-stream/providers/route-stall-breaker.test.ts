@@ -157,7 +157,7 @@ afterEach(() => {
 });
 
 describe("GLM 5.3 Uncensored route failover on an evidenced stall", () => {
-  it("skips NanoGPT GLM after its tool assembly fails before output", () => {
+  it("returns to OpenUncensored, never to another build, when NanoGPT fails too", () => {
     // OpenUncensored leads since 1c38cfddec; NanoGPT GLM is the first fallback.
     expect(glmRoute()).toEqual(openUncensoredGlm);
     recordRouteStall(ApiProvider.NANO_GPT, "z-ai/glm-5.3-uncensored", {
@@ -166,10 +166,7 @@ describe("GLM 5.3 Uncensored route failover on an evidenced stall", () => {
     recordRouteStall(ApiProvider.OPENUNCENSORED, "glm-5.3-uncensored", {
       kind: "interrupted",
     });
-    expect(glmRoute()).toEqual({
-      apiProvider: ApiProvider.NANO_GPT,
-      providerModel: "abliteration-ai/abliterated-model-large-v2",
-    });
+    expect(glmRoute()).toEqual(openUncensoredGlm);
   });
 
   it("fails over to NanoGPT after OpenUncensored reports a stalled stream", async () => {
@@ -201,25 +198,10 @@ describe("GLM 5.3 Uncensored route failover on an evidenced stall", () => {
     expect(glmRoute().apiProvider).toBe(ApiProvider.NANO_GPT);
   });
 
-  it("then fails over to the next full-length route when NanoGPT stalls too", () => {
-    recordRouteStall(ApiProvider.OPENUNCENSORED, "glm-5.3-uncensored", {
-      kind: "interrupted",
-    });
-    recordRouteStall(ApiProvider.NANO_GPT, "z-ai/glm-5.3-uncensored", {
-      kind: "body-terminated",
-    });
-    expect(glmRoute()).toEqual({
-      apiProvider: ApiProvider.NANO_GPT,
-      providerModel: "abliteration-ai/abliterated-model-large-v2",
-    });
-  });
-
   it("keeps the first route when every route stalled", () => {
     const routes = [
       [ApiProvider.OPENUNCENSORED, "glm-5.3-uncensored"],
       [ApiProvider.NANO_GPT, "z-ai/glm-5.3-uncensored"],
-      [ApiProvider.NANO_GPT, "abliteration-ai/abliterated-model-large-v2"],
-      [ApiProvider.VENICE_AI, "abliteration-abliterated-model-large-v2"],
     ] as const;
     for (const [apiProvider, providerModel] of routes) {
       recordRouteStall(apiProvider, providerModel, { kind: "interrupted" });

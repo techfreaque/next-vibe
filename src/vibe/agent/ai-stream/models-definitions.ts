@@ -769,17 +769,6 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         outputTokenCost: 2.4053, // updated: 2026-12-04 from unbottled.ai
         cacheReadTokenCost: 0.441, // updated: 2026-12-04 from unbottled.ai
       },
-      {
-        id: ChatModelId.MIMO_V2_6_FLASH_ABLITERATED,
-        apiProvider: ApiProvider.NANO_GPT,
-        providerModel: "xiaomi/mimo-v2.6-flash-uncensored",
-        inputs: ["text"],
-        creditCost: calculateCreditCost,
-        inputTokenCost: 0.5, // updated: 2026-12-18 from nano-gpt-api
-        outputTokenCost: 1.5, // updated: 2026-12-18 from nano-gpt-api
-        cacheReadTokenCost: 0.1995, // updated: 2026-12-18 from nano-gpt-api
-        maxOutputTokens: 65536, // updated: 2026-12-18 from nano-gpt-api
-      },
     ],
     utilities: [
       ModelUtility.UNCENSORED,
@@ -822,36 +811,15 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         maxOutputTokens: 131072, // updated: 2026-12-09 from nano-gpt-api
       },
       {
-        id: ChatModelId.GLM_5_3_UNCENSORED,
-        apiProvider: ApiProvider.NANO_GPT,
-        providerModel: "abliteration-ai/abliterated-model-large-v2",
-        creditCost: calculateCreditCost,
-        inputTokenCost: 3, // updated: 2026-11-07 from nano-gpt-api
-        outputTokenCost: 5, // updated: 2026-11-07 from nano-gpt-api
-        cacheReadTokenCost: 0.3, // updated: 2026-11-07 from nano-gpt-api
-        maxOutputTokens: 999990, // updated: 2026-12-09 from nano-gpt-api
-      },
-      {
-        id: ChatModelId.GLM_5_3_UNCENSORED,
-        apiProvider: ApiProvider.VENICE_AI,
-        providerModel: "abliteration-abliterated-model-large-v2",
-        creditCost: calculateCreditCost,
-        inputTokenCost: 1.5, // updated: 2026-12-22 from venice-api
-        outputTokenCost: 2.5, // updated: 2026-12-22 from venice-api
-        nativeTools: true, // updated: 2026-12-27 from venice-api
-        cacheReadTokenCost: 0.15, // updated: 2026-12-22 from venice-api
-        maxOutputTokens: 32768, // updated: 2026-12-09 from venice-api
-      },
-      {
         // Keep OpenUncensored first and bill whichever route serves.
         id: ChatModelId.GLM_5_3_UNCENSORED,
         apiProvider: ApiProvider.OPENUNCENSORED,
         providerModel: "glm-5.3-uncensored",
         creditCost: calculateCreditCost,
         preferred: true,
-        inputTokenCost: 1, // updated: 2026-12-12 from openuncensored-api
-        outputTokenCost: 2, // updated: 2026-12-12 from openuncensored-api
-        cacheReadTokenCost: 0.25, // updated: 2026-12-12 from openuncensored-api
+        inputTokenCost: 0.39, // updated: 2026-12-27 from openuncensored-api
+        outputTokenCost: 1.32, // updated: 2026-12-27 from openuncensored-api
+        cacheReadTokenCost: 0.15, // updated: 2026-12-27 from openuncensored-api
       },
       {
         id: ChatModelId.GLM_5_3_UNCENSORED,
@@ -1503,6 +1471,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
       sampling: GROK_SAMPLING,
       toolCalling: true,
     },
+    enabled: false, // delisted: OpenRouter no longer lists "x-ai/grok-4" (verified 2026-12-27), only Grok 4.3 answered here; page and stored picks resolve to the successor
   },
   [ChatModelId.GROK_4_FAST]: {
     name: "Grok 4 Fast",
@@ -1562,6 +1531,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
       sampling: GROK_SAMPLING,
       toolCalling: true,
     },
+    enabled: false, // delisted: OpenRouter no longer lists "x-ai/grok-4-fast" (verified 2026-12-27), only Grok 4.3 answered here; page and stored picks resolve to the successor
   },
   [ChatModelId.GROK_4_3]: {
     name: "Grok 4.3",
@@ -7976,11 +7946,10 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "moonshotai/kimi-k3.1-pro",
         creditCost: calculateCreditCost,
-        // 2026-12-06: Wafer 0.253 / 8.1 / 0.18, Relace 0.2403 / 8.1523 / 0.2;
-        // list the higher rate of each so either endpoint is covered.
-        inputTokenCost: 0.2298, // updated: 2026-12-22 from openrouter-api
-        outputTokenCost: 8.991, // updated: 2026-12-22 from openrouter-api
-        cacheReadTokenCost: 0.17205, // updated: 2026-12-22 from openrouter-api
+        // OpenRouter's list price; its hosts range from 0.30 to 5 for input.
+        inputTokenCost: 0.3, // updated: 2026-12-27 from openrouter-api
+        outputTokenCost: 8, // updated: 2026-12-27 from openrouter-api
+        cacheReadTokenCost: 0.15, // updated: 2026-12-27 from openrouter-api
         maxOutputTokens: 693000, // updated: 2026-12-09 from openrouter-api
       },
       {
@@ -8761,27 +8730,6 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         maxOutputTokens: 131072, // updated: 2026-12-09 from venice-api
       },
       {
-        id: ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
-        apiProvider: ApiProvider.NANO_GPT,
-        providerModel: "abliteration-ai/abliterated-model-large-flash",
-        creditCost: calculateCreditCost,
-        inputTokenCost: 1, // updated: 2026-11-07 from nano-gpt-api
-        outputTokenCost: 2, // updated: 2026-11-07 from nano-gpt-api
-        cacheReadTokenCost: 0.1, // updated: 2026-11-07 from nano-gpt-api
-        maxOutputTokens: 262144, // updated: 2026-12-09 from nano-gpt-api
-      },
-      {
-        id: ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
-        apiProvider: ApiProvider.VENICE_AI,
-        providerModel: "abliteration-abliterated-model-large-flash",
-        creditCost: calculateCreditCost,
-        inputTokenCost: 0.625, // updated: 2026-12-22 from venice-api
-        outputTokenCost: 1.25, // updated: 2026-12-22 from venice-api
-        nativeTools: true, // updated: 2026-12-27 from venice-api
-        cacheReadTokenCost: 0.0625, // updated: 2026-12-22 from venice-api
-        maxOutputTokens: 131072, // updated: 2026-12-09 from venice-api
-      },
-      {
         // OpenUncensored undated alias (cheapest online tool host); used when configured and cheapest.
         id: ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
         apiProvider: ApiProvider.OPENUNCENSORED,
@@ -9299,7 +9247,8 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
   [ChatModelId.KIMI_K3_1_PRO_UNCENSORED]: {
     // Abliterated Kimi K3.1 Pro (added 2026-11-16): OpenUncensored first
     // since 2026-12-08 (~1.5 s to first output vs a 16.5 s median on the
-    // NanoGPT YetaLabs route), NanoGPT YetaLabs then Lyber as failover.
+    // NanoGPT YetaLabs route), NanoGPT YetaLabs as failover. The Lyber and
+    // Astorias uploads are their own uncensored builds and are no routes here.
     // Text only, reasoning on, native tool calls per NanoGPT capabilities.
     name: "Kimi K3.1 Pro Uncensored",
     by: "moonshotAI",
@@ -9327,8 +9276,8 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         preferred: true,
       },
       {
-        // YetaLabs abliterated Kimi K3.1 Pro on NanoGPT ($1.54/$3.08 vs Lyber
-        // $4/$15). Held on 2026-11-26 (all_fallbacks_failed); smoke OK
+        // YetaLabs abliterated Kimi K3.1 Pro on NanoGPT ($1.54/$3.08).
+        // Held on 2026-11-26 (all_fallbacks_failed); smoke OK
         // 2026-12-01 (113 in / 35 out, $0.00028182 reported).
         id: ChatModelId.KIMI_K3_1_PRO_UNCENSORED,
         apiProvider: ApiProvider.NANO_GPT,
@@ -9341,32 +9290,12 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
       },
       {
         id: ChatModelId.KIMI_K3_1_PRO_UNCENSORED,
-        apiProvider: ApiProvider.NANO_GPT,
-        providerModel: "lyber/kimi-k3.1-pro-abliterated",
-        creditCost: calculateCreditCost,
-        inputTokenCost: 4, // updated: 2026-11-16 from nano-gpt-api
-        outputTokenCost: 15, // updated: 2026-11-16 from nano-gpt-api
-        cacheReadTokenCost: 0.4, // updated: 2026-12-06 from nano-gpt-api
-        maxOutputTokens: 262144, // updated: 2026-12-09 from nano-gpt-api
-      },
-      {
-        id: ChatModelId.KIMI_K3_1_PRO_UNCENSORED,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "kimi-k3.1-pro-uncensored",
         creditCost: calculateCreditCost,
         inputTokenCost: 2.4695, // updated: 2026-12-04 from unbottled.ai
         outputTokenCost: 4.9389, // updated: 2026-12-04 from unbottled.ai
         cacheReadTokenCost: 0.2406, // updated: 2026-12-04 from unbottled.ai
-      },
-      {
-        id: ChatModelId.KIMI_K3_1_PRO_UNCENSORED,
-        apiProvider: ApiProvider.NANO_GPT,
-        providerModel: "astorias/kimi-k3.1-pro-uncensored",
-        creditCost: calculateCreditCost,
-        inputTokenCost: 2, // updated: 2026-12-18 from nano-gpt-api
-        outputTokenCost: 10, // updated: 2026-12-18 from nano-gpt-api
-        cacheReadTokenCost: 0.4, // updated: 2026-12-18 from nano-gpt-api
-        maxOutputTokens: 131072, // updated: 2026-12-18 from nano-gpt-api
       },
     ],
     utilities: [
@@ -9688,10 +9617,10 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     // Vendor-uncensored GLM 5.4 served only by AI/ML API (announced 2026-12-23).
     // Its public /v1/models lists text and image input, tools and 1,048,576
     // context. Paid test through the app 2026-12-26: 143,121 input tokens plus
-    // a picture answered correctly from both ends of the text. Hand-kept price
-    // from the announcement mail: $1.40 in / $4.40 out per 1M tokens. The test
-    // was charged $1 in / $0.156 cached / $2 out, the public list price;
-    // billing uses that reported usd_spent. GLM is not one of the families
+    // a picture answered correctly from both ends of the text. Price from
+    // the public list (api.aimlapi.com/v1/models, 2026-12-27), which is also
+    // what the test was charged; billing uses the reported usd_spent. GLM is
+    // not one of the families
     // AI/ML API closes for this account.
     name: "GLM 5.4 Uncensored",
     by: "zAi",
@@ -9708,8 +9637,9 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         apiProvider: ApiProvider.AIMLAPI,
         providerModel: "aimlapi/glm-5.4-uncensored",
         creditCost: calculateCreditCost,
-        inputTokenCost: 1.4,
-        outputTokenCost: 4.4,
+        inputTokenCost: 1, // updated: 2026-12-27 from aimlapi-api
+        outputTokenCost: 2, // updated: 2026-12-27 from aimlapi-api
+        cacheReadTokenCost: 0.156, // updated: 2026-12-27 from aimlapi-api
         maxOutputTokens: 131072,
       },
     ],
@@ -9955,16 +9885,6 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 0.12, // updated: 2026-12-06 from openuncensored-api
         outputTokenCost: 0.6, // updated: 2026-12-06 from openuncensored-api
         cacheReadTokenCost: 0.03, // updated: 2026-12-06 from openuncensored-api
-      },
-      {
-        id: ChatModelId.QWEN_4_35B_UNCENSORED,
-        apiProvider: ApiProvider.NANO_GPT,
-        providerModel: "qwen/qwen4-35b-a3b-abliterated",
-        creditCost: calculateCreditCost,
-        inputTokenCost: 0.2, // updated: 2026-12-18 from nano-gpt-api
-        outputTokenCost: 1.2, // updated: 2026-12-18 from nano-gpt-api
-        cacheReadTokenCost: 0.02, // updated: 2026-12-18 from nano-gpt-api
-        maxOutputTokens: 32768, // updated: 2026-12-18 from nano-gpt-api
       },
     ],
     utilities: [
@@ -10680,6 +10600,9 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     icon: "si-deepseek",
     inputs: ["text", "image"],
     outputs: ["text"],
+    // This entry is the OpenUncensored FP8 build. The DealignAI, Heabsy and
+    // Lyber uploads of the same base model are other builds (NanoGPT model
+    // pages, 2026-12-27) and are no failover for it.
     providers: [
       // Cheapest route (list price, compute.cheap/pricing 2026-12-18). Text
       // only: it drops image parts silently (2026-12-18 probe), so image
@@ -10703,27 +10626,6 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         outputTokenCost: 0.45, // updated: 2026-12-16 from nano-gpt-api
         cacheReadTokenCost: 0.019, // updated: 2026-12-16 from nano-gpt-api
         maxOutputTokens: 131072, // updated: 2026-12-16 from nano-gpt-api
-      },
-      {
-        id: ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
-        apiProvider: ApiProvider.NANO_GPT,
-        providerModel: "deepseek/deepseek-v4.1-flash-1214-uncensored",
-        creditCost: calculateCreditCost,
-        inputTokenCost: 0.165, // updated: 2026-12-17 from nano-gpt-api
-        outputTokenCost: 0.66, // updated: 2026-12-17 from nano-gpt-api
-        cacheReadTokenCost: 0.011, // updated: 2026-12-17 from nano-gpt-api
-        cacheWriteTokenCost: 0.165, // updated: 2026-12-17 from nano-gpt-api
-        maxOutputTokens: 256000, // updated: 2026-12-16 from nano-gpt-api
-      },
-      {
-        id: ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
-        apiProvider: ApiProvider.NANO_GPT,
-        providerModel: "lyber/deepseek-v4.1-flash-1214-abliterated",
-        creditCost: calculateCreditCost,
-        inputTokenCost: 0.3, // updated: 2026-12-16 from nano-gpt-api
-        outputTokenCost: 1.2, // updated: 2026-12-16 from nano-gpt-api
-        cacheReadTokenCost: 0.02, // updated: 2026-12-16 from nano-gpt-api
-        maxOutputTokens: 262144, // updated: 2026-12-16 from nano-gpt-api
       },
       {
         id: ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
@@ -10755,28 +10657,6 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         cacheReadTokenCost: 0.03, // updated: 2026-12-16 from uncensored-ai-api
         cacheWriteTokenCost: 0.45, // updated: 2026-12-16 from uncensored-ai-api
         maxOutputTokens: 262144, // updated: 2026-12-16 from uncensored-ai-api
-      },
-      {
-        id: ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
-        apiProvider: ApiProvider.NANO_GPT,
-        providerModel: "heabsy/deepseek-v4.1-flash-1214-uncensored",
-        creditCost: calculateCreditCost,
-        inputTokenCost: 0.3, // updated: 2026-12-18 from nano-gpt-api
-        outputTokenCost: 0.99, // updated: 2026-12-18 from nano-gpt-api
-        cacheReadTokenCost: 0.009, // updated: 2026-12-18 from nano-gpt-api
-        maxOutputTokens: 65536, // updated: 2026-12-18 from nano-gpt-api
-      },
-      {
-        id: ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
-        apiProvider: ApiProvider.NANO_GPT,
-        providerModel: "dealignai/deepseek-v4.1-flash-1214-uncensored",
-        inputs: ["text"],
-        creditCost: calculateCreditCost,
-        inputTokenCost: 0.15, // updated: 2026-12-18 from nano-gpt-api
-        outputTokenCost: 0.6, // updated: 2026-12-18 from nano-gpt-api
-        cacheReadTokenCost: 0.01, // updated: 2026-12-18 from nano-gpt-api
-        maxOutputTokens: 128000, // updated: 2026-12-18 from nano-gpt-api
-        maxContextTokens: 262144, // updated: 2026-12-19 from nano-gpt-api
       },
     ],
     utilities: [
