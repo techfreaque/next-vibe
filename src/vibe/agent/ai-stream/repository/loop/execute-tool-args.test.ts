@@ -1151,6 +1151,20 @@ describe("normalizeExecuteToolArgs", () => {
     });
   });
 
+  it("lifts a local title and preview from a second input beside endLoop", () => {
+    const toolName = "rename-thread";
+    const input = { title: "Weekend plans", description: "Trip ideas" };
+    const wrapped = { toolName, input: { input, callbackMode: "endLoop" } };
+    expect(normalizeExecuteToolArgs(wrapped)).toEqual({
+      toolName,
+      input,
+      callbackMode: "endLoop",
+    });
+    expect(
+      normalizeExecuteToolArgs({ ...wrapped, callbackMode: "wait" }),
+    ).toEqual({ ...wrapped, callbackMode: "wait" });
+  });
+
   it("requires a local rename target and a compatible mode to lift a split title", () => {
     const input = {
       input: { toolName: "rename-thread", title: "Weekend plans" },

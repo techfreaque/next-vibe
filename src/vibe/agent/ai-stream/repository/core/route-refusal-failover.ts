@@ -278,6 +278,7 @@ export function logRouteRefusalOutcome(
       refusedAttempt: APICallError.isInstance(outcome.error)
         ? upstreamHttpAttempt(outcome.error)
         : null,
+      refusedStream: outcome.refusedStream ?? null,
       nextRoute: next
         ? { apiProvider: next.apiProvider, providerModel: next.providerModel }
         : null,
@@ -407,6 +408,17 @@ export function logRouteRefusalOutcome(
     return;
   }
   if (outcome.kind === "upstream-empty-response") {
+    if (outcome.ending === "no-other-route") {
+      context.logger.error(
+        "[Route failover] Provider returned an empty response with no eligible replacement",
+        metadata,
+      );
+      // The stream passes the same failed part to the chat loop. Let it
+      // correlate the receipt before it classifies the terminal error.
+      markProviderRequestFailureLogged(outcome.refusedStream?.requestId);
+      markProviderRequestFailureLogged(outcome.refusedStream?.responseId);
+      return;
+    }
     if (outcome.ending === "next-route-failed") {
       // The first provider returned an empty response. The replacement can
       // fail differently, such as a 403 after a NanoGPT 502, and may not

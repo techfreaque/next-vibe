@@ -447,13 +447,24 @@ export function unknownToolFields(
       'Put the complete file path, find text and replacement together in input. Remove the nested toolName and input. For example {"toolName":"cortex-edit","input":{"path":"/documents/notes/plan.md","find":"Draft","replace":"Final"}}.',
     ];
   }
-  if (
+  const cortexEdit =
     properties &&
     ["path", "find", "replace", "startLine", "endLine", "newContent"].every(
       (field) => Object.hasOwn(properties, field),
-    ) &&
-    typeof value["newContent"] === "string"
-  ) {
+    );
+  if (cortexEdit && path === "arguments" && !Object.hasOwn(value, "path")) {
+    if (typeof value["find"] === "string") {
+      return [
+        `${path}: Send the exact Cortex path with find and replace at the top level. If you have not found the file yet, look it up before calling cortex-edit.`,
+      ];
+    }
+    if (typeof value["newContent"] === "string") {
+      return [
+        `${path}: Send the exact Cortex path with startLine, endLine, and newContent at the top level. Find the file before calling cortex-edit if you do not know its path.`,
+      ];
+    }
+  }
+  if (cortexEdit && typeof value["newContent"] === "string") {
     if (
       path === "arguments" &&
       typeof value["path"] === "string" &&
@@ -464,16 +475,6 @@ export function unknownToolFields(
     ) {
       return [
         "Unknown key 'input' in arguments. Send path, startLine, endLine, and newContent at the top level and omit input.",
-      ];
-    }
-    if (
-      path === "arguments" &&
-      !Object.hasOwn(value, "path") &&
-      typeof value["find"] === "string" &&
-      !Object.hasOwn(value, "replace")
-    ) {
-      return [
-        `${path}: Send the exact Cortex path with find and replace at the top level. If you have not found the file yet, look it up before calling cortex-edit.`,
       ];
     }
     if (

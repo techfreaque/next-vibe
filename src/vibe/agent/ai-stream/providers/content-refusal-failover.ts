@@ -38,6 +38,7 @@ import { APICallError } from "@ai-sdk/provider";
 import { z } from "zod";
 
 import { extractHeaderRequestId } from "../../shared/provider-job-id";
+import { readNanoGptStreamReceiptId } from "./shared/upstream-cost";
 import { parseContentPolicyRefusal } from "./shared/upstream-error";
 
 const unsupportedModelErrorSchema = z.object({
@@ -435,6 +436,10 @@ export interface RouteRefusalOutcome {
   readonly sdkRetries?: boolean;
   /** The next route's error when it failed too. */
   readonly nextError: Error | null;
+  readonly refusedStream?: {
+    readonly requestId: string | null;
+    readonly responseId: string | null;
+  };
   readonly replacementStream?: {
     readonly responseId: string | null;
     readonly requestId: string | null;
@@ -471,6 +476,41 @@ function replacementEnding(
   return hasOutput ? "recovered" : "next-route-empty";
 }
 
+function streamHeaderRequestId(
+  result: LanguageModelV4StreamResult,
+): string | null {
+  return (
+    extractHeaderRequestId(result.response?.headers)?.match(
+      /^[a-z0-9_.:-]{1,128}$/i,
+    )?.[0] ?? null
+  );
+}
+
+function refusedStreamReceipt(
+  result: LanguageModelV4StreamResult,
+  prelude: LanguageModelV4StreamPart[],
+): NonNullable<RouteRefusalOutcome["refusedStream"]> {
+  let requestId: string | null | undefined;
+  let responseId: string | null = null;
+  for (const event of prelude) {
+    if (event.type === "raw") {
+      const id = readNanoGptStreamReceiptId(event.rawValue);
+      if (id !== undefined) {
+        requestId = id;
+      }
+    } else if (event.type === "response-metadata") {
+      responseId = event.id?.match(/^[a-z0-9_.:-]{1,128}$/i)?.[0] ?? responseId;
+    }
+  }
+  // An explicit null in the last retry marker means the current attempt's
+  // request ID is unavailable. The headers may belong to a prior attempt.
+  return {
+    requestId:
+      requestId === undefined ? streamHeaderRequestId(result) : requestId,
+    responseId,
+  };
+}
+
 function observeReplacementOutput(
   result: LanguageModelV4StreamResult,
   onEnding: (
@@ -480,10 +520,7 @@ function observeReplacementOutput(
   ) => void,
 ): ReadableStream<LanguageModelV4StreamPart> {
   const reader = result.stream.getReader();
-  const requestId =
-    extractHeaderRequestId(result.response?.headers)?.match(
-      /^[a-z0-9_.:-]{1,128}$/i,
-    )?.[0] ?? null;
+  const requestId = streamHeaderRequestId(result);
   let reported = false;
   let cancelled = false;
   let responseId: string | null = null;
@@ -706,7 +743,7 @@ export function withContentRefusalFailover(
 
   function observeAlternateStream(
     result: LanguageModelV4StreamResult,
-    refusal: Pick<RouteRefusalOutcome, "kind" | "error">,
+    refusal: Pick<RouteRefusalOutcome, "kind" | "error" | "refusedStream">,
   ): ReadableStream<LanguageModelV4StreamPart> {
     return onOutcome
       ? observeReplacementOutput(
@@ -779,7 +816,7 @@ export function withContentRefusalFailover(
       }
       return {
         ...result,
-        stream: watchStreamStart(result.stream, options, classifyPart),
+        stream: watchStreamStart(result, options, classifyPart),
       };
     },
   };
@@ -792,13 +829,13 @@ export function withContentRefusalFailover(
    * reaches the turn as before.
    */
   function watchStreamStart(
-    stream: ReadableStream<LanguageModelV4StreamPart>,
+    result: LanguageModelV4StreamResult,
     options: LanguageModelV4CallOptions,
     classifyStartPart: (
       part: LanguageModelV4StreamPart,
     ) => RouteRefusalKind | null,
   ): ReadableStream<LanguageModelV4StreamPart> {
-    let active = stream.getReader();
+    let active = result.stream.getReader();
     let watching = true;
     let held: LanguageModelV4StreamPart[] = [];
     const flushHeld = (
@@ -836,6 +873,7 @@ export function withContentRefusalFailover(
           }
           failedOver = true;
           const error = streamPartError(part);
+          const refusedStream = refusedStreamReceipt(result, held);
           const next = options.abortSignal?.aborted
             ? undefined
             : await resolveNext(kind, options);
@@ -846,6 +884,7 @@ export function withContentRefusalFailover(
               ending: "no-other-route",
               error,
               nextError: null,
+              refusedStream,
             });
             flushHeld(controller);
             controller.enqueue(part);
@@ -877,6 +916,7 @@ export function withContentRefusalFailover(
               ending: "next-route-failed",
               error,
               nextError: started.error,
+              refusedStream,
             });
             // The primary stream's remainder (its finish) still follows.
             flushHeld(controller);
@@ -890,6 +930,7 @@ export function withContentRefusalFailover(
           active = observeAlternateStream(started.value, {
             kind,
             error,
+            refusedStream,
           }).getReader();
         }
       },

@@ -634,6 +634,38 @@ describe("in-stream route refusal failover", () => {
     expect(nextCalls).toBe(1);
   });
 
+  it("keeps the refused stream receipt when there is no replacement", async () => {
+    const refused: LanguageModelV4StreamPart[] = [
+      { type: "raw", rawValue: { nano_gpt_receipt_id: "req-fixture-empty" } },
+      {
+        type: "response-metadata",
+        id: "fixture-empty-generation",
+        timestamp: undefined,
+        modelId: undefined,
+      },
+      { type: "error", error: { code: "empty_response" } },
+    ];
+    const outcomes: RouteRefusalOutcome[] = [];
+    const model = withContentRefusalFailover(
+      partsModel("nano", refused, { "x-request-id": "req-earlier-attempt" }),
+      async () => undefined,
+      (outcome) => outcomes.push(outcome),
+      undefined,
+      classifyRouteRefusalPart,
+    );
+
+    expect(await readParts(model)).toEqual(refused);
+    expect(outcomes).toMatchObject([
+      {
+        ending: "no-other-route",
+        refusedStream: {
+          requestId: "req-fixture-empty",
+          responseId: "fixture-empty-generation",
+        },
+      },
+    ]);
+  });
+
   it("does not report recovery when a replacement stream ends without an answer", async () => {
     const refusal = new APICallError({
       message: "The NanoGPT model returned an empty response",

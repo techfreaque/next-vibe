@@ -219,7 +219,8 @@ const OPENUNCENSORED_BUSY =
 const OPENUNCENSORED_INTERRUPTED =
   "[OpenUncensored] Upstream reported an interrupted stream";
 const TURN_WITHOUT_ANSWER = "[AI Stream] Turn ended without answer text";
-const ROUTE_WITHOUT_ANSWER = "[AI Stream] Route ended the turn without an answer";
+const ROUTE_WITHOUT_ANSWER =
+  "[AI Stream] Route ended the turn without an answer";
 const CHAT_DELETE_CACHE_MISS =
   "[client] Delete message: not found, removing from local cache";
 const TTS_PLAYBACK_ERRORS =
@@ -323,10 +324,15 @@ const CONTEXT_OVERFLOW_BREAKDOWN =
   "[AI Stream] Context overflow: prompt size breakdown";
 const UNCENSORED_ROUTE_FILTER =
   "[Route failover] Provider filtered an uncensored route";
+const ROUTE_REPEATED_EMPTY =
+  "[Route failover] Provider returned repeated empty responses";
+const ROUTE_EMPTY_WITHOUT_ALTERNATE =
+  "[Route failover] Provider returned an empty response with no eligible replacement";
 const ROUTE_FAILOVER_REPORTS = new Set([
   "[Route failover] Provider overloaded on route",
   "[Route failover] Provider paused the model family",
-  "[Route failover] Provider returned repeated empty responses",
+  ROUTE_REPEATED_EMPTY,
+  ROUTE_EMPTY_WITHOUT_ALTERNATE,
   "[Route failover] Replacement provider returned no answer",
   "[Route failover] Provider account balance too low",
   UNCENSORED_ROUTE_FILTER,
@@ -2456,6 +2462,10 @@ export function fingerprintFromEvidence(
       evidence[0] === "malformed_tool_call"
         ? NANO_GPT_WIRE_MALFORMED
         : PROVIDER_ERROR_PART;
+  } else if (message === ROUTE_EMPTY_WITHOUT_ALTERNATE) {
+    // The existing group already distinguishes no-other-route by its ending.
+    // Keep that identity when the emitted message names the actual outcome.
+    groupMessage = ROUTE_REPEATED_EMPTY;
   } else if (
     EDGE_INCOMPLETE_RESPONSE.test(message) &&
     (evidence[0] === EDGE_RELAY_WRITER_CLOSED ||

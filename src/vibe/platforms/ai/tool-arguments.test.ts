@@ -1649,6 +1649,9 @@ describe("model tool arguments", () => {
       "For an automatic rename, send only title and description (no other keys; this tool always renames the current thread).",
     );
     expect(guestTools.systemPrompt).toContain(
+      "If the user chose the current title, keep it unless the user asks for a change.",
+    );
+    expect(guestTools.systemPrompt).toContain(
       'Rename the current thread. Example arguments: {"toolName":"rename-thread","input":{"title":"Trip plans","description":"The user is comparing train routes."}}',
     );
     expect(guestTools.systemPrompt).not.toContain("threadTitleChanged");
@@ -1668,6 +1671,13 @@ describe("model tool arguments", () => {
     expect(nativeEdit).toBeDefined();
     if (nativeEdit) {
       const editSchema = asSchema(nativeEdit.inputSchema);
+      expect((await editSchema.jsonSchema).anyOf).toEqual([
+        { type: "object", required: ["path", "find", "replace"] },
+        {
+          type: "object",
+          required: ["path", "startLine", "endLine", "newContent"],
+        },
+      ]);
       const editInput = {
         path: "/documents/notes/plan.md",
         newContent: "Final",
@@ -1680,6 +1690,17 @@ describe("model tool arguments", () => {
       if (missingPath && !missingPath.success) {
         expect(missingPath.error.message).toContain(
           "Send the exact Cortex path with find and replace at the top level",
+        );
+      }
+      const missingWrappedPath = await editSchema.validate?.({
+        toolName: "cortex-edit",
+        input: JSON.stringify({ startLine: 1, endLine: 8, newContent: "Final" }),
+        callbackMode: "wait",
+      });
+      expect(missingWrappedPath).toMatchObject({ success: false });
+      if (missingWrappedPath && !missingWrappedPath.success) {
+        expect(missingWrappedPath.error.message).toContain(
+          "Send the exact Cortex path with startLine, endLine, and newContent at the top level",
         );
       }
       const malformedEdit = await editSchema.validate?.(editInput);

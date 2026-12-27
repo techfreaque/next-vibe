@@ -2331,6 +2331,33 @@ it("groups route failover provider errors by provider, route, kind, and recovery
   ).toBe(emptyFp);
 });
 
+it("keeps the existing empty route group when the message names the lack of a replacement", () => {
+  const failure = {
+    apiProvider: "nano-gpt",
+    providerModel: "openai/gpt-6.1-terra",
+    kind: "upstream-empty-response",
+    recovered: false,
+    ending: "no-other-route",
+  };
+  const previous = fingerprintFromEvidence(
+    "error",
+    null,
+    "[Route failover] Provider returned repeated empty responses",
+    [failure],
+  );
+  expect(previous).toBeDefined();
+  for (const requestId of ["req-fixture-1", "req-fixture-2"]) {
+    expect(
+      fingerprintFromEvidence(
+        "error",
+        null,
+        "[Route failover] Provider returned an empty response with no eligible replacement",
+        [{ ...failure, providerStepEvidence: { refusedStream: { requestId } } }],
+      ),
+    ).toBe(previous);
+  }
+});
+
 it("groups OpenRouter video submit failures by the supplier outcome", () => {
   const message = "[OpenRouter Video] Submit failed";
   const failure = {

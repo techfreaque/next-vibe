@@ -704,7 +704,24 @@ export function createToolFromEndpoint(
   // Some provider adapters invoke execute directly. Validate those calls too,
   // while avoiding a second target-schema lookup for the SDK's validated input.
   const validatedCalls = new WeakSet<Record<string, WidgetData>>();
-  const inputSchema = jsonSchema<Record<string, WidgetData>>(jsonSchemaObject, {
+  // The endpoint's widget needs a flat object with optional fields. The model
+  // must choose a complete edit form before it writes, even when it emits a
+  // valid path and replacement text. Keep the existing validator underneath
+  // so partial calls get field-specific recovery and legacy aliases still work.
+  const advertisedSchema: JSONSchema7 =
+    toolName === CORTEX_EDIT_ALIAS
+      ? {
+          ...jsonSchemaObject,
+          anyOf: [
+            { type: "object", required: ["path", "find", "replace"] },
+            {
+              type: "object",
+              required: ["path", "startLine", "endLine", "newContent"],
+            },
+          ],
+        }
+      : jsonSchemaObject;
+  const inputSchema = jsonSchema<Record<string, WidgetData>>(advertisedSchema, {
     validate: async (value) => {
       const record = z.record(z.string(), WidgetDataSchema).safeParse(value);
       // The returned value is what the loop stores and the model reads back,
@@ -2320,7 +2337,7 @@ function buildToolCatalog(
         "Edit an existing file using its exact path. If you have not seen the file's current text, read it before editing. Copy the exact text into find. If find misses, read the current file before choosing new text or line numbers.",
         e.native
           ? 'Call cortex-edit with the complete path and one edit form. For a text edit, use {"path":"/documents/notes/plan.md","find":"Draft","replace":"Final"}. For a line edit, use {"path":"/documents/notes/plan.md","startLine":8,"endLine":8,"newContent":"Final"}. Line numbers start at 1. Omit fields from the other edit form.'
-          : 'Use one form per call. Example arguments: {"toolName":"cortex-edit","input":{"path":"/documents/notes/plan.md","find":"Draft","replace":"Final"}}',
+          : 'Send a complete edit in input. Example arguments: {"toolName":"cortex-edit","input":{"path":"/documents/notes/plan.md","find":"Draft","replace":"Final"}}. For a line edit, input must include path, startLine, endLine, and newContent.',
       );
       if (
         localEntries.some(
@@ -2394,6 +2411,7 @@ function buildToolCatalog(
       );
     } else if (e.preferredName === THREAD_RENAME_ALIAS) {
       lines.push(
+        "Rename only when the current turn's title instructions ask for it or when a user naming request applies. If the user chose the current title, keep it unless the user asks for a change.",
         "For an automatic rename, send only title and description (no other keys; this tool always renames the current thread). Set userRequested: true only when the user explicitly asked for the title.",
         e.native
           ? 'Call rename-thread with {"title":"Trip plans","description":"The user is comparing train routes."}.'

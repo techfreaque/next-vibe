@@ -50,7 +50,10 @@ import {
   clearRouteStalls,
   isRouteStalled,
 } from "../../providers/route-stall-breaker";
-import { PROVIDER_FAILURE_LOGGED_HEADER } from "../../providers/shared/provider-failure-receipt";
+import {
+  isProviderRequestFailureLogged,
+  PROVIDER_FAILURE_LOGGED_HEADER,
+} from "../../providers/shared/provider-failure-receipt";
 import { createVeniceAI } from "../../providers/venice-ai";
 import { scopedTranslation as aiStreamScopedTranslation } from "../../stream/i18n";
 import { runCompactingLLM } from "../compacting/core";
@@ -1295,6 +1298,38 @@ describe("next route that fails before its provider answers", () => {
 });
 
 describe("empty close after the written answer", () => {
+  it("reports an empty response with no eligible replacement as a provider error", () => {
+    const logger = createEndpointLogger(false, "en-US");
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    const nano = route(ApiProvider.NANO_GPT);
+    logRouteRefusalOutcome(
+      nano,
+      {
+        kind: "upstream-empty-response",
+        recovered: false,
+        ending: "no-other-route",
+        error: new Error("empty_response"),
+        nextError: null,
+        refusedStream: {
+          requestId: "req-fixture-empty-no-replacement",
+          responseId: null,
+        },
+      },
+      { logger, threadId: null, source: "chat" },
+      undefined,
+    );
+    expect(error).toHaveBeenCalledWith(
+      "[Route failover] Provider returned an empty response with no eligible replacement",
+      expect.objectContaining({
+        apiProvider: nano.apiProvider,
+        providerModel: nano.providerModel,
+      }),
+    );
+    expect(
+      isProviderRequestFailureLogged("req-fixture-empty-no-replacement"),
+    ).toBe(true);
+  });
+
   it.each([true, false])("keeps a replacement HTTP failure distinct from an empty response (receipt already logged: %s)", (replacementLogged) => {
     const logger = createEndpointLogger(false, "en-US");
     const error = spyOn(logger, "error").mockImplementation(() => undefined);
