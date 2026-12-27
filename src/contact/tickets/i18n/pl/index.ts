@@ -205,7 +205,7 @@ export const translations: typeof enTranslations = {
     topUpLabel: "Obiecane wyrównanie",
     topUpHelp:
       "Dotrzymaj wcześniejszej obietnicy i dopłać różnicę do poprzedniej nagrody.",
-    legacyGrantLabel: "Identyfikator transakcji poprzedniej nagrody",
+    legacyGrantLabel: "Wcześniejsza nagroda za opinię",
     legacyGrantHelp:
       "Powiąż zweryfikowaną nagrodę, którą przyznano bez numeru zgłoszenia.",
     invalidTasks: "Nie znaleziono co najmniej jednego zadania projektowego.",
@@ -311,6 +311,7 @@ export const translations: typeof enTranslations = {
   },
   admin: {
     list: {
+      waitingSince: "Czeka od",
       title: "Kolejka supportu",
       titleShort: "Kolejka supportu",
       description:
@@ -434,6 +435,9 @@ export const translations: typeof enTranslations = {
     downstreamDelay: "Dalsze dostarczenie opóźnione",
   },
   widget: {
+    customerAccount: "Konto klienta",
+    noPlan: "Brak aktywnego planu",
+    noEarlierTickets: "Brak wcześniejszych zgłoszeń",
     exportConversation: "Pobierz rozmowę z klientem",
     attachedChat: "Załączona rozmowa (udostępniona przez użytkownika)",
     attachedChatFiles: "Załączniki",

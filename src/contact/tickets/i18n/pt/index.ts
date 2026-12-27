@@ -205,7 +205,7 @@ export const translations: typeof enTranslations = {
     topUpLabel: "Complemento de créditos prometido",
     topUpHelp:
       "Cumpra a promessa anterior de creditar a diferença sobre a recompensa já paga.",
-    legacyGrantLabel: "ID da transação anterior",
+    legacyGrantLabel: "Recompensa anterior por feedback",
     legacyGrantHelp:
       "Vincule uma recompensa anterior verificada que foi registrada sem referência ao chamado.",
     invalidTasks: "Uma ou mais tarefas de Projetos não foram encontradas.",
@@ -312,6 +312,7 @@ export const translations: typeof enTranslations = {
   },
   admin: {
     list: {
+      waitingSince: "Aguardando desde",
       title: "Fila de suporte",
       titleShort: "Fila de suporte",
       description:
@@ -436,6 +437,9 @@ export const translations: typeof enTranslations = {
     downstreamDelay: "Entrega posterior atrasada",
   },
   widget: {
+    customerAccount: "Conta do cliente",
+    noPlan: "Sem plano ativo",
+    noEarlierTickets: "Nenhum chamado anterior",
     exportConversation: "Baixar conversa com o cliente",
     attachedChat: "Conversa anexada (compartilhada pelo usuário)",
     attachedChatFiles: "Anexos",

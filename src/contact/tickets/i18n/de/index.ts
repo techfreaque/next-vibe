@@ -205,7 +205,7 @@ export const translations: typeof enTranslations = {
     topUpLabel: "Zugesagte Nachzahlung",
     topUpHelp:
       "Löst eine frühere Zusage ein und schreibt die Differenz zur alten Prämie gut.",
-    legacyGrantLabel: "Transaktions-ID der alten Prämie",
+    legacyGrantLabel: "Frühere Prämie für Feedback",
     legacyGrantHelp:
       "Verknüpfe eine nachgewiesene frühere Feedback-Gutschrift ohne Ticketbezug.",
     invalidTasks: "Mindestens eine Projektaufgabe wurde nicht gefunden.",
@@ -312,6 +312,7 @@ export const translations: typeof enTranslations = {
   },
   admin: {
     list: {
+      waitingSince: "Wartet seit",
       title: "Support-Warteschlange",
       titleShort: "Support-Warteschlange",
       description:
@@ -437,6 +438,9 @@ export const translations: typeof enTranslations = {
     downstreamDelay: "Nachgelagerte Zustellung verzögert",
   },
   widget: {
+    customerAccount: "Kundenkonto",
+    noPlan: "Kein aktiver Tarif",
+    noEarlierTickets: "Keine früheren Tickets",
     exportConversation: "Kundenverlauf herunterladen",
     attachedChat: "Angehängter Chat (vom Nutzer freigegeben)",
     attachedChatFiles: "Anhänge",

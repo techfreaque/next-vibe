@@ -138,12 +138,14 @@ export interface SystemMailboxDeps {
       unreadOnly: boolean;
       beforeUid?: number;
       messageId?: string;
+      search?: string;
       folder?: DatedMailFolder;
     },
   ) => Promise<InboxListing>;
   readMessage: (
     config: SystemMailboxConfig,
     uid: number,
+    folder?: DatedMailFolder,
   ) => Promise<InboxMessageFull | null>;
   readMessageAttachments: (
     config: SystemMailboxConfig,
@@ -294,8 +296,13 @@ export const defaultSystemMailboxDeps: SystemMailboxDeps = {
   },
   listInbox: (config, options) =>
     listInbox(config.imap, { ...options, forwarder: supportMailboxAddress() }),
-  readMessage: (config, uid) =>
-    readInboxMessage(config.imap, uid, supportMailboxAddress()),
+  readMessage: (config, uid, folder) =>
+    readInboxMessage(
+      config.imap,
+      uid,
+      folder === "sent" ? undefined : supportMailboxAddress(),
+      folder,
+    ),
   readMessageAttachments: (config, uid) =>
     readInboxMessageAttachments(config.imap, uid),
   markSeen: (config, uidValidity, uids) =>
@@ -1058,11 +1065,19 @@ export class SystemMailboxRepository {
       unreadOnly: boolean;
       beforeUid?: number;
       messageId?: string;
+      search?: string;
       folder?: typeof MailListFolderValue;
     },
     logger: EndpointLogger,
     t: SystemMailboxT,
-  ): Promise<ResponseType<InboxListing & { address: string }>> {
+  ): Promise<
+    ResponseType<
+      InboxListing & {
+        address: string;
+        selectedFolder?: typeof MailListFolderValue;
+      }
+    >
+  > {
     const configResult = await SystemMailboxRepository.getConfig(logger, t);
     if (!configResult.success) {
       return configResult;
@@ -1076,10 +1091,15 @@ export class SystemMailboxRepository {
           unreadOnly: options.unreadOnly,
           beforeUid: options.beforeUid,
           messageId: options.messageId,
+          search: options.search,
           folder: options.folder === MailListFolder.SENT ? "sent" : "inbox",
         },
       );
-      return success({ address: configResult.data.address, ...inbox });
+      return success({
+        address: configResult.data.address,
+        selectedFolder: options.folder,
+        ...inbox,
+      });
     } catch (error) {
       const inboxError = error instanceof Error ? error : parseError(error);
       logger.error("System mailbox inbox failed", {
@@ -1094,13 +1114,18 @@ export class SystemMailboxRepository {
   }
 
   static async readMessage(
-    input: { messageUid: number; uidValidity?: number | undefined },
+    input: {
+      messageUid: number;
+      uidValidity?: number | undefined;
+      folder?: typeof MailListFolderValue;
+    },
     logger: EndpointLogger,
     t: SystemMailboxT,
   ): Promise<
     ResponseType<
       Omit<InboxMessageFull, "uidValidity" | "replyAddress" | "references"> & {
         inboxUidValidity: number;
+        selectedFolder?: typeof MailListFolderValue;
       }
     >
   > {
@@ -1114,6 +1139,7 @@ export class SystemMailboxRepository {
       input.uidValidity,
       logger,
       t,
+      input.folder === MailListFolder.SENT ? "sent" : "inbox",
     );
     if (!result.success) {
       return result;
@@ -1141,6 +1167,7 @@ export class SystemMailboxRepository {
       unread,
       answered,
       inboxUidValidity: uidValidity,
+      selectedFolder: input.folder,
       to,
       messageId,
       bodyText,
@@ -1193,11 +1220,13 @@ export class SystemMailboxRepository {
     uidValidity: number | undefined,
     logger: EndpointLogger,
     t: SystemMailboxT,
+    folder?: DatedMailFolder,
   ): Promise<ResponseType<InboxMessageFull>> {
     try {
       const message = await SystemMailboxRepository.deps.readMessage(
         config,
         uid,
+        folder,
       );
       if (!message) {
         return fail({

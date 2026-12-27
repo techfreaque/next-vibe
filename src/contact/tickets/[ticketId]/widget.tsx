@@ -13,14 +13,9 @@ import { Div } from "next-vibe/ui/components/div";
 import { ArrowLeft } from "next-vibe/ui/components/icons/ArrowLeft";
 import { CheckCircle } from "next-vibe/ui/components/icons/CheckCircle";
 import { Loader2 } from "next-vibe/ui/components/icons/Loader2";
-import { Send } from "next-vibe/ui/components/icons/Send";
-import { Li } from "next-vibe/ui/components/li";
 import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
-import { Textarea } from "next-vibe/ui/components/textarea";
-import { Ul } from "next-vibe/ui/components/ul";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
-import { cn } from "next-vibe/unified-ui/_shared/cn";
 import {
   useWidgetEndpointMutations,
   useWidgetForm,
@@ -35,7 +30,9 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
-import { type JSX, type ReactNode, useState } from "react";
+import { Conversation } from "next-vibe/unified-ui/templates/conversation";
+import { ConversationComposer } from "next-vibe/unified-ui/templates/conversation/composer";
+import { type ComponentProps, type JSX, type ReactNode, useState } from "react";
 
 import { ContactStatus } from "../../enum";
 import {
@@ -51,7 +48,6 @@ import replyDefinitions from "./reply/definition";
 import resolveDefinitions from "./resolve/definition";
 
 type TicketStatusValue = (typeof ContactStatus)[keyof typeof ContactStatus];
-type AuthorValue = (typeof TicketAuthorType)[keyof typeof TicketAuthorType];
 
 const statusVariant: Record<
   TicketStatusValue,
@@ -122,18 +118,11 @@ function messageText(
     : message.body;
 }
 
-const bubbleTone: Record<AuthorValue, string> = {
-  [TicketAuthorType.USER]: "border-border bg-card",
-  [TicketAuthorType.SUPPORT]: "border-primary/25 bg-primary/5",
-  [TicketAuthorType.NOTE]: "border-warning/40 border-dashed bg-warning/5",
-};
-
 type ConversationMessage = Pick<
   SupportTicketMessage,
   "id" | "authorType" | "authorName" | "body" | "createdAt"
 >;
 
-/** The conversation, oldest first. `footer` adds a line under a message. */
 export function TicketConversation<M extends ConversationMessage>({
   messages,
   t,
@@ -145,130 +134,33 @@ export function TicketConversation<M extends ConversationMessage>({
   audience: "customer" | "support";
   footer?: (message: M) => ReactNode;
 }): JSX.Element {
-  const locale = useWidgetLocale();
-  const platform = useWidgetPlatform();
-  if (isCliPlatform(platform)) {
-    return (
-      <Div className="flex flex-col gap-1">
-        {messages.map((message) => (
-          <Div key={message.id} className="flex flex-col">
-            <Span className="font-semibold">
-              {`${ticketMessageAuthorLabel(message, t, audience)} · ${formatSimpleDate(message.createdAt, locale)}`}
-            </Span>
-            <Span>{messageText(message, t)}</Span>
-            {footer?.(message)}
-          </Div>
-        ))}
-      </Div>
-    );
-  }
   return (
-    <Ul className="flex flex-col gap-3">
-      {messages.map((message) => {
-        const own =
-          audience === "customer"
-            ? message.authorType === TicketAuthorType.USER
-            : message.authorType !== TicketAuthorType.USER;
-        return (
-          <Li
-            key={message.id}
-            className={cn(
-              "flex flex-col gap-1.5 rounded-xl border px-4 py-3 sm:max-w-[85%]",
-              bubbleTone[message.authorType],
-              own ? "sm:self-end" : "sm:self-start",
-            )}
-          >
-            <Div className="flex flex-row flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-              <Span className="text-sm font-semibold">
-                {ticketMessageAuthorLabel(message, t, audience)}
-              </Span>
-              <Span className="text-xs text-muted-foreground">
-                {formatSimpleDate(message.createdAt, locale)}
-              </Span>
-            </Div>
-            <Span className="text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">
-              {messageText(message, t)}
-            </Span>
-            {footer?.(message)}
-          </Li>
-        );
-      })}
-    </Ul>
+    <Conversation
+      locale={useWidgetLocale()}
+      compact={isCliPlatform(useWidgetPlatform())}
+      messages={messages.map((message) => ({
+        id: message.id,
+        author: ticketMessageAuthorLabel(message, t, audience),
+        body: messageText(message, t),
+        date: message.createdAt,
+        tone:
+          message.authorType === TicketAuthorType.NOTE
+            ? "note"
+            : (audience === "customer") ===
+                (message.authorType === TicketAuthorType.USER)
+              ? "outgoing"
+              : "incoming",
+        footer: footer?.(message),
+      }))}
+    />
   );
 }
 
-/** Text box with a send button; `onSend` resolves to an error text or null. */
-export function TicketComposer({
-  placeholder,
-  sendLabel,
-  hint,
-  onSend,
-  extra,
-}: {
-  placeholder: string;
-  sendLabel: string;
-  hint?: string;
-  onSend: (body: string) => Promise<string | null>;
-  extra?: ReactNode;
-}): JSX.Element {
-  const [body, setBody] = useState("");
-  const [sending, setSending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const trimmed = body.trim();
-  const send = (): void => {
-    if (trimmed.length < 2 || sending) {
-      return;
-    }
-    setSending(true);
-    setError(null);
-    void onSend(trimmed).then((failure) => {
-      setSending(false);
-      if (failure) {
-        setError(failure);
-        return failure;
-      }
-      setBody("");
-      return null;
-    });
-  };
+export function TicketComposer(
+  props: Omit<ComponentProps<typeof ConversationComposer>, "maxLength">,
+): JSX.Element {
   return (
-    <Div className="flex flex-col gap-2 rounded-xl border bg-card p-3">
-      <Textarea
-        value={body}
-        onChangeText={setBody}
-        placeholder={placeholder}
-        maxLength={TICKET_MESSAGE_MAX_CHARS}
-        rows={4}
-        className="min-h-24 resize-y border-0 bg-transparent p-1 shadow-none focus-visible:ring-0"
-      />
-      {error && (
-        <Span role="alert" className="text-sm text-destructive">
-          {error}
-        </Span>
-      )}
-      <Div className="flex flex-row flex-wrap items-center justify-between gap-2">
-        <Div className="flex min-w-0 flex-row flex-wrap items-center gap-2">
-          {extra}
-          {hint && (
-            <Span className="text-xs text-muted-foreground">{hint}</Span>
-          )}
-        </Div>
-        <Button
-          type="button"
-          size="sm"
-          onClick={send}
-          disabled={trimmed.length < 2 || sending}
-          className="gap-1.5"
-        >
-          {sending ? (
-            <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
-          ) : (
-            <Send className="size-3.5" aria-hidden="true" />
-          )}
-          {sendLabel}
-        </Button>
-      </Div>
-    </Div>
+    <ConversationComposer {...props} maxLength={TICKET_MESSAGE_MAX_CHARS} />
   );
 }
 

@@ -206,7 +206,7 @@ export const translations: typeof enTranslations = {
     topUpLabel: "Complément de crédits promis",
     topUpHelp:
       "Honorez la promesse de verser la différence par rapport à l’ancienne récompense.",
-    legacyGrantLabel: "Identifiant de l’ancienne transaction",
+    legacyGrantLabel: "Récompense précédente pour un retour",
     legacyGrantHelp:
       "Associez une récompense vérifiée qui avait été enregistrée sans référence au ticket.",
     invalidTasks: "Au moins une tâche Projet est introuvable.",
@@ -314,6 +314,7 @@ export const translations: typeof enTranslations = {
   },
   admin: {
     list: {
+      waitingSince: "En attente depuis",
       title: "File du support",
       titleShort: "File du support",
       description:
@@ -440,6 +441,9 @@ export const translations: typeof enTranslations = {
     downstreamDelay: "Remise en aval retardée",
   },
   widget: {
+    customerAccount: "Compte client",
+    noPlan: "Aucun abonnement actif",
+    noEarlierTickets: "Aucun ticket précédent",
     exportConversation: "Télécharger la conversation avec le client",
     attachedChat: "Conversation jointe (partagée par l’utilisateur)",
     attachedChatFiles: "Pièces jointes",

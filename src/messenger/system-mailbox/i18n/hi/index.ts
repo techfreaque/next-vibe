@@ -148,6 +148,9 @@ export const translations: typeof enTranslations = {
       },
     },
     widget: {
+      search: "ईमेल खोजें",
+      previousPage: "नए संदेश",
+      nextPage: "पुराने संदेश",
       submit: "इनबॉक्स रीफ़्रेश करें",
       submitting: "लोड हो रहा है...",
       empty: "कोई मैसेज नहीं",

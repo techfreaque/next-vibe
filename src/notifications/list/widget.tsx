@@ -5,6 +5,7 @@
 
 "use client";
 
+import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { formatSimpleDate } from "next-vibe/core/i18n/core/localization-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -24,6 +25,7 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { PaginationWidget } from "next-vibe/unified-ui/widgets/containers/pagination/widget";
+import { useState } from "react";
 
 import readDefinitions from "../read/definition";
 import type definition from "./definition";
@@ -46,15 +48,32 @@ export function NotificationsListContainer({
   const unreadCount = value?.unreadCount ?? 0;
   const paginationInfo = value?.paginationInfo;
 
-  const markRead = (body: { id?: string; all?: boolean }): void => {
-    void apiClient.mutate(
-      readDefinitions.POST,
-      logger,
-      user,
-      body,
-      undefined,
-      locale,
-    );
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string>();
+  const markRead = async (body: {
+    id?: string;
+    all?: boolean;
+  }): Promise<void> => {
+    if (pending) {
+      return;
+    }
+    setPending(true);
+    setError(undefined);
+    try {
+      const result = await apiClient.mutate(
+        readDefinitions.POST,
+        logger,
+        user,
+        body,
+        undefined,
+        locale,
+      );
+      if (!result.success) {
+        setError(result.message);
+      }
+    } finally {
+      setPending(false);
+    }
   };
 
   return (
@@ -62,15 +81,17 @@ export function NotificationsListContainer({
       <Div className="flex items-center justify-between gap-3">
         <Span className="text-sm text-muted-foreground">
           {unreadCount > 0
-            ? `${unreadCount} ${t("list.get.unread")}`
+            ? `${new Intl.NumberFormat(toIntlLocale(locale)).format(unreadCount)} ${t("list.get.unread")}`
             : t("list.get.emptyTitle")}
         </Span>
         {unreadCount > 0 && interactive && (
           <Button
             variant="ghost"
             size="sm"
+            type="button"
+            disabled={pending}
             onClick={() => {
-              markRead({ all: true });
+              void markRead({ all: true });
             }}
           >
             {t("list.get.markAllRead")}
@@ -78,6 +99,11 @@ export function NotificationsListContainer({
         )}
       </Div>
 
+      {error && (
+        <Span role="alert" className="text-sm text-destructive">
+          {error}
+        </Span>
+      )}
       {items.length > 0 ? (
         <Div className="flex flex-col divide-y divide-border overflow-hidden rounded-xl border bg-card shadow-sm">
           {items.map((item) => {
@@ -114,20 +140,39 @@ export function NotificationsListContainer({
                 </Div>
               </Div>
             );
-            return item.link && interactive ? (
-              <Link
+            return (
+              <Div
                 key={item.id}
-                href={`/${locale}${item.link}`}
-                onClick={() => {
-                  if (!item.read) {
-                    markRead({ id: item.id });
-                  }
-                }}
+                className="flex flex-wrap items-center justify-between"
               >
-                {row}
-              </Link>
-            ) : (
-              <Div key={item.id}>{row}</Div>
+                {item.link && interactive ? (
+                  <Link
+                    className="min-w-0 flex-1 hover:bg-accent/50 focus-visible:bg-accent/50"
+                    href={`/${locale}${item.link}`}
+                    onClick={() => {
+                      if (!item.read) {
+                        void markRead({ id: item.id });
+                      }
+                    }}
+                  >
+                    {row}
+                  </Link>
+                ) : (
+                  <Div className="min-w-0 flex-1">{row}</Div>
+                )}
+                {!item.read && interactive && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="mx-3"
+                    disabled={pending}
+                    onClick={() => void markRead({ id: item.id })}
+                  >
+                    {t("read.post.submit.label")}
+                  </Button>
+                )}
+              </Div>
             );
           })}
         </Div>

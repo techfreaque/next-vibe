@@ -98,6 +98,8 @@ export interface SmtpSendParams {
   senderName: string;
   selectionCriteria: SmtpSelectionCriteria;
   skipRateLimitCheck?: boolean;
+  /** Explicit messenger account selected by the caller. */
+  requiredAccountId?: string;
   /** Submit once through a matching campaign account using this exact sender. */
   singleAttempt?: { fromEmail: string; captureSentCopy?: boolean };
   /** A pre-recorded Message-ID for delivery feedback on a single recipient. */
@@ -323,6 +325,7 @@ export class SmtpRepository {
         data.selectionCriteria,
         logger,
         data.singleAttempt?.fromEmail,
+        data.requiredAccountId,
       );
       if (accountLookup.status === "databaseError") {
         return fail({
@@ -338,6 +341,7 @@ export class SmtpRepository {
         if (
           isMailSinkActive() &&
           data.singleAttempt &&
+          !data.requiredAccountId &&
           !data.singleAttempt.captureSentCopy
         ) {
           // A local preview can keep the requested From header without
@@ -414,7 +418,7 @@ export class SmtpRepository {
         logger,
         t,
       );
-      if (primaryResult.success) {
+      if (primaryResult.success || data.requiredAccountId) {
         return primaryResult;
       }
 
@@ -644,6 +648,7 @@ export class SmtpRepository {
     selectionCriteria: SmtpSelectionCriteria,
     logger: EndpointLogger,
     requiredFromEmail?: string,
+    requiredAccountId?: string,
   ): Promise<
     | { status: "found"; account: SmtpAccountShape }
     | { status: "none" }
@@ -655,13 +660,15 @@ export class SmtpRepository {
       const isLeadCampaign =
         selectionCriteria?.campaignType === CampaignType.LEAD_CAMPAIGN;
 
-      if (selectionCriteria?.campaignType) {
+      if (!requiredAccountId && selectionCriteria?.campaignType) {
         sqlConditions.push(
           sql`${messengerAccounts.campaignTypes} @> ${JSON.stringify([selectionCriteria.campaignType])}`,
         );
       }
 
-      if (requiredFromEmail) {
+      if (requiredAccountId) {
+        sqlConditions.push(eq(messengerAccounts.id, requiredAccountId));
+      } else if (requiredFromEmail) {
         sqlConditions.push(
           eq(messengerAccounts.smtpFromEmail, requiredFromEmail),
         );
@@ -719,7 +726,7 @@ export class SmtpRepository {
         );
 
       if (rows.length === 0) {
-        if (requiredFromEmail) {
+        if (requiredFromEmail || requiredAccountId) {
           return { status: "none" };
         }
         if (isLeadCampaign) {
@@ -1385,6 +1392,7 @@ export class SmtpRepository {
             accountId: account.id,
             messageId: result.messageId,
             inReplyTo: params.reply?.messageId,
+            bodyText: params.reply ? params.text : undefined,
             envelopeId: params.deliveryReportEnvelopeId,
             campaignType: params.selectionCriteria?.campaignType,
             emailJourneyVariant: params.selectionCriteria?.emailJourneyVariant,
@@ -1606,6 +1614,7 @@ export class SmtpRepository {
       accountId: string;
       messageId: string;
       inReplyTo?: string | undefined;
+      bodyText?: string | undefined;
       envelopeId?: string;
       campaignType: (typeof CampaignType)[keyof typeof CampaignType] | null;
       emailJourneyVariant: string | null;
@@ -1627,6 +1636,7 @@ export class SmtpRepository {
         accountId: emailData.accountId,
         messageId: emailData.messageId,
         inReplyTo: emailData.inReplyTo,
+        bodyText: emailData.bodyText,
         type: SmtpRepository.getEmailTypeFromCampaign(emailData.campaignType),
         status: MessageStatus.SENT,
         sentAt: new Date(),

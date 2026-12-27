@@ -163,6 +163,20 @@ const { GET } = createEndpoint({
         hidden: true,
         schema: z.array(z.object({ userId: z.uuid(), name: z.string() })),
       }),
+      legacyGrants: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "feedback.legacyGrantLabel",
+        hidden: true,
+        schema: z
+          .array(
+            z.object({
+              id: z.uuid(),
+              amount: z.number(),
+              createdAt: dateSchema,
+            }),
+          )
+          .optional(),
+      }),
       requester: objectField(scopedTranslation, {
         type: WidgetType.CONTAINER,
         usage: { response: true },

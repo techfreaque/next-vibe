@@ -10,7 +10,7 @@ export const { GET, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
     email: undefined,
-    handler: ({ data, logger, t, locale }) =>
-      InboxListRepository.list(data, logger, t, locale),
+    handler: ({ data, logger, t, locale, platform }) =>
+      InboxListRepository.list(data, logger, t, locale, platform),
   },
 });

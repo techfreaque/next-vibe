@@ -30,6 +30,7 @@ export interface SendMessageInput {
   html?: string;
   /** Reply-to address (email only) */
   replyTo?: string;
+  reply?: { messageId: string; references: string[] };
   /** Unsubscribe URL added to headers/footer (email only) */
   unsubscribeUrl?: string;
   /** Display name of the sender */

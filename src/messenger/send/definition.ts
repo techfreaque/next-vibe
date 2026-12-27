@@ -55,6 +55,14 @@ const { POST } = createEndpoint({
         schema: z.string().uuid(),
       }),
 
+      replyMessageId: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.UUID,
+        label: "response.messageId.label",
+        hidden: true,
+        schema: z.uuid().optional(),
+      }),
+
       // Recipient
       to: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

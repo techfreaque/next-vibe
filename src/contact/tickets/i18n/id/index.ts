@@ -206,7 +206,7 @@ export const translations: typeof enTranslations = {
     topUpLabel: "Tambahan kredit yang dijanjikan",
     topUpHelp:
       "Penuhi janji sebelumnya dengan memberikan selisih dari hadiah lama.",
-    legacyGrantLabel: "ID transaksi hadiah lama",
+    legacyGrantLabel: "Hadiah masukan sebelumnya",
     legacyGrantHelp:
       "Tautkan hadiah lama terverifikasi yang dicatat tanpa referensi tiket.",
     invalidTasks: "Satu atau beberapa tugas Proyek tidak ditemukan.",
@@ -312,6 +312,7 @@ export const translations: typeof enTranslations = {
   },
   admin: {
     list: {
+      waitingSince: "Menunggu sejak",
       title: "Antrean dukungan",
       titleShort: "Antrean dukungan",
       description:
@@ -437,6 +438,9 @@ export const translations: typeof enTranslations = {
     downstreamDelay: "Pengiriman lanjutan tertunda",
   },
   widget: {
+    customerAccount: "Akun pelanggan",
+    noPlan: "Tidak ada paket aktif",
+    noEarlierTickets: "Tidak ada tiket sebelumnya",
     exportConversation: "Unduh percakapan dengan pelanggan",
     attachedChat: "Percakapan terlampir (dibagikan oleh pengguna)",
     attachedChatFiles: "Lampiran",

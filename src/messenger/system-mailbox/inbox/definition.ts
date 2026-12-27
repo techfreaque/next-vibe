@@ -44,6 +44,7 @@ const { GET } = createEndpoint({
   icon: "inbox",
   tags: ["tag" as const],
   allowedRoles: [UserRole.ADMIN],
+  options: { formOptions: { autoSubmit: true, persistForm: false } },
 
   fields: customWidgetObject({
     render: SystemMailInboxContainer,
@@ -60,6 +61,7 @@ const { GET } = createEndpoint({
         description: "inbox.fields.limit.description",
         placeholder: "inbox.fields.limit.placeholder",
         columns: 6,
+        includeInCacheKey: true,
         schema: z.coerce.number().int().min(1).max(200).default(20),
       }),
       unreadOnly: requestField(scopedTranslation, {
@@ -68,6 +70,7 @@ const { GET } = createEndpoint({
         label: "inbox.fields.unreadOnly.label",
         description: "inbox.fields.unreadOnly.description",
         columns: 6,
+        includeInCacheKey: true,
         schema: z.boolean().default(false),
       }),
 
@@ -77,6 +80,7 @@ const { GET } = createEndpoint({
         label: "inbox.fields.beforeUid.label",
         description: "inbox.fields.beforeUid.description",
         columns: 12,
+        includeInCacheKey: true,
         schema: z.coerce.number().int().min(1).max(4_294_967_295).optional(),
       }),
 
@@ -87,13 +91,28 @@ const { GET } = createEndpoint({
         description: "inbox.fields.folder.description",
         options: MailListFolderOptions,
         columns: 12,
+        includeInCacheKey: true,
         schema: z.enum(MailListFolder).optional(),
+      }),
+
+      search: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "inbox.widget.search",
+        schema: z
+          .string()
+          .trim()
+          .max(200)
+          .regex(/^\P{Cc}*$/u)
+          .optional(),
+        includeInCacheKey: true,
       }),
 
       messageId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXT,
         label: "message.response.messageId",
+        includeInCacheKey: true,
         schema: z.preprocess(
           (value) => (value === "" ? undefined : value),
           z
@@ -106,6 +125,11 @@ const { GET } = createEndpoint({
         ),
       }),
 
+      selectedFolder: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        schema: z.enum(MailListFolder).optional(),
+        hidden: true,
+      }),
       address: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "inbox.response.address",

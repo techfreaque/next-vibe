@@ -57,6 +57,10 @@ export class SmtpMessengerProvider extends LocalStateProvider {
   readonly name = "SMTP";
   readonly supportsRemoteFolders = true;
 
+  constructor(private readonly accountId: string) {
+    super();
+  }
+
   async send(
     input: SendMessageInput,
     logger: EndpointLogger,
@@ -77,14 +81,19 @@ export class SmtpMessengerProvider extends LocalStateProvider {
       language,
     };
 
+    const html =
+      input.html ??
+      `<pre>${input.text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")}</pre>`;
     const result = await SmtpRepository.sendEmail(
       {
         to: input.to,
         toName: input.toName,
         subject,
-        html: input.html ?? `<p>${input.text}</p>`,
+        html,
         text: input.text,
         replyTo: input.replyTo,
+        reply: input.reply,
+        requiredAccountId: this.accountId,
         unsubscribeUrl: input.unsubscribeUrl,
         senderName: input.senderName ?? "Messenger",
         selectionCriteria,
@@ -107,12 +116,12 @@ export class SmtpMessengerProvider extends LocalStateProvider {
     this.appendToSentFolder(
       result.data.accountId,
       {
-        from: `${input.senderName ?? ""} <${result.data.accountName}>`,
         to: input.toName ? `${input.toName} <${input.to}>` : input.to,
         subject,
-        html: input.html ?? `<p>${input.text}</p>`,
+        html,
         text: input.text,
         messageId: result.data.messageId,
+        reply: input.reply,
       },
       logger,
     ).catch((err) => {
@@ -158,12 +167,12 @@ export class SmtpMessengerProvider extends LocalStateProvider {
   private async appendToSentFolder(
     accountId: string,
     msg: {
-      from: string;
       to: string;
       subject: string;
       html: string;
       text?: string;
       messageId: string;
+      reply?: SendMessageInput["reply"];
     },
     logger: EndpointLogger,
   ): Promise<void> {
@@ -194,7 +203,11 @@ export class SmtpMessengerProvider extends LocalStateProvider {
 
     const account = toImapShape(rawAccount);
     const date = new Date();
-    const rawMessage = await buildSentCopy({ ...msg, date });
+    const rawMessage = await buildSentCopy({
+      ...msg,
+      from: rawAccount.smtpFromEmail ?? account.email,
+      date,
+    });
 
     const targetMailbox: string = sentPath;
     await new Promise<void>((resolve, reject) => {
@@ -400,5 +413,3 @@ export class SmtpMessengerProvider extends LocalStateProvider {
     }
   }
 }
-
-export const smtpProvider = new SmtpMessengerProvider();

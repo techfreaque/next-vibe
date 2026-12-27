@@ -43,6 +43,7 @@ const { GET } = createEndpoint({
   tags: ["tag"],
   allowedRoles: [UserRole.ADMIN],
   defaultWebPinned: [UserRole.ADMIN],
+  options: { formOptions: { autoSubmit: true, persistForm: false } },
 
   fields: customWidgetObject({
     render: InboxWidget,
@@ -58,7 +59,10 @@ const { GET } = createEndpoint({
         labelField: "name",
         includeInCacheKey: true,
         columns: 6,
-        schema: z.string().uuid(),
+        schema: z
+          .union([z.uuid(), z.literal("")])
+          .optional()
+          .transform((value) => value || undefined),
       }),
 
       folderPath: requestField(scopedTranslation, {
@@ -72,6 +76,75 @@ const { GET } = createEndpoint({
         schema: z.string().optional(),
       }),
 
+      search: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "widget.search",
+        includeInCacheKey: true,
+        schema: z.string().trim().max(200).optional(),
+      }),
+      unreadOnly: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "widget.unread",
+        includeInCacheKey: true,
+        schema: z.boolean().optional(),
+      }),
+      page: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.NUMBER,
+        label: "widget.page",
+        includeInCacheKey: true,
+        schema: z.coerce.number().int().min(1).max(100_000).optional(),
+      }),
+      conversationOf: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.UUID,
+        label: "messages.messageId.label",
+        hidden: true,
+        includeInCacheKey: true,
+        schema: z.uuid().optional(),
+      }),
+      attachmentOf: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.UUID,
+        label: "widget.attachments",
+        hidden: true,
+        schema: z.uuid().optional(),
+        includeInCacheKey: true,
+      }),
+      attachmentPart: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "widget.attachments",
+        hidden: true,
+        schema: z
+          .string()
+          .regex(/^\d+(?:\.\d+)*(?:-\d+)?$/)
+          .max(64)
+          .optional(),
+        includeInCacheKey: true,
+      }),
+      attachments: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        schema: z
+          .array(
+            z.object({
+              partId: z.string(),
+              filename: z.string(),
+              mimeType: z.string(),
+              size: z.number(),
+              base64: z.base64().optional(),
+            }),
+          )
+          .optional(),
+        hidden: true,
+      }),
+      hasMore: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        schema: z.boolean().optional(),
+        hidden: true,
+      }),
       mailbox: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         schema: z
@@ -87,6 +160,31 @@ const { GET } = createEndpoint({
           layoutType: LayoutType.STACKED,
           usage: { response: true },
           children: {
+            accountId: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              schema: z.uuid().optional(),
+              hidden: true,
+            }),
+            accountName: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "accountId.label",
+              schema: z.string().optional(),
+            }),
+            hasAttachments: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              schema: z.boolean().optional(),
+              hidden: true,
+            }),
+            canReply: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              schema: z.boolean().optional(),
+              hidden: true,
+            }),
+            outgoing: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              schema: z.boolean().optional(),
+              hidden: true,
+            }),
             uid: responseField(scopedTranslation, {
               type: WidgetType.TEXT,
               label: "messages.uid.label",

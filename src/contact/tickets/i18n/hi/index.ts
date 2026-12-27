@@ -202,7 +202,7 @@ export const translations: typeof enTranslations = {
       "जुड़े हुए टास्क की जगह ये प्रोजेक्ट टास्क ID लगाएँ। सभी लिंक हटाने के लिए खाली सूची भेजें।",
     topUpLabel: "अतिरिक्त क्रेडिट का वादा",
     topUpHelp: "पुराने इनाम और नई राशि का अंतर देकर पहले का वादा पूरा करें।",
-    legacyGrantLabel: "पुराने इनाम की ट्रांज़ैक्शन ID",
+    legacyGrantLabel: "सुझाव के लिए पहले मिला इनाम",
     legacyGrantHelp: "उस पुराने, सत्यापित इनाम को जोड़ें जिसमें टिकट नंबर दर्ज नहीं था।",
     invalidTasks: "एक या अधिक प्रोजेक्ट टास्क नहीं मिले।",
     invalidLegacyGrant:
@@ -303,6 +303,7 @@ export const translations: typeof enTranslations = {
   },
   admin: {
     list: {
+      waitingSince: "इस समय से प्रतीक्षा में",
       title: "सपोर्ट क्यू",
       titleShort: "सपोर्ट क्यू",
       description:
@@ -425,6 +426,9 @@ export const translations: typeof enTranslations = {
     downstreamDelay: "आगे की डिलीवरी में देरी हुई",
   },
   widget: {
+    customerAccount: "ग्राहक का खाता",
+    noPlan: "कोई सक्रिय प्लान नहीं",
+    noEarlierTickets: "पहले के टिकट नहीं हैं",
     exportConversation: "ग्राहक से हुई बातचीत डाउनलोड करें",
     attachedChat: "संलग्न चैट (यूज़र ने साझा की)",
     attachedChatFiles: "संलग्न फ़ाइलें",

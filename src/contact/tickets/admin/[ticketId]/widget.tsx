@@ -17,7 +17,6 @@ import {
   formatTimestamp,
 } from "next-vibe/core/i18n/core/localization-utils";
 import { isCliPlatform, Platform } from "next-vibe/platforms/platforms";
-import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
 import { Checkbox } from "next-vibe/ui/components/checkbox";
 import { Details } from "next-vibe/ui/components/details";
@@ -54,12 +53,11 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
+import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
 import {
   RecordFieldGroup,
-  RecordFieldGroups,
   RecordFormView,
   RecordSheet,
-  RecordSheetTitle,
 } from "next-vibe/unified-ui/templates/record/form-view";
 import { useRecordPage } from "next-vibe/unified-ui/templates/record/page-context";
 import { RecordStatusbar } from "next-vibe/unified-ui/templates/record/statusbar";
@@ -73,6 +71,14 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import { type JSX, useState } from "react";
 
 import { scopedTranslation as projectsTranslation } from "@/projects/i18n";
+import {
+  formatNumber,
+  formatUsd,
+  subscriptionPlanLabel,
+  subscriptionStatusLabel,
+} from "@/users/format";
+import userDefinitions from "@/users/user/[id]/definition";
+import { scopedTranslation as userTranslation } from "@/users/user/[id]/i18n";
 
 import {
   type ContactPriority,
@@ -94,6 +100,7 @@ import {
   TicketReplyKind,
 } from "../../enum";
 import type { SupportTicketsT } from "../../i18n";
+import listDefinitions from "../list/definition";
 import type definitions from "./definition";
 import type {
   SupportTicketAdminResponseOutput,
@@ -142,7 +149,7 @@ function EnumSelect<TValue extends string>({
         }
       }}
     >
-      <SelectTrigger className="h-8 w-full min-w-40 text-sm">
+      <SelectTrigger className="h-8 w-full min-w-0 text-sm">
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent>
@@ -153,6 +160,131 @@ function EnumSelect<TValue extends string>({
         ))}
       </SelectContent>
     </Select>
+  );
+}
+
+function TicketCustomerFacts({
+  userId,
+  createdAt,
+  t,
+}: {
+  userId: string;
+  createdAt: SupportTicketAdminResponseOutput["ticket"]["createdAt"];
+  t: SupportTicketsT;
+}): JSX.Element {
+  const locale = useWidgetLocale();
+  const logger = useWidgetLogger();
+  const user = useWidgetUser();
+  const navigation = useWidgetNavigation();
+  const customer = useApiQuery({
+    endpoint: userDefinitions.GET,
+    urlPathParams: { id: userId },
+    options: {},
+    logger,
+    user,
+  });
+  const history = useApiQuery({
+    endpoint: listDefinitions.GET,
+    requestData: {
+      customerId: userId,
+      beforeCreatedAt: createdAt,
+      paginationInfo: { page: 1, limit: 5 },
+    },
+    options: {},
+    logger,
+    user,
+  });
+  const engagement = customer.data?.engagement;
+  const previous = history.data?.tickets;
+  const { t: userT } = userTranslation.scopedT(locale);
+
+  return (
+    <Div className="flex flex-col gap-3">
+      {engagement && (
+        <RecordFieldGroup
+          title={t("widget.customerAccount")}
+          fields={[
+            {
+              id: "plan",
+              label: userT("id.widget.subscription"),
+              value: engagement.subscriptionPlan
+                ? [
+                    subscriptionPlanLabel(engagement.subscriptionPlan, locale),
+                    engagement.subscriptionStatus
+                      ? subscriptionStatusLabel(
+                          engagement.subscriptionStatus,
+                          locale,
+                        )
+                      : undefined,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")
+                : t("widget.noPlan"),
+            },
+            {
+              id: "payments",
+              label: userT("id.get.response.engagement.paymentsCount.content"),
+              value: formatNumber(engagement.paymentsCount, locale),
+            },
+            ...(engagement.totalPaidUsd !== undefined
+              ? [
+                  {
+                    id: "lifetime-paid",
+                    label: userT("id.widget.lifetimePaid"),
+                    value: formatUsd(engagement.totalPaidUsd, locale),
+                  },
+                ]
+              : []),
+            {
+              id: "credits",
+              label: userT("id.get.response.engagement.creditBalance.content"),
+              value: formatNumber(engagement.creditBalance, locale),
+            },
+          ]}
+        />
+      )}
+      {previous && (
+        <Details className="rounded-lg border p-3" open>
+          <Summary className="cursor-pointer text-sm font-medium">
+            {t("widget.customerSupportActivity")}
+          </Summary>
+          <Div className="mt-2 flex flex-col gap-1">
+            {previous.length === 0 && (
+              <Span className="text-sm text-muted-foreground">
+                {t("widget.noEarlierTickets")}
+              </Span>
+            )}
+            {previous.map((item) => (
+              <Button
+                key={item.id}
+                type="button"
+                variant="ghost"
+                className="h-auto justify-start whitespace-normal text-start"
+                onClick={() => {
+                  void import("./definition").then(({ default: detail }) =>
+                    navigation.push(detail.GET, {
+                      urlPathParams: { ticketId: item.id },
+                    }),
+                  );
+                }}
+              >
+                {`${item.ticketRef} · ${item.title}`}
+              </Button>
+            ))}
+          </Div>
+        </Details>
+      )}
+      {(customer.isLoading || history.isLoading) && (
+        <Span className="text-sm text-muted-foreground">
+          {t("widget.loading")}
+        </Span>
+      )}
+      {(customer.error || history.error) && (
+        <Span role="alert" className="text-sm text-destructive">
+          {customer.error?.message ?? history.error?.message}
+        </Span>
+      )}
+    </Div>
   );
 }
 
@@ -367,13 +499,21 @@ export function SupportTicketAdminWidget(): JSX.Element {
       label: t("fields.requesterEmail"),
       value: requester.email ?? t("widget.noEmail"),
     },
-    {
-      id: "account",
-      label: t("widget.account"),
-      value: requester.isGuest ? t("widget.guest") : (requester.userId ?? "-"),
-    },
-    { id: "locale", label: t("fields.locale"), value: requester.locale ?? "-" },
-    { id: "page", label: t("fields.page"), value: requester.page ?? "-" },
+    ...(requester.isGuest
+      ? [
+          {
+            id: "account",
+            label: t("widget.account"),
+            value: t("widget.guest"),
+          },
+        ]
+      : []),
+    ...(requester.locale
+      ? [{ id: "locale", label: t("fields.locale"), value: requester.locale }]
+      : []),
+    ...(requester.page
+      ? [{ id: "page", label: t("fields.page"), value: requester.page }]
+      : []),
   ];
   const triageFields = [
     {
@@ -420,7 +560,7 @@ export function SupportTicketAdminWidget(): JSX.Element {
             })
           }
         >
-          <SelectTrigger className="h-8 w-full min-w-40 text-sm">
+          <SelectTrigger className="h-8 w-full min-w-0 text-sm">
             <SelectValue placeholder={t("widget.unassigned")} />
           </SelectTrigger>
           <SelectContent>
@@ -534,6 +674,11 @@ export function SupportTicketAdminWidget(): JSX.Element {
 
   const conversation = (
     <Div className="flex flex-col gap-3">
+      {updateError && (
+        <Span role="alert" className="text-sm text-destructive">
+          {updateError}
+        </Span>
+      )}
       {transcript && (
         <Details className="rounded-lg border bg-muted/30 p-3">
           <Summary className="cursor-pointer text-sm font-semibold">
@@ -553,42 +698,30 @@ export function SupportTicketAdminWidget(): JSX.Element {
           </Button>
         </Div>
       )}
-      {composer}
       <TicketConversation
         messages={messages}
         t={t}
         audience="support"
         footer={messageNote}
       />
+      {composer}
     </Div>
   );
 
   const sheet = (
     <RecordSheet>
-      <RecordSheetTitle
-        title={ticket.title}
-        subtitle={`${ticket.ticketRef} · ${t("widget.openedOn", {
-          date: formatSimpleDate(ticket.createdAt, locale),
-        })}`}
-        badges={
-          <>
-            <Badge variant="outline">{t(ticket.category)}</Badge>
-            {ticket.priority && (
-              <Badge variant="outline">{t(ticket.priority)}</Badge>
-            )}
-          </>
-        }
-      />
-      {updateError && (
-        <Span role="alert" className="text-sm text-destructive">
-          {updateError}
-        </Span>
-      )}
-      <RecordFieldGroups>
+      <Div className="flex min-w-0 flex-col gap-5">
         <RecordFieldGroup
           title={t("widget.requester")}
           fields={requesterFields}
         />
+        {editable && requester.userId && (
+          <TicketCustomerFacts
+            userId={requester.userId}
+            createdAt={ticket.createdAt}
+            t={t}
+          />
+        )}
         <RecordFieldGroup title={t("widget.triage")} fields={triageFields} />
         <RecordFieldGroup
           title={t("feedback.stateLabel")}
@@ -633,21 +766,28 @@ export function SupportTicketAdminWidget(): JSX.Element {
             },
           ]}
         />
-      </RecordFieldGroups>
+      </Div>
       {editable && (
-        <FeedbackEditor
-          key={JSON.stringify([
-            ticket.id,
-            ticket.feedbackImpact,
-            ticket.linkedTasks.map((task) => task.id),
-            ticket.feedbackSummary,
-            ticket.feedbackTopUpPromised,
-            ticket.feedbackLegacyGrantId,
-          ])}
-          ticket={ticket}
-          t={t}
-          onSave={update}
-        />
+        <Details className="rounded-lg border p-3">
+          <Summary className="cursor-pointer text-sm font-medium">
+            {t("feedback.stateLabel")}
+          </Summary>
+          <FeedbackEditor
+            key={JSON.stringify([
+              ticket.id,
+              ticket.feedbackImpact,
+              ticket.linkedTasks.map((task) => task.id),
+              ticket.feedbackSummary,
+              ticket.feedbackTopUpPromised,
+              ticket.feedbackLegacyGrantId,
+            ])}
+            ticket={ticket}
+            legacyGrants={value.legacyGrants ?? []}
+            locale={locale}
+            t={t}
+            onSave={update}
+          />
+        </Details>
       )}
     </RecordSheet>
   );
@@ -675,9 +815,9 @@ export function SupportTicketAdminWidget(): JSX.Element {
             error={Boolean(updateError)}
           />
         }
-        chatter={conversation}
+        chatter={sheet}
       >
-        {sheet}
+        {conversation}
       </RecordFormView>
     );
   }
@@ -705,10 +845,14 @@ export function SupportTicketAdminWidget(): JSX.Element {
 
 function FeedbackEditor({
   ticket,
+  legacyGrants,
+  locale,
   t,
   onSave,
 }: {
   ticket: SupportTicketAdminResponseOutput["ticket"];
+  legacyGrants: NonNullable<SupportTicketAdminResponseOutput["legacyGrants"]>;
+  locale: Parameters<typeof formatNumber>[1];
   t: SupportTicketsT;
   onSave: (patch: SupportTicketAdminUpdateRequestOutput) => Promise<void>;
 }): JSX.Element {
@@ -863,19 +1007,33 @@ function FeedbackEditor({
           {t("feedback.topUpLabel")}
         </Label>
       </Div>
-      {
+      {legacyGrants.length > 0 && (
         <Div className="flex flex-col gap-1">
           <Label htmlFor="ticket-feedback-legacy-grant">
             {t("feedback.legacyGrantLabel")}
           </Label>
-          <Input
-            id="ticket-feedback-legacy-grant"
-            value={legacyGrantId}
-            onChangeText={setLegacyGrantId}
-            placeholder={t("feedback.legacyGrantHelp")}
-          />
+          <Select
+            value={legacyGrantId || UNASSIGNED_VALUE}
+            onValueChange={(value) =>
+              setLegacyGrantId(value === UNASSIGNED_VALUE ? "" : value)
+            }
+          >
+            <SelectTrigger id="ticket-feedback-legacy-grant" className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={UNASSIGNED_VALUE}>
+                {t("feedback.empty")}
+              </SelectItem>
+              {legacyGrants.map((grant) => (
+                <SelectItem key={grant.id} value={grant.id}>
+                  {`${t("feedback.grantedLabel")}: ${formatNumber(grant.amount, locale)} · ${formatTimestamp(grant.createdAt, locale)}`}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </Div>
-      }
+      )}
       <Div>
         <Button
           type="button"

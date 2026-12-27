@@ -2,7 +2,7 @@
 
 import "server-only";
 
-import { and, eq, gt, inArray, ne, or, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, ne, or, type SQL, sql } from "drizzle-orm";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
@@ -111,6 +111,39 @@ const feedbackGrant = and(
   gt(creditTransactions.amount, 0),
 );
 
+function legacyGrantForUser(userId: string): SQL | undefined {
+  return and(
+    feedbackGrant,
+    eq(creditWallets.userId, userId),
+    sql`${grantKey} IS NULL`,
+    sql`coalesce(${sessionId}, '') NOT LIKE ${`${LEGACY_PREFIX}%`}`,
+  );
+}
+
+export async function listLegacyFeedbackGrants(
+  userId: string | null,
+  selectedId: string | null,
+): Promise<{ id: string; amount: number; createdAt: Date }[]> {
+  if (!userId) {
+    return [];
+  }
+  return db
+    .select({
+      id: creditTransactions.id,
+      amount: creditTransactions.amount,
+      createdAt: creditTransactions.createdAt,
+    })
+    .from(creditTransactions)
+    .innerJoin(creditWallets, eq(creditWallets.id, creditTransactions.walletId))
+    .where(legacyGrantForUser(userId))
+    .orderBy(
+      ...(selectedId ? [desc(eq(creditTransactions.id, selectedId))] : []),
+      desc(creditTransactions.createdAt),
+      desc(creditTransactions.id),
+    )
+    .limit(25);
+}
+
 /** Only an actual ledger credit issued to the reporter can be linked as a legacy payment. */
 export async function validLegacyFeedbackGrant(
   userId: string | null,
@@ -124,13 +157,7 @@ export async function validLegacyFeedbackGrant(
     .from(creditTransactions)
     .innerJoin(creditWallets, eq(creditWallets.id, creditTransactions.walletId))
     .where(
-      and(
-        feedbackGrant,
-        eq(creditWallets.userId, userId),
-        eq(creditTransactions.id, transactionId),
-        sql`${grantKey} IS NULL`,
-        sql`coalesce(${sessionId}, '') NOT LIKE ${`${LEGACY_PREFIX}%`}`,
-      ),
+      and(legacyGrantForUser(userId), eq(creditTransactions.id, transactionId)),
     );
   return grant !== undefined;
 }

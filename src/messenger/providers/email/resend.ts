@@ -56,6 +56,10 @@ export class ResendMessengerProvider extends SendOnlyProvider {
   readonly channel = MessageChannel.EMAIL;
   readonly name = "Resend";
 
+  constructor(private readonly accountId: string) {
+    super();
+  }
+
   async send(
     input: SendMessageInput,
     logger: EndpointLogger,
@@ -71,6 +75,7 @@ export class ResendMessengerProvider extends SendOnlyProvider {
         .from(messengerAccounts)
         .where(
           and(
+            eq(messengerAccounts.id, this.accountId),
             eq(messengerAccounts.channel, MessageChannel.EMAIL),
             eq(messengerAccounts.provider, MessengerProviderEnum.RESEND),
             eq(messengerAccounts.status, MessengerAccountStatus.ACTIVE),
@@ -78,7 +83,13 @@ export class ResendMessengerProvider extends SendOnlyProvider {
         )
         .limit(1);
 
-      const apiKey = account?.apiKey ?? messengerEnv.RESEND_API_KEY;
+      if (!account) {
+        return fail({
+          message: t("providers.errors.accountNotFound"),
+          errorType: ErrorResponseTypes.NOT_FOUND,
+        });
+      }
+      const apiKey = account.apiKey ?? messengerEnv.RESEND_API_KEY;
       if (!apiKey) {
         return fail({
           message: t("providers.errors.resendKeyNotConfigured"),
@@ -87,10 +98,10 @@ export class ResendMessengerProvider extends SendOnlyProvider {
       }
 
       const fromEmail =
-        account?.smtpFromEmail ??
+        account.smtpFromEmail ??
         messengerEnv.RESEND_FROM_EMAIL ??
         "noreply@example.com";
-      const fromName = input.senderName ?? account?.name ?? "Messenger";
+      const fromName = input.senderName ?? account.name;
 
       const { html, logo } = prepareEmailLogo(input.html);
       const headers = input.unsubscribeUrl
@@ -123,8 +134,8 @@ export class ResendMessengerProvider extends SendOnlyProvider {
         );
         return success({
           messageId: sinked.messageId,
-          accountId: account?.id ?? "resend-env",
-          accountName: account?.name ?? "Resend",
+          accountId: account.id,
+          accountName: account.name,
           accepted: sinked.accepted,
           rejected: [],
           providerResponse: sinked.response,
@@ -168,8 +179,8 @@ export class ResendMessengerProvider extends SendOnlyProvider {
 
       return success({
         messageId: data.id,
-        accountId: account?.id ?? "resend-env",
-        accountName: account?.name ?? "Resend",
+        accountId: account.id,
+        accountName: account.name,
         accepted: [input.to],
         rejected: [],
         providerResponse: `id:${data.id}`,
@@ -183,5 +194,3 @@ export class ResendMessengerProvider extends SendOnlyProvider {
     }
   }
 }
-
-export const resendProvider = new ResendMessengerProvider();

@@ -149,6 +149,9 @@ export const translations = {
       },
     },
     widget: {
+      search: "Search mail",
+      previousPage: "Newer messages",
+      nextPage: "Older messages",
       submit: "Refresh inbox",
       submitting: "Loading...",
       empty: "No messages",

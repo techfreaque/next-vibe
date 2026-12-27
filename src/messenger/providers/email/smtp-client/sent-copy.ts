@@ -20,6 +20,7 @@ export async function buildSentCopy(msg: {
   text?: string;
   messageId: string;
   date: Date;
+  reply?: { messageId: string; references: string[] };
 }): Promise<Buffer> {
   const preparedLogo = prepareSmtpEmailLogo(msg.html);
   const { message } = await createTransport({
@@ -32,6 +33,8 @@ export async function buildSentCopy(msg: {
     subject: msg.subject,
     date: msg.date,
     messageId: msg.messageId,
+    inReplyTo: msg.reply?.messageId,
+    references: msg.reply?.references,
     html: preparedLogo.html,
     attachments: preparedLogo.attachments,
     text: resolvePlainText(msg.html, msg.text),

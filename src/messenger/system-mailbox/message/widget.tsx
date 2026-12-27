@@ -5,26 +5,35 @@
 "use client";
 
 import { Button } from "next-vibe/ui/components/button";
-import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
-import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
-import { P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import {
+  useWidgetEndpointMutations,
+  useWidgetIsInteractive,
+  useWidgetLocale,
+  useWidgetLogger,
   useWidgetNavigation,
   useWidgetResponseOnly,
   useWidgetTranslation,
+  useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { apiClient } from "next-vibe/unified-ui/hooks/store";
+import { Conversation } from "next-vibe/unified-ui/templates/conversation";
+import { ConversationComposer } from "next-vibe/unified-ui/templates/conversation/composer";
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { NavigateButtonWidget } from "next-vibe/unified-ui/widgets/interactive/navigate-button/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import type React from "react";
+import { type JSX, useState } from "react";
 
+import { MailListFolder } from "../enum";
+import { MailDeliveryResult } from "../mail-delivery-result";
+import markSeenDefinition from "../mark-seen/definition";
+import replyDefinition from "../reply/definition";
 import type definition from "./definition";
 
 interface CustomWidgetProps {
@@ -52,12 +61,78 @@ function isPdfAttachmentMeta(mimeType: string, filename: string): boolean {
 
 export function SystemMailMessageContainer({
   field,
-}: CustomWidgetProps): React.JSX.Element {
+}: CustomWidgetProps): JSX.Element {
   const children = field.children;
   const t = useWidgetTranslation<typeof definition.GET>();
   const data = useWidgetValue<typeof definition.GET>();
   const navigation = useWidgetNavigation();
   const responseOnly = useWidgetResponseOnly();
+  const interactive = useWidgetIsInteractive() && !responseOnly;
+  const editable = interactive && data?.selectedFolder !== MailListFolder.SENT;
+  const locale = useWidgetLocale();
+  const logger = useWidgetLogger();
+  const user = useWidgetUser();
+  const read = useWidgetEndpointMutations()?.read;
+  const [composer, setComposer] = useState(false);
+  const [sent, setSent] =
+    useState<(typeof replyDefinition.POST)["types"]["ResponseOutput"]>();
+  const [marking, setMarking] = useState(false);
+  const [error, setError] = useState<string>();
+
+  const markRead = async (): Promise<void> => {
+    if (!data) {
+      return;
+    }
+    setMarking(true);
+    setError(undefined);
+    try {
+      const result = await apiClient.mutate(
+        markSeenDefinition.POST,
+        logger,
+        user,
+        { messageUids: [String(data.uid)], uidValidity: data.inboxUidValidity },
+        undefined,
+        locale,
+      );
+      if (!result.success) {
+        setError(result.message);
+        return;
+      }
+      await read?.refetch();
+      const { default: inbox } = await import("../inbox/definition");
+      await apiClient.refetchEndpointVariants(inbox.GET, logger);
+    } finally {
+      setMarking(false);
+    }
+  };
+
+  const reply = async (body: string): Promise<string | null> => {
+    if (!data) {
+      return t("errors.messageNotFound");
+    }
+    const result = await apiClient.mutate(
+      replyDefinition.POST,
+      logger,
+      user,
+      {
+        messageUid: data.uid,
+        uidValidity: data.inboxUidValidity,
+        body,
+        tagLinks: false,
+      },
+      undefined,
+      locale,
+    );
+    if (!result.success) {
+      return result.message;
+    }
+    setComposer(false);
+    setSent(result.data);
+    await read?.refetch();
+    const { default: inbox } = await import("../inbox/definition");
+    await apiClient.refetchEndpointVariants(inbox.GET, logger);
+    return null;
+  };
 
   return (
     <WidgetShell layout="page" className="gap-4">
@@ -84,7 +159,7 @@ export function SystemMailMessageContainer({
           </>
         }
       />
-      {!responseOnly && (
+      {interactive && !data && (
         <Div className="flex flex-wrap items-end gap-3">
           <Div className="flex-1">
             <NumberFieldWidget
@@ -112,35 +187,25 @@ export function SystemMailMessageContainer({
       <FormAlertWidget field={{}} />
 
       {data ? (
-        <SectionGroup title={data.subject || t("message.widget.noSubject")}>
-          <DetailGrid columns={2}>
-            <DetailField label={t("message.response.from")} value={data.from} />
-            <DetailField label={t("message.response.to")} value={data.to} />
-            <DetailField
-              label={t("message.response.date")}
-              value={data.date.slice(0, 16).replace("T", " ")}
-            />
-            <DetailField
-              label={t("message.response.messageId")}
-              value={data.messageId}
-              mono
-            />
-            <DetailField label={t("message.response.uid")} value={data.uid} />
-            <DetailField
-              label={t("ops.uidValidity.label")}
-              value={data.inboxUidValidity}
-            />
-          </DetailGrid>
-          <P className="mt-4 whitespace-pre-wrap text-sm">{data.bodyText}</P>
+        <Div className="flex flex-col gap-3">
+          <Conversation
+            locale={locale}
+            messages={[
+              {
+                id: data.messageId,
+                author: data.from,
+                recipient: `${t("message.response.to")} ${data.to}`,
+                date: data.date,
+                body: data.bodyText,
+              },
+            ]}
+          />
           {data.attachments.length > 0 && (
             <Div className="mt-4 flex flex-col gap-2">
               <Span className="text-sm font-medium">
                 {t("message.response.attachments.title")} (
                 {data.attachments.length})
               </Span>
-              <P className="text-sm text-muted-foreground">
-                {t("message.attachmentExport.description")}
-              </P>
               <Div className="divide-y rounded-sm border">
                 {data.attachments.map((attachment) => (
                   <Div
@@ -153,10 +218,10 @@ export function SystemMailMessageContainer({
                           t("message.widget.unnamedAttachment")}
                       </Span>
                       <Span className="text-xs text-muted-foreground">
-                        {`${t("message.response.attachments.partId")} ${attachment.partId} · ${attachment.mimeType} · ${formatAttachmentSize(attachment.size)}`}
+                        {formatAttachmentSize(attachment.size)}
                       </Span>
                     </Div>
-                    {!responseOnly &&
+                    {editable &&
                       isPdfAttachmentMeta(
                         attachment.mimeType,
                         attachment.filename,
@@ -186,47 +251,59 @@ export function SystemMailMessageContainer({
               </Div>
             </Div>
           )}
-          {!responseOnly && (
-            <Div className="mt-4 flex flex-wrap gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={(): void => {
-                  void import("../reply/definition").then(
-                    ({ default: reply }) =>
-                      navigation.push(reply.POST, {
-                        data: {
-                          messageUid: data.uid,
-                          uidValidity: data.inboxUidValidity,
-                        },
-                      }),
-                  );
-                }}
-              >
-                {t("ops.reply.title")}
-              </Button>
-              {data.unread && (
+          {error && (
+            <Span role="alert" className="text-sm text-destructive">
+              {error}
+            </Span>
+          )}
+          {sent && <MailDeliveryResult result={sent} t={t} />}
+          {editable && (
+            <Div className="flex flex-wrap gap-2">
+              {!composer && !data.answered && (
+                <Button type="button" onClick={() => setComposer(true)}>
+                  {t("ops.reply.title")}
+                </Button>
+              )}
+              {data.answered && (
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={(): void => {
-                    void import("../mark-seen/definition").then(
-                      ({ default: markSeen }) =>
-                        navigation.push(markSeen.POST, {
+                  onClick={() => {
+                    void import("../reply/definition").then(
+                      ({ default: definition }) =>
+                        navigation.push(definition.POST, {
                           data: {
-                            messageUids: [String(data.uid)],
+                            messageUid: data.uid,
                             uidValidity: data.inboxUidValidity,
                           },
                         }),
                     );
                   }}
                 >
+                  {t("ops.reply.title")}
+                </Button>
+              )}
+              {data.unread && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={marking}
+                  onClick={() => void markRead()}
+                >
                   {t("ops.markSeen.submit")}
                 </Button>
               )}
             </Div>
           )}
-        </SectionGroup>
+          {composer && (
+            <ConversationComposer
+              placeholder={t("ops.body.label")}
+              sendLabel={t("ops.reply.submit")}
+              maxLength={100_000}
+              onSend={reply}
+            />
+          )}
+        </Div>
       ) : null}
     </WidgetShell>
   );

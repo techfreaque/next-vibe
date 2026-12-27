@@ -21,8 +21,8 @@ import {
   MessengerProvider as MessengerProviderEnum,
 } from "../accounts/enum";
 import { scopedTranslation as providerScopedTranslation } from "../i18n";
-import { resendProvider } from "./email/resend";
-import { smtpProvider } from "./email/smtp";
+import { ResendMessengerProvider } from "./email/resend";
+import { SmtpMessengerProvider } from "./email/smtp";
 import type { MessengerProvider } from "./provider";
 import { SmsMessengerProvider } from "./sms/twilio";
 import { TelegramMessengerProvider } from "./telegram/telegram-bot";
@@ -72,9 +72,9 @@ function resolveProviderFromAccount(
 ): MessengerProvider {
   if (channel === MessageChannel.EMAIL) {
     if (provider === MessengerProviderEnum.RESEND) {
-      return resendProvider;
+      return new ResendMessengerProvider(accountId);
     }
-    return smtpProvider;
+    return new SmtpMessengerProvider(accountId);
   }
 
   if (channel === MessageChannel.WHATSAPP) {

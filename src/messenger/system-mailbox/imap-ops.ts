@@ -699,6 +699,7 @@ export function listInbox(
     forwarder?: string;
     beforeUid?: number;
     messageId?: string;
+    search?: string;
     folder?: DatedMailFolder;
   },
 ): Promise<InboxListing> {
@@ -710,14 +711,19 @@ export function listInbox(
       const box = await openUidInbox(imap, true, options.folder ?? "inbox");
       phase = "search";
       const unseen = await searchUids(imap, ["UNSEEN"]);
-      const uids = options.messageId
-        ? await searchUids(imap, [
-            options.unreadOnly ? "UNSEEN" : "ALL",
-            ["HEADER", "MESSAGE-ID", options.messageId],
-          ])
-        : options.unreadOnly
-          ? unseen
-          : await searchUids(imap, ["ALL"]);
+      const filters: SearchCriterion[] = [
+        options.unreadOnly ? "UNSEEN" : "ALL",
+      ];
+      if (options.messageId) {
+        filters.push(["HEADER", "MESSAGE-ID", options.messageId]);
+      }
+      if (options.search) {
+        filters.push(["TEXT", options.search]);
+      }
+      const uids =
+        filters.length > 1 || !options.unreadOnly
+          ? await searchUids(imap, filters)
+          : unseen;
       const { beforeUid } = options;
       const eligible =
         beforeUid === undefined ? uids : uids.filter((uid) => uid < beforeUid);
@@ -813,18 +819,19 @@ export function listInbox(
   );
 }
 
-/** One INBOX message by UID, or null when it does not exist. */
+/** One mailbox message by UID, or null when it does not exist. */
 export function readInboxMessage(
   config: SystemMailboxConfig["imap"],
   uid: number,
   forwarder?: string,
+  folder?: DatedMailFolder,
 ): Promise<InboxMessageFull | null> {
   let phase: InboxPhase = "connect";
   return withImap(
     config,
     async (imap) => {
       phase = "open";
-      const box = await openUidInbox(imap);
+      const box = await openUidInbox(imap, true, folder);
       phase = "fetch";
       const fetched = await fetchRaw(imap, [uid]);
       const message = fetched.find((item) => item.uid === uid);
@@ -843,13 +850,22 @@ export function readInboxMessage(
 export function readInboxMessageAttachments(
   config: SystemMailboxConfig["imap"],
   uid: number,
+  expected?: { folder: string; uidValidity: number; messageId: string },
 ): Promise<InboxMessageAttachmentsResult | null> {
   let phase: InboxPhase = "connect";
   return withImap(
     config,
     async (imap) => {
       phase = "open";
-      const box = await openUidInbox(imap);
+      const box = expected
+        ? await openMailFolder(imap, expected.folder, true)
+        : await openUidInbox(imap);
+      if (
+        expected &&
+        (!box.persistentUIDs || box.uidvalidity !== expected.uidValidity)
+      ) {
+        return null;
+      }
       phase = "fetch";
       const fetched = await fetchRaw(imap, [uid]);
       const message = fetched.find((item) => item.uid === uid);
@@ -864,6 +880,9 @@ export function readInboxMessageAttachments(
         keepCidLinks: true,
         skipImageLinks: true,
       });
+      if (expected && parsed.messageId !== expected.messageId) {
+        return null;
+      }
       return {
         uid: message.uid,
         uidValidity: box.uidvalidity,

@@ -205,7 +205,7 @@ export const translations: typeof enTranslations = {
     topUpLabel: "Integrazione di crediti promessa",
     topUpHelp:
       "Mantieni l’impegno a versare la differenza rispetto alla ricompensa precedente.",
-    legacyGrantLabel: "ID della transazione precedente",
+    legacyGrantLabel: "Ricompensa precedente per il feedback",
     legacyGrantHelp:
       "Collega una ricompensa precedente verificata e registrata senza un riferimento al ticket.",
     invalidTasks: "Una o più attività di Progetti non sono state trovate.",
@@ -313,6 +313,7 @@ export const translations: typeof enTranslations = {
   },
   admin: {
     list: {
+      waitingSince: "In attesa dal",
       title: "Coda di assistenza",
       titleShort: "Coda di assistenza",
       description:
@@ -438,6 +439,9 @@ export const translations: typeof enTranslations = {
     downstreamDelay: "Recapito successivo in ritardo",
   },
   widget: {
+    customerAccount: "Account cliente",
+    noPlan: "Nessun piano attivo",
+    noEarlierTickets: "Nessun ticket precedente",
     exportConversation: "Scarica la conversazione con il cliente",
     attachedChat: "Conversazione allegata (condivisa dall’utente)",
     attachedChatFiles: "Allegati",

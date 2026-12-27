@@ -201,7 +201,7 @@ export const translations = {
     topUpLabel: "Promised credit top-up",
     topUpHelp:
       "Honor an earlier promise to pay the difference above a legacy grant.",
-    legacyGrantLabel: "Legacy grant transaction ID",
+    legacyGrantLabel: "Previous feedback reward",
     legacyGrantHelp:
       "Link a verified legacy feedback grant that was recorded without a ticket reference.",
     invalidTasks: "One or more Projects tasks could not be found.",
@@ -303,6 +303,7 @@ export const translations = {
   },
   admin: {
     list: {
+      waitingSince: "Waiting since",
       title: "Support queue",
       titleShort: "Support queue",
       description:
@@ -426,6 +427,9 @@ export const translations = {
     downstreamDelay: "Downstream delivery delayed",
   },
   widget: {
+    customerAccount: "Customer account",
+    noPlan: "No active plan",
+    noEarlierTickets: "No earlier tickets",
     exportConversation: "Download customer conversation",
     attachedChat: "Attached chat (shared by the user)",
     attachedChatFiles: "Attachments",

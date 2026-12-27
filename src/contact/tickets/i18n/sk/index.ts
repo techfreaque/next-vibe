@@ -203,7 +203,7 @@ export const translations: typeof enTranslations = {
     topUpLabel: "Prisľúbené doplatenie kreditov",
     topUpHelp:
       "Dodržte skorší prísľub a doplaťte rozdiel oproti pôvodnej odmene.",
-    legacyGrantLabel: "ID transakcie pôvodnej odmeny",
+    legacyGrantLabel: "Predchádzajúca odmena za spätnú väzbu",
     legacyGrantHelp:
       "Pripojte overenú pôvodnú odmenu zaznamenanú bez odkazu na tento podnet.",
     invalidTasks: "Najmenej jedna projektová úloha sa nenašla.",
@@ -307,6 +307,7 @@ export const translations: typeof enTranslations = {
   },
   admin: {
     list: {
+      waitingSince: "Čaká od",
       title: "Fronta podpory",
       titleShort: "Fronta podpory",
       description:
@@ -431,6 +432,9 @@ export const translations: typeof enTranslations = {
     downstreamDelay: "Následné doručenie sa oneskorilo",
   },
   widget: {
+    customerAccount: "Účet zákazníka",
+    noPlan: "Bez aktívneho plánu",
+    noEarlierTickets: "Žiadne staršie požiadavky",
     exportConversation: "Stiahnuť rozhovor so zákazníkom",
     attachedChat: "Priložená konverzácia (zdieľaná používateľom)",
     attachedChatFiles: "Prílohy",

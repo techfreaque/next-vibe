@@ -113,6 +113,7 @@ import {
 } from "./enum";
 import {
   feedbackDetails,
+  listLegacyFeedbackGrants,
   settleOutstandingTicketFeedback,
   settleTicketFeedback,
   type TicketAnswerCall,
@@ -825,6 +826,9 @@ export class SupportTicketRepository {
       if (data.customerId) {
         conditions.push(eq(contacts.userId, data.customerId));
       }
+      if (data.beforeCreatedAt) {
+        conditions.push(lt(contacts.createdAt, data.beforeCreatedAt));
+      }
       if (data.partnerId) {
         conditions.push(
           inArray(
@@ -887,6 +891,25 @@ export class SupportTicketRepository {
           limit 1
         ), ${TicketAuthorType.USER}) = ${TicketAuthorType.USER}
       )`;
+      // Internal notes and reassignment must never reset a customer's wait.
+      const lastSupportReply = db
+        .select({ date: contactTicketMessages.createdAt })
+        .from(contactTicketMessages)
+        .where(
+          and(
+            eq(contactTicketMessages.contactId, contacts.id),
+            eq(contactTicketMessages.authorType, TicketAuthorType.SUPPORT),
+          ),
+        )
+        .orderBy(desc(contactTicketMessages.createdAt))
+        .limit(1);
+      const firstUnansweredAt = sql<Date>`case when (${lastSupportReply}) is null then ${contacts.createdAt} else coalesce((
+        select min(${contactTicketMessages.createdAt})
+        from ${contactTicketMessages}
+        where ${contactTicketMessages.contactId} = ${contacts.id}
+          and ${contactTicketMessages.authorType} = ${TicketAuthorType.USER}
+          and ${contactTicketMessages.createdAt} >= (${lastSupportReply})
+      ), ${contacts.createdAt}) end`;
       const scope = and(...conditions);
       const statusFilter = data.status?.length
         ? inArray(contacts.status, data.status)
@@ -897,13 +920,25 @@ export class SupportTicketRepository {
 
       const [rows, [total], statusCounts] = await Promise.all([
         db
-          .select({ contact: contacts, needsReply: needsReplyCondition })
+          .select({
+            contact: contacts,
+            needsReply: needsReplyCondition,
+            waitingSince:
+              sql<Date>`case when ${needsReplyCondition} then ${firstUnansweredAt} end`.mapWith(
+                contacts.createdAt,
+              ),
+          })
           .from(contacts)
           .where(where)
           .orderBy(
-            desc(needsReplyCondition),
-            desc(contacts.lastActivityAt),
-            desc(contacts.ticketNumber),
+            ...(data.beforeCreatedAt
+              ? [desc(contacts.createdAt), desc(contacts.ticketNumber)]
+              : [
+                  desc(needsReplyCondition),
+                  sql`case when ${needsReplyCondition} then ${firstUnansweredAt} end asc nulls last`,
+                  desc(contacts.lastActivityAt),
+                  desc(contacts.ticketNumber),
+                ]),
           )
           .limit(limit)
           .offset(offset),
@@ -934,7 +969,7 @@ export class SupportTicketRepository {
         statusCounts.find((row) => row.status === status)?.value ?? 0;
       const totalCount = total?.value ?? 0;
       return success({
-        tickets: rows.map(({ contact: row, needsReply }) => {
+        tickets: rows.map(({ contact: row, needsReply, waitingSince }) => {
           return {
             ...toSummary(row, stats.get(row.id), t),
             ...details(row),
@@ -942,6 +977,7 @@ export class SupportTicketRepository {
             requesterEmail: row.email,
             isGuest: row.userId === null,
             waitingOnSupport: needsReply,
+            waitingSince: waitingSince ?? null,
             assigneeName: toAssignee(row.assignedToUserId, names)?.name ?? null,
           };
         }),
@@ -997,6 +1033,7 @@ export class SupportTicketRepository {
         details,
         attachment,
         notifications,
+        legacyGrants,
       ] = await Promise.all([
         db
           .select({
@@ -1016,6 +1053,7 @@ export class SupportTicketRepository {
         feedbackDetails([contact]),
         ContactThreadAttachmentRepository.findSnapshot(contact.id),
         listStaffNotificationDispositions(contact.id),
+        listLegacyFeedbackGrants(contact.userId, contact.feedbackLegacyGrantId),
       ]);
       if (attachment && !attachment.parsed.success) {
         return dbFailure(
@@ -1037,6 +1075,7 @@ export class SupportTicketRepository {
           assignee: toAssignee(contact.assignedToUserId, names),
         },
         supportAgents,
+        legacyGrants,
         attachedChat: attachment?.parsed.success
           ? {
               label: t("widget.attachedChat"),

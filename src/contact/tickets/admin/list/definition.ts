@@ -4,6 +4,7 @@
  * for Thea it is a plain queue.
  */
 
+import { dateSchema } from "next-vibe/core/definition/common.schema";
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import {
   FieldDataType,
@@ -73,6 +74,14 @@ const fields = customWidgetObject({
       hidden: true,
       includeInCacheKey: true,
       schema: z.uuid().optional(),
+    }),
+    beforeCreatedAt: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.TEXT,
+      label: "fields.createdAt",
+      hidden: true,
+      includeInCacheKey: true,
+      schema: dateSchema.optional(),
     }),
     search: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
@@ -157,6 +166,11 @@ const fields = customWidgetObject({
             label: "fields.waitingOnSupport",
             schema: z.boolean(),
           }),
+          waitingSince: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "admin.list.waitingSince",
+            schema: z.coerce.date().nullable().optional(),
+          }),
           assigneeName: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
             label: "fields.assignee",
@@ -213,18 +227,11 @@ const { GET } = createEndpoint({
       identity: "id",
       title: "title",
       columns: [
-        "ticketRef",
         "title",
         "requesterName",
-        "category",
+        "waitingSince",
         "status",
-        "priority",
         "assigneeName",
-        "feedbackImpact",
-        "feedbackTaskTitles",
-        "feedbackState",
-        "feedbackGrantedCredits",
-        "messageCount",
         "lastActivityAt",
       ],
       filters: [

@@ -10,7 +10,17 @@
 import "server-only";
 
 /* eslint-disable @typescript-eslint/no-unused-vars */
-import { and, desc, eq, inArray, type SQL, sql } from "drizzle-orm";
+import {
+  and,
+  desc,
+  eq,
+  ilike,
+  inArray,
+  isNotNull,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
@@ -24,8 +34,13 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { messengerAccounts } from "../accounts/db";
 import type { MessageChannelValue } from "../accounts/enum";
+import {
+  MessengerAccountStatus,
+  MessengerProvider as ProviderKind,
+} from "../accounts/enum";
 import { scopedTranslation as providerScopedTranslation } from "../i18n";
 import { emails, messengerFolders } from "../messages/db";
+import { SpecialFolderType } from "../messages/enum";
 import type {
   InboxFolder,
   InboxMessage,
@@ -33,6 +48,164 @@ import type {
   SendMessageInput,
   SendMessageResult,
 } from "./provider";
+
+interface LocalInboxRow {
+  accountId: string;
+  accountName: string;
+  uid: number | null;
+  messageId: string;
+  internetMessageId: string | null;
+  subject: string;
+  from: string;
+  to: string;
+  date: Date;
+  folderId: string | null;
+  folderPath: string | null;
+  bodyText: string | null;
+  bodyHtml: string | null;
+  isRead: boolean | null;
+  isFlagged: boolean | null;
+  threadId: string | null;
+  inReplyTo: string | null;
+  hasAttachments: boolean | null;
+  canReply: boolean | null;
+  outgoing: boolean;
+}
+
+/** Inbox state is shared by every account provider. A folder path only has
+ * meaning together with its account. Scope related messages the same way. */
+export async function listLocalInbox({
+  accountId,
+  folderPath,
+  search,
+  unreadOnly,
+  page,
+  limit,
+  conversationOf,
+}: {
+  accountId?: string;
+  folderPath?: string;
+  search?: string;
+  unreadOnly?: boolean;
+  page: number;
+  limit: number;
+  conversationOf?: string;
+}): Promise<LocalInboxRow[]> {
+  const [selected] =
+    conversationOf && accountId
+      ? await db
+          .select({
+            id: emails.id,
+            messageId: emails.messageId,
+            inReplyTo: sql<
+              string | null
+            >`coalesce(${emails.inReplyTo}, ${emails.headers}->>'in-reply-to')`,
+            threadId: emails.threadId,
+          })
+          .from(emails)
+          .where(
+            and(eq(emails.id, conversationOf), eq(emails.accountId, accountId)),
+          )
+          .limit(1)
+      : [];
+  if (conversationOf && !selected) {
+    return [];
+  }
+  const pattern = search
+    ? `%${search.replaceAll(/[%_\\]/gu, (character) => `\\${character}`)}%`
+    : undefined;
+  const date = sql`coalesce(${emails.sentAt}, ${emails.createdAt})`;
+  const parent = sql<
+    string | null
+  >`coalesce(${emails.inReplyTo}, ${emails.headers}->>'in-reply-to')`;
+  const outgoing = sql<boolean>`coalesce(
+    ${messengerFolders.specialUseType} = ${SpecialFolderType.SENT}, false
+  ) or coalesce(
+    lower(${emails.senderEmail}) = lower(${messengerAccounts.smtpFromEmail})
+    or right(lower(${emails.senderEmail}), length(${messengerAccounts.smtpFromEmail}) + 2)
+      = '<' || lower(${messengerAccounts.smtpFromEmail}) || '>', false
+  )`;
+  return db
+    .select({
+      accountId: messengerAccounts.id,
+      accountName: messengerAccounts.name,
+      uid: emails.uid,
+      messageId: emails.id,
+      internetMessageId: emails.messageId,
+      subject: emails.subject,
+      from: emails.senderEmail,
+      to: emails.recipientEmail,
+      date: sql<Date>`${date}`.mapWith(emails.createdAt),
+      folderPath: messengerFolders.path,
+      folderId: emails.folderId,
+      bodyText: emails.bodyText,
+      bodyHtml: emails.bodyHtml,
+      isRead: emails.isRead,
+      isFlagged: emails.isFlagged,
+      threadId: emails.threadId,
+      inReplyTo: parent,
+      hasAttachments: emails.hasAttachments,
+      canReply: sql<boolean>`(
+      ${messengerAccounts.provider} = ${ProviderKind.SMTP}
+      and ${messengerAccounts.status} = ${MessengerAccountStatus.ACTIVE}
+      and ${messengerAccounts.isSystem} is false
+      and ${messengerAccounts.smtpFromEmail} is not null
+      and ${emails.messageId} like '<%@%>'
+      and ${emails.uid} is not null
+      and not (${outgoing})
+    )`,
+      outgoing,
+    })
+    .from(emails)
+    .innerJoin(messengerAccounts, eq(messengerAccounts.id, emails.accountId))
+    .leftJoin(
+      messengerFolders,
+      and(
+        eq(messengerFolders.id, emails.folderId),
+        eq(messengerFolders.accountId, messengerAccounts.id),
+      ),
+    )
+    .where(
+      and(
+        accountId ? eq(messengerAccounts.id, accountId) : undefined,
+        selected
+          ? or(
+              eq(emails.id, selected.id),
+              selected.messageId
+                ? eq(emails.messageId, selected.messageId)
+                : undefined,
+              selected.threadId
+                ? eq(emails.threadId, selected.threadId)
+                : undefined,
+              selected.messageId ? eq(parent, selected.messageId) : undefined,
+              selected.inReplyTo
+                ? eq(emails.messageId, selected.inReplyTo)
+                : undefined,
+              selected.inReplyTo ? eq(parent, selected.inReplyTo) : undefined,
+            )
+          : and(
+              accountId ? undefined : isNotNull(emails.uid),
+              sql`${emails.isDeleted} is not true`,
+              sql`${emails.isDraft} is not true`,
+              accountId && folderPath
+                ? eq(messengerFolders.path, folderPath)
+                : undefined,
+              unreadOnly ? sql`${emails.isRead} is not true` : undefined,
+              pattern
+                ? or(
+                    ilike(emails.subject, pattern),
+                    ilike(emails.senderEmail, pattern),
+                    ilike(emails.recipientEmail, pattern),
+                    ilike(emails.bodyText, pattern),
+                  )
+                : undefined,
+            ),
+      ),
+    )
+    .orderBy(desc(date), desc(emails.id))
+    .limit(limit + 1)
+    .offset((page - 1) * limit);
+}
 
 export abstract class LocalStateProvider implements MessengerProvider {
   abstract readonly channel: typeof MessageChannelValue;
@@ -58,76 +231,36 @@ export abstract class LocalStateProvider implements MessengerProvider {
   ): Promise<ResponseType<InboxMessage[]>> {
     const { t } = providerScopedTranslation.scopedT(locale);
     try {
-      const [rawAccount] = await db
+      const [account] = await db
         .select({ id: messengerAccounts.id })
         .from(messengerAccounts)
-        .where(eq(messengerAccounts.id, accountId))
-        .limit(1);
-
-      if (!rawAccount) {
+        .where(eq(messengerAccounts.id, accountId));
+      if (!account) {
         return fail({
           message: t("providers.errors.smtpAccountNotFound"),
           errorType: ErrorResponseTypes.NOT_FOUND,
         });
       }
-
-      const rows = await db
-        .select({
-          id: emails.id,
-          uid: emails.uid,
-          subject: emails.subject,
-          senderEmail: emails.senderEmail,
-          recipientEmail: emails.recipientEmail,
-          sentAt: emails.sentAt,
-          createdAt: emails.createdAt,
-          bodyText: emails.bodyText,
-          bodyHtml: emails.bodyHtml,
-          isRead: emails.isRead,
-          isFlagged: emails.isFlagged,
-          threadId: emails.threadId,
-          inReplyTo: emails.inReplyTo,
-          folderId: emails.folderId,
-          folderPath: messengerFolders.path,
-        })
-        .from(emails)
-        .leftJoin(
-          messengerFolders,
-          and(
-            eq(messengerFolders.id, emails.folderId),
-            eq(messengerFolders.accountId, accountId),
-          ),
-        )
-        .where(
-          and(
-            eq(emails.accountId, accountId),
-            folderPath ? eq(messengerFolders.path, folderPath) : undefined,
-          ),
-        )
-        .orderBy(
-          desc(sql`COALESCE(${emails.sentAt}, ${emails.createdAt})`),
-          desc(emails.id),
-        )
-        .limit(100);
-
-      const messages: InboxMessage[] = rows.map((r) => ({
-        uid: r.uid ?? 0,
-        messageId: r.id,
-        subject: r.subject ?? "",
-        from: r.senderEmail ?? "",
-        to: r.recipientEmail ?? "",
-        date: r.sentAt ?? r.createdAt,
-        bodyText: r.bodyText ?? undefined,
-        bodyHtml: r.bodyHtml ?? undefined,
-        isRead: r.isRead ?? false,
-        isFlagged: r.isFlagged ?? false,
-        folderId: r.folderId ?? undefined,
-        folderPath: r.folderPath ?? undefined,
-        threadId: r.threadId ?? undefined,
-        inReplyTo: r.inReplyTo ?? undefined,
-      }));
-
-      logger.debug("provider.listInbox", { accountId, count: messages.length });
-      return success(messages);
+      const rows = await listLocalInbox({
+        accountId,
+        folderPath,
+        page: 1,
+        limit: 100,
+      });
+      return success(
+        rows.slice(0, 100).map((row) => ({
+          ...row,
+          uid: row.uid ?? 0,
+          bodyText: row.bodyText ?? undefined,
+          bodyHtml: row.bodyHtml ?? undefined,
+          isRead: row.isRead ?? false,
+          isFlagged: row.isFlagged ?? false,
+          folderId: row.folderId ?? undefined,
+          folderPath: row.folderPath ?? undefined,
+          threadId: row.threadId ?? undefined,
+          inReplyTo: row.inReplyTo ?? undefined,
+        })),
+      );
     } catch (error) {
       logger.error("provider.listInbox.error", parseError(error));
       return fail({
