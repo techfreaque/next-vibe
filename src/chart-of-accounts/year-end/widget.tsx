@@ -43,7 +43,10 @@ import { type JSX, useEffect, useMemo, useRef } from "react";
 import { useToolCompanyId } from "@/companies/_shared/workspace-company-context";
 
 import { formatJournalUnits } from "../shared/journal-validation";
-import definition, { type YearEndPreviewResponse, yearSchema } from "./definition";
+import definition, {
+  type YearEndPreviewResponse,
+  yearSchema,
+} from "./definition";
 import { scopedTranslation } from "./i18n";
 import {
   amountUnits,

@@ -515,7 +515,9 @@ export function PrivacyInbox(): JSX.Element {
       {!scope ? (
         data && (
           <EmptyBlock
-            title={data.connections.length ? t("selectConnection") : feedT("empty")}
+            title={
+              data.connections.length ? t("selectConnection") : feedT("empty")
+            }
             action={
               interactive && data.connections.length === 0
                 ? {
@@ -523,7 +525,9 @@ export function PrivacyInbox(): JSX.Element {
                     onClick: () => {
                       void import("../definition").then(({ default: banks }) =>
                         push(banks.GET, {
-                          data: { companyId: form?.getValues("companyIdFilter") },
+                          data: {
+                            companyId: form?.getValues("companyIdFilter"),
+                          },
                         }),
                       );
                     },
