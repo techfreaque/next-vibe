@@ -1013,42 +1013,57 @@ describe("guest lead database deadline (local Postgres)", () => {
 
   it("rejects with GuestLeadDatabaseDeadlineError and marks isExpired when the deadline fires before a follow-up step", async () => {
     const pool = new Pool({ connectionString, max: 1 });
+    const resumeWork = Promise.withResolvers<void>();
+    const workFinished = Promise.withResolvers<void>();
+    let workPaused = false;
     let followUpRan = false;
     let expiredObserved = false;
     let closedClientError: Error | null = null;
     try {
-      const start = performance.now();
+      await pool.query("SELECT 1");
       const failure = await withLeadDatabaseDeadline(
         pool,
-        start + 120,
+        performance.now() + GUEST_LEAD_DB_BUDGET_MS,
         async (db, setStep, isExpired) => {
-          setStep("insert-guest");
-          await db.execute(sql`SELECT 1`);
-          await Bun.sleep(160);
-          setStep("link-guest-pool");
-          expiredObserved = isExpired();
-          if (expiredObserved) {
-            return "expired";
-          }
-          followUpRan = true;
           try {
+            setStep("insert-guest");
             await db.execute(sql`SELECT 1`);
-          } catch (error) {
-            closedClientError = error instanceof Error ? error : null;
-            throw error;
+            workPaused = true;
+            await resumeWork.promise;
+            setStep("link-guest-pool");
+            expiredObserved = isExpired();
+            if (expiredObserved) {
+              return "expired";
+            }
+            followUpRan = true;
+            try {
+              await db.execute(sql`SELECT 1`);
+            } catch (error) {
+              closedClientError = error instanceof Error ? error : null;
+              throw error;
+            }
+            return "linked";
+          } finally {
+            workFinished.resolve();
           }
-          return "linked";
         },
       ).catch((error: Error) => error);
       expect(failure).toBeInstanceOf(GuestLeadDatabaseDeadlineError);
       expect(failure).toMatchObject({
         message: "Guest lead database deadline exceeded",
+        phase: "insert-guest",
       });
-      await Bun.sleep(60);
+      expect(workPaused).toBe(true);
+      resumeWork.resolve();
+      await workFinished.promise;
       expect(expiredObserved).toBe(true);
       expect(followUpRan).toBe(false);
       expect(closedClientError).toBeNull();
     } finally {
+      resumeWork.resolve();
+      if (workPaused) {
+        await workFinished.promise;
+      }
       await pool.end();
     }
   });
