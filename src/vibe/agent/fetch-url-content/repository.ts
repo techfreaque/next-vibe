@@ -358,8 +358,12 @@ function firstLaneCarriedSiteAnswer(
 const SCRAPER_BROWSER_CHALLENGE_ERROR =
   "Render provider returned a browser challenge";
 
+const scrapeCompletionOrder = Symbol("scrapeCompletionOrder");
+let completedScrapeAttempts = 0;
+
 /** One scraper call inside a fetch, kept for the log row of its outcome. */
 export interface ScrapeAttempt extends ScrapeResponseEvidence {
+  [scrapeCompletionOrder]?: number;
   mode: ScrapeMode;
   ok: boolean;
   startedAt: string;
@@ -2505,6 +2509,7 @@ class FetchUrlService {
     const attemptIndex = attempts.length;
     const recordHedgeCancel = (): void => {
       attempts[attemptIndex] = {
+        [scrapeCompletionOrder]: ++completedScrapeAttempts,
         mode,
         ok: false,
         startedAt: startedAtUtc,
@@ -2549,6 +2554,9 @@ class FetchUrlService {
           }
         : undefined;
     attempts[attemptIndex] = {
+      [scrapeCompletionOrder]:
+        attempts[attemptIndex]?.[scrapeCompletionOrder] ??
+        ++completedScrapeAttempts,
       mode,
       ok: result.ok,
       startedAt: startedAtUtc,
@@ -3506,8 +3514,18 @@ export class FetchUrlContentRepository {
     };
     const lastCompletedLane = phases.reduce<ScrapeAttempt | undefined>(
       (last, lane) => {
+        if (!last) {
+          return lane;
+        }
+        // The logged wall clock and duration are rounded independently.
+        // Hedged lanes can finish in either order within the same millisecond.
+        const order = lane[scrapeCompletionOrder];
+        const lastOrder = last[scrapeCompletionOrder];
+        if (order !== undefined && lastOrder !== undefined) {
+          return order > lastOrder ? lane : last;
+        }
         const endedAt = Date.parse(lane.startedAt) + lane.elapsedMs;
-        if (!last || endedAt > Date.parse(last.startedAt) + last.elapsedMs) {
+        if (endedAt > Date.parse(last.startedAt) + last.elapsedMs) {
           return lane;
         }
         return last;

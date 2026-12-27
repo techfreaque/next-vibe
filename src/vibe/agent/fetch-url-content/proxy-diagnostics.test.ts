@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, mock, spyOn } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it, mock, setSystemTime, spyOn } from "bun:test";
 import { coreEnv } from "next-vibe/core/env";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import { VibeMode } from "next-vibe/env/env-util";
@@ -2910,6 +2910,8 @@ describe("Scrappey proxy failures", () => {
       () => undefined,
     );
     const { t } = scopedTranslation.scopedT("en-US");
+    const clock = spyOn(performance, "now").mockReturnValue(0);
+    setSystemTime(new Date("2031-03-04T00:00:00.000Z"));
     try {
       const result = await FetchUrlContentRepository.fetchUrl(
         // Own host: no other test's remembered refusal skips the direct lane.
@@ -2968,6 +2970,8 @@ describe("Scrappey proxy failures", () => {
         }),
       );
     } finally {
+      setSystemTime();
+      clock.mockRestore();
       reportError.mockRestore();
       scrape.mockRestore();
       agentEnv.SCRAPPEY_API_KEY = apiKey;
