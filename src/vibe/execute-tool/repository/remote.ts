@@ -891,13 +891,18 @@ export class RemoteDispatch {
     // keeps its upstream provider stream open and billing after the stop.
     let requestSent = false;
     let peerCancelled = false;
-    const onCallerAbort = (): void => {
-      callerAborted.resolve("caller-aborted");
+    const stopPeer = (): void => {
       if (requestSent && !peerCancelled) {
         peerCancelled = true;
         ControlSignals.deliver(callId, "cancel", user, logger, instanceId);
       }
     };
+    const onCallerAbort = (): void => {
+      callerAborted.resolve("caller-aborted");
+      stopPeer();
+    };
+    const peerStop = toolExecutionContext.peerStopSignal;
+    peerStop?.addEventListener("abort", stopPeer, { once: true });
     const stopCancelledWait = (
       stage: "before-dispatch" | "awaiting-result",
     ): PhaseResult => {
@@ -955,7 +960,11 @@ export class RemoteDispatch {
         }),
       ]);
       clearTimeout(readyTimer);
-      if (preflightLoss === "caller-aborted" || callerSignal.aborted) {
+      if (
+        preflightLoss === "caller-aborted" ||
+        callerSignal.aborted ||
+        peerStop?.aborted
+      ) {
         return stopCancelledWait("before-dispatch");
       }
       if (preflightLoss) {
@@ -1033,6 +1042,7 @@ export class RemoteDispatch {
       clearTimeout(readyTimer);
       clearTimeout(inlineTimer);
       callerSignal.removeEventListener("abort", onCallerAbort);
+      peerStop?.removeEventListener("abort", stopPeer);
       resultSub.cancel();
     }
     const waitMs =

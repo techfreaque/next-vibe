@@ -161,6 +161,12 @@ export class ChatStreamRepository {
       interactiveChat:
         request?.headers.get("sec-fetch-site") === "same-origin" ||
         request?.headers.get(CREDIT_USAGE_NATIVE_HEADER) === "react-native",
+      // Another instance runs its turn here and tells this call when to stop.
+      // A browser that left is not a stop: its answer is still written.
+      ...(data.executionContext.mode !== "local" &&
+        !toolExecutionContext.detachFromClient && {
+          parentAbortSignal: toolExecutionContext.abortSignal,
+        }),
       subAgentDepth: toolExecutionContext.subAgentDepth,
       fixtureScopeId: toolExecutionContext.fixtureScopeId,
       httpReceivedAt: toolExecutionContext.httpReceivedAt,

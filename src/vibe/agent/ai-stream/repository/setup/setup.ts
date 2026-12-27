@@ -921,12 +921,13 @@ async function prepareAiStream(
         runId: streamRunId,
         release: releaseStreamControl,
       });
-      // Admission took an existing thread and creation a new one. A confirmed
-      // tool call takes it only now, after its message accepted the answer.
+      // Admission took a free thread and creation a new one. A thread another
+      // run still writes to is taken only now: a confirmed tool call after its
+      // message accepted the answer, a retry after its model and credit checks.
       const replacedRunId =
         params.claimedRunId || isNew
           ? params.replacedRunId
-          : (await admitReplacing(threadId, logger, streamRunId))
+          : (await admitReplacing(threadId, logger, { runId: streamRunId }))
               ?.replacedRunId;
       await emitStreamingState({
         threadId,

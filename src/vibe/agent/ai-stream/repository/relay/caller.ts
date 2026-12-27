@@ -157,9 +157,12 @@ export interface RelayBranchParams {
   /**
    * The normal turn admission. An inference relay is a turn of our own thread
    * whose model runs elsewhere, so it takes the thread like a local turn does.
-   * Returns the answer of a send that has to wait.
+   * Returns the answer of a send that has to wait. `checked`: model and credits
+   * of this turn are settled, so it may end the answer that is being written.
    */
-  admitTurn: () => Promise<ResponseType<AiStreamPostResponseOutput> | null>;
+  admitTurn: (
+    checked: boolean,
+  ) => Promise<ResponseType<AiStreamPostResponseOutput> | null>;
   /** Saved slot the caller of a headless run names. */
   favoriteIdOverride?: string;
   extraInstructions?: string;
@@ -398,7 +401,7 @@ export async function runRelayBranch(
   // identity and the caller's tool belt).
   const isRemoteFolderRelay = viaLoopRouting && threadMirrorMode === "both";
   if (!isRemoteFolderRelay && threadMirrorMode === "both") {
-    const waiting = await params.admitTurn();
+    const waiting = await params.admitTurn(true);
     if (waiting) {
       return waiting;
     }
@@ -706,6 +709,21 @@ export async function runRelayBranch(
         confirmationOverrides: relayConfirmationOverrides,
       };
 
+  // A stop, or a turn that replaces this one, ends the run on the other
+  // instance too. The call keeps waiting for its result: what the run cost up
+  // to there is settled below like any other answer.
+  const stopPeer = new AbortController();
+  const control = StreamControl.subscribe(
+    localThreadId,
+    params.lease.claim?.runId ?? localUserMessageId,
+    user,
+    logger,
+  );
+  void control.signal.then(() => {
+    stopPeer.abort();
+    return undefined;
+  });
+  toolExecutionContext.peerStopSignal = stopPeer.signal;
   const relayResult = await runEndpointRemote({
     definition: streamDefinition.POST,
     instanceId: remoteTarget.instanceId,
@@ -749,7 +767,7 @@ export async function runRelayBranch(
         maxToolCalls,
       },
     },
-  });
+  }).finally(control.cancel);
 
   if (!relayResult.success) {
     if (relayResult.inferenceAccess) {

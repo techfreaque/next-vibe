@@ -4,7 +4,7 @@
  * each gap is forced instead of timed.
  */
 
-import { afterEach, beforeEach, describe, expect, it } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
 import { asc, eq } from "drizzle-orm";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
@@ -15,9 +15,15 @@ import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/re
 import { chatMessages, chatThreads } from "../../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../../chat/enum";
 import { ThreadsRepository } from "../../../chat/threads/repository";
+import { agentEnv } from "../../../env";
+import * as envAvailability from "../../../env-availability";
 import definitions from "../../stream/definition";
 import { scopedTranslation } from "../../stream/i18n";
 import { releaseOwnedRun } from "../core/run-heartbeat";
+import { ErrorResponseTypes, fail } from "next-vibe/core/route/response.schema";
+import { AiStreamRepository } from "../index";
+import { CreditValidatorHandler } from "../core/credit-validator-handler";
+import { StreamControl } from "../core/stream-control";
 import { clearStreamingState } from "../core/stream";
 import { createUserMessageWithAttachments } from "./messages";
 import { runAutoQueueBranch } from "./queue";
@@ -256,6 +262,70 @@ describe("turn admission", () => {
     const ended = await clearStreamingState(threadId, logger, admin, runId);
     expect(ended.superseded).toBe(true);
     expect((await thread())?.runId).toBe(again?.runId ?? "none");
+  });
+
+  it("leaves the running answer alone when a retry is refused for credits", async () => {
+    const refuse = spyOn(
+      CreditValidatorHandler,
+      "validateCredits",
+    ).mockResolvedValue(
+      fail({
+        message: t("route.errors.creditValidationFailed"),
+        errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+      }),
+    );
+    const replace = spyOn(StreamControl, "replace");
+    // The model needs a key to get as far as the credit check. Nothing is sent.
+    const nanoGptKey = agentEnv.NANO_GPT_API_KEY;
+    const offered = await envAvailability.getEnvAvailability();
+    const offer = spyOn(
+      envAvailability,
+      "getEnvAvailability",
+    ).mockResolvedValue({ ...offered, nanoGPT: true });
+    agentEnv.NANO_GPT_API_KEY = "local-provider-fixture";
+    try {
+      const refused = await AiStreamRepository.createAiStream({
+        data: {
+          ...definitions.POST.requestSchema.parse(
+            definitions.POST.examples.requests?.default,
+          ),
+          operation: "retry",
+          threadId,
+          rootFolderId: DefaultFolderId.PRIVATE,
+          parentMessageId: answerId,
+        },
+        locale: defaultLocale,
+        logger,
+        user: admin,
+        request: undefined,
+        t,
+        subAgentDepth: 0,
+      });
+      expect(refused.success).toBe(false);
+      expect(refuse).toHaveBeenCalled();
+      expect(replace).not.toHaveBeenCalled();
+      expect(await thread()).toEqual({
+        state: ThreadStreamingState.STREAMING,
+        runId,
+      });
+    } finally {
+      agentEnv.NANO_GPT_API_KEY = nanoGptKey;
+      offer.mockRestore();
+      refuse.mockRestore();
+      replace.mockRestore();
+    }
+  }, 60_000);
+
+  it("takes a free thread before the checks, a running one only after them", async () => {
+    expect(
+      await admitReplacing(threadId, logger, { unlessRunning: true }),
+    ).toBeNull();
+    await setThread(ThreadStreamingState.IDLE, null);
+    const early = await admitReplacing(threadId, logger, {
+      unlessRunning: true,
+    });
+    expect(early?.replacedRunId).toBeUndefined();
+    expect((await thread())?.runId).toBe(early?.runId ?? "none");
   });
 
   it("passes a thread to the ended run's follow-up without an idle moment", async () => {

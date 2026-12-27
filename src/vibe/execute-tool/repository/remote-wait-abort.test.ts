@@ -367,6 +367,96 @@ it("counts a model naming a tool absent from a populated remote snapshot and poi
   }
 });
 
+it("stops the peer's run and still returns its receipt", async () => {
+  const stop = new AbortController();
+  const emitted = Promise.withResolvers<string>();
+  const reply = Promise.withResolvers<{
+    status: "completed";
+    output: { totalCreditsDeducted: number };
+  }>();
+  const lookup = spyOn(
+    RemoteConnectionRepository,
+    "getConnectionTransportForInstance",
+  ).mockResolvedValue({
+    id: "00000000-0000-4000-8000-000000000098",
+    transportMode: "reverse-ws",
+    remoteTransportMode: "direct-http",
+    remoteUrl: "https://example.test",
+    localUrl: null,
+    token: null,
+    leadId: user.leadId,
+    isReverseEntry: true,
+    remoteUserId: null,
+  });
+  const presence = spyOn(PeerPresenceRepository, "resolve").mockResolvedValue({
+    state: "live",
+    reason: "peer-socket-live",
+    liveSockets: 1,
+    lastSeenAgeMs: 0,
+  });
+  const subscribe = spyOn(ResultSignals, "subscribe").mockReturnValue({
+    ready: Promise.resolve(),
+    signal: reply.promise,
+    lost: Promise.withResolvers<never>().promise,
+    cancel: mock(),
+  });
+  const emit = spyOn(remoteEvents, "emitToolRequest").mockImplementation(
+    ({ callId }): Promise<void> => {
+      emitted.resolve(callId);
+      return Promise.resolve();
+    },
+  );
+  const deliver = spyOn(ControlSignals, "deliver").mockImplementation(
+    () => undefined,
+  );
+  const logger = createEndpointLogger(false, defaultLocale);
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  try {
+    const dispatch = RemoteDispatch.dispatch({
+      ctx: {
+        user,
+        toolName: "ai-stream",
+        locale: defaultLocale,
+        logger,
+        t,
+        toolExecutionContext: {
+          ...makeHeadlessContext(undefined, undefined, "UTC"),
+          peerStopSignal: stop.signal,
+        },
+        resolvedModelId: null,
+        platform: Platform.NEXT_API,
+      },
+      data: {
+        toolName: "ai-stream",
+        callbackMode: CallbackMode.WAIT,
+        input: {},
+      },
+      input: {},
+      instanceId: "fixture-peer",
+    });
+    const id = await emitted.promise;
+    stop.abort();
+    expect(deliver.mock.calls.map((call) => call.slice(0, 2))).toEqual([
+      [id, "cancel"],
+    ]);
+    reply.resolve({
+      status: "completed",
+      output: { totalCreditsDeducted: 0.25 },
+    });
+    expect(await dispatch).toMatchObject({
+      kind: "return",
+      value: {
+        success: true,
+        data: { result: { totalCreditsDeducted: 0.25 } },
+      },
+    });
+  } finally {
+    for (const spy of [lookup, presence, subscribe, emit, deliver]) {
+      spy.mockRestore();
+    }
+  }
+});
+
 it("aborts a received WAIT call when its remote caller cancels", async () => {
   const logger = createEndpointLogger(false, defaultLocale);
   const info = spyOn(logger, "info").mockImplementation(() => undefined);

@@ -188,15 +188,26 @@ export async function admitSend(
  * or a revival continues from a message it names, so it does not wait behind
  * the running answer: it ends it. The replaced run is read under the same lock
  * that takes the thread, so exactly that run is told to stop.
+ *
+ * `unlessRunning` answers null while a run writes its answer. A request that
+ * can still be refused, for credits or its model, takes only a free thread:
+ * a refused retry must not cost the user the answer that was being written.
  */
 export async function admitReplacing(
   threadId: string,
   logger: EndpointLogger,
-  runId?: string,
+  options: { runId?: string; unlessRunning?: boolean } = {},
 ): Promise<ThreadRunClaim | null> {
   const claim = await db.transaction(async (tx) => {
     const thread = await lockThread(tx, threadId);
-    return thread ? takeThread(tx, threadId, thread, runId) : null;
+    if (
+      !thread ||
+      (options.unlessRunning &&
+        thread.state === ThreadStreamingState.STREAMING)
+    ) {
+      return null;
+    }
+    return takeThread(tx, threadId, thread, options.runId);
   });
   if (claim) {
     registerOwnedRun(claim.runId, threadId, logger);

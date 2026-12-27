@@ -51,6 +51,7 @@ import type { AiStreamT } from "../../stream/i18n";
 import { usesPlainHeadlessPrompt } from "../../system-prompt/builder";
 import { hasActiveFixtureReplay } from "../../testing/fetch-cache";
 import type { CreateAiStreamParams } from "../index";
+import { AbortReason, StreamAbortError } from "../core/constants";
 import { getMissingProviderKeyMessage } from "../setup/model-credit-phase";
 import {
   RELAY_RECEIVER_NO_PROVIDER_KEY,
@@ -171,6 +172,8 @@ export async function runWsProviderStream(params: {
    *  instance; the wire carries no caller identity. */
   user: JwtPayloadType;
   request?: NextRequest;
+  /** Fires when the calling instance stops the turn. */
+  callerStop?: AbortSignal;
   t: AiStreamT;
 }): Promise<ResponseType<AiStreamPostResponseOutput>> {
   const { data, executionContext, locale, logger, request, t } = params;
@@ -614,6 +617,22 @@ export async function runWsProviderStream(params: {
     // Dynamic import: index.ts statically imports runRelayBranch from this file,
     // so a static import of "../index" here would create an import cycle.
     const { AiStreamRepository } = await import("../index");
+    // The caller's stop ends this run like a stop pressed here: the partial
+    // answer is kept, billed and reported back.
+    const stopped = new AbortController();
+    const stopRun = (): void =>
+      stopped.abort(
+        new StreamAbortError(
+          AbortReason.USER_CANCELLED,
+          undefined,
+          "cancel-request",
+        ),
+      );
+    if (params.callerStop?.aborted) {
+      stopRun();
+    } else {
+      params.callerStop?.addEventListener("abort", stopRun, { once: true });
+    }
     const streamParams: CreateAiStreamParams & { awaitResult: true } = {
       data: aiStreamData,
       locale,
@@ -627,6 +646,7 @@ export async function runWsProviderStream(params: {
       // turn, before tool rounds complete, and the caller would mirror back a
       // partial thread.
       awaitResult: true,
+      parentAbortSignal: stopped.signal,
       // The receiver loop mirrors a live session — confirmation gates apply.
       relayReceiver: true,
       creditUsageRootFolderId: data.rootFolderId,

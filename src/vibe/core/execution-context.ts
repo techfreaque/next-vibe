@@ -456,6 +456,12 @@ export interface ToolExecutionContext {
    */
   abortSignal: AbortSignal;
   /**
+   * Asks the instance that runs a remote call to stop it, and still waits for
+   * its result. `abortSignal` instead gives the result up, and with it the
+   * receipt of what the call has cost.
+   */
+  peerStopSignal?: AbortSignal;
+  /**
    * Set only for a direct HTTP call: stops the HTTP client's disconnect from
    * reaching `abortSignal` (and every signal derived from it). The generic
    * handler calls it for an endpoint marked `outlivesClient`, so paid upstream

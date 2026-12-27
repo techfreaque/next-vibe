@@ -195,7 +195,7 @@ import {
 import { type ActiveRunPhase, trackActiveRun } from "./loop/active-loops";
 import { measuredPromptOfHistory } from "./loop/cut-off-prompt";
 import { StreamLoop } from "./loop/loop";
-import { runRelayBranch } from "./relay/caller";
+import { type RelayBranchParams, runRelayBranch } from "./relay/caller";
 import { drainHandoffTaskId, parkDrainHandoff } from "./revival/drain-handoff";
 import { announceDrainHandoff } from "./revival/drain-handoff-signal";
 import {
@@ -1552,6 +1552,7 @@ export class AiStreamRepository {
         logger,
         user,
         request,
+        callerStop: parentAbortSignal,
         t: aiStreamT,
       });
     }
@@ -1607,8 +1608,7 @@ export class AiStreamRepository {
       turnCreditLimitOverride ??
       DEFAULT_TURN_CREDIT_LIMIT;
 
-    const admitTurn =
-      async (): Promise<ResponseType<AiStreamPostResponseOutput> | null> => {
+    const admitTurn: RelayBranchParams["admitTurn"] = async (checked) => {
         if (lease.claim) {
           return null;
         }
@@ -1643,7 +1643,9 @@ export class AiStreamRepository {
           !data.toolConfirmations?.length
         ) {
           lease.claim =
-            (await admitReplacing(data.threadId, logger)) ?? undefined;
+            (await admitReplacing(data.threadId, logger, {
+              unlessRunning: !checked,
+            })) ?? undefined;
         }
         return null;
       };
@@ -1713,7 +1715,7 @@ export class AiStreamRepository {
       });
       return duplicate;
     }
-    const queueResult = await admitTurn();
+    const queueResult = await admitTurn(false);
     if (queueResult !== null) {
       return queueResult;
     }
