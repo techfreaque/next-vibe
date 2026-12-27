@@ -29,9 +29,8 @@
  * Hermes verification: browser ONLY — no sendTestRequest instanceId:"hermes",
  * no DB queries. The browser IS the truth for hermes state.
  *
- * Requires:
- *   vibe dev               → http://localhost:3000  (atlas)
- *   vibe --hermes dev      → http://localhost:3002  (hermes)
+ * Requires the same revision on two disposable servers configured through
+ * VIBE_TEST_ATLAS_URL, VIBE_TEST_HERMES_URL and the fixture database URLs.
  */
 
 import "server-only";
@@ -46,8 +45,10 @@ import type { Browser, Page } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import {
+  ATLAS_URL,
   connectToHermes,
   disconnectFromHermes,
+  hasIsolatedSyncFixture,
   LOCAL_DEV_URL,
   readServerPort,
   resolveDevUser,
@@ -63,10 +64,16 @@ const ADD_ALL_LABEL = skillByIdScopedTranslation
   .t("get.addAllToFavorites");
 const _atlasPort = readServerPort(".tmp/.atlas.pid");
 const _hermesPort = readServerPort(".tmp/.hermes-dev.pid");
-const _hermesUrl = resolveRemoteUrlSync();
+const isolatedPair = hasIsolatedSyncFixture();
+const _hermesUrl = isolatedPair ? resolveRemoteUrlSync() : null;
+if (isolatedPair) {
+  expect(_atlasPort).toBe(Number(new URL(ATLAS_URL).port));
+  expect(_hermesPort).toBe(Number(new URL(LOCAL_DEV_URL).port));
+  expect(_hermesUrl).toBe(LOCAL_DEV_URL);
+}
 
 if (!_atlasPort || !_hermesPort || !_hermesUrl) {
-  describe.skip("Favorites sync browser E2E — servers not running (need: vibe dev + vibe --hermes dev)", () => {
+  describe.skip("Favorites sync browser E2E requires a disposable server pair", () => {
     it.skip("skipped", () => undefined);
   });
 }
@@ -74,10 +81,8 @@ if (!_atlasPort || !_hermesPort || !_hermesUrl) {
 if (_atlasPort && _hermesPort && _hermesUrl) {
   describe("Favorites sync browser E2E", () => {
     const TEST_TIMEOUT = 120_000;
-    const ATLAS_PORT = _atlasPort;
-    const HERMES_PORT = _hermesPort;
-    const ATLAS_BASE = `http://localhost:${ATLAS_PORT}`;
-    const HERMES_BASE = `http://localhost:${HERMES_PORT}`;
+    const ATLAS_BASE = ATLAS_URL;
+    const HERMES_BASE = _hermesUrl;
     const HERMES_FAVORITES_URL = `${HERMES_BASE}/en-US/tools/favorites?cat=ai`;
     // skill-get panel URL — shows "Add All" once career-coach favs are cleaned
     const ATLAS_SKILL_URL = `${ATLAS_BASE}/en-US/tools/skill-get?cat=ai&id=career-coach`;
@@ -119,22 +124,17 @@ if (_atlasPort && _hermesPort && _hermesUrl) {
     async function loginBrowser(page: Page, baseUrl: string): Promise<void> {
       const loginUrl = `${baseUrl}/en-US/user/login`;
       await page.goto(loginUrl);
-      const quickLogin = page.getByRole("button", {
-        name: identityEnv.VIBE_ADMIN_USER_EMAIL,
-        exact: false,
+      const form = page.locator("[data-hydrated]").filter({
+        has: page.getByRole("textbox", { name: /Your Email/i }),
       });
-      const email = page.getByRole("textbox", { name: /Your Email/i });
-      await quickLogin.or(email).first().waitFor();
-      const loggedIn = page.waitForURL((url) => url.pathname !== "/en-US/user/login");
-      if (await quickLogin.isVisible()) {
-        await quickLogin.click();
-      } else {
-        await email.fill(identityEnv.VIBE_ADMIN_USER_EMAIL);
-        await page.getByLabel(/Your Password/i).fill(
-          identityEnv.VIBE_ADMIN_USER_PASSWORD,
-        );
-        await page.getByRole("button", { name: "Login", exact: true }).click();
-      }
+      await form.getByRole("textbox", { name: /Your Email/i }).fill(
+        identityEnv.VIBE_ADMIN_USER_EMAIL,
+      );
+      await form.getByLabel(/Your Password/i).fill(
+        identityEnv.VIBE_ADMIN_USER_PASSWORD,
+      );
+      const loggedIn = page.waitForURL((url) => !url.pathname.endsWith("/user/login"));
+      await form.getByRole("button", { name: "Login", exact: true }).click();
       await loggedIn;
     }
 
@@ -210,16 +210,7 @@ if (_atlasPort && _hermesPort && _hermesUrl) {
       const result = await sendTestRequest({
         toolExecutionContext: undefined,
         endpoint: connByIdDef.PATCH,
-        data: {
-          transportMode: mode,
-          syncScope: {
-            memories: true,
-            documents: true,
-            skills: true,
-            favorites: true,
-            threads: false,
-          },
-        },
+        data: { transportMode: mode },
         urlPathParams: { instanceId: "hermes" },
         user: atlasUser,
       });
@@ -228,33 +219,19 @@ if (_atlasPort && _hermesPort && _hermesUrl) {
         `switch to ${mode} failed: ${result.message}`,
       ).toBe(true);
 
-      // Verify both sides updated
       const status = await sendTestRequest({
         toolExecutionContext: undefined,
         endpoint: connByIdDef.GET,
         urlPathParams: { instanceId: "hermes" },
         user: atlasUser,
       });
+      expect(status.success, status.message).toBe(true);
       if (status.success) {
+        expect(status.data.transportMode).toBe(mode);
         process.stdout.write(
           `[transport] atlas transportMode=${status.data.transportMode} remoteTransportMode=${status.data.remoteTransportMode}\n`,
         );
       }
-
-      // Give connector time to open/close
-      browser = await launchTestBrowser();
-      const [atlasContext, hermesContext] = await Promise.all([
-        browser.newContext({ serviceWorkers: "block" }),
-        browser.newContext({ serviceWorkers: "block" }),
-      ]);
-      await Promise.all([
-        protectTestBrowserContext(atlasContext),
-        protectTestBrowserContext(hermesContext),
-      ]);
-      [atlasPage, hermesPage] = await Promise.all([
-        newTestBrowserPage(atlasContext),
-        newTestBrowserPage(hermesContext),
-      ]);
     }
 
     // ── Setup / teardown ──────────────────────────────────────────────────
@@ -268,32 +245,9 @@ if (_atlasPort && _hermesPort && _hermesUrl) {
       atlasUser = resolved;
 
       prodUserId = await resolveProdUserId();
-      await connectToHermes(atlasUser, LOCAL_DEV_URL);
-
-      // Enable favorites sync scope and set initial transport to direct-http
-      const connByIdDef = (
-        await import("next-vibe/remote-connection/[instanceId]/definition")
-      ).default;
-      const patchResult = await sendTestRequest({
-        toolExecutionContext: undefined,
-        endpoint: connByIdDef.PATCH,
-        data: {
-          syncScope: {
-            memories: true,
-            documents: true,
-            skills: true,
-            favorites: true,
-            threads: false,
-          },
-          transportMode: "direct-http",
-        },
-        urlPathParams: { instanceId: "hermes" },
-        user: atlasUser,
+      await connectToHermes(atlasUser, LOCAL_DEV_URL, {
+        syncScope: { favorites: true },
       });
-      expect(
-        patchResult.success,
-        `syncScope+transport PATCH failed: ${patchResult.message}`,
-      ).toBe(true);
 
       // Clean pre-existing career-coach favs via API (relay propagates deletes to hermes)
       await cleanCareerCoachOnAtlasApi();
@@ -307,8 +261,8 @@ if (_atlasPort && _hermesPort && _hermesUrl) {
         protectTestBrowserContext(hermesContext),
       ]);
       [atlasPage, hermesPage] = await Promise.all([
-        atlasContext.newPage(),
-        hermesContext.newPage(),
+        newTestBrowserPage(atlasContext),
+        newTestBrowserPage(hermesContext),
       ]);
 
       // Login both browser sessions in parallel

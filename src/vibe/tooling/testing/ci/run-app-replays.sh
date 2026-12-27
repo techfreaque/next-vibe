@@ -1,0 +1,113 @@
+#!/usr/bin/env bash
+# Run HTTP and browser sync replays on two disposable copies of the CI app.
+set -euo pipefail
+
+root=$(git rev-parse --show-toplevel)
+cd "$root"
+
+export VIBE_TEST_ATLAS_URL=http://localhost:3150
+export VIBE_TEST_HERMES_URL=http://localhost:3160
+export VIBE_FIXTURE_REPLAY_ONLY=1 VIBE_TEST_ALLOW_PAID=0
+export NEXT_PUBLIC_VIBE_MODE=dev
+
+# The workflow already migrated and seeded the caller. Clone it for the peer
+# before either server opens a pool. The workflow owns the PostgreSQL service.
+HERMES_DATABASE_URL=$(bun -e '
+  import { Client } from "pg";
+  import { assertTestEnvironment } from "./src/vibe/tooling/testing/production-guard.mjs";
+  assertTestEnvironment();
+  const caller = new URL(process.env.DATABASE_URL ?? "");
+  if (caller.pathname !== "/vibe_test") process.exit(1);
+  const maintenance = new URL(caller);
+  maintenance.pathname = "/postgres";
+  const client = new Client({ connectionString: maintenance.href });
+  await client.connect();
+  try {
+    await client.query("CREATE DATABASE vibe_test_peer TEMPLATE vibe_test");
+  } finally {
+    await client.end();
+  }
+  caller.pathname = "/vibe_test_peer";
+  process.stdout.write(caller.href);
+')
+export HERMES_DATABASE_URL
+
+mkdir -p .tmp
+fixture_root=$(mktemp -d "$root/.tmp/ci-app-replays-XXXXXX")
+atlas_root="$fixture_root/atlas"
+hermes_root="$fixture_root/hermes"
+atlas_pid=
+hermes_pid=
+atlas_redis=
+hermes_redis=
+cleanup() {
+  for pid in "$atlas_pid" "$hermes_pid"; do
+    if [[ -n "$pid" ]]; then kill -TERM "$pid" 2>/dev/null || true; fi
+  done
+  wait || true
+  for redis in "$atlas_redis" "$hermes_redis"; do
+    if [[ -n "$redis" ]]; then docker stop "$redis" >/dev/null || true; fi
+  done
+}
+trap cleanup EXIT
+trap 'exit 143' TERM INT HUP
+
+# API workers, the browser hub and the test CLI are separate processes. Give
+# each app its own bus so its publications reach its hub over the normal path.
+start_bus() {
+  docker run --detach --rm --publish 127.0.0.1::6379 redis:7-alpine \
+    redis-server --save "" --appendonly no
+}
+atlas_redis=$(start_bus)
+hermes_redis=$(start_bus)
+atlas_redis_url="redis://$(docker port "$atlas_redis" 6379/tcp)"
+hermes_redis_url="redis://$(docker port "$hermes_redis" 6379/tcp)"
+export WS_PUBSUB_TYPE=redis REDIS_URL="$atlas_redis_url"
+
+for app_root in "$atlas_root" "$hermes_root"; do
+  mkdir -p "$app_root"
+  git archive HEAD | tar -xf - -C "$app_root"
+  git init -q "$app_root"
+  ln -s "$root/node_modules" "$app_root/node_modules"
+  cp -a "$root/src/generated/." "$app_root/src/generated/"
+done
+
+start_app() {
+  local app_root=$1 app_url=$2 port=$3 database=$4 instance=$5 redis_url=$6
+  cd "$app_root"
+  exec env DATABASE_URL="$database" VIBE_INSTANCE_ID="$instance" REDIS_URL="$redis_url" \
+    NEXT_PUBLIC_APP_URL="$app_url" NEXT_PUBLIC_PROJECT_URL="$app_url" \
+    bun src/vibe/platforms/cli/vibe-runtime.ts dev \
+      --port="$port" --watch=false --skipTaskRunner=true --skipDbSetup=true
+}
+start_app "$atlas_root" "$VIBE_TEST_ATLAS_URL" 3150 "$DATABASE_URL" atlas "$atlas_redis_url" > "$fixture_root/atlas.log" 2>&1 &
+atlas_pid=$!
+start_app "$hermes_root" "$VIBE_TEST_HERMES_URL" 3160 "$HERMES_DATABASE_URL" hermes "$hermes_redis_url" > "$fixture_root/hermes.log" 2>&1 &
+hermes_pid=$!
+
+for url in "$VIBE_TEST_ATLAS_URL" "$VIBE_TEST_HERMES_URL"; do
+  until curl --fail --silent "$url/robots.txt" > /dev/null; do
+    if ! kill -0 "$atlas_pid" "$hermes_pid"; then
+      tail -60 "$fixture_root/atlas.log" "$fixture_root/hermes.log"
+      exit 1
+    fi
+    sleep 1
+  done
+  # A static robots response precedes the renderer's first application load.
+  curl --fail --silent --show-error "$url/en-GLOBAL/user/login" > /dev/null
+done
+cp "$hermes_root/.tmp/.atlas.pid" "$atlas_root/.tmp/.hermes-dev.pid"
+cd "$atlas_root"
+export NEXT_PUBLIC_APP_URL="$VIBE_TEST_ATLAS_URL"
+export NEXT_PUBLIC_PROJECT_URL="$VIBE_TEST_ATLAS_URL"
+export E2E_BASE_URL="$VIBE_TEST_ATLAS_URL"
+
+failed=0
+bun test --isolate --timeout=20000 ./src/vibe/agent/ai-stream/cancel/cancel.e2e.test.ts || failed=1
+bun test --isolate --timeout=20000 ./src/vibe/agent/skills/favorites/sync-browser.test.ts || failed=1
+bun test --isolate --timeout=20000 \
+  ./src/vibe/agent/cortex/cortex-sync.test.ts || failed=1
+if [[ "$failed" == 1 ]]; then
+  tail -60 "$fixture_root/atlas.log" "$fixture_root/hermes.log"
+fi
+exit "$failed"

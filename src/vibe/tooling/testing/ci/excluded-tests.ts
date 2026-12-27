@@ -34,6 +34,14 @@ export const EXCLUDED_TESTS: readonly ExcludedTests[] = [
     ],
   },
   {
+    reason: "Run against two disposable app instances in the CI replay job.",
+    owner: "Test infrastructure",
+    files: [
+      "src/vibe/agent/cortex/cortex-sync.test.ts",
+      "src/vibe/agent/skills/favorites/sync-browser.test.ts",
+    ],
+  },
+  {
     reason:
       "Broken: the Italian and Spanish story home titles are longer than 60 characters. The page changes only with approval, which is pending.",
     owner: "Orchestrator",
@@ -109,7 +117,6 @@ export const EXCLUDED_TESTS: readonly ExcludedTests[] = [
       "src/vibe/agent/ai-stream/stream/tests/route.wake-up-after-end-loop.test.ts",
       "src/vibe/agent/coding-agent/tests/coding-agent.direct.test.ts",
       "src/vibe/agent/cortex/cortex-e2e-sync.test.ts",
-      "src/vibe/agent/cortex/cortex-sync.test.ts",
       "src/vibe/platforms/headless-client/tests/headless-client.test.ts",
       "src/vibe/remote-connection/[instanceId]/route.test.ts",
       "src/vibe/remote-connection/[instanceId]/route.transport.test.ts",
