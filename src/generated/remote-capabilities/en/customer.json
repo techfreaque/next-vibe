@@ -381314,14 +381314,6 @@
                   {
                     "value": "enums.source.user",
                     "label": "enums.source.user"
-                  },
-                  {
-                    "value": "enums.source.background",
-                    "label": "enums.source.background"
-                  },
-                  {
-                    "value": "enums.source.sync",
-                    "label": "enums.source.sync"
                   }
                 ],
                 "schema": {
@@ -381332,24 +381324,15 @@
                         "type": "enum",
                         "entries": {
                           "enums.source.ai": "enums.source.ai",
-                          "enums.source.user": "enums.source.user",
-                          "enums.source.background": "enums.source.background",
-                          "enums.source.sync": "enums.source.sync"
+                          "enums.source.user": "enums.source.user"
                         }
                       },
                       "type": "enum",
                       "enum": {
                         "enums.source.ai": "enums.source.ai",
-                        "enums.source.user": "enums.source.user",
-                        "enums.source.background": "enums.source.background",
-                        "enums.source.sync": "enums.source.sync"
+                        "enums.source.user": "enums.source.user"
                       },
-                      "options": [
-                        "enums.source.ai",
-                        "enums.source.user",
-                        "enums.source.background",
-                        "enums.source.sync"
-                      ]
+                      "options": ["enums.source.ai", "enums.source.user"]
                     }
                   },
                   "type": "nullable"
@@ -381377,22 +381360,6 @@
                   {
                     "value": "enums.operation.restore",
                     "label": "enums.operation.restore"
-                  },
-                  {
-                    "value": "enums.operation.create",
-                    "label": "enums.operation.create"
-                  },
-                  {
-                    "value": "enums.operation.delete",
-                    "label": "enums.operation.delete"
-                  },
-                  {
-                    "value": "enums.operation.move",
-                    "label": "enums.operation.move"
-                  },
-                  {
-                    "value": "enums.operation.protect",
-                    "label": "enums.operation.protect"
                   }
                 ],
                 "schema": {
@@ -381405,11 +381372,7 @@
                           "enums.operation.edit": "enums.operation.edit",
                           "enums.operation.write": "enums.operation.write",
                           "enums.operation.revert": "enums.operation.revert",
-                          "enums.operation.restore": "enums.operation.restore",
-                          "enums.operation.create": "enums.operation.create",
-                          "enums.operation.delete": "enums.operation.delete",
-                          "enums.operation.move": "enums.operation.move",
-                          "enums.operation.protect": "enums.operation.protect"
+                          "enums.operation.restore": "enums.operation.restore"
                         }
                       },
                       "type": "enum",
@@ -381417,21 +381380,13 @@
                         "enums.operation.edit": "enums.operation.edit",
                         "enums.operation.write": "enums.operation.write",
                         "enums.operation.revert": "enums.operation.revert",
-                        "enums.operation.restore": "enums.operation.restore",
-                        "enums.operation.create": "enums.operation.create",
-                        "enums.operation.delete": "enums.operation.delete",
-                        "enums.operation.move": "enums.operation.move",
-                        "enums.operation.protect": "enums.operation.protect"
+                        "enums.operation.restore": "enums.operation.restore"
                       },
                       "options": [
                         "enums.operation.edit",
                         "enums.operation.write",
                         "enums.operation.revert",
-                        "enums.operation.restore",
-                        "enums.operation.create",
-                        "enums.operation.delete",
-                        "enums.operation.move",
-                        "enums.operation.protect"
+                        "enums.operation.restore"
                       ]
                     }
                   },
@@ -382180,14 +382135,6 @@
             {
               "value": "enums.source.user",
               "label": "enums.source.user"
-            },
-            {
-              "value": "enums.source.background",
-              "label": "enums.source.background"
-            },
-            {
-              "value": "enums.source.sync",
-              "label": "enums.source.sync"
             }
           ],
           "schema": {
@@ -382198,24 +382145,15 @@
                   "type": "enum",
                   "entries": {
                     "enums.source.ai": "enums.source.ai",
-                    "enums.source.user": "enums.source.user",
-                    "enums.source.background": "enums.source.background",
-                    "enums.source.sync": "enums.source.sync"
+                    "enums.source.user": "enums.source.user"
                   }
                 },
                 "type": "enum",
                 "enum": {
                   "enums.source.ai": "enums.source.ai",
-                  "enums.source.user": "enums.source.user",
-                  "enums.source.background": "enums.source.background",
-                  "enums.source.sync": "enums.source.sync"
+                  "enums.source.user": "enums.source.user"
                 },
-                "options": [
-                  "enums.source.ai",
-                  "enums.source.user",
-                  "enums.source.background",
-                  "enums.source.sync"
-                ]
+                "options": ["enums.source.ai", "enums.source.user"]
               }
             },
             "type": "nullable"
@@ -382243,22 +382181,6 @@
             {
               "value": "enums.operation.restore",
               "label": "enums.operation.restore"
-            },
-            {
-              "value": "enums.operation.create",
-              "label": "enums.operation.create"
-            },
-            {
-              "value": "enums.operation.delete",
-              "label": "enums.operation.delete"
-            },
-            {
-              "value": "enums.operation.move",
-              "label": "enums.operation.move"
-            },
-            {
-              "value": "enums.operation.protect",
-              "label": "enums.operation.protect"
             }
           ],
           "schema": {
@@ -382271,11 +382193,7 @@
                     "enums.operation.edit": "enums.operation.edit",
                     "enums.operation.write": "enums.operation.write",
                     "enums.operation.revert": "enums.operation.revert",
-                    "enums.operation.restore": "enums.operation.restore",
-                    "enums.operation.create": "enums.operation.create",
-                    "enums.operation.delete": "enums.operation.delete",
-                    "enums.operation.move": "enums.operation.move",
-                    "enums.operation.protect": "enums.operation.protect"
+                    "enums.operation.restore": "enums.operation.restore"
                   }
                 },
                 "type": "enum",
@@ -382283,21 +382201,13 @@
                   "enums.operation.edit": "enums.operation.edit",
                   "enums.operation.write": "enums.operation.write",
                   "enums.operation.revert": "enums.operation.revert",
-                  "enums.operation.restore": "enums.operation.restore",
-                  "enums.operation.create": "enums.operation.create",
-                  "enums.operation.delete": "enums.operation.delete",
-                  "enums.operation.move": "enums.operation.move",
-                  "enums.operation.protect": "enums.operation.protect"
+                  "enums.operation.restore": "enums.operation.restore"
                 },
                 "options": [
                   "enums.operation.edit",
                   "enums.operation.write",
                   "enums.operation.revert",
-                  "enums.operation.restore",
-                  "enums.operation.create",
-                  "enums.operation.delete",
-                  "enums.operation.move",
-                  "enums.operation.protect"
+                  "enums.operation.restore"
                 ]
               }
             },
