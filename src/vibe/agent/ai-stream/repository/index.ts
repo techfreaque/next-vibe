@@ -1105,7 +1105,7 @@ export class AiStreamRepository {
         Promise.withResolvers<ResponseType<AiStreamPostResponseOutput>>();
       const run = AiStreamRepository.runAiStream({
         ...params,
-        onAccepted: ({ threadId, messageId }) => {
+        onAccepted: ({ threadId, messageId, runId }) => {
           isAccepted = true;
           accepted.resolve(
             success({
@@ -1117,7 +1117,8 @@ export class AiStreamRepository {
           // The request ends here; a deploy still waits for the turn.
           void trackActiveRun(
             {
-              id: messageId,
+              // The run's own id: its progress is this entry's progress.
+              id: runId ?? messageId,
               kind: "interactive",
               threadId,
               ...(params.user.isPublic
@@ -2805,6 +2806,7 @@ export class AiStreamRepository {
                   modelConfig: compactingModel.modelConfig,
                   creditBalance,
                   triggerTokens: effectiveCompactTrigger,
+                  promptTokens: compactingCheck.totalTokens,
                   skill: data.skill,
                   providerModel: compactingModel.providerModel,
                   abortSignal: streamAbortController.signal,
@@ -3907,6 +3909,7 @@ export class AiStreamRepository {
       onAccepted?.({
         threadId: threadResultThreadId,
         messageId: aiMessageId,
+        runId: drainRunId,
       });
       if (awaitResult) {
         // Relay, cron and ai-run callers treat this return as "thread settled".

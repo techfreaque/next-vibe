@@ -58,7 +58,7 @@ import {
 } from "../../providers/shared/provider-failure-receipt";
 import { withSdkImageFileParts } from "../../providers/shared/sdk-image-parts";
 import { readNanoGptStreamReceiptId } from "../../providers/shared/upstream-cost";
-import { isStreamAbort } from "../core/constants";
+import { getModelCompactTriggerCap, isStreamAbort } from "../core/constants";
 import {
   compactingDoneCharge,
   type CompactingDoneParams,
@@ -348,6 +348,7 @@ const COMPACTING_MIN_SUMMARY_TOKENS = 1024;
  * replaces, at least SUMMARY_BUDGET_FLOOR_TOKENS. It sizes the word target in
  * the prompt and the credit hold. It is never sent as an output limit: from
  * 2026-12-19 to 12-23 it was, and 39 summaries stopped in mid-text there.
+ * The limit is the room the summary has to fit (summaryOutputRoom).
  */
 export const SUMMARY_BUDGET_INPUT_FRACTION = 0.2;
 /** Largest share of the compaction trigger a summary is asked to fill. */
@@ -358,6 +359,34 @@ export function summaryOutputBudget(estimatedInputTokens: number): number {
   return Math.max(
     SUMMARY_BUDGET_FLOOR_TOKENS,
     Math.ceil(estimatedInputTokens * SUMMARY_BUDGET_INPUT_FRACTION),
+  );
+}
+
+/**
+ * The most a summary may write: the room it has to fit. It takes the place of
+ * the history in the next prompt, beside what stays there anyway (system
+ * prompt, tools, kept messages), and that prompt has to stay clear of the
+ * trigger. The summary may take half of what is free and leaves the other half
+ * to the conversation; a longer one would bring the next compaction at once.
+ * Thinking shares the limit but not the room, so it gets its own part.
+ *
+ * Without it the route's own maximum was the only bound: prod 2026-12-27, a
+ * summary wrote 131,072 tokens in 15 minutes for a 90K trigger. Of 3,760
+ * summaries in the two weeks before, three were longer than 32K.
+ */
+export function summaryOutputRoom(params: {
+  triggerTokens: number;
+  /** The whole prompt the compaction ran on. */
+  promptTokens: number;
+  /** The part of it the summary replaces. */
+  historyTokens: number;
+  reasoning: boolean;
+}): number {
+  const stays = Math.max(0, params.promptTokens - params.historyTokens);
+  const free = params.triggerTokens - stays;
+  return (
+    Math.max(SUMMARY_BUDGET_FLOOR_TOKENS, Math.floor(free / 2)) +
+    (params.reasoning ? COMPACTING_MIN_REASONING_SUMMARY_TOKENS : 0)
   );
 }
 
@@ -523,6 +552,8 @@ interface RunCompactingParams {
   midStreamPartition?: CompactionProviderTiming["midStreamPartition"];
   /** Trigger of a compaction before or after a turn; mid-turn it is in midStreamPartition. */
   triggerTokens?: number;
+  /** The whole prompt the compaction ran on: what stays beside the summary. */
+  promptTokens?: number;
   /** Interval of the "still running" log; tests pass a short one. */
   progressLogMs?: number;
   /**
@@ -809,6 +840,7 @@ async function runSummary(
   };
   let preparedInput = prepareSummaryInput(compactingMessages);
   let estimatedInputTokens = preparedInput.inputTokens;
+  const replacedTokens = estimatedInputTokens;
   let contextOutputRoom = estimatedContextOutputRoom(
     modelConfig.contextWindow,
     estimatedInputTokens,
@@ -936,11 +968,30 @@ async function runSummary(
     return { status: "input-unaffordable" };
   }
 
-  // The route's own maximum, like every chat step (StreamLoop.
-  // stepOutputBudget): neither the expected size nor the balance cuts text.
+  // The room the summary has to fit, within the route's own maximum. Neither
+  // the expected size nor the balance cuts text. A stage has the size its plan
+  // reserved for it in every later stage.
+  const reasons = modelConfig.utilities.includes(ModelUtility.REASONING);
+  const triggerTokens =
+    params.triggerTokens ?? params.midStreamPartition?.triggerTokens;
+  const summaryRoom = stage
+    ? stage.targetTokens +
+      (reasons ? COMPACTING_MIN_REASONING_SUMMARY_TOKENS : 0)
+    : triggerTokens === undefined || params.promptTokens === undefined
+      ? Number.POSITIVE_INFINITY
+      : summaryOutputRoom({
+          triggerTokens: Math.min(
+            triggerTokens,
+            getModelCompactTriggerCap(modelConfig),
+          ),
+          promptTokens: params.promptTokens,
+          historyTokens: replacedTokens,
+          reasoning: reasons,
+        });
   const compactingOutputLimit = Math.min(
     modelConfig.maxOutputTokens || contextOutputRoom,
     contextOutputRoom,
+    summaryRoom,
   );
   const expectedOutputTokens = Math.min(
     compactingOutputLimit,
@@ -1591,7 +1642,7 @@ async function runSummary(
           };
         }
 
-        // The summary reached the model's own maximum: it is kept as written
+        // The summary filled its room (or the model's maximum): kept as written
         // (the newest history it covers is the part it got to), never cut
         // silently.
         if (part.finishReason === "length") {

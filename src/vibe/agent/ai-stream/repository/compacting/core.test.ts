@@ -40,6 +40,7 @@ import {
   runCompactingLLM,
   SUMMARY_BUDGET_FLOOR_TOKENS,
   summaryOutputBudget,
+  summaryOutputRoom,
   threadMediaListCallable,
   withSummaryLengthLimit,
 } from "./core";
@@ -1098,6 +1099,67 @@ it("sizes the summary budget from the input it replaces, with a floor", () => {
   expect(summaryOutputBudget(68_000)).toBe(SUMMARY_BUDGET_FLOOR_TOKENS);
   expect(summaryOutputBudget(200_000)).toBe(40_000);
 });
+
+it("gives a summary half of the room that is free under the trigger", () => {
+  const room = { triggerTokens: 90_000, promptTokens: 95_000 };
+  // 15K of system prompt, tools and kept messages stay: 75K are free.
+  expect(
+    summaryOutputRoom({ ...room, historyTokens: 80_000, reasoning: false }),
+  ).toBe(37_500);
+  // Thinking is not part of the next prompt.
+  expect(
+    summaryOutputRoom({ ...room, historyTokens: 80_000, reasoning: true }),
+  ).toBe(45_692);
+  // Never below what a summary needs, however little is free.
+  expect(
+    summaryOutputRoom({ ...room, historyTokens: 10_000, reasoning: false }),
+  ).toBe(SUMMARY_BUDGET_FLOOR_TOKENS);
+});
+
+it.each([
+  { promptTokens: 95_000, bounded: true },
+  { promptTokens: undefined, bounded: false },
+])(
+  "asks for no more output than fits (prompt $promptTokens)",
+  async ({ promptTokens, bounded }) => {
+    const { logger, ctx, modelConfig } = budgetTestSetup();
+    const deductSpy = spyOn(
+      CreditRepository,
+      "deductCreditsForModelUsage",
+    ).mockResolvedValue(success({ deducted: 1, charged: 1 }));
+    const providerModel = new MockLanguageModelV4({
+      doStream: (): Promise<LanguageModelV4StreamResult> =>
+        Promise.reject(new Error("not asked for text")),
+    });
+    try {
+      await runCompactingLLM({
+        compactingMessages: [
+          { role: "user", content: "history word ".repeat(20_000) },
+          { role: "user", content: "Summarize this thread." },
+        ],
+        providerModel,
+        modelConfig,
+        remainingCredits: 1000,
+        model: modelConfig.id,
+        triggerTokens: 60_000,
+        promptTokens,
+        compactingMessageId: crypto.randomUUID(),
+        threadId: crypto.randomUUID(),
+        isIncognito: true,
+        messagesToCompact: [],
+        user: budgetRunUser,
+        abortSignal: new AbortController().signal,
+        ctx,
+        logger,
+      });
+      const asked = providerModel.doStreamCalls[0]?.maxOutputTokens ?? 0;
+      expect(asked).toBeGreaterThanOrEqual(SUMMARY_BUDGET_FLOOR_TOKENS);
+      expect(asked <= 60_000).toBe(bounded);
+    } finally {
+      deductSpy.mockRestore();
+    }
+  },
+);
 
 it("sends the route's own output maximum, never the expected summary size, and logs a summary that reaches it", async () => {
   // Prod 2026-12-19..23: 39 summaries stopped at their budget in mid-text.

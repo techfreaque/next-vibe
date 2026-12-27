@@ -69,6 +69,8 @@ export class CompactingHandler {
     creditBalance: number;
     /** The trigger this compaction ran on; the summary's length follows it. */
     triggerTokens: number;
+    /** The whole prompt it ran on. */
+    promptTokens: number;
     skill: string | null;
     providerModel: Parameters<typeof streamText>[0]["model"];
     abortSignal: AbortSignal;
@@ -176,6 +178,7 @@ export class CompactingHandler {
       remainingCredits:
         params.creditBalance - ctx.dbWriter.totalCreditsDeducted,
       triggerTokens: params.triggerTokens,
+      promptTokens: params.promptTokens,
       model,
       compactingMessageId,
       threadId,

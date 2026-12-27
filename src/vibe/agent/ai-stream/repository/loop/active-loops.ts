@@ -48,8 +48,9 @@ interface ActiveWork<Phase> {
   startedAt: number;
   phase: Phase;
   /**
-   * performance.now() of the last real progress: registration and every
-   * setPhase call. The loop calls setPhase("streaming") after EVERY provider
+   * performance.now() of the last real progress: registration, every
+   * setPhase call and every progress report of any entry with the same id
+   * (see noteProgress). The loop calls setPhase("streaming") after EVERY provider
    * stream part (tokens, reasoning, tool input), so for a streaming loop this
    * is the time of its last part. The deploy drain keeps waiting while it is
    * recent and treats work silent for longer than its stall limit as a leak.
@@ -246,7 +247,7 @@ export async function trackActiveLoop<Result>(
   try {
     return await execute((phase) => {
       entry.phase = phase;
-      entry.lastProgressAt = performance.now();
+      noteProgress(entry.id);
     });
   } finally {
     activeLoops.delete(entry);
@@ -266,6 +267,21 @@ export function activeLoopCount(): number {
  * turn is still settling.
  */
 const activeRuns = loopState().runs;
+
+/**
+ * One clock per piece of work. A turn is registered as its loop, as its run
+ * and as the accepted answer that outlives its request, all under the run's
+ * id. Whatever part of it moves, the whole turn is alive: a summary written in
+ * mid-turn reported on the run only, and the drain read the loop's clock.
+ */
+function noteProgress(id: string): void {
+  const now = performance.now();
+  for (const entry of [...activeLoops, ...activeRuns]) {
+    if (entry.id === id) {
+      entry.lastProgressAt = now;
+    }
+  }
+}
 
 /** Run detached or awaited AI work with identical accounting on every exit. */
 export async function trackActiveRun(
@@ -308,11 +324,9 @@ export async function trackActiveRun(
   const work = execute(
     (phase) => {
       entry.phase = phase;
-      entry.lastProgressAt = performance.now();
+      noteProgress(entry.id);
     },
-    () => {
-      entry.lastProgressAt = performance.now();
-    },
+    () => noteProgress(entry.id),
   );
   const { signal } = entry;
   if (!signal) {

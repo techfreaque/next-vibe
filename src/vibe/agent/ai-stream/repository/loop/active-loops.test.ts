@@ -13,24 +13,27 @@ describe("active-loops drain traceability", () => {
     let duringLoop: ReturnType<typeof activeAiWork> | undefined;
     let duringFinalize: ReturnType<typeof activeAiWork> | undefined;
 
-    await trackActiveRun({ id: "run-trace-1", kind: "interactive" }, async (setRunPhase) => {
-      await trackActiveLoop(
-        {
-          id: "run-trace-1",
-          threadId: "thread-abc",
-          userId: "user-xyz",
-          leadId: "lead-123",
-          abort: () => undefined,
-        },
-        async (setLoopPhase) => {
-          setLoopPhase("streaming");
-          duringLoop = activeAiWork();
-          await Promise.resolve();
-        },
-      );
-      setRunPhase("finalizing");
-      duringFinalize = activeAiWork();
-    });
+    await trackActiveRun(
+      { id: "run-trace-1", kind: "interactive" },
+      async (setRunPhase) => {
+        await trackActiveLoop(
+          {
+            id: "run-trace-1",
+            threadId: "thread-abc",
+            userId: "user-xyz",
+            leadId: "lead-123",
+            abort: () => undefined,
+          },
+          async (setLoopPhase) => {
+            setLoopPhase("streaming");
+            duringLoop = activeAiWork();
+            await Promise.resolve();
+          },
+        );
+        setRunPhase("finalizing");
+        duringFinalize = activeAiWork();
+      },
+    );
 
     expect(duringLoop?.loops).toContainEqual(
       expect.objectContaining({
@@ -162,6 +165,37 @@ describe("active-loops orphan runs", () => {
     );
     expect(orphaned).toEqual([]);
     expect(idleDuring).toBeLessThan(10);
+  });
+
+  it("keeps the loop and the accepted answer of a turn fresh while its summary is written", async () => {
+    // Prod 2026-12-27: a summary wrote for 15 minutes, the turn read as idle
+    // for 15 minutes and stopped the release.
+    const id = "run-summary-1";
+    const idle: number[] = [];
+    let release = (): void => undefined;
+    const accepted = trackActiveRun(
+      { id, kind: "interactive" },
+      () =>
+        new Promise<void>((resolve) => {
+          release = resolve;
+        }),
+    );
+    await trackActiveRun({ id, kind: "interactive" }, (_phase, progress) =>
+      trackActiveLoop({ id, abort: () => undefined }, async () => {
+        await sleep(40);
+        progress();
+        const work = activeAiWork();
+        idle.push(
+          ...[...work.loops, ...work.runs]
+            .filter((entry) => entry.id === id)
+            .map((entry) => entry.idleMs),
+        );
+      }),
+    );
+    release();
+    await accepted;
+    expect(idle).toHaveLength(3);
+    expect(Math.max(...idle)).toBeLessThan(20);
   });
 
   it("stops executing runs whose thread claim is gone when a drain starts", async () => {

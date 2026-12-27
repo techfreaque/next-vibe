@@ -552,6 +552,7 @@ async function prepareBackgroundSummary(
     modelConfig: summarizer.modelConfig,
     remainingCredits: params.remainingCredits,
     triggerTokens: params.compactTrigger,
+    promptTokens: check.totalTokens,
     model: params.model,
     compactingMessageId: id,
     threadId,

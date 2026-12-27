@@ -57,6 +57,8 @@ export interface AcceptedTurn {
   threadId: string;
   /** The message its run writes first. */
   messageId: string;
+  /** The run that writes it on this server; absent when none does. */
+  runId?: string;
 }
 
 interface LockedThread {
@@ -211,8 +213,7 @@ export async function admitReplacing(
     const thread = await lockThread(tx, threadId);
     if (
       !thread ||
-      (options.unlessRunning &&
-        thread.state === ThreadStreamingState.STREAMING)
+      (options.unlessRunning && thread.state === ThreadStreamingState.STREAMING)
     ) {
       return null;
     }

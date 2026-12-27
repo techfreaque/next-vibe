@@ -333,6 +333,7 @@ export class MidStreamCompactingHandler {
       threadId,
       isIncognito: params.isIncognito,
       messagesToCompact: [],
+      promptTokens: params.promptTokens,
       artifactMessages: [...earlierHistory, ...priorSummaries, ...middleTurns],
       attachmentMessages,
       user,
