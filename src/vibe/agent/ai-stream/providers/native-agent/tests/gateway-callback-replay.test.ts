@@ -347,9 +347,10 @@ function trace(threadId: string) {
     .exists()
     .then((exists) =>
       exists
-        ? readFileSync(path, "utf8")
-            .trim()
+        ? // The fake CLI may be writing right now: read finished lines only.
+          readFileSync(path, "utf8")
             .split("\n")
+            .slice(0, -1)
             .map((line) => traceEntry.parse(JSON.parse(line)))
         : [],
     );
