@@ -70,7 +70,7 @@ export const historicalDataPointSchema = z.object({
   metadata: z
     .record(
       z.string(),
-      z.union([translatedValueSchema, z.coerce.number(), z.boolean()]),
+      z.union([translatedValueSchema, z.boolean(), z.coerce.number()]),
     )
     .optional(),
 });

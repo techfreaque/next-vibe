@@ -69,7 +69,7 @@ const historicalDataPointSchema = z.object({
     .record(z.string(), z.union([z.string(), z.coerce.number()]))
     .optional(),
   metadata: z
-    .record(z.string(), z.union([z.string(), z.coerce.number(), z.boolean()]))
+    .record(z.string(), z.union([z.string(), z.boolean(), z.coerce.number()]))
     .optional(),
 });
 

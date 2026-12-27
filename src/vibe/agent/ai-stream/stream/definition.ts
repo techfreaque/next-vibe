@@ -344,12 +344,8 @@ const { POST: postEndpoint } = createEndpoint({
               schema: z
                 .record(
                   z.string(),
-                  z.union([
-                    z.string(),
-                    z.coerce.number(),
-                    z.boolean(),
-                    z.null(),
-                  ]),
+                  // No coercion: it would turn an approved "true" into 1.
+                  z.union([z.string(), z.number(), z.boolean(), z.null()]),
                 )
                 .optional(),
             }),
