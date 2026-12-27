@@ -127,7 +127,7 @@ async function openDocument(
     })
     .waitFor();
   process.stdout.write(
-    `[e2e] HTTP 504 at ${new URL(url).pathname}. Clicking the rendered Reload page link once.\n`,
+    `[e2e] HTTP 504 at ${new URL(url).pathname}. Clicking the rendered reload link once.\n`,
   );
   const [reloaded] = await Promise.all([
     page.waitForResponse(
@@ -137,7 +137,7 @@ async function openDocument(
     ),
     page
       .getByRole("link", {
-        name: unavailableT("toolsUnavailable.reload"),
+        name: unavailableT("pageRetry.reload"),
         exact: true,
       })
       .click({ noWaitAfter: true }),

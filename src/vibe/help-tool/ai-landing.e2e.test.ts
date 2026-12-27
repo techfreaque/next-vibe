@@ -136,7 +136,7 @@ describe("AI administration landing navigation", () => {
             .waitFor();
           await page.screenshot({ path: `${proof}/unavailable-${width}.png` });
           const retry = page.getByRole("link", {
-            name: fallbackT("toolsUnavailable.reload"),
+            name: fallbackT("pageRetry.reload"),
           });
           const [response] = await Promise.all([
             page.waitForResponse(

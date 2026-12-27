@@ -6,6 +6,11 @@ export const translations: typeof enTranslations = {
     description: "Tunggu sebentar, lalu muat ulang halaman ini.",
     reload: "Muat ulang halaman",
   },
+  pageRetry: {
+    title: "Halaman ini butuh waktu lebih lama",
+    description: "Halaman akan dimuat ulang sendiri. Anda tidak perlu melakukan apa pun.",
+    reload: "Muat sekarang",
+  },
   formNotSent: {
     title: "Formulir Anda belum terkirim",
     description:

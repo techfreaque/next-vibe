@@ -1278,18 +1278,26 @@ it("extends the page deadline only while dev SSR is priming", async () => {
       new Request("http://localhost/en-US/threads/private/new"),
       ctx,
     );
+  // The time left until the deadline: a few ms have passed on a busy machine.
+  const deadlines = (): number[] =>
+    timer.mock.calls.flatMap(([, delay]) =>
+      delay !== undefined && delay > 25_000
+        ? [Math.ceil(delay / 5_000) * 5_000]
+        : [],
+    );
   try {
     const cold = await render();
     expect(cold.status).toBe(200);
     await cold.text();
-    expect(timer.mock.calls.map(([, delay]) => delay)).toContain(60_000);
+    expect(deadlines()).toContain(60_000);
 
     timer.mockClear();
     priming = false;
     const warm = await render();
     expect(warm.status).toBe(200);
     await warm.text();
-    expect(timer.mock.calls.map(([, delay]) => delay)).toContain(30_000);
+    expect(deadlines()).toContain(30_000);
+    expect(deadlines()).not.toContain(60_000);
   } finally {
     timer.mockRestore();
   }
@@ -1695,7 +1703,7 @@ it("returns localized HTML for failed admin document navigation and preserves AP
       expect(body).toBe("");
     } else {
       expect(body).toContain('lang="sk"');
-      expect(body).toContain("Znova načítať stránku");
+      expect(body).toContain("Načítať teraz");
       expect(body).not.toContain("internal diagnostic");
     }
   }

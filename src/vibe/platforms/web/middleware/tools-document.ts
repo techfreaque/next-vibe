@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import {
   type CountryLanguage,
   CountryLanguageValues,
@@ -12,6 +14,19 @@ export function isToolsDocument(
 ): boolean {
   return (
     /^(?:\/(?:[a-z]{2}-[a-z]+))?\/tools(?:\/|$)/i.test(pathname) &&
+    isPageRequest(request)
+  );
+}
+
+/**
+ * A browser asking for a page to show: never a submitted form, an API call or
+ * a script's own request.
+ */
+export function isPageRequest(
+  request: Pick<Request, "method" | "headers">,
+): boolean {
+  return (
+    (request.headers.get("sec-fetch-mode") ?? "navigate") === "navigate" &&
     (request.method === "GET" || request.method === "HEAD") &&
     !request.headers.has("rsc") &&
     !request.headers.has("x-tsr-serverfn") &&
@@ -28,20 +43,49 @@ export function toolsDocumentLocale(pathname: string): CountryLanguage {
   );
 }
 
+/**
+ * Loads the address again after about 5, 10, 20 and 40 s, then every 36 to
+ * 60 s. Each wait is spread by a quarter either way, and a tab in the
+ * background waits until it is shown, so open pages do not reach a struggling
+ * server in step. The count lives in the tab and starts over after 5 minutes.
+ */
+const RETRY_SCRIPT = `(function(){
+var key="vibe-page-retry:"+location.pathname,count=0;
+try{var last=JSON.parse(sessionStorage.getItem(key)||"null");
+if(last&&Date.now()-last.at<300000)count=last.count+1;
+sessionStorage.setItem(key,JSON.stringify({count:count,at:Date.now()}));}catch(e){count=4;}
+function load(){if(document.hidden)document.addEventListener("visibilitychange",load,{once:true});else location.reload();}
+setTimeout(load,Math.min(48,5*Math.pow(2,count))*(750+Math.random()*500));
+})()`;
+const RETRY_SCRIPT_HASH = createHash("sha256")
+  .update(RETRY_SCRIPT)
+  .digest("base64");
+
 export const toolsDocumentHeaders = {
   "Cache-Control": "no-store",
   "Content-Type": "text/html; charset=utf-8",
-  "Content-Security-Policy":
-    "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'",
+  "Content-Security-Policy": `default-src 'none'; script-src 'sha256-${RETRY_SCRIPT_HASH}'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'`,
 };
 
 /** A navigation failure can precede every app asset, including its style sheet. */
 export function toolsDocumentHtml(locale: CountryLanguage): string {
   const { t } = scopedTranslation.scopedT(locale);
+  return retryDocumentHtml(locale, t("toolsUnavailable.title"));
+}
+
+/** Any page the server could not prepare in time. */
+export function pageRetryHtml(locale: CountryLanguage): string {
+  const { t } = scopedTranslation.scopedT(locale);
+  return retryDocumentHtml(locale, t("pageRetry.title"));
+}
+
+function retryDocumentHtml(locale: CountryLanguage, title: string): string {
+  const { t } = scopedTranslation.scopedT(locale);
   return noticeDocumentHtml(locale, {
-    title: t("toolsUnavailable.title"),
-    description: t("toolsUnavailable.description"),
-    reload: t("toolsUnavailable.reload"),
+    title,
+    description: t("pageRetry.description"),
+    reload: t("pageRetry.reload"),
+    loadsAgain: true,
   });
 }
 
@@ -52,7 +96,14 @@ export function noticeDocumentHtml(
     title,
     description,
     reload,
-  }: { title: string; description: string; reload: string },
+    loadsAgain = false,
+  }: {
+    title: string;
+    description: string;
+    reload: string;
+    /** The page also loads its address again by itself. */
+    loadsAgain?: boolean;
+  },
 ): string {
   const { language } = getLanguageAndCountryFromLocale(locale);
   return `<!doctype html><html lang="${language}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title}</title><style>
@@ -112,5 +163,5 @@ a:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
   a, a:visited { border-color: ButtonText; }
   a:focus-visible { outline-color: Highlight; }
 }
-</style></head><body><main><h1>${title}</h1><p>${description}</p><a href="">${reload}</a></main></body></html>`;
+</style></head><body><main><h1>${title}</h1><p>${description}</p><a href="">${reload}</a></main>${loadsAgain ? `<script>${RETRY_SCRIPT}</script>` : ""}</body></html>`;
 }

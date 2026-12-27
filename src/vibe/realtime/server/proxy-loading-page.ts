@@ -97,7 +97,8 @@ export const PROXY_LOADING_HTML = `<!DOCTYPE html>
   <div class="footer-note">unbottled.ai &mdash; if this persists, try refreshing manually</div>
 
   <script>
-    var TOTAL=20, elapsed=0, reloading=false;
+    // Spread, so open pages do not reach the recovering server in step.
+    var TOTAL=15+Math.floor(Math.random()*11), elapsed=0, reloading=false;
     var messages=[
       ['Warming up…','Server process starting'],
       ['Almost there…','Loading application modules'],

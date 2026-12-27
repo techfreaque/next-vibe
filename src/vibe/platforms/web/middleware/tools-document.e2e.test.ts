@@ -6,6 +6,7 @@ import { saveAdminViewMatrix } from "@/chart-of-accounts/tests/atlas-workflow-fi
 
 import { scopedTranslation } from "../../../identity/middleware/lead-id/i18n";
 import { handleHttpProxy } from "../../../realtime/server/http-proxy";
+import { pageRetryHtml, toolsDocumentHeaders } from "./tools-document";
 
 describe("Admin document failure recovery", () => {
   const e2e = useE2E("admin-document-recovery");
@@ -49,6 +50,9 @@ describe("Admin document failure recovery", () => {
         await proxy.stop(true);
       });
       const { page } = fixtures;
+      // The page's own reload has its own test; here it must not interfere.
+      await page.clock.install({ time: 0 });
+      await page.clock.pauseAt(1_000);
       const downloads: string[] = [];
       page.on("download", (download) =>
         downloads.push(download.suggestedFilename()),
@@ -77,7 +81,7 @@ describe("Admin document failure recovery", () => {
         expect(html).not.toContain("Private fixture diagnostic");
         expect(html).not.toContain(marker);
         const reload = page.getByRole("link", {
-          name: t("toolsUnavailable.reload"),
+          name: t("pageRetry.reload"),
           exact: true,
         });
         expect(await reload.getAttribute("href")).toBe("");
@@ -140,4 +144,45 @@ describe("Admin document failure recovery", () => {
       expect(downloads).toEqual([]);
     },
   );
+
+  e2e.it("loads again by itself with growing waits and keeps the address", async (fixtures) => {
+    const { page } = fixtures;
+    let requests = 0;
+    const server = Bun.serve({
+      hostname: "127.0.0.1",
+      port: 0,
+      fetch: (request) => {
+        if (!new URL(request.url).pathname.endsWith("/threads")) {
+          return new Response(null, { status: 404 });
+        }
+        requests += 1;
+        return requests > 5
+          ? new Response("<!doctype html><h1>Fixture chat</h1>", {
+              headers: { "Content-Type": "text/html" },
+            })
+          : new Response(pageRetryHtml("de-DE"), {
+              status: 503,
+              headers: toolsDocumentHeaders,
+            });
+      },
+    });
+    fixtures.cleanup(async () => {
+      await server.stop(true);
+    });
+    await page.clock.install({ time: 0 });
+    await page.clock.pauseAt(1_000);
+    const url = new URL("/de-DE/threads?topic=1", server.url).href;
+    await page.goto(url);
+    // Each wait lies within a quarter of 5, 10, 20, 40 and 48 seconds.
+    for (const [index, seconds] of [5, 10, 20, 40, 48].entries()) {
+      await page.clock.runFor(seconds * 750 - 100);
+      expect(requests).toBe(index + 1);
+      const loaded = page.waitForEvent("load");
+      await page.clock.runFor(seconds * 500 + 200);
+      await loaded;
+      expect(requests).toBe(index + 2);
+    }
+    await page.getByRole("heading", { name: "Fixture chat" }).waitFor();
+    expect(page.url()).toBe(url);
+  });
 });

@@ -6,6 +6,11 @@ export const translations: typeof enTranslations = {
     description: "Aguarde um instante e recarregue a página.",
     reload: "Recarregar página",
   },
+  pageRetry: {
+    title: "A página está demorando mais que o normal",
+    description: "Ela recarrega sozinha. Você não precisa fazer nada.",
+    reload: "Carregar agora",
+  },
   formNotSent: {
     title: "Seu formulário não foi enviado",
     description:

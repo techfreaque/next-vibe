@@ -1614,6 +1614,7 @@ it("limits public fallback to anonymous read-only documents and keeps real DB er
     ["/en-US/story?id=private", "GET", "", "insert", "Query read timeout", 503],
     ["/en-US/user/signup", "GET", "", "insert", "Query read timeout", 503],
     ["/en-US/subscription/buy", "GET", "", "insert", "Query read timeout", 503],
+    ["/en-US/subscription/buy", "POST", "", "insert", "Query read timeout", 503],
     [
       "/api/en-US/user/public/login",
       "POST",
@@ -1631,8 +1632,13 @@ it("limits public fallback to anonymous read-only documents and keeps real DB er
       ),
     );
     const incoming = request(path, method, cookie);
-    const isToolsPage = path.startsWith("/en-US/tools");
-    if (isToolsPage) {
+    // Pages that need a guest answer a browser with one that loads again.
+    const isRetryPage = [
+      "/en-US/tools?cat=ai",
+      "/en-US/user/signup",
+      "/en-US/subscription/buy",
+    ].includes(path) && method === "GET";
+    if (isRetryPage || method === "POST") {
       incoming.headers.set("Accept", "text/html");
     }
     const response = await middleware(incoming, {
@@ -1667,15 +1673,25 @@ it("limits public fallback to anonymous read-only documents and keeps real DB er
         errorKey: "errorTypes.database_error",
         errorCode: status,
       });
-    } else if (isToolsPage) {
+    } else if (isRetryPage) {
       expect(response.headers.get("Content-Type")).toBe(
         "text/html; charset=utf-8",
       );
       expect(response.headers.get("Content-Disposition")).toBeNull();
       expect(response.headers.get("Location")).toBeNull();
       const body = await response.text();
-      expect(body).toContain('<a href="">Reload page</a>');
+      expect(body).toContain("location.reload()");
+      expect(body).toContain(
+        path.startsWith("/en-US/tools")
+          ? "<h1>Admin tools are temporarily unavailable</h1>"
+          : "<h1>This page is taking longer than usual</h1>",
+      );
+      expect(body).toContain('<a href="">Load now</a>');
       expect(body).not.toContain("?cat=ai");
+    }
+    if (method === "POST") {
+      // A submitted form or API call never gets a page that loads again.
+      expect(response.headers.get("Content-Type") ?? "").not.toContain("html");
     }
     expect(report).toHaveBeenLastCalledWith(
       "Anonymous lead creation failed in middleware",

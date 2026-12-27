@@ -6,6 +6,11 @@ export const translations: typeof enTranslations = {
     description: "O chvíľu znova načítajte stránku.",
     reload: "Znova načítať stránku",
   },
+  pageRetry: {
+    title: "Stránka sa načítava dlhšie ako zvyčajne",
+    description: "Načíta sa znova sama. Nemusíte nič robiť.",
+    reload: "Načítať teraz",
+  },
   formNotSent: {
     title: "Formulár sa neodoslal",
     description:

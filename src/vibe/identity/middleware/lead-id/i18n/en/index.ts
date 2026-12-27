@@ -4,6 +4,11 @@ export const translations = {
     description: "Reload the page in a moment.",
     reload: "Reload page",
   },
+  pageRetry: {
+    title: "This page is taking longer than usual",
+    description: "It loads again by itself. You don't have to do anything.",
+    reload: "Load now",
+  },
   formNotSent: {
     title: "Your form was not sent",
     description:

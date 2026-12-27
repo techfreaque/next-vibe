@@ -50,7 +50,9 @@ import {
   markVerifiedCrawlerDocument,
 } from "../../../platforms/web/middleware/public-document";
 import {
+  isPageRequest,
   isToolsDocument,
+  pageRetryHtml,
   toolsDocumentHeaders,
   toolsDocumentHtml,
 } from "../../../platforms/web/middleware/tools-document";
@@ -479,9 +481,11 @@ export function leadFailureResponse(
       responseInit,
     );
   }
-  if (isToolsDocument(request, request.nextUrl.pathname)) {
+  const isTools = isToolsDocument(request, request.nextUrl.pathname);
+  if (isTools || (status === 503 && isPageRequest(request))) {
+    const html = isTools ? toolsDocumentHtml(locale) : pageRetryHtml(locale);
     return new NextResponseClass(
-      request.method === "HEAD" ? null : toolsDocumentHtml(locale),
+      request.method === "HEAD" ? null : html,
       {
         ...responseInit,
         headers: { ...responseInit.headers, ...toolsDocumentHeaders },
