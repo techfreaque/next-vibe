@@ -332,11 +332,12 @@ const FIELD_LEVEL_ISSUE_KINDS: ReadonlySet<string> = new Set([
 
 /**
  * The top-level field of `• fieldPath: message` (route validator) or
- * `input.fieldPath: message` lines. Nested segments can be record keys the
+ * `input.fieldPath: message` lines, also behind the envelope's own `input: `.
+ * Nested segments can be record keys the
  * model chose, so they stay out of the class.
  */
 const ISSUE_FIELD_PATH =
-  /^\s*(?:•\s*|input\.)([A-Za-z_$][\w$]*)(?:\.[\w$]+|\[\d*\])*:\s/gm;
+  /^\s*(?:input:\s+)?(?:•\s*|input\.)([A-Za-z_$][\w$]*)(?:\.[\w$]+|\[\d*\])*:\s/gm;
 const MAX_CAUSE_FIELDS = 3;
 
 /**
@@ -1808,6 +1809,7 @@ async function discoveredToolInputError(
   toolName: string,
   input: Record<string, WidgetData>,
   invalidCallbackMode: boolean,
+  openIssues: readonly string[] = [],
 ): Promise<ErrorResponseType | null> {
   const { modelTargetIssues } =
     await import("next-vibe/platforms/ai/tools-loader");
@@ -1823,6 +1825,7 @@ async function discoveredToolInputError(
       toolExecutionContext: state.p.toolExecutionContext,
     },
   );
+  issues.push(...openIssues);
   if (invalidCallbackMode) {
     issues.push(
       `callbackMode: expected ${Object.values(CallbackMode).join("|")}`,
@@ -1890,17 +1893,24 @@ async function executeFallbackTool(
     const controls = modelDispatchControls(toolName, rawArgs);
     const { callbackMode: requestedMode, ...targetArgs } = rawArgs;
     const wrapper = toolName === EXECUTE_TOOL_ALIAS;
-    const inputArgs = wrapper
-      ? normalizeExecuteToolArgs(rawArgs)
-      : normalizeDiscoveredInput(
+    const { completeNamedTargetInput } =
+      await import("next-vibe/platforms/ai/tools-loader");
+    const { input: inputArgs, issues: openIssues } = wrapper
+      ? { input: normalizeExecuteToolArgs(rawArgs), issues: [] }
+      : await completeNamedTargetInput(
           toolName,
-          normalizeDiscoveredImageInput(toolName, targetArgs),
+          normalizeDiscoveredInput(
+            toolName,
+            normalizeDiscoveredImageInput(toolName, targetArgs),
+          ),
+          { user, logger, toolExecutionContext },
         );
     const inputError = await discoveredToolInputError(
       state,
       toolName,
       inputArgs,
       !wrapper && requestedMode !== undefined && !controls.callbackMode,
+      openIssues,
     );
     if (inputError) {
       return { error: inputError };

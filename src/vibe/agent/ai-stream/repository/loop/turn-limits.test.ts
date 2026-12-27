@@ -2994,7 +2994,7 @@ it("answers an empty endLoop rename with title unchanged and ends the turn", asy
 });
 
 it("reports a rejected image reference's format without logging its value", async () => {
-  const reference = "[image](https://storage.example/private-image.png)";
+  const reference = "[image](private-image.png)";
   const input = { prompt: "Draw a sketch", inputMediaUrl: reference };
   const { loop, warnings, dispatch } = makeRenameReplay([
     {
@@ -3033,7 +3033,7 @@ it("reports a rejected image reference's format without logging its value", asyn
     targetToolName: "generate_image",
     toolValidationTurnEvidence: { mediaReferenceFormat: "markdown-link" },
   });
-  expect(JSON.stringify(warning)).not.toContain("storage.example");
+  expect(JSON.stringify(warning)).not.toContain("private-image");
 });
 
 it("keeps the typed cause of a localized image dimension refusal", async () => {
@@ -3078,18 +3078,12 @@ it("keeps the typed cause of a localized image dimension refusal", async () => {
 
 it.each([
   {
-    reference:
-      "[image](https://storage.example/private-image.png?signature=secret)",
+    reference: "[image](private-image.png)",
     format: "markdown-link",
   },
   {
     reference: "/uploads/private-image.png",
     format: "unrecognized-upload-path",
-  },
-  {
-    reference:
-      " /api/en-GLOBAL/vibe/agent/chat/threads/files/thread/private.png ",
-    format: "storage-file-with-surrounding-whitespace",
   },
 ])(
   "classifies rejected Describe Image references without logging values",
@@ -3131,6 +3125,32 @@ it.each([
     expect(JSON.stringify(warning)).not.toContain(input.context);
   },
 );
+
+it.each([
+  [
+    "[image](https://storage.example/image.png?signature=a)",
+    "https://storage.example/image.png?signature=a",
+  ],
+  [
+    " /api/en-GLOBAL/vibe/agent/chat/threads/files/thread/image.png ",
+    "/api/en-GLOBAL/vibe/agent/chat/threads/files/thread/image.png",
+  ],
+])("sends the link inside a wrapped image reference", async (sent, link) => {
+  const { loop, warnings, dispatch } = makeRenameReplay([
+    { args: { toolName: "describe_image", input: { fileUrl: sent } } },
+    { args: rename },
+  ]);
+  await loop.run();
+  expect(dispatch.mock.calls[0]?.[0]).toMatchObject({
+    toolName: "describe_image",
+    input: { fileUrl: link },
+  });
+  expect(
+    warnings.mock.calls.filter(
+      ([message]) => message === "[AI Stream] Invalid model tool arguments",
+    ),
+  ).toEqual([]);
+});
 
 it("distinguishes malformed wrapper arrays without logging their contents", async () => {
   const { loop, dispatch, warnings } = makeRenameReplay([

@@ -1,0 +1,289 @@
+/* eslint-disable i18next/no-literal-string */
+import "server-only";
+
+import { eq } from "drizzle-orm";
+import type { ToolExecutionContext } from "next-vibe/core/execution-context";
+import { parseError } from "next-vibe/core/utils/parse-error";
+import { db } from "next-vibe/database";
+import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import type { EndpointLogger } from "next-vibe/logger/types";
+import { z } from "zod";
+
+import { AUDIO_TRIM_ALIAS } from "../../agent/audio-trim/constants";
+import { chatThreads } from "../../agent/chat/db";
+import { mediaUrlSchema } from "../../agent/chat/storage/storage-url";
+import { DESCRIBE_AUDIO_ALIAS } from "../../agent/describe-audio/constants";
+import { DESCRIBE_IMAGE_ALIAS } from "../../agent/describe-image/constants";
+import { DESCRIBE_VIDEO_ALIAS } from "../../agent/describe-video/constants";
+import { IMAGE_CROP_ALIAS } from "../../agent/image-crop/constants";
+import { IMAGE_GEN_ALIAS } from "../../agent/image-generation/constants";
+import { UPSCALE_IMAGE_ALIAS } from "../../agent/image-upscale/constants";
+import { VOICE_UPLOAD_ALIAS } from "../../agent/text-to-speech/voices/constants";
+import { VIDEO_AUDIO_EXTRACT_ALIAS } from "../../agent/video-audio-extract/constants";
+import { VIDEO_AUDIO_MUX_ALIAS } from "../../agent/video-audio-mux/constants";
+import { VIDEO_FRAME_ALIAS } from "../../agent/video-frame/constants";
+import { VIDEO_GEN_ALIAS } from "../../agent/video-generation/constants";
+import { VIDEO_TRIM_ALIAS } from "../../agent/video-trim/constants";
+import type { WidgetData } from "../../core/utils/json";
+
+type MediaKind = "image" | "audio" | "video";
+type Fields = Record<string, WidgetData>;
+
+export interface ChatMediaFile {
+  /** Portable storage path, the exact value a media field takes. */
+  path: string;
+  /** Name the file was uploaded or generated under. */
+  name: string;
+  mimeType: string;
+}
+
+interface SourceField {
+  field: string;
+  kind: MediaKind;
+  /** False: the tool also works without this file, so it is never filled in. */
+  required: boolean;
+}
+
+const source = (
+  field: string,
+  kind: MediaKind,
+  required = true,
+): SourceField => ({ field, kind, required });
+
+/** The files each of these tools works on, one per field. */
+const SOURCE_FIELDS: Readonly<Record<string, readonly SourceField[]>> = {
+  [DESCRIBE_IMAGE_ALIAS]: [source("fileUrl", "image")],
+  [DESCRIBE_AUDIO_ALIAS]: [source("fileUrl", "audio")],
+  [DESCRIBE_VIDEO_ALIAS]: [source("fileUrl", "video")],
+  [IMAGE_CROP_ALIAS]: [source("inputMediaUrl", "image")],
+  [UPSCALE_IMAGE_ALIAS]: [source("inputMediaUrl", "image")],
+  [AUDIO_TRIM_ALIAS]: [source("inputAudioUrl", "audio")],
+  [VIDEO_TRIM_ALIAS]: [source("inputVideoUrl", "video")],
+  [VIDEO_FRAME_ALIAS]: [source("videoUrl", "video")],
+  [VIDEO_AUDIO_EXTRACT_ALIAS]: [source("inputVideoUrl", "video")],
+  // A merge whose audio step failed must not take another track by itself.
+  [VIDEO_AUDIO_MUX_ALIAS]: [
+    source("inputVideoUrl", "video", false),
+    source("audioUrl", "audio", false),
+  ],
+  [IMAGE_GEN_ALIAS]: [source("inputMediaUrl", "image", false)],
+  [VOICE_UPLOAD_ALIAS]: [source("fileUrl", "audio", false)],
+};
+
+const FILES_NAMED = 5;
+
+function isFields(value: WidgetData): value is Fields {
+  return (
+    value !== null &&
+    typeof value === "object" &&
+    !Array.isArray(value) &&
+    !(value instanceof Date)
+  );
+}
+
+function isMissing(value: WidgetData): boolean {
+  return (
+    value === undefined ||
+    value === null ||
+    (typeof value === "string" && value.trim() === "")
+  );
+}
+
+/**
+ * A text no media tool can open: a file name, a made-up label, or a link of a
+ * place that does not exist here ("attachment://cat.png", "sandbox:/mnt/...").
+ */
+function isBareName(value: WidgetData): value is string {
+  return (
+    typeof value === "string" &&
+    value.trim() !== "" &&
+    (!mediaUrlSchema.safeParse(value).success ||
+      /^(?!https?:|data:)[a-z][a-z\d+.-]*:/i.test(value.trim()))
+  );
+}
+
+const MARKDOWN_LINK = /^!?\[[^\]]*\]\(\s*<?([^\s<>()]+)>?\s*\)$/;
+
+/** The link inside a value that is one markdown link, or padded with spaces. */
+function cleanLink(value: WidgetData): WidgetData {
+  if (typeof value !== "string") {
+    return value;
+  }
+  const trimmed = value.trim();
+  const link = MARKDOWN_LINK.exec(trimmed)?.[1] ?? trimmed;
+  return link !== value && mediaUrlSchema.safeParse(link).success
+    ? link
+    : value;
+}
+
+function fileNamed(
+  name: string,
+  files: readonly ChatMediaFile[],
+): string | undefined {
+  const wanted = name.trim().split("/").at(-1)?.toLowerCase();
+  if (!wanted) {
+    return undefined;
+  }
+  const matches = files.filter(
+    (file) =>
+      file.name.toLowerCase() === wanted ||
+      file.path.toLowerCase().endsWith(`/${wanted}`),
+  );
+  return matches.length === 1 ? matches[0]?.path : undefined;
+}
+
+function filesHint(kind: MediaKind, files: readonly ChatMediaFile[]): string {
+  if (files.length === 0) {
+    return `This chat holds no ${kind} file. Ask the user to upload it or to send a public link; never make one up.`;
+  }
+  const shown = files
+    .slice(0, FILES_NAMED)
+    .map((file) => `${file.path} (${file.name})`)
+    .join(", ");
+  return `The ${kind} files of this chat, newest first: ${shown}. Copy the path of the one the user means.`;
+}
+
+/**
+ * Fill in a media file the model left out or named without its link, when the
+ * chat leaves only one reading: a required source with exactly one file of
+ * its type in the chat, or a name that is one stored file's name. Everything
+ * else is refused with the chat's real files, never guessed (prod 2026-12-26:
+ * describe_image without fileUrl 18 times, generate_image with a bare file
+ * name 22 times; the refusal named no file the next call could use).
+ */
+export async function resolveChatMedia(
+  toolName: string,
+  input: WidgetData,
+  listFiles: () => Promise<readonly ChatMediaFile[]>,
+): Promise<{
+  input: WidgetData;
+  issues: { field: string; message: string }[];
+}> {
+  if (!isFields(input)) {
+    return { input, issues: [] };
+  }
+  const ofKind = async (kind: MediaKind): Promise<ChatMediaFile[]> =>
+    (await listFiles()).filter((file) => file.mimeType.startsWith(`${kind}/`));
+
+  let filled = input;
+  const issues: { field: string; message: string }[] = [];
+  const sources = Object.hasOwn(SOURCE_FIELDS, toolName)
+    ? (SOURCE_FIELDS[toolName] ?? [])
+    : [];
+  for (const { field, kind, required } of sources) {
+    const value = cleanLink(input[field]);
+    if (value !== input[field]) {
+      filled = { ...filled, [field]: value };
+    }
+    const missing = isMissing(value);
+    if (missing ? !required : !isBareName(value)) {
+      continue;
+    }
+    const files = await ofKind(kind);
+    const found =
+      typeof value === "string" && !missing
+        ? fileNamed(value, files)
+        : files.length === 1
+          ? files[0]?.path
+          : undefined;
+    if (found) {
+      filled = { ...filled, [field]: found };
+    } else {
+      issues.push({ field, message: filesHint(kind, files) });
+    }
+  }
+  if (sources.length > 0) {
+    return { input: filled, issues };
+  }
+
+  const sent = input["frameReferences"];
+  if (toolName !== VIDEO_GEN_ALIAS || !Array.isArray(sent)) {
+    return { input, issues: [] };
+  }
+  const frames = sent.map((frame) => {
+    const url = isFields(frame) ? cleanLink(frame["url"]) : undefined;
+    return isFields(frame) && url !== frame["url"] ? { ...frame, url } : frame;
+  });
+  const isBareFrame = (frame: WidgetData): frame is Fields =>
+    isFields(frame) && isBareName(frame["url"]);
+  if (!frames.some(isBareFrame)) {
+    return {
+      input: frames.some((frame, index) => frame !== sent[index])
+        ? { ...input, frameReferences: frames }
+        : input,
+      issues: [],
+    };
+  }
+  // A reference may be a picture or a clip.
+  const files = [...(await ofKind("image")), ...(await ofKind("video"))];
+  const resolved = frames.map((frame) => {
+    const url = isBareFrame(frame) ? frame["url"] : undefined;
+    const found = typeof url === "string" ? fileNamed(url, files) : undefined;
+    return found && isFields(frame) ? { ...frame, url: found } : frame;
+  });
+  return {
+    input: { ...input, frameReferences: resolved },
+    issues: resolved.some(isBareFrame)
+      ? [{ field: "frameReferences", message: filesHint("image", files) }]
+      : [],
+  };
+}
+
+const savedChatSchema = z.object({
+  threadId: z.uuid(),
+  rootFolderId: z.string().optional(),
+});
+
+/**
+ * The folder of a saved chat follows from its id, so a call that names only
+ * the chat is complete (prod 2026-12-24 5uHa3nv9). Whether the caller may
+ * read that chat stays the tool's own check.
+ */
+export async function withChatFolder(
+  requiredFields: () => readonly string[],
+  input: WidgetData,
+): Promise<WidgetData> {
+  if (!isFields(input)) {
+    return input;
+  }
+  const chat = savedChatSchema.safeParse(input).data;
+  if (
+    !chat ||
+    chat.rootFolderId !== undefined ||
+    !requiredFields().includes("rootFolderId")
+  ) {
+    return input;
+  }
+  const [thread] = await db
+    .select({ rootFolderId: chatThreads.rootFolderId })
+    .from(chatThreads)
+    .where(eq(chatThreads.id, chat.threadId))
+    .limit(1);
+  return thread ? { ...input, rootFolderId: thread.rootFolderId } : input;
+}
+
+/** The caller's own files of the chat this turn runs in. */
+export function chatMediaLister(context: {
+  user: JwtPayloadType;
+  logger: EndpointLogger;
+  toolExecutionContext: ToolExecutionContext;
+}): () => Promise<readonly ChatMediaFile[]> {
+  return async () => {
+    const { threadId } = context.toolExecutionContext;
+    if (!threadId) {
+      return [];
+    }
+    try {
+      const { ChatFileRepository } =
+        await import("../../agent/chat/threads/files/[threadId]/[filename]/repository");
+      return await ChatFileRepository.ownFilesIn(
+        threadId,
+        context.user,
+        context.logger,
+      );
+    } catch (error) {
+      context.logger.error("Chat files for a tool call", parseError(error));
+      return [];
+    }
+  };
+}

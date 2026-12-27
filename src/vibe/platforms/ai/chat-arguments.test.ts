@@ -1,0 +1,197 @@
+import { describe, expect, it } from "bun:test";
+
+import {
+  normalizeExecuteToolArgs,
+  renameToolFieldAliases,
+} from "../../agent/ai-stream/repository/loop/execute-tool-args";
+import type { ChatMediaFile } from "./chat-arguments";
+import { resolveChatMedia } from "./chat-arguments";
+
+const THREAD = "3f0c1b52-7f0e-4a52-9b8e-0d6f5a3c2b11";
+const file = (name: string, mimeType: string): ChatMediaFile => ({
+  path: `/api/en-US/agent/chat/threads/files/${THREAD}/${name}`,
+  name,
+  mimeType,
+});
+const cat = file("cat.png", "image/png");
+const dog = file("dog.png", "image/png");
+const song = file("song.mp3", "audio/mpeg");
+const lists =
+  (...files: ChatMediaFile[]) =>
+  async (): Promise<ChatMediaFile[]> =>
+    files;
+const unread = async (): Promise<ChatMediaFile[]> => {
+  expect.unreachable("a complete call reads no file list");
+  return [];
+};
+
+describe("media a tool call left out or misnamed", () => {
+  it("takes the only file of the right type for a required source", async () => {
+    const { input, issues } = await resolveChatMedia(
+      "describe_image",
+      { context: "colours" },
+      lists(cat, song),
+    );
+    expect(input).toEqual({ context: "colours", fileUrl: cat.path });
+    expect(issues).toEqual([]);
+  });
+
+  it("lists the chat's files when several fit, and guesses none", async () => {
+    const sent = { context: "colours" };
+    const { input, issues } = await resolveChatMedia(
+      "describe_image",
+      sent,
+      lists(cat, dog, song),
+    );
+    expect(input).toBe(sent);
+    expect(issues).toHaveLength(1);
+    expect(issues[0]?.field).toBe("fileUrl");
+    expect(issues[0]?.message).toContain(cat.path);
+    expect(issues[0]?.message).toContain(dog.path);
+    expect(issues[0]?.message).not.toContain(song.path);
+  });
+
+  it("resolves a name one stored file carries", async () => {
+    const { input, issues } = await resolveChatMedia(
+      "generate_image",
+      { prompt: "add a hat", inputMediaUrl: "Dog.PNG" },
+      lists(cat, dog),
+    );
+    expect(input).toEqual({ prompt: "add a hat", inputMediaUrl: dog.path });
+    expect(issues).toEqual([]);
+  });
+
+  it("does not take a made-up label for the chat's only image", async () => {
+    const { issues } = await resolveChatMedia(
+      "generate_image",
+      { prompt: "add a hat", inputMediaUrl: "ImageUrl9" },
+      lists(cat),
+    );
+    expect(issues[0]?.message).toContain(cat.path);
+  });
+
+  it("finds a stored file behind a link that opens nothing here", async () => {
+    const { input } = await resolveChatMedia(
+      "generate_image",
+      { prompt: "add a hat", inputMediaUrl: "sandbox:/mnt/data/cat.png" },
+      lists(cat, dog),
+    );
+    expect(input).toEqual({ prompt: "add a hat", inputMediaUrl: cat.path });
+  });
+
+  it("never picks a track for a merge that names none", async () => {
+    const sent = { inputVideoUrl: "https://example.com/a.mp4" };
+    const result = await resolveChatMedia("mux_video_audio", sent, unread);
+    expect(result.input).toBe(sent);
+  });
+
+  it("says when the chat holds no such file", async () => {
+    const { issues } = await resolveChatMedia(
+      "describe_audio",
+      {},
+      lists(cat),
+    );
+    expect(issues[0]?.message).toContain("This chat holds no audio file");
+  });
+
+  it("takes the link out of a markdown link or padding", async () => {
+    for (const [sent, link] of [
+      [
+        "[image](https://example.com/cat.png?a=1)",
+        "https://example.com/cat.png?a=1",
+      ],
+      [` ${cat.path} `, cat.path],
+    ]) {
+      const { input, issues } = await resolveChatMedia(
+        "describe_image",
+        { fileUrl: sent ?? "" },
+        unread,
+      );
+      expect(input).toEqual({ fileUrl: link });
+      expect(issues).toEqual([]);
+    }
+  });
+
+  it("leaves a new image and a complete call alone", async () => {
+    const drawn = { prompt: "a cat" };
+    expect((await resolveChatMedia("generate_image", drawn, unread)).input).toBe(
+      drawn,
+    );
+    const linked = { fileUrl: "https://example.com/cat.png" };
+    expect(
+      (await resolveChatMedia("describe_image", linked, unread)).input,
+    ).toBe(linked);
+  });
+
+  it("resolves frame references one by one", async () => {
+    const { input, issues } = await resolveChatMedia(
+      "generate_video",
+      {
+        prompt: "run",
+        frameReferences: [
+          { url: "cat.png", role: "first" },
+          { url: "made-up.png", role: "last" },
+        ],
+      },
+      lists(cat, dog),
+    );
+    expect(input).toEqual({
+      prompt: "run",
+      frameReferences: [
+        { url: cat.path, role: "first" },
+        { url: "made-up.png", role: "last" },
+      ],
+    });
+    expect(issues[0]?.field).toBe("frameReferences");
+  });
+});
+
+describe("fields with one reading", () => {
+  it("drops a count and an order from the complete model list", () => {
+    expect(
+      renameToolFieldAliases("models", null, {
+        limit: 15,
+        sortBy: "price",
+        modelType: "image",
+      }),
+    ).toEqual({ modelType: "image" });
+  });
+
+  it("reads days and limit of the credit history", () => {
+    const from = new Date(Date.now() - 30 * 86_400_000)
+      .toISOString()
+      .slice(0, 10);
+    expect(
+      renameToolFieldAliases("credits-history", null, { days: 30, limit: 200 }),
+    ).toEqual({ from, paginationInfo: { limit: 200 } });
+    const both = { days: 30, from: "2026-12-01" };
+    expect(renameToolFieldAliases("credits-history", null, both)).toEqual(both);
+  });
+
+  it("keeps an audio format the tool cannot write", () => {
+    expect(
+      renameToolFieldAliases("concat_audio", null, { format: "mp3" }),
+    ).toEqual({});
+    expect(
+      renameToolFieldAliases("concat_audio", null, { format: "wav" }),
+    ).toEqual({ format: "wav" });
+  });
+
+  it("unwraps a run_code call sent as its own arguments", () => {
+    expect(
+      normalizeExecuteToolArgs({
+        toolName: "run_code",
+        arguments: { id: "a", input: { code: "print(1)" } },
+      }),
+    ).toEqual({ toolName: "run_code", input: { code: "print(1)" } });
+  });
+
+  it("drops an outer field only when input repeats it exactly", () => {
+    const input = { skill: "thea", prompt: "hi" };
+    expect(
+      normalizeExecuteToolArgs({ toolName: "ai-run", skill: "thea", input }),
+    ).toEqual({ toolName: "ai-run", input });
+    const conflict = { toolName: "ai-run", skill: "other", input };
+    expect(normalizeExecuteToolArgs(conflict)).toEqual(conflict);
+  });
+});

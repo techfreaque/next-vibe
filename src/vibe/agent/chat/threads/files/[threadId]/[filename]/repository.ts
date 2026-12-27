@@ -405,15 +405,12 @@ function nearestStemDistance(
 /** Most stored paths a refused in-process caller is shown. */
 const OWN_FILE_PATHS_SHOWN = 10;
 
-/** Paths of the files the caller owns in a namespace listing, newest first. */
-function ownStoredFilePaths(
+/** The files the caller owns in a namespace listing, newest first. */
+function ownStoredFiles(
   files: readonly FileMetadata[] | null,
   user: JwtPayloadType,
-): string[] {
-  if (!files) {
-    return [];
-  }
-  return files
+): FileMetadata[] {
+  return (files ?? [])
     .filter(
       (file) =>
         (!user.isPublic && file.uploadedBy === user.id) ||
@@ -423,7 +420,15 @@ function ownStoredFilePaths(
       (left, right) =>
         new Date(right.uploadedAt).getTime() -
         new Date(left.uploadedAt).getTime(),
-    )
+    );
+}
+
+/** Paths of the files the caller owns in a namespace listing, newest first. */
+function ownStoredFilePaths(
+  files: readonly FileMetadata[] | null,
+  user: JwtPayloadType,
+): string[] {
+  return ownStoredFiles(files, user)
     .slice(0, OWN_FILE_PATHS_SHOWN)
     .map((file) => buildStorageFilePath(file.threadId, file.filename));
 }
@@ -1472,6 +1477,30 @@ export class ChatFileRepository {
       });
     }
     return { buffer: Buffer.alloc(0), contentType: "text/plain", failure };
+  }
+
+  /**
+   * The caller's own files stored under one chat with name and type, newest
+   * first: what a tool call that left out or misnamed a file can mean.
+   */
+  static async ownFilesIn(
+    threadId: string,
+    user: JwtPayloadType,
+    logger: EndpointLogger,
+  ): Promise<{ path: string; name: string; mimeType: string }[]> {
+    try {
+      return ownStoredFiles(
+        await getStorageAdapter().listFilesByThread(threadId),
+        user,
+      ).map((file) => ({
+        path: buildStorageFilePath(file.threadId, file.filename),
+        name: file.originalFilename,
+        mimeType: file.mimeType,
+      }));
+    } catch (error) {
+      logger.error("Own chat files could not be listed", parseError(error));
+      return [];
+    }
   }
 
   /** Paths of the caller's own files stored under one chat, newest first. */

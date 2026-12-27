@@ -258,6 +258,11 @@ function matchesVariant(schema: FieldSchema, value: WidgetData): boolean {
   });
 }
 
+const VIDEO_LOOK_FIELD =
+  /^(?:fps|frame_?rate|format|audio|audio_?mode|sound|camera(?:_?(?:move|movement|motion))?|motion)$/i;
+const VIDEO_LOOK_HINT =
+  "Describe camera moves, motion and sound in prompt. The model sets frame rate and file format; there is no field for them";
+
 /** Look for fields Zod would discard. Free-form records accept arbitrary names. */
 export function unknownToolFields(
   schema: FieldSchema,
@@ -707,6 +712,20 @@ export function unknownToolFields(
         hints.push(
           `Omit ${key}. models returns all matching models in one call; narrow with query, modelType, contentLevel, or intelligence`,
         );
+      } else if (
+        key === "loop" &&
+        properties &&
+        Object.hasOwn(properties, "videoUrls")
+      ) {
+        hints.push(
+          "Omit loop. To repeat a clip, list its URL in videoUrls once per repetition",
+        );
+      } else if (
+        key === "format" &&
+        properties &&
+        Object.hasOwn(properties, "audioUrls")
+      ) {
+        hints.push("Omit format. The joined file is always an MP3");
       } else if (key === "result") {
         hints.push("Omit result. The tool returns its result after the call");
       } else if (
@@ -850,6 +869,15 @@ export function unknownToolFields(
               ? `Keep aspectRatio and remove ${key}`
               : "Use aspectRatio",
           );
+        } else if (
+          VIDEO_LOOK_FIELD.test(key) &&
+          Object.hasOwn(properties, "frameReferences")
+        ) {
+          // uncensored-lm invents a control for every trait of a clip (prod
+          // 2026-12-19 to 12-23 yD3TDtGR: fps, format, audioMode, camera).
+          if (!hints.includes(VIDEO_LOOK_HINT)) {
+            hints.push(VIDEO_LOOK_HINT);
+          }
         } else if (
           key === "durationSeconds" &&
           Object.hasOwn(properties, "duration")

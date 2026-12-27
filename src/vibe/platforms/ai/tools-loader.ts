@@ -144,6 +144,11 @@ import {
 } from "../../unified-ui/_shared/utils";
 import { Platform } from "../platforms";
 import {
+  chatMediaLister,
+  resolveChatMedia,
+  withChatFolder,
+} from "./chat-arguments";
+import {
   EXECUTE_TOOL_ENVELOPE_HINT,
   loggedToolName,
   matchEnumKeyValues,
@@ -446,11 +451,89 @@ export function createToolFromEndpoint(
     toolName === EXECUTE_TOOL_ALIAS && !context.routeModelArgs
       ? (context.offeredTargets ?? [])
       : [];
+  /** The local tool a call reaches, with its fields; null when relayed. */
+  const localCall = async (
+    args: Record<string, WidgetData>,
+  ): Promise<{
+    target: CreateApiEndpointAny;
+    input: WidgetData;
+    withInput: (input: WidgetData) => Record<string, WidgetData>;
+  } | null> => {
+    if (context.routeModelArgs) {
+      return null;
+    }
+    const normalized = normalizeArgs(args);
+    if (toolName !== EXECUTE_TOOL_ALIAS) {
+      return {
+        target: endpoint,
+        input: normalized,
+        withInput: (input) =>
+          input && typeof input === "object" && !Array.isArray(input)
+            ? Object.fromEntries(Object.entries(input))
+            : normalized,
+      };
+    }
+    const { toolName: targetName, instanceId, input } = normalized;
+    if (
+      typeof targetName !== "string" ||
+      instanceId ||
+      targetName.includes("__") ||
+      targetName === EXECUTE_TOOL_ALIAS
+    ) {
+      return null;
+    }
+    const target = await getAccessibleModelTarget(targetName, context.user);
+    return target
+      ? {
+          target,
+          input: input ?? {},
+          withInput: (next) => ({ ...normalized, input: next }),
+        }
+      : null;
+  };
+  /** Fill in what the turn and its chat leave only one reading for. */
+  const completeArgs = async (
+    args: Record<string, WidgetData>,
+  ): Promise<Record<string, WidgetData>> => {
+    const targeted =
+      offeredTargets.length > 0
+        ? resolveOfferedTarget(args, offeredTargets, context.user).args
+        : args;
+    const call = await localCall(targeted);
+    if (!call) {
+      return targeted;
+    }
+    const { input } = await completeTargetInput(
+      call.target,
+      call.input,
+      context,
+    );
+    return input === call.input ? targeted : call.withInput(input);
+  };
   const argumentSchema = rawToolArgumentSchema(
     schemaObj,
     zodSchemaWithTransforms,
     normalizeArgs,
   ).superRefine(async (raw, ctx) => {
+    const call = await localCall(raw);
+    const media = call
+      ? await resolveChatMedia(
+          getPreferredToolName(call.target),
+          call.input,
+          chatMediaLister(context),
+        )
+      : null;
+    for (const { field, message } of media?.issues ?? []) {
+      ctx.addIssue(
+        toolName === EXECUTE_TOOL_ALIAS
+          ? {
+              code: "custom",
+              path: ["input"],
+              message: `input.${field}: ${message}`,
+            }
+          : { code: "custom", path: [field], message },
+      );
+    }
     if (toolName !== EXECUTE_TOOL_ALIAS) {
       if (endpoint.aliases?.includes(IMAGE_GEN_ALIAS)) {
         for (const { field, message } of await imageModelIssues(
@@ -598,10 +681,7 @@ export function createToolFromEndpoint(
       !(input instanceof Date)
         ? toolsTakingFields(offeredTargets, input, context.user)
         : [];
-    if (
-      fitting.length > 0 &&
-      !fitting.includes(getPreferredName(targetName))
-    ) {
+    if (fitting.length > 0 && !fitting.includes(getPreferredName(targetName))) {
       ctx.addIssue({
         code: "custom",
         path: ["input"],
@@ -618,9 +698,7 @@ export function createToolFromEndpoint(
       // The returned value is what the loop stores and the model reads back,
       // so a call whose target was derived is recorded with its tool name.
       const result = await argumentSchema.safeParseAsync(
-        record.success && offeredTargets.length > 0
-          ? resolveOfferedTarget(record.data, offeredTargets, context.user).args
-          : value,
+        record.success ? await completeArgs(record.data) : value,
       );
       if (!result.success) {
         return { success: false, error: result.error };
@@ -638,10 +716,7 @@ export function createToolFromEndpoint(
     inputSchema,
     execute: async (sentParams, options) => {
       const validated = validatedCalls.delete(sentParams);
-      const params =
-        validated || offeredTargets.length === 0
-          ? sentParams
-          : resolveOfferedTarget(sentParams, offeredTargets, context.user).args;
+      const params = validated ? sentParams : await completeArgs(sentParams);
       if (!validated) {
         const checked = await argumentSchema.safeParseAsync(params);
         if (!checked.success) {
@@ -1262,6 +1337,56 @@ export async function modelTargetFieldEvidence(
     filterUserPermissionRoles(user.roles),
   );
   return toolFieldEvidence(toolInputToJsonSchema(schema), input);
+}
+
+/**
+ * Fill in what the turn and its chat leave only one reading for (the folder
+ * of a named chat, the chat's only image). `issues` name what stays open.
+ */
+async function completeTargetInput(
+  target: CreateApiEndpointAny,
+  input: WidgetData,
+  context: Parameters<typeof chatMediaLister>[0],
+): ReturnType<typeof resolveChatMedia> {
+  return resolveChatMedia(
+    getPreferredToolName(target),
+    await withChatFolder(
+      () =>
+        toolInputToJsonSchema(
+          generateInputSchema(
+            target,
+            filterUserPermissionRoles(context.user.roles),
+          ),
+        ).required ?? [],
+      input,
+    ),
+    chatMediaLister(context),
+  );
+}
+
+/** The same for a tool the model called by a name it was not offered. */
+export async function completeNamedTargetInput(
+  toolName: string,
+  input: Record<string, WidgetData>,
+  context: Parameters<typeof chatMediaLister>[0],
+): Promise<{ input: Record<string, WidgetData>; issues: string[] }> {
+  const target = await getAccessibleModelTarget(toolName, context.user);
+  if (!target) {
+    return { input, issues: [] };
+  }
+  const completed = await completeTargetInput(target, input, context);
+  return {
+    input:
+      completed.input !== null &&
+      typeof completed.input === "object" &&
+      !Array.isArray(completed.input) &&
+      !(completed.input instanceof Date)
+        ? completed.input
+        : input,
+    issues: completed.issues.map(
+      ({ field, message }) => `input.${field}: ${message}`,
+    ),
+  };
 }
 
 /** Validate the model's own target fields before confirmation, dispatch or caller defaults. */
@@ -1902,8 +2027,16 @@ export async function modelTargetIssues(
     // glm-5.3 sent { input: { toolName: "generate_image" } } 68 times (prod
     // EIiTXHAd): the target arrived, its fields did not. Say so in the shape
     // the model must send, before dispatch, instead of a route error.
-    const { inputShape, missingRequiredFields, suppliedFields } =
-      toolFieldEvidence(offeredSchema, modelInput);
+    const evidence = toolFieldEvidence(offeredSchema, modelInput);
+    const { inputShape, suppliedFields } = evidence;
+    // The contact route fills a signed-in sender's name in from the account
+    // (ContactRepository.getRequestDefaults), so the model need not send it.
+    const missingRequiredFields = evidence.missingRequiredFields.filter(
+      (field) =>
+        field !== "name" ||
+        user.isPublic ||
+        !endpoint.aliases?.includes(CONTACT_FORM_ALIAS),
+    );
     if (
       emptyModelInput(inputShape, missingRequiredFields, suppliedFields) &&
       issues.length === 0

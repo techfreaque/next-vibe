@@ -41,6 +41,7 @@
  * all) still produce the validation error the model learns from.
  */
 
+import { AUDIO_CONCAT_ALIAS } from "next-vibe/agent/audio-concat/constants";
 import { mediaUrlSchema } from "next-vibe/agent/chat/storage/storage-url";
 import { CHAT_THREADS_ALIAS } from "next-vibe/agent/chat/threads/constants";
 import { THREAD_RENAME_ALIAS } from "next-vibe/agent/chat/threads/rename/constants";
@@ -86,6 +87,7 @@ import { VideoGenModelId } from "next-vibe/agent/video-generation/models";
 import { WEB_SEARCH_ALIAS } from "next-vibe/agent/web-search/constants";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { type WidgetData, WidgetDataSchema } from "next-vibe/core/utils/json";
+import { AWAIT_TASK_ALIAS } from "next-vibe/execute-tool/await-task/constants";
 import {
   CallbackMode,
   CallbackModeDB,
@@ -96,6 +98,7 @@ import { z } from "zod";
 
 import { CONTACT_FORM_ALIAS } from "@/contact/constants";
 import { SUPPORT_TICKET_ALIAS } from "@/contact/tickets/constants";
+import { CREDITS_HISTORY_ALIAS } from "@/credits/history/constants";
 
 import type { ToolCall } from "../../../chat/db";
 import {
@@ -466,8 +469,31 @@ export function describeExecuteToolValidationStage(args: ArgsRecord): string {
   return "wrapper-target-and-input-valid";
 }
 
+/**
+ * A target field written both next to the envelope and inside `input` with the
+ * same value says one thing twice (glm-5.3, prod 2026-12-26 vBIlY5Pu: ai-run
+ * with skill in both places). Different values stay for validation.
+ */
+function withoutRepeatedInputFields(envelope: ArgsRecord): ArgsRecord {
+  const input = envelope["input"];
+  if (!isRecord(input)) {
+    return envelope;
+  }
+  let result = envelope;
+  for (const [key, value] of Object.entries(envelope)) {
+    if (
+      !ENVELOPE_KEYS.has(key) &&
+      Object.hasOwn(input, key) &&
+      JSON.stringify(input[key]) === JSON.stringify(value)
+    ) {
+      result = without(result, key);
+    }
+  }
+  return result;
+}
+
 export function normalizeExecuteToolArgs(args: ArgsRecord): ArgsRecord {
-  const out = repairExecuteToolEnvelope(args);
+  const out = withoutRepeatedInputFields(repairExecuteToolEnvelope(args));
   const target = out["toolName"];
   const input = out["input"];
   if (
@@ -1427,6 +1453,8 @@ const TOOL_FIELD_ALIASES: Readonly<
     toolNameArg: "toolName",
   },
 };
+/** Ten years: anything longer is no day count. */
+const MAX_HISTORY_DAYS = 3650;
 const ROOT_FOLDER_IDS = new Set<string>(Object.values(DefaultFolderId));
 
 const EMPTY_MEDIA_SENTINELS = new Set(["", "null", "none", "n/a", "undefined"]);
@@ -1619,6 +1647,67 @@ export function renameToolFieldAliases(
       ...without(result, "negativePrompt"),
       ...(avoid && { prompt: `${imagePrompt.trimEnd()}\nAvoid: ${avoid}` }),
     };
+  }
+  if (toolName === MODEL_LIST_ALIAS) {
+    // The list is always complete, so a count or an order asks for nothing it
+    // leaves out (deepseek-1214, prod 2026-12-25 93s-qzbQ).
+    for (const field of ["limit", "sort", "sortBy"]) {
+      const value = result[field];
+      if (typeof value === "number" || typeof value === "string") {
+        result = without(result, field);
+      }
+    }
+  }
+  if (toolName === CREDITS_HISTORY_ALIAS) {
+    // deepseek-1214 sent { days: 30, limit: 200 } (prod 2026-12-24 SMA0HcrL).
+    const { days, limit } = result;
+    if (typeof limit === "number" && result["paginationInfo"] === undefined) {
+      result = { ...without(result, "limit"), paginationInfo: { limit } };
+    }
+    if (
+      typeof days === "number" &&
+      Number.isInteger(days) &&
+      days > 0 &&
+      days <= MAX_HISTORY_DAYS &&
+      result["from"] === undefined &&
+      result["to"] === undefined
+    ) {
+      const from = new Date(Date.now() - days * 86_400_000);
+      result = {
+        ...without(result, "days"),
+        from: from.toISOString().slice(0, 10),
+      };
+    }
+  }
+  if (
+    toolName === AWAIT_TASK_ALIAS &&
+    typeof result["timeoutMs"] === "number"
+  ) {
+    // The wait ends with the task; there is no shorter one to choose
+    // (deepseek-1214, prod 2026-12-25 1n2oVG4h).
+    result = without(result, "timeoutMs");
+  }
+  const audioFormat = result["format"];
+  if (
+    toolName === AUDIO_CONCAT_ALIAS &&
+    typeof audioFormat === "string" &&
+    /^\.?mp3$/i.test(audioFormat.trim())
+  ) {
+    // The joined file is always an MP3 (glm-5.3, prod 2026-12-23 6hvJTlJ_).
+    result = without(result, "format");
+  }
+  const codeCall = result["arguments"];
+  if (
+    isRunCodeTarget(toolName) &&
+    Object.keys(result).length === 1 &&
+    isRecord(codeCall) &&
+    isRecord(codeCall["input"]) &&
+    typeof codeCall["input"]["code"] === "string" &&
+    Object.keys(codeCall).every((key) => key === "id" || key === "input")
+  ) {
+    // A whole tool call as its own arguments: { arguments: { id, input } }
+    // (glm-5.3, prod 2026-12-23 7EKdNcoh).
+    result = codeCall["input"];
   }
   const customVoiceId = result["customVoiceId"];
   if (
