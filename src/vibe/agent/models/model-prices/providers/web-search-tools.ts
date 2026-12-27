@@ -5,10 +5,10 @@
  * request. The repository feeds the result into the same diff/update path as
  * model prices (tool-prices.ts), with the same suspect guard.
  *
- * Page formats (2026-11):
+ * Page formats:
  *   Brave:  "$ 5.00 per 1,000 requests" (first plan = Search)
  *   Mojeek: "Business £3 per 1,000 requests" (GBP, converted at GBP_TO_USD)
- *   Yep:    "Balanced $0.004 per completed request"
+ *   Yep:    "Pay as you go ... $1 / 1,000 searches"
  *   Kagi:   "1.5¢ per query ($15 USD per 1000 queries) when web_search is enabled"
  */
 
@@ -27,7 +27,7 @@ export const BRAVE_PRICING_URL =
   "https://api-dashboard.search.brave.com/documentation/pricing";
 export const MOJEEK_PRICING_URL =
   "https://www.mojeek.com/services/search/web-search-api/";
-export const YEP_PRICING_URL = "https://platform.yep.com/pricing";
+export const YEP_PRICING_URL = "https://platform.yep.com/pricing/";
 export const KAGI_PRICING_URL = "https://help.kagi.com/kagi/api/fastgpt.html";
 
 function pageText(html: string): string {
@@ -66,8 +66,16 @@ export function parseMojeekPrice(html: string): number | undefined {
 }
 
 export function parseYepPrice(html: string): number | undefined {
+  const text = pageText(html);
+  const per1000 = firstNumber(
+    text,
+    /Pay as you go(?:\s+For agent builders and developers)?\s*\$\s*([\d.,]+)\s*(?:\/|per)\s*1,000\s*searches/i,
+  );
+  if (per1000 !== undefined) {
+    return per1000 / 1000;
+  }
   return firstNumber(
-    pageText(html),
+    text,
     /Balanced\s*\$\s*([\d.]+)\s*per\s*completed\s*request/i,
   );
 }

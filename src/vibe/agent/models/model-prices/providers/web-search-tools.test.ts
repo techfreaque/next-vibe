@@ -40,6 +40,13 @@ describe("web search tool price parsers (saved pricing pages)", () => {
   it("parses Yep Balanced per completed request", () => {
     expect(parseYepPrice(fixture("yep-pricing.html"))).toBeCloseTo(0.004);
   });
+  it("uses the Yep pay-as-you-go rate rather than a competitor comparison", () => {
+    const html = `<h2>Pay as you go</h2><p>For agent builders and developers</p>
+      <p>$1 / 1,000 searches after your $15 free credit</p>
+      <p>Other web search APIs list $4 per 1,000 searches.</p>`;
+    expect(parseYepPrice(html)).toBeCloseTo(0.001);
+    expect(parseYepPrice("<p>Other APIs list $4 per 1,000 searches.</p>")).toBeUndefined();
+  });
   it("parses Kagi FastGPT per query with web search", () => {
     expect(parseKagiPrice(fixture("kagi-fastgpt.html"))).toBeCloseTo(0.015);
   });
