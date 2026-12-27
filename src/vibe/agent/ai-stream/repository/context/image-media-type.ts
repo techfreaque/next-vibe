@@ -8,12 +8,15 @@
  * follow-up turn after a JPEG generation failed with a 400 (prod 2026-11-14).
  */
 
-/** Recognized type from the leading bytes, or null. */
-export function sniffImageMediaType(base64: string): string | null {
+/** Recognized type from the leading bytes (raw or base64), or null. */
+export function sniffImageMediaType(data: string | Uint8Array): string | null {
   let head: string;
   try {
     // 16 base64 chars = the first 12 bytes, enough for every signature below
-    head = atob(base64.slice(0, 16));
+    head =
+      typeof data === "string"
+        ? atob(data.slice(0, 16))
+        : String.fromCharCode(...data.subarray(0, 12));
   } catch {
     return null;
   }
@@ -38,10 +41,10 @@ export function sniffImageMediaType(base64: string): string | null {
  * sniffer does not know.
  */
 export function resolveImageMediaType(
-  base64: string,
+  data: string | Uint8Array,
   declared: string | null | undefined,
 ): string {
-  return sniffImageMediaType(base64) ?? declared ?? "image/png";
+  return sniffImageMediaType(data) ?? declared ?? "image/png";
 }
 
 /** Storage or an HTTP server may label a PDF as generic binary data. */

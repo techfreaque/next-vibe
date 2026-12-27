@@ -45,6 +45,7 @@ import { SpeechToTextRepository } from "../../../speech-to-text/repository";
 import type { AiStreamPostRequestOutput } from "../../stream/definition";
 import type { AiStreamT } from "../../stream/i18n";
 import { incognitoAttachmentId } from "../context/bridged-attachment";
+import { attachInlineMedia } from "../context/inline-media";
 import { FileAttachmentHandler } from "../handlers/attachments";
 import {
   type AttachmentUploadOutcome,
@@ -376,8 +377,8 @@ async function readStoredUserRow(params: {
       if (attachment.size > MAX_UPLOAD_BYTES) {
         return inline;
       }
-      const data = await storage.readFileAsBase64(attachment.id, threadId);
-      if (!data) {
+      const file = await storage.readFileBytes(attachment.id, threadId);
+      if (!file?.bytes.byteLength) {
         logger.error(
           "[File Processing] Stored attachment of a queued send unreadable",
           {
@@ -389,7 +390,7 @@ async function readStoredUserRow(params: {
         );
         return inline;
       }
-      return { ...inline, data };
+      return attachInlineMedia(inline, file.bytes);
     }),
   );
   return { content: row.content, attachments };
@@ -575,14 +576,13 @@ export async function createUserMessageWithAttachments(params: {
       isIncognito,
     });
 
-    // Convert to base64 immediately for AI (both modes)
     attachmentMetadata = await Promise.all(
       normalizedAttachments.map(async (file, index) => {
         const audioMode = file.type.startsWith("audio/")
           ? params.attachmentAudioModes?.[index]
           : undefined;
-        const buffer = Buffer.from(await file.arrayBuffer());
-        return {
+        // In memory for this turn only, never persisted.
+        const inline: InlineAttachment = {
           // The id the file is stored under. The turn needs it before the
           // upload ends: a bridge description is cached under it, and a
           // description without it was made and billed again on the next turn
@@ -596,8 +596,8 @@ export async function createUserMessageWithAttachments(params: {
           mimeType: file.type,
           size: file.size,
           ...(audioMode && { audioMode }),
-          data: buffer.toString("base64"), // For immediate AI use, never persisted
         };
+        return attachInlineMedia(inline, Buffer.from(await file.arrayBuffer()));
       }),
     );
 
@@ -632,8 +632,8 @@ export async function createUserMessageWithAttachments(params: {
         if (attachment.size > MAX_UPLOAD_BYTES) {
           return attachment;
         }
-        const data = await storage.readFileAsBase64(attachment.id, threadId);
-        if (!data) {
+        const file = await storage.readFileBytes(attachment.id, threadId);
+        if (!file?.bytes.byteLength) {
           logger.error(
             "[File Processing] Pre-uploaded stored attachment unreadable",
             {
@@ -645,7 +645,10 @@ export async function createUserMessageWithAttachments(params: {
           );
           return attachment;
         }
-        return { ...attachment, data };
+        return attachInlineMedia<InlineAttachment>(
+          { ...attachment },
+          file.bytes,
+        );
       }),
     );
     attachmentMetadata = [...attachmentMetadata, ...preStoredInline];

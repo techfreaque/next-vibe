@@ -36,7 +36,7 @@ import {
   parseStorageFileRef,
 } from "../../../chat/storage/storage-url";
 import {
-  fetchStorageFileAsBase64,
+  fetchStorageFileBytes,
   parseStorageUrl,
 } from "../../../chat/storage/url-utils";
 import { withAttachmentRemovalText } from "../../../chat/threads/[threadId]/messages/attachment-moderation";
@@ -89,6 +89,7 @@ import {
 } from "./bridged-attachment";
 import { extractDocumentTextCached } from "./document-text-cache";
 import { resolveImageMediaType } from "./image-media-type";
+import { InlineMedia, inlineMediaOf } from "./inline-media";
 import { leftOutPictureText, namesStoredPicture } from "./media-limits";
 import { isNativeToolCall, nativeToolCallText } from "./native-tool-text";
 import { collapseRepeatedUserText } from "./repeated-user-text";
@@ -150,26 +151,21 @@ function isBinaryMedia(mimeType: string): boolean {
   );
 }
 
-async function compactInlineImageBase64(
-  base64Data: string,
+async function compactInlineImage(
+  media: InlineMedia,
   declaredMimeType: string | undefined,
   logger: EndpointLogger,
-): Promise<{ base64Data: string; mediaType: string }> {
-  const mediaType = resolveImageMediaType(base64Data, declaredMimeType);
-  // Base64 is ~4/3 of raw size; anything shorter than the 1 MiB threshold in
-  // base64 chars is guaranteed below 1 MiB raw and skips Buffer allocation.
-  if (base64Data.length < VISION_IMAGE_COMPACT_THRESHOLD_BYTES) {
-    return { base64Data, mediaType };
+): Promise<{ media: InlineMedia; mediaType: string }> {
+  const mediaType = resolveImageMediaType(media.head, declaredMimeType);
+  // Below the threshold nothing is decoded.
+  if (media.byteLength <= VISION_IMAGE_COMPACT_THRESHOLD_BYTES) {
+    return { media, mediaType };
   }
-  const compacted = await compactImageForVision(
-    Buffer.from(base64Data, "base64"),
-    mediaType,
-    logger,
-  );
+  const compacted = await compactImageForVision(media.bytes, mediaType, logger);
   return {
-    base64Data: compacted.compacted
-      ? compacted.bytes.toString("base64")
-      : base64Data,
+    media: compacted.compacted
+      ? InlineMedia.fromBytes(compacted.bytes)
+      : media,
     mediaType: compacted.mimeType,
   };
 }
@@ -502,6 +498,7 @@ export async function toAiSdkMessage(
 
         // Add attachments
         for (const [index, attachment] of attachments.entries()) {
+          const ownMedia = inlineMediaOf(attachment);
           const isImage = attachment.mimeType.startsWith("image/");
           const mediaNames = mediaPreparation.mediaNames;
           let authorizedMediaUrl: string | undefined;
@@ -519,7 +516,7 @@ export async function toAiSdkMessage(
               contentParts.push({
                 type: "text",
                 text:
-                  attachment.data &&
+                  ownMedia &&
                   mediaNames.uploadHasNoStoredFile(attachment.url)
                     ? "[Attachment upload failed.]"
                     : "[Attachment unavailable.]",
@@ -542,8 +539,8 @@ export async function toAiSdkMessage(
             const ref = parseStorageFileRef(attachment.url);
             if (ref && ref.threadId === message.threadId) {
               const size =
-                attachment.data && !needsBridge(attachment)
-                  ? await probeImage(Buffer.from(attachment.data, "base64"))
+                ownMedia && !needsBridge(attachment)
+                  ? await probeImage(ownMedia.bytes)
                   : null;
               contentParts.push({
                 type: "text",
@@ -568,7 +565,7 @@ export async function toAiSdkMessage(
           // tools (concat_video, trim, frames, describe).
           if (
             mediaKind &&
-            !attachment.data &&
+            !ownMedia &&
             attachment.size > MAX_UPLOAD_BYTES
           ) {
             const megabytes = (attachment.size / (1024 * 1024)).toFixed(1);
@@ -660,24 +657,28 @@ export async function toAiSdkMessage(
             continue;
           }
 
-          // Get base64 data - either from attachment.data or from URL
-          let base64Data: string | null = null;
+          // The file, from the attachment itself or from its URL
+          let media: InlineMedia | null = null;
           let validatedPublicImageUrl: URL | null = null;
 
-          if ("data" in attachment && attachment.data) {
-            // First message: has base64 data directly
-            base64Data = attachment.data;
+          if (ownMedia) {
+            // This turn's upload, or a document read with the history
+            media = ownMedia;
           } else if (authorizedMediaUrl?.startsWith("data:")) {
-            base64Data = authorizedMediaUrl.split(",", 2)[1] ?? null;
+            const encoded = authorizedMediaUrl.slice(
+              authorizedMediaUrl.indexOf(",") + 1,
+            );
+            media = encoded ? InlineMedia.fromBase64(encoded) : null;
           } else if (attachment.url && parseStorageUrl(attachment.url)) {
             // Message from history, our own storage: read it directly. The URL
             // is a portable host-free path (or a legacy absolute one minted on
             // another host) — never HTTP-fetch our own auth-gated file route.
-            base64Data = await fetchStorageFileAsBase64(
+            const bytes = await fetchStorageFileBytes(
               authorizedMediaUrl ?? attachment.url,
             );
+            media = bytes && InlineMedia.fromBytes(bytes);
           } else if (attachment.url) {
-            // Message from history: fetch from URL and convert to base64.
+            // Message from history: fetch from its URL.
             // Incognito history is client-supplied, so the URL is untrusted:
             // fetchPublicUrl refuses non-http(s) schemes (Bun's fetch reads
             // file:// paths), private/loopback hosts and redirects to them.
@@ -695,7 +696,10 @@ export async function toAiSdkMessage(
                 );
               } else if (response.ok) {
                 const buffer = await response.arrayBuffer();
-                base64Data = Buffer.from(buffer).toString("base64");
+                media =
+                  buffer.byteLength > 0
+                    ? InlineMedia.fromBytes(Buffer.from(buffer))
+                    : null;
                 const resolvedUrl = response.url || attachment.url;
                 if (
                   !bridgeLabels &&
@@ -719,12 +723,10 @@ export async function toAiSdkMessage(
             }
           }
 
-          if (base64Data) {
+          if (media) {
             if (isImage) {
               if (mediaLabelPart) {
-                const size = await probeImage(
-                  Buffer.from(base64Data, "base64"),
-                );
+                const size = await probeImage(media.bytes);
                 if (size) {
                   mediaLabelPart.text += ` ${size.width}x${size.height} px.`;
                 }
@@ -738,30 +740,27 @@ export async function toAiSdkMessage(
                   type: "file",
                   data: validatedPublicImageUrl,
                   mediaType: resolveImageMediaType(
-                    base64Data,
+                    media.head,
                     attachment.mimeType,
                   ),
                   ...partOptions,
                 });
               } else {
                 const startedAt = performance.now();
-                const inlineImage = await compactInlineImageBase64(
-                  base64Data,
+                const inlineImage = await compactInlineImage(
+                  media,
                   attachment.mimeType,
                   logger,
                 );
                 contentParts.push({
                   type: "image",
-                  image: `data:${inlineImage.mediaType};base64,${inlineImage.base64Data}`,
+                  image: `data:${inlineImage.mediaType};base64,${inlineImage.media.base64}`,
                   ...partOptions,
                 });
                 mediaPreparation.onPrepared?.({
                   kind: "image",
-                  inputBytes: Buffer.byteLength(base64Data, "base64"),
-                  outputBytes: Buffer.byteLength(
-                    inlineImage.base64Data,
-                    "base64",
-                  ),
+                  inputBytes: media.byteLength,
+                  outputBytes: inlineImage.media.byteLength,
                   encodeMs: Math.round(performance.now() - startedAt),
                   encoderWaitMs: 0,
                 });
@@ -777,7 +776,7 @@ export async function toAiSdkMessage(
                   text: decoded,
                   encoding,
                   removedControlChars,
-                } = decodeAttachmentText(Buffer.from(base64Data, "base64"));
+                } = decodeAttachmentText(media.bytes);
                 if (encoding !== "utf-8" || removedControlChars > 0) {
                   logger.info("[MessageConverter] Normalized attachment text", {
                     attachmentId: attachment.id,
@@ -816,23 +815,26 @@ export async function toAiSdkMessage(
               // containers to H.264 MP4 before sending to video-capable models.
               // A file the model gets as a description stays as uploaded: the
               // bridge prepares it for the model that watches it.
-              const original = base64Data;
-              const part = {
-                type: "file" as const,
-                data: original,
-                mediaType: attachment.mimeType,
-                ...partOptions,
-              };
-              contentParts.push(part);
+              const original = media;
+              // The limit counts base64 characters, four for three bytes.
               const prepareVideo =
                 !bridgeLabels &&
                 mediaKind === "video" &&
                 (!isNativeWebVideoMime(attachment.mimeType) ||
-                  original.length >= DESCRIBE_VIDEO_PROBE_THRESHOLD_BYTES);
+                  Math.ceil(original.byteLength / 3) * 4 >=
+                    DESCRIBE_VIDEO_PROBE_THRESHOLD_BYTES);
+              const part = {
+                type: "file" as const,
+                // Set by the encode below when there is one.
+                data: prepareVideo ? "" : original.base64,
+                mediaType: attachment.mimeType,
+                ...partOptions,
+              };
+              contentParts.push(part);
               const measureAudio = mediaLabel !== null && mediaKind === "audio";
               if (prepareVideo || measureAudio) {
                 encodes.push(async (): Promise<void> => {
-                  const bytes = Buffer.from(original, "base64");
+                  const { bytes } = original;
                   let duration: number | null | undefined;
                   if (prepareVideo) {
                     const compacted = await compactVideoForVision(
@@ -842,8 +844,10 @@ export async function toAiSdkMessage(
                       mediaPreparation.signal,
                     );
                     duration = compacted.durationSeconds;
+                    part.data = compacted.compacted
+                      ? compacted.bytes.toString("base64")
+                      : original.base64;
                     if (compacted.compacted) {
-                      part.data = compacted.bytes.toString("base64");
                       part.mediaType = compacted.mimeType;
                     }
                     mediaPreparation.onPrepared?.({
@@ -895,7 +899,7 @@ export async function toAiSdkMessage(
             } else if (isDocumentMimeType(attachment.mimeType)) {
               // Documents (PDF, DOCX, XLSX): Extract text content
               try {
-                const docBuffer = Buffer.from(base64Data, "base64");
+                const docBuffer = media.bytes;
                 const extracted = await extractDocumentTextCached(
                   docBuffer,
                   attachment.mimeType,
@@ -1055,24 +1059,24 @@ export async function toAiSdkMessage(
             text: `[Generated ${generatedMedia.type}: ${file.name}]${size} Pass this to ${generatedMedia.type} tools as is.`,
           });
         }
-        const base64Data =
+        const bytes =
           generatedMedia.type === "image" &&
           (!names || file || !parseStorageFileRef(generatedMedia.url))
-            ? await fetchStorageFileAsBase64(
+            ? await fetchStorageFileBytes(
                 file?.path ?? generatedMedia.url,
                 undefined,
                 fetchImpl,
               )
             : null;
-        if (base64Data) {
-          const inlineImage = await compactInlineImageBase64(
-            base64Data,
+        if (bytes) {
+          const inlineImage = await compactInlineImage(
+            InlineMedia.fromBytes(bytes),
             generatedMedia.mimeType,
             logger,
           );
           assistantParts.push({
             type: "file",
-            data: inlineImage.base64Data,
+            data: inlineImage.media.base64,
             mediaType: inlineImage.mediaType,
           });
           // The pixels alone give the model no link: asked to crop or edit

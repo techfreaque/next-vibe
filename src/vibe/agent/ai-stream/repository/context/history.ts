@@ -30,6 +30,7 @@ import {
 import { fetchAncestorBranch } from "../core/tree-walk";
 import { stripAttachmentsFromMessages } from "./attachments";
 import { type MediaPreparation, toAiSdkMessages } from "./convert";
+import { attachInlineMedia } from "./inline-media";
 import {
   failedAttemptNote,
   fetchFailedAttemptCalls,
@@ -88,8 +89,8 @@ export async function fetchBranchMessages(params: {
 /** Stored attachments read at once while the history loads. */
 const ATTACHMENT_READ_CONCURRENCY = 6;
 
-// ─── Stage: hydrate (attachment base64) ───
-// Server-mode attachment hydration (storage.readFileAsBase64 → attachment.data)
+// ─── Stage: hydrate (attachment files) ───
+// Server-mode attachment hydration (storage.readFileBytes → attachInlineMedia)
 // happens inline in buildMessageContext: it MUTATES the history ChatMessage
 // attachment objects in place - callers rely on that identity, so it is not
 // extracted here. Per-part attachment fetching during conversion lives in the
@@ -335,12 +336,9 @@ export async function buildMessageContext(
       pending,
       ATTACHMENT_READ_CONCURRENCY,
       async (attachment): Promise<void> => {
-        const base64Data = await storage.readFileAsBase64(
-          attachment.id,
-          threadId,
-        );
-        if (base64Data) {
-          attachment.data = base64Data;
+        const file = await storage.readFileBytes(attachment.id, threadId);
+        if (file?.bytes.byteLength) {
+          attachInlineMedia(attachment, file.bytes);
         }
       },
     );

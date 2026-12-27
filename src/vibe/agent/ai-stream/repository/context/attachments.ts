@@ -8,6 +8,7 @@ import "server-only";
 import type { ChatMessage } from "../../../chat/db";
 import { VISION_IMAGE_COMPACT_THRESHOLD_BYTES } from "../../../shared/compact-vision-image";
 import type { ChatModelOption } from "../../models";
+import { inlineMediaOf } from "./inline-media";
 import { mediaLimitsOf, picturesToLeaveOut } from "./media-limits";
 
 /** Our converter shrinks a still picture above this before it is sent. */
@@ -22,9 +23,8 @@ function pictureChars(attachment: {
   size: number;
   data?: string;
 }): number {
-  const bytes = attachment.data
-    ? (attachment.data.length / 4) * 3
-    : Math.max(0, attachment.size);
+  const bytes =
+    inlineMediaOf(attachment)?.byteLength ?? Math.max(0, attachment.size);
   const sent = /^image\/(?:gif|svg)/i.test(attachment.mimeType)
     ? bytes
     : Math.min(bytes, LARGEST_SENT_PICTURE_BYTES);

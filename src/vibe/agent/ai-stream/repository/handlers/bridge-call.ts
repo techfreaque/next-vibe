@@ -32,7 +32,7 @@ import { scopedTranslation as publicCapTranslation } from "@/credits/public-cap/
 import type { CreditHoldGrant } from "@/credits/repository";
 
 import type { ToolExecutionContext } from "../../../../core/execution-context";
-import { fetchStorageFileAsBase64 } from "../../../chat/storage/url-utils";
+import { fetchStorageFileBytes } from "../../../chat/storage/url-utils";
 import {
   compactVideoForVision,
   isVideoTooShortForModel,
@@ -1884,14 +1884,7 @@ async function mediaAttachmentBytes(
   if (!href) {
     return null;
   }
-  const base64 = await fetchStorageFileAsBase64(
-    href,
-    undefined,
-    undefined,
-    undefined,
-    signal,
-  );
-  return base64 ? Buffer.from(base64, "base64") : null;
+  return fetchStorageFileBytes(href, undefined, undefined, undefined, signal);
 }
 
 /**
@@ -2637,7 +2630,7 @@ export class BridgeCall {
     // 1. It avoids the authentication requirement on the file-serving endpoint
     // 2. It works for localhost URLs in dev (no external access needed)
     // 3. It works for S3/CDN URLs in production
-    const base64Data = await fetchStorageFileAsBase64(
+    const bytes = await fetchStorageFileBytes(
       mediaUrl,
       undefined,
       undefined,
@@ -2647,7 +2640,7 @@ export class BridgeCall {
     if (abortSignal.aborted) {
       return null;
     }
-    if (!base64Data) {
+    if (!bytes) {
       logger.warn("[GapFill] Failed to resolve media for vision bridge", {
         mediaUrl: mediaUrl.slice(0, 80),
       });
@@ -2655,7 +2648,7 @@ export class BridgeCall {
     }
 
     // Build content parts per modality - separate paths for correct typing
-    let mediaData: FilePart["data"] = base64Data;
+    let mediaData: FilePart["data"] | undefined;
     let mediaType =
       modality === "image"
         ? "image/png"
@@ -2664,11 +2657,7 @@ export class BridgeCall {
           : "audio/mpeg";
     let probedDurationSeconds: number | undefined;
     if (modality === "image") {
-      const prepared = await prepareBridgeImage(
-        Buffer.from(base64Data, "base64"),
-        mediaType,
-        logger,
-      );
+      const prepared = await prepareBridgeImage(bytes, mediaType, logger);
       if (!prepared) {
         return bridgeFail(UNREADABLE_BRIDGE_IMAGE);
       }
@@ -2676,7 +2665,7 @@ export class BridgeCall {
       mediaType = prepared.mimeType;
     } else if (modality === "video") {
       const compacted = await compactVideoForVision(
-        Buffer.from(base64Data, "base64"),
+        bytes,
         mediaType,
         logger,
         abortSignal,
@@ -2693,6 +2682,7 @@ export class BridgeCall {
         mediaType = compacted.mimeType;
       }
     }
+    mediaData ??= bytes.toString("base64");
     const contentParts: FilePart = {
       type: "file",
       data: mediaData,

@@ -165,8 +165,15 @@ export type StorageFileReadFailure =
         | "storage-read";
     };
 
+/** {@link fetchStorageFileBytes} for a consumer that passes base64 on. */
+export async function fetchStorageFileAsBase64(
+  ...args: Parameters<typeof fetchStorageFileBytes>
+): Promise<string | null> {
+  return (await fetchStorageFileBytes(...args))?.toString("base64") ?? null;
+}
+
 /**
- * Resolve a storage URL to base64 data using the storage adapter directly.
+ * Resolve a storage URL to its bytes using the storage adapter directly.
  *
  * When `user` is provided, ownership is verified: the file's `uploadedBy` must
  * match `user.id`, or the user must be an ADMIN. Returns null if the file is not
@@ -174,7 +181,7 @@ export type StorageFileReadFailure =
  *
  * For external URLs (non-storage), pass no user and use a plain fetch instead.
  */
-export async function fetchStorageFileAsBase64(
+export async function fetchStorageFileBytes(
   url: string,
   user?: JwtPayloadType,
   /** Fixture-aware fetch when called inside a stream; defaults to live fetch. */
@@ -182,7 +189,7 @@ export async function fetchStorageFileAsBase64(
   fetchImpl: typeof globalThis.fetch = fetch,
   onFailure?: (failure: StorageFileReadFailure) => void,
   signal?: AbortSignal,
-): Promise<string | null> {
+): Promise<Buffer | null> {
   if (signal?.aborted) {
     return null;
   }
@@ -206,8 +213,9 @@ export async function fetchStorageFileAsBase64(
       const buffer = await response.arrayBuffer();
       if (buffer.byteLength === 0) {
         onFailure?.({ kind: "empty-content" });
+        return null;
       }
-      return Buffer.from(buffer).toString("base64");
+      return Buffer.from(buffer);
     } catch {
       onFailure?.({ kind: stage });
       return null;
@@ -229,11 +237,12 @@ export async function fetchStorageFileAsBase64(
   }
 
   try {
-    const data = await storage.readFileAsBase64(parsed.fileId, parsed.threadId);
-    if (!data) {
+    const file = await storage.readFileBytes(parsed.fileId, parsed.threadId);
+    if (!file?.bytes.byteLength) {
       onFailure?.({ kind: "empty-content" });
+      return null;
     }
-    return data;
+    return file.bytes;
   } catch {
     onFailure?.({ kind: "storage-read" });
     return null;

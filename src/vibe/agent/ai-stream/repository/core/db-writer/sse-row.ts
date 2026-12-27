@@ -55,8 +55,9 @@ function projectSseMetadata(metadata: MessageMetadata): MessageMetadata {
   if (!attachments || attachments.length === 0) {
     return metadata;
   }
-  const hasInlineBytes = attachments.some(
-    (attachment) => attachment.data !== undefined,
+  // Not read: `data` can be a getter that encodes the whole file.
+  const hasInlineBytes = attachments.some((attachment) =>
+    Object.hasOwn(attachment, "data"),
   );
   if (!hasInlineBytes) {
     return metadata;
