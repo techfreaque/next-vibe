@@ -222,14 +222,48 @@ interface NormalizedEntry {
   scripts: readonly string[];
 }
 
-function normalizeEntry(entry: CardholderNameEvidence): NormalizedEntry | null {
-  const rawName = entry.rawName?.slice(0, 256);
-  const original = normalizeCardholderNameTokens(rawName);
-  const rawTokens = romanizedNameTokens(rawName);
+interface ReadableName {
+  rawTokens: string[];
+  scripts?: string[];
+  tokens?: ReturnType<typeof splitCardholderTokenKeys>;
+}
+
+function readName(
+  name: string | undefined,
+  cache?: Map<string, ReadableName>,
+): ReadableName {
+  const cached = name === undefined ? undefined : cache?.get(name);
+  if (cached) {
+    return cached;
+  }
+  const original = normalizeCardholderNameTokens(name);
+  const rawTokens = romanizedNameTokens(name);
+  const readable: ReadableName = {
+    rawTokens,
+    scripts: original.length ? cardholderNameScripts(original) : undefined,
+    tokens:
+      rawTokens.length > 0
+        ? splitCardholderTokenKeys(cardholderTokenKeys(name))
+        : undefined,
+  };
+  if (name !== undefined) {
+    cache?.set(name, readable);
+  }
+  return readable;
+}
+
+function normalizeEntry(
+  entry: CardholderNameEvidence,
+  cache?: Map<string, ReadableName>,
+): NormalizedEntry | null {
+  const {
+    rawTokens,
+    scripts: readableScripts,
+    tokens,
+  } = readName(entry.rawName?.slice(0, 256), cache);
   // A readable name is keyed again: the stored keys may predate the parts.
-  const { tokenKeys, scripts, parts } = splitCardholderTokenKeys(
-    rawTokens.length > 0 ? cardholderTokenKeys(rawName) : (entry.tokens ?? []),
-  );
+  const { tokenKeys, scripts, parts } =
+    tokens ?? splitCardholderTokenKeys(entry.tokens ?? []);
   const key = entry.key?.trim() ? entry.key : null;
   if (rawTokens.length === 0 && tokenKeys.length === 0 && key === null) {
     return null;
@@ -239,7 +273,7 @@ function normalizeEntry(entry: CardholderNameEvidence): NormalizedEntry | null {
     tokenKeys,
     parts,
     key,
-    scripts: original.length ? cardholderNameScripts(original) : scripts,
+    scripts: readableScripts ?? scripts,
   };
 }
 
@@ -334,9 +368,12 @@ export function hasMultipleUnrelatedCardholderNames(
 export function countDistinctCardholders(
   entries: Iterable<CardholderNameEvidence>,
 ): number {
+  // Process repeated names once within this comparison. Each row still keeps
+  // its own identity key and position in the clustering input.
+  const names = new Map<string, ReadableName>();
   const normalized = [...entries]
     .flatMap((entry) => {
-      const item = normalizeEntry(entry);
+      const item = normalizeEntry(entry, names);
       return item ? [item] : [];
     })
     .toSorted(

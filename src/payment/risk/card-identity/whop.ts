@@ -68,8 +68,14 @@ function whopCardNumber(
   if (!parsed.success) {
     return undefined;
   }
-  const { issuer_identification_number: bin, last4 } = parsed.data;
-  const brand = normalizedWhopBrand(parsed.data.brand);
+  return normalizeWhopCardNumber(parsed.data);
+}
+
+function normalizeWhopCardNumber(
+  card: z.output<typeof whopFingerprintCardSchema>,
+): WhopCardNumber | undefined {
+  const { issuer_identification_number: bin, last4 } = card;
+  const brand = normalizedWhopBrand(card.brand);
   if (
     !brand ||
     !bin ||
@@ -83,8 +89,8 @@ function whopCardNumber(
     brand,
     bin,
     last4,
-    month: parsed.data.exp_month,
-    year: parsed.data.exp_year,
+    month: card.exp_month,
+    year: card.exp_year,
   };
 }
 
@@ -126,7 +132,18 @@ export function whopCardFingerprint(
 export function whopCardNumberKey(
   card: z.input<typeof whopFingerprintCardSchema> | null | undefined,
 ): string | undefined {
-  const number = whopCardNumber(card);
+  return whopCardNumberKeyFromNumber(whopCardNumber(card));
+}
+
+export function whopCardNumberKeyFromValidated(
+  card: z.output<typeof whopFingerprintCardSchema>,
+): string | undefined {
+  return whopCardNumberKeyFromNumber(normalizeWhopCardNumber(card));
+}
+
+function whopCardNumberKeyFromNumber(
+  number: WhopCardNumber | undefined,
+): string | undefined {
   return number
     ? cardIdentityKey(
         "whop-card-number",

@@ -2,7 +2,6 @@ import "server-only";
 
 import { and, eq, inArray, type SQL, sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
-import { z } from "zod";
 
 import { paymentTransactions, paymentWebhooks } from "../../db";
 import { PaymentProvider } from "../../enum";
@@ -21,15 +20,10 @@ import {
   whopPaymentData,
 } from "../provider-evidence";
 import { type CardholderNameEvidence, countDistinctCardholders } from "./names";
-import { whopCardNumberKey, whopFingerprintCardSchema } from "./whop";
-
-const signedRowSchema = z.object({
-  card: whopFingerprintCardSchema,
-  name: z.string().nullish(),
-  created: z.string().nullish(),
-  attempted: z.string().nullish(),
-  paid: z.string().nullish(),
-});
+import {
+  whopCardNumberKeyFromValidated,
+  whopFingerprintCardSchema,
+} from "./whop";
 
 function sameCard(
   attempt: SQL,
@@ -65,10 +59,12 @@ export async function loadWhopCardholderNameCount(
     db
       .select({
         card: sql`${whopCard}`,
-        name: sql`${whopBillingAddress}->>'name'`,
-        created: sql`${whopPaymentData}->>'created_at'`,
-        attempted: sql`${whopPaymentData}->>'last_payment_attempt_at'`,
-        paid: sql`${whopPaymentData}->>'paid_at'`,
+        name: sql<string | null>`${whopBillingAddress}->>'name'`,
+        created: sql<string | null>`${whopPaymentData}->>'created_at'`,
+        attempted: sql<
+          string | null
+        >`${whopPaymentData}->>'last_payment_attempt_at'`,
+        paid: sql<string | null>`${whopPaymentData}->>'paid_at'`,
         receivedAt: paymentWebhooks.createdAt,
       })
       .from(paymentWebhooks)
@@ -115,15 +111,19 @@ export async function loadWhopCardholderNameCount(
     },
   ];
   for (const row of signed) {
-    const parsed = signedRowSchema.safeParse(row);
-    if (!parsed.success) {
+    const at =
+      paymentEvidenceDate(row.paid ?? row.attempted ?? row.created) ??
+      row.receivedAt;
+    if (at > observedAt) {
       continue;
     }
-    const { card, name, created, attempted, paid } = parsed.data;
-    const at =
-      paymentEvidenceDate(paid ?? attempted ?? created) ?? row.receivedAt;
-    if (at <= observedAt && whopCardNumberKey(card) === numberKey) {
-      names.push({ rawName: name });
+    // The projected ->> fields are SQL text. Only the JSON card needs parsing.
+    const card = whopFingerprintCardSchema.safeParse(row.card);
+    if (
+      card.success &&
+      whopCardNumberKeyFromValidated(card.data) === numberKey
+    ) {
+      names.push({ rawName: row.name });
     }
   }
   for (const row of failed) {

@@ -68,6 +68,21 @@ it("counts distinct names across Whop accounts and failed attempts using only th
       ],
     );
   }
+  for (const [index, brand] of [1, "mastercard"].entries()) {
+    await pg.query(
+      "INSERT INTO payment_webhooks (provider_event_id, event_type, data) VALUES ($1,'checkout.session.completed',$2)",
+      [
+        `whop_payment_fixture_invalid_brand_${String(index)}`,
+        {
+          data: {
+            paid_at: recent,
+            payment_instrument: { card: { ...card, brand } },
+            billing_address: { name: "Excluded Fixture" },
+          },
+        },
+      ],
+    );
+  }
   await pg.query("INSERT INTO payment_transactions VALUES ($1,$2)", [
     PaymentProvider.WHOP,
     {
