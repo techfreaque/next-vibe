@@ -24,7 +24,7 @@ import {
   useWidgetLogger,
   useWidgetUser,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import { apiClient } from "next-vibe/unified-ui/hooks/store";
+import { executeMutation } from "next-vibe/unified-ui/hooks/mutation-executor";
 import {
   type ReactNode,
   useCallback,
@@ -105,14 +105,18 @@ async function flush(): Promise<void> {
   for (let start = 0; start < batch.length; start += SIGNED_URLS_MAX_PATHS) {
     const chunk = batch.slice(start, start + SIGNED_URLS_MAX_PATHS);
     const startedAt = Date.now();
-    const response = await apiClient.mutate(
-      definitions.POST,
-      context.logger,
-      context.user,
-      { paths: chunk.map(([, path]) => path) },
-      undefined,
-      context.locale,
-    );
+    let requestId: string | undefined;
+    const response = await executeMutation({
+      endpoint: definitions.POST,
+      logger: context.logger,
+      user: context.user,
+      requestData: { paths: chunk.map(([, path]) => path) },
+      pathParams: undefined,
+      locale: context.locale,
+      onRequestId: (id) => {
+        requestId = id;
+      },
+    });
     const signed = new Map<string, CachedLink>();
     if (response.success) {
       for (const entry of response.data.urls) {
@@ -125,6 +129,7 @@ async function flush(): Promise<void> {
     const missing = chunk.filter(([, path]) => !signed.has(path)).length;
     if (!response.success || missing > 0) {
       context.logger.warn("Chat file links could not be signed", {
+        requestId,
         signingFailure: response.success ? "not-signed" : "request-failed",
         errorKey: response.success ? null : response.errorType.errorKey,
         refusalDetail: {

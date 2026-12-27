@@ -10,7 +10,7 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { pageLifecycle } from "next-vibe/logger/page-lifecycle";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import type { EndpointLogger } from "next-vibe/logger/types";
-import * as realStoreModule from "next-vibe/unified-ui/hooks/store";
+import * as realMutationModule from "next-vibe/unified-ui/hooks/mutation-executor";
 
 import { scopedTranslation } from "../threads/files/signed-urls/i18n";
 import {
@@ -28,41 +28,41 @@ interface SignedUrlsAnswer {
 
 let answer: SignedUrlsAnswer = { ok: true, signedPaths: [] };
 const requestedPaths: string[][] = [];
+const requestId = "00adcc17-c9d2-4069-9aa4-91abb36ac2cb";
 
 // Snapshot the real exports before the module mock replaces them.
-const realStore = { ...realStoreModule };
-void mock.module("next-vibe/unified-ui/hooks/store", () => ({
-  ...realStore,
-  apiClient: {
-    ...realStore.apiClient,
-    mutate: async (
-      _endpoint: { path: readonly string[] },
-      _logger: EndpointLogger,
-      _user: JwtPayloadType,
-      data: { paths: string[] },
-    ) => {
-      requestedPaths.push(data.paths);
-      answer.onRequest?.();
-      if (!answer.ok) {
-        return fail({
-          message: scopedTranslation
-            .scopedT(defaultLocale)
-            .t("post.errors.network.title"),
-          errorType: ErrorResponseTypes.HTTP_ERROR,
-        });
-      }
-      const expiresAt = answer.expiresAt ?? Math.floor(Date.now() / 1000) + 3600;
-      return success({
-        urls: answer.signedPaths.map((path) => ({
-          path,
-          url: `${path}?fileExpires=${expiresAt}&fileSig=${"b".repeat(64)}`,
-          expiresAt,
-        })),
-        ...(answer.missingReasons
-          ? { missingReasons: answer.missingReasons }
-          : {}),
+const realMutation = { ...realMutationModule };
+void mock.module("next-vibe/unified-ui/hooks/mutation-executor", () => ({
+  ...realMutation,
+  executeMutation: async ({
+    requestData,
+    onRequestId,
+  }: {
+    requestData: { paths: string[] };
+    onRequestId?: (id: string) => void;
+  }) => {
+    requestedPaths.push(requestData.paths);
+    onRequestId?.(requestId);
+    answer.onRequest?.();
+    if (!answer.ok) {
+      return fail({
+        message: scopedTranslation
+          .scopedT(defaultLocale)
+          .t("post.errors.network.title"),
+        errorType: ErrorResponseTypes.HTTP_ERROR,
       });
-    },
+    }
+    const expiresAt = answer.expiresAt ?? Math.floor(Date.now() / 1000) + 3600;
+    return success({
+      urls: answer.signedPaths.map((path) => ({
+        path,
+        url: `${path}?fileExpires=${expiresAt}&fileSig=${"b".repeat(64)}`,
+        expiresAt,
+      })),
+      ...(answer.missingReasons
+        ? { missingReasons: answer.missingReasons }
+        : {}),
+    });
   },
 }));
 
@@ -239,6 +239,7 @@ describe("signing requests", () => {
       [
         "Chat file links could not be signed",
         {
+          requestId,
           signingFailure: "not-signed",
           errorKey: null,
           refusalDetail: {
@@ -272,6 +273,7 @@ describe("signing requests", () => {
       [
         "Chat file links could not be signed",
         {
+          requestId,
           signingFailure: "request-failed",
           errorKey: ErrorResponseTypes.HTTP_ERROR.errorKey,
           refusalDetail: { requested: 1, missing: 1, renewal: 0 },
