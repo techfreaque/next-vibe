@@ -56,6 +56,7 @@ import {
   keepLastUserTurnLast,
   openAiRequestBodySchema,
 } from "./tool-calling-prompt-engineering";
+import { withBufferedToolCalls } from "./tool-call-delta-buffer";
 import { readVeniceCostUsd, upstreamCostMetadata } from "./upstream-cost";
 import {
   parseContentPolicyRefusal,
@@ -524,7 +525,11 @@ export function createPromptEngineeredProvider(
         : response;
 
     if (nativeTools) {
-      return observedResponse;
+      return withBufferedToolCalls(observedResponse, {
+        provider: config.label,
+        providerModel: parsedBody.model,
+        logger,
+      });
     }
 
     return processStreamingResponseWithToolCalls(
@@ -568,7 +573,8 @@ export function createPromptEngineeredProvider(
         : undefined,
       {
         requestMaxTokens:
-          "max_tokens" in requestBody && typeof requestBody.max_tokens === "number"
+          "max_tokens" in requestBody &&
+          typeof requestBody.max_tokens === "number"
             ? requestBody.max_tokens
             : null,
         requestMaxCompletionTokens:

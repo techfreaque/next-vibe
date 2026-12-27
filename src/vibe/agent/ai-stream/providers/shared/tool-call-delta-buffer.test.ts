@@ -3,7 +3,7 @@
  * first parsable prefix of its arguments. Prod 2026-11-26/27: Kimi K3 on
  * OpenRouter (Wafer) recorded 120+ calls as `{"toolName": "<tool>"}` with the
  * nested input missing. The buffer holds tool deltas until the finish chunk,
- * repairs split arguments, drops nameless calls and re-sends NanoGPT's
+ * repairs split arguments, returns nameless calls as errors and re-sends NanoGPT's
  * malformed-tool-call attempts once.
  */
 
@@ -28,6 +28,8 @@ import { isProviderRequestFailureLogged } from "./provider-failure-receipt";
 import { repairToolArguments } from "./tool-args-repair";
 import {
   preserveMalformedOpenRouterToolInput,
+  providerToolErrorName,
+  surfaceMissingToolCall,
   requestAnswersToolResults,
   requestOwesNoAnswer,
   takeToolCallWireEvidence,
@@ -526,7 +528,7 @@ describe("withBufferedToolCalls through the OpenRouter SDK", () => {
     });
   });
 
-  it("drops a call without a function name instead of failing the turn", async () => {
+  it("surfaces a call without a function name as a failed tool step", async () => {
     const { inputs, errors } = await openRouterToolInputs(
       sse([
         text("Here you go."),
@@ -551,8 +553,45 @@ describe("withBufferedToolCalls through the OpenRouter SDK", () => {
         finish("tool_calls"),
       ]),
     );
-    expect(errors).toBe(0);
-    expect(inputs).toEqual([]);
+    expect(errors).toBe(1);
+    expect(inputs).toEqual(["{}"]);
+  });
+
+  it("returns an empty tool-call finish to the model as a tool error", async () => {
+    const requests: string[] = [];
+    const model = surfaceMissingToolCall(
+      new OpenAICompatibleChatLanguageModel("test", {
+        provider: "test",
+        headers: () => ({}),
+        url: () => "https://provider.test/chat/completions",
+        fetch: Object.assign(
+          async (...[, init]: Parameters<typeof fetch>): Promise<Response> => {
+            requests.push(typeof init?.body === "string" ? init.body : "");
+            return requests.length === 1
+              ? sse([text("Checking."), finish("tool_calls")])
+              : sse([text("Finished."), finish("stop")]);
+          },
+          { preconnect: fetch.preconnect },
+        ),
+      }),
+    );
+    const result = streamText({
+      model,
+      prompt: "Check something.",
+      tools: { "execute-tool": executeTool },
+      stopWhen: ({ steps }) => steps.length >= 2,
+    });
+    const failed: string[] = [];
+    for await (const part of result.fullStream) {
+      if (part.type === "tool-error") {
+        failed.push(part.toolName);
+      }
+    }
+    expect(failed).toEqual([providerToolErrorName.missingCall]);
+    expect(requests).toHaveLength(2);
+    expect(requests[1]).toContain('"role":"tool"');
+    expect(requests[1]).toContain(providerToolErrorName.missingCall);
+    expect(await result.text).toBe("Finished.");
   });
 });
 

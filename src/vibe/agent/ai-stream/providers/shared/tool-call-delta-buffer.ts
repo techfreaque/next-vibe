@@ -20,8 +20,7 @@
  * On the way it:
  *   - repairs a prematurely closed object (`{"a":1}, "b":2}`) and a repeated
  *     object (`{...}{...}`), logging which repair was applied,
- *   - drops a call that never got a function name (the SDK throws
- *     "Expected 'function.name' to be a string." and the whole turn fails),
+ *   - sends nameless calls through the SDK's invalid tool path,
  *     logging its argument keys,
  *   - records per-call wire evidence (delta count, where the arguments first
  *     parsed, final size, repair) that the chat loop attaches to an
@@ -65,6 +64,7 @@ import { isAnswerHousekeepingCall } from "../../repository/loop/helpers";
 import { parseGabLowBalanceCredits } from "../gab-credits";
 import {
   ATTEMPT_REPLACED_MARKER_KEY,
+  attemptReplacedMarkerSchema,
   MALFORMED_TOOL_CALL_RETRY_RULE,
   PROVIDER_BUSY_RETRY_RULE,
   ROUTE_FAILOVER_RULE,
@@ -289,6 +289,68 @@ const UPSTREAM_TIMEOUT_PATTERN = /\btimed? ?out\b|\btimeout\b|\b504\b/i;
 const wireEvidence = new Map<string, ToolCallWireEvidence>();
 
 const openRouterMalformedInputs = new AsyncLocalStorage<Map<string, string>>();
+
+// Reserved names for rejected provider calls. No tool is registered under
+// these names, so the SDK emits a tool error and includes it in the next step.
+export const providerToolErrorName = {
+  missingName: "provider_tool_call_missing_function_name",
+  missingCall: "provider_finished_with_tool_calls_but_sent_none",
+  malformedMarkup: "provider_tool_call_markup_could_not_be_parsed",
+};
+
+/** A structured finish promised calls, but none reached the SDK. */
+export function surfaceMissingToolCall(
+  model: LanguageModelV4,
+): LanguageModelV4 {
+  return wrapLanguageModel({
+    model,
+    middleware: {
+      specificationVersion: "v4",
+      async wrapStream({
+        doStream,
+        params,
+      }): Promise<Awaited<ReturnType<LanguageModelV4["doStream"]>>> {
+        const result = await doStream();
+        if (params.toolChoice?.type === "none" || !params.tools?.length) {
+          return result;
+        }
+        let hasToolCall = false;
+        const stream = result.stream.pipeThrough(
+          new TransformStream<
+            LanguageModelV4StreamPart,
+            LanguageModelV4StreamPart
+          >({
+            transform(part, controller): void {
+              if (
+                part.type === "raw" &&
+                attemptReplacedMarkerSchema.safeParse(part.rawValue).success
+              ) {
+                hasToolCall = false;
+              }
+              if (part.type === "tool-call") {
+                hasToolCall = true;
+              }
+              if (
+                part.type === "finish" &&
+                part.finishReason.unified === "tool-calls" &&
+                !hasToolCall
+              ) {
+                controller.enqueue({
+                  type: "tool-call",
+                  toolCallId: `call_${crypto.randomUUID()}`,
+                  toolName: providerToolErrorName.missingCall,
+                  input: "{}",
+                });
+              }
+              controller.enqueue(part);
+            },
+          }),
+        );
+        return { ...result, stream };
+      },
+    },
+  });
+}
 
 /**
  * OpenRouter's SDK replaces invalid tool input with {} at the end of a
@@ -1587,6 +1649,32 @@ async function* transformEvents(
       [key: string]: JSONValue;
     }> = [];
     for (const call of calls) {
+      if (!call.name) {
+        call.name = providerToolErrorName.missingName;
+        // The rejected attempt needs a result, but there is no function that
+        // could accept its arguments. Keep only the structural evidence.
+        opts.logger.warn(
+          `[${opts.provider}] Streamed tool call arrived without a function name`,
+          {
+            model,
+            providerRequestId,
+            streamBoundary,
+            deltaShapes: call.deltaShapes,
+            finalChars: call.arguments.length,
+          },
+        );
+        if (!call.id) {
+          call.id = `call_${crypto.randomUUID()}`;
+        }
+        yield* preview(call);
+        toolCalls.push({
+          index: toolCalls.length,
+          id: call.id,
+          type: "function",
+          function: { name: call.name, arguments: "{}" },
+        });
+        continue;
+      }
       const { text, repair } = repairToolArguments(call.arguments);
       const evidence: ToolCallWireEvidence = {
         provider: opts.provider,
@@ -1617,17 +1705,6 @@ async function* transformEvents(
       };
       if (call.id) {
         rememberToolCallWireEvidence(call.id, evidence);
-      }
-      if (!call.name) {
-        opts.logger.warn(
-          `[${opts.provider}] Streamed tool call without a function name dropped`,
-          {
-            ...evidence,
-            model,
-            argumentKeys: argumentKeys(text),
-          },
-        );
-        continue;
       }
       if (repair === "premature-close" || repair === "repeated-object") {
         opts.logger.warn(
@@ -2824,15 +2901,6 @@ async function* transformEvents(
     }
     opts.onStreamOutcome?.(streamOutcome(recovered));
     await source.return(undefined);
-  }
-}
-
-function argumentKeys(text: string): string[] {
-  try {
-    const parsed = z.record(z.string(), z.json()).safeParse(JSON.parse(text));
-    return parsed.success ? Object.keys(parsed.data).slice(0, 10) : [];
-  } catch {
-    return [];
   }
 }
 

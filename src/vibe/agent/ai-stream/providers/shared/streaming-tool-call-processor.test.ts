@@ -6,6 +6,7 @@
  * normal answer for good.
  */
 
+import { providerToolErrorName } from "./tool-call-delta-buffer";
 import { streamText, tool } from "ai";
 import { describe, expect, it, mock } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
@@ -198,7 +199,9 @@ it("records why a cut answer was not replaced: the re-send failed to open, or no
   const cut = (): Response =>
     new Response(
       'data: {"choices":[{"index":0,"delta":{"content":"Partial answer"}}]}\n\n',
-      { headers: { "content-type": "text/event-stream" } },
+      {
+        headers: { "content-type": "text/event-stream" },
+      },
     );
   const failedLogger = createEndpointLogger(false, defaultLocale);
   const failedError = mock(() => undefined);
@@ -536,7 +539,9 @@ describe("connection closed mid-answer (prod lpitc5DpkV0qd6eI 2026-12-18)", () =
       async () =>
         new Response(
           `data: ${JSON.stringify({ id: responseId, model: "fixture" })}\n\n`,
-          { headers: { "content-type": "text/event-stream" } },
+          {
+            headers: { "content-type": "text/event-stream" },
+          },
         ),
     );
     const provider = createUncensoredAI(
@@ -1151,7 +1156,7 @@ describe("processStreamingResponseWithToolCalls", () => {
     ]);
 
     expect(output.text).toBe("I can help.\n");
-    expect(output.toolCalls).toEqual([]);
+    expect(output.toolCalls).toEqual([providerToolErrorName.malformedMarkup]);
     expect(warn).toHaveBeenCalledWith(
       "[test] Tool-call markup did not parse",
       expect.objectContaining({
@@ -1242,7 +1247,7 @@ describe("processStreamingResponseWithToolCalls", () => {
       { ...logger, warn },
       [{ type: "function", function: { name: "lookup" } }],
     );
-    expect(result.toolCalls).toEqual([]);
+    expect(result.toolCalls).toEqual([providerToolErrorName.malformedMarkup]);
     expect(warn).toHaveBeenCalledWith(
       "[test] Tool-call markup did not parse",
       expect.objectContaining({
@@ -1356,7 +1361,11 @@ describe("processStreamingResponseWithToolCalls", () => {
     const tools = indexPromptTools([{ function: { name: "lookup" } }]);
     expect(
       unparsedToolCall('[{"name": "lookup", "arguments": {"q": 1 2}]', tools),
-    ).toEqual({ name: "lookup", arguments: {}, rawArguments: '{"q": 1 2}]' });
+    ).toEqual({
+      name: "lookup",
+      arguments: {},
+      rawArguments: '{"q": 1 2}]',
+    });
     expect(
       unparsedToolCall('[{"name": "other", "arguments": {"q": 1 2}]', tools),
     ).toBeNull();
@@ -1437,7 +1446,10 @@ describe("processStreamingResponseWithToolCalls", () => {
   it("runs a whole call whose block has stray closing brackets (prod 12-19 WbATvnQOaMecl-Su)", () => {
     expect(
       unfinishedToolCall('<tool_calls>[{"name": "lookup", "arguments": {}}'),
-    ).toEqual({ name: "lookup", arguments: {} });
+    ).toEqual({
+      name: "lookup",
+      arguments: {},
+    });
     expect(
       unfinishedToolCall(
         '<tool_calls>[{"name": "execute-tool", "arguments": {"toolName": "web_search", "input": {"query": "a b"}}}]}',
@@ -1477,7 +1489,7 @@ describe("processStreamingResponseWithToolCalls", () => {
     const pull = { count: 0 };
     const result = await run(upstream(pieces, "length", pull));
     expect(result.text).toBe("");
-    expect(result.toolCalls).toEqual([]);
+    expect(result.toolCalls).toEqual([providerToolErrorName.malformedMarkup]);
     expect(result.finishReason).toBe("length");
     // Stopped shortly after the cap, not after all pieces + finish + usage.
     expect(pull.count).toBeLessThan(pieces.length);

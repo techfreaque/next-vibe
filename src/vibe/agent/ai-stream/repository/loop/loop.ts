@@ -102,7 +102,10 @@ import {
   isProviderRequestFailureLogged,
 } from "../../providers/shared/provider-failure-receipt";
 import { withSdkImageFileParts } from "../../providers/shared/sdk-image-parts";
-import { toolInputPreviewSchema } from "../../providers/shared/tool-call-delta-buffer";
+import {
+  surfaceMissingToolCall,
+  toolInputPreviewSchema,
+} from "../../providers/shared/tool-call-delta-buffer";
 import {
   readNanoGptRouteFailover,
   readNanoGptStreamReceiptId,
@@ -1882,7 +1885,7 @@ export class StreamLoop implements StreamLoopState {
         }
       | undefined;
     const streamResult = aiStreamText({
-      model: languageModel,
+      model: surfaceMissingToolCall(languageModel),
       messages: withSdkImageFileParts(messages),
       onStepStart: ({ stepNumber }): void => {
         this.finishedModelCall = null;

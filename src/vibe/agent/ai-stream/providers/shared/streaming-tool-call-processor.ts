@@ -47,7 +47,10 @@ import {
   reportWireResponseId,
   reportWireTextHold,
 } from "./stream-transport";
-import { rememberToolCallWireEvidence } from "./tool-call-delta-buffer";
+import {
+  providerToolErrorName,
+  rememberToolCallWireEvidence,
+} from "./tool-call-delta-buffer";
 import type { OpenAITool } from "./tool-calling-prompt-engineering";
 import { recordUpstreamStreamFailure } from "./upstream-failure-window";
 
@@ -1256,6 +1259,22 @@ export async function processStreamingResponseWithToolCalls(
               `[${providerName}] Tool-call markup did not parse`,
               evidence,
             );
+            if (
+              allowToolCalls &&
+              finishReason !== "content_filter" &&
+              !/^\[\s*\]$/.test(body) &&
+              nativeCalls.size === 0
+            ) {
+              toolCalls = [
+                {
+                  name:
+                    unparsedDecision?.reason === "no-name"
+                      ? providerToolErrorName.missingName
+                      : providerToolErrorName.malformedMarkup,
+                  arguments: {},
+                },
+              ];
+            }
           }
         }
       }
@@ -1290,11 +1309,18 @@ export async function processStreamingResponseWithToolCalls(
       const native = [...nativeCalls.entries()]
         .toSorted(([a], [b]) => a - b)
         .flatMap(([, call]) => {
-          const recovered = recoverGatewayNativeToolCall(
-            call,
-            logger,
-            toolIndex,
-          );
+          const parsed = recoverGatewayNativeToolCall(call, logger, toolIndex);
+          const recovered =
+            parsed.length > 0
+              ? parsed
+              : [
+                  {
+                    name: call.name.trim()
+                      ? providerToolErrorName.malformedMarkup
+                      : providerToolErrorName.missingName,
+                    arguments: {},
+                  },
+                ];
           for (const entry of recovered) {
             gatewayInputs.set(entry, {
               chars: call.args.length,
@@ -1400,12 +1426,11 @@ export async function processStreamingResponseWithToolCalls(
 
     // Send finish chunk with usage data
     // Use "tool_calls" if we have tool calls, otherwise use "stop"
-    const effectiveFinishReason =
-      toolCalls && toolCalls.length > 0
+    const effectiveFinishReason = runawayCutOff
+      ? "length"
+      : toolCalls && toolCalls.length > 0
         ? "tool_calls"
-        : runawayCutOff
-          ? "length"
-          : finishReason || "stop";
+        : finishReason || "stop";
 
     completedWithOutput =
       effectiveFinishReason === "tool_calls"
@@ -2290,13 +2315,19 @@ export async function processStreamingResponseWithToolCalls(
           if (replacedEcho) {
             logger.warn(
               `[${providerName}] Reply was only an echoed tool result, re-sent once`,
-              { ...replacedEcho, ...replacementOutcome },
+              {
+                ...replacedEcho,
+                ...replacementOutcome,
+              },
             );
           }
           if (firstIncomplete) {
             logger.error(
               `[${providerName}] Upstream stream ended before the completion event`,
-              { ...firstIncomplete, ...replacementOutcome },
+              {
+                ...firstIncomplete,
+                ...replacementOutcome,
+              },
             );
           }
         }
