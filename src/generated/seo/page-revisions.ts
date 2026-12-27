@@ -152,7 +152,7 @@ export const PAGE_CONTENT_REVISIONS: Readonly<Record<string, string>> = {
   "/story/newsletter": "86ad1cac",
   "/story/newsletter/[email]": "1a15f299",
   "/story/partners": "efdfb2bc",
-  "/story/privacy-policy": "affefe09",
+  "/story/privacy-policy": "065adf07",
   "/story/refusal-index": "047a9a34",
   "/story/security": "096ac261",
   "/story/self-host": "4a2b55fd",
