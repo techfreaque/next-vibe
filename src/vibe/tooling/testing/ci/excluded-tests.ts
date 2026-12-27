@@ -164,7 +164,6 @@ export const EXCLUDED_TESTS: readonly ExcludedTests[] = [
       "src/vibe/agent/video-generation/credit-hold.test.ts",
       "src/vibe/agent/video-generation/providers/openrouter.test.ts",
       "src/vibe/agent/video-generation/reference-duration.test.ts",
-      "src/vibe/agent/video-generation/refusal-billing.test.ts",
       "src/vibe/execute-tool/revival/repository.test.ts",
       "src/vibe/logger/error-monitor/logs/repository.test.ts",
       "src/vibe/realtime/remote-event-bridge/repository.test.ts",

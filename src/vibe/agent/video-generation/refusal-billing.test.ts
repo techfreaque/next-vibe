@@ -16,6 +16,7 @@ import {
 } from "../ai-stream/testing/e2e-credit-user";
 import * as fixtureFetch from "../ai-stream/testing/fetch-cache";
 import { agentEnv } from "../env";
+import * as providerAvailability from "../env-availability";
 import {
   MEDIA_PROVIDER_REFUSAL_REASON,
   mediaRefusalCredits,
@@ -33,10 +34,16 @@ let buyer: E2ECreditUser | undefined;
 
 beforeAll(async () => {
   buyer = await createE2ECreditUser("video-refusal", 300);
+  const availability = await providerAvailability.getEnvAvailability();
+  spyOn(providerAvailability, "getEnvAvailability").mockResolvedValue({
+    ...availability,
+    openRouter: true,
+  });
   agentEnv.OPENROUTER_API_KEY = "fixture-only";
 }, 60_000);
 
 afterAll(async () => {
+  spyOn(providerAvailability, "getEnvAvailability").mockRestore();
   agentEnv.OPENROUTER_API_KEY = originalKey;
   await buyer?.remove();
   await db
