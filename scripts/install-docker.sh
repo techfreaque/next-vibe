@@ -102,6 +102,14 @@ if [ "$recovering_stopped_app" = 1 ]; then
   fi
 fi
 
+# Validate the candidate image's journal against the writer before running
+# migration SQL. The preflight opens a read-only transaction.
+if ! docker compose -f docker-compose.prod.yml run --rm --no-deps --pull never -T \
+  --entrypoint bun app scripts/check-deploy-migrations.ts --allow-pending; then
+  echo "ERROR: Candidate database migration check failed; keeping the running app."
+  exit 1
+fi
+
 # Run migrations using the new image (separate one-off container, old app still serving)
 # --no-deps: `run` otherwise (re)creates every depends_on service whose config
 # or image drifted, including the shared prod Postgres. Postgres was verified

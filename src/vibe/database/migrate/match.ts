@@ -57,9 +57,28 @@ export function matchMigrations<
   return { missing, unknown: rows };
 }
 
-/** Journal entries the database has not applied. */
-export function findUnappliedMigrations<
+/** Plan pending work against the database's actual migration order. */
+export function planMigrations<
   T extends Pick<JournaledMigration, "tag" | "hash" | "folderMillis">,
->(migrations: readonly T[], applied: readonly AppliedMigrationRow[]): T[] {
-  return matchMigrations(migrations, applied).missing;
+>(
+  migrations: readonly T[],
+  applied: readonly AppliedMigrationRow[],
+): {
+  missing: T[];
+  unknown: AppliedMigrationRow[];
+  orderErrors: string[];
+} {
+  const match = matchMigrations(migrations, applied);
+  let newest = Math.max(0, ...applied.map((row) => row.createdAt));
+  const orderErrors: string[] = [];
+  for (const migration of match.missing) {
+    if (migration.folderMillis <= newest) {
+      orderErrors.push(
+        `drizzle/${migration.tag}.sql (${migration.folderMillis}) must be dated after ${newest}.`,
+      );
+    } else {
+      newest = migration.folderMillis;
+    }
+  }
+  return { ...match, orderErrors };
 }

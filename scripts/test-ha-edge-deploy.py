@@ -35,6 +35,11 @@ case "$*" in
   'tag fixture/app:candidate '*) printf candidate > tag ;;
   'compose '*'config --format json') printf '{"services":{"app":{"image":"fixture/app:%s"}}}\n' "$TAG" ;;
   'compose '*'up -d --no-deps --force-recreate app') cp tag running; cat running >> rolls; echo >> rolls ;;
+  'compose '*'run --rm --no-deps'*'scripts/check-deploy-migrations.ts'*)
+    echo "$*" >> migration-checks
+    if [[ "$OUTCOME" == migration-order ]]; then exit 1; fi ;;
+  'compose '*'run --rm --no-deps'*'vibe-runtime.ts migrate')
+    echo migrate >> migration-runs ;;
   'inspect '*|'image inspect '*|'logs '*|'compose '*'pull app'|'compose '*' pg_isready '*|\
   'compose '*'run --rm --no-deps'*|'compose '*'logs --tail=60 app') : ;;
   *) echo "unexpected fixture Docker call" >&2; exit 5 ;;
@@ -78,8 +83,15 @@ esac
                     "same": ["candidate"], "stopped-success": ["candidate"], "stopped-reject": ["candidate"],
                     "stopped-old-tag": [], "sole-origin": [], "independent-lost-peer": [], "independent": ["candidate"],
                     "independent-reject": ["candidate", "prior"], "stopped-s2-success": ["candidate"],
-                    "stopped-s2-reject": ["candidate"]}[outcome]
+                    "stopped-s2-reject": ["candidate"], "migration-order": []}[outcome]
         assert rolls == expected and (proc.returncode == 0) == healthy, (driver, outcome, proc.stdout)
+        if outcome == "migration-order":
+            args = (root / "migration-checks").read_text()
+            assert ("--allow-pending" in args) == (driver == "install-docker.sh")
+            assert not (root / "migration-runs").exists()
+            assert (root / "running").read_text() == "prior"
+            assert "migration check failed" in proc.stdout
+            return
         if outcome == "sole-origin":
             assert (root / "drain-calls").read_text().splitlines() == ["require-serving-peer"]
             assert (root / "rollback").read_text() == "older"
@@ -463,7 +475,7 @@ verify_archive()
 verify_swap_steal_window()
 verify_canary()
 for driver in ("install-docker.sh", "deploy-ha-node.sh"):
-    for outcome in ("baseline", "success", "reject", "same", "stage-failed"):
+    for outcome in ("baseline", "success", "reject", "same", "stage-failed", "migration-order"):
         verify(driver, outcome)
 for outcome in ("shared-tag", "sole-origin", "independent", "independent-reject", "independent-lost-peer", "stopped-s2-success", "stopped-s2-reject"):
     verify("deploy-ha-node.sh", outcome)

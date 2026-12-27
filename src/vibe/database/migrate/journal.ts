@@ -19,7 +19,7 @@ import { parseError } from "../../core/utils/parse-error";
 import {
   type AppliedMigrationRow,
   type JournaledMigration,
-  matchMigrations,
+  planMigrations,
 } from "./match";
 
 /** Keep in sync with drizzle.config.ts. */
@@ -64,8 +64,6 @@ export function readJournaledMigrations(
 export interface AppliedMigrations {
   /** Tags applied by this run, in order. */
   applied: string[];
-  /** The part of `applied` that is older than what the database already had. */
-  late: string[];
 }
 
 /** What a statement answers when its object is already there. */
@@ -83,8 +81,6 @@ const RETRYABLE = new Set(["55P03", "40P01"]);
 export interface BlockedMigration extends Omit<JournaledMigration, "sql"> {
   /** What the database answered. */
   reason: string;
-  /** Older than the newest entry the database has: skipped by older releases. */
-  late: boolean;
 }
 
 /**
@@ -116,10 +112,7 @@ export class BlockedMigrationsError extends Error {
     super(
       [
         `${blocked.length} migration(s) are not recorded in ${MIGRATIONS_TABLE} and could not run. Nothing was changed.`,
-        ...blocked.map(
-          ({ tag, reason, late }) =>
-            `- drizzle/${tag}.sql${late ? " (older than the newest applied one)" : ""}: ${reason}`,
-        ),
+        ...blocked.map(({ tag, reason }) => `- drizzle/${tag}.sql: ${reason}`),
         "Why: earlier releases skipped an entry dated before the newest applied one without a word, or this database ran the entry under another name, content or date before it was renamed, edited or squashed.",
         ...(unknown.length > 0
           ? [
@@ -142,9 +135,9 @@ export class BlockedMigrationsError extends Error {
 
 /**
  * Apply every missing migration in journal order, in one transaction: a
- * failure leaves neither schema changes nor journal rows behind. An entry
- * that is late or whose objects exist does not stop the run at once, so one
- * attempt names all of them (BlockedMigrationsError).
+ * failure leaves neither schema changes nor journal rows behind. Refuse
+ * out-of-order work before running SQL. If objects already exist, collect
+ * their failures so one attempt names all of them (BlockedMigrationsError).
  */
 export async function applyMissingMigrations(
   db: NodePgDatabase,
@@ -152,6 +145,8 @@ export async function applyMissingMigrations(
 ): Promise<AppliedMigrations> {
   const table = sql`${sql.identifier("public")}.${sql.identifier(MIGRATIONS_TABLE)}`;
   return db.transaction(async (tx) => {
+    // A queued DDL lock can make ordinary reads wait behind it.
+    await tx.execute(sql`SET LOCAL lock_timeout = '1s'`);
     // The missing set is read under the lock, so parallel runs cannot both
     // apply the same entry.
     await tx.execute(sql`SELECT pg_advisory_xact_lock(864122, 2)`);
@@ -165,11 +160,19 @@ export async function applyMissingMigrations(
       hash: row.hash,
       createdAt: Number(row.created_at),
     }));
-    const newest = Math.max(0, ...appliedRows.map((row) => row.createdAt));
-    const { missing, unknown } = matchMigrations(migrations, appliedRows);
+    const { missing, unknown, orderErrors } = planMigrations(
+      migrations,
+      appliedRows,
+    );
+    if (orderErrors.length > 0) {
+      return await Promise.reject(
+        new Error(
+          `Migration order is invalid. No migrations were run.\n${orderErrors.join("\n")}`,
+        ),
+      );
+    }
     const blocked: BlockedMigration[] = [];
     for (const migration of missing) {
-      const late = migration.folderMillis <= newest;
       try {
         await tx.transaction(async (step) => {
           for (const statement of migration.sql) {
@@ -188,9 +191,9 @@ export async function applyMissingMigrations(
         const { tag, hash, folderMillis } = migration;
         const reason =
           parsed.cause instanceof Error ? parsed.cause.message : parsed.message;
-        blocked.push({ tag, hash, folderMillis, reason, late });
+        blocked.push({ tag, hash, folderMillis, reason });
         // A new entry that fails for its own reason: later ones build on it.
-        if (!late && !ALREADY_THERE.has(databaseCode)) {
+        if (!ALREADY_THERE.has(databaseCode)) {
           break;
         }
       }
@@ -200,9 +203,6 @@ export async function applyMissingMigrations(
     }
     return {
       applied: missing.map((migration) => migration.tag),
-      late: missing
-        .filter((migration) => migration.folderMillis <= newest)
-        .map((migration) => migration.tag),
     };
   });
 }

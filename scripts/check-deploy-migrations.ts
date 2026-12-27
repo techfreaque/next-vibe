@@ -5,9 +5,9 @@ import {
   MIGRATIONS_TABLE,
   readJournaledMigrations,
 } from "../src/vibe/database/migrate/journal";
-import { findUnappliedMigrations } from "../src/vibe/database/migrate/match";
+import { planMigrations } from "../src/vibe/database/migrate/match";
 
-async function checkDeployMigrations(): Promise<number> {
+async function checkDeployMigrations(allowPending: boolean): Promise<number> {
   const client = new Client({
     connectionString: databaseEnv.DATABASE_URL,
     application_name: "vibe-deploy-migration-check",
@@ -19,17 +19,36 @@ async function checkDeployMigrations(): Promise<number> {
     const migrations = readJournaledMigrations("./drizzle");
     await client.connect();
     await client.query("BEGIN READ ONLY");
-    const { rows } = await client.query<{ hash: string; created_at: string }>(
-      `SELECT hash, created_at FROM public.${MIGRATIONS_TABLE}`,
+    const table = `public.${MIGRATIONS_TABLE}`;
+    const present = await client.query<{ journal_exists: boolean }>(
+      "SELECT to_regclass($1) IS NOT NULL AS journal_exists",
+      [table],
     );
+    const applied = present.rows[0]?.journal_exists
+      ? await client.query<{ hash: string; created_at: string }>(
+          `SELECT hash, created_at FROM ${table}`,
+        )
+      : { rows: [] };
     await client.query("ROLLBACK");
-    const missing = findUnappliedMigrations(
+    const { missing, orderErrors } = planMigrations(
       migrations,
-      rows.map((row) => ({
+      applied.rows.map((row) => ({
         hash: row.hash,
         createdAt: Number(row.created_at),
       })),
     );
+    if (orderErrors.length > 0) {
+      process.stderr.write(
+        `Candidate database migration order is invalid:\n${orderErrors.join("\n")}\n`,
+      );
+      return 1;
+    }
+    if (allowPending && missing.length > 0) {
+      process.stdout.write(
+        `Candidate can apply ${missing.length} migration(s) in order: ${missing.map(({ tag }) => tag).join(", ")}.\n`,
+      );
+      return 0;
+    }
     if (missing.length > 0) {
       process.stderr.write(
         `Candidate needs ${String(missing.length)} database migration(s): ${missing.map((migration) => migration.tag).join(", ")}. Run the writer migration before rolling this node.\n`,
@@ -55,6 +74,8 @@ async function checkDeployMigrations(): Promise<number> {
 
 if (import.meta.main) {
   void (async (): Promise<void> => {
-    process.exitCode = await checkDeployMigrations();
+    process.exitCode = await checkDeployMigrations(
+      process.argv.includes("--allow-pending"),
+    );
   })();
 }

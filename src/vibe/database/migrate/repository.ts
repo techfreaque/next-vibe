@@ -4,9 +4,6 @@
  */
 
 import { join } from "node:path";
-import { setTimeout } from "node:timers/promises";
-
-import { drizzle } from "drizzle-orm/node-postgres";
 
 import { defaultLocale } from "../../core/i18n/core/config";
 import type { ResponseType } from "../../core/route/response.schema";
@@ -25,10 +22,11 @@ import { createStandardPool } from "../pool";
 import type { MigrateResponseOutput } from "./definition";
 import type { MigrateT } from "./i18n";
 import { scopedTranslation } from "./i18n";
-import { applyMissingMigrations, readJournaledMigrations } from "./journal";
-
-// Delays after a retryable failure. Zero marks the last attempt.
-const LOCK_RETRY_DELAYS_MS = [250, 500, 1_000, 2_000, 0];
+import { readJournaledMigrations } from "./journal";
+import {
+  MigrationLockRetriesExhausted,
+  runPostgresMigrations,
+} from "./lock-retry";
 
 export class DatabaseMigrationRepository {
   static async runMigrations(
@@ -166,65 +164,22 @@ export class DatabaseMigrationRepository {
 
     const migrationPool = createStandardPool({
       connectionString: databaseEnv.DATABASE_URL,
-      max: 1,
+      max: 2, // Migration connection and read-only lock observer.
       applicationName: "vibe-migrate",
       statementTimeoutMs: 60_000,
       connectRetry: { retries: 0 },
     });
     try {
-      const migrationDb = drizzle(migrationPool);
-      let migrationsRun = 0;
-      for (const [index, retryDelayMs] of LOCK_RETRY_DELAYS_MS.entries()) {
-        const attempt = index + 1;
-        logger.info("Starting PostgreSQL migration attempt", {
-          attempt,
-          maxAttempts: LOCK_RETRY_DELAYS_MS.length,
+      const { applied } = await runPostgresMigrations(
+        migrationPool,
+        readJournaledMigrations(join(process.cwd(), "drizzle")),
+        logger,
+      );
+      const migrationsRun = applied.length;
+      if (migrationsRun > 0) {
+        logger.info("PostgreSQL migrations applied", {
+          applied: applied.join(", "),
         });
-        try {
-          // The DDL and its journal rows roll back together before rejecting.
-          const result = await applyMissingMigrations(
-            migrationDb,
-            readJournaledMigrations(join(process.cwd(), "drizzle")),
-          );
-          migrationsRun = result.applied.length;
-          if (migrationsRun > 0) {
-            logger.info("PostgreSQL migrations applied", {
-              applied: result.applied.join(", "),
-              olderThanNewestApplied: result.late.join(", ") || "none",
-            });
-          }
-          break;
-        } catch (error) {
-          const parsed = parseError(error);
-          const { databaseCode } = databaseFailureDiagnostics(parsed);
-          if (
-            retryDelayMs === 0 ||
-            (databaseCode !== "55P03" && databaseCode !== "40P01")
-          ) {
-            const detail =
-              parsed.cause instanceof Error
-                ? parsed.cause.message
-                : parsed.message;
-            logger.error("PostgreSQL migration failed", {
-              attempt,
-              databaseCode,
-              error: detail,
-            });
-            return fail({
-              message: t("post.errors.network.detail", { error: detail }),
-              errorType: ErrorResponseTypes.INTERNAL_ERROR,
-            });
-          }
-          logger.warn(
-            "PostgreSQL migration rolled back after lock contention",
-            {
-              attempt,
-              databaseCode,
-              retryDelayMs,
-            },
-          );
-          await setTimeout(retryDelayMs);
-        }
       }
 
       const duration = Date.now() - startTime;
@@ -235,6 +190,22 @@ export class DatabaseMigrationRepository {
         ),
       );
       return success({ success: true, migrationsRun, output: "", duration });
+    } catch (error) {
+      const parsed = parseError(error);
+      const { databaseCode } = databaseFailureDiagnostics(parsed);
+      const detail =
+        parsed.cause instanceof Error ? parsed.cause.message : parsed.message;
+      logger.error("PostgreSQL migration failed", {
+        databaseCode,
+        ...(parsed instanceof MigrationLockRetriesExhausted
+          ? parsed.context
+          : {}),
+        error: detail,
+      });
+      return fail({
+        message: t("post.errors.network.detail", { error: detail }),
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      });
     } finally {
       await migrationPool.end();
     }

@@ -94,14 +94,16 @@ print(app["image"], "--db-setup=true" in app.get("command", []))
 if [ -n "${HA_NEW_IMAGE_REF:-}" ]; then
   [ "$IMAGE_TAG" != latest ] || { log "ERROR: secondary deploy requires a dedicated image tag"; exit 1; }
   next_image=$(docker image inspect -f '{{.Id}}' "$HA_NEW_IMAGE_REF") || { log "ERROR: $HA_NEW_IMAGE_REF not loaded"; exit 1; }
-  # Standbys skip schema setup. Verify the candidate against the actual
-  # database before either the active tag or the serving container changes.
-  if [ "$DB_SETUP" != True ]; then
-    if ! DOCKER_IMAGE_NAME="${HA_NEW_IMAGE_REF%:*}" DOCKER_IMAGE_TAG="${HA_NEW_IMAGE_REF##*:}" \
-      compose run --rm --no-deps --pull never -T --entrypoint bun app scripts/check-deploy-migrations.ts; then
-      log "ERROR: candidate database migration check failed; keeping the running app"
-      exit 1
-    fi
+  # Standbys require every migration to have run. If this node owns schema
+  # setup, the candidate may still have pending migrations in journal order.
+  migration_args=()
+  if [ "$DB_SETUP" = True ]; then
+    migration_args+=(--allow-pending)
+  fi
+  if ! DOCKER_IMAGE_NAME="${HA_NEW_IMAGE_REF%:*}" DOCKER_IMAGE_TAG="${HA_NEW_IMAGE_REF##*:}" \
+    compose run --rm --no-deps --pull never -T --entrypoint bun app scripts/check-deploy-migrations.ts "${migration_args[@]}"; then
+    log "ERROR: candidate database migration check failed; keeping the running app"
+    exit 1
   fi
   # Publish on the local edge even when prepareDrain is bypassed. The peer
   # serves this exact release from our cache over its existing asset relay.
