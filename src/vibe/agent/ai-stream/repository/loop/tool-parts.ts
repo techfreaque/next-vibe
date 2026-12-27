@@ -791,7 +791,7 @@ function reportOnDelivery(
   return true;
 }
 
-/** The call ran: an endLoop on it now counts (rule in end-loop.ts). */
+/** The input was accepted: an endLoop on it now counts (rule in end-loop.ts). */
 function applyEndLoop(state: StreamLoopState, call: ToolCall): void {
   if (call.callbackMode === CallbackMode.END_LOOP) {
     state.p.ctx.consumerEndLoop.requestEndLoop(call.toolCallId);
@@ -1072,6 +1072,9 @@ export async function onToolResult(
     }
   } else {
     applyEndLoop(state, toolCallData.toolCall);
+    if (toolError) {
+      ctx.consumerEndLoop.failCall(toolCallData.toolCall.toolCallId);
+    }
   }
 
   const serializedOutput =
@@ -1700,6 +1703,9 @@ export async function onToolError(
           response: errorResponse,
         },
       );
+    } else {
+      applyEndLoop(state, toolCallData.toolCall);
+      state.p.ctx.consumerEndLoop.failCall(toolCallData.toolCall.toolCallId);
     }
     await settleFallbackOutput(state, part.toolCallId, errorResponse);
     const toolCallWithError: ToolCall = {
@@ -1746,6 +1752,8 @@ async function settleFallbackOutput(
   const value = WidgetDataSchema.safeParse(
     JSON.parse(JSON.stringify(outcome ?? null)),
   );
+  const failedErrorKey =
+    errorResponseSchema.safeParse(outcome).data?.errorType.errorKey;
   state.fallbackToolOutputs.settle(
     toolCallId,
     value.success
@@ -1754,8 +1762,11 @@ async function settleFallbackOutput(
           toolResultCharLimit(modelConfig.contextWindow),
         )
       : null,
-    errorResponseSchema.safeParse(outcome).data?.errorType.errorKey ===
-      ErrorResponseTypes.VALIDATION_ERROR.errorKey,
+    failedErrorKey === undefined
+      ? undefined
+      : failedErrorKey === ErrorResponseTypes.VALIDATION_ERROR.errorKey
+        ? "input"
+        : "tool",
   );
 }
 

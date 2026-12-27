@@ -34,7 +34,7 @@ import { getEndpoint } from "@/generated/endpoints/endpoint";
 import { getFullPath } from "../core/core-utils/path";
 import type { CreateApiEndpointAny } from "../core/definition/endpoint-base";
 import { Methods } from "../core/definition/enums";
-import helpEndpoints from "../help-tool/definition";
+import { useToolList } from "../help-tool/hooks";
 import { VibeFrameHost } from "../platforms/vibe-frame/VibeFrameHost";
 import remoteConnectionListDefinition from "../remote-connection/list/definition";
 import {
@@ -490,30 +490,11 @@ function ExecuteToolPicker({
   const t = useWidgetTranslation<typeof definition.POST>();
   const { t: tWidget } = executeToolScopedTranslation.scopedT(locale);
 
-  // Fetch available tools from help endpoint (role-based filtering).
-  // statsFilter "all": every tool the caller may run — the default "pinned"
-  // view would offer only the handful of pinned tools.
-  const helpState = useEndpoint(
-    helpEndpoints,
-    {
-      read: {
-        initialState: { pageSize: 500, statsFilter: "all" },
-        queryOptions: {
-          refetchOnWindowFocus: false,
-          staleTime: 5 * 60 * 1000, // 5 minutes
-        },
-      },
-    },
-    logger,
-    user,
-  );
+  // Every tool the caller may run, not only the ones the AI may be given.
+  const tools = useToolList("all", user, logger);
 
   const toolOptions = useMemo((): AutocompleteOption[] => {
-    const response = helpState?.read?.response;
-    if (!response || !response.success) {
-      return [];
-    }
-    return response.data.tools
+    return tools
       .filter(
         (tool) =>
           !isSelfExecuteToolTarget(tool.name, {
@@ -534,7 +515,7 @@ function ExecuteToolPicker({
             : undefined,
         };
       });
-  }, [helpState?.read?.response, tWidget]);
+  }, [tools, tWidget]);
 
   return (
     <Form form={form} onSubmit={onSubmit}>

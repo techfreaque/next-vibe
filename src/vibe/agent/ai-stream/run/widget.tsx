@@ -13,7 +13,7 @@ import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-ba
 import { platform } from "next-vibe/core/env-client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
-import helpDefinitions from "next-vibe/help-tool/definition";
+import { useToolList } from "next-vibe/help-tool/hooks";
 import { Platform } from "next-vibe/platforms/platforms";
 import type { AutocompleteOption } from "next-vibe/ui/components/autocomplete-field";
 import { AutocompleteField } from "next-vibe/ui/components/autocomplete-field";
@@ -53,7 +53,6 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
-import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
@@ -638,35 +637,10 @@ function AiRunFormView({ field }: CustomWidgetProps): JSX.Element {
   const inputContainerRef = useRef<DivRefObject>(null);
   const inputHeight = useInputHeight(inputContainerRef);
 
-  const helpState = useEndpoint(
-    helpDefinitions,
-    {
-      read: {
-        initialState: { pageSize: 500 },
-        formOptions: {
-          // Isolate this instance's form state from the outer help admin widget.
-          // Both use helpDefinitions so they'd otherwise share the same Zustand formId,
-          // causing this widget's mergedDefaultValues reset to overwrite the admin
-          // sidebar's queryParams (e.g. statsFilter:"pinned" → pageSize:500).
-          persistenceKey: "query-form-help-ai-run-internal",
-        },
-        queryOptions: {
-          refetchOnWindowFocus: false,
-          staleTime: 5 * 60 * 1000,
-          queryKey: "help-ai-run-internal",
-        },
-      },
-    },
-    logger,
-    user,
-  );
+  const tools = useToolList("allowed", user, logger);
 
   const toolOptions = useMemo((): AutocompleteOption[] => {
-    const response = helpState?.read?.response;
-    if (!response || !response.success) {
-      return [];
-    }
-    return response.data.tools.map((tool) => {
+    return tools.map((tool) => {
       const alias = tool.aliases?.[0];
       const label = alias ?? tool.name;
       return {
@@ -680,7 +654,7 @@ function AiRunFormView({ field }: CustomWidgetProps): JSX.Element {
           : undefined,
       };
     });
-  }, [helpState?.read?.response, t]);
+  }, [tools, t]);
 
   // Pre-calls form integration
   const preCalls: PreCall[] = form.watch("preCalls") ?? [];

@@ -147,6 +147,7 @@ import {
   chatMediaLister,
   resolveChatMedia,
   withChatFolder,
+  withoutEmptyUnknownFields,
 } from "./chat-arguments";
 import {
   EXECUTE_TOOL_ENVELOPE_HINT,
@@ -1351,17 +1352,21 @@ async function completeTargetInput(
   input: WidgetData,
   context: Parameters<typeof chatMediaLister>[0],
 ): ReturnType<typeof resolveChatMedia> {
+  const schema = (): ReturnType<typeof toolInputToJsonSchema> =>
+    toolInputToJsonSchema(
+      generateInputSchema(
+        target,
+        filterUserPermissionRoles(context.user.roles),
+      ),
+    );
   return resolveChatMedia(
     getPreferredToolName(target),
     await withChatFolder(
-      () =>
-        toolInputToJsonSchema(
-          generateInputSchema(
-            target,
-            filterUserPermissionRoles(context.user.roles),
-          ),
-        ).required ?? [],
-      input,
+      () => schema().required ?? [],
+      withoutEmptyUnknownFields(() => {
+        const { properties } = schema();
+        return properties && Object.keys(properties);
+      }, input),
     ),
     chatMediaLister(context),
   );

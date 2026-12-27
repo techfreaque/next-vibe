@@ -3,7 +3,10 @@
  *
  * endLoop is a request, and what it means depends on the tool that carries it:
  * - An acting tool (cortex-write, generate_image, ...) sent with endLoop is
- *   the model's deliberate final action. The loop stops after the step.
+ *   the model's deliberate final action. The loop stops after the step. When
+ *   that action failed or was refused, it finished nothing: the model reads the
+ *   error and tells the user (prod 2026-12-23..27: a refused tool with endLoop
+ *   left the user with an error card and no answer).
  * - A silent call (rename-thread, tool-help) does nothing the user asked for,
  *   so it cannot declare the turn finished. Its endLoop only saves the request
  *   after an answer that is already complete. While the turn still owes an
@@ -48,7 +51,7 @@ interface StepCall {
   /** Does something the user has to hear about. */
   acting: boolean;
   endLoop: boolean;
-  /** The input was refused: the call never ran. */
+  /** Refused or failed: the call did not do what the model ended the turn on. */
   rejected: boolean;
 }
 
@@ -88,6 +91,17 @@ export class EndLoopLedger {
   rejectCall(toolCallId: string): void {
     const call = this.calls.get(toolCallId);
     if (call) {
+      call.rejected = true;
+    }
+  }
+
+  /**
+   * The tool ran into an error. A failed rename owes the user nothing, so its
+   * endLoop still counts; only a refused input (rejectCall) is worth a repair.
+   */
+  failCall(toolCallId: string): void {
+    const call = this.calls.get(toolCallId);
+    if (call && !call.silent) {
       call.rejected = true;
     }
   }

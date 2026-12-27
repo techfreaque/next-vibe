@@ -13,7 +13,7 @@
 /* eslint-disable i18n/no-literal-string */
 "use client";
 import type { HelpToolMetadataSerialized } from "next-vibe/help-tool/definition";
-import helpDefinitions from "next-vibe/help-tool/definition";
+import { useToolList } from "next-vibe/help-tool/hooks";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { Badge } from "next-vibe/ui/components/badge";
@@ -40,7 +40,6 @@ import {
 } from "next-vibe/ui/components/tooltip";
 import { P } from "next-vibe/ui/components/typography";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
-import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import type { JSX } from "react";
 import { useMemo, useState } from "react";
 
@@ -131,29 +130,7 @@ export function ToolsConfigEdit({
   );
   const [isExpanded, setIsExpanded] = useState(false);
 
-  // Every AI tool the caller may allow. Without a statsFilter the web default
-  // is "pinned" (the active favorite's pins), so materializing an override
-  // wrote those pins as the allow list and the AI lost every other tool
-  // (prod RmQEpIvCykGcXWwQ 12-18: fetch-url not_in_whitelist).
-  const helpEndpoint = useEndpoint(
-    helpDefinitions,
-    {
-      read: {
-        initialState: { statsFilter: "allowed", pageSize: 5000 },
-        queryOptions: {
-          staleTime: 5 * 60 * 1000,
-          refetchOnWindowFocus: false,
-        },
-      },
-    },
-    logger,
-    user,
-  );
-
-  const availableTools: HelpToolMetadataSerialized[] = useMemo(
-    () => helpEndpoint.read?.data?.tools ?? [],
-    [helpEndpoint.read?.data],
-  );
+  const availableTools = useToolList("allowed", user, logger);
 
   // Convert stored value → EnabledTool[] for UI
   const enabledTools = useMemo(

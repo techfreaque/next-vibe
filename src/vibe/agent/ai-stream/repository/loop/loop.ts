@@ -331,6 +331,15 @@ function validationRejectedToolCalls(step: StepResult<ToolSet>): Set<string> {
   );
 }
 
+/** Calls answered with an error, whatever its kind. */
+function failedToolCalls(step: StepResult<ToolSet>): Set<string> {
+  return new Set(
+    step.toolResults
+      .filter((result) => errorResponseSchema.safeParse(result.output).success)
+      .map((result) => result.toolCallId),
+  );
+}
+
 function onlyRejectedRenames(step: StepResult<ToolSet>): boolean {
   const rejected = validationRejectedToolCalls(step);
   return (
@@ -1986,6 +1995,7 @@ export class StreamLoop implements StreamLoopState {
         // untyped tool input: what each call of this step was and whether
         // it asked endLoop (rule in end-loop.ts).
         const rejected = validationRejectedToolCalls(stepResult);
+        const failed = failedToolCalls(stepResult);
         if (stepNumber > 0) {
           ctx.sdkEndLoop.finishStep();
         }
@@ -2020,6 +2030,8 @@ export class StreamLoop implements StreamLoopState {
             InvalidToolInputError.isInstance(call.error)
           ) {
             ctx.sdkEndLoop.rejectCall(call.toolCallId);
+          } else if (failed.has(call.toolCallId)) {
+            ctx.sdkEndLoop.failCall(call.toolCallId);
           }
         }
         // Explicit fields, never a spread: the SDK's step result is a
@@ -2071,6 +2083,8 @@ export class StreamLoop implements StreamLoopState {
               for (const id of fallbackCalls) {
                 if (this.fallbackToolOutputs.rejectedInput(id)) {
                   ctx.sdkEndLoop.rejectCall(id);
+                } else if (this.fallbackToolOutputs.failed(id)) {
+                  ctx.sdkEndLoop.failCall(id);
                 }
               }
               const endLoop = endLoopVerdict(this, ctx.sdkEndLoop);

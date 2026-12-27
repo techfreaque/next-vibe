@@ -5,7 +5,7 @@ import {
   renameToolFieldAliases,
 } from "../../agent/ai-stream/repository/loop/execute-tool-args";
 import type { ChatMediaFile } from "./chat-arguments";
-import { resolveChatMedia } from "./chat-arguments";
+import { resolveChatMedia, withoutEmptyUnknownFields } from "./chat-arguments";
 
 const THREAD = "3f0c1b52-7f0e-4a52-9b8e-0d6f5a3c2b11";
 const file = (name: string, mimeType: string): ChatMediaFile => ({
@@ -201,5 +201,24 @@ describe("fields with one reading", () => {
     ).toEqual({ toolName: "ai-run", input });
     const conflict = { toolName: "ai-run", skill: "other", input };
     expect(normalizeExecuteToolArgs(conflict)).toEqual(conflict);
+  });
+
+  it("drops a field the tool does not have only when it is empty", () => {
+    const known = (): string[] => ["toolName", "query", "category"];
+    for (const [sent, kept] of [
+      [{ toolName: "generate_image", input: {} }, { toolName: "generate_image" }],
+      [{ query: "image", "query>": null }, { query: "image" }],
+    ]) {
+      expect(withoutEmptyUnknownFields(known, sent ?? null)).toEqual(kept ?? null);
+    }
+    // Own empty fields, limits and real values are the tool's to judge.
+    for (const sent of [
+      { query: null, category: {} },
+      { query: "image", availableTools: [] },
+      { query: "image", note: "" },
+      { toolName: "describe_image", input: { fileUrl: "a.png" } },
+    ]) {
+      expect(withoutEmptyUnknownFields(known, sent)).toBe(sent);
+    }
   });
 });

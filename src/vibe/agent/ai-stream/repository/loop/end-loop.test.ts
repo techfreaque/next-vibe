@@ -14,6 +14,7 @@ interface Step {
     wrapped?: string;
     endLoop?: boolean;
     rejected?: boolean;
+    failed?: boolean;
   }>;
 }
 
@@ -39,6 +40,9 @@ function run(
       }
       if (call.rejected) {
         ledger.rejectCall(id);
+      }
+      if (call.failed) {
+        ledger.failCall(id);
       }
     });
     verdict = ledger.verdict(turn);
@@ -115,6 +119,18 @@ describe("an acting tool's endLoop", () => {
     expect(run([{ calls: [final] }])).toBe("stop");
     expect(run([{ calls: [edit, final, rename] }])).toBe("stop");
     expect(run([{ calls: [{ ...final, rejected: true }] }])).toBeNull();
+  });
+
+  it("does not end the turn on an action that failed", () => {
+    const failed = { ...edit, endLoop: true, failed: true };
+    expect(run([{ calls: [failed] }])).toBeNull();
+    expect(run([{ text: true, calls: [failed, rename] }])).toBe("read-results");
+    // Another action of the step succeeded and was meant as the last one.
+    expect(run([{ calls: [failed, { ...edit, endLoop: true }] }])).toBe("stop");
+    // A rename that failed owes the user nothing.
+    expect(run([{ text: true, calls: [{ ...rename, failed: true }] }])).toBe(
+      "stop",
+    );
   });
 });
 

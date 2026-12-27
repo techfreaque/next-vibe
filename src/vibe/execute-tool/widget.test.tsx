@@ -91,6 +91,7 @@ describe("ExecuteToolWidget compact history", () => {
             toolName: "execute-tool",
             input: { url: "https://example.com" },
           }}
+          response={undefined}
           user={user}
           logger={logger}
           locale={defaultLocale}

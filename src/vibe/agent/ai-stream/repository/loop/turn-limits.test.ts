@@ -711,6 +711,53 @@ it("shows no Continue when the endLoop step itself wrote the answer (T-216)", as
   expect(notice).not.toHaveBeenCalled();
 });
 
+it("runs a lookup that carries an empty field the tool does not have", async () => {
+  // Prod 63yZ97QX: glm-5.3 looked a tool up with an empty input next to its
+  // name and got "Unknown key" instead of the schema.
+  const { loop, dispatch, stored } = makeRenameReplay([
+    {
+      args: {
+        toolName: "tool-help",
+        input: { toolName: "generate_image", input: {} },
+      },
+    },
+  ]);
+  await loop.run();
+  expect(dispatch).toHaveBeenCalledTimes(1);
+  expect(JSON.stringify(dispatch.mock.calls[0]?.[0])).not.toContain(
+    '"input":{}',
+  );
+  expect(stored.mock.calls[0]?.[0].error).toBeUndefined();
+});
+
+for (const path of ["execute-tool", "discovered"] as const) {
+  it(`answers after a refused tool that asked to end the turn (${path})`, async () => {
+    // Atlas 2026-12-27: ai-run, switched off for the skill, was called with
+    // endLoop. The turn ended on the refusal: an error card, no answer.
+    const call = { toolName: "self-instance-id", input: {} };
+    const { loop, replay, dispatch, notice, requestBodies } = makeRenameReplay([
+      path === "execute-tool"
+        ? { args: { ...call, callbackMode: "endLoop" } }
+        : { toolName: call.toolName, args: { callbackMode: "endLoop" } },
+    ]);
+    loop.p.toolExecutionContext.headless = false;
+    dispatch.mockResolvedValue(
+      fail({
+        message: t("errors.toolExecutionErrorDetail", {
+          error: "switched off for this skill",
+        }),
+        errorType: ErrorResponseTypes.FORBIDDEN,
+      }),
+    );
+    await loop.run();
+
+    expect(dispatch).toHaveBeenCalledTimes(1);
+    expect(replay).toHaveBeenCalledTimes(2);
+    expect(requestBodies[1]).toContain("switched off for this skill");
+    expect(notice).not.toHaveBeenCalled();
+  });
+}
+
 it("delivers a refused generate_image call made next to a direct rename with endLoop", async () => {
   // Prod T3WgBpmNrUKzS7oA 12-19: Uncensored LM answered, called
   // generate_image through execute-tool with a relative inputMediaUrl and

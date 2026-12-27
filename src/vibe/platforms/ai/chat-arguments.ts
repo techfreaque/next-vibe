@@ -235,6 +235,35 @@ const savedChatSchema = z.object({
 });
 
 /**
+ * A field the tool does not have, sent empty, says nothing: glm-5.3 looked a
+ * tool up with an empty `input` next to its name, kimi-k3 closed an edit with
+ * a stray `"replace>": null` (prod 63yZ97QX, 60jeNC5m, kgIhoHIb, nmGe8XGs).
+ * An empty list or text stays and is refused: "no tools" can be a limit the
+ * model set, and silently ignoring it would do more than it asked for.
+ */
+export function withoutEmptyUnknownFields(
+  knownFields: () => readonly string[] | undefined,
+  input: WidgetData,
+): WidgetData {
+  if (!isFields(input)) {
+    return input;
+  }
+  const empty = Object.entries(input).filter(
+    ([, value]) =>
+      value === null || (isFields(value) && Object.keys(value).length === 0),
+  );
+  const known = empty.length > 0 ? knownFields() : undefined;
+  const dropped = new Set(
+    known ? empty.map(([key]) => key).filter((key) => !known.includes(key)) : [],
+  );
+  return dropped.size === 0
+    ? input
+    : Object.fromEntries(
+        Object.entries(input).filter(([key]) => !dropped.has(key)),
+      );
+}
+
+/**
  * The folder of a saved chat follows from its id, so a call that names only
  * the chat is complete (prod 2026-12-24 5uHa3nv9). Whether the caller may
  * read that chat stays the tool's own check.

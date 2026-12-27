@@ -4,7 +4,7 @@
 
 "use client";
 
-import helpDefinitions from "next-vibe/help-tool/definition";
+import { useToolList } from "next-vibe/help-tool/hooks";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { AlertTriangle } from "next-vibe/ui/components/icons/AlertTriangle";
@@ -1370,24 +1370,7 @@ function DeniedToolsEdit({
   const [isExpanded, setIsExpanded] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
 
-  const helpEndpoint = useEndpoint(
-    helpDefinitions,
-    {
-      read: {
-        queryOptions: {
-          staleTime: 5 * 60 * 1000,
-          refetchOnWindowFocus: false,
-        },
-      },
-    },
-    logger,
-    user,
-  );
-
-  const availableTools = useMemo(
-    () => helpEndpoint.read?.data?.tools ?? [],
-    [helpEndpoint.read?.data],
-  );
+  const availableTools = useToolList("allowed", user, logger);
 
   const deniedSet = useMemo(
     () => new Set((value ?? []).map((entry) => entry.toolId)),
