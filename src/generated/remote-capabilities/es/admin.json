@@ -56413,7 +56413,7 @@
   },
   {
     "toolName": "coa-account-deactivate",
-    "title": "Cuenta desactivada",
+    "title": "Desactivar cuenta",
     "titleShort": "Desactivar",
     "description": "Desactivar una cuenta. No puede desactivar cuentas del sistema o cuentas con las líneas de entrada de la revista publicadas.",
     "fields": {
@@ -112393,7 +112393,7 @@
   },
   {
     "toolName": "companies_companyId_members_memberId_update-role_PATCH",
-    "title": "Función actualizada de los Miembros",
+    "title": "Cambiar el rol del miembro",
     "titleShort": "Función de actualización",
     "description": "Cambiar el papel de un miembro. Propietario sólo.",
     "fields": {
@@ -487841,8 +487841,8 @@
   },
   {
     "toolName": "payment_estimate_estimateId_duplicate_POST",
-    "title": "Estimación duplicada",
-    "titleShort": "Estimación duplicada",
+    "title": "Duplicar presupuesto",
+    "titleShort": "Duplicar presupuesto",
     "description": "Cierre esta estimación a un nuevo proyecto",
     "fields": {
       "usage": {
@@ -495403,8 +495403,8 @@
   },
   {
     "toolName": "payment_invoice_invoiceId_duplicate_POST",
-    "title": "Invocación duplicada",
-    "titleShort": "Invocación duplicada",
+    "title": "Duplicar factura",
+    "titleShort": "Duplicar factura",
     "description": "Cerrar una factura existente en un nuevo DRAFT. Copia todos los artículos de línea, cliente, empresa y moneda. Consigue un nuevo número de factura y la fecha de hoy.",
     "fields": {
       "usage": {
@@ -536281,8 +536281,8 @@
   },
   {
     "toolName": "pos_order_orderId_complete_POST",
-    "title": "Pedido completo",
-    "titleShort": "Pedido completo",
+    "title": "Completar pedido",
+    "titleShort": "Completar pedido",
     "description": "Completa un pedido. Valida el pago completo y la entrada de diario de publicaciones.",
     "fields": {
       "usage": {
@@ -540480,8 +540480,8 @@
   },
   {
     "toolName": "pos_session_close_POST",
-    "title": "Período de sesiones cerrado",
-    "titleShort": "Período de sesiones cerrado",
+    "title": "Cerrar caja",
+    "titleShort": "Cerrar caja",
     "description": "Cierre una sesión de cajeros y registre el carro de cierre.",
     "fields": {
       "usage": {
@@ -558776,7 +558776,7 @@
   },
   {
     "toolName": "purchasing_order_poId_update_PATCH",
-    "title": "Orden de compra actualizada",
+    "title": "Editar pedido de compra",
     "titleShort": "Orden de actualización",
     "description": "Editar un Borrador de pedido de compra. campos y líneas.",
     "fields": {
@@ -682524,8 +682524,8 @@
   },
   {
     "toolName": "browser-fill-form",
-    "title": "Formulario de llenado",
-    "titleShort": "Formulario de llenado",
+    "title": "Rellenar formulario",
+    "titleShort": "Rellenar formulario",
     "description": "Llene varios campos de forma a la vez por UID array. Más eficiente que las llamadas individuales.",
     "fields": {
       "usage": {
@@ -714578,7 +714578,7 @@
   },
   {
     "toolName": "vibe_agent_chat_moderation_PATCH",
-    "title": "Contenido moderado",
+    "title": "Moderar contenido",
     "titleShort": "Moderado",
     "description": "Desestimar los informes y restaurar un hilo, eliminarlo o retirarlo y prohibir a su autor",
     "fields": {
@@ -743300,9 +743300,88 @@
           },
           "schemaType": "primitive"
         },
-        "materialized": {
+        "started": {
           "type": "badge",
-          "text": "post.response.materialized.text",
+          "text": "post.response.started",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "cortex",
+    "tags": ["Cortex"],
+    "aliases": ["cortex-embed-backfill"],
+    "credits": 0
+  },
+  {
+    "toolName": "cortex-search-clean-up",
+    "title": "Limpiar entradas de búsqueda",
+    "titleShort": "Limpiar",
+    "description": "Cuenta o elimina las entradas de búsqueda de Cortex cuyo chat, archivo, skill o tarea ya no existe.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "dryRun": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Solo contar",
+          "description": "Muestra lo que se eliminaría sin cambiar nada. Desactívalo para eliminar.",
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "optional",
+                  "innerType": {
+                    "def": {
+                      "type": "boolean"
+                    },
+                    "type": "boolean"
+                  }
+                },
+                "type": "optional"
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "done": {
+          "type": "badge",
+          "text": "post.response.done",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "chats": {
+          "type": "badge",
+          "text": "post.response.chats",
           "schema": {
             "def": {
               "type": "number",
@@ -743316,9 +743395,9 @@
           },
           "schemaType": "primitive"
         },
-        "processed": {
+        "uploads": {
           "type": "badge",
-          "text": "post.response.processed.text",
+          "text": "post.response.uploads",
           "schema": {
             "def": {
               "type": "number",
@@ -743332,9 +743411,9 @@
           },
           "schemaType": "primitive"
         },
-        "failed": {
+        "results": {
           "type": "badge",
-          "text": "post.response.failed.text",
+          "text": "post.response.results",
           "schema": {
             "def": {
               "type": "number",
@@ -743348,9 +743427,73 @@
           },
           "schemaType": "primitive"
         },
-        "skipped": {
+        "skills": {
           "type": "badge",
-          "text": "post.response.skipped.text",
+          "text": "post.response.skills",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "tasks": {
+          "type": "badge",
+          "text": "post.response.tasks",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "renamed": {
+          "type": "badge",
+          "text": "post.response.renamed",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "earlierNames": {
+          "type": "badge",
+          "text": "post.response.earlierNames",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "unsure": {
+          "type": "badge",
+          "text": "post.response.unsure",
           "schema": {
             "def": {
               "type": "number",
@@ -743373,7 +743516,7 @@
     "instanceId": "local",
     "category": "cortex",
     "tags": ["Cortex"],
-    "aliases": ["cortex-embed-backfill"],
+    "aliases": ["cortex-search-clean-up"],
     "credits": 0
   },
   {
@@ -744470,7 +744613,7 @@
   },
   {
     "toolName": "cortex-move",
-    "title": "Muévanse.",
+    "title": "Mover",
     "titleShort": "Mover archivo",
     "description": "Mover o cambiar el nombre de un archivo o carpeta.",
     "fields": {
@@ -910354,7 +910497,7 @@
           "targetEndpoint": {
             "method": "PATCH",
             "path": ["vibe", "agent", "skills", "favorites", "[id]"],
-            "title": "Actualización Favorito",
+            "title": "Actualizar favorito",
             "titleShort": "patch.titleShort",
             "description": "Actualizar una configuración favorita existente",
             "category": "ai",
@@ -910390,14 +910533,14 @@
                     "response": true
                   },
                   "type": "navigate_button",
-                  "label": "Suprímase Favorito",
+                  "label": "Eliminar favorito",
                   "icon": "trash",
                   "variant": "ghost",
                   "className": "ml-auto text-muted-foreground hover:text-destructive",
                   "targetEndpoint": {
                     "method": "DELETE",
                     "path": ["vibe", "agent", "skills", "favorites", "[id]"],
-                    "title": "Suprímase Favorito",
+                    "title": "Eliminar favorito",
                     "titleShort": "delete.titleShort",
                     "description": "Eliminar una configuración favorita",
                     "category": "ai",
@@ -973791,13 +973934,13 @@
             "response": true
           },
           "type": "navigate_button",
-          "label": "Suprímase Favorito",
+          "label": "Eliminar favorito",
           "icon": "trash",
           "variant": "destructive",
           "targetEndpoint": {
             "method": "DELETE",
             "path": ["vibe", "agent", "skills", "favorites", "[id]"],
-            "title": "Suprímase Favorito",
+            "title": "Eliminar favorito",
             "titleShort": "delete.titleShort",
             "description": "Eliminar una configuración favorita",
             "category": "ai",
@@ -1001460,8 +1001603,8 @@
   },
   {
     "toolName": "favorite-update",
-    "title": "Actualización Favorito",
-    "titleShort": "Actualización Favorito",
+    "title": "Actualizar favorito",
+    "titleShort": "Actualizar favorito",
     "description": "Actualizar una configuración favorita existente",
     "fields": {
       "usage": {
@@ -1001493,14 +1001636,14 @@
             "response": true
           },
           "type": "navigate_button",
-          "label": "Suprímase Favorito",
+          "label": "Eliminar favorito",
           "icon": "trash",
           "variant": "ghost",
           "className": "ml-auto text-muted-foreground hover:text-destructive",
           "targetEndpoint": {
             "method": "DELETE",
             "path": ["vibe", "agent", "skills", "favorites", "[id]"],
-            "title": "Suprímase Favorito",
+            "title": "Eliminar favorito",
             "titleShort": "delete.titleShort",
             "description": "Eliminar una configuración favorita",
             "category": "ai",
@@ -1026641,8 +1026784,8 @@
   },
   {
     "toolName": "favorite-delete",
-    "title": "Suprímase Favorito",
-    "titleShort": "Suprímase Favorito",
+    "title": "Eliminar favorito",
+    "titleShort": "Eliminar favorito",
     "description": "Eliminar una configuración favorita",
     "fields": {
       "type": "container",
@@ -1088570,8 +1088713,8 @@
   },
   {
     "toolName": "vibe_agent_skills_moderation_PATCH",
-    "title": "Habilidad moderada",
-    "titleShort": "Habilidad moderada",
+    "title": "Moderar skill",
+    "titleShort": "Moderar skill",
     "description": "Ocultar una habilidad reportada o aclarar sus informes",
     "fields": {
       "type": "container",
@@ -1156827,7 +1156970,7 @@
   },
   {
     "toolName": "cluster-init",
-    "title": "Grupo inicializado",
+    "title": "Inicializar clúster",
     "titleShort": "Init Cluster",
     "description": "Suministro de k3s en servidores SSH etiquetados. Instala k3s, bases de datos, Redis, MinIO e ingress.",
     "fields": {

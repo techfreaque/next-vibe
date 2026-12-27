@@ -21,6 +21,7 @@ export const NO_DEADLINE_ROUTES: readonly (readonly [string, string])[] = [
   ["POST","vibe/agent/audio-concat"],
   ["POST","vibe/agent/audio-trim"],
   ["POST","vibe/agent/chat/storage/guest-media-cleanup"],
+  ["POST","vibe/agent/chat/storage/move-inline-attachments"],
   ["POST","vibe/agent/chat/storage/owner-index"],
   ["POST","vibe/agent/chat/storage/storage-purge"],
   ["POST","vibe/agent/chat/storage/thread-orphan-sweep"],

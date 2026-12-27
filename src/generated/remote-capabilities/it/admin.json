@@ -66636,7 +66636,7 @@
   {
     "toolName": "coa-journal-entry-get",
     "title": "Ottenere l'ingresso di giornale",
-    "titleShort": "Entrata del giornale",
+    "titleShort": "Registra scrittura contabile",
     "description": "Recuperare un singolo articolo di giornale con tutte le sue linee.",
     "fields": {
       "usage": {
@@ -67308,7 +67308,7 @@
   },
   {
     "toolName": "coa-journal-post",
-    "title": "Entrata del giornale",
+    "title": "Registra scrittura contabile",
     "titleShort": "Posta di ingresso",
     "description": "Modificare un ingresso DRAFT allo stato POSTED. Non può essere annullato. utilizzare Reverse invece.",
     "fields": {
@@ -112604,8 +112604,8 @@
   },
   {
     "toolName": "companies_companyId_members_invite_POST",
-    "title": "Invitare gli Stati membri",
-    "titleShort": "Invitare gli Stati membri",
+    "title": "Invita un membro",
+    "titleShort": "Invita un membro",
     "description": "Invita un utente registrato alla società via email",
     "fields": {
       "usage": {
@@ -487831,8 +487831,8 @@
   },
   {
     "toolName": "payment_estimate_estimateId_duplicate_POST",
-    "title": "Stime duplicate",
-    "titleShort": "Stime duplicate",
+    "title": "Duplica preventivo",
+    "titleShort": "Duplica preventivo",
     "description": "Sostituire questa stima a un nuovo progetto",
     "fields": {
       "usage": {
@@ -495393,8 +495393,8 @@
   },
   {
     "toolName": "payment_invoice_invoiceId_duplicate_POST",
-    "title": "Fattura duplicata",
-    "titleShort": "Fattura duplicata",
+    "title": "Duplica fattura",
+    "titleShort": "Duplica fattura",
     "description": "Sostituire una fattura esistente in un nuovo DRAFT. Copie tutti gli articoli di linea, cliente, azienda e valuta. Ottiene un nuovo numero di fattura e la data di oggi.",
     "fields": {
       "usage": {
@@ -501245,8 +501245,8 @@
   },
   {
     "toolName": "payment_invoice_invoiceId_void_POST",
-    "title": "Fatturato",
-    "titleShort": "Fatturato",
+    "title": "Annulla fattura",
+    "titleShort": "Annulla fattura",
     "description": "Cancellare una bozza o una fattura aperta. Le fatture pagate non possono essere annullate. Se esiste una voce del diario, è invertita.",
     "fields": {
       "usage": {
@@ -714568,7 +714568,7 @@
   },
   {
     "toolName": "vibe_agent_chat_moderation_PATCH",
-    "title": "Contenuto moderato",
+    "title": "Modera contenuto",
     "titleShort": "Moderatore",
     "description": "respingere i rapporti e ripristinare un thread, rimuoverlo o rimuoverlo e vietare il suo autore",
     "fields": {
@@ -743290,9 +743290,88 @@
           },
           "schemaType": "primitive"
         },
-        "materialized": {
+        "started": {
           "type": "badge",
-          "text": "post.response.materialized.text",
+          "text": "post.response.started",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "cortex",
+    "tags": ["Cortex"],
+    "aliases": ["cortex-embed-backfill"],
+    "credits": 0
+  },
+  {
+    "toolName": "cortex-search-clean-up",
+    "title": "Pulisci le voci di ricerca",
+    "titleShort": "Pulisci",
+    "description": "Conta o rimuove le voci di ricerca Cortex di chat, file, skill o attività che non esistono più.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "dryRun": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Conta soltanto",
+          "description": "Mostra cosa verrebbe rimosso senza cambiare nulla. Disattiva per rimuovere.",
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "optional",
+                  "innerType": {
+                    "def": {
+                      "type": "boolean"
+                    },
+                    "type": "boolean"
+                  }
+                },
+                "type": "optional"
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "done": {
+          "type": "badge",
+          "text": "post.response.done",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "chats": {
+          "type": "badge",
+          "text": "post.response.chats",
           "schema": {
             "def": {
               "type": "number",
@@ -743306,9 +743385,9 @@
           },
           "schemaType": "primitive"
         },
-        "processed": {
+        "uploads": {
           "type": "badge",
-          "text": "post.response.processed.text",
+          "text": "post.response.uploads",
           "schema": {
             "def": {
               "type": "number",
@@ -743322,9 +743401,9 @@
           },
           "schemaType": "primitive"
         },
-        "failed": {
+        "results": {
           "type": "badge",
-          "text": "post.response.failed.text",
+          "text": "post.response.results",
           "schema": {
             "def": {
               "type": "number",
@@ -743338,9 +743417,73 @@
           },
           "schemaType": "primitive"
         },
-        "skipped": {
+        "skills": {
           "type": "badge",
-          "text": "post.response.skipped.text",
+          "text": "post.response.skills",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "tasks": {
+          "type": "badge",
+          "text": "post.response.tasks",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "renamed": {
+          "type": "badge",
+          "text": "post.response.renamed",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "earlierNames": {
+          "type": "badge",
+          "text": "post.response.earlierNames",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "unsure": {
+          "type": "badge",
+          "text": "post.response.unsure",
           "schema": {
             "def": {
               "type": "number",
@@ -743363,7 +743506,7 @@
     "instanceId": "local",
     "category": "cortex",
     "tags": ["Cortex"],
-    "aliases": ["cortex-embed-backfill"],
+    "aliases": ["cortex-search-clean-up"],
     "credits": 0
   },
   {
@@ -744460,7 +744603,7 @@
   },
   {
     "toolName": "cortex-move",
-    "title": "Muovetevi!",
+    "title": "Sposta",
     "titleShort": "Spostare il file",
     "description": "Spostare o rinominare un file o una cartella.",
     "fields": {
@@ -753627,8 +753770,8 @@
   },
   {
     "toolName": "generate_image",
-    "title": "Immagine generata",
-    "titleShort": "Immagine generata",
+    "title": "Genera immagine",
+    "titleShort": "Genera immagine",
     "description": "Genera un'immagine a partire da una descrizione. Usa lo strumento models con modelType=image per vedere i modelli disponibili e le loro capacità. Usa inputMediaUrl solo con un modello che accetta immagini in ingresso. Se il modello predefinito accetta solo testo, chiedi all'utente di approvare un modello compatibile prima di inviare un riferimento. Usa aspectRatio per impostare il formato. Il risultato include imageUrl e i valori effettivi di width, height e outputAspectRatio. Copia il percorso esatto da un valore imageUrl, videoUrl, audioUrl o fileUrl ricevuto. Non ricostruire mai l'ID del file.",
     "fields": {
       "usage": {
@@ -1088560,8 +1088703,8 @@
   },
   {
     "toolName": "vibe_agent_skills_moderation_PATCH",
-    "title": "Abilità moderata",
-    "titleShort": "Abilità moderata",
+    "title": "Modera skill",
+    "titleShort": "Modera skill",
     "description": "Nascondere un'abilità segnalata o chiarirne i rapporti",
     "fields": {
       "type": "container",

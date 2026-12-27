@@ -743246,9 +743246,88 @@
           },
           "schemaType": "primitive"
         },
-        "materialized": {
+        "started": {
           "type": "badge",
-          "text": "post.response.materialized.text",
+          "text": "post.response.started",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "cortex",
+    "tags": ["Cortex"],
+    "aliases": ["cortex-embed-backfill"],
+    "credits": 0
+  },
+  {
+    "toolName": "cortex-search-clean-up",
+    "title": "खोज प्रविष्टियाँ साफ़ करें",
+    "titleShort": "सफ़ाई",
+    "description": "Cortex की वे खोज प्रविष्टियाँ गिनें या हटाएँ जिनकी चैट, फ़ाइल, स्किल या कार्य अब मौजूद नहीं है।",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "dryRun": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "केवल गिनें",
+          "description": "दिखाता है कि क्या हटेगा, बदलता कुछ नहीं। हटाने के लिए बंद करें।",
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "optional",
+                  "innerType": {
+                    "def": {
+                      "type": "boolean"
+                    },
+                    "type": "boolean"
+                  }
+                },
+                "type": "optional"
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "done": {
+          "type": "badge",
+          "text": "post.response.done",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "chats": {
+          "type": "badge",
+          "text": "post.response.chats",
           "schema": {
             "def": {
               "type": "number",
@@ -743262,9 +743341,9 @@
           },
           "schemaType": "primitive"
         },
-        "processed": {
+        "uploads": {
           "type": "badge",
-          "text": "post.response.processed.text",
+          "text": "post.response.uploads",
           "schema": {
             "def": {
               "type": "number",
@@ -743278,9 +743357,9 @@
           },
           "schemaType": "primitive"
         },
-        "failed": {
+        "results": {
           "type": "badge",
-          "text": "post.response.failed.text",
+          "text": "post.response.results",
           "schema": {
             "def": {
               "type": "number",
@@ -743294,9 +743373,73 @@
           },
           "schemaType": "primitive"
         },
-        "skipped": {
+        "skills": {
           "type": "badge",
-          "text": "post.response.skipped.text",
+          "text": "post.response.skills",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "tasks": {
+          "type": "badge",
+          "text": "post.response.tasks",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "renamed": {
+          "type": "badge",
+          "text": "post.response.renamed",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "earlierNames": {
+          "type": "badge",
+          "text": "post.response.earlierNames",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "unsure": {
+          "type": "badge",
+          "text": "post.response.unsure",
           "schema": {
             "def": {
               "type": "number",
@@ -743319,7 +743462,7 @@
     "instanceId": "local",
     "category": "cortex",
     "tags": ["Cortex"],
-    "aliases": ["cortex-embed-backfill"],
+    "aliases": ["cortex-search-clean-up"],
     "credits": 0
   },
   {

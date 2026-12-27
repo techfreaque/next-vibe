@@ -44400,8 +44400,8 @@
   },
   {
     "toolName": "generate_image",
-    "title": "Immagine generata",
-    "titleShort": "Immagine generata",
+    "title": "Genera immagine",
+    "titleShort": "Genera immagine",
     "description": "Genera un'immagine a partire da una descrizione. Usa lo strumento models con modelType=image per vedere i modelli disponibili e le loro capacità. Usa inputMediaUrl solo con un modello che accetta immagini in ingresso. Se il modello predefinito accetta solo testo, chiedi all'utente di approvare un modello compatibile prima di inviare un riferimento. Usa aspectRatio per impostare il formato. Il risultato include imageUrl e i valori effettivi di width, height e outputAspectRatio. Copia il percorso esatto da un valore imageUrl, videoUrl, audioUrl o fileUrl ricevuto. Non ricostruire mai l'ID del file.",
     "fields": {
       "usage": {

@@ -11477,7 +11477,7 @@
   },
   {
     "toolName": "coa-account-deactivate",
-    "title": "Cuenta desactivada",
+    "title": "Desactivar cuenta",
     "titleShort": "Desactivar",
     "description": "Desactivar una cuenta. No puede desactivar cuentas del sistema o cuentas con las líneas de entrada de la revista publicadas.",
     "fields": {
@@ -67150,7 +67150,7 @@
   },
   {
     "toolName": "companies_companyId_members_memberId_update-role_PATCH",
-    "title": "Función actualizada de los Miembros",
+    "title": "Cambiar el rol del miembro",
     "titleShort": "Función de actualización",
     "description": "Cambiar el papel de un miembro. Propietario sólo.",
     "fields": {
@@ -224557,8 +224557,8 @@
   },
   {
     "toolName": "payment_estimate_estimateId_duplicate_POST",
-    "title": "Estimación duplicada",
-    "titleShort": "Estimación duplicada",
+    "title": "Duplicar presupuesto",
+    "titleShort": "Duplicar presupuesto",
     "description": "Cierre esta estimación a un nuevo proyecto",
     "fields": {
       "usage": {
@@ -232119,8 +232119,8 @@
   },
   {
     "toolName": "payment_invoice_invoiceId_duplicate_POST",
-    "title": "Invocación duplicada",
-    "titleShort": "Invocación duplicada",
+    "title": "Duplicar factura",
+    "titleShort": "Duplicar factura",
     "description": "Cerrar una factura existente en un nuevo DRAFT. Copia todos los artículos de línea, cliente, empresa y moneda. Consigue un nuevo número de factura y la fecha de hoy.",
     "fields": {
       "usage": {
@@ -258123,8 +258123,8 @@
   },
   {
     "toolName": "pos_order_orderId_complete_POST",
-    "title": "Pedido completo",
-    "titleShort": "Pedido completo",
+    "title": "Completar pedido",
+    "titleShort": "Completar pedido",
     "description": "Completa un pedido. Valida el pago completo y la entrada de diario de publicaciones.",
     "fields": {
       "usage": {
@@ -262322,8 +262322,8 @@
   },
   {
     "toolName": "pos_session_close_POST",
-    "title": "Período de sesiones cerrado",
-    "titleShort": "Período de sesiones cerrado",
+    "title": "Cerrar caja",
+    "titleShort": "Cerrar caja",
     "description": "Cierre una sesión de cajeros y registre el carro de cierre.",
     "fields": {
       "usage": {
@@ -280618,7 +280618,7 @@
   },
   {
     "toolName": "purchasing_order_poId_update_PATCH",
-    "title": "Orden de compra actualizada",
+    "title": "Editar pedido de compra",
     "titleShort": "Orden de actualización",
     "description": "Editar un Borrador de pedido de compra. campos y líneas.",
     "fields": {
@@ -379798,7 +379798,7 @@
   },
   {
     "toolName": "cortex-move",
-    "title": "Muévanse.",
+    "title": "Mover",
     "titleShort": "Mover archivo",
     "description": "Mover o cambiar el nombre de un archivo o carpeta.",
     "fields": {
@@ -536752,7 +536752,7 @@
           "targetEndpoint": {
             "method": "PATCH",
             "path": ["vibe", "agent", "skills", "favorites", "[id]"],
-            "title": "Actualización Favorito",
+            "title": "Actualizar favorito",
             "titleShort": "patch.titleShort",
             "description": "Actualizar una configuración favorita existente",
             "category": "ai",
@@ -536788,14 +536788,14 @@
                     "response": true
                   },
                   "type": "navigate_button",
-                  "label": "Suprímase Favorito",
+                  "label": "Eliminar favorito",
                   "icon": "trash",
                   "variant": "ghost",
                   "className": "ml-auto text-muted-foreground hover:text-destructive",
                   "targetEndpoint": {
                     "method": "DELETE",
                     "path": ["vibe", "agent", "skills", "favorites", "[id]"],
-                    "title": "Suprímase Favorito",
+                    "title": "Eliminar favorito",
                     "titleShort": "delete.titleShort",
                     "description": "Eliminar una configuración favorita",
                     "category": "ai",
@@ -600189,13 +600189,13 @@
             "response": true
           },
           "type": "navigate_button",
-          "label": "Suprímase Favorito",
+          "label": "Eliminar favorito",
           "icon": "trash",
           "variant": "destructive",
           "targetEndpoint": {
             "method": "DELETE",
             "path": ["vibe", "agent", "skills", "favorites", "[id]"],
-            "title": "Suprímase Favorito",
+            "title": "Eliminar favorito",
             "titleShort": "delete.titleShort",
             "description": "Eliminar una configuración favorita",
             "category": "ai",
@@ -627858,8 +627858,8 @@
   },
   {
     "toolName": "favorite-update",
-    "title": "Actualización Favorito",
-    "titleShort": "Actualización Favorito",
+    "title": "Actualizar favorito",
+    "titleShort": "Actualizar favorito",
     "description": "Actualizar una configuración favorita existente",
     "fields": {
       "usage": {
@@ -627891,14 +627891,14 @@
             "response": true
           },
           "type": "navigate_button",
-          "label": "Suprímase Favorito",
+          "label": "Eliminar favorito",
           "icon": "trash",
           "variant": "ghost",
           "className": "ml-auto text-muted-foreground hover:text-destructive",
           "targetEndpoint": {
             "method": "DELETE",
             "path": ["vibe", "agent", "skills", "favorites", "[id]"],
-            "title": "Suprímase Favorito",
+            "title": "Eliminar favorito",
             "titleShort": "delete.titleShort",
             "description": "Eliminar una configuración favorita",
             "category": "ai",
@@ -653039,8 +653039,8 @@
   },
   {
     "toolName": "favorite-delete",
-    "title": "Suprímase Favorito",
-    "titleShort": "Suprímase Favorito",
+    "title": "Eliminar favorito",
+    "titleShort": "Eliminar favorito",
     "description": "Eliminar una configuración favorita",
     "fields": {
       "type": "container",

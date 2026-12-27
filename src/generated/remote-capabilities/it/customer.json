@@ -21393,7 +21393,7 @@
   {
     "toolName": "coa-journal-entry-get",
     "title": "Ottenere l'ingresso di giornale",
-    "titleShort": "Entrata del giornale",
+    "titleShort": "Registra scrittura contabile",
     "description": "Recuperare un singolo articolo di giornale con tutte le sue linee.",
     "fields": {
       "usage": {
@@ -22065,7 +22065,7 @@
   },
   {
     "toolName": "coa-journal-post",
-    "title": "Entrata del giornale",
+    "title": "Registra scrittura contabile",
     "titleShort": "Posta di ingresso",
     "description": "Modificare un ingresso DRAFT allo stato POSTED. Non può essere annullato. utilizzare Reverse invece.",
     "fields": {
@@ -67361,8 +67361,8 @@
   },
   {
     "toolName": "companies_companyId_members_invite_POST",
-    "title": "Invitare gli Stati membri",
-    "titleShort": "Invitare gli Stati membri",
+    "title": "Invita un membro",
+    "titleShort": "Invita un membro",
     "description": "Invita un utente registrato alla società via email",
     "fields": {
       "usage": {
@@ -224547,8 +224547,8 @@
   },
   {
     "toolName": "payment_estimate_estimateId_duplicate_POST",
-    "title": "Stime duplicate",
-    "titleShort": "Stime duplicate",
+    "title": "Duplica preventivo",
+    "titleShort": "Duplica preventivo",
     "description": "Sostituire questa stima a un nuovo progetto",
     "fields": {
       "usage": {
@@ -232109,8 +232109,8 @@
   },
   {
     "toolName": "payment_invoice_invoiceId_duplicate_POST",
-    "title": "Fattura duplicata",
-    "titleShort": "Fattura duplicata",
+    "title": "Duplica fattura",
+    "titleShort": "Duplica fattura",
     "description": "Sostituire una fattura esistente in un nuovo DRAFT. Copie tutti gli articoli di linea, cliente, azienda e valuta. Ottiene un nuovo numero di fattura e la data di oggi.",
     "fields": {
       "usage": {
@@ -237961,8 +237961,8 @@
   },
   {
     "toolName": "payment_invoice_invoiceId_void_POST",
-    "title": "Fatturato",
-    "titleShort": "Fatturato",
+    "title": "Annulla fattura",
+    "titleShort": "Annulla fattura",
     "description": "Cancellare una bozza o una fattura aperta. Le fatture pagate non possono essere annullate. Se esiste una voce del diario, è invertita.",
     "fields": {
       "usage": {
@@ -379788,7 +379788,7 @@
   },
   {
     "toolName": "cortex-move",
-    "title": "Muovetevi!",
+    "title": "Sposta",
     "titleShort": "Spostare il file",
     "description": "Spostare o rinominare un file o una cartella.",
     "fields": {
@@ -385832,8 +385832,8 @@
   },
   {
     "toolName": "generate_image",
-    "title": "Immagine generata",
-    "titleShort": "Immagine generata",
+    "title": "Genera immagine",
+    "titleShort": "Genera immagine",
     "description": "Genera un'immagine a partire da una descrizione. Usa lo strumento models con modelType=image per vedere i modelli disponibili e le loro capacità. Usa inputMediaUrl solo con un modello che accetta immagini in ingresso. Se il modello predefinito accetta solo testo, chiedi all'utente di approvare un modello compatibile prima di inviare un riferimento. Usa aspectRatio per impostare il formato. Il risultato include imageUrl e i valori effettivi di width, height e outputAspectRatio. Copia il percorso esatto da un valore imageUrl, videoUrl, audioUrl o fileUrl ricevuto. Non ricostruire mai l'ID del file.",
     "fields": {
       "usage": {
