@@ -5,8 +5,10 @@ import { JSDOM } from "jsdom";
 
 import {
   compareHydratedText,
+  compareRejectedText,
   hasInPlaceChromeScriptTranslation,
   hasTranslatedScriptChanges,
+  hostChain,
   hydrationMismatchKind,
   hydrationTextareaStructure,
   isHydrationTextMismatch,
@@ -18,6 +20,54 @@ import {
 function page(body: string): Document {
   return new JSDOM(`<!doctype html><body>${body}</body>`).window.document;
 }
+
+describe("compareRejectedText", () => {
+  const header = (brand: string): string =>
+    `<main><div><a href="/story"><div></div><span>${brand}</span></a></div><p>Private words</p></main>`;
+  const firefox =
+    "\nspan@unknown:0:0\n280881/a<@https://example.com/_next/a.js:1:2\na@unknown:0:0\nm@https://example.com/_next/b.js:1:3\ndiv@unknown:0:0\nmain@unknown:0:0\nbody@unknown:0:0";
+
+  it("reads the innermost elements from Firefox and Chromium stacks", () => {
+    expect(hostChain(firefox)).toBe("main>div>a>span");
+    expect(
+      hostChain(
+        "\n    at span (<anonymous>)\n    at Logo (https://example.com/a.js:1:2)\n    at a (<anonymous>)",
+      ),
+    ).toBe("a>span");
+    expect(hostChain("\nm@https://example.com/a.js:1:2")).toBeNull();
+  });
+
+  it("names the element an add-on changed before hydration, never its text", () => {
+    const rejected = page(header('example<mark class="hit">.com</mark> +1'));
+    const result = compareRejectedText(
+      [...rejected.body.children],
+      page(header("example.com")),
+      firefox,
+    );
+    // Paths start below the removed subtree.
+    expect(result).toMatchObject({ chain: "main>div>a>span" });
+    expect(result?.changed).toEqual([
+      {
+        path: "div>a>span",
+        length: 14,
+        shape: "text",
+        childTags: ["mark"],
+        serverLengths: [11],
+      },
+    ]);
+    expect(JSON.stringify(result)).not.toContain("example");
+  });
+
+  it("says so when the rejected element held what the server sent", () => {
+    expect(
+      compareRejectedText(
+        [...page(header("example.com")).body.children],
+        page(header("example.com")),
+        firefox,
+      ),
+    ).toMatchObject({ rejectedCount: 1, serverCount: 1, changed: [] });
+  });
+});
 
 describe("compareHydratedText", () => {
   it("reports nothing for identical text", () => {
@@ -188,6 +238,7 @@ describe("locateHydrationMismatch", () => {
             comparisonBuildId: "server-build",
             comparisonEdgeNode: "s2",
             comparisonEdgeRequestId: requestId,
+  rejectedText: null,
             serverDocument: {
               htmlLength: expect.any(Number),
               bodyChildren: 1,

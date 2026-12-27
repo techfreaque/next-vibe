@@ -119,6 +119,8 @@ import {
   isHydrationTextMismatch,
   locateHydrationMismatch,
   readHydrationClientEnvironment,
+  takeRejectedServerDom,
+  watchRejectedServerDom,
 } from "./hydration-mismatch-evidence";
 import { OperationalOutcome } from "./operational-outcomes";
 import { pageLifecycle } from "./page-lifecycle";
@@ -4141,9 +4143,10 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
       const route = getCurrentPathname();
       const browserLanguage = getLanguage();
       const browserEnvironment = readHydrationClientEnvironment();
+      const rejectedDom = takeRejectedServerDom();
       void locateHydrationMismatch(
         getCurrentUrl(),
-        (evidence, htmlLang, receipt) => {
+        (evidence, htmlLang, { rejectedText, ...receipt }) => {
           const buildMismatch =
             receipt.clientBuildId !== null &&
             receipt.comparisonBuildId !== null &&
@@ -4177,11 +4180,13 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
             browserTransportDetail: {
               ...navigation,
               ...(mismatchKind ? { hydrationMismatchKind: mismatchKind } : {}),
+              ...(rejectedText ? { rejectedText } : {}),
               hydrationHtmlLang: htmlLang,
               hydrationComparison: receipt,
             },
           });
         },
+        componentStack ? { dom: rejectedDom, componentStack } : null,
       );
     }
     return;
@@ -5811,6 +5816,7 @@ export function installGlobalErrorListeners(logger: EndpointLogger): void {
     return;
   }
   observeRecentResourceTimings();
+  watchRejectedServerDom();
   installReactReentryEvidence();
   observeMediaPlays();
   // Every audio/video player and microphone from the first moment, so a

@@ -458,6 +458,107 @@ export function hydrationMismatchKind(
   return "unavailable";
 }
 
+/** Hydration is over by then; the page changes its DOM for other reasons. */
+const REJECTED_DOM_WATCH_MS = 30_000;
+const MAX_CHAIN_HOSTS = 4;
+let rejectedDom: MutationObserver | null = null;
+
+/**
+ * React removes the server's DOM in the same task that reports #418. The
+ * pending records of this observer are therefore exactly what React rejected,
+ * including what an extension had changed in it. The page after the recovery,
+ * which compareHydratedText reads, no longer shows that change.
+ */
+export function watchRejectedServerDom(): void {
+  if (rejectedDom !== null || typeof MutationObserver === "undefined") {
+    return;
+  }
+  const body = getDocumentBody();
+  if (!body) {
+    return;
+  }
+  const observer = new MutationObserver(() => undefined);
+  observer.observe(body, { childList: true, subtree: true });
+  rejectedDom = observer;
+  setTimeout(() => observer.disconnect(), REJECTED_DOM_WATCH_MS);
+}
+
+/** Call it synchronously in the error event: the records are gone after. */
+export function takeRejectedServerDom(): Element[] {
+  return (rejectedDom?.takeRecords() ?? []).flatMap((record) =>
+    [...record.removedNodes].filter(
+      (node): node is Element => node instanceof Element,
+    ),
+  );
+}
+
+/** `div>a>span` for the innermost host elements of a component stack. */
+export function hostChain(componentStack: string): string | null {
+  const hosts = componentStack.split("\n").flatMap((line) => {
+    const host =
+      /^\s*(?:at )?([a-z][a-z0-9-]*)(?:@unknown:0:0| \(<anonymous>\)|@?)\s*$/.exec(
+        line,
+      )?.[1];
+    return host ? [host] : [];
+  });
+  return hosts.length === 0
+    ? null
+    : hosts.slice(0, MAX_CHAIN_HOSTS).toReversed().join(">");
+}
+
+/** A type, not an interface: it is logged as metadata. */
+export type RejectedServerText = {
+  /** Innermost elements of the component React named. */
+  chain: string;
+  /** Elements of that chain in the DOM React removed, and in a fresh one. */
+  rejectedCount: number;
+  serverCount: number;
+  /** Those whose text the server never sent there. */
+  changed: {
+    path: string;
+    length: number;
+    shape: TextShape;
+    /** Elements inside the text: a highlighter, translator or link add-on. */
+    childTags: string[];
+    serverLengths: number[];
+  }[];
+};
+
+/** What stood in the element React rejected, without its text. */
+export function compareRejectedText(
+  rejected: readonly Element[],
+  server: Document,
+  componentStack: string,
+): RejectedServerText | null {
+  const chain = hostChain(componentStack);
+  if (chain === null) {
+    return null;
+  }
+  const served = [...server.querySelectorAll(chain)].map(
+    (element) => element.textContent ?? "",
+  );
+  const found = rejected.flatMap((root) =>
+    [...root.querySelectorAll(chain)].map((element) => ({ element, root })),
+  );
+  return {
+    chain,
+    rejectedCount: found.length,
+    serverCount: served.length,
+    changed: found
+      .filter(({ element }) => !served.includes(element.textContent ?? ""))
+      .slice(0, MAX_REPORTED)
+      .map(({ element, root }) => ({
+        path: elementPath(element, root),
+        length: (element.textContent ?? "").length,
+        shape: textShape(element.textContent ?? ""),
+        childTags: [...element.children]
+          .slice(0, MAX_REPORTED)
+          .map(({ localName }) => localName),
+        serverLengths: served.slice(0, MAX_REPORTED).map(({ length }) => length),
+      })),
+  };
+}
+
 let located = false;
 
 /**
@@ -496,8 +597,10 @@ export async function locateHydrationMismatch(
         htmlLang: string | null;
         textareaStructure: ReturnType<typeof hydrationTextareaStructure>;
       };
+      rejectedText: RejectedServerText | null;
     },
   ) => void,
+  rejection: { dom: readonly Element[]; componentStack: string } | null = null,
 ): Promise<void> {
   if (located || typeof document === "undefined") {
     return;
@@ -537,6 +640,10 @@ export async function locateHydrationMismatch(
     const timing = response.headers.get("server-timing");
     const textNodesBeforeSwaps = collectText(server.body, server).size;
     const swaps = applyStreamedBoundarySwaps(server);
+    const rejectedText =
+      rejection === null
+        ? null
+        : compareRejectedText(rejection.dom, server, rejection.componentStack);
     report(
       compareTextSnapshots(collectText(server.body, server), clientText),
       {
@@ -564,6 +671,7 @@ export async function locateHydrationMismatch(
           ).length,
         },
         clientDocument,
+        rejectedText,
       },
     );
   } catch {
