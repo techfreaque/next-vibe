@@ -18,8 +18,8 @@ import "server-only";
 import { and, desc, eq, gte, isNotNull, ne, or, sql } from "drizzle-orm";
 import { StreamErrorType } from "next-vibe/agent/ai-stream/repository/core/constants";
 import { studioGenerations } from "next-vibe/agent/media-studio/db";
-import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { users } from "next-vibe/identity/user/db";
@@ -27,8 +27,9 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import type { QueryResultRow } from "pg";
 
 import { contacts } from "../contact/db";
+import { ContactSubject } from "../contact/enum";
 import { contactTicketMessages } from "../contact/tickets/db";
-import { TicketAuthorType } from "../contact/tickets/enum";
+import { TicketAuthorType, TicketCategory } from "../contact/tickets/enum";
 import { creditPacks, creditWallets } from "../credits/db";
 import { CreditTransactionType } from "../credits/enum";
 import {
@@ -41,7 +42,9 @@ import { publicCapEvents } from "../credits/public-cap/db";
 import { growthJourneys, growthVisits } from "../leads/growth/db";
 import { paymentTransactions } from "../payment/db";
 import { PaymentStatus } from "../payment/enum";
+import { projectTasks } from "../projects/db";
 import { type Subscription, subscriptions } from "./db";
+import { SubscriptionStatus } from "./enum";
 
 /** Max days any enrichment query looks back. Keeps every query bounded. */
 export const CHURN_LOOKBACK_DAYS = 90;
@@ -49,6 +52,22 @@ export const CHURN_LOOKBACK_DAYS = 90;
 const DAY_MS = 86_400_000;
 const TOP_N = 5;
 const MAX_ERROR_GROUPS = 8;
+const COHORT_LIMIT = 100;
+const MIN_COHORT_SIZE = 5;
+const COHORT_WINDOW_DAYS = 7;
+
+export interface ChurnComparison {
+  days: number;
+  peers: number;
+  answers: number;
+  medianAnswers: number;
+}
+
+export interface ChurnBugTask {
+  id: string;
+  ticketNumber: number;
+  status: (typeof projectTasks.$inferSelect)["status"];
+}
 
 export interface CountRow {
   key: string;
@@ -117,6 +136,8 @@ export interface UsageSection {
   failedTools: CountRow[];
   activeDays?: number;
   skillsUsed?: number;
+  modelSwitches?: number;
+  regeneratedAnswers?: number;
   weeklyAnswers?: { week: string; count: number }[];
 }
 
@@ -150,6 +171,8 @@ export interface ChurnExperience {
   friction: FrictionSection | null;
   /** Sections whose query failed (logged); the mail says so instead of showing zeros. */
   unavailable: string[];
+  comparison?: ChurnComparison;
+  bugTasks?: ChurnBugTask[];
   displayNames?: Record<string, string>;
 }
 
@@ -385,7 +408,7 @@ async function buildChat(
   const { rows } = await db.execute<ChatAggRow>(sql`
     WITH m AS MATERIALIZED (
       SELECT m.role, m.model, m.tone AS skill, m.error_type, m.created_at,
-        m.thread_id,
+        m.id, m.thread_id, m.parent_id,
         trim(m.metadata->'toolCall'->>'toolName') AS tool_name,
         m.metadata->'toolCall'->>'status' AS tool_status,
         m.metadata->>'finishReason' AS finish_reason,
@@ -396,13 +419,30 @@ async function buildChat(
       WHERE t.user_id = ${userId} AND m.created_at >= ${since}
         AND t.root_folder_id <> ${DefaultFolderId.INCOGNITO}
     ), a AS (
-      SELECT * FROM m WHERE role = 'assistant' AND model IS NOT NULL
+      SELECT *,
+        lag(model) OVER (PARTITION BY thread_id ORDER BY created_at, id) AS previous_model
+      FROM m WHERE role = 'assistant' AND model IS NOT NULL
     )
     SELECT 'turns' AS kind, 'signup' AS key, count(*)::int AS n,
       null::float8 AS v, max(created_at)::text AS at FROM a
     UNION ALL
     SELECT 'turns', 'subscribing', count(*)::int, null, null
       FROM a WHERE created_at >= ${subStart}
+    UNION ALL
+    SELECT 'model-switches', null, count(*)::int, null, null
+      FROM a WHERE created_at >= ${subStart} AND previous_model <> model
+    UNION ALL
+    SELECT 'regenerated', null, count(*)::int, null, null
+      FROM a
+      JOIN chat_messages prompt ON prompt.id = a.parent_id
+        AND prompt.thread_id = a.thread_id AND prompt.role = 'user'
+      WHERE a.created_at >= ${subStart}
+        AND EXISTS (
+          SELECT 1 FROM chat_messages earlier
+          WHERE earlier.parent_id = a.parent_id AND earlier.thread_id = a.thread_id
+            AND earlier.role = 'assistant' AND earlier.model IS NOT NULL
+            AND (earlier.created_at, earlier.id) < (a.created_at, a.id)
+        )
     UNION ALL
     SELECT 'threads', null, count(DISTINCT thread_id)::int, null, null FROM m
     UNION ALL
@@ -474,6 +514,8 @@ async function buildChat(
       lastActiveAt: lastAt ? lastAt.slice(0, 16) : null,
       activeDays: pick("active-days")?.n,
       skillsUsed: pick("skills-used")?.n,
+      modelSwitches: pick("model-switches")?.n,
+      regeneratedAnswers: pick("regenerated")?.n,
       weeklyAnswers: rows
         .flatMap((row) =>
           row.kind === "week" && row.at ? [{ week: row.at, count: row.n }] : [],
@@ -607,6 +649,113 @@ async function buildTickets(userId: string): Promise<TicketRow[]> {
   }));
 }
 
+async function buildBugTasks(
+  userId: string,
+  since: Date,
+): Promise<ChurnBugTask[]> {
+  const rows = await db
+    .select({
+      id: projectTasks.id,
+      ticketNumber: contacts.ticketNumber,
+      status: projectTasks.status,
+    })
+    .from(contacts)
+    .innerJoin(
+      projectTasks,
+      sql`${projectTasks.id} = ANY(${contacts.feedbackTaskIds})`,
+    )
+    .where(
+      and(
+        eq(contacts.userId, userId),
+        gte(contacts.createdAt, since),
+        or(
+          eq(contacts.subject, ContactSubject.BUG_REPORT),
+          eq(contacts.category, TicketCategory.BUG),
+        ),
+      ),
+    )
+    .orderBy(desc(contacts.lastActivityAt), projectTasks.id)
+    .limit(TOP_N);
+  return [...new Map(rows.map((row) => [row.id, row])).values()];
+}
+
+async function buildComparison(
+  subscription: Pick<
+    Subscription,
+    "userId" | "planId" | "billingInterval" | "createdAt"
+  >,
+  stop: Date,
+  since: Date,
+): Promise<ChurnComparison | undefined> {
+  const { userId, planId, billingInterval, createdAt } = subscription;
+  const days = Math.min(
+    COHORT_WINDOW_DAYS,
+    Math.floor((stop.getTime() - createdAt.getTime()) / DAY_MS),
+  );
+  if (
+    !userId ||
+    !planId ||
+    !billingInterval ||
+    days <= 0 ||
+    createdAt < since
+  ) {
+    return undefined;
+  }
+  const span = sql`${days} * interval '1 day'`;
+  const peerStart = new Date(
+    createdAt.getTime() - CHURN_LOOKBACK_DAYS * DAY_MS,
+  );
+  const { rows } = await db.execute<{
+    peers: number;
+    answers: number;
+    median_answers: number | null;
+  }>(sql`
+    WITH eligible AS (
+      SELECT DISTINCT ON (user_id) user_id, created_at
+      FROM ${subscriptions}
+      WHERE user_id <> ${userId}
+        AND plan_id = ${planId} AND billing_interval = ${billingInterval}
+        AND created_at >= ${peerStart} AND created_at < ${createdAt}
+        AND (
+          coalesce(canceled_at, ended_at) >= created_at + ${span}
+          OR (canceled_at IS NULL AND ended_at IS NULL AND status = ${SubscriptionStatus.ACTIVE})
+        )
+      ORDER BY user_id, created_at DESC
+    ), peer_sample AS (
+      SELECT * FROM eligible ORDER BY created_at DESC, user_id LIMIT ${COHORT_LIMIT}
+    ), usage AS (
+      SELECT account.user_id, count(m.id)::int AS answers
+      FROM (
+        SELECT * FROM peer_sample
+        UNION ALL
+        SELECT ${userId}::uuid, ${createdAt}::timestamptz
+      ) account
+      LEFT JOIN chat_threads t ON t.user_id = account.user_id
+        AND t.root_folder_id <> ${DefaultFolderId.INCOGNITO}
+      LEFT JOIN chat_messages m ON m.thread_id = t.id
+        AND m.role = 'assistant' AND m.model IS NOT NULL
+        AND m.created_at >= account.created_at AND m.created_at < account.created_at + ${span}
+      GROUP BY account.user_id
+    )
+    SELECT count(*) FILTER (WHERE user_id <> ${userId})::int AS peers,
+      max(answers) FILTER (WHERE user_id = ${userId}) AS answers,
+      percentile_cont(0.5) WITHIN GROUP (ORDER BY answers)
+        FILTER (WHERE user_id <> ${userId}) AS median_answers
+    FROM usage
+  `);
+  const result = rows[0];
+  return result &&
+    result.peers >= MIN_COHORT_SIZE &&
+    result.median_answers !== null
+    ? {
+        days,
+        peers: result.peers,
+        answers: result.answers,
+        medianAnswers: result.median_answers,
+      }
+    : undefined;
+}
+
 async function countFailedPayments(
   userId: string,
   since: Date,
@@ -654,6 +803,10 @@ export async function buildChurnExperience(
   now: Date,
   locale: CountryLanguage,
   includeTickets: boolean,
+  cancellation?: Pick<
+    Subscription,
+    "planId" | "billingInterval" | "canceledAt" | "endedAt"
+  >,
 ): Promise<ChurnExperience | null> {
   const { userId } = subscription;
   if (!userId) {
@@ -670,6 +823,8 @@ export async function buildChurnExperience(
     failures,
     hits,
     tickets,
+    comparison,
+    bugTasks,
   ] = await Promise.all([
     section("account", logger, userId, () =>
       buildAccount(userId, subscription),
@@ -692,6 +847,20 @@ export async function buildChurnExperience(
     includeTickets
       ? section("support", logger, userId, () => buildTickets(userId))
       : [],
+    cancellation
+      ? section("peer comparison", logger, userId, () =>
+          buildComparison(
+            { ...subscription, ...cancellation },
+            cancellation.canceledAt ?? cancellation.endedAt ?? now,
+            since,
+          ),
+        )
+      : undefined,
+    cancellation
+      ? section("linked bug tasks", logger, userId, () =>
+          buildBugTasks(userId, since),
+        )
+      : undefined,
   ]);
   const friction: FrictionSection | null =
     chat || errors || failures !== null || hits !== null || tickets?.length
@@ -733,6 +902,8 @@ export async function buildChurnExperience(
     incognito,
     media,
     friction,
+    comparison: comparison ?? undefined,
+    bugTasks: bugTasks ?? undefined,
     displayNames: displayNames ?? undefined,
     unavailable: [
       ...(account ? [] : ["account"]),
@@ -744,6 +915,8 @@ export async function buildChurnExperience(
       ...(failures === null ? ["payments"] : []),
       ...(hits === null ? ["limits"] : []),
       ...(tickets ? [] : ["support"]),
+      ...(comparison === null ? ["peer comparison"] : []),
+      ...(bugTasks === null ? ["linked bug tasks"] : []),
     ],
   };
 }
@@ -755,6 +928,10 @@ export async function tryBuildChurnExperience(
   now: Date,
   locale: CountryLanguage,
   includeTickets = false,
+  cancellation?: Pick<
+    Subscription,
+    "planId" | "billingInterval" | "canceledAt" | "endedAt"
+  >,
 ): Promise<ChurnExperience | null> {
   try {
     return await buildChurnExperience(
@@ -763,6 +940,7 @@ export async function tryBuildChurnExperience(
       now,
       locale,
       includeTickets,
+      cancellation,
     );
   } catch (error) {
     logger.error("Churn enrichment failed", {

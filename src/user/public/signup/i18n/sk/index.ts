@@ -2,6 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   bounceSync: {
+    action:
+      "Pred opätovným odoslaním skontroluj oznámenia o odmietnutí. Ak je sieť odosielateľa zablokovaná, najprv vyrieš blokovanie.",
+    openInbox: "Otvoriť prijatú poštu platformy",
     alertSubject: "{{provider}} odmieta naše e-maily",
     alertBody:
       "{{provider}} odmietol správy pre {{count}} rôznych príjemcov v tejto skupine. Dôvod SMTP: {{reason}}.",

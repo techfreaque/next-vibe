@@ -273,12 +273,13 @@ export class PublicCapAlertRepository {
           ),
       );
       const locale = getInternalMailLocale();
-      const [details, breakdown] = unclaimed.length > 0
-        ? await Promise.all([
-            this.loadDetails(utcDay, start, now),
-            loadFreeTierMailBreakdown(start, now, locale, logger),
-          ])
-        : [[], undefined];
+      const [details, breakdown] =
+        unclaimed.length > 0
+          ? await Promise.all([
+              this.loadDetails(utcDay, start, now),
+              loadFreeTierMailBreakdown(start, now, locale, logger),
+            ])
+          : [[], undefined];
       let alertsSent = hourly === "sent" ? 1 : 0;
       let failed = hourly === "failed";
       for (const threshold of unclaimed) {
@@ -298,7 +299,7 @@ export class PublicCapAlertRepository {
           details,
           breakdown,
           locale,
-          `${coreEnv.NEXT_PUBLIC_APP_URL}/${locale}/ops/free-allowance`,
+          `${coreEnv.NEXT_PUBLIC_APP_URL}/${locale}/ops/free-allowance?edit=1`,
         );
         const sent = await sendViaPlatformMailer(
           {

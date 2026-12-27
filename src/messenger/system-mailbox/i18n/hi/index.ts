@@ -2,6 +2,8 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   dailyMail: {
+    previous: "पिछली अवधि से तुलना",
+    action: "आँकड़ों पर कार्रवाई से पहले नई त्रुटियाँ और वित्तीय अलर्ट देखें।",
     subject: "दैनिक स्थिति",
     window: "पिछले {{hours}} घंटों की प्लेटफ़ॉर्म स्थिति",
     generated: "बनने का समय",

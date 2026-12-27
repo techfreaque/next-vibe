@@ -2,6 +2,8 @@ import { translations as analyticsTranslations } from "next-vibe/unified-ui/anal
 
 export const translations = {
   monitorOpsMail: {
+    nextStep:
+      "Open the error log and start with the groups that hit the most requests. Check for a shared cause before closing a group.",
     subject: "Error log above {{threshold}}: {{count}} unresolved",
     summary:
       "{{count}} unresolved error logs account for {{total}} occurrences.",

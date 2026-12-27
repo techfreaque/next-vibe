@@ -63,6 +63,7 @@ export const translations: typeof enTranslations = {
       support_message: "कोई सवाल हो तो हमारी सपोर्ट टीम से संपर्क करें",
       subject: "unbottled.ai न्यूज़लेटर से आपका अनसब्सक्राइब कन्फ़र्म हो गया है",
       admin_unsubscribe_notification: {
+        trends: "हाल की सदस्यताओं और सदस्यता छोड़ने की तुलना करें",
         title: "न्यूज़लेटर अनसब्सक्राइब नोटिफ़िकेशन",
         preview: "एक यूज़र ने न्यूज़लेटर से अनसब्सक्राइब किया है",
         message: "एक यूज़र ने न्यूज़लेटर से अनसब्सक्राइब किया है",

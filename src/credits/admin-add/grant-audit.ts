@@ -16,6 +16,7 @@
 import "server-only";
 
 import { and, eq } from "drizzle-orm";
+import { coreEnv } from "next-vibe/core/env";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
@@ -29,12 +30,16 @@ import type { Platform } from "next-vibe/platforms/platforms";
 import { remoteConnections } from "next-vibe/remote-connection/db";
 import type { NextRequest } from "next-vibe/ui/lib/request";
 
+import { renderInternalMail } from "@/messenger/internal-mail";
 import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import {
   isProductionMailer,
+  type PlatformMailInput,
   sendViaPlatformMailer,
 } from "@/messenger/system-mailbox/platform-send";
+import { scopedTranslation as usersTranslation } from "@/users/view/i18n";
 
+import { creditGrantAudit, creditTransactions } from "../db";
 import type { CreditGrantReasonValue } from "../enum";
 import { scopedTranslation as creditsTranslation } from "../i18n";
 import {
@@ -116,11 +121,11 @@ export interface CreditGrantAlertInput {
   grantedAt: Date;
 }
 
-/** Plain-text alert body. Emails are masked; ids stay whole. */
+/** Render the audit with the grant facts first. Account IDs remain in the audit trail. */
 export async function buildCreditGrantAlert(
   input: CreditGrantAlertInput,
   locale: CountryLanguage,
-): Promise<{ subject: string; text: string }> {
+): Promise<{ subject: string } & ReturnType<typeof renderInternalMail>> {
   const { actor } = input;
   const { t } = creditsTranslation.scopedT(locale);
   const { t: tRole } = rolesTranslation.scopedT(locale);
@@ -132,10 +137,32 @@ export async function buildCreditGrantAlert(
           .where(eq(users.id, actor.actorUserId))
           .limit(1)
       : [];
+  const [booked] =
+    input.packId === null
+      ? []
+      : await db
+          .select({
+            amount: creditTransactions.amount,
+            after: creditTransactions.balanceAfter,
+          })
+          .from(creditGrantAudit)
+          .innerJoin(
+            creditTransactions,
+            eq(creditTransactions.id, creditGrantAudit.transactionId),
+          )
+          .where(
+            and(
+              eq(creditGrantAudit.packId, input.packId),
+              eq(creditGrantAudit.targetUserId, input.targetUserId),
+              eq(creditGrantAudit.amount, input.amount),
+            ),
+          )
+          .limit(1);
   const intl = toIntlLocale(locale);
+  const number = new Intl.NumberFormat(intl, { maximumFractionDigits: 6 });
   const amount = t(
     input.amount === 1 ? "get.balance.credit" : "get.balance.credits",
-    { count: new Intl.NumberFormat(intl).format(input.amount) },
+    { count: number.format(input.amount) },
   );
   const target = `${maskGrantEmail(input.targetEmail)} (${input.targetUserId})`;
   const surface = t(actor.surface);
@@ -145,10 +172,7 @@ export async function buildCreditGrantAlert(
       : t("grantMail.lead", { id: actor.actorLeadId ?? "-" });
   const lines: Array<[string, string | null]> = [
     [t("grantMail.target"), target],
-    [t("grantMail.amount"), amount],
-    [t("grantMail.reason"), t(input.reason)],
     [t("grantMail.pack"), input.packId],
-    [t("grantMail.actor"), actorLabel],
     [
       t("grantMail.roles"),
       actor.actorRoles.map((role) => tRole(role)).join(", ") ||
@@ -172,18 +196,37 @@ export async function buildCreditGrantAlert(
       }).format(input.grantedAt),
     ],
   ];
-  const text = [
-    t("grantMail.intro"),
-    "",
-    ...lines
-      .filter((line): line is [string, string] => line[1] !== null)
-      .map(([label, value]) => `${label}: ${value}`),
-    "",
-    t("grantMail.action"),
-  ].join("\n");
   return {
     subject: `[unbottled] ${t("grantMail.subject", { amount, target: maskGrantEmail(input.targetEmail), surface })}`,
-    text,
+    ...renderInternalMail({
+      locale,
+      headline: t("grantMail.intro"),
+      figures: [
+        {
+          label: t("grantMail.amount"),
+          value: amount,
+          comparison: booked
+            ? t("adminAdd.post.preview", {
+                before: number.format(booked.after - booked.amount),
+                after: number.format(booked.after),
+                amount: number.format(booked.amount),
+              })
+            : undefined,
+        },
+        { label: t("grantMail.reason"), value: t(input.reason) },
+        { label: t("grantMail.actor"), value: actorLabel },
+      ],
+      action: { title: "", text: t("grantMail.action") },
+      buttons: [
+        {
+          label: usersTranslation.scopedT(locale).t("get.title"),
+          href: `${coreEnv.NEXT_PUBLIC_APP_URL}/${locale}/ops/account/${encodeURIComponent(input.targetUserId)}?tab=billing`,
+        },
+      ],
+      details: lines.flatMap(([label, value]) =>
+        value === null ? [] : [{ label, value }],
+      ),
+    }),
   };
 }
 
@@ -191,7 +234,7 @@ export interface CreditGrantAlertDeps {
   /** Only production processes mail; dev/test log the alert instead. */
   enabled(): boolean;
   send(
-    mail: { to: string; subject: string; text: string },
+    mail: PlatformMailInput & { text: string },
     logger: EndpointLogger,
     locale: CountryLanguage,
   ): Promise<{ ok: boolean; detail: string }>;

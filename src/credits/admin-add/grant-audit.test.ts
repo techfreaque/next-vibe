@@ -147,7 +147,7 @@ it("audits the grant in its transaction and alerts both inboxes", async () => {
     ip: "203.0.113.7",
   });
   const [ledger] = await testDb
-    .select({ id: creditTransactions.id })
+    .select({ id: creditTransactions.id, balanceAfter: creditTransactions.balanceAfter })
     .from(creditTransactions)
     .where(eq(creditTransactions.packId, result.data.packId));
   expect(audit?.transactionId).toBe(ledger?.id ?? "missing");
@@ -164,6 +164,10 @@ it("audits the grant in its transaction and alerts both inboxes", async () => {
   expect(mail?.text).toContain(`Granted by: ad***@example.com (${ADMIN_ID})`);
   expect(mail?.text).toContain("Remote instance: hermes");
   expect(mail?.text).toContain(`Remote account: ${REMOTE_USER_ID}`);
+  const balance = new Intl.NumberFormat("en-US");
+  expect(mail?.text).toContain(
+    `Balance ${balance.format((ledger?.balanceAfter ?? 0) - 3000)} → ${balance.format(ledger?.balanceAfter ?? 0)} (+3,000)`,
+  );
   expect(mail?.text).toContain("Reason: Tester credits");
   expect(mail?.text).toContain("Roles: Admin");
   expect(mail?.text).toContain("Source: Remote instance (cli)");

@@ -203,6 +203,9 @@ export const translations: typeof enTranslations = {
         "Não se inscreveu na nossa newsletter? Pode ignorar este e-mail.",
     },
     admin_notification: {
+      trends: "Comparar inscrições e cancelamentos recentes",
+      confirmation: "Status da confirmação",
+      pending: "Aguardando confirmação",
       title: "Nova assinatura da newsletter",
       subject: "Nova assinatura da newsletter",
       preview: "Uma pessoa acaba de assinar a newsletter",

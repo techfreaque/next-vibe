@@ -64,6 +64,7 @@ export const translations: typeof enTranslations = {
       support_message: "Ak máš otázky, napíš nášmu tímu podpory",
       subject: "Tvoje odhlásenie z newslettra unbottled.ai je potvrdené",
       admin_unsubscribe_notification: {
+        trends: "Porovnať nedávne prihlásenia a odhlásenia",
         title: "Oznámenie o zrušení odberu newslettera",
         preview: "Používateľ zrušil odber newslettera",
         message: "Používateľ zrušil odber newslettera",

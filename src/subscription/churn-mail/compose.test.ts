@@ -1,6 +1,7 @@
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { describe, expect, it } from "vitest";
 
+import { ProjectTaskStatus } from "@/projects/enum";
 import { PaymentProvider } from "@/payment/enum";
 
 import type { ChurnExperience } from "../cancellation-experience";
@@ -107,13 +108,11 @@ describe("churn alert rules", () => {
     expect(alert.next).toContain("No follow-up");
     expect(alert.subject).not.toContain("Customer Request");
     expect(alert.body).not.toContain("sub_fixture");
-    expect(
-      alert.actions.map(
-        ({ href }) =>
-          new URL(href).searchParams.get("arg.customerId") ??
-          new URL(href).searchParams.get("arg.userId"),
-      ),
-    ).toEqual([subscription.userId, subscription.userId, subscription.userId]);
+    expect(new URL(alert.actions[0]?.href ?? "").pathname).toContain(
+      `/ops/account/${subscription.userId}`,
+    );
+    expect(new URL(alert.actions[1]?.href ?? "").searchParams.get("tab")).toBe("billing");
+    expect(new URL(alert.actions[2]?.href ?? "").searchParams.get("customer")).toBe(subscription.userId);
   });
 
   it("prioritizes observed errors for an active account and shows the fix date", () => {
@@ -205,6 +204,29 @@ describe("churn alert rules", () => {
       return alert.issues.title;
     });
     expect(new Set(headings).size).toBe(locales.length);
+  });
+
+  it("shows a comparable cohort, interaction counts and an explicitly linked task", () => {
+    const taskId = crypto.randomUUID();
+    const alert = composeChurnMail(
+      subscription, paid, now, null, null,
+      {
+        ...unused,
+        comparison: { days: 7, peers: 20, answers: 12, medianAnswers: 18 },
+        usage: unused.usage && {
+          ...unused.usage,
+          modelSwitches: 3,
+          regeneratedAnswers: 2,
+        },
+        bugTasks: [{ id: taskId, ticketNumber: 42, status: ProjectTaskStatus.DONE }],
+      },
+      "en-US",
+    );
+    expect(alert.body).toContain("Answers in the first 7 days: 12 (18 median across 20 customers");
+    expect(alert.body).toContain("Model changes within chats: 3");
+    expect(alert.body).toContain("Additional answers to the same prompt: 2");
+    expect(alert.body).toContain("Projects task for T-42");
+    expect(alert.body).toContain(`/ops/project-task/${taskId}`);
   });
 
   it("uses net revenue and keeps issuer refund references out of the notice", () => {

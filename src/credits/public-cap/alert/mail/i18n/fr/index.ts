@@ -1,14 +1,17 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  coverage: "Le prix fournisseur est connu pour {{priced}} crédits sur {{total}}. Le reste est estimé au tarif standard avant majoration.",
+  coverage:
+    "Le prix fournisseur est connu pour {{priced}} crédits sur {{total}}. Le reste est estimé au tarif standard avant majoration.",
   accounts: "Comptes connectés",
   usage: "{{used}} crédits quotidiens utilisés sur {{cap}} ({{percent}}).",
   briefWait: "Des demandes gratuites ont attendu brièvement",
   hourClosed: "Le quota gratuit de l’heure est épuisé",
   resumed: "L’accès gratuit a repris progressivement",
-  onPace: "Aucune intervention. À {{time}}, {{percent}} du quota quotidien était consommé, au rythme prévu.",
+  onPace:
+    "Aucune intervention. À {{time}}, {{percent}} du quota quotidien était consommé, au rythme prévu.",
   delayed: "Tentatives retardées",
+  previousHour: "Heure précédente : {{count}}",
   visitors: "Visiteurs ayant attendu",
   waitOffered: "Attente annoncée",
   waitMax: "Jusqu’à {{duration}}",
@@ -17,13 +20,15 @@ export const translations: typeof enTranslations = {
   delayedByHour: "Tentatives retardées par heure",
   peak: "Pic à {{time}}, avec {{count}} tentatives retardées.",
   quotaUsed: "Quota gratuit utilisé",
-  reviewPace: "Vérifiez le quota si l’accès gratuit doit durer jusqu’au renouvellement.",
+  reviewPace:
+    "Vérifiez le quota si l’accès gratuit doit durer jusqu’au renouvellement.",
   dayUsed: "Quota gratuit utilisé à {{percent}} à {{time}}",
   exhausted: "Quota gratuit épuisé à {{time}}",
   projection: "À ce rythme, le quota sera épuisé vers {{time}}.",
   lasts: "À ce rythme, le quota tiendra jusqu’à son renouvellement.",
   monitor: "Aucune intervention pour le moment.",
-  closed: "L’accès gratuit reprend à {{time}}. Les crédits achetés restent utilisables.",
+  closed:
+    "L’accès gratuit reprend à {{time}}. Les crédits achetés restent utilisables.",
   used: "Crédits utilisés",
   left: "Crédits restants",
   pace: "Crédits par heure",
@@ -33,9 +38,11 @@ export const translations: typeof enTranslations = {
   signups: "Nouvelles inscriptions",
   perPerson: "Crédits par personne",
   provider: "Coût fournisseur estimé",
+  fullLimitCost: "{{amount}} si le plafond journalier est atteint",
   threshold: "Seuil d’alerte",
   action: "Que faire",
-  review: "Vérifiez le quota si l’accès gratuit doit reprendre avant le renouvellement.",
+  review:
+    "Vérifiez le quota si l’accès gratuit doit reprendre avant le renouvellement.",
   zone: "Fuseau horaire",
   share: "Part de la consommation",
   yesterday: "Hier",

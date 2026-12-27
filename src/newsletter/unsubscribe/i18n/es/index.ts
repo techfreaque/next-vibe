@@ -66,6 +66,7 @@ export const translations: typeof enTranslations = {
       support_message: "Si tienes dudas, escribe a nuestro equipo de soporte.",
       subject: "Tu baja del boletín de unbottled.ai está confirmada",
       admin_unsubscribe_notification: {
+        trends: "Comparar las altas y bajas recientes",
         title: "Notificación de baja del boletín",
         preview: "Un usuario canceló su suscripción al boletín",
         message: "Un usuario canceló su suscripción al boletín",

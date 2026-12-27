@@ -1,14 +1,18 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  coverage: "Mamy ceny dostawcy dla {{priced}} z {{total}} kredytów. Resztę oszacowano według stawki standardowej bez marży.",
+  coverage:
+    "Mamy ceny dostawcy dla {{priced}} z {{total}} kredytów. Resztę oszacowano według stawki standardowej bez marży.",
   accounts: "Zalogowane konta",
-  usage: "Wykorzystano {{used}} z {{cap}} wspólnych kredytów dziennych ({{percent}}).",
+  usage:
+    "Wykorzystano {{used}} z {{cap}} wspólnych kredytów dziennych ({{percent}}).",
   briefWait: "Bezpłatne żądania chwilę czekały",
   hourClosed: "Wyczerpał się bezpłatny limit na tę godzinę",
   resumed: "Dostęp bezpłatny wracał stopniowo",
-  onPace: "Nie trzeba interweniować. O {{time}} wykorzystano {{percent}} limitu dziennego, zgodnie z planem.",
+  onPace:
+    "Nie trzeba interweniować. O {{time}} wykorzystano {{percent}} limitu dziennego, zgodnie z planem.",
   delayed: "Opóźnione próby",
+  previousHour: "Poprzednia godzina: {{count}}",
   visitors: "Czekający użytkownicy",
   waitOffered: "Podany czas oczekiwania",
   waitMax: "Do {{duration}}",
@@ -17,13 +21,15 @@ export const translations: typeof enTranslations = {
   delayedByHour: "Opóźnione próby według godzin",
   peak: "Najwięcej opóźnień o {{time}}: {{count}} prób.",
   quotaUsed: "Wykorzystany limit bezpłatny",
-  reviewPace: "Sprawdź limit dzienny, jeśli bezpłatny dostęp ma działać do odnowienia.",
+  reviewPace:
+    "Sprawdź limit dzienny, jeśli bezpłatny dostęp ma działać do odnowienia.",
   dayUsed: "Bezpłatny limit wykorzystany w {{percent}} o {{time}}",
   exhausted: "Bezpłatny limit wyczerpany o {{time}}",
   projection: "Przy tym tempie limit wyczerpie się około {{time}}.",
   lasts: "Przy tym tempie limit wystarczy do odnowienia.",
   monitor: "Na razie nie trzeba nic robić.",
-  closed: "Bezpłatny dostęp wróci o {{time}}. Zakupione kredyty nadal działają.",
+  closed:
+    "Bezpłatny dostęp wróci o {{time}}. Zakupione kredyty nadal działają.",
   used: "Wykorzystane kredyty",
   left: "Pozostałe kredyty",
   pace: "Kredyty na godzinę",
@@ -33,6 +39,7 @@ export const translations: typeof enTranslations = {
   signups: "Nowe rejestracje",
   perPerson: "Kredyty na osobę",
   provider: "Szacowany koszt dostawcy",
+  fullLimitCost: "{{amount}} przy pełnym wykorzystaniu dziennego limitu",
   threshold: "Próg alertu",
   action: "Co zrobić",
   review: "Sprawdź limit, jeśli bezpłatny dostęp ma wrócić przed odnowieniem.",

@@ -2271,16 +2271,20 @@ export class PaymentRepository {
           await sendPaymentAnomalyAlert(
             {
               subject: `[unbottled payments] ${mailT("anomalyMail.checkoutTwice", { amount })}`,
-              body: [
-                mailT("anomalyMail.packIntro"),
-                "",
-                `${mailT("anomalyMail.account")}: ${transactionUserId}`,
-                `${mailT("anomalyMail.checkout")}: ${sessionId}`,
-                `${mailT("anomalyMail.first")}: ${secondCheckoutPayment.firstPaymentId ?? "-"}`,
-                `${mailT("anomalyMail.second")}: ${data.payment_intent ?? "-"} (${amount})`,
-                "",
-                mailT("anomalyMail.action"),
-              ].join("\n"),
+              headline: mailT("anomalyMail.packIntro"),
+              userId: transactionUserId,
+              figures: [{ label: mailT("reviewMail.amount"), value: amount }],
+              details: [
+                { label: mailT("anomalyMail.checkout"), value: sessionId },
+                {
+                  label: mailT("anomalyMail.first"),
+                  value: secondCheckoutPayment.firstPaymentId ?? "",
+                },
+                {
+                  label: mailT("anomalyMail.second"),
+                  value: data.payment_intent ?? "",
+                },
+              ],
               locale: mailLocale,
             },
             logger,

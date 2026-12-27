@@ -2,6 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   dailyMail: {
+    previous: "Porovnanie s predchádzajúcim obdobím",
+    action:
+      "Pred rozhodnutím podľa súhrnných čísel skontroluj nové chyby a finančné upozornenia.",
     subject: "Denný stav",
     window: "Stav platformy za posledných {{hours}} h",
     generated: "Vytvorené",

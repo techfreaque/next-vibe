@@ -1,4 +1,12 @@
 export const translations = {
+  earlyAnswers: "Answers in the first {{days}}",
+  peerMedian:
+    "{{answers}} median across {{peers}} customers on the same plan and billing cycle",
+  modelSwitches: "Model changes within chats",
+  regeneratedAnswers: "Additional answers to the same prompt",
+  linkedBugs: "Linked bug fixes",
+  bugTask: "Projects task for {{ticket}}",
+  taskStatus: "Task status",
   cancelled: "{{plan}} was cancelled after {{days}}.",
   expired: "{{plan}} expired after {{days}}.",
   access: "Access until {{date}}.",

@@ -31,6 +31,8 @@ export const translations: typeof enTranslations = {
     none: "Aucun",
   },
   burstOpsMail: {
+    action:
+      "Examinez les réseaux concernés. Vérifiez que les comptes liés partagent leur quota et que les autres utilisateurs peuvent toujours s’inscrire.",
     subject:
       "{{count}} signaux concernant les crédits gratuits en {{minutes}} min",
     summary:

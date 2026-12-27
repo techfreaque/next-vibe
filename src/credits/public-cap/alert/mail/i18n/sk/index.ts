@@ -1,14 +1,18 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  coverage: "Cenu poskytovateľa poznáme pri {{priced}} z {{total}} kreditov. Zvyšok je odhadnutý štandardnou sadzbou pred prirážkou.",
+  coverage:
+    "Cenu poskytovateľa poznáme pri {{priced}} z {{total}} kreditov. Zvyšok je odhadnutý štandardnou sadzbou pred prirážkou.",
   accounts: "Prihlásené účty",
-  usage: "Využitých {{used}} z {{cap}} spoločných denných kreditov ({{percent}}).",
+  usage:
+    "Využitých {{used}} z {{cap}} spoločných denných kreditov ({{percent}}).",
   briefWait: "Bezplatné požiadavky krátko čakali",
   hourClosed: "Hodinový bezplatný limit sa vyčerpal",
   resumed: "Bezplatný prístup sa obnovoval postupne",
-  onPace: "Netreba zasahovať. O {{time}} bolo využitých {{percent}} denného limitu, podľa plánu.",
+  onPace:
+    "Netreba zasahovať. O {{time}} bolo využitých {{percent}} denného limitu, podľa plánu.",
   delayed: "Oneskorené pokusy",
+  previousHour: "Predchádzajúca hodina: {{count}}",
   visitors: "Čakajúci návštevníci",
   waitOffered: "Oznámené čakanie",
   waitMax: "Najviac {{duration}}",
@@ -17,13 +21,15 @@ export const translations: typeof enTranslations = {
   delayedByHour: "Oneskorené pokusy podľa hodiny",
   peak: "Najviac oneskorení o {{time}}, celkom {{count}} pokusov.",
   quotaUsed: "Využitý bezplatný limit",
-  reviewPace: "Skontrolujte denný limit, ak má bezplatný prístup vydržať do obnovenia.",
+  reviewPace:
+    "Skontrolujte denný limit, ak má bezplatný prístup vydržať do obnovenia.",
   dayUsed: "Bezplatný limit využitý na {{percent}} o {{time}}",
   exhausted: "Bezplatný limit vyčerpaný o {{time}}",
   projection: "Pri tomto tempe sa minie približne o {{time}}.",
   lasts: "Pri tomto tempe vydrží do obnovenia.",
   monitor: "Zatiaľ netreba zasahovať.",
-  closed: "Bezplatný prístup sa obnoví o {{time}}. Zakúpené kredity zostávajú použiteľné.",
+  closed:
+    "Bezplatný prístup sa obnoví o {{time}}. Zakúpené kredity zostávajú použiteľné.",
   used: "Využité kredity",
   left: "Zostávajúce kredity",
   pace: "Kredity za hodinu",
@@ -33,6 +39,7 @@ export const translations: typeof enTranslations = {
   signups: "Nové registrácie",
   perPerson: "Kredity na osobu",
   provider: "Odhadované náklady poskytovateľa",
+  fullLimitCost: "{{amount}} pri úplnom vyčerpaní denného limitu",
   threshold: "Hranica upozornenia",
   action: "Čo urobiť",
   review: "Skontrolujte limit, ak sa má bezplatný prístup obnoviť skôr.",

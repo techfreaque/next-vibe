@@ -21,6 +21,7 @@
 import "server-only";
 
 import { and, desc, eq, gte, isNotNull, sql } from "drizzle-orm";
+import { coreEnv } from "next-vibe/core/env";
 import {
   type CountryLanguage,
   defaultLocale,
@@ -29,6 +30,7 @@ import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import type { JSX } from "react";
 
 import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 
@@ -55,7 +57,11 @@ export type DuplicateMembershipReasonValue =
 
 export interface PaymentAnomalyAlert {
   subject: string;
-  body: string;
+  headline: string;
+  userId: string;
+  figures?: { label: string; value: string }[];
+  details: { label: string; value: string }[];
+  risk?: string;
   locale: CountryLanguage;
 }
 
@@ -73,6 +79,30 @@ export function formatAnomalyAmount(
     : new Intl.NumberFormat(intl).format(number);
 }
 
+export async function buildPaymentAnomalyMail(
+  alert: PaymentAnomalyAlert,
+  appUrl: string,
+): Promise<{ jsx: JSX.Element; text: string }> {
+  const { renderInternalMail } = await import("@/messenger/internal-mail");
+  const { t } = scopedTranslation.scopedT(alert.locale);
+  return renderInternalMail({
+    locale: alert.locale,
+    headline: alert.headline,
+    figures: alert.figures,
+    details: alert.details,
+    action: {
+      title: t("reviewMail.action"),
+      text: [alert.risk, t("anomalyMail.action")].filter(Boolean).join(" "),
+    },
+    buttons: [
+      {
+        label: t("reviewMail.dossier"),
+        href: `${appUrl}/${alert.locale}/ops/payment-risk/${encodeURIComponent(alert.userId)}`,
+      },
+    ],
+  });
+}
+
 /** Ops mail (production only, like churn alerts); always logged. */
 export async function sendPaymentAnomalyAlert(
   alert: PaymentAnomalyAlert,
@@ -86,13 +116,15 @@ export async function sendPaymentAnomalyAlert(
     const { EmailSendingRepository } =
       await import("@/messenger/providers/email/smtp-client/email-sending/repository");
     const { CampaignType } = await import("@/messenger/accounts/enum");
-    const { CancellationAlertMail } = await import("./cancellation-alert-mail");
+    const mail = await buildPaymentAnomalyMail(
+      alert,
+      coreEnv.NEXT_PUBLIC_APP_URL,
+    );
     for (const to of CANCELLATION_ALERT_RECIPIENTS) {
       const result = await EmailSendingRepository.sendEmail(
         {
-          jsx: CancellationAlertMail(alert),
+          ...mail,
           subject: alert.subject,
-          text: alert.body,
           toEmail: to,
           toName: to,
           locale: alert.locale,
@@ -197,25 +229,41 @@ export async function handleDuplicateWhopMembership(
       input.reason === DuplicateMembershipReason.UNTRACKED_RENEWAL
         ? t("anomalyMail.untracked")
         : t(renewalStopped ? "anomalyMail.stopped" : "anomalyMail.stopFailed");
-    const body = [
-      t(`anomalyMail.${input.reason}`),
-      "",
-      `${t("anomalyMail.account")}: ${input.userId}`,
-      `${t("anomalyMail.primary")}: ${input.primarySubscriptionId ?? "-"}`,
-      `${t("anomalyMail.extra")}: ${input.duplicateSubscriptionId}`,
-      `${t("anomalyMail.payment")}: ${input.paymentId ?? "-"} (${amount})`,
-      `${t("anomalyMail.checkout")}: ${input.checkoutSessionId ?? "-"}`,
-      `${t("anomalyMail.credits")}: ${number.format(input.creditsGranted)}`,
-      `${t("anomalyMail.renewal")}: ${renewal}`,
-      `${t("anomalyMail.failed", { hours: number.format(FAILED_CHECKOUT_WINDOW_HOURS) })}: ${number.format(failedCheckouts)}`,
-      ...(failedCheckouts >= 2 ? [t("anomalyMail.risk")] : []),
-      "",
-      t("anomalyMail.action"),
-    ].join("\n");
     await sendPaymentAnomalyAlert(
       {
         subject: `[unbottled payments] ${t("anomalyMail.member", { amount })}`,
-        body,
+        headline: t(`anomalyMail.${input.reason}`),
+        userId: input.userId,
+        figures: [
+          { label: t("reviewMail.amount"), value: amount },
+          { label: t("anomalyMail.renewal"), value: renewal },
+          {
+            label: t("anomalyMail.credits"),
+            value: number.format(input.creditsGranted),
+          },
+          {
+            label: t("anomalyMail.failed", {
+              hours: number.format(FAILED_CHECKOUT_WINDOW_HOURS),
+            }),
+            value: number.format(failedCheckouts),
+          },
+        ],
+        risk: failedCheckouts >= 2 ? t("anomalyMail.risk") : undefined,
+        details: [
+          {
+            label: t("anomalyMail.primary"),
+            value: input.primarySubscriptionId ?? "",
+          },
+          {
+            label: t("anomalyMail.extra"),
+            value: input.duplicateSubscriptionId,
+          },
+          { label: t("anomalyMail.payment"), value: input.paymentId ?? "" },
+          {
+            label: t("anomalyMail.checkout"),
+            value: input.checkoutSessionId ?? "",
+          },
+        ],
         locale,
       },
       logger,

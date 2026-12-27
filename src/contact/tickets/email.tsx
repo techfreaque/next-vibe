@@ -10,21 +10,21 @@ import { Section } from "@react-email/section";
 import { Text } from "@react-email/text";
 import { coreClientEnv } from "next-vibe/core/env-client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { formatLocaleDisplayName } from "next-vibe/core/i18n/core/display-names";
 import { success } from "next-vibe/core/route/response.schema";
 import type { ReactElement } from "react";
 import { z } from "zod";
 
-import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import { configScopedTranslation } from "@/env/i18n";
-import { InternalMailRequesterLocale } from "@/messenger/providers/email/smtp-client/components/internal-mail-requester-locale.email";
+import { renderInternalMail } from "@/messenger/internal-mail";
+import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import { EmailTemplate } from "@/messenger/providers/email/smtp-client/components/template.email";
-import {
-  createTrackingContext,
-  type TrackingContext,
-} from "@/messenger/providers/email/smtp-client/components/tracking_context.email";
+import { type TrackingContext } from "@/messenger/providers/email/smtp-client/components/tracking_context.email";
 import type { EmailTemplateDefinition } from "@/messenger/registry/template";
 
 import { CONTACT_NOTIFICATION_RECIPIENTS } from "../constants";
+import { ContactStatus, type ContactStatusDB } from "../enum";
+import { scopedTranslation as contactTranslation } from "../i18n";
 import { contactClientRepository } from "../repository-client";
 import { formatTicketRef, ticketPagePath } from "./constants";
 import type { ticketAdminRoles, ticketOwnerRoles } from "./fields";
@@ -52,6 +52,8 @@ export interface TicketMailInput {
   accessToken?: string;
   /** Credits the ticket's feedback reward booked; the mail states them. */
   creditsGranted?: number;
+  staffStatus?: (typeof ContactStatusDB)[number];
+  staffAssignee?: string;
 }
 
 /**
@@ -74,6 +76,8 @@ const ticketMailPropsSchema = z.object({
   body: z.string(),
   ticketUrl: z.string(),
   requesterLocale: z.string().optional(),
+  staffStatus: z.enum(ContactStatus).optional(),
+  staffAssignee: z.string().optional(),
 });
 type TicketMailProps = z.infer<typeof ticketMailPropsSchema>;
 
@@ -171,41 +175,44 @@ function TicketUserMessageEmail({
   props,
   t,
   locale,
-  recipientEmail,
-  tracking,
 }: {
   props: TicketMailProps;
   t: SupportTicketsT;
   locale: CountryLanguage;
-  recipientEmail: string;
-  tracking: TrackingContext;
 }): ReactElement {
-  return (
-    <EmailTemplate
-      locale={locale}
-      title={t("email.userMessage.title", { ticketRef: props.ticketRef })}
-      previewText={t("email.userMessage.previewText", { name: props.name })}
-      recipientEmail={recipientEmail}
-      tracking={tracking}
-      showFeedback={false}
-    >
-      <Text>
-        {t("email.userMessage.intro", {
-          name: props.name,
-          ticketRef: props.ticketRef,
-          title: props.title,
-        })}
-      </Text>
-      <MessageBlock body={props.body} />
-      {props.requesterLocale && (
-        <InternalMailRequesterLocale
-          requesterLocale={props.requesterLocale}
-          locale={locale}
-        />
-      )}
-      <TicketButton href={props.ticketUrl} label={t("email.userMessage.cta")} />
-    </EmailTemplate>
-  );
+  const contactT = contactTranslation.scopedT(locale).t;
+  return renderInternalMail({
+    locale,
+    headline: t("email.userMessage.intro", {
+      name: props.name,
+      ticketRef: props.ticketRef,
+      title: props.title,
+    }),
+    figures: props.staffStatus
+      ? [
+          { label: t("list.status.label"), value: contactT(props.staffStatus) },
+          {
+            label: t("fields.assignee"),
+            value: props.staffAssignee ?? t("widget.unassigned"),
+          },
+        ]
+      : [],
+    sections: [{ title: t("fields.body"), paragraphs: [props.body] }],
+    action:
+      props.staffStatus === ContactStatus.NEW ||
+      props.staffStatus === ContactStatus.IN_PROGRESS
+        ? { title: "", text: t("fields.waitingOnSupport") }
+        : undefined,
+    buttons: [{ label: t("email.userMessage.cta"), href: props.ticketUrl }],
+    details: props.requesterLocale
+      ? [
+          {
+            label: contactT("email.admin_notification.locale"),
+            value: formatLocaleDisplayName(props.requesterLocale, locale),
+          },
+        ]
+      : [],
+  }).jsx;
 }
 
 const exampleProps: TicketMailProps = {
@@ -331,6 +338,8 @@ export const ticketUserMessageEmailTemplate: EmailTemplateDefinition<
         accessToken: undefined,
       }),
       requesterLocale: requestData.linkLocale,
+      staffStatus: requestData.staffStatus,
+      staffAssignee: requestData.staffAssignee,
     };
     const toEmail = CONTACT_NOTIFICATION_RECIPIENTS[0];
     const { t: configT } = configScopedTranslation.scopedT(locale);
@@ -345,8 +354,6 @@ export const ticketUserMessageEmailTemplate: EmailTemplateDefinition<
         props,
         t,
         locale,
-        recipientEmail: toEmail,
-        tracking: createTrackingContext(locale),
       }),
     });
   },

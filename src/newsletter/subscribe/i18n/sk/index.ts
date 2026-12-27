@@ -203,6 +203,9 @@ export const translations: typeof enTranslations = {
         "Neprihlásil si sa na náš newsletter? Tento e-mail môžeš ignorovať.",
     },
     admin_notification: {
+      trends: "Porovnať nedávne prihlásenia a odhlásenia",
+      confirmation: "Stav potvrdenia",
+      pending: "Čaká na potvrdenie",
       title: "Nový odber newslettera",
       subject: "Nový odber newslettera",
       preview: "Nový používateľ sa prihlásil na odber newslettera",

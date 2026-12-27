@@ -4,11 +4,11 @@
  */
 
 import { Button } from "@react-email/button";
-import { Hr } from "@react-email/hr";
 import { Link } from "@react-email/link";
 import { Section } from "@react-email/section";
 import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { formatLocaleDisplayName } from "next-vibe/core/i18n/core/display-names";
 import {
   ErrorResponseTypes,
   fail,
@@ -17,10 +17,11 @@ import {
 import type { ReactElement } from "react";
 import { z } from "zod";
 
-import { InternalMailRequesterLocale } from "@/messenger/providers/email/smtp-client/components/internal-mail-requester-locale.email";
-import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
+import { scopedTranslation as contactTranslation } from "@/contact/i18n";
 import { contactClientRepository } from "@/contact/repository-client";
 import { configScopedTranslation } from "@/env/i18n";
+import { renderInternalMail } from "@/messenger/internal-mail";
+import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import type {
   EmailRenderSkip,
   EmailTemplateDefinition,
@@ -35,6 +36,9 @@ import {
   createTrackingContext,
   type TrackingContext,
 } from "../../messenger/providers/email/smtp-client/components/tracking_context.email";
+import { NewsletterCreditBonus } from "../enum";
+import { readNewsletterOperatorFacts } from "../operator-mail-facts";
+import { scopedTranslation as statusTranslation } from "../status/i18n";
 import type definition from "./definition";
 import {
   type SubscribePostRequestOutput as NewsletterSubscriptionType,
@@ -371,132 +375,60 @@ export const newsletterWelcomeEmailTemplate: EmailTemplateDefinition<
 function AdminNotificationEmailContent({
   requestData,
   requesterLocale,
+  source,
+  confirmed,
   t,
   locale,
-  recipientEmail,
 }: {
   requestData: NewsletterSubscriptionType;
   requesterLocale?: string;
+  source?: { label: string; value: string };
+  confirmed?: boolean;
   t: ModuleT;
   locale: CountryLanguage;
-  recipientEmail: string;
 }): ReactElement {
-  const tracking = createTrackingContext(locale);
-
-  return (
-    <EmailTemplate
-      locale={locale}
-      title={t("emailTemplate.admin_notification.title")}
-      previewText={t("emailTemplate.admin_notification.preview")}
-      recipientEmail={recipientEmail}
-      tracking={tracking}
-    >
-      <div
-        style={{
-          fontSize: "16px",
-          lineHeight: "1.6",
-          color: "#374151",
-          marginBottom: "16px",
-        }}
-      >
-        {t("emailTemplate.admin_notification.message")}
-      </div>
-
-      <Hr style={{ borderColor: "#e5e7eb", margin: "16px 0" }} />
-
-      {/* Subscriber details */}
-      <div
-        style={{
-          fontSize: "16px",
-          fontWeight: "700",
-          color: "#111827",
-          marginBottom: "12px",
-        }}
-      >
-        {t("emailTemplate.admin_notification.subscriber_details")}:
-      </div>
-
-      <div
-        style={{
-          fontSize: "14px",
-          lineHeight: "1.6",
-          color: "#4b5563",
-          marginBottom: "8px",
-        }}
-      >
-        <strong>{t("emailTemplate.admin_notification.email")}:</strong>{" "}
-        {requestData.email}
-      </div>
-
-      {requestData.name && (
-        <div
-          style={{
-            fontSize: "14px",
-            lineHeight: "1.6",
-            color: "#4b5563",
-            marginBottom: "8px",
-          }}
-        >
-          <strong>{t("emailTemplate.admin_notification.name")}:</strong>{" "}
-          {requestData.name}
-        </div>
-      )}
-
-      {requestData.preferences && requestData.preferences.length > 0 && (
-        <>
-          <div
-            style={{
-              fontSize: "14px",
-              lineHeight: "1.6",
-              color: "#4b5563",
-              marginBottom: "8px",
-            }}
-          >
-            <strong>
-              {t("emailTemplate.admin_notification.preferences")}:
-            </strong>
-          </div>
-          <ul style={{ color: "#4b5563", paddingLeft: "20px" }}>
-            {requestData.preferences.map((preference: string) => (
-              <li key={preference} style={{ margin: "4px 0" }}>
-                {preference}
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-
-      {requesterLocale && (
-        <InternalMailRequesterLocale
-          requesterLocale={requesterLocale}
-          locale={locale}
-        />
-      )}
-      <Hr style={{ borderColor: "#e5e7eb", margin: "16px 0" }} />
-
-      {/* View in admin panel button */}
-      <Section style={{ textAlign: "center", marginTop: "24px" }}>
-        <Button
-          href={`${coreEnv.NEXT_PUBLIC_APP_URL}/${locale}/tools?q=newsletter`}
-          style={{
-            backgroundColor: "#2563eb",
-            borderRadius: "6px",
-            color: "#ffffff",
-            fontSize: "14px",
-            padding: "10px 20px",
-            textDecoration: "none",
-          }}
-        >
-          {t("emailTemplate.admin_notification.view_in_admin")}
-        </Button>
-      </Section>
-    </EmailTemplate>
-  );
+  return renderInternalMail({
+    locale,
+    headline: t("emailTemplate.admin_notification.message"),
+    figures: [
+      ...(source ? [source] : []),
+      {
+        label: t("emailTemplate.admin_notification.email"),
+        value: requestData.email,
+      },
+      {
+        label: t("emailTemplate.admin_notification.name"),
+        value: requestData.name ?? "",
+      },
+      ...(confirmed === undefined
+        ? []
+        : [
+            {
+              label: t("emailTemplate.admin_notification.confirmation"),
+              value: confirmed
+                ? statusTranslation.scopedT(locale).t("response.confirmed")
+                : t("emailTemplate.admin_notification.pending"),
+            },
+          ]),
+    ],
+    buttons: [
+      {
+        label: t("emailTemplate.admin_notification.trends"),
+        href: `${coreEnv.NEXT_PUBLIC_APP_URL}/${locale}/ops/newsletter`,
+      },
+    ],
+    details: requesterLocale
+      ? [
+          {
+            label: contactTranslation
+              .scopedT(locale)
+              .t("email.admin_notification.locale"),
+            value: formatLocaleDisplayName(requesterLocale, locale),
+          },
+        ]
+      : [],
+  }).jsx;
 }
-
-// ============================================================================
-// ADMIN NOTIFICATION TEMPLATE
-// ============================================================================
 
 const adminNewsletterSubscribePropsSchema = z.object({
   subscriberEmail: z.email(),
@@ -540,21 +472,20 @@ export const adminNewsletterSubscribeEmailTemplate: EmailTemplateDefinition<
   },
   scopedTranslation,
   schema: adminNewsletterSubscribePropsSchema,
-  component: ({ props, t, locale, recipientEmail }) =>
+  component: ({ props, t, locale }) =>
     AdminNotificationEmailContent({
       requesterLocale: props.requesterLocale,
       requestData: { email: props.subscriberEmail, name: props.subscriberName },
       t,
       locale,
-      recipientEmail,
     }),
   exampleProps: {
     requesterLocale: "pl-PL",
     subscriberEmail: "subscriber@example.com",
     subscriberName: "Max Mustermann",
   },
-  render: (params) => {
-    const { requestData, user } = params;
+  render: async (params) => {
+    const { requestData, responseData, user } = params;
     const locale = getInternalMailLocale();
     const recipientEmail = contactClientRepository.getSupportEmail(
       params.locale,
@@ -562,6 +493,11 @@ export const adminNewsletterSubscribeEmailTemplate: EmailTemplateDefinition<
     const { t } = scopedTranslation.scopedT(locale);
     const { t: globalT } = configScopedTranslation.scopedT(locale);
     try {
+      const facts = await readNewsletterOperatorFacts(
+        requestData.email,
+        locale,
+        params.logger,
+      );
       return success({
         mailLocale: locale,
         toEmail: recipientEmail,
@@ -570,10 +506,18 @@ export const adminNewsletterSubscribeEmailTemplate: EmailTemplateDefinition<
         leadId: user.leadId,
         jsx: AdminNotificationEmailContent({
           requesterLocale: params.locale,
+          source: facts.source,
+          confirmed:
+            facts.confirmed ??
+            (responseData?.creditBonus === NewsletterCreditBonus.ACTIVE
+              ? true
+              : responseData?.creditBonus ===
+                  NewsletterCreditBonus.PENDING_CONFIRMATION
+                ? false
+                : undefined),
           requestData,
           t,
           locale,
-          recipientEmail,
         }),
       });
     } catch {

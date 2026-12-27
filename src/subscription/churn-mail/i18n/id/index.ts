@@ -1,6 +1,14 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  earlyAnswers: "Jawaban dalam {{days}} pertama",
+  peerMedian:
+    "Median {{answers}} dari {{peers}} pelanggan dengan paket dan siklus tagihan yang sama",
+  modelSwitches: "Pergantian model dalam percakapan",
+  regeneratedAnswers: "Jawaban tambahan untuk permintaan yang sama",
+  linkedBugs: "Perbaikan bug terkait",
+  bugTask: "Tugas di Proyek untuk {{ticket}}",
+  taskStatus: "Status tugas",
   cancelled: "{{plan}} dibatalkan setelah {{days}} berlangganan.",
   expired: "{{plan}} kedaluwarsa setelah {{days}}.",
   access: "Akses hingga {{date}}.",

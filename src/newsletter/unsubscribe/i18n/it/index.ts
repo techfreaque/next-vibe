@@ -69,6 +69,7 @@ export const translations: typeof enTranslations = {
       subject:
         "La tua disiscrizione dalla newsletter di unbottled.ai è confermata",
       admin_unsubscribe_notification: {
+        trends: "Confronta le iscrizioni e le disiscrizioni recenti",
         title: "Notifica di disiscrizione dalla newsletter",
         preview: "Un utente si è disiscritto dalla newsletter",
         message: "Un utente si è disiscritto dalla newsletter",

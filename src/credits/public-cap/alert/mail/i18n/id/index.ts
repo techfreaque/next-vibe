@@ -1,14 +1,17 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  coverage: "Harga penyedia tercatat untuk {{priced}} dari {{total}} kredit. Sisanya diperkirakan dengan tarif standar sebelum markup.",
+  coverage:
+    "Harga penyedia tercatat untuk {{priced}} dari {{total}} kredit. Sisanya diperkirakan dengan tarif standar sebelum markup.",
   accounts: "Akun yang sudah masuk",
   usage: "{{used}} dari {{cap}} kredit harian bersama terpakai ({{percent}}).",
   briefWait: "Permintaan gratis sempat tertunda",
   hourClosed: "Kuota gratis untuk jam ini habis",
   resumed: "Akses gratis dibuka kembali secara bertahap",
-  onPace: "Tidak perlu tindakan. Hingga pukul {{time}}, {{percent}} kuota harian terpakai, sesuai rencana.",
+  onPace:
+    "Tidak perlu tindakan. Hingga pukul {{time}}, {{percent}} kuota harian terpakai, sesuai rencana.",
   delayed: "Percobaan yang tertunda",
+  previousHour: "Jam sebelumnya: {{count}}",
   visitors: "Pengunjung yang menunggu",
   waitOffered: "Waktu tunggu yang ditampilkan",
   waitMax: "Hingga {{duration}}",
@@ -17,13 +20,15 @@ export const translations: typeof enTranslations = {
   delayedByHour: "Percobaan yang tertunda per jam",
   peak: "Puncaknya pukul {{time}}, dengan {{count}} percobaan tertunda.",
   quotaUsed: "Kuota gratis terpakai",
-  reviewPace: "Periksa kuota hari ini jika akses gratis harus bertahan sampai pembaruan.",
+  reviewPace:
+    "Periksa kuota hari ini jika akses gratis harus bertahan sampai pembaruan.",
   dayUsed: "{{percent}} kuota gratis terpakai hingga pukul {{time}}",
   exhausted: "Kuota gratis habis pukul {{time}}",
   projection: "Dengan laju ini, kuota akan habis sekitar pukul {{time}}.",
   lasts: "Dengan laju ini, kuota cukup sampai diperbarui.",
   monitor: "Untuk saat ini, tidak perlu tindakan.",
-  closed: "Akses gratis dibuka lagi pukul {{time}}. Kredit yang dibeli masih bisa dipakai.",
+  closed:
+    "Akses gratis dibuka lagi pukul {{time}}. Kredit yang dibeli masih bisa dipakai.",
   used: "Kredit terpakai",
   left: "Sisa kredit",
   pace: "Kredit per jam",
@@ -33,9 +38,11 @@ export const translations: typeof enTranslations = {
   signups: "Pendaftaran baru",
   perPerson: "Kredit per orang",
   provider: "Perkiraan biaya penyedia",
+  fullLimitCost: "{{amount}} jika batas harian terpakai seluruhnya",
   threshold: "Ambang pemberitahuan",
   action: "Yang perlu dilakukan",
-  review: "Tinjau kuota jika akses gratis perlu dibuka sebelum kuota diperbarui.",
+  review:
+    "Tinjau kuota jika akses gratis perlu dibuka sebelum kuota diperbarui.",
   zone: "Zona waktu",
   share: "Porsi pemakaian",
   yesterday: "Kemarin",

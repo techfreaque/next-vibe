@@ -27,6 +27,8 @@ export const translations: typeof enTranslations = {
     none: "Keine",
   },
   burstOpsMail: {
+    action:
+      "Prüfe die betroffenen Netzwerke. Zusammengehörige Konten sollen sich das Kontingent teilen, reguläre Nutzer sollen sich weiter anmelden können.",
     subject: "{{count}} Gratis-Credit-Signale in {{minutes}} Min.",
     summary:
       "{{count}} Gratis-Credit-Signale seit {{date}} (Schwelle {{threshold}}).",

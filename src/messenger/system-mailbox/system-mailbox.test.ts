@@ -190,6 +190,21 @@ describe("composeMessage", () => {
     expect(msg.messageId).toMatch(/^<.+@example\.com>$/);
   });
 
+  it("includes the shared operator logo in the raw system mailbox message", async () => {
+    if (!config) {
+      return expect.unreachable("Expected a system mailbox configuration");
+    }
+    const composed = await composeMessage(config, {
+      to: "operator@example.invalid",
+      subject: "Operator report",
+      text: "Report body",
+      html: '<img src="cid:logo@unbottled.ai" alt="">',
+    });
+    const raw = composed.raw.toString("utf8");
+    expect(raw).toContain("Content-ID: <logo@unbottled.ai>");
+    expect(raw).toContain("Content-Type: multipart/alternative;");
+  });
+
   it("accepts exactly one recipient", () => {
     expect(isValidRecipient("a@b.co")).toBe(true);
     expect(isValidRecipient("a@b.co, c@d.co")).toBe(false);
@@ -493,7 +508,7 @@ describe("daily report composer", () => {
     const data = await collectReportData(
       runner(
         {
-          "FROM users": [{ new_users: "4", total_users: "120" }],
+          "FROM users": [{ new_users: "4", previous_users: "3", total_users: "120" }],
           "FROM credit_transactions": [
             { spent: 12.5, bought: 40, usage_events: 9 },
           ],
@@ -510,7 +525,7 @@ describe("daily report composer", () => {
     const report = composeReport(data);
     expect(report.subject).toBe("[unbottled] Daily status Nov 7, 2026");
     expect(report.body).toContain("SIGNUPS");
-    expect(report.body).toContain("New users: 4");
+    expect(report.body).toContain("New users: 4 · Compare with the preceding period: 3");
     expect(report.body).not.toContain("Automated sign-ups");
     expect(report.body).toContain("Credits spent: 12.5");
     expect(report.body).toContain("Distinct errors: 2 (7 occurrences)");

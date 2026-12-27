@@ -1,0 +1,209 @@
+import {
+  PAID_NET_CASH_PER_CREDIT_USD,
+  TARGET_NET_MARGIN,
+} from "next-vibe/agent/models/provider-margin";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+
+import { renderInternalMail } from "@/messenger/internal-mail";
+import { getInternalMailModelName } from "@/messenger/internal-mail-model-name";
+
+import { scopedTranslation } from "../i18n";
+import {
+  type CutOffCarriedTotals,
+  type MarginFinding,
+  type ModelWindowTotals,
+  type ProviderWindowTotals,
+  reconcileProvider,
+} from "./logic";
+
+function formatMarginMailRow(
+  title: string,
+  values: readonly [string, string][],
+): string {
+  return `${title} · ${values.map(([label, value]) => `${label}: ${value}`).join(" · ")}`;
+}
+
+function formatMarginModel(
+  model: Pick<ModelWindowTotals, "modelId" | "apiProvider">,
+): string {
+  return `${getInternalMailModelName(model.modelId) ?? model.modelId} (${model.apiProvider})`;
+}
+
+function targetGap({
+  cashUsd,
+  revenueUsd,
+}: Pick<MarginFinding, "cashUsd" | "revenueUsd">): number {
+  return cashUsd - revenueUsd * (1 - TARGET_NET_MARGIN);
+}
+
+export function buildMarginGuardMail(
+  {
+    from,
+    to,
+    below,
+    providers,
+    models,
+    cutOffCarried,
+  }: {
+    from: Date;
+    to: Date;
+    below: readonly MarginFinding[];
+    providers: readonly ProviderWindowTotals[];
+    models: readonly ModelWindowTotals[];
+    cutOffCarried: readonly CutOffCarriedTotals[];
+  },
+  locale: CountryLanguage,
+  appUrl: string,
+): ReturnType<typeof renderInternalMail> & { subject: string } {
+  const { t: mailT } = scopedTranslation.scopedT(locale);
+  const intl = toIntlLocale(locale);
+  const usd = new Intl.NumberFormat(intl, {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 4,
+  });
+  const number = new Intl.NumberFormat(intl);
+  const percent = new Intl.NumberFormat(intl, {
+    style: "percent",
+    maximumFractionDigits: 1,
+  });
+  const date = new Intl.DateTimeFormat(intl, {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "UTC",
+  });
+  const subject = mailT("alertMail.marginSubject", {
+    count: number.format(below.length),
+    target: percent.format(TARGET_NET_MARGIN),
+  });
+  const target = percent.format(TARGET_NET_MARGIN);
+  const modelNames = new Map(
+    models.map((model) => [
+      `${model.modelId} (${model.apiProvider})`,
+      formatMarginModel(model),
+    ]),
+  );
+  return {
+    subject: `[unbottled] ${subject}`,
+    ...renderInternalMail({
+      locale,
+      headline: subject,
+      figures: [
+        {
+          label: mailT("alertMail.window"),
+          value: date.formatRange(from, to),
+        },
+      ],
+      tables: [
+        {
+          title: mailT("alertMail.margin"),
+          columns: [
+            "",
+            mailT("alertMail.margin"),
+            mailT("alertMail.cost"),
+            mailT("alertMail.charged"),
+            mailT("alertMail.absorbed"),
+            mailT("alertMail.attempts"),
+          ],
+          rows: below
+            .toSorted((left, right) => targetGap(right) - targetGap(left))
+            .map((finding) => [
+              `${mailT(finding.scope === "provider" ? "alertMail.provider" : "alertMail.model")} ${modelNames.get(finding.key) ?? finding.key}`,
+              `${percent.format(finding.netMargin)} / ${target}`,
+              usd.format(finding.cashUsd),
+              usd.format(finding.revenueUsd),
+              usd.format(finding.absorbedCashUsd),
+              finding.jobs === null ? "" : number.format(finding.jobs),
+            ]),
+        },
+      ],
+      action: { title: "", text: mailT("alertMail.verify") },
+      buttons: [
+        {
+          label: mailT("status.titleShort"),
+          href: `${appUrl}/${locale}/ops/finance`,
+        },
+      ],
+      sections: [
+        {
+          title: mailT("alertMail.reconciliation"),
+          paragraphs: [
+            ...providers
+              .filter(
+                ({ walletUsd, absorbedCostUsd }) =>
+                  walletUsd > 0 || absorbedCostUsd > 0,
+              )
+              .map(reconcileProvider)
+              .map((item) =>
+                formatMarginMailRow(item.label, [
+                  [mailT("alertMail.wallet"), usd.format(item.walletUsd)],
+                  [mailT("alertMail.ledger"), usd.format(item.ledgerCostUsd)],
+                  [
+                    mailT("alertMail.absorbed"),
+                    usd.format(item.absorbedCostUsd),
+                  ],
+                  [
+                    mailT("alertMail.attempts"),
+                    usd.format(item.additionalAttemptCostUsd),
+                  ],
+                  [
+                    mailT("alertMail.unexplained"),
+                    usd.format(item.unexplainedUsd),
+                  ],
+                ]),
+              ),
+            ...models
+              .filter((model) => (model.atCostUsd ?? 0) > 0)
+              .map((model) =>
+                formatMarginMailRow(
+                  `${mailT("alertMail.atCost")} · ${formatMarginModel(model)}`,
+                  [
+                    [
+                      mailT("alertMail.cost"),
+                      usd.format((model.atCostUsd ?? 0) * model.costCashFactor),
+                    ],
+                    [
+                      mailT("alertMail.charged"),
+                      usd.format(
+                        (model.atCostCredits ?? 0) *
+                          PAID_NET_CASH_PER_CREDIT_USD,
+                      ),
+                    ],
+                    [
+                      mailT("alertMail.attempts"),
+                      number.format(model.atCostJobs ?? 0),
+                    ],
+                  ],
+                ),
+              ),
+            ...models
+              .filter((model) => model.absorbedCostUsd > 0)
+              .map((model) =>
+                formatMarginMailRow(formatMarginModel(model), [
+                  [
+                    mailT("alertMail.absorbed"),
+                    usd.format(model.absorbedCostUsd),
+                  ],
+                  [
+                    mailT("alertMail.attempts"),
+                    number.format(model.absorbedAttempts),
+                  ],
+                ]),
+              ),
+            ...cutOffCarried.map((item) =>
+              formatMarginMailRow(item.apiProvider, [
+                [mailT("alertMail.absorbed"), usd.format(item.carriedUsd)],
+                [mailT("alertMail.attempts"), number.format(item.answers)],
+                [
+                  mailT("alertMail.evidence"),
+                  `${usd.format(item.receiptCarriedUsd)} · ${number.format(item.receiptAnswers)}`,
+                ],
+              ]),
+            ),
+          ],
+        },
+      ],
+    }),
+  };
+}

@@ -492,6 +492,73 @@ ACTION_COPY = (
     ),
 )
 
+EVENT_ACTIONS = {
+    "edge-failed": (
+        "Check the failing route on each edge. If it fails on only one edge, keep traffic on the healthy edge while checking the upstream.",
+        "Prüfe die betroffene Route auf jedem Edge. Wenn nur ein Edge ausfällt, lass den Verkehr über den gesunden Edge laufen und untersuche den Upstream.",
+        "Sprawdź niedziałającą trasę na każdym węźle brzegowym. Jeśli problem dotyczy tylko jednego węzła, kieruj ruch przez sprawny węzeł i sprawdź serwer źródłowy.",
+        "Comprueba la ruta afectada en cada nodo de borde. Si solo falla uno, mantén el tráfico en el nodo sano mientras revisas el servidor de origen.",
+        "Testez la route concernée sur chaque serveur de bord. Si un seul est en cause, maintenez le trafic sur le serveur sain pendant la vérification du serveur d’origine.",
+        "Controlla la rotta interessata su ogni nodo edge. Se ne fallisce solo uno, mantieni il traffico sul nodo funzionante mentre verifichi il server a monte.",
+        "Skontroluj chybnú trasu na každom okrajovom uzle. Ak zlyháva len jeden uzol, nechaj prevádzku na zdravom uzle a prever zdrojový server.",
+        "हर एज पर असफल रूट जाँचें। अगर दिक्कत सिर्फ़ एक एज पर है, तो अपस्ट्रीम की जाँच करते समय ट्रैफ़िक ठीक एज पर रखें।",
+        "Periksa rute yang gagal pada setiap edge. Jika hanya satu edge yang gagal, pertahankan trafik di edge yang sehat sambil memeriksa server upstream.",
+        "Confira a rota afetada em cada nó de borda. Se a falha ocorrer em apenas um nó, mantenha o tráfego no nó saudável enquanto verifica o servidor de origem.",
+    ),
+    "postfix": (
+        "Check the deferral reason for the oldest queued messages. Restore delivery before forcing a retry.",
+        "Prüfe, warum die ältesten Nachrichten warten. Stelle die Zustellung wieder her, bevor du den Versand erneut erzwingst.",
+        "Sprawdź powód odroczenia najstarszych wiadomości. Przywróć dostarczanie, zanim wymusisz ponowną próbę.",
+        "Comprueba por qué se aplazaron los mensajes más antiguos. Restablece la entrega antes de forzar un reintento.",
+        "Vérifiez pourquoi les messages les plus anciens sont différés. Rétablissez la livraison avant de forcer une nouvelle tentative.",
+        "Controlla perché i messaggi più vecchi sono in coda. Ripristina la consegna prima di forzare un nuovo tentativo.",
+        "Zisti, prečo najstaršie správy čakajú v rade. Pred vynútením ďalšieho pokusu obnov doručovanie.",
+        "देखें कि कतार के सबसे पुराने संदेश क्यों रुके हैं। दोबारा भेजने पर ज़ोर देने से पहले डिलीवरी बहाल करें।",
+        "Periksa alasan penundaan pesan tertua di antrean. Pulihkan pengiriman sebelum memaksa percobaan ulang.",
+        "Confira por que as mensagens mais antigas foram adiadas. Restabeleça a entrega antes de forçar uma nova tentativa.",
+    ),
+    "backup-stale": (
+        "Open the last backup run log. Resolve the failure, then verify the new recovery point.",
+        "Öffne das Protokoll des letzten Backups. Behebe den Fehler und prüfe anschließend den neuen Wiederherstellungspunkt.",
+        "Otwórz dziennik ostatniej kopii zapasowej. Usuń przyczynę awarii, a potem sprawdź nowy punkt odzyskiwania.",
+        "Abre el registro de la última copia de seguridad. Corrige el fallo y después verifica el nuevo punto de recuperación.",
+        "Ouvrez le journal de la dernière sauvegarde. Corrigez la panne, puis vérifiez le nouveau point de restauration.",
+        "Apri il registro dell’ultimo backup. Risolvi il guasto, poi verifica il nuovo punto di ripristino.",
+        "Otvor protokol posledného zálohovania. Odstráň príčinu zlyhania a potom over nový bod obnovy.",
+        "आख़िरी बैकअप का लॉग खोलें। गड़बड़ी ठीक करें और फिर नया रिकवरी पॉइंट जाँचें।",
+        "Buka log pencadangan terakhir. Atasi kegagalannya, lalu verifikasi titik pemulihan baru.",
+        "Abra o registro do último backup. Corrija a falha e verifique o novo ponto de recuperação.",
+    ),
+    "local-service": (
+        "Read the failed unit’s journal and fix the cause before rerunning its scheduled job.",
+        "Lies das Journal der fehlgeschlagenen Unit und behebe die Ursache vor einem erneuten Lauf.",
+        "Sprawdź dziennik jednostki i usuń przyczynę przed ponownym uruchomieniem zaplanowanego zadania.",
+        "Revisa el diario de la unidad y corrige la causa antes de volver a ejecutar la tarea programada.",
+        "Lisez le journal de l’unité en défaut et corrigez la cause avant de relancer la tâche planifiée.",
+        "Leggi il registro dell’unità e correggi la causa prima di rieseguire l’attività pianificata.",
+        "Prečítaj si žurnál zlyhanej jednotky a odstráň príčinu pred opätovným spustením úlohy.",
+        "असफल यूनिट का जर्नल देखें। तय समय वाला काम फिर से चलाने से पहले वजह ठीक करें।",
+        "Baca jurnal unit yang gagal dan perbaiki penyebabnya sebelum menjalankan ulang tugas terjadwal.",
+        "Leia o diário da unidade que falhou e corrija a causa antes de executar a tarefa agendada novamente.",
+    ),
+    "promoted": (
+        "Verify that the promoted node is serving traffic and that the previous primary stays fenced.",
+        "Prüfe, ob der hochgestufte Knoten den Verkehr übernimmt und der alte Primärknoten isoliert bleibt.",
+        "Sprawdź, czy przełączony węzeł obsługuje ruch, a poprzedni węzeł główny pozostaje odizolowany.",
+        "Verifica que el nodo ascendido atiende el tráfico y que el anterior nodo principal sigue aislado.",
+        "Vérifiez que le nœud promu traite le trafic et que l’ancien nœud primaire reste isolé.",
+        "Verifica che il nodo promosso serva il traffico e che il precedente primario rimanga isolato.",
+        "Over, či povýšený uzol obsluhuje prevádzku a či pôvodný primárny uzol zostáva izolovaný.",
+        "देखें कि नया प्राथमिक नोड ट्रैफ़िक संभाल रहा है और पिछला प्राथमिक नोड अलग है।",
+        "Pastikan node yang dipromosikan melayani trafik dan node primer sebelumnya tetap terisolasi.",
+        "Verifique se o nó promovido está atendendo o tráfego e se o nó primário anterior continua isolado.",
+    ),
+}
+EVENT_ACTIONS["edge-remind"] = EVENT_ACTIONS["edge-failed"]
+EVENT_ACTIONS["backlog"] = EVENT_ACTIONS["edge-failed"]
+EVENT_ACTIONS["backup-failed"] = EVENT_ACTIONS["backup-stale"]
+EVENT_ACTIONS["service"] = EVENT_ACTIONS["local-service"]
+
 
 def render_operator_html(body, locale):
     """Render a host notice without application services or third-party packages."""
@@ -538,7 +605,8 @@ def render_event(event, diagnostics, locale, drill=False, marker=None):
     index = LANGUAGES.index(locale.partition("-")[0])
     title = EVENT_COPY[event][index]
     marker = marker or ("[unbottled HA DRILL]" if drill else "[unbottled HA]")
-    body = f"{title}\n\n{ACTION_COPY[event in RECOVERY_EVENTS][index]}"
+    actions = EVENT_ACTIONS.get(event, ACTION_COPY[event in RECOVERY_EVENTS])
+    body = f"{title}\n\n{actions[index]}"
     if diagnostics.strip():
         body += f"\n\n{EVENT_COPY['details'][index]}:\n{diagnostics.rstrip()}"
     return f"{marker} {title}", body

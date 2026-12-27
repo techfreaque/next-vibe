@@ -541,7 +541,7 @@ export async function sendCancellationAlertOnce(
     // Built after the claim: a failure logs and the base alert still goes out.
     const locale = getInternalMailLocale();
     const [experience, revenue] = await Promise.all([
-      tryBuildChurnExperience(claimed, logger, now, locale),
+      tryBuildChurnExperience(claimed, logger, now, locale, false, claimed),
       readAlertSource("revenue", subscriptionId, logger, () =>
         revenueToDate(userId),
       ),

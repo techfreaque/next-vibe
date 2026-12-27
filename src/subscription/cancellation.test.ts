@@ -58,6 +58,9 @@ import {
   protectiveRefundMemberships,
 } from "../payment/risk/protective-refund/db";
 import { ProductIds } from "../products/repository-client";
+import { projectTasks, projects } from "../projects/db";
+import { ProjectTaskStatus } from "../projects/enum";
+import { createProjectsCompany, deleteProjectsCompany } from "../projects/tests/fixture";
 import {
   CANCELLATION_ALERT_RECIPIENTS,
   cancellationAlertConfig,
@@ -999,6 +1002,7 @@ describe("churn enrichment: what this user experienced", () => {
       const fixedFingerprint = `${fingerprint}-fixed`;
       let walletId: string | null = null;
       let threadId: string | null = null;
+      let companyId: string | undefined;
       try {
         await db
           .update(creditWallets)
@@ -1055,8 +1059,11 @@ describe("churn enrichment: what this user experienced", () => {
         if (!threadId) {
           throw new Error("thread missing");
         }
+        const promptId = crypto.randomUUID();
+        const firstAnswer = new Date();
         await db.insert(chatMessages).values([
           {
+            id: promptId,
             threadId,
             role: ChatMessageRole.USER,
             content: PRIVATE_PROMPT,
@@ -1066,9 +1073,20 @@ describe("churn enrichment: what this user experienced", () => {
             threadId,
             role: ChatMessageRole.ASSISTANT,
             isAI: true,
+            parentId: promptId,
+            createdAt: firstAnswer,
             model: MODEL,
             content: PRIVATE_ANSWER,
             metadata: { finishReason: "content-filter" },
+          },
+          {
+            threadId,
+            role: ChatMessageRole.ASSISTANT,
+            isAI: true,
+            parentId: promptId,
+            createdAt: new Date(firstAnswer.getTime() + 1),
+            model: ChatModelId.GEMINI_4_CARBON,
+            content: PRIVATE_ANSWER,
           },
           {
             threadId,
@@ -1128,10 +1146,26 @@ describe("churn enrichment: what this user experienced", () => {
             userIds: [userId],
           },
         ]);
+        const company = await createProjectsCompany({ ownerUserId: userId, name: "Churn mail test" });
+        if (!company) {
+          return expect.fail("Expected a disposable Projects company");
+        }
+        ({ companyId } = company);
+        const projectId = crypto.randomUUID();
+        const taskId = crypto.randomUUID();
+        await db.insert(projects).values({ id: projectId, companyId, name: "Churn mail tests" });
+        await db.insert(projectTasks).values({
+          id: taskId,
+          companyId,
+          projectId,
+          title: "Test fix task",
+          status: ProjectTaskStatus.DONE,
+        });
         await db.insert(contacts).values({
           name: "Churner",
           email: "churner@example.test",
-          subject: ContactSubject.TECHNICAL_SUPPORT,
+          subject: ContactSubject.BUG_REPORT,
+          feedbackTaskIds: [taskId],
           message: PRIVATE_PROMPT,
           status: ContactStatus.IN_PROGRESS,
           userId,
@@ -1154,6 +1188,9 @@ describe("churn enrichment: what this user experienced", () => {
         expect(text).toContain("Failed media generations: 2");
         expect(text).toContain("Answers that failed: 2");
         expect(text).toContain("Answers cut short: 1");
+        expect(text).toContain("Model changes within chats: 1");
+        expect(text).toContain("Additional answers to the same prompt: 1");
+        expect(text).toContain(`/ops/project-task/${taskId}`);
         expect(text).toContain("Marked resolved");
         expect(text).toContain("Paid after refunds:");
         expect(text).not.toContain("Video route returned 500");
@@ -1164,6 +1201,9 @@ describe("churn enrichment: what this user experienced", () => {
         expect(text).not.toContain("churner@example.test");
         expect(text).not.toMatch(/\b\d{1,3}(?:\.\d{1,3}){3}\b/);
       } finally {
+        if (companyId) {
+          await deleteProjectsCompany(companyId);
+        }
         await db
           .delete(errorLogs)
           .where(

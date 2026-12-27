@@ -1,5 +1,8 @@
 export const translations = {
   bounceSync: {
+    action:
+      "Check the rejection notices before resending. If the sending network is blocked, resolve the block first.",
+    openInbox: "Open the platform inbox",
     alertSubject: "{{provider}} is rejecting email",
     alertBody:
       "{{provider}} rejected email to {{count}} distinct recipients in the current group. SMTP reason: {{reason}}.",

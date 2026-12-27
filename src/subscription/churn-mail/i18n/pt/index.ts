@@ -1,6 +1,14 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  earlyAnswers: "Respostas nos primeiros {{days}}",
+  peerMedian:
+    "Mediana de {{answers}} entre {{peers}} clientes com o mesmo plano e ciclo de cobrança",
+  modelSwitches: "Trocas de modelo nas conversas",
+  regeneratedAnswers: "Respostas adicionais à mesma solicitação",
+  linkedBugs: "Correções de erros vinculadas",
+  bugTask: "Tarefa em Projetos para {{ticket}}",
+  taskStatus: "Status da tarefa",
   cancelled: "A assinatura {{plan}} foi cancelada após {{days}}.",
   expired: "A assinatura {{plan}} expirou após {{days}}.",
   access: "Acesso até {{date}}.",

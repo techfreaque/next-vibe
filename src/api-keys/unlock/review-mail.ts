@@ -8,8 +8,7 @@
  *    Thea): the same account and payment details with a link to the web
  *    admin review, never the images (they stay in our database);
  *  - the decision mail to the user, in their own locale.
- * Internal review mail text is English (ops audience, like the cancellation
- * alert); the user mail is translated.
+ * Operator notices use the operator locale. The decision mail uses the customer locale.
  */
 
 import "server-only";
@@ -23,8 +22,8 @@ import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
-import { createElement } from "react";
 
+import { renderInternalMail } from "@/messenger/internal-mail";
 import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import { createTrackingContext } from "@/messenger/providers/email/smtp-client/components/tracking_context.email";
 import { paymentTransactions } from "@/payment/db";
@@ -42,7 +41,6 @@ import {
   API_UNLOCK_APPEAL_COOLDOWN_DAYS,
   API_UNLOCK_PERSON_REVIEW_MAX_HOURS,
   API_UNLOCK_PERSON_REVIEW_RECIPIENT,
-  API_UNLOCK_REVIEW_ALIAS,
   API_UNLOCK_REVIEW_RECIPIENT,
 } from "./constants";
 import { ApiDecisionEmail } from "./decision-email";
@@ -352,6 +350,17 @@ export async function sendReviewMail(
   const locale = getInternalMailLocale();
   const { t } = scopedTranslation.scopedT(locale);
   const lines = buildReviewMailLines(params, locale);
+  const title = t(appeal ? "reviewMail.appeal" : "reviewMail.check", {
+    id: short,
+  });
+  const button = { label: t("reviewMail.open"), href: personReviewUrl(locale) };
+  const mail = renderInternalMail({
+    locale,
+    headline: title,
+    action: { title: "", text: t("reviewMail.instructions") },
+    buttons: [button],
+    sections: [{ title: "", paragraphs: lines.slice(1) }],
+  });
   const { EmailSendingRepository } =
     await import("@/messenger/providers/email/smtp-client/email-sending/repository");
   const { CampaignType } = await import("@/messenger/accounts/enum");
@@ -377,18 +386,8 @@ export async function sendReviewMail(
   ];
   const sent = await EmailSendingRepository.sendEmail(
     {
-      jsx: createElement(
-        "div",
-        {
-          lang: locale.split("-")[0],
-          style: { fontFamily: "sans-serif", lineHeight: "1.6" },
-        },
-        ...lines.map((line, index) =>
-          createElement("p", { key: String(index) }, line),
-        ),
-      ),
-      text: lines.join("\n\n"),
-      subject: `[unbottled] ${t(appeal ? "reviewMail.appeal" : "reviewMail.check", { id: short })}`,
+      ...mail,
+      subject: `[unbottled] ${title}`,
       toEmail: API_UNLOCK_REVIEW_RECIPIENT,
       toName: API_UNLOCK_REVIEW_RECIPIENT,
       locale,
@@ -409,7 +408,7 @@ export async function sendReviewMail(
 export function personReviewUrl(
   locale: CountryLanguage = defaultLocale,
 ): string {
-  return `${coreClientEnv.NEXT_PUBLIC_APP_URL}/${locale}/tools/${API_UNLOCK_REVIEW_ALIAS}`;
+  return `${coreClientEnv.NEXT_PUBLIC_APP_URL}/${locale}/ops/payment-review`;
 }
 
 /** Lines after the account and payment details in the person notice. */
@@ -441,9 +440,29 @@ export async function sendPersonReviewNotice(
 ): Promise<{ ok: true } | { ok: false; message: string }> {
   const locale = getInternalMailLocale();
   const { t } = scopedTranslation.scopedT(locale);
+  const headline = t("reviewMail.person", { id: params.verificationId });
+  const lines = buildPersonReviewNoticeLines(params, locale);
+  const due = lines.at(-PERSON_NOTICE_CLOSING_LINES) ?? "";
   return await sendPersonNotice(
-    `[unbottled] ${t("reviewMail.person", { id: params.verificationId })}`,
-    buildPersonReviewNoticeLines(params, locale),
+    `[unbottled] ${headline}`,
+    renderInternalMail({
+      locale,
+      headline,
+      action: {
+        title: "",
+        text: `${t("reviewMail.personInstructions")} ${due}`,
+      },
+      buttons: [{ label: t("reviewMail.open"), href: personReviewUrl(locale) }],
+      sections: [
+        {
+          title: "",
+          paragraphs: [
+            ...lines.slice(1, -PERSON_NOTICE_CLOSING_LINES),
+            t("reviewMail.database"),
+          ],
+        },
+      ],
+    }),
     logger,
     locale,
   );
@@ -457,9 +476,23 @@ export async function sendRefundAppealReviewNotice(
   const locale = getInternalMailLocale();
   const { t } = scopedTranslation.scopedT(locale);
   try {
+    const headline = t("reviewMail.refund", { id: appealId });
     const result = await sendPersonNotice(
-      `[unbottled] ${t("reviewMail.refund", { id: appealId })}`,
-      [t("reviewMail.refundDetails", { id: appealId })],
+      `[unbottled] ${headline}`,
+      renderInternalMail({
+        locale,
+        headline,
+        action: {
+          title: "",
+          text: t("reviewMail.refundDetails", { id: appealId }),
+        },
+        buttons: [
+          {
+            label: t("reviewMail.open"),
+            href: `${personReviewUrl(locale)}?refund=1`,
+          },
+        ],
+      }),
       logger,
       locale,
     );
@@ -476,7 +509,7 @@ export async function sendRefundAppealReviewNotice(
 
 async function sendPersonNotice(
   subject: string,
-  lines: string[],
+  mail: ReturnType<typeof renderInternalMail>,
   logger: EndpointLogger,
   locale: CountryLanguage,
 ): Promise<{ ok: true } | { ok: false; message: string }> {
@@ -485,17 +518,7 @@ async function sendPersonNotice(
   const { CampaignType } = await import("@/messenger/accounts/enum");
   const sent = await EmailSendingRepository.sendEmail(
     {
-      jsx: createElement(
-        "div",
-        {
-          lang: locale.split("-")[0],
-          style: { fontFamily: "sans-serif", lineHeight: "1.6" },
-        },
-        ...lines.map((line, index) =>
-          createElement("p", { key: String(index) }, line),
-        ),
-      ),
-      text: lines.join("\n\n"),
+      ...mail,
       subject,
       toEmail: API_UNLOCK_PERSON_REVIEW_RECIPIENT,
       toName: API_UNLOCK_PERSON_REVIEW_RECIPIENT,

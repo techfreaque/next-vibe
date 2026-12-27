@@ -29,6 +29,8 @@ export const translations = {
     none: "None",
   },
   burstOpsMail: {
+    action:
+      "Review the affected networks to confirm that related accounts share an allowance and legitimate users can still join.",
     subject: "{{count}} free-credit signals in {{minutes}} min",
     summary:
       "{{count}} free-credit signals since {{date}} (threshold {{threshold}}).",

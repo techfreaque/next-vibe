@@ -265,6 +265,11 @@ describe("contact submission delivery", () => {
   beforeAll(async () => {
     await pg.exec(`
       CREATE TABLE users (id uuid PRIMARY KEY, email text NOT NULL);
+      CREATE TABLE installation_module_settings (
+        singleton boolean PRIMARY KEY DEFAULT true,
+        disabled text[] NOT NULL DEFAULT ARRAY[]::text[],
+        revision uuid NOT NULL DEFAULT gen_random_uuid()
+      );
       CREATE TABLE contact (
         id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
         name text NOT NULL, email text, company text,

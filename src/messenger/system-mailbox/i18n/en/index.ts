@@ -1,5 +1,7 @@
 export const translations = {
   dailyMail: {
+    previous: "Compare with the preceding period",
+    action: "Review new errors and finance alerts before acting on the totals.",
     subject: "Daily status",
     window: "Platform status, past {{hours}} h",
     generated: "Generated",

@@ -13,6 +13,7 @@
 import "server-only";
 
 import { and, count, desc, eq, gte, inArray, sql } from "drizzle-orm";
+import { coreEnv } from "next-vibe/core/env";
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
@@ -28,6 +29,7 @@ import {
   BURST_ALERT_WINDOW_MINUTES,
 } from "./config";
 import { type AntiFarmingEventKind, antiFarmingEvents } from "./db";
+import { scopedTranslation as reportTranslation } from "./report/i18n";
 
 /** Crawler cohorts listed in the mail (context only) */
 const CRAWLER_COHORT_LINES = 10;
@@ -216,9 +218,6 @@ export async function maybeSendBurstAlert(
           ]
         : []),
       "",
-      t("burstOpsMail.report", {
-        command: "vibe --hermes --thea anti-farming-report",
-      }),
       t("burstOpsMail.next", {
         hours: numbers.format(BURST_ALERT_COOLDOWN_HOURS),
       }),
@@ -229,14 +228,23 @@ export async function maybeSendBurstAlert(
     const { CampaignType } = await import("@/messenger/accounts/enum");
     const { renderBurstAlertEmailHtml } =
       await import("./burst-alert-mail-html");
-    const html = renderBurstAlertEmailHtml({ subject, body });
+    const action = t("burstOpsMail.action");
+    const label = reportTranslation.scopedT(locale).t("get.titleShort");
+    const href = `${coreEnv.NEXT_PUBLIC_APP_URL}/${locale}/ops/related-accounts`;
+    const html = renderBurstAlertEmailHtml({
+      subject,
+      body,
+      locale,
+      action,
+      buttons: [{ label, href }],
+    });
     let sentCount = 0;
     for (const to of BURST_ALERT_RECIPIENTS) {
       const result = await EmailSendingRepository.sendEmail(
         {
           html,
           subject,
-          text: body,
+          text: [body, action, `${label}: ${href}`].join("\n\n"),
           toEmail: to,
           toName: to,
           locale,

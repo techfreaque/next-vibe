@@ -67,6 +67,7 @@ export const translations: typeof enTranslations = {
       subject:
         "Berhenti berlangganan newsletter unbottled.ai Anda sudah dikonfirmasi",
       admin_unsubscribe_notification: {
+        trends: "Bandingkan pendaftaran dan pembatalan terbaru",
         title: "Pemberitahuan penghentian langganan buletin",
         preview: "Seorang pengguna telah berhenti berlangganan buletin",
         message: "Seorang pengguna telah berhenti berlangganan buletin",

@@ -31,6 +31,8 @@ export const translations: typeof enTranslations = {
     none: "Žiadne",
   },
   burstOpsMail: {
+    action:
+      "Skontroluj dotknuté siete. Over, či prepojené účty využívajú spoločný limit a ostatní používatelia sa môžu naďalej registrovať.",
     subject: "Signály bezplatných kreditov za {{minutes}} min: {{count}}",
     summary:
       "Signály bezplatných kreditov od {{date}}: {{count}} (prah {{threshold}}).",

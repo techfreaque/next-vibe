@@ -3,12 +3,10 @@
  * Refactored to separate template from business logic
  */
 
-import { Button } from "@react-email/button";
-import { Hr } from "@react-email/hr";
 import { Link } from "@react-email/link";
-import { Section } from "@react-email/section";
 import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { formatLocaleDisplayName } from "next-vibe/core/i18n/core/display-names";
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import {
   ErrorResponseTypes,
@@ -18,10 +16,11 @@ import {
 import type { ReactElement } from "react";
 import { z } from "zod";
 
-import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
+import { scopedTranslation as contactTranslation } from "@/contact/i18n";
 import { contactClientRepository } from "@/contact/repository-client";
 import { configScopedTranslation } from "@/env/i18n";
-import { InternalMailRequesterLocale } from "@/messenger/providers/email/smtp-client/components/internal-mail-requester-locale.email";
+import { renderInternalMail } from "@/messenger/internal-mail";
+import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import type { EmailTemplateDefinition } from "@/messenger/registry/template";
 
 import { EmailTemplate } from "../../messenger/providers/email/smtp-client/components/template.email";
@@ -29,6 +28,7 @@ import {
   createTrackingContext,
   type TrackingContext,
 } from "../../messenger/providers/email/smtp-client/components/tracking_context.email";
+import { readNewsletterOperatorFacts } from "../operator-mail-facts";
 import type definition from "./definition";
 import {
   type UnsubscribePostRequestOutput as NewsletterUnsubscribeType,
@@ -185,102 +185,50 @@ export const newsletterUnsubscribeEmailTemplate: EmailTemplateDefinition<
 function AdminUnsubscribeNotificationEmailContent({
   requestData,
   requesterLocale,
+  source,
   t,
   locale,
-  recipientEmail,
   unsubscribedAt,
 }: {
   requestData: NewsletterUnsubscribeType;
   requesterLocale?: string;
+  source?: { label: string; value: string };
   t: ModuleT;
   locale: CountryLanguage;
-  recipientEmail: string;
   unsubscribedAt: string;
 }): ReactElement {
-  const tracking = createTrackingContext(locale);
-
-  return (
-    <EmailTemplate
-      locale={locale}
-      title={t("email.unsubscribe.admin_unsubscribe_notification.title")}
-      previewText={t(
-        "email.unsubscribe.admin_unsubscribe_notification.preview",
-      )}
-      recipientEmail={recipientEmail}
-      tracking={tracking}
-    >
-      <div
-        style={{
-          fontSize: "16px",
-          lineHeight: "1.6",
-          color: "#374151",
-          marginBottom: "16px",
-        }}
-      >
-        {t("email.unsubscribe.admin_unsubscribe_notification.message")}
-      </div>
-
-      <Hr style={{ borderColor: "#e5e7eb", margin: "16px 0" }} />
-
-      <div
-        style={{
-          fontSize: "14px",
-          lineHeight: "1.6",
-          color: "#4b5563",
-          marginBottom: "8px",
-        }}
-      >
-        <strong>
-          {t("email.unsubscribe.admin_unsubscribe_notification.email")}:
-        </strong>{" "}
-        {requestData.email}
-      </div>
-
-      <div
-        style={{
-          fontSize: "14px",
-          lineHeight: "1.6",
-          color: "#4b5563",
-          marginBottom: "8px",
-        }}
-      >
-        <strong>
-          {t("email.unsubscribe.admin_unsubscribe_notification.date")}:
-        </strong>{" "}
-        {unsubscribedAt}
-      </div>
-
-      {requesterLocale && (
-        <InternalMailRequesterLocale
-          requesterLocale={requesterLocale}
-          locale={locale}
-        />
-      )}
-      <Hr style={{ borderColor: "#e5e7eb", margin: "16px 0" }} />
-
-      <Section style={{ textAlign: "center", marginTop: "24px" }}>
-        <Button
-          href={`${coreEnv.NEXT_PUBLIC_APP_URL}/${locale}/tools?q=newsletter`}
-          style={{
-            backgroundColor: "#2563eb",
-            borderRadius: "6px",
-            color: "#ffffff",
-            fontSize: "14px",
-            padding: "10px 20px",
-            textDecoration: "none",
-            display: "inline-block",
-          }}
-        >
-          {t("email.unsubscribe.admin_unsubscribe_notification.view_dashboard")}
-        </Button>
-      </Section>
-    </EmailTemplate>
-  );
+  return renderInternalMail({
+    locale,
+    headline: t("email.unsubscribe.admin_unsubscribe_notification.message"),
+    figures: [
+      ...(source ? [source] : []),
+      {
+        label: t("email.unsubscribe.admin_unsubscribe_notification.email"),
+        value: requestData.email,
+      },
+      {
+        label: t("email.unsubscribe.admin_unsubscribe_notification.date"),
+        value: unsubscribedAt,
+      },
+    ],
+    buttons: [
+      {
+        label: t("email.unsubscribe.admin_unsubscribe_notification.trends"),
+        href: `${coreEnv.NEXT_PUBLIC_APP_URL}/${locale}/ops/newsletter`,
+      },
+    ],
+    details: requesterLocale
+      ? [
+          {
+            label: contactTranslation
+              .scopedT(locale)
+              .t("email.admin_notification.locale"),
+            value: formatLocaleDisplayName(requesterLocale, locale),
+          },
+        ]
+      : [],
+  }).jsx;
 }
-
-// ============================================================================
-// ADMIN NOTIFICATION TEMPLATE
-// ============================================================================
 
 const adminNewsletterUnsubscribePropsSchema = z.object({
   unsubscribedEmail: z.email(),
@@ -318,20 +266,19 @@ export const adminNewsletterUnsubscribeEmailTemplate: EmailTemplateDefinition<
   },
   scopedTranslation,
   schema: adminNewsletterUnsubscribePropsSchema,
-  component: ({ props, t, locale, recipientEmail }) =>
+  component: ({ props, t, locale }) =>
     AdminUnsubscribeNotificationEmailContent({
       requesterLocale: props.requesterLocale,
       requestData: { email: props.unsubscribedEmail },
       t,
       locale,
-      recipientEmail,
       unsubscribedAt: new Date().toLocaleDateString(stableIntlLocale(locale)),
     }),
   exampleProps: {
     requesterLocale: "pl-PL",
     unsubscribedEmail: "unsubscribed@example.com",
   },
-  render: (params) => {
+  render: async (params) => {
     const { requestData, user } = params;
     const locale = getInternalMailLocale();
     const recipientEmail = contactClientRepository.getSupportEmail(
@@ -340,6 +287,11 @@ export const adminNewsletterUnsubscribeEmailTemplate: EmailTemplateDefinition<
     const { t } = scopedTranslation.scopedT(locale);
     const { t: configT } = configScopedTranslation.scopedT(locale);
     try {
+      const facts = await readNewsletterOperatorFacts(
+        requestData.email,
+        locale,
+        params.logger,
+      );
       return success({
         mailLocale: locale,
         toEmail: recipientEmail,
@@ -348,13 +300,13 @@ export const adminNewsletterUnsubscribeEmailTemplate: EmailTemplateDefinition<
         leadId: user.leadId,
         jsx: AdminUnsubscribeNotificationEmailContent({
           requesterLocale: params.locale,
+          source: facts.source,
           requestData,
           t,
           locale,
-          recipientEmail,
-          unsubscribedAt: new Date().toLocaleDateString(
-            stableIntlLocale(locale),
-          ),
+          unsubscribedAt: (
+            facts.unsubscribedAt ?? new Date()
+          ).toLocaleDateString(stableIntlLocale(locale)),
         }),
       });
     } catch {

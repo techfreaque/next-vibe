@@ -1,23 +1,23 @@
 import { scopedTranslation as mediaTranslation } from "next-vibe/agent/media-studio/history/i18n";
-import { allModelDefinitions } from "next-vibe/agent/models/all-models";
 import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
-import { scopedTranslation as frameworkTranslation } from "next-vibe/core/i18n/shared";
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { scopedTranslation as frameworkTranslation } from "next-vibe/core/i18n/shared";
+import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 
 import { isCreateKind } from "@/_pages/create/_shared/create-kinds";
 import { scopedTranslation as contactTranslation } from "@/contact/i18n";
-import { SUPPORT_TICKETS_ADMIN_ALIAS } from "@/contact/tickets/constants";
 import { scopedTranslation as creditsTranslation } from "@/credits/i18n";
 import {
   CreditUsageChannel,
   CreditUsageChannelDB,
 } from "@/credits/usage-channel";
 import { scopedTranslation as growthTranslation } from "@/leads/growth/i18n";
+import { getInternalMailModelName } from "@/messenger/internal-mail-model-name";
 import { CheckoutModeDB, PaymentStatus, PaymentStatusDB } from "@/payment/enum";
 import { scopedTranslation as paymentTranslation } from "@/payment/i18n";
-import { USERS_VIEW_ALIAS } from "@/users/view/constants";
+import { ProjectTaskStatus } from "@/projects/enum";
+import { scopedTranslation as projectsTranslation } from "@/projects/i18n";
 import { scopedTranslation as viewTranslation } from "@/users/view/i18n";
 
 import type {
@@ -52,6 +52,7 @@ interface PaymentEvent {
 interface MailRow {
   label: string;
   value: string;
+  comparison?: string;
 }
 
 export interface CancellationAlert {
@@ -66,14 +67,9 @@ export interface CancellationAlert {
   partial: string;
   next: string;
   actions: { label: string; href: string }[];
+  bugTasks: { label: string; href: string; status: string }[];
   body: string;
 }
-
-const modelNames = new Map<string, string>(
-  allModelDefinitions.flatMap((model) =>
-    model.providers.map((provider) => [provider.id, model.name] as const),
-  ),
-);
 
 export function composeChurnMail(
   subscription: Subscription,
@@ -198,7 +194,7 @@ export function composeChurnMail(
     ? "[unbottled protective refund]"
     : "[unbottled churn]";
   const subject = [
-    prefix + " " + plan,
+    `${prefix} ${plan}`,
     ...(revenue ? [totals("net")] : []),
     reason,
   ].join(" · ");
@@ -211,7 +207,22 @@ export function composeChurnMail(
     .filter(Boolean)
     .join(" ");
 
-  const figures = [
+  const peerComparison = experience?.comparison;
+  const figures: MailRow[] = [
+    ...(peerComparison
+      ? [
+          {
+            label: t("earlyAnswers", {
+              days: duration.format(peerComparison.days),
+            }),
+            value: number.format(peerComparison.answers),
+            comparison: t("peerMedian", {
+              answers: number.format(peerComparison.medianAnswers),
+              peers: number.format(peerComparison.peers),
+            }),
+          },
+        ]
+      : []),
     ...(revenue ? [{ label: t("paid"), value: totals("net") }] : []),
     { label: t("tenure"), value: days },
     ...(usage
@@ -225,6 +236,22 @@ export function composeChurnMail(
     ...(credits
       ? [{ label: t("balance"), value: number.format(credits.balance) }]
       : []),
+    ...(usage?.modelSwitches === undefined
+      ? []
+      : [
+          {
+            label: t("modelSwitches"),
+            value: number.format(usage.modelSwitches),
+          },
+        ]),
+    ...(usage?.regeneratedAnswers === undefined
+      ? []
+      : [
+          {
+            label: t("regeneratedAnswers"),
+            value: number.format(usage.regeneratedAnswers),
+          },
+        ]),
     ...(usage?.lastActiveAt
       ? [{ label: t("lastActive"), value: date(usage.lastActiveAt) }]
       : []),
@@ -342,7 +369,7 @@ export function composeChurnMail(
   const models = [
     ...new Set(
       usage?.topModelsByTurns.flatMap(({ key }) => {
-        const name = modelNames.get(key);
+        const name = getInternalMailModelName(key);
         return name ? [name] : [];
       }) ?? [],
     ),
@@ -400,26 +427,43 @@ export function composeChurnMail(
     ].flatMap(({ label, value }) => (value ? [{ label, value }] : [])),
   };
   const id = subscription.userId;
-  const root = `${coreEnv.NEXT_PUBLIC_APP_URL.replace(/\/+$/, "")}/${locale}/tools`;
-  const userLink = `${root}/${USERS_VIEW_ALIAS}?arg.userId=${encodeURIComponent(id ?? "")}`;
+  const root = `${coreEnv.NEXT_PUBLIC_APP_URL.replace(/\/+$/, "")}/${locale}`;
+  const userLink = `${root}/ops/account/${encodeURIComponent(id ?? "")}`;
+  const projectT = projectsTranslation.scopedT(locale).t;
+  const bugTasks =
+    experience?.bugTasks?.map((task) => ({
+      label: t("bugTask", { ticket: `T-${task.ticketNumber}` }),
+      href: `${root}/ops/project-task/${encodeURIComponent(task.id)}`,
+      status: projectT(task.status),
+    })) ?? [];
   const actions = id
     ? [
         { label: t("openUser"), href: userLink },
-        { label: t("openBilling"), href: `${userLink}&arg.tab=billing` },
+        { label: t("openBilling"), href: `${userLink}?tab=billing` },
         {
           label: t("openTickets"),
-          href: `${root}/${SUPPORT_TICKETS_ADMIN_ALIAS}?arg.customerId=${encodeURIComponent(id)}`,
+          href: `${root}/ops/support?customer=${encodeURIComponent(id)}`,
         },
       ]
     : [];
+  const linkedTasks = experience?.bugTasks ?? [];
+  const confirmedFix =
+    groups.some((group) => group.resolved) ||
+    linkedTasks.some((task) => task.status === ProjectTaskStatus.DONE);
+  const reviewStillOpen =
+    groups.some((group) => !group.resolved) ||
+    linkedTasks.some((task) => task.status !== ProjectTaskStatus.DONE);
   const next = t(
-    protective || disputed || (neverUsed && !issueRows.length && !quotes.length)
+    protective ||
+      disputed ||
+      (neverUsed && !issueRows.length && !quotes.length && !linkedTasks.length)
       ? "noAction"
-      : groups.some((group) => group.resolved)
+      : confirmedFix && !reviewStillOpen
         ? "followUp"
         : "review",
   );
-  const formatRow = ({ label, value }: MailRow): string => `${label}: ${value}`;
+  const formatRow = ({ label, value, comparison }: MailRow): string =>
+    `${label}: ${value}${comparison ? ` (${comparison})` : ""}`;
   const weekly = usage?.weeklyAnswers ?? [];
   const peak = Math.max(1, ...weekly.map((week) => week.count));
   const creditT = creditsTranslation.scopedT(locale).t;
@@ -516,6 +560,9 @@ export function composeChurnMail(
     "",
     issues.title,
     ...(issueRows.length ? issueRows.map(formatRow) : [issues.empty]),
+    ...bugTasks.map(
+      ({ label, status, href }) => `${label}: ${status} · ${href}`,
+    ),
     ...(partial ? [partial] : []),
     "",
     next,
@@ -582,6 +629,7 @@ export function composeChurnMail(
     partial,
     next,
     actions,
+    bugTasks,
     body,
   };
 }

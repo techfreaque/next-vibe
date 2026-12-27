@@ -4,6 +4,8 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   monitorOpsMail: {
+    nextStep:
+      "Abra o registro e comece pelos grupos com mais solicitações afetadas. Procure uma causa em comum antes de encerrar um grupo.",
     subject:
       "O registo de erros ultrapassou o limiar {{threshold}}: {{count}} por resolver",
     summary:

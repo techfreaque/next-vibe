@@ -1,14 +1,18 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  coverage: "Há preços do provedor registrados para {{priced}} de {{total}} créditos. O restante é estimado pela tarifa padrão antes da margem.",
+  coverage:
+    "Há preços do provedor registrados para {{priced}} de {{total}} créditos. O restante é estimado pela tarifa padrão antes da margem.",
   accounts: "Contas conectadas",
-  usage: "Foram usados {{used}} de {{cap}} créditos diários compartilhados ({{percent}}).",
+  usage:
+    "Foram usados {{used}} de {{cap}} créditos diários compartilhados ({{percent}}).",
   briefWait: "Pedidos grátis tiveram uma breve espera",
   hourClosed: "Cota grátis da hora esgotada",
   resumed: "O acesso grátis foi retomado aos poucos",
-  onPace: "Nenhuma ação necessária. Às {{time}}, {{percent}} da cota diária tinha sido usada, dentro do previsto.",
+  onPace:
+    "Nenhuma ação necessária. Às {{time}}, {{percent}} da cota diária tinha sido usada, dentro do previsto.",
   delayed: "Tentativas com atraso",
+  previousHour: "Hora anterior: {{count}}",
   visitors: "Visitantes que esperaram",
   waitOffered: "Espera informada",
   waitMax: "Até {{duration}}",
@@ -17,13 +21,15 @@ export const translations: typeof enTranslations = {
   delayedByHour: "Tentativas com atraso por hora",
   peak: "Pico às {{time}}, com {{count}} tentativas em espera.",
   quotaUsed: "Cota grátis usada",
-  reviewPace: "Revise a cota de hoje se o acesso grátis precisar durar até a renovação.",
+  reviewPace:
+    "Revise a cota de hoje se o acesso grátis precisar durar até a renovação.",
   dayUsed: "{{percent}} da cota grátis usada até as {{time}}",
   exhausted: "Cota grátis esgotada às {{time}}",
   projection: "Nesse ritmo, a cota acaba por volta das {{time}}.",
   lasts: "Nesse ritmo, a cota dura até a renovação.",
   monitor: "Por enquanto, nenhuma ação é necessária.",
-  closed: "O acesso grátis volta às {{time}}. Os créditos comprados continuam disponíveis.",
+  closed:
+    "O acesso grátis volta às {{time}}. Os créditos comprados continuam disponíveis.",
   used: "Créditos usados",
   left: "Créditos restantes",
   pace: "Créditos por hora",
@@ -33,9 +39,11 @@ export const translations: typeof enTranslations = {
   signups: "Novos cadastros",
   perPerson: "Créditos por pessoa",
   provider: "Custo estimado dos provedores",
+  fullLimitCost: "{{amount}} se o limite diário for totalmente usado",
   threshold: "Limite do alerta",
   action: "O que fazer",
-  review: "Revise a cota se for preciso liberar o acesso grátis antes da renovação.",
+  review:
+    "Revise a cota se for preciso liberar o acesso grátis antes da renovação.",
   zone: "Fuso horário",
   share: "Parcela do consumo",
   yesterday: "Ontem",

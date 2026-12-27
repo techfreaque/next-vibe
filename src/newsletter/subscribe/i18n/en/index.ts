@@ -202,6 +202,9 @@ export const translations = {
         "Didn’t sign up for our newsletter? You can ignore this email.",
     },
     admin_notification: {
+      trends: "Compare recent signups and unsubscribes",
+      confirmation: "Confirmation status",
+      pending: "Awaiting confirmation",
       title: "New Newsletter Subscription",
       subject: "New Newsletter Subscription",
       preview: "A new user has subscribed to the newsletter",

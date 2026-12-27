@@ -68,6 +68,7 @@ export const translations: typeof enTranslations = {
       subject:
         "O cancelamento da sua inscrição na newsletter do unbottled.ai foi confirmado",
       admin_unsubscribe_notification: {
+        trends: "Comparar inscrições e cancelamentos recentes",
         title: "Aviso de cancelamento da newsletter",
         preview: "Uma pessoa saiu da lista da newsletter",
         message: "Uma pessoa saiu da lista da newsletter",

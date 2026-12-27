@@ -1,6 +1,7 @@
 import "server-only";
 
 import { and, eq, gte, inArray, lt, sql } from "drizzle-orm";
+import { coreEnv } from "next-vibe/core/env";
 import { db } from "next-vibe/database";
 import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
 import { errorLogAlertState } from "next-vibe/logger/error-monitor/alert/db";
@@ -189,6 +190,9 @@ export async function alertOnDeliveryBlock(
     reason,
     count: Math.max(affected, 1),
   });
+  const href = `${coreEnv.NEXT_PUBLIC_APP_URL}/${locale}/ops/email-delivery`;
+  const action = t("bounceSync.action");
+  const label = t("bounceSync.openInbox");
   const sent = await EmailSendingRepository.sendEmail(
     {
       toEmail: recipients.platform,
@@ -197,8 +201,14 @@ export async function alertOnDeliveryBlock(
       toName: "",
       locale,
       subject,
-      text: body,
-      html: renderBurstAlertEmailHtml({ subject, body }),
+      text: [body, action, `${label}: ${href}`].join("\n\n"),
+      html: renderBurstAlertEmailHtml({
+        subject,
+        body,
+        locale,
+        action,
+        buttons: [{ label, href }],
+      }),
       skipRateLimitCheck: true,
       singleAttempt: { fromEmail: recipients.platform },
     },

@@ -7,11 +7,12 @@ import { Environment } from "next-vibe/env/env-util";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { renderBurstAlertEmailHtml } from "@/credits/anti-farming/burst-alert-mail-html";
-import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import { CampaignType } from "@/messenger/accounts/enum";
+import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import type { EmailSendingRepository } from "@/messenger/providers/email/smtp-client/email-sending/repository";
 
 import { scopedTranslation } from "../threads/[threadId]/report/i18n";
+import { scopedTranslation as moderationTranslation } from "./i18n";
 
 interface SevereReportAlert {
   reportId: string;
@@ -34,7 +35,14 @@ export function buildSevereReportEmail(
     link.searchParams.set("message", messageId);
   }
   const subject = t("message.alertSubject");
-  const body = [t("message.alertBody"), reportId, link.toString()].join("\n\n");
+  const action = t("message.alertBody");
+  const body = reportId;
+  const href = new URL(`/${locale}/ops/moderation`, appUrl).href;
+  const label = moderationTranslation.scopedT(locale).t("get.titleShort");
+  const buttons = [
+    { label, href },
+    { label: t("message.report"), href: link.href },
+  ];
   return {
     toEmail: "thea@unbottled.ai",
     toName: "",
@@ -43,8 +51,8 @@ export function buildSevereReportEmail(
     skipRateLimitCheck: true,
     singleAttempt: { fromEmail: "hi@unbottled.ai" },
     subject,
-    text: body,
-    html: renderBurstAlertEmailHtml({ subject, body }),
+    text: [action, body, href, link.href].join("\n\n"),
+    html: renderBurstAlertEmailHtml({ subject, body, locale, action, buttons }),
   };
 }
 

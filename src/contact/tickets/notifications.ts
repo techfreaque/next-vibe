@@ -15,6 +15,7 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
+import { db } from "next-vibe/database";
 import type {
   JwtPayloadType,
   JwtPrivatePayloadType,
@@ -44,6 +45,7 @@ import {
 } from "./email";
 import { bodyOpensWithGreeting } from "./greeting";
 import { scopedTranslation, type SupportTicketsT } from "./i18n";
+import { readTicketStaffMailFacts } from "./staff-mail-facts";
 
 /**
  * Every mail of a rewarded ticket states the booked credits and the ticket
@@ -258,8 +260,17 @@ export async function sendTicketUserMessageMail(
 ): Promise<void> {
   const { t } = scopedTranslation.scopedT(locale);
   try {
+    const facts = await readTicketStaffMailFacts(db, input.ticketNumber).catch(
+      (error) => {
+        logger.error("Could not read ticket staff mail facts", {
+          ticketNumber: input.ticketNumber,
+          error: parseError(error),
+        });
+        return {};
+      },
+    );
     const rendered = await ticketUserMessageEmailTemplate.render({
-      requestData: input,
+      requestData: { ...input, ...facts },
       responseData: undefined,
       urlPathParams: undefined,
       user,

@@ -40,6 +40,14 @@ export function renderChurnMail(
     ],
     tables: [
       {
+        title: t("linkedBugs"),
+        columns: ["", t("taskStatus")],
+        rows: alert.bugTasks.map(({ label, href, status }) => [
+          { label, href },
+          status,
+        ]),
+      },
+      {
         title: alert.timeline.title,
         columns: [t("event"), t("date")],
         rows: alert.timeline.rows

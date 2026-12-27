@@ -211,6 +211,9 @@ export const translations: typeof enTranslations = {
         "¿No te has suscrito a nuestro boletín? Entonces puedes ignorar este correo.",
     },
     admin_notification: {
+      trends: "Comparar las altas y bajas recientes",
+      confirmation: "Estado de confirmación",
+      pending: "Pendiente de confirmación",
       title: "Nueva suscripción al boletín informativo",
       subject: "Nueva suscripción al boletín informativo",
       preview: "Un nuevo usuario se ha suscrito al boletín informativo",

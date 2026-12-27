@@ -203,6 +203,9 @@ export const translations: typeof enTranslations = {
         "Tidak merasa mendaftar newsletter kami? Abaikan saja email ini.",
     },
     admin_notification: {
+      trends: "Bandingkan pendaftaran dan pembatalan terbaru",
+      confirmation: "Status konfirmasi",
+      pending: "Menunggu konfirmasi",
       title: "Langganan buletin baru",
       subject: "Langganan buletin baru",
       preview: "Ada pengguna baru yang berlangganan buletin",

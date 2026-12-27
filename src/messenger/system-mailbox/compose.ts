@@ -10,6 +10,7 @@ import type { Readable } from "node:stream";
 
 import { createTransport } from "nodemailer";
 
+import { prepareSmtpEmailLogo } from "../providers/email/smtp-client/inline-logo";
 import type { SystemMailboxConfig } from "./config";
 
 export interface ComposeInput {
@@ -73,7 +74,7 @@ export async function composeMessage(
     to,
     subject,
     text: input.text,
-    html: input.html,
+    ...prepareSmtpEmailLogo(input.html),
     inReplyTo: input.reply?.messageId,
     references: input.reply?.references,
     messageId,

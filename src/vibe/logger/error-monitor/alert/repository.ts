@@ -2,11 +2,12 @@ import "server-only";
 
 import { and, desc, eq, gte, inArray, lt, lte, sql } from "drizzle-orm";
 
-import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import { renderBurstAlertEmailHtml } from "@/credits/anti-farming/burst-alert-mail-html";
 import { CampaignType } from "@/messenger/accounts/enum";
+import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import { EmailSendingRepository } from "@/messenger/providers/email/smtp-client/email-sending/repository";
 
+import { coreEnv } from "../../../core/env";
 import type { CountryLanguage } from "../../../core/i18n/core/config";
 import { stableIntlLocale } from "../../../core/i18n/core/language-utils";
 import { ErrorResponseTypes } from "../../../core/route/response.schema";
@@ -24,8 +25,8 @@ import {
 } from "../../outcome-dimension";
 import type { EndpointLogger } from "../../types";
 import { errorLogs, operationalOutcomeHourly } from "../db";
+import { type ErrorLogsT, scopedTranslation } from "../logs/i18n";
 import { OUTCOME_HOUR_MS } from "../operational-outcome-counter";
-import { scopedTranslation, type ErrorLogsT } from "../logs/i18n";
 import { errorLogAlertState } from "./db";
 
 const ALERT_ID = "error-log-backlog";
@@ -91,6 +92,12 @@ export async function checkErrorLogAlert(
             "occurrences",
           ),
           rows: sql<number>`count(*)`.as("rows"),
+          firstSeen: sql<Date>`min(${errorLogs.firstSeen})`
+            .mapWith(errorLogs.firstSeen)
+            .as("first_seen"),
+          lastSeen: sql<Date>`max(${errorLogs.lastSeen})`
+            .mapWith(errorLogs.lastSeen)
+            .as("last_seen"),
         })
         .from(errorLogs)
         .where(eq(errorLogs.resolved, false))
@@ -100,6 +107,8 @@ export async function checkErrorLogAlert(
         .select({
           message: grouped.message,
           fingerprint: grouped.fingerprint,
+          firstSeen: grouped.firstSeen,
+          lastSeen: grouped.lastSeen,
           occurrences: sql<number>`${grouped.occurrences}`.mapWith(Number),
           unresolved: sql<number>`sum(${grouped.rows}) over ()`.mapWith(Number),
           totalOccurrences:
@@ -148,6 +157,11 @@ export async function checkErrorLogAlert(
     const { t } = scopedTranslation.scopedT(locale);
     const numbers = new Intl.NumberFormat(stableIntlLocale(locale));
     const count = numbers.format(totals.unresolved);
+    const date = new Intl.DateTimeFormat(stableIntlLocale(locale), {
+      dateStyle: "medium",
+      timeStyle: "short",
+      timeZone: "UTC",
+    });
     const subject = t("monitorOpsMail.subject", {
       threshold: numbers.format(threshold),
       count,
@@ -159,17 +173,21 @@ export async function checkErrorLogAlert(
       }),
       "",
       t("monitorOpsMail.groups"),
-      ...groups.map(
-        (group) =>
-          `${numbers.format(group.occurrences)}  ${errorGroupLabel(group.message, t)}  [${group.fingerprint}]`,
-      ),
-      "",
-      t("monitorOpsMail.report", {
-        command: "vibe --hermes --thea error-logs",
-      }),
+      ...groups.flatMap((group) => [
+        `${numbers.format(group.occurrences)}  ${errorGroupLabel(group.message, t)}  [${group.fingerprint}]`,
+        `${t("widget.list.firstSeen", { date: date.format(group.firstSeen) })} · ${t("widget.list.lastSeen", { date: date.format(group.lastSeen) })}`,
+      ]),
     ].join("\n");
 
-    await sendOperationalAlert(ALERT_ID, now, subject, body, logger, locale);
+    await sendOperationalAlert(
+      ALERT_ID,
+      now,
+      subject,
+      body,
+      logger,
+      locale,
+      totals.fingerprint,
+    );
   } catch (error) {
     logger.error("Error log alert check failed", parseError(error));
   }
@@ -182,15 +200,33 @@ async function sendOperationalAlert(
   body: string,
   logger: EndpointLogger,
   locale: CountryLanguage,
+  fingerprint?: string,
 ): Promise<void> {
-  const html = renderBurstAlertEmailHtml({ subject, body });
+  const { t } = scopedTranslation.scopedT(locale);
+  const target = new URL(
+    `/${locale}/ops/error-log`,
+    coreEnv.NEXT_PUBLIC_APP_URL,
+  );
+  if (fingerprint) {
+    target.searchParams.set("fingerprint", fingerprint);
+  }
+  const href = target.href;
+  const label = t("get.titleShort");
+  const action = t("monitorOpsMail.nextStep");
+  const html = renderBurstAlertEmailHtml({
+    subject,
+    body,
+    locale,
+    action,
+    buttons: [{ label, href }],
+  });
   let missingAccounts = 0;
   for (const [recipientIndex, toEmail] of ALERT_RECIPIENTS.entries()) {
     const result = await EmailSendingRepository.sendEmail(
       {
         html,
         subject,
-        text: body,
+        text: [body.trimEnd(), action, `${label}: ${href}`].join("\n\n"),
         toEmail,
         toName: "",
         locale,

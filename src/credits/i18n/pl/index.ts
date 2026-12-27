@@ -27,6 +27,8 @@ export const translations: typeof enTranslations = {
     none: "Brak",
   },
   burstOpsMail: {
+    action:
+      "Sprawdź sieci objęte alertem. Upewnij się, że powiązane konta mają wspólny limit, a pozostali użytkownicy nadal mogą się rejestrować.",
     subject:
       "Sygnały dotyczące darmowych kredytów w ciągu {{minutes}} min: {{count}}",
     summary:

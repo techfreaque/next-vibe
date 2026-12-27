@@ -18,6 +18,7 @@ import {
   automatedSignupsSql,
   describeSignupWave,
 } from "@/leads/analytics/automated-signups-sql";
+import { renderInternalMail } from "@/messenger/internal-mail";
 import { SubscriptionStatus } from "@/subscription/enum";
 
 import { scopedTranslation, type SystemMailboxT } from "../i18n";
@@ -104,8 +105,11 @@ const SECTION_SPECS: SectionSpec[] = [
     title: "dailyMail.signups",
     tables: ["users", "user_lead_links", "leads", "anti_farming_events"],
     collect: async (run, since, { now, t, fmt }) => {
+      const previousStart = new Date(2 * since.getTime() - now.getTime());
       const [row] = await run.rows(
-        `SELECT count(*) FILTER (WHERE created_at >= '{{since}}') AS new_users, count(*) AS total_users FROM users`,
+        `SELECT count(*) FILTER (WHERE created_at >= '{{since}}') AS new_users,
+          count(*) FILTER (WHERE created_at >= '${previousStart.toISOString()}' AND created_at < '{{since}}') AS previous_users,
+          count(*) AS total_users FROM users`,
         since,
       );
       const [waves] = await run.rows(
@@ -120,7 +124,7 @@ const SECTION_SPECS: SectionSpec[] = [
         since,
       );
       return [
-        `${t("dailyMail.newUsers")}: ${fmt(num(row, "new_users"))}`,
+        `${t("dailyMail.newUsers")}: ${fmt(num(row, "new_users"))} · ${t("dailyMail.previous")}: ${fmt(num(row, "previous_users"))}`,
         `${t("dailyMail.totalUsers")}: ${fmt(num(row, "total_users"))}`,
         ...(num(waves, "automated") > 0
           ? [t("dailyMail.automated", { count: fmt(num(waves, "automated")) })]
@@ -139,14 +143,21 @@ const SECTION_SPECS: SectionSpec[] = [
     key: "subscriptions",
     title: "dailyMail.subscriptions",
     tables: ["subscriptions"],
-    collect: async (run, since, { t, fmt }) => {
+    collect: async (run, since, { now, t, fmt }) => {
+      const previousStart = new Date(2 * since.getTime() - now.getTime());
       const [row] = await run.rows(
-        `SELECT count(*) FILTER (WHERE status IN ('${SubscriptionStatus.ACTIVE}','${SubscriptionStatus.TRIALING}')) AS active_subs, count(*) FILTER (WHERE created_at >= '{{since}}') AS new_subs, count(*) FILTER (WHERE canceled_at >= '{{since}}') AS canceled FROM subscriptions`,
+        `SELECT count(*) FILTER (WHERE status IN ('${SubscriptionStatus.ACTIVE}','${SubscriptionStatus.TRIALING}')) AS active_subs,
+          count(*) FILTER (WHERE created_at >= '{{since}}') AS new_subs,
+          count(*) FILTER (WHERE canceled_at >= '{{since}}') AS canceled,
+          count(*) FILTER (WHERE created_at >= '${previousStart.toISOString()}' AND created_at < '{{since}}') AS previous_subs,
+          count(*) FILTER (WHERE canceled_at >= '${previousStart.toISOString()}' AND canceled_at < '{{since}}') AS previous_canceled
+          FROM subscriptions`,
         since,
       );
       return [
         `${t("dailyMail.activeSubs")}: ${fmt(num(row, "active_subs"))}`,
-        `${t("dailyMail.newSubs")}: ${fmt(num(row, "new_subs"))}, ${t("dailyMail.canceled")}: ${fmt(num(row, "canceled"))}`,
+        `${t("dailyMail.newSubs")}: ${fmt(num(row, "new_subs"))} · ${t("dailyMail.previous")}: ${fmt(num(row, "previous_subs"))}`,
+        `${t("dailyMail.canceled")}: ${fmt(num(row, "canceled"))} · ${t("dailyMail.previous")}: ${fmt(num(row, "previous_canceled"))}`,
       ];
     },
   },
@@ -360,4 +371,35 @@ export function composeReport(data: ReportData): ComposedReport {
     sectionKeys: data.sections.map((s) => s.key),
     skippedKeys: data.skipped.map((s) => s.key),
   };
+}
+
+export function renderStatusReportMail(
+  report: ReportData,
+  subject: string,
+  appUrl: string,
+): ReturnType<typeof renderInternalMail> {
+  const locale = report.locale;
+  const { t: copy } = scopedTranslation.scopedT(locale);
+  const root = `${appUrl}/${locale}/ops`;
+  return renderInternalMail({
+    locale,
+    headline: subject,
+    action: { title: "", text: copy("dailyMail.action") },
+    buttons: [
+      { label: copy("dailyMail.errors"), href: `${root}/error-log` },
+      { label: copy("dailyMail.finance"), href: `${root}/finance` },
+    ],
+    sections: [
+      ...report.sections.map((section) => ({
+        title: section.title,
+        paragraphs: section.lines,
+      })),
+      {
+        title: copy("dailyMail.skipped"),
+        paragraphs: report.skipped.map(
+          ({ key, reason }) => `${key}: ${reason}`,
+        ),
+      },
+    ],
+  });
 }

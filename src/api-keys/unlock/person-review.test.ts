@@ -73,6 +73,7 @@ import { translations as plUnlock } from "./i18n/pl";
 import { translations as ptUnlock } from "./i18n/pt";
 import { translations as skUnlock } from "./i18n/sk";
 import { ApiUnlockRepository } from "./repository";
+import { EMAIL_LOGO_CID } from "@/messenger/providers/email/smtp-client/email-logo";
 import { buildPersonReviewNoticeLines } from "./review-mail";
 import { decideApiUnlock, type ApiUnlockFacts } from "./rules";
 import {
@@ -230,7 +231,7 @@ describe("person review consents", () => {
       selfieCode: "UB-1234",
     });
     const text = lines.join("\n");
-    expect(text).toContain("/tools/api-unlock-review");
+    expect(text).toContain("/ops/payment-review");
     expect(text).toContain("UB-1234");
     expect(text).not.toContain("api-unlock-decide");
     expect(text).not.toContain("Thea compares");
@@ -321,7 +322,7 @@ describe("person review and wait override on the real DB", () => {
       "selfie",
     ]);
 
-    // The ops notice: to the human inbox, no attachments, a link.
+    // The human inbox gets the review link and the inline brand logo. Identity files stay in the review queue.
     const sink = await readdir(MAIL_SINK_DIR);
     const notices = await Promise.all(
       sink
@@ -334,8 +335,10 @@ describe("person review and wait override on the real DB", () => {
       mail.subject?.includes(verificationId),
     );
     expect(notice).toBeDefined();
-    expect(notice?.attachments).toHaveLength(0);
-    expect(notice?.text).toContain("/tools/api-unlock-review");
+    expect(notice?.attachments.map(({ contentId }) => contentId)).toEqual([
+      `<${EMAIL_LOGO_CID}>`,
+    ]);
+    expect(notice?.text).toContain("/ops/payment-review");
 
     // The user's status names a person.
     const pending = await getApiUnlockStatus(buyer.user);

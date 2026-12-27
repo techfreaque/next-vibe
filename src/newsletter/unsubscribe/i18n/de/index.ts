@@ -66,6 +66,7 @@ export const translations: typeof enTranslations = {
       support_message: "Bei Fragen schreib uns einfach.",
       subject: "Deine Abmeldung vom unbottled.ai-Newsletter wurde bestätigt",
       admin_unsubscribe_notification: {
+        trends: "An- und Abmeldungen der letzten Zeit vergleichen",
         title: "Newsletter Abmelde-Benachrichtigung",
         preview: "Ein Nutzer hat sich vom Newsletter abgemeldet",
         message: "Ein Nutzer hat sich vom Newsletter abgemeldet",

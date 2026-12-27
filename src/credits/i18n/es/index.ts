@@ -31,6 +31,8 @@ export const translations: typeof enTranslations = {
     none: "Ninguno",
   },
   burstOpsMail: {
+    action:
+      "Revisa las redes afectadas y comprueba que las cuentas relacionadas comparten el cupo y que el resto de usuarios puede seguir registrándose.",
     subject: "{{count}} señales de créditos gratuitos en {{minutes}} min",
     summary:
       "{{count}} señales de créditos gratuitos desde {{date}} (umbral {{threshold}}).",

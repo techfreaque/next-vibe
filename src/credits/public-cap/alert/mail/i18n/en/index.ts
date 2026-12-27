@@ -1,12 +1,15 @@
 export const translations = {
-  coverage: "Provider prices are recorded for {{priced}} of {{total}} credits. The rest are estimated at the standard rate before markup.",
+  coverage:
+    "Provider prices are recorded for {{priced}} of {{total}} credits. The rest are estimated at the standard rate before markup.",
   accounts: "Signed-in accounts",
   usage: "{{used}} of {{cap}} shared daily credits used ({{percent}}).",
   briefWait: "Free requests briefly waited",
   hourClosed: "The hourly free allowance ran out",
   resumed: "Free requests slowed as access resumed",
-  onPace: "No action needed. The daily pool is on pace at {{percent}} used as of {{time}}.",
+  onPace:
+    "No action needed. The daily pool is on pace at {{percent}} used as of {{time}}.",
   delayed: "Delayed attempts",
+  previousHour: "Previous hour: {{count}}",
   visitors: "Visitors delayed",
   waitOffered: "Wait offered",
   waitMax: "Up to {{duration}}",
@@ -15,7 +18,8 @@ export const translations = {
   delayedByHour: "Delayed attempts by hour",
   peak: "Peak demand at {{time}}, with {{count}} delayed attempts.",
   quotaUsed: "Free allowance used",
-  reviewPace: "Review today's allowance if free access needs to last until the reset.",
+  reviewPace:
+    "Review today's allowance if free access needs to last until the reset.",
   dayUsed: "Free allowance {{percent}} used at {{time}}",
   exhausted: "Free allowance exhausted at {{time}}",
   projection: "At this pace, it runs out around {{time}}.",
@@ -31,9 +35,11 @@ export const translations = {
   signups: "New signups",
   perPerson: "Credits per person",
   provider: "Estimated provider cost",
+  fullLimitCost: "{{amount}} at the full daily limit",
   threshold: "Alert threshold",
   action: "What to do",
-  review: "Review the allowance if free access needs to reopen before the reset.",
+  review:
+    "Review the allowance if free access needs to reopen before the reset.",
   zone: "Time zone",
   share: "Credit share",
   yesterday: "Yesterday",

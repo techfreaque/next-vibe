@@ -31,7 +31,7 @@ class HostMailTest(unittest.TestCase):
     def test_active_failure_gives_an_action_under_the_original_subject_prefix(self):
         subject, body = mail["render_event"]("edge-failed", "Synthetic report", "en-GLOBAL")
         self.assertTrue(subject.startswith("[unbottled HA]"))
-        self.assertIn("Review the diagnostics and check the affected service.", body)
+        self.assertIn("Check the failing route on each edge.", body)
 
 
 if __name__ == "__main__":

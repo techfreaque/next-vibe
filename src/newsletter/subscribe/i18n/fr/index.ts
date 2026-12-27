@@ -211,6 +211,9 @@ export const translations: typeof enTranslations = {
         "Vous ne vous êtes pas inscrit à notre newsletter ? Vous pouvez ignorer cet e-mail.",
     },
     admin_notification: {
+      trends: "Comparer les inscriptions et désinscriptions récentes",
+      confirmation: "État de la confirmation",
+      pending: "En attente de confirmation",
       title: "Nouvel abonnement newsletter",
       subject: "Nouvel abonnement newsletter",
       preview: "Un nouvel utilisateur s'est abonné à la newsletter",

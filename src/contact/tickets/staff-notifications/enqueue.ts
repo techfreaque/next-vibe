@@ -15,6 +15,7 @@ import { CONTACT_NOTIFICATION_RECIPIENTS } from "../../constants";
 import type { Contact } from "../../db";
 import { ticketUserMessageEmailTemplate } from "../email";
 import { scopedTranslation } from "../i18n";
+import { readTicketStaffMailFacts } from "../staff-mail-facts";
 import { ticketTitle } from "../title";
 import { staffNotifications } from "./db";
 
@@ -30,6 +31,7 @@ export async function enqueueStaffNotifications(
 ): Promise<void> {
   const locale = getInternalMailLocale();
   const { t } = scopedTranslation.scopedT(locale);
+  const facts = await readTicketStaffMailFacts(tx, contact.ticketNumber);
   const rendered = await ticketUserMessageEmailTemplate.render({
     requestData: {
       ticketNumber: contact.ticketNumber,
@@ -39,6 +41,7 @@ export async function enqueueStaffNotifications(
       body,
       linkLocale: contact.locale ?? locale,
       leadId: contact.leadId,
+      ...facts,
     },
     responseData: undefined,
     urlPathParams: undefined,

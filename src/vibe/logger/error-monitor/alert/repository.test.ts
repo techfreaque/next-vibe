@@ -35,6 +35,7 @@ const sendEmail = mock<
   (params: {
     subject: string;
     text?: string;
+    html?: string;
     toEmail: string;
     toName: string;
     campaignType?: string;
@@ -148,9 +149,10 @@ it("sends one system message to each recipient when concurrent checks cross the 
   expect(sendEmail.mock.calls[1]?.[0].text).toBe(mail?.text);
   expect(mail?.toName).toBe("");
   expect(mail?.text).toContain("5,151 occurrences");
+  expect(mail?.html).toContain("/ops/error-log?fingerprint=group-100");
   const groups = mail?.text
     ?.split("\n")
-    .filter((line) => line.includes("group-"));
+    .filter((line) => line.includes("[group-"));
   expect(groups).toEqual(
     Array.from(
       Array<void>(10).keys(),

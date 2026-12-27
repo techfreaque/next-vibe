@@ -65,6 +65,7 @@ export const translations = {
         "If you have any questions, please contact our support team",
       subject: "Your unsubscribe from the unbottled.ai newsletter is confirmed",
       admin_unsubscribe_notification: {
+        trends: "Compare recent signups and unsubscribes",
         title: "Newsletter Unsubscribe Notification",
         preview: "A user has unsubscribed from the newsletter",
         message: "A user has unsubscribed from the newsletter",

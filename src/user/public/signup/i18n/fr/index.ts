@@ -2,6 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   bounceSync: {
+    action:
+      "Consultez les avis de rejet avant de renvoyer les messages. Si le réseau d’envoi est bloqué, faites d’abord lever le blocage.",
+    openInbox: "Ouvrir la boîte de réception de la plateforme",
     alertSubject: "{{provider}} rejette nos e-mails",
     alertBody:
       "{{provider}} a rejeté des e-mails destinés à {{count}} destinataires distincts de ce groupe. Motif SMTP : {{reason}}.",

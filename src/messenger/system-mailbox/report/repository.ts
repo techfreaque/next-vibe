@@ -7,6 +7,7 @@
 import "server-only";
 
 import { sql } from "drizzle-orm";
+import { coreEnv } from "next-vibe/core/env";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
   ErrorResponseTypes,
@@ -23,7 +24,11 @@ import { isValidRecipient } from "../compose";
 import type { SystemMailboxT } from "../i18n";
 import { SystemMailboxRepository } from "../repository";
 import type { ReportQueryRunner, ReportRow } from "./composer";
-import { collectReportData, composeReport } from "./composer";
+import {
+  collectReportData,
+  composeReport,
+  renderStatusReportMail,
+} from "./composer";
 import type {
   SystemMailReportRequestOutput,
   SystemMailReportResponseOutput,
@@ -111,11 +116,18 @@ export class SystemMailReportRepository {
         });
       }
 
+      const mail = renderStatusReportMail(
+        reportData,
+        report.subject,
+        coreEnv.NEXT_PUBLIC_APP_URL,
+      );
+      const { render } = await import("@react-email/render");
       const sendResult = await SystemMailboxRepository.send(
         {
           to: recipient,
           subject: report.subject,
-          text: report.body,
+          text: mail.text,
+          html: await render(mail.jsx),
           locale: reportData.locale,
         },
         userId,

@@ -1,21 +1,19 @@
-import { Link } from "@react-email/link";
 import { Section } from "@react-email/section";
 import { Text } from "@react-email/text";
+import { coreClientEnv } from "next-vibe/core/env-client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { formatLocaleDisplayName } from "next-vibe/core/i18n/core/display-names";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { success } from "next-vibe/core/route/response.schema";
 import { isValidEnumValue } from "next-vibe/unified-ui/_shared/enum";
 import type { ReactElement, ReactNode } from "react";
 import { z } from "zod";
 
-import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import { configScopedTranslation } from "@/env/i18n";
+import { renderInternalMail } from "@/messenger/internal-mail";
+import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import { EmailTemplate } from "@/messenger/providers/email/smtp-client/components/template.email";
-import {
-  createTrackingContext,
-  type TrackingContext,
-} from "@/messenger/providers/email/smtp-client/components/tracking_context.email";
+import { type TrackingContext } from "@/messenger/providers/email/smtp-client/components/tracking_context.email";
 import type { EmailTemplateDefinition } from "@/messenger/registry/template";
 
 import { CONTACT_NOTIFICATION_RECIPIENTS } from "./constants";
@@ -24,7 +22,6 @@ import type { ContactRequest, ContactResponse } from "./definition";
 import { ContactPriority, ContactSubject } from "./enum";
 import { type ContactT, scopedTranslation } from "./i18n";
 import { contactClientRepository } from "./repository-client";
-import { SUPPORT_THREAD_ALIAS } from "./thread-attachment/constants";
 import type { ContactThreadAttachmentSummary } from "./thread-attachment/repository";
 import {
   formatTicketRef,
@@ -190,125 +187,97 @@ function AdminContactEmail({
   props,
   t,
   locale,
-  recipientEmail,
-  tracking,
 }: {
   props: AdminContactProps;
   t: ContactT;
   locale: CountryLanguage;
-  recipientEmail: string;
-  tracking: TrackingContext;
 }): ReactElement {
-  const rows: [string, ReactNode][] = [
-    ...(props.ticketRef
-      ? ([[t("email.admin_notification.ticket"), props.ticketRef]] satisfies [
-          string,
-          ReactNode,
-        ][])
-      : []),
-    [t("email.admin_notification.name"), props.name],
-    [
-      t("email.admin_notification.email"),
-      props.email ? (
-        <Link key="email" href={`mailto:${props.email}`}>
-          {props.email}
-        </Link>
-      ) : (
-        t("email.admin_notification.noEmail")
-      ),
+  const priority =
+    props.priority && isValidEnumValue(ContactPriority, props.priority)
+      ? t(props.priority)
+      : "";
+  const subject = isValidEnumValue(ContactSubject, props.subject)
+    ? t(props.subject)
+    : props.subject;
+  return renderInternalMail({
+    locale,
+    headline: t("email.admin_notification.previewText", {
+      name: props.name,
+      email: props.email ?? t("email.admin_notification.noEmail"),
+    }),
+    figures: [
+      {
+        label: t("email.admin_notification.ticket"),
+        value: props.ticketRef ?? "",
+      },
+      { label: t("form.fields.subject.label"), value: subject },
+      { label: t("email.admin_notification.priority"), value: priority },
     ],
-    ...contactRows(props, t),
-    [
-      t("email.admin_notification.userId"),
-      props.userId ?? t("email.admin_notification.guest"),
+    sections: [
+      { title: t("form.fields.message.label"), paragraphs: [props.message] },
+      ...(props.threadAttachmentId
+        ? [
+            {
+              title: t("email.admin_notification.thread.title"),
+              paragraphs: [
+                t("email.admin_notification.thread.summary", {
+                  title: props.threadTitle ?? "",
+                  count: props.threadMessageCount ?? 0,
+                }),
+                ...(props.threadExpiresAt
+                  ? [
+                      t("email.admin_notification.thread.retention", {
+                        date: props.threadExpiresAt,
+                      }),
+                    ]
+                  : []),
+              ],
+            },
+          ]
+        : []),
     ],
-    [t("email.admin_notification.leadId"), props.leadId],
-    [
-      t("email.admin_notification.locale"),
-      formatLocaleDisplayName(props.locale, locale),
+    action: {
+      title: "",
+      text: t("email.admin_notification.reviewBeforeReply"),
+    },
+    buttons: [
+      {
+        label: props.ticketUrl
+          ? t("email.admin_notification.openTicket")
+          : t("email.admin_notification.title"),
+        href:
+          props.ticketUrl ??
+          `${coreClientEnv.NEXT_PUBLIC_APP_URL}/${locale}/ops/support`,
+      },
+      ...(props.userId
+        ? [
+            {
+              label: t("email.admin_notification.userId"),
+              href: `${coreClientEnv.NEXT_PUBLIC_APP_URL}/${locale}/ops/account/${encodeURIComponent(props.userId)}`,
+            },
+          ]
+        : []),
     ],
-    [
-      t("email.admin_notification.page"),
-      props.page ?? t("email.admin_notification.pageUnavailable"),
+    details: [
+      ...(!props.userId
+        ? [
+            {
+              label: t("email.admin_notification.userId"),
+              value: t("email.admin_notification.guest"),
+            },
+          ]
+        : []),
+      {
+        label: t("email.admin_notification.locale"),
+        value: formatLocaleDisplayName(props.locale, locale),
+      },
+      {
+        label: t("email.admin_notification.page"),
+        value: props.page ?? t("email.admin_notification.pageUnavailable"),
+      },
+      { label: t("email.admin_notification.leadId"), value: props.leadId },
     ],
-  ];
-  return (
-    <EmailTemplate
-      locale={locale}
-      title={t("email.admin_notification.title")}
-      previewText={t("email.admin_notification.previewText", {
-        name: props.name,
-        email: props.email ?? t("email.admin_notification.noEmail"),
-      })}
-      recipientEmail={recipientEmail}
-      tracking={tracking}
-      showFeedback={false}
-    >
-      <Text>{t("email.admin_notification.reviewBeforeReply")}</Text>
-      <ContactMessage rows={rows} message={props.message} t={t} />
-      {props.ticketUrl && (
-        <Text>
-          <Link href={props.ticketUrl}>
-            {t("email.admin_notification.openTicket")}
-          </Link>
-        </Text>
-      )}
-      <AttachedThreadSection props={props} t={t} />
-    </EmailTemplate>
-  );
-}
-
-/** Tells support which thread came with the request and how to open it. */
-function AttachedThreadSection({
-  props,
-  t,
-}: {
-  props: AdminContactProps;
-  t: ContactT;
-}): ReactElement | null {
-  if (!props.threadAttachmentId || !props.threadId) {
-    return null;
-  }
-  // eslint-disable-next-line i18next/no-literal-string -- CLI command
-  const command = `vibe ${SUPPORT_THREAD_ALIAS} --contactId=${props.contactId ?? ""}`;
-  return (
-    <Section
-      style={{
-        marginTop: "16px",
-        backgroundColor: "#eef2ff",
-        padding: "16px",
-        borderRadius: "8px",
-      }}
-    >
-      <Text style={{ fontWeight: 700, marginTop: 0 }}>
-        {t("email.admin_notification.thread.title")}
-      </Text>
-      <Text>
-        {t("email.admin_notification.thread.summary", {
-          title: props.threadTitle ?? "",
-          count: props.threadMessageCount ?? 0,
-        })}
-      </Text>
-      <Text>
-        {t("email.admin_notification.thread.threadId")}: {props.threadId}
-        <br />
-        {t("email.admin_notification.thread.attachmentId")}:{" "}
-        {props.threadAttachmentId}
-      </Text>
-      <Text>
-        {t("email.admin_notification.thread.open")}
-        <br />
-        <code>{command}</code>
-      </Text>
-      {props.threadExpiresAt && (
-        <Text style={{ color: "#6b7280", fontSize: "12px" }}>
-          {t("email.admin_notification.thread.retention", {
-            date: props.threadExpiresAt,
-          })}
-        </Text>
-      )}
-    </Section>
-  );
+  }).jsx;
 }
 
 function contactConfirmationSubject(
@@ -564,8 +533,6 @@ export const adminContactFormEmailTemplate: EmailTemplateDefinition<
         },
         t,
         locale,
-        recipientEmail: toEmail,
-        tracking: createTrackingContext(locale),
       }),
     });
   },

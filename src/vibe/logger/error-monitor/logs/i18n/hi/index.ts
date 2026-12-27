@@ -4,6 +4,8 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   monitorOpsMail: {
+    nextStep:
+      "त्रुटि लॉग खोलें। सबसे ज़्यादा अनुरोधों पर असर डालने वाले समूह पहले देखें और उन्हें बंद करने से पहले साझा कारण तलाशें।",
     subject: "त्रुटि लॉग ने {{threshold}} की सीमा पार की: {{count}} अनसुलझे",
     summary: "{{count}} अनसुलझी त्रुटि प्रविष्टियाँ कुल {{total}} बार आईं।",
     groups: "सबसे ज़्यादा बार आने वाले त्रुटि समूह",

@@ -31,6 +31,8 @@ export const translations: typeof enTranslations = {
     none: "Tidak ada",
   },
   burstOpsMail: {
+    action:
+      "Periksa jaringan yang terdampak. Pastikan akun terkait memakai kuota bersama dan pengguna lain tetap bisa mendaftar.",
     subject: "{{count}} sinyal kredit gratis dalam {{minutes}} menit",
     summary:
       "{{count}} sinyal kredit gratis sejak {{date}} (ambang {{threshold}}).",

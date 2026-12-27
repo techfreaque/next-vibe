@@ -1,14 +1,17 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  coverage: "{{total}} में से {{priced}} क्रेडिट की प्रदाता कीमत दर्ज है। बाकी का अनुमान बिना अतिरिक्त शुल्क वाली सामान्य दर से है।",
+  coverage:
+    "{{total}} में से {{priced}} क्रेडिट की प्रदाता कीमत दर्ज है। बाकी का अनुमान बिना अतिरिक्त शुल्क वाली सामान्य दर से है।",
   accounts: "लॉगिन किए गए खाते",
   usage: "साझा दैनिक कोटे के {{cap}} में से {{used}} क्रेडिट इस्तेमाल हुए ({{percent}})।",
   briefWait: "मुफ़्त अनुरोधों को थोड़ी देर इंतज़ार करना पड़ा",
   hourClosed: "इस घंटे का मुफ़्त कोटा ख़त्म हुआ",
   resumed: "मुफ़्त ऐक्सेस धीरे-धीरे फिर शुरू हुआ",
-  onPace: "कुछ करने की ज़रूरत नहीं है। {{time}} तक दैनिक कोटे का {{percent}} इस्तेमाल हुआ, रफ़्तार तय योजना के मुताबिक है।",
+  onPace:
+    "कुछ करने की ज़रूरत नहीं है। {{time}} तक दैनिक कोटे का {{percent}} इस्तेमाल हुआ, रफ़्तार तय योजना के मुताबिक है।",
   delayed: "देर वाले प्रयास",
+  previousHour: "पिछले घंटे में: {{count}}",
   visitors: "इंतज़ार करने वाले विज़िटर",
   waitOffered: "बताया गया इंतज़ार",
   waitMax: "{{duration}} तक",
@@ -33,6 +36,7 @@ export const translations: typeof enTranslations = {
   signups: "नए साइनअप",
   perPerson: "हर व्यक्ति के क्रेडिट",
   provider: "प्रोवाइडर की अनुमानित लागत",
+  fullLimitCost: "पूरी दैनिक सीमा इस्तेमाल होने पर {{amount}}",
   threshold: "अलर्ट की सीमा",
   action: "अब क्या करें",
   review: "मुफ़्त ऐक्सेस रीसेट से पहले खोलना हो तो कोटा देखें।",

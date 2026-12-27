@@ -67,6 +67,7 @@ export const translations: typeof enTranslations = {
         "Jeśli masz jakieś pytania, skontaktuj się z naszym zespołem wsparcia",
       subject: "Wypisanie z newslettera unbottled.ai zostało potwierdzone",
       admin_unsubscribe_notification: {
+        trends: "Porównaj ostatnie zapisy i wypisy",
         title: "Powiadomienie o wypisaniu z newslettera",
         preview: "Użytkownik wypisał się z newslettera",
         message: "Użytkownik wypisał się z newslettera",

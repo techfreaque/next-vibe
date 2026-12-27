@@ -31,6 +31,8 @@ export const translations: typeof enTranslations = {
     none: "कोई नहीं",
   },
   burstOpsMail: {
+    action:
+      "असर वाले नेटवर्क देखें। पक्का करें कि जुड़े खाते एक ही सीमा साझा कर रहे हैं और बाकी उपयोगकर्ता अब भी साइन अप कर सकते हैं।",
     subject: "{{minutes}} मिनट में मुफ़्त क्रेडिट के {{count}} संकेत",
     summary: "{{date}} से मुफ़्त क्रेडिट के {{count}} संकेत (सीमा {{threshold}})।",
     scoring:

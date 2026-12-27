@@ -1,14 +1,18 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  coverage: "Hay precios del proveedor para {{priced}} de {{total}} créditos. El resto se estima a la tarifa estándar antes del recargo.",
+  coverage:
+    "Hay precios del proveedor para {{priced}} de {{total}} créditos. El resto se estima a la tarifa estándar antes del recargo.",
   accounts: "Cuentas con sesión iniciada",
-  usage: "Se han usado {{used}} de {{cap}} créditos diarios compartidos ({{percent}}).",
+  usage:
+    "Se han usado {{used}} de {{cap}} créditos diarios compartidos ({{percent}}).",
   briefWait: "Algunas solicitudes gratuitas tuvieron que esperar",
   hourClosed: "Se agotó el cupo gratuito de la hora",
   resumed: "El acceso gratuito se reanudó de forma gradual",
-  onPace: "No hace falta intervenir. A las {{time}} se había usado el {{percent}} del cupo diario, al ritmo previsto.",
+  onPace:
+    "No hace falta intervenir. A las {{time}} se había usado el {{percent}} del cupo diario, al ritmo previsto.",
   delayed: "Intentos con demora",
+  previousHour: "Hora anterior: {{count}}",
   visitors: "Visitantes que esperaron",
   waitOffered: "Espera indicada",
   waitMax: "Hasta {{duration}}",
@@ -17,13 +21,15 @@ export const translations: typeof enTranslations = {
   delayedByHour: "Intentos con demora por hora",
   peak: "El máximo fue a las {{time}}, con {{count}} intentos demorados.",
   quotaUsed: "Cupo gratuito usado",
-  reviewPace: "Revisa el cupo de hoy si necesitas que el acceso gratuito dure hasta la renovación.",
+  reviewPace:
+    "Revisa el cupo de hoy si necesitas que el acceso gratuito dure hasta la renovación.",
   dayUsed: "Se usó el {{percent}} del cupo gratuito a las {{time}}",
   exhausted: "Cupo gratuito agotado a las {{time}}",
   projection: "A este ritmo, se agotará hacia las {{time}}.",
   lasts: "A este ritmo, el cupo durará hasta que se renueve.",
   monitor: "Por ahora no hace falta intervenir.",
-  closed: "El acceso gratuito se reanuda a las {{time}}. Los créditos comprados siguen disponibles.",
+  closed:
+    "El acceso gratuito se reanuda a las {{time}}. Los créditos comprados siguen disponibles.",
   used: "Créditos usados",
   left: "Créditos restantes",
   pace: "Créditos por hora",
@@ -33,9 +39,11 @@ export const translations: typeof enTranslations = {
   signups: "Registros nuevos",
   perPerson: "Créditos por persona",
   provider: "Coste estimado de proveedores",
+  fullLimitCost: "{{amount}} si se agota el límite diario",
   threshold: "Umbral de alerta",
   action: "Qué hacer",
-  review: "Revisa el cupo si necesitas reabrir el acceso gratuito antes de la renovación.",
+  review:
+    "Revisa el cupo si necesitas reabrir el acceso gratuito antes de la renovación.",
   zone: "Zona horaria",
   share: "Parte del consumo",
   yesterday: "Ayer",
