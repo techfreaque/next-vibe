@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, mock, spyOn } from "bun:test";
+import { afterEach, describe, expect, it, jest, mock, spyOn } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -25,9 +25,11 @@ interface SignedUrlsAnswer {
   missingReasons?: Record<string, number>;
   refusedPaths?: string[];
   onRequest?: () => void;
+  responseGate?: Promise<void>;
 }
 
 let answer: SignedUrlsAnswer = { ok: true, signedPaths: [] };
+let nextSigningResponse = Promise.withResolvers<void>();
 const requestedPaths: string[][] = [];
 const viewersInRequests: string[] = [];
 const requestId = "00adcc17-c9d2-4069-9aa4-91abb36ac2cb";
@@ -48,27 +50,36 @@ void mock.module("next-vibe/unified-ui/hooks/mutation-executor", () => ({
     requestedPaths.push(requestData.paths);
     viewersInRequests.push(user.leadId);
     onRequestId?.(requestId);
-    answer.onRequest?.();
-    if (!answer.ok) {
-      return fail({
-        message: scopedTranslation
-          .scopedT(defaultLocale)
-          .t("post.errors.network.title"),
-        errorType: ErrorResponseTypes.HTTP_ERROR,
+    const response = nextSigningResponse;
+    try {
+      answer.onRequest?.();
+      if (answer.responseGate) {
+        await answer.responseGate;
+      }
+      if (!answer.ok) {
+        return fail({
+          message: scopedTranslation
+            .scopedT(defaultLocale)
+            .t("post.errors.network.title"),
+          errorType: ErrorResponseTypes.HTTP_ERROR,
+        });
+      }
+      const expiresAt = answer.expiresAt ?? Math.floor(Date.now() / 1000) + 3600;
+      return success({
+        urls: answer.signedPaths.map((path) => ({
+          path,
+          url: `${path}?fileExpires=${expiresAt}&fileSig=${"b".repeat(64)}`,
+          expiresAt,
+        })),
+        ...(answer.missingReasons
+          ? { missingReasons: answer.missingReasons }
+          : {}),
+        ...(answer.refusedPaths ? { refusedPaths: answer.refusedPaths } : {}),
       });
+    } finally {
+      nextSigningResponse = Promise.withResolvers<void>();
+      response.resolve();
     }
-    const expiresAt = answer.expiresAt ?? Math.floor(Date.now() / 1000) + 3600;
-    return success({
-      urls: answer.signedPaths.map((path) => ({
-        path,
-        url: `${path}?fileExpires=${expiresAt}&fileSig=${"b".repeat(64)}`,
-        expiresAt,
-      })),
-      ...(answer.missingReasons
-        ? { missingReasons: answer.missingReasons }
-        : {}),
-      ...(answer.refusedPaths ? { refusedPaths: answer.refusedPaths } : {}),
-    });
   },
 }));
 
@@ -97,8 +108,10 @@ function capturingLogger(): {
   return { logger: { ...logger, warn }, warn };
 }
 
-async function settle(): Promise<void> {
-  await new Promise((resolve) => setTimeout(resolve, 60));
+async function waitForSigningResponse(): Promise<void> {
+  await nextSigningResponse.promise;
+  // The signing flush stores the response in its continuation.
+  await Promise.resolve();
 }
 
 afterEach(() => {
@@ -189,7 +202,7 @@ describe("signing requests", () => {
         path,
       );
     }
-    await settle();
+    await waitForSigningResponse();
     expect(viewersInRequests).toEqual([current.leadId]);
     expect(requestedPaths).toEqual([currentPaths]);
   });
@@ -202,13 +215,11 @@ describe("signing requests", () => {
     const { logger } = capturingLogger();
     const previousPath = filePath();
     const currentPath = filePath();
-    const currentRequested = Promise.withResolvers<void>();
     answer = {
       ok: true,
       signedPaths: [previousPath, currentPath],
       onRequest: () => {
         if (viewersInRequests.at(-1) === current.leadId) {
-          currentRequested.resolve();
           return;
         }
         requestSignedLink(
@@ -223,9 +234,8 @@ describe("signing requests", () => {
       chatFileLinkKey(previous, previousPath),
       previousPath,
     );
-    await currentRequested.promise;
-    // Let the flush continuation store the mock response after the dispatch.
-    await Promise.resolve();
+    await waitForSigningResponse();
+    await waitForSigningResponse();
     expect(viewersInRequests).toEqual([previous.leadId, current.leadId]);
     expect(currentChatFileLink(previous, previousPath)).toBeUndefined();
     expect(currentChatFileLink(current, currentPath)).toContain("fileSig=");
@@ -238,14 +248,31 @@ describe("signing requests", () => {
     const { logger, warn } = capturingLogger();
     const path = filePath();
     const expiresAt = Math.floor(Date.now() / 1000) + 3600;
-    answer = { ok: true, signedPaths: [path], expiresAt };
+    const requested = Promise.withResolvers<void>();
+    const respond = Promise.withResolvers<void>();
+    answer = {
+      ok: true,
+      signedPaths: [path],
+      expiresAt,
+      onRequest: requested.resolve,
+      responseGate: respond.promise,
+    };
+    jest.useFakeTimers();
     requestSignedLink(
       { user, logger, locale: defaultLocale },
       chatFileLinkKey(user, path),
       path,
     );
-    expect(currentChatFileLink(user, path)).toBeUndefined();
-    await settle();
+    try {
+      jest.advanceTimersByTime(60);
+      await requested.promise;
+      jest.advanceTimersByTime(60);
+      expect(currentChatFileLink(user, path)).toBeUndefined();
+    } finally {
+      respond.resolve();
+      await waitForSigningResponse();
+      jest.useRealTimers();
+    }
     expect(requestedPaths).toEqual([[path]]);
     expect(currentChatFileLink(user, path)).toBe(
       `${path}?fileExpires=${expiresAt}&fileSig=${"b".repeat(64)}`,
@@ -266,19 +293,19 @@ describe("signing requests", () => {
     try {
       answer = { ok: true, signedPaths: [path], expiresAt };
       requestSignedLink(context, key, path);
-      await settle();
+      await waitForSigningResponse();
       expect(currentChatFileLink(user, path)).toContain(`fileExpires=${expiresAt}`);
       clock.mockReturnValue(expiresAt * 1000);
       expect(currentChatFileLink(user, path)).toBeUndefined();
 
       answer = { ok: false, signedPaths: [] };
       requestSignedLink(context, key, path);
-      await settle();
+      await waitForSigningResponse();
       expect(currentChatFileLink(user, path)).toBe(`${path}?via=fallback`);
 
       answer = { ok: true, signedPaths: [path], expiresAt: expiresAt + 3600 };
       requestSignedLink(context, key, path);
-      await settle();
+      await waitForSigningResponse();
       expect(currentChatFileLink(user, path)).toContain(`fileExpires=${expiresAt + 3600}`);
     } finally {
       clock.mockRestore();
@@ -297,7 +324,7 @@ describe("signing requests", () => {
       requestSignedLink(context, chatFileLinkKey(user, path), path);
     answer = { ok: true, signedPaths: [refused] };
     request(refused);
-    await settle();
+    await waitForSigningResponse();
     expect(currentChatFileLink(user, refused)).toContain("fileSig=");
 
     answer = {
@@ -308,7 +335,7 @@ describe("signing requests", () => {
     };
     request(refused);
     request(inconclusive);
-    await settle();
+    await waitForSigningResponse();
     expect(currentChatFileLink(user, refused)).toBeNull();
     expect(currentChatFileLink(user, inconclusive)).toBe(
       `${inconclusive}?via=fallback`,
@@ -335,7 +362,7 @@ describe("signing requests", () => {
         path,
       );
     }
-    await settle();
+    await waitForSigningResponse();
     expect(warn.mock.calls).toEqual([
       [
         "Chat file links could not be signed",
@@ -369,7 +396,7 @@ describe("signing requests", () => {
       chatFileLinkKey(user, path),
       path,
     );
-    await settle();
+    await waitForSigningResponse();
     expect(warn.mock.calls).toEqual([
       [
         "Chat file links could not be signed",
@@ -420,7 +447,7 @@ describe("signing requests", () => {
         chatFileLinkKey(user, path),
         path,
       );
-      await settle();
+      await waitForSigningResponse();
       expect(warn.mock.calls).toHaveLength(1);
       const metadata = warn.mock.calls[0]?.[1];
       expect(metadata).toMatchObject({

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it, jest } from "bun:test";
 
 import { success } from "../../core/route/response.schema";
 import {
@@ -51,7 +51,16 @@ function countCacheWrites(key: string): () => number {
 }
 
 describe("coalesced cache writes", () => {
-  it("applies a burst of stream deltas as one cache write, in order", async () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+
+  afterEach(() => {
+    flushCacheWrites();
+    jest.useRealTimers();
+  });
+
+  it("applies a burst of stream deltas as one cache write, in order", () => {
     const key = "coalesced-test-burst";
     queryClient.setQueryData([key], success({ content: "" }));
     const writes = countCacheWrites(key);
@@ -62,9 +71,7 @@ describe("coalesced cache writes", () => {
     expect(pendingCacheWriteCount(key)).toBe(4);
     expect(readContent(key)).toBe("");
 
-    await new Promise((resolve) =>
-      setTimeout(resolve, COALESCED_WRITE_MAX_DELAY_MS + 30),
-    );
+    jest.advanceTimersByTime(COALESCED_WRITE_MAX_DELAY_MS);
 
     expect(readContent(key)).toBe("Hello, world");
     expect(writes()).toBe(1);

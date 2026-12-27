@@ -14,7 +14,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { afterEach, describe, expect, it } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it, jest, spyOn } from "bun:test";
 
 import { openCancellableStreamReader } from "../../agent/ai-stream/providers/shared/cancellable-reader";
 import {
@@ -38,12 +38,6 @@ function tempDir(): string {
   return dir;
 }
 
-async function sleep(ms: number): Promise<void> {
-  await new Promise<void>((resolve) => {
-    setTimeout(resolve, ms);
-  });
-}
-
 afterEach(() => {
   for (const stop of stops.splice(0)) {
     stop();
@@ -54,7 +48,15 @@ afterEach(() => {
 });
 
 describe("drain watcher", () => {
-  it("counts request bodies the proxy still receives as server work", async () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it("counts request bodies the proxy still receives as server work", () => {
     const dir = tempDir();
     writeFileSync(join(dir, "request"), "now");
     stops.push(
@@ -66,12 +68,12 @@ describe("drain watcher", () => {
       }),
     );
     beginBodyUpload();
-    await sleep(100);
+    jest.advanceTimersByTime(20);
     const during = JSON.parse(
       readFileSync(join(dir, "status-server.json"), "utf8"),
     );
     endBodyUpload();
-    await sleep(100);
+    jest.advanceTimersByTime(20);
     const after = JSON.parse(
       readFileSync(join(dir, "status-server.json"), "utf8"),
     );
@@ -100,11 +102,11 @@ describe("drain watcher", () => {
       }),
     );
     const status = join(dir, "status-next.json");
-    await sleep(80);
+    jest.advanceTimersByTime(20);
     expect(existsSync(status)).toBe(false);
 
     writeFileSync(join(dir, "request"), "test");
-    await sleep(80);
+    jest.advanceTimersByTime(20);
     expect(JSON.parse(readFileSync(status, "utf8"))).toMatchObject({
       role: "next",
       counts: { runs: 1 },
@@ -117,14 +119,14 @@ describe("drain watcher", () => {
 
     pending.resolve();
     await run;
-    await sleep(80);
+    jest.advanceTimersByTime(20);
     expect(JSON.parse(readFileSync(status, "utf8"))).toMatchObject({
       counts: { runs: 0 },
       activeAiWork: { runs: [] },
     });
   });
 
-  it("closes WebSockets once on ws-close and cleans up on undrain", async () => {
+  it("closes WebSockets once on ws-close and cleans up on undrain", () => {
     const dir = tempDir();
     let closeCalls = 0;
     let activeDuringClose = false;
@@ -142,12 +144,12 @@ describe("drain watcher", () => {
       }),
     );
     writeFileSync(join(dir, "request"), "test");
-    await sleep(60);
+    jest.advanceTimersByTime(20);
     expect(closeCalls).toBe(0);
     expect(isWebSocketDrainActive()).toBe(false);
 
     writeFileSync(join(dir, "ws-close"), "test");
-    await sleep(120);
+    jest.advanceTimersByTime(20);
     expect(closeCalls).toBe(1);
     expect(activeDuringClose).toBe(true);
     expect(isWebSocketDrainActive()).toBe(true);
@@ -157,7 +159,7 @@ describe("drain watcher", () => {
     });
 
     rmSync(join(dir, "request"));
-    await sleep(80);
+    jest.advanceTimersByTime(20);
     expect(existsSync(status)).toBe(false);
     expect(isWebSocketDrainActive()).toBe(false);
   });
@@ -183,18 +185,38 @@ describe("active run tracking", () => {
   });
 
   it("drain waits for runs and extra work, then reports clean", async () => {
+    jest.useFakeTimers();
+    const finishRun = Promise.withResolvers<void>();
     let tasks = 1;
-    const run = trackActiveRun({ id: "media-job", kind: "media" }, () =>
-      sleep(150),
+    let drained = false;
+    const run = trackActiveRun(
+      { id: "media-job", kind: "media" },
+      () => finishRun.promise,
     );
-    setTimeout(() => {
+    const drain = drainActiveLoops(5_000, undefined, () => tasks).then((remaining) => {
+      drained = true;
+      return remaining;
+    });
+    try {
+      jest.advanceTimersByTime(250);
+      await Promise.resolve();
+      expect(drained).toBe(false);
+      finishRun.resolve();
+      await run;
+      jest.advanceTimersByTime(250);
+      await Promise.resolve();
+      expect(drained).toBe(false);
       tasks = 0;
-    }, 300);
-    const started = Date.now();
-    const remaining = await drainActiveLoops(5000, undefined, () => tasks);
-    await run;
-    expect(remaining).toBe(0);
-    expect(Date.now() - started).toBeGreaterThanOrEqual(280);
+      jest.advanceTimersByTime(250);
+      expect(await drain).toBe(0);
+    } finally {
+      finishRun.resolve();
+      tasks = 0;
+      await run;
+      jest.advanceTimersByTime(5_000);
+      await drain;
+      jest.useRealTimers();
+    }
   });
 
   it("drain gives up after the timeout and reports what was left", async () => {
@@ -269,6 +291,9 @@ describe("active run tracking", () => {
   it("reports time since the last progress and the tools a loop awaits", async () => {
     const pending = Promise.withResolvers<void>();
     const progressed = Promise.withResolvers<void>();
+    const producePart = Promise.withResolvers<void>();
+    const startedAt = performance.now();
+    const clock = spyOn(performance, "now").mockReturnValue(startedAt);
     const tools: string[] = [];
     const run = trackActiveRun(
       { id: "progress-run", kind: "interactive" },
@@ -280,7 +305,7 @@ describe("active run tracking", () => {
             pendingTools: (now) => tools.map((label) => ({ label, phase: "encode", idleMs: Math.round(now) })),
           },
           async (setPhase) => {
-            await sleep(60);
+            await producePart.promise;
             // One provider stream part: the loop calls setPhase per part.
             setPhase("streaming");
             progressed.resolve();
@@ -290,6 +315,8 @@ describe("active run tracking", () => {
       },
     );
     try {
+      clock.mockReturnValue(startedAt + 60);
+      producePart.resolve();
       await progressed.promise;
       const work = activeAiWork();
       const loop = work.loops.find((entry) => entry.id === "progress-run");
@@ -301,7 +328,7 @@ describe("active run tracking", () => {
       expect(tracked?.idleMs).toBeGreaterThanOrEqual(50);
 
       tools.push("coding-agent");
-      await sleep(30);
+      clock.mockReturnValue(startedAt + 90);
       const waiting = activeAiWork().loops.find(
         (entry) => entry.id === "progress-run",
       );
@@ -309,8 +336,10 @@ describe("active run tracking", () => {
       expect(waiting?.toolProgress).toEqual([{ label: "coding-agent", phase: "encode", idleMs: expect.any(Number) }]);
       expect(waiting?.idleMs).toBeGreaterThanOrEqual(25);
     } finally {
+      producePart.resolve();
       pending.resolve();
       await run;
+      clock.mockRestore();
     }
   });
 
@@ -346,26 +375,28 @@ describe("active run tracking", () => {
 describe("drain start hold", () => {
   it("no status is written until the drain-start work settles", async () => {
     const dir = tempDir();
-    let finish: () => void = () => undefined;
+    jest.useFakeTimers();
+    const finish = Promise.withResolvers<void>();
     const stop = startDrainWatcher({
       role: "next",
       counts: () => ({ runs: 0 }),
       intervalMs: 10,
       dir,
-      onDrainStart: () =>
-        new Promise<void>((resolve) => {
-          finish = resolve;
-        }),
+      onDrainStart: () => finish.promise,
     });
     try {
       writeFileSync(join(dir, "request"), "test");
-      await sleep(60);
+      jest.advanceTimersByTime(60);
       expect(existsSync(join(dir, "status-next.json"))).toBe(false);
-      finish();
-      await sleep(60);
+      finish.resolve();
+      await finish.promise;
+      await Promise.resolve();
+      jest.advanceTimersByTime(10);
       expect(existsSync(join(dir, "status-next.json"))).toBe(true);
     } finally {
+      finish.resolve();
       stop();
+      jest.useRealTimers();
     }
   });
 });

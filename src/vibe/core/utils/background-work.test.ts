@@ -1,29 +1,42 @@
+import { setImmediate as nextTurn } from "node:timers/promises";
+
 import { describe, expect, it } from "bun:test";
 
 import { drainBackgroundWork, trackBackgroundWork } from "./background-work";
 
-function delay(ms: number): Promise<void> {
-  return new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
-}
-
 describe("background work", () => {
   it("drains tracked work, including work started while draining", async () => {
     const done: string[] = [];
+    const finishFirst = Promise.withResolvers<void>();
+    const secondTracked = Promise.withResolvers<void>();
+    const finishSecond = Promise.withResolvers<void>();
     trackBackgroundWork(
       (async (): Promise<void> => {
-        await delay(20);
+        await finishFirst.promise;
         done.push("first");
         trackBackgroundWork(
           (async (): Promise<void> => {
-            await delay(20);
+            await finishSecond.promise;
             done.push("second");
           })(),
         );
+        secondTracked.resolve();
       })(),
     );
-    expect(await drainBackgroundWork(2_000)).toBe(true);
+    let drained = false;
+    const drain = drainBackgroundWork(2_000).then((result) => {
+      drained = true;
+      return result;
+    });
+    finishFirst.resolve();
+    await secondTracked.promise;
+    try {
+      await nextTurn();
+      expect(drained).toBe(false);
+    } finally {
+      finishSecond.resolve();
+    }
+    expect(await drain).toBe(true);
     expect(done).toEqual(["first", "second"]);
   });
 

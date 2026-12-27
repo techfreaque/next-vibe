@@ -88,9 +88,11 @@ test("a signal-stopped runner start returns success instead of logging a failure
   const errorSpy = spyOn(logger, "error").mockImplementation((message) => {
     errors.push(message);
   });
-  const startSpy = spyOn(UnifiedTaskRunnerRepository, "start").mockReturnValue(
-    success(),
-  );
+  const started = Promise.withResolvers<void>();
+  const startSpy = spyOn(UnifiedTaskRunnerRepository, "start").mockImplementation(() => {
+    started.resolve();
+    return success();
+  });
   const user: JwtPrivatePayloadType = {
     id: "shutdown-test",
     leadId: "shutdown-test-lead",
@@ -106,11 +108,7 @@ test("a signal-stopped runner start returns success instead of logging a failure
       true,
       true,
     );
-    while (startSpy.mock.calls.length === 0) {
-      await new Promise<void>((resolve) => {
-        setTimeout(resolve, 5);
-      });
-    }
+    await started.promise;
     // The graceful shutdown of every rolling deploy.
     process.emit("SIGTERM");
     const result = await run;

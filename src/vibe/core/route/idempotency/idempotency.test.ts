@@ -109,6 +109,28 @@ function call(
   };
 }
 
+function observeClaimPolls(request: NextRequest, count = 1): {
+  waiting: Promise<void>;
+  restore: () => void;
+} {
+  const waiting = Promise.withResolvers<void>();
+  const register = request.signal.addEventListener.bind(request.signal);
+  let remaining = count;
+  const listener = spyOn(request.signal, "addEventListener").mockImplementation(
+    (
+      type: string,
+      callback: EventListenerOrEventListenerObject,
+      options?: boolean | AddEventListenerOptions,
+    ) => {
+      register(type, callback, options);
+      if (type === "abort" && --remaining === 0) {
+        waiting.resolve();
+      }
+    },
+  );
+  return { waiting: waiting.promise, restore: () => listener.mockRestore() };
+}
+
 async function charges(): Promise<number[]> {
   const rows = await db
     .select({ amount: creditTransactions.amount })
@@ -157,15 +179,14 @@ describe("idempotency key: one run and one charge per user action", () => {
 
   it("makes a repeat that arrives while the first runs wait for its answer", async () => {
     let runs = 0;
-    let finish: () => void = () => undefined;
-    const gate = new Promise<void>((resolve) => {
-      finish = resolve;
-    });
+    const entered = Promise.withResolvers<void>();
+    const finish = Promise.withResolvers<void>();
     const handler = createGenericHandler<CreateApiEndpointAny>({
       endpoint,
       handler: async () => {
         runs += 1;
-        await gate;
+        entered.resolve();
+        await finish.promise;
         return success({ ...answer, stdout: "slow run" });
       },
     });
@@ -173,17 +194,23 @@ describe("idempotency key: one run and one charge per user action", () => {
     const key = crypto.randomUUID();
 
     const first = handler(call(key));
-    // Let the first attempt claim the key before the repeat arrives.
-    await new Promise((resolve) => setTimeout(resolve, 200));
-    const repeat = handler(call(key));
-    await new Promise((resolve) => setTimeout(resolve, 200));
-    finish();
+    const request = keyedRequest(key);
+    const polls = observeClaimPolls(request);
+    try {
+      await entered.promise;
+      const repeat = handler({ ...call(key), request });
+      await polls.waiting;
+      finish.resolve();
 
-    const [firstResult, repeatResult] = await Promise.all([first, repeat]);
-    expect(firstResult).toMatchObject({ data: { stdout: "slow run" } });
-    expect(repeatResult).toEqual(firstResult);
-    expect(runs).toBe(1);
-    expect((await charges()).length - before).toBe(1);
+      const [firstResult, repeatResult] = await Promise.all([first, repeat]);
+      expect(firstResult).toMatchObject({ data: { stdout: "slow run" } });
+      expect(repeatResult).toEqual(firstResult);
+      expect(runs).toBe(1);
+      expect((await charges()).length - before).toBe(1);
+    } finally {
+      finish.resolve();
+      polls.restore();
+    }
   });
 
   it("makes a resend wait through a long first attempt and answers its result with one charge", async () => {
@@ -191,11 +218,14 @@ describe("idempotency key: one run and one charge per user action", () => {
     // with the same key at +25 s. The resend must wait for that run (the
     // endpoint has no deadline) and answer its result, never a second run.
     let runs = 0;
+    const entered = Promise.withResolvers<void>();
+    const finish = Promise.withResolvers<void>();
     const handler = createGenericHandler<CreateApiEndpointAny>({
       endpoint,
       handler: async () => {
         runs += 1;
-        await new Promise((resolve) => setTimeout(resolve, 3_500));
+        entered.resolve();
+        await finish.promise;
         return success({ ...answer, stdout: "long run" });
       },
     });
@@ -203,14 +233,24 @@ describe("idempotency key: one run and one charge per user action", () => {
     const key = crypto.randomUUID();
 
     const first = handler(call(key));
-    await new Promise((resolve) => setTimeout(resolve, 1_000));
-    const resend = await handler(call(key));
-    const firstResult = await first;
+    const request = keyedRequest(key);
+    const polls = observeClaimPolls(request, 4);
+    try {
+      await entered.promise;
+      const resend = handler({ ...call(key), request });
+      // Keep the first attempt open through several real replay polls.
+      await polls.waiting;
+      finish.resolve();
+      const [firstResult, resendResult] = await Promise.all([first, resend]);
 
-    expect(firstResult).toMatchObject({ data: { stdout: "long run" } });
-    expect(resend).toEqual(firstResult);
-    expect(runs).toBe(1);
-    expect((await charges()).length - before).toBe(1);
+      expect(firstResult).toMatchObject({ data: { stdout: "long run" } });
+      expect(resendResult).toEqual(firstResult);
+      expect(runs).toBe(1);
+      expect((await charges()).length - before).toBe(1);
+    } finally {
+      finish.resolve();
+      polls.restore();
+    }
   });
 
   it("runs a resend in place of a first attempt that died without an answer", async () => {
@@ -241,29 +281,41 @@ describe("idempotency key: one run and one charge per user action", () => {
 
   it("ends a resend's wait when its caller hangs up, and the next resend replays", async () => {
     let runs = 0;
+    const entered = Promise.withResolvers<void>();
+    const finish = Promise.withResolvers<void>();
     const handler = createGenericHandler<CreateApiEndpointAny>({
       endpoint,
       handler: async () => {
         runs += 1;
-        await new Promise((resolve) => setTimeout(resolve, 2_000));
+        entered.resolve();
+        await finish.promise;
         return success({ ...answer, stdout: "outlived run" });
       },
     });
     const key = crypto.randomUUID();
 
     const first = handler(call(key));
-    await new Promise((resolve) => setTimeout(resolve, 200));
     const caller = new AbortController();
-    const leaving = handler(call(key, buyer.user, caller.signal));
-    await new Promise((resolve) => setTimeout(resolve, 300));
-    caller.abort();
-    const left = await leaving;
-    const firstResult = await first;
-    const next = await handler(call(key));
+    const request = keyedRequest(key, caller.signal);
+    const polls = observeClaimPolls(request);
+    try {
+      await entered.promise;
+      const leaving = handler({ ...call(key), request });
+      await polls.waiting;
+      caller.abort();
+      const left = await leaving;
+      finish.resolve();
+      const firstResult = await first;
+      const next = await handler(call(key));
 
-    expect(left).toMatchObject({ success: false });
-    expect(next).toEqual(firstResult);
-    expect(runs).toBe(1);
+      expect(left).toMatchObject({ success: false });
+      expect(next).toEqual(firstResult);
+      expect(runs).toBe(1);
+    } finally {
+      caller.abort();
+      finish.resolve();
+      polls.restore();
+    }
   });
 
   it("runs and bills a new key, and requests without a key, every time", async () => {
@@ -297,24 +349,36 @@ const ownGuard: typeof runCodeDefinitions.POST = {
 describe("idempotency key by default on every keyed write", () => {
   it("runs a double submit of one action once and answers both", async () => {
     let runs = 0;
+    const entered = Promise.withResolvers<void>();
+    const finish = Promise.withResolvers<void>();
     const handler = createGenericHandler<CreateApiEndpointAny>({
       endpoint: unflagged,
       handler: async () => {
         runs += 1;
-        await new Promise((resolve) => setTimeout(resolve, 300));
+        entered.resolve();
+        await finish.promise;
         return success({ ...answer, stdout: `run ${String(runs)}` });
       },
     });
     const key = crypto.randomUUID();
 
-    const [first, second] = await Promise.all([
-      handler(call(key)),
-      handler(call(key)),
-    ]);
+    const initial = handler(call(key));
+    const request = keyedRequest(key);
+    const polls = observeClaimPolls(request);
+    try {
+      await entered.promise;
+      const repeat = handler({ ...call(key), request });
+      await polls.waiting;
+      finish.resolve();
+      const [first, second] = await Promise.all([initial, repeat]);
 
-    expect(runs).toBe(1);
-    expect(first).toMatchObject({ success: true, data: { stdout: "run 1" } });
-    expect(second).toEqual(first);
+      expect(runs).toBe(1);
+      expect(first).toMatchObject({ success: true, data: { stdout: "run 1" } });
+      expect(second).toEqual(first);
+    } finally {
+      finish.resolve();
+      polls.restore();
+    }
   });
 
   it("answers a resend after a lost response with the first result", async () => {

@@ -1,4 +1,4 @@
-import { describe, expect, it, mock } from "bun:test";
+import { describe, expect, it, mock, spyOn } from "bun:test";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import {
@@ -139,16 +139,22 @@ describe("gatedFetch", () => {
       ...logger,
       info: () => undefined,
     });
-    // Another request holds the only slot for ~30 ms.
     const held = await g.acquire(undefined);
-    const queued = fetchGated("https://fixture.test", {}, "m");
-    await new Promise((resolve) => setTimeout(resolve, 30));
-    held.release();
-    await (await queued).text();
-    // A free slot: no wait to report.
-    await (await fetchGated("https://fixture.test", {}, "m")).text();
-    expect(waits[0]).toBeGreaterThanOrEqual(20);
-    expect(waits[1]).toBeUndefined();
+    const now = Date.now();
+    const clock = spyOn(Date, "now").mockReturnValue(now);
+    try {
+      const queued = fetchGated("https://fixture.test", {}, "m");
+      expect(g.state().queued).toBe(1);
+      clock.mockReturnValue(now + 30);
+      held.release();
+      await (await queued).text();
+      // A free slot: no wait to report.
+      await (await fetchGated("https://fixture.test", {}, "m")).text();
+      expect(waits).toEqual([30, undefined]);
+    } finally {
+      held.release();
+      clock.mockRestore();
+    }
   });
 
   it("holds the slot until the response body is read to the end", async () => {

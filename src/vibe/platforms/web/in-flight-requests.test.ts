@@ -1,4 +1,4 @@
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, spyOn } from "bun:test";
 
 import {
   describeInFlightRequests,
@@ -68,6 +68,8 @@ describe("HTTP drain", () => {
   });
 
   it("reports the request longest without progress, not the oldest", async () => {
+    const startedAt = performance.now();
+    const clock = spyOn(performance, "now").mockReturnValue(startedAt);
     let push: ((chunk: number) => void) | undefined;
     let end: (() => void) | undefined;
     const body = new ReadableStream<Uint8Array>({
@@ -81,18 +83,15 @@ describe("HTTP drain", () => {
       endpoint: "agent/stream",
     });
     const reader = response.body?.getReader();
-    await new Promise<void>((resolve) => {
-      setTimeout(resolve, 40);
-    });
+    clock.mockReturnValue(startedAt + 40);
     const finishHandler = trackInFlightRequest({ ...request, method: "POST" });
     try {
       // The stream is older and silent: it is the stalest.
       expect(stalestInFlightRequest()?.endpoint).toBe("agent/stream");
+      clock.mockReturnValue(startedAt + 60);
       push?.(1);
       expect((await reader?.read())?.value).toEqual(Uint8Array.of(1));
-      await new Promise<void>((resolve) => {
-        setTimeout(resolve, 20);
-      });
+      clock.mockReturnValue(startedAt + 80);
       // A streamed chunk is progress: the newer silent handler is stalest now.
       expect(stalestInFlightRequest()).toEqual({
         ...request,
@@ -106,6 +105,7 @@ describe("HTTP drain", () => {
       finishHandler();
       end?.();
       await reader?.read();
+      clock.mockRestore();
     }
     expect(stalestInFlightRequest()).toBeUndefined();
   });
@@ -166,15 +166,18 @@ describe("HTTP drain", () => {
 describe("HTTP drain progress from handler work", () => {
   it("lets work under a request refresh its idle clock", async () => {
     const { reportInFlightProgress } = await import("./in-flight-requests");
+    const startedAt = performance.now();
+    const clock = spyOn(performance, "now").mockReturnValue(startedAt);
     const finish = trackInFlightRequest({ ...request, requestId: "progress-1" });
     try {
-      await new Promise((resolve) => setTimeout(resolve, 30));
+      clock.mockReturnValue(startedAt + 30);
       const before = stalestInFlightRequest()?.idleMs ?? 0;
       expect(before).toBeGreaterThanOrEqual(25);
       reportInFlightProgress();
       expect(stalestInFlightRequest()?.idleMs ?? 999).toBeLessThan(before);
     } finally {
       finish();
+      clock.mockRestore();
     }
   });
 });

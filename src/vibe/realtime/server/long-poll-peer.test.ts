@@ -1,4 +1,4 @@
-import { describe, expect, it, spyOn } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it, jest, spyOn } from "bun:test";
 
 import { LongPollPeer } from "./long-poll-peer";
 import type { WsConnectionDataWithProxy } from "./realtime-peer";
@@ -45,6 +45,14 @@ function createPeer(
 const never = new AbortController().signal;
 
 describe("LongPollPeer", () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
   it("answers queued frames at once and keeps them until acknowledged", async () => {
     const { peer } = createPeer();
     peer.send("a");
@@ -70,17 +78,23 @@ describe("LongPollPeer", () => {
 
   it("holds an empty poll until a frame arrives or the hold ends", async () => {
     const { peer } = createPeer(150);
-    const started = Date.now();
-    const waiting = peer.poll(0, never);
-    setTimeout(() => peer.send("late"), 30);
+    let answered = false;
+    const waiting = peer.poll(0, never).then((result) => {
+      answered = true;
+      return result;
+    });
+    jest.advanceTimersByTime(30);
+    await Promise.resolve();
+    expect(answered).toBe(false);
+    peer.send("late");
+    jest.advanceTimersByTime(50);
     expect(await waiting).toEqual({
       frames: [{ seq: 1, data: "late" }],
       close: null,
     });
-    expect(Date.now() - started).toBeLessThan(140);
-    const empty = await peer.poll(1, never);
-    expect(empty).toEqual({ frames: [], close: null });
-    expect(Date.now() - started).toBeGreaterThanOrEqual(150);
+    const empty = peer.poll(1, never);
+    jest.advanceTimersByTime(150);
+    expect(await empty).toEqual({ frames: [], close: null });
     peer.close();
   });
 
@@ -113,9 +127,7 @@ describe("LongPollPeer", () => {
     };
     expect(await peer.poll(1, never)).toEqual(last);
     expect(await peer.poll(1, never)).toEqual(last);
-    await new Promise((resolve) => {
-      setTimeout(resolve, 200);
-    });
+    jest.advanceTimersByTime(120);
     expect(released()).toBe(1);
   });
 
@@ -126,9 +138,7 @@ describe("LongPollPeer", () => {
       peer.send("token");
       const answer = await peer.poll(ack, never);
       ack = answer.frames.at(-1)?.seq ?? ack;
-      await new Promise((resolve) => {
-        setTimeout(resolve, 25);
-      });
+      jest.advanceTimersByTime(25);
     }
     expect(closes).toEqual([]);
     peer.close();
@@ -136,10 +146,10 @@ describe("LongPollPeer", () => {
 
   it("ends a stream whose page stopped polling", async () => {
     const { peer, closes, released } = createPeer(100, 120);
-    expect((await peer.poll(0, never)).frames).toEqual([]);
-    await new Promise((resolve) => {
-      setTimeout(resolve, 200);
-    });
+    const waiting = peer.poll(0, never);
+    jest.advanceTimersByTime(100);
+    expect((await waiting).frames).toEqual([]);
+    jest.advanceTimersByTime(120);
     expect(closes).toEqual([{ code: 1006, reason: "client-gone" }]);
     expect(released()).toBe(1);
   });
@@ -164,9 +174,12 @@ describe("LongPollPeer", () => {
       const superseded = peer.poll(0, signal);
       const withFrame = peer.poll(0, signal);
       peer.send("frame");
+      jest.advanceTimersByTime(50);
       await superseded;
       await withFrame;
-      await peer.poll(1, signal);
+      const empty = peer.poll(1, signal);
+      jest.advanceTimersByTime(50);
+      await empty;
       const closing = peer.poll(1, signal);
       peer.close();
       await closing;

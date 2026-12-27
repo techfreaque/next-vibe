@@ -4,6 +4,7 @@ import {
   describe,
   expect,
   it,
+  jest,
   type Mock,
   mock,
   spyOn,
@@ -33,7 +34,10 @@ import {
   clearRouteStalls,
 } from "./route-stall-breaker";
 import { withContextOverflowRetry } from "./shared/context-overflow-retry";
-import { resetProviderConcurrencyGates } from "./shared/provider-concurrency-gate";
+import {
+  ProviderConcurrencyGate,
+  resetProviderConcurrencyGates,
+} from "./shared/provider-concurrency-gate";
 import { isProviderFailureLogged } from "./shared/provider-failure-receipt";
 import {
   CONCURRENCY_RETRY,
@@ -138,17 +142,32 @@ it("does not dispatch another concurrency attempt after the user stops", async (
   refusal.headers.set("retry-after-ms", "1000");
   const { model, send, error } = modelWith(refusal);
   const abort = new AbortController();
-  const result = model.doStream({
-    prompt: [{ role: "user", content: [{ type: "text", text: "offline fixture" }] }],
-    abortSignal: abort.signal,
-  });
-  const stop = setTimeout(() => abort.abort(), 50);
+  const backoffArmed = Promise.withResolvers<void>();
+  jest.useFakeTimers();
+  const schedule = globalThis.setTimeout;
+  const timer = spyOn(globalThis, "setTimeout").mockImplementation(
+    Object.assign((...args: Parameters<typeof schedule>) => {
+      const handle = schedule(...args);
+      if (args[1] === 1_000) {
+        backoffArmed.resolve();
+      }
+      return handle;
+    }, schedule),
+  );
   try {
+    const result = model.doStream({
+      prompt: [{ role: "user", content: [{ type: "text", text: "offline fixture" }] }],
+      abortSignal: abort.signal,
+    });
+    await backoffArmed.promise;
+    abort.abort();
     await expect(result).rejects.toHaveProperty("name", "AbortError");
     expect(send).toHaveBeenCalledTimes(1);
     expect(error).not.toHaveBeenCalled();
   } finally {
-    clearTimeout(stop);
+    abort.abort();
+    timer.mockRestore();
+    jest.useRealTimers();
   }
 });
 
@@ -252,12 +271,22 @@ it("holds a request over the learned limit until a running stream ends", async (
     expect.objectContaining({ status: 546, limit: 1, inFlight: 1 }),
   );
 
+  const queued = Promise.withResolvers<void>();
+  const acquire = ProviderConcurrencyGate.prototype.acquire;
+  const gate = spyOn(ProviderConcurrencyGate.prototype, "acquire")
+    .mockImplementation(function (this: ProviderConcurrencyGate, signal) {
+      const ticket = acquire.call(this, signal);
+      queued.resolve();
+      return ticket;
+    });
   const third = model.doStream(call);
-  await new Promise((resolve) => setTimeout(resolve, 20));
-  // Not sent while the first stream still runs.
-  expect(send).toHaveBeenCalledTimes(2);
-
-  finishRunning();
+  try {
+    await queued.promise;
+    expect(send).toHaveBeenCalledTimes(2);
+  } finally {
+    gate.mockRestore();
+    finishRunning();
+  }
   const reader = running.stream.getReader();
   while (!(await reader.read()).done) {
     // Drain the first answer so its slot frees.

@@ -24,18 +24,25 @@ function listen(server: Server): Promise<number> {
 
 describe("renderer listener registry", () => {
   it("closes the renderer's HTTP listener while its in-flight response finishes", async () => {
+    const entered = Promise.withResolvers<void>();
+    const finish = Promise.withResolvers<void>();
     const server = createServer((_request, response) => {
-      setTimeout(() => response.end("drained"), 300);
+      entered.resolve();
+      void finish.promise.then(() => response.end("drained"));
     });
     const port = await listen(server);
     // oxlint-disable-next-line restricted/no-raw-fetch -- plain node:http server under test
     const inFlight = fetch(`http://127.0.0.1:${String(port)}/`).then(
       (response) => response.text(),
     );
-    await new Promise((resolve) => setTimeout(resolve, 50));
-
-    expect(closeRecordedListeners()).toBe(1);
-    expect(server.listening).toBe(false);
+    try {
+      await entered.promise;
+      expect(closeRecordedListeners()).toBe(1);
+      expect(server.listening).toBe(false);
+    } finally {
+      finish.resolve();
+      server.close();
+    }
     expect(await inFlight).toBe("drained");
     const fresh = await new Promise<string>((resolve) => {
       const socket = connect(port, "127.0.0.1");

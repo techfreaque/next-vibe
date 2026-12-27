@@ -25,10 +25,12 @@ import {
 
 const logger = createEndpointLogger(false, defaultLocale);
 const createdLeadIds: string[] = [];
+let nextFixturePool = 0;
 
-/** A fresh public TEST-NET-3 address per call so reruns never collide */
+/** Use one IPv6 documentation /64 per case, in this suite's own range. */
 function freshPublicIp(): string {
-  return `203.0.113.${String(1 + Math.floor(Math.random() * 254))}`;
+  nextFixturePool++;
+  return `2001:db8:31ad:${nextFixturePool.toString(16)}::1`;
 }
 
 async function insertGuestLead(
@@ -141,13 +143,29 @@ describe("linkLeadsByIp", () => {
   it("returns the lead before its same-IP link runs; the link follows", async () => {
     const ip = freshPublicIp();
     const guest = await insertGuestLead(ip, {});
-    const leadId = await createAnonymousLead(
-      { ipAddress: ip, userAgent: `ip-link-deferred-${String(Math.random())}` },
-      defaultLocale,
-      logger,
-      performance.now() + GUEST_LEAD_DB_BUDGET_MS,
-    );
-    createdLeadIds.push(leadId);
+    const peerLocked = Promise.withResolvers<void>();
+    const releasePeer = Promise.withResolvers<void>();
+    const lock = db.transaction(async (tx) => {
+      // Block the link's foreign-key check without blocking the new lead.
+      await tx.select({ id: leads.id }).from(leads).where(eq(leads.id, guest)).for("update");
+      peerLocked.resolve();
+      await releasePeer.promise;
+    });
+    let leadId: string;
+    try {
+      await Promise.race([peerLocked.promise, lock]);
+      leadId = await createAnonymousLead(
+        { ipAddress: ip, userAgent: `ip-link-deferred-${String(Math.random())}` },
+        defaultLocale,
+        logger,
+        performance.now() + GUEST_LEAD_DB_BUDGET_MS,
+      );
+      createdLeadIds.push(leadId);
+      expect(await linkedIds(leadId)).toEqual([]);
+    } finally {
+      releasePeer.resolve();
+      await lock;
+    }
     await awaitPendingIpLink(leadId);
     expect(await linkedIds(leadId)).toEqual([guest]);
   });

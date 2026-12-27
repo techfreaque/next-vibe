@@ -18,11 +18,10 @@ describe("remote event relay and CLI exit", () => {
 
   it("a pending relay finishes before the drain returns", async () => {
     let finished = false;
+    const release = Promise.withResolvers<void>();
     spyOn(RemoteEventBridgeRepository, "pushRemoteEvent").mockImplementation(
       async (): Promise<void> => {
-        await new Promise<void>((resolve) => {
-          setTimeout(resolve, 50);
-        });
+        await release.promise;
         finished = true;
       },
     );
@@ -40,7 +39,18 @@ describe("remote event relay and CLI exit", () => {
       },
     });
     expect(finished).toBe(false);
-    expect(await drainBackgroundWork(5_000)).toBe(true);
+    let drained = false;
+    const drain = drainBackgroundWork(5_000).then((result) => {
+      drained = true;
+      return result;
+    });
+    try {
+      await Promise.resolve();
+      expect(drained).toBe(false);
+    } finally {
+      release.resolve();
+    }
+    expect(await drain).toBe(true);
     expect(finished).toBe(true);
   });
 });

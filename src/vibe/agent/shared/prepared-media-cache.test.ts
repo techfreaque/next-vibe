@@ -10,14 +10,15 @@ describe("PreparedMediaCache", () => {
   it("prepares one file once for parallel and later callers", async () => {
     const cache = new PreparedMediaCache<string>();
     let runs = 0;
-    const prepare = async (): Promise<{ value: string; size: number }> => {
+    const release = Promise.withResolvers<{ value: string; size: number }>();
+    const prepare = (): Promise<{ value: string; size: number }> => {
       runs += 1;
-      await Bun.sleep(5);
-      return { value: "small", size: 5 };
+      return release.promise;
     };
-    expect(
-      await Promise.all([cache.get("a", prepare), cache.get("a", prepare)]),
-    ).toEqual(["small", "small"]);
+    const first = cache.get("a", prepare);
+    const second = cache.get("a", prepare);
+    release.resolve({ value: "small", size: 5 });
+    expect(await Promise.all([first, second])).toEqual(["small", "small"]);
     expect(await cache.get("a", prepare)).toBe("small");
     expect(runs).toBe(1);
   });

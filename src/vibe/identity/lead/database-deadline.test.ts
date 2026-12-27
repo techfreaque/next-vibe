@@ -167,14 +167,14 @@ describe("guest lead database deadline (local Postgres)", () => {
 
   it("keeps the active phase evidence when provision work overruns the timer", async () => {
     const pool = new Pool({ connectionString, max: 1 });
+    const finishWork = Promise.withResolvers<boolean>();
     try {
       await pool.query("SELECT 1");
-      const deadline = performance.now() + 500;
+      const deadline = performance.now() + GUEST_LEAD_DB_BUDGET_MS;
       await expect(
-        withLeadDatabaseDeadline(pool, deadline, async (_db, setStep) => {
+        withLeadDatabaseDeadline(pool, deadline, (_db, setStep) => {
           setStep("insert-guest");
-          await Bun.sleep(Math.max(0, deadline - performance.now()) + 50);
-          return true;
+          return finishWork.promise;
         }),
       ).rejects.toMatchObject({
         phase: "insert-guest",
@@ -189,6 +189,7 @@ describe("guest lead database deadline (local Postgres)", () => {
         },
       });
     } finally {
+      finishWork.resolve(true);
       await pool.end();
     }
   });

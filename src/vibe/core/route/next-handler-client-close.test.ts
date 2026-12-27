@@ -44,10 +44,9 @@ it.each([
       : trackingDefinitions.POST;
     const route = createNextHandler<CreateApiEndpointAny>({
       endpoint,
-      handler: async ({ toolExecutionContext }) => {
+      handler: ({ toolExecutionContext }) => {
         // The caller hangs up while the work is in flight.
         client.abort();
-        await new Promise((resolve) => setTimeout(resolve, 10));
         seen = toolExecutionContext.abortSignal.aborted;
         return fail({
           message: t("errorTypes.internal_error"),

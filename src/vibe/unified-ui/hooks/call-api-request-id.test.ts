@@ -5,6 +5,8 @@
  * scope, and server modules (the database start-up) would run inside it.
  */
 
+import { setImmediate as nextTurn } from "node:timers/promises";
+
 import {
   afterAll,
   beforeAll,
@@ -126,7 +128,36 @@ const sentBodies: Array<RequestInit["body"]> = [];
 const sentKeepalive: Array<boolean | undefined> = [];
 const sentCache: Array<RequestInit["cache"]> = [];
 const sentRedirect: Array<RequestInit["redirect"]> = [];
-const queuedResponses: Array<Response | Promise<Response>> = [];
+const queuedResponses: Array<Response | Promise<Response> | (() => Promise<Response>)> = [];
+
+function holdNextFetch(): PromiseWithResolvers<Response> & { started: Promise<void> } {
+  const started = Promise.withResolvers<void>();
+  const response = Promise.withResolvers<Response>();
+  queuedResponses.push(() => {
+    started.resolve();
+    return response.promise;
+  });
+  return { ...response, started: started.promise };
+}
+
+function observeRetryBackoff(delayMs: number): {
+  armed: Promise<void>;
+  restore: () => void;
+} {
+  const armed = Promise.withResolvers<void>();
+  const schedule = globalThis.setTimeout;
+  const timer = spyOn(globalThis, "setTimeout").mockImplementation(
+    Object.assign((...args: Parameters<typeof schedule>) => {
+      const handle = schedule(...args);
+      if (args[1] === delayMs) {
+        armed.resolve();
+      }
+      return handle;
+    }, schedule),
+  );
+  return { armed: armed.promise, restore: () => timer.mockRestore() };
+}
+
 function recordedResponse(): Response {
   return Response.json({ success: true, data: { recorded: 1 } });
 }
@@ -161,7 +192,7 @@ describe("request id propagation", () => {
         }
         const queued = queuedResponses.shift();
         if (queued) {
-          return Promise.resolve(queued);
+          return typeof queued === "function" ? queued() : Promise.resolve(queued);
         }
         if (refusalStatus !== null) {
           const limited = refusalStatus === 429;
@@ -2083,9 +2114,7 @@ describe("request id propagation", () => {
         { mode: "full" },
       );
       await report.promise;
-      await new Promise<void>((resolve) => {
-        setTimeout(resolve, 0);
-      });
+      await nextTurn();
       const failures = rows.filter(
         ({ level }) => level === "error" || level === "warn",
       );
@@ -2921,15 +2950,15 @@ describe("request id propagation", () => {
       "visible",
     );
     const online = spyOn(media, "isOnline").mockReturnValue(true);
-    const slowRetry = Promise.withResolvers<Response>();
-    const pagehideRetry = Promise.withResolvers<Response>();
+    let slowRetry: ReturnType<typeof holdNextFetch> | undefined;
+    let pagehideRetry: ReturnType<typeof holdNextFetch> | undefined;
     const retryBodyStarted = Promise.withResolvers<void>();
     const releaseRetryBody = Promise.withResolvers<void>();
     const rows: LogRow[] = [];
     const logger = recordingLogger(rows);
     const message = "Endpoint transport failed: GET request";
     const finishSlowRetry = (): void => {
-      slowRetry.resolve(
+      slowRetry?.resolve(
         Response.json({
           success: true,
           data: creditsDefinition.GET.examples.responses?.default,
@@ -2937,7 +2966,7 @@ describe("request id propagation", () => {
       );
     };
     const finishPagehideRetry = (): void => {
-      pagehideRetry.resolve(
+      pagehideRetry?.resolve(
         Response.json({
           success: true,
           data: creditsDefinition.GET.examples.responses?.default,
@@ -2947,7 +2976,7 @@ describe("request id propagation", () => {
     try {
       // 1. Slow retry that eventually succeeds counts as HTTP_RETRY with zero errors
       fetchFailures = 1;
-      queuedResponses.push(slowRetry.promise);
+      slowRetry = holdNextFetch();
       const slowResult = callApi<CreateApiEndpointAny>(
         creditsDefinition.GET,
         logger,
@@ -2960,7 +2989,7 @@ describe("request id propagation", () => {
         undefined,
         undefined,
       );
-      await new Promise((resolve) => setTimeout(resolve, 25));
+      await slowRetry.started;
       page.dispatchEvent(
         Object.assign(new Event("pagehide"), { persisted: true }),
       );
@@ -2986,7 +3015,7 @@ describe("request id propagation", () => {
       rows.length = 0;
       openPage();
       fetchFailures = 1;
-      queuedResponses.push(pagehideRetry.promise);
+      pagehideRetry = holdNextFetch();
       const interruptedResult = callApi<CreateApiEndpointAny>(
         creditsDefinition.GET,
         logger,
@@ -2999,7 +3028,7 @@ describe("request id propagation", () => {
         undefined,
         undefined,
       );
-      await new Promise((resolve) => setTimeout(resolve, 25));
+      await pagehideRetry.started;
       page.dispatchEvent(
         Object.assign(new Event("pagehide"), { persisted: false }),
       );
@@ -3015,9 +3044,8 @@ describe("request id propagation", () => {
       // 3. Leaving later during the retry retains the same evidence.
       rows.length = 0;
       openPage();
-      const slowPagehideRetry = Promise.withResolvers<Response>();
       fetchFailures = 1;
-      queuedResponses.push(slowPagehideRetry.promise);
+      const slowPagehideRetry = holdNextFetch();
       const slowInterruptedResult = callApi<CreateApiEndpointAny>(
         creditsDefinition.GET,
         logger,
@@ -3030,7 +3058,7 @@ describe("request id propagation", () => {
         undefined,
         undefined,
       );
-      await new Promise((resolve) => setTimeout(resolve, 25));
+      await slowPagehideRetry.started;
       slowPagehideRetry.resolve(
         new Response(
           new ReadableStream<Uint8Array>(
@@ -3086,9 +3114,8 @@ describe("request id propagation", () => {
       // row for Retry 1 (prod 3o-uGXOeL5Iwts0q + _YWar9kTzQ1n649w).
       rows.length = 0;
       openPage();
-      const failAfterPagehide = Promise.withResolvers<Response>();
       fetchFailures = 1;
-      queuedResponses.push(failAfterPagehide.promise);
+      const failAfterPagehide = holdNextFetch();
       const duplicateCheckResult = callApi<CreateApiEndpointAny>(
         creditsDefinition.GET,
         logger,
@@ -3101,7 +3128,7 @@ describe("request id propagation", () => {
         undefined,
         undefined,
       );
-      await new Promise((resolve) => setTimeout(resolve, 25));
+      await failAfterPagehide.started;
       const nowSpy2 = spyOn(Date, "now").mockReturnValue(Date.now() + 1_500);
       try {
         page.dispatchEvent(
@@ -3118,9 +3145,8 @@ describe("request id propagation", () => {
       // the page was visible and whose retry never completed.
       rows.length = 0;
       openPage();
-      const hiddenUnloadRetry = Promise.withResolvers<Response>();
       fetchFailures = 1;
-      queuedResponses.push(hiddenUnloadRetry.promise);
+      const hiddenUnloadRetry = holdNextFetch();
       const hiddenUnloadResult = callApi<CreateApiEndpointAny>(
         creditsDefinition.GET,
         logger,
@@ -3133,7 +3159,7 @@ describe("request id propagation", () => {
         undefined,
         undefined,
       );
-      await new Promise((resolve) => setTimeout(resolve, 25));
+      await hiddenUnloadRetry.started;
       visibility.mockReturnValue("hidden");
       const nowSpy3 = spyOn(Date, "now").mockReturnValue(Date.now() + 20_000);
       try {
@@ -3199,7 +3225,6 @@ describe("request id propagation", () => {
         "visible",
       );
       const online = spyOn(media, "isOnline").mockReturnValue(true);
-      const retry = Promise.withResolvers<Response>();
       const rows: LogRow[] = [];
       const before = sentHeaders.length;
       // Firefox cancels the document's loads when the visitor navigates:
@@ -3215,8 +3240,8 @@ describe("request id propagation", () => {
           }),
           { headers: { "content-type": "application/json" } },
         ),
-        retry.promise,
       );
+      const retry = holdNextFetch();
       const realNow = Date.now.bind(Date);
       const clock = spyOn(Date, "now").mockImplementation(
         () => realNow() + clockOffsetMs,
@@ -3234,9 +3259,7 @@ describe("request id propagation", () => {
           undefined,
           undefined,
         );
-        for (let i = 0; i < 100 && sentHeaders.length - before < 2; i++) {
-          await new Promise((resolve) => setTimeout(resolve, 25));
-        }
+        await retry.started;
         expect(sentHeaders.length - before).toBe(2);
         clock.mockImplementation(
           () => realNow() + clockOffsetMs + unloadAfterMs,
@@ -4004,6 +4027,8 @@ describe("request id propagation", () => {
       configurable: true,
       value: true,
     });
+    let now = Date.now();
+    const clock = spyOn(Date, "now").mockImplementation(() => now);
     try {
       const { callApi } = await import("./call-api");
 
@@ -4042,7 +4067,7 @@ describe("request id propagation", () => {
 
       // 2. Online signup-confirm read-only PATCH poll aborted on pagehide (RLuIkiTysK3RUqY7)
       // Start after the unload above (lifecycle timestamps are in ms).
-      await new Promise((resolve) => setTimeout(resolve, 5));
+      now += 5;
       waiting = Promise.withResolvers<void>();
       const patchRows: LogRow[] = [];
       fetchFailures = 1;
@@ -4081,16 +4106,15 @@ describe("request id propagation", () => {
       // 3. Visible read retry interrupted when the tab hides waits once and recovers to HTTP_RETRY (YhzBprLC0KsBJl8u)
       // A fresh document starts after the unloads above (the page lifecycle
       // records them with millisecond timestamps).
-      await new Promise((resolve) => setTimeout(resolve, 5));
+      now += 5;
       resetBrowserTransportEvidenceForTests();
       waiting = Promise.withResolvers<void>();
       doc.visibilityState = "visible";
       const retryRows: LogRow[] = [];
-      const secondAttempt = Promise.withResolvers<Response>();
       const before = sentHeaders.length;
       fetchFailures = 1;
+      const secondAttempt = holdNextFetch();
       queuedResponses.push(
-        secondAttempt.promise,
         Response.json({
           success: true,
           data: creditsDefinition.GET.examples.responses?.default,
@@ -4108,7 +4132,7 @@ describe("request id propagation", () => {
         undefined,
         undefined,
       );
-      await new Promise((resolve) => setTimeout(resolve, 10));
+      await secondAttempt.started;
       doc.visibilityState = "hidden";
       secondAttempt.reject(new TypeError("Failed to fetch"));
       await waiting.promise;
@@ -4129,6 +4153,7 @@ describe("request id propagation", () => {
         ),
       ).toHaveLength(1);
     } finally {
+      clock.mockRestore();
       fetchFailures = 0;
       queuedResponses.length = 0;
       Object.defineProperty(
@@ -4377,6 +4402,7 @@ describe("request id propagation", () => {
   });
 
   it("backs off and grants a second retry for idempotent GET reads during a concurrent WebSocket transport drop", async () => {
+    let backoff: ReturnType<typeof observeRetryBackoff> | undefined;
     const documentDescriptor = Object.getOwnPropertyDescriptor(
       globalThis,
       "document",
@@ -4497,6 +4523,8 @@ describe("request id propagation", () => {
 
       // 3. A caller cancellation or pagehide ends an in-progress backoff.
       setConcurrentDropRetryDelaysForTests([5_000, 5_000]);
+      jest.useFakeTimers();
+      backoff = observeRetryBackoff(5_000);
       const cancellation = new AbortController();
       const cancelledRows: LogRow[] = [];
       const beforeCancellation = sentHeaders.length;
@@ -4520,7 +4548,9 @@ describe("request id propagation", () => {
         undefined,
         { signal: cancellation.signal },
       );
-      await new Promise((resolve) => setTimeout(resolve, 10));
+      await backoff.armed;
+      backoff.restore();
+      backoff = undefined;
       cancellation.abort();
       expect((await cancelledRequest).success).toBe(false);
       expect(sentHeaders.length - beforeCancellation).toBe(1);
@@ -4542,6 +4572,7 @@ describe("request id propagation", () => {
         Date.now() - 1_500,
       );
       fetchFailures = 1;
+      backoff = observeRetryBackoff(5_000);
       const unloadPromise = callApi<CreateApiEndpointAny>(
         creditsDefinition.GET,
         recordingLogger(unloadRows),
@@ -4554,9 +4585,9 @@ describe("request id propagation", () => {
         undefined,
         undefined,
       );
-      await new Promise((resolve) => {
-        setTimeout(resolve, 10);
-      });
+      await backoff.armed;
+      backoff.restore();
+      backoff = undefined;
       pageEvents.dispatchEvent(
         Object.assign(new Event("pagehide"), { persisted: false }),
       );
@@ -4569,9 +4600,7 @@ describe("request id propagation", () => {
       // Start after 3a's pagehide millisecond: a request that starts in the
       // same millisecond counts that unload as its own (`at >= startedAt`),
       // which made this step fail about half the time.
-      await new Promise((resolve) => {
-        setTimeout(resolve, 5);
-      });
+      jest.advanceTimersByTime(5);
       const lateUnloadRows: LogRow[] = [];
       recordBrowserTransportFailure(
         "websocket",
@@ -4579,6 +4608,7 @@ describe("request id propagation", () => {
         Date.now() - 50,
       );
       fetchFailures = 1;
+      backoff = observeRetryBackoff(5_000);
       const lateUnloadPromise = callApi<CreateApiEndpointAny>(
         creditsDefinition.GET,
         recordingLogger(lateUnloadRows),
@@ -4591,9 +4621,9 @@ describe("request id propagation", () => {
         undefined,
         undefined,
       );
-      await new Promise((resolve) => {
-        setTimeout(resolve, 10);
-      });
+      await backoff.armed;
+      backoff.restore();
+      backoff = undefined;
       const lateNow = spyOn(Date, "now").mockReturnValue(Date.now() + 1_500);
       try {
         pageEvents.dispatchEvent(
@@ -4614,6 +4644,7 @@ describe("request id propagation", () => {
       // shared H2 connection reset without a WebSocket drop): backs off across
       // two retries and recovers to HTTP_RETRY with zero errors. A new
       // document: the one above unloaded (its lifecycle keeps that pagehide).
+      jest.useRealTimers();
       Object.defineProperty(globalThis, "window", {
         configurable: true,
         value: { ...window },
@@ -4661,6 +4692,8 @@ describe("request id propagation", () => {
         ),
       ).toHaveLength(1);
     } finally {
+      backoff?.restore();
+      jest.useRealTimers();
       setConcurrentDropRetryDelaysForTests();
       if (documentDescriptor) {
         Object.defineProperty(globalThis, "document", documentDescriptor);
@@ -4789,9 +4822,7 @@ describe("request id propagation", () => {
         // Page returns visible while the device is still offline: must keep waiting.
         visibilityState = "visible";
         docEvents.dispatchEvent(new Event("visibilitychange"));
-        await new Promise((resolve) => {
-          setTimeout(resolve, 15);
-        });
+        await nextTurn();
         expect(sentHeaders.length - before).toBe(1);
         expect(
           rows.filter((row) =>
@@ -5365,6 +5396,7 @@ describe("request id propagation", () => {
     const controller = new AbortController();
     const originalFetch = globalThis.fetch;
     let fetchCalls = 0;
+    const fetchStarted = Promise.withResolvers<void>();
     globalThis.fetch = Object.assign(
       (
         _input: string | URL | Request,
@@ -5380,6 +5412,7 @@ describe("request id propagation", () => {
             return;
           }
           init?.signal?.addEventListener("abort", onAbort, { once: true });
+          fetchStarted.resolve();
         });
       },
       { preconnect: originalFetch.preconnect },
@@ -5409,9 +5442,7 @@ describe("request id propagation", () => {
           },
         },
       );
-      await new Promise((resolve) => {
-        setTimeout(resolve, 10);
-      });
+      await fetchStarted.promise;
       const abortReason = new DOMException(
         "signal is aborted without reason",
         "AbortError",
@@ -6693,6 +6724,7 @@ describe("request id propagation", () => {
     const docEvents = new EventTarget();
     const page = new EventTarget();
     let waiting = Promise.withResolvers<void>();
+    let waitingForNetwork: PromiseWithResolvers<void> | undefined;
     let visibility: DocumentVisibilityState = "hidden";
     Object.defineProperty(globalThis, "PerformanceResourceTiming", {
       configurable: true,
@@ -6729,7 +6761,15 @@ describe("request id propagation", () => {
           origin: appOrigin,
           pathname: "/en-IN/user/signup",
         },
-        addEventListener: page.addEventListener.bind(page),
+        addEventListener: (
+          type: string,
+          listener: EventListenerOrEventListenerObject,
+        ): void => {
+          page.addEventListener(type, listener);
+          if (type === "online") {
+            waitingForNetwork?.resolve();
+          }
+        },
         removeEventListener: page.removeEventListener.bind(page),
       },
     });
@@ -6755,9 +6795,8 @@ describe("request id propagation", () => {
       waiting = Promise.withResolvers<void>();
       const recoveredRows: LogRow[] = [];
       const beforeRecovered = sentHeaders.length;
-      const firstHiddenAttempt = Promise.withResolvers<Response>();
+      const firstHiddenAttempt = holdNextFetch();
       queuedResponses.push(
-        firstHiddenAttempt.promise,
         Response.json({
           success: true,
           data: {
@@ -6777,7 +6816,7 @@ describe("request id propagation", () => {
         undefined,
         { retryPreRequestTransport: { idempotent: false } },
       );
-      await new Promise((resolve) => setTimeout(resolve, 10));
+      await firstHiddenAttempt.started;
       visibility = "hidden";
       firstHiddenAttempt.reject(new TypeError("Failed to fetch"));
       await waiting.promise;
@@ -6805,8 +6844,7 @@ describe("request id propagation", () => {
       visibility = "visible";
       const sentRows: LogRow[] = [];
       const beforeSent = sentHeaders.length;
-      const sentAttempt = Promise.withResolvers<Response>();
-      queuedResponses.push(sentAttempt.promise);
+      const sentAttempt = holdNextFetch();
       const pendingSent = callApi<CreateApiEndpointAny>(
         signupDefinition.PATCH,
         recordingLogger(sentRows),
@@ -6817,7 +6855,7 @@ describe("request id propagation", () => {
         undefined,
         { retryPreRequestTransport: { idempotent: false } },
       );
-      await new Promise((resolve) => setTimeout(resolve, 10));
+      await sentAttempt.started;
       visibility = "hidden";
       sentAttempt.reject(new TypeError("Failed to fetch"));
       const notRetried = await pendingSent;
@@ -6838,9 +6876,9 @@ describe("request id propagation", () => {
       browserIsOnline = true;
       const offlineRows: LogRow[] = [];
       const beforeOffline = sentHeaders.length;
-      const offlineAttempt = Promise.withResolvers<Response>();
+      const offlineAttempt = holdNextFetch();
+      waitingForNetwork = Promise.withResolvers<void>();
       queuedResponses.push(
-        offlineAttempt.promise,
         Response.json({
           success: true,
           data: signupDefinition.POST.examples.responses?.default,
@@ -6856,10 +6894,10 @@ describe("request id propagation", () => {
         undefined,
         { retryPreRequestTransport: { idempotent: false } },
       );
-      await new Promise((resolve) => setTimeout(resolve, 10));
+      await offlineAttempt.started;
       browserIsOnline = false;
       offlineAttempt.reject(new TypeError("Failed to fetch"));
-      await new Promise((resolve) => setTimeout(resolve, 15));
+      await waitingForNetwork.promise;
       expect(sentHeaders.length - beforeOffline).toBe(1);
       browserIsOnline = true;
       page.dispatchEvent(new Event("online"));
@@ -7873,7 +7911,7 @@ describe("request id propagation", () => {
       siblingDropBeforeMs: number | null,
     ): Promise<{ rows: LogRow[]; sent: number }> => {
       // The unloads of earlier steps keep their timestamps: start later.
-      await new Promise((resolve) => setTimeout(resolve, 5));
+      jest.advanceTimersByTime(5);
       // A new document, so the page lifecycle listens to this step's events.
       Object.defineProperty(globalThis, "window", {
         configurable: true,
@@ -7894,21 +7932,27 @@ describe("request id propagation", () => {
       // before its retry (interruptedOnResume), like a stalled dispatch.
       pageEvents.dispatchEvent(new Event("online"));
       fetchFailures = 1;
-      const pending = callApi<CreateApiEndpointAny>(
-        creditsDefinition.GET,
-        recordingLogger(rows),
-        user,
-        "en-GLOBAL",
-        undefined,
-        undefined,
-      );
-      await new Promise((resolve) => setTimeout(resolve, 10));
-      pageEvents.dispatchEvent(
-        Object.assign(new Event("pagehide"), { persisted: false }),
-      );
-      expect((await pending).success).toBe(false);
+      const backoff = observeRetryBackoff(5_000);
+      try {
+        const pending = callApi<CreateApiEndpointAny>(
+          creditsDefinition.GET,
+          recordingLogger(rows),
+          user,
+          "en-GLOBAL",
+          undefined,
+          undefined,
+        );
+        await backoff.armed;
+        pageEvents.dispatchEvent(
+          Object.assign(new Event("pagehide"), { persisted: false }),
+        );
+        expect((await pending).success).toBe(false);
+      } finally {
+        backoff.restore();
+      }
       return { rows, sent: sentHeaders.length - before };
     };
+    jest.useFakeTimers();
     try {
       // Alone, and with the realtime socket the same navigation closed 22 ms
       // earlier (prod oJ0W725RXJW9vOIk, GE0uyTcfWZPsgp-Z).
@@ -7938,6 +7982,7 @@ describe("request id propagation", () => {
         ),
       ).toHaveLength(1);
     } finally {
+      jest.useRealTimers();
       setConcurrentDropRetryDelaysForTests();
       if (documentDescriptor) {
         Object.defineProperty(globalThis, "document", documentDescriptor);
@@ -7986,9 +8031,16 @@ describe("request id propagation", () => {
     ): Promise<LogRow[]> => {
       const pageEvents = new EventTarget();
       const documentEvents = new EventTarget();
+      const retryWaiting = Promise.withResolvers<void>();
+      let watchRetry = false;
       const doc = {
         visibilityState: "hidden",
-        addEventListener: documentEvents.addEventListener.bind(documentEvents),
+        addEventListener(type: string, listener: EventListener): void {
+          documentEvents.addEventListener(type, listener);
+          if (watchRetry && type === "visibilitychange") {
+            retryWaiting.resolve();
+          }
+        },
         removeEventListener:
           documentEvents.removeEventListener.bind(documentEvents),
       };
@@ -8019,9 +8071,10 @@ describe("request id propagation", () => {
         documentEvents.dispatchEvent(new Event("visibilitychange"));
       };
       show("visible");
+      watchRetry = true;
       const rows: LogRow[] = [];
-      const answer = Promise.withResolvers<Response>();
-      queuedResponses.push(answer.promise);
+      const answer = holdNextFetch();
+      const backoff = hideDuringRequest ? undefined : observeRetryBackoff(40);
       const pending = callApi<CreateApiEndpointAny>(
         endpoint,
         recordingLogger(rows),
@@ -8030,26 +8083,27 @@ describe("request id propagation", () => {
         requestData,
         undefined,
       );
-      await new Promise((resolve) => setTimeout(resolve, 5));
-      if (hideDuringRequest) {
-        show("hidden");
-      }
-      answer.reject(new TypeError("Load failed"));
-      await new Promise((resolve) => setTimeout(resolve, 10));
-      if (!hideDuringRequest) {
-        show("hidden");
-      }
-      await new Promise((resolve) => setTimeout(resolve, 50));
-      // Later than the lifecycle's teardown window, so only the unseen retry
-      // decides the outcome.
-      const later = spyOn(Date, "now").mockReturnValue(Date.now() + 22_000);
       try {
+        await answer.started;
+        if (hideDuringRequest) {
+          show("hidden");
+        }
+        answer.reject(new TypeError("Load failed"));
+        if (backoff) {
+          await backoff.armed;
+          show("hidden");
+          jest.advanceTimersByTime(40);
+        }
+        // A write can return its refusal without waiting for the tab to return.
+        await Promise.race([retryWaiting.promise, pending]);
+        // Later than the teardown window, so only the unseen retry decides.
+        jest.advanceTimersByTime(22_000);
         pageEvents.dispatchEvent(
           Object.assign(new Event("pagehide"), { persisted: false }),
         );
         expect((await pending).success).toBe(false);
       } finally {
-        later.mockRestore();
+        backoff?.restore();
       }
       return rows;
     };
@@ -8059,6 +8113,7 @@ describe("request id propagation", () => {
       rows.filter(
         (row) => row.message === OperationalOutcome.HTTP_READ_LEFT_UNSEEN,
       );
+    jest.useFakeTimers();
     try {
       // uaFJD3Dx_KpOGALA: hid while the backoff ran. ripN_7Xp7DuiXG9M: hid
       // while the request was in flight.
@@ -8079,6 +8134,7 @@ describe("request id propagation", () => {
       expect(leftUnseen(write)).toHaveLength(0);
       expect(transportErrors(write)).toHaveLength(1);
     } finally {
+      jest.useRealTimers();
       queuedResponses.length = 0;
       setConcurrentDropRetryDelaysForTests();
       if (documentDescriptor) {
@@ -8113,7 +8169,8 @@ describe("request id propagation", () => {
       "onLine",
     );
     const pageEvents = new EventTarget();
-    let releaseRetry: (() => void) | undefined;
+    const retryStarted = Promise.withResolvers<void>();
+    const releaseRetry = Promise.withResolvers<void>();
     let attempt = 0;
     const originalFetch = globalThis.fetch;
     globalThis.fetch = Object.assign(
@@ -8132,9 +8189,8 @@ describe("request id propagation", () => {
             headers: { "content-type": "application/json" },
           });
         }
-        await new Promise<void>((resolve) => {
-          releaseRetry = resolve;
-        });
+        retryStarted.resolve();
+        await releaseRetry.promise;
         return new Response(
           JSON.stringify({ success: true, data: { balance: 1 } }),
           {
@@ -8189,12 +8245,12 @@ describe("request id propagation", () => {
         undefined,
         undefined,
       );
-      await new Promise((resolve) => setTimeout(resolve, 10));
+      await retryStarted.promise;
       expect(attempt).toBe(2);
       pageEvents.dispatchEvent(
         Object.assign(new Event("pagehide"), { persisted: false }),
       );
-      releaseRetry?.();
+      releaseRetry.resolve();
       await pending;
       expect(
         rows.filter(

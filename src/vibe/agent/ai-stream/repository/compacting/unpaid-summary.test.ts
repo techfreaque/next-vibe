@@ -4,6 +4,8 @@
  * AI/ML API left no cost row at all.
  */
 
+import { setImmediate as nextTurn } from "node:timers/promises";
+
 import type {
   LanguageModelV4StreamPart,
   LanguageModelV4StreamResult,
@@ -176,8 +178,9 @@ function openUncensored(
               () => controller.error(init.signal?.reason),
               { once: true },
             );
-            setTimeout(onOpen, 20);
           },
+          // Pull runs after the queued SSE frames have reached the reader.
+          pull: () => nextTurn().then(onOpen),
         }),
         { headers: { "content-type": "text/event-stream" } },
       ),
@@ -225,11 +228,11 @@ function thinkingModel(stop: AbortController): MockLanguageModelV4 {
             id: "r",
             delta: "Let me read. ".repeat(50),
           });
-          setTimeout(
-            () => stop.abort(new StreamAbortError(AbortReason.USER_CANCELLED)),
-            20,
-          );
         },
+        // Keep the stream open and stop once the reader takes its queued parts.
+        pull: () => nextTurn().then(() => {
+          stop.abort(new StreamAbortError(AbortReason.USER_CANCELLED));
+        }),
       }),
     }),
   });

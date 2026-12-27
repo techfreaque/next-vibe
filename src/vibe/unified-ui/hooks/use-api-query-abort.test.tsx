@@ -1,5 +1,7 @@
 /// <reference path="./jsdom.d.ts" />
 
+import { setImmediate as nextTurn } from "node:timers/promises";
+
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import { JSDOM } from "jsdom";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
@@ -26,6 +28,7 @@ let visibility: DocumentVisibilityState = "visible";
 const originalFetch = globalThis.fetch;
 const fetchedUrls: string[] = [];
 const inFlight: Array<{ fail: () => void; aborted: () => boolean }> = [];
+const firstFetch = Promise.withResolvers<void>();
 
 beforeAll(() => {
   Object.defineProperty(dom.window.document, "visibilityState", {
@@ -71,6 +74,7 @@ beforeAll(() => {
           () => reject(new DOMException("Aborted", "AbortError")),
           { once: true },
         );
+        firstFetch.resolve();
       });
     },
     { preconnect: originalFetch.preconnect },
@@ -98,19 +102,14 @@ const logger: EndpointLogger = {
 };
 const THREAD_ID = "d0000000-0000-4000-8000-0000000000d1";
 
-async function settle(): Promise<void> {
-  for (let i = 0; i < 10; i++) {
-    await new Promise((resolve) => setTimeout(resolve, 5));
-  }
-}
-
 describe("useApiQuery read of a deleted thread", () => {
   it("is not sent again after its view unmounted and the tab returns", async () => {
     const { act } = await import("react");
     const { createRoot } = await import("react-dom/client");
-    const { QueryClientProvider } = await import("@tanstack/react-query");
+    const { defaultScheduler, notifyManager, QueryClientProvider } = await import("@tanstack/react-query");
     const { useApiQuery } = await import("./use-api-query");
     const { queryClient } = await import("./store");
+    const { setConcurrentDropRetryDelaysForTests } = await import("./call-api");
     const { default: messagesDefinition } = await import(
       "../../agent/chat/threads/[threadId]/messages/definition"
     );
@@ -128,6 +127,8 @@ describe("useApiQuery read of a deleted thread", () => {
     }
 
     const root = createRoot(dom.window.document.createElement("div"));
+    notifyManager.setScheduler(queueMicrotask);
+    setConcurrentDropRetryDelaysForTests([0, 0]);
     try {
       await act(async () => {
         root.render(
@@ -136,7 +137,7 @@ describe("useApiQuery read of a deleted thread", () => {
           </QueryClientProvider>,
         );
       });
-      await settle();
+      await firstFetch.promise;
       expect(fetchedUrls).toHaveLength(1);
       const [firstRead] = fetchedUrls;
       expect(firstRead).toContain(`/threads/${THREAD_ID}/messages`);
@@ -146,7 +147,6 @@ describe("useApiQuery read of a deleted thread", () => {
       await act(async () => {
         root.render(<QueryClientProvider client={queryClient} />);
       });
-      await settle();
 
       // The user backgrounds the tab; Android cuts the request.
       visibility = "hidden";
@@ -156,12 +156,12 @@ describe("useApiQuery read of a deleted thread", () => {
           request.fail();
         }
       }
-      await settle();
+      await nextTurn();
 
       // Back in the browser: nothing may ask for the deleted thread again.
       visibility = "visible";
       dom.window.document.dispatchEvent(new dom.window.Event("visibilitychange"));
-      await settle();
+      await nextTurn();
 
       expect(fetchedUrls).toEqual([firstRead]);
       expect(inFlight.every((request) => request.aborted())).toBe(true);
@@ -170,6 +170,8 @@ describe("useApiQuery read of a deleted thread", () => {
         root.unmount();
       });
       queryClient.clear();
+      notifyManager.setScheduler(defaultScheduler);
+      setConcurrentDropRetryDelaysForTests();
     }
   });
 });

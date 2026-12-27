@@ -40,7 +40,34 @@ async function isReachable(url: string): Promise<boolean> {
   }
 }
 
-const HEAVY_SECONDS = 2;
+async function holdPoolQueries(): Promise<{
+  query: ReturnType<typeof sql>;
+  waitForTwo: () => Promise<void>;
+  release: () => Promise<void>;
+}> {
+  const blocker = new Client({ connectionString: PG_URL });
+  await blocker.connect();
+  await blocker.query("SELECT pg_advisory_lock(pg_backend_pid())");
+  const owner = await blocker.query<{ pid: number }>("SELECT pg_backend_pid() AS pid");
+  const pid = owner.rows[0]?.pid;
+  return {
+    query: sql`SELECT pg_advisory_xact_lock_shared(${pid}::bigint)`,
+    waitForTwo: async () => {
+      // These reads cannot finish until the fixture releases the lock.
+      for (;;) {
+        const blocked = await blocker.query<{ count: number }>(
+          "SELECT count(*)::int AS count FROM pg_locks WHERE locktype = 'advisory' AND classid = 0 AND objid = pg_backend_pid()::oid AND objsubid = 1 AND NOT granted",
+        );
+        if ((blocked.rows[0]?.count ?? 0) >= 2) {
+          return;
+        }
+      }
+    },
+    release: async () => {
+      await blocker.end();
+    },
+  };
+}
 
 describe("pool lanes", () => {
   let reachable = false;
@@ -80,34 +107,34 @@ describe("pool lanes", () => {
     }
     const db = drizzle(requestPool);
     const lane = { from: requestPool, to: longPool };
+    const barrier = await holdPoolQueries();
 
     // Three heavy reads through the request-pool db (as repositories that
     // import `db` do), plus a transaction: more than either pool can hold.
     const heavy = runOnPgPoolLane(lane, () =>
       Promise.all([
-        db.execute(sql`SELECT pg_sleep(${HEAVY_SECONDS})`),
-        db.execute(sql`SELECT pg_sleep(${HEAVY_SECONDS})`),
-        db.transaction((tx) =>
-          tx.execute(sql`SELECT pg_sleep(${HEAVY_SECONDS})`),
-        ),
+        db.execute(barrier.query),
+        db.execute(barrier.query),
+        db.transaction((tx) => tx.execute(barrier.query)),
       ]),
     );
-    await new Promise<void>((resolve) => {
-      setTimeout(resolve, 200);
-    });
-    expect(longPool.totalCount).toBe(2);
-    expect(longPool.waitingCount).toBe(1);
-    expect(requestPool.totalCount).toBe(0);
+    try {
+      await barrier.waitForTwo();
+      expect(longPool.totalCount).toBe(2);
+      expect(longPool.waitingCount).toBe(1);
+      expect(requestPool.totalCount).toBe(0);
 
-    // User requests outside the lane answer at once, both slots free.
-    const started = performance.now();
-    const answers = await Promise.all([
-      db.execute(sql`SELECT 1 AS ok`),
-      db.execute(sql`SELECT 1 AS ok`),
-    ]);
-    const elapsedMs = performance.now() - started;
-    expect(answers.map((answer) => answer.rows[0]?.["ok"])).toEqual([1, 1]);
-    expect(elapsedMs).toBeLessThan(1_000);
+      // User requests answer while the heavy reads are still blocked.
+      const answers = await Promise.all([
+        db.execute(sql`SELECT 1 AS ok`),
+        db.execute(sql`SELECT 1 AS ok`),
+      ]);
+      expect(answers.map((answer) => answer.rows[0]?.["ok"])).toEqual([1, 1]);
+      expect(longPool.waitingCount).toBe(1);
+    } finally {
+      await barrier.release();
+      await heavy;
+    }
 
     // The queued heavy read waited on its own pool and still completed.
     const results = await heavy;
@@ -120,39 +147,39 @@ describe("pool lanes", () => {
       return;
     }
     const db = drizzle(requestPool);
+    const first = await holdPoolQueries();
     // Drizzle queries are lazy thenables: await them inside the context.
     const slow = runWithPgCaller(
       "vibe/agent/media-studio/history/GET",
-      async () => await db.execute(sql`SELECT pg_sleep(1)`),
+      async () => await db.execute(first.query),
     );
-    const anonymous = (async (): Promise<unknown> =>
-      await db.execute(sql`SELECT pg_sleep(1)`))();
-    await new Promise<void>((resolve) => {
-      setTimeout(resolve, 200);
-    });
-    const checkouts = describePgPoolCheckouts(requestPool) ?? [];
-    expect(checkouts).toHaveLength(2);
-    expect(checkouts.map((checkout) => checkout.caller ?? null)).toContain(
-      "vibe/agent/media-studio/history/GET",
-    );
-    expect(checkouts.map((checkout) => checkout.caller ?? null)).toContain(
-      null,
-    );
-    await Promise.all([slow, anonymous]);
+    const concurrent = Promise.all([slow, db.execute(first.query)]);
+    try {
+      await first.waitForTwo();
+      const checkouts = describePgPoolCheckouts(requestPool) ?? [];
+      expect(checkouts).toHaveLength(2);
+      expect(checkouts.map((checkout) => checkout.caller ?? null)).toContain(
+        "vibe/agent/media-studio/history/GET",
+      );
+      expect(checkouts.map((checkout) => checkout.caller ?? null)).toContain(
+        null,
+      );
+    } finally {
+      await first.release();
+      await concurrent;
+    }
 
     // A reused client forgets the previous holder.
-    const reused = Promise.all([
-      db.execute(sql`SELECT pg_sleep(0.5)`),
-      db.execute(sql`SELECT pg_sleep(0.5)`),
-    ]);
-    await new Promise<void>((resolve) => {
-      setTimeout(resolve, 100);
-    });
-    expect(
-      (describePgPoolCheckouts(requestPool) ?? []).every(
-        (checkout) => checkout.caller === undefined,
-      ),
-    ).toBe(true);
-    await reused;
+    const second = await holdPoolQueries();
+    const reused = Promise.all([db.execute(second.query), db.execute(second.query)]);
+    try {
+      await second.waitForTwo();
+      const checkouts = describePgPoolCheckouts(requestPool) ?? [];
+      expect(checkouts).toHaveLength(2);
+      expect(checkouts.every((checkout) => checkout.caller === undefined)).toBe(true);
+    } finally {
+      await second.release();
+      await reused;
+    }
   }, 20_000);
 });

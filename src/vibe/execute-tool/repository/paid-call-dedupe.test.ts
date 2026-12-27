@@ -9,7 +9,9 @@
 
 import "server-only";
 
-import { describe, expect, it } from "bun:test";
+import { setImmediate as nextTurn } from "node:timers/promises";
+
+import { describe, expect, it, spyOn } from "bun:test";
 import {
   makeHeadlessContext,
   type ToolExecutionContext,
@@ -25,6 +27,7 @@ import { UserPermissionRole } from "../../identity/roles/enum";
 import { createEndpointLogger } from "../../logger/server";
 import { Platform } from "../../platforms/platforms";
 import { RouteExecutionExecutor } from "./core";
+import * as dedupeModule from "./paid-call-dedupe";
 import {
   createPaidCallDedupe,
   normalizeToolArgs,
@@ -48,18 +51,14 @@ function streamContext(threadId: string, runId: string): ToolExecutionContext {
   };
 }
 
-const sleep = (ms: number): Promise<void> =>
-  new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
-
 describe("createPaidCallDedupe", () => {
   it("PCD-1: joins a parallel identical call: one run", async () => {
     const dedupe = createPaidCallDedupe<{ n: number }>();
     let runs = 0;
+    const finish = Promise.withResolvers<void>();
     const execute = async (): Promise<{ n: number }> => {
       runs += 1;
-      await sleep(20);
+      await finish.promise;
       return { n: runs };
     };
     const call = (): ReturnType<typeof dedupe.run> =>
@@ -71,7 +70,9 @@ describe("createPaidCallDedupe", () => {
         logger,
         toolName: "web-search",
       });
-    const [a, b] = await Promise.all([call(), call()]);
+    const pending = Promise.all([call(), call()]);
+    finish.resolve();
+    const [a, b] = await pending;
     expect(runs).toBe(1);
     expect(a).toEqual({ result: { n: 1 }, duplicate: false });
     expect(b).toEqual({ result: { n: 1 }, duplicate: true });
@@ -253,9 +254,12 @@ describe("paidCallKey", () => {
 describe("executeGenericHandler", () => {
   it("PCD-8: identical parallel paid calls run the handler once", async () => {
     let runs = 0;
+    const entered = Promise.withResolvers<void>();
+    const finish = Promise.withResolvers<void>();
     const handler: GenericHandlerBase = async () => {
       runs += 1;
-      await sleep(20);
+      entered.resolve();
+      await finish.promise;
       return success({ imageUrl: "/f.png", creditCost: 2.6 });
     };
     const ctx = streamContext("thread-pcd-8", "run-pcd-8");
@@ -273,7 +277,25 @@ describe("executeGenericHandler", () => {
         toolExecutionContext: ctx,
         preloadedHandler: handler,
       });
-    const [first, second] = await Promise.all([call(), call()]);
+    const firstCall = call();
+    await entered.promise;
+    const keyReady = Promise.withResolvers<void>();
+    const deriveKey = dedupeModule.paidCallKey;
+    const key = spyOn(dedupeModule, "paidCallKey").mockImplementation(async (args) => {
+      const derived = await deriveKey(args);
+      keyReady.resolve();
+      return derived;
+    });
+    const secondCall = call();
+    try {
+      await keyReady.promise;
+      // Let the repeat enter the dedupe after its key is ready.
+      await nextTurn();
+    } finally {
+      finish.resolve();
+      key.mockRestore();
+    }
+    const [first, second] = await Promise.all([firstCall, secondCall]);
     expect(runs).toBe(1);
     expect(first.success && first.data).toEqual({
       imageUrl: "/f.png",

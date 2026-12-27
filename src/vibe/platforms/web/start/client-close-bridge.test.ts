@@ -21,17 +21,21 @@ interface Renderer {
   server: Server;
   port: number;
   received: Promise<AbortSignal>;
+  disconnected: Promise<void>;
 }
 
 /** A renderer stand-in: answers `/fast` at once, holds everything else open. */
 async function startRenderer(): Promise<Renderer> {
   const received = Promise.withResolvers<AbortSignal>();
+  const disconnected = Promise.withResolvers<void>();
   const server = createServer();
   server.prependListener("request", bridgeClientClose);
   server.on("request", (request: IncomingMessage, response: ServerResponse) => {
     const signal = signalFromNodeResponse(response);
     received.resolve(signal);
+    request.socket.once("close", () => disconnected.resolve());
     if (request.url === "/fast") {
+      response.setHeader("connection", "close");
       response.end("done");
     }
   });
@@ -41,7 +45,7 @@ async function startRenderer(): Promise<Renderer> {
       resolve(typeof address === "object" && address !== null ? address.port : 0);
     });
   });
-  return { server, port, received: received.promise };
+  return { server, port, received: received.promise, disconnected: disconnected.promise };
 }
 
 function aborted(signal: AbortSignal): Promise<void> {
@@ -91,7 +95,7 @@ describe("client close reaches the route handler", () => {
       });
       expect(await response.text()).toBe("done");
       const handlerSignal = await renderer.received;
-      await new Promise((resolve) => setTimeout(resolve, 100));
+      await renderer.disconnected;
       expect(handlerSignal.aborted).toBe(false);
     } finally {
       renderer.server.close();
