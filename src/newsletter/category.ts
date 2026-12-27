@@ -410,7 +410,11 @@ export const category: CategoryDefinition = {
         pt: "Newsletter",
         id: "Buletin",
       }),
-      items: ["newsletter-status", "newsletter-credit-bonus"],
+      items: [
+        "newsletter-status",
+        "newsletter-credit-bonus",
+        "newsletter-admin-remove",
+      ],
     },
     emailCampaignsStats: {
       icon: "bar-chart-2",
