@@ -12,7 +12,7 @@ import {
   recordSendAnswer,
 } from "next-vibe/realtime/server/request-receipts";
 
-import { storesUserMessage } from "./constants";
+import { hasAnswerAsAiSendKey, storesUserMessage } from "./constants";
 
 /**
  * A chat send refused with a 4xx (out of credits, consent, validation) whose
@@ -30,13 +30,13 @@ function ownerKey(user: JwtPayloadType): string {
 
 export async function rememberSendRefusal<T>(
   user: JwtPayloadType,
-  data: { operation: string; userMessageId?: string | null },
+  data: { operation: string; threadId?: string | null; userMessageId?: string | null },
   result: ResponseType<T>,
   store?: RequestReceiptStore,
 ): Promise<void> {
   if (
     result.success ||
-    !storesUserMessage(data.operation) ||
+    !(storesUserMessage(data.operation) || hasAnswerAsAiSendKey(data)) ||
     !data.userMessageId ||
     result.errorType.errorCode < 400 ||
     result.errorType.errorCode >= 500

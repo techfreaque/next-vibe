@@ -170,10 +170,14 @@ describe("sendWithOneResend", () => {
     },
   );
 
-  it("never sends an AI answer again: the server cannot recognise its copy", async () => {
-    const { calls } = await run({ ...send, operation: "answer-as-ai" }, false);
-    expect(calls).toBe(1);
-  });
+  it.each([DefaultFolderId.PRIVATE, DefaultFolderId.INCOGNITO])(
+    "resends a lost Answer as AI action through the same path in %s",
+    async (rootFolderId) => {
+      const action = { ...send, rootFolderId, operation: "answer-as-ai" as const };
+      expect(await run(action, false)).toEqual({ calls: 2, result: ok });
+      expect((await run({ ...action, userMessageId: null }, false)).calls).toBe(1);
+    },
+  );
 
   it("never sends a third time", async () => {
     const { calls } = await run(send, false, lost);

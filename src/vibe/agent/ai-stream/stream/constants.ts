@@ -22,3 +22,15 @@ export function storesUserMessage(
     ? USER_MESSAGE_OPERATIONS.has(operation)
     : false;
 }
+
+
+/** Answer as AI has a client action ID, but creates no user message. */
+export function hasAnswerAsAiSendKey(data: {
+  operation: string;
+  threadId?: string | null;
+  userMessageId?: string | null;
+}): data is typeof data & { threadId: string; userMessageId: string } {
+  return (
+    data.operation === "answer-as-ai" && !!data.threadId && !!data.userMessageId
+  );
+}

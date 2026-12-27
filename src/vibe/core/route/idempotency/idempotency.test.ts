@@ -10,14 +10,17 @@
 
 import "server-only";
 
-import { afterAll, beforeAll, describe, expect, it } from "bun:test";
+import { afterAll, beforeAll, describe, expect, it, spyOn } from "bun:test";
 import { and, eq, lt, or } from "drizzle-orm";
 import {
   createE2ECreditUser,
   type E2ECreditUser,
 } from "next-vibe/agent/ai-stream/testing/e2e-credit-user";
 import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
-import { makeHeadlessContext } from "next-vibe/core/execution-context";
+import {
+  DefaultFolderId,
+  makeHeadlessContext,
+} from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createGenericHandler } from "next-vibe/core/route/handler";
 import { success } from "next-vibe/core/route/response.schema";
@@ -31,6 +34,10 @@ import { getFreeTierCreditRatio } from "next-vibe/agent/models/models";
 import { creditTransactions, creditWallets } from "@/credits/db";
 import { FEATURE_COSTS } from "@/products/repository-client";
 
+import { AiStreamRepository } from "../../../agent/ai-stream/repository";
+import streamDefinitions from "../../../agent/ai-stream/stream/definition";
+import { scopedTranslation as streamTranslation } from "../../../agent/ai-stream/stream/i18n";
+import { ChatStreamRepository } from "../../../agent/ai-stream/stream/repository";
 import runCodeDefinitions from "../../../agent/run-code/definition";
 import { IdempotencyCleanupRepository } from "./cleanup/repository";
 import {
@@ -41,6 +48,7 @@ import {
 } from "./constants";
 import { idempotentRequests } from "./db";
 import { scopedTranslation } from "./i18n";
+import { IdempotentRequestRepository } from "./repository";
 
 // A priced POST, keyed like the media endpoints (the handler is a stub, so
 // no sandbox runs).
@@ -422,6 +430,59 @@ describe("idempotency key by default on every keyed write", () => {
     expect(runs).toBe(0);
     expect(result).toMatchObject({ success: false, idempotentRetry: true });
   });
+});
+
+it("acknowledges concurrent Answer as AI copies with only one stream dispatch", async () => {
+  const threadId = crypto.randomUUID();
+  const replyId = crypto.randomUUID();
+  const dispatch = spyOn(AiStreamRepository, "createAiStream").mockResolvedValue(
+    success({ success: true, messageId: replyId, responseThreadId: threadId }),
+  );
+  try {
+    const data = streamDefinitions.POST.requestSchema.parse({
+      ...streamDefinitions.POST.examples.requests?.default,
+      operation: "answer-as-ai",
+      rootFolderId: DefaultFolderId.PRIVATE,
+      threadId,
+      userMessageId: crypto.randomUUID(),
+    });
+    const run = () =>
+      ChatStreamRepository.start({
+        data,
+        t: streamTranslation.scopedT(defaultLocale).t,
+        locale: defaultLocale,
+        logger,
+        user: buyer.user,
+        toolExecutionContext: makeHeadlessContext(undefined, undefined, "UTC"),
+      });
+
+    const [first, repeat] = await Promise.all([run(), run()]);
+    expect(first).toMatchObject({ success: true, data: { messageId: replyId } });
+    expect(repeat).toEqual(first);
+    expect(dispatch).toHaveBeenCalledTimes(1);
+  } finally {
+    dispatch.mockRestore();
+  }
+});
+
+it("keeps an ambiguous Answer as AI claim instead of dispatching a repeat", async () => {
+  const key = crypto.randomUUID();
+  await db.insert(idempotentRequests).values({
+    userId: buyer.user.id,
+    endpoint: "answer-as-ai-fixture",
+    idempotencyKey: key,
+    status: "running",
+    createdAt: new Date(Date.now() - IDEMPOTENT_ABANDONED_MS - 60_000),
+  });
+  const result = await IdempotentRequestRepository.claim({
+    user: buyer.user,
+    endpoint: "answer-as-ai-fixture",
+    key,
+    logger,
+    takeover: false,
+    runBoundMs: null,
+  });
+  expect(result).toEqual({ kind: "already-ran" });
 });
 
 describe("idempotency claim cleanup", () => {

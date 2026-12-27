@@ -141,6 +141,8 @@ export class IdempotentRequestRepository {
     runBoundMs: number | null;
     signal?: AbortSignal;
     pollMs?: number;
+    /** Keep an ambiguous claim when the action may already have started. */
+    takeover?: false;
   }): Promise<IdempotentClaim> {
     const { user, endpoint, key, logger, signal } = params;
     const pollMs = params.pollMs ?? IDEMPOTENT_POLL_MS;
@@ -186,6 +188,9 @@ export class IdempotentRequestRepository {
           return { kind: "caller-left", waitedMs: Date.now() - waitStartedAt };
         }
         if (Date.now() - existing.createdAt.getTime() >= deadAfterMs) {
+          if (params.takeover === false) {
+            return { kind: "already-ran" };
+          }
           // The first attempt outlived its own bound without an answer: it
           // died. Free its claim (only if it is still that dead claim) and
           // run this attempt in its place.
