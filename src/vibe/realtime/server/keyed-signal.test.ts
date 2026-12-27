@@ -151,6 +151,16 @@ describe("KeyedRemoteSignal cross-process ready/lost", () => {
     }
   });
 
+  it("takes the bare id of an older build on this host until bare ids end", async () => {
+    // A replaced server or a CLI of another version shares the loopback hub.
+    const upgrade = new Request(
+      `http://127.0.0.1/ws?leadId=${publicUser.leadId}`,
+    );
+    expect(
+      await authenticateWsRequest(upgrade, logger, { selfHub: true }),
+    ).toEqual({ user: publicUser, source: "guest" });
+  });
+
   it("never reports lost after cancel", async () => {
     coreClientEnv.NEXT_PUBLIC_APP_URL = `http://127.0.0.1:${String(appPortFor(freePort()))}`;
     const sub = KeyedRemoteSignal.subscribe({
