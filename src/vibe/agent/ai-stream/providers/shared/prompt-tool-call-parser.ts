@@ -268,6 +268,9 @@ function normalizeEntry(
   return [result];
 }
 
+export const NAMELESS_CALL_DROPPED =
+  "Prompt tool call without a tool name dropped";
+
 /**
  * Normalize a parsed tool-call JSON value (array, one call object, or a
  * wrapper). An entry without a tool name is dropped and logged: forwarding it
@@ -287,7 +290,7 @@ export function normalizePromptToolCalls(
   const calls = entries.filter((entry) => "name" in entry);
   const dropped = entries.filter((entry) => "shape" in entry);
   if (dropped.length > 0) {
-    logger?.warn("Prompt tool call without a tool name dropped", {
+    logger?.warn(NAMELESS_CALL_DROPPED, {
       droppedCount: dropped.length,
       entryCount: entries.length,
       entryKeys: Object.keys(asRecord(parsed) ?? {}).slice(0, 10),

@@ -1086,7 +1086,10 @@ describe("processStreamingResponseWithToolCalls", () => {
       true,
       { ...logger, error },
     );
-    expect(result.toolCalls).toEqual(["lookup"]);
+    expect(result.toolCalls).toEqual([
+      "lookup",
+      providerToolErrorName.malformedMarkup,
+    ]);
     expect(error).toHaveBeenCalledTimes(1);
     expect(error).toHaveBeenCalledWith(
       "Failed to parse tool calls JSON",
@@ -1097,6 +1100,21 @@ describe("processStreamingResponseWithToolCalls", () => {
         parsedToolCalls: 1,
       }),
     );
+  });
+
+  it("tells the model about a nameless call beside a valid one", async () => {
+    const result = await run(
+      upstream(
+        [
+          '<tool_calls>[{"name":"lookup","arguments":{"q":"valid"}},{"path":"/a.md","content":"x"}]</tool_calls>',
+        ],
+        "stop",
+      ),
+    );
+    expect(result.toolCalls).toEqual([
+      "lookup",
+      providerToolErrorName.missingName,
+    ]);
   });
 
   it("joins adjacent tool-call arrays in the same block", async () => {

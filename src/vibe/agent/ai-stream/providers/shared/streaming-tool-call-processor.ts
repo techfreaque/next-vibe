@@ -25,6 +25,7 @@ import {
   indexPromptTools,
   maskedMarkupShape,
   maskedMarkupTailShape,
+  NAMELESS_CALL_DROPPED,
   normalizePromptToolCalls,
   type ParsedToolCall,
   parseToolCalls,
@@ -1068,15 +1069,18 @@ export async function processStreamingResponseWithToolCalls(
         message: string;
         evidence: LoggerMetadata | undefined;
       } | null;
-    } = { parseFailure: null };
+      namelessCalls: boolean;
+    } = { parseFailure: null, namelessCalls: false };
     const scanLogger: EndpointLogger = {
       info: (message, ...metadata) => logger.info(message, ...metadata),
-      warn: (message, ...metadata) =>
+      warn: (message, ...metadata) => {
+        held.namelessCalls ||= message === NAMELESS_CALL_DROPPED;
         logger.warn(message, ...metadata, {
           provider: providerName,
           model,
           ...activeResponseReceipt(),
-        }),
+        });
+      },
       vibe: (message, ...metadata) => logger.vibe(message, ...metadata),
       debug: (message, ...metadata) => logger.debug(message, ...metadata),
       error: (message, evidence) => {
@@ -1102,7 +1106,18 @@ export async function processStreamingResponseWithToolCalls(
     const parsedToolCalls = finalScan.blocks.flatMap((block) => block.calls);
     let toolCalls =
       allowToolCalls && parsedToolCalls.length > 0
-        ? parsedToolCalls
+        ? [
+            ...parsedToolCalls,
+            // A call lost next to one that parsed goes back as a tool error
+            // too: the turn ran half of what the model asked for and never
+            // told it (prod 2026-12-25 Tb6wjlQH, 2026-12-26 lWwFcJP1).
+            ...(held.namelessCalls
+              ? [{ name: providerToolErrorName.missingName, arguments: {} }]
+              : []),
+            ...(held.parseFailure
+              ? [{ name: providerToolErrorName.malformedMarkup, arguments: {} }]
+              : []),
+          ]
         : undefined;
 
     // Release visible text not streamed yet: a held-back partial tag that
