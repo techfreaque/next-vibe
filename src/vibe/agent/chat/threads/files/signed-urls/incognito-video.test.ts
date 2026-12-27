@@ -4,6 +4,7 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { attachmentTargetTag } from "next-vibe/logger/attachment-target";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { NextRequest } from "next-vibe/ui/lib/request";
 
 import { type FileMetadata, getStorageAdapter } from "../../../storage";
 import { buildStorageFilePath } from "../../../storage/storage-url";
@@ -86,7 +87,7 @@ test("recovery verifies the exact settled video and its browser owner without op
   }
 });
 
-test("non-UUID threadId paths are rejected before storage lookup or error logging", async () => {
+test("non-UUID threadId paths are refused before storage lookup", async () => {
   const lookup = spyOn(ChatFileRepository, "getFileSourceWithReason");
   const baseLogger = createEndpointLogger(false, defaultLocale);
   const error = mock<EndpointLogger["error"]>();
@@ -106,7 +107,7 @@ test("non-UUID threadId paths are rejected before storage lookup or error loggin
       },
       logger,
       defaultLocale,
-      new Request(
+      new NextRequest(
         "https://unbottled.ai/api/en-GLOBAL/vibe/agent/chat/threads/files/signed-urls",
         { method: "POST" },
       ),
@@ -135,7 +136,7 @@ test("missing UUID file via signed-urls still records attachmentTargetTag and re
   const error = mock<EndpointLogger["error"]>();
   const logger: EndpointLogger = { ...baseLogger, error };
   try {
-    const request = new Request(
+    const request = new NextRequest(
       "https://unbottled.ai/api/en-GLOBAL/vibe/agent/chat/threads/files/signed-urls",
       {
         method: "POST",
@@ -172,5 +173,43 @@ test("missing UUID file via signed-urls still records attachmentTargetTag and re
   } finally {
     getMeta.mockRestore();
     listFiles.mockRestore();
+  }
+});
+
+test("an unsigned result records the internal denial without including storage paths", async () => {
+  const path = buildStorageFilePath(crypto.randomUUID(), "fixture.mp3");
+  const lookup = spyOn(ChatFileRepository, "getFileSourceWithReason").mockResolvedValue({
+    source: null,
+    denialCode: "attachment-thread-has-no-matching-file",
+  });
+  const warn = mock<EndpointLogger["warn"]>();
+  const logger = { ...createEndpointLogger(false, defaultLocale), warn };
+  try {
+    const result = await SignedChatFileUrlsRepository.sign(
+      { paths: [path, path] },
+      { isPublic: true, leadId: crypto.randomUUID(), roles: [UserPermissionRole.PUBLIC] },
+      logger,
+      defaultLocale,
+      undefined,
+    );
+    expect(result).toMatchObject({
+      success: true,
+      data: { urls: [], missingReasons: { "missing-in-thread": 1 } },
+    });
+    expect(warn.mock.calls).toEqual([
+      [
+        "Chat file signing returned unsigned paths",
+        {
+          refusalDetail: {
+            requested: 1,
+            missing: 1,
+            missingReasons: { "missing-in-thread": 1 },
+            denialCodes: { "attachment-thread-has-no-matching-file": 1 },
+          },
+        },
+      ],
+    ]);
+  } finally {
+    lookup.mockRestore();
   }
 });

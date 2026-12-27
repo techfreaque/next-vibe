@@ -37,27 +37,20 @@ import type {
 } from "./definition";
 import { scopedTranslation } from "./i18n";
 
-function classifyUnsignedReason(denialCode: string): string {
-  switch (denialCode) {
-    case "attachment-thread-has-no-matching-file":
-      return "missing-in-thread";
-    case "attachment-thread-deleted":
-      return "thread-deleted";
-    case "attachment-public-consent":
-      return "public-consent-required";
-    default:
-      return "not-available";
-  }
-}
-
-function recordMissingReason(
-  reasons: Record<string, number>,
-  reason: string,
-): void {
-  reasons[reason] = (reasons[reason] ?? 0) + 1;
-}
-
 export class SignedChatFileUrlsRepository {
+  private static classifyUnsignedReason(denialCode: string): string {
+    switch (denialCode) {
+      case "attachment-thread-has-no-matching-file":
+        return "missing-in-thread";
+      case "attachment-thread-deleted":
+        return "thread-deleted";
+      case "attachment-public-consent":
+        return "public-consent-required";
+      default:
+        return "not-available";
+    }
+  }
+
   static async sign(
     data: SignedChatFileUrlsRequestOutput,
     user: JwtPayloadType,
@@ -67,6 +60,11 @@ export class SignedChatFileUrlsRepository {
   ): Promise<ResponseType<SignedChatFileUrlsResponseOutput>> {
     const urls: SignedChatFileUrlsResponseOutput["urls"] = [];
     const missingReasons: Record<string, number> = {};
+    const denialCodes: Record<string, number> = {};
+    const recordMissing = (reason: string, denialCode: string): void => {
+      missingReasons[reason] = (missingReasons[reason] ?? 0) + 1;
+      denialCodes[denialCode] = (denialCodes[denialCode] ?? 0) + 1;
+    };
     const { openIncognitoChat: opening, openIncognitoChats: collecting } = data;
     let opened: Awaited<ReturnType<typeof openIncognitoChats>> = [];
     // Opens the chats first, so every file check in and after this request
@@ -101,10 +99,11 @@ export class SignedChatFileUrlsRepository {
         : {}),
       ...(collecting ? { openedIncognitoChats: opened } : {}),
     };
-    for (const path of new Set(data.paths)) {
+    const uniquePaths = new Set(data.paths);
+    for (const path of uniquePaths) {
       const ref = parseStorageFileRef(path);
       if (!ref || !isStorageThreadUuid(ref.threadId)) {
-        recordMissingReason(missingReasons, "not-available");
+        recordMissing("not-available", "invalid-storage-reference");
         continue;
       }
       const lookup = await ChatFileRepository.getFileSourceWithReason(
@@ -115,9 +114,11 @@ export class SignedChatFileUrlsRepository {
         request,
       );
       if (!lookup.source) {
-        recordMissingReason(
-          missingReasons,
-          classifyUnsignedReason(lookup.denialCode),
+        recordMissing(
+          SignedChatFileUrlsRepository.classifyUnsignedReason(
+            lookup.denialCode,
+          ),
+          lookup.denialCode,
         );
         continue;
       }
@@ -125,10 +126,20 @@ export class SignedChatFileUrlsRepository {
       if (signed) {
         urls.push({ path, url: signed.url, expiresAt: signed.expiresAt });
       } else {
-        recordMissingReason(missingReasons, "signing-unavailable");
+        recordMissing("signing-unavailable", "signing-unavailable");
       }
     }
     const hasMissingReasons = Object.keys(missingReasons).length > 0;
+    if (hasMissingReasons) {
+      logger.warn("Chat file signing returned unsigned paths", {
+        refusalDetail: {
+          requested: uniquePaths.size,
+          missing: uniquePaths.size - urls.length,
+          missingReasons,
+          denialCodes,
+        },
+      });
+    }
     const recovery = data.incognitoVideoResults;
     if (!recovery) {
       return success({
