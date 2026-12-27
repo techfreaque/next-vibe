@@ -291,6 +291,15 @@ const HUB_PING_INTERVAL_MS = 20_000;
 const EARLY_QUESTION_SILENCE_MS = 10_000;
 /** A live socket answers a resubscribe within a few of its own ack round trips. */
 const RESUME_PROBE_ACK_FACTOR = 4;
+/**
+ * Least time a woken page gives its open socket to answer the resubscribe
+ * before the hub is asked over HTTP and a silent socket is replaced. It used
+ * to be a whole liveness tick (5 s): a tab woken from a freeze or a network
+ * change with a socket that died silently showed stale text for 5.4 to 6.5 s
+ * (slow-line.e2e measurements 2026-12-27). The deadline still grows with the
+ * slowest ack this page saw, so a slow line keeps its patience.
+ */
+const RESUME_PROBE_FLOOR_MS = 2_000;
 const RESUME_PROBE_STALE_REASON = "resume-probe-silent";
 const BACKGROUND_PARK_CLOSE_CODE = 1000;
 const BACKGROUND_PARK_CLOSE_REASON = "background-park";
@@ -4204,7 +4213,7 @@ export function resumeProbeDeadlineMs(
   const ackBound =
     slowestAckMs === null
       ? heartbeatBound
-      : Math.max(LIVENESS_TICK_MS, slowestAckMs * RESUME_PROBE_ACK_FACTOR);
+      : Math.max(RESUME_PROBE_FLOOR_MS, slowestAckMs * RESUME_PROBE_ACK_FACTOR);
   return Math.min(ackBound, heartbeatBound);
 }
 

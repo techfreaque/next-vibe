@@ -7,6 +7,7 @@
  * throttled, stalled and cut. No dev server and no model call.
  */
 
+import { appendFileSync } from "node:fs";
 import { connect, createServer, type Socket } from "node:net";
 
 import { eq } from "drizzle-orm";
@@ -53,6 +54,8 @@ interface Line {
   stall: (ms: number) => void;
   /** Open connections carry nothing any more and nobody is told; new ones work. */
   freeze: () => void;
+  /** WebSocket upgrades are swallowed and never answered; plain HTTP works. */
+  hangUpgrades: (on: boolean) => void;
   /** Every connection ends and new ones are refused, until restored. */
   cut: () => void;
   restore: () => void;
@@ -64,6 +67,7 @@ async function openLine(hubPort: number): Promise<Line> {
   let rate: number | null = null;
   let stalledUntil = 0;
   let down = false;
+  let hangingUpgrades = false;
   let era = 0;
   const ends = new Set<Socket>();
   const relay = createServer((visitor) => {
@@ -80,7 +84,21 @@ async function openLine(hubPort: number): Promise<Line> {
       let queue: Buffer[] = [];
       const openedIn = era;
       let ended = false;
-      from.on("data", (chunk) => queue.push(Buffer.from(chunk)));
+      let swallowed = false;
+      from.on("data", (chunk) => {
+        const bytes = Buffer.from(chunk);
+        if (
+          !slow &&
+          hangingUpgrades &&
+          !swallowed &&
+          bytes.toString("latin1").toLowerCase().includes("upgrade: websocket")
+        ) {
+          swallowed = true;
+        }
+        if (!swallowed) {
+          queue.push(bytes);
+        }
+      });
       const pump = setInterval(() => {
         if (Date.now() < stalledUntil || openedIn !== era) {
           return;
@@ -120,6 +138,9 @@ async function openLine(hubPort: number): Promise<Line> {
     },
     freeze: (): void => {
       era++;
+    },
+    hangUpgrades: (on): void => {
+      hangingUpgrades = on;
     },
     cut: (): void => {
       down = true;
@@ -514,4 +535,157 @@ describe("E2E: slow, stalling and lost lines", () => {
     expect(Math.max(...backAfter) - Math.min(...backAfter), times).toBeGreaterThan(1_000);
     await Promise.all(pages.map(({ page }) => page.context().close()));
   }, 200_000);
+
+  /**
+   * Time table of the realistic wake / network cases (2026-12-27). Each case
+   * runs a streaming answer (a token every 300 ms from the hub), breaks the
+   * way the device would, and measures: time until text shows again, and until
+   * the text is complete and gap-free without a reload.
+   */
+  async function scenario(
+    name: string,
+    outage: (page: Page, job: Job) => Promise<void>,
+    wake: (page: Page, job: Job) => Promise<void>,
+    options: { readOnly?: boolean; hubLosesHistory?: boolean } = {},
+  ): Promise<void> {
+    const { page, job } = await openLivePage();
+    if (options.readOnly === true) {
+      await page.keyboard.press("a");
+    }
+    let next = 0;
+    const ticker = setInterval(() => send(job, next++), 300);
+    await receives(page, 1, 10_000);
+    await outage(page, job);
+    const wokeAt = Date.now();
+    const sentBefore = next;
+    await wake(page, job);
+    const samples: string[] = [];
+    const sampler = setInterval(() => {
+      void page
+        .getAttribute("body", "data-tokens")
+        .then((value) => {
+          const list = (value ?? "").split(",");
+          samples.push(`${String(Date.now() - wokeAt)}ms:${list[list.length - 1] ?? ""}`);
+        })
+        .catch(() => undefined);
+    }, 5_000);
+    await page.waitForFunction(
+      (from) => (document.body.dataset["tokens"] ?? "").split(",").some((value) => value !== "" && Number(value) >= from),
+      sentBefore,
+      { timeout: 120_000, polling: 50 },
+    ).then(() => undefined).finally(() => clearInterval(sampler)).catch(async (error) => {
+      const state = await page.evaluate(() => ({ ...document.body.dataset }));
+      appendFileSync(
+        `${import.meta.dir}/../../../../.tmp/zero-client-1227t/times.tsv`,
+        `${name}\tNEVER resumed in 120 s; sentBefore ${String(sentBefore)} sent ${String(next)} samples ${samples.join(' ')} live=${String(getLocalBroadcast()?.isChannelLive(job.channel))} page=${JSON.stringify({ ...state, tokens: (state["tokens"] ?? "").slice(-40) })}\n`,
+      );
+      throw error;
+    });
+    const resumedMs = Date.now() - wokeAt;
+    clearInterval(ticker);
+    const last = next - 1;
+    const want = Array.from({ length: last + 1 }, (_, index) => index).join(",");
+    const end = Date.now() + 60_000;
+    while ((await page.getAttribute("body", "data-tokens")) !== want && Date.now() < end) {
+      await page.waitForTimeout(100);
+    }
+    const completeMs = Date.now() - wokeAt;
+    const got = (await page.getAttribute("body", "data-tokens")) ?? "";
+    // After an incomplete replay the page re-reads its data (resynced): text
+    // is then complete from the re-read, not token by token.
+    const resynced = (await page.getAttribute("body", "data-resynced")) === "true";
+    const tail = got.split(",").map(Number);
+    // A restarted hub has no history: the page shows live text again and the
+    // text before it comes from its own re-read of the data (not token by token).
+    const ok =
+      got === want ||
+      ((resynced || options.hubLosesHistory === true) && tail[tail.length - 1] === last);
+    const row = `${name}\tresumed ${String(resumedMs)} ms\tcomplete ${ok ? String(completeMs) + (got === want ? " ms" : " ms (gap, page re-read its data)") : "NO: got " + String(got.split(",").length) + " of " + String(last + 1)}\ttransport ${(await page.getAttribute("body", "data-transport")) ?? ""}\n`;
+    appendFileSync(`${import.meta.dir}/../../../../.tmp/zero-client-1227t/times.tsv`, row);
+    expect(ok, row).toBe(true);
+    expect(resumedMs, row).toBeLessThan(30_000);
+    await page.context().close();
+  }
+
+  const chromeFreeze = async (page: Page, frozen: boolean): Promise<void> => {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Page.enable");
+    await cdp.send("Page.setWebLifecycleState", { state: frozen ? "frozen" : "active" });
+  };
+
+  it("(a) frozen tab, socket dropped meanwhile, then woken", () =>
+    scenario(
+      "frozen-10min",
+      async (page) => {
+        await chromeFreeze(page, true);
+        line?.cut();
+        await new Promise((resolve) => setTimeout(resolve, Number(process.env["WAKE_FREEZE_MS"] ?? 600_000)));
+        line?.restore();
+      },
+      (page) => chromeFreeze(page, false),
+    ), 760_000);
+
+  it("(b) network off 2 minutes, then on", () =>
+    scenario(
+      "offline-2min",
+      async (page) => {
+        await page.context().setOffline(true);
+        await page.waitForTimeout(120_000);
+      },
+      (page) => page.context().setOffline(false),
+    ), 200_000);
+
+  it("(c) network change, old sockets hang silently", () =>
+    scenario(
+      "network-change-silent",
+      async () => {
+        line?.freeze();
+      },
+      async (page) => {
+        await page.evaluate(() => window.dispatchEvent(new Event("online")));
+      },
+    ), 120_000);
+
+  it("(c2) network change, old sockets hang silently, reading only", () =>
+    scenario(
+      "network-change-silent-reading",
+      async () => {
+        line?.freeze();
+      },
+      async (page) => {
+        await page.evaluate(() => window.dispatchEvent(new Event("online")));
+      },
+      { readOnly: true },
+    ), 120_000);
+
+  it("(d) server gone 20 s, then back", () =>
+    scenario(
+      "server-20s",
+      async () => {
+        const port = hubPort;
+        server?.stop();
+        line?.cut();
+        await new Promise((resolve) => setTimeout(resolve, 20_000));
+        server = startWebSocketServer({
+          port,
+          logger: createEndpointLogger(false, defaultLocale),
+          hostname: "127.0.0.1",
+        });
+        line?.restore();
+      },
+      async () => undefined,
+      { hubLosesHistory: true },
+    ), 150_000);
+
+  it("(e) WebSocket handshakes hang while HTTP works", () =>
+    scenario(
+      "ws-hangs-http-works",
+      async () => {
+        line?.hangUpgrades(true);
+        line?.cut();
+        line?.restore();
+        await new Promise((resolve) => setTimeout(resolve, 500));
+      },
+      async () => undefined,
+    ).finally(() => line?.hangUpgrades(false)), 150_000);
 });

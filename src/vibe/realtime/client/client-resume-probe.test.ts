@@ -114,8 +114,8 @@ it("probe deadline grows from measured ack round trips, capped by the heartbeat 
   const { resumeProbeDeadlineMs } = await import("./client");
   // No measurement yet: one hub ping interval.
   expect(resumeProbeDeadlineMs(null, null)).toBe(20_000);
-  // Fast acks: the liveness tick is the floor.
-  expect(resumeProbeDeadlineMs(80, 20_000)).toBe(5_000);
+  // Fast acks: the resume floor.
+  expect(resumeProbeDeadlineMs(80, 20_000)).toBe(2_000);
   // Slow network: four slowest round trips.
   expect(resumeProbeDeadlineMs(2_000, 20_000)).toBe(8_000);
   // Never longer than the gap the socket's own heartbeats showed.
@@ -201,8 +201,8 @@ it("resubscribes on resume and replaces a socket that stays silent", async () =>
     fakeDocument.dispatchEvent(new Event("resume"));
     expect(subscribes(socket, channel)).toHaveLength(subscribeCount + 1);
     expect(subscribes(socket, channel).at(-1)?.since).toBe(44);
-    // Acks on this socket came back at once: the deadline is the 5s floor.
-    jest.advanceTimersByTime(4_999);
+    // Acks on this socket came back at once: the deadline is the 2s floor.
+    jest.advanceTimersByTime(1_999);
     expect(socket.closeRequest).toBeNull();
     expect(hubAnswer).not.toHaveBeenCalled();
     jest.advanceTimersByTime(1);
