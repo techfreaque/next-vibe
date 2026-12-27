@@ -35,6 +35,7 @@ import {
 import { ChatModelId } from "../../models";
 import type {
   describeProviderTransportError,
+  ProviderGateRelease,
   ProviderResponseTiming,
   WireOutputKind,
   WirePreludeKind,
@@ -751,6 +752,11 @@ export class TurnTiming {
     }
   >();
   private readonly providerServingHosts = new WeakMap<Attempt, string>();
+  // The slot can belong to another turn, so only operator logs carry this receipt.
+  private readonly providerGateReleases = new WeakMap<
+    Attempt,
+    ProviderGateRelease
+  >();
   /** Largest text hold of the stream processor per request (held-output). */
   private readonly providerTextHolds = new WeakMap<Attempt, WireTextHold>();
   private readonly attemptValidationReceipts = new WeakMap<
@@ -915,6 +921,7 @@ export class TurnTiming {
       providerModel?: string;
       /** Time spent in our provider concurrency gate before the send. */
       gateWaitMs?: number;
+      gateRelease?: ProviderGateRelease;
       /** Size of the request body we upload. */
       requestBytes?: number;
     },
@@ -960,6 +967,9 @@ export class TurnTiming {
         requestBytes: route.requestBytes,
       }),
     };
+    if (route?.gateRelease) {
+      this.providerGateReleases.set(attempt, route.gateRelease);
+    }
     // Our share of the wait for the first output. Kept only when the loop was
     // blocked at all.
     const stopLoopWatch = watchOwnLoop();
@@ -2708,7 +2718,9 @@ export class TurnTiming {
           ? this.stepToolMessageIds.get(slowStepIndex)?.get(slowestToolCallId)
           : undefined;
       const providerStep =
-        (slowPhase.startsWith("provider-") || slowPhase === "held-output") &&
+        (slowPhase.startsWith("provider-") ||
+          slowPhase === "held-output" ||
+          slowPhase === "concurrency-gate-wait") &&
         slowStepIndex !== undefined
           ? this.steps[slowStepIndex]
           : undefined;
@@ -2926,6 +2938,10 @@ export class TurnTiming {
           : providerStep?.attempts.length === 1
             ? providerStep.attempts[0]
             : undefined;
+      const gateRelease =
+        slowPhase === "concurrency-gate-wait" && waitedAttempt
+          ? this.providerGateReleases.get(waitedAttempt)
+          : undefined;
       const bridge = slowBridgeCalls?.[0];
       const media = slowTurnTiming.mediaTool;
       const speechAttempts =
@@ -3033,6 +3049,8 @@ export class TurnTiming {
         requestBytes: waitedAttempt?.requestBytes ?? null,
         ownStallMs: waitedAttempt ? (waitedAttempt.ownStallMs ?? 0) : null,
         gateWaitMs: waitedAttempt?.providerGateWaitMs ?? null,
+        gateReleaseReason: gateRelease?.reason,
+        gateReleaseRequestId: gateRelease?.requestId,
         promptTokens: isCompaction
           ? (compactionProvider?.inputTokens ?? null)
           : (timing.promptEstimate?.tokens ?? null),
@@ -3047,6 +3065,7 @@ export class TurnTiming {
           slowPhase,
           slowCause,
           slowTurnTiming,
+          gateRelease,
           occurrenceEvidence: occurrence,
         });
       } else {

@@ -489,9 +489,48 @@ export const PROVIDER_GATE_WAIT_MS: unique symbol = Symbol(
   "vibe.providerGateWaitMs",
 );
 
+export const PROVIDER_GATE_RELEASE: unique symbol = Symbol(
+  "vibe.providerGateRelease",
+);
+
+export type ProviderGateRelease = {
+  model: string | null;
+  heldMs: number;
+  requestId?: string;
+  httpStatus?: number;
+  reason:
+    | "aborted"
+    | "send-failed"
+    | "http-error"
+    | "no-body"
+    | "body-ended"
+    | "body-failed"
+    | "body-cancelled";
+};
+
 /** Request init fields the provider gate adds for the attempt timer. */
 export interface ProviderGateWaitInit {
   readonly [PROVIDER_GATE_WAIT_MS]?: number;
+  readonly [PROVIDER_GATE_RELEASE]?: ProviderGateRelease;
+}
+
+export function providerStreamRequestId(
+  headers: Headers,
+  provider: string | undefined,
+): string | undefined {
+  const proxyId =
+    provider === ApiProvider.UNCENSORED_AI
+      ? headers.get("sb-request-id")?.match(/^[a-z0-9_.:-]{1,128}$/i)?.[0]
+      : undefined;
+  return (
+    proxyId ??
+    extractHeaderRequestId(headers, [
+      "x-request-id",
+      "x-generation-id",
+      "request-id",
+      "cf-ray",
+    ])
+  );
 }
 
 const PARSED_STREAM_REQUEST_BODY: unique symbol = Symbol(
@@ -569,6 +608,7 @@ export function waitForProviderStream(
         apiProvider: servingProvider,
         providerModel,
         gateWaitMs: init[PROVIDER_GATE_WAIT_MS],
+        gateRelease: init[PROVIDER_GATE_RELEASE],
         requestBytes: Buffer.byteLength(init.body),
       });
       if (!attempt) {
@@ -577,21 +617,9 @@ export function waitForProviderStream(
       const sentAt = new Date().toISOString();
       return fetchImpl(input, timedInit).then(
         (received) => {
-          const proxyRequestId =
-            servingProvider === ApiProvider.UNCENSORED_AI
-              ? received.headers
-                  .get("sb-request-id")
-                  ?.match(/^[a-z0-9_.:-]{1,128}$/i)?.[0]
-              : undefined;
           attempt.headers(
             received.status,
-            proxyRequestId ??
-              extractHeaderRequestId(received.headers, [
-                "x-request-id",
-                "x-generation-id",
-                "request-id",
-                "cf-ray",
-              ]),
+            providerStreamRequestId(received.headers, servingProvider),
             readProviderResponseTiming(received.headers, sentAt),
             readProviderFailureDetail(received.headers),
           );

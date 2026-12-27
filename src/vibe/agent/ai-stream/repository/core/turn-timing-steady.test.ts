@@ -13,6 +13,7 @@ import {
 import { SearchProvider } from "../../../web-search/enum";
 import { recordWebSearchTurnTiming } from "../../../web-search/turn-timing-evidence";
 import { ChatModelId } from "../../models";
+import type { ProviderGateRelease } from "../../providers/shared/stream-transport";
 import { classifySdkOutputChunk } from "../loop/helpers";
 import { watchOwnLoop } from "./own-loop-stall";
 import {
@@ -3251,9 +3252,17 @@ it("names a wait in our provider concurrency gate as our own phase, never the ve
     timing.startStep(0);
     // The request waited 30 s for a free provider slot, then was sent.
     now = 30_000;
+    const gateRelease: ProviderGateRelease = {
+      model: "fixture-previous-model",
+      heldMs: 35_000,
+      requestId: "fixture-released-slot",
+      httpStatus: 200,
+      reason: "body-ended",
+    };
     const attempt = timing.startAttempt(undefined, {
       apiProvider: "uncensored-ai",
       gateWaitMs: 30_000,
+      gateRelease,
     });
     now = 31_000;
     attempt?.headers(200, "fixture-gated");
@@ -3262,11 +3271,23 @@ it("names a wait in our provider concurrency gate as our own phase, never the ve
     attempt?.end("eof");
     timing.sdkStepEnded(0, now, now, {}, { toolCalls: [], content: [] });
     expect(timing.snapshot().steps[0]?.attempts[0]?.providerGateWaitMs).toBe(30_000);
+    expect(JSON.stringify(timing.snapshot())).not.toContain(gateRelease.requestId);
+    expect(JSON.stringify(timing.ledgerSummary())).not.toContain(
+      gateRelease.requestId,
+    );
     const warn = mock<typeof logger.warn>(() => undefined);
     timing.log({ ...logger, warn }, ChatModelId.GLM_5_3_UNCENSORED, "uncensored-ai", "fixture");
     expect(warn).toHaveBeenCalledWith(
       "[AI Stream] Slow turn phase",
-      expect.objectContaining({ slowPhase: "concurrency-gate-wait" }),
+      expect.objectContaining({
+        slowPhase: "concurrency-gate-wait",
+        gateRelease,
+        occurrenceEvidence: expect.objectContaining({
+          gateWaitMs: 30_000,
+          gateReleaseReason: "body-ended",
+          gateReleaseRequestId: "fixture-released-slot",
+        }),
+      }),
     );
     expect(
       warn.mock.calls.some(([message]) => String(message).startsWith("[AI Stream] Slow upstream wait")),

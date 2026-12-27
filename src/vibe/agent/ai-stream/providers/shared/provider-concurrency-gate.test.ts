@@ -6,7 +6,11 @@ import {
   ProviderConcurrencyGate,
   releaseWithBody,
 } from "./provider-concurrency-gate";
-import { PROVIDER_GATE_WAIT_MS } from "./stream-transport";
+import {
+  PROVIDER_GATE_RELEASE,
+  PROVIDER_GATE_WAIT_MS,
+  type ProviderGateWaitInit,
+} from "./stream-transport";
 
 function gate(initialLimit?: number, maxQueued = 8): ProviderConcurrencyGate {
   return new ProviderConcurrencyGate({
@@ -122,37 +126,48 @@ describe("ProviderConcurrencyGate", () => {
 describe("gatedFetch", () => {
   const logger = createEndpointLogger(false, "en-US");
 
-  it("hands a request's gate wait to the timed fetch it wraps", async () => {
-    const g = gate(1);
-    const waits: Array<number | undefined> = [];
+  it("hands the wait and releasing provider receipt to its timed fetch", async () => {
+    const g = gate(2);
+    const requests: Array<ProviderGateWaitInit | undefined> = [];
     const send = mock(
-      (_input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
-        waits.push(
-          init && PROVIDER_GATE_WAIT_MS in init
-            ? Number(init[PROVIDER_GATE_WAIT_MS])
-            : undefined,
+      (
+        _input: RequestInfo | URL,
+        init?: RequestInit & ProviderGateWaitInit,
+      ): Promise<Response> => {
+        requests.push(init);
+        return Promise.resolve(
+          new Response("data: ok\n\n", {
+            headers: { "x-request-id": `fixture-${requests.length}` },
+          }),
         );
-        return Promise.resolve(new Response("data: ok\n\n"));
       },
     );
     const fetchGated = gatedFetch(send, g, () => Promise.resolve(false), {
       ...logger,
       info: () => undefined,
     });
-    const held = await g.acquire(undefined);
+    const held = await fetchGated("https://fixture.test", {}, "first-model");
+    const other = await fetchGated("https://fixture.test", {}, "other-model");
     const now = Date.now();
     const clock = spyOn(Date, "now").mockReturnValue(now);
     try {
       const queued = fetchGated("https://fixture.test", {}, "m");
       expect(g.state().queued).toBe(1);
       clock.mockReturnValue(now + 30);
-      held.release();
+      await held.text();
       await (await queued).text();
-      // A free slot: no wait to report.
-      await (await fetchGated("https://fixture.test", {}, "m")).text();
-      expect(waits).toEqual([30, undefined]);
+      expect(requests[0]?.[PROVIDER_GATE_WAIT_MS]).toBeUndefined();
+      expect(requests[1]?.[PROVIDER_GATE_RELEASE]).toBeUndefined();
+      expect(requests[2]?.[PROVIDER_GATE_WAIT_MS]).toBe(30);
+      expect(requests[2]?.[PROVIDER_GATE_RELEASE]).toEqual({
+        model: "first-model",
+        heldMs: expect.any(Number),
+        requestId: "fixture-1",
+        httpStatus: 200,
+        reason: "body-ended",
+      });
     } finally {
-      held.release();
+      await other.body?.cancel();
       clock.mockRestore();
     }
   });

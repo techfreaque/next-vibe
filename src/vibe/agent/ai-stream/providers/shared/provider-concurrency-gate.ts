@@ -30,8 +30,11 @@ import { z } from "zod";
 
 import {
   forwardWireObserver,
+  PROVIDER_GATE_RELEASE,
   PROVIDER_GATE_WAIT_MS,
+  type ProviderGateRelease,
   type ProviderGateWaitInit,
+  providerStreamRequestId,
 } from "./stream-transport";
 
 export interface ProviderConcurrencyGateOptions {
@@ -45,17 +48,19 @@ export interface ProviderConcurrencyGateOptions {
 
 export interface GateTicket {
   /** Frees the slot. Idempotent. */
-  release: () => void;
+  release: (evidence?: ProviderGateRelease) => void;
   /** How long this request waited for its slot. */
   waitedMs: number;
   /** Requests ahead of this one when it started waiting (0 = no wait). */
   queuedBehind: number;
   /** The queue was full: sent without a slot. */
   overflow: boolean;
+  /** Receipt for the completed slot that admitted a queued request. */
+  admittedBy?: ProviderGateRelease;
 }
 
 interface Waiter {
-  grant: () => void;
+  grant: (admittedBy?: ProviderGateRelease) => void;
   abandon: () => void;
 }
 
@@ -94,27 +99,29 @@ export class ProviderConcurrencyGate {
     waitedMs: number,
     queuedBehind: number,
     overflow: boolean,
+    admittedBy?: ProviderGateRelease,
   ): GateTicket {
     let released = false;
     return {
-      release: (): void => {
+      release: (evidence): void => {
         if (released) {
           return;
         }
         released = true;
         this.inFlight -= 1;
-        this.drain();
+        this.drain(evidence);
       },
       waitedMs,
       queuedBehind,
       overflow,
+      admittedBy,
     };
   }
 
-  private drain(): void {
+  private drain(admittedBy?: ProviderGateRelease): void {
     while (this.waiters.length > 0 && this.inFlight < this.admitted()) {
       const next = this.waiters.shift();
-      next?.grant();
+      next?.grant(admittedBy);
     }
   }
 
@@ -142,10 +149,17 @@ export class ProviderConcurrencyGate {
         reject(abortReason(signal));
       };
       const waiter: Waiter = {
-        grant: (): void => {
+        grant: (admittedBy): void => {
           signal?.removeEventListener("abort", onAbort);
           this.inFlight += 1;
-          resolve(this.ticket(Date.now() - startedAt, queuedBehind, false));
+          resolve(
+            this.ticket(
+              Date.now() - startedAt,
+              queuedBehind,
+              false,
+              admittedBy,
+            ),
+          );
         },
         abandon: (): void => {
           const index = this.waiters.indexOf(waiter);
@@ -233,11 +247,11 @@ export function resetProviderConcurrencyGates(): void {
  */
 export function releaseWithBody(
   response: Response,
-  release: () => void,
+  release: (reason: ProviderGateRelease["reason"]) => void,
 ): Response {
   const source = response.body;
   if (!source) {
-    release();
+    release("no-body");
     return response;
   }
   const reader = source.getReader();
@@ -246,18 +260,18 @@ export function releaseWithBody(
       try {
         const { done, value } = await reader.read();
         if (done) {
-          release();
+          release("body-ended");
           controller.close();
           return;
         }
         controller.enqueue(value);
       } catch (error) {
-        release();
+        release("body-failed");
         controller.error(error);
       }
     },
     cancel(reason): Promise<void> {
-      release();
+      release("body-cancelled");
       return reader.cancel(reason);
     },
   });
@@ -295,13 +309,22 @@ export function gatedFetch(
   return async (input, init, model) => {
     const signal = init?.signal ?? undefined;
     const ticket = await gate.acquire(signal);
-    // A stop or closed client always frees the slot, even if no body is read.
-    const onAbort = (): void => ticket.release();
-    signal?.addEventListener("abort", onAbort, { once: true });
-    const releaseSlot = (): void => {
+    const admittedAt = performance.now();
+    let response: Response | undefined;
+    const releaseSlot = (reason: ProviderGateRelease["reason"]): void => {
       signal?.removeEventListener("abort", onAbort);
-      ticket.release();
+      ticket.release({
+        model,
+        heldMs: Math.round(performance.now() - admittedAt),
+        requestId:
+          response && providerStreamRequestId(response.headers, gate.provider),
+        httpStatus: response?.status,
+        reason,
+      });
     };
+    // A stop or closed client always frees the slot, even if no body is read.
+    const onAbort = (): void => releaseSlot("aborted");
+    signal?.addEventListener("abort", onAbort, { once: true });
     if (ticket.queuedBehind > 0 || ticket.overflow) {
       logger.info("[Provider gate] Request waited for a free provider slot", {
         gateProvider: gate.provider,
@@ -309,6 +332,7 @@ export function gatedFetch(
         waitedMs: ticket.waitedMs,
         queuedBehind: ticket.queuedBehind,
         overflow: ticket.overflow,
+        admittedBy: ticket.admittedBy,
         ...gateNumbers(gate),
       });
     }
@@ -316,13 +340,16 @@ export function gatedFetch(
     // wait so turn timing names it as ours (concurrency-gate-wait).
     const timedInit: (RequestInit & ProviderGateWaitInit) | undefined =
       ticket.waitedMs > 0
-        ? { ...init, [PROVIDER_GATE_WAIT_MS]: ticket.waitedMs }
+        ? {
+            ...init,
+            [PROVIDER_GATE_WAIT_MS]: ticket.waitedMs,
+            [PROVIDER_GATE_RELEASE]: ticket.admittedBy,
+          }
         : init;
-    let response: Response;
     try {
       response = await fetchImpl(input, timedInit);
     } catch (error) {
-      releaseSlot();
+      releaseSlot("send-failed");
       return Promise.reject(error);
     }
     if (response.ok) {
@@ -332,7 +359,7 @@ export function gatedFetch(
     const refused = await isConcurrencyRefusal(response);
     const change = refused ? gate.rejected() : null;
     // A refused request is over at the provider: its slot frees now.
-    releaseSlot();
+    releaseSlot("http-error");
     if (change) {
       logger.info("[Provider gate] Provider refused for concurrency", {
         gateProvider: gate.provider,
