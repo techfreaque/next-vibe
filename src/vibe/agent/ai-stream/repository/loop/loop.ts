@@ -138,7 +138,9 @@ import {
   stepOutputTokenLimit,
 } from "../core/output-token-limit";
 import {
+  hasRouteRefusalFailover,
   isLoggedUncensoredRouteFilter,
+  nextRouteAfter,
   nextWiderContextRoute,
   withRouteRefusalFailover,
 } from "../core/route-refusal-failover";
@@ -345,6 +347,29 @@ function onlyRejectedRenames(step: StepResult<ToolSet>): boolean {
       );
     })
   );
+}
+
+/**
+ * OpenRouter: an attempt whose body failed is replaced on another host
+ * mid-step; NanoGPT / OpenUncensored: a busy or malformed-tool-call attempt is
+ * re-sent once. Either in-band marker arrives as a `raw` part. UncensoredAI:
+ * an attempt closed mid-answer is re-sent once (raw chunks also let
+ * `readRawStreamResponseId` capture the SSE completion id).
+ */
+function garbledGuardFor({ apiProvider }: ChatModelOption): {
+  includeRawChunks?: boolean;
+  headers?: Record<string, string>;
+} {
+  return apiProvider === ApiProvider.OPENROUTER ||
+    apiProvider === ApiProvider.NANO_GPT ||
+    apiProvider === ApiProvider.OPENUNCENSORED ||
+    apiProvider === ApiProvider.GAB_AI ||
+    apiProvider === ApiProvider.UNCENSORED_AI
+    ? {
+        includeRawChunks: true,
+        headers: { [GARBLED_REPLACE_HEADER]: "1" },
+      }
+    : {};
 }
 
 export class StreamLoop implements StreamLoopState {
@@ -739,16 +764,16 @@ export class StreamLoop implements StreamLoopState {
    * it back on 2026-12-22 and free replies stopped at 2,360 to 13,366 tokens
    * with no text. Spend limits belong in the admission gate, not here.
    */
-  private stepOutputBudget(inputTokens: number): number | undefined {
+  private stepOutputBudget(
+    inputTokens: number,
+    route: ChatModelOption = this.p.modelConfig,
+  ): number | undefined {
     this.p.ctx.outputBudgetSource = {
       inputTokensEstimate: inputTokens,
-      routeLimit: this.p.modelConfig.maxOutputTokens ?? null,
-      contextRoom: estimatedContextOutputRoom(
-        this.p.modelConfig.contextWindow,
-        inputTokens,
-      ),
+      routeLimit: route.maxOutputTokens ?? null,
+      contextRoom: estimatedContextOutputRoom(route.contextWindow, inputTokens),
     };
-    return stepOutputTokenLimit(this.p.modelConfig, inputTokens);
+    return stepOutputTokenLimit(route, inputTokens);
   }
 
   private buildLanguageModel(): ReturnType<
@@ -851,6 +876,76 @@ export class StreamLoop implements StreamLoopState {
       this.wireBillingModel = switchedModel;
     }
     return switchedModel;
+  }
+
+  /**
+   * The route of the one answer step after a route ended the turn with
+   * `stop` and no answer. That route just failed this prompt, so the step goes
+   * to the model's next route. Prod 2026-12-17..26: Kimi K3.1 Pro Obliteratus
+   * on Venice stopped after reasoning, was asked again on Venice and stopped
+   * again (H4g9I5BKynq7WET3, VPXiqxNfI8YP_hTH, Se5kQs-3iAK_iNAv) while its
+   * NanoGPT route was free. Undefined keeps the current route: no other one,
+   * the turn already left a route, or the balance or context does not fit it.
+   */
+  private async answerRecoveryRoute(
+    messages: ModelMessage[],
+  ): Promise<ChatModelOption | undefined> {
+    const { modelConfig: current, modelCost, user, threadId } = this.p;
+    if (
+      !hasRouteRefusalFailover(current) ||
+      this.servedRouteSwitches.length > 0
+    ) {
+      return undefined;
+    }
+    const next = await nextRouteAfter(
+      current,
+      user,
+      threadId,
+      messagesHaveImageInput(messages),
+    );
+    if (!next) {
+      return undefined;
+    }
+    const inputTokens = await this.estimateStepInput(
+      messages,
+      this.lastPromptSystem,
+    );
+    const affordable =
+      computeOutputCap({
+        model: next,
+        modelCost,
+        remainingCredits: this.remainingCredits(),
+        inputTokens,
+      }).kind !== "unaffordable";
+    return affordable &&
+      promptFitsContextWindow(
+        inputTokens,
+        next.contextWindow,
+        minimumOutputTokens(next.maxOutputTokens),
+      )
+      ? next
+      : undefined;
+  }
+
+  /** Serve the rest of the turn on `next`; finished steps stay billed to the route that served them. */
+  private switchToRoute(
+    next: ChatModelOption,
+  ): ReturnType<StreamLoop["buildLanguageModel"]> {
+    this.servedRouteSwitches.push({
+      modelConfig: this.p.modelConfig,
+      counters: TokenAccumulator.snapshot(this.p.ctx),
+      providerJobCount: this.p.ctx.providerJobIds.length,
+    });
+    this.p.modelConfig = next;
+    this.p.provider = ProviderFactory.getProviderForModel(
+      next,
+      this.p.logger,
+      this.p.toolExecutionContext,
+      undefined,
+      "chat-stream",
+      this.p.timing,
+    );
+    return this.buildLanguageModel();
   }
 
   private async refuseOversizedStep(
@@ -1660,26 +1755,34 @@ export class StreamLoop implements StreamLoopState {
     this.p.ctx.mediaPrompt = this.extractMediaPrompt();
     this.p.ctx.mediaCreditCost = calculateCreditCost(modelConfig, 0, 0, 0, 0);
 
-    const providerOptions: Record<string, Record<string, JSONValue>> = {};
+    const mediaOptions: Record<string, Record<string, JSONValue>> = {};
     if (hasGenerationSettings) {
-      providerOptions["generation"] = generationSettings;
+      mediaOptions["generation"] = generationSettings;
     }
     if (modelConfig.outputs?.includes("image")) {
-      providerOptions["openrouter"] = {
+      mediaOptions["openrouter"] = {
         modalities: ["text", "image"] as JSONValue,
       };
     }
 
     const { headless, relayReceiver } = this.p.toolExecutionContext;
-    const reasoning = chatReasoningEffort(modelConfig, {
-      maxOutputTokens: initialMaxOutputTokens,
-      interactive: !headless || relayReceiver === true,
-    });
-    for (const [provider, options] of Object.entries(
-      reasoning?.providerOptions ?? {},
-    )) {
-      providerOptions[provider] = { ...providerOptions[provider], ...options };
-    }
+    const withReasoning = (
+      route: ChatModelOption,
+      maxOutputTokens: number | undefined,
+    ): typeof mediaOptions => {
+      const merged = { ...mediaOptions };
+      const reasoning = chatReasoningEffort(route, {
+        maxOutputTokens,
+        interactive: !headless || relayReceiver === true,
+      });
+      for (const [provider, options] of Object.entries(
+        reasoning?.providerOptions ?? {},
+      )) {
+        merged[provider] = { ...merged[provider], ...options };
+      }
+      return merged;
+    };
+    const providerOptions = withReasoning(modelConfig, initialMaxOutputTokens);
 
     // Record the time the request is sent to the model - used for true TTFT calculation
     ctx.requestStartTime = Date.now();
@@ -1693,22 +1796,7 @@ export class StreamLoop implements StreamLoopState {
     this.lastPromptMessages = messages;
     this.lastPromptSystem = systemPrompt;
     let nextStep: PreparedStep | null = null;
-    // OpenRouter: an attempt whose body failed is replaced on another host
-    // mid-step; NanoGPT / OpenUncensored: a busy or malformed-tool-call
-    // attempt is re-sent once. Either in-band marker arrives as a `raw` part.
-    // UncensoredAI: an attempt closed mid-answer is re-sent once (raw chunks
-    // also let `readRawStreamResponseId` capture the SSE completion id).
-    const garbledGuardParams =
-      modelConfig.apiProvider === ApiProvider.OPENROUTER ||
-      modelConfig.apiProvider === ApiProvider.NANO_GPT ||
-      modelConfig.apiProvider === ApiProvider.OPENUNCENSORED ||
-      modelConfig.apiProvider === ApiProvider.GAB_AI ||
-      modelConfig.apiProvider === ApiProvider.UNCENSORED_AI
-        ? {
-            includeRawChunks: true,
-            headers: { [GARBLED_REPLACE_HEADER]: "1" },
-          }
-        : {};
+    const garbledGuardParams = garbledGuardFor(modelConfig);
     ctx.creditBudgetOutputTokens = initialMaxOutputTokens ?? null;
     const { nativeSession, tools: nativeTools, activeToolNames } = this.p;
     if (nativeSession && nativeTools) {
@@ -2201,9 +2289,12 @@ export class StreamLoop implements StreamLoopState {
         ...this.lastPromptMessages,
         { role: "system", content: REASONING_ONLY_ANSWER_INSTRUCTIONS },
       ];
+      const emptyRoute = this.p.modelConfig;
+      const recoveryRoute = await this.answerRecoveryRoute(recoveryMessages);
       const recoveryBudget = await this.prepareReasoningOnlyRecoveryBudget(
         recoveryMessages,
         recoveryStepOffset,
+        recoveryRoute,
       );
       if (recoveryBudget !== null) {
         // Tool-free primary runs skipped onStepFinish; record the reasoning-only
@@ -2228,6 +2319,14 @@ export class StreamLoop implements StreamLoopState {
             onlyHousekeepingCalls: false,
           });
         }
+        // After the empty step is on its own route's record.
+        const recoveryModel = recoveryRoute
+          ? this.switchToRoute(recoveryRoute)
+          : languageModel;
+        const recoveryOptions = withReasoning(
+          this.p.modelConfig,
+          recoveryBudget.maxOutputTokens,
+        );
         ctx.forcedAnswerStepUsed = true;
         ctx.emptyStepAfterTools = null;
         ctx.stepPricingStartedAt = Date.now();
@@ -2240,8 +2339,9 @@ export class StreamLoop implements StreamLoopState {
           "[AI Stream] Retrying once with a text-only answer step after reasoning-only stop",
           {
             model: this.p.model,
-            apiProvider: modelConfig.apiProvider,
-            providerModel: modelConfig.providerModel,
+            apiProvider: emptyRoute.apiProvider,
+            providerModel: emptyRoute.providerModel,
+            answerRoute: this.p.modelConfig.apiProvider,
             threadId: this.p.threadId,
             reasoningTokens: primaryLastStep.reasoningTokens,
             steps: ctx.tokenStepCount,
@@ -2249,7 +2349,7 @@ export class StreamLoop implements StreamLoopState {
         );
         let recoveryCompletion: GenerateTextEndEvent | undefined;
         const recoveryStreamResult = aiStreamText({
-          model: languageModel,
+          model: recoveryModel,
           messages: withSdkImageFileParts(recoveryMessages),
           onStepStart: ({ stepNumber }): void => {
             this.finishedModelCall = null;
@@ -2267,7 +2367,7 @@ export class StreamLoop implements StreamLoopState {
           },
           onLanguageModelCallStart: (request): void => {
             this.p.timing?.recordStepRequest(
-              stepRequestSettings(request, providerOptions),
+              stepRequestSettings(request, recoveryOptions),
             );
           },
           onLanguageModelCallEnd: ({
@@ -2348,7 +2448,7 @@ export class StreamLoop implements StreamLoopState {
           onEnd: (event): void => {
             recoveryCompletion = event;
           },
-          ...garbledGuardParams,
+          ...garbledGuardFor(this.p.modelConfig),
           ...temperatureParam,
           ...(recoveryBudget.maxOutputTokens !== undefined
             ? { maxOutputTokens: recoveryBudget.maxOutputTokens }
@@ -2358,8 +2458,8 @@ export class StreamLoop implements StreamLoopState {
             ? cachedSystemInstructions(this.lastPromptSystem)
             : undefined,
           allowSystemInMessages: true,
-          ...(Object.keys(providerOptions).length > 0
-            ? { providerOptions }
+          ...(Object.keys(recoveryOptions).length > 0
+            ? { providerOptions: recoveryOptions }
             : {}),
         });
         const recoveryPump = await this.pumpStreamResult(
@@ -2372,6 +2472,23 @@ export class StreamLoop implements StreamLoopState {
         finalStreamResult = recoveryStreamResult;
         finalSawFinish = recoveryPump.sawFinish;
         finalCompletion = recoveryCompletion;
+        if (recoveryCompletion?.text.trim()) {
+          // The answer arrived, but the first route failed the request. A turn
+          // that stays empty gets its row in finalize.
+          logger.error("[AI Stream] Route ended the turn without an answer", {
+            model: this.p.model,
+            apiProvider: emptyRoute.apiProvider,
+            providerModel: emptyRoute.providerModel,
+            finishReason: primaryLastStep.finishReason,
+            recovered: true,
+            answerRoute: {
+              apiProvider: this.p.modelConfig.apiProvider,
+              providerModel: this.p.modelConfig.providerModel,
+            },
+            reasoningTokens: primaryLastStep.reasoningTokens,
+            threadId: this.p.threadId,
+          });
+        }
       }
     }
 
@@ -2409,6 +2526,7 @@ export class StreamLoop implements StreamLoopState {
   private async prepareReasoningOnlyRecoveryBudget(
     recoveryMessages: ModelMessage[],
     stepNumber: number,
+    nextRoute: ChatModelOption | undefined,
   ): Promise<{
     maxOutputTokens: number | undefined;
     inputTokens: number;
@@ -2420,13 +2538,15 @@ export class StreamLoop implements StreamLoopState {
       [...this.lastPromptMessages],
       this.lastPromptSystem,
     );
-    const budgetModel = this.wireBillingModel
-      ? await getOpenUncensoredBudgetModel(
-          this.wireBillingModel,
-          this.p.modelConfig,
-          this.p.streamAbortController.signal,
-        )
-      : this.p.modelConfig;
+    const route = nextRoute ?? this.p.modelConfig;
+    const budgetModel =
+      this.wireBillingModel && !nextRoute
+        ? await getOpenUncensoredBudgetModel(
+            this.wireBillingModel,
+            route,
+            this.p.streamAbortController.signal,
+          )
+        : route;
     const { cap, inputTokens } = await this.checkNextStepBudget(
       recoveryMessages,
       this.lastPromptSystem,
@@ -2437,9 +2557,7 @@ export class StreamLoop implements StreamLoopState {
     if (cap.kind === "unaffordable") {
       return null;
     }
-    if (
-      !promptFitsContextWindow(inputTokens, this.p.modelConfig.contextWindow)
-    ) {
+    if (!promptFitsContextWindow(inputTokens, route.contextWindow)) {
       return null;
     }
     const held = await this.creditHolds.reserve({
@@ -2454,7 +2572,7 @@ export class StreamLoop implements StreamLoopState {
       return null;
     }
     return {
-      maxOutputTokens: this.stepOutputBudget(inputTokens),
+      maxOutputTokens: this.stepOutputBudget(inputTokens, route),
       inputTokens,
     };
   }

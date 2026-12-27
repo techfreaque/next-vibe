@@ -47,9 +47,11 @@ import { formatCreditAmount } from "@/products/credit-money";
 import { ChatMessageRole, ThreadStreamingState } from "../../../chat/enum";
 import { messageMetadataSchema } from "../../../chat/message-schema";
 import { logToolCallFailure } from "../core/tool-failure-log";
+import { ProviderFactory } from "../core/infra";
 import { DEFAULT_TURN_STEP_LIMIT } from "../../../chat/settings/constants";
 import settingsDefinition from "../../../chat/settings/definition";
 import { scopedTranslation as settingsTranslation } from "../../../chat/settings/i18n";
+import * as envAvailability from "../../../env-availability";
 import { getEnvAvailability } from "../../../env-availability";
 import { scopedTranslation as imageGenTranslation } from "../../../image-generation/i18n";
 import {
@@ -5152,7 +5154,17 @@ it.each([
   },
 );
 
-it("retries once with a text-only answer step when a model stops after reasoning with no visible text", async () => {
+/** Both Obliteratus routes on one replay; `nanoGPT` false leaves Venice alone. */
+async function stubObliteratusRoutes(nanoGPT: boolean): Promise<void> {
+  const available = await getEnvAvailability();
+  spyOn(envAvailability, "getEnvAvailability").mockResolvedValue({
+    ...available,
+    veniceAI: true,
+    nanoGPT,
+  });
+}
+
+it("asks the model's next route for the answer when a route stops after reasoning with no visible text", async () => {
   // Prod 2026-12-23 (H4g9I5BKynq7WET3 / n2JStfd_lW6WxvB9): Obliteratus on
   // Venice ended with finishReason "stop", reasoning tokens, and 0 content.
   const veniceObliteratus = chatModelOptionsPool.find(
@@ -5179,8 +5191,43 @@ it("retries once with a text-only answer step when a model stops after reasoning
     false,
     veniceObliteratus,
   );
+  await stubObliteratusRoutes(true);
+  const { provider } = loop.p;
+  const routed = spyOn(ProviderFactory, "getProviderForModel").mockReturnValue(
+    provider,
+  );
 
   await loop.run();
+
+  expect(routed).toHaveBeenCalledTimes(1);
+  expect(
+    requestBodies.map(
+      (body) => z.object({ model: z.string() }).parse(JSON.parse(body)).model,
+    ),
+  ).toEqual([
+    "obliteratus-kimi-k3-1-pro",
+    "obliteratus/kimi-k3.1-pro-obliterated",
+  ]);
+  expect(loop.p.modelConfig.apiProvider).toBe(ApiProvider.NANO_GPT);
+  expect(
+    warnings.mock.calls.filter(
+      ([message]) =>
+        message === "[AI Stream] Route ended the turn without an answer",
+    ),
+  ).toEqual([
+    [
+      expect.any(String),
+      expect.objectContaining({
+        apiProvider: ApiProvider.VENICE_AI,
+        providerModel: "obliteratus-kimi-k3-1-pro",
+        recovered: true,
+        answerRoute: {
+          apiProvider: ApiProvider.NANO_GPT,
+          providerModel: "obliteratus/kimi-k3.1-pro-obliterated",
+        },
+      }),
+    ],
+  ]);
 
   expect(
     warnings.mock.calls.filter(
@@ -5232,7 +5279,10 @@ it("stops after one reasoning-only recovery attempt and does not retry length st
     false,
     veniceObliteratus,
   );
+  await stubObliteratusRoutes(false);
   await repeated.loop.run();
+  // No other route: the same one is asked once more, and the turn's own row reports it.
+  expect(repeated.loop.p.modelConfig.apiProvider).toBe(ApiProvider.VENICE_AI);
   expect(repeated.replay).toHaveBeenCalledTimes(2);
   expect(repeated.loop.p.ctx.forcedAnswerStepUsed).toBe(true);
   expect(

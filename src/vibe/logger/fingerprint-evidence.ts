@@ -219,6 +219,7 @@ const OPENUNCENSORED_BUSY =
 const OPENUNCENSORED_INTERRUPTED =
   "[OpenUncensored] Upstream reported an interrupted stream";
 const TURN_WITHOUT_ANSWER = "[AI Stream] Turn ended without answer text";
+const ROUTE_WITHOUT_ANSWER = "[AI Stream] Route ended the turn without an answer";
 const CHAT_DELETE_CACHE_MISS =
   "[client] Delete message: not found, removing from local cache";
 const TTS_PLAYBACK_ERRORS =
@@ -1041,6 +1042,11 @@ function getEvidence(
     return field("upstreamMessage") === "stream stalled (ReadTimeout)"
       ? ["errors.upstreamConnectionClosed", field("retryBlockedBy")]
       : undefined;
+  }
+
+  if (message === ROUTE_WITHOUT_ANSWER) {
+    const route = [field("apiProvider"), field("providerModel")];
+    return route.every((part) => typeof part === "string") ? route : undefined;
   }
 
   if (message === TURN_WITHOUT_ANSWER) {
@@ -2334,6 +2340,7 @@ export function fingerprintFromEvidence(
     !UPSTREAM_STREAM_ATTEMPT_FAILURE.test(message) &&
     message !== NANO_GPT_WIRE_ERROR_FINISH &&
     message !== TURN_WITHOUT_ANSWER &&
+    message !== ROUTE_WITHOUT_ANSWER &&
     message !== CHAT_DELETE_CACHE_MISS &&
     !TTS_PLAYBACK_ERRORS.test(message) &&
     message !== REDIS_WARMUP &&

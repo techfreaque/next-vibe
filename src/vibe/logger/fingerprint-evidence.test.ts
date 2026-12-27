@@ -719,6 +719,27 @@ it("groups empty replies by the presented and upstream outcomes", () => {
   ).not.toBe(key);
 });
 
+it("groups a route that ended without an answer by route, not by thread", () => {
+  const message = "[AI Stream] Route ended the turn without an answer";
+  const sample = {
+    apiProvider: "venice-ai",
+    providerModel: "obliteratus-kimi-k3-1-pro",
+    threadId: "first-thread",
+  };
+  const key = fingerprintFromEvidence("error", null, message, [sample]);
+  expect(key).toBeDefined();
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      { ...sample, threadId: "second-thread", reasoningTokens: 40 },
+    ]),
+  ).toBe(key);
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      { ...sample, providerModel: "glm-5-3-flash-uncensored" },
+    ]),
+  ).not.toBe(key);
+});
+
 it("keeps cache repair and an already absent message separate", () => {
   const message = "[client] Delete message: not found, removing from local cache";
   const present = {
