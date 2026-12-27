@@ -378479,6 +378479,33 @@
                   "response": true
                 },
                 "schemaType": "primitive"
+              },
+              "state": {
+                "type": "text",
+                "hidden": true,
+                "schema": {
+                  "def": {
+                    "type": "enum",
+                    "entries": {
+                      "partly": "partly",
+                      "changed": "changed",
+                      "unread": "unread",
+                      "missing": "missing"
+                    }
+                  },
+                  "type": "enum",
+                  "enum": {
+                    "partly": "partly",
+                    "changed": "changed",
+                    "unread": "unread",
+                    "missing": "missing"
+                  },
+                  "options": ["partly", "changed", "unread", "missing"]
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
               }
             },
             "schemaType": "object"
@@ -380635,6 +380662,121 @@
                   "type": "string"
                 },
                 "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "pinDetail": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "state": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "loaded": "loaded",
+                          "cutByFile": "cutByFile",
+                          "cutByTotal": "cutByTotal",
+                          "notLoaded": "notLoaded",
+                          "archived": "archived"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "loaded": "loaded",
+                        "cutByFile": "cutByFile",
+                        "cutByTotal": "cutByTotal",
+                        "notLoaded": "notLoaded",
+                        "archived": "archived"
+                      },
+                      "options": [
+                        "loaded",
+                        "cutByFile",
+                        "cutByTotal",
+                        "notLoaded",
+                        "archived"
+                      ]
+                    },
+                    "chars": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "number",
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      },
+                      "type": "optional"
+                    },
+                    "from": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "number",
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      },
+                      "type": "optional"
+                    },
+                    "to": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "number",
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      },
+                      "type": "optional"
+                    },
+                    "pushedOut": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "array",
+                            "element": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            }
+                          },
+                          "type": "array",
+                          "element": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "type": "optional"
+                    }
+                  }
+                },
+                "type": "object"
               }
             },
             "type": "optional"
@@ -384168,6 +384310,121 @@
                         "type": "string"
                       },
                       "type": "string"
+                    }
+                  },
+                  "type": "optional"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "pinDetail": {
+                "type": "text",
+                "hidden": true,
+                "schema": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "object",
+                        "shape": {
+                          "state": {
+                            "def": {
+                              "type": "enum",
+                              "entries": {
+                                "loaded": "loaded",
+                                "cutByFile": "cutByFile",
+                                "cutByTotal": "cutByTotal",
+                                "notLoaded": "notLoaded",
+                                "archived": "archived"
+                              }
+                            },
+                            "type": "enum",
+                            "enum": {
+                              "loaded": "loaded",
+                              "cutByFile": "cutByFile",
+                              "cutByTotal": "cutByTotal",
+                              "notLoaded": "notLoaded",
+                              "archived": "archived"
+                            },
+                            "options": [
+                              "loaded",
+                              "cutByFile",
+                              "cutByTotal",
+                              "notLoaded",
+                              "archived"
+                            ]
+                          },
+                          "chars": {
+                            "def": {
+                              "type": "optional",
+                              "innerType": {
+                                "def": {
+                                  "type": "number",
+                                  "checks": []
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            },
+                            "type": "optional"
+                          },
+                          "from": {
+                            "def": {
+                              "type": "optional",
+                              "innerType": {
+                                "def": {
+                                  "type": "number",
+                                  "checks": []
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            },
+                            "type": "optional"
+                          },
+                          "to": {
+                            "def": {
+                              "type": "optional",
+                              "innerType": {
+                                "def": {
+                                  "type": "number",
+                                  "checks": []
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            },
+                            "type": "optional"
+                          },
+                          "pushedOut": {
+                            "def": {
+                              "type": "optional",
+                              "innerType": {
+                                "def": {
+                                  "type": "array",
+                                  "element": {
+                                    "def": {
+                                      "type": "string"
+                                    },
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "array",
+                                "element": {
+                                  "def": {
+                                    "type": "string"
+                                  },
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "type": "optional"
+                          }
+                        }
+                      },
+                      "type": "object"
                     }
                   },
                   "type": "optional"
