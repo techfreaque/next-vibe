@@ -173,6 +173,27 @@ async function withUser(
   }
 }
 
+/**
+ * Reconcile only this test's account: the job reads every overdue plan, so two
+ * runs of this file on one database changed and counted each other's rows.
+ */
+function reconcileUser(
+  userId: string,
+  data: typeof input,
+  at?: Date,
+  fetchState?: SubscriptionStateFetcher,
+): ReturnType<typeof SubscriptionReconcileRepository.reconcile> {
+  return SubscriptionReconcileRepository.reconcile(
+    data,
+    logger,
+    locale,
+    t,
+    at,
+    fetchState,
+    userId,
+  );
+}
+
 async function plan(
   userId: string,
   values: {
@@ -249,9 +270,7 @@ describe("subscription reconcile", () => {
         periodEnd,
       });
 
-      const preview = await SubscriptionReconcileRepository.reconcile(
-        { ...input, dryRun: true }, logger, locale, t, now,
-      );
+      const preview = await reconcileUser(userId, { ...input, dryRun: true }, now);
       expect(preview.success && preview.data).toMatchObject({
         endedCount: 0,
         updatedCount: 1,
@@ -260,8 +279,8 @@ describe("subscription reconcile", () => {
       expect((await row(userId)).status).toBe(SubscriptionStatus.ACTIVE);
 
       const results = await Promise.all([
-        SubscriptionReconcileRepository.reconcile(input, logger, locale, t, now),
-        SubscriptionReconcileRepository.reconcile(input, logger, locale, t, now),
+        reconcileUser(userId, input, now),
+        reconcileUser(userId, input, now),
       ]);
       expect(results.filter((result) => result.success && result.data.updatedCount === 1)).toHaveLength(1);
       expect(results.every((result) => result.success && result.data.failedCount === 0)).toBe(true);
@@ -275,9 +294,7 @@ describe("subscription reconcile", () => {
       await SubscriptionRepository.handleSubscriptionUpdated(subId, logger);
       const read = await SubscriptionRepository.getSubscription(userId, logger, locale);
       expect(read.success && read.data.status).toBe(SubscriptionStatus.PAST_DUE);
-      await SubscriptionReconcileRepository.reconcile(
-        input, logger, locale, t, new Date(now.getTime() + DAY_MS),
-      );
+      await reconcileUser(userId, input, new Date(now.getTime() + DAY_MS));
       expect(await row(userId)).toEqual(lapsed);
     });
   });
@@ -299,7 +316,7 @@ describe("subscription reconcile", () => {
       await db.update(subscriptions).set({ cancelAtPeriodEnd: false })
         .where(eq(subscriptions.userId, userId));
 
-      const result = await SubscriptionReconcileRepository.reconcile(input, logger, locale, t, now);
+      const result = await reconcileUser(userId, input, now);
       expect(result.success && result.data).toMatchObject({
         endedCount: 1,
         updatedCount: 1,
@@ -328,20 +345,18 @@ describe("subscription reconcile", () => {
 
       paymentEnv.STRIPE_CHECKOUT_PAUSED = "false";
       const offReads = stubActiveStripe({ periodEnd });
-      await SubscriptionReconcileRepository.reconcile(
-        { ...input, dryRun: true }, logger, locale, t, now,
-      );
+      await reconcileUser(userId, { ...input, dryRun: true }, now);
       expect(offReads).toHaveLength(0);
 
       paymentEnv.STRIPE_CHECKOUT_PAUSED = "true";
       const paidReads = stubActiveStripe({ periodEnd, invoice: "renewal" });
-      const paid = await SubscriptionReconcileRepository.reconcile(input, logger, locale, t, now);
+      const paid = await reconcileUser(userId, input, now);
       expect(paid.success && paid.data).toMatchObject({ updatedCount: 0, failedCount: 0 });
       expect(paidReads).toHaveLength(1);
       expect((await row(userId)).status).toBe(SubscriptionStatus.ACTIVE);
 
       stubActiveStripe({ periodEnd, invoice: "unavailable" });
-      const failed = await SubscriptionReconcileRepository.reconcile(input, logger, locale, t, now);
+      const failed = await reconcileUser(userId, input, now);
       expect(failed.success && failed.data).toMatchObject({ updatedCount: 0, failedCount: 1 });
       expect((await row(userId)).status).toBe(SubscriptionStatus.ACTIVE);
     });
@@ -360,9 +375,7 @@ describe("subscription reconcile", () => {
         status: SubscriptionStatus.TRIALING,
       });
 
-      const reconciled = await SubscriptionReconcileRepository.reconcile(
-        input, logger, locale, t, reconcileAt,
-      );
+      const reconciled = await reconcileUser(userId, input, reconcileAt);
       expect(reconciled.success && reconciled.data.updatedCount).toBe(1);
       const lapsed = await row(userId);
       expect(lapsed.status).toBe(SubscriptionStatus.PAST_DUE);
@@ -400,14 +413,7 @@ describe("subscription reconcile", () => {
         cancelAt: cancelDate,
       });
       const calls: string[] = [];
-      const result = await SubscriptionReconcileRepository.reconcile(
-        input,
-        logger,
-        locale,
-        t,
-        now,
-        endedFetcher(calls),
-      );
+      const result = await reconcileUser(userId, input, now, endedFetcher(calls));
       expect(result.success).toBe(true);
       expect(calls).toContain(subId);
       const after = await row(userId);
@@ -416,14 +422,7 @@ describe("subscription reconcile", () => {
 
       // A rerun finds nothing left to do for this plan.
       const callsAgain: string[] = [];
-      await SubscriptionReconcileRepository.reconcile(
-        input,
-        logger,
-        locale,
-        t,
-        now,
-        endedFetcher(callsAgain),
-      );
+      await reconcileUser(userId, input, now, endedFetcher(callsAgain));
       expect(callsAgain).not.toContain(subId);
       expect((await row(userId)).endedAt?.getTime()).toBe(cancelDate.getTime());
     });
@@ -454,13 +453,13 @@ describe("subscription reconcile", () => {
           periodEndMs: null,
         });
       };
-      await SubscriptionReconcileRepository.reconcile(input, logger, locale, t, now, fetcher);
+      await reconcileUser(userId, input, now, fetcher);
       // Re-open the row as active: the processed event id must not run again.
       await db
         .update(subscriptions)
         .set({ status: SubscriptionStatus.ACTIVE, endedAt: null })
         .where(eq(subscriptions.userId, userId));
-      await SubscriptionReconcileRepository.reconcile(input, logger, locale, t, now, fetcher);
+      await reconcileUser(userId, input, now, fetcher);
       expect(events.filter((id) => id.includes(subId))).toHaveLength(2);
       expect((await row(userId)).status).toBe(SubscriptionStatus.ACTIVE);
     });
@@ -476,14 +475,7 @@ describe("subscription reconcile", () => {
         periodEnd: new Date(now.getTime() - 5 * DAY_MS),
       });
       const calls: string[] = [];
-      const result = await SubscriptionReconcileRepository.reconcile(
-        { ...input, dryRun: true },
-        logger,
-        locale,
-        t,
-        now,
-        endedFetcher(calls),
-      );
+      const result = await reconcileUser(userId, { ...input, dryRun: true }, now, endedFetcher(calls));
       expect(result.success && result.data.dryRunApplied).toBe(true);
       expect(calls).toContain(subId);
       expect((await row(userId)).status).toBe(SubscriptionStatus.ACTIVE);
@@ -499,14 +491,7 @@ describe("subscription reconcile", () => {
         providerSubscriptionId: subId,
         periodEnd: new Date(now.getTime() - 2 * DAY_MS),
       });
-      await SubscriptionReconcileRepository.reconcile(
-        input,
-        logger,
-        locale,
-        t,
-        now,
-        endedFetcher([]),
-      );
+      await reconcileUser(userId, input, now, endedFetcher([]));
       expect((await row(userId)).status).toBe(SubscriptionStatus.CANCELED);
     });
   });
@@ -538,7 +523,7 @@ describe("subscription reconcile", () => {
           ended: false,
           periodEndMs: newEnd.getTime(),
         });
-      await SubscriptionReconcileRepository.reconcile(input, logger, locale, t, now, fetcher);
+      await reconcileUser(userId, input, now, fetcher);
       const after = await row(userId);
       expect(after.status).toBe(SubscriptionStatus.ACTIVE);
       expect(after.currentPeriodEnd?.getTime()).toBe(newEnd.getTime());
@@ -556,7 +541,7 @@ describe("subscription reconcile", () => {
         periodEnd: new Date(now.getTime() - 2 * 60 * 60 * 1000),
       });
       const calls: string[] = [];
-      await SubscriptionReconcileRepository.reconcile(input, logger, locale, t, now, endedFetcher(calls));
+      await reconcileUser(userId, input, now, endedFetcher(calls));
       expect(calls).not.toContain(fresh);
       expect((await row(userId)).status).toBe(SubscriptionStatus.ACTIVE);
     });
@@ -567,15 +552,8 @@ describe("subscription reconcile", () => {
         providerSubscriptionId: subId,
         periodEnd: new Date(now.getTime() - 3 * DAY_MS),
       });
-      const result = await SubscriptionReconcileRepository.reconcile(
-        input,
-        logger,
-        locale,
-        t,
-        now,
-        async () =>
-          ({ ok: false, error: "provider down" }),
-      );
+      const result = await reconcileUser(userId, input, now, async () =>
+          ({ ok: false, error: "provider down" }));
       expect(result.success && result.data.failedCount).toBeGreaterThanOrEqual(1);
       expect((await row(userId)).status).toBe(SubscriptionStatus.ACTIVE);
     });

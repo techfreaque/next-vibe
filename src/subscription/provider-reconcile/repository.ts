@@ -176,6 +176,8 @@ export class SubscriptionReconcileRepository {
     t: SubscriptionReconcileT,
     now: Date = new Date(),
     fetchState: SubscriptionStateFetcher = fetchProviderSubscriptionState,
+    /** Only this account's plans; every account when unset. */
+    onlyUserId?: string,
   ): Promise<ResponseType<SubscriptionReconcileResponseOutput>> {
     try {
       const cutoff = new Date(now.getTime() - data.graceHours * HOUR_MS);
@@ -196,6 +198,7 @@ export class SubscriptionReconcileRepository {
             inArray(subscriptions.provider, RECONCILED_PROVIDERS),
             inArray(subscriptions.status, LIVE_STATUSES),
             isNotNull(subscriptions.providerSubscriptionId),
+            onlyUserId ? eq(subscriptions.userId, onlyUserId) : undefined,
             or(
               lt(subscriptions.cancelAt, cutoff),
               lt(subscriptions.currentPeriodEnd, cutoff),
