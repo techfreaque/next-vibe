@@ -5,6 +5,7 @@ export const translations: typeof enTranslations = {
   description:
     "Consulta cuándo Whop bloquea un pago, solicita 3D Secure o retiene un pago para revisarlo.",
   preAuthorizationOnly: "Solo reglas previas a la autorización",
+  cardReviewOnly: "Solo la regla de revisión de pagos con tarjeta elegibles",
   tag: "Riesgo de pagos",
   apply: "Aplicar en Whop",
   applyHelp:

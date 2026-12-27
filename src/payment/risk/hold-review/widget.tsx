@@ -33,6 +33,10 @@ export function WhopPaymentRulesWidget({
         fieldName="preAuthorizationOnly"
         field={field.children.preAuthorizationOnly}
       />
+      <BooleanFieldWidget
+        fieldName="cardReviewOnly"
+        field={field.children.cardReviewOnly}
+      />
       <SubmitButtonWidget field={field.children.submit} />
       {result ? (
         <>

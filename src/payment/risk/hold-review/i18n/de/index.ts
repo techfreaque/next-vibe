@@ -5,6 +5,7 @@ export const translations: typeof enTranslations = {
   description:
     "Prüfe, wie Whop Zahlungen ablehnt, per 3D Secure bestätigt oder zur Prüfung zurückhält.",
   preAuthorizationOnly: "Nur Regeln vor der Autorisierung",
+  cardReviewOnly: "Nur die Prüfregel für geeignete Kartenzahlungen",
   tag: "Zahlungsrisiko",
   apply: "Bei Whop anwenden",
   applyHelp:

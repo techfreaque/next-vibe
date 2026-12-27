@@ -5,6 +5,8 @@ export const translations: typeof enTranslations = {
   description:
     "Lihat kapan Whop memblokir pembayaran, meminta verifikasi 3D Secure, atau menahan pembayaran untuk ditinjau.",
   preAuthorizationOnly: "Hanya aturan sebelum otorisasi",
+  cardReviewOnly:
+    "Hanya aturan peninjauan pembayaran kartu yang memenuhi syarat",
   tag: "Risiko pembayaran",
   apply: "Terapkan di Whop",
   applyHelp:

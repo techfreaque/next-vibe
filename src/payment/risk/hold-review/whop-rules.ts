@@ -119,6 +119,7 @@ export async function planWhopPaymentRules(
   apply: boolean,
   logger: EndpointLogger,
   preAuthorizationOnly = false,
+  cardReviewOnly = false,
 ): Promise<PlanResult> {
   const accountId = await getWhopAccountId();
   if (!accountId.ok) {
@@ -126,13 +127,16 @@ export async function planWhopPaymentRules(
   }
   const [existing, emails] = await Promise.all([
     listWhopPaymentRules(accountId.data),
-    loadSavedCardWatchEmails(),
+    cardReviewOnly ? Promise.resolve([]) : loadSavedCardWatchEmails(),
   ]);
   if (!existing.ok) {
     return { ok: false, message: existing.message };
   }
   const entries: WhopRulePlanEntry[] = [];
-  for (const wanted of managedWhopRules(emails, preAuthorizationOnly)) {
+  const rules = managedWhopRules(emails, preAuthorizationOnly).filter(
+    (rule) => !cardReviewOnly || rule.key === ManagedWhopRule.RISK_SCORE_REVIEW,
+  );
+  for (const wanted of rules) {
     const current = findManaged(existing.data, wanted.key);
     const change = !current
       ? WhopRuleChange.CREATE

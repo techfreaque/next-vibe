@@ -13,7 +13,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
-import type { z } from "zod";
+import { z } from "zod";
 
 import { createTrackingContext } from "@/messenger/providers/email/smtp-client/components/tracking_context.email";
 import {
@@ -35,7 +35,6 @@ import { decimalToMinor } from "../../money";
 import {
   captureWhopPayment,
   getWhopPayment,
-  isWhopPaymentHeld,
   voidWhopPayment,
   type WhopMoney,
   whopMoneyToMinor,
@@ -93,19 +92,21 @@ import { holdDecisionForLevel } from "./policy";
 type Review = typeof paymentHoldReviews.$inferSelect;
 type Payment = typeof paymentTransactions.$inferSelect;
 
-/** What the held-payment event carries (normalized by the Whop mapper). */
-export interface HeldPaymentEvent {
+/** Holds come from a verified webhook body or an authenticated Whop read. */
+export type HeldPaymentEvent = {
   paymentId: string;
   checkoutSessionId?: string;
-  /** Signed webhook body: its `data` is the Whop payment object. */
-  body: string;
-}
+} & ({ body: string } | { payment: WhopPayment });
 
-type SignedPayment = z.infer<typeof whopEnvelopeSchema>["data"];
+const paymentEvidenceSchema = z.record(z.string(), z.json());
+type HeldPayment = z.infer<typeof paymentEvidenceSchema>;
 
-function readSignedPayment(body: string): SignedPayment | null {
+function readHeldPayment(event: HeldPaymentEvent): HeldPayment | null {
+  if ("payment" in event) {
+    return paymentEvidenceSchema.safeParse(event.payment).data ?? null;
+  }
   try {
-    const envelope = whopEnvelopeSchema.safeParse(JSON.parse(body));
+    const envelope = whopEnvelopeSchema.safeParse(JSON.parse(event.body));
     return envelope.success ? envelope.data.data : null;
   } catch {
     return null;
@@ -114,7 +115,7 @@ function readSignedPayment(body: string): SignedPayment | null {
 
 async function loadHeldEvidence(
   event: HeldPaymentEvent,
-  signed: SignedPayment,
+  signed: HeldPayment,
   logger: EndpointLogger,
 ): Promise<CardPaymentEvidence | null> {
   const evidence = whopEvidenceFromPayment(signed);
@@ -192,7 +193,7 @@ function buyerAmount(payment: WhopPayment | null): RefundMailAmount | null {
 }
 
 async function findCheckoutRow(
-  event: HeldPaymentEvent,
+  event: Pick<HeldPaymentEvent, "paymentId" | "checkoutSessionId">,
 ): Promise<Payment | undefined> {
   const [row] = await db
     .select()
@@ -258,6 +259,7 @@ async function checkHeldCheckout(
   evidence: CardPaymentEvidence,
   observedAt: Date,
   logger: EndpointLogger,
+  scheduled = false,
 ): Promise<"void" | "review" | null> {
   const { userId, provider } = row;
   if (!userId) {
@@ -276,6 +278,9 @@ async function checkHeldCheckout(
     )
   ) {
     return "void";
+  }
+  if (scheduled) {
+    return null;
   }
   const metadata = checkoutRiskOfferMetadata.safeParse(row.metadata).data;
   const risk = await loadCheckoutRisk(
@@ -355,11 +360,12 @@ async function scoreHold(
   event: HeldPaymentEvent,
   observedAt: Date,
   logger: EndpointLogger,
+  scheduled: boolean,
 ): Promise<HoldRisk> {
   let reason: typeof HoldReasonValue = HoldReason.NO_CHECKOUT;
   if (row) {
     reason = HoldReason.SCORING_FAILED;
-    const signed = readSignedPayment(event.body);
+    const signed = readHeldPayment(event);
     const evidence = signed && (await loadHeldEvidence(event, signed, logger));
     if (
       evidence &&
@@ -372,51 +378,62 @@ async function scoreHold(
       }).data;
       const attemptedAt = paymentEvidenceDate(payment?.last_payment_attempt_at);
       // Check admission before the scorer writes an assessment for this payment.
-      let admission: "void" | "review" | null = "review";
+      let admission: "void" | "review" | null = scheduled ? null : "review";
       try {
-        const offer = checkoutRiskOfferMetadata.safeParse(row.metadata).data;
-        const checkoutPrice = paymentAttemptAmountSchema.safeParse({
-          amountMinor: decimalToMinor(row.amount),
-          currency: row.currency.toUpperCase(),
-        }).data;
-        if (
-          row.userId &&
-          (await shouldDeclineHighRiskOffer(
-            {
-              userId: row.userId,
-              productId:
-                offer?.productId ?? getTierProductForPlan(offer?.planId ?? ""),
-              prices: [checkoutPrice, authorizationPrice].filter(
-                (price) => price !== undefined,
-              ),
-              checkoutIp: evidence.checkoutIp,
-            },
-            attemptedAt && attemptedAt <= observedAt ? attemptedAt : observedAt,
-            logger,
-          ))
-        ) {
-          await persistPreCaptureSnapshot(row.id, {
-            authorization: {
-              capturedAt: observedAt.toISOString(),
-              rulesVersion: PAYMENT_RISK_RULES_VERSION,
-              providerPaymentId: event.paymentId,
+        if (!scheduled) {
+          const offer = checkoutRiskOfferMetadata.safeParse(row.metadata).data;
+          const checkoutPrice = paymentAttemptAmountSchema.safeParse({
+            amountMinor: decimalToMinor(row.amount),
+            currency: row.currency.toUpperCase(),
+          }).data;
+          if (
+            row.userId &&
+            (await shouldDeclineHighRiskOffer(
+              {
+                userId: row.userId,
+                productId:
+                  offer?.productId ??
+                  getTierProductForPlan(offer?.planId ?? ""),
+                prices: [checkoutPrice, authorizationPrice].filter(
+                  (price) => price !== undefined,
+                ),
+                checkoutIp: evidence.checkoutIp,
+              },
+              attemptedAt && attemptedAt <= observedAt
+                ? attemptedAt
+                : observedAt,
+              logger,
+            ))
+          ) {
+            await persistPreCaptureSnapshot(row.id, {
+              authorization: {
+                capturedAt: observedAt.toISOString(),
+                rulesVersion: PAYMENT_RISK_RULES_VERSION,
+                providerPaymentId: event.paymentId,
+                decision: HoldDecision.VOID,
+                reason: HoldReason.HIGH_RISK_OFFER,
+                score: null,
+                level: null,
+                highRiskOfferDeclined: true,
+                admissionOutcome: "void",
+                facts: null,
+                signals: [],
+              },
+            });
+            return {
+              assessment: null,
               decision: HoldDecision.VOID,
               reason: HoldReason.HIGH_RISK_OFFER,
-              score: null,
-              level: null,
-              highRiskOfferDeclined: true,
-              admissionOutcome: "void",
-              facts: null,
-              signals: [],
-            },
-          });
-          return {
-            assessment: null,
-            decision: HoldDecision.VOID,
-            reason: HoldReason.HIGH_RISK_OFFER,
-          };
+            };
+          }
         }
-        admission = await checkHeldCheckout(row, evidence, observedAt, logger);
+        admission = await checkHeldCheckout(
+          row,
+          evidence,
+          observedAt,
+          logger,
+          scheduled,
+        );
       } catch (error) {
         logger.error("Held Whop payment admission check failed", {
           transactionId: row.id,
@@ -439,7 +456,7 @@ async function scoreHold(
           error: parseError(error),
         });
       }
-      const scored = holdDecisionForLevel(assessment?.level ?? null);
+      const scored = holdDecisionForLevel(assessment?.level ?? null, scheduled);
       if (
         admission === "void" ||
         (admission === "review" && scored === HoldDecision.CAPTURE)
@@ -470,7 +487,7 @@ async function scoreHold(
             code === PaymentRiskSignalCode.RAPID_CARDS,
         );
         const decision =
-          needsReview && scored === HoldDecision.CAPTURE
+          !scheduled && needsReview && scored === HoldDecision.CAPTURE
             ? HoldDecision.REVIEW
             : scored;
         await recordHoldSnapshot(row.id, {
@@ -492,14 +509,15 @@ async function scoreHold(
       }
     }
   }
-  logger.error(
-    "Held Whop payment requires review because risk could not be assessed",
-    {
-      paymentId: event.paymentId,
-      reason,
-    },
-  );
-  return { assessment: null, decision: HoldDecision.REVIEW, reason };
+  logger.error("Risk could not be assessed for held Whop payment", {
+    paymentId: event.paymentId,
+    reason,
+  });
+  return {
+    assessment: null,
+    decision: holdDecisionForLevel(null, scheduled),
+    reason,
+  };
 }
 
 /** Record the decision once; a racing delivery reads the first one. */
@@ -507,6 +525,7 @@ async function claimReview(
   event: HeldPaymentEvent,
   logger: EndpointLogger,
   observedAt: Date,
+  scheduled: boolean,
 ): Promise<{ review: Review; row: Payment | undefined }> {
   const [existing] = await db
     .select()
@@ -515,8 +534,11 @@ async function claimReview(
     .limit(1);
   const row = await findCheckoutRow(event);
   if (existing) {
+    if (scheduled) {
+      return { review: existing, row };
+    }
     // Older deployments persisted CAPTURE even when scoring failed or demanded review.
-    let requiredDecision = holdDecisionForLevel(existing.level);
+    let requiredDecision = holdDecisionForLevel(existing.level, scheduled);
     let reason = existing.reason;
     if (
       existing.outcome === HoldOutcome.PENDING &&
@@ -524,7 +546,7 @@ async function claimReview(
     ) {
       if (requiredDecision === HoldDecision.CAPTURE) {
         // A failed capture can be retried after the card or account was blocked.
-        const signed = readSignedPayment(event.body);
+        const signed = readHeldPayment(event);
         const evidence =
           signed && (await loadHeldEvidence(event, signed, logger));
         const admission =
@@ -554,7 +576,7 @@ async function claimReview(
       if (corrected) {
         return { review: corrected, row };
       }
-      return claimReview(event, logger, observedAt);
+      return claimReview(event, logger, observedAt, scheduled);
     }
     return { review: existing, row };
   }
@@ -566,6 +588,7 @@ async function claimReview(
     event,
     observedAt,
     logger,
+    scheduled,
   );
   const [inserted] = await db
     .insert(paymentHoldReviews)
@@ -584,7 +607,7 @@ async function claimReview(
   if (inserted) {
     return { review: inserted, row };
   }
-  return claimReview(event, logger, observedAt);
+  return claimReview(event, logger, observedAt, scheduled);
 }
 
 type Execution =
@@ -592,32 +615,17 @@ type Execution =
   | { ok: false; message: string };
 
 /** Call Whop; on an error, read the payment to settle races with Whop itself. */
-async function execute(
-  review: Review,
-  event: HeldPaymentEvent,
-): Promise<Execution> {
+async function execute(review: Review, scheduled: boolean): Promise<Execution> {
   const paymentId = review.providerPaymentId;
   // The persisted score is authoritative even if an older delivery wrote
   // an inconsistent decision.
   const decision =
-    review.level === PaymentRiskLevel.CLEAR
-      ? HoldDecision.VOID
+    review.level === PaymentRiskLevel.CLEAR ||
+    (scheduled && review.decision === HoldDecision.REVIEW)
+      ? holdDecisionForLevel(review.level, scheduled)
       : review.decision;
   if (decision === HoldDecision.REVIEW) {
-    const signed = whopPaymentSchema.safeParse(readSignedPayment(event.body));
-    const knownSchedule =
-      signed.success && signed.data.auto_capture_at !== undefined;
-    const refreshed = knownSchedule ? null : await getWhopPayment(paymentId);
-    const payment = knownSchedule
-      ? signed.data
-      : refreshed?.ok
-        ? refreshed.data
-        : null;
-    if (payment?.auto_capture_at === null && isWhopPaymentHeld(payment)) {
-      return { ok: true, outcome: HoldOutcome.HELD, payment };
-    }
-    // A scheduled capture cannot wait for an open-ended identity review.
-    // Release it before the deadline and let the buyer retry after review.
+    return { ok: true, outcome: HoldOutcome.HELD, payment: null };
   }
   const voiding = decision !== HoldDecision.CAPTURE;
   const result = voiding
@@ -736,9 +744,9 @@ async function sendVoidNotice(
 }
 
 /**
- * Decide a Whop review hold on `payment.authorized`. Capture only after
- * admission and scoring pass. A review stays authorized only when Whop
- * has no automatic capture scheduled. Credits follow only from
+ * Decide a Whop review hold on `payment.authorized` or from the sweeper.
+ * Scheduled holds capture unless scoring finds CLEAR fraud. An explicit
+ * manual authorization can stay open for review. Credits follow only from
  * the `payment.succeeded` Whop sends after the capture. Idempotent: the
  * first delivery records the decision, retries only finish executing it.
  * A failed Whop call returns an error so Whop redelivers the event.
@@ -749,11 +757,43 @@ export async function decideWhopHold(
   observedAt = new Date(),
 ): Promise<ResponseType<{ outcome: typeof HoldOutcomeValue }>> {
   try {
-    const { review, row } = await claimReview(event, logger, observedAt);
+    const signed = whopPaymentSchema.safeParse(readHeldPayment(event));
+    const knownSchedule = signed.data?.auto_capture_at;
+    const needsLookup =
+      knownSchedule === undefined ||
+      (knownSchedule !== null && !signed.data?.payment_rule_matches);
+    const refreshed = needsLookup
+      ? await getWhopPayment(event.paymentId)
+      : null;
+    if (refreshed && !refreshed.ok) {
+      logger.error("Could not determine Whop capture schedule", {
+        paymentId: event.paymentId,
+        status: refreshed.status,
+      });
+      return fail({
+        message: scopedTranslation.scopedT(defaultLocale).t("errors.decision", {
+          error: refreshed.message,
+        }),
+        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      });
+    }
+    const payment = refreshed?.data ?? signed.data;
+    const scheduled = typeof payment?.auto_capture_at === "string";
+    if (
+      scheduled &&
+      !payment?.payment_rule_matches?.some(({ action }) => action === "review")
+    ) {
+      // A separately scheduled manual capture belongs to the integration that made it.
+      return success({ outcome: HoldOutcome.HELD });
+    }
+    const attemptedAt = paymentEvidenceDate(payment?.last_payment_attempt_at);
+    const cutoff =
+      attemptedAt && attemptedAt < observedAt ? attemptedAt : observedAt;
+    const { review, row } = await claimReview(event, logger, cutoff, scheduled);
     if (review.outcome !== HoldOutcome.PENDING) {
       return success({ outcome: review.outcome });
     }
-    const executed = await execute(review, event);
+    const executed = await execute(review, scheduled);
     if (!executed.ok) {
       await db
         .update(paymentHoldReviews)
@@ -781,10 +821,7 @@ export async function decideWhopHold(
       // The success webhook checks the same decision before granting access.
       // If it already claimed the exact payment, run that admission again so
       // a late authorization still reverses the captured payment.
-      const captured = await findCheckoutRow({
-        paymentId: event.paymentId,
-        body: event.body,
-      });
+      const captured = await findCheckoutRow({ paymentId: event.paymentId });
       if (captured?.userId && captured.status !== PaymentStatus.FAILED) {
         const admission = await admitVerifiedCardPurchase({
           payment: captured,
@@ -829,7 +866,6 @@ export async function decideWhopHold(
           sourceId: review.id,
         });
       }
-      const signed = whopPaymentSchema.safeParse(readSignedPayment(event.body));
       await sendVoidNotice(
         review,
         buyerAmount(signed.success ? signed.data : executed.payment),

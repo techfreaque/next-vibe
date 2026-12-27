@@ -5,6 +5,7 @@ export const translations: typeof enTranslations = {
   description:
     "Skontrolujte, kedy Whop platbu zablokuje, vyžiada overenie cez 3D Secure alebo platbu pozdrží na kontrolu.",
   preAuthorizationOnly: "Len pravidlá pred autorizáciou",
+  cardReviewOnly: "Len pravidlo kontroly podporovaných platieb kartou",
   tag: "Riziko platieb",
   apply: "Použiť vo Whope",
   applyHelp:

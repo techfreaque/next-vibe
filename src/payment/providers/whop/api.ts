@@ -89,6 +89,10 @@ export const whopPaymentSchema = z.object({
     .object({
       name: z.string().nullable().optional(),
       country: z.string().nullable().optional(),
+      city: z.string().nullish(),
+      state: z.string().nullish(),
+      postal_code: z.string().nullish(),
+      line1: z.string().nullish(),
     })
     .nullable()
     .optional(),
@@ -101,6 +105,7 @@ export const whopPaymentSchema = z.object({
     })
     .nullable()
     .optional(),
+  ip_address: z.string().nullish(),
   risk_score: z.number().min(0).max(100).nullish().catch(null),
   risk_level: z.string().nullish(),
   three_ds_verified: z.boolean().nullable().optional(),
@@ -118,6 +123,7 @@ export const whopPaymentSchema = z.object({
   auto_refunded: z.boolean().nullish(),
   // Authorization hold (payment rule `review` or capture: false).
   auto_capture_at: z.string().nullish(),
+  payment_rule_matches: z.array(z.object({ action: z.string() })).nullish(),
   capture_expires_at: z.string().nullish(),
   payment_method_id: z.string().nullish(),
   customer_email: z.string().nullish(),
@@ -370,9 +376,10 @@ export type WhopPaymentPage = z.infer<typeof whopPaymentPageSchema>;
 
 export function listWhopPayments(params: {
   accountId: string;
-  since: string;
-  before: string;
+  since?: string;
+  before?: string;
   cursor?: string;
+  heldOnly?: boolean;
 }): Promise<WhopResult<WhopPaymentPage>> {
   return whopRequest({
     method: "GET",
@@ -380,8 +387,12 @@ export function listWhopPayments(params: {
     schema: whopPaymentPageSchema,
     query: {
       account_id: params.accountId,
-      created_after: params.since,
-      created_before: params.before,
+      ...(params.since && { created_after: params.since }),
+      ...(params.before && { created_before: params.before }),
+      ...(params.heldOnly && {
+        statuses: WHOP_HELD_STATUS,
+        substatuses: WHOP_HELD_SUBSTATUS,
+      }),
       first: "100",
       ...(params.cursor && { after: params.cursor }),
     },

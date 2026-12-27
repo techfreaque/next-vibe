@@ -1,0 +1,187 @@
+import "server-only";
+
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import {
+  ErrorResponseTypes,
+  fail,
+  type ResponseType,
+  success,
+} from "next-vibe/core/route/response.schema";
+import type { EndpointLogger } from "next-vibe/logger/types";
+
+import { AlertSeverity, FinanceAlertType } from "@/finance/enum";
+import { isFinanceProductionInstance } from "@/finance/env";
+import type { AlertCandidate } from "@/finance/logic";
+
+import {
+  getWhopAccountId,
+  getWhopPayment,
+  isWhopPaymentHeld,
+  listWhopPayments,
+} from "../../../providers/whop/api";
+import { paymentEvidenceDate } from "../../provider-evidence";
+import { decideWhopHold } from "../decide";
+import type { WhopHoldSweepResponse } from "./definition";
+import type { WhopHoldSweepT } from "./i18n";
+
+const OVERDUE_MS = 5 * 60_000;
+// Whop schedules review-rule capture 48 hours after authorization.
+const REVIEW_AUTO_CAPTURE_MS = 48 * 60 * 60_000;
+
+export async function sweepWhopHolds(
+  dryRun: boolean,
+  logger: EndpointLogger,
+  locale: CountryLanguage,
+  t: WhopHoldSweepT,
+  now = new Date(),
+  signal?: AbortSignal,
+): Promise<ResponseType<WhopHoldSweepResponse>> {
+  const account = await getWhopAccountId();
+  if (!account.ok) {
+    logger.error("Could not identify Whop account for hold sweep", {
+      status: account.status,
+    });
+    return fail({
+      message: t("error"),
+      errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+    });
+  }
+
+  // Read every page before changing payments, so captures cannot shift the list
+  // while it is being paginated. An old checkout can be authorized at any time.
+  const totals = { matched: 0, handled: 0, overdue: 0 };
+  const paymentIds = new Set<string>();
+  const seenCursors = new Set<string>();
+  let cursor: string | undefined;
+  do {
+    if (signal?.aborted) {
+      return success(totals);
+    }
+    const page = await listWhopPayments({
+      accountId: account.data,
+      cursor,
+      heldOnly: true,
+    });
+    if (!page.ok) {
+      logger.error("Could not list Whop authorizations for hold sweep", {
+        status: page.status,
+      });
+      return fail({
+        message: t("error"),
+        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      });
+    }
+    for (const payment of page.data.data) {
+      if (isWhopPaymentHeld(payment)) {
+        paymentIds.add(payment.id);
+      }
+    }
+    const { end_cursor: next, has_next_page: more } = page.data.page_info;
+    if (more && (!next || seenCursors.has(next))) {
+      logger.error("Whop hold sweep received an invalid pagination cursor");
+      return fail({
+        message: t("error"),
+        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      });
+    }
+    cursor = more ? (next ?? undefined) : undefined;
+    if (cursor) {
+      seenCursors.add(cursor);
+    }
+  } while (cursor);
+
+  let failed = false;
+  const alerts: AlertCandidate[] = [];
+  for (const paymentId of paymentIds) {
+    if (signal?.aborted) {
+      break;
+    }
+    const lookup = await getWhopPayment(paymentId);
+    if (!lookup.ok) {
+      logger.error("Could not retrieve Whop authorization for hold sweep", {
+        paymentId,
+        status: lookup.status,
+      });
+      failed = true;
+      continue;
+    }
+    const payment = lookup.data;
+    const autoCapture = paymentEvidenceDate(payment.auto_capture_at);
+    if (
+      payment.id !== paymentId ||
+      (payment.account_id && payment.account_id !== account.data) ||
+      !isWhopPaymentHeld(payment) ||
+      !payment.payment_rule_matches?.some(
+        ({ action }) => action === "review",
+      ) ||
+      !autoCapture
+    ) {
+      continue;
+    }
+    totals.matched += 1;
+    const authorizedAt =
+      paymentEvidenceDate(payment.last_payment_attempt_at)?.getTime() ??
+      autoCapture.getTime() - REVIEW_AUTO_CAPTURE_MS;
+    if (now.getTime() - authorizedAt > OVERDUE_MS) {
+      totals.overdue += 1;
+      if (!dryRun) {
+        logger.error(
+          "Whop payment authorization is more than five minutes old",
+          {
+            paymentId,
+            ageMs: now.getTime() - authorizedAt,
+          },
+        );
+        if (isFinanceProductionInstance) {
+          alerts.push({
+            type: FinanceAlertType.CHECKOUT_STALL,
+            severity: AlertSeverity.CRITICAL,
+            subject: "payments",
+            dedupKey: `whop-hold-overdue:${paymentId}`,
+            message: t("overdueAlert", { minutes: OVERDUE_MS / 60_000 }),
+            metadata: {
+              paymentId,
+              authorizedAt: new Date(authorizedAt).toISOString(),
+            },
+          });
+        }
+      }
+    }
+    if (!dryRun) {
+      const result = await decideWhopHold(
+        {
+          paymentId,
+          checkoutSessionId: payment.checkout_configuration_id ?? undefined,
+          payment,
+        },
+        logger,
+        now,
+      );
+      if (result.success) {
+        totals.handled += 1;
+      } else {
+        failed = true;
+      }
+    }
+  }
+  if (alerts.length > 0) {
+    const { FinanceRepository } = await import("@/finance/repository");
+    const thresholds = await FinanceRepository.loadThresholds();
+    await FinanceRepository.raiseAlerts(
+      alerts,
+      thresholds,
+      false,
+      now,
+      undefined,
+      logger,
+      locale,
+    );
+  }
+  if (failed) {
+    return fail({
+      message: t("error"),
+      errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+    });
+  }
+  return success(totals);
+}

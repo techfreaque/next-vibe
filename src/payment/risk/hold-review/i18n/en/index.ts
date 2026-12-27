@@ -3,6 +3,7 @@ export const translations = {
   description:
     "Check how Whop blocks payments, requests 3D Secure, or holds payments for review.",
   preAuthorizationOnly: "Pre-authorization rules only",
+  cardReviewOnly: "Eligible-card review rule only",
   tag: "Payment risk",
   apply: "Apply to Whop",
   applyHelp: "Off: show what would change. On: create or update the rules.",

@@ -17,7 +17,7 @@ import { z } from "zod";
 
 import { WhopRuleChange, WhopRuleChangeDB } from "./enum";
 import { scopedTranslation } from "./i18n";
-import { ManagedWhopRule, WHOP_PREAUTH_RISK_CUTOFF } from "./policy";
+import { ManagedWhopRule } from "./policy";
 
 const widget = lazyWidget(() =>
   import("./widget").then((module) => ({
@@ -68,6 +68,12 @@ const { POST } = createEndpoint({
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.BOOLEAN,
         label: "preAuthorizationOnly",
+        schema: z.boolean().default(false),
+      }),
+      cardReviewOnly: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "cardReviewOnly",
         schema: z.boolean().default(false),
       }),
       submit: submitButton(scopedTranslation, {
@@ -138,53 +144,27 @@ const { POST } = createEndpoint({
   successTypes: { title: "done", description: "done" },
   examples: {
     requests: {
-      default: { apply: false, preAuthorizationOnly: false },
-      apply: { apply: true, preAuthorizationOnly: true },
+      default: {
+        apply: false,
+        preAuthorizationOnly: false,
+        cardReviewOnly: true,
+      },
+      apply: { apply: true, preAuthorizationOnly: true, cardReviewOnly: false },
     },
     responses: {
       default: {
         environment: "sandbox",
         applied: false,
-        watchedEmails: 2,
+        watchedEmails: 0,
         rules: [
           {
-            key: ManagedWhopRule.PREAUTH_RISK_BLOCK,
-            name: "Block payments above the Whop risk cutoff",
-            action: "block",
-            conditions: `risk_score gt ${WHOP_PREAUTH_RISK_CUTOFF}`,
-            change: WhopRuleChange.CREATE,
-            ruleId: null,
-            status: null,
-            error: null,
-          },
-          {
-            key: ManagedWhopRule.CARD_3DS,
-            name: "Require 3D Secure on eligible card payments",
-            action: "enforce_3ds",
-            conditions: "amount_in_usd gte 0",
-            change: WhopRuleChange.CREATE,
-            ruleId: null,
-            status: null,
-            error: null,
-          },
-          {
-            key: "avs-review",
-            name: "Hold card payments with a failed address check",
+            key: ManagedWhopRule.RISK_SCORE_REVIEW,
+            name: "Review eligible card payments before capture",
             action: "review",
-            conditions: "avs_check in [FAIL, PARTIAL]",
-            change: WhopRuleChange.CREATE,
-            ruleId: null,
-            status: null,
-            error: null,
-          },
-          {
-            key: "saved-card-watch",
-            name: "Hold saved-card payments of new accounts with a failed address check",
-            action: "review",
-            conditions: "customer_email in [2 addresses]",
-            change: WhopRuleChange.CREATE,
-            ruleId: null,
-            status: null,
+            conditions: "amount_in_usd gt 0",
+            change: WhopRuleChange.REPLACE,
+            ruleId: "prule_example",
+            status: "active",
             error: null,
           },
         ],

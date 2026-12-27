@@ -5,6 +5,7 @@ export const translations: typeof enTranslations = {
   description:
     "देखें कि Whop कब भुगतान रोकता है, 3D Secure सत्यापन मांगता है या जांच के लिए भुगतान लंबित रखता है।",
   preAuthorizationOnly: "सिर्फ़ भुगतान की मंज़ूरी से पहले के नियम",
+  cardReviewOnly: "सिर्फ़ योग्य कार्ड भुगतानों की समीक्षा का नियम",
   tag: "भुगतान जोखिम",
   apply: "Whop पर लागू करें",
   applyHelp: "बंद: दिखाएं क्या बदलेगा। चालू: नियम बनाएं या अपडेट करें।",

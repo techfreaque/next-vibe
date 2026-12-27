@@ -5,8 +5,9 @@
  *
  * Whop authorizes a card payment that matches a `review` rule without
  * capturing it and auto-captures it after 48 h. We decide within seconds of
- * `payment.authorized`: void CLEAR fraud and defer elevated risk for review.
- * Only a scored payment below HIGH_UNCLEAR can be captured automatically.
+ * `payment.authorized`: scheduled review holds are voided on CLEAR and
+ * captured otherwise. Authorizations without a capture schedule can still
+ * be kept open for manual review.
  *
  * Rules (applied with `vibe whop-payment-rules --apply=true`, never by a
  * deploy):
@@ -25,16 +26,17 @@
 
 import type { WhopPaymentRuleInput } from "../../providers/whop/api";
 import { PaymentRiskLevel, type PaymentRiskLevelValue } from "../enum";
-import { SCRIPT_CARD_RISK_FLOOR } from "../rules";
 import { HoldDecision, type HoldDecisionValue } from "./enum";
 
 export function holdDecisionForLevel(
   level: typeof PaymentRiskLevelValue | null,
+  scheduled: boolean,
 ): typeof HoldDecisionValue {
   if (level === PaymentRiskLevel.CLEAR) {
     return HoldDecision.VOID;
   }
-  return level === PaymentRiskLevel.HIGH_UNCLEAR || level === null
+  return !scheduled &&
+    (level === PaymentRiskLevel.HIGH_UNCLEAR || level === null)
     ? HoldDecision.REVIEW
     : HoldDecision.CAPTURE;
 }
@@ -137,11 +139,9 @@ export function managedWhopRules(
     },
     {
       key: ManagedWhopRule.RISK_SCORE_REVIEW,
-      name: "Review elevated-risk card payments",
+      name: "Review eligible card payments before capture",
       action: "review",
-      conditions: [
-        { field: "risk_score", operator: "gte", value: SCRIPT_CARD_RISK_FLOOR },
-      ],
+      conditions: [{ field: "amount_in_usd", operator: "gt", value: 0 }],
       metadata: {
         [MANAGED_RULE_METADATA_KEY]: ManagedWhopRule.RISK_SCORE_REVIEW,
       },

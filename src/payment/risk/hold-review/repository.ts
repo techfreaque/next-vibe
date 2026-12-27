@@ -18,15 +18,22 @@ import { planWhopPaymentRules } from "./whop-rules";
 
 export class WhopPaymentRulesRepository {
   static async run(
-    { apply, preAuthorizationOnly }: WhopPaymentRulesRequest,
+    { apply, preAuthorizationOnly, cardReviewOnly }: WhopPaymentRulesRequest,
     logger: EndpointLogger,
     t: PaymentHoldReviewT,
   ): Promise<ResponseType<WhopPaymentRulesResponse>> {
+    if (preAuthorizationOnly && cardReviewOnly) {
+      return fail({
+        message: t("errors.validation"),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      });
+    }
     try {
       const result = await planWhopPaymentRules(
         apply,
         logger,
         preAuthorizationOnly,
+        cardReviewOnly,
       );
       if (!result.ok) {
         logger.error("Whop payment rules could not be checked", {
