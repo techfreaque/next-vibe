@@ -571,14 +571,17 @@ it("refreshes SHARED project instructions on the SDK wire after tools, compactio
     if (inputTokens === undefined) {
       expect.unreachable("Expected an admission estimate before dispatch");
     }
-    expect(reserve.mock.calls[index]?.[0]).toMatchObject(
-      requestHoldCredits({
-        model: modelConfig,
-        modelCost: 1,
-        inputTokens,
-        cap: { kind: "uncapped" },
-      }),
-    );
+    const hold = requestHoldCredits({
+      model: modelConfig,
+      modelCost: 1,
+      inputTokens,
+      cap: { kind: "uncapped" },
+    });
+    expect(reserve.mock.calls[index]?.[0]).toMatchObject({
+      desired: hold.desired,
+      minimum: index === 0 ? Math.min(hold.minimum, 10) : hold.minimum,
+      minimumWithOtherHolds: hold.minimum,
+    });
   }
   console.info("Project wire replay", {
     leadingBytes: system.map((text) => Buffer.byteLength(text)),

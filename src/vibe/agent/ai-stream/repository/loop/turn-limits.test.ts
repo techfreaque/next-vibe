@@ -3768,28 +3768,34 @@ it("prices the tool output sent to Kimi when the executor returns a large payloa
   expect(loop.p.ctx.creditBudgetOutputTokens).toBe(finalRequest.max_tokens);
 });
 
-it("refuses an unaffordable prepared first request before calling inference", async () => {
-  const { loop, replay, notice, deduction } = makeToolLoop({
-    model: ChatModelId.KIMI_K3,
-    creditBalance: 20,
-  });
-  loop.p.messages = [{ role: "user", content: "prompt ".repeat(30_000) }];
+it.each([
+  { model: ChatModelId.KIMI_K3, creditBalance: 9.99 },
+  { model: ChatModelId.KIMI_K3_1_PRO, creditBalance: 20 },
+])(
+  "refuses an unaffordable prepared first request before calling inference ($model, $creditBalance credits)",
+  async ({ model, creditBalance }) => {
+    const { loop, replay, notice, deduction } = makeToolLoop({
+      model,
+      creditBalance,
+    });
+    loop.p.messages = [{ role: "user", content: "prompt ".repeat(120_000) }];
 
-  const result = await loop.run();
+    const result = await loop.run();
 
-  expect(replay).not.toHaveBeenCalled();
-  expect(deduction).not.toHaveBeenCalled();
-  expect(result).toMatchObject({
-    errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
-  });
-  expect(notice).toHaveBeenCalledWith(
-    expect.objectContaining({
-      error: expect.objectContaining({
-        errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+    expect(replay).not.toHaveBeenCalled();
+    expect(deduction).not.toHaveBeenCalled();
+    expect(result).toMatchObject({
+      errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+    });
+    expect(notice).toHaveBeenCalledWith(
+      expect.objectContaining({
+        error: expect.objectContaining({
+          errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+        }),
       }),
-    }),
-  );
-});
+    );
+  },
+);
 
 it("stops before dispatch when preparing the next step spends its budget", async () => {
   const creditBalance = 30;
