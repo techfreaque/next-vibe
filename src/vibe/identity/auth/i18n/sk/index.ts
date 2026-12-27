@@ -74,6 +74,8 @@ export const translations: typeof enTranslations = {
   },
   errors: {
     token_generation_failed: "Nepodarilo sa vytvoriť prihlasovací token",
+    idleSession:
+      "Platnosť relácie vypršala pre nečinnosť. Ak chceš pokračovať, prihlás sa znova.",
     invalid_session: "Relácia je neplatná alebo jej vypršala platnosť",
     missing_request_context: "Chýba kontext požiadavky",
     missing_locale: "V požiadavke chýbajú jazykové a regionálne nastavenia",

@@ -69,6 +69,7 @@ import { AuthClientRepository } from "../../identity/auth/repository-client";
 import { notifyGuestLeadRecovered } from "../../identity/auth/tab-sync";
 import type { JwtPayloadType } from "../../identity/auth/types";
 import { EngagementTypesDB } from "../../identity/lead/enum";
+import { SESSION_IDLE_HEADER } from "../../identity/session/idle";
 import {
   browserTransportComparison,
   nearbyBrowserTransportFailure,
@@ -3347,6 +3348,7 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
     const reportTrackingCookieRead =
       platform.isBrowser && isTrackingPost && urlOrigin === getCurrentOrigin();
 
+    let nativeRequestToken: string | undefined;
     if (platform.isReactNative) {
       headers[CREDIT_USAGE_NATIVE_HEADER] = "react-native";
       const { t: authT } = authScopedTranslation.scopedT(locale);
@@ -3356,6 +3358,7 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
           : success(nativeAuthToken);
       const leadId = user?.leadId;
       if (storedToken.success && storedToken.data && leadId) {
+        nativeRequestToken = storedToken.data;
         headers.Authorization = `Bearer ${storedToken.data}${BEARER_LEAD_ID_SEPARATOR}${leadId}`;
         logger.debug(
           "Added Authorization header for React Native authentication",
@@ -3883,6 +3886,20 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
     }
 
     if (!response.ok) {
+      if (
+        response.status === 401 &&
+        response.headers.get(SESSION_IDLE_HEADER) === "1"
+      ) {
+        if (platform.isBrowser && urlOrigin === getCurrentOrigin()) {
+          refreshBrowserIdentity(logger);
+        } else if (platform.isReactNative && nativeRequestToken) {
+          const { t: authT } = authScopedTranslation.scopedT(locale);
+          const stored = await AuthClientRepository.getAuthToken(logger, authT);
+          if (stored.success && stored.data === nativeRequestToken) {
+            await AuthClientRepository.removeAuthToken(logger, authT);
+          }
+        }
+      }
       if (parsedError.success) {
         diag.unexpectedHttpError = false;
         if (

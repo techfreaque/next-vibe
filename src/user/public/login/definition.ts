@@ -97,6 +97,14 @@ const { POST } = createEndpoint({
           }),
       }),
 
+      peerCredential: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        hidden: true,
+        label: "tag",
+        schema: z.boolean().optional(),
+      }),
+
       resendPending: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.BOOLEAN,

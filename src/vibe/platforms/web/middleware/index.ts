@@ -148,7 +148,7 @@ import {
 } from "./language/index";
 import { isPublicDocumentPath } from "./public-document";
 import { matchRegisteredApiRoute } from "./registered-api-route";
-import { signedInLeadId } from "./session-lead";
+import { idleSessionRedirect, signedInLeadId } from "./session-lead";
 import {
   extractLocaleFromPath,
   isPublicRootDocumentPath,
@@ -643,6 +643,13 @@ export async function middleware(
         ),
         target,
       );
+    }
+  }
+
+  if (!isApiPath && request.method === "GET") {
+    const signIn = await idleSessionRedirect(request, locale, publicOrigin);
+    if (signIn) {
+      return signIn;
     }
   }
 

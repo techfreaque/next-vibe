@@ -29,6 +29,7 @@ import type { LeadsT } from "next-vibe/identity/lead/i18n";
 import { scopedTranslation as leadsScopedTranslation } from "next-vibe/identity/lead/i18n";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { UserRolesRepository } from "next-vibe/identity/roles/repository";
+import { loginSessionKind } from "next-vibe/identity/session/issuance";
 import { SessionRepository } from "next-vibe/identity/session/repository";
 import { canUseSetupBootstrap } from "next-vibe/identity/setup-state";
 import { loginAttempts, users } from "next-vibe/identity/user/db";
@@ -797,9 +798,10 @@ export class LoginRepository {
         locale,
         platform,
         logger,
-        user, // Pass entire user object from route handler
+        user,
         request,
         t,
+        data.peerCredential,
       );
       if (!sessionResponse.success) {
         return sessionResponse;
@@ -826,70 +828,18 @@ export class LoginRepository {
     }
   }
 
-  /**
-   * Create user session and return user data (private helper method)
-   * @param userId - User ID
-   * @param rememberMe - Whether to extend session duration
-   * @param locale - Locale for lead tracking
-   * @param logger - Logger instance
-   * @param handlerUser - User object from route handler containing leadId
-   * @returns Login response with user session
-   */
   private static async createSessionAndGetUser(
     userId: string,
-    rememberMe = false,
+    rememberMe: boolean,
     locale: CountryLanguage,
     platform: Platform,
     logger: EndpointLogger,
     handlerUser: JWTPublicPayloadType,
     request: NextRequest | undefined,
     t: LoginT,
-  ): Promise<ResponseType<LoginPostResponseOutput>> {
-    return await this.createOrRenewSession(
-      userId,
-      false,
-      rememberMe,
-      locale,
-      platform,
-      logger,
-      handlerUser,
-      request,
-      t,
-    );
-  }
-
-  /**
-   * Internal method to create or renew session with shared logic
-   * @param userId - User ID
-   * @param setCookies - Whether to set auth cookies
-   * @param isRenewal - Whether this is a session renewal
-   * @param rememberMe - Whether to extend session duration
-   * @param locale - Locale for lead tracking
-   * @param handlerUser - User object from route handler containing leadId
-   * @returns Login response with session data
-   */
-  private static async createOrRenewSession(
-    userId: string,
-    isRenewal = false,
-    rememberMe = false,
-    locale: CountryLanguage,
-    platform: Platform,
-    logger: EndpointLogger,
-    handlerUser: JWTPublicPayloadType,
-    request: NextRequest | undefined,
-    t: LoginT,
+    peerCredential: boolean | undefined,
   ): Promise<ResponseType<LoginPostResponseOutput>> {
     try {
-      // Create session and get user data
-      logger.debug(
-        isRenewal ? "Renewing session for user" : "Creating session for user",
-        {
-          userId,
-          isRenewal,
-          rememberMe,
-        },
-      );
-
       // Get full user data
       const userResponse = await UserRepository.getUserById(
         userId,
@@ -993,6 +943,7 @@ export class LoginRepository {
         userId,
         token: tokenResponse.data,
         expiresAt,
+        kind: loginSessionKind(platform, request?.headers, peerCredential),
       };
       const session = await SessionRepository.create(sessionData, locale);
       if (!session.success) {
@@ -1024,7 +975,6 @@ export class LoginRepository {
       if (storeResult.success) {
         logger.debug("Auth token stored successfully", {
           userId,
-          isRenewal,
           rememberMe,
           sessionType: rememberMe ? "persistent (30 days)" : "session-only",
         });

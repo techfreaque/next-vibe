@@ -63,6 +63,8 @@ export const translations: typeof enTranslations = {
   },
   errors: {
     token_generation_failed: "ऑथेंटिकेशन टोकन नहीं बन सका",
+    idleSession:
+      "इस्तेमाल न होने की वजह से आपका सत्र समाप्त हो गया है। आगे बढ़ने के लिए फिर से साइन इन करें।",
     invalid_session: "सेशन अमान्य है या एक्सपायर हो चुका है",
     missing_request_context: "रिक्वेस्ट कॉन्टेक्स्ट गायब है",
     missing_locale: "रिक्वेस्ट में लोकेल गायब है",

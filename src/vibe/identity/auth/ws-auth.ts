@@ -7,7 +7,7 @@
  */
 import "server-only";
 
-import { and, eq, gt, inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { jwtVerify } from "jose/jwt/verify";
 import {
   ErrorResponseTypes,
@@ -30,9 +30,55 @@ import {
   UserRoleDB,
   type UserRoleValue,
 } from "../roles/enum";
-import { sessions } from "../session/db";
+import {
+  checkSessionActivity,
+  liveSessionCondition,
+} from "../session/activity";
+import { type Session, sessions } from "../session/db";
 import { userRoles, users } from "../user/db";
 import type { JwtPrivatePayloadType } from "./types";
+
+type WsSessionActivity = Pick<Session, "id" | "kind" | "lastUsedAt">;
+const wsSessionActivity = new WeakMap<
+  JwtPrivatePayloadType,
+  WsSessionActivity
+>();
+
+/** Register the session behind a ticket, which may have ended since issuance. */
+export async function registerTicketSession(
+  user: JwtPrivatePayloadType,
+  sessionId: string,
+): Promise<boolean> {
+  const [session] = await db
+    .select({
+      id: sessions.id,
+      kind: sessions.kind,
+      lastUsedAt: sessions.lastUsedAt,
+    })
+    .from(sessions)
+    .where(
+      and(
+        eq(sessions.id, sessionId),
+        eq(sessions.userId, user.id),
+        liveSessionCondition(new Date()),
+      ),
+    );
+  if (!session) {
+    return false;
+  }
+  if (session.kind === "interactive") {
+    wsSessionActivity.set(user, session);
+  }
+  return true;
+}
+
+/** Called for an authorized subscription, never for a transport heartbeat. */
+export async function recordWsSessionActivity(
+  user: JwtPrivatePayloadType,
+): Promise<boolean> {
+  const session = wsSessionActivity.get(user);
+  return !session || (await checkSessionActivity(session, true)) === "valid";
+}
 
 let cachedSecretKey: Uint8Array | null = null;
 
@@ -156,7 +202,7 @@ export async function liveWsSessions(
     .select({ id: sessions.id })
     .from(sessions)
     .where(
-      and(inArray(sessions.id, sessionIds), gt(sessions.expiresAt, new Date())),
+      and(inArray(sessions.id, sessionIds), liveSessionCondition(new Date())),
     );
   return new Set(rows.map(({ id }) => id));
 }
@@ -173,7 +219,7 @@ export async function findWsSessionId(
       and(
         eq(sessions.token, token),
         eq(sessions.userId, userId),
-        gt(sessions.expiresAt, new Date()),
+        liveSessionCondition(new Date()),
       ),
     )
     .limit(1);
@@ -199,13 +245,18 @@ export async function validateWsSession(
       .limit(1)
       .as("account_lead");
     const liveSession = db
-      .select({ id: sessions.id, userId: sessions.userId })
+      .select({
+        id: sessions.id,
+        userId: sessions.userId,
+        kind: sessions.kind,
+        lastUsedAt: sessions.lastUsedAt,
+      })
       .from(sessions)
       .where(
         and(
           eq(sessions.token, token),
           eq(sessions.userId, userId),
-          gt(sessions.expiresAt, new Date()),
+          liveSessionCondition(new Date()),
         ),
       )
       .limit(1)
@@ -215,6 +266,8 @@ export async function validateWsSession(
         db
           .select({
             sessionId: liveSession.id,
+            kind: liveSession.kind,
+            lastUsedAt: liveSession.lastUsedAt,
             leadId: accountLead.leadId,
             role: userRoles.role,
           })
@@ -244,8 +297,19 @@ export async function validateWsSession(
         userId,
         locale,
         logger,
+        false,
       );
-      return user ? { user, sessionId: session.sessionId } : null;
+      if (!user) {
+        return null;
+      }
+      if (session.kind === "interactive") {
+        wsSessionActivity.set(user, {
+          id: session.sessionId,
+          kind: session.kind,
+          lastUsedAt: session.lastUsedAt,
+        });
+      }
+      return { user, sessionId: session.sessionId };
     }
 
     const allowedRoles: readonly UserRoleValue[] = UserRoleDB;
@@ -260,15 +324,20 @@ export async function validateWsSession(
       }
     }
 
-    return {
-      user: {
-        isPublic: false,
-        id: userId,
-        leadId: session.leadId,
-        roles: filterUserPermissionRoles(roles),
-      },
-      sessionId: session.sessionId,
+    const user: JwtPrivatePayloadType = {
+      isPublic: false,
+      id: userId,
+      leadId: session.leadId,
+      roles: filterUserPermissionRoles(roles),
     };
+    if (session.kind === "interactive") {
+      wsSessionActivity.set(user, {
+        id: session.sessionId,
+        kind: session.kind,
+        lastUsedAt: session.lastUsedAt,
+      });
+    }
+    return { user, sessionId: session.sessionId };
   } catch (error) {
     logger.error(
       "Error validating user session",

@@ -657,7 +657,7 @@ export class RemoteConnectionInstanceRepository {
       } = await RemoteTransport.callEndpointDirect({
         connection: { remoteUrl, leadId: remotePingLeadId },
         definition: loginEndpoints.default.POST,
-        input: { email, password, rememberMe: true },
+        input: { email, password, rememberMe: true, peerCredential: true },
         locale,
         timeoutMs: 15_000,
       });

@@ -9,13 +9,19 @@ import {
   NOINDEX_FOLLOW_ROBOTS,
 } from "next-vibe/core/i18n/core/metadata";
 import { Environment } from "next-vibe/env/env-util";
+import { scopedTranslation as authTranslation } from "next-vibe/identity/auth/i18n";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { identityEnv } from "next-vibe/identity/env";
 import { UserRole } from "next-vibe/identity/roles/enum";
+import {
+  SESSION_IDLE_LOGIN_PARAM,
+  SESSION_IDLE_LOGIN_VALUE,
+} from "next-vibe/identity/session/idle";
 import { isInstallerManagedLocalCopy } from "next-vibe/identity/setup-state";
 import { UserRepository } from "next-vibe/identity/user/repository";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
+import { Alert, AlertDescription } from "next-vibe/ui/components/alert";
 import { Div } from "next-vibe/ui/components/div";
 import { P } from "next-vibe/ui/components/typography";
 import { redirect } from "next-vibe/ui/lib/redirect";
@@ -33,7 +39,11 @@ import { scopedTranslation as pageT } from "./i18n";
 
 interface Props {
   params: Promise<{ locale: CountryLanguage }>;
-  searchParams: Promise<{ callbackUrl?: string; email?: string }>;
+  searchParams: Promise<{
+    callbackUrl?: string;
+    email?: string;
+    [SESSION_IDLE_LOGIN_PARAM]?: string;
+  }>;
 }
 
 export interface LoginPageData {
@@ -42,6 +52,7 @@ export interface LoginPageData {
   callbackUrl: string | undefined;
   /** Email to prefill (the desktop installer opens the page with the admin email). */
   prefillEmail: string;
+  sessionExpired: boolean;
   /** True only for installer-managed local copies where self-signup is hidden. */
   hideSignUp: boolean;
   user: JwtPayloadType | null;
@@ -103,7 +114,10 @@ export async function tanstackLoader({
   searchParams,
 }: Props): Promise<LoginPageData> {
   const { locale } = await params;
-  const { callbackUrl: rawCallbackUrl, email: rawEmail } = await searchParams;
+  const search = await searchParams;
+  const { callbackUrl: rawCallbackUrl, email: rawEmail } = search;
+  const sessionExpired =
+    search[SESSION_IDLE_LOGIN_PARAM] === SESSION_IDLE_LOGIN_VALUE;
   const prefillEmail =
     typeof rawEmail === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail)
       ? rawEmail.slice(0, 254)
@@ -153,6 +167,7 @@ export async function tanstackLoader({
       locale,
       callbackUrl,
       prefillEmail,
+      sessionExpired,
       hideSignUp,
       user: null,
       loginOptions: null,
@@ -167,6 +182,7 @@ export async function tanstackLoader({
       locale,
       callbackUrl,
       prefillEmail,
+      sessionExpired,
       hideSignUp,
       user: null,
       loginOptions: loginOptionsResponse.data,
@@ -189,6 +205,7 @@ export async function tanstackLoader({
     locale,
     callbackUrl,
     prefillEmail,
+    sessionExpired,
     hideSignUp,
     user: verifiedUserResponse.data,
     loginOptions: loginOptionsResponse.data,
@@ -203,6 +220,7 @@ export function TanstackPage({
   locale,
   callbackUrl,
   prefillEmail,
+  sessionExpired,
   hideSignUp,
   user,
   loginOptions,
@@ -219,6 +237,13 @@ export function TanstackPage({
 
   return (
     <Div className="w-full">
+      {sessionExpired && (
+        <Alert className="mb-4">
+          <AlertDescription>
+            {authTranslation.scopedT(locale).t("errors.idleSession")}
+          </AlertDescription>
+        </Alert>
+      )}
       {prefillEmail && (
         <Div className="mb-6 rounded-xl border border-primary/30 bg-primary/5 p-4">
           <P className="font-semibold text-foreground">

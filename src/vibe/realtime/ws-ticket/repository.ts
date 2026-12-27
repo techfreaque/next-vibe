@@ -41,6 +41,13 @@ export class WsTicketRepository {
         token && !user.isPublic
           ? await findWsSessionId(token, user.id)
           : undefined;
+      if (token && !sessionId) {
+        const { t } = scopedTranslation.scopedT(locale);
+        return fail({
+          message: t("wsTicket.post.errors.unauthorized.description"),
+          errorType: ErrorResponseTypes.UNAUTHORIZED,
+        });
+      }
       const issued = await signWsTicket(user, Date.now(), sessionId);
       logger.info("[WS] Upgrade ticket issued", { reason: data.reason });
       return success(issued);

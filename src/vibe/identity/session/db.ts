@@ -19,6 +19,10 @@ export const sessions = pgTable("sessions", {
     .references(() => users.id, { onDelete: "cascade" }),
   token: text("token").notNull().unique(),
   name: text("name"),
+  kind: text("kind", { enum: ["legacy", "interactive", "peer", "api"] })
+    .notNull()
+    .default("legacy"),
+  lastUsedAt: timestamp("last_used_at"),
   expiresAt: timestamp("expires_at").notNull(),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });

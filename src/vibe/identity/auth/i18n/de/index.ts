@@ -29,6 +29,8 @@ export const translations: typeof enTranslations = {
   errors: {
     token_generation_failed:
       "Authentifizierungs-Token konnte nicht generiert werden",
+    idleSession:
+      "Deine Sitzung ist wegen Inaktivität abgelaufen. Melde dich erneut an, um fortzufahren.",
     invalid_session: "Die Sitzung ist ungültig oder abgelaufen",
     missing_request_context: "Request-Kontext fehlt",
     missing_locale: "Locale fehlt in der Anfrage",

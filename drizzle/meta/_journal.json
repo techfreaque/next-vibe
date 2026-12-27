@@ -2823,6 +2823,13 @@
       "when": 1798378908853,
       "tag": "20261227134148_whop_hold_authorized_at",
       "breakpoints": true
+    },
+    {
+      "idx": 403,
+      "version": "7",
+      "when": 1798384810526,
+      "tag": "20261227152010_fat_electro",
+      "breakpoints": true
     }
   ]
 }

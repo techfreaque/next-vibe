@@ -37,6 +37,7 @@ interface ResponseCookies {
   set(name: string, value: string, options?: CookieSetOptions): void;
   set(options: CookieSetOptions & { name: string; value: string }): void;
   get(name: string): RequestCookie | undefined;
+  delete(name: string): void;
 }
 
 function parseCookieHeader(header: string): Map<string, RequestCookie> {
@@ -90,6 +91,9 @@ export class NextResponse extends Response {
           }
         }
         return undefined;
+      },
+      delete(name: string): void {
+        this.set(name, "", { path: "/", maxAge: 0, expires: new Date(0) });
       },
       set(
         nameOrOptions:

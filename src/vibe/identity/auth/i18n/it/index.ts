@@ -70,6 +70,8 @@ export const translations: typeof enTranslations = {
   },
   errors: {
     token_generation_failed: "Impossibile generare il token di autenticazione",
+    idleSession:
+      "La sessione è scaduta per inattività. Accedi di nuovo per continuare.",
     invalid_session: "La sessione non è valida o è scaduta",
     missing_request_context: "Contesto della richiesta mancante",
     missing_locale: "Lingua mancante nella richiesta",

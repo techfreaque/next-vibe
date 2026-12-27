@@ -24,6 +24,8 @@ export const translations: typeof enTranslations = {
   errors: {
     token_generation_failed:
       "Nie udało się wygenerować tokenu uwierzytelniania",
+    idleSession:
+      "Sesja wygasła z powodu braku aktywności. Zaloguj się ponownie, aby kontynuować.",
     invalid_session: "Sesja jest nieprawidłowa lub wygasła",
     missing_request_context: "Kontekst żądania jest brakujący",
     missing_locale: "Brak locale w żądaniu",

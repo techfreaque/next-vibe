@@ -813,7 +813,11 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
         logger.debug("ErrorResponseError caught", {
           errorType: error.errorResponse.errorType,
         });
-        return respondWithError(error.errorResponse);
+        const response = respondWithError(error.errorResponse);
+        for (const [name, value] of Object.entries(error.headers ?? {})) {
+          response.headers.set(name, value);
+        }
+        return response;
       }
 
       // Handle unexpected errors

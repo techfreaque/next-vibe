@@ -21,6 +21,7 @@ import { parseError } from "../../core/utils/parse-error";
 import { db } from "../../database";
 import { users } from "../user/db";
 import { canUseAccountWithEmail } from "../user/email-access";
+import { checkSessionActivity } from "./activity";
 import type { NewSession, Session } from "./db";
 import { sessions } from "./db";
 import type { SessionT } from "./i18n";
@@ -135,14 +136,18 @@ export class SessionRepository {
 
       // Check the address when the session is written, including concurrent
       // changes to the account. Renewals of existing sessions use extendSession.
+      const issuedAt = data.createdAt ?? new Date();
+      const kind = data.kind ?? "legacy";
       const eligible = db
         .select({
           id: sql<string>`coalesce(${data.id ?? null}::uuid, gen_random_uuid())`,
           userId: users.id,
           token: sql<string>`${data.token}::text`,
           name: sql<string | null>`${data.name ?? null}::text`,
+          kind: sql<Session["kind"]>`${kind}::text`,
+          lastUsedAt: sql<Date | null>`${kind === "interactive" ? issuedAt.toISOString() : null}::timestamp`,
           expiresAt: sql<Date>`${data.expiresAt.toISOString()}::timestamp`,
-          createdAt: sql<Date>`${(data.createdAt ?? new Date()).toISOString()}::timestamp`,
+          createdAt: sql<Date>`${issuedAt.toISOString()}::timestamp`,
         })
         .from(users)
         .where(
@@ -241,7 +246,10 @@ export class SessionRepository {
       const now = new Date();
 
       // Check if session is expired
-      if (session.expiresAt <= now) {
+      if (
+        session.expiresAt <= now ||
+        (await checkSessionActivity(session, true)) !== "valid"
+      ) {
         return fail({
           message: t("errors.expired", {
             expiresAt: session.expiresAt.toISOString(),

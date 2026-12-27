@@ -71,6 +71,8 @@ export const translations: typeof enTranslations = {
   },
   errors: {
     token_generation_failed: "Gagal membuat token autentikasi",
+    idleSession:
+      "Sesi Anda berakhir karena tidak aktif. Masuk lagi untuk melanjutkan.",
     invalid_session: "Sesi tidak valid atau sudah kedaluwarsa",
     missing_request_context: "Konteks permintaan tidak tersedia",
     missing_locale: "Lokal tidak tersedia dalam permintaan",

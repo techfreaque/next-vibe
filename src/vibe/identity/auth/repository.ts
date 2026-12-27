@@ -47,7 +47,10 @@ import { coreEnv } from "../../core/env";
 import type { CountryLanguage } from "../../core/i18n/core/config";
 import { getLanguageAndCountryFromLocale } from "../../core/i18n/core/language-utils";
 import { throwErrorResponse } from "../../core/route/error-response-error";
-import type { ResponseType } from "../../core/route/response.schema";
+import type {
+  ErrorResponseType,
+  ResponseType,
+} from "../../core/route/response.schema";
 import { foreignScriptRejectionOutcome } from "../../logger/http-refusal";
 import {
   httpCallerForLogger,
@@ -71,7 +74,12 @@ import {
   UserRoleDB,
 } from "../roles/enum";
 import { UserRolesRepository } from "../roles/repository";
+import {
+  checkSessionActivity,
+  type SessionActivityState,
+} from "../session/activity";
 import { scopedTranslation as sessionScopedTranslation } from "../session/i18n";
+import { SESSION_IDLE_HEADER } from "../session/idle";
 import { SessionRepository } from "../session/repository";
 import { users } from "../user/db";
 import { UserDetailLevel } from "../user/enum";
@@ -355,6 +363,7 @@ export class AuthRepository {
     userId: string,
     locale: CountryLanguage,
     logger: EndpointLogger,
+    touch = true,
   ): Promise<JwtPrivatePayloadType | null> {
     try {
       // Validate that the user ID from the JWT token still exists in the database
@@ -380,10 +389,14 @@ export class AuthRepository {
         token,
         sessionT,
       );
-      if (!sessionResponse.success || sessionResponse.data.userId !== userId) {
-        logger.debug("Session token not found in database", {
+      const sessionState =
+        sessionResponse.success && sessionResponse.data.userId === userId
+          ? await checkSessionActivity(sessionResponse.data, touch)
+          : "invalid";
+      if (sessionState !== "valid") {
+        logger.debug("Session unavailable for account", {
           userId,
-          tokenExists: false,
+          sessionState,
         });
         return null;
       }
@@ -1039,7 +1052,9 @@ export class AuthRepository {
   private static async authenticate(
     context: AuthContext,
     logger: EndpointLogger,
-  ): Promise<ResponseType<JwtPayloadType>> {
+  ): Promise<
+    ResponseType<JwtPayloadType> | (ErrorResponseType & { idleSession: true })
+  > {
     try {
       // Get platform-specific storage handler
       const authHandler = getPlatformAuthHandler(context.platform);
@@ -1179,10 +1194,22 @@ export class AuthRepository {
           logger,
           context.locale,
         );
+        if (sessionState === "idle" && context.platform === Platform.NEXT_API) {
+          const { t } = scopedTranslation.scopedT(context.locale);
+          // Keep the cookie until a document navigates to sign-in. The
+          // document can then carry the page the user was trying to reach.
+          return {
+            ...fail({
+              message: t("errors.idleSession"),
+              errorType: ErrorResponseTypes.TOKEN_EXPIRED_ERROR,
+            }),
+            idleSession: true,
+          };
+        }
         if (sessionState !== "valid") {
           setHttpGuestAuthReason(
             logger,
-            sessionState === "invalid"
+            sessionState !== "unavailable"
               ? "web-session-invalid"
               : "web-session-unavailable",
           );
@@ -1333,7 +1360,7 @@ export class AuthRepository {
     userId: string,
     logger: EndpointLogger,
     locale: CountryLanguage,
-  ): Promise<"valid" | "invalid" | "unavailable"> {
+  ): Promise<SessionActivityState | "unavailable"> {
     try {
       const { t: sessionT } = sessionScopedTranslation.scopedT(locale);
       const sessionResult = await SessionRepository.findByToken(
@@ -1350,6 +1377,12 @@ export class AuthRepository {
       const session = sessionResult.data;
       if (session.userId !== userId) {
         return "invalid";
+      }
+
+      if (session.kind === "interactive") {
+        return session.expiresAt <= new Date()
+          ? "invalid"
+          : await checkSessionActivity(session, true);
       }
 
       // Auto-extend session when within 25% of remaining lifetime.
@@ -1422,6 +1455,11 @@ export class AuthRepository {
     // Outside the try: the guest fallback below must not turn a failed session
     // lookup into a guest.
     const authResult = await AuthRepository.authenticate(context, logger);
+    if (!authResult.success && "idleSession" in authResult) {
+      return throwErrorResponse(authResult.message, authResult.errorType, {
+        [SESSION_IDLE_HEADER]: "1",
+      });
+    }
     if (
       !authResult.success &&
       context.platform === Platform.NEXT_API &&

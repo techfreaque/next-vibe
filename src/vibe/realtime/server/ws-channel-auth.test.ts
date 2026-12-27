@@ -408,7 +408,8 @@ describe("WebSocket browser session authorization", () => {
       );
       CREATE TABLE sessions (
         id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid, token text,
-        name text, expires_at timestamp, created_at timestamp DEFAULT now()
+        name text, kind text NOT NULL DEFAULT 'legacy', last_used_at timestamp,
+        expires_at timestamp, created_at timestamp DEFAULT now()
       );
       CREATE TABLE user_lead_links (
         id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid, lead_id uuid,

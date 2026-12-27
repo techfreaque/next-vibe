@@ -21,10 +21,16 @@ import { fail } from "./response.schema";
 export class ErrorResponseError extends Error {
   readonly errorResponse: ErrorResponseType;
 
-  constructor(errorResponse: ErrorResponseType) {
+  readonly headers?: Readonly<Record<string, string>>;
+
+  constructor(
+    errorResponse: ErrorResponseType,
+    headers?: Readonly<Record<string, string>>,
+  ) {
     super(errorResponse.message);
     this.name = "ErrorResponseError";
     this.errorResponse = errorResponse;
+    this.headers = headers;
   }
 }
 
@@ -38,8 +44,9 @@ export class ErrorResponseError extends Error {
 export function throwErrorResponse(
   message: TranslatedKeyType,
   errorType: ErrorResponseTypesElements[keyof ErrorResponseTypesElements],
+  headers?: Readonly<Record<string, string>>,
 ): never {
   const errorResponse = fail({ message, errorType });
   // eslint-disable-next-line restricted/restricted-syntax -- Core utility function that intentionally throws for error propagation
-  throw new ErrorResponseError(errorResponse);
+  throw new ErrorResponseError(errorResponse, headers);
 }

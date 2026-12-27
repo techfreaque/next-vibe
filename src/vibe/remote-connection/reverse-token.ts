@@ -45,6 +45,7 @@ export async function mintReverseSessionToken(
     {
       userId: user.id,
       token: signed.data,
+      kind: "peer",
       expiresAt: new Date(
         Date.now() + AUTH_TOKEN_COOKIE_MAX_AGE_SECONDS * 1000,
       ),

@@ -65,6 +65,8 @@ export const translations = {
   },
   errors: {
     token_generation_failed: "Failed to generate authentication token",
+    idleSession:
+      "Your session ended because it was inactive. Sign in again to continue.",
     invalid_session: "The session is invalid or expired",
     missing_request_context: "Request context is missing",
     missing_locale: "Locale is missing from request",

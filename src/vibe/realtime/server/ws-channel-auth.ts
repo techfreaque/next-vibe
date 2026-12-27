@@ -361,13 +361,17 @@ export async function authenticateWsRequest(
     } else if (redeemed.user.isPublic) {
       return { user: redeemed.user, source: "ticket" };
     } else {
-      const { checkWsAccountAccess } =
+      const { checkWsAccountAccess, registerTicketSession } =
         await import("../../identity/auth/ws-auth");
       const accountAccess = await checkWsAccountAccess(
         redeemed.user.id,
         logger,
       );
-      if (accountAccess === "active") {
+      if (
+        accountAccess === "active" &&
+        (!redeemed.sessionId ||
+          (await registerTicketSession(redeemed.user, redeemed.sessionId)))
+      ) {
         return {
           user: redeemed.user,
           source: "ticket",
@@ -852,6 +856,32 @@ type WsChannelAccess =
  *   anything else            → denied
  */
 export async function authorizeWsChannel(
+  user: JwtPayloadType,
+  channel: string,
+  suppliedDescriptor: WsChannelDescriptor | undefined,
+  logger: EndpointLogger,
+  locale: CountryLanguage,
+  requestId?: string,
+): Promise<WsChannelAccess> {
+  const access = await authorizeChannelAccess(
+    user,
+    channel,
+    suppliedDescriptor,
+    logger,
+    locale,
+    requestId,
+  );
+  if (access.allowed && !user.isPublic) {
+    const { recordWsSessionActivity } =
+      await import("../../identity/auth/ws-auth");
+    if (!(await recordWsSessionActivity(user))) {
+      return { allowed: false, reason: "sign-in-required" };
+    }
+  }
+  return access;
+}
+
+async function authorizeChannelAccess(
   user: JwtPayloadType,
   channel: string,
   suppliedDescriptor: WsChannelDescriptor | undefined,

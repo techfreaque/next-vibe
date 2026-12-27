@@ -87,6 +87,8 @@ export const translations: typeof enTranslations = {
   errors: {
     token_generation_failed:
       "Impossible de générer le jeton d'authentification",
+    idleSession:
+      "Ta session a expiré après une période d’inactivité. Reconnecte-toi pour continuer.",
     invalid_session: "La session est invalide ou a expiré",
     missing_request_context: "Le contexte de la requête est manquant",
     missing_locale: "La langue est absente de la requête",

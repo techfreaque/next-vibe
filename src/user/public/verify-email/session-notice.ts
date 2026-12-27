@@ -1,10 +1,11 @@
 import "server-only";
 
-import { and, eq, gt } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import { AuthRepository } from "next-vibe/identity/auth/repository";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
+import { liveSessionCondition } from "next-vibe/identity/session/activity";
 import { sessions } from "next-vibe/identity/session/db";
 import { users } from "next-vibe/identity/user/db";
 import { createEndpointLogger } from "next-vibe/logger/server";
@@ -24,7 +25,7 @@ export async function sessionNoticeRecipient(
       .where(
         and(
           eq(sessions.token, token),
-          gt(sessions.expiresAt, new Date()),
+          liveSessionCondition(new Date()),
           eq(users.emailVerified, false),
           eq(users.isActive, true),
           eq(users.isBanned, false),

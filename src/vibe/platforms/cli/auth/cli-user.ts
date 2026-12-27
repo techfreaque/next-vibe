@@ -8,6 +8,7 @@ import type { CountryLanguage } from "../../../core/i18n/core/config";
 import type { ResponseType } from "../../../core/route/response.schema";
 import { ErrorResponseTypes, fail } from "../../../core/route/response.schema";
 import { parseError } from "../../../core/utils/parse-error";
+import { scopedTranslation as authTranslation } from "../../../identity/auth/i18n";
 import type {
   JwtPayloadType,
   JwtPrivatePayloadType,
@@ -121,6 +122,16 @@ export async function getCliUser(
           logger,
         );
 
+        if (!dbValid && requireAccount) {
+          const { hasIdleSessionToken } =
+            await import("../../../identity/session/activity");
+          if (await hasIdleSessionToken(sessionData.token)) {
+            return fail({
+              message: authTranslation.scopedT(locale).t("errors.idleSession"),
+              errorType: ErrorResponseTypes.UNAUTHORIZED,
+            });
+          }
+        }
         if (dbValid) {
           // Refresh the local file's expiry if it was stale
           const localExpired = new Date(sessionData.expiresAt) < new Date();

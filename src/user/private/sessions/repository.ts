@@ -19,6 +19,7 @@ import { AuthRepository } from "next-vibe/identity/auth/repository";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { sessions } from "next-vibe/identity/session/db";
+import { SESSION_IDLE_MS } from "next-vibe/identity/session/idle";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { AUTH_TOKEN_COOKIE_MAX_AGE_SECONDS } from "@/env/constants";
@@ -44,6 +45,8 @@ export class SessionManagementRepository {
           name: sessions.name,
           createdAt: sessions.createdAt,
           expiresAt: sessions.expiresAt,
+          kind: sessions.kind,
+          lastUsedAt: sessions.lastUsedAt,
           token: sessions.token,
         })
         .from(sessions)
@@ -54,7 +57,15 @@ export class SessionManagementRepository {
           id: row.id,
           name: row.name,
           createdAt: row.createdAt,
-          expiresAt: row.expiresAt,
+          expiresAt:
+            row.kind === "interactive" && row.lastUsedAt
+              ? new Date(
+                  Math.min(
+                    row.expiresAt.getTime(),
+                    row.lastUsedAt.getTime() + SESSION_IDLE_MS,
+                  ),
+                )
+              : row.expiresAt,
           isCurrentSession: !!currentToken && row.token === currentToken,
         })),
       });
@@ -100,7 +111,7 @@ export class SessionManagementRepository {
 
       const [row] = await db
         .insert(sessions)
-        .values({ userId: user.id, token, name, expiresAt })
+        .values({ userId: user.id, token, name, expiresAt, kind: "api" })
         .returning({ id: sessions.id });
 
       logger.info("Named session created", {

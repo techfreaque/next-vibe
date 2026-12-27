@@ -1272,6 +1272,7 @@ export class SignupRepository {
       {
         userId,
         token: tokenResponse.data,
+        kind: "interactive",
         expiresAt,
       },
       locale,

@@ -36,6 +36,7 @@ import {
   leads,
   userLeadLinks,
 } from "next-vibe/identity/lead/db";
+import { liveSessionCondition } from "next-vibe/identity/session/activity";
 import { sessions } from "next-vibe/identity/session/db";
 import { userRoles, users } from "next-vibe/identity/user/db";
 import { errorLogs } from "next-vibe/logger/error-monitor/db";
@@ -67,8 +68,8 @@ import {
 } from "@/payment/risk/repository";
 import { referralCodes, referralEarnings, userReferrals } from "@/referral/db";
 import { ReferralEarningStatus } from "@/referral/enum";
-import { composeChurnMail } from "@/subscription/churn-mail/compose";
 import { tryBuildChurnExperience } from "@/subscription/cancellation-experience";
+import { composeChurnMail } from "@/subscription/churn-mail/compose";
 import { subscriptions } from "@/subscription/db";
 import { SubscriptionStatus } from "@/subscription/enum";
 
@@ -850,7 +851,7 @@ export class UserViewRepository {
             lastAt: sql<Date | null>`max(${sessions.createdAt})`.mapWith(
               sessions.createdAt,
             ),
-            active: sql<number>`count(*) filter (where ${sessions.expiresAt} > now())::int`,
+            active: sql<number>`count(*) filter (where ${liveSessionCondition(new Date())})::int`,
           })
           .from(sessions)
           .where(eq(sessions.userId, userId)),
