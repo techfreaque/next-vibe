@@ -236,7 +236,7 @@ export const translations: typeof enTranslations = {
       "API czerpie z tych samych kredytów co czat i rozlicza się według tych samych zasad. Jedno saldo, jeden rachunek.",
     points: {
       price:
-        "Aby oszacować koszt, pomnóż liczbę tokenów każdego rodzaju przez stawkę za milion. Każdy token wejściowy policz raz, jako zwykły token, odczyt lub zapis.",
+        "Aby oszacować koszt, pomnóż liczbę tokenów każdego rodzaju przez stawkę za milion. Każdy token wejściowy policz raz, jako zwykły token, odczyt lub zapis. To stawki dostawcy, który odpowiada pierwszy. Jeśli zawiedzie, odpowiada inny po własnych stawkach, które mogą być wyższe. Najwyższą cenę znajdziesz na stronie modelu.",
       usage:
         "Każda odpowiedź zawiera `usage.credits_charged`. Saldo znajdziesz w aplikacji w zakładce Kredyty.",
       preflight:

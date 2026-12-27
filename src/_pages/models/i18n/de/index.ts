@@ -149,7 +149,9 @@ export const translations: typeof enTranslations = {
       "Die Beispielnachricht umfasst {{input}} Eingabe- und {{output}} Ausgabetoken.",
     referenceImageTurn:
       "Die Beispielnachricht umfasst {{input}} Eingabetoken, {{output}} Text-Ausgabetoken und ein erzeugtes Bild.",
-    priceProvider: "Die Preise gelten für {{provider}}.",
+    priceProvider: "{{provider}} antwortet zu diesem Preis.",
+    priceProviderFallback:
+      "Zuerst antwortet {{provider}}, zu diesem Preis. Fällt der Anbieter aus, übernimmt ein anderer zu seinem eigenen Preis: höchstens {{max}} für dieselbe Nachricht.",
     conditionalPrice: "Staffelpreise pro Million Token",
     tierAt: "Ab {{tokens}} Eingabetoken: {{rates}}.",
     tierUtc: "Von {{start}} bis {{end}} Uhr UTC: {{rates}}.",

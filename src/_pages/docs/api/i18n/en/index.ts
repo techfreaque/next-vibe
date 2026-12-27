@@ -231,7 +231,7 @@ export const translations = {
       "The API draws from the same credits as the chat app, billed by the same rules. One balance, one bill.",
     points: {
       price:
-        "For a listed-price estimate, multiply each token count by its credit rate per million. Count each input token once as uncached, read or written.",
+        "For a listed-price estimate, multiply each token count by its credit rate per million. Count each input token once as uncached, read or written. These are the rates of the provider that answers first. If it fails, another provider answers at its own rates, which can be higher. The model's page shows the highest price.",
       usage:
         "Every response reports `usage.credits_charged`. Your balance is in the app under Credits.",
       preflight:

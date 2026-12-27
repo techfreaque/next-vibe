@@ -237,7 +237,7 @@ export const translations: typeof enTranslations = {
       "API čerpá z rovnakého zostatku ako chat. Aj účtovanie sa riadi rovnakými pravidlami.",
     points: {
       price:
-        "Pri odhade podľa cenníka vydel počet tokenov každej skupiny miliónom a vynásob ho príslušnou sadzbou. Každý vstupný token započítaj iba raz: mimo vyrovnávacej pamäte, pri načítaní z nej alebo pri zápise do nej.",
+        "Pri odhade podľa cenníka vydel počet tokenov každej skupiny miliónom a vynásob ho príslušnou sadzbou. Každý vstupný token započítaj iba raz: mimo vyrovnávacej pamäte, pri načítaní z nej alebo pri zápise do nej. Sú to sadzby poskytovateľa, ktorý odpovedá ako prvý. Ak zlyhá, odpovie iný za vlastné sadzby, ktoré môžu byť vyššie. Najvyššiu cenu nájdeš na stránke modelu.",
       usage:
         "Každá odpoveď uvádza `usage.credits_charged`. Zostatok nájdeš v aplikácii v sekcii Kredity.",
       preflight:

@@ -234,7 +234,7 @@ export const translations: typeof enTranslations = {
       "API memakai kredit yang sama dengan aplikasi chat, ditagih dengan aturan yang sama. Satu saldo, satu tagihan.",
     points: {
       price:
-        "Untuk estimasi harga daftar, kalikan setiap jumlah token dengan tarif kreditnya per juta. Hitung setiap token input sekali saja: tanpa cache, dibaca, atau ditulis.",
+        "Untuk estimasi harga daftar, kalikan setiap jumlah token dengan tarif kreditnya per juta. Hitung setiap token input sekali saja: tanpa cache, dibaca, atau ditulis. Ini tarif penyedia yang menjawab lebih dulu. Kalau gagal, penyedia lain menjawab dengan tarifnya sendiri, yang bisa lebih mahal. Harga tertinggi ada di halaman model.",
       usage:
         "Setiap response melaporkan `usage.credits_charged`. Saldo Anda ada di aplikasi, di menu Kredit.",
       preflight:

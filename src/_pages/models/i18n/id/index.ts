@@ -147,7 +147,9 @@ export const translations: typeof enTranslations = {
       "Pesan acuan dengan {{input}} token input dan {{output}} token output.",
     referenceImageTurn:
       "Pesan acuan dengan {{input}} token input, {{output}} token output teks, dan satu gambar yang dihasilkan.",
-    priceProvider: "Tarif untuk {{provider}}.",
+    priceProvider: "{{provider}} menjawab dengan harga ini.",
+    priceProviderFallback:
+      "{{provider}} menjawab lebih dulu dengan harga ini. Kalau gagal, penyedia lain menjawab dengan harganya sendiri: paling mahal {{max}} untuk pesan yang sama.",
     conditionalPrice: "Harga bersyarat per 1 juta token",
     tierAt: "Mulai {{tokens}} token input: {{rates}}.",
     tierUtc: "{{start}} sampai {{end}} UTC: {{rates}}.",

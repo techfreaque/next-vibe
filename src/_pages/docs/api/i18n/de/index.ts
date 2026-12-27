@@ -235,7 +235,7 @@ export const translations: typeof enTranslations = {
       "Die API zieht von denselben Credits wie die Chat-App, abgerechnet nach denselben Regeln. Ein Guthaben, eine Rechnung.",
     points: {
       price:
-        "Für die Schätzung jede Tokenmenge mit ihrem Tarif pro Million verrechnen. Jedes Eingabetoken zählt einmal, entweder ohne Cache, als Lesezugriff oder als Schreibzugriff.",
+        "Für die Schätzung jede Tokenmenge mit ihrem Tarif pro Million verrechnen. Jedes Eingabetoken zählt einmal, entweder ohne Cache, als Lesezugriff oder als Schreibzugriff. Die Tarife gelten für den Anbieter, der zuerst antwortet. Fällt er aus, übernimmt ein anderer zu seinen eigenen Tarifen, die höher sein können. Den Höchstpreis zeigt die Seite des Modells.",
       usage:
         "Jede Antwort nennt `usage.credits_charged`. Dein Guthaben findest du in der App unter Credits.",
       preflight:

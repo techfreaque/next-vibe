@@ -235,7 +235,7 @@ export const translations: typeof enTranslations = {
       "L'API puise dans les mêmes crédits que l'app de chat, facturés selon les mêmes règles. Un seul solde, une seule facture.",
     points: {
       price:
-        "Pour estimer le coût, appliquez à chaque catégorie de tokens son tarif par million. Comptez chaque token d’entrée une seule fois, hors cache, en lecture ou en écriture.",
+        "Pour estimer le coût, appliquez à chaque catégorie de tokens son tarif par million. Comptez chaque token d’entrée une seule fois, hors cache, en lecture ou en écriture. Ces tarifs sont ceux du fournisseur qui répond en premier. En cas de panne, un autre prend le relais à ses propres tarifs, parfois plus élevés. La page du modèle indique le prix maximum.",
       usage:
         "Chaque réponse indique `usage.credits_charged`. Votre solde se trouve dans l'app, sous Crédits.",
       preflight:

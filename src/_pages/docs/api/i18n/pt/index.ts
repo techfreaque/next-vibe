@@ -235,7 +235,7 @@ export const translations: typeof enTranslations = {
       "A API usa os mesmos créditos do app de chat, cobrados pelas mesmas regras. Um saldo, uma conta.",
     points: {
       price:
-        "Para estimar pelo preço de tabela, multiplique cada contagem de tokens pela tarifa em créditos por milhão. Conte cada token de entrada uma vez: sem cache, lido ou gravado.",
+        "Para estimar pelo preço de tabela, multiplique cada contagem de tokens pela tarifa em créditos por milhão. Conte cada token de entrada uma vez: sem cache, lido ou gravado. Estas são as tarifas do provedor que responde primeiro. Se ele falhar, outro responde com as próprias tarifas, que podem ser mais altas. A página do modelo mostra o preço máximo.",
       usage:
         "Toda resposta informa `usage.credits_charged`. Seu saldo fica no app, em Créditos.",
       preflight:

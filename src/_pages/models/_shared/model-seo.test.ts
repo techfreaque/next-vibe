@@ -1,9 +1,13 @@
 import { describe, expect, test } from "bun:test";
-import { ChatModelId } from "next-vibe/agent/ai-stream/models";
+import {
+  ChatModelId,
+  chatModelOptionsPool,
+} from "next-vibe/agent/ai-stream/models";
 import type { AgentEnvAvailability } from "next-vibe/agent/env-availability";
 import {
   ApiProvider,
   apiProviderDisplayNames,
+  isApiProviderAvailable,
 } from "next-vibe/agent/models/models";
 import { ContentLevel } from "next-vibe/agent/skills/enum";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -22,6 +26,7 @@ import {
   isIndexableComparison,
   listModelFacts,
   type ModelFacts,
+  PUBLIC_CHAT_MODEL_IDS,
   suggestComparisons,
 } from "./model-facts";
 import {
@@ -377,6 +382,37 @@ describe("fact sheets and trial links", () => {
       getModelFacts(ChatModelId.GPT_6_1_TERRA, { ...ALL, nanoGPT: false, gabAI: false })
         ?.priceApiProvider,
     ).toBe(ApiProvider.AIMLAPI);
+  });
+
+  test("names the provider that answers first and the highest fallback price", () => {
+    for (const id of PUBLIC_CHAT_MODEL_IDS) {
+      const facts = getModelFacts(id, ALL);
+      if (facts === null) {
+        continue;
+      }
+      const served = chatModelOptionsPool.filter(
+        (option) =>
+          option.id === id &&
+          option.adminOnly !== true &&
+          isApiProviderAvailable(option.apiProvider, ALL),
+      );
+      expect(`${id} ${facts.priceProviderModel}`).toBe(
+        `${id} ${served[0]?.providerModel}`,
+      );
+      expect(facts.priceApiProvider).toBe(served[0]?.apiProvider);
+      const hint = buildFactRows(facts, "en-US").find(
+        (row) => row.key === "price",
+      )?.hint;
+      if (served.length === 1) {
+        expect(facts.maxCreditsPerMessage).toBeNull();
+        expect(hint).not.toContain("another provider");
+      } else {
+        expect(facts.maxCreditsPerMessage).toBeGreaterThanOrEqual(
+          facts.creditsPerMessage,
+        );
+        expect(hint).toContain("another provider answers at its own price");
+      }
+    }
   });
 
   test("ties optional prices to the same provider as the reference turn", () => {

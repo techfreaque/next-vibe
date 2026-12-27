@@ -147,7 +147,9 @@ export const translations: typeof enTranslations = {
       "Referenčná správa so vstupom {{input}} tokenov a výstupom {{output}} tokenov.",
     referenceImageTurn:
       "Referenčná správa so vstupom {{input}} tokenov, textovým výstupom {{output}} tokenov a jedným vygenerovaným obrázkom.",
-    priceProvider: "Zobrazené sú sadzby poskytovateľa {{provider}}.",
+    priceProvider: "{{provider}} odpovedá za túto cenu.",
+    priceProviderFallback:
+      "Ako prvý odpovedá {{provider}}, za túto cenu. Ak zlyhá, odpovie iný poskytovateľ za vlastnú cenu: najviac {{max}} za tú istú správu.",
     conditionalPrice: "Podmienené ceny za milión tokenov",
     tierAt: "Od {{tokens}} vstupných tokenov: {{rates}}.",
     tierUtc: "Od {{start}} do {{end}} UTC: {{rates}}.",

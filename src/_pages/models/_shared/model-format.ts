@@ -206,6 +206,20 @@ export function strengthList(facts: ModelFacts, t: ModelsT): string {
   return labels.join(", ");
 }
 
+/** Who answers first, and what a fallback provider can cost at most. */
+export function priceProviderText(
+  facts: ModelFacts,
+  locale: CountryLanguage,
+  t: ModelsT,
+): string {
+  return facts.maxCreditsPerMessage === null
+    ? t("facts.priceProvider", { provider: facts.priceProvider })
+    : t("facts.priceProviderFallback", {
+        provider: facts.priceProvider,
+        max: formatMoney(facts.maxCreditsPerMessage, locale),
+      });
+}
+
 export function priceFootnote(locale: CountryLanguage, t: ModelsT): string {
   return t("facts.priceFootnote", { value: formatMoney(1, locale) });
 }
@@ -416,7 +430,7 @@ export function buildFactRows(
       key: "price",
       label: t("facts.price"),
       value: priceText(facts, locale, t),
-      hint: `${referenceTurnText(facts, locale, t)} ${t("facts.priceProvider", { provider: facts.priceProvider })}`,
+      hint: `${referenceTurnText(facts, locale, t)} ${priceProviderText(facts, locale, t)}`,
       missing: false,
     },
     facts.tokenPrice === null

@@ -147,7 +147,9 @@ export const translations = {
       "Reference message with {{input}} input tokens and {{output}} output tokens.",
     referenceImageTurn:
       "Reference message with {{input}} input tokens, {{output}} text output tokens and one generated image.",
-    priceProvider: "Rates shown for {{provider}}.",
+    priceProvider: "{{provider}} answers at this price.",
+    priceProviderFallback:
+      "{{provider}} answers first, at this price. If it fails, another provider answers at its own price: at most {{max}} for the same message.",
     conditionalPrice: "Conditional prices per 1M tokens",
     tierAt: "From {{tokens}} input tokens: {{rates}}.",
     tierUtc: "{{start}} to {{end}} UTC: {{rates}}.",

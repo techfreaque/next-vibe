@@ -83,6 +83,11 @@ export interface ModelFacts extends ModelRef {
   providers: string[];
   /** Provider behind the displayed reference price and token rates. */
   priceProvider: string;
+  /**
+   * Highest reference-message price among all providers that can answer, in
+   * credits. Null when only one route serves the model.
+   */
+  maxCreditsPerMessage: number | null;
   priceApiProvider: ApiProvider;
   /** Route behind the displayed price (decides its failed-job factor). */
   priceProviderModel: string;
@@ -139,23 +144,6 @@ for (const option of chatModelOptionsPool) {
       options.push(option);
     }
   }
-}
-
-/** Routes the catalog marks `preferred`: they serve first when configured. */
-const preferredRouteKeys: ReadonlySet<string> = new Set(
-  Object.values(ChatModelId).flatMap((id) =>
-    (chatModelDefinitions[id]?.providers ?? []).flatMap((route) =>
-      "preferred" in route && route.preferred === true
-        ? [`${id}|${route.apiProvider}|${route.providerModel}`]
-        : [],
-    ),
-  ),
-);
-
-function isPreferredOption(option: ChatModelOption): boolean {
-  return preferredRouteKeys.has(
-    `${option.id}|${option.apiProvider}|${option.providerModel}`,
-  );
 }
 
 /** Configured public routes allowed by this instance's relay policy. */
@@ -323,46 +311,41 @@ function buildModelFacts(
   availability: AgentEnvAvailability,
 ): ModelFacts | null {
   const def = chatModelDefinitions[id];
-  const options = availableOptionsFor(id, availability)
-    .map((option) => ({
-      option,
-      cost: estimateReferenceChatTurnCredits(option),
-    }))
-    // The preferred route serves first, so its price is the one a user pays.
-    .toSorted(
-      (a, b) =>
-        Number(isPreferredOption(b.option)) -
-          Number(isPreferredOption(a.option)) || a.cost - b.cost,
-    );
+  // Pool order is the router's order (compareRoutesForModel): the first route
+  // answers, so its price is the one a user pays unless it fails.
+  const options = availableOptionsFor(id, availability).map((option) => ({
+    option,
+    cost: estimateReferenceChatTurnCredits(option),
+  }));
   const first = options[0];
   if (first === undefined) {
     return null;
   }
 
-  const { option: cheapest, cost } = first;
+  const { option: serving, cost } = first;
   const creditsPerMessage = roundCredits(cost);
   const tokenPrice =
-    "inputTokenCost" in cheapest &&
-    typeof cheapest.inputTokenCost === "number" &&
-    typeof cheapest.outputTokenCost === "number"
+    "inputTokenCost" in serving &&
+    typeof serving.inputTokenCost === "number" &&
+    typeof serving.outputTokenCost === "number"
       ? {
-          inputCredits: perMillionCredits(cheapest.inputTokenCost, cheapest),
-          outputCredits: perMillionCredits(cheapest.outputTokenCost, cheapest),
+          inputCredits: perMillionCredits(serving.inputTokenCost, serving),
+          outputCredits: perMillionCredits(serving.outputTokenCost, serving),
           cacheReadCredits: perMillionCredits(
-            cheapest.cacheReadTokenCost,
-            cheapest,
+            serving.cacheReadTokenCost,
+            serving,
           ),
           cacheWriteCredits: perMillionCredits(
-            cheapest.cacheWriteTokenCost,
-            cheapest,
+            serving.cacheWriteTokenCost,
+            serving,
           ),
           cacheWrite1hCredits: perMillionCredits(
-            cheapest.cacheWrite1hTokenCost,
-            cheapest,
+            serving.cacheWrite1hTokenCost,
+            serving,
           ),
           imageOutputCredits: perMillionCredits(
-            cheapest.imageOutputTokenCost,
-            cheapest,
+            serving.imageOutputTokenCost,
+            serving,
           ),
         }
       : null;
@@ -390,13 +373,17 @@ function buildModelFacts(
     inputs: def.inputs,
     outputs: def.outputs,
     providers,
-    priceProvider: apiProviderDisplayNames[cheapest.apiProvider],
+    priceProvider: apiProviderDisplayNames[serving.apiProvider],
+    maxCreditsPerMessage:
+      options.length > 1
+        ? roundCredits(Math.max(...options.map((entry) => entry.cost)))
+        : null,
     supportsTools: def.supportsTools,
     creditsPerMessage,
     tokenPrice,
-    priceApiProvider: cheapest.apiProvider,
-    priceProviderModel: cheapest.providerModel,
-    pricingTiers: tokenTariffs(cheapest),
+    priceApiProvider: serving.apiProvider,
+    priceProviderModel: serving.providerModel,
+    pricingTiers: tokenTariffs(serving),
     parameterCount: def.parameterCount ?? null,
     strengths: def.utilities.filter((utility) =>
       STRENGTH_UTILITIES.has(utility),

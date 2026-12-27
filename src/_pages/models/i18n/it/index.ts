@@ -151,7 +151,9 @@ export const translations: typeof enTranslations = {
       "Messaggio di riferimento con {{input}} token in ingresso e {{output}} token in uscita.",
     referenceImageTurn:
       "Messaggio di riferimento con {{input}} token in ingresso, {{output}} token di testo in uscita e un’immagine generata.",
-    priceProvider: "Tariffe di {{provider}}.",
+    priceProvider: "{{provider}} risponde a questo prezzo.",
+    priceProviderFallback:
+      "Risponde per primo {{provider}}, a questo prezzo. Se non funziona, risponde un altro fornitore al proprio prezzo: al massimo {{max}} per lo stesso messaggio.",
     conditionalPrice: "Tariffe per fascia e per milione di token",
     tierAt: "Da {{tokens}} token di ingresso: {{rates}}.",
     tierUtc: "Dalle {{start}} alle {{end}} UTC: {{rates}}.",

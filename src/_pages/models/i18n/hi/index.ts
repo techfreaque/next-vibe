@@ -145,7 +145,9 @@ export const translations: typeof enTranslations = {
     referenceTurn: "रेफ़रेंस मैसेज: {{input}} इनपुट टोकन और {{output}} आउटपुट टोकन।",
     referenceImageTurn:
       "रेफ़रेंस मैसेज: {{input}} इनपुट टोकन, {{output}} टेक्स्ट आउटपुट टोकन और एक बनाई गई इमेज।",
-    priceProvider: "दरें {{provider}} की हैं।",
+    priceProvider: "{{provider}} इसी कीमत पर जवाब देता है।",
+    priceProviderFallback:
+      "पहले {{provider}} इसी कीमत पर जवाब देता है। वह न चले तो दूसरा प्रोवाइडर अपनी कीमत पर जवाब देता है: उसी मैसेज के लिए ज़्यादा से ज़्यादा {{max}}।",
     conditionalPrice: "हर 1M टोकन पर शर्तों वाली कीमतें",
     tierAt: "{{tokens}} इनपुट टोकन से: {{rates}}।",
     tierUtc: "{{start}} से {{end}} UTC: {{rates}}।",

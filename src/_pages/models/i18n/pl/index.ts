@@ -147,7 +147,9 @@ export const translations: typeof enTranslations = {
       "Przykładowa wiadomość obejmuje {{input}} tokenów wejścia i {{output}} tokenów wyjścia.",
     referenceImageTurn:
       "Przykładowa wiadomość obejmuje {{input}} tokenów wejścia, {{output}} tokenów tekstu na wyjściu i jeden wygenerowany obraz.",
-    priceProvider: "Podane stawki dotyczą dostawcy {{provider}}.",
+    priceProvider: "{{provider}} odpowiada w tej cenie.",
+    priceProviderFallback:
+      "Najpierw odpowiada {{provider}}, w tej cenie. Jeśli zawiedzie, odpowiada inny dostawca po własnej cenie: najwyżej {{max}} za tę samą wiadomość.",
     conditionalPrice: "Stawki warunkowe za milion tokenów",
     tierAt: "Od {{tokens}} tokenów wejściowych: {{rates}}.",
     tierUtc: "Od {{start}} do {{end}} UTC: {{rates}}.",
