@@ -42,6 +42,7 @@ import {
   useSyncExternalStore,
 } from "react";
 
+import { authPageHref } from "../../login/callback-url";
 import definition, {
   type SignupPatchRequestOutput,
   type SignupPatchResponseOutput,
@@ -107,14 +108,18 @@ export function isIdempotentSignupPatch(
 export function SignupConfirmationStep({
   pendingId,
   magicLink,
+  callbackUrl,
 }: {
   pendingId?: string;
   magicLink: boolean;
+  callbackUrl?: string | null;
 }): React.JSX.Element {
   const user = useWidgetUser();
   const locale = useWidgetLocale();
   const logger = useWidgetLogger();
   const platform = useWidgetPlatform();
+  const loginHref = authPageHref(locale, "login", callbackUrl);
+  const retryHref = authPageHref(locale, "signup", callbackUrl);
   const { t } = scopedTranslation.scopedT(locale);
   const fragment = useSyncExternalStore(
     subscribeToConfirmationHash,
@@ -480,7 +485,7 @@ export function SignupConfirmationStep({
             </Div>
             {editing && (
               <Link
-                href={`/${locale}/user/login`}
+                href={loginHref}
                 className="text-sm text-primary underline-offset-4 hover:underline"
               >
                 {t("confirmation.login")}
@@ -495,13 +500,9 @@ export function SignupConfirmationStep({
         )}
         {unavailable || invalidLink ? (
           confirmedElsewhere ? (
-            <Link href={`/${locale}/user/login`}>
-              {t("confirmation.login")}
-            </Link>
+            <Link href={loginHref}>{t("confirmation.login")}</Link>
           ) : (
-            <Link href={`/${locale}/user/signup`}>
-              {t("confirmation.retry")}
-            </Link>
+            <Link href={retryHref}>{t("confirmation.retry")}</Link>
           )
         ) : (
           pendingId &&

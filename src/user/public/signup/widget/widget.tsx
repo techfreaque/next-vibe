@@ -138,6 +138,7 @@ export function SignupFormContainer({
       <SignupConfirmationStep
         pendingId={pendingId ?? undefined}
         magicLink={magicLink}
+        callbackUrl={searchParams.get(CALLBACK_URL_PARAM)}
       />
     );
   }

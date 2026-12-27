@@ -7,6 +7,7 @@ import { useLogger } from "next-vibe/ui/hooks/use-logger";
 import { replaceUrl } from "next-vibe/ui/lib/location";
 import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
 
+import { CALLBACK_URL_PARAM } from "@/user/public/login/callback-url";
 import signupEndpoints from "@/user/public/signup/definition";
 
 interface SignUpFormProps {
@@ -47,9 +48,13 @@ export default function SignUpForm({
               if (responseData.redirectTo) {
                 return;
               }
-              replaceUrl(
-                `/${locale}/user/signup?pending=${encodeURIComponent(responseData.pendingId)}`,
-              );
+              const search = new URLSearchParams({
+                pending: responseData.pendingId,
+              });
+              if (callbackUrl) {
+                search.set(CALLBACK_URL_PARAM, callbackUrl);
+              }
+              replaceUrl(`/${locale}/user/signup?${search.toString()}`);
             },
           },
         },
