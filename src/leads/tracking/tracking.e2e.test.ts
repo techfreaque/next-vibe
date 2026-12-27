@@ -1,20 +1,25 @@
 /**
  * E2E: lead engagement tracking.
  *  - The explicit /tools form records a chosen engagement type.
- *  - GET (track-click): the /track page an email link lands on records the click
+ *  - GET (track-click): the server records the click of an email link on /track
  *    and redirects; the /tools form runs the same query.
  * Requires a server (Atlas dev by default): `vibe dev`.
  */
 
 import { eq } from "drizzle-orm";
-import { leadEngagements } from "next-vibe/identity/lead/db";
-import { EngagementTypes } from "next-vibe/identity/lead/enum";
+import { leadEngagements, leads } from "next-vibe/identity/lead/db";
+import {
+  EngagementTypes,
+  LeadSource,
+  LeadStatus,
+} from "next-vibe/identity/lead/enum";
 import { E2E_LOCALE } from "next-vibe/tooling/testing/e2e/config";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import { describe, expect } from "vitest";
 
 import { db } from "../../vibe/database";
+import { LIFECYCLE_UTM_SOURCE } from "../lifecycle/utm";
 import trackingEndpoints from "./definition";
 import { scopedTranslation } from "./i18n";
 import { signRedirectUrl } from "./redirect-signature";
@@ -88,68 +93,65 @@ describe("E2E: lead engagement tracking", () => {
 
   e2e.it(
     "an email link landing on /track records the click and redirects",
-    async ({ goto, page, capture }) => {
+    async ({ baseUrl, page, cleanup }) => {
       const destination = "/en-GLOBAL/story/newsletter";
-      const call = await capture(
-        trackingEndpoints.GET,
-        () => goto(`/track?url=${encodeURIComponent(destination)}`),
-        60_000,
+      const [lead] = await db
+        .insert(leads)
+        .values({
+          businessName: "",
+          country: "GLOBAL",
+          language: "en",
+          source: LeadSource.EMAIL_CAMPAIGN,
+          status: LeadStatus.WEBSITE_USER,
+        })
+        .returning({ id: leads.id });
+      cleanup(async () => {
+        await db.delete(leads).where(eq(leads.id, lead.id));
+      });
+      await page.goto(
+        `${baseUrl}/${E2E_LOCALE}/track?leadId=${lead.id}&url=${encodeURIComponent(`${destination}?utm_source=${LIFECYCLE_UTM_SOURCE}&utm_campaign=e2e-click`)}`,
       );
-      expect(call.requestBody).toMatchObject({ url: destination });
-      expect(call.response.success, JSON.stringify(call.response)).toBe(true);
-      if (!call.response.success) {
-        return;
-      }
-      expect(call.response.data.redirectUrl).toBe(destination);
       await page.waitForURL((url) => url.pathname === destination);
+      const engagements = await db
+        .select({ type: leadEngagements.engagementType })
+        .from(leadEngagements)
+        .where(eq(leadEngagements.leadId, lead.id));
+      expect(engagements.map(({ type }) => type)).toContain(
+        EngagementTypes.EMAIL_CLICK,
+      );
     },
   );
 
   e2e.it(
     "never forwards to an unsigned external URL (open redirect)",
-    async ({ goto, page, capture }) => {
-      const destination = "https://evil.example.com/phish";
-      const call = await capture(
-        trackingEndpoints.GET,
-        async () => {
-          await page.route("https://evil.example.com/**", (route) =>
-            route.abort(),
-          );
-          await goto(`/track?url=${encodeURIComponent(destination)}`);
-        },
-        60_000,
+    async ({ baseUrl, page }) => {
+      let left = false;
+      await page.route("https://evil.example.com/**", async (route) => {
+        left = true;
+        await route.abort();
+      });
+      await page.goto(
+        `${baseUrl}/${E2E_LOCALE}/track?url=${encodeURIComponent("https://evil.example.com/phish")}`,
       );
-      expect(call.response.success, JSON.stringify(call.response)).toBe(true);
-      if (!call.response.success) {
-        return;
-      }
-      expect(call.response.data.redirectUrl).toBe(`/${E2E_LOCALE}`);
+      await page.waitForURL((url) => !url.pathname.endsWith("/track"));
+      expect(new URL(page.url()).origin).toBe(new URL(baseUrl).origin);
+      expect(left).toBe(false);
     },
   );
 
   e2e.it(
     "forwards to an external URL our own link signed",
-    async ({ goto, page, capture }) => {
+    async ({ baseUrl, page }) => {
       const destination = "https://example.com/partner";
-      // Don't leave the sandbox: the redirect itself is what's asserted
-      await page.route("https://example.com/**", (route) =>
-        route.fulfill({ status: 200, body: "ok" }),
+      // Don't leave the sandbox: the redirect itself is what's asserted. The
+      // server sends it, and a page route never sees the second hop of one.
+      const answer = await page.request.get(
+        `${baseUrl}/${E2E_LOCALE}/track?url=${encodeURIComponent(destination)}&sig=${signRedirectUrl(destination)}`,
+        { maxRedirects: 0, headers: { accept: "text/html" } },
       );
-      const call = await capture(
-        trackingEndpoints.GET,
-        async () => {
-          await goto(
-            `/track?url=${encodeURIComponent(destination)}&sig=${signRedirectUrl(destination)}`,
-          );
-        },
-        60_000,
-      );
-      expect(call.response.success, JSON.stringify(call.response)).toBe(true);
-      if (!call.response.success) {
-        return;
-      }
-      expect(call.response.data.redirectUrl).toBe(destination);
-      await page.waitForURL(destination);
+      expect(answer.status()).toBeGreaterThanOrEqual(300);
+      expect(answer.status()).toBeLessThan(400);
+      expect(answer.headers()["location"]).toBe(destination);
     },
   );
 
