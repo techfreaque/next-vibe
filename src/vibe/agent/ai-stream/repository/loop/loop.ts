@@ -168,6 +168,7 @@ import {
   formatPendingToolLabel,
   trackActiveLoop,
 } from "./active-loops";
+import { reportMissingFileLinks } from "./answer-file-links";
 import { ConsumedSteps } from "./consumed-steps";
 import {
   type NativeGrantStop,
@@ -3685,7 +3686,15 @@ export class StreamLoop implements StreamLoopState {
     promptTokens: number | null | undefined;
     completionTokens: number | null | undefined;
   }): Promise<void> {
-    return finalizeAssistant(this, params);
+    await finalizeAssistant(this, params);
+    await reportMissingFileLinks({
+      answer: params.currentAssistantContent,
+      promptMessages: this.lastPromptMessages,
+      threadId: this.p.threadId,
+      isIncognito: this.p.isIncognito,
+      modelConfig: this.p.modelConfig,
+      logger: this.p.logger,
+    });
   }
 
   // ─── prepareStep pipeline ───────────────────────────────────────────────────
