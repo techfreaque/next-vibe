@@ -28,6 +28,7 @@ import { resolveVirtualRead } from "../mounts/resolver";
 import { chatSearches } from "../mounts/searches";
 import { threadFileName } from "../mounts/threads";
 import { uploadKey } from "../mounts/uploads";
+import { indexThreadUploadText } from "../search/upload-text/repository";
 import { indexLiveRoot, type LiveRoot } from "../workspace-index";
 
 interface SyncContext {
@@ -231,6 +232,9 @@ export async function syncThreadRows(
     await syncListedSource(
       { userId, root: "/uploads", ids: [threadId] },
       context,
+    );
+    await logged(context.logger, "/uploads", () =>
+      indexThreadUploadText({ userId, threadId }, context.logger),
     );
     const results = await db
       .select({ id: chatMessages.id })

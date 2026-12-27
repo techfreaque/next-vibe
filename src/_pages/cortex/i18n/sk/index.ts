@@ -76,7 +76,7 @@ export const translations: typeof enTranslations = {
     unsavedBeforeRestore: "Pred obnovením verzie ulož alebo zahoď svoje zmeny.",
     searchPlaceholder: "Hľadať v názvoch a obsahu",
     searchHint:
-      "Enter spustí hľadanie. Nájde názvy, text vašich dokumentov a spomienok aj správu, s ktorou bol súbor poslaný.",
+      "Stlačením klávesu Enter vyhľadáte názvy súborov aj text v dokumentoch a v nahraných súboroch podporovaných formátov.",
     searchNoResults: "Žiadne výsledky",
     searchFailed: "Hľadanie zlyhalo: {{message}}",
     fileFailed: "Súbor sa nepodarilo otvoriť",

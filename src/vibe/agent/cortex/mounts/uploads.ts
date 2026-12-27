@@ -11,9 +11,11 @@ import {
   eq,
   inArray,
   isNotNull,
+  ne,
   type SQL,
   sql,
 } from "drizzle-orm";
+import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { db } from "next-vibe/database";
 
 import { chatMessages, chatThreads } from "../../chat/db";
@@ -134,6 +136,8 @@ interface AttachmentRow {
   threadId: string;
   threadTitle: string;
   uploadedAt: Date;
+  messageId: string;
+  role: (typeof chatMessages.$inferSelect)["role"];
 }
 
 interface AttachmentSummary {
@@ -198,6 +202,7 @@ async function loadUserAttachments(
     .where(
       and(
         eq(chatThreads.userId, userId),
+        ne(chatThreads.rootFolderId, DefaultFolderId.INCOGNITO),
         threadIds ? inArray(chatMessages.threadId, [...threadIds]) : undefined,
         isNotNull(chatMessages.metadata),
         sql`jsonb_typeof(${chatMessages.metadata}->'attachments') = 'array'`,
@@ -229,16 +234,27 @@ async function loadUserAttachments(
         url: inlineName ? buildStorageFilePath(row.threadId, inlineName) : url,
         filename,
         mimeType: att.mimeType ?? att.type ?? "application/octet-stream",
-        size: att.size ?? 0,
+        size: typeof att.size === "number" && Number.isFinite(att.size) ? att.size : 0,
         messageText: row.messageContext ?? "",
         threadId: row.threadId,
         threadTitle: row.threadTitle ?? "Untitled",
         uploadedAt: row.createdAt,
+        messageId: row.messageId,
+        role: row.role,
       });
     }
   }
 
   return { attachments, complete: rows.length < UPLOAD_SCAN_LIMIT };
+}
+
+/** The content index uses the same upload records as the browser's listing. */
+export async function listThreadUploads(
+  userId: string,
+  threadId: string,
+): Promise<AttachmentRow[]> {
+  const { attachments } = await loadUserAttachments(userId, false, [threadId]);
+  return attachments;
 }
 
 /**

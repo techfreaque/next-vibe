@@ -79,7 +79,7 @@ export const translations: typeof enTranslations = {
       "Enregistrez ou abandonnez vos modifications avant de restaurer une version.",
     searchPlaceholder: "Chercher dans les noms et le contenu",
     searchHint:
-      "Entrée lance la recherche. Trouve les noms, le texte de vos documents et souvenirs, et le message envoyé avec un fichier.",
+      "Appuyez sur Entrée pour rechercher des noms de fichiers, du texte dans vos documents et du texte dans les fichiers envoyés compatibles.",
     searchNoResults: "Aucun résultat",
     searchFailed: "Échec de la recherche : {{message}}",
     fileFailed: "Impossible d'ouvrir ce fichier",

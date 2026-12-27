@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Buscar",
     titleShort: "Buscar arquivos",
     description:
-      "Encontra arquivos pelo nome, e documentos, memórias e skills também pelo texto. Os chats são encontrados pelo título; os arquivos enviados, pelo nome e pela mensagem que os acompanhou, não pelo que há dentro deles.",
+      "Encontre arquivos pelo nome, conversas pelo título e documentos, memórias e skills pelo texto. A busca também inclui a mensagem que acompanhou o arquivo enviado e o texto de arquivos em formatos compatíveis.",
     dynamicTitle: "Busca: {{query}}",
     status: {
       loading: "Buscando...",

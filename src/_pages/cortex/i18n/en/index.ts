@@ -76,7 +76,7 @@ export const translations = {
       "Save or discard your edits before you restore a version.",
     searchPlaceholder: "Search names and contents",
     searchHint:
-      "Press Enter to search. Finds names, the text of your documents and memories, and the message an upload was sent with.",
+      "Press Enter to search file names, document text, and text inside supported uploads.",
     searchNoResults: "No matches",
     searchFailed: "Search failed: {{message}}",
     fileFailed: "Could not open this file",

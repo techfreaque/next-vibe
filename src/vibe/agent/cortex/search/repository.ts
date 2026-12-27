@@ -42,6 +42,7 @@ import {
 } from "../workspace-index";
 import type { CortexSearchResponseOutput } from "./definition";
 import type { CortexSearchT } from "./i18n";
+import { searchUploadText } from "./upload-text/repository";
 
 /** Weight for FTS vs vector scoring (FTS 0.4, Vector 0.6) */
 const FTS_WEIGHT = 0.4;
@@ -84,9 +85,10 @@ export class CortexSearchRepository {
       const hasEmbeddings = await checkEmbeddingsExist(userId);
 
       // Run all searches in parallel
-      const [ftsResults, vectorResults, virtualResults, templateResults] =
+      const [ftsResults, uploadResults, vectorResults, virtualResults, templateResults] =
         await Promise.all([
           runFtsSearch(userId, query, path, maxResults * 2),
+          searchUploadText(userId, query, path, maxResults * 2),
           hasEmbeddings
             ? runVectorSearch(
                 userId,
@@ -116,7 +118,7 @@ export class CortexSearchRepository {
         locale,
         logger,
         mergeResults(
-          ftsResults,
+          [...ftsResults, ...uploadResults],
           vectorResults,
           virtualResults,
           templateResults,
@@ -143,7 +145,9 @@ export class CortexSearchRepository {
         results,
         total: results.length,
         complete:
-          found.length <= maxResults && ftsResults.length < maxResults * 2,
+          found.length <= maxResults &&
+          ftsResults.length < maxResults * 2 &&
+          uploadResults.length < maxResults * 2,
         ...(coverage && { coverage }),
         searchMode,
       });

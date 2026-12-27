@@ -79,7 +79,7 @@ export const translations: typeof enTranslations = {
       "Speichere oder verwirf deine Änderungen, bevor du eine Version wiederherstellst.",
     searchPlaceholder: "Namen und Inhalte durchsuchen",
     searchHint:
-      "Enter startet die Suche. Findet Namen, den Text deiner Dokumente und Erinnerungen und die Nachricht, mit der ein Upload kam.",
+      "Drücke Enter, um nach Dateinamen, Dokumenttexten und Text in unterstützten Uploads zu suchen.",
     searchNoResults: "Keine Treffer",
     searchFailed: "Suche fehlgeschlagen: {{message}}",
     fileFailed: "Datei konnte nicht geöffnet werden",

@@ -72,7 +72,7 @@ export const translations: typeof enTranslations = {
     unsavedBeforeRestore: "वर्ज़न रीस्टोर करने से पहले अपने बदलाव सेव करें या हटा दें।",
     searchPlaceholder: "नाम और कंटेंट में खोजें",
     searchHint:
-      "खोजने के लिए Enter दबाएँ। नाम, आपके दस्तावेज़ों और यादों का टेक्स्ट, और अपलोड के साथ भेजा गया मैसेज मिलता है।",
+      "फ़ाइल के नाम, दस्तावेज़ों का टेक्स्ट और समर्थित अपलोड की गई फ़ाइलों में मौजूद टेक्स्ट खोजने के लिए Enter दबाएँ।",
     searchNoResults: "कुछ नहीं मिला",
     searchFailed: "खोज नहीं हो सकी: {{message}}",
     fileFailed: "यह फ़ाइल नहीं खुल सकी",
