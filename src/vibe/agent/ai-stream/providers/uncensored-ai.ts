@@ -1269,6 +1269,14 @@ export function createUncensoredAI(
               costCapture.responseShape = shape;
             }
           : undefined,
+        {
+          requestMaxTokens: requestPayload.max_tokens ?? null,
+          requestMaxCompletionTokens:
+            "max_completion_tokens" in requestPayload &&
+            typeof requestPayload.max_completion_tokens === "number"
+              ? requestPayload.max_completion_tokens
+              : null,
+        },
       );
     }
 

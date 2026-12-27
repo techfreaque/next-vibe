@@ -504,6 +504,11 @@ function calledToolName(body: string): string | null {
 /** Provider-metadata key of the finish part that carries the response shape. */
 export const RESPONSE_SHAPE_METADATA_KEY = "promptResponseShape";
 
+interface PromptRequestTokenLimits {
+  requestMaxTokens: number | null;
+  requestMaxCompletionTokens: number | null;
+}
+
 /** Text/reasoning shape of one finished prompt-engineered response (no text). */
 export interface PromptResponseShape {
   [key: string]: string | number | boolean | null;
@@ -909,6 +914,8 @@ export async function processStreamingResponseWithToolCalls(
    *  H4g9I5BKynq7WET3: a Venice step ended "stop" after 312 reasoning tokens
    *  with no visible text and nothing said where the other output went). */
   onResponseShape?: (shape: PromptResponseShape) => void,
+  /** The limits serialized on the provider wire, without prompt content. */
+  requestTokenLimits?: PromptRequestTokenLimits,
 ): Promise<Response> {
   const toolIndex = indexPromptTools(tools);
   const encoder = new TextEncoder();
@@ -1498,6 +1505,8 @@ export async function processStreamingResponseWithToolCalls(
         bufferedTailChars,
         sawDoneMarker,
         streamFailureEvidence: {
+          ...requestTokenLimits,
+          forwardedReasoningChars,
           malformedEvents,
           missingChoiceIndexEvents,
           recoveredTextOnly: recovered,

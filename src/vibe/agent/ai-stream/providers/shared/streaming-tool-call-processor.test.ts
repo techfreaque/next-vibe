@@ -741,6 +741,7 @@ describe("processStreamingResponseWithToolCalls", () => {
     const result = streamText({
       model: provider.chat("liberty"),
       prompt: "offline fixture",
+      maxOutputTokens: 1234,
     });
 
     expect(await result.text).toBe(refusal);
@@ -763,6 +764,8 @@ describe("processStreamingResponseWithToolCalls", () => {
           providerModelReported: false,
           requestedModel: "liberty",
           recoveredTextOnly: true,
+          requestMaxTokens: 1234,
+          requestMaxCompletionTokens: null,
         }),
       }),
     );

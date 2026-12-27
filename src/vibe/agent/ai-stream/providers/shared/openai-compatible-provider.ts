@@ -566,6 +566,17 @@ export function createPromptEngineeredProvider(
             };
           }
         : undefined,
+      {
+        requestMaxTokens:
+          "max_tokens" in requestBody && typeof requestBody.max_tokens === "number"
+            ? requestBody.max_tokens
+            : null,
+        requestMaxCompletionTokens:
+          "max_completion_tokens" in requestBody &&
+          typeof requestBody.max_completion_tokens === "number"
+            ? requestBody.max_completion_tokens
+            : null,
+      },
     );
   };
 
