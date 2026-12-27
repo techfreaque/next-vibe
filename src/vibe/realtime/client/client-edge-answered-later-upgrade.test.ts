@@ -1,4 +1,4 @@
-import { expect, it, jest } from "bun:test";
+import { expect, it, jest, spyOn } from "bun:test";
 
 import { OperationalOutcome } from "../../logger/operational-outcomes";
 import {
@@ -6,12 +6,14 @@ import {
   resetBrowserTransportEvidenceForTests,
 } from "../../logger/browser-transport-evidence";
 import type { EndpointLogger, LoggerMetadata } from "../../logger/types";
+import { EVENT_STREAM_UNKNOWN } from "../core/event-stream";
 import {
   type RealtimeCloseEvent,
   type RealtimeMessageEvent,
   type RealtimeSocket,
   TRANSPORT_RACE_CLOSE_REASON,
 } from "./event-stream-socket";
+import { askHub } from "./line-check";
 
 type FixtureEvent = RealtimeMessageEvent & RealtimeCloseEvent;
 
@@ -217,7 +219,35 @@ it("races only a current edge-proven upgrade and elects one replay owner", async
     ack(retry, 7);
 
     const hungUpgrade = reconnect(retry);
-    const streamWinner = race();
+    const responseHeaders = {
+      "server-timing":
+        'vibe-edge;desc="s2", vibe-edge-request;desc="2131c218-3729-4830-8b58-f2df63279b4c"',
+    };
+    const check = spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(Response.json({ status: "unrelated" }, {
+        headers: responseHeaders,
+      }))
+      .mockResolvedValueOnce(Response.json({ error: EVENT_STREAM_UNKNOWN }, {
+        status: 404,
+        headers: responseHeaders,
+      }))
+      .mockResolvedValueOnce(Response.json({ error: EVENT_STREAM_UNKNOWN }, {
+        headers: responseHeaders,
+      }));
+    const streamsBeforeCheck = streamSockets.length;
+    try {
+      expect((await askHub(1_000)).answered).toBe(false);
+      expect((await askHub(1_000)).answered).toBe(true);
+      expect(streamSockets).toHaveLength(streamsBeforeCheck);
+      expect((await askHub(1_000)).answered).toBe(true);
+      expect(streamSockets).toHaveLength(streamsBeforeCheck + 1);
+    } finally {
+      check.mockRestore();
+    }
+    const streamWinner = streamSockets.at(-1);
+    if (!streamWinner) {
+      expect.unreachable("A successful hub check must race the held upgrade");
+    }
     const dropId = new URL(retry.url).searchParams.get("requestId");
     expect(new URL(streamWinner.url).searchParams.get("firstDropRequestId")).toBe(dropId);
     streamWinner.open();

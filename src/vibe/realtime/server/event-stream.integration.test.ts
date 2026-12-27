@@ -333,7 +333,7 @@ describe("HTTP event stream fallback (real client + real server)", () => {
       const response = await originalFetch(
         `http://127.0.0.1:${port}${EVENT_STREAM_PATH}?${query.toString()}`,
       );
-      expect(response.status).toBe(404);
+      expect(response.status).toBe(200);
       return lineCheckAnswerSchema.parse(await response.json()).heardMsAgo ?? null;
     };
     const stream = await openRawStream(port);

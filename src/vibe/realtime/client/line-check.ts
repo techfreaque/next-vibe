@@ -10,6 +10,11 @@
 
 import { getCurrentHost, getCurrentProtocol } from "next-vibe/ui/lib/location";
 
+import { recordBrowserEdgeResponse } from "../../logger/browser-transport-evidence";
+import {
+  mintRequestId,
+  REQUEST_ID_HEADER_NAME,
+} from "../../logger/with-log-context";
 import {
   EVENT_STREAM_ID_PARAM,
   EVENT_STREAM_LONG_POLL_PARAM,
@@ -18,6 +23,10 @@ import {
   LINE_CHECK_STREAM_ID,
   lineCheckAnswerSchema,
 } from "../core/event-stream";
+import {
+  readEdgeRequestTimingHeader,
+  readEdgeTimingHeader,
+} from "../core/proxy-timing";
 
 export interface HubAnswer {
   answered: boolean;
@@ -32,6 +41,7 @@ export async function askHub(
   timeoutMs: number,
   connectionRequestId: string | null = null,
 ): Promise<HubAnswer> {
+  const requestId = mintRequestId();
   const limit = new AbortController();
   const timer = setTimeout(() => limit.abort(), timeoutMs);
   const query = new URLSearchParams({
@@ -45,9 +55,29 @@ export async function askHub(
     // oxlint-disable-next-line restricted/no-raw-fetch -- realtime transport (reachability of the hub itself), not an endpoint call
     const response = await fetch(
       `${getCurrentProtocol()}//${getCurrentHost()}${EVENT_STREAM_PATH}?${query.toString()}`,
-      { cache: "no-store", credentials: "omit", signal: limit.signal },
+      {
+        cache: "no-store",
+        credentials: "omit",
+        redirect: "error",
+        signal: limit.signal,
+        headers: { [REQUEST_ID_HEADER_NAME]: requestId },
+      },
     );
     const answer = lineCheckAnswerSchema.safeParse(await response.json());
+    const timing = response.headers.get("server-timing");
+    const node = readEdgeTimingHeader(timing);
+    if (answer.success && response.ok && node) {
+      // Share the reachability proof with the same transport race that sees
+      // ordinary endpoint responses, including on an otherwise idle page.
+      recordBrowserEdgeResponse({
+        at: Date.now(),
+        requestId,
+        edgeRequestId: readEdgeRequestTimingHeader(timing),
+        node,
+        status: response.status,
+        endpoint: `${EVENT_STREAM_PATH}/GET`,
+      });
+    }
     return {
       answered: answer.success,
       heardMsAgo: answer.data?.heardMsAgo ?? null,

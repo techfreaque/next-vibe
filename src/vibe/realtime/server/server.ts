@@ -1016,8 +1016,9 @@ async function pollLongPollStream(
         url.searchParams.get(LINE_CHECK_CONNECTION_PARAM),
       ),
     };
+    // The reserved reachability check answered successfully. Keep the
+    // legacy JSON shape for clients that recognize it during rollout.
     return Response.json(answer, {
-      status: 404,
       headers: { "Cache-Control": "no-store" },
     });
   }
