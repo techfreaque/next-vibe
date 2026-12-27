@@ -25,7 +25,10 @@ import { NextRequest } from "next-vibe/ui/lib/request";
 import * as modelCredit from "./model-credit-phase";
 
 const pg = new PGlite();
-void mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
+void mock.module("next-vibe/database", () => ({
+  db: drizzle(pg),
+  trackPendingDbWork: (): void => undefined,
+}));
 const logger = createEndpointLogger(false, defaultLocale);
 
 beforeAll(async () => {

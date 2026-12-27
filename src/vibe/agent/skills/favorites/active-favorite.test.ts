@@ -16,6 +16,7 @@ const from = (): { where: typeof where } => ({ where });
 const select = (): { from: typeof from } => ({ from });
 void mock.module("next-vibe/database", () => ({
   db: { select },
+  trackPendingDbWork: (): void => undefined,
 }));
 
 const userId = "16d17590-3c72-4605-a08f-e71ca8edf3b1";
