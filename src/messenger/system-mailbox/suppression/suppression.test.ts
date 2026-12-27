@@ -2,6 +2,8 @@ import { readFile } from "node:fs/promises";
 
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, it, mock } from "bun:test";
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
+import { installationModuleSettings } from "next-vibe/core/installation-modules/db";
 import { drizzle } from "drizzle-orm/pglite";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
@@ -28,6 +30,7 @@ const exact = "53dbc72aca15b087d623bfba1ccaba0ad1b26864dd356acf7c1d8e54781d5157"
 const domain = "1f30273176bf43428242811a3bd5e04653804cff849e2ac73a14aa6e00c66a48";
 
 beforeAll(async () => {
+  await pg.exec(looseTable(installationModuleSettings));
   await pg.exec(await readFile(migration, "utf8"));
   await pg.exec(
     `CREATE TABLE IF NOT EXISTS "users" ("id" uuid PRIMARY KEY, "is_banned" boolean NOT NULL DEFAULT false, "is_active" boolean NOT NULL DEFAULT true);`,

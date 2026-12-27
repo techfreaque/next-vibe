@@ -1,5 +1,7 @@
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, mock, test } from "bun:test";
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
+import { installationModuleSettings } from "next-vibe/core/installation-modules/db";
 import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { permissionsRegistry } from "next-vibe/core/permissions/registry";
@@ -35,6 +37,7 @@ import { validateJournalLines } from "../shared/journal-validation";
 import { accountingYearClosings } from "./db";
 import definition from "./definition";
 import { type FiscalYear, fiscalYear, isoDay } from "./model";
+import { YearEndRepository } from "./repository";
 
 const pg = new PGlite();
 const db = drizzle(pg);
@@ -58,10 +61,9 @@ const evidence = {
   confirm: true,
 };
 
-const { YearEndRepository } = await import("./repository");
-
 beforeAll(async () => {
   await pg.exec(`
+    ${looseTable(installationModuleSettings)}
     CREATE TABLE companies (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), name text NOT NULL,
       type text NOT NULL, owner_user_id uuid NOT NULL, country text, currency text,
@@ -424,7 +426,7 @@ test("reconciles an off-calendar year, binds the preview, posts balanced journal
       expect(header && isoDay(header.date)).toBe("2026-07-01");
       expect(header?.periodId).toBe(scope.openingId);
       expect(lines).toContainEqual({
-        accountId: codes.get("431"),
+        accountId: codes.get("431") ?? "",
         amount: 67.4555,
         type: LineType.CREDIT,
         currency: "EUR",

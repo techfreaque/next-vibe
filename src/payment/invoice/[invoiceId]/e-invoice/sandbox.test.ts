@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, mock, spyOn, test } from "bun:test";
+import { installationModuleSettings } from "next-vibe/core/installation-modules/db";
 import { drizzle } from "drizzle-orm/pglite";
 import { permissionsRegistry } from "next-vibe/core/permissions/registry";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
@@ -114,6 +115,7 @@ mock.module("next-vibe/identity/auth/repository", () => ({
 
 beforeAll(async () => {
   await pg.exec(`
+    ${looseTable(installationModuleSettings)}
     create table companies(
       id uuid primary key, name text not null, is_active boolean not null,
       country text, address_line1 text, address_line2 text, city text, postal_code text,

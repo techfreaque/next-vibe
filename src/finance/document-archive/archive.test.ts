@@ -1,5 +1,7 @@
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, mock, test } from "bun:test";
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
+import { installationModuleSettings } from "next-vibe/core/installation-modules/db";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { permissionsRegistry } from "next-vibe/core/permissions/registry";
@@ -49,6 +51,7 @@ beforeAll(async () => {
   holdRoute = await import("./hold/route");
   exportRoute = await import("./export/route");
   await pg.exec(`
+    ${looseTable(installationModuleSettings)}
     CREATE TABLE companies (
       id uuid PRIMARY KEY, name text NOT NULL, country text, fiscal_year_start integer DEFAULT 1,
       is_active boolean NOT NULL DEFAULT true

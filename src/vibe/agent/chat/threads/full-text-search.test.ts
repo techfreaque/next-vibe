@@ -7,8 +7,10 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 
 import { ThreadStatus } from "../enum";
+import { chatPublicBans } from "../moderation/public-ban/db";
 import { scopedTranslation as threadMessagesTranslations } from "./[threadId]/messages/search/i18n";
 import { scopedTranslation as globalMessagesTranslations } from "./search-messages/i18n";
 import type { ThreadSearchGetRequestOutput } from "./search-threads/definition";
@@ -39,11 +41,7 @@ beforeAll(async () => {
       uncensored_consent_at timestamp, uncensored_consent_version integer,
       public_rules_accepted_at timestamp, public_rules_version integer
     );
-    CREATE TABLE chat_public_bans (
-      id uuid PRIMARY KEY, account_ids uuid[] NOT NULL, reason text NOT NULL,
-      until timestamp with time zone, banned_at timestamp with time zone NOT NULL,
-      lifted_at timestamp with time zone
-    );
+    ${looseTable(chatPublicBans)}
     CREATE TABLE chat_threads (
       id uuid PRIMARY KEY, user_id uuid, root_folder_id text, status text,
       title text NOT NULL, description text, system_prompt text, search_vector text,

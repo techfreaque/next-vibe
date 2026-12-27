@@ -1,5 +1,7 @@
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, mock, test } from "bun:test";
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
+import { installationModuleSettings } from "next-vibe/core/installation-modules/db";
 import { and, eq, inArray, lte, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
@@ -30,6 +32,8 @@ import {
 import { validateJournalLines } from "../shared/journal-validation";
 import { accountingYearClosings } from "./db";
 import { directProfileIds, fiscalYear, isPendingReviewProfile } from "./model";
+import { directYearEndProfiles, yearEndProfile } from "./profile";
+import { YearEndRepository } from "./repository";
 
 const pg = new PGlite();
 const db = drizzle(pg);
@@ -58,11 +62,9 @@ const evidence = {
   confirm: true,
 };
 
-const { YearEndRepository } = await import("./repository");
-const { directYearEndProfiles, yearEndProfile } = await import("./profile");
-
 beforeAll(async () => {
   await pg.exec(`
+    ${looseTable(installationModuleSettings)}
     CREATE TABLE companies (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), name text NOT NULL,
       type text NOT NULL, owner_user_id uuid NOT NULL, country text, currency text,

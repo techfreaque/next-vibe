@@ -1,5 +1,7 @@
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, it, mock } from "bun:test";
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
+import { installationModuleSettings } from "next-vibe/core/installation-modules/db";
 import { drizzle } from "drizzle-orm/pglite";
 import { makeHeadlessContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
@@ -57,6 +59,7 @@ beforeAll(async () => {
   assetDetailHandler = (await import("@/assets/[assetId]/route")).tools.GET;
 
   await pg.exec(`
+    ${looseTable(installationModuleSettings)}
     CREATE TABLE companies (
       id uuid PRIMARY KEY, country text, currency text DEFAULT 'EUR',
       is_active boolean NOT NULL DEFAULT true, fiscal_year_start integer DEFAULT 1

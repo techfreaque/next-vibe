@@ -1,5 +1,7 @@
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, mock, test } from "bun:test";
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
+import { installationModuleSettings } from "next-vibe/core/installation-modules/db";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
@@ -39,6 +41,8 @@ import {
 } from "./model";
 import { centsFromBookUnits, roundRatio } from "./money";
 import { incomeReturnForms, incomeReturnProfile } from "./profile";
+import { IncomeReturnRepository } from "./repository";
+import * as route from "./route";
 
 const pg = new PGlite();
 const db = drizzle(pg);
@@ -50,8 +54,6 @@ mock.module("next-vibe/identity/auth/repository", () => ({
       Promise.resolve(signedIn),
   },
 }));
-const route = await import("./route");
-const { IncomeReturnRepository } = await import("./repository");
 
 const companyId = crypto.randomUUID();
 const otherCompanyId = crypto.randomUUID();
@@ -135,6 +137,7 @@ beforeAll(async () => {
   // Disposable PGlite schema. Exercise the route and actual Drizzle queries,
   // including cross-company rows that violate the logical unit boundary.
   await pg.exec(`
+    ${looseTable(installationModuleSettings)}
     CREATE TABLE companies (id uuid PRIMARY KEY, name text NOT NULL, country text,
       currency text, fiscal_year_start int, owner_user_id uuid NOT NULL, is_active boolean NOT NULL, type text NOT NULL);
     CREATE TABLE company_members (id uuid PRIMARY KEY, company_id uuid, user_id uuid, role text,

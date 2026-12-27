@@ -1,5 +1,7 @@
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, mock, test } from "bun:test";
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
+import { installationModuleSettings } from "next-vibe/core/installation-modules/db";
 import { drizzle } from "drizzle-orm/pglite";
 import {
   type CountryLanguage,
@@ -99,6 +101,7 @@ async function addJournal({
 
 beforeAll(async () => {
   await pg.exec(`
+    ${looseTable(installationModuleSettings)}
     CREATE TABLE companies (
       id uuid PRIMARY KEY, name text, currency text, country text, is_active boolean
     );

@@ -52,16 +52,17 @@ function queryResult(rows: QueryRow[]): QueryResult {
 let linkedLeadResult: Array<{ leadId: string } | { userId: string }> = [];
 let fileLeadResult: Array<{ convertedUserId: string | null }> = [];
 const threadQuery = {
-  from: (table: PgTable): { where: () => QueryResult } => ({
-    where: (): QueryResult =>
-      queryResult(
-        table === userLeadLinksTable
-          ? linkedLeadResult
-          : table === leadsTable
-            ? fileLeadResult
-            : [],
-      ),
-  }),
+  from: (table: PgTable): QueryResult & { where: () => QueryResult } =>
+    Object.assign(queryResult([]), {
+      where: (): QueryResult =>
+        queryResult(
+          table === userLeadLinksTable
+            ? linkedLeadResult
+            : table === leadsTable
+              ? fileLeadResult
+              : [],
+        ),
+    }),
 };
 void mock.module("../../../../../env", () => ({ ...actualAgentEnv, agentEnv: fixtureEnv }));
 void mock.module("next-vibe/database", () => ({

@@ -1,5 +1,7 @@
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, mock, test } from "bun:test";
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
+import { installationModuleSettings } from "next-vibe/core/installation-modules/db";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
@@ -25,10 +27,13 @@ import { accountingYearClosings } from "../year-end/db";
 import {
   type YearEndEvidence, type YearEndSnapshot, type YearEndPosting, openingBridgeLine, stageCodes,
 } from "../year-end/model";
+import { YearEndRepository } from "../year-end/repository";
 import definition, { type ExportInput, type ScopeInput, type WorksheetOutput } from "./definition";
 import { fiscalRange } from "./ledger";
 import { wholeEuros } from "./model";
 import { statementForm } from "./profile";
+import { StatementsRepository } from "./repository";
+import * as route from "./route";
 import { validateStatementXml } from "./xml";
 
 const pg = new PGlite();
@@ -40,9 +45,6 @@ mock.module("next-vibe/identity/auth/repository", () => ({
     getAuthMinimalUser: (): Promise<JwtPrivatePayloadType | undefined> => Promise.resolve(routeUser),
   },
 }));
-const route = await import("./route");
-const { YearEndRepository } = await import("../year-end/repository");
-const { StatementsRepository } = await import("./repository");
 const logger = createEndpointLogger(false, defaultLocale);
 const actor: JwtPrivatePayloadType = {
   id: crypto.randomUUID(), leadId: crypto.randomUUID(), isPublic: false,
@@ -54,6 +56,7 @@ const guest: JwtPayloadType = {
 
 beforeAll(async () => {
   await pg.exec(`
+    ${looseTable(installationModuleSettings)}
     CREATE TABLE companies (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), name text NOT NULL,
       type text NOT NULL, owner_user_id uuid NOT NULL, country text, currency text,
@@ -292,7 +295,10 @@ async function parseResponse<TSchema extends z.ZodType>(
   response: Response, schema: TSchema,
 ): Promise<z.output<TSchema>> {
   expect(response.status).toBe(200);
-  return z.object({ success: z.literal(true), data: schema }).parse(await response.json()).data;
+  const { data } = z
+    .object({ success: z.literal(true), data: z.json() })
+    .parse(await response.json());
+  return schema.parse(data);
 }
 
 function statementRow(report: WorksheetOutput, side: "balance" | "income", row: number): WorksheetOutput["rows"][number] | undefined {
@@ -360,7 +366,7 @@ test("projects both columns across three historical receipts and a real year-end
       previousDebit: "25.0000", previousCredit: "0.0000",
     });
     expect(after.data.worksheet.content).toContain(oldestOpening);
-    expect(after.data.checks).toEqual(["trial", "balance", "result"].map((code) => ({
+    expect(after.data.checks).toEqual((["trial", "balance", "result"] as const).map((code) => ({
       code, current: "0.0000", previous: "0.0000",
     })));
     if (micro && before.success) {

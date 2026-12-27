@@ -1,5 +1,7 @@
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, mock, test } from "bun:test";
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
+import { installationModuleSettings } from "next-vibe/core/installation-modules/db";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
@@ -44,6 +46,7 @@ beforeAll(async () => {
   taxRecords = await import("./route");
   method = await import("./method/route");
   await pg.exec(`
+    ${looseTable(installationModuleSettings)}
     CREATE TABLE users (id uuid PRIMARY KEY);
     CREATE TABLE companies (
       id uuid PRIMARY KEY, name text NOT NULL, country text, is_active boolean NOT NULL DEFAULT true
