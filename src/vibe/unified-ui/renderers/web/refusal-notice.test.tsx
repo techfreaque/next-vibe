@@ -281,6 +281,33 @@ describe("a refused save", () => {
     await told(true);
   });
 
+  it("brings the form's own line into view when a phone shows only the button", async () => {
+    const { showRefusalLine } = await import("./refusal-notice");
+    const form = document.createElement("form");
+    const line = document.createElement("div");
+    line.setAttribute("role", "alert");
+    line.textContent = "The IBAN is not correct.";
+    const own = document.createElement("div");
+    form.append(line, own);
+    document.body.append(form);
+    let moved = 0;
+    line.scrollIntoView = (): void => {
+      moved += 1;
+    };
+    const place = (top: number): void => {
+      line.getBoundingClientRect = (): DOMRect =>
+        Object.assign(new dom.window.DOMRect(0, top, 300, 40));
+    };
+    place(-400);
+    showRefusalLine("The IBAN is not correct.", own);
+    expect(moved).toBe(1);
+    // A line the person can already read stays where it is.
+    place(100);
+    showRefusalLine("The IBAN is not correct.", own);
+    expect(moved).toBe(1);
+    form.remove();
+  });
+
   it("leaves when a slower message says the same", async () => {
     const { act } = await import("react");
     const { createRoot } = await import("react-dom/client");

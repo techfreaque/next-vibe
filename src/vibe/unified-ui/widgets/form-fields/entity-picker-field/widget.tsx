@@ -250,9 +250,11 @@ export function EntityPickerFieldWidget<
           <>
             {/* eslint-disable-next-line i18n/no-literal-string */}
             <Span className="text-base leading-none opacity-50">+</Span>
-            {widgetT("widgets.formFields.entityPicker.selectLabel", {
-              label: pickerButtonLabel(resolvedLabel, locale),
-            })}
+            <Span className="min-w-0 truncate">
+              {widgetT("widgets.formFields.entityPicker.selectLabel", {
+                label: pickerButtonLabel(resolvedLabel, locale),
+              })}
+            </Span>
           </>
         )}
       </Button>
@@ -496,9 +498,11 @@ export function EntityPickerField({
     >
       {/* eslint-disable-next-line i18n/no-literal-string */}
       <Span className="text-base leading-none opacity-50">+</Span>
-      {widgetT("widgets.formFields.entityPicker.selectLabel", {
-        label: pickerButtonLabel(pickerFieldLabel(label), locale),
-      })}
+      <Span className="min-w-0 truncate">
+        {widgetT("widgets.formFields.entityPicker.selectLabel", {
+          label: pickerButtonLabel(pickerFieldLabel(label), locale),
+        })}
+      </Span>
     </Button>
   );
 }

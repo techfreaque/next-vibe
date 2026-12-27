@@ -69,6 +69,24 @@ export function isRefusalShown(
 }
 
 /**
+ * The form's own line can stand above what a phone shows: the save button is
+ * at the end, so the person saw nothing happen. Brings that line into view.
+ */
+export function showRefusalLine(message: string, own: Element): void {
+  const line = [
+    ...(formOf(own)?.querySelectorAll('[role="alert"]') ?? []),
+  ].find((alert) => isShown(alert) && alert.textContent?.includes(message));
+  if (!line) {
+    return;
+  }
+  const { top, bottom } = line.getBoundingClientRect();
+  const height = own.ownerDocument.defaultView?.innerHeight ?? bottom;
+  if (top < 0 || bottom > height) {
+    line.scrollIntoView({ block: "center" });
+  }
+}
+
+/**
  * Says why a save was refused when the form's widget has no place for it.
  * About a hundred widgets have a save button and no error line: the button
  * went back to normal and the person was told nothing (12-27).
@@ -105,6 +123,8 @@ export function RefusalNotice({
         : lines.any();
       if (!told) {
         setShown(refusal);
+      } else if (own) {
+        showRefusalLine(refusal.message, own);
       }
     }, OWN_MESSAGE_MS);
     return (): void => {
