@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   title: "IA sin censura: modelos que sí responden, en tu navegador",
-  metaTitle: "IA sin censura: chat gratis y sin registro | {{appName}}",
+  metaTitle: "Chat de IA sin censura online y gratis | {{appName}}",
   description:
     "IA sin censura en tu navegador: chatea gratis, sin registro y sin tarjeta. Elige un modelo abliterado o sin censura de verdad, compara precios y empieza ya.",
   keywords:
