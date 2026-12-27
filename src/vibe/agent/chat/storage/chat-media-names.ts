@@ -245,6 +245,14 @@ export function isMediaNameOfPath(name: string, path: string): boolean {
   return extension !== undefined && mediaNameFor(path, extension) === name;
 }
 
+/**
+ * Where a turn found a link to a chat file. A missing file is reported with
+ * it: a sent attachment or a finished result that is gone was lost, a link
+ * that only stands in text may never have been a file (prod PPAl9MJJ996SJ9j5
+ * 2026-12-27: 198 reports of one day could not tell the two apart).
+ */
+type MediaLinkOrigin = "attachment" | "tool-result" | "text";
+
 export class ChatMediaNames {
   private readonly names = new Map<string, ChatMediaFile>();
   private readonly byPath = new Map<string, ChatMediaFile>();
@@ -349,6 +357,7 @@ export class ChatMediaNames {
       input.url,
       input.mimeType,
       mediaExtension(input.url) ?? extension,
+      "attachment",
     );
     if (!file) {
       return null;
@@ -359,7 +368,7 @@ export class ChatMediaNames {
 
   /** A picture, clip or sound that was made in this chat. */
   async made(url: string, mimeType?: string): Promise<ChatMediaFile | null> {
-    const file = await this.link(url, mimeType);
+    const file = await this.link(url, mimeType, undefined, "tool-result");
     return file && this.shared(file);
   }
 
@@ -367,6 +376,7 @@ export class ChatMediaNames {
     url: string,
     mimeType?: string,
     extension?: string,
+    foundIn: MediaLinkOrigin = "text",
   ): Promise<ChatMediaFile | null> {
     // Only immutable stored objects and supplied bytes receive a name.
     // External links and workspace paths can show different bytes later.
@@ -378,7 +388,7 @@ export class ChatMediaNames {
     const original = buildStorageFilePath(ref.threadId, ref.filename);
     let check = this.readable.get(original);
     if (!check) {
-      check = this.readStorage(ref);
+      check = this.readStorage(ref, foundIn);
       this.readable.set(original, check);
     }
     const path = await check;
@@ -399,10 +409,10 @@ export class ChatMediaNames {
     return file;
   }
 
-  private async readStorage(ref: {
-    threadId: string;
-    filename: string;
-  }): Promise<string | null> {
+  private async readStorage(
+    ref: { threadId: string; filename: string },
+    foundIn: MediaLinkOrigin,
+  ): Promise<string | null> {
     const { ChatFileRepository } =
       await import("../threads/files/[threadId]/[filename]/repository");
     const result = await ChatFileRepository.getFileSourceWithReason(
@@ -411,7 +421,7 @@ export class ChatMediaNames {
       this.logger,
       this.locale,
       undefined,
-      "chat-history-media",
+      `chat-history-media:${foundIn}`,
     );
     if (result.source) {
       return buildStorageFilePath(

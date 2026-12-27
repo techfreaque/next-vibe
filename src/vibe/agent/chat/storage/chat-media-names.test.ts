@@ -105,7 +105,7 @@ describe("chat media names", () => {
         "en-GLOBAL",
         // No request; the refusal receipt names this code path.
         undefined,
-        "chat-history-media",
+        "chat-history-media:text",
       );
       const result = await resolveChatMedia(
         tool,
@@ -118,6 +118,26 @@ describe("chat media names", () => {
       expect(registry.answerText(`![Picture](${prefixed})`)).toBe(`![Picture](${path})`);
       expect(await resolveChatMedia(tool, { [field]: prefixed }, async () => registry.files())).toEqual(result);
       expect(await names().modelText(path)).toBe(shortName);
+    } finally {
+      lookup.mockRestore();
+    }
+  });
+
+  it("reports a missing chat file with the place its link was found (prod PPAl9MJJ996SJ9j5)", async () => {
+    const lookup = spyOn(ChatFileRepository, "getFileSourceWithReason").mockResolvedValue({
+      source: null,
+      denialCode: "attachment-no-thread-or-metadata",
+    });
+    try {
+      const pathOf = (): string => buildStorageFilePath(origin, `${crypto.randomUUID()}.png`);
+      await names().attachment({ url: pathOf(), filename: "cat.png", mimeType: "image/png" });
+      await names().made(pathOf());
+      await names().modelText(`![Picture](${pathOf()})`);
+      expect(lookup.mock.calls.map((call) => call[5])).toEqual([
+        "chat-history-media:attachment",
+        "chat-history-media:tool-result",
+        "chat-history-media:text",
+      ]);
     } finally {
       lookup.mockRestore();
     }
