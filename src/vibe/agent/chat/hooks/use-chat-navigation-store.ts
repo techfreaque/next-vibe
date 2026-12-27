@@ -72,6 +72,27 @@ export interface ChatNavigationState {
 
 type ChatNavigationStore = StoreApi<ChatNavigationState>;
 
+function updateLeafInUrl(
+  leafMessageId: string | null,
+  updateUrl: (url: string) => void,
+): void {
+  const currentUrl = getCurrentUrl();
+  if (!currentUrl) {
+    return;
+  }
+  const url = new URL(currentUrl);
+  // Next.js also updates its router state for same-URL history writes.
+  if (url.searchParams.get("message") === leafMessageId) {
+    return;
+  }
+  if (leafMessageId === null) {
+    url.searchParams.delete("message");
+  } else {
+    url.searchParams.set("message", leafMessageId);
+  }
+  updateUrl(url.toString());
+}
+
 /**
  * Factory: creates a new store instance.
  */
@@ -98,17 +119,7 @@ export function createChatNavigationStore(opts?: {
     setSidebarSearchQuery: (query): void => set({ sidebarSearchQuery: query }),
     setLeafMessageId: (leafMessageId): void => {
       set({ leafMessageId });
-      // Sync to URL without triggering server re-render
-      const currentUrl = getCurrentUrl();
-      if (currentUrl) {
-        const url = new URL(currentUrl);
-        if (leafMessageId) {
-          url.searchParams.set("message", leafMessageId);
-        } else {
-          url.searchParams.delete("message");
-        }
-        silentPushState(url.toString());
-      }
+      updateLeafInUrl(leafMessageId || null, silentPushState);
     },
     setNavigation: (state): void => {
       // When navigating to a different thread, clear leafMessageId so the
@@ -119,12 +130,7 @@ export function createChatNavigationStore(opts?: {
         state.activeThreadId !== undefined &&
         state.activeThreadId !== current.activeThreadId;
       if (threadChanged) {
-        const currentUrl = getCurrentUrl();
-        if (currentUrl) {
-          const url = new URL(currentUrl);
-          url.searchParams.delete("message");
-          silentReplaceState(url.toString());
-        }
+        updateLeafInUrl(null, silentReplaceState);
       }
       set(threadChanged ? { ...state, leafMessageId: null } : state);
     },

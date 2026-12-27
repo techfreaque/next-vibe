@@ -6,12 +6,11 @@ export {
   useSearchParams,
 } from "next/navigation";
 
-import { HISTORY_NAV_STATE_KEY } from "../lib/location";
+import { HISTORY_NAV_STATE_KEY, silentReplaceState } from "../lib/location";
 
 /**
- * Returns push/replace helpers that update the browser URL without triggering
- * Next.js router navigation. Next.js doesn't patch pushState/replaceState, so
- * raw calls are safe.
+ * Update browser history without fetching a route. Next.js synchronizes its
+ * router with these writes, so skip URL-only replacements of the current URL.
  */
 export function useSilentHistory(): {
   pushState: (url: string, navState?: string) => void;
@@ -27,11 +26,15 @@ export function useSilentHistory(): {
       );
     },
     replaceState: (url: string, navState?: string): void => {
-      window.history.replaceState(
-        navState === undefined ? null : { [HISTORY_NAV_STATE_KEY]: navState },
-        "",
-        url,
-      );
+      if (navState === undefined) {
+        silentReplaceState(url);
+      } else {
+        window.history.replaceState(
+          { [HISTORY_NAV_STATE_KEY]: navState },
+          "",
+          url,
+        );
+      }
     },
   };
 }

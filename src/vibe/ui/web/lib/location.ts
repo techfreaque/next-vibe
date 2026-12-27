@@ -72,7 +72,10 @@ export function silentPushState(url: string): void {
 }
 
 export function silentReplaceState(url: string): void {
-  window.history.replaceState(null, "", url);
+  const current = getCurrentUrl();
+  if (new URL(url, current).href !== current || getHistoryNavState() !== null) {
+    window.history.replaceState(null, "", url);
+  }
 }
 
 /** history.state key holding the widget navigation stack (JSON string). */
