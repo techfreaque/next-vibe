@@ -698,7 +698,7 @@ function VisibleErrorMessageBubble({
                   {errorTypeDisplay}
                 </Div>
               )}
-              <Div className="text-sm text-destructive-foreground whitespace-pre-wrap">
+              <Div className="text-sm text-foreground whitespace-pre-wrap">
                 {displayContent}
               </Div>
               {displayErrorCode && (

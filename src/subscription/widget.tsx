@@ -420,7 +420,7 @@ export function SubscriptionOverviewContainer(_props: {
             <Div className="mt-4 p-4 rounded-lg bg-destructive/10 border border-destructive/30">
               <Div className="flex items-start gap-3">
                 <AlertCircle className="h-5 w-5 text-destructive shrink-0 mt-0.5" />
-                <Div className="text-sm text-destructive-foreground">
+                <Div className="text-sm text-foreground">
                   <Div className="font-semibold mb-1">
                     {t("canceled.title")}
                   </Div>
