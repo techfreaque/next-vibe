@@ -623271,6 +623271,18 @@
                       },
                       "type": "optional"
                     },
+                    "payOnce": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "boolean"
+                          },
+                          "type": "boolean"
+                        }
+                      },
+                      "type": "optional"
+                    },
                     "failureCode": {
                       "def": {
                         "type": "optional",
