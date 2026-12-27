@@ -2206,7 +2206,11 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "pt-BR": "Newsletter",
           "id-ID": "Buletin",
         },
-        items: ["newsletter-status", "newsletter-credit-bonus"],
+        items: [
+          "newsletter-status",
+          "newsletter-credit-bonus",
+          "newsletter-admin-remove",
+        ],
       },
       emailCampaignsQueue: {
         icon: "list",
