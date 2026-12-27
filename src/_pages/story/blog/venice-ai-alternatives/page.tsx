@@ -163,6 +163,23 @@ export function TanstackPage({
     alternativesFaq(SLUG, locale, us.appName),
   ];
 
+  // Same buttons under the title and at the end of the article.
+  const actions = (
+    <>
+      <Cta
+        href={`/${locale}/threads/incognito/new`}
+        label={t("cta.start")}
+        icon={MessageSquare}
+      />
+      <Cta
+        href={`/${locale}/models`}
+        label={t("cta.models")}
+        icon={Scale}
+        variant="secondary"
+      />
+    </>
+  );
+
   return (
     <Div className="min-h-screen bg-background">
       <ArticleHeader
@@ -181,6 +198,7 @@ export function TanstackPage({
             locale,
           ),
         })}
+        actions={actions}
       />
 
       <ArticleBody>
@@ -431,21 +449,7 @@ export function TanstackPage({
           back={back}
           title={t("cta.title")}
           subtitle={t("cta.subtitle", stats)}
-          actions={
-            <>
-              <Cta
-                href={`/${locale}/threads/incognito/new`}
-                label={t("cta.start")}
-                icon={MessageSquare}
-              />
-              <Cta
-                href={`/${locale}/models`}
-                label={t("cta.models")}
-                icon={Scale}
-                variant="secondary"
-              />
-            </>
-          }
+          actions={actions}
         />
       </ArticleBody>
     </Div>

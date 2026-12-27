@@ -261,6 +261,23 @@ export function TanstackPage({
     chatLink: (name: string): string => t("table.chatLink", { model: name }),
   };
 
+  // Same buttons under the title and at the end of the article.
+  const actions = (
+    <>
+      <Cta
+        href={topPick?.chatHref ?? `/${locale}/threads/incognito/new`}
+        label={t("cta.start", stats)}
+        icon={MessageSquare}
+      />
+      <Cta
+        href={`/${locale}/models`}
+        label={t("cta.models")}
+        icon={Scale}
+        variant="secondary"
+      />
+    </>
+  );
+
   return (
     <Div className="min-h-screen bg-background">
       <ArticleHeader
@@ -270,6 +287,7 @@ export function TanstackPage({
         post={{ slug: SLUG, locale }}
         title={t("hero.title")}
         subtitle={rows.length > 0 ? t("hero.subtitle", stats) : undefined}
+        actions={actions}
       />
 
       <ArticleBody>
@@ -557,21 +575,7 @@ export function TanstackPage({
           back={back}
           title={t("cta.title")}
           subtitle={t("cta.subtitle", stats)}
-          actions={
-            <>
-              <Cta
-                href={topPick?.chatHref ?? `/${locale}/threads/incognito/new`}
-                label={t("cta.start", stats)}
-                icon={MessageSquare}
-              />
-              <Cta
-                href={`/${locale}/models`}
-                label={t("cta.models")}
-                icon={Scale}
-                variant="secondary"
-              />
-            </>
-          }
+          actions={actions}
         />
       </ArticleBody>
     </Div>

@@ -91,6 +91,10 @@ export const translations = {
       q: "Can I use abliterated models through an API?",
       a: "Yes. The same models are available through an OpenAI and Anthropic compatible API, so your existing SDK works. API keys unlock with any purchase, plans from {{subPrice}} a month. Free and bonus credits do not unlock them.",
     },
+    abliterationAi: {
+      q: "What is an alternative to abliteration.ai if I just want to chat?",
+      a: "This page. abliteration.ai sells its own abliterated models as a developer API: prepaid credit from {{prepaid}} or plans from {{plan}} a month, and it says prompts are not stored by default. Here you open a chat in the browser as a guest and compare {{count}} abliterated models by price per message. If you only need an API and want that storage promise, take abliteration.ai. Prices checked on {{date}}.",
+    },
     spelling: {
       q: "Abliterated or obliterated AI: which is right?",
       a: "Abliterated. The word blends ablation, removing part of a neural network, with obliterate. Many people search for obliterated AI chat. They mean the same technique and the same models listed here.",

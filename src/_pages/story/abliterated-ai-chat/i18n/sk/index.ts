@@ -94,6 +94,10 @@ export const translations: typeof enTranslations = {
       q: "Môžem tieto modely používať cez API?",
       a: "Áno. Tie isté modely sú dostupné cez API kompatibilné s OpenAI a Anthropic, takže môžeš použiť svoje súčasné SDK. Kľúče API odomkne akýkoľvek nákup, plány od {{subPrice}} mesačne. Bezplatné a bonusové kredity ich nesprístupnia.",
     },
+    abliterationAi: {
+      q: "Aká je alternatíva k abliteration.ai, ak chcem len chatovať?",
+      a: "Táto stránka. abliteration.ai predáva vlastné abliterované modely ako API pre vývojárov: predplatený kredit od {{prepaid}} alebo plány od {{plan}} mesačne. Prompty podľa vlastných slov štandardne neukladá. Tu si otvoríš chat v prehliadači ako hosť a porovnáš ceny za správu. Počet abliterovaných modelov na výber: {{count}}. Ak potrebuješ iba API a záleží ti na tomto sľube, vyber si abliteration.ai. Ceny overené: {{date}}.",
+    },
     spelling: {
       q: "Abliterated alebo obliterated: čo je správne?",
       a: "Abliterated, po slovensky abliterovaný. Slovo spája abláciu, teda odstránenie časti neurónovej siete, s anglickým obliterate (zničiť). Mnohí hľadajú „obliterated AI chat“. Ide o tú istú techniku a tie isté modely ako tu.",

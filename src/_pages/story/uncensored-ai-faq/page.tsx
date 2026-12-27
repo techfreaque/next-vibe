@@ -555,6 +555,23 @@ export function TanstackPage(data: UncensoredFaqPageData): JSX.Element {
     label: t("back"),
   };
 
+  // Same buttons under the title and at the end of the article.
+  const actions = (
+    <>
+      <Cta
+        href={`/${locale}/threads/incognito/new`}
+        label={t("cta.try")}
+        icon={MessageSquare}
+      />
+      <Cta
+        href={`/${locale}${TOPIC_HUB_PATHS.uncensored}`}
+        label={t("cta.models")}
+        icon={Layers}
+        variant="secondary"
+      />
+    </>
+  );
+
   return (
     <Div className="min-h-screen bg-background">
       <JsonLd id="uncensored-faq-structured-data" data={structuredData} />
@@ -566,6 +583,7 @@ export function TanstackPage(data: UncensoredFaqPageData): JSX.Element {
         date={t("hero.updated", vars)}
         title={title}
         subtitle={t("hero.subtitle")}
+        actions={actions}
       />
 
       <ArticleBody>
@@ -611,21 +629,7 @@ export function TanstackPage(data: UncensoredFaqPageData): JSX.Element {
           back={back}
           title={t("cta.title")}
           subtitle={t("cta.subtitle", vars)}
-          actions={
-            <>
-              <Cta
-                href={`/${locale}/threads/incognito/new`}
-                label={t("cta.try")}
-                icon={MessageSquare}
-              />
-              <Cta
-                href={`/${locale}${TOPIC_HUB_PATHS.uncensored}`}
-                label={t("cta.models")}
-                icon={Layers}
-                variant="secondary"
-              />
-            </>
-          }
+          actions={actions}
         />
       </ArticleBody>
     </Div>

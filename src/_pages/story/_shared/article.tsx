@@ -63,6 +63,8 @@ export interface ArticleHeaderProps {
   post?: { slug: BlogPostSlug; locale: CountryLanguage };
   title: ReactNode;
   subtitle?: ReactNode;
+  /** CTAs under the subtitle, so a reader can start without scrolling. */
+  actions?: ReactNode;
 }
 
 export function ArticleHeader({
@@ -73,6 +75,7 @@ export function ArticleHeader({
   post,
   title,
   subtitle,
+  actions,
 }: ArticleHeaderProps): JSX.Element {
   const structuredData =
     post === undefined ? null : buildBlogPostStructuredData(post);
@@ -109,6 +112,7 @@ export function ArticleHeader({
             {subtitle}
           </P>
         )}
+        {actions !== undefined && <CtaRow className="mt-8">{actions}</CtaRow>}
       </Div>
     </Div>
   );

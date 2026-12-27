@@ -204,6 +204,23 @@ export function TanstackPage({
     answer: t(`faq.${key}.a`, stats),
   }));
 
+  // Same buttons under the title and at the end of the article.
+  const actions = (
+    <>
+      <Cta
+        href={`/${locale}/threads/incognito/new`}
+        label={t("cta.start")}
+        icon={MessageSquare}
+      />
+      <Cta
+        href={`/${locale}/story/uncensored-ai`}
+        label={t("cta.models")}
+        icon={Scale}
+        variant="secondary"
+      />
+    </>
+  );
+
   return (
     <Div className="min-h-screen bg-background">
       <ArticleHeader
@@ -213,6 +230,7 @@ export function TanstackPage({
         post={{ slug: SLUG, locale }}
         title={t("hero.title")}
         subtitle={t("hero.subtitle", stats)}
+        actions={actions}
       />
 
       <ArticleBody>
@@ -490,21 +508,7 @@ export function TanstackPage({
           back={back}
           title={t("cta.title")}
           subtitle={t("cta.subtitle", stats)}
-          actions={
-            <>
-              <Cta
-                href={`/${locale}/threads/incognito/new`}
-                label={t("cta.start")}
-                icon={MessageSquare}
-              />
-              <Cta
-                href={`/${locale}/story/uncensored-ai`}
-                label={t("cta.models")}
-                icon={Scale}
-                variant="secondary"
-              />
-            </>
-          }
+          actions={actions}
         />
       </ArticleBody>
     </Div>

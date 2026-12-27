@@ -93,6 +93,10 @@ export const translations: typeof enTranslations = {
       q: "Posso usare i modelli abliterati via API?",
       a: "Sì. Gli stessi modelli sono disponibili tramite un’API compatibile OpenAI e Anthropic, quindi il tuo SDK attuale funziona. Qualsiasi acquisto sblocca le chiavi API, con piani da {{subPrice}} al mese. I crediti gratuiti e bonus non le sbloccano.",
     },
+    abliterationAi: {
+      q: "Che alternativa c’è ad abliteration.ai se voglio solo chattare?",
+      a: "Questa pagina. abliteration.ai vende i propri modelli abliterati come API per sviluppatori: credito prepagato da {{prepaid}} o piani da {{plan}} al mese, e dichiara di non salvare i prompt per impostazione predefinita. Qui apri una chat nel browser come ospite e confronti {{count}} modelli abliterati in base al prezzo per messaggio. Se ti serve solo un’API e tieni a quella garanzia, scegli abliteration.ai. Prezzi verificati il {{date}}.",
+    },
     spelling: {
       q: "Si dice abliterated o obliterated?",
       a: "Abliterated. Il termine inglese unisce ablation (ablazione, cioè rimuovere una parte di una rete neurale) e obliterate (cancellare). In italiano diciamo modello abliterato e abliterazione. Molti cercano «obliterated AI chat». Si intende la stessa tecnica e gli stessi modelli di questa pagina.",

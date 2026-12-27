@@ -93,6 +93,10 @@ export const translations: typeof enTranslations = {
       q: "Bisakah saya memakai model abliterated lewat API?",
       a: "Bisa. Model yang sama tersedia lewat API yang kompatibel dengan OpenAI dan Anthropic, jadi SDK Anda yang sekarang tetap jalan. Kunci API terbuka dengan pembelian apa pun, paket mulai {{subPrice}} per bulan. Kredit gratis dan bonus tidak membukanya.",
     },
+    abliterationAi: {
+      q: "Apa alternatif abliteration.ai kalau saya cuma mau chat?",
+      a: "Halaman ini. abliteration.ai menjual model abliterated buatannya sebagai API untuk developer: saldo prabayar mulai {{prepaid}} atau paket mulai {{plan}} per bulan, dan menyatakan prompt tidak disimpan secara default. Di sini Anda membuka chat di browser sebagai tamu dan membandingkan {{count}} model abliterated berdasarkan harga per pesan. Kalau Anda hanya butuh API dan mementingkan janji itu, pilih abliteration.ai. Harga dicek pada {{date}}.",
+    },
     spelling: {
       q: "Abliterated atau obliterated AI: mana yang benar?",
       a: "Abliterated. Kata ini gabungan dari ablation, yaitu membuang sebagian jaringan saraf, dan obliterate. Banyak orang mencari obliterated AI chat. Maksudnya teknik yang sama dan model yang sama dengan yang tercantum di sini.",

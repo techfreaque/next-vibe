@@ -65,8 +65,12 @@ import {
   TOPIC_HUB_PATHS,
   UNCENSORED_AI_FAQ_PATH,
 } from "../blog/topics";
+import { formatCompareDate, formatUsd } from "../compare/_shared/compare-data";
 import { CompareInlineLinks } from "../compare/_shared/compare-ui";
-import { COMPARE_HUB_PATH } from "../compare/_shared/platforms";
+import {
+  ABLITERATION_AI_SNAPSHOT,
+  COMPARE_HUB_PATH,
+} from "../compare/_shared/platforms";
 import { scopedTranslation as uncensoredScopedTranslation } from "../uncensored-ai/i18n";
 import { scopedTranslation as faqScopedTranslation } from "../uncensored-ai-faq/i18n";
 import { scopedTranslation } from "./i18n";
@@ -225,12 +229,29 @@ export function TanstackPage({
   const tableRows: ChatChoice[] =
     worldviewModel !== null ? [...models, worldviewModel] : models;
 
-  const faq = [
+  const faq: { question: string; answer: string; source?: string }[] = [
     { question: t("faq.meaning.q"), answer: t("faq.meaning.a") },
     {
       question: t("faq.access.q"),
       answer: t("faq.access.a", { credits: guestCredits, freeCredits }),
     },
+    ...(models.length > 0
+      ? [
+          {
+            question: t("faq.abliterationAi.q"),
+            answer: t("faq.abliterationAi.a", {
+              count: models.length,
+              prepaid: formatUsd(ABLITERATION_AI_SNAPSHOT.minPrepaid, locale),
+              plan: formatUsd(ABLITERATION_AI_SNAPSHOT.cheapestPlan, locale),
+              date: formatCompareDate(
+                ABLITERATION_AI_SNAPSHOT.checkedDate,
+                locale,
+              ),
+            }),
+            source: ABLITERATION_AI_SNAPSHOT.pricingUrl,
+          },
+        ]
+      : []),
     { question: t("faq.spelling.q"), answer: t("faq.spelling.a") },
     ...(cheapest !== undefined
       ? [
@@ -522,10 +543,20 @@ export function TanstackPage({
       <PageSection title={t("questions")} tone="muted" narrow>
         <JsonLd id="abliterated-chat-faq" data={buildFaqStructuredData(faq)} />
         <Div className="flex flex-col gap-6">
-          {faq.map(({ question, answer }) => (
+          {faq.map(({ question, answer, source }) => (
             <Div key={question}>
               <H3 className="font-semibold">{question}</H3>
               <P className="mt-2 text-muted-foreground">{answer}</P>
+              {source !== undefined && (
+                <ExternalLink
+                  href={source}
+                  target="_blank"
+                  rel="noopener noreferrer nofollow"
+                  className={`${LINK_CLASS} mt-2 inline-block text-sm`}
+                >
+                  {source.replace(/^https?:\/\//, "")}
+                </ExternalLink>
+              )}
             </Div>
           ))}
         </Div>

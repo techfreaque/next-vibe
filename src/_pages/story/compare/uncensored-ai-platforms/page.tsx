@@ -205,6 +205,23 @@ export function TanstackPage({
     ],
   };
 
+  // Same buttons under the title and at the end of the article.
+  const actions = (
+    <>
+      <Cta
+        href={`/${locale}/threads/incognito/new`}
+        label={t("hub.cta.try")}
+        icon={MessageSquare}
+      />
+      <Cta
+        href={`/${locale}/models`}
+        label={t("hub.cta.models")}
+        icon={Layers}
+        variant="secondary"
+      />
+    </>
+  );
+
   return (
     <Div className="min-h-screen bg-background">
       <JsonLd id="compare-structured-data" data={structuredData} />
@@ -215,6 +232,7 @@ export function TanstackPage({
         date={t("common.updated", { date: checked })}
         title={title}
         subtitle={t("hub.hero.subtitle", stats)}
+        actions={actions}
       />
 
       <ArticleBody>
@@ -565,21 +583,7 @@ export function TanstackPage({
           back={back}
           title={t("hub.cta.title")}
           subtitle={t("hub.cta.subtitle", stats)}
-          actions={
-            <>
-              <Cta
-                href={`/${locale}/threads/incognito/new`}
-                label={t("hub.cta.try")}
-                icon={MessageSquare}
-              />
-              <Cta
-                href={`/${locale}/models`}
-                label={t("hub.cta.models")}
-                icon={Layers}
-                variant="secondary"
-              />
-            </>
-          }
+          actions={actions}
         />
       </ArticleBody>
     </Div>

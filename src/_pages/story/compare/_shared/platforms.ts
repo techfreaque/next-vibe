@@ -140,6 +140,14 @@ export const OPENROUTER_COMPARISON_SNAPSHOT = {
   dailyFreeRequests: 50,
 };
 
+/** abliteration.ai's public pricing and data-handling pages. */
+export const ABLITERATION_AI_SNAPSHOT = {
+  checkedDate: "2026-12-27",
+  minPrepaid: 5,
+  cheapestPlan: 20,
+  pricingUrl: "https://abliteration.ai/pricing",
+};
+
 export const PLATFORMS: Record<PlatformKey, PlatformData> = {
   venice: {
     key: "venice",
