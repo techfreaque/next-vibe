@@ -157,6 +157,10 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
     }
     return (messagesData?.messages ?? []).map(normalizeMessage);
   }, [messagesData, activeThreadId]);
+  const displayedMessages = useRef(activeThreadMessages);
+  useLayoutEffect(() => {
+    displayedMessages.current = activeThreadMessages;
+  }, [activeThreadMessages]);
 
   // Settings - pass SSR initialData so no client fetch on hydration
   const availability = useProviderAvailability();
@@ -268,12 +272,14 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
 
   const voteMessage = useCallback(
     async (messageId: string, vote: 1 | -1 | 0): Promise<void> => {
-      const message = activeThreadMessages.find((row) => row.id === messageId);
+      const message = displayedMessages.current.find(
+        (row) => row.id === messageId,
+      );
       if (message) {
         await voteOnMessage(message, vote);
       }
     },
-    [activeThreadMessages, voteOnMessage],
+    [voteOnMessage],
   );
 
   /** Error bubble "Continue": a short user message under the error row picks
