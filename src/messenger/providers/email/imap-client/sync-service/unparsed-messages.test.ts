@@ -1,6 +1,6 @@
 import { EventEmitter } from "node:events";
 
-import { afterAll, afterEach, expect, it, mock } from "bun:test";
+import { afterAll, afterEach, expect, it, mock, spyOn } from "bun:test";
 import { eq } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
@@ -8,14 +8,12 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { messengerAccounts } from "@/messenger/accounts/db";
 import { MessageChannel, MessengerProvider } from "@/messenger/accounts/enum";
+import * as chunkedBuffer from "@/messenger/mail-parser/chunked-buffer";
 import { closeMailParserWorker, parseMail } from "@/messenger/mail-parser/parse-mail";
 import { emails, messengerFolders } from "@/messenger/messages/db";
 import { MessageType, SpecialFolderType } from "@/messenger/messages/enum";
 
 import { toImapShape } from "../db";
-
-/** Runs once every fetched body has been handed to the parser. */
-let afterFetch: () => void = () => undefined;
 
 class FixtureImap extends EventEmitter {
   connect(): void {
@@ -64,8 +62,6 @@ class FixtureImap extends EventEmitter {
         msg.emit("end");
       }
       emitter.emit("end");
-      // The bodies reach the parser queue a microtask after "end".
-      setImmediate(() => afterFetch());
     })();
     return emitter;
   }
@@ -78,7 +74,6 @@ mock.module("@/messenger/providers/email/imap-client/safe-imap", () => ({
 let accountId: string | undefined;
 
 afterEach(async () => {
-  afterFetch = (): void => undefined;
   if (accountId) {
     await db.delete(emails).where(eq(emails.accountId, accountId));
     await db
@@ -141,10 +136,18 @@ it("reports mails lost to a parser crash and never expunges them", async () => {
       defaultLocale,
     );
 
-  afterFetch = (): void => {
-    void closeMailParserWorker();
-  };
-  const crashed = await sync();
+  // Stop the real worker after the second parse is active and before its
+  // body can be posted. A small message can otherwise finish before teardown.
+  const copy = chunkedBuffer.ownBufferChunked;
+  const transfer = spyOn(chunkedBuffer, "ownBufferChunked").mockImplementation(
+    async (bytes, sliceBytes) => {
+      if (Buffer.from(bytes).includes("Message-ID: <2@example.test>")) {
+        await closeMailParserWorker();
+      }
+      return copy(bytes, sliceBytes);
+    },
+  );
+  const crashed = await sync().finally(() => transfer.mockRestore());
   expect(crashed.success).toBe(true);
   if (crashed.success) {
     expect(crashed.data.result.success).toBe(false);
@@ -156,7 +159,6 @@ it("reports mails lost to a parser crash and never expunges them", async () => {
     { uid: 2, subject: "Old 2" },
   ]);
 
-  afterFetch = (): void => undefined;
   const recovered = await sync();
   expect(recovered.success && recovered.data.result.success).toBe(true);
   expect(await stored()).toEqual([
