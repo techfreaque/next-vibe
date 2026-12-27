@@ -14,9 +14,15 @@ import { z } from "zod";
 export const READ_IN_BODY_HEADER = "x-http-method-override";
 export const READ_IN_BODY_CONTENT_TYPE = "application/x-www-form-urlencoded";
 
-/** The POST names the read it carries; any other POST to a read is refused. */
+/**
+ * The POST names the read it carries; any other POST to a read is refused. Our
+ * writes send JSON or multipart, so the header alone changes nothing for them.
+ */
 export function isReadInBody(headers: Headers): boolean {
-  return headers.get(READ_IN_BODY_HEADER) === "GET";
+  return (
+    headers.get(READ_IN_BODY_HEADER) === "GET" &&
+    (headers.get("content-type") ?? "").startsWith(READ_IN_BODY_CONTENT_TYPE)
+  );
 }
 
 const PLAIN_VALUE =

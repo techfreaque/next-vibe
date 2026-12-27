@@ -193,8 +193,16 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
     // A read whose fields must not be in the address arrives as a POST.
     const readInBody =
       endpoint.method === Methods.GET && request.method === "POST";
-    if (readInBody && !isReadInBody(request.headers)) {
-      return new Response(null, { status: 405, headers: { Allow: "GET" } });
+    // One marked as a read never runs a write either: the proxies in front send
+    // a read again after a failure.
+    if (
+      request.method === "POST" &&
+      readInBody !== isReadInBody(request.headers)
+    ) {
+      return new Response(null, {
+        status: 405,
+        headers: { Allow: endpoint.method },
+      });
     }
     // Extract Next.js-specific data
     const parsedParams = routeParamsSchema.safeParse(await params);
