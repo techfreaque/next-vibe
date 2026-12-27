@@ -447,6 +447,8 @@ export const translations: typeof enTranslations = {
         '{{matched}} dari {{total}} alat pada instans jarak jauh "{{instanceId}}". Persempit pencarian hingga ≤{{detailThreshold}} hasil untuk skema lengkap, atau berikan toolName= untuk alat tertentu.{{pagination}}',
       toolNotFound:
         'Alat "{{name}}" tidak ditemukan. Gunakan query untuk mencari berdasarkan kata kunci.',
+      detailModeDirect:
+        "Panggil {{name}} secara langsung. Masukkan kolom yang tercantum sebagai argumennya.",
       detailMode:
         "Di execute-tool, isi toolName dengan {{name}}{{aliases}}. Masukkan parameter yang tercantum beserta nilainya ke dalam satu objek input. CLI: vibe {{name}} [--field=value].",
       detailModeAliases: " (alias: {{aliases}})",

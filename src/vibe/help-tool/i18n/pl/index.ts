@@ -445,6 +445,8 @@ export const translations: typeof enTranslations = {
         '{{matched}} z {{total}} narzędzi zdalnej instancji "{{instanceId}}". Ogranicz do ≤{{detailThreshold}} wyników dla pełnych schematów lub podaj toolName=.{{pagination}}',
       toolNotFound:
         'Narzędzie "{{name}}" nie znalezione. Użyj query do wyszukiwania po słowach kluczowych.',
+      detailModeDirect:
+        "Wywołaj {{name}} bezpośrednio. Przekaż wymienione pola jako argumenty.",
       detailMode:
         "W execute-tool wpisz {{name}}{{aliases}} w polu toolName. Podane parametry i ich wartości umieść w jednym obiekcie input. CLI: vibe {{name}} [--pole=wartość].",
       detailModeAliases: " (aliasy: {{aliases}})",

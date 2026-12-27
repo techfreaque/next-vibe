@@ -446,6 +446,8 @@ export const translations: typeof enTranslations = {
         "Zo vzdialenej inštancie „{{instanceId}}“ zodpovedá {{matched}} z {{total}} nástrojov. Ak chcete úplné schémy, zúžte výsledky na najviac {{detailThreshold}} položiek alebo zadajte toolName= pre konkrétny nástroj.{{pagination}}",
       toolNotFound:
         "Nástroj „{{name}}“ sa nenašiel. Vyhľadajte ho podľa kľúčového slova pomocou query.",
+      detailModeDirect:
+        "Zavolaj {{name}} priamo a uveď vypísané polia ako argumenty.",
       detailMode:
         "V execute-tool nastavte toolName na {{name}}{{aliases}}. Uvedené parametre aj ich hodnoty vložte do jedného objektu input. CLI: vibe {{name}} [--pole=hodnota].",
       detailModeAliases: " (aliasy: {{aliases}})",

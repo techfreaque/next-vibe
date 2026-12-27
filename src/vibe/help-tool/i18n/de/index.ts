@@ -452,6 +452,8 @@ export const translations: typeof enTranslations = {
         '{{matched}} von {{total}} Tools der Remote-Instanz "{{instanceId}}". Suche auf ≤{{detailThreshold}} Ergebnisse einschränken für vollständige Schemas oder toolName= übergeben.{{pagination}}',
       toolNotFound:
         'Tool "{{name}}" nicht gefunden. Mit query nach Stichworten suchen.',
+      detailModeDirect:
+        "Rufe {{name}} direkt auf. Gib die aufgeführten Felder als Argumente mit.",
       detailMode:
         "Setze in execute-tool das Feld toolName auf {{name}}{{aliases}}. Trage die aufgeführten Parameter und ihre Werte gemeinsam in input ein. CLI: vibe {{name}} [--feld=wert].",
       detailModeAliases: " (Aliase: {{aliases}})",

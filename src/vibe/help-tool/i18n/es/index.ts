@@ -449,6 +449,8 @@ export const translations: typeof enTranslations = {
         '{{matched}} de las herramientas {{total}} desde instancia remota " {{instanceId}}". Búsqueda estrecha a ≤{{detailThreshold}} resultados para esquemas completos, o pasar toolName= para una herramienta específica.{{pagination}}',
       toolNotFound:
         'Herramienta " {{name}}" no encontrada. Utilice la consulta para buscar por palabra clave.',
+      detailModeDirect:
+        "Llama a {{name}} directamente. Pasa los campos indicados como argumentos.",
       detailMode:
         "En execute-tool, indica {{name}}{{aliases}} en toolName. Coloca los parámetros indicados y sus valores en un solo objeto input. CLI: vibe {{name}} [--campo=valor].",
       detailModeAliases: " (aliases: {{aliases}})",

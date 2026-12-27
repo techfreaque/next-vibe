@@ -448,6 +448,8 @@ export const translations: typeof enTranslations = {
         '{{matched}} outils sur {{total}} de l\'instance distante "{{instanceId}}". Affinez la recherche à ≤{{detailThreshold}} résultats pour obtenir les schémas complets, ou passez toolName= pour un outil précis.{{pagination}}',
       toolNotFound:
         'Outil "{{name}}" introuvable. Utilisez query pour chercher par mot-clé.',
+      detailModeDirect:
+        "Appelle directement {{name}} avec les champs indiqués en arguments.",
       detailMode:
         "Dans execute-tool, indiquez {{name}}{{aliases}} dans toolName. Placez les paramètres listés et leurs valeurs dans un seul objet input. CLI : vibe {{name}} [--champ=valeur].",
       detailModeAliases: " (alias : {{aliases}})",

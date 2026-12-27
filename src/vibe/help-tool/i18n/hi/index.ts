@@ -432,6 +432,8 @@ export const translations: typeof enTranslations = {
         'रिमोट इंस्टेंस "{{instanceId}}" के {{total}} में से {{matched}} टूल। पूरे स्कीमा के लिए सर्च को ≤{{detailThreshold}} नतीजों तक सीमित करें, या किसी खास टूल के लिए toolName= दें।{{pagination}}',
       toolNotFound:
         'टूल "{{name}}" नहीं मिला। कीवर्ड से सर्च करने के लिए query इस्तेमाल करें।',
+      detailModeDirect:
+        "{{name}} को सीधे कॉल करें। सूची में दिए गए फ़ील्ड उसके आर्ग्युमेंट में डालें।",
       detailMode:
         "execute-tool में toolName के लिए {{name}}{{aliases}} लिखें। दिए गए पैरामीटर और उनके मान एक ही input ऑब्जेक्ट में रखें। CLI: vibe {{name}} [--field=value]।",
       detailModeAliases: " (alias: {{aliases}})",

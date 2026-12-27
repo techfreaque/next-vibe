@@ -12,6 +12,7 @@ import { getDefaultToolIdsForFolder } from "../../../chat/constants";
 import type { ToolCall } from "../../../chat/db";
 import { THREAD_MESSAGES_ALIAS } from "../../../chat/threads/[threadId]/messages/constants";
 import { THREAD_RENAME_ALIAS } from "../../../chat/threads/rename/constants";
+import { readThreadForRenamePrompt } from "../../../chat/threads/rename/prompt-access";
 import {
   CORTEX_EDIT_ALIAS,
   CORTEX_READ_ALIAS,
@@ -223,12 +224,20 @@ export class ToolsSetupHandler {
     }
     // Public threads use the direct rename call described in their system prompt.
     const publicFolderId: string = DefaultFolderId.PUBLIC;
-    if (
-      params.rootFolderId === publicFolderId &&
-      params.toolExecutionContext.threadId &&
+    const isPublicFolder = params.rootFolderId === publicFolderId;
+    const offerPublicRename =
+      isPublicFolder &&
       !params.deniedToolIds?.has(THREAD_RENAME_ALIAS) &&
-      (activeToolNames === null || activeToolNames.has(THREAD_RENAME_ALIAS))
-    ) {
+      (activeToolNames === null || activeToolNames.has(THREAD_RENAME_ALIAS)) &&
+      (
+        await readThreadForRenamePrompt(
+          params.toolExecutionContext.threadId,
+          params.user,
+          params.logger,
+          params.locale,
+        )
+      )?.rootFolderId === DefaultFolderId.PUBLIC;
+    if (offerPublicRename) {
       if (
         !visibleToolIds.some(
           (id) => resolveToolIdToPreferredName(id) === THREAD_RENAME_ALIAS,
@@ -239,6 +248,8 @@ export class ToolsSetupHandler {
       nativeCandidates = [
         ...new Set([...nativeCandidates, THREAD_RENAME_ALIAS]),
       ];
+    } else if (isPublicFolder) {
+      activeToolNames?.delete(THREAD_RENAME_ALIAS);
     }
 
     const nativeToolAliases = nativeCandidates.filter(
@@ -248,7 +259,10 @@ export class ToolsSetupHandler {
     const toolsResult = await loadTools({
       requestedTools: visibleToolIds.filter((id) => {
         const name = resolveToolIdToPreferredName(id);
-        return !params.deniedToolIds?.has(name);
+        return (
+          !params.deniedToolIds?.has(name) &&
+          (name !== THREAD_RENAME_ALIAS || !isPublicFolder || offerPublicRename)
+        );
       }),
       user: params.user,
       locale: params.locale,

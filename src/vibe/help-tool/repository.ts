@@ -26,6 +26,7 @@ import {
   isToolPinnedByDefault,
   mergeWebPins,
 } from "../agent/chat/settings/tool-preferences";
+import { THREAD_RENAME_ALIAS } from "../agent/chat/threads/rename/constants";
 import type { AgentEnvAvailability } from "../agent/env-availability";
 import { IMAGE_GEN_ALIAS } from "../agent/image-generation/constants";
 import { scopedTranslation as imageGenTranslation } from "../agent/image-generation/i18n";
@@ -53,7 +54,10 @@ import type { EndpointMeta } from "../core/definition/endpoints-meta";
 import { FieldUsage } from "../core/definition/enums";
 import { addFieldDescriptions } from "../core/definition/field-descriptions";
 import { coreClientEnv as envClient } from "../core/env-client";
-import type { ToolExecutionContext } from "../core/execution-context";
+import {
+  DefaultFolderId,
+  type ToolExecutionContext,
+} from "../core/execution-context";
 import type { CountryLanguage } from "../core/i18n/core/config";
 import { getLanguageFromLocale } from "../core/i18n/core/language-utils";
 import { readInstallationModulePolicy } from "../core/installation-modules/store.server";
@@ -228,6 +232,13 @@ function detailModeHint(
   toolExecutionContext?: ToolExecutionContext,
 ): string {
   const { t } = scopedTranslation.scopedT(locale);
+  if (
+    platform === Platform.AI &&
+    toolExecutionContext?.rootFolderId === DefaultFolderId.PUBLIC &&
+    getPreferredName(tool.toolName) === THREAD_RENAME_ALIAS
+  ) {
+    return t("get.hints.detailModeDirect", { name: THREAD_RENAME_ALIAS });
+  }
   const base = t("get.hints.detailMode", {
     name: tool.toolName,
     aliases:
@@ -498,6 +509,22 @@ export class HelpRepository {
     // and the model sent the user into a dead end (T-250: ai-run).
     let switchedOff: EndpointMeta[] = [];
     if (platform === Platform.AI && toolExecutionContext) {
+      if (toolExecutionContext.rootFolderId === DefaultFolderId.PUBLIC) {
+        const { readThreadForRenamePrompt } =
+          await import("../agent/chat/threads/rename/prompt-access");
+        const thread = await readThreadForRenamePrompt(
+          toolExecutionContext.threadId,
+          user,
+          logger,
+          locale,
+        );
+        if (thread?.rootFolderId !== DefaultFolderId.PUBLIC) {
+          allMeta = allMeta.filter(
+            ({ toolName }) =>
+              getPreferredName(toolName) !== THREAD_RENAME_ALIAS,
+          );
+        }
+      }
       const { resolveAgentContext } =
         await import("../agent/skills/resolve-context");
       const context = await resolveAgentContext({

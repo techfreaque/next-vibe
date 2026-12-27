@@ -15,10 +15,13 @@ import {
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { db } from "next-vibe/database";
+import { HelpRepository } from "next-vibe/help-tool/repository";
 import { Platform } from "next-vibe/platforms/platforms";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 
+import { ChatModelId, getChatModelById } from "../../../ai-stream/models";
+import { ToolsSetupHandler } from "../../../ai-stream/repository/core/tools-setup-handler";
 import { chatThreads } from "../../db";
 import {
   createE2EUser,
@@ -78,6 +81,45 @@ it("asks the owner's AI for a direct rename and stores the title it picks", asyn
     expect(first).not.toContain("execute-tool with arguments");
     expect(await prompt(reader.user)).toBeNull();
     expect(await prompt({ isPublic: true, leadId: crypto.randomUUID(), roles: [] })).toBeNull();
+
+    const configuredTools = [
+      { toolId: THREAD_RENAME_ALIAS, requiresConfirmation: false },
+    ];
+    for (const [user, mayRename] of [
+      [owner.user, true],
+      [reader.user, false],
+    ] as const) {
+      const offered = await ToolsSetupHandler.setupStreamingTools({
+        modelConfig: getChatModelById(ChatModelId.GPT_5_NANO),
+        pinnedTools: configuredTools,
+        availableTools: configuredTools,
+        confirmationOverrides: undefined,
+        rootFolderId,
+        user,
+        locale: defaultLocale,
+        logger,
+        systemPrompt: "",
+        toolConfirmationResults: [],
+        toolExecutionContext,
+      });
+      expect(Boolean(offered.tools?.[THREAD_RENAME_ALIAS])).toBe(mayRename);
+      expect(offered.activeToolNames?.has(THREAD_RENAME_ALIAS)).toBe(mayRename);
+
+      const help = await HelpRepository.getTools(
+        { toolName: THREAD_RENAME_ALIAS, page: undefined, pageSize: undefined },
+        user,
+        defaultLocale,
+        Platform.AI,
+        logger,
+        { ...toolExecutionContext, availableToolsOverride: configuredTools },
+      );
+      expect(help.success && help.data.tools?.map(({ name }) => name)).toEqual(
+        mayRename ? [THREAD_RENAME_ALIAS] : [],
+      );
+      if (mayRename && help.success) {
+        expect(help.data.hint).toContain(`Call ${THREAD_RENAME_ALIAS} directly`);
+      }
+    }
 
     // The AI's call carries no threadId: it comes from the stream context.
     const rename = (user: JwtPayloadType, title: string, description: string): ReturnType<

@@ -442,6 +442,8 @@ export const translations = {
         '{{matched}} of {{total}} tools from remote instance "{{instanceId}}". Narrow search to ≤{{detailThreshold}} results for full schemas, or pass toolName= for a specific tool.{{pagination}}',
       toolNotFound:
         'Tool "{{name}}" not found. Use query to search by keyword.',
+      detailModeDirect:
+        "Call {{name}} directly. Put the listed fields in its arguments.",
       detailMode:
         "Use execute-tool with toolName set to {{name}}{{aliases}}. Put the listed parameter names and their values inside one input object. CLI: vibe {{name}} [--field=value].",
       detailModeAliases: " (aliases: {{aliases}})",
