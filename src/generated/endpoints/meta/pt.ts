@@ -27900,8 +27900,7 @@ const chunk2: EndpointMeta[] = [
     aliases: [],
     title: "Confirmar e-mail da newsletter",
     titleShort: "Confirmar e-mail",
-    description:
-      "Confirme o e-mail da newsletter com o código que chegou na mensagem de boas-vindas e receba créditos grátis todo mês.",
+    description: "Confirme seu e-mail para concluir a inscrição na newsletter.",
     icon: "mail",
     category: "newsletter",
     subCategory: "Subscriptions",
@@ -27911,6 +27910,9 @@ const chunk2: EndpointMeta[] = [
       responses: {
         default: {
           confirmed: true,
+          alreadyConfirmed: false,
+          creditBonus: "enum.creditBonus.active",
+          balance: 90,
           email: "user@example.com",
           bonusCredits: 50,
         },
@@ -27940,6 +27942,7 @@ const chunk2: EndpointMeta[] = [
       responses: {
         default: {
           offer: "enum.offer.available",
+          balance: null,
           email: "user@example.com",
           bonusCredits: 50,
           freeRefillAt: "2026-12-01T00:00:00.000Z",
@@ -27970,6 +27973,7 @@ const chunk2: EndpointMeta[] = [
       responses: {
         default: {
           offer: "enum.offer.pendingConfirmation",
+          balance: null,
           email: "user@example.com",
           bonusCredits: 50,
           freeRefillAt: "2026-12-01T00:00:00.000Z",

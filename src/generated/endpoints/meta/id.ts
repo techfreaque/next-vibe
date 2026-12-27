@@ -27880,7 +27880,7 @@ const chunk2: EndpointMeta[] = [
     title: "Konfirmasi email buletin",
     titleShort: "Konfirmasi email",
     description:
-      "Gunakan kode dari email sambutan untuk mengonfirmasi alamat email buletin dan mendapat bonus kredit gratis setiap bulan.",
+      "Konfirmasi alamat email untuk menyelesaikan pendaftaran buletin.",
     icon: "mail",
     category: "newsletter",
     subCategory: "Subscriptions",
@@ -27890,6 +27890,9 @@ const chunk2: EndpointMeta[] = [
       responses: {
         default: {
           confirmed: true,
+          alreadyConfirmed: false,
+          creditBonus: "enum.creditBonus.active",
+          balance: 90,
           email: "user@example.com",
           bonusCredits: 50,
         },
@@ -27919,6 +27922,7 @@ const chunk2: EndpointMeta[] = [
       responses: {
         default: {
           offer: "enum.offer.available",
+          balance: null,
           email: "user@example.com",
           bonusCredits: 50,
           freeRefillAt: "2026-12-01T00:00:00.000Z",
@@ -27949,6 +27953,7 @@ const chunk2: EndpointMeta[] = [
       responses: {
         default: {
           offer: "enum.offer.pendingConfirmation",
+          balance: null,
           email: "user@example.com",
           bonusCredits: 50,
           freeRefillAt: "2026-12-01T00:00:00.000Z",

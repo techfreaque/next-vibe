@@ -27882,7 +27882,7 @@ const chunk2: EndpointMeta[] = [
     title: "Potvrdiť adresu odberu newslettera",
     titleShort: "Potvrdiť e-mail",
     description:
-      "Potvrď adresu odberu kódom z uvítacieho e-mailu a získaj bonusové kredity každý mesiac.",
+      "Potvrď e-mailovú adresu a dokonči prihlásenie na odber noviniek.",
     icon: "mail",
     category: "newsletter",
     subCategory: "Subscriptions",
@@ -27892,6 +27892,9 @@ const chunk2: EndpointMeta[] = [
       responses: {
         default: {
           confirmed: true,
+          alreadyConfirmed: false,
+          creditBonus: "enum.creditBonus.active",
+          balance: 90,
           email: "user@example.com",
           bonusCredits: 50,
         },
@@ -27921,6 +27924,7 @@ const chunk2: EndpointMeta[] = [
       responses: {
         default: {
           offer: "enum.offer.available",
+          balance: null,
           email: "user@example.com",
           bonusCredits: 50,
           freeRefillAt: "2026-12-01T00:00:00.000Z",
@@ -27951,6 +27955,7 @@ const chunk2: EndpointMeta[] = [
       responses: {
         default: {
           offer: "enum.offer.pendingConfirmation",
+          balance: null,
           email: "user@example.com",
           bonusCredits: 50,
           freeRefillAt: "2026-12-01T00:00:00.000Z",

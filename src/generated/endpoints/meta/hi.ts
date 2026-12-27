@@ -27850,7 +27850,7 @@ const chunk2: EndpointMeta[] = [
     title: "न्यूज़लेटर ईमेल कन्फ़र्म करें",
     titleShort: "ईमेल कन्फ़र्म करें",
     description:
-      "वेलकम ईमेल के कोड से न्यूज़लेटर पता कन्फ़र्म करें। इससे हर महीने का फ़्री क्रेडिट बोनस अनलॉक होता है।",
+      "न्यूज़लेटर की सदस्यता पूरी करने के लिए अपने ईमेल पते की पुष्टि करें।",
     icon: "mail",
     category: "newsletter",
     subCategory: "Subscriptions",
@@ -27860,6 +27860,9 @@ const chunk2: EndpointMeta[] = [
       responses: {
         default: {
           confirmed: true,
+          alreadyConfirmed: false,
+          creditBonus: "enum.creditBonus.active",
+          balance: 90,
           email: "user@example.com",
           bonusCredits: 50,
         },
@@ -27889,6 +27892,7 @@ const chunk2: EndpointMeta[] = [
       responses: {
         default: {
           offer: "enum.offer.available",
+          balance: null,
           email: "user@example.com",
           bonusCredits: 50,
           freeRefillAt: "2026-12-01T00:00:00.000Z",
@@ -27919,6 +27923,7 @@ const chunk2: EndpointMeta[] = [
       responses: {
         default: {
           offer: "enum.offer.pendingConfirmation",
+          balance: null,
           email: "user@example.com",
           bonusCredits: 50,
           freeRefillAt: "2026-12-01T00:00:00.000Z",

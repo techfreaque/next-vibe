@@ -2710,6 +2710,48 @@
           },
           "schemaType": "primitive"
         },
+        "monthlyFreeAllowance": {
+          "type": "text",
+          "label": "मासिक फ़्री क्रेडिट (फ़्री अकाउंट)",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": []
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "newsletterBonusApplied": {
+          "type": "text",
+          "label": "न्यूज़लेटर बोनस",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "freeStatus": {
           "type": "badge",
           "label": "फ़्री क्रेडिट स्टेटस",
@@ -7010,7 +7052,7 @@
     "toolName": "newsletter-confirm",
     "title": "न्यूज़लेटर ईमेल कन्फ़र्म करें",
     "titleShort": "ईमेल कन्फ़र्म करें",
-    "description": "वेलकम ईमेल के कोड से न्यूज़लेटर पता कन्फ़र्म करें। इससे हर महीने का फ़्री क्रेडिट बोनस अनलॉक होता है।",
+    "description": "न्यूज़लेटर की सदस्यता पूरी करने के लिए अपने ईमेल पते की पुष्टि करें।",
     "fields": {
       "usage": {
         "request": "data",
@@ -7044,6 +7086,83 @@
               "type": "boolean"
             },
             "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "alreadyConfirmed": {
+          "type": "text",
+          "label": "लिंक पहले ही इस्तेमाल हो चुका है",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "creditBonus": {
+          "type": "text",
+          "label": "न्यूज़लेटर बोनस की स्थिति",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "ACTIVE": "enum.creditBonus.active",
+                    "UNAVAILABLE": "enum.creditBonus.unavailable",
+                    "PENDING_CONFIRMATION": "enum.creditBonus.pendingConfirmation",
+                    "CLAIMED_ELSEWHERE": "enum.creditBonus.claimedElsewhere",
+                    "ACCOUNT_REQUIRED": "enum.creditBonus.accountRequired"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "ACTIVE": "enum.creditBonus.active",
+                  "UNAVAILABLE": "enum.creditBonus.unavailable",
+                  "PENDING_CONFIRMATION": "enum.creditBonus.pendingConfirmation",
+                  "CLAIMED_ELSEWHERE": "enum.creditBonus.claimedElsewhere",
+                  "ACCOUNT_REQUIRED": "enum.creditBonus.accountRequired"
+                },
+                "options": [
+                  "enum.creditBonus.active",
+                  "enum.creditBonus.unavailable",
+                  "enum.creditBonus.pendingConfirmation",
+                  "enum.creditBonus.claimedElsewhere",
+                  "enum.creditBonus.accountRequired"
+                ]
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "balance": {
+          "type": "text",
+          "label": "उपलब्ध क्रेडिट बैलेंस",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": []
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "nullable"
           },
           "usage": {
             "response": true
@@ -7427,6 +7546,10 @@
               "label": "enum.creditBonus.active"
             },
             {
+              "value": "enum.creditBonus.unavailable",
+              "label": "enum.creditBonus.unavailable"
+            },
+            {
               "value": "enum.creditBonus.pendingConfirmation",
               "label": "enum.creditBonus.pendingConfirmation"
             },
@@ -7444,6 +7567,7 @@
               "type": "enum",
               "entries": {
                 "ACTIVE": "enum.creditBonus.active",
+                "UNAVAILABLE": "enum.creditBonus.unavailable",
                 "PENDING_CONFIRMATION": "enum.creditBonus.pendingConfirmation",
                 "CLAIMED_ELSEWHERE": "enum.creditBonus.claimedElsewhere",
                 "ACCOUNT_REQUIRED": "enum.creditBonus.accountRequired"
@@ -7452,12 +7576,14 @@
             "type": "enum",
             "enum": {
               "ACTIVE": "enum.creditBonus.active",
+              "UNAVAILABLE": "enum.creditBonus.unavailable",
               "PENDING_CONFIRMATION": "enum.creditBonus.pendingConfirmation",
               "CLAIMED_ELSEWHERE": "enum.creditBonus.claimedElsewhere",
               "ACCOUNT_REQUIRED": "enum.creditBonus.accountRequired"
             },
             "options": [
               "enum.creditBonus.active",
+              "enum.creditBonus.unavailable",
               "enum.creditBonus.pendingConfirmation",
               "enum.creditBonus.claimedElsewhere",
               "enum.creditBonus.accountRequired"

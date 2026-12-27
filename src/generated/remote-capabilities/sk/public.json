@@ -2715,6 +2715,48 @@
           },
           "schemaType": "primitive"
         },
+        "monthlyFreeAllowance": {
+          "type": "text",
+          "label": "Bezplatné mesačné kredity (bezplatný účet)",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": []
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "newsletterBonusApplied": {
+          "type": "text",
+          "label": "Bonus za newsletter",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "freeStatus": {
           "type": "badge",
           "label": "Stav bezplatných kreditov",
@@ -7015,7 +7057,7 @@
     "toolName": "newsletter-confirm",
     "title": "Potvrdiť adresu odberu newslettera",
     "titleShort": "Potvrdiť e-mail",
-    "description": "Potvrď adresu odberu kódom z uvítacieho e-mailu a získaj bonusové kredity každý mesiac.",
+    "description": "Potvrď e-mailovú adresu a dokonči prihlásenie na odber noviniek.",
     "fields": {
       "usage": {
         "request": "data",
@@ -7049,6 +7091,83 @@
               "type": "boolean"
             },
             "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "alreadyConfirmed": {
+          "type": "text",
+          "label": "Odkaz už bol použitý",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "creditBonus": {
+          "type": "text",
+          "label": "Stav bonusu za odber noviniek",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "ACTIVE": "enum.creditBonus.active",
+                    "UNAVAILABLE": "enum.creditBonus.unavailable",
+                    "PENDING_CONFIRMATION": "enum.creditBonus.pendingConfirmation",
+                    "CLAIMED_ELSEWHERE": "enum.creditBonus.claimedElsewhere",
+                    "ACCOUNT_REQUIRED": "enum.creditBonus.accountRequired"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "ACTIVE": "enum.creditBonus.active",
+                  "UNAVAILABLE": "enum.creditBonus.unavailable",
+                  "PENDING_CONFIRMATION": "enum.creditBonus.pendingConfirmation",
+                  "CLAIMED_ELSEWHERE": "enum.creditBonus.claimedElsewhere",
+                  "ACCOUNT_REQUIRED": "enum.creditBonus.accountRequired"
+                },
+                "options": [
+                  "enum.creditBonus.active",
+                  "enum.creditBonus.unavailable",
+                  "enum.creditBonus.pendingConfirmation",
+                  "enum.creditBonus.claimedElsewhere",
+                  "enum.creditBonus.accountRequired"
+                ]
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "balance": {
+          "type": "text",
+          "label": "Dostupný zostatok kreditov",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": []
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "nullable"
           },
           "usage": {
             "response": true
@@ -7432,6 +7551,10 @@
               "label": "enum.creditBonus.active"
             },
             {
+              "value": "enum.creditBonus.unavailable",
+              "label": "enum.creditBonus.unavailable"
+            },
+            {
               "value": "enum.creditBonus.pendingConfirmation",
               "label": "enum.creditBonus.pendingConfirmation"
             },
@@ -7449,6 +7572,7 @@
               "type": "enum",
               "entries": {
                 "ACTIVE": "enum.creditBonus.active",
+                "UNAVAILABLE": "enum.creditBonus.unavailable",
                 "PENDING_CONFIRMATION": "enum.creditBonus.pendingConfirmation",
                 "CLAIMED_ELSEWHERE": "enum.creditBonus.claimedElsewhere",
                 "ACCOUNT_REQUIRED": "enum.creditBonus.accountRequired"
@@ -7457,12 +7581,14 @@
             "type": "enum",
             "enum": {
               "ACTIVE": "enum.creditBonus.active",
+              "UNAVAILABLE": "enum.creditBonus.unavailable",
               "PENDING_CONFIRMATION": "enum.creditBonus.pendingConfirmation",
               "CLAIMED_ELSEWHERE": "enum.creditBonus.claimedElsewhere",
               "ACCOUNT_REQUIRED": "enum.creditBonus.accountRequired"
             },
             "options": [
               "enum.creditBonus.active",
+              "enum.creditBonus.unavailable",
               "enum.creditBonus.pendingConfirmation",
               "enum.creditBonus.claimedElsewhere",
               "enum.creditBonus.accountRequired"

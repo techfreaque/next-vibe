@@ -188232,6 +188232,48 @@
           },
           "schemaType": "primitive"
         },
+        "monthlyFreeAllowance": {
+          "type": "text",
+          "label": "Créditos grátis mensais (conta grátis)",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": []
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "newsletterBonusApplied": {
+          "type": "text",
+          "label": "Bônus da newsletter",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "freeStatus": {
           "type": "badge",
           "label": "Situação dos créditos grátis",
@@ -441661,7 +441703,7 @@
     "toolName": "newsletter-confirm",
     "title": "Confirmar e-mail da newsletter",
     "titleShort": "Confirmar e-mail",
-    "description": "Confirme o e-mail da newsletter com o código que chegou na mensagem de boas-vindas e receba créditos grátis todo mês.",
+    "description": "Confirme seu e-mail para concluir a inscrição na newsletter.",
     "fields": {
       "usage": {
         "request": "data",
@@ -441695,6 +441737,83 @@
               "type": "boolean"
             },
             "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "alreadyConfirmed": {
+          "type": "text",
+          "label": "Link já utilizado",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "creditBonus": {
+          "type": "text",
+          "label": "Status do bônus da newsletter",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "ACTIVE": "enum.creditBonus.active",
+                    "UNAVAILABLE": "enum.creditBonus.unavailable",
+                    "PENDING_CONFIRMATION": "enum.creditBonus.pendingConfirmation",
+                    "CLAIMED_ELSEWHERE": "enum.creditBonus.claimedElsewhere",
+                    "ACCOUNT_REQUIRED": "enum.creditBonus.accountRequired"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "ACTIVE": "enum.creditBonus.active",
+                  "UNAVAILABLE": "enum.creditBonus.unavailable",
+                  "PENDING_CONFIRMATION": "enum.creditBonus.pendingConfirmation",
+                  "CLAIMED_ELSEWHERE": "enum.creditBonus.claimedElsewhere",
+                  "ACCOUNT_REQUIRED": "enum.creditBonus.accountRequired"
+                },
+                "options": [
+                  "enum.creditBonus.active",
+                  "enum.creditBonus.unavailable",
+                  "enum.creditBonus.pendingConfirmation",
+                  "enum.creditBonus.claimedElsewhere",
+                  "enum.creditBonus.accountRequired"
+                ]
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "balance": {
+          "type": "text",
+          "label": "Saldo de créditos disponível",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": []
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "nullable"
           },
           "usage": {
             "response": true
@@ -441834,6 +441953,28 @@
             },
             "type": "number",
             "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "balance": {
+          "type": "text",
+          "label": "Saldo de créditos disponível",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": []
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "nullable"
           },
           "usage": {
             "response": true
@@ -442073,6 +442214,28 @@
             },
             "type": "number",
             "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "balance": {
+          "type": "text",
+          "label": "Saldo de créditos disponível",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": []
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "nullable"
           },
           "usage": {
             "response": true
@@ -446964,6 +447127,10 @@
               "label": "enum.creditBonus.active"
             },
             {
+              "value": "enum.creditBonus.unavailable",
+              "label": "enum.creditBonus.unavailable"
+            },
+            {
               "value": "enum.creditBonus.pendingConfirmation",
               "label": "enum.creditBonus.pendingConfirmation"
             },
@@ -446981,6 +447148,7 @@
               "type": "enum",
               "entries": {
                 "ACTIVE": "enum.creditBonus.active",
+                "UNAVAILABLE": "enum.creditBonus.unavailable",
                 "PENDING_CONFIRMATION": "enum.creditBonus.pendingConfirmation",
                 "CLAIMED_ELSEWHERE": "enum.creditBonus.claimedElsewhere",
                 "ACCOUNT_REQUIRED": "enum.creditBonus.accountRequired"
@@ -446989,12 +447157,14 @@
             "type": "enum",
             "enum": {
               "ACTIVE": "enum.creditBonus.active",
+              "UNAVAILABLE": "enum.creditBonus.unavailable",
               "PENDING_CONFIRMATION": "enum.creditBonus.pendingConfirmation",
               "CLAIMED_ELSEWHERE": "enum.creditBonus.claimedElsewhere",
               "ACCOUNT_REQUIRED": "enum.creditBonus.accountRequired"
             },
             "options": [
               "enum.creditBonus.active",
+              "enum.creditBonus.unavailable",
               "enum.creditBonus.pendingConfirmation",
               "enum.creditBonus.claimedElsewhere",
               "enum.creditBonus.accountRequired"
