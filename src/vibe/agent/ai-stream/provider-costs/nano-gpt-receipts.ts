@@ -146,6 +146,9 @@ function lastFinishReason(
   text: string,
   previous: string | null,
 ): string | null {
+  if (!text.includes('"finish_reason"')) {
+    return previous;
+  }
   let reason = previous;
   for (const match of text.matchAll(FINISH_REASON_PATTERN)) {
     reason = match[1] ?? reason;
