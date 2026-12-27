@@ -74,6 +74,9 @@ import {
   EVENT_STREAM_PATH,
   EVENT_STREAM_UNKNOWN,
   isEventStreamBodyReadAbort,
+  LINE_CHECK_CONNECTION_PARAM,
+  LINE_CHECK_STREAM_ID,
+  type LineCheckAnswer,
   LONG_POLL_HOLD_MS,
   LONG_POLL_IDLE_MS,
   type LongPollResponse,
@@ -951,6 +954,19 @@ function longPollResponse(streamId: string, result: LongPollResult): Response {
   });
 }
 
+/** How long ago this node last heard from a page's connection, if it has it. */
+function connectionHeardMsAgo(requestId: string | null): number | undefined {
+  if (requestId === null || !WS_REQUEST_ID.test(requestId)) {
+    return undefined;
+  }
+  for (const { data } of wsClients) {
+    if (data.requestId === requestId && data.lastInboundAt !== undefined) {
+      return Math.max(0, Date.now() - data.lastInboundAt);
+    }
+  }
+  return undefined;
+}
+
 /** One poll of an open long-poll stream (`lp=1&streamId=…&ack=N`). */
 async function pollLongPollStream(
   req: Request,
@@ -961,6 +977,18 @@ async function pollLongPollStream(
     return new Response("Forbidden", { status: 403 });
   }
   const streamId = url.searchParams.get(EVENT_STREAM_ID_PARAM) ?? "";
+  if (streamId === LINE_CHECK_STREAM_ID) {
+    const answer: LineCheckAnswer = {
+      error: EVENT_STREAM_UNKNOWN,
+      heardMsAgo: connectionHeardMsAgo(
+        url.searchParams.get(LINE_CHECK_CONNECTION_PARAM),
+      ),
+    };
+    return Response.json(answer, {
+      status: 404,
+      headers: { "Cache-Control": "no-store" },
+    });
+  }
   const peer = eventStreams.get(streamId);
   if (!(peer instanceof LongPollPeer)) {
     // Another node holds the stream, or it already ended: the page

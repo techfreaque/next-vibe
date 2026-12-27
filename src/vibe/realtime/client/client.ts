@@ -100,7 +100,7 @@ import {
   type RealtimeSocket,
   TRANSPORT_RACE_CLOSE_REASON,
 } from "./event-stream-socket";
-import { hubAnswers } from "./line-check";
+import { askHub } from "./line-check";
 
 type WireEvent = Partial<WsWireMessage["data"]>;
 
@@ -279,6 +279,12 @@ const BROWSER_HEARTBEAT_STALE_REASON = "browser-heartbeat-silent";
  * socket has shown its own gap between two heartbeats.
  */
 const HUB_PING_INTERVAL_MS = 20_000;
+/**
+ * An answer runs and nothing arrived for this long: the page asks early. Only
+ * the hub's word that the question never reached it replaces the connection
+ * then; everything else waits for the overdue heartbeat.
+ */
+const EARLY_QUESTION_SILENCE_MS = 10_000;
 /** A live socket answers a resubscribe within a few of its own ack round trips. */
 const RESUME_PROBE_ACK_FACTOR = 4;
 const RESUME_PROBE_STALE_REASON = "resume-probe-silent";
@@ -333,6 +339,9 @@ let resumeProbe: {
   timer: ReturnType<typeof setTimeout>;
   pendingChannels: Set<string>;
   observedInbound: boolean;
+  /** Asked before the heartbeat was overdue; a later, firmer question of the
+   *  page takes the probe over and clears this. */
+  early: boolean;
 } | null = null;
 let pendingHandshake: {
   requestId: string;
@@ -366,6 +375,11 @@ let nextProvenRetryAt = 0;
 let lastUserRetryAt = 0;
 /** When a silent socket was last replaced because the hub answered. */
 let silenceProvenAt: number | null = null;
+/** Request id of the shared connection, by which the hub knows it. */
+let sharedWsRequestId: string | null = null;
+let earlyQuestionTimer: ReturnType<typeof setTimeout> | null = null;
+/** The last arrival whose silence was already asked about early. */
+let earlyQuestionAfter: number | null = null;
 /** When the pending reconnect timer fires (null = none scheduled). */
 let reconnectTimerDueAt: number | null = null;
 
@@ -2581,26 +2595,53 @@ export function awaitChannelEvents(channel: string): () => void {
   };
 }
 
+function clearEarlyQuestionTimer(): void {
+  if (earlyQuestionTimer !== null) {
+    clearTimeout(earlyQuestionTimer);
+    earlyQuestionTimer = null;
+  }
+}
+
 /**
- * The hub writes something at least every ping interval. One overdue write
- * while an answer runs is reason to ask, not to give up: a live socket
- * answers with what was missed, a silent one is replaced long before the
- * heartbeat deadline. A healthy socket never gets here, so it costs nothing.
+ * Silence while an answer runs is reason to ask, not to give up: a live socket
+ * answers with what was missed. Asked once early, where only the hub's word
+ * replaces the connection, and again when the hub's own write is overdue.
+ * A page without a running answer asks nothing.
  */
 function askWhenHeartbeatOverdue(now: number): void {
   const lastInboundAt = Math.max(lastHeartbeatAt ?? 0, lastFrameAt ?? 0);
   if (
     awaitedChannels.size === 0 ||
     resumeProbe !== null ||
-    lastInboundAt === 0 ||
-    now - lastInboundAt < HUB_PING_INTERVAL_MS + LIVENESS_TICK_MS
+    lastInboundAt === 0
   ) {
     return;
   }
+  const silentMs = now - lastInboundAt;
+  const overdue = silentMs >= HUB_PING_INTERVAL_MS + LIVENESS_TICK_MS;
+  const early =
+    !overdue &&
+    silentMs >= EARLY_QUESTION_SILENCE_MS &&
+    earlyQuestionAfter !== lastInboundAt;
+  if (!overdue && !early) {
+    const dueInMs = EARLY_QUESTION_SILENCE_MS - silentMs;
+    if (dueInMs > 0 && dueInMs < LIVENESS_TICK_MS) {
+      // Falls due before the next tick: ask on time if it stays silent.
+      clearEarlyQuestionTimer();
+      earlyQuestionTimer = setTimeout(livenessTick, dueInMs);
+    }
+    return;
+  }
   for (const channel of awaitedChannels.keys()) {
-    if (channels.get(channel)?.acked) {
+    const state = channels.get(channel);
+    if (state?.acked) {
       // One answer proves the socket for every channel on it.
-      void confirmChannelDelivery(channel);
+      if (early) {
+        earlyQuestionAfter = lastInboundAt;
+        probeSocket(new Map([[channel, state]]), true);
+      } else {
+        void confirmChannelDelivery(channel);
+      }
       return;
     }
   }
@@ -3029,7 +3070,7 @@ function watchLine(): void {
       }
       lineCheckRunning = true;
       const askedAt = Date.now();
-      void hubAnswers(LINE_CHECK_TIMEOUT_MS).then((answered) => {
+      void askHub(LINE_CHECK_TIMEOUT_MS).then(({ answered }) => {
         lineCheckRunning = false;
         if (answered && waitsForLine()) {
           reconnectOnProvenLine(askedAt);
@@ -3308,6 +3349,7 @@ function openSocket(
   let serverRestartNotice: { reason: string } | null = null;
   let lastBrowserHeartbeatAt: number | null = null;
   sharedWs = ws;
+  sharedWsRequestId = requestId;
   if (pendingDrop !== null) {
     dropReconnectCount++;
     if (!handshakeVisibleAtStart) {
@@ -4065,8 +4107,12 @@ export function confirmChannelDelivery(
       settle: resolve,
     });
     deliveryChecks.set(channel, waiting);
-    if (waiting.length === 1 && !resumeProbe?.pendingChannels.has(channel)) {
-      probeSocket(new Map([[channel, state]]));
+    if (!resumeProbe?.pendingChannels.has(channel)) {
+      if (waiting.length === 1) {
+        probeSocket(new Map([[channel, state]]));
+      }
+    } else {
+      resumeProbe.early = false;
     }
   });
 }
@@ -4116,10 +4162,15 @@ export function resumeProbeDeadlineMs(
 function probeSocketAfterResume(): void {
   if (resumeProbe === null) {
     probeSocket(channels);
+  } else {
+    resumeProbe.early = false;
   }
 }
 
-function probeSocket(targets: ReadonlyMap<string, ChannelState>): void {
+function probeSocket(
+  targets: ReadonlyMap<string, ChannelState>,
+  early = false,
+): void {
   const ws = sharedWs;
   if (
     !ws ||
@@ -4144,7 +4195,7 @@ function probeSocket(targets: ReadonlyMap<string, ChannelState>): void {
     () => void replaceSilentSocket(ws, askedAt),
     resumeProbeDeadlineMs(slowestSubscribeAckMs, browserHeartbeatGapMs),
   );
-  resumeProbe = { timer, pendingChannels, observedInbound: false };
+  resumeProbe = { timer, pendingChannels, observedInbound: false, early };
 }
 
 /**
@@ -4188,9 +4239,23 @@ async function replaceSilentSocket(
   let proven = false;
   while (stillSilent() && !proven && Date.now() < giveUpAt) {
     const remainingMs = giveUpAt - Date.now();
-    proven =
-      proofCounts &&
-      (await hubAnswers(Math.min(LINE_CHECK_TIMEOUT_MS, remainingMs)));
+    if (proofCounts) {
+      const { answered, heardMsAgo } = await askHub(
+        Math.min(LINE_CHECK_TIMEOUT_MS, remainingMs),
+        sharedWsRequestId,
+      );
+      // Heard since the question: the connection works and is only slow.
+      proven =
+        answered &&
+        (!probe.early ||
+          (heardMsAgo !== null && heardMsAgo > Date.now() - askedAt));
+    }
+    if (probe.early && !proven) {
+      if (resumeProbe === probe) {
+        resumeProbe = null;
+      }
+      return;
+    }
     if (stillSilent()) {
       await settleQueuedMessages(
         Math.min(SILENCE_PROOF_SETTLE_MS, remainingMs),
@@ -4205,7 +4270,13 @@ async function replaceSilentSocket(
     if (proven) {
       silenceProvenAt = Date.now();
     }
+    const deadStream = proven && usesEventStream();
     checkSocketHeartbeat?.(Date.now(), true);
+    if (deadStream && wsProbeSocket === null && lastLogger) {
+      // The next stream would share the dead HTTP/2 connection until the
+      // browser drops it. A WebSocket opens its own.
+      probeWebSocketNow(lastLogger);
+    }
   }
 }
 

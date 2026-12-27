@@ -6,8 +6,8 @@ import { parseWsClientMessage } from "../core/types";
 
 /**
  * A phone loses its connection in the middle of an answer and the user only
- * reads (prod 9iT62UC1tmxkRtmx): the page asks when the hub's next write is
- * overdue, and nothing is asked on a healthy or an idle page.
+ * reads (prod 9iT62UC1tmxkRtmx): the page asks after 10 s of silence, and
+ * again when the hub's next write is overdue. An idle page asks nothing.
  */
 
 class TestSocket extends EventTarget {
@@ -69,7 +69,13 @@ function subscribes(socket: TestSocket, channel: string): Array<{
 /** The hub answers the line check. */
 const hubAnswer = spyOn(globalThis, "fetch").mockImplementation(
   Object.assign(
-    () => Promise.resolve(Response.json({ error: EVENT_STREAM_UNKNOWN })),
+    () =>
+      Promise.resolve(
+        Response.json({
+          error: EVENT_STREAM_UNKNOWN,
+          ...(heardMsAgo !== null && { heardMsAgo }),
+        }),
+      ),
     { preconnect: () => undefined },
   ),
 );
@@ -107,7 +113,10 @@ Object.defineProperty(navigator, "onLine", {
   value: true,
 });
 
-it("asks once when a heartbeat is overdue during an answer, and an idle page asks nothing", async () => {
+/** What the hub says about the page's connection; null: it does not know it. */
+let heardMsAgo: number | null = null;
+
+it("asks early during an answer, replaces early only on the hub's word, and an idle page asks nothing", async () => {
   jest.useFakeTimers();
   // Both clocks move together, or the page reads the test as a device sleep.
   const startedAt = Date.now();
@@ -115,74 +124,117 @@ it("asks once when a heartbeat is overdue during an answer, and an idle page ask
     () => Date.now() - startedAt,
   );
   try {
-    const { awaitChannelEvents, subscribeToChannel } =
+    const { awaitChannelEvents, confirmChannelDelivery, subscribeToChannel } =
       await import("./client");
-    const heartbeat = { type: "heartbeat" };
     const channel = "user/u1/ws-thread-running";
-    const received: number[] = [];
     const unsubscribe = subscribeToChannel(
       channel,
       "__event__",
-      () => received.push(Date.now()),
+      () => undefined,
       "en-US",
       logger,
     );
-    const socket = TestSocket.sockets.at(-1);
-    if (!socket) {
-      expect(socket).toBeDefined();
-      return;
-    }
-    socket.open();
-    socket.receive({ type: "subscribed", channel, cursor: 7, complete: true });
-    socket.receive(heartbeat);
-    const asked = (): number => subscribes(socket, channel).length;
-    const before = asked();
-
-    // Healthy and running: an answer that thinks for minutes costs no frame.
-    const release = awaitChannelEvents(channel);
-    for (let beat = 0; beat < 6; beat++) {
-      jest.advanceTimersByTime(20_000);
-      socket.receive(heartbeat);
-    }
-    expect(asked()).toBe(before);
-
-    // Idle: an overdue heartbeat changes nothing for the page.
-    release();
-    jest.advanceTimersByTime(40_000);
-    expect(asked()).toBe(before);
-    socket.receive(heartbeat);
-
-    // Running and late, but alive: one question, answered, socket kept.
-    const releaseAgain = awaitChannelEvents(channel);
-    jest.advanceTimersByTime(26_000);
-    expect(asked()).toBe(before + 1);
-    expect(subscribes(socket, channel).at(-1)?.since).toBe(7);
-    socket.receive({ type: "subscribed", channel, cursor: 9, complete: true });
-    expect(socket.closeRequest).toBeNull();
-
-    // Running and silent: replaced after the unanswered question, not at 65 s.
+    const live = (): TestSocket => {
+      const socket = TestSocket.sockets.at(-1);
+      if (!socket) {
+        expect.unreachable("no connection");
+      }
+      return socket;
+    };
+    const answer = (cursor: number): void =>
+      live().receive({ type: "subscribed", channel, cursor, complete: true });
+    const beat = (): void => live().receive({ type: "heartbeat" });
+    /** Questions on the connection, not its first subscribe. */
+    const asked = (): number =>
+      subscribes(live(), channel).filter((frame) => frame.resumeProbe).length;
     // Small steps: promises settle between them, never at a point the runtime
     // picks within one long step.
-    let askedAt: number | null = null;
-    let closedAt: number | null = null;
-    for (let ms = 0; ms < 40_000 && closedAt === null; ms += 100) {
-      jest.advanceTimersByTime(100);
-      await settle();
-      if (askedAt === null && asked() === before + 2) {
-        askedAt = Date.now();
+    const pass = async (
+      ms: number,
+      until: () => boolean = () => false,
+    ): Promise<number> => {
+      const from = Date.now();
+      while (Date.now() - from < ms && !until()) {
+        jest.advanceTimersByTime(100);
+        await settle();
       }
-      if (socket.closeRequest !== null) {
-        closedAt = Date.now();
-      }
+      return Date.now() - from;
+    };
+    const first = live();
+    first.open();
+    answer(7);
+    beat();
+
+    // Idle: silence changes nothing for the page.
+    await pass(40_000);
+    expect(asked()).toBe(0);
+    beat();
+
+    // Running and quiet, but alive: one answered question per heartbeat.
+    const release = awaitChannelEvents(channel);
+    for (let round = 1; round <= 3; round++) {
+      expect(await pass(20_000, () => asked() === round)).toBeLessThanOrEqual(
+        10_100,
+      );
+      expect(subscribes(first, channel).at(-1)?.since).toBe(7);
+      answer(7);
+      await pass(5_000);
+      beat();
     }
-    expect(asked()).toBe(before + 2);
-    expect(socket.closeRequest?.reason).toBe("resume-probe-silent");
-    // 5 s without an answer, then the hub answers over HTTP and the socket
-    // stays silent one second more.
-    const waited = (closedAt ?? 0) - (askedAt ?? 0);
-    expect(waited).toBeGreaterThanOrEqual(5_900);
-    expect(waited).toBeLessThanOrEqual(6_300);
-    releaseAgain();
+    expect(asked()).toBe(3);
+
+    // The hub heard the question (a large message on a slow line), or does
+    // not know the connection: nothing is replaced early, and the question at
+    // the overdue heartbeat decides as before.
+    for (const [index, heard] of [0, null].entries()) {
+      heardMsAgo = heard;
+      const before = asked();
+      await pass(20_000, () => asked() === before + 1);
+      expect(await pass(24_000, () => asked() === before + 2)).toBeGreaterThan(
+        9_000,
+      );
+      expect(first.closeRequest).toBeNull();
+      answer(8 + index);
+    }
+
+    // A message sent meanwhile takes the early question over: it is settled.
+    heardMsAgo = null;
+    const early = asked();
+    await pass(20_000, () => asked() === early + 1);
+    let delivery = "";
+    void confirmChannelDelivery(channel).then(({ outcome }) => {
+      delivery = outcome;
+    });
+    expect(await pass(10_000, () => first.closeRequest !== null)).toBeLessThan(
+      6_500,
+    );
+    await pass(100);
+    expect(first.closeRequest?.reason).toBe("resume-probe-silent");
+    expect(delivery).not.toBe("");
+
+    // Patience after one replacement, then a dead line: the hub knows the
+    // connection but never got the question.
+    await pass(10_000, () => live() !== first);
+    const second = live();
+    expect(second).not.toBe(first);
+    second.open();
+    answer(9);
+    for (let quiet = 0; quiet < 5; quiet++) {
+      beat();
+      const seen = asked();
+      await pass(15_000, () => asked() > seen);
+      answer(9);
+      await pass(5_000);
+    }
+    beat();
+    const silentSince = Date.now();
+    const questions = asked();
+    await pass(20_000, () => asked() === questions + 1);
+    heardMsAgo = 30_000;
+    await pass(10_000, () => second.closeRequest !== null);
+    expect(second.closeRequest?.reason).toBe("resume-probe-silent");
+    expect(Date.now() - silentSince).toBeLessThanOrEqual(16_500);
+    release();
     unsubscribe();
   } finally {
     performanceNow.mockRestore();

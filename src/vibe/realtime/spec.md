@@ -295,6 +295,10 @@ While a visible page has no connection it asks the hub every 3-6 s whether it
 answers (`line-check.ts`) and reconnects as soon as it does; a click or key press
 reconnects at once. The same question decides whether a silent socket is dead
 (the hub answers, the socket does not) or only waits on a slow line.
+While an answer runs, 10 s of silence make the page ask on its connection. Then
+it is replaced only when the hub says that the question never reached it
+(`heardMsAgo` of the line check). If the hub heard it or does not know the
+connection, the question at the overdue heartbeat (25 s) decides.
 
 ---
 

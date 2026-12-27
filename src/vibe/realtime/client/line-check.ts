@@ -9,23 +9,37 @@
  */
 
 import { getCurrentHost, getCurrentProtocol } from "next-vibe/ui/lib/location";
-import { z } from "zod";
 
 import {
   EVENT_STREAM_ID_PARAM,
   EVENT_STREAM_LONG_POLL_PARAM,
   EVENT_STREAM_PATH,
-  EVENT_STREAM_UNKNOWN,
+  LINE_CHECK_CONNECTION_PARAM,
+  LINE_CHECK_STREAM_ID,
+  lineCheckAnswerSchema,
 } from "../core/event-stream";
 
-const hubAnswerSchema = z.object({ error: z.literal(EVENT_STREAM_UNKNOWN) });
+export interface HubAnswer {
+  answered: boolean;
+  /**
+   * How long ago the hub last heard from the named connection. Null: it did
+   * not say (another node holds the connection, or it is an older build).
+   */
+  heardMsAgo: number | null;
+}
 
-export async function hubAnswers(timeoutMs: number): Promise<boolean> {
+export async function askHub(
+  timeoutMs: number,
+  connectionRequestId: string | null = null,
+): Promise<HubAnswer> {
   const limit = new AbortController();
   const timer = setTimeout(() => limit.abort(), timeoutMs);
   const query = new URLSearchParams({
     [EVENT_STREAM_LONG_POLL_PARAM]: "1",
-    [EVENT_STREAM_ID_PARAM]: "line-check",
+    [EVENT_STREAM_ID_PARAM]: LINE_CHECK_STREAM_ID,
+    ...(connectionRequestId !== null && {
+      [LINE_CHECK_CONNECTION_PARAM]: connectionRequestId,
+    }),
   });
   try {
     // oxlint-disable-next-line restricted/no-raw-fetch -- realtime transport (reachability of the hub itself), not an endpoint call
@@ -33,9 +47,13 @@ export async function hubAnswers(timeoutMs: number): Promise<boolean> {
       `${getCurrentProtocol()}//${getCurrentHost()}${EVENT_STREAM_PATH}?${query.toString()}`,
       { cache: "no-store", credentials: "omit", signal: limit.signal },
     );
-    return hubAnswerSchema.safeParse(await response.json()).success;
+    const answer = lineCheckAnswerSchema.safeParse(await response.json());
+    return {
+      answered: answer.success,
+      heardMsAgo: answer.data?.heardMsAgo ?? null,
+    };
   } catch {
-    return false;
+    return { answered: false, heardMsAgo: null };
   } finally {
     clearTimeout(timer);
   }

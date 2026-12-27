@@ -51,6 +51,8 @@ interface Line {
   limit: (bytesPerSecond: number | null) => void;
   /** Nothing passes for this long, then all of it arrives. */
   stall: (ms: number) => void;
+  /** Open connections carry nothing any more and nobody is told; new ones work. */
+  freeze: () => void;
   /** Every connection ends and new ones are refused, until restored. */
   cut: () => void;
   restore: () => void;
@@ -62,6 +64,7 @@ async function openLine(hubPort: number): Promise<Line> {
   let rate: number | null = null;
   let stalledUntil = 0;
   let down = false;
+  let era = 0;
   const ends = new Set<Socket>();
   const relay = createServer((visitor) => {
     if (down) {
@@ -75,10 +78,11 @@ async function openLine(hubPort: number): Promise<Line> {
     ] as const) {
       ends.add(from);
       let queue: Buffer[] = [];
+      const openedIn = era;
       let ended = false;
       from.on("data", (chunk) => queue.push(Buffer.from(chunk)));
       const pump = setInterval(() => {
-        if (Date.now() < stalledUntil) {
+        if (Date.now() < stalledUntil || openedIn !== era) {
           return;
         }
         const all = Buffer.concat(queue);
@@ -113,6 +117,9 @@ async function openLine(hubPort: number): Promise<Line> {
     },
     stall: (ms): void => {
       stalledUntil = Date.now() + ms;
+    },
+    freeze: (): void => {
+      era++;
     },
     cut: (): void => {
       down = true;
@@ -363,7 +370,7 @@ describe("E2E: slow, stalling and lost lines", () => {
       { timeout, polling: 50 },
     ).then(() => undefined);
 
-  it("a quiet, healthy page is never questioned or replaced, on any transport", async () => {
+  it("a quiet, healthy page is never replaced and asks at most once per heartbeat, on any transport", async () => {
     line?.limit(null);
     const transports: Transport[] = ["websocket", "event-stream", "long-poll"];
     const watched = await Promise.all(
@@ -423,7 +430,10 @@ describe("E2E: slow, stalling and lost lines", () => {
     );
     await watched[0]?.page.waitForTimeout(240_000);
     for (const { transport, now, before } of watched) {
-      expect({ transport, ...now() }).toEqual({ transport, ...before });
+      const after = now();
+      // Never a line check: every question was answered on the connection.
+      expect({ transport, ...after }).toEqual({ transport, ...before, sent: after.sent });
+      expect(after.sent - before.sent, transport).toBeLessThanOrEqual(13);
     }
     for (const { job } of watched) {
       send(job, 1);
@@ -431,6 +441,20 @@ describe("E2E: slow, stalling and lost lines", () => {
     await Promise.all(watched.map(({ page }) => receives(page, 1, 5_000)));
     await Promise.all(watched.map(({ page }) => page.context().close()));
   }, 330_000);
+
+  it("someone reading an answer gets the text within 22 s when the connection dies unnoticed", async () => {
+    const { page, job } = await openLivePage();
+    await page.keyboard.press("a");
+    send(job, 1);
+    await receives(page, 1, 5_000);
+    const diedAt = Date.now();
+    line?.freeze();
+    send(job, 2);
+    await receives(page, 2, 40_000);
+    const took = Date.now() - diedAt;
+    expect(took, `text after ${String(took)} ms`).toBeLessThanOrEqual(22_000);
+    await page.context().close();
+  }, 90_000);
 
   it("a page someone looks at is back within 10 s after a long cut", async () => {
     const { page, job } = await openLivePage();

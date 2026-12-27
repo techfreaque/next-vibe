@@ -28,8 +28,11 @@ import { OperationalOutcome } from "../../logger/operational-outcomes";
 import { createEndpointLogger } from "../../logger/server";
 import type { EndpointLogger } from "../../logger/types";
 import {
-  createEventStreamParser,
   EVENT_STREAM_PATH,
+  LINE_CHECK_CONNECTION_PARAM,
+  LINE_CHECK_STREAM_ID,
+  createEventStreamParser,
+  lineCheckAnswerSchema,
   longPollResponseSchema,
   parseEventStreamOpen,
 } from "../core/event-stream";
@@ -318,6 +321,34 @@ describe("HTTP event stream fallback (real client + real server)", () => {
     await waitFor(() => (server?.clientCount().clients ?? 1) === 0, 2_000);
     expect(server?.clientCount().clients).toBe(0);
     expect(getLocalBroadcast()?.isChannelLive(channel)).toBe(true); // replay state kept
+  }, 20_000);
+
+  it("LC-1: the line check says when the hub last heard from the page's connection", async () => {
+    const heardMsAgo = async (connection?: string): Promise<number | null> => {
+      const query = new URLSearchParams({
+        lp: "1",
+        streamId: LINE_CHECK_STREAM_ID,
+        ...(connection && { [LINE_CHECK_CONNECTION_PARAM]: connection }),
+      });
+      const response = await originalFetch(
+        `http://127.0.0.1:${port}${EVENT_STREAM_PATH}?${query.toString()}`,
+      );
+      expect(response.status).toBe(404);
+      return lineCheckAnswerSchema.parse(await response.json()).heardMsAgo ?? null;
+    };
+    const stream = await openRawStream(port);
+    await delay(400);
+    // Nothing arrived since it opened.
+    expect(await heardMsAgo("raw-stream-test-0001")).toBeGreaterThanOrEqual(390);
+    await stream.post([subscribeFrame(`user/${LEAD_ID}/ws-line-check`)]);
+    expect(await heardMsAgo("raw-stream-test-0001")).toBeLessThan(390);
+    // Not on this node, malformed, or not asked: the hub does not guess.
+    expect(await heardMsAgo("raw-stream-test-0002")).toBeNull();
+    expect(await heardMsAgo("*")).toBeNull();
+    expect(await heardMsAgo()).toBeNull();
+    stream.abort();
+    await stream.ended;
+    await waitFor(() => (server?.clientCount().clients ?? 1) === 0, 2_000);
   }, 20_000);
 
   it("SSE-2: falls back after blocked handshakes and moves back without losing an event", async () => {

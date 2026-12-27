@@ -20,6 +20,21 @@ export const EVENT_STREAM_PATH = "/ws/events";
 /** Query parameter that names the stream a POST belongs to. */
 export const EVENT_STREAM_ID_PARAM = "streamId";
 
+/**
+ * The page's question whether the hub answers at all (client/line-check.ts):
+ * a poll of a stream with this name, which never exists. With the request id
+ * of the page's connection the hub also says how long ago it last heard from
+ * that connection, when this node holds it.
+ */
+export const LINE_CHECK_STREAM_ID = "line-check";
+export const LINE_CHECK_CONNECTION_PARAM = "connection";
+
+export const lineCheckAnswerSchema = z.object({
+  error: z.literal("unknown-stream"),
+  heardMsAgo: z.number().nonnegative().optional(),
+});
+export type LineCheckAnswer = z.infer<typeof lineCheckAnswerSchema>;
+
 /** SSE event that opens the stream and hands out its id. */
 export const EVENT_STREAM_OPEN_EVENT = "open";
 /** SSE event that carries the close code and reason before the body ends. */
