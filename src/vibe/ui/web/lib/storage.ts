@@ -730,6 +730,7 @@ interface LargeStoreFailure {
   };
   retainedForPage?: true;
   foregroundWriteRetry?: true;
+  retryRemoval?: (isCurrent: () => boolean) => Promise<IndexedDbWriteResult>;
   removeVerification?: "present" | "unavailable";
   transaction?: {
     requestSucceeded: boolean;
@@ -902,6 +903,19 @@ interface IndexedDbConnection {
   openedAt: number;
   state: "open" | "version-change" | "closed";
 }
+
+interface IndexedDbRemovalTarget {
+  revision: string | null;
+  value: string;
+}
+
+type IndexedDbWriteResult =
+  | LargeStoreFailure
+  | {
+      ok: true;
+      value: true;
+      removalSuperseded?: true;
+    };
 
 function isClosingIndexedDbConnection(error: Error | string): boolean {
   return (
@@ -1136,12 +1150,13 @@ export function createIndexedDbBackend(options?: {
     mode: "put" | "delete",
     key: string,
     value: string,
-  ): Promise<LargeStoreResult<true>> => {
+    retry?: { target: IndexedDbRemovalTarget; isCurrent: () => boolean },
+  ): Promise<IndexedDbWriteResult> => {
     const db = await open();
     if (!db.ok) {
       return db;
     }
-    return new Promise<LargeStoreResult<true>>((resolve) => {
+    return new Promise<IndexedDbWriteResult>((resolve) => {
       try {
         const transactionStartedAt = performance.now();
         const page = typeof document === "undefined" ? null : document;
@@ -1149,8 +1164,11 @@ export function createIndexedDbBackend(options?: {
         const { database, openedAt } = db.value;
         const tx = database.transaction(IDB_STORE, "readwrite");
         const store = tx.objectStore(IDB_STORE);
-        const request =
-          mode === "put" ? store.put(value, key) : store.delete(key);
+        // A separate IndexedDB key preserves the string format read by older
+        // open tabs. Each new put changes the revision, even for equal text.
+        const revisionKey = ["revision", key];
+        let removalTarget: IndexedDbRemovalTarget | undefined;
+        let removalSuperseded = false;
         let requestSucceededAfterMs: number | null = null;
         let requestSucceededVisibility: DocumentVisibilityState | null = null;
         const transactionEvidence = (): NonNullable<
@@ -1167,33 +1185,43 @@ export function createIndexedDbBackend(options?: {
           databaseVersion: database.version,
           pageVisibility: page?.visibilityState ?? null,
         });
-        request.addEventListener("success", () => {
+        const watch = <T>(
+          request: IDBRequest<T>,
+          success?: () => void,
+        ): void => {
+          if (success) {
+            request.addEventListener("success", success);
+          }
+          // A request error bubbles before tx.error is set.
+          request.addEventListener("error", () => {
+            const error = domError(
+              request.error,
+              "indexedDB write request failed",
+            );
+            if (isInactiveIndexedDbTransaction(error)) {
+              discardConnection(db.value);
+            }
+            resolve({
+              ok: false,
+              error,
+              stage: "write-request",
+              transaction: transactionEvidence(),
+            });
+          });
+        };
+        const markRequestSucceeded = (): void => {
           requestSucceededAfterMs = Math.round(
             performance.now() - transactionStartedAt,
           );
           requestSucceededVisibility = page?.visibilityState ?? null;
-        });
-        // A request error bubbles to the transaction before tx.error is set.
-        // Preserve the actual DOMException instead of reporting UnknownError.
-        request.addEventListener("error", () => {
-          const error = domError(
-            request.error,
-            "indexedDB write request failed",
-          );
-          const evidence = transactionEvidence();
-          if (isInactiveIndexedDbTransaction(error)) {
-            discardConnection(db.value);
-          }
-          resolve({
-            ok: false,
-            error,
-            stage: "write-request",
-            transaction: evidence,
-          });
-        });
+        };
         // Resolve on commit: QuotaExceededError surfaces as a transaction abort
         tx.addEventListener("complete", () =>
-          resolve({ ok: true, value: true }),
+          resolve({
+            ok: true,
+            value: true,
+            ...(removalSuperseded && { removalSuperseded: true }),
+          }),
         );
         tx.addEventListener("abort", () => {
           const error = domError(tx.error, "transaction aborted");
@@ -1216,12 +1244,18 @@ export function createIndexedDbBackend(options?: {
               // Already closing: the reference is dropped either way.
             }
           }
-          resolve({
+          const target = removalTarget;
+          const failure: LargeStoreFailure = {
             ok: false,
             error,
             stage: "transaction-abort",
             transaction: transactionEvidence(),
-          });
+          };
+          if (target && !retry && isHiddenTabTransactionAbort(failure)) {
+            failure.retryRemoval = (isCurrent): Promise<IndexedDbWriteResult> =>
+              write("delete", key, "", { target, isCurrent });
+          }
+          resolve(failure);
         });
         tx.addEventListener("error", () =>
           resolve({
@@ -1231,6 +1265,48 @@ export function createIndexedDbBackend(options?: {
             transaction: transactionEvidence(),
           }),
         );
+        if (mode === "put") {
+          // Keep the revision and the value in the same commit.
+          const revision = crypto.getRandomValues(new Uint32Array(4)).join("-");
+          watch(store.put(revision, revisionKey));
+          watch(store.put(value, key), markRequestSucceeded);
+          return;
+        }
+        const current = store.get(key);
+        const revision = store.get(revisionKey);
+        watch(current);
+        watch(revision, () => {
+          try {
+            if (typeof current.result !== "string") {
+              return;
+            }
+            const target = {
+              value: current.result,
+              revision:
+                typeof revision.result === "string" ? revision.result : null,
+            };
+            if (
+              retry &&
+              (!retry.isCurrent() ||
+                retry.target.value !== target.value ||
+                retry.target.revision !== target.revision)
+            ) {
+              removalSuperseded = true;
+              return;
+            }
+            removalTarget = target;
+            watch(store.delete(revisionKey));
+            watch(store.delete(key), markRequestSucceeded);
+          } catch (error) {
+            resolve({
+              ok: false,
+              error: error instanceof Error ? error : String(error),
+              stage: "write-request",
+              transaction: transactionEvidence(),
+            });
+            tx.abort();
+          }
+        });
       } catch (error) {
         if (error instanceof Error && error.name === "InvalidStateError") {
           discardConnection(db.value);
@@ -2051,6 +2127,44 @@ export function createLargeStorage(
       let keepDeferred = false;
       if (backend) {
         let removed = await backend.delete(key);
+        if (
+          !removed.ok &&
+          removed.retryRemoval &&
+          writeVersions.get(key) === version
+        ) {
+          // A hidden commit rolled back. Keep the deletion in effect in this
+          // page, and finish it only if the aborted transaction's value is
+          // still current when IndexedDB can commit in the foreground.
+          retainedValues.set(key, null);
+          removeLocalItem(key, logger);
+          clearDeferredToLocal(key, logger);
+          const visible = await waitForPageVisibleOrUnload();
+          const isCurrent = (): boolean => writeVersions.get(key) === version;
+          if (!isCurrent()) {
+            return;
+          }
+          const outcome = visible
+            ? await removed.retryRemoval(isCurrent)
+            : removed;
+          if (!isCurrent()) {
+            return;
+          }
+          if (outcome.ok) {
+            retainedValues.delete(key);
+            if (!outcome.removalSuperseded) {
+              logger.info(OperationalOutcome.INDEXED_DB_REMOVE_VERIFIED);
+            }
+          } else {
+            await reportIdb(
+              backend,
+              "remove",
+              key,
+              { ...outcome, retainedForPage: true },
+              logger,
+            );
+          }
+          return;
+        }
         if (
           !removed.ok &&
           isReadOnlyOpenFailure(removed) &&
