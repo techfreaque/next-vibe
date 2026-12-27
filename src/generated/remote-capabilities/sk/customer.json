@@ -70214,288 +70214,6 @@
           },
           "schemaType": "primitive"
         },
-        "forecast": {
-          "type": "text",
-          "label": "Splatné v najbližších týždňoch",
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "object",
-                  "shape": {
-                    "through": {
-                      "def": {
-                        "type": "string",
-                        "format": "date",
-                        "check": "string_format",
-                        "pattern": {}
-                      },
-                      "type": "string"
-                    },
-                    "incoming": {
-                      "def": {
-                        "type": "optional",
-                        "innerType": {
-                          "def": {
-                            "type": "array",
-                            "element": {
-                              "def": {
-                                "type": "object",
-                                "shape": {
-                                  "currency": {
-                                    "def": {
-                                      "type": "string"
-                                    },
-                                    "type": "string"
-                                  },
-                                  "amount": {
-                                    "def": {
-                                      "type": "number",
-                                      "checks": []
-                                    },
-                                    "type": "number",
-                                    "isFinite": true
-                                  }
-                                }
-                              },
-                              "type": "object"
-                            }
-                          },
-                          "type": "array",
-                          "element": {
-                            "def": {
-                              "type": "object",
-                              "shape": {
-                                "currency": {
-                                  "def": {
-                                    "type": "string"
-                                  },
-                                  "type": "string"
-                                },
-                                "amount": {
-                                  "def": {
-                                    "type": "number",
-                                    "checks": []
-                                  },
-                                  "type": "number",
-                                  "isFinite": true
-                                }
-                              }
-                            },
-                            "type": "object"
-                          }
-                        }
-                      },
-                      "type": "optional"
-                    },
-                    "outgoing": {
-                      "def": {
-                        "type": "optional",
-                        "innerType": {
-                          "def": {
-                            "type": "array",
-                            "element": {
-                              "def": {
-                                "type": "object",
-                                "shape": {
-                                  "currency": {
-                                    "def": {
-                                      "type": "string"
-                                    },
-                                    "type": "string"
-                                  },
-                                  "amount": {
-                                    "def": {
-                                      "type": "number",
-                                      "checks": []
-                                    },
-                                    "type": "number",
-                                    "isFinite": true
-                                  }
-                                }
-                              },
-                              "type": "object"
-                            }
-                          },
-                          "type": "array",
-                          "element": {
-                            "def": {
-                              "type": "object",
-                              "shape": {
-                                "currency": {
-                                  "def": {
-                                    "type": "string"
-                                  },
-                                  "type": "string"
-                                },
-                                "amount": {
-                                  "def": {
-                                    "type": "number",
-                                    "checks": []
-                                  },
-                                  "type": "number",
-                                  "isFinite": true
-                                }
-                              }
-                            },
-                            "type": "object"
-                          }
-                        }
-                      },
-                      "type": "optional"
-                    },
-                    "nextTaxDate": {
-                      "def": {
-                        "type": "optional",
-                        "innerType": {
-                          "def": {
-                            "type": "string",
-                            "format": "date",
-                            "check": "string_format",
-                            "pattern": {}
-                          },
-                          "type": "string"
-                        }
-                      },
-                      "type": "optional"
-                    }
-                  }
-                },
-                "type": "object"
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "performance": {
-          "type": "text",
-          "label": "Prehľad hospodárenia",
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "object",
-                  "shape": {
-                    "currency": {
-                      "def": {
-                        "type": "string"
-                      },
-                      "type": "string"
-                    },
-                    "from": {
-                      "def": {
-                        "type": "string",
-                        "format": "date",
-                        "check": "string_format",
-                        "pattern": {}
-                      },
-                      "type": "string"
-                    },
-                    "to": {
-                      "def": {
-                        "type": "string",
-                        "format": "date",
-                        "check": "string_format",
-                        "pattern": {}
-                      },
-                      "type": "string"
-                    },
-                    "revenue": {
-                      "def": {
-                        "type": "number",
-                        "checks": []
-                      },
-                      "type": "number",
-                      "isFinite": true
-                    },
-                    "expenses": {
-                      "def": {
-                        "type": "number",
-                        "checks": []
-                      },
-                      "type": "number",
-                      "isFinite": true
-                    },
-                    "profit": {
-                      "def": {
-                        "type": "number",
-                        "checks": []
-                      },
-                      "type": "number",
-                      "isFinite": true
-                    }
-                  }
-                },
-                "type": "object"
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "setup": {
-          "type": "text",
-          "label": "Prvé kroky",
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "array",
-                  "element": {
-                    "def": {
-                      "type": "enum",
-                      "entries": {
-                        "customer": "customer",
-                        "invoice": "invoice",
-                        "bank": "bank"
-                      }
-                    },
-                    "type": "enum",
-                    "enum": {
-                      "customer": "customer",
-                      "invoice": "invoice",
-                      "bank": "bank"
-                    },
-                    "options": ["customer", "invoice", "bank"]
-                  }
-                },
-                "type": "array",
-                "element": {
-                  "def": {
-                    "type": "enum",
-                    "entries": {
-                      "customer": "customer",
-                      "invoice": "invoice",
-                      "bank": "bank"
-                    }
-                  },
-                  "type": "enum",
-                  "enum": {
-                    "customer": "customer",
-                    "invoice": "invoice",
-                    "bank": "bank"
-                  },
-                  "options": ["customer", "invoice", "bank"]
-                }
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
         "items": {
           "type": "text",
           "label": "Otvorené položky",
@@ -70521,8 +70239,7 @@
                           "taxFilingsDue": "taxFilingsDue",
                           "unresolvedErrors": "unresolvedErrors",
                           "openSupportTickets": "openSupportTickets",
-                          "subscriptionsCanceledToday": "subscriptionsCanceledToday",
-                          "failedPayments": "failedPayments"
+                          "subscriptionsCanceledToday": "subscriptionsCanceledToday"
                         }
                       },
                       "type": "enum",
@@ -70538,8 +70255,7 @@
                         "taxFilingsDue": "taxFilingsDue",
                         "unresolvedErrors": "unresolvedErrors",
                         "openSupportTickets": "openSupportTickets",
-                        "subscriptionsCanceledToday": "subscriptionsCanceledToday",
-                        "failedPayments": "failedPayments"
+                        "subscriptionsCanceledToday": "subscriptionsCanceledToday"
                       },
                       "options": [
                         "overdueInvoices",
@@ -70553,8 +70269,7 @@
                         "taxFilingsDue",
                         "unresolvedErrors",
                         "openSupportTickets",
-                        "subscriptionsCanceledToday",
-                        "failedPayments"
+                        "subscriptionsCanceledToday"
                       ]
                     },
                     "count": {
@@ -70632,8 +70347,7 @@
                           "tax-calendar": "tax-calendar",
                           "error-logs": "error-logs",
                           "support-tickets-admin": "support-tickets-admin",
-                          "subscription-admin-list": "subscription-admin-list",
-                          "payment-processor": "payment-processor"
+                          "subscription-admin-list": "subscription-admin-list"
                         }
                       },
                       "type": "enum",
@@ -70648,8 +70362,7 @@
                         "tax-calendar": "tax-calendar",
                         "error-logs": "error-logs",
                         "support-tickets-admin": "support-tickets-admin",
-                        "subscription-admin-list": "subscription-admin-list",
-                        "payment-processor": "payment-processor"
+                        "subscription-admin-list": "subscription-admin-list"
                       },
                       "options": [
                         "payment-invoice-list",
@@ -70662,8 +70375,7 @@
                         "tax-calendar",
                         "error-logs",
                         "support-tickets-admin",
-                        "subscription-admin-list",
-                        "payment-processor"
+                        "subscription-admin-list"
                       ]
                     },
                     "args": {
@@ -71839,8 +71551,7 @@
                         "taxFilingsDue": "taxFilingsDue",
                         "unresolvedErrors": "unresolvedErrors",
                         "openSupportTickets": "openSupportTickets",
-                        "subscriptionsCanceledToday": "subscriptionsCanceledToday",
-                        "failedPayments": "failedPayments"
+                        "subscriptionsCanceledToday": "subscriptionsCanceledToday"
                       }
                     },
                     "type": "enum",
@@ -71856,8 +71567,7 @@
                       "taxFilingsDue": "taxFilingsDue",
                       "unresolvedErrors": "unresolvedErrors",
                       "openSupportTickets": "openSupportTickets",
-                      "subscriptionsCanceledToday": "subscriptionsCanceledToday",
-                      "failedPayments": "failedPayments"
+                      "subscriptionsCanceledToday": "subscriptionsCanceledToday"
                     },
                     "options": [
                       "overdueInvoices",
@@ -71871,8 +71581,7 @@
                       "taxFilingsDue",
                       "unresolvedErrors",
                       "openSupportTickets",
-                      "subscriptionsCanceledToday",
-                      "failedPayments"
+                      "subscriptionsCanceledToday"
                     ]
                   },
                   "count": {
@@ -71950,8 +71659,7 @@
                         "tax-calendar": "tax-calendar",
                         "error-logs": "error-logs",
                         "support-tickets-admin": "support-tickets-admin",
-                        "subscription-admin-list": "subscription-admin-list",
-                        "payment-processor": "payment-processor"
+                        "subscription-admin-list": "subscription-admin-list"
                       }
                     },
                     "type": "enum",
@@ -71966,8 +71674,7 @@
                       "tax-calendar": "tax-calendar",
                       "error-logs": "error-logs",
                       "support-tickets-admin": "support-tickets-admin",
-                      "subscription-admin-list": "subscription-admin-list",
-                      "payment-processor": "payment-processor"
+                      "subscription-admin-list": "subscription-admin-list"
                     },
                     "options": [
                       "payment-invoice-list",
@@ -71980,8 +71687,7 @@
                       "tax-calendar",
                       "error-logs",
                       "support-tickets-admin",
-                      "subscription-admin-list",
-                      "payment-processor"
+                      "subscription-admin-list"
                     ]
                   },
                   "args": {
@@ -383686,6 +383392,38 @@
           },
           "schemaType": "primitive"
         },
+        "usedIn": {
+          "type": "text",
+          "label": "Stále odkazované v",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "array",
+                "element": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                }
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "nodesDeleted": {
           "type": "badge",
           "text": "delete.response.nodesDeleted.text",
@@ -386726,6 +386464,178 @@
                   }
                 },
                 "type": "object"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "link": {
+          "type": "text",
+          "label": "Odkaz do poznámok",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "links": {
+          "type": "text",
+          "label": "Prepojené súbory",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "object",
+                      "shape": {
+                        "link": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        "path": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        "title": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        "mimeType": {
+                          "def": {
+                            "type": "optional",
+                            "innerType": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            }
+                          },
+                          "type": "optional"
+                        },
+                        "deletedRevisionId": {
+                          "def": {
+                            "type": "optional",
+                            "innerType": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            }
+                          },
+                          "type": "optional"
+                        }
+                      }
+                    },
+                    "type": "object"
+                  }
+                },
+                "type": "array",
+                "element": {
+                  "def": {
+                    "type": "object",
+                    "shape": {
+                      "link": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      "path": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      "title": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      "mimeType": {
+                        "def": {
+                          "type": "optional",
+                          "innerType": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          }
+                        },
+                        "type": "optional"
+                      },
+                      "deletedRevisionId": {
+                        "def": {
+                          "type": "optional",
+                          "innerType": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          }
+                        },
+                        "type": "optional"
+                      }
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "usedIn": {
+          "type": "text",
+          "label": "Použité v",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "array",
+                "element": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                }
               }
             },
             "type": "optional"
@@ -390530,7 +390440,7 @@
     "toolName": "cortex-save-media",
     "title": "Uložiť médiá do Cortexu",
     "titleShort": "Uložiť do Cortexu",
-    "description": "Natrvalo si ponechá vygenerovaný alebo nahraný súbor. /gens/ a /uploads/ sú automatické zbierky naviazané na chaty: keď zmažeš chat, zmažú sa aj jeho médiá. Tento nástroj uloží nezávislú kópiu súboru a zapíše súbor Cortexu, ktorý ju zobrazuje (predvolený priečinok /documents/media/). Neskoršie zmazanie chatu sa kópie nedotkne. Odovzdaj source: cestu /gens/ alebo /uploads/ z cortex-list alebo presnú URL uloženého súboru (imageUrl, audioUrl, videoUrl), ktorý tu vznikol alebo bol nahraný. Voliteľne path: kam pôjde súbor Cortexu, pod /documents/ alebo /memories/, s koncovkou .md. Voliteľne title. V inkognito chatoch nedostupné. Vracia path a mediaUrl (mediaUrl použi ako vstup pre ďalšie mediálne nástroje). Cesty k súborom kopíruj znak po znaku z imageUrl, videoUrl, audioUrl alebo fileUrl, ktorú si dostal; ID súboru nikdy nepíš ani neskladaj z pamäti.",
+    "description": "Natrvalo si ponechá vygenerovaný alebo nahraný súbor. /gens/ a /uploads/ sú automatické zbierky naviazané na chaty: keď zmažeš chat, zmažú sa aj jeho médiá. Tento nástroj uloží nezávislú kópiu súboru a zapíše súbor Cortexu, ktorý ju zobrazuje (predvolený priečinok /documents/media/). Neskoršie zmazanie chatu sa kópie nedotkne. Odovzdaj source: cestu /gens/ alebo /uploads/ z cortex-list alebo presnú URL uloženého súboru (imageUrl, audioUrl, videoUrl), ktorý tu vznikol alebo bol nahraný. Voliteľne path: kam pôjde súbor Cortexu, pod /documents/ alebo /memories/, s koncovkou .md. Voliteľne title. V inkognito chatoch nedostupné. Vracia path, link (vlož ho do poznámky, ktorá na súbor ukazuje; platí aj po presunutí či premenovaní) a mediaUrl (mediaUrl použi ako vstup pre ďalšie mediálne nástroje). Cesty k súborom kopíruj znak po znaku z imageUrl, videoUrl, audioUrl alebo fileUrl, ktorú si dostal; ID súboru nikdy nepíš ani neskladaj z pamäti.",
     "fields": {
       "usage": {
         "request": "data",
@@ -390615,6 +390525,26 @@
             "type": "string"
           },
           "fieldName": "path",
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "link": {
+          "type": "text",
+          "label": "Odkaz do poznámok",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
           "usage": {
             "response": true
           },

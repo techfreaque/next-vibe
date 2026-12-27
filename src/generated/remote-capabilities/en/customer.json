@@ -70214,288 +70214,6 @@
           },
           "schemaType": "primitive"
         },
-        "forecast": {
-          "type": "text",
-          "label": "Due in the next weeks",
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "object",
-                  "shape": {
-                    "through": {
-                      "def": {
-                        "type": "string",
-                        "format": "date",
-                        "check": "string_format",
-                        "pattern": {}
-                      },
-                      "type": "string"
-                    },
-                    "incoming": {
-                      "def": {
-                        "type": "optional",
-                        "innerType": {
-                          "def": {
-                            "type": "array",
-                            "element": {
-                              "def": {
-                                "type": "object",
-                                "shape": {
-                                  "currency": {
-                                    "def": {
-                                      "type": "string"
-                                    },
-                                    "type": "string"
-                                  },
-                                  "amount": {
-                                    "def": {
-                                      "type": "number",
-                                      "checks": []
-                                    },
-                                    "type": "number",
-                                    "isFinite": true
-                                  }
-                                }
-                              },
-                              "type": "object"
-                            }
-                          },
-                          "type": "array",
-                          "element": {
-                            "def": {
-                              "type": "object",
-                              "shape": {
-                                "currency": {
-                                  "def": {
-                                    "type": "string"
-                                  },
-                                  "type": "string"
-                                },
-                                "amount": {
-                                  "def": {
-                                    "type": "number",
-                                    "checks": []
-                                  },
-                                  "type": "number",
-                                  "isFinite": true
-                                }
-                              }
-                            },
-                            "type": "object"
-                          }
-                        }
-                      },
-                      "type": "optional"
-                    },
-                    "outgoing": {
-                      "def": {
-                        "type": "optional",
-                        "innerType": {
-                          "def": {
-                            "type": "array",
-                            "element": {
-                              "def": {
-                                "type": "object",
-                                "shape": {
-                                  "currency": {
-                                    "def": {
-                                      "type": "string"
-                                    },
-                                    "type": "string"
-                                  },
-                                  "amount": {
-                                    "def": {
-                                      "type": "number",
-                                      "checks": []
-                                    },
-                                    "type": "number",
-                                    "isFinite": true
-                                  }
-                                }
-                              },
-                              "type": "object"
-                            }
-                          },
-                          "type": "array",
-                          "element": {
-                            "def": {
-                              "type": "object",
-                              "shape": {
-                                "currency": {
-                                  "def": {
-                                    "type": "string"
-                                  },
-                                  "type": "string"
-                                },
-                                "amount": {
-                                  "def": {
-                                    "type": "number",
-                                    "checks": []
-                                  },
-                                  "type": "number",
-                                  "isFinite": true
-                                }
-                              }
-                            },
-                            "type": "object"
-                          }
-                        }
-                      },
-                      "type": "optional"
-                    },
-                    "nextTaxDate": {
-                      "def": {
-                        "type": "optional",
-                        "innerType": {
-                          "def": {
-                            "type": "string",
-                            "format": "date",
-                            "check": "string_format",
-                            "pattern": {}
-                          },
-                          "type": "string"
-                        }
-                      },
-                      "type": "optional"
-                    }
-                  }
-                },
-                "type": "object"
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "performance": {
-          "type": "text",
-          "label": "Business at a glance",
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "object",
-                  "shape": {
-                    "currency": {
-                      "def": {
-                        "type": "string"
-                      },
-                      "type": "string"
-                    },
-                    "from": {
-                      "def": {
-                        "type": "string",
-                        "format": "date",
-                        "check": "string_format",
-                        "pattern": {}
-                      },
-                      "type": "string"
-                    },
-                    "to": {
-                      "def": {
-                        "type": "string",
-                        "format": "date",
-                        "check": "string_format",
-                        "pattern": {}
-                      },
-                      "type": "string"
-                    },
-                    "revenue": {
-                      "def": {
-                        "type": "number",
-                        "checks": []
-                      },
-                      "type": "number",
-                      "isFinite": true
-                    },
-                    "expenses": {
-                      "def": {
-                        "type": "number",
-                        "checks": []
-                      },
-                      "type": "number",
-                      "isFinite": true
-                    },
-                    "profit": {
-                      "def": {
-                        "type": "number",
-                        "checks": []
-                      },
-                      "type": "number",
-                      "isFinite": true
-                    }
-                  }
-                },
-                "type": "object"
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "setup": {
-          "type": "text",
-          "label": "Get started",
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "array",
-                  "element": {
-                    "def": {
-                      "type": "enum",
-                      "entries": {
-                        "customer": "customer",
-                        "invoice": "invoice",
-                        "bank": "bank"
-                      }
-                    },
-                    "type": "enum",
-                    "enum": {
-                      "customer": "customer",
-                      "invoice": "invoice",
-                      "bank": "bank"
-                    },
-                    "options": ["customer", "invoice", "bank"]
-                  }
-                },
-                "type": "array",
-                "element": {
-                  "def": {
-                    "type": "enum",
-                    "entries": {
-                      "customer": "customer",
-                      "invoice": "invoice",
-                      "bank": "bank"
-                    }
-                  },
-                  "type": "enum",
-                  "enum": {
-                    "customer": "customer",
-                    "invoice": "invoice",
-                    "bank": "bank"
-                  },
-                  "options": ["customer", "invoice", "bank"]
-                }
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
         "items": {
           "type": "text",
           "label": "Open items",
@@ -70521,8 +70239,7 @@
                           "taxFilingsDue": "taxFilingsDue",
                           "unresolvedErrors": "unresolvedErrors",
                           "openSupportTickets": "openSupportTickets",
-                          "subscriptionsCanceledToday": "subscriptionsCanceledToday",
-                          "failedPayments": "failedPayments"
+                          "subscriptionsCanceledToday": "subscriptionsCanceledToday"
                         }
                       },
                       "type": "enum",
@@ -70538,8 +70255,7 @@
                         "taxFilingsDue": "taxFilingsDue",
                         "unresolvedErrors": "unresolvedErrors",
                         "openSupportTickets": "openSupportTickets",
-                        "subscriptionsCanceledToday": "subscriptionsCanceledToday",
-                        "failedPayments": "failedPayments"
+                        "subscriptionsCanceledToday": "subscriptionsCanceledToday"
                       },
                       "options": [
                         "overdueInvoices",
@@ -70553,8 +70269,7 @@
                         "taxFilingsDue",
                         "unresolvedErrors",
                         "openSupportTickets",
-                        "subscriptionsCanceledToday",
-                        "failedPayments"
+                        "subscriptionsCanceledToday"
                       ]
                     },
                     "count": {
@@ -70632,8 +70347,7 @@
                           "tax-calendar": "tax-calendar",
                           "error-logs": "error-logs",
                           "support-tickets-admin": "support-tickets-admin",
-                          "subscription-admin-list": "subscription-admin-list",
-                          "payment-processor": "payment-processor"
+                          "subscription-admin-list": "subscription-admin-list"
                         }
                       },
                       "type": "enum",
@@ -70648,8 +70362,7 @@
                         "tax-calendar": "tax-calendar",
                         "error-logs": "error-logs",
                         "support-tickets-admin": "support-tickets-admin",
-                        "subscription-admin-list": "subscription-admin-list",
-                        "payment-processor": "payment-processor"
+                        "subscription-admin-list": "subscription-admin-list"
                       },
                       "options": [
                         "payment-invoice-list",
@@ -70662,8 +70375,7 @@
                         "tax-calendar",
                         "error-logs",
                         "support-tickets-admin",
-                        "subscription-admin-list",
-                        "payment-processor"
+                        "subscription-admin-list"
                       ]
                     },
                     "args": {
@@ -71839,8 +71551,7 @@
                         "taxFilingsDue": "taxFilingsDue",
                         "unresolvedErrors": "unresolvedErrors",
                         "openSupportTickets": "openSupportTickets",
-                        "subscriptionsCanceledToday": "subscriptionsCanceledToday",
-                        "failedPayments": "failedPayments"
+                        "subscriptionsCanceledToday": "subscriptionsCanceledToday"
                       }
                     },
                     "type": "enum",
@@ -71856,8 +71567,7 @@
                       "taxFilingsDue": "taxFilingsDue",
                       "unresolvedErrors": "unresolvedErrors",
                       "openSupportTickets": "openSupportTickets",
-                      "subscriptionsCanceledToday": "subscriptionsCanceledToday",
-                      "failedPayments": "failedPayments"
+                      "subscriptionsCanceledToday": "subscriptionsCanceledToday"
                     },
                     "options": [
                       "overdueInvoices",
@@ -71871,8 +71581,7 @@
                       "taxFilingsDue",
                       "unresolvedErrors",
                       "openSupportTickets",
-                      "subscriptionsCanceledToday",
-                      "failedPayments"
+                      "subscriptionsCanceledToday"
                     ]
                   },
                   "count": {
@@ -71950,8 +71659,7 @@
                         "tax-calendar": "tax-calendar",
                         "error-logs": "error-logs",
                         "support-tickets-admin": "support-tickets-admin",
-                        "subscription-admin-list": "subscription-admin-list",
-                        "payment-processor": "payment-processor"
+                        "subscription-admin-list": "subscription-admin-list"
                       }
                     },
                     "type": "enum",
@@ -71966,8 +71674,7 @@
                       "tax-calendar": "tax-calendar",
                       "error-logs": "error-logs",
                       "support-tickets-admin": "support-tickets-admin",
-                      "subscription-admin-list": "subscription-admin-list",
-                      "payment-processor": "payment-processor"
+                      "subscription-admin-list": "subscription-admin-list"
                     },
                     "options": [
                       "payment-invoice-list",
@@ -71980,8 +71687,7 @@
                       "tax-calendar",
                       "error-logs",
                       "support-tickets-admin",
-                      "subscription-admin-list",
-                      "payment-processor"
+                      "subscription-admin-list"
                     ]
                   },
                   "args": {
@@ -383692,6 +383398,38 @@
           },
           "schemaType": "primitive"
         },
+        "usedIn": {
+          "type": "text",
+          "label": "Still linked in",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "array",
+                "element": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                }
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "nodesDeleted": {
           "type": "badge",
           "text": "delete.response.nodesDeleted.text",
@@ -386732,6 +386470,178 @@
                   }
                 },
                 "type": "object"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "link": {
+          "type": "text",
+          "label": "Link for notes",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "links": {
+          "type": "text",
+          "label": "Linked files",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "object",
+                      "shape": {
+                        "link": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        "path": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        "title": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        "mimeType": {
+                          "def": {
+                            "type": "optional",
+                            "innerType": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            }
+                          },
+                          "type": "optional"
+                        },
+                        "deletedRevisionId": {
+                          "def": {
+                            "type": "optional",
+                            "innerType": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            }
+                          },
+                          "type": "optional"
+                        }
+                      }
+                    },
+                    "type": "object"
+                  }
+                },
+                "type": "array",
+                "element": {
+                  "def": {
+                    "type": "object",
+                    "shape": {
+                      "link": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      "path": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      "title": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      "mimeType": {
+                        "def": {
+                          "type": "optional",
+                          "innerType": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          }
+                        },
+                        "type": "optional"
+                      },
+                      "deletedRevisionId": {
+                        "def": {
+                          "type": "optional",
+                          "innerType": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          }
+                        },
+                        "type": "optional"
+                      }
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "usedIn": {
+          "type": "text",
+          "label": "Used in",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "array",
+                "element": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                }
               }
             },
             "type": "optional"
@@ -390536,7 +390446,7 @@
     "toolName": "cortex-save-media",
     "title": "Save Media to Cortex",
     "titleShort": "Save to Cortex",
-    "description": "Keep a generated or uploaded file for good. /gens/ and /uploads/ are automatic collections tied to chats: deleting a chat deletes its media. This tool stores an independent copy of the file and writes a Cortex file that shows it (default folder /documents/media/). Deleting the chat later does not touch the copy. Pass source: a /gens/ or /uploads/ path from cortex-list, or the exact stored file URL (imageUrl, audioUrl, videoUrl) of a file made or uploaded here. Optional path: where the Cortex file goes, under /documents/ or /memories/, ending in .md. Optional title. Not available in incognito chats. Returns path and mediaUrl (use mediaUrl as input for other media tools). Copy file paths character for character from an imageUrl, videoUrl, audioUrl or fileUrl you were shown; never type or rebuild a file id.",
+    "description": "Keep a generated or uploaded file for good. /gens/ and /uploads/ are automatic collections tied to chats: deleting a chat deletes its media. This tool stores an independent copy of the file and writes a Cortex file that shows it (default folder /documents/media/). Deleting the chat later does not touch the copy. Pass source: a /gens/ or /uploads/ path from cortex-list, or the exact stored file URL (imageUrl, audioUrl, videoUrl) of a file made or uploaded here. Optional path: where the Cortex file goes, under /documents/ or /memories/, ending in .md. Optional title. Not available in incognito chats. Returns path, link (put it into a note to point at the file; it survives a move or a new name) and mediaUrl (use mediaUrl as input for other media tools). Copy file paths character for character from an imageUrl, videoUrl, audioUrl or fileUrl you were shown; never type or rebuild a file id.",
     "fields": {
       "usage": {
         "request": "data",
@@ -390621,6 +390531,26 @@
             "type": "string"
           },
           "fieldName": "path",
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "link": {
+          "type": "text",
+          "label": "Link for notes",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
           "usage": {
             "response": true
           },
