@@ -84,6 +84,14 @@ export function parseChatUrl(urlPath: string[] | undefined): ParsedChatUrl {
   const rootId: DefaultFolderId = firstSegment;
   const lastSegment = urlPath[urlPath.length - 1];
 
+  if (lastSegment === "folder" && urlPath.length === 3) {
+    return {
+      initialRootFolderId: rootId,
+      initialSubFolderId: folderSegment(urlPath[1]),
+      initialThreadId: null,
+    };
+  }
+
   // Check if last segment is "new" (new thread)
   if (lastSegment === NEW_MESSAGE_ID) {
     // URL is /rootId/new or /rootId/subfolderId/new

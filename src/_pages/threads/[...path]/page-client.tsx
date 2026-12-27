@@ -8,6 +8,11 @@ import { setIncognitoAccount } from "next-vibe/agent/chat/incognito/account";
 import { useCollectChatPasses } from "next-vibe/agent/chat/incognito/use-collect-chat-passes";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { useLogger } from "next-vibe/ui/hooks/use-logger";
+import {
+  usePathname,
+  useSearchParams,
+  useSilentHistory,
+} from "next-vibe/ui/hooks/use-navigation";
 import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
 import type { JSX } from "react";
 
@@ -35,6 +40,9 @@ export function ThreadsPageClient({
   initialSubFolderContentsData,
 }: ThreadsPathPageData & { user: JwtPayloadType }): JSX.Element {
   const logger = useLogger();
+  const history = useSilentHistory();
+  const pathname = usePathname();
+  const search = useSearchParams();
   // Before any child reads the browser's incognito chats.
   setIncognitoAccount(user);
   useCollectChatPasses(user, logger);
@@ -51,6 +59,7 @@ export function ThreadsPageClient({
 
   return (
     <ChatNavigationProvider
+      browserHistory={{ ...history, routerLocation: `${pathname}?${search}` }}
       activeThreadId={initialThreadId}
       currentRootFolderId={initialRootFolderId}
       currentSubFolderId={initialSubFolderId}

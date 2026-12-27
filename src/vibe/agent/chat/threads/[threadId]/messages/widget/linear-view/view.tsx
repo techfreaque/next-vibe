@@ -298,7 +298,12 @@ export const LinearMessageView = React.memo(function LinearMessageView({
             {renderDebugBeforeMessage?.(message, isEditing, isRetrying)}
 
             <ErrorBoundary locale={locale}>
-              <Div className={cn(chatAnimations.slideIn, "group")}>
+              <Div
+                data-chat-message-ids={allGroupMessages
+                  .map((item) => item.id)
+                  .join(" ")}
+                className={cn(chatAnimations.slideIn, "group")}
+              >
                 {isEditing && onBranchMessage && onCancelAction ? (
                   <Div className="flex justify-end">
                     <MessageEditor

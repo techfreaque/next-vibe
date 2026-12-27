@@ -138,7 +138,8 @@ export async function tanstackLoader({
     segments.some(
       (segment, index) =>
         !isUUID(segment) &&
-        !(segment === NEW_MESSAGE_ID && index === segments.length - 1),
+        !(segment === NEW_MESSAGE_ID && index === segments.length - 1) &&
+        !(segment === "folder" && index === 1 && segments.length === 2),
     )
   ) {
     notFound();

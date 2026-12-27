@@ -412,6 +412,7 @@ export const FlatMessage = memo(function FlatMessage({
     <Div
       key={message.id}
       id={postNum}
+      data-chat-message-ids={message.id}
       className={cn(
         "group/post relative",
         "p-3 mb-2 rounded",

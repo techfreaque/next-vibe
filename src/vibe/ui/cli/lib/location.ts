@@ -70,6 +70,10 @@ export function reloadPage(): void {
 
 export const silentPushState: (url: string) => void = (): void => undefined;
 
+export const subscribeToBrowserHistory: (
+  listener: (change: "write" | "traverse") => void,
+) => () => void = () => () => undefined;
+
 export const silentReplaceState: (url: string) => void = (): void => undefined;
 
 /** history.state key holding the widget navigation stack (JSON string). */

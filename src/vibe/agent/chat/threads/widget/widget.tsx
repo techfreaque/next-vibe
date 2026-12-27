@@ -51,7 +51,6 @@ import {
   TooltipTrigger,
 } from "next-vibe/ui/components/tooltip";
 import { P } from "next-vibe/ui/components/typography";
-import { useSilentHistory } from "next-vibe/ui/hooks/use-navigation";
 import { useTouchDevice } from "next-vibe/ui/hooks/use-touch-device";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { usePickerCallback } from "next-vibe/unified-ui/_shared/picker-context";
@@ -98,6 +97,7 @@ import { isStaleThreadDelete } from "../[threadId]/stale-delete";
 import type { ThreadListResponseOutput } from "../definition";
 import definition from "../definition";
 import { scopedTranslation } from "../i18n";
+import { ChatThreadLink } from "./thread-link";
 
 type ThreadFromResponse = ThreadListResponseOutput["threads"][number];
 type FolderFromResponse = FolderListResponseOutput["folders"][number];
@@ -145,32 +145,10 @@ function ThreadRow({
   const [shareDialogOpen, setShareDialogOpen] = useState(false);
   const [supportDialogOpen, setSupportDialogOpen] = useState(false);
 
-  const { pushState } = useSilentHistory();
-  const setNavigation = useChatNavigationStore((s) => s.setNavigation);
-
-  const handleThreadClick = (e: DivMouseEvent): void => {
-    if (isEditing) {
-      return;
+  const pickThread = (event: DivMouseEvent): void => {
+    if (!isEditing && !event.target.closest?.("button, input")) {
+      onPick?.({ id: thread.id, name: thread.title });
     }
-    if (e.target.closest?.("button") || e.target.closest?.("input")) {
-      return;
-    }
-    // Picker mode: resolve the selection and return
-    if (onPick) {
-      onPick({ id: thread.id, name: thread.title });
-      return;
-    }
-    // Update Zustand store - single source of truth
-    setNavigation({
-      activeThreadId: thread.id,
-      currentRootFolderId: thread.rootFolderId,
-      currentSubFolderId: thread.folderId ?? null,
-    });
-    // Update URL without server re-render
-    const url = thread.folderId
-      ? `/${locale}/threads/${thread.rootFolderId}/${thread.folderId}/${thread.id}`
-      : `/${locale}/threads/${thread.rootFolderId}/${thread.id}`;
-    pushState(url);
   };
 
   const isIncognito = thread.rootFolderId === DefaultFolderId.INCOGNITO;
@@ -192,7 +170,8 @@ function ThreadRow({
             : old,
         listOptions,
       ),
-    refetch: () => apiClient.refetchEndpoint(definition.GET, logger, listOptions),
+    refetch: () =>
+      apiClient.refetchEndpoint(definition.GET, logger, listOptions),
   };
 
   const mutateThread = (updates: {
@@ -329,6 +308,19 @@ function ThreadRow({
     setDeleteDialogOpen(false);
   };
 
+  const title = (
+    <>
+      <Div className={cn("text-sm font-medium truncate", compact && "text-xs")}>
+        {thread.title}
+      </Div>
+      {!compact && thread.description && (
+        <Div className="text-xs text-muted-foreground truncate">
+          {thread.description}
+        </Div>
+      )}
+    </>
+  );
+
   return (
     <Div
       className={cn(
@@ -339,7 +331,7 @@ function ThreadRow({
           : chatColors.sidebar.hover,
         compact && "py-1",
       )}
-      onClick={handleThreadClick}
+      onClick={onPick ? pickThread : undefined}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => {
         if (!dropdownOpen) {
@@ -368,18 +360,16 @@ function ThreadRow({
             <Tooltip>
               <TooltipTrigger asChild>
                 <Div className="flex-1 min-w-0">
-                  <Div
-                    className={cn(
-                      "text-sm font-medium truncate",
-                      compact && "text-xs",
-                    )}
-                  >
-                    {thread.title}
-                  </Div>
-                  {!compact && thread.description && (
-                    <Div className="text-xs text-muted-foreground truncate">
-                      {thread.description}
-                    </Div>
+                  {onPick ? (
+                    title
+                  ) : (
+                    <ChatThreadLink
+                      locale={locale}
+                      thread={thread}
+                      className="block min-w-0"
+                    >
+                      {title}
+                    </ChatThreadLink>
                   )}
                 </Div>
               </TooltipTrigger>

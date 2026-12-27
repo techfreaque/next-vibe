@@ -68,6 +68,7 @@ import {
   getHistoryNavState,
   historyBack,
   reloadPage,
+  subscribeToBrowserHistory,
 } from "next-vibe/ui/lib/location";
 import { setLocalItem, storage } from "next-vibe/ui/lib/storage";
 import {
@@ -910,7 +911,11 @@ export function HelpToolsWidget(): JSX.Element {
       setIsRestoringTool(!!toolAliasFromPathname(effectivePathnameRef.current));
       handler();
     };
-    return addWindowListener("popstate", wrappedHandler);
+    return subscribeToBrowserHistory((change) => {
+      if (change === "traverse") {
+        wrappedHandler();
+      }
+    });
   };
 
   const urlNavStack = useUrlNavStack({

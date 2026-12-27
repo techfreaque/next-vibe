@@ -9,6 +9,7 @@ export interface LinkProps {
   target?: "_blank" | "_self" | "_parent" | "_top";
   rel?: string;
   onClick?: () => void;
+  onNavigate?: () => void;
   className?: string;
   download?: string | boolean;
   title?: string;
@@ -26,20 +27,36 @@ export function Link({
   target,
   rel,
   onClick,
+  onNavigate,
   title,
   exactActiveMatch,
 }: LinkProps): JSX.Element {
   // In-page anchors stay `href="#id"` like next/link renders them. The router
   // would resolve "#id" against the route path ("/page/#id"): a different URL
   // that navigates instead of scrolling to the section.
-  if (href.startsWith("#")) {
+  if (href.startsWith("#") || onNavigate) {
     return (
       <a
         href={href}
         className={className}
         target={target}
         rel={rel}
-        {...(onClick ? { onClick } : {})}
+        onClick={(event) => {
+          onClick?.();
+          if (
+            onNavigate &&
+            !event.defaultPrevented &&
+            event.button === 0 &&
+            !event.altKey &&
+            !event.ctrlKey &&
+            !event.metaKey &&
+            !event.shiftKey &&
+            (!target || target === "_self")
+          ) {
+            event.preventDefault();
+            onNavigate();
+          }
+        }}
         title={title}
       >
         {children}

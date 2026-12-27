@@ -466,6 +466,7 @@ function ThreadedMessage({
           {/* Message content */}
           <Div
             id={`thread-msg-${message.id}`}
+            data-chat-message-ids={message.id}
             className={cn(messageGroupClass, "relative")}
           >
             {isEditing ? (

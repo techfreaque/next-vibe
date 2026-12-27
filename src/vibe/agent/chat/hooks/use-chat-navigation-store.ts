@@ -5,13 +5,8 @@
  * can supply their own navigation context without leaking into the
  * outer page store.
  *
- * Source of truth flow:
- * 1. Server parses URL → passes initial values to ChatNavigationProvider (once on mount)
- * 2. Page wraps children in <ChatNavigationProvider> with initial values
- * 3. After init, the scoped Zustand store is the single source of truth
- * 4. Components read from store via useChatNavigationStore()
- * 5. Navigation functions update store + push URL (store leads, URL follows)
- * 6. Nested providers (AI run) can override with their own store instance
+ * The page provider seeds this store from the server and projects browser
+ * history into it. Embedded chat and a pending first send can use local state.
  */
 
 "use client";
@@ -19,11 +14,7 @@
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { usePathname } from "next-vibe/ui/hooks/use-navigation";
-import {
-  getCurrentUrl,
-  silentPushState,
-  silentReplaceState,
-} from "next-vibe/ui/lib/location";
+import { getCurrentUrl, silentPushState } from "next-vibe/ui/lib/location";
 import { type Context, createContext, useContext } from "react";
 import type { StoreApi } from "zustand";
 import { createStore, useStore } from "zustand";
@@ -42,6 +33,7 @@ export interface ChatNavigationState {
   leafMessageId: string | null;
   /** Whether this store is for an embedded/nested context (e.g. AI run) */
   isEmbedded: boolean;
+  followsBrowserHistory: boolean;
   /** Sidebar search query - persisted across sidebar mount/unmount cycles */
   sidebarSearchQuery: string;
   // --- Actions ---
@@ -61,7 +53,7 @@ export interface ChatNavigationState {
     currentRootFolderId?: DefaultFolderId;
     currentSubFolderId?: string | null;
   }) => void;
-  /** Seed from server-parsed URL state (called once on mount by ChatProvider) */
+  /** Apply the browser location without writing another history entry. */
   initNavigation: (
     activeThreadId: string | null,
     currentRootFolderId: DefaultFolderId,
@@ -102,6 +94,7 @@ export function createChatNavigationStore(opts?: {
   currentSubFolderId: string | null;
   leafMessageId: string | null;
   isEmbedded: boolean;
+  writeLeafToUrl?: (url: string) => void;
 }): ChatNavigationStore {
   return createStore<ChatNavigationState>((set, get) => ({
     activeThreadId: opts?.activeThreadId ?? null,
@@ -109,6 +102,7 @@ export function createChatNavigationStore(opts?: {
     currentSubFolderId: opts?.currentSubFolderId ?? null,
     leafMessageId: opts?.leafMessageId ?? null,
     isEmbedded: opts?.isEmbedded ?? false,
+    followsBrowserHistory: opts?.writeLeafToUrl !== undefined,
     sidebarSearchQuery: "",
 
     setActiveThreadId: (threadId): void => set({ activeThreadId: threadId }),
@@ -119,7 +113,12 @@ export function createChatNavigationStore(opts?: {
     setSidebarSearchQuery: (query): void => set({ sidebarSearchQuery: query }),
     setLeafMessageId: (leafMessageId): void => {
       set({ leafMessageId });
-      updateLeafInUrl(leafMessageId || null, silentPushState);
+      if (!opts?.isEmbedded) {
+        updateLeafInUrl(
+          leafMessageId || null,
+          opts?.writeLeafToUrl ?? silentPushState,
+        );
+      }
     },
     setNavigation: (state): void => {
       // When navigating to a different thread, clear leafMessageId so the
@@ -129,9 +128,6 @@ export function createChatNavigationStore(opts?: {
       const threadChanged =
         state.activeThreadId !== undefined &&
         state.activeThreadId !== current.activeThreadId;
-      if (threadChanged) {
-        updateLeafInUrl(null, silentReplaceState);
-      }
       set(threadChanged ? { ...state, leafMessageId: null } : state);
     },
     initNavigation: (
@@ -140,12 +136,19 @@ export function createChatNavigationStore(opts?: {
       currentSubFolderId,
       leafMessageId,
     ): void =>
-      set({
-        activeThreadId,
-        currentRootFolderId,
-        currentSubFolderId,
-        leafMessageId,
-      }),
+      set((current) =>
+        current.activeThreadId === activeThreadId &&
+        current.currentRootFolderId === currentRootFolderId &&
+        current.currentSubFolderId === currentSubFolderId &&
+        current.leafMessageId === leafMessageId
+          ? current
+          : {
+              activeThreadId,
+              currentRootFolderId,
+              currentSubFolderId,
+              leafMessageId,
+            },
+      ),
   }));
 }
 

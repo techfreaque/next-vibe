@@ -12,7 +12,7 @@ import { type JsonValue, parseJsonData } from "next-vibe/core/utils/json";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { z } from "zod";
 
-import { HISTORY_NAV_STATE_KEY } from "../../web/lib/location";
+import { silentPushState, silentReplaceState } from "../../web/lib/location";
 
 /**
  * Get the router instance
@@ -109,20 +109,6 @@ function safeJsonParse(value: string): JsonValue | null {
  * TanStack Router's navigation pipeline (no loader re-run, no re-render).
  * Used for encoding ephemeral UI state (e.g. nav stack) in the URL.
  */
-/** TanStack history keys we must keep on entries we write ourselves. */
-const tanstackHistoryStateSchema = z.object({
-  __TSR_index: z.number().optional(),
-  __TSR_key: z.string().optional(),
-  key: z.string().optional(),
-});
-
-function readTanstackHistoryState(): z.infer<
-  typeof tanstackHistoryStateSchema
-> | null {
-  const parsed = tanstackHistoryStateSchema.safeParse(window.history.state);
-  return parsed.success ? parsed.data : null;
-}
-
 export function useSilentHistory(): {
   pushState: (url: string, navState?: string) => void;
   replaceState: (url: string, navState?: string) => void;
@@ -133,46 +119,26 @@ export function useSilentHistory(): {
   useLayoutEffect((): void => {
     routerRef.current = router;
   }, [router]);
-  return useMemo(
-    () => ({
-      pushState: (url: string, navState?: string): void => {
-        const previous = readTanstackHistoryState();
-        const key = Math.random().toString(36).slice(2, 10);
-        routerRef.current.history._ignoreSubscribers = true;
-        window.history.pushState(
-          navState === undefined
-            ? null
-            : {
-                __TSR_index: (previous?.__TSR_index ?? 0) + 1,
-                __TSR_key: key,
-                key,
-                [HISTORY_NAV_STATE_KEY]: navState,
-              },
-          "",
-          url,
-        );
-        routerRef.current.history._ignoreSubscribers = false;
-      },
-      replaceState: (url: string, navState?: string): void => {
-        const previous = readTanstackHistoryState();
-        routerRef.current.history._ignoreSubscribers = true;
-        window.history.replaceState(
-          navState === undefined
-            ? null
-            : {
-                __TSR_index: previous?.__TSR_index,
-                __TSR_key: previous?.__TSR_key,
-                key: previous?.key,
-                [HISTORY_NAV_STATE_KEY]: navState,
-              },
-          "",
-          url,
-        );
-        routerRef.current.history._ignoreSubscribers = false;
-      },
-    }),
-    [],
-  );
+  return useMemo(() => {
+    const write = (
+      update: typeof silentPushState,
+      url: string,
+      navState?: string,
+    ): void => {
+      const history = routerRef.current.history;
+      history.flush();
+      history._ignoreSubscribers = true;
+      try {
+        update(url, navState);
+      } finally {
+        history._ignoreSubscribers = false;
+      }
+    };
+    return {
+      pushState: (url, navState) => write(silentPushState, url, navState),
+      replaceState: (url, navState) => write(silentReplaceState, url, navState),
+    };
+  }, []);
 }
 
 export { notFound } from "../lib/not-found";

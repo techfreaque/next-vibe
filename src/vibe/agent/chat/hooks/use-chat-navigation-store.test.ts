@@ -49,18 +49,24 @@ it("keeps repeated first-send rollbacks out of browser history", () => {
   expect(currentUrl).toBe(initialUrl);
 });
 
-it("records a branch change once and clears it when switching threads", () => {
+it("preserves the linked branch in history when leaving and restoring a chat", () => {
   currentUrl = `${initialUrl}?source=fixture#composer`;
   const store = createChatNavigationStore();
-  const { setLeafMessageId, setNavigation } = store.getState();
+  const { initNavigation, setLeafMessageId, setNavigation } = store.getState();
   const leaf = crypto.randomUUID();
+  const first = crypto.randomUUID();
 
+  initNavigation(first, DefaultFolderId.INCOGNITO, null, null);
   setLeafMessageId(leaf);
   setLeafMessageId(leaf);
   expect(push).toHaveBeenCalledTimes(1);
   expect(new URL(currentUrl).searchParams.get("message")).toBe(leaf);
   setNavigation({ activeThreadId: crypto.randomUUID() });
-  expect(replace).toHaveBeenCalledTimes(1);
-  expect(currentUrl).toBe(`${initialUrl}?source=fixture#composer`);
+  expect(replace).not.toHaveBeenCalled();
+  expect(new URL(currentUrl).searchParams.get("message")).toBe(leaf);
   expect(store.getState().leafMessageId).toBeNull();
+  initNavigation(first, DefaultFolderId.INCOGNITO, null, leaf);
+  expect(store.getState().activeThreadId).toBe(first);
+  expect(store.getState().leafMessageId).toBe(leaf);
+  expect(push).toHaveBeenCalledTimes(1);
 });

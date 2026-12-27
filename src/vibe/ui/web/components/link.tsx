@@ -12,6 +12,8 @@ export interface LinkProps<RouteType extends string> {
   target?: "_blank" | "_self" | "_parent" | "_top";
   rel?: string;
   onClick?: () => void;
+  /** Handle unmodified same-tab navigation in place. */
+  onNavigate?: () => void;
   className?: string;
   download?: string | boolean;
   title?: string;
@@ -36,6 +38,7 @@ export function Link<RouteType extends string>({
   target,
   rel,
   onClick,
+  onNavigate,
   download,
   title,
   prefetch = false,
@@ -48,6 +51,14 @@ export function Link<RouteType extends string>({
       rel={crawlLinkRel(href, rel)}
       prefetch={prefetch}
       {...(onClick ? { onClick } : {})}
+      onNavigate={
+        onNavigate
+          ? (event) => {
+              event.preventDefault();
+              onNavigate();
+            }
+          : undefined
+      }
       download={download}
       title={title}
     >

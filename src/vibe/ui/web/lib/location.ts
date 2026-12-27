@@ -67,14 +67,86 @@ export function reloadPage(): void {
   window.location.reload();
 }
 
-export function silentPushState(url: string): void {
-  window.history.pushState(null, "", url);
+type HistoryChange = "write" | "traverse";
+type HistoryListener = (change: HistoryChange) => void;
+const historyListeners = new Set<HistoryListener>();
+
+function publishHistoryWrite(): void {
+  for (const listener of historyListeners) {
+    listener("write");
+  }
 }
 
-export function silentReplaceState(url: string): void {
+function publishHistoryTraversal(): void {
+  for (const listener of historyListeners) {
+    listener("traverse");
+  }
+}
+
+/** Observe application history writes and browser traversal through one listener. */
+export function subscribeToBrowserHistory(
+  listener: HistoryListener,
+): () => void {
+  if (historyListeners.size === 0) {
+    window.addEventListener("popstate", publishHistoryTraversal);
+  }
+  historyListeners.add(listener);
+  return (): void => {
+    historyListeners.delete(listener);
+    if (historyListeners.size === 0) {
+      window.removeEventListener("popstate", publishHistoryTraversal);
+    }
+  };
+}
+
+const tanstackHistoryStateSchema = z.object({
+  __TSR_index: z.number(),
+  __TSR_key: z.string().optional(),
+  key: z.string().optional(),
+});
+
+function historyWriteState(
+  push: boolean,
+  navState: string | undefined,
+): {
+  __TSR_index?: number;
+  __TSR_key?: string;
+  key?: string;
+  [HISTORY_NAV_STATE_KEY]?: string;
+} | null {
+  const widgetState =
+    navState === undefined ? null : { [HISTORY_NAV_STATE_KEY]: navState };
+  const tanstack = tanstackHistoryStateSchema.safeParse(window.history.state);
+  if (!tanstack.success) {
+    // Next.js copies its router state into the data supplied to its wrapper.
+    return widgetState;
+  }
+  if (!push) {
+    return { ...tanstack.data, ...widgetState };
+  }
+  const key = crypto.randomUUID();
+  return {
+    __TSR_index: tanstack.data.__TSR_index + 1,
+    __TSR_key: key,
+    key,
+    ...widgetState,
+  };
+}
+
+export function silentPushState(url: string, navState?: string): void {
+  window.history.pushState(historyWriteState(true, navState), "", url);
+  publishHistoryWrite();
+}
+
+export function silentReplaceState(url: string, navState?: string): void {
   const current = getCurrentUrl();
-  if (new URL(url, current).href !== current || getHistoryNavState() !== null) {
-    window.history.replaceState(null, "", url);
+  if (
+    navState !== undefined ||
+    new URL(url, current).href !== current ||
+    getHistoryNavState() !== null
+  ) {
+    window.history.replaceState(historyWriteState(false, navState), "", url);
+    publishHistoryWrite();
   }
 }
 

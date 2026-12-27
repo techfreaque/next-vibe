@@ -21,7 +21,6 @@
 
 import { useRouter, useSilentHistory } from "next-vibe/ui/hooks/use-navigation";
 import {
-  addWindowListener,
   getScrollY,
   scrollToPosition,
   scrollToTop,
@@ -31,6 +30,7 @@ import {
   getCurrentSearch,
   getHistoryNavState,
   historyGo,
+  subscribeToBrowserHistory,
 } from "next-vibe/ui/lib/location";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { z } from "zod";
@@ -257,13 +257,13 @@ export function NavigationUrlSync({
     };
 
     const restoreFromUrl = (onEmpty: () => void): void => {
+      const revision = ++restoreRevision.current;
       const search = new URLSearchParams(getCurrentSearch());
       const alias = search.get(NAV_VIEW_PARAM);
       if (!alias) {
         onEmpty();
         return;
       }
-      const revision = ++restoreRevision.current;
       void (async (): Promise<void> => {
         const endpoint = await resolveEndpoint(alias).catch((): null => null);
         if (!endpoint) {
@@ -344,7 +344,11 @@ export function NavigationUrlSync({
       restoreFromUrl(() => undefined);
     }
 
-    const unsubscribe = addWindowListener("popstate", onPopState);
+    const unsubscribe = subscribeToBrowserHistory((change) => {
+      if (change === "traverse") {
+        onPopState();
+      }
+    });
     return (): void => {
       restoreRevision.current += 1;
       unsubscribe();

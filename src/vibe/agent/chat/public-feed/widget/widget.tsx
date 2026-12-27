@@ -20,7 +20,6 @@ import { TrendingUp } from "next-vibe/ui/components/icons/TrendingUp";
 import { Input } from "next-vibe/ui/components/input";
 import { Span } from "next-vibe/ui/components/span";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
-import { useSilentHistory } from "next-vibe/ui/hooks/use-navigation";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import {
   useWidgetLogger,
@@ -42,8 +41,8 @@ import {
   PublicFolderGate,
   PublicFolderRulesLink,
 } from "../../../models/uncensored-consent/widget/public-folder-gate";
-import { useChatNavigationStore } from "../../hooks/use-chat-navigation-store";
 import { ThreadVoteButtons } from "../../threads/[threadId]/vote/widget";
+import { ChatThreadLink } from "../../threads/widget/thread-link";
 import type { PublicFeedItem } from "../definition";
 import definition from "../definition";
 import { FeedSortMode } from "../definition";
@@ -80,21 +79,6 @@ function formatTimestamp(
 function FeedThreadRow({ item }: { item: PublicFeedItem }): React.JSX.Element {
   const { locale } = useWidgetContext();
   const { t } = scopedTranslation.scopedT(locale);
-  const setNavigation = useChatNavigationStore((s) => s.setNavigation);
-  const { pushState } = useSilentHistory();
-
-  const handleClick = (): void => {
-    setNavigation({
-      activeThreadId: item.id,
-      currentRootFolderId: DefaultFolderId.PUBLIC,
-      currentSubFolderId: item.folderId ?? null,
-    });
-    const url = item.folderId
-      ? `/${locale}/threads/${DefaultFolderId.PUBLIC}/${item.folderId}/${item.id}`
-      : `/${locale}/threads/${DefaultFolderId.PUBLIC}/${item.id}`;
-    pushState(url);
-  };
-
   // Snapshot "now" once per mount - keeps render pure
   const [now] = useState(() => Date.now());
   const hoursSinceCreation =
@@ -116,15 +100,12 @@ function FeedThreadRow({ item }: { item: PublicFeedItem }): React.JSX.Element {
         vertical
       />
 
-      <Div
-        ariaLabel={item.title}
-        tabIndex={0}
-        onClick={handleClick}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" || event.key === " ") {
-            event.preventDefault();
-            handleClick();
-          }
+      <ChatThreadLink
+        locale={locale}
+        thread={{
+          id: item.id,
+          rootFolderId: DefaultFolderId.PUBLIC,
+          folderId: item.folderId,
         }}
         className="flex-1 min-w-0 flex flex-col gap-1 rounded focus-visible:outline-2 focus-visible:outline-primary"
       >
@@ -195,7 +176,7 @@ function FeedThreadRow({ item }: { item: PublicFeedItem }): React.JSX.Element {
             </Badge>
           )}
         </Div>
-      </Div>
+      </ChatThreadLink>
     </Div>
   );
 }

@@ -13,7 +13,10 @@
  */
 
 import { DefaultFolderId } from "next-vibe/core/execution-context";
-import { ErrorResponseTypes, success } from "next-vibe/core/route/response.schema";
+import {
+  ErrorResponseTypes,
+  success,
+} from "next-vibe/core/route/response.schema";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import {
   AlertDialog,
@@ -127,6 +130,7 @@ import {
 import { ThreadShareDialog } from "../../threads/[threadId]/share-links/widget";
 import { isStaleThreadDelete } from "../../threads/[threadId]/stale-delete";
 import { scopedTranslation as threadsScopedTranslation } from "../../threads/i18n";
+import { ChatThreadLink } from "../../threads/widget/thread-link";
 import type { FolderContentsItem } from "./definition";
 import definitions from "./definition";
 import { folderIdToChannelKind } from "./subscription";
@@ -285,24 +289,6 @@ function ThreadRow({
   const isPublicThread = item.rootFolderId === DefaultFolderId.PUBLIC;
 
   const isThreadStreaming = item.streamingState !== ThreadStreamingState.IDLE;
-
-  const handleThreadClick = (e: DivMouseEvent): void => {
-    if (isEditing) {
-      return;
-    }
-    if (e.target.closest?.("button") || e.target.closest?.("input")) {
-      return;
-    }
-    setNavigation({
-      activeThreadId: item.id,
-      currentRootFolderId: item.rootFolderId,
-      currentSubFolderId: item.folderId ?? null,
-    });
-    const url = item.folderId
-      ? `/${locale}/threads/${item.rootFolderId}/${item.folderId}/${item.id}`
-      : `/${locale}/threads/${item.rootFolderId}/${item.id}`;
-    pushState(url);
-  };
 
   const listed = contentsList(logger, item.rootFolderId, item.folderId ?? null);
 
@@ -477,7 +463,6 @@ function ThreadRow({
             ? cn(chatColors.sidebar.active, "shadow-sm")
             : chatColors.sidebar.hover,
         )}
-        onClick={handleThreadClick}
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => {
           if (!dropdownOpen) {
@@ -531,9 +516,13 @@ function ThreadRow({
             )}
           </Div>
         ) : (
-          <Div className="flex-1 min-w-0">
-            <Div className="text-sm font-medium truncate">{item.title}</Div>
-          </Div>
+          <ChatThreadLink
+            locale={locale}
+            thread={item}
+            className="flex-1 min-w-0 text-sm font-medium truncate"
+          >
+            {item.title}
+          </ChatThreadLink>
         )}
 
         {!isEditing && (isHovered || isTouched || isActive || isTouch) && (
@@ -845,24 +834,6 @@ function ThreadRowShared({
   const activeShareCount = item.activeShareCount ?? 0;
   const lastSharedAt = item.lastSharedAt ?? null;
 
-  const handleThreadClick = (e: DivMouseEvent): void => {
-    if (isEditing) {
-      return;
-    }
-    if (e.target.closest?.("button") || e.target.closest?.("input")) {
-      return;
-    }
-    setNavigation({
-      activeThreadId: item.id,
-      currentRootFolderId: item.rootFolderId,
-      currentSubFolderId: item.folderId ?? null,
-    });
-    const url = item.folderId
-      ? `/${locale}/threads/${item.rootFolderId}/${item.folderId}/${item.id}`
-      : `/${locale}/threads/${item.rootFolderId}/${item.id}`;
-    pushState(url);
-  };
-
   const listed = contentsList(logger, item.rootFolderId, item.folderId ?? null);
 
   const mutateThread = (updates: {
@@ -981,7 +952,6 @@ function ThreadRowShared({
             ? cn(chatColors.sidebar.active, "shadow-sm")
             : chatColors.sidebar.hover,
         )}
-        onClick={handleThreadClick}
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => {
           if (!dropdownOpen) {
@@ -1012,9 +982,13 @@ function ThreadRowShared({
               />
             </Div>
           ) : (
-            <Div className="text-sm font-medium truncate flex-1 min-w-0">
+            <ChatThreadLink
+              locale={locale}
+              thread={item}
+              className="text-sm font-medium truncate flex-1 min-w-0"
+            >
               {item.title}
-            </Div>
+            </ChatThreadLink>
           )}
 
           {!isEditing && (isHovered || isTouched || isActive || isTouch) && (
@@ -1298,12 +1272,18 @@ function FolderRow({
 
   const handleToggleExpanded = (): void => {
     if (isExpanded) {
-      // collapse - go up to parent or root, preserve active thread
+      // Collapse to the parent folder or root.
       setNavigation({
         currentRootFolderId: activeRootFolderId,
         currentSubFolderId: item.parentId ?? null,
+        activeThreadId: null,
       });
-      pushState(buildFolderUrl(locale, activeRootFolderId, item.parentId));
+      const parentUrl = buildFolderUrl(
+        locale,
+        activeRootFolderId,
+        item.parentId,
+      );
+      pushState(item.parentId ? `${parentUrl}/folder` : parentUrl);
     } else {
       // expand - set subfolder and navigate to new thread in that folder
       setNavigation({
