@@ -2097,7 +2097,7 @@ def journal_diagnostic_receipt(entry, app_container):
                 probe_fields[key] = kv[key]
         for key in (
             "previousSampleAgeMs", "probeSampleMs", "staleProbeResponses", "rendererMainThreadCpuPct",
-            "proxyMainThreadCpuPct",
+            "proxyMainThreadCpuPct", "rendererRunQueueMs", "proxyRunQueueMs",
         ):
             if re.fullmatch(r"\d{1,9}", kv.get(key, "")):
                 probe_fields[key] = kv[key]

@@ -33,6 +33,8 @@ async function run() {
   let rendererTicks = 0;
   let rendererMainThreadTicks = 0;
   let proxyMainThreadTicks = 0;
+  let rendererRunQueueNs = 0;
+  let proxyRunQueueNs = 0;
   const diagnostics = [];
   const renderer = http.createServer((...[, res]) => {
     if (rendererReady) {
@@ -78,6 +80,14 @@ async function run() {
         if (path === "/proc/1/task/1/stat") {
           proxyMainThreadTicks += 4;
           return `1 (bun proxy) R 0 1 1 0 -1 4194560 0 0 0 0 ${proxyMainThreadTicks} 0 0 0 20 0 30 0\n`;
+        }
+        if (path === "/proc/55/task/55/schedstat") {
+          rendererRunQueueNs += cpuSteal ? 300_000_000 : 0;
+          return `100000000 ${rendererRunQueueNs} 20\n`;
+        }
+        if (path === "/proc/1/task/1/schedstat") {
+          proxyRunQueueNs += cpuSteal ? 40_000_000 : 0;
+          return `100000000 ${proxyRunQueueNs} 20\n`;
         }
         if (path === "/proc/pressure/io") {
           ioSomeUs += dropLargeRequests ? 420000 : 0;
@@ -200,6 +210,8 @@ async function run() {
       (line) =>
         line.includes("rendererProbe=deadline") &&
         line.includes("hostCpuStealPct=63") &&
+        line.includes("rendererRunQueueMs=300") &&
+        line.includes("proxyRunQueueMs=40") &&
         line.includes("evidence=hypervisor-cpu-steal-during-renderer-probe"),
     ),
   );
@@ -209,6 +221,8 @@ async function run() {
       (line) =>
         line.includes("rendererProbe=deadline") &&
         line.includes("rendererProbeBoundary=response-headers") &&
+        line.includes("rendererRunQueueMs=unmeasured") &&
+        line.includes("proxyRunQueueMs=unmeasured") &&
         /rendererProbeStartedAt=\S+/.test(line) &&
         /rendererCpuPct=[1-9][0-9]{2,}\b/.test(line) &&
         /rendererMainThreadCpuPct=[1-9][0-9]?\b/.test(line) &&

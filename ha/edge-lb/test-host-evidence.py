@@ -3163,7 +3163,8 @@ class Evidence(unittest.TestCase):
             "readiness=v1-renderer-unavailable rendererProbe=deadline dbPath=local "
             "rendererProbeStartedAt=2026-12-21T12:24:07.400Z rendererProbeBoundary=response-headers "
             "rendererProbeMs=851 hostCpuStealPct=10 rendererCpuPct=176 "
-            "rendererMainThreadCpuPct=14 proxyMainThreadCpuPct=8",
+            "rendererMainThreadCpuPct=14 proxyMainThreadCpuPct=8 "
+            "rendererRunQueueMs=300 proxyRunQueueMs=40",
         }
         level, message, details, _ = host.journal_diagnostic_receipt(entry, "next-vibe-app")
         self.assertEqual((level, message), ("error", "HA app readiness: renderer unavailable"))
@@ -3172,6 +3173,8 @@ class Evidence(unittest.TestCase):
         self.assertEqual(details["rendererCpuPct"], "176")
         self.assertEqual(details["rendererMainThreadCpuPct"], "14")
         self.assertEqual(details["proxyMainThreadCpuPct"], "8")
+        self.assertEqual(details["rendererRunQueueMs"], "300")
+        self.assertEqual(details["proxyRunQueueMs"], "40")
 
     def test_journald_collection_reports_ha_services_docker_and_kernel_oom_with_window_bounds(self):
         entries = [

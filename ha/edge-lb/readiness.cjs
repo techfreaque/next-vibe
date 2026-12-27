@@ -233,6 +233,23 @@ function statCpuTicks(stat) {
   return Number.isSafeInteger(ticks) && ticks >= 0 ? ticks : undefined;
 }
 
+function statRunQueueNs(stat) {
+  const [, runQueue, timeslices] = stat.trim().split(/\s+/);
+  const nanoseconds = Number(runQueue);
+  return Number.isSafeInteger(nanoseconds) &&
+    nanoseconds >= 0 &&
+    Number(timeslices) > 0
+    ? nanoseconds
+    : undefined;
+}
+
+function runQueueMilliseconds(before, after) {
+  // An unchanged or absent counter can mean schedstats are disabled.
+  return before !== undefined && after !== undefined && after > before
+    ? Math.round((after - before) / 1e6)
+    : undefined;
+}
+
 async function readRendererCpuTicks() {
   try {
     if (rendererPid === undefined) {
@@ -257,11 +274,25 @@ async function readRendererCpuTicks() {
       return undefined;
     }
     const root = `/proc/${rendererPid}`;
-    const [processStat, mainThreadStat, proxyThreadStat] = await Promise.all([
+    const rendererThread = `${root}/task/${rendererPid}`;
+    const proxyThread = /^[1-9]\d*$/.test(proxyPid ?? "")
+      ? `/proc/${proxyPid}/task/${proxyPid}`
+      : undefined;
+    const [
+      processStat,
+      mainThreadStat,
+      mainSchedstat,
+      proxyThreadStat,
+      proxySchedstat,
+    ] = await Promise.all([
       readFile(`${root}/stat`, "utf8"),
-      readFile(`${root}/task/${rendererPid}/stat`, "utf8").catch(() => ""),
-      /^[1-9]\d*$/.test(proxyPid ?? "")
-        ? readFile(`/proc/${proxyPid}/task/${proxyPid}/stat`, "utf8").catch(() => "")
+      readFile(`${rendererThread}/stat`, "utf8").catch(() => ""),
+      readFile(`${rendererThread}/schedstat`, "utf8").catch(() => ""),
+      proxyThread
+        ? readFile(`${proxyThread}/stat`, "utf8").catch(() => "")
+        : "",
+      proxyThread
+        ? readFile(`${proxyThread}/schedstat`, "utf8").catch(() => "")
         : "",
     ]);
     return {
@@ -270,6 +301,8 @@ async function readRendererCpuTicks() {
       process: statCpuTicks(processStat),
       mainThread: statCpuTicks(mainThreadStat),
       proxyMainThread: statCpuTicks(proxyThreadStat),
+      mainThreadRunQueueNs: statRunQueueNs(mainSchedstat),
+      proxyMainThreadRunQueueNs: statRunQueueNs(proxySchedstat),
     };
   } catch {
     rendererPid = undefined;
@@ -418,7 +451,8 @@ async function sample() {
     app.state === "unavailable" && rendererBefore !== undefined
       ? await readRendererCpuTicks()
       : undefined;
-  const sameRenderer = rendererBefore?.rendererPid === rendererAfter?.rendererPid;
+  const sameRenderer =
+    rendererBefore?.rendererPid === rendererAfter?.rendererPid;
   const sameProxy = rendererBefore?.proxyPid === rendererAfter?.proxyPid;
   const rendererCpuPct = rendererCpuPercent(
     sameRenderer ? rendererBefore?.process : undefined,
@@ -434,6 +468,14 @@ async function sample() {
     sameProxy ? rendererBefore?.proxyMainThread : undefined,
     rendererAfter?.proxyMainThread,
     probeMs,
+  );
+  const rendererRunQueueMs = runQueueMilliseconds(
+    sameRenderer ? rendererBefore?.mainThreadRunQueueNs : undefined,
+    rendererAfter?.mainThreadRunQueueNs,
+  );
+  const proxyRunQueueMs = runQueueMilliseconds(
+    sameProxy ? rendererBefore?.proxyMainThreadRunQueueNs : undefined,
+    rendererAfter?.proxyMainThreadRunQueueNs,
   );
   const cpuStealPct = hostCpuStealPct(before, after);
   const dbProbe = await database;
@@ -526,6 +568,8 @@ async function sample() {
             `rendererCpuPct=${rendererCpuPct ?? "unmeasured"}`,
             `rendererMainThreadCpuPct=${rendererMainThreadCpuPct ?? "unmeasured"}`,
             `proxyMainThreadCpuPct=${proxyMainThreadCpuPct ?? "unmeasured"}`,
+            `rendererRunQueueMs=${rendererRunQueueMs ?? "unmeasured"}`,
+            `proxyRunQueueMs=${proxyRunQueueMs ?? "unmeasured"}`,
           ]
         : []),
       ...(cpuStealDuringProbe
