@@ -9,6 +9,11 @@ Type=simple
 ExecStart=/usr/local/sbin/ha-failover watch
 Restart=always
 RestartSec=5
+# Signal only the shell: it finishes its round, then exits. The default would also
+# kill a running `docker exec` (12-27: its answer was lost, dockerd logged an error).
+KillMode=mixed
+# Longest background job: `docker restart -t 120` of the app self-heal.
+TimeoutStopSec=180
 
 [Install]
 WantedBy=multi-user.target

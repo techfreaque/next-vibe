@@ -7,6 +7,7 @@ import json
 import os
 import subprocess
 import tempfile
+import time
 import unittest
 from unittest.mock import patch
 from pathlib import Path
@@ -226,6 +227,39 @@ app_heal_check
                 self.assertEqual(proc.returncode, 0, proc.stderr.decode())
                 self.assertEqual((work / "app-bad-since").exists(), expect_bad_since)
                 self.assertIn(expect_fragment, (work / "log").read_text())
+
+    def test_a_stop_lets_the_running_round_and_sample_finish(self):
+        script = (BASE / "ha-failover.sh").read_text().split('case "${1:-status}" in')[0]
+        script = script.replace('CONF=/etc/ha-failover/ha.env', 'CONF=/dev/null')
+        script += r'''
+APP_DB_URL_FILE="$STATE_DIR/url"; LOCAL_PG=db; INTERVAL=30
+role() { echo standby; }
+wg_path_check() { :; }
+pg_conn_check() { :; }
+app_heal_check() { :; }
+sample_app_db_path() { sleep 1; echo done > "$STATE_DIR/sample"; }
+watch_s2() {
+  echo "$(cat "$STATE_DIR/rounds" 2>/dev/null)started " > "$STATE_DIR/rounds"
+  sleep "$ROUND"
+  echo "$(cat "$STATE_DIR/rounds")answered " > "$STATE_DIR/rounds"
+}
+log() { :; }
+cmd_watch
+'''
+        # Stopped inside a round, and stopped in the pause between two rounds.
+        for round_seconds in ("0.6", "0"):
+            with self.subTest(round_seconds=round_seconds), tempfile.TemporaryDirectory() as tmp:
+                work = Path(tmp)
+                (work / "url").write_text("x")
+                env = {**os.environ, "HA_NODE": "s2", "ROUND": round_seconds,
+                       "HA_PEER_WG": "192.0.2.1", "HA_PEER_PUBLIC": "192.0.2.1", "HA_SELF_PUBLIC": "192.0.2.2",
+                       "HA_STATE_DIR": tmp, "HA_CADDY_DRAIN_DIR": tmp}
+                proc = subprocess.Popen(["bash", "-c", script], env=env)
+                time.sleep(0.3)
+                proc.terminate()
+                self.assertEqual(proc.wait(timeout=5), 0)
+                self.assertEqual((work / "rounds").read_text().split(), ["started", "answered"])
+                self.assertEqual((work / "sample").read_text(), "done\n")
 
     def test_durable_fence(self):
         script = (BASE / "ha-peer-cmd.sh").read_text().split('case "${SSH_ORIGINAL_COMMAND')[0]

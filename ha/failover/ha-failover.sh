@@ -938,10 +938,14 @@ $(printf '%s\n' "$rows" | sed 's/^/  /')"
   return 0
 }
 
+# A stop (service restart, script install) ends the loop between two rounds. The
+# unit signals only this shell (KillMode=mixed), so a round that is asking or
+# promoting a database always gets to read the answer of its `docker exec`.
 cmd_watch() {
-  local sample_after=0 sample_pid=""
+  local sample_after=0 sample_pid="" stopping=0 pause=""
+  trap 'stopping=1' TERM
   log "watchdog start: role=$(role) auto=$AUTO interval=${INTERVAL}s failover_after=${FAILOVER_AFTER}s app_heal=$APP_HEAL"
-  while :; do
+  while [ "$stopping" = 0 ]; do
     if [ "$NODE" = s2 ] && [ "$SECONDS" -ge "$sample_after" ]; then
       sample_after=$((SECONDS + 60))
       if [ "$(role)" = standby ] && [ -n "$LOCAL_PG" ] && [ -s "$APP_DB_URL_FILE" ] &&
@@ -955,8 +959,15 @@ cmd_watch() {
     if [ "$NODE" = "s2" ]; then watch_s2; else watch_s1; fi
     pg_conn_check
     app_heal_check
-    sleep "$INTERVAL"
+    [ "$stopping" = 0 ] || break
+    sleep "$INTERVAL" &
+    pause=$!
+    wait "$pause"
   done
+  [ -z "$pause" ] || kill "$pause" 2>/dev/null
+  # The database sample or an app restart that still runs in the background.
+  wait
+  log "watchdog stopped after its last round"
 }
 
 # ---------------------------------------------------------------------------
