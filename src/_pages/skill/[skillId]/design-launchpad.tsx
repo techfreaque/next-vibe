@@ -282,7 +282,7 @@ export function LaunchpadDesign({
             <Span className="block truncate text-sm font-semibold">{name}</Span>
             {price && (
               <Span className="block truncate text-xs text-muted-foreground">
-                {priceLabel(price, t)}
+                {priceLabel(price, t, locale)}
               </Span>
             )}
           </Div>

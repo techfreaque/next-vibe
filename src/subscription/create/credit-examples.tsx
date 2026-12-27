@@ -17,14 +17,13 @@ import {
   CHAT_MESSAGE_PRICE_REFERENCE,
   estimateReferenceChatTurnCredits,
 } from "next-vibe/agent/models/models";
+import { formatChatPriceLabel } from "next-vibe/agent/models/price-label";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Div } from "next-vibe/ui/components/div";
 import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
 import type { JSX } from "react";
-
-import { formatCreditEstimate } from "@/products/credit-money";
 
 import { scopedTranslation } from "../i18n";
 
@@ -107,12 +106,14 @@ export function CreditExamples({
                 {example.name}
               </Span>
               <Span className="text-xs text-muted-foreground">
-                {t("tiers.examples.perMessage", {
-                  credits: formatCreditEstimate(
-                    example.creditsPerMessage,
-                    locale,
-                  ),
-                })}
+                {formatChatPriceLabel(
+                  example.creditsPerMessage,
+                  typeof chatModelOptionsIndex[example.modelId]?.creditCost ===
+                    "function"
+                    ? "short"
+                    : "fixed",
+                  locale,
+                )}
               </Span>
             </Div>
             <Span className="shrink-0 text-right text-sm font-semibold tabular-nums">

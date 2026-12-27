@@ -6,6 +6,7 @@
 
 import { resolveMediaSrc } from "next-vibe/agent/chat/storage/media-src";
 import type { SkillGetResponseOutput } from "next-vibe/agent/skills/[id]/definition";
+import { formatChatPriceLabel } from "next-vibe/agent/models/price-label";
 import {
   ContentLevel,
   type ContentLevelValue,
@@ -25,8 +26,6 @@ import { H2, P } from "next-vibe/ui/components/typography";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-component";
 import type { JSX } from "react";
-
-import { formatCreditsAsMoney } from "@/products/credit-money";
 
 import { TierBadge } from "../../models/_shared/model-ui";
 import type { SkillLandingPageT } from "./i18n";
@@ -111,10 +110,11 @@ export function SkillAvatar({
   );
 }
 
-/** "6.5 credits per message" / "About 3.54 credits per message". */
 export function priceLabel(
   price: SkillMessagePrice,
   t: SkillLandingPageT,
+  locale: CountryLanguage,
+  short = false,
 ): string {
   if (price.ownerSubscription) {
     return t("model.subscription", { subscription: price.ownerSubscription });
@@ -122,23 +122,10 @@ export function priceLabel(
   if (price.credits === 0) {
     return t("model.free");
   }
-  return t(price.basis ? "model.estimatedPrice" : "model.fixedPrice", {
-    cost: price.creditLabel,
-  });
-}
-
-/** "6.5 credits" / "~3.54 credits", for places already labelled per message. */
-export function shortPriceLabel(
-  price: SkillMessagePrice,
-  t: SkillLandingPageT,
-): string {
-  if (price.ownerSubscription) {
-    return t("model.subscription", { subscription: price.ownerSubscription });
+  if (price.basis) {
+    return formatChatPriceLabel(price.credits, "short", locale);
   }
-  if (price.credits === 0) {
-    return t("model.free");
-  }
-  return t(price.basis ? "model.creditsAbout" : "model.credits", {
+  return t(short ? "model.credits" : "model.fixedPrice", {
     cost: price.creditLabel,
   });
 }
@@ -160,13 +147,13 @@ export function PriceText({
       className={cn("inline-flex flex-wrap items-baseline gap-x-2", className)}
     >
       <Span className="font-semibold text-foreground">
-        {short ? shortPriceLabel(price, view.t) : priceLabel(price, view.t)}
+        {priceLabel(price, view.t, view.locale, short)}
       </Span>
-      <Span className="whitespace-nowrap text-muted-foreground">
-        {price.ownerSubscription
-          ? view.t("model.noCredits")
-          : formatCreditsAsMoney(price.credits, view.locale)}
-      </Span>
+      {price.ownerSubscription && (
+        <Span className="whitespace-nowrap text-muted-foreground">
+          {view.t("model.noCredits")}
+        </Span>
+      )}
     </Span>
   );
 }
