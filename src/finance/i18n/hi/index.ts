@@ -419,6 +419,7 @@ export const translations: typeof enTranslations = {
       nowpaymentsRevenue: "कैश इन: NOWPayments (ग्रॉस, $)",
       netRevenue: "रिफ़ंड के बाद नेट कैश इन ($)",
       refunds: "ग्राहक रिफ़ंड ($)",
+      customerRefundRate: "ग्राहक को रिफ़ंड वाले भुगतानों का अनुपात",
       protectiveRefunds: "सुरक्षात्मक रिफ़ंड ($)",
       upstreamCost: "बैलेंस रीडिंग से प्रोवाइडर खर्च ($)",
       internalBilled: "लिस्ट प्राइस पर खर्च हुए क्रेडिट ($)",

@@ -69,6 +69,7 @@ const attributionCoverageSchema = z.object({
 });
 
 const sourceComparisonRowSchema = z.object({
+  visitSignups: z.number().int().nonnegative().optional(),
   key: z.string().nullable(),
   humanVisits: z.number().int().nonnegative(),
   signups: z.number().int().nonnegative(),
@@ -91,6 +92,7 @@ const kpis = z.object({
   signups: kpiSchema,
   /** Signups of automated waves, also counted in `signups`. */
   automatedSignups: kpiSchema,
+  visitSignups: kpiSchema.optional(),
   firstChats: kpiSchema,
   payers: kpiSchema,
 });

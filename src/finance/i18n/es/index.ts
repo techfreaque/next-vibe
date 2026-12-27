@@ -458,6 +458,7 @@ export const translations: typeof enTranslations = {
       nowpaymentsRevenue: "Ingresos de NOWPayments (en cifras brutas, $)",
       netRevenue: "Ingresos netos ($)",
       refunds: "Reembolsos de clientes ($)",
+      customerRefundRate: "Proporción de pagos con reembolso al cliente",
       protectiveRefunds: "Reembolsos preventivos ($)",
       upstreamCost: "Gastos corrientes ($)",
       internalBilled: "Facturación a los usuarios ($)",

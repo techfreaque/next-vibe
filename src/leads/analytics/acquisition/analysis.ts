@@ -107,6 +107,7 @@ export function computeTrafficConversionBridge({
 }
 
 export interface SourceComparisonRow {
+  visitSignups?: number;
   key: string | null;
   humanVisits: number;
   signups: number;
@@ -130,7 +131,9 @@ export function rankSourceContributions(
       ...row,
       delta: row.signups - row.previousSignups,
       conversionRate:
-        row.humanVisits > 0 ? row.signups / row.humanVisits : null,
+        row.humanVisits > 0 && row.visitSignups !== undefined
+          ? row.visitSignups / row.humanVisits
+          : null,
     }))
     .toSorted(
       (left, right) =>

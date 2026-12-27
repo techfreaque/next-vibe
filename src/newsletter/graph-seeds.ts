@@ -69,7 +69,7 @@ const newsletterEngagementConfig: GraphConfig = {
       color: RED,
     },
 
-    churn_ratio: {
+    unsubscribes_per_new_subscription: {
       endpointPath: TRANSFORMER_RATIO_ALIAS,
       pane: 1,
       color: PURPLE,
@@ -109,11 +109,19 @@ const newsletterEngagementConfig: GraphConfig = {
   edges: [
     { from: "subscriptions_new", to: "subs_ema7" },
     { from: "unsubscribes", to: "unsubs_ema7" },
-    { from: "unsubs_ema7", to: "churn_ratio", toHandle: "a" },
-    { from: "subs_ema7", to: "churn_ratio", toHandle: "b" },
+    {
+      from: "unsubs_ema7",
+      to: "unsubscribes_per_new_subscription",
+      toHandle: "a",
+    },
+    {
+      from: "subs_ema7",
+      to: "unsubscribes_per_new_subscription",
+      toHandle: "b",
+    },
     { from: "events_total", to: "events_per_campaign", toHandle: "a" },
     { from: "campaigns_sent", to: "events_per_campaign", toHandle: "b" },
-    { from: "churn_ratio", to: "eval_net_negative" },
+    { from: "unsubscribes_per_new_subscription", to: "eval_net_negative" },
     { from: "campaigns_sent", to: "eval_no_campaigns" },
     { from: "eval_net_negative", to: "action_notify_subscriber_loss" },
   ],
@@ -125,7 +133,7 @@ const newsletterEngagementConfig: GraphConfig = {
     campaigns_sent: { x: 0, y: 360 },
     subs_ema7: { x: 300, y: 0 },
     unsubs_ema7: { x: 300, y: 120 },
-    churn_ratio: { x: 560, y: 60 },
+    unsubscribes_per_new_subscription: { x: 560, y: 60 },
     events_per_campaign: { x: 300, y: 300 },
     eval_net_negative: { x: 800, y: 60 },
     eval_no_campaigns: { x: 600, y: 360 },
@@ -142,7 +150,7 @@ export const graphSeeds: GraphSeedEntry[] = [
     slug: "newsletter-engagement",
     name: "Newsletter Engagement",
     description:
-      "New newsletter subscriptions vs unsubscribes per day (7-day EMAs), churn ratio, campaigns sent and tracked events per campaign. Campaigns and events read zero while the campaign dispatcher is off. Alerts when unsubscribes outpace new subscriptions for a week.",
+      "New newsletter subscriptions vs unsubscribes per day (7-day EMAs), unsubscribes per new subscription, campaigns sent and tracked events per campaign. Campaigns and events read zero while the campaign dispatcher is off. Alerts when unsubscribes outpace new subscriptions for a week.",
     config: newsletterEngagementConfig,
   },
 ];

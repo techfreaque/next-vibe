@@ -48,9 +48,14 @@ import { notSignupCarryover } from "@/credits/usage-filter";
 import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import { sendViaPlatformMailer } from "@/messenger/system-mailbox/platform-send";
 import { paymentAccountingEnv } from "@/payment/accounting/env";
-import { OVERDUE_WHOP_HOLD_ALERT_PREFIX } from "@/payment/risk/hold-review/sweep/constants";
+import { RevenueReportRepository } from "@/payment/analytics/revenue/repository";
 import { PaymentProvider } from "@/payment/enum";
 import { paymentEnv } from "@/payment/env";
+import { OVERDUE_WHOP_HOLD_ALERT_PREFIX } from "@/payment/risk/hold-review/sweep/constants";
+import {
+  isCustomerExit,
+  RecurringRevenue,
+} from "@/subscription/recurring-revenue";
 import { absorbedCostUsd } from "@/vibe/agent/ai-stream/provider-costs/absorbed";
 import { loadQuotaRouteStatuses } from "@/vibe/agent/ai-stream/providers/quota-routes";
 import {
@@ -2135,8 +2140,13 @@ export class FinanceRepository {
           });
       out.push(comp.report);
 
-      const trailingCancel =
-        await FinanceRepository.trailingCancellations(dayStart);
+      const dayCutoff = new Date(
+        Math.min(now.getTime(), dayStart.getTime() + DAY_MS),
+      );
+      const [trailingCancel, refundCohort] = await Promise.all([
+        FinanceRepository.trailingCancellations(dayStart),
+        RevenueReportRepository.refundCohort(dayStart, dayCutoff, now),
+      ]);
       const anomalies = detectDayAnomalies(
         {
           day: key,
@@ -2145,6 +2155,7 @@ export class FinanceRepository {
           protectiveRefundsUsd: comp.revenue.protectiveRefundsUsd,
           disputesUsd: comp.revenue.disputesUsd,
           refundCount: comp.revenue.refundCount,
+          refundCohort,
           protectiveRefundCount: comp.revenue.protectiveRefundCount,
           disputeCount: comp.revenue.disputeCount,
           cancellationCount: comp.revenue.cancellationCount,
@@ -2314,10 +2325,14 @@ export class FinanceRepository {
   }): Promise<DayComputation> {
     const { dayStart, revenue } = input;
     const next = new Date(dayStart.getTime() + DAY_MS);
-    const internalBilledUsd = await FinanceRepository.internalBilled(
-      dayStart,
-      next,
-    );
+    const cutoff = new Date(Math.min(next.getTime(), input.now.getTime()));
+    const [internalBilledUsd, recurring] = await Promise.all([
+      FinanceRepository.internalBilled(dayStart, next),
+      RecurringRevenue.load(cutoff),
+    ]);
+    revenue.cancellationCount = recurring
+      .window(dayStart, cutoff)
+      .filter(({ kind }) => isCustomerExit(kind)).length;
     const coverage = classifyCostCoverage({
       snapshotHours: input.snapshotHours,
       dayStart,
@@ -2638,21 +2653,11 @@ export class FinanceRepository {
   /** Average daily cancellations over the baseline window before `day`. */
   private static async trailingCancellations(day: Date): Promise<number> {
     const from = new Date(day.getTime() - FINANCE_CONFIG.baselineDays * DAY_MS);
-    const [row] = await db
-      .select({
-        total:
-          sql<number>`coalesce(sum(${financeRevenueSnapshots.cancellationCount}), 0)`.mapWith(
-            Number,
-          ),
-      })
-      .from(financeRevenueSnapshots)
-      .where(
-        and(
-          gte(financeRevenueSnapshots.day, from),
-          lt(financeRevenueSnapshots.day, day),
-        ),
-      );
-    return (row?.total ?? 0) / FINANCE_CONFIG.baselineDays;
+    const recurring = await RecurringRevenue.load(day);
+    return (
+      recurring.window(from, day).filter(({ kind }) => isCustomerExit(kind))
+        .length / FINANCE_CONFIG.baselineDays
+    );
   }
 
   private static async recordSourceStatus(
@@ -3075,14 +3080,14 @@ export class FinanceRepository {
     now: Date,
     userId: string | undefined,
     logger: EndpointLogger,
+    // oxlint-disable-next-line eslint/no-unused-vars -- Preserve the callable API; operator mail resolves its own locale.
     _locale: CountryLanguage,
   ): Promise<AlertReport[]> {
-    // Preserve the request locale parameter for existing callers. Operator mail has its own locale.
-    void _locale;
     const out: AlertReport[] = [];
     for (const c of candidates) {
       // Startup and webhook recovery can find the same Whop hold.
-      const overdueHold = c.type === FinanceAlertType.CHECKOUT_STALL &&
+      const overdueHold =
+        c.type === FinanceAlertType.CHECKOUT_STALL &&
         c.dedupKey.startsWith(OVERDUE_WHOP_HOLD_ALERT_PREFIX);
       if (
         overdueHold ||
@@ -3170,10 +3175,9 @@ export class FinanceRepository {
     source: typeof FinanceSourceValue,
     now: Date,
     logger: EndpointLogger,
+    // oxlint-disable-next-line eslint/no-unused-vars -- Preserve the callable API; operator mail resolves its own locale.
     _locale: CountryLanguage,
   ): Promise<AlertReport | null> {
-    // Preserve the request locale parameter for existing callers. Operator mail has its own locale.
-    void _locale;
     const keyPrefix = `low-balance:${source}:credits-exhausted:`;
     const [last] = await db
       .select({
@@ -3256,9 +3260,10 @@ export class FinanceRepository {
         .where(eq(financeAlerts.dedupKey, candidate.dedupKey))
         .orderBy(desc(financeAlerts.createdAt))
         .limit(1);
-      const duplicate = dedupHours === undefined
-        ? existing !== undefined
-        : isDuplicateAlert(existing?.createdAt ?? null, now, dedupHours);
+      const duplicate =
+        dedupHours === undefined
+          ? existing !== undefined
+          : isDuplicateAlert(existing?.createdAt ?? null, now, dedupHours);
       if (duplicate || dryRun) {
         return { id: null, delivery: duplicate ? "suppressed" : "dry-run" };
       }

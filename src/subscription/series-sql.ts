@@ -7,11 +7,7 @@
 import "server-only";
 
 import { type SQL, sql } from "drizzle-orm";
-import type {
-  DataPoint,
-  Resolution,
-  TimeRange,
-} from "next-vibe/dataflow/shared/fields";
+import type { Resolution, TimeRange } from "next-vibe/dataflow/shared/fields";
 import { fillGaps } from "next-vibe/dataflow/shared/range";
 
 import { reportingUserSql } from "@/payment/analytics/money-sql";
@@ -55,29 +51,4 @@ export function bucketEnds(
       end: new Date(Math.min(next?.getTime() ?? cutoff, cutoff)),
     };
   });
-}
-
-/** `(VALUES (start, end), ...) AS v(bucket, e)` for bucketEnds output. */
-export function bucketEndsValuesSql(ends: { start: Date; end: Date }[]): SQL {
-  return sql`(VALUES ${sql.join(
-    ends.map(
-      (b) => sql`(${b.start.toISOString()}::timestamptz, ${tzSql(b.end)})`,
-    ),
-    sql`, `,
-  )}) AS v(bucket, e)`;
-}
-
-/** Map snapshot rows back onto the bucket timestamps. */
-export function snapshotPoints(
-  ends: { start: Date; end: Date }[],
-  rows: { bucket: string | Date; value: string | number | null }[],
-): DataPoint[] {
-  const byTs = new Map<number, number>();
-  for (const row of rows) {
-    byTs.set(new Date(row.bucket).getTime(), Number(row.value ?? 0));
-  }
-  return ends.map((b) => ({
-    timestamp: b.start,
-    value: byTs.get(b.start.getTime()) ?? 0,
-  }));
 }

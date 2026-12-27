@@ -150,7 +150,7 @@ export const translations: typeof enTranslations = {
       openAll: "Ouvrir tous les paiements",
       churnChart: "Attrition sur 30 jours",
       churnNote:
-        "Abonnements terminés dans les 30 jours avant chaque point ÷ actifs au début de ces 30 jours",
+        "Parmi toutes les personnes ayant eu un abonnement payant pendant ces 30 jours. Les remboursements préventifs et les litiges sont exclus.",
       kindPack: "Pack de crédits",
       kindNew: "Premier paiement d’abonnement",
       kindRenewal: "Renouvellement",
@@ -287,9 +287,51 @@ export const translations: typeof enTranslations = {
     todayPaceDetail:
       "Brut {{gross}}, remboursements {{refunds}} (dont {{protective}} à titre préventif)",
     todayPaceOpen: "Voir aujourd'hui",
-    whyMrrTitle: "Pourquoi le MRR a bougé",
+    recurring: {
+      refundCohort:
+        "Remboursements client sur {{count}} paiements sur {{base}}",
+      refundCohortRule:
+        "Affiché à partir de {{rate}} des paiements de cette période.",
+      refundCohortRate:
+        "{{rate}} des paiements de cette période ont fait l’objet d’un remboursement client.",
+      opening: "En cours au début",
+      new: "Nouveaux abonnements payants",
+      reactivated: "Reprises de paiement",
+      expansion: "Tarif mensuel en hausse",
+      contraction: "Tarif mensuel en baisse",
+      left: "Autres abonnements terminés",
+      paymentFailed: "Paiement échoué",
+      protective: "Remboursements préventifs et litiges",
+      moved: "Changement de prestataire de paiement",
+      closing: "En cours à la fin",
+      scheduled: "Déjà résiliés",
+      transferIn: "Entrés dans cette sélection",
+      transferOut: "Sortis de cette sélection",
+      staying: "Sans résiliation prévue",
+      endsBy: "Le dernier prend fin au plus tard le {{date}}",
+      basis:
+        "Revenu mensuel des abonnements en dollars US approximatifs. Le prix payé tient compte des remises et précède les frais de traitement. Un paiement annuel est réparti sur douze mois. Les taxes comptabilisées à part et les packs de crédits sont exclus.",
+      customerNoReason: "Le client a résilié sans préciser le motif",
+      refunded: "Remboursé",
+      expired: "Période payée arrivée à échéance",
+      details: "Abonnements de cette ligne · {{count}}",
+      churnObserved:
+        "Partis ces 30 derniers jours : {{rate}} ({{count}} sur {{base}})",
+      churnScheduled:
+        "Partis ou déjà résiliés : {{rate}} ({{count}} sur {{base}})",
+      smallSample: "Peu de clients",
+      cohorts: "Toujours payants après 30 jours, par semaine de souscription",
+      cohortPending: "Trop tôt pour le savoir ({{base}} inscriptions)",
+      cohortRetained: "{{count}} sur {{base}} sont restés",
+      renewals: "Premiers renouvellements à venir",
+      renewalCounts:
+        "Prochains {{days}} jours : {{count}} prévus, {{scheduled}} déjà résiliés",
+      sampleSizes: "Nombre de personnes par point",
+      sample: "{{rate}} · {{base}} personnes",
+    },
+    whyMrrTitle: "Pourquoi le revenu mensuel des abonnements a changé",
     whyMrrSubtitle:
-      "Revenu récurrent d'ouverture à clôture et motifs d'annulation",
+      "Abonnements payants démarrés, terminés ou toujours en cours",
     mrrOpening: "MRR d'ouverture",
     mrrNew: "Nouveaux abonnements ({{count}})",
     mrrExpansion: "Expansion ({{count}})",
@@ -297,7 +339,7 @@ export const translations: typeof enTranslations = {
     mrrChurned: "Résiliations ({{count}})",
     mrrClosing: "MRR de clôture",
     mrrNoMovement: "Aucun mouvement de MRR sur cette période.",
-    cancellationsTitle: "Motifs d'annulation",
+    cancellationsTitle: "Pourquoi les abonnements ont pris fin",
     cancellationsEmpty: "Aucune annulation d'abonnement sur cette période.",
     cancellationCount: "{{count}} annulés",
     cancellationUnspecified: "Aucun motif indiqué",

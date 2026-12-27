@@ -29,7 +29,6 @@ import { ChevronRight } from "next-vibe/ui/components/icons/ChevronRight";
 import { X } from "next-vibe/ui/components/icons/X";
 import { Input } from "next-vibe/ui/components/input";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
-import { Progress, ProgressIndicator } from "next-vibe/ui/components/progress";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { Span } from "next-vibe/ui/components/span";
 import {
@@ -73,8 +72,6 @@ import { formatAnalyticsValue } from "next-vibe/unified-ui/analytics/format";
 import type { BreakdownRow } from "next-vibe/unified-ui/analytics/schema";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import {
-  type BridgeStep,
-  DashboardBridgeList,
   DashboardPaceCard,
   DashboardSignalGrid,
   type DashboardSignalItem,
@@ -95,6 +92,7 @@ import { ProductIds, productsRepository } from "@/products/repository-client";
 import { SubscriptionStatusAdminFilter } from "@/subscription/admin/enum";
 import {
   CancellationReason,
+  CancellationTrigger,
   SubscriptionPlan,
   type SubscriptionPlanValue,
 } from "@/subscription/enum";
@@ -115,6 +113,7 @@ import { RevenueKind, type RevenueKindValue } from "./enum";
 import type { RevenueReportT } from "./i18n";
 
 const REPORT_CURRENCY = "USD";
+const MIN_CHURN_SAMPLE = 20;
 const DAY_MS = 86_400_000;
 
 const collectionCategoryLabels = {
@@ -518,6 +517,8 @@ export function RevenueReportWidget({
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [mrrOpen, setMrrOpen] = useState(false);
+  const [mrrDetail, setMrrDetail] = useState<string>();
+  const [churnSamplesOpen, setChurnSamplesOpen] = useState(false);
   const [periodDrill, setPeriodDrill] = useState<RevenuePeriodDrill>();
   const { endpointMutations } = useWidgetContext();
   const navigate = useRelatedEntityNavigation();
@@ -975,7 +976,8 @@ export function RevenueReportWidget({
   );
 
   // Subscription tiles ignore payment-only filters (kind, currency): mute them then.
-  const paymentOnlyFilter = kind !== RevenueKind.ALL || Boolean(currency);
+  const paymentOnlyFilter =
+    kind === RevenueKind.NEW_SUBSCRIPTION || kind === RevenueKind.RENEWAL;
   const subTone = paymentOnlyFilter ? "muted" : undefined;
   const subHint = (hint: string): string =>
     paymentOnlyFilter ? `${hint} · ${t("widget.extra.filterIgnored")}` : hint;
@@ -984,11 +986,6 @@ export function RevenueReportWidget({
   const activeSeries =
     value?.mrrTrend.series.find((s) => s.key === "activeSubscriptions")
       ?.values ?? [];
-  const churn30 = formatAnalyticsValue(
-    value?.mrrTrend.series.find((s) => s.key === "churnRate")?.values.at(-1) ??
-      0,
-    { format: "percent", locale },
-  );
   const kindTotal = (key: string): number =>
     (
       value?.revenueByKind.series.find((series) => series.key === key)
@@ -1035,93 +1032,51 @@ export function RevenueReportWidget({
 
   // MRR Movement Bridge + Cancellation Reasons + Needs you here rail
   const mrrBridge = value?.mrrBridge;
-  const hasMrrMovement =
-    !!mrrBridge &&
-    (mrrBridge.openingMrrUsd !== 0 ||
-      mrrBridge.closingMrrUsd !== 0 ||
-      mrrBridge.newMrrUsd !== 0 ||
-      mrrBridge.expansionMrrUsd !== 0 ||
-      mrrBridge.contractionMrrUsd !== 0 ||
-      mrrBridge.churnedMrrUsd !== 0);
-
-  const mrrSteps: BridgeStep[] = mrrBridge
-    ? (() => {
-        const afterNew = mrrBridge.openingMrrUsd + mrrBridge.newMrrUsd;
-        const afterExp = afterNew + mrrBridge.expansionMrrUsd;
-        const afterCon = Math.max(0, afterExp - mrrBridge.contractionMrrUsd);
-        const steps: BridgeStep[] = [
-          {
-            id: "opening",
-            label: t("widget.mrrOpening"),
-            valueLabel: formatUsd(mrrBridge.openingMrrUsd),
-            start: 0,
-            end: mrrBridge.openingMrrUsd,
-            kind: "base",
-          },
-          {
-            id: "new",
-            label: t("widget.mrrNew", {
-              count: formatCount(mrrBridge.newCount),
-            }),
-            valueLabel: formatSignedUsd(mrrBridge.newMrrUsd),
-            start: mrrBridge.openingMrrUsd,
-            end: afterNew,
-            kind: "positive",
-          },
-        ];
-        if (mrrBridge.expansionMrrUsd > 0 || mrrBridge.expansionCount > 0) {
-          steps.push({
-            id: "expansion",
-            label: t("widget.mrrExpansion", {
-              count: formatCount(mrrBridge.expansionCount),
-            }),
-            valueLabel: formatSignedUsd(mrrBridge.expansionMrrUsd),
-            start: afterNew,
-            end: afterExp,
-            kind: "positive",
-          });
-        }
-        if (mrrBridge.contractionMrrUsd > 0 || mrrBridge.contractionCount > 0) {
-          steps.push({
-            id: "contraction",
-            label: t("widget.mrrContraction", {
-              count: formatCount(mrrBridge.contractionCount),
-            }),
-            valueLabel: formatSignedUsd(-mrrBridge.contractionMrrUsd),
-            start: afterExp,
-            end: afterCon,
-            kind: "negative",
-          });
-        }
-        steps.push(
-          {
-            id: "churned",
-            label: t("widget.mrrChurned", {
-              count: formatCount(mrrBridge.churnedCount),
-            }),
-            valueLabel: formatSignedUsd(-mrrBridge.churnedMrrUsd),
-            start: afterCon,
-            end: mrrBridge.closingMrrUsd,
-            kind: "negative",
-          },
-          {
-            id: "closing",
-            label: t("widget.mrrClosing"),
-            valueLabel: formatUsd(mrrBridge.closingMrrUsd),
-            start: 0,
-            end: mrrBridge.closingMrrUsd,
-            kind: "total",
-          },
-        );
-        return steps;
-      })()
-    : [];
-
-  const cancellationReasons = value?.cancellationReasons ?? [];
-  const maxLostMrr = Math.max(
-    1,
-    ...cancellationReasons.map((item) => item.lostMrrUsd || item.count),
+  const churnValues =
+    value?.mrrTrend.series.find(({ key }) => key === "churnRate")?.values ?? [];
+  const churnPoints =
+    value?.mrrTrend.buckets.map((bucket, index) => ({
+      bucket,
+      rate: churnValues[index] ?? 0,
+      sample: mrrBridge?.churnSamples[index] ?? 0,
+    })) ?? [];
+  const plottedChurn = churnPoints.filter(
+    ({ sample }) => sample >= MIN_CHURN_SAMPLE,
   );
+  const reasonLabel = (reason: string): string => {
+    const key =
+      asCancellationReason(reason) ??
+      Object.values(CancellationTrigger).find((trigger) => trigger === reason);
+    if (reason === CancellationTrigger.CUSTOMER_REQUEST) {
+      return t("widget.recurring.customerNoReason");
+    }
+    if (key) {
+      return subT(key);
+    }
+    if (reason === "refunded") {
+      return t("widget.recurring.refunded");
+    }
+    if (reason === "expired") {
+      return t("widget.recurring.expired");
+    }
+    return t("widget.cancellationUnspecified");
+  };
+  const lostLines =
+    mrrBridge?.lines.filter(
+      ({ id }) =>
+        id === "left" || id === "paymentFailed" || id === "protective",
+    ) ?? [];
+  const cancellationReasons = value?.cancellationReasons ?? [];
+  const rows =
+    mrrBridge?.lines.find(({ id }) => id === mrrDetail)?.subscriptions ??
+    lostLines
+      .flatMap(({ subscriptions }) => subscriptions)
+      .filter(({ reason }) => `reason:${reason}` === mrrDetail);
+  const percent = (numerator: number, denominator: number): string =>
+    formatAnalyticsValue(denominator ? numerator / denominator : null, {
+      format: "percent",
+      locale,
+    });
 
   // "Needs you here" attention items derived strictly from returned metrics
   const attentionItems: DashboardSignalItem[] = kpis
@@ -1164,32 +1119,28 @@ export function RevenueReportWidget({
               : undefined,
           });
         }
-        const refundRate =
-          kpis.grossRevenueUsd.value > 0
-            ? kpis.refundsUsd.value / kpis.grossRevenueUsd.value
-            : kpis.refundsUsd.value > 0
-              ? 1
-              : 0;
-        if (kpis.refundsUsd.value > 0 && refundRate >= 0.05) {
+        const refundCohort = value?.refundCohort;
+        const refundRate = refundCohort?.paid
+          ? refundCohort.refunded / refundCohort.paid
+          : 0;
+        if (refundCohort && refundRate >= 0.05) {
           items.push({
             id: "refunds",
             tone: "warning",
             category: t("widget.kpi.refundsUsd"),
-            title: t("widget.attentionRefundsTitle", {
-              amount: formatUsd(kpis.refundsUsd.value),
+            title: t("widget.recurring.refundCohort", {
+              count: formatCount(refundCohort.refunded),
+              base: formatCount(refundCohort.paid),
             }),
-            detail: t("widget.attentionRefundsDetail", {
+            rule: t("widget.recurring.refundCohortRule", {
+              rate: percent(0.05, 1),
+            }),
+            detail: t("widget.recurring.refundCohortRate", {
               rate: formatAnalyticsValue(refundRate, {
                 format: "percent",
                 locale,
               }),
             }),
-            rule: t("widget.attentionRefundsRule"),
-            actionLabel: t("widget.attentionRefundsAction"),
-            onAction:
-              isInteractive && !isLoading
-                ? (): void => openEvidence("refunds")
-                : undefined,
           });
         }
         if (kpis.churnedSubscriptions.value > 0) {
@@ -1354,74 +1305,204 @@ export function RevenueReportWidget({
                 {t("widget.whyMrrSubtitle")}
               </Span>
             </Div>
-            {hasMrrMovement ? (
-              <DashboardBridgeList steps={mrrSteps} />
-            ) : (
-              <Div className="rounded-lg border border-dashed bg-muted/20 px-3.5 py-3">
-                {mrrBridge && (
-                  <Span className="block text-sm font-semibold tabular-nums">
-                    {`${t("widget.mrrClosing")} · ${formatUsd(mrrBridge.closingMrrUsd)}`}
-                  </Span>
-                )}
-                <P className="text-xs text-muted-foreground">
-                  {t("widget.mrrNoMovement")}
-                </P>
-              </Div>
-            )}
-            <Div className="space-y-2 border-t pt-3">
-              <Span className="block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                {t("widget.cancellationsTitle")}
-              </Span>
-              {cancellationReasons.length === 0 ? (
-                <Span className="block text-xs text-muted-foreground">
-                  {t("widget.cancellationsEmpty")}
-                </Span>
-              ) : (
-                <Div className="flex flex-col gap-2">
-                  {cancellationReasons.map((item) => {
-                    const reasonEnum = asCancellationReason(item.reason);
-                    const reasonLabel = reasonEnum
-                      ? subT(reasonEnum)
-                      : item.reason === "unspecified"
-                        ? t("widget.cancellationUnspecified")
-                        : item.reason;
-                    const widthPct = Math.max(
-                      6,
-                      Math.min(
-                        100,
-                        ((item.lostMrrUsd || item.count) / maxLostMrr) * 100,
-                      ),
+            {mrrBridge && (
+              <>
+                <Div className="divide-y rounded-lg border">
+                  {mrrBridge.lines.map((line) => {
+                    const { id, subscriptions, amountUsd } = line;
+                    const count = subscriptions.length;
+                    const loss =
+                      id === "left" ||
+                      id === "paymentFailed" ||
+                      id === "protective" ||
+                      id === "contraction";
+                    const gained =
+                      id === "new" ||
+                      id === "reactivated" ||
+                      id === "expansion";
+                    const label = t(`widget.recurring.${id}`);
+                    if (
+                      !count &&
+                      !["opening", "closing", "scheduled", "staying"].includes(
+                        id,
+                      )
+                    ) {
+                      return null;
+                    }
+                    const content = (
+                      <>
+                        <Span className="min-w-0 flex-1 text-left">
+                          {`${label} · ${id === "new" || id === "reactivated" || id === "transferIn" ? "+" : loss && id !== "contraction" ? "-" : ""}${formatCount(count)}`}
+                          {id === "scheduled" && mrrBridge.lastScheduledEnd && (
+                            <Span className="block text-xs text-muted-foreground">
+                              {t("widget.recurring.endsBy", {
+                                date: formatDocDate(
+                                  mrrBridge.lastScheduledEnd.slice(0, 10),
+                                  locale,
+                                ),
+                              })}
+                            </Span>
+                          )}
+                        </Span>
+                        <Span className="shrink-0 tabular-nums">
+                          {gained || loss
+                            ? formatSignedUsd(loss ? -amountUsd : amountUsd)
+                            : formatUsd(amountUsd)}
+                        </Span>
+                      </>
                     );
-                    return (
-                      <Div key={item.reason} className="space-y-1">
-                        <Div className="flex items-baseline justify-between gap-2 text-xs">
-                          <Span className="truncate font-medium">
-                            {reasonLabel}
-                          </Span>
-                          <Span className="shrink-0 tabular-nums text-muted-foreground">
-                            {t("widget.cancellationCount", {
-                              count: formatCount(item.count),
-                            })}
-                            {item.lostMrrUsd > 0
-                              ? ` · ${formatUsd(item.lostMrrUsd)}`
-                              : ""}
-                          </Span>
-                        </Div>
-                        <Progress
-                          value={widthPct}
-                          className="h-1.5 rounded bg-muted/60"
-                        >
-                          <ProgressIndicator
-                            value={widthPct}
-                            className="bg-destructive/75"
-                          />
-                        </Progress>
+                    return isInteractive && count > 0 ? (
+                      <Button
+                        key={id}
+                        variant="ghost"
+                        className="h-auto min-h-10 w-full justify-between gap-2 whitespace-normal px-3 py-2"
+                        aria-expanded={mrrDetail === id}
+                        onClick={() =>
+                          setMrrDetail(mrrDetail === id ? undefined : id)
+                        }
+                      >
+                        {content}
+                      </Button>
+                    ) : (
+                      <Div
+                        key={id}
+                        className="flex items-center justify-between gap-2 px-3 py-2 text-sm"
+                      >
+                        {content}
                       </Div>
                     );
                   })}
                 </Div>
-              )}
-            </Div>
+                <P className="text-xs text-muted-foreground">
+                  {t("widget.recurring.basis")}
+                </P>
+                <Div className="space-y-2 border-t pt-3">
+                  <H2 className="text-sm font-semibold">
+                    {t("widget.cancellationsTitle")}
+                  </H2>
+                  {cancellationReasons.length ? (
+                    cancellationReasons.map((item) => {
+                      const id = `reason:${item.reason}`;
+                      const summary = `${reasonLabel(item.reason)} · ${formatCount(item.count)} · ${formatUsd(item.lostMrrUsd)}`;
+                      return isInteractive ? (
+                        <Button
+                          key={id}
+                          variant="ghost"
+                          className="h-auto w-full justify-start whitespace-normal text-left"
+                          aria-expanded={mrrDetail === id}
+                          onClick={() =>
+                            setMrrDetail(mrrDetail === id ? undefined : id)
+                          }
+                        >
+                          {summary}
+                        </Button>
+                      ) : (
+                        <P key={id} className="text-sm">
+                          {summary}
+                        </P>
+                      );
+                    })
+                  ) : (
+                    <P className="text-xs text-muted-foreground">
+                      {t("widget.cancellationsEmpty")}
+                    </P>
+                  )}
+                </Div>
+                {mrrDetail && rows.length > 0 && (
+                  <Div className="space-y-2 border-t pt-3">
+                    <H2 className="text-sm font-semibold">
+                      {t("widget.recurring.details", {
+                        count: formatCount(rows.length),
+                      })}
+                    </H2>
+                    <Div className="max-h-72 overflow-auto">
+                      {rows.map((entry, index) => (
+                        <Div
+                          key={`${entry.subscriptionId}:${entry.at}:${index}`}
+                          className="flex flex-wrap items-baseline justify-between gap-x-3 border-b py-2 text-xs"
+                        >
+                          <Span>
+                            {`${keyLabel(entry.plan)} · ${keyLabel(entry.provider)} · ${entry.subscriptionId.slice(0, 8)}`}
+                          </Span>
+                          <Span>
+                            {`${formatDocDate(entry.at.slice(0, 10), locale)} · ${formatUsd(entry.amountUsd)}`}
+                          </Span>
+                        </Div>
+                      ))}
+                    </Div>
+                  </Div>
+                )}
+                <Div className="space-y-2 border-t pt-3">
+                  <H2 className="text-sm font-semibold">
+                    {t("widget.extra.churnChart")}
+                  </H2>
+                  <P className="text-sm">
+                    {t("widget.recurring.churnObserved", {
+                      rate: percent(mrrBridge.churn.left, mrrBridge.churn.base),
+                      count: formatCount(mrrBridge.churn.left),
+                      base: formatCount(mrrBridge.churn.base),
+                    })}
+                  </P>
+                  <P className="text-sm">
+                    {t("widget.recurring.churnScheduled", {
+                      rate: percent(
+                        mrrBridge.churn.includingScheduled,
+                        mrrBridge.churn.base,
+                      ),
+                      count: formatCount(mrrBridge.churn.includingScheduled),
+                      base: formatCount(mrrBridge.churn.base),
+                    })}
+                  </P>
+                  <P className="text-xs text-muted-foreground">
+                    {t("widget.extra.churnNote")}
+                  </P>
+                  {mrrBridge.churn.base < MIN_CHURN_SAMPLE && (
+                    <P className="text-xs text-muted-foreground">
+                      {t("widget.recurring.smallSample")}
+                    </P>
+                  )}
+                </Div>
+                <Div className="space-y-2 border-t pt-3">
+                  <H2 className="text-sm font-semibold">
+                    {t("widget.recurring.cohorts")}
+                  </H2>
+                  {mrrBridge.cohorts.map(({ week, joined, retained }) => (
+                    <Div
+                      key={week}
+                      className="flex flex-wrap justify-between gap-x-2 text-xs"
+                    >
+                      <Span>{formatDocDate(week, locale)}</Span>
+                      <Span>
+                        {retained === null
+                          ? t("widget.recurring.cohortPending", {
+                              base: formatCount(joined),
+                            })
+                          : t("widget.recurring.cohortRetained", {
+                              count: formatCount(retained),
+                              base: formatCount(joined),
+                            })}
+                        {joined < MIN_CHURN_SAMPLE &&
+                          ` · ${t("widget.recurring.smallSample")}`}
+                      </Span>
+                    </Div>
+                  ))}
+                </Div>
+                <Div className="space-y-2 border-t pt-3">
+                  <H2 className="text-sm font-semibold">
+                    {t("widget.recurring.renewals")}
+                  </H2>
+                  {mrrBridge.renewals.map(({ days, due, scheduled }) => (
+                    <P key={days} className="text-xs">
+                      {t("widget.recurring.renewalCounts", {
+                        days: formatCount(days),
+                        count: formatCount(due),
+                        scheduled: formatCount(scheduled),
+                      })}
+                    </P>
+                  ))}
+                </Div>
+              </>
+            )}
           </Div>
         )}
         <DashboardSignalGrid
@@ -2059,7 +2140,7 @@ export function RevenueReportWidget({
                   subTone ??
                   (kpis.churnedSubscriptions.value > 0 ? "warning" : undefined)
                 }
-                hint={subHint(t("widget.extra.churn30Hint", { rate: churn30 }))}
+                hint={subHint(t("widget.extra.churnNote"))}
                 locale={locale}
                 onClick={
                   isInteractive
@@ -2225,32 +2306,68 @@ export function RevenueReportWidget({
             />
           </Div>
 
-          <TimeSeriesChart
-            title={t("widget.extra.churnChart")}
-            subtitle={t("widget.extra.churnNote")}
-            buckets={value.mrrTrend.buckets}
-            bucket={win.bucket}
-            series={[
-              {
-                key: "churnRate",
-                label: t("widget.extra.churnChart"),
-                values:
-                  value.mrrTrend.series.find((s) => s.key === "churnRate")
-                    ?.values ?? [],
-                color: "negative",
-                aggregate: "last",
-              },
-            ]}
-            variant="line"
-            format="percent"
-            locale={locale}
-            height={160}
-            emptyLabel={t("widget.empty")}
-            activePeriod={chartPeriod("churn")}
-            onBucketClick={
-              isInteractive ? (start) => drillBucket("churn", start) : undefined
-            }
-          />
+          <Div className="min-w-0">
+            {plottedChurn.length > 1 ? (
+              <TimeSeriesChart
+                title={t("widget.extra.churnChart")}
+                subtitle={t("widget.extra.churnNote")}
+                buckets={plottedChurn.map(({ bucket }) => bucket)}
+                bucket={win.bucket}
+                series={[
+                  {
+                    key: "churnRate",
+                    label: t("widget.extra.churnChart"),
+                    values: plottedChurn.map(({ rate }) => rate),
+                    color: "negative",
+                    aggregate: "last",
+                  },
+                ]}
+                variant="line"
+                format="percent"
+                locale={locale}
+                height={160}
+                emptyLabel={t("widget.empty")}
+                activePeriod={chartPeriod("churn")}
+                onBucketClick={
+                  isInteractive
+                    ? (start) => drillBucket("churn", start)
+                    : undefined
+                }
+              />
+            ) : (
+              <P className="text-sm text-muted-foreground">
+                {t("widget.recurring.smallSample")}
+              </P>
+            )}
+            {isInteractive && (
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-expanded={churnSamplesOpen}
+                onClick={() => setChurnSamplesOpen(!churnSamplesOpen)}
+              >
+                {t("widget.recurring.sampleSizes")}
+              </Button>
+            )}
+            {(churnSamplesOpen || !isInteractive) && (
+              <Div className="max-h-56 space-y-1 overflow-auto p-2 text-xs">
+                {churnPoints.map(({ bucket, rate, sample }) => (
+                  <Div key={bucket} className="flex justify-between gap-2">
+                    <Span>{formatDocDate(bucket, locale)}</Span>
+                    <Span>
+                      {t("widget.recurring.sample", {
+                        rate:
+                          sample >= MIN_CHURN_SAMPLE
+                            ? percent(rate, 1)
+                            : t("widget.recurring.smallSample"),
+                        base: formatCount(sample),
+                      })}
+                    </Span>
+                  </Div>
+                ))}
+              </Div>
+            )}
+          </Div>
 
           <BreakdownTable
             title={t("widget.breakdown.byPlan")}

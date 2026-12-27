@@ -31,7 +31,6 @@ import { db } from "next-vibe/database";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { REVENUE_FX_RATES } from "@/payment/analytics/money-sql";
 import { paymentTransactions } from "@/payment/db";
 import { CheckoutMode, PaymentProvider, PaymentStatus } from "@/payment/enum";
 import { subscriptions } from "@/subscription/db";
@@ -41,6 +40,11 @@ import {
   SubscriptionStatus,
   type SubscriptionStatusValue,
 } from "@/subscription/enum";
+import {
+  RecurringRevenue,
+  recurringTotal,
+  scheduledTerms,
+} from "@/subscription/recurring-revenue";
 
 import {
   isImmediatelyEnded,
@@ -280,77 +284,54 @@ export class SubscriptionAdminListRepository {
       const pageCount = Math.ceil(totalCount / limit);
 
       // Summary over the same filters (status ignored): what is coming up
-      const summaryRows = await db
-        .select({
-          status: subscriptions.status,
-          billingInterval: subscriptions.billingInterval,
-          currentPeriodEnd: subscriptions.currentPeriodEnd,
-          cancelAtPeriodEnd: subscriptions.cancelAtPeriodEnd,
-          cancelAt: subscriptions.cancelAt,
-          lastPayment: lastPaymentSql,
-        })
-        .from(subscriptions)
-        .leftJoin(users, eq(subscriptions.userId, users.id))
-        .where(and(baseClause, planCondition));
-      const now = Date.now();
+      const now = new Date();
+      const [summaryRows, recurring] = await Promise.all([
+        db
+          .select({ id: subscriptions.id, status: subscriptions.status })
+          .from(subscriptions)
+          .leftJoin(users, eq(subscriptions.userId, users.id))
+          .where(and(baseClause, planCondition)),
+        RecurringRevenue.load(now),
+      ]);
+      const allowed = new Set(summaryRows.map(({ id }) => id));
+      const paid = recurring
+        .snapshot(now)
+        .filter(({ subscriptionId }) => allowed.has(subscriptionId));
+      const endingPlans = scheduledTerms(paid, now);
+      const ending = endingPlans.length;
+      const endingIds = new Set(
+        endingPlans.map(({ subscriptionId }) => subscriptionId),
+      );
+      const paidIds = new Set(paid.map(({ subscriptionId }) => subscriptionId));
+      const staying = paid.filter(
+        ({ subscriptionId }) => !endingIds.has(subscriptionId),
+      );
+      const renewingSoon = staying.filter(
+        ({ coverageEnd, autoRenews }) =>
+          autoRenews && coverageEnd - now.getTime() <= 7 * DAY_MS,
+      ).length;
+      const pastDue = summaryRows.filter(
+        ({ status }) => status === SubscriptionStatus.PAST_DUE,
+      ).length;
+      const noCharge = summaryRows.filter(
+        ({ id, status }) =>
+          status === SubscriptionStatus.ACTIVE && !paidIds.has(id),
+      ).length;
       const mrrByCurrency = new Map<(typeof CurrenciesArr)[number], number>();
-      let renewingSoon = 0;
-      let ending = 0;
-      let pastDue = 0;
-      let noCharge = 0;
-      for (const row of summaryRows) {
-        const live =
-          row.status === SubscriptionStatus.ACTIVE ||
-          row.status === SubscriptionStatus.TRIALING;
-        if (row.status === SubscriptionStatus.PAST_DUE) {
-          pastDue += 1;
+      for (const term of staying) {
+        const currency = CurrenciesArr.find((code) => code === term.currency);
+        if (currency) {
+          mrrByCurrency.set(
+            currency,
+            (mrrByCurrency.get(currency) ?? 0) + term.localMonthly,
+          );
         }
-        if (!live) {
-          continue;
-        }
-        const endsAt = row.currentPeriodEnd?.getTime();
-        if (row.cancelAtPeriodEnd || row.cancelAt) {
-          ending += 1;
-        } else if (
-          endsAt !== undefined &&
-          endsAt >= now &&
-          endsAt - now <= 7 * DAY_MS
-        ) {
-          renewingSoon += 1;
-        }
-        const currency = CurrenciesArr.find(
-          (code) => code === row.lastPayment?.currency,
-        );
-        if (!row.lastPayment || !currency) {
-          noCharge += 1;
-          continue;
-        }
-        if (row.cancelAtPeriodEnd || row.cancelAt) {
-          continue;
-        }
-        const monthly =
-          Number(row.lastPayment.amount) /
-          (row.billingInterval === BillingInterval.YEARLY ? 12 : 1);
-        mrrByCurrency.set(
-          currency,
-          (mrrByCurrency.get(currency) ?? 0) + monthly,
-        );
       }
       const mrr = [...mrrByCurrency.entries()].map(([currency, amount]) => ({
         currency,
         amount: Math.round(amount * 100) / 100,
       }));
-      const mrrUsd =
-        Math.round(
-          mrr.reduce(
-            (sum, row) =>
-              sum +
-              row.amount *
-                (REVENUE_FX_RATES.find((rate) => rate.currency === row.currency)
-                  ?.usdRate ?? 0),
-            0,
-          ) * 100,
-        ) / 100;
+      const mrrUsd = recurringTotal(staying) / 100;
 
       // Determine sort
       const sortBy = sortingOptions?.sortBy ?? SubscriptionSortField.CREATED_AT;
@@ -467,12 +448,7 @@ export class SubscriptionAdminListRepository {
             ending,
             pastDue,
             noCharge,
-            // Only the rates actually used for this MRR, so the note stays short
-            fxRates: REVENUE_FX_RATES.filter(
-              (rate) =>
-                rate.currency !== "USD" &&
-                mrr.some((row) => row.currency === rate.currency),
-            ),
+            fxRates: [],
           },
           planCounts: planRows.map((row) => ({
             plan: row.plan,

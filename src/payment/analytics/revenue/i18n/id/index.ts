@@ -147,7 +147,7 @@ export const translations: typeof enTranslations = {
       openAll: "Buka semua pembayaran",
       churnChart: "Tingkat berhenti langganan 30 hari",
       churnNote:
-        "Langganan yang berakhir dalam 30 hari sebelum tiap titik ÷ langganan aktif pada awal 30 hari tersebut",
+        "Dari semua orang yang memiliki paket berbayar selama 30 hari tersebut. Pengembalian dana pencegahan dan sengketa tidak dihitung.",
       kindPack: "Paket kredit",
       kindNew: "Pembayaran pertama langganan",
       kindRenewal: "Perpanjangan",
@@ -285,9 +285,50 @@ export const translations: typeof enTranslations = {
     todayPaceDetail:
       "Bruto {{gross}}, pengembalian {{refunds}} ({{protective}} untuk pencegahan)",
     todayPaceOpen: "Lihat hari ini",
-    whyMrrTitle: "Mengapa MRR berubah",
-    whyMrrSubtitle:
-      "Pendapatan berulang dari pembukaan hingga penutupan serta alasan pembatalan",
+    recurring: {
+      refundCohort:
+        "Pengembalian dana pelanggan untuk {{count}} dari {{base}} pembayaran",
+      refundCohortRule:
+        "Ditampilkan mulai {{rate}} dari pembayaran pada periode itu.",
+      refundCohortRate:
+        "Sebanyak {{rate}} pembayaran pada periode ini menerima pengembalian dana pelanggan.",
+      opening: "Aktif di awal",
+      new: "Paket berbayar baru",
+      reactivated: "Mulai membayar lagi",
+      expansion: "Harga bulanan naik",
+      contraction: "Harga bulanan turun",
+      left: "Paket lain berakhir",
+      paymentFailed: "Pembayaran gagal",
+      protective: "Pengembalian dana pencegahan dan sengketa",
+      moved: "Pindah penyedia pembayaran",
+      closing: "Aktif di akhir",
+      scheduled: "Sudah dijadwalkan berakhir",
+      transferIn: "Masuk ke filter ini",
+      transferOut: "Keluar dari filter ini",
+      staying: "Tidak dijadwalkan untuk berakhir",
+      endsBy: "Paket terakhir berakhir paling lambat {{date}}",
+      basis:
+        "Perkiraan pendapatan langganan bulanan dalam USD. Dasarnya harga yang dibayar setelah diskon, sebelum biaya pemrosesan. Pembayaran tahunan dibagi ke dua belas bulan. Pajak yang dicatat terpisah dan paket kredit tidak dihitung.",
+      customerNoReason: "Pelanggan membatalkan tanpa memberi alasan",
+      refunded: "Dana dikembalikan",
+      expired: "Masa berbayar berakhir",
+      details: "Langganan pada baris ini · {{count}}",
+      churnObserved:
+        "Berhenti dalam 30 hari terakhir: {{rate}} ({{count}} dari {{base}})",
+      churnScheduled:
+        "Berhenti atau sudah membatalkan: {{rate}} ({{count}} dari {{base}})",
+      smallSample: "Pelanggan sedikit",
+      cohorts: "Masih membayar setelah 30 hari, menurut minggu mulai",
+      cohortPending: "Belum diketahui ({{base}} mulai)",
+      cohortRetained: "{{count}} dari {{base}} bertahan",
+      renewals: "Perpanjangan pertama yang akan datang",
+      renewalCounts:
+        "{{days}} hari ke depan: {{count}} jatuh tempo, {{scheduled}} sudah dibatalkan",
+      sampleSizes: "Jumlah orang di setiap titik",
+      sample: "{{rate}} · {{base}} orang",
+    },
+    whyMrrTitle: "Mengapa pendapatan langganan bulanan berubah",
+    whyMrrSubtitle: "Paket berbayar yang mulai, berakhir, dan masih berjalan",
     mrrOpening: "MRR awal",
     mrrNew: "Langganan baru ({{count}})",
     mrrExpansion: "Ekspansi ({{count}})",
@@ -295,7 +336,7 @@ export const translations: typeof enTranslations = {
     mrrChurned: "Dibatalkan ({{count}})",
     mrrClosing: "MRR akhir",
     mrrNoMovement: "Tidak ada pergerakan MRR langganan di periode ini.",
-    cancellationsTitle: "Alasan pembatalan",
+    cancellationsTitle: "Mengapa langganan berakhir",
     cancellationsEmpty: "Tidak ada pembatalan langganan di periode ini.",
     cancellationCount: "{{count}} dibatalkan",
     cancellationUnspecified: "Tidak ada alasan diberikan",

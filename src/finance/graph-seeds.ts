@@ -23,7 +23,6 @@ import { COMPLETE_TASK_ALIAS } from "next-vibe/execute-tool/complete/constants";
 
 import { EVALUATOR_DROP_ALIAS } from "@/analytics/evaluators/drop/constants";
 import { EVALUATOR_THRESHOLD_ALIAS } from "@/analytics/evaluators/threshold/constants";
-import { TRANSFORMER_RATIO_ALIAS } from "@/analytics/transformers/ratio/constants";
 
 import { FINANCE_CONFIG } from "./config";
 import { FINANCE_SERIES_ALIAS } from "./constants";
@@ -261,8 +260,9 @@ nodes.provider_reported_spend = {
 Object.assign(nodes, {
   // ── Refund share feeding the spike signal ──
   refund_share: {
-    endpointPath: TRANSFORMER_RATIO_ALIAS,
+    endpointPath: FINANCE_SERIES_ALIAS,
     resolution: day,
+    params: { metric: FinanceMetric.CUSTOMER_REFUND_RATE },
     pane: PANE.refundShare,
     color: RED,
   },
@@ -324,7 +324,7 @@ Object.assign(nodes, {
       taskId: "vibe-sense-alert",
       status: "status.completed",
       summary:
-        "ALERT: Customer refunds exceeded the allowed share of revenue today (excluding protective refunds). Possible billing issue.",
+        "ALERT: The share of payments made today that received a customer refund exceeded the limit. Possible billing issue.",
     },
   },
 } satisfies GraphConfig["nodes"]);
@@ -343,9 +343,6 @@ Object.keys(nodes).forEach((key, i) => {
 const financeConfig: GraphConfig = {
   nodes,
   edges: [
-    { from: "cash_refunded", to: "refund_share", toHandle: "a" },
-    { from: "cash_in_stripe", to: "refund_share", toHandle: "b" },
-
     { from: "paid_usage_margin_pct", to: "eval_margin_floor" },
     { from: "cash_net_after_refunds", to: "eval_revenue_drop" },
     { from: "refund_share", to: "eval_refund_spike" },

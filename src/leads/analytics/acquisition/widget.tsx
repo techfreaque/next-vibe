@@ -537,7 +537,6 @@ export function AcquisitionReportWidget(): JSX.Element {
     ? value.sense?.context.coverage[humanVisitMetric.id]
     : undefined;
   const priorVisits = kpis.humanVisits.previous;
-  const priorSignups = kpis.signups.previous;
   const comparableVisits = Boolean(
     visitCoverage?.state === "ready" &&
     coverage.visitsSince &&
@@ -553,21 +552,18 @@ export function AcquisitionReportWidget(): JSX.Element {
   const automatedSignups = kpis.automatedSignups.value;
   const hasAutomatedSignups =
     automatedSignups > 0 || (kpis.automatedSignups.previous ?? 0) > 0;
-  const peopleSignups = kpis.signups.value - automatedSignups;
-  const priorPeopleSignups =
-    typeof priorSignups === "number"
-      ? priorSignups - (kpis.automatedSignups.previous ?? 0)
-      : priorSignups;
+  const visitSignups = kpis.visitSignups?.value;
+  const priorVisitSignups = kpis.visitSignups?.previous;
   const currentConversionRate =
-    visitsAvailable && kpis.humanVisits.value > 0
-      ? peopleSignups / kpis.humanVisits.value
+    visitsAvailable && kpis.humanVisits.value > 0 && visitSignups !== undefined
+      ? visitSignups / kpis.humanVisits.value
       : null;
   const priorConversionRate =
     comparableVisits &&
     typeof priorVisits === "number" &&
     priorVisits > 0 &&
-    typeof priorPeopleSignups === "number"
-      ? priorPeopleSignups / priorVisits
+    typeof priorVisitSignups === "number"
+      ? priorVisitSignups / priorVisits
       : null;
 
   const signedCount = new Intl.NumberFormat(stableIntlLocale(locale), {
@@ -632,9 +628,9 @@ export function AcquisitionReportWidget(): JSX.Element {
   const bridge = computeTrafficConversionBridge({
     currentVisits: kpis.humanVisits.value,
     priorVisits,
-    currentSignups: peopleSignups,
-    priorSignups: priorPeopleSignups,
-    comparableVisits,
+    currentSignups: visitSignups ?? 0,
+    priorSignups: priorVisitSignups ?? null,
+    comparableVisits: comparableVisits && visitSignups !== undefined,
   });
 
   const bridgeSteps: BridgeStep[] =

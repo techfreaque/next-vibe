@@ -436,6 +436,7 @@ export const translations = {
       nowpaymentsRevenue: "Cash in: NOWPayments (gross, $)",
       netRevenue: "Net cash in after refunds ($)",
       refunds: "Customer refunds ($)",
+      customerRefundRate: "Share of payments with a customer refund",
       protectiveRefunds: "Protective refunds ($)",
       upstreamCost: "Provider spend from balance readings ($)",
       internalBilled: "Credits consumed at list price ($)",

@@ -1,28 +1,18 @@
-/**
- * Subscriptions New - Repository
- * Server-only. DB access.
- * Subscriptions started per bucket (created_at). Incomplete checkouts and
- * admin accounts excluded.
- */
-
+/** Subscription new series from paid terms. */
 import "server-only";
 
-import { sql } from "drizzle-orm";
 import {
   type ResponseType,
   success,
 } from "next-vibe/core/route/response.schema";
-import { db } from "next-vibe/database";
 import type {
   DataPoint,
   Resolution,
   TimeRange,
 } from "next-vibe/dataflow/shared/fields";
-import { resolutionBucketExpr } from "next-vibe/dataflow/shared/query-utils";
-import { fillGaps } from "next-vibe/dataflow/shared/range";
-import type { QueryResultRow } from "pg";
 
-import { COUNTED_SUBSCRIPTION_SQL, tzSql } from "../../series-sql";
+import { RecurringRevenue } from "../../recurring-revenue";
+import { bucketEnds } from "../../series-sql";
 
 export class QuerySubscriptionsNewRepository {
   static async querySubscriptionsNew(data: {
@@ -36,23 +26,18 @@ export class QuerySubscriptionsNewRepository {
     }>
   > {
     const { resolution, range, lookback } = data;
-    const result = await db.execute<
-      QueryResultRow & { bucket: string; value: string | number }
-    >(sql`
-      SELECT ${resolutionBucketExpr(resolution, sql`s.created_at`)} AS bucket,
-        count(*) AS value
-      FROM subscriptions s
-      WHERE ${COUNTED_SUBSCRIPTION_SQL}
-        AND s.created_at >= ${tzSql(range.from)}
-        AND s.created_at <= ${tzSql(range.to)}
-      GROUP BY 1 ORDER BY 1`);
-
-    const raw = result.rows.map((r): DataPoint => ({
-      timestamp: new Date(r.bucket),
-      value: Number(r.value),
-    }));
+    const ends = bucketEnds(range, resolution);
+    const cutoff = ends.at(-1)?.end;
+    const recurring = cutoff ? await RecurringRevenue.load(cutoff) : null;
     return success({
-      result: fillGaps(raw, range, resolution),
+      result: recurring
+        ? ends.map(({ start, end }) => ({
+            timestamp: start,
+            value: recurring
+              .window(start < range.from ? range.from : start, end)
+              .filter(({ kind }) => kind === "new").length,
+          }))
+        : [],
       meta: {
         actualResolution: resolution,
         lookbackUsed: lookback ?? 0,

@@ -108,6 +108,7 @@ export interface AcquisitionKpis {
   signups: Kpi;
   /** Signups of automated waves, also counted in `signups`. */
   automatedSignups: Kpi;
+  visitSignups: Kpi;
   firstChats: Kpi;
   payers: Kpi;
 }
@@ -130,6 +131,8 @@ interface AcquisitionTotals {
   prevUnknownLeads: number;
   prevSignups: number;
   prevAutomatedSignups: number;
+  visitSignups: number;
+  prevVisitSignups: number;
   prevFirstChats: number;
   prevPayers: number;
   visits: number;
@@ -305,6 +308,14 @@ export async function computeAcquisitionCore(
         `timestamp '${win.to.toISOString()}'`,
       ),
     )}),
+    visit_signup_counts AS (
+      SELECT count(DISTINCT seg.user_id) FILTER (WHERE ${w(visited)} AND ${w(sql`seg.signed_up_at`)})::int AS current,
+        count(DISTINCT seg.user_id) FILTER (WHERE ${p(visited)} AND ${p(sql`seg.signed_up_at`)})::int AS previous
+      FROM growth_visits v JOIN seg ON seg.id = v.lead_id
+      WHERE seg.bot_family = ${HUMAN} AND v.visited_at <= seg.signed_up_at
+        AND (${w(visited)} OR ${p(visited)})
+        AND NOT EXISTS (SELECT 1 FROM automated a WHERE a.user_id = seg.user_id)
+    ),
     visit_totals AS (
       SELECT
         coalesce(sum(visits) FILTER (WHERE current), 0)::int AS visits,
@@ -346,6 +357,8 @@ export async function computeAcquisitionCore(
         (SELECT count(*)::int FROM seg_users WHERE ${p(paid)}) AS "prevPayers",
         ((SELECT visits FROM visit_totals) + (SELECT visits FROM crawler_visit_totals))::int AS visits,
         (SELECT visitors FROM visit_totals) AS visitors,
+        (SELECT current FROM visit_signup_counts) AS "visitSignups",
+        (SELECT previous FROM visit_signup_counts) AS "prevVisitSignups",
         ((SELECT "prevVisits" FROM visit_totals) + (SELECT "prevVisits" FROM crawler_visit_totals))::int AS "prevVisits",
         (SELECT "prevVisitors" FROM visit_totals) AS "prevVisitors",
         (SELECT "humanVisits" FROM visit_totals) AS "humanVisits",
@@ -449,6 +462,7 @@ export async function computeAcquisitionCore(
         totals.prevAutomatedSignups,
         win,
       ),
+      visitSignups: kpi(totals.visitSignups, totals.prevVisitSignups, win),
       firstChats: kpi(totals.firstChats, totals.prevFirstChats, win),
       payers: kpi(totals.payers, totals.prevPayers, win),
     },
@@ -1066,6 +1080,7 @@ async function computeSourceComparisonAndCoverage(
       sources: Array<{
         key: string | null;
         humanVisits: number;
+        visitSignups: number;
         signups: number;
         previousSignups: number;
         payers: number;
@@ -1076,6 +1091,12 @@ async function computeSourceComparisonAndCoverage(
     }
   >(sql`
     WITH ${segment},
+    source_automated AS MATERIALIZED (${sql.raw(
+      automatedSignupsSql(
+        `timestamp '${win.from.toISOString()}'`,
+        `timestamp '${win.to.toISOString()}'`,
+      ),
+    )}),
     current_linked_signups AS (
       SELECT DISTINCT ON (user_id)
         user_id AS account, key, channel, channel_type, campaign, ref_code
@@ -1116,8 +1137,13 @@ async function computeSourceComparisonAndCoverage(
       FROM prev_signups GROUP BY key
     ),
     human_visit_counts AS (
-      SELECT seg.key, count(*)::int AS visits
+      SELECT seg.key, count(*)::int AS visits,
+        count(DISTINCT seg.user_id) FILTER (
+          WHERE ${w(sql`seg.signed_up_at`)} AND v.visited_at <= seg.signed_up_at
+            AND a.user_id IS NULL
+        )::int AS visit_signups
       FROM growth_visits v JOIN seg ON seg.id = v.lead_id
+      LEFT JOIN source_automated a ON a.user_id = seg.user_id
       WHERE seg.bot_family = ${HUMAN} AND ${w(sql`v.visited_at`)}
       GROUP BY seg.key
     ),
@@ -1153,6 +1179,7 @@ async function computeSourceComparisonAndCoverage(
       SELECT
         ak.key,
         coalesce(hv.visits, 0)::int AS "humanVisits",
+        coalesce(hv.visit_signups, 0)::int AS "visitSignups",
         coalesce(cs.signups, 0)::int AS signups,
         coalesce(ps.signups, 0)::int AS "previousSignups",
         coalesce(pc.payers, 0)::int AS payers,

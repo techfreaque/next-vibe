@@ -455,6 +455,8 @@ export const translations: typeof enTranslations = {
       nowpaymentsRevenue: "Kas masuk dari NOWPayments (bruto, $)",
       netRevenue: "Kas masuk bersih setelah pengembalian dana ($)",
       refunds: "Pengembalian dana pelanggan ($)",
+      customerRefundRate:
+        "Proporsi pembayaran dengan pengembalian dana pelanggan",
       protectiveRefunds: "Pengembalian preventif ($)",
       upstreamCost: "Pengeluaran ke penyedia dari pembacaan saldo ($)",
       internalBilled: "Kredit terpakai berdasarkan harga daftar ($)",

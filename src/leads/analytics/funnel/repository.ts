@@ -123,22 +123,6 @@ const SIGNUP_STEP_OF_EVENT: Record<string, SignupStep> = {
   [SignupEventType.CONFIRMED]: "confirmed",
 };
 
-/**
- * `WITH ev AS (...), sev AS (...)`: signup step events of leads matching the
- * segment. Pending rows that expired but were not swept yet count as EXPIRED
- * at their expiry (read-only, the bounce sync writes the real event).
- */
-/**
- * Pending signups whose start was recorded live. The migration that added
- * signup_events backfilled only the pending rows still present (failures:
- * expired, bounced, unconfirmed); confirmed ones were already consumed, so
- * counting backfilled starts would show a fake 20% confirm rate. Every step
- * counts only for these tracked signups.
- */
-const TRACKED_PENDING = sql`SELECT te.pending_id FROM ${signupEvents} te
-  WHERE te.type = ${SignupEventType.STARTED}
-    AND (te.dedupe_key IS NULL OR te.dedupe_key NOT LIKE 'backfill-%')`;
-
 /** First live-tracked signup start (null = nothing tracked yet). */
 async function signupTrackingSince(): Promise<Date | null> {
   const { rows } = await db.execute<QueryResultRow & { since: string | null }>(
@@ -156,15 +140,22 @@ function signupEventsCte(
 ): SQL {
   const start = utcSql(win.previousFrom ?? win.from);
   const end = utcSql(win.to);
-  return sql`ev AS (
-    SELECT e.lead_id, e.type, e.occurred_at FROM ${signupEvents} e
-    WHERE e.lead_id IS NOT NULL AND e.occurred_at >= ${start} AND e.occurred_at < ${end}
-      AND e.pending_id IN (${TRACKED_PENDING})
+  return sql`signup_cohort AS (
+    SELECT DISTINCT ON (pending_id) pending_id, lead_id, occurred_at AS started_at
+    FROM ${signupEvents}
+    WHERE type = ${SignupEventType.STARTED}
+      AND (dedupe_key IS NULL OR dedupe_key NOT LIKE 'backfill-%')
+      AND occurred_at >= ${start} AND occurred_at < ${end}
+    ORDER BY pending_id, occurred_at, id
+  ), ev AS (
+    SELECT c.lead_id, e.type, c.started_at AS occurred_at
+    FROM ${signupEvents} e JOIN signup_cohort c ON c.pending_id = e.pending_id
+    WHERE c.lead_id IS NOT NULL AND e.occurred_at >= c.started_at AND e.occurred_at < ${end}
     UNION ALL
-    SELECT p.lead_id, ${SignupEventType.EXPIRED}::text, p.expires_at FROM ${pendingSignups} p
-    WHERE p.expires_at <= ${utcSql(new Date())}
+    SELECT c.lead_id, ${SignupEventType.EXPIRED}::text, c.started_at FROM ${pendingSignups} p
+    JOIN signup_cohort c ON c.pending_id = p.id
+    WHERE c.lead_id IS NOT NULL AND p.expires_at <= ${utcSql(new Date())}
       AND p.expires_at >= ${start} AND p.expires_at < ${end}
-      AND p.id IN (${TRACKED_PENDING})
       AND NOT EXISTS (
         SELECT 1 FROM ${signupEvents} x
         WHERE x.dedupe_key = ${expiryDedupeKeySql(sql`p.id`, sql`p.expires_at`)}

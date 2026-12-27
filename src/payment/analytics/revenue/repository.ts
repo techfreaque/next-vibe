@@ -31,8 +31,15 @@ import {
 import { bucketSql } from "next-vibe/unified-ui/analytics/window-sql";
 import type { QueryResultRow } from "pg";
 
-import { BillingInterval, SubscriptionStatus } from "@/subscription/enum";
-import { SUB_END_SQL } from "@/subscription/series-sql";
+import {
+  isCustomerExit,
+  type MovementKind,
+  type PaidTerm,
+  RecurringRevenue,
+  recurringTotal,
+  scheduledTerms,
+} from "@/subscription/recurring-revenue";
+import { SUB_END_SQL, tzSql } from "@/subscription/series-sql";
 
 import {
   CheckoutMode,
@@ -103,10 +110,6 @@ export interface RevenueFilters {
   includeInternal: boolean;
 }
 
-function internalUserFilter(column: string, includeInternal: boolean): SQL {
-  return sql`AND ${reportingUserSql(column, includeInternal)}`;
-}
-
 /**
  * `WITH pa AS (...)`: every non-setup payment (any date) with kind, plan,
  * approx. USD amount and the payment filters applied.
@@ -142,21 +145,6 @@ function paymentsCte(filters: RevenueFilters): SQL {
         ${kindSql ? sql`AND x.kind = ${kindSql}` : sql``}
         ${filters.plan ? sql`AND x.plan = ${filters.plan}` : sql``}
     )`;
-}
-
-/** Subscription rows matching the subscription-level filters. */
-function subsFilter(filters: RevenueFilters): SQL {
-  return sql`s.status NOT IN (${SubscriptionStatus.INCOMPLETE}, ${SubscriptionStatus.INCOMPLETE_EXPIRED})
-    ${internalUserFilter("s.user_id", filters.includeInternal)}
-    ${filters.provider ? sql`AND s.provider = ${filters.provider}` : sql``}
-    ${filters.plan ? sql`AND s.plan_id = ${filters.plan}` : sql``}`;
-}
-
-/** When a subscription stopped counting (null = still running). */
-const SUB_END = SUB_END_SQL;
-
-function tz(date: Date): SQL {
-  return sql`${date.toISOString()}::timestamptz`;
 }
 
 interface PaymentTotals {
@@ -350,94 +338,41 @@ function collectionEvents(
     )`;
 }
 
-/**
- * The most recent charge of the subscription at the cutoff. Rank before
- * applying refunds so a reversed renewal cannot revive an older payment.
- */
-function subscriptionCharge(cutoff: SQL, filters: RevenueFilters): SQL {
-  const at = sql`(${cutoff} AT TIME ZONE 'UTC')`;
-  const termStart = sql`CASE WHEN pt.metadata #>> '{creditGrantPeriod,startMs}' ~ '^[0-9]{1,14}$'
-    THEN to_timestamp((pt.metadata #>> '{creditGrantPeriod,startMs}')::bigint / 1000.0) AT TIME ZONE 'UTC'
-  END`;
-  const termEnd = sql`CASE WHEN pt.metadata #>> '{creditGrantPeriod,endMs}' ~ '^[0-9]{1,14}$'
-    THEN to_timestamp((pt.metadata #>> '{creditGrantPeriod,endMs}')::bigint / 1000.0) AT TIME ZONE 'UTC'
-  END`;
-  const yearly = sql`COALESCE(
-    (${termEnd}) - (${termStart}) > interval '6 months',
-    s.billing_interval = ${BillingInterval.YEARLY} OR s.interval = 'year'
-  )`;
-  // The latest charge can only establish paid coverage for its own term.
-  const coverageEnd = sql`COALESCE(
-    ${termEnd},
-    CASE WHEN abs(extract(epoch from (pt.created_at - (s.current_period_start AT TIME ZONE 'UTC')))) < 86400
-      THEN s.current_period_end AT TIME ZONE 'UTC'
-    END,
-    pt.created_at + CASE WHEN ${yearly} THEN interval '1 year' ELSE interval '1 month' END
-  )`;
-  return sql`(
-    SELECT
-      CASE WHEN ${coverageEnd} < ${at}
-        OR (${filters.currency ?? null}::text IS NOT NULL AND pt.currency <> ${filters.currency ?? null})
-        OR COALESCE((
-          SELECT sum(r.amount::numeric) FROM payment_refunds r
-          WHERE r.transaction_id = pt.id AND r.currency = pt.currency
-            AND r.status = ${RefundStatus.SUCCEEDED} AND r.created_at < ${at}
-        ), 0) >= pt.amount::numeric
-      OR (pt.status = ${PaymentStatus.REFUNDED} AND NOT EXISTS (
-        SELECT 1 FROM payment_refunds r WHERE r.transaction_id = pt.id AND r.status = ${RefundStatus.SUCCEEDED}
-      )) OR (pt.provider <> ${PaymentProvider.NOWPAYMENTS} AND (EXISTS (
-        SELECT 1 FROM payment_disputes d
-        WHERE d.transaction_id = pt.id AND d.status = ${DisputeStatus.LOST} AND d.updated_at < ${at}
-      ) OR EXISTS (
-        SELECT 1 FROM payment_accounting_evidence e WHERE e.provider = pt.provider
-          AND e.payment_intent_id = pt.provider_payment_intent_id
-          AND e.source_kind = 'chargeback' AND e.source_date < ${at}
-      ))) THEN 0
-      ELSE ${collectionUsdSql("pt.amount", "pt.currency", "pt.provider", "pt.created_at")}
-        / CASE WHEN ${yearly} THEN 12 ELSE 1 END
-      END AS mrr
-    FROM payment_transactions pt
-    WHERE pt.user_id = s.user_id AND pt.provider = s.provider AND ${REPORTABLE_PAYMENT_SQL}
-      AND pt.status IN (${PaymentStatus.SUCCEEDED}, ${PaymentStatus.REFUNDED})
-      AND ${filters.kind !== RevenueKind.PACK}
-      AND pt.created_at < ${at}
-      AND (pt.metadata->>'subscriptionId' = s.provider_subscription_id OR (
-        pt.provider = ${PaymentProvider.NOWPAYMENTS} AND pt.provider_session_id = s.provider_subscription_id
-      ) OR (
-        -- Checkout activation stores one subscription per user. Preserve the
-        -- preceding Whop term up to the point where its replacement started.
-        pt.provider = ${PaymentProvider.WHOP}
-        AND pt.metadata->>'subscriptionId' IS NOT NULL
-        AND ${paymentKindSql("pt")} <> 'pack'
-        AND (${termStart}) < ${at} AND (${termEnd}) >= ${at}
-        AND ${at} <= s.current_period_start AT TIME ZONE 'UTC'
-      ) OR (
-        pt.metadata->>'subscriptionId' IS NULL
-        AND ${paymentKindSql("pt")} <> 'pack'
-        AND regexp_replace(pt.metadata->>'planId', '^app[.]api[.]subscription[.]', '') =
-          regexp_replace(s.plan_id, '^app[.]api[.]subscription[.]', '')
-        AND LEAST(
-          abs(extract(epoch from (pt.created_at - (s.current_period_start AT TIME ZONE 'UTC')))),
-          abs(extract(epoch from (pt.created_at - (s.created_at AT TIME ZONE 'UTC'))))
-        ) < 86400
-      ))
-    ORDER BY pt.created_at DESC, pt.id DESC
-    LIMIT 1
-  )`;
+type RevenueBridgeLine = NonNullable<
+  RevenueReportResponseOutput["mrrBridge"]
+>["lines"][number];
+
+function subscriptionEvidence(
+  term: PaidTerm,
+  at: number,
+  cents: number,
+): RevenueBridgeLine["subscriptions"][number] {
+  return {
+    subscriptionId: term.subscriptionId,
+    provider: term.provider,
+    plan: term.plan,
+    reason: term.reason,
+    at: new Date(at).toISOString(),
+    amountUsd: cents / 100,
+  };
 }
 
-function activeSubscription(cutoff: SQL): SQL {
-  return sql`s.created_at < ${cutoff}
-    AND (LEAST(${SUB_END}, s.cancel_at,
-      CASE WHEN s.cancel_at_period_end THEN s.current_period_end END) IS NULL
-      OR LEAST(${SUB_END}, s.cancel_at,
-        CASE WHEN s.cancel_at_period_end THEN s.current_period_end END) >= ${cutoff})`;
-}
-
-interface SubTotals {
-  active: number;
-  created: number;
-  churned: number;
+function snapshotLine(
+  id: "opening" | "closing" | "scheduled" | "staying",
+  terms: PaidTerm[],
+  at: Date,
+): RevenueBridgeLine {
+  return {
+    id,
+    amountUsd: recurringTotal(terms) / 100,
+    subscriptions: terms.map((term) =>
+      subscriptionEvidence(
+        term,
+        id === "scheduled" ? (term.scheduledAt ?? at.getTime()) : at.getTime(),
+        term.cents,
+      ),
+    ),
+  };
 }
 
 export class RevenueReportRepository {
@@ -727,137 +662,136 @@ export class RevenueReportRepository {
     });
   }
 
-  /** Active count at `at`, created/churned inside [start, at). */
-  static async subscriptionTotals(
-    filters: RevenueFilters,
+  /** Each refunded transaction can contribute only once, to its own sale cohort. */
+  static async refundCohort(
     start: Date,
-    at: Date,
-  ): Promise<SubTotals> {
-    const result = await db.execute<
-      QueryResultRow & {
-        active: NumLike;
-        created: NumLike;
-        churned: NumLike;
-      }
-    >(sql`
-      SELECT
-        count(*) FILTER (WHERE current_lp.mrr > 0) AS active,
-        count(*) FILTER (WHERE s.created_at >= ${tz(start)} AND s.created_at < ${tz(at)}) AS created,
-        count(*) FILTER (WHERE ${SUB_END} >= ${tz(start)} AND ${SUB_END} < ${tz(at)}) AS churned
-      FROM subscriptions s
-      LEFT JOIN LATERAL ${subscriptionCharge(tz(at), filters)} current_lp ON ${activeSubscription(tz(at))}
-      WHERE ${subsFilter(filters)}`);
-    const row = result.rows[0];
-    return {
-      active: num(row?.active),
-      created: num(row?.created),
-      churned: num(row?.churned),
-    };
+    end: Date,
+    asOf: Date,
+    filters: RevenueFilters = { kind: RevenueKind.ALL, includeInternal: false },
+  ): Promise<{ paid: number; refunded: number }> {
+    const rows = await RevenueReportRepository.refundCohorts(
+      start,
+      end,
+      asOf,
+      filters,
+    );
+    return rows[0] ?? { paid: 0, refunded: 0 };
   }
 
-  /** MRR movement bridge, cancellation reasons by lost MRR, and grace-period subscriptions. */
-  static async subscriptionMovement(
-    filters: RevenueFilters,
+  static async refundCohorts(
+    start: Date,
+    end: Date,
+    asOf: Date,
+    filters: RevenueFilters = { kind: RevenueKind.ALL, includeInternal: false },
+    bucket?: SQL,
+  ): Promise<{ paid: number; refunded: number; bucket: string | null }[]> {
+    const { rows } = await db.execute<{
+      paid: number;
+      refunded: number;
+      bucket: string | null;
+    }>(sql`
+      ${paymentsCte(filters)}
+      SELECT ${bucket ?? sql`NULL::text`} AS bucket, count(*)::int AS paid,
+        count(*) FILTER (WHERE EXISTS (
+          SELECT 1 FROM payment_refunds r
+          WHERE r.transaction_id = pa.id AND r.status = ${RefundStatus.SUCCEEDED}
+            AND r.amount::numeric > 0 AND r.created_at < ${utcTs(asOf)}
+            AND ${refundCategory} = 'customer'
+        ))::int AS refunded
+      FROM pa WHERE pa.paid AND pa.at >= ${utcTs(start)} AND pa.at < ${utcTs(end)}
+      ${bucket ? sql`GROUP BY 1 ORDER BY 1` : sql``}
+    `);
+    return rows;
+  }
+
+  static subscriptionMovement(
+    recurring: RecurringRevenue,
     start: Date,
     at: Date,
-  ): Promise<{
+    churnSamples: number[],
+  ): Pick<RevenueReportResponseOutput, "cancellationReasons"> & {
     mrrBridge: NonNullable<RevenueReportResponseOutput["mrrBridge"]>;
-    cancellationReasons: NonNullable<
-      RevenueReportResponseOutput["cancellationReasons"]
-    >;
-    graceSubscriptions: number;
-  }> {
-    const [bridgeResult, reasonsResult, graceResult] = await Promise.all([
-      db.execute<
-        QueryResultRow & {
-          openingMrr: NumLike;
-          closingMrr: NumLike;
-          newMrr: NumLike;
-          newCount: NumLike;
-          churnedMrr: NumLike;
-          churnedCount: NumLike;
-          expansionMrr: NumLike;
-          expansionCount: NumLike;
-          contractionMrr: NumLike;
-          contractionCount: NumLike;
-        }
-      >(sql`
-        WITH sub_states AS (
-          SELECT
-            s.id,
-            (${activeSubscription(tz(start))} AND open_lp.mrr > 0) IS TRUE AS was_active,
-            (${activeSubscription(tz(at))} AND close_lp.mrr > 0) IS TRUE AS is_active,
-            COALESCE(open_lp.mrr, 0) AS open_mrr,
-            COALESCE(close_lp.mrr, 0) AS close_mrr
-          FROM subscriptions s
-          LEFT JOIN LATERAL ${subscriptionCharge(tz(start), filters)} open_lp ON ${activeSubscription(tz(start))}
-          LEFT JOIN LATERAL ${subscriptionCharge(tz(at), filters)} close_lp ON ${activeSubscription(tz(at))}
-          WHERE ${subsFilter(filters)}
-            AND (
-              (${activeSubscription(tz(start))})
-              OR (${activeSubscription(tz(at))})
-            )
-        )
-        SELECT
-          coalesce(sum(open_mrr) FILTER (WHERE was_active), 0) AS "openingMrr",
-          coalesce(sum(close_mrr) FILTER (WHERE is_active), 0) AS "closingMrr",
-          coalesce(sum(close_mrr) FILTER (WHERE NOT was_active AND is_active), 0) AS "newMrr",
-          count(*) FILTER (WHERE NOT was_active AND is_active)::int AS "newCount",
-          coalesce(sum(open_mrr) FILTER (WHERE was_active AND NOT is_active), 0) AS "churnedMrr",
-          count(*) FILTER (WHERE was_active AND NOT is_active)::int AS "churnedCount",
-          coalesce(sum(close_mrr - open_mrr) FILTER (WHERE was_active AND is_active AND close_mrr > open_mrr), 0) AS "expansionMrr",
-          count(*) FILTER (WHERE was_active AND is_active AND close_mrr > open_mrr)::int AS "expansionCount",
-          coalesce(sum(open_mrr - close_mrr) FILTER (WHERE was_active AND is_active AND open_mrr > close_mrr), 0) AS "contractionMrr",
-          count(*) FILTER (WHERE was_active AND is_active AND open_mrr > close_mrr)::int AS "contractionCount"
-        FROM sub_states`),
-      db.execute<
-        QueryResultRow & {
-          reason: string;
-          count: NumLike;
-          lostMrr: NumLike;
-        }
-      >(sql`
-        SELECT
-          coalesce(nullif(btrim(s.cancellation_reason), ''), 'unspecified') AS reason,
-          count(*)::int AS count,
-          coalesce(sum(lp.mrr), 0) AS "lostMrr"
-        FROM subscriptions s
-        LEFT JOIN LATERAL ${subscriptionCharge(SUB_END, filters)} lp ON true
-        WHERE ${subsFilter(filters)}
-          AND ${SUB_END} >= ${tz(start)} AND ${SUB_END} < ${tz(at)}
-        GROUP BY 1
-        ORDER BY 3 DESC, 2 DESC, 1 ASC
-        LIMIT 10`),
-      db.execute<QueryResultRow & { count: NumLike }>(sql`
-        SELECT count(*)::int AS count
-        FROM subscriptions s
-        WHERE ${subsFilter(filters)}
-          AND s.payment_failed_at IS NOT NULL
-          AND s.grace_period_ends_at IS NOT NULL
-          AND s.grace_period_ends_at > now()
-          AND (${SUB_END} IS NULL OR ${SUB_END} >= now())`),
-    ]);
-
-    const row = bridgeResult.rows[0];
+  } {
+    const opening = recurring.snapshot(start);
+    const closing = recurring.snapshot(at);
+    const movements = recurring.window(start, at);
+    const scheduled = scheduledTerms(closing, at);
+    const scheduledIds = new Set(
+      scheduled.map(({ subscriptionId }) => subscriptionId),
+    );
+    const kinds: MovementKind[] = [
+      "new",
+      "reactivated",
+      "expansion",
+      "contraction",
+      "left",
+      "paymentFailed",
+      "protective",
+      "moved",
+      "transferIn",
+      "transferOut",
+    ];
+    const reasons = new Map<
+      string,
+      { reason: string; count: number; cents: number }
+    >();
+    for (const { kind, term, cents } of movements) {
+      if (!isCustomerExit(kind) && kind !== "protective") {
+        continue;
+      }
+      const reason = reasons.get(term.reason) ?? {
+        reason: term.reason,
+        count: 0,
+        cents: 0,
+      };
+      reason.count += 1;
+      reason.cents += cents;
+      reasons.set(term.reason, reason);
+    }
+    const lastScheduledEnd = scheduled.reduce(
+      (latest, term) => Math.max(latest, term.scheduledAt ?? 0),
+      0,
+    );
     return {
       mrrBridge: {
-        openingMrrUsd: round(num(row?.openingMrr)),
-        newMrrUsd: round(num(row?.newMrr)),
-        expansionMrrUsd: round(num(row?.expansionMrr)),
-        contractionMrrUsd: round(num(row?.contractionMrr)),
-        churnedMrrUsd: round(num(row?.churnedMrr)),
-        closingMrrUsd: round(num(row?.closingMrr)),
-        newCount: num(row?.newCount),
-        expansionCount: num(row?.expansionCount),
-        contractionCount: num(row?.contractionCount),
-        churnedCount: num(row?.churnedCount),
+        openingMrrUsd: recurringTotal(opening) / 100,
+        closingMrrUsd: recurringTotal(closing) / 100,
+        lines: [
+          snapshotLine("opening", opening, start),
+          ...kinds.map((id) => {
+            const events = movements.filter(({ kind }) => kind === id);
+            return {
+              id,
+              amountUsd: recurringTotal(events) / 100,
+              subscriptions: events.map((event) =>
+                subscriptionEvidence(event.term, event.at, event.cents),
+              ),
+            };
+          }),
+          snapshotLine("closing", closing, at),
+          snapshotLine("scheduled", scheduled, at),
+          snapshotLine(
+            "staying",
+            closing.filter(
+              ({ subscriptionId }) => !scheduledIds.has(subscriptionId),
+            ),
+            at,
+          ),
+        ],
+        lastScheduledEnd: lastScheduledEnd
+          ? new Date(lastScheduledEnd).toISOString()
+          : null,
+        churn: recurring.churn(new Date(at.getTime() - 30 * 86_400_000), at),
+        churnSamples,
+        ...recurring.retention(at),
       },
-      cancellationReasons: reasonsResult.rows.map((r) => ({
-        reason: r.reason,
-        count: num(r.count),
-        lostMrrUsd: round(num(r.lostMrr)),
-      })),
-      graceSubscriptions: num(graceResult.rows[0]?.count),
+      cancellationReasons: [...reasons.values()]
+        .toSorted((a, b) => b.cents - a.cents)
+        .map(({ reason, count, cents }) => ({
+          reason,
+          count,
+          lostMrrUsd: cents / 100,
+        })),
     };
   }
 
@@ -885,65 +819,6 @@ export class RevenueReportRepository {
     };
   }
 
-  /** Active subscriptions and MRR at the end of every bucket (capped at now). */
-  static async subscriptionTrend(
-    win: AnalyticsWindow,
-    filters: RevenueFilters,
-    now = new Date(),
-  ): Promise<{ active: number[]; mrr: number[]; churn30: number[] }> {
-    if (win.buckets.length === 0) {
-      return { active: [], mrr: [], churn30: [] };
-    }
-    const ends = win.buckets.map((bucket, index) => {
-      const next = win.buckets[index + 1];
-      const end = next ? new Date(`${next}T00:00:00.000Z`) : win.to;
-      return sql`(${bucket}::text, ${new Date(Math.min(end.getTime(), now.getTime())).toISOString()}::timestamptz)`;
-    });
-    const result = await db.execute<
-      QueryResultRow & {
-        bucket: string;
-        active: NumLike;
-        mrr: NumLike;
-        churned30: NumLike;
-        active30: NumLike;
-      }
-    >(sql`
-      SELECT v.bucket,
-        count(s.id) FILTER (WHERE lp.mrr > 0) AS active,
-        count(s.id) FILTER (WHERE ${SUB_END} >= v.e - interval '30 days' AND ${SUB_END} < v.e) AS churned30,
-        count(s.id) FILTER (WHERE s.created_at < v.e - interval '30 days'
-          AND (${SUB_END} IS NULL OR ${SUB_END} >= v.e - interval '30 days')) AS active30,
-        sum(lp.mrr) FILTER (WHERE ${activeSubscription(sql`v.e`)}) AS mrr
-      FROM (VALUES ${sql.join(ends, sql`, `)}) AS v(bucket, e)
-      LEFT JOIN subscriptions s
-        ON ${subsFilter(filters)}
-        AND s.created_at < v.e
-        AND (${SUB_END} IS NULL OR ${SUB_END} >= v.e - interval '30 days')
-      LEFT JOIN LATERAL ${subscriptionCharge(sql`v.e`, filters)} lp ON ${activeSubscription(sql`v.e`)}
-      GROUP BY v.bucket`);
-    const rows = result.rows;
-    return {
-      active: fillBuckets(
-        win.buckets,
-        rows.map((r) => ({ bucket: r.bucket, value: num(r.active) })),
-      ),
-      mrr: fillBuckets(
-        win.buckets,
-        rows.map((r) => ({ bucket: r.bucket, value: round(num(r.mrr)) })),
-      ),
-      churn30: fillBuckets(
-        win.buckets,
-        rows.map((r) => ({
-          bucket: r.bucket,
-          value:
-            num(r.active30) > 0
-              ? round(num(r.churned30) / num(r.active30), 4)
-              : 0,
-        })),
-      ),
-    };
-  }
-
   static async build(
     win: AnalyticsWindow,
     filters: RevenueFilters,
@@ -952,8 +827,6 @@ export class RevenueReportRepository {
     const cte = paymentsCte(filters);
     const from = utcTs(win.from);
     const bucket = bucketSql(sql.raw("at"), win.bucket);
-    const subBucketCreated = bucketSql(sql.raw("s.created_at"), win.bucket);
-    const subBucketEnded = bucketSql(SUB_END, win.bucket);
     const cutoff = new Date(Math.min(win.to.getTime(), now.getTime()));
     const to = utcTs(cutoff);
     const prevFrom = win.previousFrom;
@@ -993,30 +866,35 @@ export class RevenueReportRepository {
     const [
       current,
       previous,
-      subsNow,
-      subsPrev,
-      movement,
+      recurring,
+      grace,
       todayPace,
       series,
-      subSeries,
       byPlan,
       byCurrency,
       byProcessor,
       recent,
-      trend,
       costs,
       prevCosts,
-      priorMrr,
+      refundCohort,
     ] = await Promise.all([
       RevenueReportRepository.paymentTotals(filters, win.from, cutoff),
       prevFrom && prevTo
         ? RevenueReportRepository.paymentTotals(filters, prevFrom, prevTo)
         : Promise.resolve(null),
-      RevenueReportRepository.subscriptionTotals(filters, win.from, cutoff),
-      prevFrom && prevTo
-        ? RevenueReportRepository.subscriptionTotals(filters, prevFrom, prevTo)
-        : Promise.resolve(null),
-      RevenueReportRepository.subscriptionMovement(filters, win.from, cutoff),
+      RecurringRevenue.load(cutoff, {
+        ...filters,
+        packsOnly: filters.kind === RevenueKind.PACK,
+      }),
+      db.execute<{ count: number }>(sql`
+        SELECT count(*)::int AS count FROM subscriptions s
+        WHERE s.payment_failed_at < ${tzSql(cutoff)} AND s.grace_period_ends_at > ${tzSql(cutoff)}
+          AND (${SUB_END_SQL} IS NULL OR ${SUB_END_SQL} >= ${tzSql(cutoff)})
+          AND ${reportingUserSql("s.user_id", filters.includeInternal)}
+          ${filters.provider ? sql`AND s.provider = ${filters.provider}` : sql``}
+          ${filters.plan ? sql`AND s.plan_id = ${filters.plan}` : sql``}
+          AND ${filters.kind !== RevenueKind.PACK}
+      `),
       RevenueReportRepository.todayPace(filters, now),
       db.execute<
         QueryResultRow & {
@@ -1029,18 +907,6 @@ export class RevenueReportRepository {
         SELECT ${bucket} AS bucket, kind, provider, sum(usd) AS usd
         FROM pa WHERE paid AND at >= ${from} AND at < ${to}
         GROUP BY 1, 2, 3`),
-      db.execute<
-        QueryResultRow & { bucket: string; created: NumLike; churned: NumLike }
-      >(sql`
-        SELECT bucket, sum(created) AS created, sum(churned) AS churned FROM (
-          SELECT ${subBucketCreated} AS bucket, 1 AS created, 0 AS churned
-          FROM subscriptions s
-          WHERE ${subsFilter(filters)} AND s.created_at >= ${tz(win.from)} AND s.created_at < ${tz(win.to)}
-          UNION ALL
-          SELECT ${subBucketEnded}, 0, 1
-          FROM subscriptions s
-          WHERE ${subsFilter(filters)} AND ${SUB_END} >= ${tz(win.from)} AND ${SUB_END} < ${tz(win.to)}
-        ) x GROUP BY 1`),
       db.execute<BreakdownSqlRow>(breakdown("COALESCE(plan, product, kind)")),
       db.execute<BreakdownSqlRow>(breakdown("currency")),
       db.execute<BreakdownSqlRow>(breakdown("provider")),
@@ -1069,7 +935,6 @@ export class RevenueReportRepository {
         WHERE pa.at >= ${from} AND pa.at < ${to}
         ORDER BY pa.at DESC
         LIMIT ${RECENT_LIMIT}`),
-      RevenueReportRepository.subscriptionTrend(win, filters, now),
       RevenueReportRepository.processorCosts(
         filters,
         win.from,
@@ -1079,14 +944,65 @@ export class RevenueReportRepository {
       prevFrom && prevTo
         ? RevenueReportRepository.processorCosts(filters, prevFrom, prevTo)
         : Promise.resolve(null),
-      prevTo && prevTo.getTime() !== win.from.getTime()
-        ? RevenueReportRepository.subscriptionMovement(
-            filters,
-            prevFrom ?? prevTo,
-            prevTo,
-          )
-        : null,
+      RevenueReportRepository.refundCohort(win.from, cutoff, now, filters),
     ]);
+    const active: number[] = [];
+    const mrr: number[] = [];
+    const churn30: number[] = [];
+    const churnSamples: number[] = [];
+    const created: number[] = [];
+    const churned: number[] = [];
+    for (const [index, bucketKey] of win.buckets.entries()) {
+      const bucketStart = new Date(`${bucketKey}T00:00:00.000Z`);
+      const next = win.buckets[index + 1];
+      const bucketEnd = new Date(
+        Math.min(
+          next ? Date.parse(`${next}T00:00:00.000Z`) : cutoff.getTime(),
+          cutoff.getTime(),
+        ),
+      );
+      const snapshot = recurring.snapshot(bucketEnd);
+      active.push(snapshot.length);
+      mrr.push(recurringTotal(snapshot) / 100);
+      const rate = recurring.churn(
+        new Date(bucketEnd.getTime() - 30 * 86_400_000),
+        bucketEnd,
+      );
+      churn30.push(rate.base ? round(rate.left / rate.base, 4) : 0);
+      churnSamples.push(rate.base);
+      const movements = recurring.window(
+        new Date(Math.max(win.from.getTime(), bucketStart.getTime())),
+        bucketEnd,
+      );
+      created.push(movements.filter(({ kind }) => kind === "new").length);
+      churned.push(movements.filter(({ kind }) => isCustomerExit(kind)).length);
+    }
+    const movement = RevenueReportRepository.subscriptionMovement(
+      recurring,
+      win.from,
+      cutoff,
+      churnSamples,
+    );
+    const stats = (
+      start: Date,
+      end: Date,
+    ): {
+      active: number;
+      mrr: number;
+      created: number;
+      churned: number;
+    } => {
+      const events = recurring.window(start, end);
+      const snapshot = recurring.snapshot(end);
+      return {
+        active: snapshot.length,
+        mrr: recurringTotal(snapshot) / 100,
+        created: events.filter(({ kind }) => kind === "new").length,
+        churned: events.filter(({ kind }) => isCustomerExit(kind)).length,
+      };
+    };
+    const subsNow = stats(win.from, cutoff);
+    const subsPrev = prevFrom && prevTo ? stats(prevFrom, prevTo) : null;
     const providerCosts = (rows: ProcessorCosts[]): ProcessorCosts[] =>
       [...new Set(rows.map((row) => row.provider))].map((provider) => ({
         ...processorCostTotal(rows.filter((row) => row.provider === provider)),
@@ -1175,13 +1091,7 @@ export class RevenueReportRepository {
           prevCostTotal ? afterProcessorCosts(prevCostTotal) : null,
         ),
         refundsUsd: kpi(costTotal.refunds, prevCostTotal?.refunds ?? null),
-        mrrUsd: kpi(
-          movement.mrrBridge.closingMrrUsd,
-          prevTo
-            ? (priorMrr?.mrrBridge.closingMrrUsd ??
-                movement.mrrBridge.openingMrrUsd)
-            : null,
-        ),
+        mrrUsd: kpi(subsNow.mrr, subsPrev?.mrr ?? null),
         payingCustomers: kpi(current.paying, previous?.paying ?? null),
         activeSubscriptions: kpi(subsNow.active, subsPrev?.active ?? null),
         newSubscriptions: kpi(subsNow.created, subsPrev?.created ?? null),
@@ -1254,32 +1164,17 @@ export class RevenueReportRepository {
         series: [
           {
             key: "new",
-            values: fillBuckets(
-              win.buckets,
-              subSeries.rows.map((r) => ({
-                bucket: r.bucket,
-                value: num(r.created),
-              })),
-            ),
+            values: created,
           },
-          {
-            key: "churned",
-            values: fillBuckets(
-              win.buckets,
-              subSeries.rows.map((r) => ({
-                bucket: r.bucket,
-                value: num(r.churned),
-              })),
-            ),
-          },
+          { key: "churned", values: churned },
         ],
       },
       mrrTrend: {
         buckets: win.buckets,
         series: [
-          { key: "mrrUsd", values: trend.mrr },
-          { key: "activeSubscriptions", values: trend.active },
-          { key: "churnRate", values: trend.churn30 },
+          { key: "mrrUsd", values: mrr },
+          { key: "activeSubscriptions", values: active },
+          { key: "churnRate", values: churn30 },
         ],
       },
       byPlan: toBreakdown(byPlan.rows, false),
@@ -1294,7 +1189,8 @@ export class RevenueReportRepository {
       todayPace,
       mrrBridge: movement.mrrBridge,
       cancellationReasons: movement.cancellationReasons,
-      graceSubscriptions: movement.graceSubscriptions,
+      refundCohort,
+      graceSubscriptions: grace.rows[0]?.count ?? 0,
     };
   }
 }

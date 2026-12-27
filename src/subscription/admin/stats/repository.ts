@@ -27,11 +27,15 @@ import { CreditPackType, CreditTransactionType } from "@/credits/enum";
 import { financeRevenueEvents } from "@/finance/db";
 import { RevenueEventKind } from "@/finance/enum";
 import { paymentTransactions } from "@/payment/db";
-import { CheckoutMode, PaymentStatus } from "@/payment/enum";
+import { PaymentStatus } from "@/payment/enum";
 import { payoutRequests, referralEarnings, userReferrals } from "@/referral/db";
 import { PayoutStatus } from "@/referral/enum";
 import { subscriptions } from "@/subscription/db";
 import { BillingInterval, SubscriptionStatus } from "@/subscription/enum";
+import {
+  RecurringRevenue,
+  recurringTotal,
+} from "@/subscription/recurring-revenue";
 import { usdAmountSql } from "@/users/money-sql";
 
 import type {
@@ -219,76 +223,25 @@ export class SubscriptionAdminStatsRepository {
         ? Math.round(revenue.grossCents / transactionCount)
         : 0;
 
-    // MRR: each live subscription at ITS OWN price (latest succeeded
-    // subscription payment of that user, FX to USD), yearly / 12. Live =
-    // status ACTIVE and the paid period has not ended (a stale "active" row
-    // whose period ran out long ago is not revenue). Scheduled cancellations
-    // still count until they end, matching Stripe.
     const now = new Date();
-    const latestSubPayment = db
-      .select({
-        userId: paymentTransactions.userId,
-        usd: sql<number>`${usdAmountSql(paymentTransactions.amount, paymentTransactions.currency)}`.as(
-          "usd",
-        ),
-        rn: sql<number>`row_number() over (partition by ${paymentTransactions.userId} order by ${paymentTransactions.createdAt} desc)`.as(
-          "rn",
-        ),
-      })
-      .from(paymentTransactions)
-      .where(
-        and(
-          eq(paymentTransactions.status, PaymentStatus.SUCCEEDED),
-          eq(paymentTransactions.mode, CheckoutMode.SUBSCRIPTION),
-        ),
-      )
-      .as("latest_sub_payment");
-    const [mrrResult] = await db
-      .select({
-        mrrUsd: sql<number>`coalesce(sum(
-          CASE
-            WHEN ${subscriptions.billingInterval} = ${BillingInterval.YEARLY} THEN ${latestSubPayment.usd} / 12
-            ELSE ${latestSubPayment.usd}
-          END
-        ), 0)::float`,
-      })
-      .from(subscriptions)
-      .leftJoin(
-        latestSubPayment,
-        and(
-          eq(latestSubPayment.userId, subscriptions.userId),
-          eq(latestSubPayment.rn, 1),
-        ),
-      )
-      .where(
-        and(
-          eq(subscriptions.status, SubscriptionStatus.ACTIVE),
-          gte(subscriptions.currentPeriodEnd, now),
-        ),
-      );
-    const mrr = Math.round((mrrResult?.mrrUsd ?? 0) * 100);
+    const cutoff = new Date(Math.min(now.getTime(), dateRange.to.getTime()));
+    const recurring = await RecurringRevenue.load(now);
+    const current = recurring.snapshot(now);
+    const mrr = recurringTotal(current);
     const arr = mrr * 12;
-
-    // Subscription counts by status, the same definition as the subscription
-    // list (status only). Churn = canceled share of active + trialing + past
-    // due + canceled, the population shown on the tiles.
+    const activeCount = current.length;
+    const churn = recurring.churn(dateRange.from, cutoff);
+    const churnRate = churn.base ? churn.left / churn.base : 0;
     const [subCounts] = await db
       .select({
-        activeCount: sql<number>`count(*) filter (where ${subscriptions.status} = ${SubscriptionStatus.ACTIVE})::int`,
         pastDueCount: sql<number>`count(*) filter (where ${subscriptions.status} = ${SubscriptionStatus.PAST_DUE})::int`,
         trialingCount: sql<number>`count(*) filter (where ${subscriptions.status} = ${SubscriptionStatus.TRIALING})::int`,
         canceledCount: sql<number>`count(*) filter (where ${subscriptions.status} = ${SubscriptionStatus.CANCELED})::int`,
-        totalCount: sql<number>`count(*)::int`,
       })
       .from(subscriptions);
-
-    const activeCount = subCounts?.activeCount ?? 0;
     const trialingCount = subCounts?.trialingCount ?? 0;
     const canceledCount = subCounts?.canceledCount ?? 0;
     const pastDueCount = subCounts?.pastDueCount ?? 0;
-    const churnBase =
-      activeCount + trialingCount + pastDueCount + canceledCount;
-    const churnRate = churnBase > 0 ? canceledCount / churnBase : 0;
 
     // Interval stats
     const [intervalResult] = await db
@@ -372,7 +325,15 @@ export class SubscriptionAdminStatsRepository {
       })
       .from(userReferrals)
       .where(
-        sql`exists (select 1 from ${paymentTransactions} where ${paymentTransactions.userId} = ${userReferrals.referredUserId} and ${paymentTransactions.status} = ${PaymentStatus.SUCCEEDED})`,
+        and(
+          gte(userReferrals.createdAt, dateRange.from),
+          lte(userReferrals.createdAt, dateRange.to),
+          sql`exists (select 1 from ${paymentTransactions}
+            where ${paymentTransactions.userId} = ${userReferrals.referredUserId}
+              and ${paymentTransactions.status} = ${PaymentStatus.SUCCEEDED}
+              and ${paymentTransactions.createdAt} >= ${userReferrals.createdAt} AT TIME ZONE 'UTC'
+              and ${paymentTransactions.createdAt} <= ${cutoff})`,
+        ),
       );
 
     const totalReferrals = referralResult?.totalReferrals ?? 0;
@@ -430,39 +391,31 @@ export class SubscriptionAdminStatsRepository {
       ),
     }));
 
-    // Subscription chart - time series of active subscriptions created
-    const subChartData = await db
-      .select({
-        period: sql<string>`date_trunc(${sql.raw(`'${dateTruncFormat}'`)}, ${subscriptions.createdAt})::text`,
-        count: sql<number>`count(*)::int`,
-      })
-      .from(subscriptions)
-      .where(
-        and(
-          gte(subscriptions.createdAt, dateRange.from),
-          lte(subscriptions.createdAt, dateRange.to),
-        ),
-      )
-      .groupBy(
-        sql`date_trunc(${sql.raw(`'${dateTruncFormat}'`)}, ${subscriptions.createdAt})`,
-      )
-      .orderBy(
-        sql`date_trunc(${sql.raw(`'${dateTruncFormat}'`)}, ${subscriptions.createdAt})`,
+    const days = recurring
+      .window(dateRange.from, cutoff)
+      .flatMap(({ at, kind }) =>
+        kind === "new" ? [new Date(at).toISOString()] : [],
       );
-
-    const subscriptionChart = subChartData.map((item) => ({
-      x: SubscriptionAdminStatsRepository.formatPeriodLabel(
-        item.period,
-        timePeriod,
-        locale,
-      ),
-      y: item.count,
-      label: SubscriptionAdminStatsRepository.formatPeriodLabel(
-        item.period,
-        timePeriod,
-        locale,
-      ),
-    }));
+    const subscriptionChart =
+      days.length === 0
+        ? []
+        : (
+            await db.execute<{ period: string; count: number }>(sql`
+        SELECT date_trunc(${dateTruncFormat}, started.at)::text AS period, count(*)::int AS count
+        FROM unnest(ARRAY[${sql.join(
+          days.map((day) => sql`${day}::timestamptz`),
+          sql`, `,
+        )}]) started(at)
+        GROUP BY 1 ORDER BY 1
+      `)
+          ).rows.map((item) => {
+            const label = SubscriptionAdminStatsRepository.formatPeriodLabel(
+              item.period,
+              timePeriod,
+              locale,
+            );
+            return { x: label, y: item.count, label };
+          });
 
     return {
       revenueStats: {

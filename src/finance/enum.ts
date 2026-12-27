@@ -305,6 +305,7 @@ export const {
   NOWPAYMENTS_REVENUE: "enums.metric.nowpaymentsRevenue",
   NET_REVENUE: "enums.metric.netRevenue",
   REFUNDS: "enums.metric.refunds",
+  CUSTOMER_REFUND_RATE: "enums.metric.customerRefundRate",
   PROTECTIVE_REFUNDS: "enums.metric.protectiveRefunds",
   UPSTREAM_COST: "enums.metric.upstreamCost",
   INTERNAL_BILLED: "enums.metric.internalBilled",

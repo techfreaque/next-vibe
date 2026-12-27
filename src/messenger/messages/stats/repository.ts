@@ -61,6 +61,12 @@ import type { StatsT } from "./i18n";
 /**
  * Email Stats Repository
  */
+const messageClicked = sql`(${emails.clickedAt} IS NOT NULL OR ${emails.status} = ${MessageStatus.CLICKED})`;
+const messageOpened = sql`(${emails.openedAt} IS NOT NULL OR ${emails.status} = ${MessageStatus.OPENED} OR ${messageClicked})`;
+const messageDelivered = sql`(${emails.deliveredAt} IS NOT NULL OR ${emails.status} = ${MessageStatus.DELIVERED} OR ${messageOpened})`;
+const messageBounced = sql`(${emails.bouncedAt} IS NOT NULL OR ${emails.status} = ${MessageStatus.BOUNCED})`;
+const messageSent = sql`(${emails.sentAt} IS NOT NULL OR ${emails.status} = ${MessageStatus.SENT} OR ${messageDelivered} OR ${messageBounced})`;
+
 export class EmailStatsRepository {
   /**
    * Get comprehensive email statistics
@@ -222,11 +228,11 @@ export class EmailStatsRepository {
     const [basicStats] = await db
       .select({
         totalEmails: sql<number>`count(*)::int`,
-        sentEmails: sql<number>`coalesce(sum(case when ${emails.status} = ${MessageStatus.SENT} then 1 else 0 end), 0)::int`,
-        deliveredEmails: sql<number>`coalesce(sum(case when ${emails.status} = ${MessageStatus.DELIVERED} then 1 else 0 end), 0)::int`,
-        openedEmails: sql<number>`coalesce(sum(case when ${emails.status} = ${MessageStatus.OPENED} then 1 else 0 end), 0)::int`,
-        clickedEmails: sql<number>`coalesce(sum(case when ${emails.status} = ${MessageStatus.CLICKED} then 1 else 0 end), 0)::int`,
-        bouncedEmails: sql<number>`coalesce(sum(case when ${emails.status} = ${MessageStatus.BOUNCED} then 1 else 0 end), 0)::int`,
+        sentEmails: sql<number>`coalesce(sum(case when ${messageSent} then 1 else 0 end), 0)::int`,
+        deliveredEmails: sql<number>`coalesce(sum(case when ${messageDelivered} then 1 else 0 end), 0)::int`,
+        openedEmails: sql<number>`coalesce(sum(case when ${messageOpened} then 1 else 0 end), 0)::int`,
+        clickedEmails: sql<number>`coalesce(sum(case when ${messageClicked} then 1 else 0 end), 0)::int`,
+        bouncedEmails: sql<number>`coalesce(sum(case when ${messageBounced} then 1 else 0 end), 0)::int`,
         failedEmails: sql<number>`coalesce(sum(case when ${emails.status} = ${MessageStatus.FAILED} then 1 else 0 end), 0)::int`,
         draftEmails: sql<number>`coalesce(sum(case when ${emails.isDraft} = true then 1 else 0 end), 0)::int`,
         emailsWithUserId: sql<number>`coalesce(sum(case when ${emails.userId} is not null then 1 else 0 end), 0)::int`,
@@ -411,11 +417,11 @@ export class EmailStatsRepository {
       .select({
         period: sql<string>`date_trunc('${sql.raw(timePeriod)}', ${emails.createdAt})::text`,
         totalEmails: sql<number>`count(*)::int`,
-        sentEmails: sql<number>`count(*) filter (where ${emails.status} = ${MessageStatus.SENT})::int`,
-        deliveredEmails: sql<number>`count(*) filter (where ${emails.status} = ${MessageStatus.DELIVERED})::int`,
-        openedEmails: sql<number>`count(*) filter (where ${emails.status} = ${MessageStatus.OPENED})::int`,
-        clickedEmails: sql<number>`count(*) filter (where ${emails.status} = ${MessageStatus.CLICKED})::int`,
-        bouncedEmails: sql<number>`count(*) filter (where ${emails.status} = ${MessageStatus.BOUNCED})::int`,
+        sentEmails: sql<number>`count(*) filter (where ${messageSent})::int`,
+        deliveredEmails: sql<number>`count(*) filter (where ${messageDelivered})::int`,
+        openedEmails: sql<number>`count(*) filter (where ${messageOpened})::int`,
+        clickedEmails: sql<number>`count(*) filter (where ${messageClicked})::int`,
+        bouncedEmails: sql<number>`count(*) filter (where ${messageBounced})::int`,
         failedEmails: sql<number>`count(*) filter (where ${emails.status} = ${MessageStatus.FAILED})::int`,
         draftEmailsHistorical: sql<number>`count(*) filter (where ${emails.isDraft} = true)::int`,
         emailsWithErrors: sql<number>`count(*) filter (where ${emails.error} is not null)::int`,
@@ -654,10 +660,10 @@ export class EmailStatsRepository {
       .select({
         provider: emails.accountId,
         count: count(),
-        sentEmails: sql<number>`count(*) filter (where ${emails.status} = ${MessageStatus.SENT})::int`,
-        deliveredEmails: sql<number>`count(*) filter (where ${emails.status} = ${MessageStatus.DELIVERED})::int`,
-        openedEmails: sql<number>`count(*) filter (where ${emails.status} = ${MessageStatus.OPENED})::int`,
-        clickedEmails: sql<number>`count(*) filter (where ${emails.status} = ${MessageStatus.CLICKED})::int`,
+        sentEmails: sql<number>`count(*) filter (where ${messageSent})::int`,
+        deliveredEmails: sql<number>`count(*) filter (where ${messageDelivered})::int`,
+        openedEmails: sql<number>`count(*) filter (where ${messageOpened})::int`,
+        clickedEmails: sql<number>`count(*) filter (where ${messageClicked})::int`,
       })
       .from(emails)
       .where(whereClause)
@@ -686,9 +692,9 @@ export class EmailStatsRepository {
       .select({
         templateName: emails.templateName,
         count: count(),
-        deliveredEmails: sql<number>`count(*) filter (where ${emails.status} = ${MessageStatus.DELIVERED})::int`,
-        openedEmails: sql<number>`count(*) filter (where ${emails.status} = ${MessageStatus.OPENED})::int`,
-        clickedEmails: sql<number>`count(*) filter (where ${emails.status} = ${MessageStatus.CLICKED})::int`,
+        deliveredEmails: sql<number>`count(*) filter (where ${messageDelivered})::int`,
+        openedEmails: sql<number>`count(*) filter (where ${messageOpened})::int`,
+        clickedEmails: sql<number>`count(*) filter (where ${messageClicked})::int`,
       })
       .from(emails)
       .where(whereClause)
@@ -896,18 +902,16 @@ export class EmailStatsRepository {
         templateName: emails.templateName,
         templateId: emails.templateName, // Use templateName as ID since no separate ID field
         totalEmails: count(),
-        sentEmails: sql<number>`count(*) filter (where ${emails.status} = ${MessageStatus.SENT})::int`,
-        deliveredEmails: sql<number>`count(*) filter (where ${emails.status} = ${MessageStatus.DELIVERED})::int`,
-        openedEmails: sql<number>`count(*) filter (where ${emails.status} = ${MessageStatus.OPENED})::int`,
-        clickedEmails: sql<number>`count(*) filter (where ${emails.status} = ${MessageStatus.CLICKED})::int`,
+        sentEmails: sql<number>`count(*) filter (where ${messageSent})::int`,
+        deliveredEmails: sql<number>`count(*) filter (where ${messageDelivered})::int`,
+        openedEmails: sql<number>`count(*) filter (where ${messageOpened})::int`,
+        clickedEmails: sql<number>`count(*) filter (where ${messageClicked})::int`,
       })
       .from(emails)
       .where(whereClause)
       .groupBy(emails.templateName)
       .having(sql`count(*) > 0`)
-      .orderBy(
-        sql`count(*) filter (where ${emails.status} = ${MessageStatus.OPENED}) DESC`,
-      );
+      .orderBy(sql`count(*) filter (where ${messageOpened}) DESC`);
 
     return templateStats
       .filter((item) => item.templateName)
@@ -938,18 +942,16 @@ export class EmailStatsRepository {
       .select({
         provider: emails.accountId,
         totalEmails: count(),
-        sentEmails: sql<number>`count(*) filter (where ${emails.status} = ${MessageStatus.SENT})::int`,
-        deliveredEmails: sql<number>`count(*) filter (where ${emails.status} = ${MessageStatus.DELIVERED})::int`,
-        openedEmails: sql<number>`count(*) filter (where ${emails.status} = ${MessageStatus.OPENED})::int`,
-        clickedEmails: sql<number>`count(*) filter (where ${emails.status} = ${MessageStatus.CLICKED})::int`,
+        sentEmails: sql<number>`count(*) filter (where ${messageSent})::int`,
+        deliveredEmails: sql<number>`count(*) filter (where ${messageDelivered})::int`,
+        openedEmails: sql<number>`count(*) filter (where ${messageOpened})::int`,
+        clickedEmails: sql<number>`count(*) filter (where ${messageClicked})::int`,
       })
       .from(emails)
       .where(whereClause)
       .groupBy(emails.accountId)
       .having(sql`count(*) > 0`)
-      .orderBy(
-        sql`count(*) filter (where ${emails.status} = ${MessageStatus.DELIVERED}) DESC`,
-      );
+      .orderBy(sql`count(*) filter (where ${messageDelivered}) DESC`);
 
     return providerStats.map((item) => ({
       provider: item.provider || "unknown",

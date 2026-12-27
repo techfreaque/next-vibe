@@ -29,6 +29,8 @@ import { resolutionBucketExpr } from "next-vibe/dataflow/shared/query-utils";
 import { fillGaps } from "next-vibe/dataflow/shared/range";
 import type { QueryResultRow } from "pg";
 
+import { RevenueReportRepository } from "@/payment/analytics/revenue/repository";
+
 import type { ConsumptionBucket } from "../../consumption";
 import { ConsumptionRepository } from "../../consumption-repository";
 import { UNATTRIBUTED_PROVIDER } from "../../cost-providers";
@@ -134,6 +136,25 @@ export class FinanceSeriesRepository {
     const { resolution, range, lookback } = data;
     const meta = { actualResolution: resolution, lookbackUsed: lookback ?? 0 };
     const metric = data.metric;
+    if (metric === FinanceMetric.CUSTOMER_REFUND_RATE) {
+      const now = new Date();
+      const cutoff = new Date(Math.min(range.to.getTime(), now.getTime()));
+      const rows = await RevenueReportRepository.refundCohorts(
+        range.from,
+        cutoff,
+        now,
+        undefined,
+        resolutionBucketExpr(resolution, sql`pa.at`),
+      );
+      return success({
+        result: rows.flatMap(({ bucket, paid, refunded }) =>
+          bucket && paid
+            ? [{ timestamp: new Date(bucket), value: refunded / paid }]
+            : [],
+        ),
+        meta,
+      });
+    }
     if (isLedgerMetric(metric)) {
       const buckets = await ConsumptionRepository.valued(resolution, range);
       const points = buckets.flatMap((b): DataPoint[] => {

@@ -905,6 +905,7 @@ describe("detectDayAnomalies", () => {
     disputesUsd: 0,
     processorFeesUsd: 0,
     refundCount: 0,
+    refundCohort: { paid: 20, refunded: 0 },
     disputeCount: 0,
     cancellationCount: 0,
     trailingAvgCancellations: 1,
@@ -946,7 +947,7 @@ describe("detectDayAnomalies", () => {
     });
   });
   it("flags refund, dispute, cancellation spikes and the billing gap", () => {
-    expect(types({ refundsUsd: 40 })).toContain(FinanceAlertType.REFUND_SPIKE);
+    expect(types({ refundsUsd: 40, refundCohort: { paid: 20, refunded: 4 } })).toContain(FinanceAlertType.REFUND_SPIKE);
     expect(types({ disputeCount: 2, disputesUsd: 30 })).toContain(
       FinanceAlertType.DISPUTE_SPIKE,
     );
@@ -979,6 +980,7 @@ describe("detectDayAnomalies", () => {
         grossRevenueUsd: 200,
         refundsUsd: 156,
         protectiveRefundsUsd: 146,
+        refundCohort: { paid: 20, refunded: 1 },
         refundCount: 5,
         protectiveRefundCount: 4,
       }),
@@ -991,6 +993,7 @@ describe("detectDayAnomalies", () => {
         grossRevenueUsd: 200,
         refundsUsd: 120,
         protectiveRefundsUsd: 90,
+        refundCohort: { paid: 20, refunded: 3 },
         refundCount: 5,
         protectiveRefundCount: 3,
       },
@@ -998,7 +1001,7 @@ describe("detectDayAnomalies", () => {
     );
     const spike = alerts.find((a) => a.type === FinanceAlertType.REFUND_SPIKE);
     expect(spike).toBeDefined();
-    expect(spike?.message).toContain("$30.00 customer-refunded");
+    expect(spike?.message).toContain("$30.00 to customers");
     expect(spike?.message).toContain("15.0%");
     expect(spike?.message).toContain("excludes $90.00 in protective refunds");
     expect(spike?.metadata).toMatchObject({

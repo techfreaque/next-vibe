@@ -457,6 +457,7 @@ export const translations: typeof enTranslations = {
       nowpaymentsRevenue: "Peňažné príjmy cez NOWPayments (hrubé, $)",
       netRevenue: "Čisté peňažné príjmy po vrátených platbách ($)",
       refunds: "Vrátené platby zákazníkom ($)",
+      customerRefundRate: "Podiel platieb vrátených zákazníkom",
       protectiveRefunds: "Ochranné vrátenia ($)",
       upstreamCost: "Výdavky na poskytovateľov podľa zmien zostatku ($)",
       internalBilled: "Spotrebované kredity v cenníkovej cene ($)",

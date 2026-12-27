@@ -1204,6 +1204,7 @@ export interface DayFacts {
   disputesUsd: number;
   processorFeesUsd: number;
   refundCount: number;
+  refundCohort: { paid: number; refunded: number };
   protectiveRefundCount?: number;
   disputeCount: number;
   cancellationCount: number;
@@ -1336,8 +1337,12 @@ export function detectDayAnomalies(
     0,
     facts.refundCount - protectiveRefundCount,
   );
-  if (facts.grossRevenueUsd >= th.minRevenueUsd) {
-    const refundRate = (customerRefundsUsd / facts.grossRevenueUsd) * 100;
+  if (
+    facts.grossRevenueUsd >= th.minRevenueUsd &&
+    facts.refundCohort.paid > 0
+  ) {
+    const { paid, refunded } = facts.refundCohort;
+    const refundRate = (refunded / paid) * 100;
     if (refundRate > th.refundRatePct) {
       const protectiveNote =
         protectiveRefundsUsd > 0
@@ -1348,7 +1353,7 @@ export function detectDayAnomalies(
         severity: AlertSeverity.WARNING,
         subject: facts.day,
         dedupKey: `${FinanceAlertType.REFUND_SPIKE}:${facts.day}`,
-        message: `Refund spike on ${facts.day}: ${money(customerRefundsUsd)} customer-refunded of ${money(facts.grossRevenueUsd)} charged (${refundRate.toFixed(1)}%, limit ${th.refundRatePct}%)${protectiveNote}.`,
+        message: `Refund spike on ${facts.day}: ${refunded} of ${paid} payments from that day received a customer refund (${refundRate.toFixed(1)}%, limit ${th.refundRatePct}%). Refunds posted that day: ${money(customerRefundsUsd)} to customers${protectiveNote}.`,
         metadata: {
           day: facts.day,
           refundsUsd: round2(facts.refundsUsd),
@@ -1356,6 +1361,8 @@ export function detectDayAnomalies(
           protectiveRefundsUsd,
           grossRevenueUsd: round2(facts.grossRevenueUsd),
           refundRatePct: round2(refundRate),
+          cohortPaidCount: paid,
+          cohortRefundedCount: refunded,
           refundCount: facts.refundCount,
           customerRefundCount,
           protectiveRefundCount,

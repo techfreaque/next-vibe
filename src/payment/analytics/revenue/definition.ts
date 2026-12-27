@@ -54,17 +54,57 @@ const revenueEvidenceMetric = z.enum([
   "net",
 ]);
 
+const mrrSubscriptionSchema = z.object({
+  subscriptionId: z.string(),
+  at: z.string(),
+  provider: z.string(),
+  plan: z.string(),
+  reason: z.string(),
+  amountUsd: z.number(),
+});
+
+const mrrLineSchema = z.object({
+  id: z.enum([
+    "opening",
+    "new",
+    "reactivated",
+    "expansion",
+    "contraction",
+    "left",
+    "paymentFailed",
+    "protective",
+    "moved",
+    "transferIn",
+    "transferOut",
+    "closing",
+    "scheduled",
+    "staying",
+  ]),
+  amountUsd: z.number(),
+  subscriptions: z.array(mrrSubscriptionSchema),
+});
+
 export const revenueMrrBridgeSchema = z.object({
   openingMrrUsd: z.number(),
-  newMrrUsd: z.number(),
-  expansionMrrUsd: z.number(),
-  contractionMrrUsd: z.number(),
-  churnedMrrUsd: z.number(),
   closingMrrUsd: z.number(),
-  newCount: z.number().int().nonnegative(),
-  expansionCount: z.number().int().nonnegative(),
-  contractionCount: z.number().int().nonnegative(),
-  churnedCount: z.number().int().nonnegative(),
+  lines: z.array(mrrLineSchema),
+  lastScheduledEnd: z.string().nullable(),
+  churn: z.object({
+    base: z.number(),
+    left: z.number(),
+    includingScheduled: z.number(),
+  }),
+  churnSamples: z.array(z.number()),
+  cohorts: z.array(
+    z.object({
+      week: z.string(),
+      joined: z.number(),
+      retained: z.number().nullable(),
+    }),
+  ),
+  renewals: z.array(
+    z.object({ days: z.number(), due: z.number(), scheduled: z.number() }),
+  ),
 });
 
 export const revenueCancellationReasonSchema = z.object({
@@ -365,6 +405,11 @@ const { GET } = createEndpoint({
         type: WidgetType.TEXT,
         label: "widget.extra.mrrChart" as const,
         schema: revenueMrrBridgeSchema.optional(),
+      }),
+      refundCohort: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "widget.kpi.refundsUsd" as const,
+        schema: z.object({ paid: z.number(), refunded: z.number() }).optional(),
       }),
       cancellationReasons: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
