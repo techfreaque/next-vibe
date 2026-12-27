@@ -316,6 +316,18 @@ export class OpenUncensoredAttempts {
     return undefined;
   }
 
+  lastOpeningReset(): Readonly<OpenUncensoredAttempt> | undefined {
+    const attempt = this.attempts.at(-1);
+    const failure = attempt?.transportFailure;
+    return attempt?.status === null &&
+      attempt.endedBy === "transport-error" &&
+      failure?.signalAborted === false &&
+      (failure.nativeErrorCode === "ECONNRESET" ||
+        failure.nativeCauseCode === "ECONNRESET")
+      ? attempt
+      : undefined;
+  }
+
   /** Show the wire state of each recent attempt without combining its usage. */
   streamAttemptEvidence(): {
     count: number;

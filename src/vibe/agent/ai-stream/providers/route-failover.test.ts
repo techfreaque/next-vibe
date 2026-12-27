@@ -131,7 +131,7 @@ interface Harness {
 function setup(
   drop: OuDrop,
   chunks: ReadonlyArray<object>,
-  ouErrorStatus?: number,
+  ouErrorStatus?: number | "reset",
   /** Only the first N OU chat requests fail with ouErrorStatus. */
   ouFailingRequests = Number.POSITIVE_INFINITY,
   nanoBody = NANO_BODY,
@@ -158,6 +158,15 @@ function setup(
     if (url === `${OPENUNCENSORED_BASE_URL}/chat/completions`) {
       ouChatRequests++;
       if (ouErrorStatus && ouChatRequests <= ouFailingRequests) {
+        if (ouErrorStatus === "reset") {
+          return Promise.reject(
+            new TypeError("fetch failed", {
+              cause: Object.assign(new Error("Connection reset"), {
+                code: "ECONNRESET",
+              }),
+            }),
+          );
+        }
         return Promise.resolve(
           new Response("", { status: ouErrorStatus, headers: { via: "1.1 edge" } }),
         );
@@ -387,6 +396,30 @@ describe("OpenUncensored mid-stream route failover", () => {
     expect(charge?.failoverCharges).toHaveLength(1);
     expect(charge?.failoverCharges?.[0]?.upstreamCost.upstreamCostUsd).toBe(NANO_COST_USD);
   }, 20_000);
+
+  it("uses the same model on NanoGPT when OpenUncensored resets before headers", async () => {
+    const harness = setup("interrupted", [], "reset");
+    const result = await drain(
+      streamText({ model: harness.model, prompt: "fixture", maxRetries: 0 }),
+    );
+
+    expect(result).toMatchObject({ text: "Full answer", errors: 0 });
+    expect(harness.ouChatRequests()).toBe(1);
+    expect(harness.nanoBodies()).toHaveLength(1);
+    expect(harness.nanoBodies()[0]).toContain(NANO_ROUTE?.providerModel ?? "");
+    expect(harness.errorCall(OU_API_ERROR)).toMatchObject({
+      status: null,
+      upstreamErrorCode: "ECONNRESET",
+      recovered: true,
+      retryEvidence: { failedAttempts: 1, recoveredBy: "failover" },
+    });
+    const charge = await takeOpenUncensoredCharge(harness.model, "chat-turn");
+    expect(charge?.credits).toBe(0);
+    expect(charge?.failoverCharges).toHaveLength(1);
+    expect(charge?.failoverCharges?.[0]?.upstreamCost.upstreamCostUsd).toBe(
+      NANO_COST_USD,
+    );
+  });
 
   it.each([true, false])("preserves the original error when the HTTP failover completes: %s", async (complete) => {
     // Prod 12-05..12-11 (fcEQJtMe empty-body 503s): a vendor failure stays an

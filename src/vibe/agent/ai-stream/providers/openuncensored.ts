@@ -1636,7 +1636,7 @@ function unrefOuTimer(handle: number | { unref?: () => void }): void {
 interface OuFailedAttempt {
   metadata: { [key: string]: LoggerMetadata };
   summary: {
-    status: number;
+    status: number | null;
     upstreamErrorCode: string | number | null;
     retryAfter: string | null;
     providerRequestId: string | null;
@@ -1790,6 +1790,7 @@ export function createOpenUncensored(
     modelId: string,
     failover: RouteFailoverAttempts | undefined,
     initialKind: "sdk-request" | "route-failover",
+    attempts?: OpenUncensoredAttempts,
   ): ((input: RequestInfo | URL, init?: RequestInit) => Promise<Response>) => {
     // Route-blocking failures of one kind in a row on this model instance:
     // the SDK retries a request by calling this fetch again, so the count
@@ -1974,11 +1975,106 @@ export function createOpenUncensored(
       if (typeof init?.body === "string") {
         logProviderRequest("openuncensored", init.body);
       }
+      const replaceOpeningAttempt = async (
+        target: RouteFailoverAttempts,
+        failedAttempt: OuFailedAttempt,
+        startedAt: number,
+      ): Promise<Response | undefined> => {
+        const failedAttempts = heldFailures.length + 1;
+        const lastStatus = failedAttempt.summary.status;
+        const lastAttemptElapsedMs = Math.round(performance.now() - startedAt);
+        const failoverStartedAt = performance.now();
+        const response = await target
+          .start(init?.body, init?.signal)
+          .catch((error: Error) => error);
+        if (response instanceof Response && response.ok && response.body) {
+          logger.info(
+            "[OpenUncensored] Every attempt failed before a response: failing over to the next route",
+            {
+              model: modelId,
+              failoverRoute: target.label,
+              failedAttempts,
+              lastStatus,
+              lastAttemptElapsedMs,
+            },
+          );
+          await trackReplacement(
+            "failover",
+            failedAttempt,
+            response,
+            failoverStartedAt,
+            init?.body,
+          );
+          failoverResponses.add(response);
+          return response;
+        }
+        logFailedRequest(failedAttempt, "failover-failed");
+        logger.warn("[OpenUncensored] Route failover could not start", {
+          model: modelId,
+          failoverRoute: target.label,
+          failedAttempts,
+          lastStatus,
+          failoverStatus: response instanceof Response ? response.status : null,
+          error: response instanceof Response ? null : response.message,
+        });
+        if (response instanceof Response) {
+          void response.body?.cancel().catch(() => undefined);
+        }
+        return undefined;
+      };
       const request = async (
         kind: typeof initialKind | "mid-stream-retry",
       ): Promise<Response> => {
         const startedAt = performance.now();
-        const response = await fetchChatAttempt(input, init);
+        const response = await fetchChatAttempt(input, init).catch(
+          async (error: Error) => {
+            // On 12-19..23 the OpenUncensored connection reset before
+            // response headers. The SDK can retry the failed socket, but
+            // waiting on the same route again can repeat the 30-second reset.
+            // Try the alternate once on the opening attempt.
+            const reset = attempts?.lastOpeningReset();
+            if (
+              reset?.attempt !== 1 ||
+              reset.streamUsageRequested !== true ||
+              !failover ||
+              kind !== "sdk-request" ||
+              init?.signal?.aborted
+            ) {
+              return Promise.reject(error);
+            }
+            const replacement = await replaceOpeningAttempt(
+              failover,
+              {
+                summary: {
+                  status: null,
+                  upstreamErrorCode: "ECONNRESET",
+                  retryAfter: null,
+                  providerRequestId: null,
+                  attemptKind: kind,
+                },
+                metadata: {
+                  status: null,
+                  upstreamErrorCode: "ECONNRESET",
+                  upstreamResponseKind: "transport-error",
+                  providerStepEvidence: {
+                    requestedModel: modelId,
+                    estimatedInputTokens: reset.estimatedInputTokens,
+                    maxOutputTokens: reset.maxOutputTokens ?? null,
+                    requestBytes:
+                      typeof init?.body === "string"
+                        ? Buffer.byteLength(init.body)
+                        : null,
+                    responseElapsedMs: Math.round(
+                      performance.now() - startedAt,
+                    ),
+                  },
+                },
+              },
+              startedAt,
+            );
+            return replacement ?? Promise.reject(error);
+          },
+        );
         if (response.ok) {
           blockingFailures = 0;
           blockingKind = null;
@@ -2166,53 +2262,13 @@ export function createOpenUncensored(
           // generated" although the model has a NanoGPT route. The SDK has
           // no attempt left: this request goes ONCE to the next route.
           retryableFailures = 0;
-          const failoverStartedAt = performance.now();
-          const failoverResponse = await failover
-            .start(init?.body, init?.signal)
-            .catch((error: Error) => error);
-          if (
-            failoverResponse instanceof Response &&
-            failoverResponse.ok &&
-            failoverResponse.body
-          ) {
-            // Headers arrived. The replacement stream will report its outcome.
-            logger.info(
-              "[OpenUncensored] Every attempt failed before a response: failing over to the next route",
-              {
-                model: modelId,
-                failoverRoute: failover.label,
-                failedAttempts: OU_SDK_ATTEMPTS,
-                lastStatus: response.status,
-                lastAttemptElapsedMs: Math.round(performance.now() - startedAt),
-              },
-            );
-            await trackReplacement(
-              "failover",
-              failedAttempt,
-              failoverResponse,
-              failoverStartedAt,
-              init?.body,
-            );
-            failoverResponses.add(failoverResponse);
-            return failoverResponse;
-          }
-          logFailedRequest(failedAttempt, "failover-failed");
-          logger.warn("[OpenUncensored] Route failover could not start", {
-            model: modelId,
-            failoverRoute: failover.label,
-            failedAttempts: OU_SDK_ATTEMPTS,
-            lastStatus: response.status,
-            failoverStatus:
-              failoverResponse instanceof Response
-                ? failoverResponse.status
-                : null,
-            error:
-              failoverResponse instanceof Response
-                ? null
-                : failoverResponse.message,
-          });
-          if (failoverResponse instanceof Response) {
-            void failoverResponse.body?.cancel().catch(() => undefined);
+          const replacement = await replaceOpeningAttempt(
+            failover,
+            failedAttempt,
+            startedAt,
+          );
+          if (replacement) {
+            return replacement;
           }
         }
         const failureResponse = upstreamErrorResponse(response, upstreamError);
@@ -2343,7 +2399,13 @@ export function createOpenUncensored(
           metadataExtractor: costExtractor,
           url: ({ path }) => `${OPENUNCENSORED_BASE_URL}${path}`,
           fetch: Object.assign(
-            createFetch(fetchChatAttempt, modelId, failover, "sdk-request"),
+            createFetch(
+              fetchChatAttempt,
+              modelId,
+              failover,
+              "sdk-request",
+              attempts,
+            ),
             {
               preconnect: fetchImpl.preconnect,
             },
