@@ -6,8 +6,9 @@
 import "server-only";
 
 import { existsSync, readFileSync } from "node:fs";
-import { statfs } from "node:fs/promises";
+import { readFile, statfs } from "node:fs/promises";
 import { freemem, totalmem } from "node:os";
+import { join } from "node:path";
 import { getHeapStatistics } from "node:v8";
 
 import type { ResponseType } from "../../core/route/response.schema";
@@ -70,6 +71,58 @@ function readProcessRssMb(): number | null {
     const kb = /^VmRSS:\s+(\d+) kB$/m.exec(status)?.[1];
     return kb ? Math.round(Number(kb) / 1024) : null;
   } catch {
+    return null;
+  }
+}
+
+export function parseCgroupMemoryStat(
+  current: string,
+  stat: string,
+): {
+  currentBytes: number;
+  anonBytes: number | null;
+  fileBytes: number | null;
+  shmemBytes: number | null;
+  slabUnreclaimableBytes: number | null;
+} | null {
+  const rawCurrent = current.trim();
+  const currentBytes = Number(rawCurrent);
+  if (!/^\d+$/.test(rawCurrent) || !Number.isSafeInteger(currentBytes)) {
+    return null;
+  }
+  const readBytes = (field: string): number | null => {
+    const raw = new RegExp(`^${field} (\\d+)$`, "m").exec(stat)?.[1];
+    return raw === undefined ? null : Number(raw);
+  };
+  return {
+    currentBytes,
+    anonBytes: readBytes("anon"),
+    fileBytes: readBytes("file"),
+    shmemBytes: readBytes("shmem"),
+    slabUnreclaimableBytes: readBytes("slab_unreclaimable"),
+  };
+}
+
+async function readCgroupMemory(): Promise<
+  ReturnType<typeof parseCgroupMemoryStat>
+> {
+  if (process.platform !== "linux") {
+    return null;
+  }
+  try {
+    const membership = await readFile("/proc/self/cgroup", "utf8");
+    const relativePath = /^0::\/(.*)$/m.exec(membership)?.[1];
+    if (relativePath === undefined || relativePath.split("/").includes("..")) {
+      return null;
+    }
+    const directory = join("/sys/fs/cgroup", relativePath);
+    const [current, stat] = await Promise.all([
+      readFile(join(directory, "memory.current"), "utf8"),
+      readFile(join(directory, "memory.stat"), "utf8"),
+    ]);
+    return parseCgroupMemoryStat(current, stat);
+  } catch {
+    // cgroup v2 memory accounting is optional.
     return null;
   }
 }
@@ -263,6 +316,12 @@ export class DbHealthRepository {
         heapUsedMb,
         hostMemorySource: procMem ? "procfs" : "node-os",
         hostMemory: procMem,
+        // RSS covers only this process, while procfs memory covers the host.
+        // The cgroup sample also includes the sibling renderer and its cache.
+        cgroupMemory:
+          memoryUsedPct >= THRESHOLDS.memWarnPct
+            ? await readCgroupMemory()
+            : null,
         diskUsedPct,
         // Free and total size in GB show how much space a cleanup must win
         // back (prod 5afa553f 12-11 18:40: 80% during a rolling deploy, both

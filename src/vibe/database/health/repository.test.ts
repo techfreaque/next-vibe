@@ -3,7 +3,11 @@ import { describe, expect, it, spyOn } from "bun:test";
 import { defaultLocale } from "../../core/i18n/core/config";
 import { createEndpointLogger } from "../../logger/server";
 import { scopedTranslation } from "../../tasks/i18n";
-import { DbHealthRepository, warningKinds } from "./repository";
+import {
+  DbHealthRepository,
+  parseCgroupMemoryStat,
+  warningKinds,
+} from "./repository";
 
 const logger = createEndpointLogger(false, defaultLocale);
 
@@ -85,5 +89,23 @@ describe("warningKinds", () => {
     expect(
       warningKinds(["Process memory unavailable: Failed to get memory usage"]),
     ).toBe("Process memory unavailable: Failed to get memory usage");
+  });
+});
+
+describe("parseCgroupMemoryStat", () => {
+  it("keeps memory charges separate from the process RSS and host metrics", () => {
+    expect(
+      parseCgroupMemoryStat(
+        "2048576\n",
+        "anon 1098576\nfile 900000\nfile_mapped 12\nshmem 512\n",
+      ),
+    ).toEqual({
+      currentBytes: 2048576,
+      anonBytes: 1098576,
+      fileBytes: 900000,
+      shmemBytes: 512,
+      slabUnreclaimableBytes: null,
+    });
+    expect(parseCgroupMemoryStat("max\n", "anon 42\n")).toBeNull();
   });
 });
