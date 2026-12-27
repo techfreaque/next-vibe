@@ -84,6 +84,7 @@ import {
 } from "../core/tool-validation-delivery";
 import { modelFamily } from "../handlers/vision-fallback";
 import {
+  describeCallbackMode,
   describeExecuteToolInputEncoding,
   describeExecuteToolValidationStage,
   describeMalformedToolJson,
@@ -622,6 +623,12 @@ async function logValidationFailure(
         ? describeToolArgShape(input)
         : undefined,
       ...(isExecuteWrapper ? describeNestedExecuteToolArgs(input) : {}),
+      // The arguments are redacted, so this alone tells a mode this chat does
+      // not offer from an invented one (prod 9F7vgmv3).
+      callbackModeSent:
+        isPlainRecord(raw) && raw["callbackMode"] !== undefined
+          ? describeCallbackMode(raw["callbackMode"])
+          : undefined,
       ...describeWrappedJsonFailure(input, wrapperInputEncoding),
       ...(!isExecuteWrapper &&
         isPlainRecord(raw) &&

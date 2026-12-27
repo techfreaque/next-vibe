@@ -16,6 +16,7 @@ import type { DefaultFolderId } from "../../../../core/execution-context";
 import type { ChatMessage, ToolCall } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
 import { selectLiveHistory, walkBranch } from "../../../chat/live-history";
+import { withChatFilesNote } from "../../../chat/storage/chat-media-names";
 import { MessagesRepository } from "../../../chat/threads/[threadId]/messages/repository";
 import {
   type ChatModelId,
@@ -570,7 +571,11 @@ export async function buildMessageContext(
   // Trailing system message (STT + tasks + memories + favorites), pre-built in builder.ts
   appendTrailingSystemMessages({
     messages,
-    trailingSystemMessage: params.trailingSystemMessage,
+    // After the conversion above, which gave every stored file its name.
+    trailingSystemMessage: withChatFilesNote(
+      params.trailingSystemMessage,
+      params.toolExecutionContext,
+    ),
     contextLine,
     modelConfig: params.modelConfig,
   });
@@ -709,7 +714,11 @@ export async function rebuildWithCompactedHistory(
   const finalMessages = messages.filter(Boolean);
   appendTrailingSystemMessages({
     messages: finalMessages,
-    trailingSystemMessage: params.trailingSystemMessage,
+    // After the conversion above, which gave every stored file its name.
+    trailingSystemMessage: withChatFilesNote(
+      params.trailingSystemMessage,
+      params.toolExecutionContext,
+    ),
     contextLine,
     modelConfig: params.modelConfig,
   });

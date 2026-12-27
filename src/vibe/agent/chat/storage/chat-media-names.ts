@@ -155,10 +155,23 @@ type ChatMediaFile = {
   mimeType: string;
   noteLinks?: string[];
   originalName?: string;
+  /** The user attached it or a tool made it here; a listing only names files. */
+  sharedHere?: true;
 };
 
-export const DIRECT_CHAT_MEDIA_GUIDANCE =
-  "Copy the exact media name shown beside the attachment or returned by a tool into the media argument. Use the bare name, including its extension. Never prepend /uploads/ or /gens/. Save to Cortex when the user asks to keep a copy there. For a saved picture, copy mediaUrl into the next media call. Wait for each result before using it. In your reply, show an image with Markdown using the bare media name as the destination.";
+/** Result fields that hold the one file a tool made. */
+const MADE_FILE_FIELD = /^(?:image|video|audio)Url$/;
+
+/** Heading of the list a chat's media fields choose from (ChatMediaNames.modelNote). */
+const CHAT_FILES_HEADING = "Files in this chat";
+
+/** What a media field takes for the newest file of its type. */
+export const LATEST_CHAT_MEDIA = "latest";
+
+/** Files named in one note; older ones stay usable by the name shown at their message. */
+const NOTE_FILES = 12;
+
+export const DIRECT_CHAT_MEDIA_GUIDANCE = `A media argument takes a file that exists: a name copied from the list "${CHAT_FILES_HEADING}" at the end of the conversation or from a tool result, "${LATEST_CHAT_MEDIA}" for the newest file of that type, or a public link the user wrote. Use the bare name, including its extension. If the list is empty and the user wrote no link, ask for the file in your reply and call no media tool that needs one. Save to Cortex when the user asks to keep a copy there. For a saved picture, copy mediaUrl into the next media call. Wait for each result before using it. In your reply, show an image with Markdown using the bare media name as the destination.`;
 
 const CHAT_MEDIA_NAME = /\b[a-z]+-[a-z]+-[0-9a-f]{24}\.[a-z0-9]+\b/g;
 
@@ -191,6 +204,46 @@ function attachmentExtension(filename: string, mimeType: string): string {
   );
 }
 
+/** The one chat file a text names, e.g. a copied "[Attachment 2 of 2, image: <name>]". */
+export function onlyChatMediaName(value: string): string | undefined {
+  const names = new Set(value.match(CHAT_MEDIA_NAME));
+  const [name] = names;
+  return names.size === 1 && name && isChatMediaName(name) ? name : undefined;
+}
+
+/**
+ * The user's own name for a file as one short quoted part of its label, so
+ * "edit beach.png" finds it. A generated storage name says nothing to anyone.
+ */
+export function uploadedAs(filename: string | undefined): string {
+  return !filename || /^[0-9a-f]{8}-[0-9a-f-]{27}\.\w+$/i.test(filename)
+    ? ""
+    : `, uploaded as ${JSON.stringify(filename.slice(0, 120))}`;
+}
+
+/**
+ * The name follows from the file alone, so every turn, branch and connected
+ * instance gives the same file the same name.
+ */
+function mediaNameFor(identity: string, extension: string): string {
+  // Include the identity in every name so a collision in the word pair
+  // cannot change the name when a different branch or history is loaded.
+  const fingerprint = new Bun.CryptoHasher("sha256")
+    .update(identity)
+    .digest("hex")
+    .slice(0, 24);
+  const wordIndex = Number.parseInt(fingerprint.slice(0, 3), 16);
+  const color = COLORS_AND_TEXTURES[wordIndex & 63];
+  const animal = ANIMALS[wordIndex >>> 6];
+  return `${color}-${animal}-${fingerprint}${extension}`;
+}
+
+/** Whether `name` is the short name of the file stored at `path`. */
+export function isMediaNameOfPath(name: string, path: string): boolean {
+  const extension = mediaExtension(path) ?? mediaExtension(name);
+  return extension !== undefined && mediaNameFor(path, extension) === name;
+}
+
 export class ChatMediaNames {
   private readonly names = new Map<string, ChatMediaFile>();
   private readonly byPath = new Map<string, ChatMediaFile>();
@@ -201,10 +254,49 @@ export class ChatMediaNames {
     private readonly user: JwtPayloadType,
     private readonly locale: CountryLanguage,
     private readonly logger: EndpointLogger,
+    /** The model of this turn can call a tool that takes a chat file. */
+    private readonly offersMediaTools: boolean,
   ) {}
 
+  /** Attached and made files newest first, then files a listing only named. */
   files(): ChatMediaFile[] {
-    return [...this.names.values()].toReversed();
+    const newestFirst = [...this.names.values()].toReversed();
+    return [
+      ...newestFirst.filter(({ sharedHere }) => sharedHere),
+      ...newestFirst.filter(({ sharedHere }) => !sharedHere),
+    ];
+  }
+
+  /** The user sent or a tool made this file now: it is the newest one. */
+  private shared(file: ChatMediaFile): ChatMediaFile {
+    this.names.delete(file.name);
+    this.names.set(file.name, file);
+    file.sharedHere = true;
+    return file;
+  }
+
+  /**
+   * What a media field can hold right now. It goes into the block after the
+   * history that is new every turn: tool schemas and catalog stay the same, so
+   * a new picture never costs the cached prompt. Without it models filled the
+   * field from memory, also in chats without any file (prod 0XaqUIPLnedGMyjA).
+   */
+  modelNote(): string {
+    if (!this.offersMediaTools) {
+      return "";
+    }
+    const files = this.files();
+    if (files.length === 0) {
+      return `[${CHAT_FILES_HEADING}: none. No picture, video or audio file is stored here, so there is nothing to edit, describe or cut yet. A file the user talks about but did not attach is not here either. If the request needs one and the user wrote no public link, ask them to attach it instead of calling a tool. A new picture needs only a prompt.]`;
+    }
+    const lines = files.slice(0, NOTE_FILES).map(({ name, mimeType, ...file }) => {
+      const kind = mimeType.split("/")[0];
+      return `- ${name} (${kind}${uploadedAs(file.originalName)})`;
+    });
+    return [
+      `[${CHAT_FILES_HEADING}, newest first. A media argument takes one of these names or "${LATEST_CHAT_MEDIA}" for the newest file of its type. Files your tools return while you answer count too. A file the user talks about that is not listed was not attached: ask for it.]`,
+      ...lines,
+    ].join("\n");
   }
 
   hasPath(path: string): boolean {
@@ -221,16 +313,7 @@ export class ChatMediaNames {
     if (existing) {
       return existing;
     }
-    // Include the identity in every name so a collision in the word pair
-    // cannot change the name when a different branch or history is loaded.
-    const fingerprint = new Bun.CryptoHasher("sha256")
-      .update(identity)
-      .digest("hex")
-      .slice(0, 24);
-    const wordIndex = Number.parseInt(fingerprint.slice(0, 3), 16);
-    const color = COLORS_AND_TEXTURES[wordIndex & 63];
-    const animal = ANIMALS[wordIndex >>> 6];
-    const name = `${color}-${animal}-${fingerprint}${extension}`;
+    const name = mediaNameFor(identity, extension);
     const file = { name, path, mimeType };
     this.names.set(name, file);
     this.byPath.set(path, file);
@@ -249,19 +332,29 @@ export class ChatMediaNames {
         ? `data:${input.mimeType};base64,${input.data}`
         : input.url;
       const inline = base64MediaHeader(path);
-      return inline && /^(?:image|video|audio)\//.test(inline.mimeType)
-        ? this.add(path, extension, path, inline.mimeType)
-        : null;
+      if (!inline || !/^(?:image|video|audio)\//.test(inline.mimeType)) {
+        return null;
+      }
+      const file = this.add(path, extension, path, inline.mimeType);
+      file.originalName ??= input.filename;
+      return this.shared(file);
     }
     const file = await this.link(
       input.url,
       input.mimeType,
       mediaExtension(input.url) ?? extension,
     );
-    if (file) {
-      file.originalName ??= input.filename;
+    if (!file) {
+      return null;
     }
-    return file;
+    file.originalName ??= input.filename;
+    return this.shared(file);
+  }
+
+  /** A picture, clip or sound that was made in this chat. */
+  async made(url: string, mimeType?: string): Promise<ChatMediaFile | null> {
+    const file = await this.link(url, mimeType);
+    return file && this.shared(file);
   }
 
   async link(
@@ -330,14 +423,14 @@ export class ChatMediaNames {
     return this.missing.has(url);
   }
 
-  async modelJson(value: JSONValue): Promise<JSONValue> {
+  async modelJson(value: JSONValue, listed = false): Promise<JSONValue> {
     if (typeof value === "string") {
       return this.modelText(value);
     }
     if (Array.isArray(value)) {
       const result: JSONValue[] = [];
       for (const entry of value) {
-        result.push(await this.modelJson(entry));
+        result.push(await this.modelJson(entry, true));
       }
       return result;
     }
@@ -366,8 +459,16 @@ export class ChatMediaNames {
             findStorageUrls(entry).some(mediaExtension)
           )
         ) {
+          if (
+            !listed &&
+            typeof entry === "string" &&
+            MADE_FILE_FIELD.test(key) &&
+            parseStorageFileRef(entry)
+          ) {
+            await this.made(entry);
+          }
           Object.defineProperty(fields, key, {
-            value: await this.modelJson(entry),
+            value: await this.modelJson(entry, listed),
             enumerable: true,
           });
         }
@@ -494,8 +595,22 @@ export function startChatMediaNames(
   user: JwtPayloadType,
   locale: CountryLanguage,
   logger: EndpointLogger,
+  offersMediaTools = false,
 ): void {
-  turnNames.set(context, new ChatMediaNames(user, locale, logger));
+  turnNames.set(
+    context,
+    new ChatMediaNames(user, locale, logger, offersMediaTools),
+  );
+}
+
+/** The turn's live state block, ending with the files its media fields take. */
+export function withChatFilesNote(
+  trailing: string,
+  context: ToolExecutionContext,
+): string {
+  return [trailing.trim(), chatMediaNames(context)?.modelNote()]
+    .filter(Boolean)
+    .join("\n\n");
 }
 
 export function chatMediaNames(

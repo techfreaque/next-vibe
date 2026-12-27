@@ -33,7 +33,11 @@ import {
 } from "../../core/route/response.schema";
 import type { WidgetData } from "../../core/utils/json";
 import { db } from "../../database";
-import { chatMediaFields } from "../../platforms/ai/chat-arguments";
+import {
+  chatMediaFields,
+  chatMediaLister,
+  resolveChatMedia,
+} from "../../platforms/ai/chat-arguments";
 import { isCliPlatform, Platform } from "../../platforms/platforms";
 import type { KeyedSignalLoss } from "../../realtime/server/keyed-signal";
 import { PeerPresenceRepository } from "../../remote-connection/peer-presence";
@@ -368,8 +372,20 @@ export class RemoteDispatch {
         ? chatMediaNames(toolExecutionContext)
         : undefined;
     if (strippedInput && names) {
-      const transfer = await names.wireInput(
+      // "latest" and the user's own file names mean a file of this chat. A name
+      // this chat does not know may be a file of the connected instance.
+      const { input: named } = await resolveChatMedia(
+        toolName,
         strippedInput,
+        chatMediaLister({ user, logger, toolExecutionContext }),
+      );
+      const transfer = await names.wireInput(
+        named !== null &&
+          typeof named === "object" &&
+          !Array.isArray(named) &&
+          !(named instanceof Date)
+          ? named
+          : strippedInput,
         chatMediaFields(toolName),
       );
       if (transfer.unavailable.length > 0) {

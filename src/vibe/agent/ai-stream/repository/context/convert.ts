@@ -28,6 +28,7 @@ import { decodeReasoningText } from "../../../chat/reasoning-content";
 import {
   type ChatMediaNames,
   chatMediaNames,
+  uploadedAs,
 } from "../../../chat/storage/chat-media-names";
 import {
   buildStorageFilePath,
@@ -525,7 +526,7 @@ export async function toAiSdkMessage(
             const kind = attachment.mimeType.split("/")[0];
             mediaLabelPart = {
               type: "text",
-              text: `[Attachment ${index + 1} of ${attachments.length}, ${kind}: ${file.name}] Use the exact name in media tools.`,
+              text: `[Attachment ${index + 1} of ${attachments.length}, ${kind}: ${file.name}${uploadedAs(attachment.filename)}] Use the exact name in media tools.`,
             };
             contentParts.push(mediaLabelPart);
           } else if (
@@ -1021,7 +1022,7 @@ export async function toAiSdkMessage(
         });
       } else if (generatedMedia?.url) {
         const names = mediaPreparation.mediaNames;
-        const file = await names?.link(
+        const file = await names?.made(
           generatedMedia.url,
           generatedMedia.mimeType,
         );
@@ -1745,7 +1746,7 @@ export async function toAiSdkMessages(
           mediaNames && parsed?.success
             ? {
                 ...part,
-                input: await mediaNames.modelJson(parsed.data),
+                input: await mediaNames.modelJson(parsed.data, true),
               }
             : part;
         changed ||= toolPart !== part;

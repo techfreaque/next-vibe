@@ -7,7 +7,9 @@ import {
 import { planImageCrop } from "../../agent/image-crop/plan";
 import type { ChatMediaFile } from "./chat-arguments";
 import {
+  chatMediaFieldTexts,
   resolveChatMedia,
+  withChatMediaExamples,
   withoutAbsentFiles,
   withoutEmptyUnknownFields,
 } from "./chat-arguments";
@@ -30,13 +32,34 @@ const unread = async (): Promise<ChatMediaFile[]> => {
   return [];
 };
 
+describe("what a chat model reads about media fields", () => {
+  it("gives every media field one rule and no made-up file", () => {
+    for (const [tool, field] of [
+      ["generate_image", "inputMediaUrl"],
+      ["describe_image", "fileUrl"],
+      ["generate_video", "frameReferences"],
+    ] as const) {
+      const text = chatMediaFieldTexts(tool).get(field);
+      expect(text).toContain("Files in this chat");
+      expect(text).toContain("latest");
+    }
+    expect(chatMediaFieldTexts("web-search").size).toBe(0);
+    expect(
+      withChatMediaExamples("describe_image", {
+        inputs: { default: { fileUrl: "https://example.com/a.png", context: "x" } },
+        responses: { default: { imageUrl: "https://example.com/b.png" } },
+      }),
+    ).toEqual({ inputs: { default: { fileUrl: "latest", context: "x" } } });
+  });
+});
+
 describe("media a tool call left out or misnamed", () => {
   it("asks the model to wait for dependent results and use an attachment directly", async () => {
     const image = { ...cat, name: "amber-fox-0123456789abcdef01234567.jpg" };
     const placeholder = "[path from first result]";
     const pending = await resolveChatMedia("crop_image", { inputMediaUrl: placeholder }, lists(image));
     expect(pending.input).toEqual({ inputMediaUrl: placeholder });
-    expect(pending.issues[0]?.message).toContain("Copy the exact media name");
+    expect(pending.issues[0]?.message).toContain("A media argument takes a file that exists");
     expect(pending.issues[0]?.message).toContain("Wait for each result");
     expect(await resolveChatMedia("crop_image", { inputMediaUrl: image.name }, lists(image))).toEqual({
       input: { inputMediaUrl: image.path },

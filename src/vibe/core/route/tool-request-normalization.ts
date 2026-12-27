@@ -26,6 +26,31 @@ export function unwrapToolInputField(
   return field;
 }
 
+/** "16/9", "16x9" and "16 : 9" as the "16:9" every ratio list uses. */
+const RATIO = /^(\d{1,2})\s*[:/x×]\s*(\d{1,2})$/i;
+
+/**
+ * A text that has one reading in its field but not the field's type: "true"
+ * for a yes/no field (glm-5.4, prod 2026-12-27 26URBer0) and another spelling
+ * of a listed ratio (prod zyn4TM-q). Undefined when nothing needs changing.
+ */
+function scalarFieldValue(
+  trimmed: string,
+  value: string,
+  field: z.core.$ZodType | undefined,
+): boolean | string | undefined {
+  if (field instanceof z.ZodBoolean) {
+    const word = trimmed.toLowerCase();
+    return word === "true" ? true : word === "false" ? false : undefined;
+  }
+  if (field instanceof z.ZodEnum && !z.safeParse(field, value).success) {
+    const ratio = RATIO.exec(trimmed);
+    const listed = ratio && `${Number(ratio[1])}:${Number(ratio[2])}`;
+    return listed && field.options.includes(listed) ? listed : undefined;
+  }
+  return undefined;
+}
+
 /**
  * Normalize structured values in tool requests.
  * AI models sometimes send object/array fields as JSON-stringified strings.
@@ -49,6 +74,10 @@ export function normalizeToolRequestData(
   const field = unwrapToolInputField(schema);
   if (typeof value === "string") {
     const trimmed = value.trim();
+    const scalar = scalarFieldValue(trimmed, value, field);
+    if (scalar !== undefined) {
+      return scalar;
+    }
     if (
       (trimmed.startsWith("{") && trimmed.endsWith("}")) ||
       (trimmed.startsWith("[") && trimmed.endsWith("]"))

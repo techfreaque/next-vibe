@@ -350,6 +350,18 @@ describe("repairToolArguments", () => {
     });
   });
 
+  it("drops closing brackets after a complete object, never a cut-off one", () => {
+    const call = '{"toolName":"cortex-write","input":{"path":"/a","content":"x }]"}}';
+    for (const extra of ["}", "}]", "]\n}"]) {
+      expect(repairToolArguments(`${call}${extra}`)).toEqual({
+        text: call,
+        repair: "surplus-close",
+      });
+    }
+    expect(repairToolArguments(call.slice(0, -1)).repair).toBe("unparsable");
+    expect(repairToolArguments(`${call}} and more`).repair).toBe("unparsable");
+  });
+
   it("reports other broken JSON unchanged", () => {
     expect(repairToolArguments('{"a": "unterminated').repair).toBe(
       "unparsable",

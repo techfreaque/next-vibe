@@ -492,7 +492,7 @@ describe("system prompt tool availability", () => {
     expect(media).toBeDefined();
     expect(media?.length).toBeLessThan(3_500);
     expect(media).toContain(
-      "copy the exact direct HTTP(S) file URL, chat attachment path, or Cortex path verbatim",
+      'use a name from the list "Files in this chat"',
     );
     expect(media).toContain("Check supported `frameReferences` roles");
     for (const alias of [

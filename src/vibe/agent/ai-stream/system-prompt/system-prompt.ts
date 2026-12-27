@@ -732,7 +732,7 @@ export const mediaCapabilitiesFragment: SystemPromptFragment = {
     return `## Media tools (use \`tool-help\` for schema before calling)
 ${allLines.join("\n")}
 
-Use configured models and voices unless the user requests an override supported by the tool. For media inputs, copy the exact direct HTTP(S) file URL, chat attachment path, or Cortex path verbatim. If it is unavailable, find the direct file or ask for it.
+Use configured models and voices unless the user requests an override supported by the tool. For media inputs, use a name from the list "Files in this chat" at the end of the conversation, \`latest\` for the newest file of that type, a Cortex link, or a direct HTTP(S) file URL the user wrote. If there is none, ask for the file.
 
 Create or edit media with the relevant tool. Share its \`markdownLink\` verbatim, or the full returned URL including \`/files/\`. Only link to files already supplied or returned by a tool.`;
   },

@@ -55,6 +55,7 @@ import {
   providerToolErrorName,
   rememberToolCallWireEvidence,
 } from "./tool-call-delta-buffer";
+import { repairToolArguments } from "./tool-args-repair";
 import type { OpenAITool } from "./tool-calling-prompt-engineering";
 import { recordUpstreamStreamFailure } from "./upstream-failure-window";
 
@@ -1362,7 +1363,9 @@ export async function processStreamingResponseWithToolCalls(
       const { providerRequestId } = activeResponseReceipt();
       toolCalls.forEach((tc, idx) => {
         const id = `call_${baseId}_${idx}`;
-        const argumentsText = tc.rawArguments ?? JSON.stringify(tc.arguments);
+        const { text: argumentsText, repair } = repairToolArguments(
+          tc.rawArguments ?? JSON.stringify(tc.arguments),
+        );
         const gatewayInput = gatewayInputs.get(tc);
         // The loop can tell whether an empty synthesized object came from
         // prompt markup or from a gateway delta with no arguments.
@@ -1375,7 +1378,8 @@ export async function processStreamingResponseWithToolCalls(
           deltaCount: gatewayInput?.deltaCount ?? 0,
           firstParsableChars: null,
           finalChars: argumentsText.length,
-          repair: "none",
+          // An unparsable text is reported by the loop with its own evidence.
+          repair: repair === "unparsable" ? "none" : repair,
         });
         const toolCallChunk: OpenAIResponse = {
           id: baseId,

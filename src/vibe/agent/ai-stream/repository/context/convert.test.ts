@@ -548,6 +548,7 @@ it("gives a tool model a short reference to an inline image", async () => {
     { isPublic: true, leadId: crypto.randomUUID(), roles: [UserPermissionRole.PUBLIC] },
     defaultLocale,
     logger,
+    true,
   );
   const converted = await toAiSdkMessage(
     userMsg, logger, toolModel, true, undefined, undefined, undefined,
@@ -561,7 +562,7 @@ it("gives a tool model a short reference to an inline image", async () => {
     : [];
   const file = names.files()[0];
   expect(file?.name).toMatch(/^[a-z]+-[a-z]+-[0-9a-f]{24}\.png$/);
-  expect(texts.join("\n")).toContain(`[Attachment 1 of 1, image: ${file?.name}]`);
+  expect(texts.join("\n")).toContain(`[Attachment 1 of 1, image: ${file?.name}, uploaded as "sky.png"]`);
   expect(file?.path).toStartWith("data:image/png;base64,");
 });
 
@@ -592,6 +593,7 @@ it("names an authorized picture from copied history and excludes a denied one", 
     { isPublic: true, leadId: crypto.randomUUID(), roles: [UserPermissionRole.PUBLIC] },
     defaultLocale,
     logger,
+    true,
   );
   const lookup = spyOn(ChatFileRepository, "getFileSourceWithReason")
     .mockImplementation(async (ref) => ref.filename === permitted

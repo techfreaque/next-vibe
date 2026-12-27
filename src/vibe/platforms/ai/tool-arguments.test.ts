@@ -1286,7 +1286,7 @@ describe("model tool arguments", () => {
       "Then make a separate call with the target as the outer toolName and its arguments directly in input.",
     );
     expect(guestTools.systemPrompt).toContain(
-      "Copy the exact media name shown beside the attachment or returned by a tool into the media argument. Use the bare name, including its extension.",
+      'a name copied from the list "Files in this chat" at the end of the conversation or from a tool result, "latest" for the newest file of that type',
     );
     expect(accountTools.systemPrompt).toContain(
       "Put name and message inside input for contact-form. Use subject for the category.",
@@ -1465,7 +1465,7 @@ describe("model tool arguments", () => {
       "Pass the chat media name as is in inputMediaUrl. Image editing accepts one reference image.",
     );
     expect(guestTools.systemPrompt).toContain(
-      "fileUrl is required. Pass the chat media name as is. If no image reference is available, ask the user to upload or share it.",
+      'fileUrl is required: a name from "Files in this chat", or "latest" for the newest image.',
     );
     expect(privateTools.systemPrompt).toContain(
       'If you need to find an earlier image in this saved chat, call thread-media-list with type "image". Copy the returned url verbatim into fileUrl.',
@@ -2357,6 +2357,21 @@ describe("model tool arguments", () => {
         expect(value.data?.toolName).toContain(target);
       }
     }
+    // The target named under input.name, as native calls spell it.
+    for (const envelope of [
+      { toolName: "execute-tool", input: { name: THREAD_RENAME_ALIAS, title: "Plans", description: "Trains" } },
+      { input: { name: THREAD_RENAME_ALIAS, title: "Plans" } },
+    ]) {
+      const checked = await schema.validate?.(envelope);
+      const value = dispatch.safeParse(checked?.success && checked.value);
+      expect(value.data?.toolName).toContain(THREAD_RENAME_ALIAS);
+      expect(value.data?.input).not.toHaveProperty("name");
+    }
+    const otherName = await schema.validate?.({
+      toolName: "execute-tool",
+      input: { name: "Ada", title: "Plans", description: "Trains" },
+    });
+    expect(otherName).toMatchObject({ success: false });
     // Fields no tool takes whole: the refusal names the tools sharing most.
     const partial = await schema.validate?.({
       toolName: "execute-tool",

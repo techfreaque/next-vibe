@@ -69,6 +69,7 @@ import {
   type OpenAITool,
   parseToolCalls,
 } from "./shared/tool-calling-prompt-engineering";
+import { repairToolArguments } from "./shared/tool-args-repair";
 import { readUncensoredAiCostUsd } from "./shared/upstream-cost";
 
 /**
@@ -1500,7 +1501,9 @@ function createStreamingResponse(
             type: "function",
             function: {
               name: tc.name,
-              arguments: tc.rawArguments ?? JSON.stringify(tc.arguments),
+              arguments: repairToolArguments(
+                tc.rawArguments ?? JSON.stringify(tc.arguments),
+              ).text,
             },
           }));
 

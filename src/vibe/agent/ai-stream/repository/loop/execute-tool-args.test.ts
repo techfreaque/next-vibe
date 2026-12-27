@@ -2097,12 +2097,7 @@ describe("normalizeExecuteToolArgs: hand-written JSON around a source file (prod
       input: body,
     });
     const remote = { ...request, instanceId: "fixture-peer" };
-    expect(normalizeExecuteToolArgs(remote)).toEqual(remote);
-    const withControl = {
-      ...request,
-      input: `${JSON.stringify({ ...body, callbackMode: "endLoop" })}}`,
-    };
-    expect(normalizeExecuteToolArgs(withControl)).toEqual(withControl);
+    expect(normalizeExecuteToolArgs(remote)).toEqual({ ...remote, input: body });
   });
 
   it("leaves text after the object as a string", () => {

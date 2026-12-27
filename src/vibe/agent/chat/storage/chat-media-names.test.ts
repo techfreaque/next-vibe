@@ -18,10 +18,62 @@ const viewer: JwtPayloadType = {
 };
 
 function names(): ChatMediaNames {
-  return new ChatMediaNames(viewer, "en-GLOBAL", logger);
+  return new ChatMediaNames(viewer, "en-GLOBAL", logger, true);
 }
 
 describe("chat media names", () => {
+  const inline = (letter: string): string =>
+    `data:image/png;base64,${Buffer.from(letter.repeat(32)).toString("base64")}`;
+
+  it("tells the model which files exist, newest first, with the user's own names", async () => {
+    const registry = names();
+    expect(registry.modelNote()).toContain("Files in this chat: none.");
+    const upload = async (filename: string, letter: string): Promise<string> => {
+      const file = await registry.attachment({
+        url: inline(letter),
+        filename,
+        mimeType: "image/png",
+      });
+      return file?.name ?? "";
+    };
+    const beach = await upload("beach.png", "a");
+    const dog = await upload('my "dog".png', "b");
+    const lines = registry.modelNote().split("\n").slice(1);
+    expect(lines).toEqual([
+      `- ${dog} (image, uploaded as "my \\"dog\\".png")`,
+      `- ${beach} (image, uploaded as "beach.png")`,
+    ]);
+    const lister = async (): Promise<ReturnType<ChatMediaNames["files"]>> => registry.files();
+    for (const [sent, expected] of [
+      ["latest", inline("b")],
+      ["the latest image", inline("b")],
+      ["beach.png", inline("a")],
+      ["/uploads/beach.png", inline("a")],
+      [`[Attachment 1 of 2, image: ${beach}]`, inline("a")],
+    ]) {
+      expect(await resolveChatMedia("generate_image", { inputMediaUrl: sent }, lister)).toEqual({
+        input: { inputMediaUrl: expected },
+        issues: [],
+      });
+    }
+    // Sent again: it is the newest one now.
+    await upload("beach.png", "a");
+    expect(registry.files()[0]?.name).toBe(beach);
+  });
+
+  it("still refuses a name no file has, and latest without any file", async () => {
+    const registry = names();
+    for (const sent of ["latest", "IMG_2041.jpg", "/uploads/IMG_2041.jpg"]) {
+      const result = await resolveChatMedia("generate_image", { inputMediaUrl: sent }, async () => registry.files());
+      expect(result.input).toEqual({ inputMediaUrl: sent });
+      expect(result.issues).toHaveLength(1);
+    }
+  });
+
+  it("says nothing to a model that can call no media tool", () => {
+    expect(new ChatMediaNames(viewer, "en-GLOBAL", logger, false).modelNote()).toBe("");
+  });
+
   it.each([
     { label: "uploaded image", thread: origin, field: "inputMediaUrl", tool: "generate_image" },
     { label: "forked image", thread: other, field: "inputMediaUrl", tool: "crop_image" },

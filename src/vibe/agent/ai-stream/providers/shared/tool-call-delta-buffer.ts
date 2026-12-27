@@ -1726,7 +1726,11 @@ async function* transformEvents(
       if (call.id) {
         rememberToolCallWireEvidence(call.id, evidence);
       }
-      if (repair === "premature-close" || repair === "repeated-object") {
+      if (
+        repair === "premature-close" ||
+        repair === "repeated-object" ||
+        repair === "surplus-close"
+      ) {
         opts.logger.warn(
           `[${opts.provider}] Repaired streamed tool-call arguments`,
           {

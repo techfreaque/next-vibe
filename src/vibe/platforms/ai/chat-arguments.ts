@@ -17,6 +17,9 @@ import {
   chatMediaNames,
   DIRECT_CHAT_MEDIA_GUIDANCE,
   isChatMediaName,
+  isMediaNameOfPath,
+  LATEST_CHAT_MEDIA,
+  onlyChatMediaName,
 } from "../../agent/chat/storage/chat-media-names";
 import { mediaUrlSchema } from "../../agent/chat/storage/storage-url";
 import { CORTEX_SAVE_MEDIA_ALIAS } from "../../agent/cortex/constants";
@@ -40,6 +43,7 @@ import { VIDEO_FRAME_ALIAS } from "../../agent/video-frame/constants";
 import { VIDEO_GEN_ALIAS } from "../../agent/video-generation/constants";
 import { VIDEO_TRIM_ALIAS } from "../../agent/video-trim/constants";
 import { AGENT_VIEW_IMAGE_ALIAS } from "../../agent/view-image/constants";
+import type { EndpointMeta } from "../../core/definition/endpoints-meta";
 import type { WidgetData } from "../../core/utils/json";
 
 type MediaKind = "image" | "audio" | "video";
@@ -54,6 +58,8 @@ export interface ChatMediaFile {
   noteLinks?: readonly string[];
   originalName?: string;
   shortName?: true;
+  /** False: a listing named the file, so it is never "the latest" one. */
+  sharedHere?: boolean;
 }
 
 interface SourceField {
@@ -101,6 +107,111 @@ const LIST_SOURCE_FIELDS: Readonly<Record<string, SourceField>> = {
 };
 
 const FILES_NAMED = 5;
+
+const A_FILE: Readonly<Record<MediaKind, string>> = {
+  image: "a picture",
+  audio: "an audio file",
+  video: "a video",
+};
+
+/** Tools whose call can point at a file of the chat. */
+const CHAT_MEDIA_TOOLS: ReadonlySet<string> = new Set([
+  ...Object.keys(SOURCE_FIELDS),
+  ...Object.keys(LIST_SOURCE_FIELDS),
+  VIDEO_GEN_ALIAS,
+]);
+
+export function takesChatMedia(toolName: string): boolean {
+  return CHAT_MEDIA_TOOLS.has(toolName);
+}
+
+function mediaValueText(kind: MediaKind): string {
+  return `the exact name of ${A_FILE[kind]} from the list "Files in this chat" or from a tool result, "${LATEST_CHAT_MEDIA}" for the newest one, a saved file's Cortex link, or a direct public link the user wrote`;
+}
+
+/**
+ * The media fields of a tool as a chat model reads them, by field name. The
+ * definition's own text serves people, CLI and MCP, where a full link is right
+ * and a bare name is not; a chat gives its files short names, and both rules
+ * side by side made models build "/uploads/<name>" paths (prod
+ * 0XaqUIPLnedGMyjA).
+ */
+export function chatMediaFieldTexts(
+  toolName: string,
+): ReadonlyMap<string, string> {
+  const texts = new Map<string, string>();
+  const sources = Object.hasOwn(SOURCE_FIELDS, toolName)
+    ? (SOURCE_FIELDS[toolName] ?? [])
+    : [];
+  for (const { field, kind, required } of sources) {
+    texts.set(
+      field,
+      `An existing file: ${mediaValueText(kind)}. ${
+        required
+          ? "If there is none, ask the user for it instead of calling this tool."
+          : toolName === IMAGE_GEN_ALIAS
+            ? "Leave it out for a new picture. Only works with models that take a reference image."
+            : "Leave it out if there is none."
+      }`,
+    );
+  }
+  const list = Object.hasOwn(LIST_SOURCE_FIELDS, toolName)
+    ? LIST_SOURCE_FIELDS[toolName]
+    : undefined;
+  if (list) {
+    texts.set(
+      list.field,
+      `Existing files in the order to use them. Each entry is ${mediaValueText(list.kind)}. If files are missing, ask the user for them instead of calling this tool.`,
+    );
+  }
+  if (toolName === VIDEO_GEN_ALIAS) {
+    texts.set(
+      "frameReferences",
+      `Pictures that steer the video, as { url, role } objects. url is ${mediaValueText("image")}. Role "first" pins the opening frame, "last" the closing frame; "reference" or no role only guides the look. Check supportedFrameImages in the models tool. Leave it out for a video from text alone.`,
+    );
+  }
+  return texts;
+}
+
+/**
+ * A tool's examples as a chat model reads them: every file in the definitions'
+ * examples is made up, and models sent those links back as their own input
+ * (example.com, "/api/.../photo.png").
+ */
+export function withChatMediaExamples(
+  toolName: string,
+  examples: EndpointMeta["examples"],
+): EndpointMeta["examples"] {
+  if (!examples?.inputs || !takesChatMedia(toolName)) {
+    return examples;
+  }
+  const single = Object.hasOwn(SOURCE_FIELDS, toolName)
+    ? (SOURCE_FIELDS[toolName] ?? []).map(({ field }) => field)
+    : [];
+  return Object.hasOwn(LIST_SOURCE_FIELDS, toolName)
+    ? undefined
+    : {
+        inputs: Object.fromEntries(
+          Object.entries(examples.inputs).map(([name, input]) => [
+            name,
+            Object.fromEntries(
+              Object.entries(input).map(([field, value]) => [
+                field,
+                single.includes(field)
+                  ? LATEST_CHAT_MEDIA
+                  : field === "frameReferences" && Array.isArray(value)
+                    ? value.map((frame) =>
+                        isFields(frame)
+                          ? { ...frame, url: LATEST_CHAT_MEDIA }
+                          : frame,
+                      )
+                    : value,
+              ]),
+            ),
+          ]),
+        ),
+      };
+}
 
 /** Only media arguments are eligible for transfer to a connected tool. */
 export function chatMediaFields(toolName: string): readonly string[] {
@@ -169,6 +280,13 @@ export function normalizeChatMediaLink(value: WidgetData): WidgetData {
     MARKDOWN_LINK.exec(trimmed)?.[1] ??
     wrapped?.slice(1).find((part) => part !== undefined) ??
     trimmed;
+  // The label of an attachment copied whole still names one file.
+  const labelled = /^\[.*\]/.test(trimmed)
+    ? onlyChatMediaName(trimmed)
+    : undefined;
+  if (labelled) {
+    return labelled;
+  }
   return link !== value &&
     (mediaUrlSchema.safeParse(link).success ||
       isChatMediaName(link) ||
@@ -177,15 +295,26 @@ export function normalizeChatMediaLink(value: WidgetData): WidgetData {
     : value;
 }
 
+/** "latest", also the way a model writes it out ("latest image"). */
+const LATEST_REFERENCE = new RegExp(
+  `^(?:the )?${LATEST_CHAT_MEDIA}(?:[ _-](?:image|picture|photo|video|clip|audio|file))?$`,
+  "i",
+);
+
 function fileNamed(
   name: string,
   files: readonly ChatMediaFile[],
 ): string | undefined {
+  if (LATEST_REFERENCE.test(name.trim())) {
+    return files.find((file) => file.sharedHere !== false)?.path;
+  }
   const wanted = name.trim().split("/").at(-1)?.toLowerCase();
   if (!wanted) {
     return undefined;
   }
-  const exact = files.find((file) => file.name === wanted);
+  const exact = files.find(
+    (file) => file.name === wanted || isMediaNameOfPath(wanted, file.path),
+  );
   if (exact || isChatMediaName(wanted)) {
     return exact?.path;
   }
@@ -499,7 +628,11 @@ export function chatMediaLister(context: {
     }
     const names = chatMediaNames(context.toolExecutionContext);
     if (names) {
-      return names.files().map((file) => ({ ...file, shortName: true }));
+      return names.files().map((file) => ({
+        ...file,
+        shortName: true,
+        sharedHere: file.sharedHere === true,
+      }));
     }
     try {
       const { ChatFileRepository } =

@@ -43,7 +43,7 @@ import {
   getVideoGenModelById,
   videoGenModelRequiresImage,
 } from "../agent/video-generation/models";
-import { getPreferredName } from "../core/core-utils/path";
+import { getPreferredName, getPreferredToolName } from "../core/core-utils/path";
 import { isAdminToolConfigured } from "../core/definition/admin-availability.server";
 import type { CreateApiEndpointAny } from "../core/definition/endpoint-base";
 import {
@@ -76,6 +76,10 @@ import {
   type UserRoleValue,
 } from "../identity/roles/enum";
 import type { EndpointLogger } from "../logger/types";
+import {
+  chatMediaFieldTexts,
+  withChatMediaExamples,
+} from "../platforms/ai/chat-arguments";
 import { dropEnumValues } from "../platforms/ai/tool-json-schema";
 import { Platform } from "../platforms/platforms";
 import { RunningTaskRegistry } from "../tasks/watchdog/registry";
@@ -200,7 +204,7 @@ function videoGenDetailHint(
         .scopedT(locale)
         .t("post.errors.imageRequiredForModel", {
           model: model.name,
-        })} Pass frameReferences: [{"url":"<exact image URL>","role":"first"}] or ask for approval to pick a text-to-video model.`,
+        })} Pass frameReferences: [{"url":"latest","role":"first"}] or ask for approval to pick a text-to-video model.`,
     );
   }
   const limits: string[] = [];
@@ -265,6 +269,38 @@ function detailModeHint(
     toolExecutionContext,
   );
   return [base, imageHint, videoHint].filter(Boolean).join(" ");
+}
+
+/** A chat model reads the same media rules here as in its own tool schemas. */
+function describeChatMediaFields(
+  schema: NonNullable<HelpToolParameters>,
+  toolName: string,
+): void {
+  const properties = z
+    .record(z.string(), z.record(z.string(), WidgetDataSchema))
+    .safeParse(schema["properties"]).data;
+  if (!properties) {
+    return;
+  }
+  for (const [field, description] of chatMediaFieldTexts(toolName)) {
+    if (properties[field]) {
+      properties[field] = { ...properties[field], description };
+    }
+  }
+  schema["properties"] = properties;
+}
+
+/** Examples a chat model can copy: their files are never made-up links. */
+function toolForPlatform(tool: EndpointMeta, platform: Platform): EndpointMeta {
+  return platform === Platform.AI
+    ? {
+        ...tool,
+        examples: withChatMediaExamples(
+          getPreferredName(tool.toolName),
+          tool.examples,
+        ),
+      }
+    : tool;
 }
 
 /** Switched-off tools named in one tool-help hint. */
@@ -358,6 +394,9 @@ export class HelpRepository {
       if (locale) {
         const scoped = endpoint.scopedTranslation.scopedT(locale);
         addFieldDescriptions(schema, endpoint.fields, (key) => scoped.t(key));
+      }
+      if (platform === Platform.AI) {
+        describeChatMediaFields(schema, getPreferredToolName(endpoint));
       }
 
       if ("~standard" in schema) {
@@ -988,7 +1027,7 @@ export class HelpRepository {
       return success({
         tools: [
           serializeMeta(
-            matchedTool,
+            toolForPlatform(matchedTool, platform),
             parameters,
             true,
             getToolPlatforms(matchedTool),
@@ -1040,7 +1079,7 @@ export class HelpRepository {
         return success({
           tools: [
             serializeMeta(
-              exactMatch,
+              toolForPlatform(exactMatch, platform),
               parameters,
               true,
               getToolPlatforms(exactMatch),
@@ -1199,7 +1238,7 @@ export class HelpRepository {
                 ) ?? undefined)
               : undefined;
             return serializeMeta(
-              m,
+              toolForPlatform(m, platform),
               parameters,
               true,
               getToolPlatforms(m),

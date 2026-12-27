@@ -26,6 +26,7 @@ import {
   withRouteFailureSource,
 } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { takesChatMedia } from "next-vibe/platforms/ai/chat-arguments";
 import type { CoreTool } from "next-vibe/platforms/ai/tools-loader";
 import { Platform } from "next-vibe/platforms/platforms";
 import type { ResolvedRelayContext } from "next-vibe/realtime/core/relay-context";
@@ -45,6 +46,7 @@ import {
   PAGE_BUILD_HEADER_NAME,
   readPageBuildId,
 } from "../../../../logger/page-build-header";
+import { EXECUTE_TOOL_ALIAS } from "../../../../execute-tool/constants";
 import { chatMessages, chatThreads, type ToolCall } from "../../../chat/db";
 import type { ChatMessageRole } from "../../../chat/enum";
 import { ThreadStreamingState } from "../../../chat/enum";
@@ -1644,7 +1646,27 @@ async function prepareAiStream(
           ?.messageId ?? data.parentMessageId)
       : data.parentMessageId;
 
-  startChatMediaNames(toolExecutionContext, user, locale, logger);
+  // API clients bring their own tools; a relayed turn brings the caller's.
+  const callable = resolvedToolConfig.availableTools;
+  const offersMediaTools =
+    modelConfig.supportsTools &&
+    (params.toolsOverride
+      ? params.relayReceiver === true &&
+        Object.hasOwn(params.toolsOverride, EXECUTE_TOOL_ALIAS)
+      : !callable ||
+        callable.some(({ toolId }) => {
+          const name = getPreferredName(toolId);
+          return (
+            takesChatMedia(name) && !resolvedToolConfig.deniedToolIds.has(name)
+          );
+        }));
+  startChatMediaNames(
+    toolExecutionContext,
+    user,
+    locale,
+    logger,
+    offersMediaTools,
+  );
   const endHistory = timing.phase("history");
   const messages = await buildMessageContext({
     operation: data.operation,

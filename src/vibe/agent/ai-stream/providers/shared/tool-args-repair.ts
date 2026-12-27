@@ -14,6 +14,7 @@ export type ToolArgsRepair =
   | "none"
   | "premature-close"
   | "repeated-object"
+  | "surplus-close"
   | "unparsable"
   | "empty";
 
@@ -67,11 +68,34 @@ function topLevelKeyCount(text: string): number {
 const MAX_SPLIT_CANDIDATES = 64;
 
 /**
- * Repair arguments that are not one JSON value. Only two shapes are touched,
- * both seen from streaming hosts: an object closed too early whose remaining
- * members follow (`{"a":1}, "b":{...}}`), and a complete object followed by
- * another complete object (the call sent twice). Anything else is returned
- * unchanged and reported as unparsable.
+ * A complete object followed by nothing but further closing brackets
+ * (`{"toolName":"x","input":{...}}}]`, kimi, arya and deepseek writing the end
+ * of a call list, prod 2026-12-27 35b4mJKB): the object is the whole call. An
+ * object cut off before its end never parses, so it is never touched.
+ */
+function withoutSurplusClosers(text: string): string | null {
+  let end = text.length;
+  while (end > 0 && /[}\]\s]/.test(text.charAt(end - 1))) {
+    end -= 1;
+  }
+  for (let at = end; at < text.length; at += 1) {
+    if (text[at] === "}") {
+      const head = text.slice(0, at + 1);
+      if (head.startsWith("{") && parsesAsJson(head)) {
+        return head;
+      }
+    }
+  }
+  return null;
+}
+
+/**
+ * Repair arguments that are not one JSON value. Only three shapes are touched,
+ * all seen from hosts: an object closed too early whose remaining members
+ * follow (`{"a":1}, "b":{...}}`), a complete object followed by another
+ * complete object (the call sent twice), and a complete object followed by
+ * surplus closing brackets. Anything else is returned unchanged and reported
+ * as unparsable.
  */
 export function repairToolArguments(raw: string): {
   text: string;
@@ -83,6 +107,10 @@ export function repairToolArguments(raw: string): {
   }
   if (parsesAsJson(trimmed)) {
     return { text: raw, repair: "none" };
+  }
+  const closed = withoutSurplusClosers(trimmed);
+  if (closed !== null) {
+    return { text: closed, repair: "surplus-close" };
   }
   let candidates = 0;
   for (

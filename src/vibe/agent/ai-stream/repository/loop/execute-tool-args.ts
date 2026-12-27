@@ -186,6 +186,13 @@ function isKnownCallbackMode(value: WidgetData): boolean {
   return CallbackModeDB.some((mode) => mode === value);
 }
 
+/** The mode a refused call asked for: one of our own words, or only its type. */
+export function describeCallbackMode(value: WidgetData): string {
+  return typeof value === "string" && isKnownCallbackMode(value)
+    ? value
+    : `other-${describeToolArgShape(value)}`;
+}
+
 function normalizeSkillVariantSelection(variant: WidgetData): WidgetData {
   if (!isRecord(variant) || !isRecord(variant["modelSelection"])) {
     return variant;
@@ -319,33 +326,6 @@ function parseObjectStringMissingClosingBrace(
     ) {
       return decoded;
     }
-  }
-  return null;
-}
-
-function parseRenameInputWithExtraBrace(value: string): ArgsRecord | null {
-  const text = value.trim();
-  if (!/}\s*}$/.test(text)) {
-    return null;
-  }
-  try {
-    const parsed = WidgetDataSchema.safeParse(
-      JSON.parse(text.slice(0, -1)),
-    ).data;
-    if (
-      isRecord(parsed) &&
-      Object.hasOwn(parsed, "title") &&
-      typeof parsed["title"] === "string" &&
-      Object.keys(parsed).every(
-        (key) =>
-          key === "title" ||
-          (key === "description" && typeof parsed[key] === "string"),
-      )
-    ) {
-      return parsed;
-    }
-  } catch {
-    // Leave broken strings for normal argument validation.
   }
   return null;
 }
@@ -887,11 +867,6 @@ function repairExecuteToolEnvelope(args: ArgsRecord): ArgsRecord {
             encodedInput,
             isRunCodeTarget(out["toolName"]),
           )
-        : null) ??
-      (out["toolName"] === THREAD_RENAME_ALIAS &&
-      out["instanceId"] === undefined &&
-      typeof encodedInput === "string"
-        ? parseRenameInputWithExtraBrace(encodedInput)
         : null);
     if (decoded) {
       out = { ...out, input: decoded };
@@ -1287,7 +1262,9 @@ function repairExecuteToolEnvelope(args: ArgsRecord): ArgsRecord {
 
   // The schema lookup written backwards: the target named as the envelope's
   // toolName and tool-help inside input (minimax-m3.1-flash, prod 2026-11-30,
-  // five failed calls in a row for generate_image / rename-thread).
+  // five failed calls in a row for generate_image / rename-thread). A query
+  // next to it only searches for the tool that is already named (glm-5.4,
+  // prod 2026-12-27 T_Yvv43h).
   const helpTarget = out["toolName"];
   const helpInput = out["input"];
   if (
@@ -1296,7 +1273,9 @@ function repairExecuteToolEnvelope(args: ArgsRecord): ArgsRecord {
     helpTarget !== EXECUTE_TOOL_ALIAS &&
     !helpTarget.includes("__") &&
     isRecord(helpInput) &&
-    Object.keys(helpInput).length === 1 &&
+    Object.keys(helpInput).every(
+      (key) => key === "toolName" || key === "query",
+    ) &&
     helpInput["toolName"] === TOOL_HELP_ALIAS &&
     !out["instanceId"]
   ) {

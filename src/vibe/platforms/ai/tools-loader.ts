@@ -42,6 +42,7 @@ import {
   chatMediaNames,
   DIRECT_CHAT_MEDIA_GUIDANCE,
   inheritChatMediaNames,
+  LATEST_CHAT_MEDIA,
 } from "../../agent/chat/storage/chat-media-names";
 import { withMediaMarkdownLink } from "../../agent/chat/storage/storage-url";
 import { THREAD_EXPORT_ALIAS } from "../../agent/chat/threads/[threadId]/export/constants";
@@ -153,6 +154,7 @@ import { collectServerDefaults } from "../../unified-ui/_shared/utils";
 import { Platform } from "../platforms";
 import {
   chatMediaFields,
+  chatMediaFieldTexts,
   chatMediaLister,
   resolveChatMedia,
   withChatFolder,
@@ -330,6 +332,37 @@ function mixedToolInputIssue(
 }
 
 /**
+ * The offered tool a dispatch names in `input.name`, the key native tool calls
+ * use for it: { toolName: "execute-tool", input: { name: "rename-thread",
+ * title, description } } (deepseek, prod rNimmhmG, 54 calls). Only an exact
+ * tool name counts, and only for a tool without a `name` field of its own.
+ */
+function targetInNameField(
+  offered: readonly CreateApiEndpointAny[],
+  input: Record<string, WidgetData>,
+  user: JwtPayloadType,
+): { toolName: string; input: Record<string, WidgetData> } | undefined {
+  const { name, ...fields } = input;
+  if (typeof name !== "string") {
+    return undefined;
+  }
+  const wanted = getPreferredName(name.trim());
+  const target = offered.find(
+    (endpoint) => getPreferredToolName(endpoint) === wanted,
+  );
+  if (!target || wanted === EXECUTE_TOOL_ALIAS) {
+    return undefined;
+  }
+  const { shape } = generateInputSchema(
+    target,
+    filterUserPermissionRoles(user.roles),
+  );
+  return Object.hasOwn(shape, "name")
+    ? undefined
+    : { toolName: wanted, input: fields };
+}
+
+/**
  * A dispatch that names no tool, or the dispatcher itself, while its input
  * holds a tool's fields. When exactly one tool offered in this turn takes
  * those fields, that is the call; otherwise the candidates go into the
@@ -360,6 +393,10 @@ function resolveOfferedTarget(
     )
   ) {
     return { args, candidates: [] };
+  }
+  const named = targetInNameField(offered, input, user);
+  if (named) {
+    return { args: { ...normalized, ...named }, candidates: [named.toolName] };
   }
   const candidates = toolsTakingFields(offered, input, user);
   const [only] = candidates;
@@ -436,19 +473,16 @@ export function createToolFromEndpoint(
   const schemaObj = jsonSchemaObject as JSONSchema7 & {
     properties?: Record<string, JSONSchema7>;
   };
-  for (const [field, schema] of Object.entries(schemaObj.properties ?? {})) {
-    if (
-      /^(?:input(?:Media|Image|Video|Audio)Url|(?:image|video|audio|file)Urls?|frameReferences|files)$/.test(
-        field,
-      ) ||
-      (field === "url" && toolName === AGENT_VIEW_IMAGE_ALIAS) ||
-      (field === "source" && toolName === CORTEX_SAVE_MEDIA_ALIAS)
-    ) {
-      schema.description =
-        field === "source" && toolName === CORTEX_SAVE_MEDIA_ALIAS
-          ? "For a chat attachment or tool output, copy its exact media name here. An existing Cortex path or stored URL also works."
-          : `Copy the exact chat media name for this argument. ${schema.description ?? ""}`.trim();
+  for (const [field, text] of chatMediaFieldTexts(toolName)) {
+    const schema = schemaObj.properties?.[field];
+    if (schema) {
+      schema.description = text;
     }
+  }
+  const savedSource = schemaObj.properties?.["source"];
+  if (toolName === CORTEX_SAVE_MEDIA_ALIAS && savedSource) {
+    savedSource.description =
+      "For a chat attachment or tool output, copy its exact media name here. An existing Cortex path or stored URL also works.";
   }
   if (toolName === VIDEO_GEN_ALIAS) {
     dropEnumValues(
@@ -2645,7 +2679,7 @@ function buildToolCatalog(
         // Not with a text-only model selected: the invitation to edit
         // outweighed the notice above that it takes no reference.
         `A refusal result or empty imageUrl means no image was created.${textOnlyImageModelId ? "" : " Pass the imageUrl name from a successful generation into inputMediaUrl to edit that image."}`,
-        `Pass the chat media name as is in inputMediaUrl. Image editing accepts one reference image.`,
+        "Pass the chat media name as is in inputMediaUrl. Image editing accepts one reference image.",
         `${textOnlyModels.length > 0 ? `These image models take text only, so never send them inputMediaUrl: ${textOnlyModels.join(", ")}.` : "Some image models take text only."} If the model in use is one of them, ask the user to approve a compatible model before submitting the edit.`,
         "Each call submits a new generation request. Omit tryAgain. Describe what to avoid in prompt.",
         "Set aspectRatio to a listed value when the user asks for a shape. Omit it to use the saved image setting. Omit scale and outputAspectRatio (outputAspectRatio is returned in the result). Image generation uses the selected model's supported output sizes.",
@@ -2666,7 +2700,7 @@ function buildToolCatalog(
       );
     } else if (e.preferredName === DESCRIBE_IMAGE_ALIAS) {
       lines.push(
-        `fileUrl is required. Pass the chat media name as is. If no image reference is available, ask the user to upload or share it.`,
+        `fileUrl is required: a name from "Files in this chat", or "${LATEST_CHAT_MEDIA}" for the newest image. If the chat holds no image and the user wrote no link, ask the user to upload or share it.`,
       );
       if (
         localEntries.some(
@@ -2679,8 +2713,8 @@ function buildToolCatalog(
       }
       lines.push(
         e.native
-          ? 'Call describe_image with {"fileUrl":"/uploads/..."}.'
-          : 'Example arguments: {"toolName":"describe_image","input":{"fileUrl":"/uploads/..."}}',
+          ? `Call describe_image with {"fileUrl":"${LATEST_CHAT_MEDIA}"}.`
+          : `Example arguments: {"toolName":"describe_image","input":{"fileUrl":"${LATEST_CHAT_MEDIA}"}}`,
       );
     } else if (e.preferredName === DESCRIBE_VIDEO_ALIAS) {
       lines.push(

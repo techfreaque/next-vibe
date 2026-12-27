@@ -10,6 +10,7 @@ import type { JSONValue, ModelMessage, ProviderMetadata } from "ai";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 
 import { ThreadStreamingState } from "../../../chat/enum";
+import { withChatFilesNote } from "../../../chat/storage/chat-media-names";
 import { ApiProvider, calculateCreditCost } from "../../../models/models";
 import { withActiveProviderReceiptId } from "../../../shared/provider-job-id";
 import { TtsSynthesis } from "../../../text-to-speech/synthesis";
@@ -852,7 +853,10 @@ async function refreshCortexContext(
             ...activeMessages.slice(0, replaceIdx),
             {
               role: "system" as const,
-              content: refreshed.trailingSystemMessage,
+              content: withChatFilesNote(
+                refreshed.trailingSystemMessage,
+                state.p.toolExecutionContext,
+              ),
             },
             ...activeMessages.slice(replaceIdx + 1),
           ];
