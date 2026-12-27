@@ -7,8 +7,10 @@
  * Used by chat (ai-stream/providers/aiml-api.ts), image generation
  * (image-generation/providers/aimlapi.ts), and video generation
  * (video-generation/providers/aimlapi.ts) so every surface records the same
- * ProviderFamilyHold, fails over multi-route models to another provider, and
- * marks single-route models unavailable before any charge.
+ * kind of ProviderFamilyHold, fails over multi-route models to another
+ * provider, and marks single-route models unavailable before any charge. The
+ * hold covers the refused model only: other models of the family the message
+ * names are still served (see recordProviderFamilyHold).
  */
 
 import { z } from "zod";

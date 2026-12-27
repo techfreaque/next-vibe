@@ -417,6 +417,8 @@ export interface ProviderFamilyHold {
   readonly until: number;
   /** Start of the logged episode (one log row per provider family episode). */
   readonly episodeStartedAt: number;
+  /** Set when the hold covers this one model of the family only. */
+  readonly providerModel?: string;
   /** The refusal as the provider sent it, replayed to held requests. */
   readonly refusal: ProviderAccountHold["refusal"];
 }
@@ -439,9 +441,20 @@ function familyKey(apiProvider: string, providerModel: string): string {
   return `${apiProvider}\u0000${providerModelFamily(providerModel)}`;
 }
 
+/** Key of a hold on one model of a family. Never equal to a family key. */
+function familyModelKey(apiProvider: string, providerModel: string): string {
+  return `${apiProvider}\u0000model\u0000${providerModel}`;
+}
+
 /**
  * Record a model-family refusal seen on `providerModel`. `opened` is true when
  * no episode of the same family was running.
+ *
+ * `modelOnly` holds just the refused model. AI/ML API names the whole family
+ * ("access to openai models is closed") but refuses single models: prod
+ * 2026-12-26 it refused GPT-6.1 Terra at 08:35, 11:06 and 21:37 and served
+ * GPT Image 2.6 of the same family at 10:03 and 22:06. A family hold took the
+ * working image models down for 15 minutes after every refused chat request.
  */
 export function recordProviderFamilyHold(
   apiProvider: string,
@@ -449,11 +462,14 @@ export function recordProviderFamilyHold(
   hold: {
     readonly until: number;
     readonly familyLabel: string | null;
+    readonly modelOnly?: boolean;
     readonly refusal: ProviderAccountHold["refusal"];
   },
   now: number = Date.now(),
 ): { readonly hold: ProviderFamilyHold; readonly opened: boolean } {
-  const key = familyKey(apiProvider, providerModel);
+  const key = hold.modelOnly
+    ? familyModelKey(apiProvider, providerModel)
+    : familyKey(apiProvider, providerModel);
   const previous = familyHolds.get(key);
   const continues =
     previous !== undefined &&
@@ -465,6 +481,7 @@ export function recordProviderFamilyHold(
     heldAt: now,
     until: Math.max(hold.until, now + 1_000),
     episodeStartedAt: continues ? previous.episodeStartedAt : now,
+    ...(hold.modelOnly && { providerModel }),
     refusal: hold.refusal,
   };
   familyHolds.set(key, record);
@@ -477,8 +494,10 @@ export function activeProviderFamilyHold(
   providerModel: string,
   now: number = Date.now(),
 ): ProviderFamilyHold | undefined {
-  const hold = familyHolds.get(familyKey(apiProvider, providerModel));
-  return hold && now < hold.until ? hold : undefined;
+  return [
+    familyHolds.get(familyKey(apiProvider, providerModel)),
+    familyHolds.get(familyModelKey(apiProvider, providerModel)),
+  ].find((hold) => hold !== undefined && now < hold.until);
 }
 
 /** Active family holds, without the provider's raw refusal or account details. */
@@ -490,6 +509,9 @@ export function activeProviderFamilyRouteHolds(
     if (now < hold.until) {
       holds.push({
         apiProvider: hold.apiProvider,
+        ...(hold.providerModel !== undefined && {
+          providerModel: hold.providerModel,
+        }),
         family: hold.family,
         until: hold.until,
         code: "model-family-restricted",

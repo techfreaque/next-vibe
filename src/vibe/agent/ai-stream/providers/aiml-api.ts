@@ -370,6 +370,7 @@ export function createAimlApi(
         {
           until: Date.now() + PROVIDER_FAMILY_REPROBE_MS,
           familyLabel: familyRestriction.familyLabel,
+          modelOnly: true,
           refusal: {
             status: response.status,
             statusText: response.statusText,

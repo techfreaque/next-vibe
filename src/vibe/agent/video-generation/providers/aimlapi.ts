@@ -605,6 +605,7 @@ export async function generateVideoWithAimlapi(params: {
           {
             until: Date.now() + PROVIDER_FAMILY_REPROBE_MS,
             familyLabel: familyRestriction.familyLabel,
+            modelOnly: true,
             refusal: {
               status: submitRes.status,
               statusText: submitRes.statusText,

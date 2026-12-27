@@ -20,6 +20,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 
 import type { AgentEnvAvailability } from "../../env-availability";
 import { ApiProvider } from "../../models/models";
+import { isRouteProviderPaused } from "../../route-availability";
 import { aimlapiGuard } from "../../shared/aimlapi-guard";
 import { ChatModelId, getChatModelForUser } from "../models";
 import { chatModelDefinitions } from "../models-definitions";
@@ -37,6 +38,7 @@ import {
 import { withContentRefusalFailover } from "./content-refusal-failover";
 import {
   activeProviderFamilyHold,
+  activeProviderFamilyRouteHolds,
   clearRouteStalls,
   isRouteStalled,
 } from "./route-stall-breaker";
@@ -538,7 +540,7 @@ describe("AI/ML API unavailability by status", () => {
     expect(classifyAimlApiRouteRefusal(abort)).toBe(null);
   });
 
-  it("a 403 err_trust_provider_closed holds the model family and replays without hitting upstream again", async () => {
+  it("a 403 err_trust_provider_closed holds the refused model and replays without hitting upstream again", async () => {
     clearRouteStalls();
     const reporter = createEndpointLogger(false, defaultLocale);
     const errorSpy = spyOn(reporter, "error").mockImplementation(
@@ -577,17 +579,29 @@ describe("AI/ML API unavailability by status", () => {
       }),
     ).rejects.toMatchObject({ statusCode: 403 });
     expect(
-      activeProviderFamilyHold(ApiProvider.AIMLAPI, "openai/gpt-6.2-sol"),
+      activeProviderFamilyHold(ApiProvider.AIMLAPI, "openai/gpt-6.1-terra"),
     ).toBeDefined();
+    // Prod 2026-12-26: Terra was refused all day while the image models of
+    // the same family were served in between.
+    const imageRoute = {
+      apiProvider: ApiProvider.AIMLAPI,
+      providerModel: "openai/gpt-image-2.6-sunburst",
+    };
+    expect(isRouteStalled(imageRoute)).toBe(false);
+    expect(
+      isRouteProviderPaused(imageRoute, {
+        heldRoutes: activeProviderFamilyRouteHolds(),
+      }),
+    ).toBeUndefined();
     expect(
       activeProviderFamilyHold(ApiProvider.AIMLAPI, "anthropic/claude-opus-5.5"),
     ).toBeUndefined();
     expect(errorSpy).toHaveBeenCalledTimes(1);
 
-    // Second call on another OpenAI model hits the held cache without calling fetch.
+    // A second call to the refused model is answered without calling fetch.
     await expect(
       generateText({
-        model: provider.chat("openai/gpt-6.2-sol"),
+        model: provider.chat("openai/gpt-6.1-terra"),
         prompt: "Offline fixture",
         maxRetries: 0,
       }),
