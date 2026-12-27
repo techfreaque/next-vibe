@@ -135,10 +135,16 @@ export function SelectFieldWidget<
 
         return (
           <FormItem
-            className={cn(styleClassName.containerClassName, field.className)}
+            className={cn(
+              styleClassName.containerClassName,
+              "min-w-0 space-y-0 gap-1.5",
+              field.className,
+            )}
           >
-            <Div className="flex flex-col gap-1">
-              <Div className="flex flex-row items-center gap-1.5">
+            <Div
+              className={cn("flex flex-col gap-1", !field.label && "hidden")}
+            >
+              <Div className="flex min-h-6 flex-row items-center gap-1.5">
                 <FormLabel
                   className={cn(
                     styleClassName.labelClassName,

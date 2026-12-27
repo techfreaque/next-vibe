@@ -9,6 +9,8 @@ export type ListItemProps = {
   subtitle?: string;
   badges?: React.ReactNode;
   meta?: React.ReactNode;
+  /** Always visible at the right edge, such as an amount. */
+  trailing?: React.ReactNode;
   actions?: React.ReactNode;
   onClick?: () => void;
   selected?: boolean;
@@ -20,6 +22,7 @@ export function ListItem({
   subtitle,
   badges,
   meta,
+  trailing,
   actions,
   onClick,
   selected = false,
@@ -66,6 +69,7 @@ export function ListItem({
           </div>
         ) : null}
       </div>
+      {trailing ? <div className="flex-shrink-0">{trailing}</div> : null}
       {actions ? (
         <div className="flex items-center gap-1 flex-shrink-0 transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus-within:opacity-100">
           {actions}

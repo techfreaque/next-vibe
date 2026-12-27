@@ -90,7 +90,7 @@ function FieldFrameContent(props: FieldFrameProps): JSX.Element {
   return (
     <>
       {(label || disclosure || badge) && (
-        <Div className="flex min-w-0 flex-row flex-wrap items-center gap-x-1.5 gap-y-1">
+        <Div className="flex min-h-6 min-w-0 flex-row flex-wrap items-center gap-x-1.5 gap-y-1">
           {label && (
             <FormLabel className={cn(styles.labelClassName, "leading-tight")}>
               {label}
@@ -107,17 +107,18 @@ function FieldFrameContent(props: FieldFrameProps): JSX.Element {
           )}
         </Div>
       )}
-      {(inline || disclosure) && (
-        <FormDescription className={inline ? "wrap-break-word" : "sr-only"}>
-          {description}
-        </FormDescription>
-      )}
       {props.children({
         id: formItemId,
         "aria-describedby": describedBy || undefined,
         "aria-invalid": hasError,
         "aria-required": required || undefined,
       })}
+      {/* Help sits below, so inputs next to each other line up. */}
+      {(inline || disclosure) && (
+        <FormDescription className={inline ? "wrap-break-word" : "sr-only"}>
+          {description}
+        </FormDescription>
+      )}
       <FormMessage t={(key) => validationMessage ?? props.t(key)}>
         {validationMessage}
       </FormMessage>

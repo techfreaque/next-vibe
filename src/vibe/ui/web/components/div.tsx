@@ -97,7 +97,7 @@ export interface DivKeyboardEvent {
 }
 
 export interface DivRefObject {
-  focus?: () => void;
+  focus?: (options?: { preventScroll?: boolean }) => void;
   blur?: () => void;
   getBoundingClientRect: () => DOMRect;
   scrollIntoView: (options?: {

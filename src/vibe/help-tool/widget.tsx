@@ -176,12 +176,12 @@ import {
 import { EndpointsPage } from "../unified-ui/renderers/web/EndpointsPage";
 import { expandResourcePreset } from "../unified-ui/templates/collection/resource-request";
 import { ControlPanel } from "../unified-ui/templates/control-panel";
-import { scopedTranslation as scopedTranslationForControls } from "../unified-ui/templates/control-panel/i18n";
 import {
   ToolTrailContext,
   useToolPageFrame,
   useToolPageNested,
 } from "../unified-ui/templates/control-panel/context";
+import { scopedTranslation as scopedTranslationForControls } from "../unified-ui/templates/control-panel/i18n";
 import { humanCategoryName, recentToolIds } from "./admin-catalog-model";
 import { getAdminTaskInputs } from "./admin-task-inputs";
 import type { AdminTask } from "./admin-task-types";
@@ -220,6 +220,7 @@ import { buildToolsApps, findToolsApp, type ToolsApp } from "./shell/apps";
 import { scopedTranslation as shellTranslation } from "./shell/i18n";
 import { ToolsAppLauncher } from "./shell/launcher";
 import { ToolsShellPageContext } from "./shell/page-context";
+import { findParentList } from "./shell/parent-list";
 import {
   getToolsShortcuts,
   shortcutEntry,
@@ -3395,13 +3396,30 @@ export function HelpToolsWidget(): JSX.Element {
       !isRestoringTool &&
       !unavailableSelection &&
       !selectedAdminEndpoint;
+    // Forms and records opened by their address belong to their list: it is
+    // the way back and decides which app's menus show.
+    const parentList =
+      baseRoute && selectedAdminEndpoint && libraryCatalog
+        ? findParentList(libraryCatalog.entries, {
+            path: selectedAdminEndpoint.path,
+            ...resolveUiMeta(selectedAdminEndpoint),
+          })
+        : undefined;
+    const placeEntry =
+      parentList &&
+      !apps.some(({ menuRoutes }) => menuRoutes.has(baseRoute ?? ""))
+        ? parentList
+        : undefined;
     const currentApp =
       onLauncher || (isYou && !pageEndpoint)
         ? undefined
         : findToolsApp(
             apps,
-            baseRoute ?? pageAlias,
-            pageDestination?.category ?? pageEndpoint?.category ?? activeCatKey,
+            placeEntry?.route ?? baseRoute ?? pageAlias,
+            placeEntry?.category ??
+              pageDestination?.category ??
+              pageEndpoint?.category ??
+              activeCatKey,
             shellState.app,
           );
     const shellApp = currentApp && {
@@ -3506,17 +3524,33 @@ export function HelpToolsWidget(): JSX.Element {
       canPinPage && pagePinId ? (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button type="button" variant="ghost" size="icon"
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
               disabled={savingToolPreference || !settingsLoaded}
-              aria-label={scopedTranslationForControls.scopedT(locale).t("actions")}>
+              aria-label={scopedTranslationForControls
+                .scopedT(locale)
+                .t("actions")}
+            >
               <MoreHorizontal className="size-4" aria-hidden="true" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem onSelect={() => {
-              void saveToolPreference({ key: "webPins", toolId: pagePinId, value: !pinned });
-            }}>
-              {pinned ? <PinOff className="size-4" aria-hidden="true" /> : <Pin className="size-4" aria-hidden="true" />}
+            <DropdownMenuItem
+              onSelect={() => {
+                void saveToolPreference({
+                  key: "webPins",
+                  toolId: pagePinId,
+                  value: !pinned,
+                });
+              }}
+            >
+              {pinned ? (
+                <PinOff className="size-4" aria-hidden="true" />
+              ) : (
+                <Pin className="size-4" aria-hidden="true" />
+              )}
               {shellT(pinned ? "unpin" : "pin")}
             </DropdownMenuItem>
           </DropdownMenuContent>
@@ -3545,7 +3579,20 @@ export function HelpToolsWidget(): JSX.Element {
                   onClick: historyBack,
                 },
               ]
-            : [],
+            : parentList && parentList.route !== baseRoute
+              ? [
+                  {
+                    id: parentList.route,
+                    label: parentList.title,
+                    onClick: (): void =>
+                      openShellTool(
+                        parentList.route,
+                        entryArgs(parentList.scope),
+                        currentApp?.key,
+                      ),
+                  },
+                ]
+              : [],
     };
     const preferenceShortcuts =
       canEditPreferences && libraryCatalog

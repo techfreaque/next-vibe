@@ -44,7 +44,7 @@ export function FieldInfoTooltip({
             aria-label={text}
             aria-expanded={hoverOpen || pinned}
             onClick={() => setPinned((open) => !open)}
-            className="inline-flex size-7 shrink-0 cursor-help items-center justify-center rounded-full p-0 align-middle text-muted-foreground hover:bg-transparent hover:text-foreground"
+            className="-my-0.5 inline-flex size-7 shrink-0 cursor-help items-center justify-center rounded-full p-0 align-middle text-muted-foreground hover:bg-transparent hover:text-foreground"
           >
             <Info className="h-3.5 w-3.5" />
           </Button>

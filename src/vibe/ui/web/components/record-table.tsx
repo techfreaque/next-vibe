@@ -29,6 +29,8 @@ export interface RecordTableProps {
   }[];
   /** Render the table at every web width when the owner has no compact view. */
   compact: ReactNode;
+  /** Without its own frame, inside a card that already has one. */
+  plain?: boolean;
   /** Supply only for a loaded empty result, with localized recovery actions. */
   empty?: Pick<EmptyBlockProps, "title" | "message" | "action">;
 }
@@ -40,6 +42,7 @@ export function RecordTable({
   footer,
   footerRows,
   compact,
+  plain = false,
   empty,
 }: RecordTableProps): JSX.Element {
   if (rows.length === 0 && empty) {
@@ -60,7 +63,8 @@ export function RecordTable({
     <>
       <Div
         className={cn(
-          "min-w-0 rounded-lg border bg-card",
+          "min-w-0",
+          plain ? "border-b" : "rounded-lg border bg-card",
           hasCompact && (wide ? "hidden @2xl:block" : "hidden @lg:block"),
         )}
       >

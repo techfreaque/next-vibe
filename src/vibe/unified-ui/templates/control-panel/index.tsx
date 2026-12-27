@@ -567,9 +567,12 @@ export function ControlPanelView({
 export function ControlPanelActionsMenu({
   locale,
   actions,
+  labelled = false,
 }: {
   locale: CountryLanguage;
   actions: readonly { id: string; label: string; run: () => void }[];
+  /** Say "Actions" on the button: for pages whose main work lives in here. */
+  labelled?: boolean;
 }): JSX.Element | null {
   const { t } = scopedTranslation.scopedT(locale);
   if (actions.length === 0) {
@@ -578,17 +581,29 @@ export function ControlPanelActionsMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button
-          type="button"
-          variant="ghost"
-          size="unset"
-          className="size-8 p-0 text-muted-foreground @max-lg/cp:size-10"
-          aria-label={t("actions")}
-          title={t("actions")}
-          data-control-panel-page-actions=""
-        >
-          <Settings className="size-4" aria-hidden="true" />
-        </Button>
+        {labelled ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            data-control-panel-page-actions=""
+          >
+            {t("actions")}
+            <ChevronDown className="ms-1 size-4" aria-hidden="true" />
+          </Button>
+        ) : (
+          <Button
+            type="button"
+            variant="ghost"
+            size="unset"
+            className="size-8 p-0 text-muted-foreground @max-lg/cp:size-10"
+            aria-label={t("actions")}
+            title={t("actions")}
+            data-control-panel-page-actions=""
+          >
+            <Settings className="size-4" aria-hidden="true" />
+          </Button>
+        )}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="min-w-56 max-w-80">
         {actions.map((action) => (

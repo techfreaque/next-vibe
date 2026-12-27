@@ -16,6 +16,7 @@ export function ListItem({
   subtitle,
   badges,
   meta,
+  trailing,
   actions,
   onClick,
   selected = false,
@@ -51,6 +52,9 @@ export function ListItem({
           </StyledView>
         ) : null}
       </StyledView>
+      {trailing ? (
+        <StyledView className="flex-shrink-0">{trailing}</StyledView>
+      ) : null}
       {actions ? (
         <StyledView className="flex-row items-center gap-1">
           {actions}

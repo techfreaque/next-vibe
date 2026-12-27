@@ -200,6 +200,8 @@ function formatPickerText(value: WidgetData): string {
   return JSON.stringify(value);
 }
 
+const DIALOG_TRAIL = { items: [] };
+
 function EndpointPageContent({
   template,
   children,
@@ -1504,7 +1506,10 @@ function StackEntryRenderer({
             </DialogDescription>
           </>
         )}
-        {children}
+        {/* A dialog is closed, not left: no way back in it. */}
+        <ToolTrailContext.Provider value={DIALOG_TRAIL}>
+          {children}
+        </ToolTrailContext.Provider>
       </DialogContent>
     </Dialog>
   );
