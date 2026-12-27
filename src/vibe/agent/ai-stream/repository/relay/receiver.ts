@@ -19,6 +19,7 @@ import { type WidgetData, WidgetDataSchema } from "next-vibe/core/utils/json";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { EXECUTE_TOOL_ALIAS } from "next-vibe/execute-tool/constants";
+import { AcceptSignals } from "next-vibe/execute-tool/repository/accept-signals";
 import type {
   JwtPayloadType,
   JwtPrivatePayloadType,
@@ -51,6 +52,7 @@ import type { AiStreamT } from "../../stream/i18n";
 import { usesPlainHeadlessPrompt } from "../../system-prompt/builder";
 import { hasActiveFixtureReplay } from "../../testing/fetch-cache";
 import type { CreateAiStreamParams } from "../index";
+import type { AcceptedTurn } from "../intake/turn-admission";
 import { AbortReason, StreamAbortError } from "../core/constants";
 import { getMissingProviderKeyMessage } from "../setup/model-credit-phase";
 import {
@@ -633,6 +635,20 @@ export async function runWsProviderStream(params: {
     } else {
       params.callerStop?.addEventListener("abort", stopRun, { once: true });
     }
+    // The caller lets its own user go on once nothing here refuses the turn.
+    let acceptedMessageId: string | undefined;
+    const { acceptSignalId } = ctx;
+    const announceAccepted = acceptSignalId
+      ? ({ messageId }: AcceptedTurn): void => {
+          acceptedMessageId = messageId;
+          AcceptSignals.deliver(
+            { signalId: acceptSignalId, messageId },
+            loopUser,
+            logger,
+            callerInstanceId,
+          );
+        }
+      : undefined;
     const streamParams: CreateAiStreamParams & { awaitResult: true } = {
       data: aiStreamData,
       locale,
@@ -647,6 +663,7 @@ export async function runWsProviderStream(params: {
       // partial thread.
       awaitResult: true,
       parentAbortSignal: stopped.signal,
+      onAccepted: announceAccepted,
       // The receiver loop mirrors a live session — confirmation gates apply.
       relayReceiver: true,
       answersInstanceId: callerInstanceId,
@@ -698,7 +715,20 @@ export async function runWsProviderStream(params: {
     );
 
     if (!result.success) {
-      return result;
+      // An accepted turn is not refused any more. Its run has shown the caller
+      // what went wrong; the summary says how it ended.
+      return acceptedMessageId === undefined
+        ? result
+        : success({
+            success: true,
+            messageId: acceptedMessageId,
+            responseThreadId: threadId,
+            totalTokens: undefined,
+            finishReason: "error",
+            lastAiMessageContent: null,
+            lastGeneratedMediaUrl: null,
+            totalCreditsDeducted: undefined,
+          });
     }
 
     // 7. Return the FULL turn summary. headless:true statically returns

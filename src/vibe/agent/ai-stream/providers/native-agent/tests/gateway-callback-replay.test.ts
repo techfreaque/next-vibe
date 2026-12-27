@@ -1370,7 +1370,7 @@ it.skipIf(Boolean(recording || (capture && !captureAbort)))(
         );
         expect(settledReplies).toHaveLength(1);
         const [settledReply] = settledReplies;
-        expect(settledReply?.metadata?.finishReason).toBe("stop");
+        expect(settledReply?.metadata?.finishReason).toBe("stopped");
         expect(settledReply?.metadata?.creditCost).toBe(0);
         if (metered.requestCount > 0) {
           expect(settledReply?.metadata).toMatchObject({
@@ -1418,7 +1418,7 @@ it.skipIf(Boolean(recording || (capture && !captureAbort)))(
         cachedInputTokens: 20_000,
         // Metered owner turns cost the owner no credits.
         creditCost: 0,
-        finishReason: "stop",
+        finishReason: "stopped",
       });
       const after = await readGatewayWallet(user);
       expect(after.usage).toEqual([]);

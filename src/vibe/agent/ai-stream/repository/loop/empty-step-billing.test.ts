@@ -1315,7 +1315,7 @@ describe("cut-off step on abort", () => {
       expect(metadata.mock.calls.at(-1)?.[0]).toBe(messageId);
       expect(metadata.mock.calls.at(-1)?.[1]).toMatchObject({
         ...counts,
-        finishReason: "stop",
+        finishReason: "stopped",
         creditCost: cost,
       });
       expect(tokens.mock.calls.at(-1)?.[0]).toMatchObject({

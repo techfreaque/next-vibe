@@ -35,6 +35,7 @@ import {
   AbortReason,
   isProviderTimeoutAbort,
   isStreamAbort,
+  STEP_STOPPED_BY_USER,
   StreamErrorType,
 } from "../core/constants";
 import { hostContentRefusalMessage } from "../core/route-refusal-failover";
@@ -463,7 +464,7 @@ export async function billCompletedSteps(
       abort &&
       isStreamAbort(abort) &&
       abort.reason === AbortReason.USER_CANCELLED
-        ? "stop"
+        ? STEP_STOPPED_BY_USER
         : null;
     const metadata = {
       promptTokens: metered?.inputTokens ?? ctx.tokenLastInput,

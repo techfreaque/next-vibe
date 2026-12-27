@@ -566,6 +566,8 @@ const { POST: postEndpoint } = createEndpoint({
               turnStepLimit: turnStepLimitSchema.optional(),
               turnCreditLimit: turnCreditLimitSchema.optional(),
               maxToolCalls: z.number().int().positive().optional(),
+              /** Where the caller waits for "accepted, the answer has started". */
+              acceptSignalId: z.uuid().optional(),
               tools: z
                 .array(
                   z.object({
@@ -591,6 +593,8 @@ const { POST: postEndpoint } = createEndpoint({
               turnStepLimit: turnStepLimitSchema.optional(),
               turnCreditLimit: turnCreditLimitSchema.optional(),
               maxToolCalls: z.number().int().positive().optional(),
+              /** Where the caller waits for "accepted, the answer has started". */
+              acceptSignalId: z.uuid().optional(),
               /** The CONNECTION's thread mirroring policy — 'off' keeps the
                *  executor's landing transient (no persisted copy). */
               threadMirrorMode: z.enum(["both", "off"]),

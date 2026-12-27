@@ -22,6 +22,7 @@ import {
 import { combineAbortSignals } from "next-vibe/core/utils/combine-abort-signals";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { AcceptSignals } from "next-vibe/execute-tool/repository/accept-signals";
 import { runEndpointRemote } from "next-vibe/execute-tool/repository/run-endpoint-remote";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { filterUserPermissionRoles } from "next-vibe/identity/roles/enum";
@@ -73,8 +74,13 @@ import {
 import { withUserWords } from "../compacting/user-words";
 import { registerOwnedRun } from "../core/run-heartbeat";
 import { StreamControl } from "../core/stream-control";
+import { emitSetupError } from "../errors/errors";
 import { createUserMessageWithAttachments } from "../intake/messages";
-import type { TurnLease } from "../intake/turn-admission";
+import {
+  type AcceptedTurn,
+  conversationTip,
+  type TurnLease,
+} from "../intake/turn-admission";
 import type { HeadlessAiStreamResult } from "../setup/setup";
 import { settleInferenceRelay } from "./billing";
 import {
@@ -91,18 +97,14 @@ async function buildRelayToolSchemas(
   Array<{ name: string; description: string; parameters: JSONSchema7 }>
 > {
   const permissionRoles = filterUserPermissionRoles(user.roles);
-  const results: Array<{
-    name: string;
-    description: string;
-    parameters: JSONSchema7;
-  }> = [];
-
-  await Promise.all(
+  // In the order of the pinned tools, not of loading: the list stands at the
+  // start of the prompt, and a provider only reuses an identical start.
+  const results = await Promise.all(
     pinnedToolIds.map(async (toolId) => {
       try {
         const endpoint = await getEndpoint(toolId);
         if (!endpoint) {
-          return;
+          return [];
         }
 
         const translation = endpoint.scopedTranslation.scopedT(locale);
@@ -120,16 +122,17 @@ async function buildRelayToolSchemas(
             ? toolInputToJsonSchema(zodSchema)
             : {};
 
-        results.push({ name, description, parameters });
+        return [{ name, description, parameters }];
       } catch {
         logger.debug("[Relay] Failed to serialize tool schema — skipping", {
           toolId,
         });
+        return [];
       }
     }),
   );
 
-  return results;
+  return results.flat();
 }
 
 export interface RelayBranchParams {
@@ -157,12 +160,22 @@ export interface RelayBranchParams {
   /**
    * The normal turn admission. An inference relay is a turn of our own thread
    * whose model runs elsewhere, so it takes the thread like a local turn does.
-   * Returns the answer of a send that has to wait. `checked`: model and credits
-   * of this turn are settled, so it may end the answer that is being written.
+   * Returns the answer of a send that has to wait. `checked`: nothing can refuse
+   * this turn any more, so it may end the answer that is being written.
    */
   admitTurn: (
     checked: boolean,
   ) => Promise<ResponseType<AiStreamPostResponseOutput> | null>;
+  /**
+   * Takes the thread for a turn that was admitted, whatever runs on it. Its
+   * message is stored by now, so admitting it again would call it a duplicate.
+   */
+  takeThread: (options: {
+    runId?: string;
+    unlessRunning?: boolean;
+  }) => Promise<void>;
+  /** The other instance runs the turn: whoever waits for the start goes on. */
+  onAccepted?: (turn: AcceptedTurn) => void;
   /** Saved slot the caller of a headless run names. */
   favoriteIdOverride?: string;
   extraInstructions?: string;
@@ -400,8 +413,12 @@ export async function runRelayBranch(
   // inference-provider mode (a pure model pipe acting with the CALLER's
   // identity and the caller's tool belt).
   const isRemoteFolderRelay = viaLoopRouting && threadMirrorMode === "both";
-  if (!isRemoteFolderRelay && threadMirrorMode === "both") {
-    const waiting = await params.admitTurn(true);
+  const takesOwnThread = !isRemoteFolderRelay && threadMirrorMode === "both";
+  if (takesOwnThread) {
+    // A free thread is taken now. An answer that is being written goes on until
+    // the other instance has accepted this turn: it can still refuse it. A
+    // caller that waits for the whole result has nobody to go on for.
+    const waiting = await params.admitTurn(headless);
     if (waiting) {
       return waiting;
     }
@@ -412,10 +429,18 @@ export async function runRelayBranch(
   // The remote folder's executor owns the turn, its billing and the mirror
   // events. Its result need not hold a dead browser POST open. An inference
   // relay still needs the receipt here to settle the calling wallet.
+  // After the acceptance nobody waits on that POST and its end means nothing.
+  const requestGone = new AbortController();
+  const onRequestGone = (): void => requestGone.abort(requestSignal?.reason);
   if (isRemoteFolderRelay && requestSignal) {
+    if (requestSignal.aborted) {
+      onRequestGone();
+    } else {
+      requestSignal.addEventListener("abort", onRequestGone, { once: true });
+    }
     toolExecutionContext.abortSignal = parentAbortSignal
-      ? combineAbortSignals([parentAbortSignal, requestSignal])
-      : requestSignal;
+      ? combineAbortSignals([parentAbortSignal, requestGone.signal])
+      : requestGone.signal;
   }
   if (toolExecutionContext.abortSignal.aborted) {
     return fail({
@@ -713,18 +738,18 @@ export async function runRelayBranch(
   // instance too. The call keeps waiting for its result: what the run cost up
   // to there is settled below like any other answer.
   const stopPeer = new AbortController();
-  const control = StreamControl.subscribe(
-    localThreadId,
-    params.lease.claim?.runId ?? localUserMessageId,
-    user,
-    logger,
-  );
+  const runId = params.lease.claim?.runId ?? crypto.randomUUID();
+  const control = StreamControl.subscribe(localThreadId, runId, user, logger);
   void control.signal.then(() => {
     stopPeer.abort();
     return undefined;
   });
   toolExecutionContext.peerStopSignal = stopPeer.signal;
-  const relayResult = await runEndpointRemote({
+  const acceptSignalId = headless ? undefined : crypto.randomUUID();
+  const acceptance = acceptSignalId
+    ? AcceptSignals.subscribe(acceptSignalId, user, logger)
+    : undefined;
+  const answer = runEndpointRemote({
     definition: streamDefinition.POST,
     instanceId: remoteTarget.instanceId,
     user,
@@ -762,12 +787,101 @@ export async function runRelayBranch(
       messageHistory: relayMessageHistory,
       executionContext: {
         ...relayExecutionContext,
+        acceptSignalId,
         turnStepLimit,
         turnCreditLimit,
         maxToolCalls,
       },
     },
-  }).finally(control.cancel);
+  }).finally(() => {
+    control.cancel();
+    acceptance?.cancel();
+    requestSignal?.removeEventListener("abort", onRequestGone);
+  });
+  const accepted = await Promise.race([
+    ...(acceptance ? [acceptance.signal] : []),
+    answer.then(() => null),
+  ]);
+  // A peer from before the signal answers with the finished turn only.
+  if (
+    takesOwnThread &&
+    !params.lease.claim &&
+    (accepted !== null || (await answer).success) &&
+    !stopPeer.signal.aborted
+  ) {
+    await params.takeThread({ runId });
+    if (params.lease.claim) {
+      StreamControl.replace(params.lease.claim, user, logger);
+    }
+  }
+  if (accepted) {
+    requestSignal?.removeEventListener("abort", onRequestGone);
+    if (params.lease.claim) {
+      const { emitStreamingState } = await import("../core/streaming-state");
+      await emitStreamingState({
+        threadId: localThreadId,
+        state: ThreadStreamingState.STREAMING,
+        logger,
+        user,
+      });
+    }
+    params.onAccepted?.({
+      threadId: localThreadId,
+      messageId: accepted.messageId,
+    });
+  }
+  const relayResult = await answer;
+  // The peer's own events do not touch a thread a run here holds.
+  const settleThread = async (): Promise<void> => {
+    const { clearStreamingState } = await import("../core/stream");
+    const settled = await clearStreamingState(
+      localThreadId,
+      logger,
+      user,
+      params.lease.claim?.runId,
+    ).catch(() => undefined);
+    if (params.lease.claim && settled && !settled.superseded) {
+      const { emitStreamFinished } = await import("../revival/revival");
+      await emitStreamFinished({
+        threadId: localThreadId,
+        state: settled.state,
+        updatedAt: settled.updatedAt,
+        rootFolderId: data.rootFolderId,
+        logger,
+        user,
+      });
+    }
+  };
+
+  if (!relayResult.success && accepted) {
+    // An accepted turn answers with its summary, so its result got lost on the
+    // way. The request is answered already: say it in the chat. A stopped turn
+    // ended as asked.
+    if (!stopPeer.signal.aborted) {
+      logger.error("[Relay] Result of an accepted turn was lost", {
+        threadId: localThreadId,
+        instanceId: remoteTarget.instanceId,
+        model: data.model,
+        errorKey: relayResult.errorType.errorKey,
+      });
+      await emitSetupError({
+        setupResult: relayResult,
+        data: { ...data, threadId: localThreadId },
+        user,
+        logger,
+        cronTaskId,
+        acceptedTip:
+          (skipLocalWrites
+            ? null
+            : await conversationTip(db, localThreadId, localUserMessageId)) ??
+          localUserMessageId,
+      });
+    }
+    if (!skipLocalWrites) {
+      await settleThread();
+    }
+    return relayResult;
+  }
 
   if (!relayResult.success) {
     if (relayResult.inferenceAccess) {
@@ -891,13 +1005,7 @@ export async function runRelayBranch(
   const waitsAtExecutor =
     relayResult.data.finishReason === RELAY_RECEIVER_QUEUED;
   if (!skipLocalWrites && !waitsAtExecutor) {
-    const { clearStreamingState } = await import("../core/stream");
-    await clearStreamingState(
-      localThreadId,
-      logger,
-      user,
-      params.lease.claim?.runId,
-    ).catch(() => undefined);
+    await settleThread();
     // PUSH the caller's OWN placement to the receiver: the source thread lives
     // under REMOTE/<peer>/private/tests/<case> (folderId set) and the receiver
     // must land its mirror in the SAME-ID folder, not at the REMOTE root. The

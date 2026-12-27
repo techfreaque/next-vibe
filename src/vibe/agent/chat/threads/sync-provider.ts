@@ -1604,14 +1604,16 @@ export const threadsSyncProvider: SyncProvider = {
               if (
                 !skipMessageUpdates &&
                 (ownerAuthoritative ||
-                  msgRemoteTime >= existingMsg.updatedAt.getTime())
+                  msgRemoteTime > existingMsg.updatedAt.getTime())
               ) {
                 await db
                   .update(chatMessages)
                   .set({
                     content: remoteMsg.content,
                     // parentId adoption:
-                    //  - LWW threads: the remote's parentId IS authoritative.
+                    //  - LWW threads: a parent the remote names. Its copy
+                    //    lacks some of our messages, and where it does the
+                    //    parent reads null: a gap, never a newer structure.
                     //  - writer-authoritative threads: adopt too — a lost live
                     //    message-created leaves a parentless stub (phantom
                     //    root) only the pull can heal — but ONLY when the
@@ -1619,14 +1621,11 @@ export const threadsSyncProvider: SyncProvider = {
                     //    compacting nodes, and a dangling reference must keep
                     //    the local (pre-compaction) chain instead of breaking
                     //    the FK.
-                    ...(!ownerAuthoritative && {
+                    ...((remoteMsg.parentId === null
+                      ? ownerAuthoritative
+                      : existingMessageById.has(remoteMsg.parentId)) && {
                       parentId: remoteMsg.parentId,
                     }),
-                    ...(ownerAuthoritative &&
-                      (remoteMsg.parentId === null ||
-                        existingMessageById.has(remoteMsg.parentId)) && {
-                        parentId: remoteMsg.parentId,
-                      }),
                     // Wire role heals a mis-roled stub (parent stubs default
                     // to assistant until the real event names the role).
                     role: remoteMsg.role,

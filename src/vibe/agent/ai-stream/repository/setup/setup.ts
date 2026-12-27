@@ -135,7 +135,7 @@ import {
   createUserMessageWithAttachments,
   processOperation,
 } from "../intake/messages";
-import { admitReplacing } from "../intake/turn-admission";
+import { type AcceptedTurn, admitReplacing } from "../intake/turn-admission";
 import { emitStreamFinished } from "../revival/revival";
 import { resolveEffectiveCompactTrigger } from "./compact-trigger";
 import { runConfirmationsPhase } from "./confirmations-phase";
@@ -633,7 +633,7 @@ interface AiStreamSetupParams {
   onCreditRefusal: (evidence: SetupCreditRefusal) => void;
   /** Carries the claim a thread created here was inserted with. */
   onThreadEnsured?: (claim?: ThreadRunClaim) => void;
-  onConfirmationAccepted?: (messageId: string) => void;
+  onAccepted?: (turn: AcceptedTurn) => void;
   timing: TurnTiming;
 }
 
@@ -1073,7 +1073,7 @@ async function prepareAiStream(
     resolvedRelayContext,
     onConfirmationClaimed: async (threadId) => {
       await activateStream(threadId, false);
-      params.onConfirmationAccepted?.(aiMessageId);
+      params.onAccepted?.({ threadId, messageId: aiMessageId });
       // Aborted before the claim existed (the listener had nothing to clear).
       if (settlesOnAbort && streamAbortController.signal.aborted) {
         settleAbortedRun();

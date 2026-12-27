@@ -5,7 +5,7 @@
 
 import "server-only";
 
-import { and, asc, desc, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, ne, type SQL, sql } from "drizzle-orm";
 import { coreEnv } from "next-vibe/core/env";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
@@ -2354,6 +2354,29 @@ async function guardRemoteMessageWrite(params: {
 }
 
 /**
+ * The version of a stored message after a relayed event wrote to it. In our own
+ * thread that runs its loop here we are the writer, so the message is newer than
+ * every copy already handed out; without that a peer's half-written copy comes
+ * back as current. In a copy of someone else's thread the owner's time stays.
+ */
+function versionAfterRelayedWrite(
+  threadId: string,
+  ownersTime: Date | null = null,
+): SQL {
+  const now = new Date().toISOString();
+  return sql`CASE
+    WHEN EXISTS (
+      SELECT 1 FROM ${chatThreads}
+      WHERE ${chatThreads.id} = ${threadId}
+        AND ${chatThreads.originInstanceId} IS NULL
+        AND ${chatThreads.loopInstanceId} IS NULL
+    )
+    THEN GREATEST(${chatMessages.updatedAt} + interval '1 millisecond', ${now}::timestamp)
+    ELSE ${ownersTime ? sql`${ownersTime.toISOString()}::timestamp` : chatMessages.updatedAt}
+  END`;
+}
+
+/**
  * Upsert relayed toolCall metadata onto a message row. Relayed events arrive
  * as independent posts with NO ordering guarantee: a tool-result can land
  * BEFORE the tool message's message-created insert. When the thread id is
@@ -2416,6 +2439,7 @@ async function upsertRemoteToolCallMetadata(
         metadata: mergedMetadata,
         role: ChatMessageRole.TOOL,
         isAI: true,
+        updatedAt: versionAfterRelayedWrite(threadId),
       },
       setWhere: eq(chatMessages.threadId, threadId),
     })
@@ -2453,6 +2477,20 @@ export class MessagesRemoteRepository {
         ? databaseFailureDiagnostics(error).databaseCode
         : undefined;
     return { operation, errorCode: errorCode ?? "UNKNOWN" };
+  }
+
+  /**
+   * While a run of this instance holds the thread, that run alone changes its
+   * state and says when it is finished. An event of a peer tells how the peer's
+   * part ended, or how an answer ended that was replaced here meanwhile.
+   */
+  private static async heldByOwnRun(threadId: string): Promise<boolean> {
+    const [thread] = await db
+      .select({ runId: chatThreads.streamingRunId })
+      .from(chatThreads)
+      .where(eq(chatThreads.id, threadId))
+      .limit(1);
+    return Boolean(thread?.runId);
   }
 
   /**
@@ -2680,7 +2718,7 @@ export class MessagesRemoteRepository {
                 authorId: sql`COALESCE(${chatMessages.authorId}, excluded.author_id)`,
                 createdAt: healCreatedAt,
                 metadata: sql`COALESCE(${chatMessages.metadata}, '{}'::jsonb) || jsonb_strip_nulls(excluded.metadata)`,
-                updatedAt,
+                updatedAt: versionAfterRelayedWrite(msgThreadId, updatedAt),
               }
             : {
                 role,
@@ -2704,7 +2742,7 @@ export class MessagesRemoteRepository {
                 END`,
                 metadata: sql`COALESCE(${chatMessages.metadata}, '{}'::jsonb) || jsonb_strip_nulls(excluded.metadata)`,
                 createdAt: healCreatedAt,
-                updatedAt,
+                updatedAt: versionAfterRelayedWrite(msgThreadId, updatedAt),
               },
         // Never rewrite a row that lives in another thread (race-safe twin of
         // the ownership guard above).
@@ -2741,6 +2779,7 @@ export class MessagesRemoteRepository {
             eq(chatThreads.id, msgThreadId),
             eq(chatThreads.userId, ownerId),
             ne(chatThreads.streamingState, ThreadStreamingState.IDLE),
+            isNull(chatThreads.streamingRunId),
           ),
         )
         .catch((error: Error) => {
@@ -2755,7 +2794,11 @@ export class MessagesRemoteRepository {
         .update(chatThreads)
         .set({ streamingState: state, updatedAt: new Date() })
         .where(
-          and(eq(chatThreads.id, msgThreadId), eq(chatThreads.userId, ownerId)),
+          and(
+            eq(chatThreads.id, msgThreadId),
+            eq(chatThreads.userId, ownerId),
+            isNull(chatThreads.streamingRunId),
+          ),
         )
         .catch((error: Error) => {
           MessagesRemoteRepository.logWriteFailure(
@@ -2890,6 +2933,7 @@ export class MessagesRemoteRepository {
         set: {
           content: msg.content,
           metadata: sql`COALESCE(${chatMessages.metadata}, '{}'::jsonb) || jsonb_strip_nulls(${tokenMetadata}::jsonb)`,
+          updatedAt: versionAfterRelayedWrite(threadId),
         },
         setWhere: eq(chatMessages.threadId, threadId),
       })
@@ -2954,7 +2998,10 @@ export class MessagesRemoteRepository {
       })
       .onConflictDoUpdate({
         target: chatMessages.id,
-        set: { content: sql`${chatMessages.content} || excluded.content` },
+        set: {
+          content: sql`${chatMessages.content} || excluded.content`,
+          updatedAt: versionAfterRelayedWrite(threadId),
+        },
         setWhere: eq(chatMessages.threadId, threadId),
       })
       .catch((error: Error) => {
@@ -3015,7 +3062,10 @@ export class MessagesRemoteRepository {
       })
       .onConflictDoUpdate({
         target: chatMessages.id,
-        set: { content: sql`${chatMessages.content} || excluded.content` },
+        set: {
+          content: sql`${chatMessages.content} || excluded.content`,
+          updatedAt: versionAfterRelayedWrite(threadId),
+        },
         setWhere: eq(chatMessages.threadId, threadId),
       })
       .catch((error: Error) => {
@@ -3075,7 +3125,10 @@ export class MessagesRemoteRepository {
         })
         .onConflictDoUpdate({
           target: chatMessages.id,
-          set: { content: msg.content },
+          set: {
+            content: msg.content,
+            updatedAt: versionAfterRelayedWrite(threadId),
+          },
           setWhere: eq(chatMessages.threadId, threadId),
         })
         .catch((error: Error) => {
@@ -3258,7 +3311,10 @@ export class MessagesRemoteRepository {
         })
         .onConflictDoUpdate({
           target: chatMessages.id,
-          set: { metadata: mergedTokenMetadata },
+          set: {
+            metadata: mergedTokenMetadata,
+            updatedAt: versionAfterRelayedWrite(threadId),
+          },
           setWhere: eq(chatMessages.threadId, threadId),
         })
         .catch((error: Error) => {
@@ -3306,13 +3362,22 @@ export class MessagesRemoteRepository {
       threadIds: [threadId],
       messageIds: [],
     });
-    if (!ownerId) {
+    if (
+      !ownerId ||
+      (await MessagesRemoteRepository.heldByOwnRun(threadId))
+    ) {
       return;
     }
     await db
       .update(chatThreads)
       .set({ streamingState: ThreadStreamingState.IDLE, updatedAt: new Date() })
-      .where(and(eq(chatThreads.id, threadId), eq(chatThreads.userId, ownerId)))
+      .where(
+        and(
+          eq(chatThreads.id, threadId),
+          eq(chatThreads.userId, ownerId),
+          isNull(chatThreads.streamingRunId),
+        ),
+      )
       .catch((err: Error) => {
         logger.warn(
           "[messages/repository] stream-finished: failed to mark thread idle",
@@ -3350,7 +3415,10 @@ export class MessagesRemoteRepository {
       threadIds: [threadId],
       messageIds: [],
     });
-    if (!ownerId) {
+    if (
+      !ownerId ||
+      (await MessagesRemoteRepository.heldByOwnRun(threadId))
+    ) {
       return;
     }
 
@@ -3365,13 +3433,14 @@ export class MessagesRemoteRepository {
         updatedAt: new Date(),
       })
       .where(
-        responseData.streamingState === ThreadStreamingState.IDLE
-          ? and(eq(chatThreads.id, threadId), eq(chatThreads.userId, ownerId))
-          : and(
-              eq(chatThreads.id, threadId),
-              eq(chatThreads.userId, ownerId),
-              ne(chatThreads.streamingState, ThreadStreamingState.IDLE),
-            ),
+        and(
+          eq(chatThreads.id, threadId),
+          eq(chatThreads.userId, ownerId),
+          isNull(chatThreads.streamingRunId),
+          responseData.streamingState === ThreadStreamingState.IDLE
+            ? undefined
+            : ne(chatThreads.streamingState, ThreadStreamingState.IDLE),
+        ),
       )
       .catch((error: Error) => {
         MessagesRemoteRepository.logWriteFailure(

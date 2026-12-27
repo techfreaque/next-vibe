@@ -50,6 +50,13 @@ export interface TurnLease {
   releaseStreamControl?: () => void;
 }
 
+/** A turn nothing can refuse any more. */
+export interface AcceptedTurn {
+  threadId: string;
+  /** The message its run writes first. */
+  messageId: string;
+}
+
 interface LockedThread {
   rootFolderId: DefaultFolderId;
   folderId: string | null;
@@ -246,8 +253,8 @@ export async function passThread(params: {
  * left it: a message stored after that write still names the question whose
  * answer it waited for, and would start as a second branch beside the answer.
  */
-async function conversationTip(
-  tx: DbTransaction,
+export async function conversationTip(
+  tx: Pick<DbTransaction, "select">,
   threadId: string,
   parentId: string | null,
 ): Promise<string | null> {

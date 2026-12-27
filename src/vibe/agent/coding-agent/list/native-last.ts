@@ -9,7 +9,11 @@ import {
   storedNativeWorkerTargets,
 } from "../../ai-stream/providers/native-agent/supervision/client";
 import { nativeWorkspaceRoot } from "../../ai-stream/providers/native-agent/workspace";
-import { StreamErrorType } from "../../ai-stream/repository/core/constants";
+import {
+  STEP_INTERRUPTED,
+  STEP_STOPPED_BY_USER,
+  StreamErrorType,
+} from "../../ai-stream/repository/core/constants";
 import { aiRunNames } from "../../ai-stream/run/names/db";
 import { chatMessages, chatThreads } from "../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../chat/enum";
@@ -106,7 +110,7 @@ export async function readNativeLast(
             AND (${saved.model ?? null}::text IS NULL OR m.model = ${saved.model ?? null})
             AND m.metadata->>'isStreaming' IS DISTINCT FROM 'true'
             AND m.metadata->>'isCompacting' IS DISTINCT FROM 'true'
-            AND (m.metadata->>'finishReason' IN ('stop', 'other', 'error') OR m.metadata ? 'nativeRecovery')))
+            AND (m.metadata->>'finishReason' IN ('stop', 'other', 'error', ${STEP_STOPPED_BY_USER}, ${STEP_INTERRUPTED}) OR m.metadata ? 'nativeRecovery')))
       LIMIT 3
     ), error_parents (error_id, parent_id, sequence_id) AS (
       -- Walk only the recorded parent path. UNION deduplicates a corrupt cycle
@@ -190,7 +194,9 @@ export async function readNativeLast(
     terminal?.status === "interrupted" ||
     terminal?.status === "lost" ||
     head.errorType === StreamErrorType.STREAM_INTERRUPTED ||
-    assistant?.finishReason === "other";
+    assistant?.finishReason === "other" ||
+    assistant?.finishReason === STEP_STOPPED_BY_USER ||
+    assistant?.finishReason === STEP_INTERRUPTED;
   const status = failed
     ? AgentStatus.FAILED
     : interrupted

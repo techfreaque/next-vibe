@@ -272,6 +272,25 @@ export class StreamAbortError extends Error {
   }
 }
 
+/**
+ * The stored finish of a step that was cut off, next to the finish reasons
+ * providers report. "stop" is the model's own end: a reader that waits for a
+ * finished answer (background deliveries, a named agent's status) must not take
+ * a stopped half for one.
+ */
+export const STEP_STOPPED_BY_USER = "stopped";
+export const STEP_INTERRUPTED = "interrupted";
+
+export function cutOffFinish(
+  abort: Error | null | undefined,
+): typeof STEP_STOPPED_BY_USER | typeof STEP_INTERRUPTED {
+  return abort &&
+    isStreamAbort(abort) &&
+    abort.reason === AbortReason.USER_CANCELLED
+    ? STEP_STOPPED_BY_USER
+    : STEP_INTERRUPTED;
+}
+
 /** True when a StreamAbortError came from a provider first-token or stall timeout. */
 export function isProviderTimeoutAbort(error: StreamAbortError): boolean {
   return (

@@ -57,6 +57,7 @@ import type { AiStreamPostRequestOutput } from "../../stream/definition";
 import type { AiStreamT, AiStreamTranslationKey } from "../../stream/i18n";
 import {
   AbortReason,
+  cutOffFinish,
   isProviderTimeoutAbort,
   isStreamAbort,
   type StreamAbortError,
@@ -312,6 +313,11 @@ export async function emitSetupError(params: {
   cronTaskId?: string;
   threadUncreated?: boolean;
   requestHeaders?: Headers;
+  /**
+   * The request was answered before this failure, so the card is all the user
+   * gets: it is kept, below the last message the turn wrote.
+   */
+  acceptedTip?: string;
 }): Promise<void> {
   const { setupResult, data, user, logger, cronTaskId } = params;
   const threadId = data.threadId;
@@ -358,14 +364,17 @@ export async function emitSetupError(params: {
     streamError,
     // Chain as child of the previous branch tip. Do NOT use userMessageId — the
     // user message is not persisted yet at setup time (invalid parent FK).
-    parentId: data.parentMessageId || null,
+    parentId: params.acceptedTip ?? (data.parentMessageId || null),
     content: serializeError(setupResult),
     errorType: setupResult.errorType
       ? `${setupResult.errorType.errorCode}`
       : "SETUP_ERROR",
     rootFolderId: data.rootFolderId,
     user,
-    persist: !isIncognito && !isCreditError && !params.threadUncreated,
+    persist:
+      !isIncognito &&
+      (params.acceptedTip !== undefined ||
+        (!isCreditError && !params.threadUncreated)),
     logger,
     cronTaskId,
     cronCreditReason:
@@ -831,7 +840,7 @@ export class AbortErrorHandler {
               messageId: ctx.preGeneratedAssistantMessageId,
               content: "",
               totalTokens: null,
-              finishReason: "stop",
+              finishReason: cutOffFinish(streamAbort),
             });
           } else if (!isIncognito) {
             logger.debug("[AI Stream] Saving partial content to database", {
@@ -844,7 +853,7 @@ export class AbortErrorHandler {
             await ctx.dbWriter.emitContentDone({
               messageId: partialMessageId,
               content: ctx.currentAssistantContent,
-              finishReason: "stop",
+              finishReason: cutOffFinish(streamAbort),
               totalTokens,
               promptTokens: usage.promptTokens,
               completionTokens,
@@ -865,7 +874,7 @@ export class AbortErrorHandler {
               messageId: partialMessageId,
               content: ctx.currentAssistantContent,
               totalTokens: null,
-              finishReason: "stop",
+              finishReason: cutOffFinish(streamAbort),
             });
           }
 
@@ -1036,7 +1045,7 @@ export class AbortErrorHandler {
               const metadata = {
                 promptTokens: usage.promptTokens,
                 completionTokens,
-                finishReason: "stop",
+                finishReason: cutOffFinish(streamAbort),
                 cachedInputTokens: usage.cachedInputTokens,
                 cacheWriteTokens: settledNativeUsage?.cacheWriteTokens ?? 0,
                 creditCost: charged + completedCredits,
@@ -1100,7 +1109,7 @@ export class AbortErrorHandler {
             messageId: ctx.preGeneratedAssistantMessageId,
             content: "",
             totalTokens: null,
-            finishReason: "stop",
+            finishReason: cutOffFinish(streamAbort),
           });
         }
 

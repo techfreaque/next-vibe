@@ -189,6 +189,7 @@ import { isDuplicateIncognitoSend } from "./intake/incognito-send-claim";
 import { runAutoQueueBranch } from "./intake/queue";
 import { shouldDrainQueueAfterTurn } from "./intake/queue-action";
 import {
+  type AcceptedTurn,
   admitReplacing,
   passThread,
   type TurnLease,
@@ -233,8 +234,12 @@ export interface CreateAiStreamParams {
   backgroundOccurrence?: { attemptId: string; messageId: string };
   /** The queue took this stored message together with the thread's claim. */
   turnClaim?: ThreadRunClaim;
-  /** A browser approval can return once its decision and run are durable. */
-  onConfirmationAccepted?: (messageId: string) => void;
+  /**
+   * Nothing can refuse this turn any more and its run has the thread. A caller
+   * that does not wait for the answer returns now; the run goes on, here or on
+   * another instance.
+   */
+  onAccepted?: (turn: AcceptedTurn) => void;
   data: AiStreamPostRequestOutput;
   locale: CountryLanguage;
   logger: EndpointLogger;
@@ -1084,18 +1089,16 @@ export class AiStreamRepository {
     }
     if (
       !params.awaitResult &&
-      !params.onConfirmationAccepted &&
-      data.executionContext.mode === "local" &&
-      data.rootFolderId !== DefaultFolderId.INCOGNITO &&
-      data.threadId &&
-      data.toolConfirmations?.length
+      !params.onAccepted &&
+      data.executionContext.mode === "local"
     ) {
-      const { threadId } = data;
+      let isAccepted = false;
       const accepted =
         Promise.withResolvers<ResponseType<AiStreamPostResponseOutput>>();
-      const confirmation = AiStreamRepository.runAiStream({
+      const run = AiStreamRepository.runAiStream({
         ...params,
-        onConfirmationAccepted: (messageId) => {
+        onAccepted: ({ threadId, messageId }) => {
+          isAccepted = true;
           accepted.resolve(
             success({
               success: true,
@@ -1103,26 +1106,41 @@ export class AiStreamRepository {
               responseThreadId: threadId,
             }),
           );
+          // The request ends here; a deploy still waits for the turn.
+          void trackActiveRun(
+            {
+              id: messageId,
+              kind: "interactive",
+              threadId,
+              ...(params.user.isPublic
+                ? { leadId: params.user.leadId }
+                : { userId: params.user.id }),
+            },
+            () => run.then(() => undefined),
+          );
         },
       }).catch(async (error: Error) => {
-        params.logger.error("[AI Stream] Confirmation run failed", {
-          threadId,
+        params.logger.error("[AI Stream] Run failed", {
+          threadId: data.threadId,
           error: parseError(error).message,
         });
         const failure = fail({
           message: params.t("route.errors.streamCreationFailed"),
           errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
         });
-        await emitSetupError({
-          setupResult: failure,
-          data,
-          user: params.user,
-          logger: params.logger,
-          requestHeaders: params.request?.headers,
-        });
+        // Before that the request's own answer carries the failure.
+        if (isAccepted) {
+          await emitSetupError({
+            setupResult: failure,
+            data,
+            user: params.user,
+            logger: params.logger,
+            requestHeaders: params.request?.headers,
+          });
+        }
         return failure;
       });
-      return Promise.race([accepted.promise, confirmation]);
+      return Promise.race([accepted.promise, run]);
     }
     return AiStreamRepository.runAiStream(params);
   }
@@ -1223,7 +1241,7 @@ export class AiStreamRepository {
       cronTaskId,
       enclosingCall,
       skipUncensoredConsentGate,
-      onConfirmationAccepted,
+      onAccepted,
       backgroundOccurrence,
     }: CreateAiStreamParams & {
       awaitResult?: boolean;
@@ -1614,6 +1632,21 @@ export class AiStreamRepository {
       turnCreditLimitOverride ??
       DEFAULT_TURN_CREDIT_LIMIT;
 
+    const takeThread: RelayBranchParams["takeThread"] = async (options) => {
+      if (
+        !lease.claim &&
+        data.threadId &&
+        threadAccess.data?.threadExists &&
+        data.rootFolderId !== DefaultFolderId.INCOGNITO &&
+        !drainRevivalRunId &&
+        // Taken once its message accepted the answer (setup): a second click
+        // on the same confirmation must not end the run of the first.
+        !data.toolConfirmations?.length
+      ) {
+        lease.claim =
+          (await admitReplacing(data.threadId, logger, options)) ?? undefined;
+      }
+    };
     const admitTurn: RelayBranchParams["admitTurn"] = async (checked) => {
       if (lease.claim) {
         return null;
@@ -1638,21 +1671,7 @@ export class AiStreamRepository {
         }
         return queued;
       }
-      if (
-        !lease.claim &&
-        data.threadId &&
-        threadAccess.data?.threadExists &&
-        data.rootFolderId !== DefaultFolderId.INCOGNITO &&
-        !drainRevivalRunId &&
-        // Taken once its message accepted the answer (setup): a second click
-        // on the same confirmation must not end the run of the first.
-        !data.toolConfirmations?.length
-      ) {
-        lease.claim =
-          (await admitReplacing(data.threadId, logger, {
-            unlessRunning: !checked,
-          })) ?? undefined;
-      }
+      await takeThread({ unlessRunning: !checked });
       return null;
     };
 
@@ -1662,6 +1681,8 @@ export class AiStreamRepository {
           data,
           lease,
           admitTurn,
+          takeThread,
+          onAccepted,
           inboundRemoteLoad,
           locale,
           logger,
@@ -1804,7 +1825,8 @@ export class AiStreamRepository {
         creditRefusal = evidence;
       },
       onThreadEnsured,
-      onConfirmationAccepted,
+      // A caller that waits hears it from the run, past every check.
+      onAccepted: awaitResult ? undefined : onAccepted,
     });
 
     if (!setupResult.success) {
@@ -3812,6 +3834,10 @@ export class AiStreamRepository {
         );
 
       lease.handedOff = true;
+      onAccepted?.({
+        threadId: threadResultThreadId,
+        messageId: aiMessageId,
+      });
       if (awaitResult) {
         // Relay, cron and ai-run callers treat this return as "thread settled".
         try {

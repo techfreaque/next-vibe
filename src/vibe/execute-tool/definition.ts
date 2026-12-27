@@ -47,6 +47,14 @@ const ExecuteToolWidget = lazyWidget(() =>
   })),
 );
 
+/** A peer's answer to a call that asked to hear about its start. */
+export const callAcceptedPayloadSchema = z.object({
+  /** The id the requester sent along and listens for. */
+  signalId: z.uuid(),
+  /** The message the accepted run writes first. */
+  messageId: z.string(),
+});
+
 const { POST } = createEndpoint({
   scopedTranslation,
   method: Methods.POST,
@@ -244,6 +252,13 @@ const { POST } = createEndpoint({
         callId: z.string(),
         action: z.enum(["cancel", "detach", "wakeUp"]),
       }),
+    },
+    // The peer runs a long call and will not refuse it any more
+    // (repository/accept-signals.ts). Server-only, like "tool-control".
+    "call-accepted": {
+      remoteEvent: true as const,
+      clientDelivery: false as const,
+      payloadType: callAcceptedPayloadSchema,
     },
   },
 

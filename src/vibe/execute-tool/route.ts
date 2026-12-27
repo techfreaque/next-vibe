@@ -7,6 +7,7 @@ import { Methods } from "../core/definition/enums";
 import { endpointsHandler } from "../core/route/multi";
 import executeDefinition from "./definition";
 import { RouteExecuteRepository } from "./repository";
+import { AcceptSignals } from "./repository/accept-signals";
 import { ControlSignals } from "./repository/control-signals";
 import { handleIncomingToolRequest } from "./repository/incoming";
 import { handleToolResult } from "./repository/result-handler";
@@ -43,6 +44,7 @@ export const { POST, tools } = endpointsHandler({
       "tool-execute-request": (props) => handleIncomingToolRequest(props),
       "tool-execute-result": (props) => handleToolResult(props),
       "tool-control": (props) => ControlSignals.relayFromPeer(props),
+      "call-accepted": (props) => AcceptSignals.relayFromPeer(props),
     },
   },
 });
