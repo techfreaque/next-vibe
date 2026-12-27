@@ -13,6 +13,7 @@ import {
   describeToolArgShape,
   describeWrappedJsonFailure,
   modelDispatchControls,
+  nestedTargetName,
   normalizeExecuteToolArgs,
   renameToolFieldAliases,
   unwrapSelfToolEnvelope,
@@ -282,10 +283,32 @@ describe("normalizeExecuteToolArgs", () => {
     });
   });
 
+  it("runs nothing for a tool that is only named inside input", () => {
+    for (const input of [
+      { toolName: "cortex-audit" },
+      { toolName: "cortex-audit", callbackMode: "wait" },
+    ]) {
+      expect(normalizeExecuteToolArgs({ input })).toEqual({ input });
+      expect(nestedTargetName({ input })).toBe("cortex-audit");
+    }
+    // Its fields stand beside it, so this is a call.
+    expect(
+      normalizeExecuteToolArgs({
+        input: { toolName: "cortex-audit" },
+        path: "/a.md",
+      }),
+    ).toEqual({ toolName: "cortex-audit", input: { path: "/a.md" } });
+    expect(
+      normalizeExecuteToolArgs({
+        input: { toolName: "cortex-audit", input: {} },
+      }),
+    ).toEqual({ toolName: "cortex-audit", input: {} });
+  });
+
   it("unwraps MiniMax's envelope wrapped in one extra input level", () => {
     expect(
       normalizeExecuteToolArgs({
-        input: { input: { toolName: "media-history" } },
+        input: { input: { toolName: "media-history", input: {} } },
       }),
     ).toEqual({ toolName: "media-history", input: {} });
     expect(

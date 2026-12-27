@@ -2414,6 +2414,25 @@ describe("model tool arguments", () => {
         }
       }
     }
+    // Prod 2026-12-27: the model asked about cortex-audit, and the tool ran
+    // with no arguments until the step limit.
+    for (const envelope of [
+      { input: { toolName: "cortex-search" } },
+      { input: { input: { toolName: "cortex-search" } } },
+      { input: { toolName: "cortex-search", callbackMode: "wait" } },
+    ]) {
+      const checked = await schema.validate?.(envelope);
+      expect(checked, JSON.stringify(envelope)).toMatchObject({
+        success: false,
+      });
+      if (checked?.success === false) {
+        expect(checked.error.message).toContain("No tool ran");
+        // The message is JSON, so the example call in it is escaped.
+        expect(checked.error.message.replaceAll("\\", "")).toContain(
+          '{"toolName":"tool-help","input":{"toolName":"cortex-search"}}',
+        );
+      }
+    }
     // A named target keeps its refusal, which says whose fields these are.
     const misnamed = await schema.validate?.({
       toolName: WEB_SEARCH_ALIAS,

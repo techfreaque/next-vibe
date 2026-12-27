@@ -38,7 +38,8 @@
  *     the rename-thread call it can only be.
  *
  * Anything else is returned unchanged so genuine mistakes (e.g. no toolName at
- * all) still produce the validation error the model learns from.
+ * all, or only a tool's name inside `input`) still produce the validation error
+ * the model learns from.
  */
 
 import { AUDIO_CONCAT_ALIAS } from "next-vibe/agent/audio-concat/constants";
@@ -468,6 +469,17 @@ export function describeWrappedJsonFailure(
     wrapperInputJsonShape: failure.shape,
     wrapperInputJsonTailShape: failure.tailShape,
   };
+}
+
+/** The tool a dispatcher call names inside `input` without naming one itself. */
+export function nestedTargetName(args: ArgsRecord): string | undefined {
+  const input = args["input"];
+  const name = isRecord(input) ? input["toolName"] : undefined;
+  return !Object.hasOwn(args, "toolName") &&
+    typeof name === "string" &&
+    name.trim() !== ""
+    ? name
+    : undefined;
 }
 
 export function describeNestedExecuteToolArgs(value: WidgetData): {
@@ -997,6 +1009,16 @@ function repairExecuteToolEnvelope(args: ArgsRecord): ArgsRecord {
     const targetFields = Object.keys(fields);
     // A repair must account for every field. Ambiguous envelopes need a retry.
     if (
+      // A name alone is no call: the model may want the tool or its help. On
+      // prod 49 of these ran cortex-audit for a model that asked about it.
+      // The help tool is what answers that question, so it runs.
+      (!redundantWrapper &&
+        toolName !== TOOL_HELP_ALIAS &&
+        innerInput === undefined &&
+        targetFields.length === 0 &&
+        Object.keys(out).every(
+          (key) => key === "input" || key === "callbackMode",
+        )) ||
       (rawInner !== undefined &&
         targetFields.length > 0 &&
         (!isRecord(innerInput) ||

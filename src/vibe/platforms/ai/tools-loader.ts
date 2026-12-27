@@ -24,6 +24,7 @@ import { DEFAULT_AI_PINNED_IDS } from "@/generated/endpoints/meta/default-pins";
 import { claimExecuteToolCallId } from "../../agent/ai-stream/repository/core/stream";
 import { markToolFailureLogged } from "../../agent/ai-stream/repository/core/tool-failure-log";
 import {
+  nestedTargetName,
   normalizeExecuteToolArgs,
   renameToolFieldAliases,
   unwrapSelfToolEnvelope,
@@ -692,6 +693,15 @@ export function createToolFromEndpoint(
           code: "custom",
           path: ["toolName"],
           message: chooseTarget.trim(),
+        });
+      }
+      const nested = nestedTargetName(normalized);
+      if (nested !== undefined) {
+        const name = JSON.stringify(nested);
+        ctx.addIssue({
+          code: "custom",
+          path: ["toolName"],
+          message: `The tool name belongs at the top level, not inside input. No tool ran. To run it, send {"toolName":${name},"input":{...}} with its fields, or "input":{} if it takes none. To read what it takes, send {"toolName":"${TOOL_HELP_ALIAS}","input":{"toolName":${name}}}.`,
         });
       }
       return;
