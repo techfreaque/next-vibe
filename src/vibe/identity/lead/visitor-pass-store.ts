@@ -8,8 +8,11 @@ import { createHmac } from "node:crypto";
 
 import { and, eq, isNull, sql } from "drizzle-orm";
 
+import { VISITOR_PASS_COOKIE_NAME } from "@/env/constants";
+
 import { db } from "../../database";
 import type { EndpointLogger } from "../../logger/types";
+import type { NextRequest } from "next-vibe/ui/lib/request";
 import { identityEnv } from "../env";
 import { leads, visitorPassExchanges, visitorPassStart } from "./db";
 import { ipSubnetKey } from "./ip-key";
@@ -22,7 +25,7 @@ import {
   type VisitorEvidence,
   type VisitorFacts,
 } from "./visitor-identity";
-import { signVisitorPass } from "./visitor-pass";
+import { readVisitorPass, signVisitorPass } from "./visitor-pass";
 
 /** Until the start is set, look again this often. */
 const START_RECHECK_MS = 30_000;
@@ -172,6 +175,32 @@ export async function issueVisitorPass(leadId: string): Promise<string | null> {
     .where(eq(leads.id, leadId))
     .limit(1);
   return row ? signVisitorPass({ leadId, version: row.version }) : null;
+}
+
+/**
+ * Whether the request proves it is this visitor. Before the start the lead id
+ * can still come from a bare cookie, so only a valid pass counts; after it
+ * every resolved visitor is proven.
+ */
+export async function isProvenVisitor(
+  request: NextRequest | undefined,
+  leadId: string,
+): Promise<boolean> {
+  if (await visitorPassStartedAt(new Date())) {
+    return true;
+  }
+  const pass = readVisitorPass(
+    request?.cookies.get(VISITOR_PASS_COOKIE_NAME)?.value,
+  );
+  if (pass?.leadId !== leadId.toLowerCase()) {
+    return false;
+  }
+  const [row] = await db
+    .select({ version: leads.passVersion })
+    .from(leads)
+    .where(eq(leads.id, leadId))
+    .limit(1);
+  return row?.version === pass.version;
 }
 
 /** Exchange records are of no use once the window has ended. */

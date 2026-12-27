@@ -798,6 +798,7 @@ export class LoginRepository {
         platform,
         logger,
         user, // Pass entire user object from route handler
+        request,
         t,
       );
       if (!sessionResponse.success) {
@@ -841,6 +842,7 @@ export class LoginRepository {
     platform: Platform,
     logger: EndpointLogger,
     handlerUser: JWTPublicPayloadType,
+    request: NextRequest | undefined,
     t: LoginT,
   ): Promise<ResponseType<LoginPostResponseOutput>> {
     return await this.createOrRenewSession(
@@ -851,6 +853,7 @@ export class LoginRepository {
       platform,
       logger,
       handlerUser,
+      request,
       t,
     );
   }
@@ -873,6 +876,7 @@ export class LoginRepository {
     platform: Platform,
     logger: EndpointLogger,
     handlerUser: JWTPublicPayloadType,
+    request: NextRequest | undefined,
     t: LoginT,
   ): Promise<ResponseType<LoginPostResponseOutput>> {
     try {
@@ -910,6 +914,10 @@ export class LoginRepository {
       const { LeadAuthRepository } =
         await import("next-vibe/identity/lead/device-auth");
       await LeadAuthRepository.linkLeadToUser(leadId, userId, logger);
+
+      const { GuestHandoverRepository } =
+        await import("next-vibe/agent/chat/guest-handover/repository");
+      await GuestHandoverRepository.claim(leadId, userId, request, logger);
 
       // A guest who confirmed the uncensored-model consent before logging in
       // keeps it on the account.

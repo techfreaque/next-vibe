@@ -26,6 +26,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { getFreeTierCreditRatio } from "next-vibe/agent/models/models";
 
 import { scopedTranslation as creditTranslation } from "@/credits/i18n";
+import { scopedTranslation as publicCapTranslation } from "@/credits/public-cap/i18n";
 import { PublicCapRepository } from "@/credits/public-cap/repository";
 import { CreditRepository } from "@/credits/repository";
 import { LEAD_ID_COOKIE_NAME } from "@/env/constants";
@@ -59,6 +60,7 @@ import { SignupRepository } from "./repository";
 const logger = createEndpointLogger(false, defaultLocale);
 const { t } = scopedTranslation.scopedT(defaultLocale);
 const creditsT = creditTranslation.scopedT(defaultLocale).t;
+const capT = publicCapTranslation.scopedT(defaultLocale).t;
 // Free credits are exempt from the paid price ramp: 3 listed credits cost less.
 const guestSpend = 3 * getFreeTierCreditRatio();
 const leadIds: string[] = [];
@@ -228,7 +230,9 @@ describe("pending signup", () => {
     expect(before.success && before.data.free).toBe(20);
     // Exercise the fixture's wallet carryover independently of today's shared
     // free-tier usage. Only the disposable lead's real wallet is debited.
-    const gate = vi.spyOn(PublicCapRepository, "gate").mockResolvedValue(success());
+    const gate = vi.spyOn(PublicCapRepository, "gate").mockResolvedValue(
+      success({ remaining: 3, limitMessage: capT("repository.leadCapExceeded") }),
+    );
     const meter = vi.spyOn(PublicCapRepository, "incrementSpend").mockResolvedValue(undefined);
     try {
       const spent = await CreditRepository.deductCreditsForFeature(user, 3, "signup-fixture", logger, creditsT, defaultLocale);

@@ -320,6 +320,7 @@ export class SignupRepository {
         const completed = await SignupRepository.finishDeferredSignup(
           resumed,
           user.leadId,
+          request,
           logger,
           platform,
           t,
@@ -361,6 +362,7 @@ export class SignupRepository {
         const completed = await SignupRepository.finishDeferredSignup(
           issued.data,
           user.leadId,
+          request,
           logger,
           platform,
           t,
@@ -541,6 +543,7 @@ export class SignupRepository {
           claim.data.pending,
           claim.data.userId,
           claim.data.visitorLeadId,
+          request,
           logger,
           platform,
           t,
@@ -761,6 +764,7 @@ export class SignupRepository {
         return await SignupRepository.finishDeferredSignup(
           row,
           user.leadId,
+          request,
           logger,
           platform,
           t,
@@ -815,6 +819,7 @@ export class SignupRepository {
         ? await SignupRepository.finishDeferredSignup(
             issued.data,
             user.leadId,
+            request,
             logger,
             platform,
             t,
@@ -834,6 +839,7 @@ export class SignupRepository {
   private static async finishDeferredSignup(
     row: PendingSignup,
     leadId: string,
+    request: NextRequest | undefined,
     logger: EndpointLogger,
     platform: Platform,
     t: SignupT,
@@ -852,6 +858,7 @@ export class SignupRepository {
           claim.data.pending,
           claim.data.userId,
           claim.data.visitorLeadId,
+          request,
           logger,
           platform,
           t,
@@ -864,6 +871,7 @@ export class SignupRepository {
     data: PendingSignup,
     userId: string,
     visitorLeadId: string,
+    request: NextRequest | undefined,
     logger: EndpointLogger,
     platform: Platform,
     t: SignupT,
@@ -885,6 +893,10 @@ export class SignupRepository {
     );
     const { LeadAuthRepository } =
       await import("next-vibe/identity/lead/device-auth");
+
+    const { GuestHandoverRepository } =
+      await import("next-vibe/agent/chat/guest-handover/repository");
+    await GuestHandoverRepository.claim(leadId, userId, request, logger);
 
     // A guest who already confirmed the uncensored-model consent keeps it.
     const { UncensoredConsentRepository } =
