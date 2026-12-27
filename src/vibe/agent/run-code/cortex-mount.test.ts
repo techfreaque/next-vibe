@@ -5,9 +5,10 @@ import { db } from "next-vibe/database";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import {
-  createE2ECreditUser,
-  type E2ECreditUser,
-} from "../ai-stream/testing/e2e-credit-user";
+  createE2EUser,
+  deleteE2EUser,
+  type E2EAccount,
+} from "../chat/testing/e2e-seed";
 import * as workspaceFiles from "../cortex/_shared/workspace-files";
 import { cortexNodes } from "../cortex/db";
 import { CortexNodeType } from "../cortex/enum";
@@ -17,7 +18,7 @@ import { planMounts, storedFilesNamedInCode } from "./cortex-mount";
 const logger = createEndpointLogger(false, defaultLocale);
 
 describe("planMounts native prefix optimization", () => {
-  const createdUsers: E2ECreditUser[] = [];
+  const createdUsers: E2EAccount[] = [];
 
   afterEach(async () => {
     while (createdUsers.length > 0) {
@@ -26,13 +27,15 @@ describe("planMounts native prefix optimization", () => {
         await db
           .delete(cortexNodes)
           .where(eq(cortexNodes.userId, account.user.id));
-        await account.remove();
+        await deleteE2EUser(account);
       }
     }
   });
 
   it("loads stored binary files concurrently, skips already-mounted text, and skips over-budget binaries without reading storage", async () => {
-    const e2eUser = await createE2ECreditUser("run-code-mount", 0);
+    const e2eUser = await createE2EUser(
+      `run-code-mount-${crypto.randomUUID()}@example.com`,
+    );
     createdUsers.push(e2eUser);
     const { user } = e2eUser;
 
@@ -98,7 +101,11 @@ describe("planMounts native prefix optimization", () => {
         user,
         locale: defaultLocale,
         code: 'os.listdir("/documents/exports")',
-        requested: ["/documents/exports", "/documents/exports/"],
+        requested: [
+          "/documents/exports",
+          "/documents/exports/",
+          "/documents/exports/readme.md",
+        ],
         incognito: false,
         logger,
       });
@@ -116,6 +123,11 @@ describe("planMounts native prefix optimization", () => {
         "/documents/exports/b.bin",
         "/documents/exports/readme.md",
       ]);
+      expect(plan.mounted.map((file) => file.path).toSorted()).toEqual([
+        "/documents/exports/a.bin",
+        "/documents/exports/b.bin",
+        "/documents/exports/readme.md",
+      ]);
       expect(plan.refused).toEqual([
         { source: "/documents/exports/huge.bin", reason: "too-large" },
       ]);
@@ -125,7 +137,9 @@ describe("planMounts native prefix optimization", () => {
   });
 
   it("loads a stored file whose path the code joins, and names what it left out", async () => {
-    const e2eUser = await createE2ECreditUser("run-code-mount", 0);
+    const e2eUser = await createE2EUser(
+      `run-code-mount-${crypto.randomUUID()}@example.com`,
+    );
     createdUsers.push(e2eUser);
     const { user } = e2eUser;
     const stored = (path: string): typeof cortexNodes.$inferInsert => ({
@@ -169,6 +183,17 @@ describe("planMounts native prefix optimization", () => {
       ]);
       expect(plan.notLoaded).toEqual(["/documents/project/other.json"]);
 
+      const readme = "/documents/project/readme.md";
+      const outside = "/documents/elsewhere.md";
+      await db.insert(cortexNodes).values(
+        [readme, outside].map((path) => ({
+          userId: user.id,
+          path,
+          nodeType: CortexNodeType.FILE,
+          content: "# Notes",
+          size: 7,
+        })),
+      );
       const literalFolder = await planMounts({
         user,
         locale: defaultLocale,
@@ -179,11 +204,13 @@ describe("planMounts native prefix optimization", () => {
       });
       const folderFiles = [
         "/documents/project/other.json",
+        readme,
         "/documents/project/state.json",
       ];
-      expect(literalFolder.files.map((file) => file.path).toSorted()).toEqual(
-        folderFiles,
-      );
+      expect(literalFolder.files.map((file) => file.path).toSorted()).toEqual([
+        outside,
+        ...folderFiles,
+      ]);
       expect(literalFolder.mounted.map((file) => file.path).toSorted()).toEqual(
         folderFiles,
       );

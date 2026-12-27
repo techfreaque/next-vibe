@@ -100,7 +100,7 @@ export interface MountRefusal {
 
 export interface MountPlan {
   files: SandboxInputFile[];
-  /** Files loaded because the call named them (not the automatic text). */
+  /** Files the call named, including text that was already mounted. */
   mounted: MountedFile[];
   refused: MountRefusal[];
   /** Existing stored files this run cannot open: nothing in the call names them. */
@@ -184,16 +184,23 @@ function withExtension(
 
 class MountBuilder {
   readonly files: SandboxInputFile[] = [];
-  readonly mounted: MountedFile[] = [];
   readonly refused: MountRefusal[] = [];
   /** Every stored file of the workspace, loaded or not. */
   storedPaths: string[] = [];
   overCount = 0;
   totalBytes = 0;
-  private readonly paths = new Set<string>();
+  private readonly paths = new Map<string, number>();
+  private readonly mounted = new Map<string, MountedFile>();
 
   has(path: string): boolean {
     return this.paths.has(path);
+  }
+
+  reportExistingPath(path: string): void {
+    const size = this.paths.get(path);
+    if (size !== undefined && !this.mounted.has(path)) {
+      this.mounted.set(path, { source: path, path, size });
+    }
   }
 
   add(
@@ -209,11 +216,11 @@ class MountBuilder {
       this.refuse(source, "too-large", named);
       return false;
     }
-    this.paths.add(path);
+    this.paths.set(path, bytes.byteLength);
     this.totalBytes += bytes.byteLength;
     this.files.push({ path, bytes });
     if (named) {
-      this.mounted.push({ source, path, size: bytes.byteLength });
+      this.mounted.set(path, { source, path, size: bytes.byteLength });
     }
     return true;
   }
@@ -229,7 +236,7 @@ class MountBuilder {
   plan(timing: RunCodeMountTiming): MountPlan {
     return {
       files: this.files,
-      mounted: this.mounted,
+      mounted: [...this.mounted.values()],
       refused: this.refused,
       notLoaded: this.storedPaths.filter((path) => !this.paths.has(path)),
       overCount: this.overCount,
@@ -317,8 +324,15 @@ async function mountNativePrefix(
 
   const reportMount = named || nodes.some((node) => node.path !== path);
 
-  // Text files within AUTO_TEXT_BUDGET_BYTES are already mounted.
-  const pending = nodes.filter((node) => !builder.has(node.path));
+  // Report existing files under a named folder without loading their bytes again.
+  const pending: typeof nodes = [];
+  for (const node of nodes) {
+    if (!builder.has(node.path)) {
+      pending.push(node);
+    } else if (reportMount) {
+      builder.reportExistingPath(node.path);
+    }
+  }
   if (pending.length === 0) {
     return;
   }
