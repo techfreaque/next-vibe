@@ -672128,10 +672128,6 @@
               "label": "models.names.CLAUDE_OPUS_4_7"
             },
             {
-              "value": "glm-4.5v",
-              "label": "models.names.GLM_4_5V"
-            },
-            {
               "value": "kimi_k2_5",
               "label": "models.names.KIMI_K2_5"
             },
@@ -672254,10 +672250,6 @@
             {
               "value": "glm-5",
               "label": "models.names.GLM_5"
-            },
-            {
-              "value": "glm-5-turbo",
-              "label": "models.names.GLM_5_TURBO"
             },
             {
               "value": "glm-4.7",
@@ -720250,10 +720242,6 @@
               "label": "models.names.CLAUDE_OPUS_4_7"
             },
             {
-              "value": "glm-4.5v",
-              "label": "models.names.GLM_4_5V"
-            },
-            {
               "value": "kimi_k2_5",
               "label": "models.names.KIMI_K2_5"
             },
@@ -720376,10 +720364,6 @@
             {
               "value": "glm-5",
               "label": "models.names.GLM_5"
-            },
-            {
-              "value": "glm-5-turbo",
-              "label": "models.names.GLM_5_TURBO"
             },
             {
               "value": "glm-4.7",
