@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Sensor pembayaran: kartu kami diputus, kami tak menyerah",
     description:
-      "Pemroses kartu kami menyebut AI pro kebebasan berbicara sebagai konten dewasa dan memutus pembayaran. Kami tak mau melemahkan model. Kartu pulih dalam 4,5 jam.",
+      "Pemroses kartu kami mencap AI kami sebagai konten dewasa dan memutus pembayaran. Kami tak mengubah model. Pembayaran kartu pulih dalam sekitar {{hours}} jam.",
     category: "Di balik layar",
     imageAlt:
       "Sensor pembayaran: cara {{appName}} mempertahankan model tanpa sensor setelah pembayaran kartunya diputus",
@@ -17,10 +17,10 @@ export const translations: typeof enTranslations = {
     readTime: "5 menit baca",
     title: "Mereka tak butuh undang-undang. Mereka cukup mematikan kartu kami.",
     subtitle:
-      "Pemroses kartu kami memutuskan bahwa AI pro kebebasan berbicara adalah konten dewasa. Kami menolak melemahkan model demi tombol bayar. Kartu kembali berfungsi empat setengah jam kemudian.",
+      "Pemroses kartu kami memutuskan bahwa AI pro kebebasan berbicara adalah konten dewasa. Kami menolak melemahkan model demi tombol bayar. Kartu kembali berfungsi sekitar {{hours}} jam kemudian.",
   },
   intro: {
-    lead: "Pada malam 27 November, pemroses kartu kami mematikan semua pembayaran kartu ke unbottled.ai. Tanpa pengadilan. Tanpa undang-undang. Tanpa peringatan yang bisa kami jawab. Hanya sebuah label: konten dewasa. Empat setengah jam kemudian, kartu kembali berfungsi. Tidak ada satu model pun yang disentuh.",
+    lead: "Pada malam 27 November, pemroses kartu kami mematikan semua pembayaran kartu ke unbottled.ai. Tanpa pengadilan. Tanpa undang-undang. Tanpa peringatan yang bisa kami jawab. Hanya sebuah label: konten dewasa. Sekitar {{hours}} jam kemudian, kartu kembali berfungsi. Tidak ada satu model pun yang disentuh.",
     p2: "Ini bukan cerita sedih. Ini peringatan. Jika Anda membangun apa pun yang membiarkan orang dewasa berpikir, menulis, atau bertanya tanpa pengawas, hal ini juga akan datang kepada Anda.",
   },
   verdict: {
@@ -47,7 +47,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Waktu dalam UTC, dari log ops kami. Agen AI yang bekerja shift malam.",
     pause: {
-      time: "27 Nov, 20:46",
+      time: "27 Nov, {{firstRefusalTime}}",
       title: "Kartu diputus",
       body: "Pembayaran kartu gagal di tingkat akun. Agen ops AI kami membuka insiden dan menjalankan tiga agen: cari pemroses baru, jaga kripto tetap terbuka, siapkan draf banding.",
     },
@@ -67,9 +67,9 @@ export const translations: typeof enTranslations = {
       body: "Paket uji dan paket kredit uji dibayar dari awal sampai akhir. Setiap event pembayaran diputar ulang dua kali, kredit diberikan tepat satu kali.",
     },
     live: {
-      time: "28 Nov, 01:19",
+      time: "28 Nov, {{restoredTime}}",
       title: "Kartu kembali",
-      body: "Aktif di kedua server. Sekitar empat setengah jam setelah sakelar dimatikan untuk kami.",
+      body: "Aktif di kedua server. Sekitar {{hours}} jam setelah sakelar dimatikan untuk kami.",
     },
   },
   stats: {
@@ -77,7 +77,7 @@ export const translations: typeof enTranslations = {
     intro: "Tidak ada yang mereka inginkan.",
     items: {
       hours: {
-        value: "4,5 jam",
+        value: "≈{{hours}} jam",
         label: "dari pemutusan sampai kartu berfungsi lagi",
       },
       models: { value: "0", label: "model dihapus atau dilunakkan" },

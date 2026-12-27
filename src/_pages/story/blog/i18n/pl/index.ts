@@ -27,7 +27,7 @@ export const translations: typeof enTranslations = {
       title: "Nie potrzebowali ustawy. Po prostu odcięli nam płatności kartą.",
       category: "Za kulisami",
       excerpt:
-        "Nasz operator kart uznał AI wolnego słowa za treści dla dorosłych i odciął nam płatności. Nie okroiliśmy modeli. Karty wróciły po czterech i pół godziny.",
+        "Nasz operator kart uznał AI wolnego słowa za treści dla dorosłych i odciął nam płatności. Nie okroiliśmy modeli. Karty wróciły po około {{hours}} godzin.",
       readTime: "5 min czytania",
     },
     aiAgentRunsAStartup: {

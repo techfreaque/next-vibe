@@ -540,7 +540,7 @@ export const translations: typeof enTranslations = {
       },
     },
     table: {
-      title: "Le {{count}} piattaforme e {{appName}} a confronto",
+      title: "Il confronto a colpo d’occhio",
       intro:
         "Su mobile scorri di lato. Ultime verifiche il {{date}}. Ogni scheda indica la sua data. I nostri dati arrivano dalla configurazione aggiornata.",
       footnote:
@@ -562,9 +562,20 @@ export const translations: typeof enTranslations = {
         "Lo studio sull’abliterazione ha rilevato un calo di qualità in tutti i test. Un addestramento aggiuntivo ne ha recuperato una parte. I modelli senza censura sono spesso più piccoli dei modelli di punta.",
       sourceName: "Abliterazione",
     },
+    demonRoute: {
+      access:
+        "Un’API prepagata compatibile con OpenAI per modelli a pesi aperti e senza censura. Puoi ottenere una chiave senza lasciare l’indirizzo email. In quel caso si ricarica in criptovaluta e la chiave non si può recuperare.",
+      catalog:
+        "In homepage DemonRoute dichiara {{listed}} modelli a catalogo, di cui {{routable}} raggiungibili via API. Nel catalogo pubblico figura {{model}}.",
+      privacy:
+        "DemonRoute dichiara che il suo gateway non conserva i prompt e non registra gli indirizzi IP dei clienti. Il fornitore che ospita il modello riceve comunque il corpo della richiesta.",
+    },
     hackAigc: {
-      starter: "{{plan}} è gratuito e include {{credits}} crediti al giorno.",
-      paidPlan: "{{plan}} costa {{price}} per un mese.",
+      access:
+        "Un’app web per chat, immagini e video. Quando abbiamo provato a inviare un messaggio come ospiti, l’app ci ha chiesto di accedere.",
+      starter:
+        "Secondo HackAIGC, il piano gratuito {{plan}} include {{credits}} crediti al giorno.",
+      paidPlan: "Il prezzo pubblicato per {{plan}} è di {{price}} per un mese.",
       commercialUse:
         "La sezione {{section}} dei termini di servizio consente l’uso commerciale dei contenuti generati dall’IA, nel rispetto della normativa applicabile.",
     },

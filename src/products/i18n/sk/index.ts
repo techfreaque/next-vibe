@@ -54,7 +54,8 @@ export const translations: typeof enTranslations = {
   // Credit pack product
   creditPack: {
     name: "Balík kreditov",
-    description: "Dokúp si kredity. Nikdy neprepadnú.",
+    description:
+      "Dostupný iba s aktívnym predplatným. Kredity z balíka nestrácajú platnosť.",
     longDescription:
       "Míňajú sa ti kredity pred obnovením predplatného? Dokúp si balík. Kredity z balíka pribudnú k mesačným kreditom a nikdy neprepadnú.",
     features: {

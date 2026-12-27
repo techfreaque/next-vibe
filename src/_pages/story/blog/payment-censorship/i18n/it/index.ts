@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Censura dei pagamenti: via le carte, ma non abbiamo ceduto",
     description:
-      "Il nostro processore ha bollato un'IA per la libertà di parola come contenuto adulto. Non abbiamo censurato nulla. Carte attive in 4,5 ore.",
+      "Il nostro processore ha bollato un'IA per la libertà di parola come contenuto adulto. Non abbiamo censurato nulla. Carte attive in circa {{hours}} ore.",
     category: "Dietro le quinte",
     imageAlt:
       "Censura dei pagamenti: come {{appName}} ha tenuto i suoi modelli senza censura dopo il blocco dei pagamenti con carta",
@@ -17,10 +17,10 @@ export const translations: typeof enTranslations = {
     readTime: "5 min di lettura",
     title: "Non serviva una legge. Gli è bastato spegnerci le carte.",
     subtitle:
-      "Il nostro processore di carte ha deciso che un'IA per la libertà di parola è contenuto per adulti. Ci siamo rifiutati di castrare i nostri modelli per riavere il pulsante di pagamento. Quattro ore e mezza dopo, le carte funzionavano di nuovo.",
+      "Il nostro processore di carte ha deciso che un'IA per la libertà di parola è contenuto per adulti. Ci siamo rifiutati di castrare i nostri modelli per riavere il pulsante di pagamento. Circa {{hours}} ore dopo, le carte funzionavano di nuovo.",
   },
   intro: {
-    lead: "La sera del 27 novembre il nostro processore di carte ha spento tutti i pagamenti con carta verso unbottled.ai. Nessun tribunale. Nessuna legge. Nessun preavviso a cui poter rispondere. Solo un'etichetta: contenuti per adulti. Quattro ore e mezza dopo, le carte funzionavano di nuovo. Senza toccare un solo modello.",
+    lead: "La sera del 27 novembre il nostro processore di carte ha spento tutti i pagamenti con carta verso unbottled.ai. Nessun tribunale. Nessuna legge. Nessun preavviso a cui poter rispondere. Solo un'etichetta: contenuti per adulti. Circa {{hours}} ore dopo, le carte funzionavano di nuovo. Senza toccare un solo modello.",
     p2: "Non è una storia strappalacrime. È un avvertimento. Se costruisci qualcosa che permette agli adulti di pensare, scrivere o fare domande senza un accompagnatore, prima o poi tocca anche a te.",
   },
   verdict: {
@@ -47,7 +47,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Orari in UTC, dal nostro log operativo. Il turno di notte l'hanno fatto gli agenti IA.",
     pause: {
-      time: "27 nov, 20:46",
+      time: "27 nov, {{firstRefusalTime}}",
       title: "Carte bloccate",
       body: "I pagamenti con carta falliscono a livello di account. Il nostro agente IA delle operazioni apre un incidente e lancia tre agenti: trovare un nuovo processore, tenere aperte le crypto, preparare il ricorso.",
     },
@@ -67,16 +67,19 @@ export const translations: typeof enTranslations = {
       body: "Un piano di prova e un pacchetto di crediti di prova pagati da cima a fondo. Ogni evento di pagamento riprodotto due volte, crediti accreditati una volta sola.",
     },
     live: {
-      time: "28 nov, 01:19",
+      time: "28 nov, {{restoredTime}}",
       title: "Le carte sono tornate",
-      body: "Attivo su entrambi i server. Circa quattro ore e mezza dopo che ci avevano premuto l'interruttore.",
+      body: "Attivo su entrambi i server. Circa {{hours}} ore dopo che ci avevano premuto l'interruttore.",
     },
   },
   stats: {
     title: "Cosa ha ottenuto il loro interruttore",
     intro: "Niente di ciò che volevano.",
     items: {
-      hours: { value: "4,5 h", label: "dal blocco alle carte di nuovo attive" },
+      hours: {
+        value: "≈{{hours}} h",
+        label: "dal blocco alle carte di nuovo attive",
+      },
       models: { value: "0", label: "modelli rimossi o ammorbiditi" },
       move: { value: "1 clic", label: "per spostare il proprio piano" },
       credits: {

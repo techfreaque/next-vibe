@@ -54,7 +54,8 @@ export const translations: typeof enTranslations = {
   // Credit pack product
   creditPack: {
     name: "क्रेडिट पैक",
-    description: "अपने प्लान को टॉप अप करें। क्रेडिट कभी एक्सपायर नहीं होते।",
+    description:
+      "सिर्फ़ सक्रिय सदस्यता के साथ उपलब्ध। पैक से मिले क्रेडिट कभी एक्सपायर नहीं होते।",
     longDescription:
       "प्लान रिन्यू होने से पहले क्रेडिट कम पड़ गए? पैक जोड़ें। पैक आपके मंथली क्रेडिट के ऊपर जुड़ते हैं और कभी एक्सपायर नहीं होते।",
     features: {

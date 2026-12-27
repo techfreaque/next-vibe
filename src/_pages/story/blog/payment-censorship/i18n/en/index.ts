@@ -2,7 +2,7 @@ export const translations = {
   meta: {
     title: "Payment censorship: they cut our cards, we didn't fold",
     description:
-      "Our card processor called a free-speech AI adult content and cut payments. We refused to neuter our models. Cards were back in four and a half hours.",
+      "Our card processor called a free-speech AI adult content and cut payments. We refused to neuter our models. Cards were back in about {{hours}} hours.",
     category: "Behind the scenes",
     imageAlt:
       "Payment censorship: how {{appName}} kept its uncensored models after its card payments were cut",
@@ -15,10 +15,10 @@ export const translations = {
     readTime: "5 min read",
     title: "They didn't need a law. They just switched off our cards.",
     subtitle:
-      "Our card processor decided a free-speech AI is adult content. We refused to neuter our models to get the payment button back. Cards worked again four and a half hours later.",
+      "Our card processor decided a free-speech AI is adult content. We refused to neuter our models to get the payment button back. Cards worked again about {{hours}} hours later.",
   },
   intro: {
-    lead: "On the evening of 27 November, our card processor switched off every card payment to unbottled.ai. No court. No law. No warning we could answer. Just a label: adult content. Four and a half hours later, cards worked again. Not one model was touched.",
+    lead: "On the evening of 27 November, our card processor switched off every card payment to unbottled.ai. No court. No law. No warning we could answer. Just a label: adult content. About {{hours}} hours later, cards worked again. Not one model was touched.",
     p2: "This is not a sob story. It is a warning. If you build anything that lets adults think, write or ask without a chaperone, this is coming for you too.",
   },
   verdict: {
@@ -45,7 +45,7 @@ export const translations = {
     intro:
       "Times in UTC, from our ops log. The AI agents worked the night shift.",
     pause: {
-      time: "27 Nov, 20:46",
+      time: "27 Nov, {{firstRefusalTime}}",
       title: "Cards cut",
       body: "Card payments fail at the account level. Our AI ops agent opens an incident and starts three agents: find a new processor, keep crypto open, draft the appeal.",
     },
@@ -65,16 +65,19 @@ export const translations = {
       body: "A test plan and a test credit pack paid end to end. Every payment event replayed twice, credits granted exactly once.",
     },
     live: {
-      time: "28 Nov, 01:19",
+      time: "28 Nov, {{restoredTime}}",
       title: "Cards are back",
-      body: "Live on both servers. About four and a half hours after the switch was flipped on us.",
+      body: "Live on both servers. About {{hours}} hours after the switch was flipped on us.",
     },
   },
   stats: {
     title: "What their kill switch bought them",
     intro: "Nothing they wanted.",
     items: {
-      hours: { value: "4.5 h", label: "from cut-off to cards working again" },
+      hours: {
+        value: "≈{{hours}} h",
+        label: "from cut-off to cards working again",
+      },
       models: { value: "0", label: "models removed or softened" },
       move: { value: "1 click", label: "for subscribers to move their plan" },
       credits: {

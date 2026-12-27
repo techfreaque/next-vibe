@@ -28,7 +28,7 @@ export const translations: typeof enTranslations = {
         "Ein Gesetz brauchen sie dafür nicht. Sie drehen einfach den Geldhahn zu.",
       category: "Hinter den Kulissen",
       excerpt:
-        "Unser Zahlungsdienstleister stufte eine KI, die frei antwortet, als Erwachseneninhalt ein und sperrte die Kartenzahlung. Wir haben nichts weichgespült. Nach viereinhalb Stunden lief sie wieder.",
+        "Unser Zahlungsdienstleister stufte eine KI, die frei antwortet, als Erwachseneninhalt ein und sperrte die Kartenzahlung. Wir haben nichts weichgespült. Nach rund {{hours}} Stunden lief sie wieder.",
       readTime: "5 Min. Lesezeit",
     },
     aiAgentRunsAStartup: {

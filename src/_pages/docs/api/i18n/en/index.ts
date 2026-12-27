@@ -83,7 +83,7 @@ export const translations = {
     step1: {
       title: "Create a key",
       description:
-        "Open API keys in your account, name the key, copy it. You see it once.",
+        "Start with a paid plan or credits granted by our team. Then open API keys in your account, name the key and copy it. It is shown only once.",
       cta: "Open API keys",
     },
     step2: {

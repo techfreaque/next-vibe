@@ -54,7 +54,8 @@ export const translations: typeof enTranslations = {
   // Credit pack product
   creditPack: {
     name: "Pacote de créditos",
-    description: "Recarregue seu plano com créditos que nunca expiram.",
+    description:
+      "Disponível apenas com uma assinatura ativa. Os créditos dos pacotes não expiram.",
     longDescription:
       "Os créditos estão acabando antes da renovação? Compre um pacote. Os créditos do pacote se somam aos do mês e nunca expiram.",
     features: {

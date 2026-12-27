@@ -21,20 +21,71 @@ import type { JSX } from "react";
 import { modelCopy } from "@/_pages/models/_shared/model-copy";
 import { configScopedTranslation } from "@/env/i18n";
 
-import { ArticleList, ArticleScroll } from "../../_shared/article";
+import {
+  ArticleH3,
+  ArticleList,
+  ArticleP,
+  ArticleScroll,
+} from "../../_shared/article";
 import { CardLink, CONTAINER } from "../../_shared/marketing";
 import { UNCENSORED_AI_FAQ_PATH } from "../../blog/topics";
 import { scopedTranslation as faqScopedTranslation } from "../../uncensored-ai-faq/i18n";
 import { scopedTranslation } from "../i18n";
-import { LINK_CLASS, type TableRowData } from "./compare-data";
+import {
+  formatCompareDate,
+  formatUsd,
+  LINK_CLASS,
+  type TableRowData,
+} from "./compare-data";
 import {
   COMPARE_HUB_PATH,
+  HACKAIGC_COMPARISON,
   PLATFORMS,
   type PlatformSource,
   VERSUS_KEYS,
   type VersusKey,
   versusPath,
 } from "./platforms";
+
+export function HackAigcComparison({
+  locale,
+}: {
+  locale: CountryLanguage;
+}): JSX.Element {
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
+  const { name, checkedDate, starter, plans, commercialUseSection, sources } =
+    HACKAIGC_COMPARISON;
+  return (
+    <Div
+      id="platform-hackaigc"
+      className="flex flex-col gap-3 rounded-xl border border-border bg-card p-5 md:p-6"
+    >
+      <ArticleH3>{name}</ArticleH3>
+      <ArticleP>{t("hub.hackAigc.access")}</ArticleP>
+      <ArticleList
+        items={[
+          t("hub.hackAigc.starter", {
+            plan: starter.name,
+            credits: starter.dailyCredits,
+          }),
+          ...plans.map(({ name: plan, price }) =>
+            t("hub.hackAigc.paidPlan", {
+              plan,
+              price: formatUsd(price, locale),
+            }),
+          ),
+          t("hub.hackAigc.commercialUse", { section: commercialUseSection }),
+        ]}
+      />
+      <Span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        {t("hub.platforms.sources", {
+          date: formatCompareDate(checkedDate, locale),
+        })}
+      </Span>
+      <SourceList name={name} sources={sources} locale={locale} />
+    </Div>
+  );
+}
 
 /** A source link, labelled by kind and host. */
 export function SourceList({

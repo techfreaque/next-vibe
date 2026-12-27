@@ -56,6 +56,7 @@ import {
 } from "../../_shared/article";
 import { Callout, CardLink, Cta } from "../../_shared/marketing";
 import { LINK_CLASS } from "../../compare/_shared/compare-data";
+import { HackAigcComparison } from "../../compare/_shared/compare-ui";
 import type { UsParams } from "../../compare/_shared/us-facts";
 import { requireBlogPostLocale } from "../post-locale";
 import { blogPostSeoLocales } from "../posts-meta";
@@ -567,6 +568,8 @@ export function TanstackPage({
             />
           </Div>
         </ArticleSection>
+
+        <HackAigcComparison locale={locale} />
 
         <ArticleSection id="faq" title={t("faq.title")}>
           <JsonLd id="faq-structured-data" data={buildFaqStructuredData(faq)} />

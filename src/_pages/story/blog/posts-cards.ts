@@ -16,6 +16,7 @@ import {
 } from "./_use-cases/catalog";
 import { getUseCaseSummary } from "./_use-cases/copy";
 import { scopedTranslation } from "./i18n";
+import { PAYMENT_CENSORSHIP_INCIDENT } from "./payment-censorship/incident";
 import {
   type BlogPostSlug,
   formatPostDate,
@@ -162,6 +163,7 @@ function postCard(
     excerpt: t(`posts.${key}.excerpt`, {
       ...rates,
       credits: FEEDBACK_REWARD_CREDITS,
+      hours: PAYMENT_CENSORSHIP_INCIDENT.hours,
     }),
     readTime: t(`posts.${key}.readTime`),
     date: formatPostDate(slug, locale),

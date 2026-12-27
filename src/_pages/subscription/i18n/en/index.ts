@@ -61,7 +61,7 @@ export const translations = {
       howItWorks: {
         title: "How credits work",
         description:
-          "One currency for every model. Pick a plan, top up, or start free.",
+          "Use one credit balance for every model. Start with free credits or choose a paid plan.",
         expiring: {
           title: "Monthly plans",
           description:
@@ -70,12 +70,12 @@ export const translations = {
         permanent: {
           title: "Credit packs",
           description:
-            "Top up any plan: {{packPrice}} for {{packCredits}} credits. Buy as many as you need. Never expire.",
+            "Only accounts with an active subscription can buy packs. Each pack costs {{packPrice}} and adds {{packCredits}} credits that never expire.",
         },
         free: {
           title: "Free credits",
           description:
-            "No account: {{guest}}/month. Free account: {{signedIn}}/month. Account + newsletter: {{max}}/month. No card.",
+            "Monthly credits without an account: {{guest}}. With a free account: {{signedIn}}. With a free account and a confirmed newsletter subscription: {{max}}. Free credits do not unlock API keys or pack purchases.",
         },
       },
       plans: {
@@ -287,7 +287,7 @@ export const translations = {
     buyCredits: {
       title: "Plans and credit packs | {{appName}}",
       description:
-        "Plans from {{subPrice}} for {{subCredits}} credits a month, up to {{maxCredits}}. Packs top up any plan and never expire. Card or crypto. {{modelCount}} AI models.",
+        "Plans start at {{subPrice}} for {{subCredits}} monthly credits. An active subscription is required to buy credit packs.",
     },
     history: {
       title: "Credit history | {{appName}}",

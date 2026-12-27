@@ -536,7 +536,7 @@ export const translations: typeof enTranslations = {
       },
     },
     table: {
-      title: "Alle {{count}} Plattformen und {{appName}} im direkten Vergleich",
+      title: "Die wichtigsten Unterschiede auf einen Blick",
       intro:
         "Auf dem Handy seitlich scrollen. Neueste Prüfungen: {{date}}. Das Datum pro Plattform steht in ihrer Karte. Unsere Angaben stammen aus der aktuellen Konfiguration.",
       footnote:
@@ -558,10 +558,21 @@ export const translations: typeof enTranslations = {
         "Der Haken: Schon die Abliterationsanalyse selbst hat in jedem Benchmark einen Qualitätsverlust gemessen, durch zusätzliches Training teilweise wieder aufgeholt. Unzensierte Modelle sind meist kleiner als Frontier-Modelle. Nutz sie für das, was der Filter blockiert, nicht für deine härtesten Denkaufgaben.",
       sourceName: "Abliteration",
     },
+    demonRoute: {
+      access:
+        "Eine OpenAI-kompatible API auf Guthabenbasis für unzensierte Modelle und Modelle mit offenen Gewichten. Wer den Schlüssel ohne E-Mail-Adresse erstellt, lädt das Guthaben mit Krypto auf. Der Schlüssel lässt sich nicht wiederherstellen.",
+      catalog:
+        "Auf der Startseite nennt DemonRoute {{listed}} gelistete und {{routable}} aufrufbare Modelle. Im öffentlichen Katalog steht auch {{model}}.",
+      privacy:
+        "DemonRoute gibt an, am Gateway weder Prompts zu speichern noch IP-Adressen der Nutzer zu protokollieren. Der Modellanbieter erhält dennoch den Inhalt der Anfrage.",
+    },
     hackAigc: {
+      access:
+        "Eine Browser-App für Chat, Bilder und Videos. Als wir ohne Konto eine Chatnachricht abschicken wollten, forderte uns die App zur Anmeldung auf.",
       starter:
-        "{{plan}} ist kostenlos und enthält {{credits}} Credits pro Tag.",
-      paidPlan: "{{plan}} kostet {{price}} für einen Monat.",
+        "Laut HackAIGC enthält der kostenlose Tarif {{plan}} täglich {{credits}} Credits.",
+      paidPlan:
+        "HackAIGC gibt für {{plan}} einen Monatspreis von {{price}} an.",
       commercialUse:
         "Abschnitt {{section}} der Nutzungsbedingungen erlaubt die kommerzielle Nutzung KI-generierter Inhalte im Rahmen des geltenden Rechts.",
     },

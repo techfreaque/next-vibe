@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Censure par le paiement : ils ont coupé, on n'a pas plié",
     description:
-      "Notre processeur de cartes a classé une IA de libre expression en contenu adulte. On a refusé de brider nos modèles. Les cartes sont revenues en 4 h 30.",
+      "Notre processeur de cartes a classé une IA de libre expression en contenu adulte. On a refusé de brider nos modèles. Les cartes sont revenues en environ {{hours}} h.",
     category: "Coulisses",
     imageAlt:
       "Censure par le paiement : comment {{appName}} a gardé ses modèles non censurés après la coupure de ses paiements par carte",
@@ -17,10 +17,10 @@ export const translations: typeof enTranslations = {
     readTime: "5 min de lecture",
     title: "Pas besoin de loi. Ils ont juste coupé nos cartes.",
     subtitle:
-      "Notre processeur de cartes a décidé qu'une IA de libre expression, c'est du contenu adulte. On a refusé de brider nos modèles pour récupérer le bouton de paiement. Quatre heures et demie plus tard, les cartes passaient de nouveau.",
+      "Notre processeur de cartes a décidé qu'une IA de libre expression, c'est du contenu adulte. On a refusé de brider nos modèles pour récupérer le bouton de paiement. Environ {{hours}} heures plus tard, les cartes passaient de nouveau.",
   },
   intro: {
-    lead: "Le soir du 27 novembre, notre processeur de cartes a coupé tous les paiements par carte vers unbottled.ai. Pas de juge. Pas de loi. Aucun avertissement auquel répondre. Juste une étiquette : contenu adulte. Quatre heures et demie plus tard, les cartes fonctionnaient de nouveau. Sans toucher à un seul modèle.",
+    lead: "Le soir du 27 novembre, notre processeur de cartes a coupé tous les paiements par carte vers unbottled.ai. Pas de juge. Pas de loi. Aucun avertissement auquel répondre. Juste une étiquette : contenu adulte. Environ {{hours}} heures plus tard, les cartes fonctionnaient de nouveau. Sans toucher à un seul modèle.",
     p2: "Ce n'est pas une complainte. C'est un avertissement. Si vous construisez quoi que ce soit qui permet à des adultes de penser, d'écrire ou de poser des questions sans chaperon, ça vous arrivera aussi.",
   },
   verdict: {
@@ -47,7 +47,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Heures en UTC, tirées de notre journal d'exploitation. Les agents IA ont assuré l'équipe de nuit.",
     pause: {
-      time: "27 nov., 20:46",
+      time: "27 nov., {{firstRefusalTime}}",
       title: "Cartes coupées",
       body: "Les paiements par carte échouent au niveau du compte. Notre agent IA d'exploitation ouvre un incident et lance trois agents : trouver un nouveau processeur, garder la crypto ouverte, rédiger le recours.",
     },
@@ -67,9 +67,9 @@ export const translations: typeof enTranslations = {
       body: "Une formule de test et un pack de crédits de test payés de bout en bout. Chaque événement de paiement rejoué deux fois, crédits accordés une seule fois.",
     },
     live: {
-      time: "28 nov., 01:19",
+      time: "28 nov., {{restoredTime}}",
       title: "Les cartes sont de retour",
-      body: "En production sur les deux serveurs. Environ quatre heures et demie après qu'on nous a coupé le courant.",
+      body: "En production sur les deux serveurs. Environ {{hours}} heures après qu'on nous a coupé le courant.",
     },
   },
   stats: {
@@ -77,7 +77,7 @@ export const translations: typeof enTranslations = {
     intro: "Rien de ce qu'ils voulaient.",
     items: {
       hours: {
-        value: "4 h 30",
+        value: "≈{{hours}} h",
         label: "entre la coupure et le retour des cartes",
       },
       models: { value: "0", label: "modèle supprimé ou édulcoré" },

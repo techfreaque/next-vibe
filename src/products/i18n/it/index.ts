@@ -54,7 +54,8 @@ export const translations: typeof enTranslations = {
   // Credit pack product
   creditPack: {
     name: "Pacchetto di crediti",
-    description: "Ricarica il tuo piano. I crediti non scadono mai.",
+    description:
+      "Disponibile solo con un abbonamento attivo. I crediti dei pacchetti non scadono.",
     longDescription:
       "Ti restano pochi crediti prima del rinnovo? Aggiungi un pacchetto. I crediti si sommano a quelli mensili e non scadono mai.",
     features: {

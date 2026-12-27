@@ -47,7 +47,10 @@ import {
   freeText,
   LINK_CLASS,
 } from "../../compare/_shared/compare-data";
-import { CompareInlineLinks } from "../../compare/_shared/compare-ui";
+import {
+  CompareInlineLinks,
+  HackAigcComparison,
+} from "../../compare/_shared/compare-ui";
 import {
   isVersusKey,
   platformCheckedDate,
@@ -415,6 +418,8 @@ export function TanstackPage({
             label={t("stay.versusLink", stats)}
           />
         </ArticleSection>
+
+        <HackAigcComparison locale={locale} />
 
         <ArticleSection id="faq" title={t("faq.title")}>
           <JsonLd id="faq-structured-data" data={buildFaqStructuredData(faq)} />

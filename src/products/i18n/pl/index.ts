@@ -54,7 +54,8 @@ export const translations: typeof enTranslations = {
   // Credit pack product
   creditPack: {
     name: "Pakiet kredytów",
-    description: "Doładowanie do Twojego planu. Kredyty nie wygasają.",
+    description:
+      "Dostępny tylko z aktywną subskrypcją. Kredyty z pakietów nie tracą ważności.",
     longDescription:
       "Kończą się kredyty przed odnowieniem? Dokup pakiet. Pakiety dochodzą do kredytów miesięcznych i nigdy nie wygasają.",
     features: {

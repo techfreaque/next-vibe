@@ -55,7 +55,7 @@ export const translations: typeof enTranslations = {
   creditPack: {
     name: "Paket kredit",
     description:
-      "Tambah kredit ke paket Anda. Kredit berlaku tanpa batas waktu.",
+      "Hanya tersedia untuk pelanggan dengan langganan aktif. Kredit dari paket tidak kedaluwarsa.",
     longDescription:
       "Kredit hampir habis sebelum paket diperpanjang? Tambah paket kredit. Kredit ini menambah jatah bulanan Anda dan berlaku tanpa batas waktu.",
     features: {

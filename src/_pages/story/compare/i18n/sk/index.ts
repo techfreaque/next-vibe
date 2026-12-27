@@ -537,8 +537,7 @@ export const translations: typeof enTranslations = {
       },
     },
     table: {
-      title:
-        "Všetky porovnávané platformy ({{count}}) a {{appName}} vedľa seba",
+      title: "Porovnanie na prvý pohľad",
       intro:
         "Na mobile posuň tabuľku do strany. Posledné overenie: {{date}}. Každá platforma má vlastný dátum overenia. Naše údaje vychádzajú z aktuálnej konfigurácie.",
       footnote:
@@ -560,9 +559,20 @@ export const translations: typeof enTranslations = {
         "Podľa práce o abliterácii kvalita klesla pri každom teste a dodatočné trénovanie ju obnovilo len sčasti. Modely bez cenzúry bývajú menšie než špičkové modely. Hodia sa na témy, ktoré filter blokuje. Najťažšie uvažovanie zver výkonnejšiemu modelu.",
       sourceName: "Abliterácia",
     },
+    demonRoute: {
+      access:
+        "Predplatené API kompatibilné s OpenAI pre modely s otvorenými váhami a modely bez cenzúry. Kľúč môžeš získať bez e-mailu. Pri tejto možnosti sa kredit dobíja kryptomenou a stratený kľúč sa nedá obnoviť.",
+      catalog:
+        "DemonRoute na úvodnej stránke uvádza {{listed}} modelov v zozname a {{routable}} dostupných cez API. Vo verejnom katalógu je aj {{model}}.",
+      privacy:
+        "DemonRoute tvrdí, že jeho brána neuchováva zadania ani nezaznamenáva IP adresy používateľov. Poskytovateľ, ktorý model prevádzkuje, však dostáva obsah požiadavky.",
+    },
     hackAigc: {
-      starter: "{{plan}} je bezplatný a zahŕňa {{credits}} kreditov denne.",
-      paidPlan: "{{plan}} stojí {{price}} na jeden mesiac.",
+      access:
+        "Aplikácia v prehliadači na chat, obrázky a videá. Keď sme skúsili poslať správu bez účtu, aplikácia si vyžiadala prihlásenie.",
+      starter:
+        "Podľa HackAIGC obsahuje bezplatný plán {{plan}} denne {{credits}} kreditov.",
+      paidPlan: "HackAIGC uvádza cenu {{price}} za mesiac plánu {{plan}}.",
       commercialUse:
         "Bod {{section}} podmienok používania povoľuje komerčné využitie obsahu vytvoreného umelou inteligenciou v súlade s platnými právnymi predpismi.",
     },

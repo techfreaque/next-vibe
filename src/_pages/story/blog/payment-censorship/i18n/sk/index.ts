@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Platobná cenzúra: vypli nám karty, neustúpili sme",
     description:
-      "Náš kartový procesor označil AI pre slobodu slova za obsah pre dospelých a vypol platby. Modely sme neoklieštili. Karty fungovali po štyroch a pol hodinách.",
+      "Náš kartový procesor označil AI pre slobodu slova za obsah pre dospelých a vypol platby. Modely sme neoklieštili. Karty fungovali približne po {{hours}} hodinách.",
     category: "Zákulisie",
     imageAlt:
       "Platobná cenzúra: ako si {{appName}} udržal necenzurované modely, keď mu vypli platby kartou",
@@ -17,10 +17,10 @@ export const translations: typeof enTranslations = {
     readTime: "5 min čítania",
     title: "Nepotrebovali zákon. Jednoducho nám vypli karty.",
     subtitle:
-      "Náš kartový procesor rozhodol, že AI pre slobodu slova je obsah pre dospelých. Odmietli sme oklieštiť modely, len aby sa vrátilo tlačidlo Zaplatiť. Karty opäť fungovali o štyri a pol hodiny neskôr.",
+      "Náš kartový procesor rozhodol, že AI pre slobodu slova je obsah pre dospelých. Odmietli sme oklieštiť modely, len aby sa vrátilo tlačidlo Zaplatiť. Karty opäť fungovali asi o {{hours}} hodín neskôr.",
   },
   intro: {
-    lead: "Večer 27. novembra náš kartový procesor vypol všetky platby kartou na unbottled.ai. Žiadny súd. Žiadny zákon. Žiadne varovanie, na ktoré by sa dalo odpovedať. Len nálepka: obsah pre dospelých. O štyri a pol hodiny karty opäť fungovali. Nedotkli sme sa ani jedného modelu.",
+    lead: "Večer 27. novembra náš kartový procesor vypol všetky platby kartou na unbottled.ai. Žiadny súd. Žiadny zákon. Žiadne varovanie, na ktoré by sa dalo odpovedať. Len nálepka: obsah pre dospelých. Asi o {{hours}} hodín karty opäť fungovali. Nedotkli sme sa ani jedného modelu.",
     p2: "Toto nie je plačlivý príbeh. Je to varovanie. Ak budujete čokoľvek, čo dospelým dovolí myslieť, písať či sa pýtať bez dozoru, príde to aj po vás.",
   },
   verdict: {
@@ -47,7 +47,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Časy v UTC, z nášho prevádzkového logu. Nočnú zmenu odrobili AI agenti.",
     pause: {
-      time: "27. nov., 20:46",
+      time: "27. nov., {{firstRefusalTime}}",
       title: "Karty vypnuté",
       body: "Platby kartou zlyhávajú na úrovni účtu. Náš AI agent pre prevádzku otvorí incident a spustí troch agentov: nájsť nový procesor, udržať otvorené kryptomeny, pripraviť odvolanie.",
     },
@@ -67,16 +67,19 @@ export const translations: typeof enTranslations = {
       body: "Testovací plán a testovací balík kreditov zaplatené od začiatku do konca. Každá platobná udalosť prehraná dvakrát, kredity pripísané presne raz.",
     },
     live: {
-      time: "28. nov., 01:19",
+      time: "28. nov., {{restoredTime}}",
       title: "Karty sú späť",
-      body: "Naostro na oboch serveroch. Asi štyri a pol hodiny po tom, čo na nás prepli vypínač.",
+      body: "Naostro na oboch serveroch. Asi {{hours}} hodín po tom, čo na nás prepli vypínač.",
     },
   },
   stats: {
     title: "Čo im ich vypínač priniesol",
     intro: "Nič z toho, čo chceli.",
     items: {
-      hours: { value: "4,5 h", label: "od odstrihnutia po funkčné karty" },
+      hours: {
+        value: "≈{{hours}} h",
+        label: "od odstrihnutia po funkčné karty",
+      },
       models: { value: "0", label: "odstránených či zjemnených modelov" },
       move: { value: "1 klik", label: "na presun plánu pre predplatiteľov" },
       credits: {

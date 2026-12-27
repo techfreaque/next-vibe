@@ -539,7 +539,7 @@ export const translations: typeof enTranslations = {
       },
     },
     table: {
-      title: "Les {{count}} plateformes et {{appName}}, côte à côte",
+      title: "Le comparatif en un coup d’œil",
       intro:
         "Sur mobile, fais défiler horizontalement. Dernières vérifications le {{date}}. La date de chaque plateforme figure sur sa fiche. Nos données viennent de la configuration actuelle.",
       footnote:
@@ -562,9 +562,20 @@ export const translations: typeof enTranslations = {
         "Le revers : l'étude sur l'ablitération a elle-même mesuré une baisse de qualité sur tous les benchmarks, en partie compensée par un entraînement supplémentaire. Les modèles non censurés sont en général plus petits que les modèles de pointe. Utilisez-les pour ce que le filtre bloque, pas pour vos raisonnements les plus durs.",
       sourceName: "Ablitération",
     },
+    demonRoute: {
+      access:
+        "Une API prépayée compatible OpenAI pour des modèles à poids ouverts et des modèles non censurés. L’option sans adresse e-mail se recharge en cryptomonnaie. En cas de perte, la clé ne peut pas être récupérée.",
+      catalog:
+        "DemonRoute annonce sur sa page d’accueil {{listed}} modèles au catalogue, dont {{routable}} accessibles par l’API. Le catalogue public comprend {{model}}.",
+      privacy:
+        "DemonRoute affirme que sa passerelle ne conserve ni les prompts ni les adresses IP des clients. L’hébergeur du modèle reçoit quand même le corps de la requête.",
+    },
     hackAigc: {
-      starter: "{{plan}} est gratuit et comprend {{credits}} crédits par jour.",
-      paidPlan: "{{plan}} coûte {{price}} pour un mois.",
+      access:
+        "Une application web pour discuter et générer des images et des vidéos. Quand nous avons essayé d’envoyer un message sans compte, l’application nous a demandé de nous connecter.",
+      starter:
+        "Selon HackAIGC, son offre gratuite {{plan}} comprend {{credits}} crédits par jour.",
+      paidPlan: "HackAIGC affiche {{plan}} à {{price}} pour un mois.",
       commercialUse:
         "L’article {{section}} des conditions d’utilisation autorise l’usage commercial des contenus générés par l’IA, sous réserve du droit applicable.",
     },

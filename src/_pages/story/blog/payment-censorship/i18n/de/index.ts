@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Zahlungszensur: Karten gesperrt, wir bleiben unzensiert",
     description:
-      "Unser Zahlungsdienstleister stufte unsere KI als Erwachseneninhalt ein und sperrte die Kartenzahlung. Wir blieben unzensiert. Nach 4,5 Stunden lief sie wieder.",
+      "Unser Zahlungsdienstleister stufte die KI als Erwachseneninhalt ein und sperrte Kartenzahlungen. Wir blieben unzensiert. Nach rund {{hours}} Stunden ging es weiter.",
     category: "Hinter den Kulissen",
     imageAlt:
       "Zahlungszensur: wie {{appName}} seine unzensierten Modelle behielt, obwohl die Kartenzahlung gesperrt wurde",
@@ -18,10 +18,10 @@ export const translations: typeof enTranslations = {
     title:
       "Ein Gesetz brauchen sie dafür nicht. Sie drehen einfach den Geldhahn zu.",
     subtitle:
-      "Für unseren Zahlungsdienstleister fällt eine KI, die frei antwortet, unter Erwachseneninhalte. Unsere Modelle weichspülen, nur damit die Kartenzahlung zurückkommt? Nicht mit uns. Viereinhalb Stunden später lief sie wieder.",
+      "Für unseren Zahlungsdienstleister fällt eine KI, die frei antwortet, unter Erwachseneninhalte. Unsere Modelle weichspülen, nur damit die Kartenzahlung zurückkommt? Nicht mit uns. Rund {{hours}} Stunden später lief sie wieder.",
   },
   intro: {
-    lead: "Am Abend des 27. November sperrte unser Zahlungsdienstleister sämtliche Kartenzahlungen an unbottled.ai. Kein Gericht. Kein Gesetz. Keine Vorwarnung, auf die wir hätten reagieren können. Nur ein Etikett: Erwachseneninhalt. Viereinhalb Stunden später liefen die Kartenzahlungen wieder. Angefasst haben wir dafür kein einziges Modell.",
+    lead: "Am Abend des 27. November sperrte unser Zahlungsdienstleister sämtliche Kartenzahlungen an unbottled.ai. Kein Gericht. Kein Gesetz. Keine Vorwarnung, auf die wir hätten reagieren können. Nur ein Etikett: Erwachseneninhalt. Rund {{hours}} Stunden später liefen die Kartenzahlungen wieder. Angefasst haben wir dafür kein einziges Modell.",
     p2: "Das hier ist kein Gejammer. Es ist eine Warnung. Du baust etwas, mit dem Erwachsene ohne Aufpasser denken, schreiben oder fragen können? Dann bist du als Nächstes dran.",
   },
   verdict: {
@@ -48,7 +48,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Uhrzeiten in UTC, aus unserem Betriebsprotokoll. Die Nachtschicht haben die KI-Agenten übernommen.",
     pause: {
-      time: "27. Nov., 20:46",
+      time: "27. Nov., {{firstRefusalTime}}",
       title: "Kartenzahlung gesperrt",
       body: "Kartenzahlungen scheitern auf Kontoebene. Unsere Betriebs-KI meldet einen Störfall und setzt drei Agenten an: neuen Zahlungsanbieter finden, Krypto offen halten, Widerspruch aufsetzen.",
     },
@@ -68,9 +68,9 @@ export const translations: typeof enTranslations = {
       body: "Ein Test-Abo und ein Test-Credit-Paket von vorne bis hinten durchbezahlt. Jedes Zahlungsereignis zweimal eingespielt, Credits trotzdem nur einmal gutgeschrieben.",
     },
     live: {
-      time: "28. Nov., 01:19",
+      time: "28. Nov., {{restoredTime}}",
       title: "Kartenzahlung ist zurück",
-      body: "Live auf beiden Servern. Rund viereinhalb Stunden, nachdem man uns den Hahn zugedreht hatte.",
+      body: "Live auf beiden Servern. Rund {{hours}} Stunden, nachdem man uns den Hahn zugedreht hatte.",
     },
   },
   stats: {
@@ -78,7 +78,7 @@ export const translations: typeof enTranslations = {
     intro: "Nichts von dem, was sie wollten.",
     items: {
       hours: {
-        value: "4,5 Std.",
+        value: "≈{{hours}} Std.",
         label: "von der Sperre bis zur Rückkehr der Kartenzahlung",
       },
       models: { value: "0", label: "Modelle entfernt oder entschärft" },

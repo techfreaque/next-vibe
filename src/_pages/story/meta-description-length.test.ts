@@ -74,6 +74,7 @@ import { scopedTranslation as oneEndpointT } from "./blog/one-endpoint-every-sur
 import { scopedTranslation as openaiApiT } from "./blog/openai-anthropic-compatible-api/i18n";
 import { scopedTranslation as openRouterT } from "./blog/openrouter-alternatives/i18n";
 import { scopedTranslation as paymentCensorshipT } from "./blog/payment-censorship/i18n";
+import { PAYMENT_CENSORSHIP_INCIDENT } from "./blog/payment-censorship/incident";
 import { hasBlogPostTranslation } from "./blog/posts-meta";
 import { scopedTranslation as referralProsT } from "./blog/referral-for-affiliate-pros/i18n";
 import { scopedTranslation as referralBeginnersT } from "./blog/referral-for-beginners/i18n";
@@ -174,15 +175,21 @@ function pageMetaSamples(
     },
     "blog.best-uncensored-ai": {
       title: bestUncensoredAiT.scopedT(locale).t("meta.title", stats),
-      description: bestUncensoredAiT.scopedT(locale).t("meta.description", stats),
+      description: bestUncensoredAiT
+        .scopedT(locale)
+        .t("meta.description", stats),
     },
     "blog.ask-uncensored-ai": {
       title: askUncensoredAiT.scopedT(locale).t("meta.title", stats),
-      description: askUncensoredAiT.scopedT(locale).t("meta.description", stats),
+      description: askUncensoredAiT
+        .scopedT(locale)
+        .t("meta.description", stats),
     },
     "blog.deepseek-r1-guide": {
       title: deepseekR1GuideT.scopedT(locale).t("meta.title", stats),
-      description: deepseekR1GuideT.scopedT(locale).t("meta.description", stats),
+      description: deepseekR1GuideT
+        .scopedT(locale)
+        .t("meta.description", stats),
     },
     "blog.gemini-4-vs-gpt-6-2": {
       title: gemini4VsGpt62T.scopedT(locale).t("meta.title", stats),
@@ -190,11 +197,15 @@ function pageMetaSamples(
     },
     "blog.glm-flash-vs-deepseek-flash": {
       title: glmFlashVsDeepseekFlashT.scopedT(locale).t("meta.title", stats),
-      description: glmFlashVsDeepseekFlashT.scopedT(locale).t("meta.description", stats),
+      description: glmFlashVsDeepseekFlashT
+        .scopedT(locale)
+        .t("meta.description", stats),
     },
     "blog.seedream-uncensored-guide": {
       title: seedreamUncensoredGuideT.scopedT(locale).t("meta.title", stats),
-      description: seedreamUncensoredGuideT.scopedT(locale).t("meta.description", stats),
+      description: seedreamUncensoredGuideT
+        .scopedT(locale)
+        .t("meta.description", stats),
     },
     "blog.abliterated-model-gguf-guide": {
       title: abliteratedModelGgufGuideT.scopedT(locale).t("meta.title", stats),
@@ -408,7 +419,9 @@ function pageMetaSamples(
     },
     selfHostSubscriptionGuide: {
       title: selfHostT.scopedT(locale).t("subscriptionGuide.meta.title"),
-      description: selfHostT.scopedT(locale).t("subscriptionGuide.meta.description"),
+      description: selfHostT
+        .scopedT(locale)
+        .t("subscriptionGuide.meta.description"),
     },
     refusalIndex: {
       title: refusalT.scopedT(locale).t("meta.title", stats),
@@ -442,7 +455,7 @@ function pageMetaSamples(
       title: paymentCensorshipT.scopedT(locale).t("meta.title", stats),
       description: paymentCensorshipT
         .scopedT(locale)
-        .t("meta.description", stats),
+        .t("meta.description", PAYMENT_CENSORSHIP_INCIDENT),
     },
     modelRefresh: {
       title: modelRefreshT.scopedT(locale).t("meta.title", stats),

@@ -26,7 +26,7 @@ export const translations = {
       title: "They didn't need a law. They just switched off our cards.",
       category: "Behind the scenes",
       excerpt:
-        "Our card processor called a free-speech AI adult content and cut our payments. We refused to neuter our models. Cards were back in four and a half hours.",
+        "Our card processor called a free-speech AI adult content and cut our payments. We refused to neuter our models. Cards were back in about {{hours}} hours.",
       readTime: "5 min read",
     },
     aiAgentRunsAStartup: {

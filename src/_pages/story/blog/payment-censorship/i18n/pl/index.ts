@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Cenzura płatności: odcięli nam karty, nie ugięliśmy się",
     description:
-      "Nasz operator kart uznał AI wolnego słowa za treści dla dorosłych i odciął płatności. Nie okroiliśmy modeli. Karty wróciły po czterech i pół godziny.",
+      "Nasz operator kart uznał AI wolnego słowa za treści dla dorosłych i odciął płatności. Nie okroiliśmy modeli. Karty wróciły po około {{hours}} godzin.",
     category: "Za kulisami",
     imageAlt:
       "Cenzura płatności: jak {{appName}} zachowało modele bez cenzury po odcięciu płatności kartą",
@@ -17,10 +17,10 @@ export const translations: typeof enTranslations = {
     readTime: "5 min czytania",
     title: "Nie potrzebowali ustawy. Po prostu odcięli nam płatności kartą.",
     subtitle:
-      "Nasz operator kart uznał, że AI wolnego słowa to treści dla dorosłych. Nie okroiliśmy modeli, żeby odzyskać przycisk płatności. Po czterech i pół godziny karty znów działały.",
+      "Nasz operator kart uznał, że AI wolnego słowa to treści dla dorosłych. Nie okroiliśmy modeli, żeby odzyskać przycisk płatności. Po około {{hours}} godzin karty znów działały.",
   },
   intro: {
-    lead: "Wieczorem 27 listopada nasz operator kart wyłączył wszystkie płatności kartą na unbottled.ai. Bez sądu. Bez ustawy. Bez ostrzeżenia, na które dałoby się odpowiedzieć. Tylko etykieta: treści dla dorosłych. Cztery i pół godziny później karty znów działały. Żaden model nie został ruszony.",
+    lead: "Wieczorem 27 listopada nasz operator kart wyłączył wszystkie płatności kartą na unbottled.ai. Bez sądu. Bez ustawy. Bez ostrzeżenia, na które dałoby się odpowiedzieć. Tylko etykieta: treści dla dorosłych. Około {{hours}} godzin później karty znów działały. Żaden model nie został ruszony.",
     p2: "To nie jest płacz nad rozlanym mlekiem. To ostrzeżenie. Jeśli budujesz coś, co pozwala dorosłym myśleć, pisać i pytać bez przyzwoitki, to przyjdzie też po ciebie.",
   },
   verdict: {
@@ -47,7 +47,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Godziny w UTC, z naszego dziennika operacji. Nocną zmianę wzięły agenty AI.",
     pause: {
-      time: "27 lis, 20:46",
+      time: "27 lis, {{firstRefusalTime}}",
       title: "Karty odcięte",
       body: "Płatności kartą padają na poziomie konta. Nasz agent AI od operacji otwiera incydent i uruchamia trzy agenty: znaleźć nowego operatora, utrzymać płatności krypto, przygotować odwołanie.",
     },
@@ -67,16 +67,19 @@ export const translations: typeof enTranslations = {
       body: "Testowy plan i testowy pakiet kredytów opłacone od początku do końca. Każde zdarzenie płatności odtworzone dwa razy, kredyty przyznane dokładnie raz.",
     },
     live: {
-      time: "28 lis, 01:19",
+      time: "28 lis, {{restoredTime}}",
       title: "Karty wróciły",
-      body: "Na żywo na obu serwerach. Mniej więcej cztery i pół godziny po tym, jak ktoś przestawił nam przełącznik.",
+      body: "Na żywo na obu serwerach. Mniej więcej {{hours}} godzin po tym, jak ktoś przestawił nam przełącznik.",
     },
   },
   stats: {
     title: "Co dał im ten wyłącznik",
     intro: "Nic z tego, czego chcieli.",
     items: {
-      hours: { value: "4,5 h", label: "od odcięcia do działających kart" },
+      hours: {
+        value: "≈{{hours}} h",
+        label: "od odcięcia do działających kart",
+      },
       models: { value: "0", label: "modeli usuniętych lub złagodzonych" },
       move: { value: "1 klik", label: "żeby subskrybent przeniósł swój plan" },
       credits: {

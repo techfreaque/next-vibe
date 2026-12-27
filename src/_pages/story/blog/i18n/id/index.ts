@@ -188,7 +188,7 @@ export const translations: Omit<typeof enTranslations, "posts"> & {
         "Mereka tak perlu undang-undang. Cukup blokir pembayaran kartu kami.",
       category: "Di balik layar",
       excerpt:
-        "Prosesor kartu kami menyebut AI kebebasan berpendapat sebagai konten dewasa dan memutus pembayaran kami. Kami menolak melemahkan model kami. Kartu aktif lagi dalam empat setengah jam.",
+        "Prosesor kartu kami menyebut AI kebebasan berpendapat sebagai konten dewasa dan memutus pembayaran kami. Kami menolak melemahkan model kami. Kartu aktif lagi dalam sekitar {{hours}} jam.",
       readTime: "5 menit baca",
     },
     aiAgentRunsAStartup: {

@@ -85,7 +85,7 @@ export const translations: typeof enTranslations = {
     step1: {
       title: "Buat key",
       description:
-        "Buka API keys di akun Anda, beri nama key, lalu salin. Key hanya ditampilkan sekali.",
+        "Pilih paket berbayar atau gunakan kredit yang diberikan tim kami. Setelah itu, buka menu Kunci API di akun Anda, beri nama kuncinya, lalu salin. Kunci hanya ditampilkan sekali.",
       cta: "Buka API keys",
     },
     step2: {

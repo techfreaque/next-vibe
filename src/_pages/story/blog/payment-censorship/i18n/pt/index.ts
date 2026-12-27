@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Censura financeira: cortaram nossos cartões, não cedemos",
     description:
-      "Nosso processador chamou uma IA de liberdade de expressão de conteúdo adulto e cortou os cartões. Não mutilamos os modelos. Voltamos em 4,5 horas.",
+      "Nosso processador chamou uma IA de liberdade de expressão de conteúdo adulto e cortou os cartões. Não mutilamos os modelos. Voltamos em cerca de {{hours}} horas.",
     category: "Bastidores",
     imageAlt:
       "Censura financeira: como o {{appName}} manteve seus modelos sem censura depois do corte dos pagamentos com cartão",
@@ -17,10 +17,10 @@ export const translations: typeof enTranslations = {
     readTime: "5 min de leitura",
     title: "Não precisaram de lei. Só desligaram nossos cartões.",
     subtitle:
-      "Nosso processador de cartões decidiu que uma IA de liberdade de expressão é conteúdo adulto. Nós nos recusamos a mutilar nossos modelos para ter o botão de pagamento de volta. Os cartões voltaram a funcionar quatro horas e meia depois.",
+      "Nosso processador de cartões decidiu que uma IA de liberdade de expressão é conteúdo adulto. Nós nos recusamos a mutilar nossos modelos para ter o botão de pagamento de volta. Os cartões voltaram a funcionar cerca de {{hours}} horas depois.",
   },
   intro: {
-    lead: "Na noite de 27 de novembro, nosso processador de cartões desligou todos os pagamentos com cartão para o unbottled.ai. Sem tribunal. Sem lei. Sem aviso que desse para responder. Só um rótulo: conteúdo adulto. Quatro horas e meia depois, os cartões voltaram a funcionar. Nenhum modelo foi tocado.",
+    lead: "Na noite de 27 de novembro, nosso processador de cartões desligou todos os pagamentos com cartão para o unbottled.ai. Sem tribunal. Sem lei. Sem aviso que desse para responder. Só um rótulo: conteúdo adulto. Cerca de {{hours}} horas depois, os cartões voltaram a funcionar. Nenhum modelo foi tocado.",
     p2: "Isto não é história triste. É um aviso. Se você constrói qualquer coisa que deixa adultos pensarem, escreverem ou perguntarem sem babá, isso vai chegar em você também.",
   },
   verdict: {
@@ -47,7 +47,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Horários em UTC, do nosso log de operações. Os agentes de IA fizeram o turno da noite.",
     pause: {
-      time: "27 nov, 20:46",
+      time: "27 nov, {{firstRefusalTime}}",
       title: "Cartões cortados",
       body: "Pagamentos com cartão falham no nível da conta. Nosso agente de IA de operações abre um incidente e dispara três agentes: achar um novo processador, manter o cripto aberto, redigir o recurso.",
     },
@@ -67,9 +67,9 @@ export const translations: typeof enTranslations = {
       body: "Um plano de teste e um pacote de créditos de teste pagos de ponta a ponta. Cada evento de pagamento reenviado duas vezes, créditos liberados exatamente uma vez.",
     },
     live: {
-      time: "28 nov, 01:19",
+      time: "28 nov, {{restoredTime}}",
       title: "Os cartões voltaram",
-      body: "No ar nos dois servidores. Cerca de quatro horas e meia depois de desligarem a gente.",
+      body: "No ar nos dois servidores. Cerca de {{hours}} horas depois de desligarem a gente.",
     },
   },
   stats: {
@@ -77,7 +77,7 @@ export const translations: typeof enTranslations = {
     intro: "Nada do que queriam.",
     items: {
       hours: {
-        value: "4,5 h",
+        value: "≈{{hours}} h",
         label: "do corte até os cartões funcionarem de novo",
       },
       models: { value: "0", label: "modelos removidos ou amaciados" },

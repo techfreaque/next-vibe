@@ -27,7 +27,7 @@ export const translations: typeof enTranslations = {
       title: "Nepotrebovali zákon. Jednoducho nám vypli karty.",
       category: "Zákulisie",
       excerpt:
-        "Náš kartový procesor označil AI pre slobodu slova za obsah pre dospelých a vypol nám platby. Odmietli sme oklieštiť modely. Karty boli späť o štyri a pol hodiny.",
+        "Náš kartový procesor označil AI pre slobodu slova za obsah pre dospelých a vypol nám platby. Odmietli sme oklieštiť modely. Karty boli späť asi o {{hours}} hodín.",
       readTime: "5 min čítania",
     },
     aiAgentRunsAStartup: {

@@ -63,7 +63,7 @@ export const translations: typeof enTranslations = {
       howItWorks: {
         title: "Jak działają kredyty",
         description:
-          "Jedna waluta dla każdego modelu. Wybierz plan, doładuj albo zacznij za darmo.",
+          "Wszystkie modele korzystają z jednego salda. Zacznij od darmowych kredytów lub wybierz płatny plan.",
         expiring: {
           title: "Plany miesięczne",
           description:
@@ -72,12 +72,12 @@ export const translations: typeof enTranslations = {
         permanent: {
           title: "Pakiety kredytów",
           description:
-            "Doładuj dowolny plan: {{packPrice}} za {{packCredits}} kredytów. Kupujesz, ile chcesz. Nie wygasają.",
+            "Pakiety kredytów można kupić tylko z aktywną subskrypcją. Każdy pakiet kosztuje {{packPrice}} i dodaje {{packCredits}} kredytów bez daty ważności.",
         },
         free: {
           title: "Darmowe kredyty",
           description:
-            "Bez konta: {{guest}}/mies. Darmowe konto: {{signedIn}}/mies. Konto z newsletterem: {{max}}/mies. Bez karty.",
+            "Bezpłatne kredyty co miesiąc: {{guest}} bez konta, {{signedIn}} z darmowym kontem i {{max}} po potwierdzeniu zapisu na newsletter. Darmowe kredyty nie odblokowują kluczy API ani zakupu pakietów.",
         },
       },
       plans: {
@@ -292,7 +292,7 @@ export const translations: typeof enTranslations = {
     buyCredits: {
       title: "Plany i pakiety kredytów | {{appName}}",
       description:
-        "Plany od {{subPrice}} za {{subCredits}} kredytów miesięcznie, aż do {{maxCredits}}. Pakiety doładowują dowolny plan i nigdy nie wygasają. Karta lub krypto. {{modelCount}} modeli AI.",
+        "Plany od {{subPrice}} za {{subCredits}} kredytów miesięcznie. Zakup pakietów kredytów wymaga aktywnej subskrypcji.",
     },
     history: {
       title: "Historia kredytów | {{appName}}",

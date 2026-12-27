@@ -10,6 +10,7 @@
 
 import type { Metadata } from "next";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 import { Div } from "next-vibe/ui/components/div";
 import { Info } from "next-vibe/ui/components/icons/Info";
@@ -53,19 +54,24 @@ import {
   apiText,
   buildCompareArticle,
   formatCompareDate,
-  formatUsd,
   LINK_CLASS,
   mediaText,
   openSourceText,
   platformRow,
   usRow,
 } from "../_shared/compare-data";
-import { CompareLinks, CompareTable, SourceList } from "../_shared/compare-ui";
+import {
+  CompareLinks,
+  CompareTable,
+  HackAigcComparison,
+  SourceList,
+} from "../_shared/compare-ui";
 import {
   ABLITERATION_SOURCES,
   COMPARE_HUB_PATH,
+  COMPARE_HUB_PLATFORM_COUNT,
   COMPARE_LATEST_CHECK_DATE,
-  HACKAIGC_COMPARISON,
+  DEMONROUTE_COMPARISON,
   isVersusKey,
   PLATFORM_KEYS,
   platformCheckedDate,
@@ -131,7 +137,7 @@ export const generateMetadata = async ({
   const { locale } = await params;
   const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const data = await tanstackLoader({ params });
-  const meta = { ...data.params, count: PLATFORM_KEYS.length };
+  const meta = { ...data.params, count: COMPARE_HUB_PLATFORM_COUNT };
   const { title, description } = searchTopicCopy(COMPARE_HUB_PATH, locale);
   return metadataGenerator(locale, {
     path: COMPARE_HUB_PATH.slice(1),
@@ -154,10 +160,11 @@ export function TanstackPage({
   const checked = formatCompareDate(COMPARE_LATEST_CHECK_DATE, locale);
   const stats = {
     ...params,
-    count: PLATFORM_KEYS.length,
+    count: COMPARE_HUB_PLATFORM_COUNT,
     versusCount: VERSUS_KEYS.length,
     date: checked,
   };
+  const numberFormat = new Intl.NumberFormat(toIntlLocale(locale));
   const back = {
     href: `/${locale}/story/blog`,
     label: t("common.backToBlog"),
@@ -267,7 +274,7 @@ export function TanstackPage({
 
         <ArticleSection
           id="table"
-          title={t("hub.table.title", stats)}
+          title={t("hub.table.title")}
           intro={t("hub.table.intro", stats)}
         >
           <CompareTable rows={rows} locale={locale} />
@@ -410,39 +417,33 @@ export function TanstackPage({
               </Div>
             );
           })}
+          <HackAigcComparison locale={locale} />
           <Div
-            id="platform-hackaigc"
+            id="platform-demonroute"
             className="flex flex-col gap-3 rounded-xl border border-border bg-card p-5 md:p-6"
           >
-            <ArticleH3>{HACKAIGC_COMPARISON.name}</ArticleH3>
+            <ArticleH3>{DEMONROUTE_COMPARISON.name}</ArticleH3>
             <ArticleList
               items={[
-                t("hub.hackAigc.starter", {
-                  plan: HACKAIGC_COMPARISON.starter.name,
-                  credits: HACKAIGC_COMPARISON.starter.dailyCredits,
+                t("hub.demonRoute.access"),
+                t("hub.demonRoute.catalog", {
+                  listed: numberFormat.format(
+                    DEMONROUTE_COMPARISON.listedModels,
+                  ),
+                  routable: numberFormat.format(
+                    DEMONROUTE_COMPARISON.routableModels,
+                  ),
+                  model: DEMONROUTE_COMPARISON.exampleModel,
                 }),
-                ...HACKAIGC_COMPARISON.plans.map(({ name, price }) =>
-                  t("hub.hackAigc.paidPlan", {
-                    plan: name,
-                    price: formatUsd(price, locale),
-                  }),
-                ),
-                t("hub.hackAigc.commercialUse", {
-                  section: HACKAIGC_COMPARISON.commercialUseSection,
-                }),
+                t("hub.demonRoute.privacy"),
               ]}
             />
             <Span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              {t("hub.platforms.sources", {
-                date: formatCompareDate(
-                  HACKAIGC_COMPARISON.checkedDate,
-                  locale,
-                ),
-              })}
+              {t("hub.platforms.sources", { date: checked })}
             </Span>
             <SourceList
-              name={HACKAIGC_COMPARISON.name}
-              sources={HACKAIGC_COMPARISON.sources}
+              name={DEMONROUTE_COMPARISON.name}
+              sources={DEMONROUTE_COMPARISON.sources}
               locale={locale}
             />
           </Div>

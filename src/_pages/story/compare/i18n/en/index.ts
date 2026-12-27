@@ -530,7 +530,7 @@ export const translations = {
       },
     },
     table: {
-      title: "All {{count}} platforms and {{appName}}, side by side",
+      title: "At a glance",
       intro:
         "Scroll sideways on mobile. Latest checks: {{date}}. Each platform card has its own date. Our facts come from our live config.",
       footnote:
@@ -552,9 +552,20 @@ export const translations = {
         "The trade-off: the abliteration write-up itself measured a quality drop on every benchmark, partly recovered by extra training. Uncensored models are usually smaller than frontier models. Use them for what the filter blocks, not for your hardest reasoning.",
       sourceName: "Abliteration",
     },
+    demonRoute: {
+      access:
+        "A prepaid, OpenAI-compatible API for open-weight and uncensored models. You can get a key without giving an email address. That option is funded with crypto and the key cannot be recovered.",
+      catalog:
+        "DemonRoute’s homepage reports {{listed}} models listed and {{routable}} routable. The public catalog includes {{model}}.",
+      privacy:
+        "DemonRoute says it does not retain prompts or log client IP addresses at the gateway. The upstream host still receives the request body.",
+    },
     hackAigc: {
-      starter: "{{plan}} is free and includes {{credits}} credits per day.",
-      paidPlan: "{{plan}} costs {{price}} for one month.",
+      access:
+        "A browser app for chat, images and video. We tried sending a chat prompt as a guest and were asked to sign in.",
+      starter:
+        "According to HackAIGC, its free {{plan}} plan includes {{credits}} credits a day.",
+      paidPlan: "{{plan}} is listed at {{price}} for a month.",
       commercialUse:
         "Section {{section}} of the Terms of Service allows commercial use of AI-generated outputs, subject to applicable law.",
     },

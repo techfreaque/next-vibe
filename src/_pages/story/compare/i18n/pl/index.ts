@@ -536,7 +536,7 @@ export const translations: typeof enTranslations = {
       },
     },
     table: {
-      title: "Wszystkie platformy ({{count}}) i {{appName}} obok siebie",
+      title: "Porównanie w skrócie",
       intro:
         "Na telefonie przewiń w bok. Najnowsze sprawdzenie: {{date}}. Datę dla każdej platformy znajdziesz na jej karcie. Nasze dane pochodzą z aktualnej konfiguracji.",
       footnote:
@@ -558,10 +558,20 @@ export const translations: typeof enTranslations = {
         "Cena za to: sama publikacja o abliteracji zmierzyła spadek jakości w każdym benchmarku, częściowo odrobiony dodatkowym treningiem. Modele bez cenzury są zwykle mniejsze od modeli frontier. Używaj ich do tego, co blokuje filtr, nie do najtrudniejszego rozumowania.",
       sourceName: "Abliteracja",
     },
+    demonRoute: {
+      access:
+        "Przedpłacone API zgodne z OpenAI, z modelami o otwartych wagach i bez cenzury. Klucz można uzyskać bez adresu e-mail. W tym wariancie saldo doładowuje się kryptowalutą, a utraconego klucza nie da się odzyskać.",
+      catalog:
+        "Na stronie głównej DemonRoute podaje, że na liście jest {{listed}} modeli, a z {{routable}} można korzystać przez API. W publicznym katalogu znajduje się {{model}}.",
+      privacy:
+        "DemonRoute deklaruje, że jego brama nie przechowuje treści poleceń ani nie rejestruje adresów IP klientów. Dostawca obsługujący model nadal otrzymuje treść żądania.",
+    },
     hackAigc: {
+      access:
+        "Aplikacja w przeglądarce do rozmów oraz tworzenia obrazów i filmów. Gdy spróbowaliśmy wysłać wiadomość bez konta, aplikacja poprosiła o zalogowanie.",
       starter:
-        "{{plan}} jest bezpłatny i obejmuje {{credits}} kredytów dziennie.",
-      paidPlan: "{{plan}} kosztuje {{price}} za miesiąc.",
+        "Według HackAIGC bezpłatny plan {{plan}} daje {{credits}} kredytów dziennie.",
+      paidPlan: "HackAIGC podaje cenę {{price}} za miesiąc planu {{plan}}.",
       commercialUse:
         "Punkt {{section}} regulaminu zezwala na komercyjne wykorzystanie treści wygenerowanych przez AI, z zastrzeżeniem obowiązujących przepisów.",
     },

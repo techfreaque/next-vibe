@@ -536,7 +536,7 @@ export const translations: typeof enTranslations = {
       },
     },
     table: {
-      title: "Semua {{count}} platform dan {{appName}}, berdampingan",
+      title: "Perbandingan sekilas",
       intro:
         "Geser ke samping di ponsel. Pengecekan terakhir: {{date}}. Setiap kartu platform punya tanggalnya sendiri. Fakta kami berasal dari konfigurasi langsung kami.",
       footnote:
@@ -558,9 +558,21 @@ export const translations: typeof enTranslations = {
         "Kompromi: tulisan tentang abliteration itu sendiri mengukur penurunan kualitas di setiap benchmark, sebagian pulih lewat pelatihan tambahan. Model tanpa sensor biasanya lebih kecil daripada model frontier. Pakai untuk hal yang diblokir filter, bukan untuk penalaran tersulit Anda.",
       sourceName: "Abliteration",
     },
+    demonRoute: {
+      access:
+        "API prabayar yang kompatibel dengan OpenAI untuk model berbobot terbuka dan model tanpa sensor. Kunci bisa dibuat tanpa alamat email. Untuk opsi ini, saldo diisi dengan kripto dan kunci yang hilang tidak bisa dipulihkan.",
+      catalog:
+        "Di beranda, DemonRoute menyebut {{listed}} model dalam daftar dan {{routable}} model yang bisa diakses lewat API. Katalog publiknya memuat {{model}}.",
+      privacy:
+        "Menurut DemonRoute, gateway-nya tidak menyimpan prompt atau mencatat alamat IP pengguna. Penyedia yang menjalankan model tetap menerima isi permintaan.",
+    },
     hackAigc: {
-      starter: "{{plan}} gratis dan menyediakan {{credits}} kredit per hari.",
-      paidPlan: "{{plan}} seharga {{price}} untuk satu bulan.",
+      access:
+        "Aplikasi web untuk chat, gambar, dan video. Saat kami mencoba mengirim pesan sebagai tamu, aplikasi meminta kami masuk.",
+      starter:
+        "Menurut HackAIGC, paket gratis {{plan}} mencakup {{credits}} kredit per hari.",
+      paidPlan:
+        "HackAIGC mencantumkan harga {{plan}} sebesar {{price}} untuk satu bulan.",
       commercialUse:
         "Bagian {{section}} Ketentuan Layanan mengizinkan penggunaan komersial atas konten yang dihasilkan AI, dengan tunduk pada hukum yang berlaku.",
     },

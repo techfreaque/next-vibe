@@ -21,7 +21,7 @@ export const COMPARE_PUBLISHED_DATE = "2026-11-17";
 /** HackAIGC facts verified on its public pricing page and terms. */
 export const HACKAIGC_COMPARISON = {
   name: "HackAIGC",
-  checkedDate: "2026-12-21",
+  checkedDate: "2026-12-27",
   starter: { name: "Starter", dailyCredits: 6 },
   plans: [
     { name: "Plus", price: 20 },
@@ -30,13 +30,31 @@ export const HACKAIGC_COMPARISON = {
   ],
   commercialUseSection: 7,
   sources: [
+    { kind: "home", url: "https://chat.hackaigc.com/" },
     { kind: "pricing", url: "https://www.hackaigc.com/pricing" },
     { kind: "terms", url: "https://www.hackaigc.com/terms-of-service" },
   ] satisfies readonly PlatformSource[],
 };
 
+/** DemonRoute's published figures describe its catalog and claimed routing. */
+export const DEMONROUTE_COMPARISON = {
+  name: "DemonRoute",
+  checkedDate: "2026-12-27",
+  listedModels: 1759,
+  routableModels: 1342,
+  exampleModel: "Dolphin3.0-Llama3.1-8B",
+  sources: [
+    { kind: "home", url: "https://demonroute.com/" },
+    { kind: "models", url: "https://demonroute.com/models" },
+    { kind: "terms", url: "https://demonroute.com/terms" },
+    { kind: "privacy", url: "https://demonroute.com/privacy" },
+  ] satisfies readonly PlatformSource[],
+};
+
+const ADDITIONAL_PLATFORM_CARDS = [HACKAIGC_COMPARISON, DEMONROUTE_COMPARISON];
+
 /** Latest check of any platform shown on the hub. */
-export const COMPARE_LATEST_CHECK_DATE = HACKAIGC_COMPARISON.checkedDate;
+export const COMPARE_LATEST_CHECK_DATE = DEMONROUTE_COMPARISON.checkedDate;
 
 export const COMPARE_BASE_PATH = "/story/compare";
 export const COMPARE_HUB_PATH = `${COMPARE_BASE_PATH}/uncensored-ai-platforms`;
@@ -57,6 +75,9 @@ export const PLATFORM_KEYS = [
   "ollama",
   "lmStudio",
 ] as const;
+
+export const COMPARE_HUB_PLATFORM_COUNT =
+  PLATFORM_KEYS.length + ADDITIONAL_PLATFORM_CARDS.length;
 
 export type PlatformKey = (typeof PLATFORM_KEYS)[number];
 

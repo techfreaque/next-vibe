@@ -63,7 +63,7 @@ export const translations: typeof enTranslations = {
       howItWorks: {
         title: "Comment fonctionnent les crédits",
         description:
-          "Une seule monnaie pour tous les modèles. Choisissez une formule, rechargez ou commencez gratuitement.",
+          "Un solde commun à tous les modèles. Commencez avec des crédits gratuits ou choisissez une offre payante.",
         expiring: {
           title: "Formules mensuelles",
           description:
@@ -72,12 +72,12 @@ export const translations: typeof enTranslations = {
         permanent: {
           title: "Packs de crédits",
           description:
-            "Rechargez n'importe quelle formule : {{packPrice}} les {{packCredits}} crédits. Autant qu'il vous faut. Sans expiration.",
+            "Seuls les comptes qui ont un abonnement actif peuvent acheter des recharges. Chaque recharge coûte {{packPrice}} et ajoute {{packCredits}} crédits sans date d’expiration.",
         },
         free: {
           title: "Crédits gratuits",
           description:
-            "Sans compte : {{guest}}/mois. Compte gratuit : {{signedIn}}/mois. Compte + newsletter : {{max}}/mois. Sans carte bancaire.",
+            "Crédits gratuits par mois : {{guest}} sans compte, {{signedIn}} avec un compte gratuit et {{max}} si vous confirmez aussi votre inscription à la newsletter. Ces crédits ne donnent accès ni aux clés API ni à l’achat de recharges.",
         },
       },
       plans: {
@@ -292,7 +292,7 @@ export const translations: typeof enTranslations = {
     buyCredits: {
       title: "Formules et packs de crédits | {{appName}}",
       description:
-        "Formules dès {{subPrice}} pour {{subCredits}} crédits/mois, jusqu'à {{maxCredits}}. Packs de recharge sans expiration. Carte ou crypto. {{modelCount}} modèles IA.",
+        "Offres à partir de {{subPrice}} pour {{subCredits}} crédits par mois. L’achat de recharges nécessite un abonnement actif.",
     },
     history: {
       title: "Historique des crédits | {{appName}}",

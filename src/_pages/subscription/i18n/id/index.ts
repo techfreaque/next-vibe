@@ -63,7 +63,7 @@ export const translations: typeof enTranslations = {
       howItWorks: {
         title: "Cara kerja kredit",
         description:
-          "Satu mata uang untuk semua model. Pilih langganan, isi ulang, atau mulai gratis.",
+          "Satu saldo kredit untuk semua model. Mulai dengan kredit gratis atau pilih paket berbayar.",
         expiring: {
           title: "Langganan bulanan",
           description:
@@ -72,12 +72,12 @@ export const translations: typeof enTranslations = {
         permanent: {
           title: "Paket kredit",
           description:
-            "Tambahan untuk langganan apa pun: {{packPrice}} untuk {{packCredits}} kredit. Beli sebanyak yang Anda perlu. Tidak pernah kedaluwarsa.",
+            "Hanya akun dengan langganan aktif yang bisa membeli paket kredit. Setiap paket seharga {{packPrice}} berisi {{packCredits}} kredit yang tidak kedaluwarsa.",
         },
         free: {
           title: "Kredit gratis",
           description:
-            "Tanpa akun: {{guest}}/bulan. Akun gratis: {{signedIn}}/bulan. Akun + newsletter: {{max}}/bulan. Tanpa kartu.",
+            "Kredit gratis per bulan: {{guest}} tanpa akun, {{signedIn}} dengan akun gratis, dan {{max}} jika langganan newsletter juga sudah dikonfirmasi. Kredit gratis tidak membuka akses ke kunci API atau pembelian paket kredit.",
         },
       },
       plans: {
@@ -289,7 +289,7 @@ export const translations: typeof enTranslations = {
     buyCredits: {
       title: "Langganan dan paket kredit | {{appName}}",
       description:
-        "Langganan mulai {{subPrice}} untuk {{subCredits}} kredit per bulan, hingga {{maxCredits}}. Paket kredit menambah langganan apa pun, tanpa kedaluwarsa. Kartu atau kripto. {{modelCount}} model AI.",
+        "Paket langganan mulai dari {{subPrice}} untuk {{subCredits}} kredit per bulan. Pembelian paket kredit memerlukan langganan aktif.",
     },
     history: {
       title: "Riwayat kredit | {{appName}}",

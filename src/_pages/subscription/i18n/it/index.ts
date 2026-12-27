@@ -63,7 +63,7 @@ export const translations: typeof enTranslations = {
       howItWorks: {
         title: "Come funzionano i crediti",
         description:
-          "Gli stessi crediti valgono per ogni modello. Scegli un piano, ricarica o inizia gratis.",
+          "Un unico saldo per tutti i modelli. Inizia con i crediti gratuiti o scegli un piano a pagamento.",
         expiring: {
           title: "Piani mensili",
           description:
@@ -72,12 +72,12 @@ export const translations: typeof enTranslations = {
         permanent: {
           title: "Pacchetti di crediti",
           description:
-            "Ricarica qualsiasi piano: {{packPrice}} per {{packCredits}} crediti. Compra tutti i pacchetti che ti servono. Non scadono mai.",
+            "Puoi comprare pacchetti di crediti solo con un abbonamento attivo. Ogni pacchetto costa {{packPrice}} e aggiunge {{packCredits}} crediti che non scadono.",
         },
         free: {
           title: "Crediti gratuiti",
           description:
-            "Senza account: {{guest}} al mese. Con un account gratuito: {{signedIn}} al mese. Con account e newsletter: {{max}} al mese. Nessuna carta richiesta.",
+            "Crediti gratuiti al mese: {{guest}} senza account, {{signedIn}} con un account gratuito e {{max}} se confermi anche l’iscrizione alla newsletter. I crediti gratuiti non sbloccano le chiavi API né l’acquisto di pacchetti.",
         },
       },
       plans: {
@@ -291,7 +291,7 @@ export const translations: typeof enTranslations = {
     buyCredits: {
       title: "Piani e pacchetti di crediti | {{appName}}",
       description:
-        "Piani da {{subPrice}} per {{subCredits}} crediti/mese, fino a {{maxCredits}}. Pacchetti ricarica senza scadenza. Carta o criptovalute. {{modelCount}} modelli IA.",
+        "Piani da {{subPrice}} per {{subCredits}} crediti al mese. Per acquistare pacchetti di crediti serve un abbonamento attivo.",
     },
     history: {
       title: "Storico dei crediti | {{appName}}",

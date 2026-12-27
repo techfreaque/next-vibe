@@ -536,7 +536,7 @@ export const translations: typeof enTranslations = {
       },
     },
     table: {
-      title: "As {{count}} plataformas e o {{appName}}, lado a lado",
+      title: "Comparação rápida",
       intro:
         "No celular, role para o lado. Últimas checagens: {{date}}. Cada card de plataforma tem a própria data. Nossos dados vêm da nossa configuração ao vivo.",
       footnote:
@@ -558,9 +558,20 @@ export const translations: typeof enTranslations = {
         "A troca: o próprio estudo sobre abliteração mediu uma queda de qualidade em todos os benchmarks, em parte recuperada com treino extra. Modelos sem censura costumam ser menores que os modelos de ponta. Use-os para o que o filtro bloqueia, não para o seu raciocínio mais difícil.",
       sourceName: "Abliteração",
     },
+    demonRoute: {
+      access:
+        "API pré-paga compatível com a OpenAI para modelos de pesos abertos e modelos sem censura. Dá para obter uma chave sem informar o e-mail. Nessa modalidade, a recarga é feita com criptomoeda e a chave não pode ser recuperada.",
+      catalog:
+        "Na página inicial, a DemonRoute informa que lista {{listed}} modelos e que {{routable}} podem ser chamados pela API. O catálogo público inclui {{model}}.",
+      privacy:
+        "A DemonRoute diz que seu gateway não armazena prompts nem registra os endereços IP dos clientes. O provedor que executa o modelo ainda recebe o corpo da requisição.",
+    },
     hackAigc: {
-      starter: "{{plan}} é gratuito e inclui {{credits}} créditos por dia.",
-      paidPlan: "{{plan}} custa {{price}} por um mês.",
+      access:
+        "Um app no navegador para chat, imagens e vídeos. Quando tentamos enviar uma mensagem sem entrar na conta, o app pediu login.",
+      starter:
+        "Segundo a HackAIGC, o plano gratuito {{plan}} inclui {{credits}} créditos por dia.",
+      paidPlan: "O preço divulgado do {{plan}} é de {{price}} por um mês.",
       commercialUse:
         "A seção {{section}} dos termos de serviço permite o uso comercial de conteúdo gerado por IA, observada a legislação aplicável.",
     },

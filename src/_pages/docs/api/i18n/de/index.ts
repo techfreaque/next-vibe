@@ -85,7 +85,7 @@ export const translations: typeof enTranslations = {
     step1: {
       title: "Schlüssel erstellen",
       description:
-        "Öffne API-Schlüssel in deinem Konto, benenne den Schlüssel, kopiere ihn. Du siehst ihn genau einmal.",
+        "Schließe ein Abo ab oder lass dir vom Team Guthaben gutschreiben. Öffne dann die API-Schlüssel in deinem Konto, benenne den neuen Schlüssel und kopiere ihn. Er wird nur einmal angezeigt.",
       cta: "API-Schlüssel öffnen",
     },
     step2: {

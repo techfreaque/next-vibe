@@ -28,6 +28,7 @@ import {
   StepList,
 } from "../../_shared/marketing";
 import { scopedTranslation } from "./i18n";
+import { PAYMENT_CENSORSHIP_INCIDENT } from "./incident";
 
 export const dynamic = "force-static";
 export const revalidate = 3600;
@@ -52,7 +53,7 @@ export const generateMetadata = async ({
     path: `story/blog/${SLUG}`,
     title: t("meta.title"),
     category: t("meta.category"),
-    description: t("meta.description"),
+    description: t("meta.description", PAYMENT_CENSORSHIP_INCIDENT),
     imageAlt: t("meta.imageAlt", { appName }),
     keywords: [t("meta.keywords", { appName })],
   });
@@ -90,12 +91,14 @@ export function TanstackPage({
         readTime={t("hero.readTime")}
         post={post}
         title={t("hero.title")}
-        subtitle={t("hero.subtitle")}
+        subtitle={t("hero.subtitle", PAYMENT_CENSORSHIP_INCIDENT)}
       />
 
       <ArticleBody>
         <Div className="flex flex-col gap-5">
-          <ArticleLead>{t("intro.lead")}</ArticleLead>
+          <ArticleLead>
+            {t("intro.lead", PAYMENT_CENSORSHIP_INCIDENT)}
+          </ArticleLead>
           <ArticleP>{t("intro.p2")}</ArticleP>
         </Div>
 
@@ -128,12 +131,15 @@ export function TanstackPage({
                 title={
                   <>
                     <Span className="mr-2 font-mono text-sm font-medium text-primary tabular-nums">
-                      {t(`timeline.${key}.time`)}
+                      {t(`timeline.${key}.time`, PAYMENT_CENSORSHIP_INCIDENT)}
                     </Span>
                     {t(`timeline.${key}.title`)}
                   </>
                 }
-                description={t(`timeline.${key}.body`)}
+                description={t(
+                  `timeline.${key}.body`,
+                  PAYMENT_CENSORSHIP_INCIDENT,
+                )}
               />
             ))}
           </StepList>
@@ -143,7 +149,7 @@ export function TanstackPage({
           <StatGrid
             className="mt-0 md:mt-0"
             items={STAT_KEYS.map((key) => ({
-              value: t(`stats.items.${key}.value`),
+              value: t(`stats.items.${key}.value`, PAYMENT_CENSORSHIP_INCIDENT),
               label: t(`stats.items.${key}.label`),
             }))}
           />

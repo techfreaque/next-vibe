@@ -85,7 +85,7 @@ export const translations: typeof enTranslations = {
     step1: {
       title: "Vytvor kľúč",
       description:
-        "V účte otvor sekciu kľúčov API, pomenuj nový kľúč a skopíruj ho. Zobrazí sa iba raz.",
+        "Vyber si platený plán alebo získaj kredity od nášho tímu. Potom vo svojom účte otvor sekciu kľúčov API, pomenuj kľúč a skopíruj ho. Zobrazí sa len raz.",
       cta: "Otvoriť kľúče API",
     },
     step2: {

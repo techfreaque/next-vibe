@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Censura de pagos: nos cortaron las tarjetas y no cedimos",
     description:
-      "Nuestro procesador tildó de adulto a una IA de libre expresión y cortó los pagos. No capamos los modelos. Tarjetas de vuelta en 4,5 horas.",
+      "Nuestro procesador tildó de adulto a una IA de libre expresión y cortó los pagos. No capamos los modelos. Tarjetas de vuelta en unas {{hours}} horas.",
     category: "Entre bastidores",
     imageAlt:
       "Censura de pagos: cómo {{appName}} conservó sus modelos sin censura después de que le cortaran los pagos con tarjeta",
@@ -17,10 +17,10 @@ export const translations: typeof enTranslations = {
     readTime: "5 min de lectura",
     title: "No les hizo falta una ley. Les bastó con apagar nuestras tarjetas.",
     subtitle:
-      "Nuestro procesador de tarjetas decidió que una IA de libre expresión es contenido adulto. Nos negamos a capar nuestros modelos para recuperar el botón de pago. Cuatro horas y media después, las tarjetas volvían a funcionar.",
+      "Nuestro procesador de tarjetas decidió que una IA de libre expresión es contenido adulto. Nos negamos a capar nuestros modelos para recuperar el botón de pago. Unas {{hours}} horas después, las tarjetas volvían a funcionar.",
   },
   intro: {
-    lead: "La noche del 27 de noviembre, nuestro procesador de tarjetas cortó todos los pagos con tarjeta a unbottled.ai. Sin juez. Sin ley. Sin un aviso al que pudiéramos responder. Solo una etiqueta: contenido adulto. Cuatro horas y media después, las tarjetas funcionaban otra vez. Sin tocar un solo modelo.",
+    lead: "La noche del 27 de noviembre, nuestro procesador de tarjetas cortó todos los pagos con tarjeta a unbottled.ai. Sin juez. Sin ley. Sin un aviso al que pudiéramos responder. Solo una etiqueta: contenido adulto. Unas {{hours}} horas después, las tarjetas funcionaban otra vez. Sin tocar un solo modelo.",
     p2: "Esto no es un drama. Es una advertencia. Si construyes algo que deja a los adultos pensar, escribir o preguntar sin niñera, también van a ir a por ti.",
   },
   verdict: {
@@ -47,7 +47,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Horas en UTC, según nuestro registro de operaciones. Los agentes de IA hicieron el turno de noche.",
     pause: {
-      time: "27 nov, 20:46",
+      time: "27 nov, {{firstRefusalTime}}",
       title: "Tarjetas cortadas",
       body: "Los pagos con tarjeta fallan a nivel de cuenta. Nuestro agente de IA de operaciones abre un incidente y lanza tres agentes: encontrar un nuevo procesador, mantener abiertas las criptomonedas y redactar la apelación.",
     },
@@ -67,9 +67,9 @@ export const translations: typeof enTranslations = {
       body: "Un plan de prueba y un paquete de créditos de prueba pagados de principio a fin. Cada evento de pago reenviado dos veces, créditos concedidos exactamente una vez.",
     },
     live: {
-      time: "28 nov, 01:19",
+      time: "28 nov, {{restoredTime}}",
       title: "Vuelven las tarjetas",
-      body: "En producción en ambos servidores. Unas cuatro horas y media después de que nos pulsaran el interruptor.",
+      body: "En producción en ambos servidores. Unas {{hours}} horas después de que nos pulsaran el interruptor.",
     },
   },
   stats: {
@@ -77,7 +77,7 @@ export const translations: typeof enTranslations = {
     intro: "Nada de lo que querían.",
     items: {
       hours: {
-        value: "4,5 h",
+        value: "≈{{hours}} h",
         label: "desde el corte hasta que las tarjetas volvieron a funcionar",
       },
       models: { value: "0", label: "modelos eliminados o suavizados" },

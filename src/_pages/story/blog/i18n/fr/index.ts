@@ -28,7 +28,7 @@ export const translations: typeof enTranslations = {
       title: "Pas besoin de loi. Ils ont juste coupé nos cartes.",
       category: "Coulisses",
       excerpt:
-        "Notre processeur de cartes a classé une IA de libre expression en contenu adulte et coupé nos paiements. On a refusé de brider nos modèles. Les cartes sont revenues en quatre heures et demie.",
+        "Notre processeur de cartes a classé une IA de libre expression en contenu adulte et coupé nos paiements. On a refusé de brider nos modèles. Les cartes sont revenues en environ {{hours}} heures.",
       readTime: "5 min de lecture",
     },
     aiAgentRunsAStartup: {

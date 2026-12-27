@@ -85,7 +85,7 @@ export const translations: typeof enTranslations = {
     step1: {
       title: "Crear una clave",
       description:
-        "Abra las teclas API en su cuenta, nombre la clave, copiarlo. Lo ves una vez.",
+        "Contrata un plan de pago o recibe créditos de nuestro equipo. Después, abre la sección de claves API de tu cuenta, ponle un nombre a la clave y cópiala. Solo se muestra una vez.",
       cta: "Abra las teclas API",
     },
     step2: {

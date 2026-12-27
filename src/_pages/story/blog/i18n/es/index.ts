@@ -28,7 +28,7 @@ export const translations: typeof enTranslations = {
         "No les hizo falta una ley. Les bastó con apagar nuestras tarjetas.",
       category: "Entre bastidores",
       excerpt:
-        "Nuestro procesador de tarjetas llamó contenido adulto a una IA de libre expresión y cortó nuestros pagos. Nos negamos a capar nuestros modelos. Las tarjetas volvieron en cuatro horas y media.",
+        "Nuestro procesador de tarjetas llamó contenido adulto a una IA de libre expresión y cortó nuestros pagos. Nos negamos a capar nuestros modelos. Las tarjetas volvieron en unas {{hours}} horas.",
       readTime: "5 min de lectura",
     },
     aiAgentRunsAStartup: {

@@ -63,7 +63,7 @@ export const translations: typeof enTranslations = {
       howItWorks: {
         title: "So funktionieren Credits",
         description:
-          "Eine Währung für jedes Modell. Abo wählen, aufladen oder gratis starten.",
+          "Ein Guthaben für alle Modelle. Starte mit Gratis-Credits oder schließe ein Abo ab.",
         expiring: {
           title: "Monatspläne",
           description:
@@ -72,12 +72,12 @@ export const translations: typeof enTranslations = {
         permanent: {
           title: "Credit-Pakete",
           description:
-            "Lädt jedes Abo auf: {{packPrice}} für {{packCredits}} Credits. Beliebig viele Pakete. Verfallen nie.",
+            "Credit-Pakete gibt es nur mit einem aktiven Abo. Ein Paket kostet {{packPrice}} und enthält {{packCredits}} Credits, die nicht verfallen.",
         },
         free: {
           title: "Gratis-Credits",
           description:
-            "Ohne Konto: {{guest}}/Monat. Gratis-Konto: {{signedIn}}/Monat. Konto plus Newsletter: {{max}}/Monat. Keine Karte.",
+            "Monatliche Gratis-Credits: {{guest}} ohne Konto, {{signedIn}} mit kostenlosem Konto und {{max}} mit kostenlosem Konto und bestätigtem Newsletter-Abo. Gratis-Credits schalten weder API-Schlüssel noch den Kauf von Credit-Paketen frei.",
         },
       },
       plans: {
@@ -291,7 +291,7 @@ export const translations: typeof enTranslations = {
     buyCredits: {
       title: "Abos und Credit-Pakete | {{appName}}",
       description:
-        "Abos ab {{subPrice}} für {{subCredits}} Credits im Monat, bis zu {{maxCredits}}. Pakete laden jedes Abo auf und verfallen nie. Karte oder Krypto. {{modelCount}} KI-Modelle.",
+        "Abos ab {{subPrice}} für {{subCredits}} Credits pro Monat. Für den Kauf von Credit-Paketen brauchst du ein aktives Abo.",
     },
     history: {
       title: "Credit-Verlauf | {{appName}}",

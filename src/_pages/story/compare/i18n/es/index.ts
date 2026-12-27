@@ -541,7 +541,7 @@ export const translations: typeof enTranslations = {
       },
     },
     table: {
-      title: "Las {{count}} plataformas y {{appName}}, lado a lado",
+      title: "Las diferencias de un vistazo",
       intro:
         "En el móvil, desliza hacia los lados. La revisión más reciente fue el {{date}}. Cada ficha indica su fecha. Nuestros datos salen de la configuración actual.",
       footnote:
@@ -563,9 +563,20 @@ export const translations: typeof enTranslations = {
         "El estudio sobre la ablación observó una caída de calidad en todas sus pruebas. El entrenamiento adicional recuperó parte de esa calidad. Los modelos sin censura suelen ser más pequeños que los modelos de punta.",
       sourceName: "Abliteración",
     },
+    demonRoute: {
+      access:
+        "Una API de prepago compatible con OpenAI para modelos de pesos abiertos y sin censura. Puedes obtener una clave sin indicar tu correo. Esa modalidad se recarga con criptomonedas y la clave no se puede recuperar.",
+      catalog:
+        "DemonRoute indica en su página principal que lista {{listed}} modelos y que permite llamar a {{routable}}. El catálogo público incluye {{model}}.",
+      privacy:
+        "DemonRoute afirma que su pasarela no conserva los prompts ni registra las direcciones IP de los usuarios. El proveedor del modelo sí recibe el cuerpo de la solicitud.",
+    },
     hackAigc: {
-      starter: "{{plan}} es gratis e incluye {{credits}} créditos al día.",
-      paidPlan: "{{plan}} cuesta {{price}} por un mes.",
+      access:
+        "Una aplicación web de chat, imágenes y vídeo. Cuando intentamos enviar un mensaje sin iniciar sesión, la aplicación nos pidió que entráramos en la cuenta.",
+      starter:
+        "Según HackAIGC, su plan gratuito {{plan}} incluye {{credits}} créditos al día.",
+      paidPlan: "{{plan}} figura a {{price}} por un mes.",
       commercialUse:
         "La sección {{section}} de las condiciones del servicio permite usar con fines comerciales el contenido generado por IA, con sujeción a la legislación aplicable.",
     },

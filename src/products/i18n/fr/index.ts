@@ -54,7 +54,8 @@ export const translations: typeof enTranslations = {
   // Credit pack product
   creditPack: {
     name: "Pack de crédits",
-    description: "Rechargez votre formule. Les crédits n'expirent jamais.",
+    description:
+      "Réservé aux abonnements actifs. Les crédits des recharges n’expirent pas.",
     longDescription:
       "Plus assez de crédits avant le renouvellement ? Ajoutez un pack. Les packs s'ajoutent à vos crédits mensuels et n'expirent jamais.",
     features: {

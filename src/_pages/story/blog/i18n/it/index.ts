@@ -27,7 +27,7 @@ export const translations: typeof enTranslations = {
       title: "Non serviva una legge. Gli è bastato spegnerci le carte.",
       category: "Dietro le quinte",
       excerpt:
-        "Il nostro processore di carte ha bollato un'IA per la libertà di parola come contenuto per adulti e ci ha bloccato i pagamenti. Non abbiamo castrato i modelli. Carte di nuovo attive in quattro ore e mezza.",
+        "Il nostro processore di carte ha bollato un'IA per la libertà di parola come contenuto per adulti e ci ha bloccato i pagamenti. Non abbiamo castrato i modelli. Carte di nuovo attive in circa {{hours}} ore.",
       readTime: "5 min di lettura",
     },
     aiAgentRunsAStartup: {

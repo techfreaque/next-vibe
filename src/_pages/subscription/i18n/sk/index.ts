@@ -62,7 +62,7 @@ export const translations: typeof enTranslations = {
       howItWorks: {
         title: "Ako fungujú kredity",
         description:
-          "Rovnaké kredity platia pre všetky modely. Vyberte si predplatné, doplňte kredity alebo začnite zadarmo.",
+          "Jeden zostatok kreditov pre všetky modely. Začni s bezplatnými kreditmi alebo si vyber platený plán.",
         expiring: {
           title: "Mesačné programy",
           description:
@@ -71,12 +71,12 @@ export const translations: typeof enTranslations = {
         permanent: {
           title: "Balíky kreditov",
           description:
-            "K ľubovoľnému predplatnému si môžete dokúpiť {{packCredits}} kreditov za {{packPrice}}. Počet balíkov nie je obmedzený a kredity z nich neprepadnú.",
+            "Balíky kreditov si môžeš kúpiť iba s aktívnym predplatným. Každý stojí {{packPrice}} a pridá {{packCredits}} kreditov, ktorých platnosť nevyprší.",
         },
         free: {
           title: "Bezplatné kredity",
           description:
-            "Kredity na mesiac: {{guest}} bez účtu, {{signedIn}} s bezplatným účtom a {{max}} s účtom a odberom noviniek. Platobnú kartu nepotrebujete.",
+            "Bezplatné kredity každý mesiac: {{guest}} bez účtu, {{signedIn}} s bezplatným účtom a {{max}} po potvrdení odberu noviniek. Bezplatné kredity nesprístupnia kľúče API ani nákup balíkov.",
         },
       },
       plans: {
@@ -290,7 +290,7 @@ export const translations: typeof enTranslations = {
     buyCredits: {
       title: "Predplatné a balíky kreditov | {{appName}}",
       description:
-        "Plány od {{subPrice}} za {{subCredits}} kreditov mesačne, až do {{maxCredits}}. Balíky neprepadnú. Karta alebo krypto. {{modelCount}} modelov AI.",
+        "Plány od {{subPrice}} za {{subCredits}} kreditov mesačne. Na nákup balíkov kreditov potrebuješ aktívne predplatné.",
     },
     history: {
       title: "História kreditov | {{appName}}",

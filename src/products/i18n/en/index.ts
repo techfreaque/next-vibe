@@ -52,7 +52,8 @@ export const translations = {
   // Credit pack product
   creditPack: {
     name: "Credit pack",
-    description: "Top up your plan. Credits never expire.",
+    description:
+      "Only available with an active subscription. Pack credits never expire.",
     longDescription:
       "Run low before your plan renews? Add a pack. Packs stack on top of your monthly credits and never expire.",
     features: {

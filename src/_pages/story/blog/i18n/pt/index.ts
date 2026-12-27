@@ -191,7 +191,7 @@ export const translations: Omit<typeof enTranslations, "posts"> & {
         "Não precisaram de lei. Bastou bloquear nossos pagamentos com cartão.",
       category: "Bastidores",
       excerpt:
-        "Nosso processador de cartões chamou uma IA de liberdade de expressão de conteúdo adulto e cortou os pagamentos. Não castramos nossos modelos. Os cartões voltaram em quatro horas e meia.",
+        "Nosso processador de cartões chamou uma IA de liberdade de expressão de conteúdo adulto e cortou os pagamentos. Não castramos nossos modelos. Os cartões voltaram em cerca de {{hours}} horas.",
       readTime: "5 min de leitura",
     },
     aiAgentRunsAStartup: {
