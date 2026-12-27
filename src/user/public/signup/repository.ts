@@ -97,6 +97,19 @@ export class SignupRepository {
     signupPage: boolean;
     signupForm: boolean;
     referrer: URL | null;
+    formEvidence: {
+      referrerKind:
+        | "signup"
+        | "login"
+        | "origin-only"
+        | "other"
+        | "foreign"
+        | "missing";
+      hasPageBuild: boolean;
+      methodMatches: boolean;
+      sameOriginFetch: boolean;
+      acceptsJson: boolean;
+    };
   } {
     const referrer = URL.parse(request?.headers.get("referer") ?? "");
     const requestUrl = URL.parse(request?.url ?? "");
@@ -112,18 +125,53 @@ export class SignupRepository {
     // the signup form arrived with referer "/" and was logged twice as an
     // unhandled refusal). Only our pages send the build header, and the signup
     // page holds the only form that posts this endpoint.
-    const originOnlyOwnPage =
-      sameOrigin &&
-      referrer.pathname === "/" &&
+    const hasPageBuild =
       readPageBuildId(request?.headers.get(PAGE_BUILD_HEADER_NAME) ?? null) !==
-        null;
+      null;
+    const originOnlyOwnPage =
+      sameOrigin && referrer.pathname === "/" && hasPageBuild;
+    const methodMatches = request?.method === method;
+    const sameOriginFetch =
+      request?.headers.get("sec-fetch-site") === "same-origin";
+    const acceptsJson =
+      request?.headers.get("accept")?.includes("application/json") === true;
     const signupForm =
       platform === Platform.NEXT_API &&
       (signupPage || originOnlyOwnPage) &&
-      request?.method === method &&
-      request.headers.get("sec-fetch-site") === "same-origin" &&
-      request.headers.get("accept")?.includes("application/json") === true;
-    return { sameOrigin, signupPage, signupForm, referrer };
+      methodMatches &&
+      sameOriginFetch &&
+      acceptsJson;
+    let referrerKind: ReturnType<
+      typeof SignupRepository.parseSignupFormRequest
+    >["formEvidence"]["referrerKind"] = "missing";
+    if (referrer) {
+      if (!sameOrigin) {
+        referrerKind = "foreign";
+      } else if (signupPage) {
+        referrerKind = "signup";
+      } else if (referrer.pathname === "/") {
+        referrerKind = "origin-only";
+      } else if (
+        /^\/[a-z]{2}(?:-[a-zA-Z]+)?\/user\/login\/?$/.test(referrer.pathname)
+      ) {
+        referrerKind = "login";
+      } else {
+        referrerKind = "other";
+      }
+    }
+    return {
+      sameOrigin,
+      signupPage,
+      signupForm,
+      referrer,
+      formEvidence: {
+        referrerKind,
+        hasPageBuild,
+        methodMatches,
+        sameOriginFetch,
+        acceptsJson,
+      },
+    };
   }
 
   /**
@@ -175,7 +223,7 @@ export class SignupRepository {
         );
       }
 
-      const { sameOrigin, signupPage, signupForm, referrer } =
+      const { sameOrigin, signupPage, signupForm, referrer, formEvidence } =
         SignupRepository.parseSignupFormRequest(platform, request, "POST");
 
       const checked = await SignupRepository.validateAddress(
@@ -184,6 +232,7 @@ export class SignupRepository {
         logger,
         t,
         request,
+        { platform, signupForm, ...formEvidence },
         checkDomain,
       );
       if (!checked.success) {
@@ -396,6 +445,12 @@ export class SignupRepository {
     logger: EndpointLogger,
     t: SignupT,
     request: NextRequest | undefined,
+    form: ReturnType<
+      typeof SignupRepository.parseSignupFormRequest
+    >["formEvidence"] & {
+      platform: Platform;
+      signupForm: boolean;
+    },
     checkDomain = signupDomainStatus,
   ): Promise<ResponseType<void>> {
     const disposableByDomain = isDisposableEmail(email);
@@ -437,6 +492,7 @@ export class SignupRepository {
         }),
         "handler-result",
         "signup-address-taken",
+        form,
       );
     }
 
@@ -472,11 +528,8 @@ export class SignupRepository {
     checkDomain = signupDomainStatus,
   ): Promise<ResponseType<SignupPatchResponseOutput>> {
     try {
-      const { signupForm } = SignupRepository.parseSignupFormRequest(
-        platform,
-        request,
-        "PATCH",
-      );
+      const { signupForm, formEvidence } =
+        SignupRepository.parseSignupFormRequest(platform, request, "PATCH");
       if (data.token || data.code) {
         const claim = await consumeSignupChallenge(
           data,
@@ -783,6 +836,7 @@ export class SignupRepository {
           logger,
           t,
           request,
+          { platform, signupForm, ...formEvidence },
           checkDomain,
         );
         if (!checked.success) {

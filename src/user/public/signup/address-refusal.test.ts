@@ -42,14 +42,14 @@ it("counts address refusals only for the signup form and accepts a corrected add
     const nonce = crypto.randomUUID();
     const deliver = mock(async () => "signup-address-fixture");
     const appOrigin = new URL(coreEnv.NEXT_PUBLIC_APP_URL).origin;
-    const register = async (email: string, fetchSite: string) => {
+    const register = async (email: string, fetchSite: string, page = "signup") => {
       const request = new NextRequest(
         `http://127.0.0.1:3100/api/${defaultLocale}/user/public/signup`,
         {
           method: "POST",
           headers: {
             accept: "application/json, */*;q=0.1",
-            referer: `${appOrigin}/${defaultLocale}/user/signup`,
+            referer: `${appOrigin}/${defaultLocale}/user/${page}`,
             "sec-fetch-site": fetchSite,
           },
         },
@@ -128,6 +128,32 @@ it("counts address refusals only for the signup form and accepts a corrected add
         expect.objectContaining({
           httpFailureDetail: expect.objectContaining({
             denialCode: "signup-address-taken",
+            evidence: expect.objectContaining({
+              referrerKind: "signup",
+              sameOriginFetch: false,
+              signupForm: false,
+            }),
+          }),
+        }),
+      );
+      const { result: fromLogin, request: loginRequest } = await register(
+        existingEmail,
+        "same-origin",
+        "login",
+      );
+      expect(fromLogin.success).toBe(false);
+      if (!fromLogin.success) {
+        expect(wrapErrorResponse(fromLogin, logger, defaultLocale, signupEndpoints.POST, loginRequest).status).toBe(400);
+      }
+      expect(warn).toHaveBeenLastCalledWith(
+        expect.stringContaining("API Error:"),
+        expect.objectContaining({
+          httpFailureDetail: expect.objectContaining({
+            evidence: expect.objectContaining({
+              referrerKind: "login",
+              sameOriginFetch: true,
+              signupForm: false,
+            }),
           }),
         }),
       );
