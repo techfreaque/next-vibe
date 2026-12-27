@@ -6,12 +6,18 @@ export const translations = {
     source: {
       ai: "AI",
       user: "User",
+      background: "Background run",
+      sync: "Sync",
     },
     operation: {
       edit: "Edit",
       write: "Write",
       revert: "Revert",
       restore: "Restore",
+      create: "Create",
+      delete: "Delete",
+      move: "Move",
+      protect: "Protect",
     },
   },
   fields: {
@@ -143,11 +149,13 @@ export const translations = {
     versionTitle: "Version from {{date}}",
     emptyTitle: "No stored versions yet",
     emptyMessage:
-      "Every change by edit, write, revert or restore shows up here. The last {{perFile}} per file are kept.",
+      "Every change to this file shows up here. The last {{perFile}} per file are kept.",
     fileGone: "This file no longer exists. Restoring a version recreates it.",
     current: "Current",
     byAi: "Changed by the AI",
     byUser: "Changed by you",
+    byBackground: "Changed by a background run",
+    bySync: "Synced from another device",
     view: "View",
     restore: "Restore",
     restoreBefore: "Restore version before this change",

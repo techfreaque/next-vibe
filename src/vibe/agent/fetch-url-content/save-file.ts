@@ -33,6 +33,7 @@ import type {
 import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { CLI_BYPASS_USER_ID } from "next-vibe/platforms/cli/auth/cli-bypass-user";
+import type { Platform } from "next-vibe/platforms/platforms";
 
 import { createFixtureFetch } from "../ai-stream/testing/fetch-cache";
 import { resolveMediaSrc } from "../chat/storage/media-src";
@@ -244,6 +245,7 @@ export interface FetchUrlSaveParams {
   logger: EndpointLogger;
   t: FetchUrlContentT;
   toolExecutionContext: ToolExecutionContext;
+  platform: Platform;
   /** Tests inject a fetch; default: fixture-aware global fetch. */
   fetchImpl?: typeof globalThis.fetch;
   /**
@@ -273,6 +275,7 @@ export class FetchUrlSaveRepository {
     logger,
     t,
     toolExecutionContext,
+    platform,
     fetchImpl,
     ownFile,
   }: FetchUrlSaveParams): Promise<
@@ -341,6 +344,7 @@ export class FetchUrlSaveRepository {
       logger,
       t,
       toolExecutionContext,
+      platform,
       incognito,
       startedAt,
     };
@@ -553,6 +557,7 @@ export class FetchUrlSaveRepository {
       logger: EndpointLogger;
       t: FetchUrlContentT;
       toolExecutionContext: ToolExecutionContext;
+      platform: Platform;
       incognito: boolean;
       startedAt: number;
     },
@@ -566,6 +571,7 @@ export class FetchUrlSaveRepository {
       logger,
       t,
       toolExecutionContext,
+      platform,
       incognito,
       startedAt,
     } = params;
@@ -617,6 +623,7 @@ export class FetchUrlSaveRepository {
         mimeType: finalMime,
         savedFrom: url,
         toolExecutionContext,
+        platform,
         logger,
       });
       if (!saved.success) {

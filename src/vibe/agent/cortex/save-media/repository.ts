@@ -30,6 +30,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import type { Platform } from "next-vibe/platforms/platforms";
 
 import { getStorageAdapter } from "../../chat/storage/index";
 import { parseStorageFileRef } from "../../chat/storage/storage-url";
@@ -149,6 +150,7 @@ export class CortexSaveMediaRepository {
     logger,
     t,
     toolExecutionContext,
+    platform,
   }: {
     user: JwtPrivatePayloadType;
     locale: CountryLanguage;
@@ -158,6 +160,7 @@ export class CortexSaveMediaRepository {
     logger: EndpointLogger;
     t: CortexSaveMediaT;
     toolExecutionContext: ToolExecutionContext;
+    platform: Platform;
   }): Promise<ResponseType<CortexSaveMediaResponseOutput>> {
     if (toolExecutionContext.rootFolderId === DefaultFolderId.INCOGNITO) {
       return fail({
@@ -301,6 +304,7 @@ export class CortexSaveMediaRepository {
       logger,
       t: writeT,
       toolExecutionContext,
+      platform,
     });
     if (!written.success) {
       // No Cortex file points to the copy: remove it right away.

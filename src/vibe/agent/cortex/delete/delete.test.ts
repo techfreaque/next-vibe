@@ -26,6 +26,8 @@
 import "server-only";
 
 import { and, eq, like } from "drizzle-orm";
+import { Platform } from "next-vibe/platforms/platforms";
+import { makeHeadlessContext } from "next-vibe/core/execution-context";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
@@ -559,6 +561,8 @@ describe("Cortex DELETE — E2E", () => {
         userId: user.id,
         user,
         locale: "en-US",
+        toolExecutionContext: makeHeadlessContext(undefined, undefined, "UTC"),
+        platform: Platform.NEXT_API,
         path: `${PREFIX}/notes/plan.md`,
         logger: {
           ...logger,

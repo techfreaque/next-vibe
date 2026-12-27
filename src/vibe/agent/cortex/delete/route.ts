@@ -8,8 +8,18 @@ export const { DELETE, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.DELETE]: {
     email: undefined,
-    handler: ({ data, user, locale, logger, t }) =>
+    handler: ({
+      data,
+      user,
+      locale,
+      logger,
+      t,
+      toolExecutionContext,
+      platform,
+    }) =>
       CortexDeleteRepository.deleteNode({
+        toolExecutionContext,
+        platform,
         userId: user.id,
         user,
         locale,

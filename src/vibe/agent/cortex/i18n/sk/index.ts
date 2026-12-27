@@ -12,6 +12,13 @@ export const translations: typeof enTranslations = {
     cutByTotal:
       "Tento súbor je pripnutý, ale všetky pripnuté súbory spolu môžu mať najviac {{totalLimit}} znakov a novšie majú prednosť. Riadky {{from}}-{{to}} sa do konverzácií nedostanú. Skráť alebo odopni iné súbory.",
   },
+  refused: {
+    locked: "{{path}} je zamknutý. Zmeniť, presunúť, zmazať alebo odomknúť ho v Cortexe môže iba používateľ. Povedz používateľovi, čo si chcel zmeniť.",
+    needsApproval: "{{path}} je chránený: zmena potrebuje súhlas používateľa v chate a pri tomto spustení nie je koho sa opýtať. Povedz používateľovi, čo si chcel zmeniť.",
+    loosen: "Ochranu {{path}} môže uvoľniť iba používateľ. Ochranu môžeš pridať, nie odobrať.",
+    isFolder: "{{path}} je priečinok. Zvoľ názov súboru v ňom.",
+    skillRules: "Tento skill má pravidlá pre asistenta, ktoré môže odstrániť iba používateľ. Nechaj ich tak, alebo popros používateľa, aby ich zmenil v skille.",
+  },
   scaffold: {
     roots: {
       memories: "pamäte",

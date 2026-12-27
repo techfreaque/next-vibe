@@ -5,6 +5,7 @@ import { setImmediate as yieldToEventLoop } from "node:timers/promises";
 import { sql } from "drizzle-orm";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import type { ErrorResponseType } from "next-vibe/core/route/response.schema";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 /**
@@ -19,6 +20,7 @@ import {
   type NATIVE_WRITABLE_PREFIXES,
   type VIRTUAL_MOUNTS,
 } from "../_shared/roots";
+import type { CortexRevisionSourceValue } from "../revisions/enum";
 import type { SshWriteFailure } from "./ssh";
 
 /** Every root a path can belong to (see getMountPrefix). */
@@ -56,6 +58,8 @@ export interface MountWriteContext {
   /** Fixture chain of the triggering execution — binds embedding-sync calls
    *  so they record/replay. Required explicit (undefined outside tests). */
   toolExecutionContext: ToolExecutionContext;
+  /** Who makes the change (see CortexCaller): a skill's rules depend on it. */
+  actor: CortexRevisionSourceValue;
 }
 
 export interface VirtualWriteResult {
@@ -273,7 +277,7 @@ export async function resolveVirtualDelete(
   ctx: MountWriteContext,
   path: string,
   mountPrefix: string,
-): Promise<VirtualDeleteResult | null> {
+): Promise<VirtualDeleteResult | ErrorResponseType | null> {
   switch (mountPrefix) {
     case "/skills": {
       const { deleteSkillPath } = await import("./skills");
@@ -299,7 +303,7 @@ export async function resolveVirtualMove(
   fromPath: string,
   toPath: string,
   mountPrefix: string,
-): Promise<VirtualMoveResult | null> {
+): Promise<VirtualMoveResult | ErrorResponseType | null> {
   switch (mountPrefix) {
     case "/skills": {
       const { moveSkillPath } = await import("./skills");

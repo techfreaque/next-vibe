@@ -7,6 +7,7 @@
 
 import "server-only";
 
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { RemoteEventHandlerProps } from "next-vibe/core/route/handler-realtime";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
@@ -20,6 +21,7 @@ import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { createEndpointEmitter } from "next-vibe/realtime/core/emitter";
 
+import type { CortexOrigin } from "../../../cortex/store";
 import { SingleFavoriteRepository } from "../[id]/repository";
 import { chatFavorites } from "../db";
 import { markCompanionsSubset } from "../variants-mode";
@@ -41,6 +43,8 @@ export class FavoritesDeleteBatchRepository {
     user: JwtPrivatePayloadType,
     logger: EndpointLogger,
     t: FavoritesDeleteBatchT,
+    locale: CountryLanguage,
+    origin: CortexOrigin,
   ): Promise<ResponseType<FavoritesDeleteBatchResponseOutput>> {
     const userId = user.id;
 
@@ -56,6 +60,16 @@ export class FavoritesDeleteBatchRepository {
         userId,
         count: requestData.ids.length,
       });
+
+      const refusal = await SingleFavoriteRepository.refuseDelete(
+        requestData.ids,
+        userId,
+        locale,
+        origin,
+      );
+      if (refusal) {
+        return refusal;
+      }
 
       const removedSkillIds: string[] = [];
       await db.transaction(async (tx) => {

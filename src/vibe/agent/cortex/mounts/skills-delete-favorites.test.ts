@@ -6,6 +6,7 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import { CortexRevisionSource } from "../revisions/enum";
 import type { MountWriteContext } from "./resolver";
 
 const userId = "c8d910af-b361-4b3d-9374-e894d0a17929";
@@ -13,6 +14,7 @@ const skill = {
   id: "5f0f2b8e-3c55-4d0b-9a0e-6b2f4c1d7e90",
   slug: "fixture-skill",
   userId,
+  toolGuardrails: null,
 };
 const deletedTables: string[] = [];
 const tx = {
@@ -42,6 +44,7 @@ const ctx: MountWriteContext = {
   locale: defaultLocale,
   logger: createEndpointLogger(false, defaultLocale),
   toolExecutionContext: rootlessToolExecutionContext(),
+  actor: CortexRevisionSource.USER,
 };
 
 it("removes the skill's favorites with a skill deleted through its file", async () => {

@@ -8,8 +8,18 @@ export const { POST, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.POST]: {
     email: undefined,
-    handler: ({ data, user, locale, logger, t }) =>
+    handler: ({
+      data,
+      user,
+      locale,
+      logger,
+      t,
+      toolExecutionContext,
+      platform,
+    }) =>
       CortexMkdirRepository.createDirectory({
+        toolExecutionContext,
+        platform,
         userId: user.id,
         user,
         locale,

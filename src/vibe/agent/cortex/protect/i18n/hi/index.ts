@@ -45,8 +45,6 @@ export const translations: typeof enTranslations = {
       loadingText: "सहेजा जा रहा है...",
     },
     errors: {
-      aiForbidden:
-        "AI टूल Cortex सुरक्षा सेटिंग नहीं बदल सकते। केवल उपयोगकर्ता सुरक्षा बदल सकता है।",
       invalidPath:
         "केवल /memories या /documents के अंतर्गत फ़ाइलें और फ़ोल्डर सुरक्षित किए जा सकते हैं।",
       validation: {

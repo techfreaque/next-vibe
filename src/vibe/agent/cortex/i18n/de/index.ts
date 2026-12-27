@@ -10,6 +10,13 @@ export const translations: typeof enTranslations = {
     cutByTotal:
       "Diese Datei ist angeheftet, aber alle angehefteten Dateien zusammen dürfen höchstens {{totalLimit}} Zeichen füllen, neuere zuerst. Die Zeilen {{from}}-{{to}} fehlen in Gesprächen. Kürze andere angeheftete Dateien oder löse sie.",
   },
+  refused: {
+    locked: "{{path}} ist gesperrt. Nur der Nutzer kann hier etwas ändern, verschieben, löschen oder die Sperre in Cortex aufheben. Sag dem Nutzer, was du ändern wolltest.",
+    needsApproval: "{{path}} ist geschützt: Eine Änderung braucht die Zustimmung des Nutzers im Chat, und in diesem Lauf ist niemand da, den man fragen kann. Sag dem Nutzer, was du ändern wolltest.",
+    loosen: "Nur der Nutzer kann den Schutz von {{path}} lockern. Du kannst Schutz hinzufügen, aber nicht entfernen.",
+    isFolder: "{{path}} ist ein Ordner. Wähle einen Dateinamen darin.",
+    skillRules: "Dieser Skill enthält Regeln für den Assistenten, die nur der Nutzer entfernen kann. Lass sie stehen oder bitte den Nutzer, sie im Skill zu ändern.",
+  },
   scaffold: {
     roots: {
       memories: "erinnerungen",

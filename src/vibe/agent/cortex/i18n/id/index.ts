@@ -12,6 +12,13 @@ export const translations: typeof enTranslations = {
     cutByTotal:
       "File ini disematkan, tapi semua file sematan bersama-sama dimuat paling banyak {{totalLimit}} karakter, yang terbaru lebih dulu. Baris {{from}}-{{to}} tidak masuk ke percakapan. Persingkat atau lepas sematan file lain.",
   },
+  refused: {
+    locked: "{{path}} terkunci. Hanya pengguna yang bisa mengubah, memindahkan, menghapus, atau membuka kuncinya di Cortex. Beri tahu pengguna apa yang ingin kamu ubah.",
+    needsApproval: "{{path}} dilindungi: perubahan perlu persetujuan pengguna di chat, dan pada proses ini tidak ada yang bisa ditanya. Beri tahu pengguna apa yang ingin kamu ubah.",
+    loosen: "Hanya pengguna yang bisa melonggarkan perlindungan {{path}}. Kamu bisa menambah perlindungan, bukan menghapusnya.",
+    isFolder: "{{path}} adalah folder. Pilih nama file di dalamnya.",
+    skillRules: "Skill ini punya aturan untuk asisten yang hanya bisa dihapus oleh pengguna. Biarkan apa adanya atau minta pengguna mengubahnya di skill.",
+  },
   scaffold: {
     roots: {
       memories: "memories",

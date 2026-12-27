@@ -45,8 +45,6 @@ export const translations: typeof enTranslations = {
       loadingText: "Menyimpan...",
     },
     errors: {
-      aiForbidden:
-        "Alat AI tidak dapat mengubah pengaturan perlindungan Cortex. Hanya pengguna yang dapat mengubahnya.",
       invalidPath:
         "Hanya berkas dan folder di bawah /memories atau /documents yang dapat dilindungi.",
       validation: {

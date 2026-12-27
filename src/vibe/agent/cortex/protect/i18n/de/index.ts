@@ -45,8 +45,6 @@ export const translations: typeof enTranslations = {
       loadingText: "Wird gespeichert...",
     },
     errors: {
-      aiForbidden:
-        "KI-Tools duerfen den Cortex-Schutz nicht aendern. Nur die nutzende Person kann den Schutz anpassen.",
       invalidPath:
         "Nur Dateien und Ordner unter /memories oder /documents koennen geschuetzt werden.",
       validation: {

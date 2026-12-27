@@ -21,8 +21,8 @@ import {
 import { db } from "next-vibe/database";
 import { users } from "next-vibe/identity/user/db";
 
-import { cortexNodes } from "../../agent/cortex/db";
-import { CortexProtectionMode } from "../../agent/cortex/enum";
+import { cortexNodeRevisions, cortexNodes } from "../../agent/cortex/db";
+import { CortexNodeType, CortexProtectionMode } from "../../agent/cortex/enum";
 import { scopedTranslation as protectScopedT } from "../../agent/cortex/protect/i18n";
 import { CortexProtectRepository } from "../../agent/cortex/protect/repository";
 import { customSkills, type SkillToolGuardrails } from "../../agent/skills/db";
@@ -39,8 +39,7 @@ import { ExecuteToolGuards } from "./guards";
 import { orchestrateNonLocal } from "./orchestration";
 import {
   evaluateSkillToolGuardrails,
-  extractCortexMutationPaths,
-  getPathAndAncestors,
+  extractCortexMutationTargets,
 } from "./skill-guardrails";
 
 const logger = createEndpointLogger(false, defaultLocale);
@@ -184,20 +183,24 @@ describe("evaluateSkillToolGuardrails (pure rules)", () => {
     }
   });
 
-  it("extracts ancestor paths and cortex mutation targets", () => {
-    expect(getPathAndAncestors("/documents/rules/sub/a.md")).toEqual([
-      "/documents",
-      "/documents/rules",
-      "/documents/rules/sub",
-      "/documents/rules/sub/a.md",
-    ]);
+  it("extracts cortex mutation targets, with the folder below a move or delete", () => {
     expect(
-      extractCortexMutationPaths(
+      extractCortexMutationTargets(
         "cortex-move",
         { from: "/documents/rules/a.md", to: "/documents/archive/a.md" },
         defaultLocale,
       ),
-    ).toEqual(["/documents/rules/a.md", "/documents/archive/a.md"]);
+    ).toEqual([
+      { path: "/documents/rules/a.md", subtree: true },
+      { path: "/documents/archive/a.md", subtree: true },
+    ]);
+    expect(
+      extractCortexMutationTargets(
+        "cortex-write",
+        { path: "/documents/rules/a.md" },
+        defaultLocale,
+      ),
+    ).toEqual([{ path: "/documents/rules/a.md", subtree: false }]);
   });
 });
 
@@ -252,9 +255,25 @@ describe("ExecuteToolGuards.preflight + protected Cortex files (integration)", (
       },
     });
 
+    // Only what exists can be protected.
+    await db.insert(cortexNodes).values([
+      {
+        userId: testUser.id,
+        path: "/documents/guardrail-test-1220/locked-folder",
+        nodeType: CortexNodeType.DIR,
+      },
+      {
+        userId: testUser.id,
+        path: "/documents/guardrail-test-1220/confirm-file.md",
+        nodeType: CortexNodeType.FILE,
+        content: "original",
+        size: 8,
+      },
+    ]);
     const { t: protectT } = protectScopedT.scopedT(defaultLocale);
     await CortexProtectRepository.setProtection({
-      userId: testUser.id,
+      user: testUser,
+      toolExecutionContext: makeHeadlessContext(undefined, undefined, "UTC"),
       locale: defaultLocale,
       path: "/documents/guardrail-test-1220/locked-folder",
       protectionMode: CortexProtectionMode.BLOCK,
@@ -263,7 +282,8 @@ describe("ExecuteToolGuards.preflight + protected Cortex files (integration)", (
       t: protectT,
     });
     await CortexProtectRepository.setProtection({
-      userId: testUser.id,
+      user: testUser,
+      toolExecutionContext: makeHeadlessContext(undefined, undefined, "UTC"),
       locale: defaultLocale,
       path: "/documents/guardrail-test-1220/confirm-file.md",
       protectionMode: CortexProtectionMode.CONFIRM,
@@ -278,6 +298,14 @@ describe("ExecuteToolGuards.preflight + protected Cortex files (integration)", (
       await db.delete(customSkills).where(eq(customSkills.slug, skillSlug));
     }
     if (testUser) {
+      await db
+        .delete(cortexNodeRevisions)
+        .where(
+          and(
+            eq(cortexNodeRevisions.userId, testUser.id),
+            inArray(cortexNodeRevisions.path, createdPaths),
+          ),
+        );
       await db
         .delete(cortexNodes)
         .where(
@@ -298,10 +326,11 @@ describe("ExecuteToolGuards.preflight + protected Cortex files (integration)", (
     };
   }
 
-  it("blocks AI from changing Cortex protection via cortex-protect", async () => {
+  it("blocks AI from loosening Cortex protection via cortex-protect", async () => {
     const { t: protectT } = protectScopedT.scopedT(defaultLocale);
     const res = await CortexProtectRepository.setProtection({
-      userId: testUser.id,
+      user: testUser,
+      toolExecutionContext: makeHeadlessContext(undefined, undefined, "UTC"),
       locale: defaultLocale,
       path: "/documents/guardrail-test-1220/locked-folder",
       protectionMode: CortexProtectionMode.NONE,

@@ -21,6 +21,7 @@ import {
 import { db } from "next-vibe/database";
 import { httpFailureSource } from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { Platform } from "next-vibe/platforms/platforms";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 
 import {
@@ -204,6 +205,7 @@ describe("cortex-save-media", () => {
       path,
       bytes: PNG,
       savedFrom: "fixture",
+      platform: Platform.NEXT_API,
       toolExecutionContext: makeHeadlessContext(undefined, undefined, "UTC"),
       logger,
     });
@@ -374,6 +376,7 @@ describe("cortex-save-media", () => {
     expect(leadOwned).toMatchObject({ success: false, errorType: ErrorResponseTypes.FORBIDDEN });
 
     const fromIncognito = await CortexSaveMediaRepository.saveMedia({
+      platform: Platform.NEXT_API,
       user: owner.user,
       locale: defaultLocale,
       source: leadOwnedUrl,
@@ -415,6 +418,7 @@ describe("cortex-save-media", () => {
     expect(external).toMatchObject({ success: false, errorType: ErrorResponseTypes.NOT_FOUND });
 
     const sourceFailure = await CortexSaveMediaRepository.saveMedia({
+      platform: Platform.NEXT_API,
       user: owner.user,
       locale: defaultLocale,
       source: "https://example.com/fox.png",
@@ -425,6 +429,7 @@ describe("cortex-save-media", () => {
       toolExecutionContext: makeHeadlessContext(undefined, crypto.randomUUID(), "UTC"),
     });
     const fileFailure = await CortexSaveMediaRepository.saveMedia({
+      platform: Platform.NEXT_API,
       user: stranger.user,
       locale: defaultLocale,
       source: upload.url,

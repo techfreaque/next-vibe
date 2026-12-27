@@ -2,14 +2,15 @@ import "server-only";
 
 /**
  * Cortex Revert Repository
- * Restores a file to the version before one cortex-edit / cortex-write.
+ * Undoes one change to a file: restores the version before an edit, brings a
+ * deleted file back, removes a created one, moves a moved one back.
  *
  * Safe by default: the revert only runs while the file still holds exactly
  * what that change produced. If anything changed it since, the call stops
  * with CONFLICT; `force: true` restores the pre-edit version anyway.
- * The restore goes through CortexWriteRepository.writeFile, so path
- * permissions, virtual mounts, embeddings and cross-instance sync behave
- * exactly like a normal write (and the revert is itself revertible).
+ * The restore is an ordinary write, delete or move, so protection, virtual
+ * mounts, embeddings and cross-instance sync apply (and the revert is itself
+ * revertible).
  */
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -25,15 +26,18 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import type { Platform } from "next-vibe/platforms/platforms";
 
 import type { CortexDiff } from "../_shared/content-diff";
+import { scopedTranslation as moveScopedTranslation } from "../move/i18n";
+import { CortexMoveRepository } from "../move/repository";
+import { CORTEX_REVISION_LIMITS_PER_FILE } from "../revisions/constants";
 import { CortexRevisionOperation } from "../revisions/enum";
-import { scopedTranslation as writeScopedTranslation } from "../write/i18n";
-import { CortexWriteRepository } from "../write/repository";
 import type { CortexRevertT } from "./i18n";
 import {
-  CORTEX_REVISION_LIMITS,
+  currentRevisionPath,
   getCortexRevision,
   readCortexFileContent,
+  revisionText,
 } from "./revisions";
+import { writeCortexVersion } from "./write-version";
 
 interface CortexRevertResult {
   responsePath: string;
@@ -70,7 +74,7 @@ export class CortexRevertRepository {
       return withRouteFailureSource(
         fail({
           message: t("post.errors.revisionNotFound", {
-            perFile: CORTEX_REVISION_LIMITS.perFile,
+            perFile: CORTEX_REVISION_LIMITS_PER_FILE,
           }),
           errorType: ErrorResponseTypes.NOT_FOUND,
         }),
@@ -79,14 +83,33 @@ export class CortexRevertRepository {
       );
     }
 
-    const path = revision.path;
+    const path = await currentRevisionPath(revision);
     const current = await readCortexFileContent(user, path, locale);
+    const { previousPath } = revision;
 
-    // Already back at the pre-edit version: nothing to write.
-    if (current === revision.beforeContent) {
+    if (
+      revision.operation === CortexRevisionOperation.MOVE &&
+      previousPath !== null &&
+      current !== null &&
+      path !== previousPath
+    ) {
+      const moved = await CortexMoveRepository.moveNode({
+        userId: user.id,
+        user,
+        locale,
+        from: path,
+        to: previousPath,
+        logger,
+        t: moveScopedTranslation.scopedT(locale).t,
+        toolExecutionContext,
+        platform,
+      });
+      if (!moved.success) {
+        return moved;
+      }
       return success({
-        responsePath: path,
-        changed: false,
+        responsePath: moved.data.responseTo,
+        changed: true,
         forced: false,
         size: Buffer.byteLength(current, "utf8"),
         updatedAt: new Date(),
@@ -95,7 +118,21 @@ export class CortexRevertRepository {
       });
     }
 
-    const changedSince = current !== revision.afterContent;
+    const target = revisionText(revision, "before");
+    // Already back at the version before the change: nothing to write.
+    if (current === target) {
+      return success({
+        responsePath: path,
+        changed: false,
+        forced: false,
+        size: Buffer.byteLength(current ?? "", "utf8"),
+        updatedAt: new Date(),
+        newRevisionId: null,
+        diff: null,
+      });
+    }
+
+    const changedSince = current !== revisionText(revision, "after");
     if (changedSince && !force) {
       return withRouteFailureSource(
         fail({
@@ -112,19 +149,16 @@ export class CortexRevertRepository {
       );
     }
 
-    const { t: writeT } = writeScopedTranslation.scopedT(locale);
-    const written = await CortexWriteRepository.writeFile({
-      userId: user.id,
+    const written = await writeCortexVersion({
       user,
       locale,
       path,
-      content: revision.beforeContent,
-      createParents: true,
+      current,
+      target,
+      operation: CortexRevisionOperation.REVERT,
       logger,
-      t: writeT,
       toolExecutionContext,
       platform,
-      revisionOperation: CortexRevisionOperation.REVERT,
     });
     if (!written.success) {
       return written;

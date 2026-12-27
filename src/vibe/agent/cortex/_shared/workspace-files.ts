@@ -263,7 +263,7 @@ export async function saveWorkspaceFile(params: {
   /** Where the file came from (pointer note), e.g. "run_code" or a URL. */
   savedFrom: string;
   toolExecutionContext: ToolExecutionContext;
-  platform?: Platform;
+  platform: Platform;
   logger: EndpointLogger;
 }): Promise<ResponseType<SavedWorkspaceFile>> {
   const { user, locale, bytes, savedFrom, toolExecutionContext, logger } =

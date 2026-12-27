@@ -1,4 +1,5 @@
 import { expect, it, mock, spyOn } from "bun:test";
+import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
@@ -8,6 +9,7 @@ import {
 } from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { Platform } from "next-vibe/platforms/platforms";
 import { NextRequest } from "next-vibe/ui/lib/request";
 
 import { CortexNodeType } from "../enum";
@@ -53,6 +55,10 @@ it.each([
     mountResolver,
     "resolveVirtualDelete",
   ).mockResolvedValue(null);
+  const resolveVirtualRead = spyOn(
+    mountResolver,
+    "resolveVirtualRead",
+  ).mockResolvedValue(null);
   const warn = mock<EndpointLogger["warn"]>();
   const userId = crypto.randomUUID();
   const logger = { ...createEndpointLogger(false, defaultLocale), warn };
@@ -68,6 +74,8 @@ it.each([
         roles: [UserPermissionRole.CUSTOMER],
       },
       locale: defaultLocale,
+      toolExecutionContext: rootlessToolExecutionContext(),
+      platform: Platform.NEXT_API,
       path: `${mountPrefix}/private-path-fragment.md`,
       logger,
       t: scopedTranslation.scopedT(defaultLocale).t,
@@ -94,6 +102,7 @@ it.each([
     });
   } finally {
     resolveVirtualDelete.mockRestore();
+    resolveVirtualRead.mockRestore();
   }
 });
 
@@ -129,6 +138,8 @@ it.each([
       roles: [UserPermissionRole.CUSTOMER],
     },
     locale: defaultLocale,
+    toolExecutionContext: rootlessToolExecutionContext(),
+    platform: Platform.NEXT_API,
     path,
     logger,
     t: scopedTranslation.scopedT(defaultLocale).t,

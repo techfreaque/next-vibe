@@ -620,9 +620,12 @@ describe("Sync: documents provider serialize/deserialize (in-process)", () => {
         "SU7: tombstone must count as synced",
       ).toBeGreaterThanOrEqual(1);
 
-      // Node must be gone
+      // The file is gone, and its text is kept as a version to bring it back.
       const [after] = await db
-        .select({ path: cortexNodes.path })
+        .select({
+          isDeleted: cortexNodes.isDeleted,
+          content: cortexNodes.content,
+        })
         .from(cortexNodes)
         .where(
           and(
@@ -630,10 +633,9 @@ describe("Sync: documents provider serialize/deserialize (in-process)", () => {
             eq(cortexNodes.path, tombPath),
           ),
         );
-      expect(
-        after,
-        "SU7: node must be deleted after tombstone upsert",
-      ).toBeUndefined();
+      expect(after, "SU7: node must be deleted after tombstone upsert").toEqual(
+        { isDeleted: true, content: null },
+      );
     },
     SYNC_TIMEOUT,
   );

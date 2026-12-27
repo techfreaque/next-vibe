@@ -8,12 +8,18 @@ export const translations: typeof enTranslations = {
     source: {
       ai: "AI",
       user: "Pengguna",
+      background: "Proses latar belakang",
+      sync: "Sinkronisasi",
     },
     operation: {
       edit: "Edit",
       write: "Tulis",
       revert: "Batalkan",
       restore: "Pulihkan",
+      create: "Buat",
+      delete: "Hapus",
+      move: "Pindah",
+      protect: "Lindungi",
     },
   },
   fields: {
@@ -144,12 +150,14 @@ export const translations: typeof enTranslations = {
     versionTitle: "Versi dari {{date}}",
     emptyTitle: "Belum ada versi tersimpan",
     emptyMessage:
-      "Setiap perubahan lewat edit, tulis, batalkan atau pulihkan muncul di sini. Untuk tiap file disimpan {{perFile}} yang terakhir.",
+      "Setiap perubahan file ini muncul di sini. {{perFile}} perubahan terakhir per file disimpan.",
     fileGone:
       "File ini sudah tidak ada. Memulihkan sebuah versi akan membuatnya lagi.",
     current: "Sekarang",
     byAi: "Diubah oleh AI",
     byUser: "Diubah oleh kamu",
+    byBackground: "Diubah oleh proses latar belakang",
+    bySync: "Disinkronkan dari perangkat lain",
     view: "Lihat",
     restore: "Pulihkan",
     restoreBefore: "Pulihkan versi sebelum perubahan ini",

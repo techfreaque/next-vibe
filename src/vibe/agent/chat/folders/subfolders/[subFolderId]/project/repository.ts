@@ -2,6 +2,7 @@ import "server-only";
 
 import type { ModelMessage } from "ai";
 import { and, asc, eq, inArray, like } from "drizzle-orm";
+import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -13,6 +14,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import type { Platform } from "next-vibe/platforms/platforms";
 
 import {
   MID_STREAM_SUMMARY_NOTE,
@@ -26,6 +28,7 @@ import { cortexNodes } from "../../../../../cortex/db";
 import { buildMessageEmbedText } from "../../../../../cortex/embeddings/message-embed";
 import { computeEmbeddingHash } from "../../../../../cortex/embeddings/service";
 import { CortexNodeType } from "../../../../../cortex/enum";
+import { commitCortex, cortexCaller } from "../../../../../cortex/store";
 import { scopedTranslation as cortexWriteTranslation } from "../../../../../cortex/write/i18n";
 import { CortexWriteRepository } from "../../../../../cortex/write/repository";
 import {
@@ -49,6 +52,7 @@ import { scopedTranslation as removeFileTranslation } from "./files/[fileId]/i18
 import type { FolderProjectAddFileResponseOutput } from "./files/definition";
 import { scopedTranslation as filesTranslation } from "./files/i18n";
 import { scopedTranslation } from "./i18n";
+import { projectStoryImports } from "./import/db";
 import { KNOWLEDGE_ROOT, supportsFolderProjects } from "./project-roots";
 import type { ProjectRecallQuery } from "./recall-ranking";
 
@@ -504,9 +508,8 @@ export class FolderProjectRepository {
     data: { id: string; name: string; content: string },
     logger: EndpointLogger,
     locale: CountryLanguage,
-    toolExecutionContext: Parameters<
-      typeof CortexWriteRepository.writeFile
-    >[0]["toolExecutionContext"],
+    toolExecutionContext: ToolExecutionContext,
+    platform: Platform,
   ): Promise<ResponseType<FolderProjectAddFileResponseOutput>> {
     const { t } = filesTranslation.scopedT(locale);
     if (user.isPublic) {
@@ -546,12 +549,10 @@ export class FolderProjectRepository {
         logger,
         t: cortexWriteTranslation.scopedT(locale).t,
         toolExecutionContext,
+        platform,
       });
       if (!written.success) {
-        return fail({
-          message: t("post.errors.server.title"),
-          errorType: ErrorResponseTypes.INTERNAL_ERROR,
-        });
+        return written;
       }
       const [node] = await db
         .select({ id: cortexNodes.id })
@@ -584,6 +585,8 @@ export class FolderProjectRepository {
     data: { id: string; fileId: string },
     logger: EndpointLogger,
     locale: CountryLanguage,
+    toolExecutionContext: ToolExecutionContext,
+    platform: Platform,
   ): Promise<ResponseType<FolderProjectRemoveFileResponseOutput>> {
     const { t } = removeFileTranslation.scopedT(locale);
     if (user.isPublic) {
@@ -616,6 +619,7 @@ export class FolderProjectRepository {
             eq(cortexNodes.userId, folder.userId),
             eq(cortexNodes.nodeType, CortexNodeType.FILE),
             like(cortexNodes.path, `${knowledgePath(folder.id)}/%`),
+            eq(cortexNodes.isDeleted, false),
           ),
         )
         .limit(1);
@@ -625,7 +629,23 @@ export class FolderProjectRepository {
           errorType: ErrorResponseTypes.NOT_FOUND,
         });
       }
-      await db.delete(cortexNodes).where(eq(cortexNodes.id, node.id));
+      const caller = await cortexCaller({
+        userId: folder.userId,
+        user,
+        locale,
+        toolExecutionContext,
+        platform,
+      });
+      const removed = await commitCortex(caller, (store) =>
+        store.remove(node.path),
+      );
+      if (!removed.success) {
+        return removed;
+      }
+      // The passages read from the file go with it.
+      await db
+        .delete(projectStoryImports)
+        .where(eq(projectStoryImports.fileId, node.id));
       return success({ removedPath: node.path });
     } catch (error) {
       logger.error("Folder project remove file failed", parseError(error));

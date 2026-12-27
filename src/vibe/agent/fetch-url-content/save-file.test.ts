@@ -13,6 +13,7 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { httpFailureSource } from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { createCliBypassUser } from "next-vibe/platforms/cli/auth/cli-bypass-user";
+import { Platform } from "next-vibe/platforms/platforms";
 
 import { getStorageAdapter } from "../chat/storage";
 import { scopedTranslation } from "./i18n";
@@ -84,6 +85,7 @@ it("records the direct download lane of an incognito saveTo for the slow-turn wa
       locale: defaultLocale,
       logger: createEndpointLogger(false, defaultLocale),
       t,
+      platform: Platform.NEXT_API,
       toolExecutionContext: incognitoCall(toolCallId),
       fetchImpl: slowSite(),
     });
@@ -116,6 +118,7 @@ it("records the lanes of a saveTo download every lane refused", async () => {
       locale: defaultLocale,
       logger: createEndpointLogger(false, defaultLocale),
       t,
+      platform: Platform.NEXT_API,
       toolExecutionContext: incognitoCall(toolCallId),
       fetchImpl: slowSite(),
     });
@@ -158,6 +161,7 @@ it("rejects an unwritable destination before downloading", async () => {
     locale: defaultLocale,
     logger: createEndpointLogger(false, defaultLocale),
     t,
+    platform: Platform.NEXT_API,
     toolExecutionContext: rootlessToolExecutionContext(),
     fetchImpl,
   });
@@ -178,6 +182,7 @@ it("preserves the robots refusal as a separate saveTo failure class", async () =
     locale: defaultLocale,
     logger: createEndpointLogger(false, defaultLocale),
     t,
+    platform: Platform.NEXT_API,
     toolExecutionContext: incognitoCall(callId),
     fetchImpl: Object.assign(
       async () => new Response("User-agent: *\nDisallow: /private/"),
@@ -204,6 +209,7 @@ it("keeps a robots reset distinct from a policy denial and never starts a downlo
     locale: defaultLocale,
     logger: createEndpointLogger(false, defaultLocale),
     t,
+    platform: Platform.NEXT_API,
     toolExecutionContext: incognitoCall(callId),
     fetchImpl: Object.assign(
       async (input: string | URL | Request) => {
@@ -236,6 +242,7 @@ it("reports an empty download when the target responds with HTTP 200", async () 
     locale: defaultLocale,
     logger: createEndpointLogger(false, defaultLocale),
     t,
+    platform: Platform.NEXT_API,
     toolExecutionContext: incognitoCall(callId),
     fetchImpl: Object.assign(
       async (input: string | URL | Request) => {

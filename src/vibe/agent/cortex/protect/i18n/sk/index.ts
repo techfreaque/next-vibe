@@ -45,8 +45,6 @@ export const translations: typeof enTranslations = {
       loadingText: "Uklada sa...",
     },
     errors: {
-      aiForbidden:
-        "Nastroje AI nemozu menit ochranu Cortex. Moze ju zmenit iba pouzivatel.",
       invalidPath:
         "Chranit mozno len subory a priecinky v /memories alebo /documents.",
       validation: {

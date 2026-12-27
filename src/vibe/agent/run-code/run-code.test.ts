@@ -22,6 +22,7 @@ import type { WidgetData } from "next-vibe/core/utils/json";
 import { db } from "next-vibe/database";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { Platform } from "next-vibe/platforms/platforms";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -1020,6 +1021,7 @@ open("/documents/leak.txt", "w").write("x")
       locale: defaultLocale,
       logger,
       t: fetchT,
+      platform: Platform.NEXT_API,
       toolExecutionContext: headless(),
       fetchImpl: globalThis.fetch,
     });
@@ -1036,6 +1038,7 @@ open("/documents/leak.txt", "w").write("x")
       locale: defaultLocale,
       logger,
       t: fetchT,
+      platform: Platform.NEXT_API,
       toolExecutionContext: headless(),
       fetchImpl: globalThis.fetch,
     });
@@ -1052,6 +1055,7 @@ open("/documents/leak.txt", "w").write("x")
       locale: defaultLocale,
       logger,
       t: fetchT,
+      platform: Platform.NEXT_API,
       toolExecutionContext: headless(),
       fetchImpl: globalThis.fetch,
     });
@@ -1068,6 +1072,7 @@ open("/documents/leak.txt", "w").write("x")
       locale: defaultLocale,
       logger,
       t: fetchT,
+      platform: Platform.NEXT_API,
       toolExecutionContext: headless(),
       fetchImpl: globalThis.fetch,
     });

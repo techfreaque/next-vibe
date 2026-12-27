@@ -45,8 +45,6 @@ export const translations: typeof enTranslations = {
       loadingText: "Zapisywanie...",
     },
     errors: {
-      aiForbidden:
-        "Narzedzia AI nie moga zmieniac ustawien ochrony Cortex. Tylko uzytkownik moze to zrobic.",
       invalidPath:
         "Chronic mozna tylko pliki i foldery w /memories lub /documents.",
       validation: {

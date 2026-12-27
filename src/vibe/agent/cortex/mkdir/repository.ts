@@ -1,6 +1,9 @@
 import "server-only";
 
-import { and, eq } from "drizzle-orm";
+import {
+  rootlessToolExecutionContext,
+  type ToolExecutionContext,
+} from "next-vibe/core/execution-context";
 import {
   type CountryLanguage,
   defaultLocale,
@@ -13,21 +16,19 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
-import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { Platform } from "next-vibe/platforms/platforms";
 import { createEndpointEmitter } from "next-vibe/realtime/core/emitter";
 
-import { cortexNodes } from "../db";
-import { CortexNodeType, type CortexViewTypeValue } from "../enum";
+import type { CortexViewTypeValue } from "../enum";
 import {
-  ensureParentDirs,
   isValidPath,
   isWritablePath,
   normalizePath,
   normalizeToCanonicalPath,
-  pathExists,
 } from "../repository";
+import { commitCortex, cortexCaller, isProtectionRefusal } from "../store";
 import mkdirDefinitions from "./definition";
 import { type CortexMkdirT, scopedTranslation } from "./i18n";
 
@@ -42,6 +43,8 @@ export class CortexMkdirRepository {
     logger,
     t,
     relayed = false,
+    toolExecutionContext,
+    platform,
   }: {
     userId: string;
     user: JwtPrivatePayloadType;
@@ -57,6 +60,9 @@ export class CortexMkdirRepository {
      * emit so the event is not relayed back, preventing an infinite ping-pong.
      */
     relayed?: boolean;
+    /** Where the call came from: decides who made the change. */
+    toolExecutionContext: ToolExecutionContext;
+    platform: Platform;
   }): Promise<
     ResponseType<{
       responsePath: string;
@@ -87,56 +93,24 @@ export class CortexMkdirRepository {
     }
 
     try {
-      const exists = await pathExists(userId, path);
-      if (exists) {
-        // Dir already exists. An explicit viewType is applied (so
-        // `mkdir --view kanban` on an existing dir sets the view); without one
-        // the existing view is left untouched. Not a fresh creation either way.
-        if (viewType) {
-          await db
-            .update(cortexNodes)
-            .set({ viewType, updatedAt: new Date() })
-            .where(
-              and(
-                eq(cortexNodes.userId, userId),
-                eq(cortexNodes.path, path),
-                eq(cortexNodes.isDeleted, false),
-              ),
-            );
-        }
+      const caller = await cortexCaller({
+        userId,
+        user,
+        locale,
+        toolExecutionContext,
+        platform,
+        relayed,
+      });
+      // An existing folder keeps its files; a view is applied to it.
+      const made = await commitCortex(caller, (store) =>
+        store.folder(path, { viewType, createParents }),
+      );
+      if (!made.success) {
+        return made;
+      }
+      if (!made.data.created) {
         return success({ responsePath: path, created: false });
       }
-
-      if (createParents) {
-        await ensureParentDirs(userId, `${path}/placeholder`);
-      }
-
-      // ensureParentDirs above may already have materialized this dir row
-      // (without a viewType), or a tombstone may sit at this path. Upsert so the
-      // row ends up a live dir carrying the requested viewType; without a
-      // viewType an existing one is preserved.
-      const now = new Date();
-      await db
-        .insert(cortexNodes)
-        .values({
-          userId,
-          path,
-          nodeType: CortexNodeType.DIR,
-          content: null,
-          size: 0,
-          viewType: viewType ?? null,
-        })
-        .onConflictDoUpdate({
-          target: [cortexNodes.userId, cortexNodes.path],
-          set: {
-            ...(viewType ? { viewType } : {}),
-            isDeleted: false,
-            nodeType: CortexNodeType.DIR,
-            content: null,
-            size: 0,
-            updatedAt: now,
-          },
-        });
 
       logger.info(
         `Cortex mkdir: ${path}${viewType ? ` (viewType: ${viewType})` : ""}`,
@@ -189,8 +163,14 @@ export class CortexMkdirRepository {
       logger,
       t,
       relayed: true,
+      toolExecutionContext: rootlessToolExecutionContext(),
+      platform: Platform.NEXT_API,
     });
     if (!result.success) {
+      if (isProtectionRefusal(result)) {
+        logger.info("Remote cortex mkdir kept out by the protection here");
+        return;
+      }
       logger.error("Failed to apply remote cortex mkdir", {
         message: result.message,
       });

@@ -8,12 +8,18 @@ export const translations: typeof enTranslations = {
     source: {
       ai: "KI",
       user: "Nutzer",
+      background: "Hintergrundlauf",
+      sync: "Sync",
     },
     operation: {
       edit: "Bearbeiten",
       write: "Schreiben",
       revert: "Rückgängig",
       restore: "Wiederherstellen",
+      create: "Erstellen",
+      delete: "Löschen",
+      move: "Verschieben",
+      protect: "Schützen",
     },
   },
   fields: {
@@ -149,12 +155,14 @@ export const translations: typeof enTranslations = {
     versionTitle: "Version vom {{date}}",
     emptyTitle: "Noch keine gespeicherten Versionen",
     emptyMessage:
-      "Jede Änderung über Bearbeiten, Schreiben, Rückgängig oder Wiederherstellen landet hier. Pro Datei bleiben die letzten {{perFile}} erhalten.",
+      "Hier steht jede Änderung an dieser Datei. Die letzten {{perFile}} pro Datei bleiben erhalten.",
     fileGone:
       "Diese Datei gibt es nicht mehr. Wenn du eine Version wiederherstellst, wird sie neu angelegt.",
     current: "Aktuell",
     byAi: "Von der KI geändert",
     byUser: "Von dir geändert",
+    byBackground: "Von einem Hintergrundlauf geändert",
+    bySync: "Von einem anderen Gerät übernommen",
     view: "Ansehen",
     restore: "Wiederherstellen",
     restoreBefore: "Stand vor dieser Änderung wiederherstellen",

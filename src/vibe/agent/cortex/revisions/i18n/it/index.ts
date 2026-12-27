@@ -8,12 +8,18 @@ export const translations: typeof enTranslations = {
     source: {
       ai: "IA",
       user: "Utente",
+      background: "Esecuzione in background",
+      sync: "Sincronizzazione",
     },
     operation: {
       edit: "Modifica",
       write: "Scrittura",
       revert: "Annullamento",
       restore: "Ripristino",
+      create: "Creazione",
+      delete: "Eliminazione",
+      move: "Spostamento",
+      protect: "Protezione",
     },
   },
   fields: {
@@ -146,12 +152,14 @@ export const translations: typeof enTranslations = {
     versionTitle: "Versione del {{date}}",
     emptyTitle: "Nessuna versione salvata",
     emptyMessage:
-      "Qui compare ogni modifica fatta con modifica, scrittura, annullamento o ripristino. Per ogni file teniamo le ultime {{perFile}}.",
+      "Qui trovi ogni modifica a questo file. Restano le ultime {{perFile}} per file.",
     fileGone:
       "Questo file non esiste più. Ripristinando una versione viene ricreato.",
     current: "Attuale",
     byAi: "Modificato dall'IA",
     byUser: "Modificato da te",
+    byBackground: "Modificato da un'esecuzione in background",
+    bySync: "Sincronizzato da un altro dispositivo",
     view: "Vedi",
     restore: "Ripristina",
     restoreBefore: "Ripristina la versione prima di questa modifica",

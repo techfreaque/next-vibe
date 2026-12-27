@@ -38,10 +38,11 @@ const V1 = "Name: Sam\nRole: developer\n";
 const V2 = "Name: Alex\nRole: developer\n";
 const V3 = "Name: Alex\nRole: designer\n";
 
-/** A tool call inside an AI turn: revisions record source AI. */
+/** A tool call in a live chat: revisions record source AI. */
 function aiContext(): ReturnType<typeof makeHeadlessContext> {
   return {
     ...makeHeadlessContext(undefined, undefined, "UTC"),
+    headless: false,
     callerToolCallId: `call_${randomUUID()}`,
   };
 }
@@ -112,7 +113,7 @@ describe("Cortex file history", () => {
       return;
     }
 
-    // v1 (no revision: new file) -> v2 by the AI -> v3 by the user.
+    // v1 -> v2 by the AI -> v3 by the user.
     const written = await sendTestRequest({
       toolExecutionContext: undefined,
       endpoint: writeEndpoint.POST,
@@ -155,7 +156,7 @@ describe("Cortex file history", () => {
       }
       expect(res.data.responsePath).toBe(PATH);
       expect(res.data.fileExists).toBe(true);
-      expect(res.data.total).toBe(2);
+      expect(res.data.total).toBe(3);
       const [newest, older] = res.data.revisions;
       expect(newest?.source).toBe(CortexRevisionSource.USER);
       expect(newest?.operation).toBe(CortexRevisionOperation.EDIT);
@@ -243,7 +244,7 @@ describe("Cortex file history", () => {
       const after = await history();
       expect(after.success).toBe(true);
       if (after.success) {
-        expect(after.data.total).toBe(3);
+        expect(after.data.total).toBe(4);
         expect(after.data.revisions[0]?.operation).toBe(
           CortexRevisionOperation.RESTORE,
         );
@@ -273,7 +274,7 @@ describe("Cortex file history", () => {
     "restores the content from before a change",
     async () => {
       const list = await history();
-      const oldest = list.success ? list.data.revisions.at(-1) : undefined;
+      const oldest = list.success ? list.data.revisions.at(-2) : undefined;
       expect(oldest?.source).toBe(CortexRevisionSource.AI);
       if (!oldest) {
         return;
