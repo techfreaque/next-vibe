@@ -128693,6 +128693,27 @@
           },
           "schemaType": "primitive"
         },
+        "needsReply": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Réponse attendue",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "status": {
           "type": "form_field",
           "fieldType": "multiselect",
@@ -130013,6 +130034,22 @@
           "usage": {
             "response": true
           }
+        },
+        "needsReplyCount": {
+          "type": "text",
+          "label": "Réponse attendue",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
         },
         "countsByStatus": {
           "type": "text",

@@ -1629,7 +1629,7 @@ const chunk0: EndpointMeta[] = [
             {
               id: "00000000-0000-0000-0000-000000000000",
               kind: "enums.verificationKind.idCheck",
-              userId: "00000000-0000-0000-0000-000000000001",
+              userId: "00000000-0000-4000-8000-000000000001",
               email: "buyer@example.com",
               accountName: "Alex Example",
               cardHolderNames: ["Alex Example"],
@@ -1642,9 +1642,9 @@ const chunk0: EndpointMeta[] = [
               sameDocumentAccounts: 0,
             },
             {
-              id: "00000000-0000-0000-0000-000000000002",
+              id: "00000000-0000-4000-8000-000000000002",
               kind: "enums.verificationKind.appeal",
-              userId: "00000000-0000-0000-0000-000000000003",
+              userId: "00000000-0000-4000-8000-000000000003",
               email: "partner@example.com",
               accountName: "Sam Example",
               cardHolderNames: [],
@@ -1754,7 +1754,7 @@ const chunk0: EndpointMeta[] = [
     subCategory: "",
     tags: ["API access"],
     examples: {
-      inputs: { default: { userId: "00000000-0000-0000-0000-000000000001" } },
+      inputs: { default: { userId: "00000000-0000-4000-8000-000000000001" } },
       responses: {
         default: { overrideDays: 7, globalDays: 14, effectiveDays: 7 },
       },
@@ -1776,8 +1776,8 @@ const chunk0: EndpointMeta[] = [
     tags: ["API access"],
     examples: {
       inputs: {
-        default: { userId: "00000000-0000-0000-0000-000000000001", days: 7 },
-        clear: { userId: "00000000-0000-0000-0000-000000000001", clear: true },
+        default: { userId: "00000000-0000-4000-8000-000000000001", days: 7 },
+        clear: { userId: "00000000-0000-4000-8000-000000000001", clear: true },
       },
       responses: {
         default: { overrideDays: 7, globalDays: 14, effectiveDays: 7 },
@@ -3047,7 +3047,7 @@ const chunk0: EndpointMeta[] = [
     tags: ["Account"],
     examples: {
       inputs: {
-        default: { accountId: "00000000-0000-0000-0000-000000000001" },
+        default: { accountId: "00000000-0000-4000-8000-000000000001" },
       },
       responses: { default: { deactivated: true } },
     },
@@ -3072,13 +3072,13 @@ const chunk0: EndpointMeta[] = [
     tags: ["Ledger"],
     examples: {
       inputs: {
-        default: { accountId: "00000000-0000-0000-0000-000000000001" },
+        default: { accountId: "00000000-0000-4000-8000-000000000001" },
       },
       responses: {
         default: {
           result: {
-            id: "00000000-0000-0000-0000-000000000001",
-            companyId: "00000000-0000-0000-0000-000000000001",
+            id: "00000000-0000-4000-8000-000000000001",
+            companyId: "00000000-0000-4000-8000-000000000001",
             code: "1000",
             name: "Cash",
             type: "ASSET",
@@ -3116,7 +3116,7 @@ const chunk0: EndpointMeta[] = [
     examples: {
       inputs: {
         default: {
-          accountId: "00000000-0000-0000-0000-000000000001",
+          accountId: "00000000-0000-4000-8000-000000000001",
           name: "Updated Account Name",
         },
       },
@@ -3145,7 +3145,7 @@ const chunk0: EndpointMeta[] = [
     examples: {
       inputs: {
         default: {
-          companyId: "00000000-0000-0000-0000-000000000001",
+          companyId: "00000000-0000-4000-8000-000000000001",
           code: "1150",
           name: "Petty Cash",
           type: "enums.accountType.ASSET",
@@ -3154,7 +3154,7 @@ const chunk0: EndpointMeta[] = [
       },
       responses: {
         default: {
-          id: "00000000-0000-0000-0000-000000000002",
+          id: "00000000-0000-4000-8000-000000000002",
           code_out: "1150",
           name_out: "Petty Cash",
         },
@@ -3977,13 +3977,13 @@ const chunk0: EndpointMeta[] = [
     subCategory: "Journal",
     tags: ["Journal"],
     examples: {
-      inputs: { default: { entryId: "00000000-0000-0000-0000-000000000003" } },
+      inputs: { default: { entryId: "00000000-0000-4000-8000-000000000003" } },
       responses: {
         default: {
           result: {
-            id: "00000000-0000-0000-0000-000000000003",
-            companyId: "00000000-0000-0000-0000-000000000001",
-            periodId: "00000000-0000-0000-0000-000000000002",
+            id: "00000000-0000-4000-8000-000000000003",
+            companyId: "00000000-0000-4000-8000-000000000001",
+            periodId: "00000000-0000-4000-8000-000000000002",
             entryNumber: "JE-2024-0001",
             date: "2024-01-15T00:00:00.000Z",
             description: "Monthly rent payment",
@@ -4768,7 +4768,7 @@ const chunk0: EndpointMeta[] = [
         default: {
           page: 1,
           pageSize: 20,
-          accountId: "00000000-0000-0000-0000-000000000020",
+          accountId: "00000000-0000-4000-8000-000000000020",
         },
       },
       responses: { default: { lines: [], totalCount: 0 } },
@@ -4986,12 +4986,12 @@ const chunk0: EndpointMeta[] = [
     subCategory: "Periods",
     tags: ["Ledger"],
     examples: {
-      inputs: { default: { periodId: "00000000-0000-0000-0000-000000000002" } },
+      inputs: { default: { periodId: "00000000-0000-4000-8000-000000000002" } },
       responses: {
         default: {
           result: {
-            id: "00000000-0000-0000-0000-000000000002",
-            companyId: "00000000-0000-0000-0000-000000000001",
+            id: "00000000-0000-4000-8000-000000000002",
+            companyId: "00000000-0000-4000-8000-000000000001",
             name: "January 2024",
             startDate: "2024-01-01T00:00:00.000Z",
             endDate: "2024-01-31T00:00:00.000Z",
@@ -5063,7 +5063,7 @@ const chunk0: EndpointMeta[] = [
     examples: {
       inputs: {
         default: {
-          companyId: "00000000-0000-0000-0000-000000000001",
+          companyId: "00000000-0000-4000-8000-000000000001",
           name: "January 2026",
           startDate: "2026-01-01T00:00:00.000Z",
           endDate: "2026-01-31T00:00:00.000Z",
@@ -5071,7 +5071,7 @@ const chunk0: EndpointMeta[] = [
       },
       responses: {
         default: {
-          id: "00000000-0000-0000-0000-000000000010",
+          id: "00000000-0000-4000-8000-000000000010",
           name_out: "January 2026",
         },
       },
@@ -5740,7 +5740,7 @@ const chunk0: EndpointMeta[] = [
           toResponse: "2026-01-31",
           accounts: [
             {
-              accountId: "00000000-0000-0000-0000-000000000020",
+              accountId: "00000000-0000-4000-8000-000000000020",
               code: "1200",
               name: "Bank",
               type: "enums.accountType.ASSET",
@@ -5750,15 +5750,15 @@ const chunk0: EndpointMeta[] = [
               closingBalance: 1119,
               lines: [
                 {
-                  lineId: "00000000-0000-0000-0000-000000000031",
-                  entryId: "00000000-0000-0000-0000-000000000030",
+                  lineId: "00000000-0000-4000-8000-000000000031",
+                  entryId: "00000000-0000-4000-8000-000000000030",
                   date: "2026-01-15",
                   entryNumber: "JE-2026-0001",
                   sourceType: "enums.journalSourceType.AR_PAYMENT",
-                  sourceId: "00000000-0000-0000-0000-000000000040",
+                  sourceId: "00000000-0000-4000-8000-000000000040",
                   sourceLink: {
                     kind: "invoice",
-                    id: "00000000-0000-0000-0000-000000000040",
+                    id: "00000000-0000-4000-8000-000000000040",
                     companyId: "36578b2b-c5cb-46ba-ad7e-0c2b73828739",
                   },
                   partner: "Example Customer",
@@ -6456,7 +6456,7 @@ const chunk0: EndpointMeta[] = [
     examples: {
       inputs: {
         default: {
-          companyId: "00000000-0000-0000-0000-000000000001",
+          companyId: "00000000-0000-4000-8000-000000000001",
           country: "AT",
         },
       },
@@ -7060,7 +7060,7 @@ const chunk0: EndpointMeta[] = [
       inputs: {
         default: {
           country: "DE",
-          companyId: "00000000-0000-0000-0000-000000000001",
+          companyId: "00000000-0000-4000-8000-000000000001",
         },
       },
       responses: {
@@ -7296,12 +7296,12 @@ const chunk0: EndpointMeta[] = [
         default: {
           label: "Sales region",
           optionsText: "North\nSouth\nExport",
-          fieldId: "00000000-0000-0000-0000-000000000101",
+          fieldId: "00000000-0000-4000-8000-000000000101",
         },
       },
       responses: {
         default: {
-          id: "00000000-0000-0000-0000-000000000101",
+          id: "00000000-0000-4000-8000-000000000101",
           savedLabel: "Sales region",
         },
       },
@@ -7331,7 +7331,7 @@ const chunk0: EndpointMeta[] = [
     examples: {
       inputs: {
         default: {
-          companyId: "00000000-0000-0000-0000-000000000001",
+          companyId: "00000000-0000-4000-8000-000000000001",
           entity: "enums.entity.contactPartner",
           label: "Region",
           fieldType: "enums.fieldType.choice",
@@ -7342,7 +7342,7 @@ const chunk0: EndpointMeta[] = [
       },
       responses: {
         default: {
-          id: "00000000-0000-0000-0000-000000000101",
+          id: "00000000-0000-4000-8000-000000000101",
           key: "region",
           savedLabel: "Region",
         },
@@ -7415,18 +7415,18 @@ const chunk0: EndpointMeta[] = [
     examples: {
       inputs: {
         default: {
-          companyId: "00000000-0000-0000-0000-000000000001",
+          companyId: "00000000-0000-4000-8000-000000000001",
           status: "enums.status.active",
         },
       },
       responses: {
         default: {
-          selectedCompanyId: "00000000-0000-0000-0000-000000000001",
+          selectedCompanyId: "00000000-0000-4000-8000-000000000001",
           canManage: true,
           total: 1,
           fields: [
             {
-              id: "00000000-0000-0000-0000-000000000101",
+              id: "00000000-0000-4000-8000-000000000101",
               label: "Region",
               entity: "enums.entity.contactPartner",
               fieldType: "enums.fieldType.choice",
@@ -7467,17 +7467,17 @@ const chunk0: EndpointMeta[] = [
     examples: {
       inputs: {
         default: {
-          companyId: "00000000-0000-0000-0000-000000000001",
+          companyId: "00000000-0000-4000-8000-000000000001",
           entity: "enums.entity.contactPartner",
-          recordId: "00000000-0000-0000-0000-000000000010",
+          recordId: "00000000-0000-4000-8000-000000000010",
         },
       },
       responses: {
         default: {
           record: {
-            companyId: "00000000-0000-0000-0000-000000000001",
+            companyId: "00000000-0000-4000-8000-000000000001",
             entity: "enums.entity.contactPartner",
-            recordId: "00000000-0000-0000-0000-000000000010",
+            recordId: "00000000-0000-4000-8000-000000000010",
           },
           canEdit: true,
           canManage: true,
@@ -7528,9 +7528,9 @@ const chunk0: EndpointMeta[] = [
     examples: {
       inputs: {
         default: {
-          companyId: "00000000-0000-0000-0000-000000000001",
+          companyId: "00000000-0000-4000-8000-000000000001",
           entity: "enums.entity.contactPartner",
-          recordId: "00000000-0000-0000-0000-000000000010",
+          recordId: "00000000-0000-4000-8000-000000000010",
           values: { region: "South", contract_number: "K-2026-17" },
         },
       },
@@ -8067,7 +8067,14 @@ const chunk0: EndpointMeta[] = [
           "messageCount",
           "lastActivityAt",
         ],
-        filters: ["search", "status", "category", "priority", "assignee"],
+        filters: [
+          "search",
+          "status",
+          "category",
+          "priority",
+          "assignee",
+          "needsReply",
+        ],
         paging: {
           kind: "page",
           page: "paginationInfo.page",
@@ -8075,12 +8082,14 @@ const chunk0: EndpointMeta[] = [
           total: "paginationInfo.totalCount",
         },
         group: { field: "status", counts: "countsByStatus", filter: "status" },
-        savable: ["status", "category", "priority", "assignee"],
+        savable: ["status", "category", "priority", "assignee", "needsReply"],
         presets: [
           {
             id: "needsReply",
             title: "admin.list.presets.needsReply",
-            request: { status: ["status.new", "status.inProgress"] },
+            request: { needsReply: true },
+            count: "needsReplyCount",
+            preserveFilters: true,
           },
           {
             id: "mine",
@@ -8174,6 +8183,7 @@ const chunk0: EndpointMeta[] = [
               assigneeName: "Thea",
             },
           ],
+          needsReplyCount: 1,
           countsByStatus: {
             new: 1,
             inProgress: 0,
@@ -8185,6 +8195,7 @@ const chunk0: EndpointMeta[] = [
         },
         openBugs: {
           tickets: [],
+          needsReplyCount: 0,
           countsByStatus: {
             new: 0,
             inProgress: 0,
@@ -8371,14 +8382,14 @@ const chunk0: EndpointMeta[] = [
       inputs: {
         default: {
           restore: false,
-          partnerId: "00000000-0000-0000-0000-000000000010",
+          partnerId: "00000000-0000-4000-8000-000000000010",
         },
       },
       responses: {
         default: {
           partner: {
-            id: "00000000-0000-0000-0000-000000000010",
-            companyId: "00000000-0000-0000-0000-000000000001",
+            id: "00000000-0000-4000-8000-000000000010",
+            companyId: "00000000-0000-4000-8000-000000000001",
             name: "Northwind Trading GmbH",
             kind: "enums.partnerKind.company",
             parentId: null,
@@ -8414,12 +8425,12 @@ const chunk0: EndpointMeta[] = [
     tags: ["contacts", "partner"],
     examples: {
       inputs: {
-        default: { partnerId: "00000000-0000-0000-0000-000000000010" },
+        default: { partnerId: "00000000-0000-4000-8000-000000000010" },
       },
       responses: {
         default: {
-          id: "00000000-0000-0000-0000-000000000010",
-          companyId: "00000000-0000-0000-0000-000000000001",
+          id: "00000000-0000-4000-8000-000000000010",
+          companyId: "00000000-0000-4000-8000-000000000001",
           companyName: "Harbour Ledger & Supply",
           kind: "enums.partnerKind.company",
           addressType: "enums.partnerAddressType.contact",
@@ -8467,7 +8478,7 @@ const chunk0: EndpointMeta[] = [
           canEdit: true,
           children: [
             {
-              id: "00000000-0000-0000-0000-000000000011",
+              id: "00000000-0000-4000-8000-000000000011",
               kind: "enums.partnerKind.company",
               addressType: "enums.partnerAddressType.invoice",
               name: "Northwind Accounts Payable",
@@ -8508,14 +8519,14 @@ const chunk0: EndpointMeta[] = [
         default: {
           email: "invoices@example.com",
           customerPaymentTermsDays: 30,
-          partnerId: "00000000-0000-0000-0000-000000000010",
+          partnerId: "00000000-0000-4000-8000-000000000010",
         },
       },
       responses: {
         default: {
           partner: {
-            id: "00000000-0000-0000-0000-000000000010",
-            companyId: "00000000-0000-0000-0000-000000000001",
+            id: "00000000-0000-4000-8000-000000000010",
+            companyId: "00000000-0000-4000-8000-000000000001",
             name: "Northwind Trading GmbH",
             kind: "enums.partnerKind.company",
             parentId: null,
@@ -8603,7 +8614,7 @@ const chunk0: EndpointMeta[] = [
     examples: {
       inputs: {
         default: {
-          companyId: "00000000-0000-0000-0000-000000000001",
+          companyId: "00000000-0000-4000-8000-000000000001",
           kind: "enums.partnerKind.company",
           name: "Northwind Trading GmbH",
           code: "C-1001",
@@ -8618,10 +8629,10 @@ const chunk0: EndpointMeta[] = [
           iban: "DE89370400440532013000",
         },
         invoiceAddress: {
-          companyId: "00000000-0000-0000-0000-000000000001",
+          companyId: "00000000-0000-4000-8000-000000000001",
           kind: "enums.partnerKind.company",
           name: "Northwind Accounts Payable",
-          parentId: "00000000-0000-0000-0000-000000000010",
+          parentId: "00000000-0000-4000-8000-000000000010",
           addressType: "enums.partnerAddressType.invoice",
           email: "ap@example.com",
           addressLine1: "Postfach 4410",
@@ -8633,8 +8644,8 @@ const chunk0: EndpointMeta[] = [
       responses: {
         default: {
           partner: {
-            id: "00000000-0000-0000-0000-000000000010",
-            companyId: "00000000-0000-0000-0000-000000000001",
+            id: "00000000-0000-4000-8000-000000000010",
+            companyId: "00000000-0000-4000-8000-000000000001",
             name: "Northwind Trading GmbH",
             kind: "enums.partnerKind.company",
             parentId: null,
@@ -8648,11 +8659,11 @@ const chunk0: EndpointMeta[] = [
         },
         invoiceAddress: {
           partner: {
-            id: "00000000-0000-0000-0000-000000000011",
-            companyId: "00000000-0000-0000-0000-000000000001",
+            id: "00000000-0000-4000-8000-000000000011",
+            companyId: "00000000-0000-4000-8000-000000000001",
             name: "Northwind Accounts Payable",
             kind: "enums.partnerKind.company",
-            parentId: "00000000-0000-0000-0000-000000000010",
+            parentId: "00000000-0000-4000-8000-000000000010",
             code: null,
             email: "ap@example.com",
             isCustomer: false,
@@ -8784,14 +8795,14 @@ const chunk0: EndpointMeta[] = [
     examples: {
       inputs: {
         default: {
-          companyId: "00000000-0000-0000-0000-000000000001",
+          companyId: "00000000-0000-4000-8000-000000000001",
           role: "enums.partnerRoleFilter.customer",
           status: "enums.partnerStatusFilter.active",
           page: 1,
           pageSize: 50,
         },
         emptyFilter: {
-          companyId: "00000000-0000-0000-0000-000000000001",
+          companyId: "00000000-0000-4000-8000-000000000001",
           search: "ZZ-NO-MATCH",
           role: "enums.partnerRoleFilter.all",
           status: "enums.partnerStatusFilter.active",
@@ -8806,7 +8817,7 @@ const chunk0: EndpointMeta[] = [
           pageSizeApplied: 50,
           pageCount: 1,
           roleCounts: { customer: 1, user: 0, vendor: 0, all: 1 },
-          selectedCompanyId: "00000000-0000-0000-0000-000000000001",
+          selectedCompanyId: "00000000-0000-4000-8000-000000000001",
           canCreate: true,
           customFields: [
             {
@@ -8819,9 +8830,9 @@ const chunk0: EndpointMeta[] = [
           ],
           partners: [
             {
-              id: "00000000-0000-0000-0000-000000000010",
-              companyId: "00000000-0000-0000-0000-000000000001",
-              partnerId: "00000000-0000-0000-0000-000000000010",
+              id: "00000000-0000-4000-8000-000000000010",
+              companyId: "00000000-0000-4000-8000-000000000001",
+              partnerId: "00000000-0000-4000-8000-000000000010",
               userId: null,
               subscription: null,
               name: "Northwind Trading GmbH",
@@ -8852,7 +8863,7 @@ const chunk0: EndpointMeta[] = [
           pageSizeApplied: 50,
           pageCount: 1,
           roleCounts: { customer: 0, user: 0, vendor: 0, all: 0 },
-          selectedCompanyId: "00000000-0000-0000-0000-000000000001",
+          selectedCompanyId: "00000000-0000-4000-8000-000000000001",
           canCreate: true,
           customFields: [],
           partners: [],
@@ -24479,7 +24490,7 @@ const chunk2: EndpointMeta[] = [
           errors: [],
           summary: { newLeads: 0, updatedLeads: 0, skippedDuplicates: 0 },
           isChunkedProcessing: true,
-          jobId: "job_123e4567-e89b-12d3-a456-426614174000",
+          jobId: "123e4567-e89b-12d3-a456-426614174001",
         },
         minimal: {
           batchId: "123e4567-e89b-12d3-a456-426614174000",
@@ -26547,7 +26558,7 @@ const chunk2: EndpointMeta[] = [
     tags: ["Inbox"],
     examples: {
       inputs: {
-        default: { accountId: "00000000-0000-0000-0000-000000000001" },
+        default: { accountId: "00000000-0000-4000-8000-000000000001" },
       },
       responses: {
         default: {
@@ -26590,7 +26601,7 @@ const chunk2: EndpointMeta[] = [
     examples: {
       inputs: {
         default: {
-          accountId: "00000000-0000-0000-0000-000000000001",
+          accountId: "00000000-0000-4000-8000-000000000001",
           folderPath: "INBOX",
         },
       },
@@ -26630,7 +26641,7 @@ const chunk2: EndpointMeta[] = [
     examples: {
       inputs: {
         default: {
-          accountId: "00000000-0000-0000-0000-000000000001",
+          accountId: "00000000-0000-4000-8000-000000000001",
           uid: 123,
           folderPath: "INBOX",
           isRead: true,
@@ -26655,7 +26666,7 @@ const chunk2: EndpointMeta[] = [
     examples: {
       inputs: {
         default: {
-          accountId: "00000000-0000-0000-0000-000000000001",
+          accountId: "00000000-0000-4000-8000-000000000001",
           uid: 123,
           fromFolder: "INBOX",
           toFolder: "Archive",
@@ -27097,7 +27108,7 @@ const chunk2: EndpointMeta[] = [
     examples: {
       inputs: {
         email: {
-          accountId: "00000000-0000-0000-0000-000000000001",
+          accountId: "00000000-0000-4000-8000-000000000001",
           to: "user@example.com",
           toName: "Jane Smith",
           subject: "Welcome!",
@@ -27105,10 +27116,10 @@ const chunk2: EndpointMeta[] = [
           html: "<p>Hello Jane, welcome to <b>Unbottled</b>.</p>",
           senderName: "Unbottled",
           replyTo: "support@unbottled.ai",
-          leadId: "00000000-0000-0000-0000-000000000002",
+          leadId: "00000000-0000-4000-8000-000000000002",
         },
         sms: {
-          accountId: "00000000-0000-0000-0000-000000000003",
+          accountId: "00000000-0000-4000-8000-000000000003",
           to: "+12025551234",
           text: "Your verification code is 123456",
         },
@@ -28555,7 +28566,7 @@ const chunk2: EndpointMeta[] = [
           id: "456e7890-e89b-12d3-a456-426614174000",
           companyName: "Harbour Ledger & Supply",
           canManage: true,
-          companyId: "00000000-0000-0000-0000-000000000001",
+          companyId: "00000000-0000-4000-8000-000000000001",
           supplierName: "North Harbour Paper & Office Supplies",
           supplierVatNumber: "DE123456789",
           billNumber: "BILL-2042",
@@ -28757,7 +28768,7 @@ const chunk2: EndpointMeta[] = [
     examples: {
       inputs: {
         default: {
-          companyId: "00000000-0000-0000-0000-000000000001",
+          companyId: "00000000-0000-4000-8000-000000000001",
           supplierName: "Acme GmbH",
           supplierVatNumber: "DE123456789",
           billNumber: "INV-2024-001",
@@ -28778,7 +28789,7 @@ const chunk2: EndpointMeta[] = [
       responses: {
         default: {
           id: "456e7890-e89b-12d3-a456-426614174000",
-          companyIdResponse: "00000000-0000-0000-0000-000000000001",
+          companyIdResponse: "00000000-0000-4000-8000-000000000001",
           supplierNameResponse: "Acme GmbH",
           billNumberResponse: "INV-2024-001",
           status: "enums.billStatus.DRAFT",
@@ -29011,17 +29022,17 @@ const chunk2: EndpointMeta[] = [
     examples: {
       inputs: {
         default: {
-          companyId: "00000000-0000-0000-0000-000000000001",
+          companyId: "00000000-0000-4000-8000-000000000001",
           page: 1,
           pageSize: 20,
         },
         secondPage: {
-          companyId: "00000000-0000-0000-0000-000000000001",
+          companyId: "00000000-0000-4000-8000-000000000001",
           page: 2,
           pageSize: 1,
         },
         emptyFilter: {
-          companyId: "00000000-0000-0000-0000-000000000001",
+          companyId: "00000000-0000-4000-8000-000000000001",
           search: "ZZ-NO-MATCH",
           page: 1,
           pageSize: 20,
@@ -29034,12 +29045,12 @@ const chunk2: EndpointMeta[] = [
           currentPage: 1,
           pageSizeApplied: 20,
           pageCount: 1,
-          selectedCompanyId: "00000000-0000-0000-0000-000000000001",
+          selectedCompanyId: "00000000-0000-4000-8000-000000000001",
           selectedCompanyName: "Harbour Ledger & Supply",
           bills: [
             {
               id: "456e7890-e89b-12d3-a456-426614174000",
-              companyId: "00000000-0000-0000-0000-000000000001",
+              companyId: "00000000-0000-4000-8000-000000000001",
               companyName: "Harbour Ledger & Supply",
               supplierName: "North Harbour Paper & Office Supplies",
               billNumber: "BILL-2042",
@@ -29060,12 +29071,12 @@ const chunk2: EndpointMeta[] = [
           currentPage: 2,
           pageSizeApplied: 1,
           pageCount: 2,
-          selectedCompanyId: "00000000-0000-0000-0000-000000000001",
+          selectedCompanyId: "00000000-0000-4000-8000-000000000001",
           selectedCompanyName: "Harbour Ledger & Supply",
           bills: [
             {
               id: "456e7890-e89b-12d3-a456-426614174000",
-              companyId: "00000000-0000-0000-0000-000000000001",
+              companyId: "00000000-0000-4000-8000-000000000001",
               companyName: "Harbour Ledger & Supply",
               supplierName: "North Harbour Paper & Office Supplies",
               billNumber: "BILL-2042",
@@ -29086,7 +29097,7 @@ const chunk2: EndpointMeta[] = [
           currentPage: 1,
           pageSizeApplied: 20,
           pageCount: 1,
-          selectedCompanyId: "00000000-0000-0000-0000-000000000001",
+          selectedCompanyId: "00000000-0000-4000-8000-000000000001",
           selectedCompanyName: "Harbour Ledger & Supply",
           bills: [],
         },
@@ -29217,7 +29228,7 @@ const chunk2: EndpointMeta[] = [
       responses: {
         default: {
           id: "11111111-1111-4111-8111-111111111111",
-          companyId: "00000000-0000-0000-0000-000000000001",
+          companyId: "00000000-0000-4000-8000-000000000001",
           companyName: "Acme GmbH",
           batchNumber: "PAY-2026-0001",
           status: "PENDING_APPROVAL",
@@ -29286,7 +29297,7 @@ const chunk2: EndpointMeta[] = [
     examples: {
       inputs: {
         default: {
-          companyId: "00000000-0000-0000-0000-000000000001",
+          companyId: "00000000-0000-4000-8000-000000000001",
           requestedExecutionDate: "2026-12-10",
           debtorIban: "DE89370400440532013000",
           debtorBic: "COBADEFFXXX",
@@ -29358,7 +29369,7 @@ const chunk2: EndpointMeta[] = [
     examples: {
       inputs: {
         default: {
-          companyId: "00000000-0000-0000-0000-000000000001",
+          companyId: "00000000-0000-4000-8000-000000000001",
           page: 1,
           pageSize: 20,
         },
@@ -29369,13 +29380,13 @@ const chunk2: EndpointMeta[] = [
           currentPage: 1,
           pageSizeApplied: 20,
           pageCount: 1,
-          selectedCompanyId: "00000000-0000-0000-0000-000000000001",
+          selectedCompanyId: "00000000-0000-4000-8000-000000000001",
           selectedCompanyName: "Acme GmbH",
           canPrepare: true,
           batches: [
             {
               id: "11111111-1111-4111-8111-111111111111",
-              companyId: "00000000-0000-0000-0000-000000000001",
+              companyId: "00000000-0000-4000-8000-000000000001",
               companyName: "Acme GmbH",
               batchNumber: "PAY-2026-0001",
               status: "PENDING_APPROVAL",
@@ -30089,7 +30100,7 @@ const chunk2: EndpointMeta[] = [
       inputs: {
         default: {
           invoiceId: "456e7890-e89b-12d3-a456-426614174000",
-          companyId: "00000000-0000-0000-0000-000000000001",
+          companyId: "00000000-0000-4000-8000-000000000001",
           reason: "Returned goods from a rejected shipment",
         },
       },
@@ -30100,7 +30111,7 @@ const chunk2: EndpointMeta[] = [
           creditNote: {
             id: "789e0123-e89b-12d3-a456-426614174000",
             invoiceId: "456e7890-e89b-12d3-a456-426614174000",
-            companyId: "00000000-0000-0000-0000-000000000001",
+            companyId: "00000000-0000-4000-8000-000000000001",
             currency: "EUR",
             status: "OPEN",
             amount: "-500.00",
@@ -31287,7 +31298,7 @@ const chunk3: EndpointMeta[] = [
     examples: {
       inputs: {
         default: {
-          companyId: "00000000-0000-0000-0000-000000000001",
+          companyId: "00000000-0000-4000-8000-000000000001",
           currency: "EUR",
           title: "Website Redesign Estimate",
           validUntil: "2024-03-01",
@@ -31308,7 +31319,7 @@ const chunk3: EndpointMeta[] = [
           message: null,
           estimate: {
             id: "789e0123-e89b-12d3-a456-426614174000",
-            companyId: "00000000-0000-0000-0000-000000000001",
+            companyId: "00000000-0000-4000-8000-000000000001",
             estimateNumber: "EST-2024-0001",
             status: "DRAFT",
             currency: "EUR",
@@ -31515,17 +31526,17 @@ const chunk3: EndpointMeta[] = [
     examples: {
       inputs: {
         default: {
-          companyId: "00000000-0000-0000-0000-000000000001",
+          companyId: "00000000-0000-4000-8000-000000000001",
           page: 1,
           pageSize: 20,
         },
         secondPage: {
-          companyId: "00000000-0000-0000-0000-000000000001",
+          companyId: "00000000-0000-4000-8000-000000000001",
           page: 2,
           pageSize: 1,
         },
         emptyFilter: {
-          companyId: "00000000-0000-0000-0000-000000000001",
+          companyId: "00000000-0000-4000-8000-000000000001",
           search: "ZZ-NO-MATCH",
           page: 1,
           pageSize: 20,
@@ -31538,15 +31549,15 @@ const chunk3: EndpointMeta[] = [
           currentPage: 1,
           pageSizeApplied: 20,
           pageCount: 1,
-          selectedCompanyId: "00000000-0000-0000-0000-000000000001",
+          selectedCompanyId: "00000000-0000-4000-8000-000000000001",
           selectedCompanyName: "Harbour Ledger & Supply",
           estimates: [
             {
               id: "456e7890-e89b-12d3-a456-426614174000",
-              companyId: "00000000-0000-0000-0000-000000000001",
+              companyId: "00000000-0000-4000-8000-000000000001",
               companyName: "Harbour Ledger & Supply",
               estimateNumber: "EST-3042",
-              customerId: "00000000-0000-0000-0000-000000000003",
+              customerId: "00000000-0000-4000-8000-000000000003",
               customerName: "South Quay Design and Construction",
               currency: "CHF",
               status: "enums.estimateStatus.ACCEPTED",
@@ -31564,15 +31575,15 @@ const chunk3: EndpointMeta[] = [
           currentPage: 2,
           pageSizeApplied: 1,
           pageCount: 2,
-          selectedCompanyId: "00000000-0000-0000-0000-000000000001",
+          selectedCompanyId: "00000000-0000-4000-8000-000000000001",
           selectedCompanyName: "Harbour Ledger & Supply",
           estimates: [
             {
               id: "456e7890-e89b-12d3-a456-426614174000",
-              companyId: "00000000-0000-0000-0000-000000000001",
+              companyId: "00000000-0000-4000-8000-000000000001",
               companyName: "Harbour Ledger & Supply",
               estimateNumber: "EST-3042",
-              customerId: "00000000-0000-0000-0000-000000000003",
+              customerId: "00000000-0000-4000-8000-000000000003",
               customerName: "South Quay Design and Construction",
               currency: "CHF",
               status: "enums.estimateStatus.ACCEPTED",
@@ -31590,7 +31601,7 @@ const chunk3: EndpointMeta[] = [
           currentPage: 1,
           pageSizeApplied: 20,
           pageCount: 1,
-          selectedCompanyId: "00000000-0000-0000-0000-000000000001",
+          selectedCompanyId: "00000000-0000-4000-8000-000000000001",
           selectedCompanyName: "Harbour Ledger & Supply",
           estimates: [],
         },
@@ -31838,7 +31849,7 @@ const chunk3: EndpointMeta[] = [
           message: null,
           invoice: {
             id: "789e0123-e89b-12d3-a456-426614174000",
-            companyId: "00000000-0000-0000-0000-000000000001",
+            companyId: "00000000-0000-4000-8000-000000000001",
             customerId: null,
             invoiceSequenceNumber: 2,
             currency: "EUR",
@@ -31875,8 +31886,14 @@ const chunk3: EndpointMeta[] = [
     examples: {
       inputs: {
         default: { invoiceId: "456e7890-e89b-12d3-a456-426614174000" },
-        withBuyerReference: { buyerReference: "PURCHASE-42" },
-        training: { sandbox: true },
+        withBuyerReference: {
+          buyerReference: "PURCHASE-42",
+          invoiceId: "456e7890-e89b-12d3-a456-426614174000",
+        },
+        training: {
+          sandbox: true,
+          invoiceId: "456e7890-e89b-12d3-a456-426614174000",
+        },
       },
       responses: {
         default: {
@@ -32333,8 +32350,8 @@ const chunk3: EndpointMeta[] = [
     examples: {
       inputs: {
         default: {
-          companyId: "00000000-0000-0000-0000-000000000001",
-          customerId: "00000000-0000-0000-0000-000000000002",
+          companyId: "00000000-0000-4000-8000-000000000001",
+          customerId: "00000000-0000-4000-8000-000000000002",
           currency: "EUR",
           dueDate: "2024-02-01",
           notes: "Payment terms: 30 days",
@@ -32346,8 +32363,8 @@ const chunk3: EndpointMeta[] = [
           message: null,
           invoice: {
             id: "789e0123-e89b-12d3-a456-426614174000",
-            companyId: "00000000-0000-0000-0000-000000000001",
-            customerId: "00000000-0000-0000-0000-000000000002",
+            companyId: "00000000-0000-4000-8000-000000000001",
+            customerId: "00000000-0000-4000-8000-000000000002",
             invoiceSequenceNumber: 1,
             currency: "EUR",
             status: "DRAFT",
@@ -32574,17 +32591,17 @@ const chunk3: EndpointMeta[] = [
     examples: {
       inputs: {
         default: {
-          companyId: "00000000-0000-0000-0000-000000000001",
+          companyId: "00000000-0000-4000-8000-000000000001",
           page: 1,
           pageSize: 20,
         },
         secondPage: {
-          companyId: "00000000-0000-0000-0000-000000000001",
+          companyId: "00000000-0000-4000-8000-000000000001",
           page: 2,
           pageSize: 1,
         },
         emptyFilter: {
-          companyId: "00000000-0000-0000-0000-000000000001",
+          companyId: "00000000-0000-4000-8000-000000000001",
           search: "ZZ-NO-MATCH",
           page: 1,
           pageSize: 20,
@@ -32597,17 +32614,17 @@ const chunk3: EndpointMeta[] = [
           currentPage: 1,
           pageSizeApplied: 20,
           pageCount: 1,
-          selectedCompanyId: "00000000-0000-0000-0000-000000000001",
+          selectedCompanyId: "00000000-0000-4000-8000-000000000001",
           selectedCompanyName: "Harbour Ledger & Supply",
           canCreateInvoice: true,
           invoices: [
             {
               id: "456e7890-e89b-12d3-a456-426614174000",
-              companyId: "00000000-0000-0000-0000-000000000001",
+              companyId: "00000000-0000-4000-8000-000000000001",
               companyName: "Harbour Ledger & Supply",
               invoiceNumber: "INV-1042",
               invoiceSequenceNumber: 1042,
-              customerId: "00000000-0000-0000-0000-000000000003",
+              customerId: "00000000-0000-4000-8000-000000000003",
               customerName: "Monika Kováčová",
               currency: "USD",
               status: "enums.invoiceStatus.open",
@@ -32630,17 +32647,17 @@ const chunk3: EndpointMeta[] = [
           currentPage: 2,
           pageSizeApplied: 1,
           pageCount: 2,
-          selectedCompanyId: "00000000-0000-0000-0000-000000000001",
+          selectedCompanyId: "00000000-0000-4000-8000-000000000001",
           selectedCompanyName: "Harbour Ledger & Supply",
           canCreateInvoice: true,
           invoices: [
             {
               id: "456e7890-e89b-12d3-a456-426614174000",
-              companyId: "00000000-0000-0000-0000-000000000001",
+              companyId: "00000000-0000-4000-8000-000000000001",
               companyName: "Harbour Ledger & Supply",
               invoiceNumber: "INV-1042",
               invoiceSequenceNumber: 1042,
-              customerId: "00000000-0000-0000-0000-000000000003",
+              customerId: "00000000-0000-4000-8000-000000000003",
               customerName: "Monika Kováčová",
               currency: "USD",
               status: "enums.invoiceStatus.open",
@@ -32663,7 +32680,7 @@ const chunk3: EndpointMeta[] = [
           currentPage: 1,
           pageSizeApplied: 20,
           pageCount: 1,
-          selectedCompanyId: "00000000-0000-0000-0000-000000000001",
+          selectedCompanyId: "00000000-0000-4000-8000-000000000001",
           selectedCompanyName: "Harbour Ledger & Supply",
           canCreateInvoice: true,
           invoices: [],
@@ -33022,7 +33039,7 @@ const chunk3: EndpointMeta[] = [
     examples: {
       inputs: {
         default: {
-          companyId: "00000000-0000-0000-0000-000000000001",
+          companyId: "00000000-0000-4000-8000-000000000001",
           counterpartyName: "Danube Partner s.r.o.",
           counterpartyTaxId: "SK2020123456",
           currency: "EUR",
@@ -33120,7 +33137,7 @@ const chunk3: EndpointMeta[] = [
     examples: {
       inputs: {
         default: {
-          companyId: "00000000-0000-0000-0000-000000000001",
+          companyId: "00000000-0000-4000-8000-000000000001",
           page: 1,
           pageSize: 20,
         },
@@ -33131,7 +33148,7 @@ const chunk3: EndpointMeta[] = [
           currentPage: 1,
           pageSizeApplied: 20,
           pageCount: 1,
-          selectedCompanyId: "00000000-0000-0000-0000-000000000001",
+          selectedCompanyId: "00000000-0000-4000-8000-000000000001",
           selectedCompanyName: "Acme GmbH",
           canManage: true,
           eligibleCounterparties: [
@@ -33166,7 +33183,7 @@ const chunk3: EndpointMeta[] = [
           offsets: [
             {
               id: "33333333-3333-4333-8333-333333333333",
-              companyId: "00000000-0000-0000-0000-000000000001",
+              companyId: "00000000-0000-4000-8000-000000000001",
               companyName: "Acme GmbH",
               offsetNumber: "OFF-2026-0001",
               counterpartyName: "Danube Partner s.r.o.",
@@ -39505,7 +39522,7 @@ const chunk3: EndpointMeta[] = [
     examples: {
       inputs: {
         default: {
-          companyId: "00000000-0000-0000-0000-000000000001",
+          companyId: "00000000-0000-4000-8000-000000000001",
           name: "Acme GmbH",
           code: "ACM-001",
           email: "orders@acme.com",
@@ -39529,7 +39546,7 @@ const chunk3: EndpointMeta[] = [
           codeResponse: "ACM-001",
           emailResponse: "orders@acme.com",
           isActive: true,
-          partnerIdResponse: "00000000-0000-0000-0000-000000000010",
+          partnerIdResponse: "00000000-0000-4000-8000-000000000010",
           createdAt: "2024-01-15T00:00:00.000Z",
         },
       },
@@ -41429,6 +41446,7 @@ const chunk3: EndpointMeta[] = [
         downPayment: {
           mode: "enums.invoiceMode.downPayment",
           downPaymentPercent: 30,
+          orderId: "423e4567-e89b-12d3-a456-426614174000",
         },
       },
       responses: {
@@ -42373,7 +42391,7 @@ const chunk4: EndpointMeta[] = [
       inputs: {
         default: {
           id: "00000000-0000-0000-0000-000000000000",
-          mountId: "00000000-0000-0000-0000-000000000001",
+          mountId: "00000000-0000-4000-8000-000000000001",
         },
       },
       responses: {
@@ -42404,7 +42422,7 @@ const chunk4: EndpointMeta[] = [
         default: {
           isDefault: true,
           id: "00000000-0000-0000-0000-000000000000",
-          mountId: "00000000-0000-0000-0000-000000000001",
+          mountId: "00000000-0000-4000-8000-000000000001",
         },
       },
       responses: { default: { updatedAt: "2026-01-01T00:00:00Z" } },
@@ -42427,7 +42445,7 @@ const chunk4: EndpointMeta[] = [
       inputs: {
         default: {
           id: "00000000-0000-0000-0000-000000000000",
-          mountId: "00000000-0000-0000-0000-000000000001",
+          mountId: "00000000-0000-4000-8000-000000000001",
         },
       },
       responses: { default: { deleted: true } },
@@ -45833,11 +45851,7 @@ const chunk4: EndpointMeta[] = [
     subCategory: "",
     tags: ["avatar"],
     examples: {
-      inputs: {
-        default: { fileUpload: { file: {} } },
-        fileTooLarge: { fileUpload: { file: {} } },
-        invalidFormat: { fileUpload: { file: {} } },
-      },
+      inputs: { default: { fileUpload: { file: {} } } },
       responses: {
         default: {
           response: {
@@ -45848,29 +45862,6 @@ const chunk4: EndpointMeta[] = [
             nextSteps: [
               "Your new avatar will appear across the platform",
               "It may take a few minutes to update everywhere",
-            ],
-          },
-        },
-        fileTooLarge: {
-          response: {
-            success: false,
-            message:
-              "File size exceeds 5MB limit. Please choose a smaller image.",
-            nextSteps: [
-              "Compress your image using online tools",
-              "Try a different image with smaller file size",
-              "Crop the image to reduce file size",
-            ],
-          },
-        },
-        invalidFormat: {
-          response: {
-            success: false,
-            message:
-              "Unsupported file format. Please use JPEG, PNG, WebP, or GIF.",
-            nextSteps: [
-              "Convert your image to a supported format",
-              "Use image editing software to save in the correct format",
             ],
           },
         },
@@ -45993,15 +45984,6 @@ const chunk4: EndpointMeta[] = [
           },
           profileInfo: { bio: "I build AI tools for creators." },
           privacySettings: { marketingConsent: true },
-        },
-        failed: {
-          basicInfo: {
-            privateName: "",
-            publicName: "",
-            email: "invalid-email",
-          },
-          profileInfo: {},
-          privacySettings: { marketingConsent: false },
         },
       },
       responses: {
@@ -46128,10 +46110,6 @@ const chunk4: EndpointMeta[] = [
             confirmPassword: "newPassword456",
           },
         },
-        weakPassword: {
-          currentCredentials: { currentPassword: "currentPassword123" },
-          newCredentials: { newPassword: "weak", confirmPassword: "weak" },
-        },
       },
       responses: {
         default: {
@@ -46156,18 +46134,6 @@ const chunk4: EndpointMeta[] = [
               "Verify your current password",
               "Use password reset if needed",
               "Contact support if issues persist",
-            ],
-          },
-        },
-        weakPassword: {
-          response: {
-            success: false,
-            message: "New password does not meet security requirements",
-            securityTip:
-              "Use a mix of uppercase, lowercase, numbers, and special characters",
-            nextSteps: [
-              "Choose a stronger password",
-              "Consider using a password manager",
             ],
           },
         },
@@ -46561,12 +46527,10 @@ const chunk4: EndpointMeta[] = [
     examples: {
       inputs: {
         default: { email: "user@example.com" },
-        invalidEmail: { email: "invalid-email" },
         rateLimited: { email: "user@example.com" },
       },
       responses: {
         default: { message: "Password reset link sent successfully" },
-        invalidEmail: { message: "No account found with this email address" },
         rateLimited: {
           message: "Too many reset requests. Please wait before trying again.",
         },
@@ -46589,7 +46553,7 @@ const chunk4: EndpointMeta[] = [
     examples: {
       inputs: {
         default: { tokenInput: { token: "abc123" } },
-        invalidToken: { tokenInput: { token: "" } },
+        invalidToken: { tokenInput: { token: "invalid-token" } },
         expiredToken: { tokenInput: { token: "expired-token" } },
       },
       responses: {
@@ -46868,7 +46832,10 @@ const chunk4: EndpointMeta[] = [
           responseIsActive: true,
           responseStripeCustomerId: null,
           responseUserRoles: [
-            { id: "role-id", role: "enums.userRole.customer" },
+            {
+              id: "550e8400-e29b-41d4-a716-446655440001",
+              role: "enums.userRole.customer",
+            },
           ],
           responseCreatedAt: "2023-01-01T00:00:00.000Z",
           responseUpdatedAt: "2023-01-01T00:00:00.000Z",
@@ -47437,11 +47404,14 @@ const chunk4: EndpointMeta[] = [
           role: "enums.userRole.admin",
           id: "123e4567-e89b-12d3-a456-426614174000",
         },
-        customer: { role: "enums.userRole.customer" },
+        customer: {
+          role: "enums.userRole.customer",
+          id: "123e4567-e89b-12d3-a456-426614174000",
+        },
       },
       responses: {
         default: {
-          roleId: "role-assignment-uuid",
+          roleId: "550e8400-e29b-41d4-a716-446655440001",
           userId: "123e4567-e89b-12d3-a456-426614174000",
           assignedRole: "enums.userRole.admin",
         },
@@ -48623,7 +48593,7 @@ const chunk4: EndpointMeta[] = [
           rootFolderId: "private",
           subFolderId: null,
           threadId: "550e8400-e29b-41d4-a716-446655440000",
-          userMessageId: "msg-1234567890-abc",
+          userMessageId: "aa0e8400-e29b-41d4-a716-446655440000",
           parentMessageId: "660e8400-e29b-41d4-a716-446655440001",
           content: "Can you try that again with more detail?",
           role: "user",
@@ -51764,12 +51734,14 @@ const chunk5: EndpointMeta[] = [
     requiresConfirmation: true,
     examples: {
       inputs: {
-        all: { reason: "attachmentModeration.privacy" },
+        default: {
+          reason: "attachmentModeration.privacy",
+          threadId: "550e8400-e29b-41d4-a716-446655440000",
+          messageId: "660e8400-e29b-41d4-a716-446655440000",
+        },
         one: {
           attachmentId: "770e8400-e29b-41d4-a716-446655440000",
           reason: "attachmentModeration.privacy",
-        },
-        default: {
           threadId: "550e8400-e29b-41d4-a716-446655440000",
           messageId: "660e8400-e29b-41d4-a716-446655440000",
         },
@@ -52103,7 +52075,7 @@ const chunk5: EndpointMeta[] = [
         default: {
           results: [
             {
-              id: "msg-123",
+              id: "550e8400-e29b-41d4-a716-446655440002",
               content: "Let's discuss machine learning algorithms...",
               role: "user",
               rank: 0.95,
@@ -59609,7 +59581,7 @@ const chunk6: EndpointMeta[] = [
     examples: {
       responses: {
         default: {
-          key: "a3f8c2e1d4b9071e6a5f3c2d8b4e7a091c6d3f2e5b8a4c7d1e0f3b6a9c2d5e8f1",
+          key: "a3f8c2e1d4b9071e6a5f3c2d8b4e7a091c6d3f2e5b8a4c7d1e0f3b6a9c2d5e8f",
         },
       },
     },
@@ -60408,7 +60380,7 @@ const chunk6: EndpointMeta[] = [
         default: {
           computerName: "my-laptop",
           remoteUrl: "https://unbottled.ai",
-          leadId: "00000000-0000-0000-0000-000000000001",
+          leadId: "00000000-0000-4000-8000-000000000001",
           token: "your-connection-token",
         },
       },
@@ -61004,6 +60976,7 @@ const chunk6: EndpointMeta[] = [
             favorites: true,
             threads: false,
           },
+          instanceId: "my-instance",
         },
         reauth: {
           email: "you@example.com",
@@ -61015,6 +60988,7 @@ const chunk6: EndpointMeta[] = [
             favorites: true,
             threads: false,
           },
+          instanceId: "my-instance",
         },
         inferenceProvider: {
           isInferenceProvider: true,
@@ -61025,6 +60999,7 @@ const chunk6: EndpointMeta[] = [
             favorites: true,
             threads: false,
           },
+          instanceId: "my-instance",
         },
         forceSystem: {
           forceSystemProvider: true,
@@ -61035,6 +61010,7 @@ const chunk6: EndpointMeta[] = [
             favorites: true,
             threads: false,
           },
+          instanceId: "my-instance",
         },
         syncScope: {
           syncScope: {
@@ -61044,6 +61020,7 @@ const chunk6: EndpointMeta[] = [
             favorites: false,
             threads: false,
           },
+          instanceId: "my-instance",
         },
         reconnectNow: {
           reconnectNow: true,
@@ -61054,6 +61031,7 @@ const chunk6: EndpointMeta[] = [
             favorites: true,
             threads: false,
           },
+          instanceId: "my-instance",
         },
         transportMode: {
           transportMode: "reverse-ws",
@@ -61064,8 +61042,8 @@ const chunk6: EndpointMeta[] = [
             favorites: true,
             threads: false,
           },
+          instanceId: "my-instance",
         },
-        default: { instanceId: "hermes" },
       },
       responses: { default: { updated: true } },
     },
