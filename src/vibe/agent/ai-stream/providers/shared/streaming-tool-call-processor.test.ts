@@ -978,6 +978,11 @@ describe("processStreamingResponseWithToolCalls", () => {
         lineChars: truncated.length,
         responseId: "fixture-upstream-id",
         sawDoneMarker: false,
+        occurrenceEvidence: expect.objectContaining({
+          failureKind: "invalid-json",
+          endedWithoutLineBreak: true,
+          responseId: "fixture-upstream-id",
+        }),
       }),
     );
     expect(JSON.stringify(error.mock.calls)).not.toContain(truncated);

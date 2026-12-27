@@ -1639,6 +1639,30 @@ export async function processStreamingResponseWithToolCalls(
         return true;
       };
 
+      const logInvalidEvent = (
+        failureKind: "invalid-shape" | "invalid-json" | "processing-error",
+        eventChars: number,
+        endedWithoutLineBreak: boolean,
+      ): void => {
+        malformedEvents += 1;
+        const evidence = {
+          failureKind,
+          lineChars: eventChars,
+          endedWithoutLineBreak,
+          receivedChunks,
+          responseId: readStreamTraceId(baseId),
+          requestId:
+            readStreamTraceId(activeResponse.headers.get("sb-request-id")) ??
+            readStreamTraceId(activeResponse.headers.get("x-request-id")),
+          edgeRayId: readStreamTraceId(activeResponse.headers.get("cf-ray")),
+          sawDoneMarker,
+        };
+        logger.error(`[${providerName}] Failed to parse SSE chunk`, {
+          ...evidence,
+          occurrenceEvidence: evidence,
+        });
+      };
+
       try {
         while (true) {
           const { done, value } = await reader.read();
@@ -1707,12 +1731,11 @@ export async function processStreamingResponseWithToolCalls(
               const parsedData = parseOpenAIStreamChunk(parseJsonData(jsonStr));
               parsingJson = false;
               if (!parsedData) {
-                malformedEvents += 1;
-                logger.error(`[${providerName}] Failed to parse SSE chunk`, {
-                  failureKind: "invalid-shape",
-                  lineChars: eventChars,
+                logInvalidEvent(
+                  "invalid-shape",
+                  eventChars,
                   endedWithoutLineBreak,
-                });
+                );
                 continue;
               }
               const normalized = onUpstreamChunk?.(parsedData);
@@ -2033,18 +2056,13 @@ export async function processStreamingResponseWithToolCalls(
                 break;
               }
             } catch (error) {
-              malformedEvents += 1;
-              logger.error(`[${providerName}] Failed to parse SSE chunk`, {
-                failureKind:
-                  parsingJson && error instanceof SyntaxError
-                    ? "invalid-json"
-                    : "processing-error",
-                lineChars: eventChars,
+              logInvalidEvent(
+                parsingJson && error instanceof SyntaxError
+                  ? "invalid-json"
+                  : "processing-error",
+                eventChars,
                 endedWithoutLineBreak,
-                receivedChunks,
-                responseId: readStreamTraceId(baseId),
-                sawDoneMarker,
-              });
+              );
             }
           }
           if (runawayCutOff) {
