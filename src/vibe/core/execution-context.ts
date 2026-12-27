@@ -390,6 +390,15 @@ export interface ToolExecutionContext {
     sttModelSelection?: SttModelSelection;
   };
 
+  /**
+   * The media models the person picked: in the active favorite, their own skill
+   * or their Studio default. A slot without an entry runs on a default.
+   */
+  pickedMediaModels?: Partial<Record<"image" | "music" | "video", string>>;
+
+  /** `tool:model` the person approved in an incognito chat (no stored rows). */
+  approvedMediaModels?: string[];
+
   /** Whether this is a headless/cron invocation */
   headless: boolean | undefined;
   /**

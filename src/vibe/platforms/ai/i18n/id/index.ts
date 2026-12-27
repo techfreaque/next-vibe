@@ -59,11 +59,11 @@ export const translations: typeof enTranslations = {
         },
         toolNotInSkill: {
           title:
-            "{{toolName}} tidak termasuk alat skill {{skill}}, meskipun tadi sempat dipakai di chat ini. Skill ini bisa memakai: {{tools}}. Hanya pengguna yang bisa mengubahnya: pilih skill lain, atau edit skill ini, nyalakan alatnya di \"Alat\", lalu tekan \"Simpan dan gunakan\". Sampaikan itu kepadanya, jangan mencoba jalan lain.",
+            '{{toolName}} tidak termasuk alat skill {{skill}}, meskipun tadi sempat dipakai di chat ini. Skill ini bisa memakai: {{tools}}. Hanya pengguna yang bisa mengubahnya: pilih skill lain, atau edit skill ini, nyalakan alatnya di "Alat", lalu tekan "Simpan dan gunakan". Sampaikan itu kepadanya, jangan mencoba jalan lain.',
         },
         toolNotInSlot: {
           title:
-            "{{toolName}} dimatikan di pengaturan alat yang disimpan pengguna untuk skill {{skill}} (\"Ubah pengaturan alat untuk slot ini\"). Chat ini bisa memakai: {{tools}}. Hanya pengguna yang bisa mengubahnya: edit skill yang tersimpan, nyalakan alatnya di \"Alat\", lalu tekan \"Simpan dan gunakan\". Sampaikan itu kepadanya, jangan mencoba jalan lain.",
+            '{{toolName}} dimatikan di pengaturan alat yang disimpan pengguna untuk skill {{skill}} ("Ubah pengaturan alat untuk slot ini"). Chat ini bisa memakai: {{tools}}. Hanya pengguna yang bisa mengubahnya: edit skill yang tersimpan, nyalakan alatnya di "Alat", lalu tekan "Simpan dan gunakan". Sampaikan itu kepadanya, jangan mencoba jalan lain.',
         },
         toolNotInRun: {
           title:
@@ -91,6 +91,10 @@ export const translations: typeof enTranslations = {
             'Diblokir oleh aturan pagar skill (cek persis): "{{toolName}}" harus menyertakan fragmen terlindungi "{{label}}" tanpa perubahan. Alasan: {{reason}}',
           defaultReason:
             "Fragmen teks terlindungi harus muncul persis tanpa parafrase.",
+        },
+        pickedMediaModel: {
+          title:
+            "{{picked}} adalah model yang dipilih pengguna, dan hanya pengguna yang bisa menggantinya. Tidak ada yang dijalankan dan tidak ada kredit yang dipotong. Di sini tidak ada yang bisa menyetujui penggantian, jadi berhentilah dan jangan pakai model lain: jelaskan dalam jawaban apa yang tidak bisa dilakukan {{picked}}, dan bahwa {{requested}} bisa melakukannya dengan sekitar {{credits}} kredit jika pengguna memilihnya.",
         },
         paidSubstituteApproval: {
           title:

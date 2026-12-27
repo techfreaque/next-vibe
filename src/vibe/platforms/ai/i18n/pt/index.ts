@@ -59,11 +59,11 @@ export const translations: typeof enTranslations = {
         },
         toolNotInSkill: {
           title:
-            "{{toolName}} não faz parte das ferramentas da skill {{skill}}, mesmo que já tenha sido usada neste chat. Esta skill pode usar: {{tools}}. Só o usuário pode mudar isso: escolher outra skill, ou editar esta, ligar a ferramenta em \"Ferramentas\" e tocar em \"Salvar e usar\". Diga isso a ele em vez de tentar outro caminho.",
+            '{{toolName}} não faz parte das ferramentas da skill {{skill}}, mesmo que já tenha sido usada neste chat. Esta skill pode usar: {{tools}}. Só o usuário pode mudar isso: escolher outra skill, ou editar esta, ligar a ferramenta em "Ferramentas" e tocar em "Salvar e usar". Diga isso a ele em vez de tentar outro caminho.',
         },
         toolNotInSlot: {
           title:
-            "{{toolName}} está desligada nas configurações de ferramentas que o usuário salvou para a skill {{skill}} (\"Personalizar ferramentas deste slot\"). Este chat pode usar: {{tools}}. Só o usuário pode mudar isso: editar a skill salva, ligar a ferramenta em \"Ferramentas\" e tocar em \"Salvar e usar\". Diga isso a ele em vez de tentar outro caminho.",
+            '{{toolName}} está desligada nas configurações de ferramentas que o usuário salvou para a skill {{skill}} ("Personalizar ferramentas deste slot"). Este chat pode usar: {{tools}}. Só o usuário pode mudar isso: editar a skill salva, ligar a ferramenta em "Ferramentas" e tocar em "Salvar e usar". Diga isso a ele em vez de tentar outro caminho.',
         },
         toolNotInRun: {
           title:
@@ -91,6 +91,10 @@ export const translations: typeof enTranslations = {
             'Bloqueado pela regra de protecao da skill (verificacao literal): "{{toolName}}" deve incluir sem alteracoes o trecho protegido "{{label}}". Motivo: {{reason}}',
           defaultReason:
             "Trechos protegidos devem aparecer literalmente sem parafrase.",
+        },
+        pickedMediaModel: {
+          title:
+            "{{picked}} é o modelo que o usuário escolheu, e só ele pode trocar. Nada foi executado nem cobrado. Aqui ninguém pode aprovar a troca, então pare e não use outro modelo: diga na resposta o que o {{picked}} não consegue fazer e que o {{requested}} faria isso por cerca de {{credits}} créditos se o usuário o escolher.",
         },
         paidSubstituteApproval: {
           title:

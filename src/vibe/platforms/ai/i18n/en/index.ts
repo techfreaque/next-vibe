@@ -57,11 +57,11 @@ export const translations = {
         },
         toolNotInSkill: {
           title:
-            "{{toolName}} is not in the tool list of the {{skill}} skill, even if an earlier turn of this chat used it. This skill can use: {{tools}}. Only the user can change that: pick another skill, or edit this one, turn the tool on under \"Tools\" and press \"Save & Use\". Tell them that instead of trying another way.",
+            '{{toolName}} is not in the tool list of the {{skill}} skill, even if an earlier turn of this chat used it. This skill can use: {{tools}}. Only the user can change that: pick another skill, or edit this one, turn the tool on under "Tools" and press "Save & Use". Tell them that instead of trying another way.',
         },
         toolNotInSlot: {
           title:
-            "{{toolName}} is switched off in the tool settings the user saved for the {{skill}} skill (\"Override tool settings for this slot\"). This chat can use: {{tools}}. Only the user can change that: edit the saved skill, turn the tool on under \"Tools\" and press \"Save & Use\". Tell them that instead of trying another way.",
+            '{{toolName}} is switched off in the tool settings the user saved for the {{skill}} skill ("Override tool settings for this slot"). This chat can use: {{tools}}. Only the user can change that: edit the saved skill, turn the tool on under "Tools" and press "Save & Use". Tell them that instead of trying another way.',
         },
         toolNotInRun: {
           title:
@@ -89,6 +89,10 @@ export const translations = {
             'Blocked by skill guardrail (verbatim check): "{{toolName}}" must include the protected fragment "{{label}}" unchanged. Reason: {{reason}}',
           defaultReason:
             "Protected text fragments must appear verbatim without paraphrasing.",
+        },
+        pickedMediaModel: {
+          title:
+            "{{picked}} is the model the user picked for this, and only the user can switch to another one. Nothing ran and nothing was charged. Nobody can approve a switch here, so stop and use no other model: your answer says what {{picked}} cannot do, and that {{requested}} could do it for about {{credits}} credits if the user picks it.",
         },
         paidSubstituteApproval: {
           title:

@@ -244,7 +244,7 @@ async function buildImageReferenceDetail(
   const choice = editModel
     ? imageEditOffer(editModel)
     : `an image-capable model (${models})`;
-  return `The configured image model${modelName ? ` (${modelName})` : ""} takes no reference image. For edits, offer ${choice} and ask approval before calling the tool with its ID and the exact source in \`inputMediaUrl\`. For another edit model, look up its own price with the models tool (modelType=image).`;
+  return `The configured image model${modelName ? ` (${modelName})` : ""} takes no reference image. A model that can edit: ${choice}. Before any edit follow the note on the media models set now, at the end of the chat: it says whether to ask, to call with that ID, or to stop. Without such a note, ask first. For another edit model, look up its own price with the models tool (modelType=image).`;
 }
 
 /**
@@ -260,7 +260,7 @@ function buildVideoStartFrameDetail(
   if (!caps?.requiresImage) {
     return 'When calling the tool, send `{"prompt":"a description of the video"}` in `input`.';
   }
-  return `The configured video model${modelName ? ` (${modelName})` : ""} animates a start image and cannot generate from text alone. Send \`{"prompt":"a description of the video","frameReferences":[{"url":"<exact image URL>","role":"first"}]}\` in \`input\`. If no starting image is available, ask for one or ask for approval to use a text-to-video model before calling.`;
+  return `The configured video model${modelName ? ` (${modelName})` : ""} animates a start image and cannot generate from text alone. Send \`{"prompt":"a description of the video","frameReferences":[{"url":"<exact image URL>","role":"first"}]}\` in \`input\`. If no starting image is available, ask for one, or follow the note on the media models set now for a text-to-video model.`;
 }
 
 function buildVideoCapabilityDetail(
@@ -660,7 +660,7 @@ export const mediaCapabilitiesFragment: SystemPromptFragment = {
                 mc.videoGenModelName,
                 mc.videoGenCapabilities,
               ),
-              "Check supported `frameReferences` roles (`first`, `last`, `reference`) for the selected model in tool-help. Ask before changing models.",
+              "Check supported `frameReferences` roles (`first`, `last`, `reference`) for the selected model in tool-help. Never change the model on your own.",
               buildVideoCapabilityDetail(mc.videoGenCapabilities),
               buildPromptLimitDetail(mc.videoGenPromptLimit),
             ]

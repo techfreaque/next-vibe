@@ -30,7 +30,12 @@ import {
   MusicDurationOptions,
 } from "./enum";
 import { scopedTranslation } from "./i18n";
-import { MusicGenModelId, MusicGenModelIdOptions } from "./models";
+import { getModelPrice } from "../models/models";
+import {
+  getMusicGenModelById,
+  MusicGenModelId,
+  MusicGenModelIdOptions,
+} from "./models";
 import { MUSIC_PROMPT_MAX_CHARS } from "./prompt-limits";
 
 const MusicGenerationContainer = lazyWidget(() =>
@@ -77,7 +82,14 @@ const { POST } = createEndpoint({
   resultSummary: ({ response }) => ({
     tracks: [response.audioUrl ?? undefined],
   }),
-  dynamicCredits: ({ response }) => response?.creditCost,
+  dynamicCredits: ({ request, response }) => {
+    if (typeof response?.creditCost === "number") {
+      return response.creditCost;
+    }
+    // Before the run: the price of the model the call names.
+    const model = request?.model && getMusicGenModelById(request.model);
+    return model ? getModelPrice(model) : undefined;
+  },
 
   fields: customWidgetObject({
     render: MusicGenerationContainer,

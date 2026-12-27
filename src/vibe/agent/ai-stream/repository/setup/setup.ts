@@ -38,6 +38,7 @@ import { formatCreditAmount } from "@/products/credit-money";
 import {
   DefaultFolderId,
   type EnclosingCall,
+  hasSomeoneToAsk,
   makeHeadlessContext,
   runningTaskId,
   type ToolExecutionContext,
@@ -47,6 +48,10 @@ import {
   readPageBuildId,
 } from "../../../../logger/page-build-header";
 import { EXECUTE_TOOL_ALIAS } from "../../../../execute-tool/constants";
+import {
+  approvedMediaModels,
+  personalMediaModel,
+} from "../../../../execute-tool/repository/picked-media-model";
 import { chatMessages, chatThreads, type ToolCall } from "../../../chat/db";
 import type { ChatMessageRole } from "../../../chat/enum";
 import { ThreadStreamingState } from "../../../chat/enum";
@@ -1052,6 +1057,21 @@ async function prepareAiStream(
     sttModelSelection: resolvedSttSelection,
   };
 
+  const pickedMediaModels = {
+    image: personalMediaModel(
+      effectiveImageGenSelection,
+      mediaModelSources?.image,
+    ),
+    music: personalMediaModel(
+      effectiveMusicGenSelection,
+      mediaModelSources?.music,
+    ),
+    video: personalMediaModel(
+      effectiveVideoGenSelection,
+      mediaModelSources?.video,
+    ),
+  };
+
   // Handle tool confirmations if present - execute tools and update messages.
   endSkillAndPreferences();
   // An aborted confirmation run never reaches the model: it ends as
@@ -1597,6 +1617,12 @@ async function prepareAiStream(
     favoriteId:
       params.favoriteIdOverride ?? resolvedFavoriteConfig?.id ?? undefined,
     resolvedMediaSelections,
+    pickedMediaModels,
+    approvedMediaModels: isIncognito
+      ? approvedMediaModels(
+          (data.messageHistory ?? []).map(({ metadata }) => metadata?.toolCall),
+        )
+      : undefined,
     currentToolMessageId: undefined,
     callerToolCallId: undefined,
     callerCallbackMode: undefined,
@@ -1676,6 +1702,8 @@ async function prepareAiStream(
           image: effectiveImageGenModel ?? undefined,
           video: effectiveVideoGenModel ?? undefined,
           music: effectiveMusicGenModel ?? undefined,
+          picked: pickedMediaModels,
+          someoneToAsk: hasSomeoneToAsk(toolExecutionContext),
           mayCall: mayCallTool,
           user,
           availability,

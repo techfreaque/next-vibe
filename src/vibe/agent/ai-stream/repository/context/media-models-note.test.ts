@@ -36,6 +36,8 @@ const note = (
     image: undefined,
     video: undefined,
     music: undefined,
+    picked: {},
+    someoneToAsk: true,
     mayCall: () => true,
     user,
     availability,
@@ -66,6 +68,16 @@ it("says for every video and music model whether it takes a file", () => {
       !musicModelTakesReference(music),
     );
   }
+});
+
+it("leaves a picked model only through the approval card", () => {
+  const image = getImageGenModelById(ImageGenModelId.CHROMA);
+  const picked = { image: ImageGenModelId.CHROMA };
+  expect(note({ image })).toContain("once they agree");
+  expect(note({ image, picked })).toContain("the call waits until they approve");
+  expect(note({ image, picked, someoneToAsk: false })).toContain(
+    "use no other model",
+  );
 });
 
 it("names no model whose tool the chat cannot call", () => {

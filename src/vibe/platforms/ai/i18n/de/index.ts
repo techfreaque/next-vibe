@@ -92,6 +92,10 @@ export const translations: typeof enTranslations = {
           defaultReason:
             "Geschuetzte Textabschnitte muessen woertlich und ohne Umformulierung erscheinen.",
         },
+        pickedMediaModel: {
+          title:
+            "{{picked}} hat der Nutzer dafür selbst ausgewählt, und nur er kann das Modell wechseln. Es ist nichts gelaufen und nichts berechnet worden. Hier kann niemand einem Wechsel zustimmen. Hör also auf und nimm kein anderes Modell: Sag in deiner Antwort, was {{picked}} nicht kann und dass {{requested}} es für etwa {{credits}} Credits könnte, wenn der Nutzer es auswählt.",
+        },
         paidSubstituteApproval: {
           title:
             "Die angeforderte Quelle konnte nicht abgerufen werden. Lass {{toolName}} als Alternative bestätigen, bevor Guthaben verbraucht wird.",

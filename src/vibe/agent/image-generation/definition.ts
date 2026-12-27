@@ -32,7 +32,13 @@ import {
   ImageSizeOptions,
 } from "./enum";
 import { scopedTranslation } from "./i18n";
-import { ImageGenModelId, ImageGenModelIdOptions } from "./models";
+import {
+  getImageGenModelById,
+  ImageGenModelId,
+  ImageGenModelIdOptions,
+} from "./models";
+import { priceImageGeneration } from "./pricing";
+import { getModelPrice, isModelOptionImageBased } from "../models/models";
 import { IMAGE_PROMPT_MAX_CHARS } from "./prompt-limits";
 
 const ImageGenerationContainer = lazyWidget(() =>
@@ -79,7 +85,24 @@ const { POST } = createEndpoint({
   resultSummary: ({ response }) => ({
     images: [response.imageUrl ?? undefined],
   }),
-  dynamicCredits: ({ response }) => response?.creditCost,
+  dynamicCredits: ({ request, response }) => {
+    if (typeof response?.creditCost === "number") {
+      return response.creditCost;
+    }
+    // Before the run: the price of the model the call names.
+    const model = request?.model && getImageGenModelById(request.model);
+    if (!model) {
+      return undefined;
+    }
+    return isModelOptionImageBased(model)
+      ? priceImageGeneration(
+          model,
+          request.size ?? ImageSize.SQUARE_1024,
+          request.quality ?? ImageQuality.STANDARD,
+          Boolean(request.inputMediaUrl),
+        ).creditCost
+      : getModelPrice(model);
+  },
 
   fields: customWidgetObject({
     render: ImageGenerationContainer,

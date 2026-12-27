@@ -92,6 +92,10 @@ export const translations: typeof enTranslations = {
           defaultReason:
             "I frammenti protetti devono comparire alla lettera senza parafrasi.",
         },
+        pickedMediaModel: {
+          title:
+            "{{picked}} è il modello scelto dall’utente, e solo lui può cambiarlo. Non è stato eseguito né addebitato nulla. Qui nessuno può approvare un cambio, quindi fermati e non usare altri modelli: spiega nella risposta che cosa {{picked}} non sa fare e che {{requested}} potrebbe farlo per circa {{credits}} crediti se l’utente lo sceglie.",
+        },
         paidSubstituteApproval: {
           title:
             "Non è stato possibile recuperare la fonte richiesta. Chiedi all’utente di approvare {{toolName}} come alternativa prima di spendere crediti.",

@@ -49,6 +49,7 @@ import { scopedTranslation as executeToolScopedTranslation } from "../i18n";
 import { asksForApproval, needsApproval } from "../needs-approval";
 import { closestNames, UNKNOWN_NAME_LIMIT } from "./closest-names";
 import { needsPaidSubstituteApproval } from "./paid-substitute";
+import { pickedMediaModelRefusal } from "./picked-media-model";
 import type { RouteExecuteContext } from "./types";
 
 /** Structurally identical to chat/settings' ToolConfigItem — redeclared here so
@@ -873,6 +874,21 @@ export class ExecuteToolGuards {
           ctx,
           input,
           refusal: guardrailResult.response,
+        });
+      }
+      const otherModel = await pickedMediaModelRefusal({
+        toolName,
+        input,
+        toolExecutionContext,
+        user,
+        logger,
+        t,
+      });
+      if (otherModel) {
+        return await ExecuteToolGuards.askOrRefuse({
+          ctx,
+          input,
+          refusal: otherModel,
         });
       }
     }

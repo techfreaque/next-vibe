@@ -92,6 +92,10 @@ export const translations: typeof enTranslations = {
           defaultReason:
             "Los fragmentos protegidos deben aparecer literalmente sin parafrasear.",
         },
+        pickedMediaModel: {
+          title:
+            "{{picked}} es el modelo que eligió el usuario, y solo él puede cambiarlo. No se ejecutó ni se cobró nada. Aquí nadie puede aprobar un cambio, así que detente y no uses otro modelo: explica en tu respuesta qué no puede hacer {{picked}} y que {{requested}} podría hacerlo por unos {{credits}} créditos si el usuario lo elige.",
+        },
         paidSubstituteApproval: {
           title:
             "No se pudo obtener la fuente solicitada. Pide al usuario que apruebe {{toolName}} como alternativa antes de gastar créditos.",

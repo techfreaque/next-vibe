@@ -172,7 +172,7 @@ describe("system prompt tool availability", () => {
     );
     // One model by name, id, price and limit: an offer the user can accept.
     expect(systemPrompt).toMatch(
-      /offer [^(]+ \(`[\w.-]+`, about [\d.]+ credits per edit, prompt of at most \d+ characters\)/,
+      /A model that can edit: [^(]+ \(`[\w.-]+`, about [\d.]+ credits per edit, prompt of at most \d+ characters\)/,
     );
     expect(systemPrompt).toContain("before calling the tool");
     expect(systemPrompt).not.toContain("97 credits per image");

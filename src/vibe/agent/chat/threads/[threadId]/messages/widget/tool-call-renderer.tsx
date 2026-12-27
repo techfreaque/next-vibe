@@ -22,6 +22,8 @@ import { ImageRefusalAction } from "next-vibe/agent/image-generation/refusal-act
 import { getMediaModelName } from "next-vibe/agent/media-studio/model-name";
 import { ToolConsentAction } from "next-vibe/agent/models/uncensored-consent/widget/tool-consent-action";
 import { VIDEO_GEN_ALIAS } from "next-vibe/agent/video-generation/constants";
+import { IMAGE_GEN_ALIAS } from "next-vibe/agent/image-generation/constants";
+import { MUSIC_GEN_ALIAS } from "next-vibe/agent/music-generation/constants";
 import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 import { Methods } from "next-vibe/core/definition/enums";
 import { definitionLoader } from "next-vibe/core/definition/loader";
@@ -449,8 +451,18 @@ export function ToolCallRenderer({
   const isAnswered = hasToolAnswer(toolCall);
   const innerToolResponse = isAnswered ? innerCall?.response : undefined;
 
+  // The model that ran; on a card that waits, the one the call asks for.
+  const askedInput = innerToolRequest ?? toolCall.args;
+  const askedModel =
+    isWaitingForConfirmation &&
+    askedInput !== null &&
+    typeof askedInput === "object" &&
+    "model" in askedInput &&
+    typeof askedInput.model === "string"
+      ? askedInput.model
+      : undefined;
   const mediaModelName = getMediaModelName(
-    readStoredChatMediaResult(toolCall)?.model,
+    readStoredChatMediaResult(toolCall)?.model ?? askedModel,
   );
   const innerToolDefinition =
     innerToolName && loadedInnerTool?.name === innerToolName
@@ -903,9 +915,16 @@ export function ToolCallRenderer({
       request: toolCall.args ?? undefined,
       response: storedRecord ?? toolCall.result ?? undefined,
     });
-  const isVideoTool =
-    wrappedVideoDefinition !== null ||
-    definition?.aliases?.includes(VIDEO_GEN_ALIAS) === true;
+  // Their price is known before the run: an estimate until there is a result.
+  const isPricedAhead = [
+    IMAGE_GEN_ALIAS,
+    MUSIC_GEN_ALIAS,
+    VIDEO_GEN_ALIAS,
+  ].some(
+    (alias) =>
+      innerToolDefinition?.aliases?.includes(alias) === true ||
+      definition?.aliases?.includes(alias) === true,
+  );
   // A refused picture can still have cost something.
   const pricedResult = innerCall?.response ?? storedRecord;
   const settledCredits =
@@ -917,7 +936,7 @@ export function ToolCallRenderer({
       : undefined;
   const credits =
     settledCredits ??
-    (isVideoTool && hasError
+    (isPricedAhead && hasError
       ? (toolCall.creditsUsed ?? 0)
       : (dynamicCost ??
         innerToolDefinition?.credits ??
@@ -926,7 +945,7 @@ export function ToolCallRenderer({
         0));
   const { t: chatT } = chatTranslation.scopedT(locale);
   const creditsDisplay = credits
-    ? isWaitingForConfirmation || (isVideoTool && isLoading)
+    ? isWaitingForConfirmation || (isPricedAhead && isLoading)
       ? `≈ ${chatT(
           credits === 1
             ? "components.credits.credit"

@@ -92,6 +92,10 @@ export const translations: typeof enTranslations = {
           defaultReason:
             "Chranene textove fragmenty sa musia objavit doslovne bez parafrazy.",
         },
+        pickedMediaModel: {
+          title:
+            "{{picked}} je model, ktorý si vybral používateľ, a zmeniť ho môže iba on. Nič sa nespustilo a nič sa neúčtovalo. Tu nemá kto zmenu schváliť, preto skončite a nepoužite iný model: v odpovedi napíšte, čo {{picked}} nedokáže, a že {{requested}} by to zvládol približne za {{credits}} kreditov, ak si ho používateľ vyberie.",
+        },
         paidSubstituteApproval: {
           title:
             "Požadovaný zdroj sa nepodarilo načítať. Pred minutím kreditov požiadajte používateľa o schválenie nástroja {{toolName}} ako alternatívy.",

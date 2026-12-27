@@ -92,6 +92,10 @@ export const translations: typeof enTranslations = {
           defaultReason:
             "Les fragments proteges doivent apparaitre a l'identique sans paraphrase.",
         },
+        pickedMediaModel: {
+          title:
+            "{{picked}} est le modèle choisi par l’utilisateur, et lui seul peut en changer. Rien n’a été lancé ni facturé. Personne ne peut approuver un changement ici : arrêtez-vous et n’utilisez aucun autre modèle. Dites dans votre réponse ce que {{picked}} ne sait pas faire, et que {{requested}} pourrait s’en charger pour environ {{credits}} crédits si l’utilisateur le choisit.",
+        },
         paidSubstituteApproval: {
           title:
             "La source demandée est inaccessible. Demandez à l’utilisateur d’approuver {{toolName}} comme solution de remplacement avant de dépenser des crédits.",
