@@ -1,13 +1,11 @@
 /**
  * Checkout Health - Repository
- * Reads payment_transactions and raises a finance alert (hi@ + thea@ on
- * production, deduplicated per finance alertDedupHours = 12 h) when checkouts
- * stop getting paid. Server-only.
+ * Compare the post-payment streak with the corresponding hours of the
+ * previous four weeks. Count only real checkout rows for each provider.
  */
-
 import "server-only";
 
-import { and, eq, gte, lte, or, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -18,11 +16,24 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import type { QueryResultRow } from "pg";
 
+import type { AlertCandidate } from "@/finance/logic";
 import { FinanceRepository } from "@/finance/repository";
 
+import {
+  paidStatusSql,
+  paymentKindSql,
+  REPORTABLE_PAYMENT_SQL,
+  utcTs,
+} from "../analytics/money-sql";
 import { paymentTransactions } from "../db";
-import { PaymentStatus } from "../enum";
+import {
+  CheckoutMode,
+  PaymentProvider,
+  type PaymentProviderValue,
+  PaymentStatus,
+} from "../enum";
 import type {
   PaymentCheckoutHealthRequestOutput,
   PaymentCheckoutHealthResponseOutput,
@@ -30,10 +41,81 @@ import type {
 import type { PaymentCheckoutHealthT } from "./i18n";
 import { CHECKOUT_HEALTH, detectCheckoutStall, hoursSince } from "./logic";
 
-const HOUR_MS = 60 * 60 * 1000;
+interface ProviderCheckoutHealth extends QueryResultRow {
+  provider: typeof PaymentProviderValue;
+  last_paid_ms: number | null;
+  opened: number;
+  paid: number;
+  streak_opened: number;
+  streak_buyers: number;
+  baseline_buyers: number;
+  baseline_paid_buyers: number;
+  bank_decline_codes: string[];
+}
 
-/** Renewal rows are written by the renewal webhook, not by a checkout. */
-const isCheckout = sql`coalesce(${paymentTransactions.metadata}->>'type', '') <> 'subscription_renewal'`;
+async function readCheckoutHealth(
+  now: Date,
+): Promise<ProviderCheckoutHealth[]> {
+  const { windowHours, maturityMinutes, baselineDays } = CHECKOUT_HEALTH;
+  const result = await db.execute<ProviderCheckoutHealth>(sql`
+    WITH checkout AS MATERIALIZED (
+      SELECT pt.id, pt.user_id, pt.provider, pt.provider_session_id, pt.created_at,
+        CASE
+          WHEN pt.status = ${PaymentStatus.REFUNDED} THEN pt.created_at
+          WHEN ${paidStatusSql("pt")} THEN pt.updated_at
+        END AS paid_at
+      FROM ${paymentTransactions} pt
+      WHERE ${REPORTABLE_PAYMENT_SQL}
+        AND pt.mode <> ${CheckoutMode.SETUP} AND ${paymentKindSql("pt")} <> 'renewal'
+        AND pt.provider_session_id IS NOT NULL
+        AND NOT (pt.provider = ${PaymentProvider.WHOP} AND starts_with(pt.provider_session_id, 'pay_'))
+        AND pt.created_at <= ${utcTs(now)}
+    ), provider_totals AS (
+      SELECT provider,
+        max(paid_at) FILTER (WHERE paid_at <= ${utcTs(now)}) AS last_paid_at,
+        count(*) FILTER (WHERE created_at >= ${utcTs(now)} - ${windowHours} * interval '1 hour')::int AS opened,
+        count(*) FILTER (WHERE paid_at BETWEEN ${utcTs(now)} - ${windowHours} * interval '1 hour' AND ${utcTs(now)})::int AS paid
+      FROM checkout GROUP BY provider
+    ), windows AS (
+      SELECT provider, day,
+        greatest(last_paid_at, ${utcTs(now)} - ${windowHours} * interval '1 hour') - day * interval '1 day' AS starts_at,
+        ${utcTs(now)} - ${maturityMinutes} * interval '1 minute' - day * interval '1 day' AS ends_at
+      FROM provider_totals CROSS JOIN generate_series(0, ${baselineDays}) AS day
+    ), buyer_windows AS (
+      SELECT w.provider, w.day, count(*)::int AS opened,
+        bool_or(c.paid_at <= c.created_at + ${maturityMinutes} * interval '1 minute') AS paid
+      FROM windows w JOIN checkout c ON c.provider = w.provider
+        AND c.created_at > w.starts_at AND c.created_at <= w.ends_at
+      GROUP BY w.provider, w.day, coalesce(c.user_id, c.id)
+    ), cohorts AS (
+      SELECT provider,
+        coalesce(sum(opened) FILTER (WHERE day = 0), 0)::int AS streak_opened,
+        count(*) FILTER (WHERE day = 0)::int AS streak_buyers,
+        count(*) FILTER (WHERE day > 0)::int AS baseline_buyers,
+        count(*) FILTER (WHERE day > 0 AND paid)::int AS baseline_paid_buyers
+      FROM buyer_windows GROUP BY provider
+    ), declines AS (
+      SELECT w.provider, array_agg(p.failure_code ORDER BY p.failure_code) AS codes
+      FROM windows w JOIN checkout c ON c.provider = w.provider
+        AND c.created_at > w.starts_at AND c.created_at <= w.ends_at
+      JOIN ${paymentTransactions} p ON p.provider = w.provider
+        AND p.user_id IS NOT DISTINCT FROM c.user_id
+        AND (p.id = c.id OR p.metadata->>'checkoutSessionId' = c.provider_session_id)
+      WHERE w.day = 0 AND p.status = ${PaymentStatus.FAILED} AND p.failure_code IS NOT NULL
+        AND p.created_at <= ${utcTs(now)}
+      GROUP BY w.provider
+    )
+    SELECT t.provider, (extract(epoch from t.last_paid_at) * 1000)::float8 AS last_paid_ms, t.opened, t.paid,
+      coalesce(c.streak_opened, 0) AS streak_opened,
+      coalesce(c.streak_buyers, 0) AS streak_buyers,
+      coalesce(c.baseline_buyers, 0) AS baseline_buyers,
+      coalesce(c.baseline_paid_buyers, 0) AS baseline_paid_buyers,
+      coalesce(d.codes, '{}') AS bank_decline_codes
+    FROM provider_totals t LEFT JOIN cohorts c USING (provider) LEFT JOIN declines d USING (provider)
+    ORDER BY t.provider
+  `);
+  return result.rows;
+}
 
 export class PaymentCheckoutHealthRepository {
   static async check(
@@ -43,76 +125,42 @@ export class PaymentCheckoutHealthRepository {
     t: PaymentCheckoutHealthT,
     now: Date = new Date(),
   ): Promise<ResponseType<PaymentCheckoutHealthResponseOutput>> {
-    const cutoff = new Date(
-      now.getTime() - CHECKOUT_HEALTH.windowHours * HOUR_MS,
-    );
     try {
-      const [started] = await db
-        .select({
-          value: sql<number>`count(*)::int`,
-          // A guest checkout has no user: it counts as its own buyer.
-          buyers: sql<number>`count(distinct coalesce(${paymentTransactions.userId}::text, ${paymentTransactions.id}::text))::int`,
-          declineCodes: sql<
-            string[]
-          >`coalesce(array_agg(${paymentTransactions.failureCode}) filter (where ${paymentTransactions.status} = ${PaymentStatus.FAILED} and ${paymentTransactions.failureCode} is not null), '{}')`,
-        })
-        .from(paymentTransactions)
-        .where(
-          and(
-            isCheckout,
-            gte(paymentTransactions.createdAt, cutoff),
-            lte(paymentTransactions.createdAt, now),
-          ),
-        );
-      // A paid checkout moves to SUCCEEDED (stamping updated_at) and may later
-      // be REFUNDED (which overwrites updated_at at refund time). Count both as
-      // paid, using created_at for refunded rows so refunding an older checkout
-      // never masks a real checkout stall today.
-      const paidInWindow = or(
-        and(
-          eq(paymentTransactions.status, PaymentStatus.SUCCEEDED),
-          gte(paymentTransactions.updatedAt, cutoff),
-        ),
-        and(
-          eq(paymentTransactions.status, PaymentStatus.REFUNDED),
-          gte(paymentTransactions.createdAt, cutoff),
-        ),
-      );
-      const paidBeforeNow = or(
-        and(
-          eq(paymentTransactions.status, PaymentStatus.SUCCEEDED),
-          lte(paymentTransactions.updatedAt, now),
-        ),
-        and(
-          eq(paymentTransactions.status, PaymentStatus.REFUNDED),
-          lte(paymentTransactions.createdAt, now),
-        ),
-      );
-      const paidAt = sql`case when ${paymentTransactions.status} = ${PaymentStatus.SUCCEEDED} then ${paymentTransactions.updatedAt} else ${paymentTransactions.createdAt} end`;
-      const [paid] = await db
-        .select({
-          inWindow: sql<number>`(count(*) filter (where ${paidInWindow}))::int`,
-          lastPaidAt: sql<Date | null>`max(${paidAt})`.mapWith(
-            paymentTransactions.updatedAt,
-          ),
-        })
-        .from(paymentTransactions)
-        .where(and(isCheckout, paidBeforeNow));
+      const providers = await readCheckoutHealth(now);
+      let checkoutsStarted = 0;
+      let checkoutsPaid = 0;
+      let lastPaidAt: Date | null = null;
+      const candidates: AlertCandidate[] = [];
+      for (const provider of providers) {
+        const paidAt =
+          provider.last_paid_ms === null
+            ? null
+            : new Date(provider.last_paid_ms);
+        if (paidAt && (!lastPaidAt || paidAt > lastPaidAt)) {
+          lastPaidAt = paidAt;
+        }
+        checkoutsStarted += provider.opened;
+        checkoutsPaid += provider.paid;
+        const candidate = detectCheckoutStall({
+          provider: provider.provider,
+          now,
+          checkoutsStarted: provider.streak_opened,
+          buyersStarted: provider.streak_buyers,
+          baselineBuyers: provider.baseline_buyers,
+          baselinePaidBuyers: provider.baseline_paid_buyers,
+          bankDeclineCodes: provider.bank_decline_codes,
+          lastPaidAt: paidAt,
+        });
+        if (candidate) {
+          candidates.push(candidate);
+        }
+      }
 
-      const snapshot = {
-        now,
-        checkoutsStarted: started?.value ?? 0,
-        buyersStarted: started?.buyers ?? 0,
-        checkoutsPaid: paid?.inWindow ?? 0,
-        bankDeclineCodes: started?.declineCodes ?? [],
-        lastPaidAt: paid?.lastPaidAt ?? null,
-      };
-      const candidate = detectCheckoutStall(snapshot);
       let alertDelivery = "none";
-      if (candidate) {
+      if (candidates.length > 0) {
         const thresholds = await FinanceRepository.loadThresholds();
-        const [report] = await FinanceRepository.raiseAlerts(
-          [candidate],
+        const reports = await FinanceRepository.raiseAlerts(
+          candidates,
           thresholds,
           data.dryRun,
           now,
@@ -120,12 +168,15 @@ export class PaymentCheckoutHealthRepository {
           logger,
           locale,
         );
-        alertDelivery = report?.delivery ?? "none";
+        alertDelivery =
+          reports.find(({ delivery }) => delivery !== "suppressed")?.delivery ??
+          reports.at(0)?.delivery ??
+          "none";
       }
       return success({
-        checkoutsStarted: snapshot.checkoutsStarted,
-        checkoutsPaid: snapshot.checkoutsPaid,
-        hoursSinceLastPaid: hoursSince(snapshot.lastPaidAt, now),
+        checkoutsStarted,
+        checkoutsPaid,
+        hoursSinceLastPaid: hoursSince(lastPaidAt, now),
         alertDelivery,
       });
     } catch (error) {

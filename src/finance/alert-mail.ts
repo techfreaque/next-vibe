@@ -4,6 +4,8 @@ import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 
 import { renderInternalMail } from "@/messenger/internal-mail";
 import { getInternalMailModelName } from "@/messenger/internal-mail-model-name";
+import { PaymentProviderDB } from "@/payment/enum";
+import { scopedTranslation as paymentTranslation } from "@/payment/i18n";
 import { OVERDUE_WHOP_HOLD_ALERT_PREFIX } from "@/payment/risk/hold-review/sweep/constants";
 import { buildOverdueHoldMail } from "@/payment/risk/hold-review/sweep/mail";
 
@@ -50,6 +52,13 @@ export function composeFinanceAlertMail(
   const source = FinanceSourceDB.find(
     (key) => key === candidate.subject || key === candidate.metadata.provider,
   );
+  const checkoutProvider =
+    candidate.type === FinanceAlertType.CHECKOUT_STALL
+      ? PaymentProviderDB.find((key) => key === candidate.subject)
+      : undefined;
+  const checkoutProviderName = checkoutProvider
+    ? paymentTranslation.scopedT(locale).t(checkoutProvider)
+    : "";
   const model = candidate.metadata.model;
   const modelName =
     typeof model === "string" ? getInternalMailModelName(model) : undefined;
@@ -62,7 +71,7 @@ export function composeFinanceAlertMail(
       : undefined;
   const target = /^\d{4}-\d{2}-\d{2}$/.test(candidate.subject)
     ? date.format(new Date(candidate.subject))
-    : [source ? t(source) : "", modelName, reconciliationDay]
+    : [source ? t(source) : checkoutProviderName, modelName, reconciliationDay]
         .filter(Boolean)
         .join(" · ");
   const fields: ReadonlyArray<[string, string, Intl.NumberFormat, number?]> = [
@@ -95,6 +104,7 @@ export function composeFinanceAlertMail(
     ["checkoutsStarted", mailT("metric.count"), number],
     ["buyersStarted", mailT("buyers"), number],
     ["checkoutsPaid", mailT("paid"), number],
+    ["baselineConversion", mailT("metric.rate"), percent],
     ["bankDeclines", mailT("declined"), number],
     ["hoursSinceLastPaid", mailT("sincePaid"), number],
   ];
@@ -140,6 +150,7 @@ export function composeFinanceAlertMail(
       "buyersStarted",
       "checkoutsPaid",
       "bankDeclines",
+      "baselineConversion",
       "hoursSinceLastPaid",
     ],
   }[candidate.type];

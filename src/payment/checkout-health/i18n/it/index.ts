@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Stato dei pagamenti",
     titleShort: "Stato pagamenti",
     description:
-      "Avvisa hi@ e thea@ quando si aprono pagamenti ma nessuno paga: 5 o più in 12 ore senza incassi, oppure 24 ore senza un pagamento riuscito. Al massimo una mail ogni 12 ore.",
+      "Invia un avviso quando i pagamenti non completati sono più numerosi del solito per quel gestore e quella fascia oraria.",
     tag: "Pagamenti",
     container: {
       title: "Stato dei pagamenti",

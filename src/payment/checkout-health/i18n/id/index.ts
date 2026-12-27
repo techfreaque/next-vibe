@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Kesehatan checkout",
     titleShort: "Kesehatan checkout",
     description:
-      "Mengirim email ke hi@ dan thea@ saat checkout dibuka tetapi tidak ada yang membayar: 5 atau lebih dalam 12 jam tanpa satu pun dibayar, atau 24 jam tanpa checkout yang dibayar. Paling banyak satu email per 12 jam.",
+      "Mengirim peringatan jika jumlah pembayaran yang belum selesai lebih tinggi dari biasanya untuk penyedia dan waktu tersebut.",
     tag: "Pembayaran",
     container: {
       title: "Kesehatan checkout",

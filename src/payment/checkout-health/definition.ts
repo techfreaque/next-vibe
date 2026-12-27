@@ -1,8 +1,7 @@
 /**
  * Checkout Health - Definition
- * POST (admin, cron): mails hi@ and thea@ (finance alert recipients,
- * production only) when 5+ checkouts start in 12 h and none is paid, or when
- * no checkout was paid for 24 h. At most one alert per 12 h.
+ * POST (admin, cron): compare unpaid checkout volume per provider with the
+ * historical conversion rate for the same hours. Dry runs report decisions.
  * Client+server safe. No server imports.
  */
 

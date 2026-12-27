@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Stan płatności",
     titleShort: "Stan płatności",
     description:
-      "Wysyła mail do hi@ i thea@, gdy płatności są otwierane, ale nikt nie płaci: co najmniej 5 w 12 godzin bez żadnej wpłaty albo 24 godziny bez opłaconej płatności. Najwyżej jeden mail na 12 godzin.",
+      "Wysyła alert, gdy liczba rozpoczętych i nieopłaconych transakcji jest nietypowa dla danego operatora i pory dnia.",
     tag: "Płatności",
     container: {
       title: "Stan płatności",

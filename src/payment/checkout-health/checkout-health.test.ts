@@ -4,6 +4,7 @@
  * Runs at a far-future `now` so only this test's rows fall in the window.
  */
 
+import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import { eq, inArray } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import { pgliteReady } from "next-vibe/database/client";
@@ -12,7 +13,6 @@ import {
   createTestUser,
   deleteTestUser,
 } from "next-vibe/tooling/testing/testing-suite/test-users";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { paymentTransactions } from "../db";
 import { CheckoutMode, PaymentProvider, PaymentStatus } from "../enum";
@@ -45,6 +45,15 @@ describe("checkout health", () => {
       updatedAt: Date;
       renewal?: boolean;
     }[] = [
+      ...Array.from({ length: 42 }, (_, index) => {
+        const createdAt = at((Math.floor(index / 6) + 2) * 24 + 2 + index % 6);
+        return {
+          key: `baseline${String(index)}`,
+          status: PaymentStatus.SUCCEEDED,
+          createdAt,
+          updatedAt: new Date(createdAt.getTime() + 5 * 60_000),
+        };
+      }),
       ...[1, 2, 3, 4, 5, 6].map((n) => ({
         key: `open${String(n)}`,
         status: PaymentStatus.PENDING,
@@ -71,7 +80,7 @@ describe("checkout health", () => {
         .values({
         // Open checkouts come from six different guests: the stall rule
         // counts buyers, so one user retrying six times would stay quiet.
-        userId: row.key.startsWith("open") ? null : userId,
+        userId: row.key.startsWith("open") || row.key.startsWith("baseline") ? null : userId,
         providerSessionId: `ch_health_${row.key}_${crypto.randomUUID()}`,
         amount: "8.00",
         currency: "USD",
@@ -117,6 +126,68 @@ describe("checkout health", () => {
     });
   });
 
+  it("separates providers and excludes failed attempts and immature openings from the streak", async () => {
+    const [crypto, attempt, fresh] = await db
+      .insert(paymentTransactions)
+      .values([
+        {
+          providerSessionId: `health_crypto_${globalThis.crypto.randomUUID()}`,
+          provider: PaymentProvider.NOWPAYMENTS,
+          status: PaymentStatus.SUCCEEDED,
+          createdAt: at(1),
+          updatedAt: at(0.9),
+        },
+        {
+          providerSessionId: `pay_health_${globalThis.crypto.randomUUID()}`,
+          provider: PaymentProvider.WHOP,
+          status: PaymentStatus.FAILED,
+          metadata: { checkoutSessionId: "unrelated" },
+          createdAt: at(1),
+          updatedAt: at(1),
+        },
+        {
+          providerSessionId: `health_fresh_${globalThis.crypto.randomUUID()}`,
+          provider: PaymentProvider.WHOP,
+          status: PaymentStatus.PENDING,
+          createdAt: at(0.1),
+          updatedAt: at(0.1),
+        },
+      ].map((payment): typeof paymentTransactions.$inferInsert => ({
+        ...payment,
+        mode: CheckoutMode.PAYMENT,
+        amount: "8.00",
+        currency: "USD",
+      })))
+      .returning({ id: paymentTransactions.id });
+    try {
+      const result = await PaymentCheckoutHealthRepository.check(
+        { dryRun: true },
+        logger,
+        "en-US",
+        t,
+        now,
+      );
+      expect(result.success && result.data).toEqual({
+        checkoutsStarted: 8,
+        checkoutsPaid: 1,
+        hoursSinceLastPaid: 0.9,
+        alertDelivery: "dry-run",
+      });
+      const immatureOnly = await PaymentCheckoutHealthRepository.check(
+        { dryRun: true },
+        logger,
+        "en-US",
+        t,
+        at(-11.89),
+      );
+      expect(immatureOnly.success && immatureOnly.data.alertDelivery).toBe("none");
+    } finally {
+      await db
+        .delete(paymentTransactions)
+        .where(inArray(paymentTransactions.id, [crypto.id, attempt.id, fresh.id]));
+    }
+  });
+
   it("stays quiet while a checkout in the window is paid", async () => {
     const result = await PaymentCheckoutHealthRepository.check(
       { dryRun: true },
@@ -133,7 +204,7 @@ describe("checkout health", () => {
     });
   });
 
-  it("warns after 24 h without a paid checkout, even with none started", async () => {
+  it("stays quiet after 24 h without any opened checkouts", async () => {
     const result = await PaymentCheckoutHealthRepository.check(
       { dryRun: true },
       logger,
@@ -141,13 +212,11 @@ describe("checkout health", () => {
       t,
       at(-31),
     );
-    // 31 h later nothing is in the 12 h window; the last paid checkout is
-    // 61 h old, so only the 24 h silence rule fires.
-    expect(result.success && result.data.alertDelivery).toBe("dry-run");
+    expect(result.success && result.data.alertDelivery).toBe("none");
     expect(result.success && result.data.checkoutsStarted).toBe(0);
   });
 
-  it("counts a checkout paid in the window even after a later refund", async () => {
+  it("counts a refunded checkout as paid and considers openings after it", async () => {
     const [refunded] = await db
       .insert(paymentTransactions)
       .values({
@@ -158,8 +227,8 @@ describe("checkout health", () => {
         provider: PaymentProvider.WHOP,
         mode: CheckoutMode.SUBSCRIPTION,
         status: PaymentStatus.REFUNDED,
-        createdAt: at(7),
-        updatedAt: at(6),
+        createdAt: at(2.5),
+        updatedAt: at(1.5),
       })
       .returning({ id: paymentTransactions.id });
     ids.push(refunded.id);
@@ -175,7 +244,7 @@ describe("checkout health", () => {
       expect(result.success && result.data).toEqual({
         checkoutsStarted: 7,
         checkoutsPaid: 1,
-        hoursSinceLastPaid: 7,
+        hoursSinceLastPaid: 2.5,
         alertDelivery: "none",
       });
     } finally {

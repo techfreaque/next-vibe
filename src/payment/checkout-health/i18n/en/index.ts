@@ -3,7 +3,7 @@ export const translations = {
     title: "Checkout Health",
     titleShort: "Checkout Health",
     description:
-      "Alerts hi@ and thea@ when checkouts open but nobody pays: 5 or more in 12 hours with none paid, or no paid checkout for 24 hours. At most one mail per 12 hours.",
+      "Alerts when the number of unpaid checkouts is unusual for the payment provider and time of day.",
     tag: "Payments",
     container: {
       title: "Checkout Health",
