@@ -1,68 +1,114 @@
 /**
- * 2026-12-11 hardening: a posted message may only attach storage files the
- * caller owns or files of the thread it is posted into.
+ * A posted message may only attach storage files the caller owns or files of
+ * the thread it is posted into (2026-12-11 hardening). An own file of another
+ * chat is copied, so the message's viewers see it and the other chat stays
+ * closed.
  */
-import { describe, expect, it } from "bun:test";
+import { afterAll, describe, expect, it } from "bun:test";
 import { buildStorageFilePath } from "next-vibe/agent/chat/storage/storage-url";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
 import { withOwnedPostedAttachments } from "./posted-attachment-access";
+import { getStorageAdapter } from "./storage/index";
+import { parseStorageUrl } from "./storage/url-utils";
 
 const user: JwtPayloadType = {
   isPublic: true,
   leadId: crypto.randomUUID(),
   roles: [UserPermissionRole.PUBLIC],
 };
+const admin: JwtPayloadType = {
+  isPublic: false,
+  id: crypto.randomUUID(),
+  leadId: crypto.randomUUID(),
+  roles: [UserPermissionRole.ADMIN],
+};
 const thread = crypto.randomUUID();
 const otherThread = crypto.randomUUID();
-const ownFile = crypto.randomUUID();
-const foreignFile = crypto.randomUUID();
-const canRead = (ref: { threadId: string; fileId: string }): Promise<boolean> =>
-  Promise.resolve(ref.fileId === ownFile);
+const storage = getStorageAdapter();
+const files: Array<{ fileId: string; threadId: string }> = [];
 
-const attachment = (id: string, url: string) => ({
-  id,
-  url,
-  filename: "x.png",
-  mimeType: "image/png",
-  size: 1,
+async function store(
+  leadId: string | undefined,
+): Promise<{ url: string; fileId: string }> {
+  const { url, fileId } = await storage.uploadFile(Buffer.from("own bytes"), {
+    filename: "photo.png",
+    mimeType: "image/png",
+    threadId: otherThread,
+    leadId,
+  });
+  files.push({ fileId, threadId: otherThread });
+  return { url, fileId };
+}
+
+afterAll(async () => {
+  for (const { fileId, threadId } of files) {
+    await storage.deleteFile(fileId, threadId);
+  }
 });
 
+const attachment = (
+  id: string,
+  url: string,
+): {
+  id: string;
+  url: string;
+  filename: string;
+  mimeType: string;
+  size: number;
+} => ({ id, url, filename: "x.png", mimeType: "image/png", size: 1 });
+
 describe("withOwnedPostedAttachments", () => {
-  it("drops another thread's file the caller does not own", async () => {
+  it("copies an own file of another chat and drops a foreign one", async () => {
+    const own = await store(user.leadId);
+    const foreign = await store(crypto.randomUUID());
+    const sameThread = buildStorageFilePath(
+      thread,
+      `${crypto.randomUUID()}.png`,
+    );
     const result = await withOwnedPostedAttachments(
       {
         attachments: [
-          attachment(
-            "own",
-            buildStorageFilePath(otherThread, `${ownFile}.png`),
-          ),
-          attachment(
-            "foreign",
-            buildStorageFilePath(otherThread, `${foreignFile}.png`),
-          ),
-          attachment(
-            "same-thread",
-            buildStorageFilePath(thread, `${foreignFile}.png`),
-          ),
+          attachment("own", own.url),
+          attachment("foreign", foreign.url),
+          attachment("same-thread", sameThread),
           attachment("external", "https://example.com/a.png"),
         ],
       },
       thread,
       user,
-      canRead,
     );
-    expect(result.attachments?.map((a) => a.id)).toEqual([
+    expect(result.attachments?.map(({ id }) => id)).toEqual([
       "own",
       "same-thread",
       "external",
     ]);
+    const copy = parseStorageUrl(result.attachments?.[0]?.url ?? "");
+    expect(copy?.threadId).toBe(thread);
+    if (!copy) {
+      return;
+    }
+    files.push(copy);
+    expect(copy.fileId).not.toBe(own.fileId);
+    const bytes = await storage.readFileBytes(copy.fileId, thread);
+    expect(bytes?.bytes.toString()).toBe("own bytes");
+    expect(result.attachments?.[1]?.url).toBe(sameThread);
+    // The original stays where it was.
+    expect(await storage.getFileMetadata(own.fileId, otherThread)).not.toBeNull();
+  });
+
+  it("never publishes another person's file for an admin", async () => {
+    const foreign = await store(user.leadId);
+    const result = await withOwnedPostedAttachments(
+      { attachments: [attachment("foreign", foreign.url)] },
+      thread,
+      admin,
+    );
+    expect(result.attachments).toEqual([]);
   });
 
   it("leaves metadata without attachments untouched", async () => {
-    expect(await withOwnedPostedAttachments({}, thread, user, canRead)).toEqual(
-      {},
-    );
+    expect(await withOwnedPostedAttachments({}, thread, user)).toEqual({});
   });
 });

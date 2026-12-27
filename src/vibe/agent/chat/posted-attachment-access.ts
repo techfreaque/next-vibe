@@ -4,18 +4,49 @@
  * every thread viewer), so before a message is stored its storage
  * attachments must point at the caller's own files or at files of the thread
  * the caller is posting into (write access to that thread is already checked).
+ *
+ * An own file of another chat is copied into this thread. Files follow the
+ * chat they are stored under, so whoever sees the message also sees the file,
+ * and nobody gets into the other chat through it.
  */
 
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 
 import type { MessageMetadata } from "./db";
-import { checkStorageFileAccess, parseStorageUrl } from "./storage/url-utils";
+import { getStorageAdapter } from "./storage/index";
+import { mayReadStorageFile, parseStorageUrl } from "./storage/url-utils";
 
-type StorageRef = { threadId: string; fileId: string };
-type AccessCheck = (ref: StorageRef, user: JwtPayloadType) => Promise<boolean>;
+type Attachment = NonNullable<MessageMetadata["attachments"]>[number];
 
-const defaultAccessCheck: AccessCheck = async (ref, user) =>
-  (await checkStorageFileAccess(ref, user)) === "allowed";
+/** The caller's own file as a new file of `threadId`; null when not theirs. */
+async function copyIntoThread(
+  attachment: Attachment,
+  ref: { threadId: string; fileId: string },
+  threadId: string,
+  user: JwtPayloadType,
+): Promise<Attachment | null> {
+  const storage = getStorageAdapter();
+  const metadata = await storage.getFileMetadata(ref.fileId, ref.threadId, {
+    strict: true,
+  });
+  // Not checkStorageFileAccess: an admin may read every file, but must not
+  // publish someone else's by posting its link.
+  if (!metadata || !(await mayReadStorageFile(metadata, user))) {
+    return null;
+  }
+  const stored = await storage.readFileBytes(ref.fileId, ref.threadId);
+  if (!stored) {
+    return null;
+  }
+  const copy = await storage.uploadFile(stored.bytes, {
+    filename: metadata.originalFilename,
+    mimeType: metadata.mimeType,
+    threadId,
+    userId: user.isPublic ? undefined : user.id,
+    leadId: user.isPublic ? user.leadId : undefined,
+  });
+  return { ...attachment, url: copy.url };
+}
 
 /**
  * `metadata` without attachments whose storage URL names another thread's
@@ -26,16 +57,20 @@ export async function withOwnedPostedAttachments(
   metadata: MessageMetadata,
   threadId: string,
   user: JwtPayloadType,
-  canRead: AccessCheck = defaultAccessCheck,
 ): Promise<MessageMetadata> {
   if (!metadata.attachments?.length) {
     return metadata;
   }
-  const kept: NonNullable<MessageMetadata["attachments"]> = [];
+  const kept: Attachment[] = [];
   for (const attachment of metadata.attachments) {
     const ref = parseStorageUrl(attachment.url);
-    if (!ref || ref.threadId === threadId || (await canRead(ref, user))) {
+    if (!ref || ref.threadId === threadId) {
       kept.push(attachment);
+      continue;
+    }
+    const copy = await copyIntoThread(attachment, ref, threadId, user);
+    if (copy) {
+      kept.push(copy);
     }
   }
   return { ...metadata, attachments: kept };
