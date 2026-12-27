@@ -388,6 +388,30 @@ export function summarizeTimerStall(
   };
 }
 
+/**
+ * Did the event loop stall where the sampled streak says it did? A late timer
+ * elsewhere in the window proves nothing about the streak: prod kG3F6T
+ * 2026-12-27 01:44:18 reported a 466 ms stall 71 s after a boot whose only
+ * late timer was 56 ms, 620 ms after the streak had ended. A timer that is
+ * itself late past the threshold is a stall wherever it falls.
+ */
+function timerStallConfirms(
+  stall: StallProfile,
+  reportThresholdMs: number,
+): boolean {
+  const { timerStall, earliestStreakStartMs, latestStreakEndMs } = stall;
+  if (!timerStall) {
+    return false;
+  }
+  return (
+    timerStall.endedAt - timerStall.startedAt >= reportThresholdMs ||
+    (earliestStreakStartMs !== null &&
+      latestStreakEndMs !== null &&
+      timerStall.startedAt <= latestStreakEndMs &&
+      timerStall.endedAt >= earliestStreakStartMs)
+  );
+}
+
 function summarize(
   result: SamplingProfile,
   session: ProfileSession,
@@ -607,7 +631,7 @@ function startSession(
       // When paired with the server's event-loop ticker, require a real timer
       // stall before logging a cron-bookkeeping stall.
       const confirmedStall =
-        !requireTimerStall || session.timerStall !== undefined;
+        !requireTimerStall || timerStallConfirms(stall, reportThresholdMs);
       if (
         session.phases.length > 0 &&
         stall.streakMs >= reportThresholdMs &&

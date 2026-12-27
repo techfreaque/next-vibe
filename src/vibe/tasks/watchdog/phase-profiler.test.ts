@@ -446,7 +446,8 @@ describe("PhaseProfiler", () => {
     PhaseProfiler.startContinuous(logger, { requireTimerStall: true });
     try {
       const end = PhaseProfiler.hold("cron-post:real-stall", logger);
-      await Bun.sleep(20);
+      // The fixture's streak starts 50 ms into the window: stall inside it.
+      await Bun.sleep(100);
       const sampling = sampler.completeAtWindowEnd();
       const stallStartedAt = Date.now();
       await Bun.sleep(20);
@@ -475,6 +476,38 @@ describe("PhaseProfiler", () => {
       coreEnv.NODE_ENV = previousEnv;
     }
   });
+
+  it.each([
+    { lateMs: 56, logsStall: false },
+    { lateMs: 300, logsStall: true },
+  ])(
+    "a timer $lateMs ms late before the streak reports a stall: $logsStall",
+    async ({ lateMs, logsStall }) => {
+      const previousEnv = coreEnv.NODE_ENV;
+      coreEnv.NODE_ENV = Environment.PRODUCTION;
+      const warn = mock<EndpointLogger["warn"]>();
+      const logger = { ...createEndpointLogger(false, defaultLocale), warn };
+      const sampler = fixtureSampler(256, 16);
+      PhaseProfiler.startContinuous(logger, { requireTimerStall: true });
+      try {
+        const windowStartedAt = Date.now();
+        const end = PhaseProfiler.hold("cron-prep:late-elsewhere", logger);
+        // The late timer ends as the window opens, before any sample.
+        PhaseProfiler.recordTimerStall(windowStartedAt - lateMs, windowStartedAt);
+        await Bun.sleep(700);
+        const sampling = sampler.completeAtWindowEnd();
+        end();
+        await PhaseProfiler.flush(Date.now());
+        await sampling;
+        expect(PhaseProfiler.profileCovering(windowStartedAt)?.streakMs).toBe(256);
+        expect(warn).toHaveBeenCalledTimes(logsStall ? 1 : 0);
+      } finally {
+        PhaseProfiler.stopContinuous();
+        sampler.restore();
+        coreEnv.NODE_ENV = previousEnv;
+      }
+    },
+  );
 
   it("describes a renderer pause with the frame that held the loop", async () => {
     const logger = createEndpointLogger(false, defaultLocale);
