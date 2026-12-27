@@ -25,7 +25,7 @@ import { ChatMessageRole, ThreadStreamingState } from "../../chat/enum";
 import { createMessagesEmitter } from "../../chat/threads/[threadId]/messages/emitter";
 import { ChatModelId } from "../models";
 import { buildSseMessageRow } from "../repository/core/db-writer/sse-row";
-import { transitionStreamingState } from "../repository/core/streaming-state";
+import { clearStreamingState } from "../repository/core/stream";
 
 const logger = createEndpointLogger(false, defaultLocale);
 /** The stream writer's DB throttle in dev/prod (db-writer/shared.ts). */
@@ -296,13 +296,8 @@ export async function startLiveRun(
     },
     finish: async () => {
       // Same fan-out as a real run's end: thread view, sidebar list, folders.
-      await transitionStreamingState({
-        threadId,
-        state: ThreadStreamingState.IDLE,
-        logger,
-        user,
-        streamingRunId: null,
-      });
+      // Releases the claim by its run id, like the run that owns it.
+      await clearStreamingState(threadId, logger, user, runId);
       emit("stream-finished", {
         responseData: { streamingState: ThreadStreamingState.IDLE },
       });
