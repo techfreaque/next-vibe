@@ -92,10 +92,7 @@ import {
   surfaceRefusalField,
   surfaceStreamRefusal,
 } from "./shared/refusal-field";
-import {
-  PARSED_STREAM_REQUEST_BODY,
-  type ParsedStreamRequestInit,
-} from "./shared/stream-transport";
+import { bindProviderRequestBody } from "./shared/stream-transport";
 import { forwardWireObserver } from "./shared/stream-transport";
 import {
   classifyRequestAnswer,
@@ -1048,17 +1045,11 @@ export function createNanoGPT(
           ) {
             bodyChanged = true;
           }
-          const nextInit: RequestInit & ParsedStreamRequestInit = bodyChanged
-            ? {
-                ...init,
-                body: JSON.stringify(parsed),
-                [PARSED_STREAM_REQUEST_BODY]: parsed,
-              }
-            : {
-                ...init,
-                [PARSED_STREAM_REQUEST_BODY]: parsed,
-              };
-          init = nextInit;
+          init = bindProviderRequestBody(
+            init,
+            bodyChanged ? JSON.stringify(parsed) : init.body,
+            parsed,
+          );
         }
       }
       if (init?.headers) {

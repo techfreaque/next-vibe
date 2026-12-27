@@ -28,8 +28,7 @@ import { estimateTextTokens } from "../../repository/core/token-estimator";
 import { isContextOverflowText } from "../../repository/loop/prompt-size";
 import {
   forwardWireObserver,
-  PARSED_STREAM_REQUEST_BODY,
-  type ParsedStreamRequestInit,
+  readProviderRequestBody,
 } from "./stream-transport";
 
 /** What the provider said it counted, from its error text. */
@@ -449,12 +448,9 @@ export function withContextOverflowRetry<
     }
 
     const overflow = parseProviderContextOverflow(errorText);
-    let parsedBody: ChatBody | undefined;
-    try {
-      parsedBody = chatBodySchema.safeParse(JSON.parse(init.body)).data;
-    } catch {
-      parsedBody = undefined;
-    }
+    const parsedBody = chatBodySchema.safeParse(
+      readProviderRequestBody(init),
+    ).data;
     if (!overflow || !parsedBody) {
       logger.info(
         `[${provider}] Context overflow: no re-send (provider count or chat body missing)`,
@@ -475,11 +471,7 @@ export function withContextOverflowRetry<
         // The rejected stream is replaced: release its connection.
         void response.body?.cancel().catch(() => undefined);
       }
-      const nextInit: RequestInit & ParsedStreamRequestInit = {
-        ...init,
-        body: JSON.stringify(body),
-        [PARSED_STREAM_REQUEST_BODY]: undefined,
-      };
+      const nextInit = { ...init, body: JSON.stringify(body) };
       const replacement = await fetchImpl(input, nextInit);
       retriedResponses.add(replacement);
       return replacement;

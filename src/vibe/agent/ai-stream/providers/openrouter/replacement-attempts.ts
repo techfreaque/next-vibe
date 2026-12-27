@@ -31,7 +31,10 @@ import {
   type JsonObject,
   parseJsonObject,
 } from "../shared/sse-events";
-import { forwardWireObserver } from "../shared/stream-transport";
+import {
+  bindProviderRequestBody,
+  forwardWireObserver,
+} from "../shared/stream-transport";
 import {
   fitOpenRouterAffordableMaxTokens,
   isChatCompletionBody,
@@ -338,7 +341,10 @@ function markerEvent(rule: string, host: string): string {
  * stream part (`includeRawChunks`). `safeParse(part.rawValue).success`.
  */
 export const attemptReplacedMarkerSchema = z.looseObject({
-  [ATTEMPT_REPLACED_MARKER_KEY]: z.object({ rule: z.string(), host: z.string() }),
+  [ATTEMPT_REPLACED_MARKER_KEY]: z.object({
+    rule: z.string(),
+    host: z.string(),
+  }),
 });
 
 function linkedAbort(signal: AbortSignal | null | undefined): AbortController {
@@ -376,10 +382,11 @@ async function retryOnOtherHost(
   opts: ReplacementOptions,
 ): Promise<Response> {
   const startedAt = performance.now();
-  const response = await opts.fetchImpl(url, {
-    ...init,
-    body: opts.serialize(withIgnoredProvider(body, host)),
-  });
+  const replacement = withIgnoredProvider(body, host);
+  const response = await opts.fetchImpl(
+    url,
+    bindProviderRequestBody(init, opts.serialize(replacement), replacement),
+  );
   const requestId = response.headers.get("x-request-id");
   opts.logger.info("[OpenRouter] Replacement request returned headers", {
     excludedHost: host,
@@ -525,10 +532,14 @@ async function* streamWithReplacement(
             },
           );
           attempt.abort();
-          const retry = await opts.fetchImpl(url, {
-            ...init,
-            body: opts.serialize(fitted.body),
-          });
+          const retry = await opts.fetchImpl(
+            url,
+            bindProviderRequestBody(
+              init,
+              opts.serialize(fitted.body),
+              fitted.body,
+            ),
+          );
           onRetryBody?.(retry.body);
           yield* retryEvents(retry, "Retry with affordable max_tokens failed");
           return;
@@ -555,13 +566,15 @@ export async function fetchWithReplacement(
   opts: ReplacementOptions,
 ): Promise<Response> {
   if (!isChatCompletionBody(body)) {
-    return opts.fetchImpl(url, { ...init, body: opts.serialize(body) });
+    return opts.fetchImpl(
+      url,
+      bindProviderRequestBody(init, opts.serialize(body), body),
+    );
   }
   let activeBody = body;
   let attempt = linkedAbort(init?.signal);
   let first = await opts.fetchImpl(url, {
-    ...init,
-    body: opts.serialize(activeBody),
+    ...bindProviderRequestBody(init, opts.serialize(activeBody), activeBody),
     signal: attempt.signal,
   });
   if (first.status === 402) {
@@ -584,8 +597,11 @@ export async function fetchWithReplacement(
       activeBody = fitted.body;
       attempt = linkedAbort(init?.signal);
       first = await opts.fetchImpl(url, {
-        ...init,
-        body: opts.serialize(activeBody),
+        ...bindProviderRequestBody(
+          init,
+          opts.serialize(activeBody),
+          activeBody,
+        ),
         signal: attempt.signal,
       });
     } else {

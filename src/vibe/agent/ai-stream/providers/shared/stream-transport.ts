@@ -1,7 +1,8 @@
 import "server-only";
 
-import { z } from "zod";
+import type { JSONValue } from "ai";
 import { combineAbortSignals } from "next-vibe/core/utils/combine-abort-signals";
+import { z } from "zod";
 
 import { ApiProvider } from "../../../models/models";
 import {
@@ -15,7 +16,7 @@ import {
 } from "../../repository/core/constants";
 import { wireToolValidationReceipts } from "../../repository/core/tool-validation-delivery";
 import type { TurnTiming } from "../../repository/core/turn-timing";
-import type { JsonRecord } from "../openrouter/routing";
+import { isJsonRecord, type JsonRecord } from "../openrouter/routing";
 import type { ToolCallHoldKind } from "./prompt-tool-call-parser";
 import { readProviderFailureDetail } from "./provider-failure-detail";
 
@@ -493,18 +494,44 @@ export interface ProviderGateWaitInit {
   readonly [PROVIDER_GATE_WAIT_MS]?: number;
 }
 
-/**
- * Already-parsed JSON body attached by a provider's request wrapper so
- * `waitForProviderStream` reads `stream`, `model`, and tool-validation
- * receipts without running `JSON.parse(init.body)` a second time on a
- * multi-megabyte request body.
- */
-export const PARSED_STREAM_REQUEST_BODY: unique symbol = Symbol(
+const PARSED_STREAM_REQUEST_BODY: unique symbol = Symbol(
   "vibe.parsedStreamRequestBody",
 );
 
-export interface ParsedStreamRequestInit {
-  readonly [PARSED_STREAM_REQUEST_BODY]?: JsonRecord;
+type ParsedStreamRequestInit = RequestInit & {
+  readonly [PARSED_STREAM_REQUEST_BODY]?: {
+    wire: string;
+    body: JsonRecord | undefined;
+  };
+};
+
+/** Carry the parsed body only as long as it describes these exact wire bytes. */
+export function bindProviderRequestBody(
+  init: RequestInit | undefined,
+  wire: string,
+  body: JsonRecord | undefined,
+): ParsedStreamRequestInit {
+  return { ...init, body: wire, [PARSED_STREAM_REQUEST_BODY]: { wire, body } };
+}
+
+const parseWireJson: (body: string) => JSONValue = JSON.parse;
+
+export function readProviderRequestBody(
+  init: ParsedStreamRequestInit | undefined,
+): JsonRecord | undefined {
+  if (typeof init?.body !== "string") {
+    return undefined;
+  }
+  const parsed = init[PARSED_STREAM_REQUEST_BODY];
+  if (parsed?.wire === init.body) {
+    return parsed.body;
+  }
+  try {
+    const body = parseWireJson(init.body);
+    return isJsonRecord(body) ? body : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 export function waitForProviderStream(
@@ -526,21 +553,17 @@ export function waitForProviderStream(
       ) {
         return fetchImpl(input, init);
       }
-      let receipts: string[];
-      let providerModel: string | undefined;
-      try {
-        const preParsed = init[PARSED_STREAM_REQUEST_BODY];
-        const request = streamingRequest.safeParse(
-          preParsed ?? JSON.parse(init.body),
-        );
-        if (!request.success) {
-          return fetchImpl(input, init);
-        }
-        receipts = timing ? wireToolValidationReceipts(request.data) : [];
-        providerModel = request.data.model;
-      } catch {
+      const parsed = readProviderRequestBody(init);
+      const request = streamingRequest.safeParse(parsed);
+      if (!request.success) {
         return fetchImpl(input, init);
       }
+      const receipts = timing ? wireToolValidationReceipts(request.data) : [];
+      const providerModel = request.data.model;
+      const timedInit = {
+        ...bindProviderRequestBody(init, init.body, parsed),
+        timeout: false,
+      };
       const servingProvider = requestApiProvider(input, apiProvider);
       const attempt = timing?.startAttempt(receipts, {
         apiProvider: servingProvider,
@@ -549,10 +572,10 @@ export function waitForProviderStream(
         requestBytes: Buffer.byteLength(init.body),
       });
       if (!attempt) {
-        return fetchImpl(input, { ...init, timeout: false });
+        return fetchImpl(input, timedInit);
       }
       const sentAt = new Date().toISOString();
-      return fetchImpl(input, { ...init, timeout: false }).then(
+      return fetchImpl(input, timedInit).then(
         (received) => {
           const proxyRequestId =
             servingProvider === ApiProvider.UNCENSORED_AI

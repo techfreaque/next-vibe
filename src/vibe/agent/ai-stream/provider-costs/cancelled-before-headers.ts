@@ -15,7 +15,10 @@ import "server-only";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import type { ApiProvider, ModelOptionBase } from "../../models/models";
-import { requestApiProvider } from "../providers/shared/stream-transport";
+import {
+  readProviderRequestBody,
+  requestApiProvider,
+} from "../providers/shared/stream-transport";
 import { openAiRequestBodySchema } from "../providers/shared/tool-calling-prompt-engineering";
 import {
   createUnreportedChatAttemptRecorder,
@@ -45,15 +48,13 @@ export function withCancelledBeforeHeadersEstimate(
   const [primary] = routes;
   const record = (
     input: RequestInfo | URL,
+    init: RequestInit,
     body: string,
     startedAt: Date,
   ): void => {
-    let request;
-    try {
-      request = openAiRequestBodySchema.safeParse(JSON.parse(body));
-    } catch {
-      return;
-    }
+    const request = openAiRequestBodySchema.safeParse(
+      readProviderRequestBody(init),
+    );
     if (!request.success) {
       return;
     }
@@ -98,7 +99,7 @@ export function withCancelledBeforeHeadersEstimate(
       const startedAt = new Date();
       return fetchImpl(input, init).catch((error: Error) => {
         if (signal.aborted) {
-          record(input, body, startedAt);
+          record(input, init, body, startedAt);
         }
         return Promise.reject(error);
       });

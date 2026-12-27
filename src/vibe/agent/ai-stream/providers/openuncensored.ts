@@ -87,10 +87,7 @@ import {
   surfaceRefusalField,
   surfaceStreamRefusal,
 } from "./shared/refusal-field";
-import {
-  PARSED_STREAM_REQUEST_BODY,
-  type ParsedStreamRequestInit,
-} from "./shared/stream-transport";
+import { bindProviderRequestBody } from "./shared/stream-transport";
 import {
   classifyRequestAnswer,
   type StreamOutcome,
@@ -2009,12 +2006,7 @@ export function createOpenUncensored(
         const parsed = parseJsonValue(init.body);
         if (isJsonRecord(parsed)) {
           applyClientCache(parsed, clientCache);
-          const nextInit: RequestInit & ParsedStreamRequestInit = {
-            ...init,
-            body: JSON.stringify(parsed),
-            [PARSED_STREAM_REQUEST_BODY]: parsed,
-          };
-          init = nextInit;
+          init = bindProviderRequestBody(init, JSON.stringify(parsed), parsed);
         }
       }
       if (init?.headers) {

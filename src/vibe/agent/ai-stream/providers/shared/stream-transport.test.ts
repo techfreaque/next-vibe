@@ -20,8 +20,7 @@ import {
 } from "../../repository/core/turn-timing";
 import { createOpenUncensored } from "../openuncensored";
 import {
-  PARSED_STREAM_REQUEST_BODY,
-  type ParsedStreamRequestInit,
+  bindProviderRequestBody,
   reportWireOutput,
   SseEndMarkerScanner,
   waitForProviderResponse,
@@ -1665,7 +1664,7 @@ it("records the OpenRouter servingHost on slow provider attempts through buffere
   }
 });
 
-it("waitForProviderStream uses PARSED_STREAM_REQUEST_BODY without re-parsing init.body", async () => {
+it("waitForProviderStream reuses the decoded body only for the same wire request", async () => {
   const parseSpy = spyOn(JSON, "parse");
   try {
     const timing = new TurnTiming(performance.now());
@@ -1692,16 +1691,22 @@ it("waitForProviderStream uses PARSED_STREAM_REQUEST_BODY without re-parsing ini
       stream: true,
       messages: [{ role: "user", content: "hello" }],
     };
-    const init: RequestInit & ParsedStreamRequestInit = {
-      method: "POST",
-      body: JSON.stringify(parsedBody),
-      [PARSED_STREAM_REQUEST_BODY]: parsedBody,
-    };
+    const init = bindProviderRequestBody(
+      { method: "POST" },
+      JSON.stringify(parsedBody),
+      parsedBody,
+    );
     parseSpy.mockClear();
     const response = await wrappedFetch(input, init);
     expect(parseSpy).not.toHaveBeenCalled();
     expect(seenTimeout).toEqual([false]);
     await response.text();
+    const rewritten = await wrappedFetch(input, {
+      ...init,
+      body: JSON.stringify({ ...parsedBody, stream: false }),
+    });
+    expect(seenTimeout).toEqual([false, undefined]);
+    await rewritten.text();
   } finally {
     parseSpy.mockRestore();
   }

@@ -31,11 +31,11 @@ import type { ResolvedNativeRunPolicy } from "../../providers/native-agent/optio
 import { createNativeAgent } from "../../providers/native-agent/provider";
 import type { NativeTurnSession } from "../../providers/native-agent/session";
 import { nativeWorkspaceRoot } from "../../providers/native-agent/workspace";
-import {
-  fetchWithReplacement,
-  ATTEMPT_REPLACE_HEADER,
-} from "../../providers/openrouter/replacement-attempts";
 import { OpenRouterGenerationAttempts } from "../../providers/openrouter/generation-attempts";
+import {
+  ATTEMPT_REPLACE_HEADER,
+  fetchWithReplacement,
+} from "../../providers/openrouter/replacement-attempts";
 import {
   applyClientCache,
   applyPriceRouting,
@@ -59,8 +59,7 @@ import {
   surfaceStreamRefusal,
 } from "../../providers/shared/refusal-field";
 import {
-  PARSED_STREAM_REQUEST_BODY,
-  type ParsedStreamRequestInit,
+  bindProviderRequestBody,
   waitForProviderResponse,
   waitForProviderStream,
 } from "../../providers/shared/stream-transport";
@@ -399,10 +398,9 @@ export class ProviderFactory {
                   JSON.stringify(sortObjectKeysPreservingStrings(body)),
                 replaceAfterRelease,
               };
-              const init: RequestInit & ParsedStreamRequestInit = {
+              const init: RequestInit = {
                 ...options,
                 headers,
-                [PARSED_STREAM_REQUEST_BODY]: parsed,
               };
               const guarded = await fetchWithReplacement(
                 url,
@@ -477,13 +475,13 @@ export class ProviderFactory {
             typeof normalizedBody === "string" ? normalizedBody : "null",
           );
 
-          const nextInit: RequestInit & ParsedStreamRequestInit =
-            parsedBodyRecord !== undefined
-              ? {
-                  ...options,
-                  body: normalizedBody,
-                  [PARSED_STREAM_REQUEST_BODY]: parsedBodyRecord,
-                }
+          const nextInit =
+            typeof normalizedBody === "string" && parsedBodyRecord !== undefined
+              ? bindProviderRequestBody(
+                  options,
+                  normalizedBody,
+                  parsedBodyRecord,
+                )
               : { ...options, body: normalizedBody };
           return requestFetch(url, nextInit);
         };

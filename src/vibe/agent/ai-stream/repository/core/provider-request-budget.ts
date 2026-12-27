@@ -8,7 +8,11 @@ import {
   isJsonRecord,
   type JsonRecord,
 } from "../../providers/openrouter/routing";
-import { requestApiProvider } from "../../providers/shared/stream-transport";
+import {
+  bindProviderRequestBody,
+  readProviderRequestBody,
+  requestApiProvider,
+} from "../../providers/shared/stream-transport";
 import {
   minimumOutputTokens,
   promptFitsContextWindow,
@@ -24,17 +28,6 @@ type PhysicalRoute = RequestInputRoute & {
   contextWindow: number;
   maxOutputTokens?: number;
 };
-
-const parseWireJson: (body: string) => JSONValue = JSON.parse;
-
-function readWireBody(body: string): JsonRecord | undefined {
-  try {
-    const parsed = parseWireJson(body);
-    return isJsonRecord(parsed) ? parsed : undefined;
-  } catch {
-    return undefined;
-  }
-}
 
 function wireContentPart(part: JSONValue): TextPart | FilePart {
   if (isJsonRecord(part)) {
@@ -128,9 +121,10 @@ export function withProviderRequestBudget(
     ) {
       return fetchImpl(input, init);
     }
-    const body = readWireBody(init.body);
+    const body = readProviderRequestBody(init);
+    const parsedInit = bindProviderRequestBody(init, init.body, body);
     if (!body || !isJsonArray(body["messages"])) {
-      return fetchImpl(input, init);
+      return fetchImpl(input, parsedInit);
     }
     const servingProvider = requestApiProvider(input, primary.apiProvider);
     const route =
@@ -140,7 +134,7 @@ export function withProviderRequestBudget(
           ? fallback
           : undefined;
     if (!route || body["model"] !== route.providerModel) {
-      return fetchImpl(input, init);
+      return fetchImpl(input, parsedInit);
     }
 
     const inputTokens = estimateWireInputTokens(body, body["messages"], route);
@@ -167,22 +161,26 @@ export function withProviderRequestBudget(
       );
     }
     if (outputLimit === undefined) {
-      return fetchImpl(input, init);
+      return fetchImpl(input, parsedInit);
     }
     if (
       requestedOutput === outputLimit &&
       (legacy === undefined || legacy === outputLimit) &&
       (completion === undefined || completion === outputLimit)
     ) {
-      return fetchImpl(input, init);
+      return fetchImpl(input, parsedInit);
     }
+    const rewritten = { ...body };
     if (completion !== undefined) {
-      body["max_completion_tokens"] = outputLimit;
+      rewritten["max_completion_tokens"] = outputLimit;
     }
     if (legacy !== undefined || completion === undefined) {
-      body["max_tokens"] = outputLimit;
+      rewritten["max_tokens"] = outputLimit;
     }
-    return fetchImpl(input, { ...init, body: JSON.stringify(body) });
+    return fetchImpl(
+      input,
+      bindProviderRequestBody(init, JSON.stringify(rewritten), rewritten),
+    );
   };
   return Object.assign(wrapped, { preconnect: fetchImpl.preconnect });
 }
