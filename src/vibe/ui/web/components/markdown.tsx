@@ -12,6 +12,7 @@ import { scopedTranslation as mediaHistoryTranslation } from "next-vibe/agent/me
 import { attachmentTargetTag } from "next-vibe/logger/attachment-target";
 import { recordMarkdownImageFallback } from "next-vibe/logger/client-context";
 import { LoggerContext } from "next-vibe/logger/context";
+import { resourceTiming } from "next-vibe/logger/resource-diagnostics";
 import { Brain } from "next-vibe/ui/components/icons/Brain";
 import { Check } from "next-vibe/ui/components/icons/Check";
 import { ChevronDown } from "next-vibe/ui/components/icons/ChevronDown";
@@ -1355,9 +1356,7 @@ const MarkdownImage = memo(function MarkdownImage({
   const storageRetry = useImageLoadRetry(
     isLocalStorageUrl && !invalidAttachment ? trimmedSrc : null,
   );
-  const hasFailed = isLocalStorageUrl
-    ? storageRetry.failed
-    : failedSrc === trimmedSrc;
+  const hasFailed = failedSrc === trimmedSrc || storageRetry.failed;
   useEffect(() => {
     if (!invalidAttachment) {
       reportedInvalidSrc.current = null;
@@ -1387,6 +1386,31 @@ const MarkdownImage = memo(function MarkdownImage({
     logger,
     trimmedSrc,
   ]);
+
+  const handleStorageMediaError = (
+    element: HTMLImageElement | HTMLVideoElement,
+    initiator: "img" | "video",
+  ): void => {
+    const timing = resourceTiming(
+      element.currentSrc || element.src,
+      undefined,
+      {
+        settledAt: performance.now(),
+        initiators: [initiator],
+      },
+    );
+    // A definite missing-file response can show the fallback immediately.
+    // Browser errors with no matching HTTP response still get a retry.
+    if (
+      timing.resourceOrigin === "same-origin" &&
+      timing.workerStartObserved !== true &&
+      (timing.responseStatus === 404 || timing.responseStatus === 410)
+    ) {
+      setFailedSrc(trimmedSrc);
+    } else {
+      storageRetry.onError();
+    }
+  };
 
   if (!trimmedSrc) {
     return <></>;
@@ -1440,11 +1464,13 @@ const MarkdownImage = memo(function MarkdownImage({
               onLoadedMetadata={
                 isLocalStorageUrl ? storageRetry.onLoad : undefined
               }
-              onError={
-                isLocalStorageUrl
-                  ? storageRetry.onError
-                  : () => setFailedSrc(trimmedSrc)
-              }
+              onError={(event) => {
+                if (isLocalStorageUrl) {
+                  handleStorageMediaError(event.currentTarget, "video");
+                } else {
+                  setFailedSrc(trimmedSrc);
+                }
+              }}
               aria-label={alt}
               className="max-w-full rounded-xl border border-slate-200 dark:border-slate-700 shadow-lg"
             />
@@ -1470,7 +1496,7 @@ const MarkdownImage = memo(function MarkdownImage({
     // mimic our storage path (e.g. a model writing https://example.com/api/.../files/...,
     // prod L2oIwuaIcj__qxJj) are external failures handled by the fallback placeholder.
     if (isLocalStorageUrl) {
-      storageRetry.onError();
+      handleStorageMediaError(event.currentTarget, "img");
       setIsOpen(false);
       return;
     }
