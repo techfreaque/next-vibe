@@ -104,6 +104,16 @@ export interface SyncProvider {
     urlPathParams: Record<string, string> | undefined,
   ): Promise<boolean>;
 
+  /**
+   * OPTIONAL: the instance that owns the resource this event is about, when it
+   * is another one. It asked for the work done here, so it always gets the
+   * result, whether or not this domain is synced with it.
+   */
+  remoteEventOwner?(
+    userId: string,
+    urlPathParams: Record<string, string> | undefined,
+  ): Promise<string | null>;
+
   /** Parse JSON + upsert into native table. Returns count of items synced. */
   upsertFromJson(
     json: string,

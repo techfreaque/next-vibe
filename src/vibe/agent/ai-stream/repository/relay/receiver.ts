@@ -649,6 +649,7 @@ export async function runWsProviderStream(params: {
       parentAbortSignal: stopped.signal,
       // The receiver loop mirrors a live session — confirmation gates apply.
       relayReceiver: true,
+      answersInstanceId: callerInstanceId,
       creditUsageRootFolderId: data.rootFolderId,
       turnStepLimitOverride: ctx.turnStepLimit,
       turnCreditLimitOverride: ctx.turnCreditLimit,

@@ -217,7 +217,8 @@ export class RemoteEventBridgeRepository {
    * Per-connection, per-user gating: a user may have N connections, each with
    * its own `syncScope`. A connection receives the event iff `syncDomain` is
    * undefined (always-relay, e.g. cache invalidation) OR `syncScope[syncDomain]`
-   * is true on that connection. Gating happens HERE, at the sender — peers
+   * is true on that connection OR that peer asked for the work the event
+   * reports (an answer is not a mirror). Gating happens HERE, at the sender — peers
    * receive only what they asked for; nothing is sent-then-dropped.
    *
    * Two delivery legs, decided per connection:
@@ -237,6 +238,7 @@ export class RemoteEventBridgeRepository {
    */
   static async resolveRemoteEventContext(
     userId: string,
+    answersInstanceId?: string,
   ): Promise<ResolvedRelayContext | undefined> {
     const originInstanceId =
       await RemoteConnectionRepository.getLocalInstanceId(userId);
@@ -281,6 +283,7 @@ export class RemoteEventBridgeRepository {
     }
     return {
       originInstanceId,
+      answersInstanceId,
       connections,
       rejectedInstances: new Set<string>(),
     };
@@ -300,26 +303,37 @@ export class RemoteEventBridgeRepository {
     // with its syncDomain may leave the instance (e.g. threads gate incognito
     // and transient threads). Domain logic lives in the domain's sync
     // provider — the bridge stays domain-agnostic.
+    let domainRefused = false;
+    // The peer that asked for this result. A run knows it; work that finishes
+    // outside a run (a background tool, a queued message) asks the domain.
+    let answersInstanceId = resolvedRelayContext?.answersInstanceId ?? null;
     if (syncDomain) {
       const { ensureProvidersRegistered, getSyncProviders } =
         await import("../../remote-connection/sync/provider");
       await ensureProvidersRegistered();
       const provider = getSyncProviders().get(syncDomain);
-      if (provider?.remoteEventGate) {
-        const urlPathParams: Record<string, string> = {};
-        for (const [k, v] of Object.entries(envelope.urlPathParams ?? {})) {
-          if (typeof v === "string") {
-            urlPathParams[k] = v;
-          }
+      const urlPathParams: Record<string, string> = {};
+      for (const [k, v] of Object.entries(envelope.urlPathParams ?? {})) {
+        if (typeof v === "string") {
+          urlPathParams[k] = v;
         }
-        if (!(await provider.remoteEventGate(userId, urlPathParams))) {
-          logger.debug("[RemoteEventBridge] domain gate REJECTED event", {
-            syncDomain,
-            eventName: envelope.eventName,
-            userId,
-          });
-          return;
-        }
+      }
+      if (!resolvedRelayContext && provider?.remoteEventOwner) {
+        answersInstanceId = await provider.remoteEventOwner(
+          userId,
+          urlPathParams,
+        );
+      }
+      domainRefused =
+        provider?.remoteEventGate !== undefined &&
+        !(await provider.remoteEventGate(userId, urlPathParams));
+      if (domainRefused && answersInstanceId === null) {
+        logger.debug("[RemoteEventBridge] domain gate REJECTED event", {
+          syncDomain,
+          eventName: envelope.eventName,
+          userId,
+        });
+        return;
       }
     }
 
@@ -407,8 +421,14 @@ export class RemoteEventBridgeRepository {
       }
       // Per-connection domain gate. A domain-less event (e.g. cache
       // invalidation) always relays; a domained event relays only where the
-      // peer enabled it.
-      if (syncDomain && conn.syncScope?.[syncDomain] !== true) {
+      // peer enabled it. Sync decides what is MIRRORED. The peer that asked
+      // for this result gets it either way: without it the asking chat paid
+      // for an answer it never stored.
+      if (
+        syncDomain &&
+        conn.instanceId !== answersInstanceId &&
+        (domainRefused || conn.syncScope?.[syncDomain] !== true)
+      ) {
         continue;
       }
 

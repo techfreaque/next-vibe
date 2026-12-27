@@ -56,7 +56,7 @@ import { ChatMessageRole, ChatMessageRoleDB, ThreadStatusDB } from "../enum";
 
 declare global {
   var __vibeThreadSyncEligibility:
-    | Map<string, { eligible: boolean; expires: number }>
+    | Map<string, ThreadRelayFacts>
     | undefined;
 }
 
@@ -230,6 +230,14 @@ export function describeThreadOrigin(
 
 const SYNC_ELIGIBILITY_TTL_MS = 30_000;
 
+/** What decides where a stored thread's events may go. */
+interface ThreadRelayFacts {
+  eligible: boolean;
+  /** Instance this copy belongs to; null = this instance's own thread. */
+  owner: string | null;
+  expires: number;
+}
+
 /**
  * globalThis-backed so it (a) survives vite SSR module duplication and
  * (b) is safe under circular-import evaluation — the bridge consults
@@ -237,10 +245,43 @@ const SYNC_ELIGIBILITY_TTL_MS = 30_000;
  */
 function getSyncEligibilityCache(): Map<
   string,
-  { eligible: boolean; expires: number }
+  ThreadRelayFacts
 > {
   globalThis.__vibeThreadSyncEligibility ??= new Map();
   return globalThis.__vibeThreadSyncEligibility;
+}
+
+/** Column read, cached per thread (hot relay path). Undefined = no such row. */
+async function threadRelayFacts(
+  userId: string,
+  threadId: string,
+): Promise<Omit<ThreadRelayFacts, "expires"> | undefined> {
+  const now = Date.now();
+  const cache = getSyncEligibilityCache();
+  const cached = cache.get(threadId);
+  if (cached && cached.expires > now) {
+    return cached;
+  }
+  const [thread] = await db
+    .select({
+      rootFolderId: chatThreads.rootFolderId,
+      syncEligible: chatThreads.syncEligible,
+      owner: chatThreads.originInstanceId,
+    })
+    .from(chatThreads)
+    .where(and(eq(chatThreads.id, threadId), eq(chatThreads.userId, userId)))
+    .limit(1);
+  if (!thread) {
+    return undefined;
+  }
+  const facts: ThreadRelayFacts = {
+    eligible:
+      thread.syncEligible && thread.rootFolderId !== DefaultFolderId.INCOGNITO,
+    owner: thread.owner,
+    expires: now + SYNC_ELIGIBILITY_TTL_MS,
+  };
+  cache.set(threadId, facts);
+  return facts;
 }
 
 /**
@@ -248,36 +289,21 @@ function getSyncEligibilityCache(): Map<
  * INCOGNITO threads have no rows (viewer-local), and transient plumbing
  * threads carry sync_eligible=false — never derived from folder names.
  * Missing thread → eligible (a deletion may relay after the row is gone; the
- * peer's applier no-ops when irrelevant). Cached per thread (hot relay path).
+ * peer's applier no-ops when irrelevant).
  */
 export async function isThreadSyncEligible(
   userId: string,
   threadId: string,
 ): Promise<boolean> {
-  const now = Date.now();
-  const cache = getSyncEligibilityCache();
-  const cached = cache.get(threadId);
-  if (cached && cached.expires > now) {
-    return cached.eligible;
-  }
-  const [thread] = await db
-    .select({
-      rootFolderId: chatThreads.rootFolderId,
-      syncEligible: chatThreads.syncEligible,
-    })
-    .from(chatThreads)
-    .where(and(eq(chatThreads.id, threadId), eq(chatThreads.userId, userId)))
-    .limit(1);
-  if (!thread) {
-    return true;
-  }
-  const eligible =
-    thread.syncEligible && thread.rootFolderId !== DefaultFolderId.INCOGNITO;
-  cache.set(threadId, {
-    eligible,
-    expires: now + SYNC_ELIGIBILITY_TTL_MS,
-  });
-  return eligible;
+  return (await threadRelayFacts(userId, threadId))?.eligible ?? true;
+}
+
+/** The instance a stored copy belongs to; null for a thread of our own. */
+export async function threadOwnerInstance(
+  userId: string,
+  threadId: string,
+): Promise<string | null> {
+  return (await threadRelayFacts(userId, threadId))?.owner ?? null;
 }
 
 /**
@@ -899,6 +925,12 @@ export const threadsSyncProvider: SyncProvider = {
       return true;
     }
     return isThreadSyncEligible(userId, threadId);
+  },
+  async remoteEventOwner(userId, urlPathParams): Promise<string | null> {
+    const threadId = urlPathParams?.["threadId"];
+    return typeof threadId === "string" && threadId.length > 0
+      ? threadOwnerInstance(userId, threadId)
+      : null;
   },
   key: "threads",
   labelKey: "threads",

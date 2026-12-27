@@ -4,6 +4,12 @@
  *  per-event DB queries for originInstanceId + activeConnections. */
 export interface ResolvedRelayContext {
   readonly originInstanceId: string;
+  /**
+   * The instance whose question this run answers. The answer is the reply to
+   * its request, not a mirrored chat: it gets every event of the run, whatever
+   * the connection syncs. Unset = asked on this instance.
+   */
+  readonly answersInstanceId?: string;
   readonly connections: ReadonlyArray<{
     instanceId: string;
     tokenLeadId: string;

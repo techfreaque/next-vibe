@@ -248,6 +248,8 @@ export interface CreateAiStreamParams {
    * originator — confirmation gates apply (see ToolExecutionContext).
    */
   relayReceiver?: boolean;
+  /** Relay receiver: the instance that asked and gets the answer's events. */
+  answersInstanceId?: string;
   /** Original chat root when a relay runs without persisting its local copy. */
   creditUsageRootFolderId?: DefaultFolderId;
   /** Authenticated inbound transport, including nested HTTP-dispatched runs. */
@@ -1183,6 +1185,7 @@ export class AiStreamRepository {
       awaitResult = false,
       isRevival,
       relayReceiver,
+      answersInstanceId,
       inboundRemoteLoad,
       relayCallerInstanceId,
       originInstanceId,
@@ -1723,8 +1726,18 @@ export class AiStreamRepository {
     // Resolve relay context once for this stream — skips per-event DB queries
     // on originInstanceId + activeConnections throughout the entire stream.
     const resolvedRelayContext: ResolvedRelayContext | undefined = userId
-      ? await timing.timeAccessStage("remoteEventContext", () =>
-          RemoteEventBridgeRepository.resolveRemoteEventContext(userId),
+      ? await timing.timeAccessStage("remoteEventContext", async () =>
+          RemoteEventBridgeRepository.resolveRemoteEventContext(
+            userId,
+            // The follow-up to a background tool still answers the instance
+            // that asked in this chat.
+            answersInstanceId ??
+              (isRevival && data.threadId
+                ? ((await (
+                    await import("../../chat/threads/sync-provider")
+                  ).threadOwnerInstance(userId, data.threadId)) ?? undefined)
+                : undefined),
+          ),
         )
       : undefined;
 
