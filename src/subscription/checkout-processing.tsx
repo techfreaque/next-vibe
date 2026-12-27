@@ -23,6 +23,7 @@ import { PaymentProvider } from "@/payment/enum";
 import definition from "./create/definition";
 import type { SubscriptionGetResponseOutput } from "./definition";
 import { useSubscription } from "./hooks";
+import { useCheckoutRefresh } from "./use-checkout-refresh";
 
 type UnpaidCheckout = NonNullable<
   SubscriptionGetResponseOutput["unpaidCheckout"]
@@ -43,15 +44,7 @@ export function CheckoutProcessing({
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const refetch = useSubscription(logger, user).read?.refetch;
-  useEffect(() => {
-    if (!refetch) {
-      return undefined;
-    }
-    const timer = setInterval(() => {
-      void refetch();
-    }, 60_000);
-    return (): void => clearInterval(timer);
-  }, [refetch]);
+  useCheckoutRefresh(refetch, 5_000);
 
   const { create } = useEndpoint(definition, {}, logger, user);
   const response = create?.response;

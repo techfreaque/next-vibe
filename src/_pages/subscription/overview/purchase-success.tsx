@@ -25,7 +25,6 @@ import { Link } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
 import { H2, P } from "next-vibe/ui/components/typography";
 import type { JSX, ReactNode } from "react";
-import { useEffect } from "react";
 
 import type { CreditsGetResponseOutput } from "@/credits/definition";
 import { useCredits } from "@/credits/hooks";
@@ -40,6 +39,7 @@ import { BillingInterval, SubscriptionStatus } from "@/subscription/enum";
 import { useSubscription } from "@/subscription/hooks";
 import { scopedTranslation as subscriptionScopedTranslation } from "@/subscription/i18n";
 import { ONE_TIME_PLAN_DAYS } from "@/subscription/one-time-plan";
+import { useCheckoutRefresh } from "@/subscription/use-checkout-refresh";
 
 import { scopedTranslation } from "../i18n";
 
@@ -98,14 +98,10 @@ export function PurchaseSuccessView({
   // that activates the plan; until the balance shows them, say so.
   const creditsBooked = !isPlan || (planActive && (balance?.expiring ?? 0) > 0);
 
-  const refetchCredits = credits?.refetchCredits;
-  useEffect(() => {
-    if (creditsBooked || !refetchCredits) {
-      return undefined;
-    }
-    const timer = setInterval(refetchCredits, PENDING_POLL_MS);
-    return (): void => clearInterval(timer);
-  }, [creditsBooked, refetchCredits]);
+  useCheckoutRefresh(
+    credits?.read?.refetch,
+    creditsBooked ? false : PENDING_POLL_MS,
+  );
 
   const tierProduct = subscription?.plan
     ? getTierProductForPlan(subscription.plan)

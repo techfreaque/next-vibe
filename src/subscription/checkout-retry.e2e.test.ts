@@ -161,6 +161,87 @@ describe("E2E: checkout retry screen", () => {
   );
 
   e2e.it(
+    "shows completed checkout immediately after a long hidden tab",
+    async (fixtures) => {
+      const account = await createTestUser(
+        fixtures.uniqueEmail("held-checkout-hidden"),
+      );
+      expect(account.success).toBe(true);
+      if (!account.success) {
+        return;
+      }
+      const user = account.data.user;
+      fixtures.cleanup(() => deleteTestUser(user.id));
+      await fixtures.loginAs(user);
+
+      const { page } = fixtures;
+      const paymentId = `pay_hidden_${crypto.randomUUID()}`;
+      let settled = false;
+      await page.clock.install();
+      await page.route(/\/api\/[^/]+\/subscription(\?.*)?$/, (route) =>
+        endpointMethod(route.request()) === "GET"
+          ? route.fulfill({
+              json: {
+                success: true,
+                data: {
+                  hasSubscription: false,
+                  checkoutProviders: [PaymentProvider.WHOP],
+                  unpaidCheckout: settled
+                    ? undefined
+                    : {
+                        status: "confirming",
+                        kind: "credits",
+                        provider: PaymentProvider.WHOP,
+                        paymentId,
+                        createdAt: new Date().toISOString(),
+                      },
+                },
+              },
+            })
+          : route.fallback(),
+      );
+      const confirming = page.getByTestId("checkout-confirming");
+      await fixtures.gotoReady(
+        `${OVERVIEW_PAGE}?payment=success&status=success&type=credits&payment_id=${paymentId}`,
+        () => confirming.waitFor({ timeout: E2E_HYDRATION_TIMEOUT_MS }),
+      );
+      await page.evaluate(() => {
+        Object.defineProperty(document, "visibilityState", {
+          configurable: true,
+          value: "hidden",
+        });
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+      settled = true;
+      await page.clock.fastForward(125_000);
+      expect(await confirming.getAttribute("data-timed-out")).toBe("false");
+
+      // Freeze virtual time. A timer-driven poll cannot make this pass.
+      await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now() + 500)));
+      const refreshed = page.waitForResponse(
+        (response) =>
+          response.ok() &&
+          endpointMethod(response.request()) === "GET" &&
+          new URL(response.url()).pathname.endsWith("/subscription"),
+        { timeout: 5_000 },
+      );
+      await page.evaluate(() => {
+        Object.defineProperty(document, "visibilityState", {
+          configurable: true,
+          value: "visible",
+        });
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+      await refreshed;
+      await page.clock.runFor(250);
+      await confirming.waitFor({ state: "hidden", timeout: 5_000 });
+      await page
+        .getByTestId("purchase-success-details")
+        .waitFor({ timeout: 5_000 });
+    },
+  );
+
+  e2e.it(
     "shows a pending bank debit on the overview and checkout return",
     async (fixtures) => {
       const account = await createTestUser(

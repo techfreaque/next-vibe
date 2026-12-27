@@ -46,11 +46,7 @@ export function CheckoutReturnSuccess({
   // First read still loading: the calm state, never an unconfirmed
   // "credits added".
   if (!data) {
-    return subscription.read?.isLoading ? (
-      <CheckoutConfirming locale={locale} user={user} logger={logger} />
-    ) : (
-      success
-    );
+    return <CheckoutConfirming locale={locale} user={user} logger={logger} />;
   }
   const unpaid = data.unpaidCheckout;
   const samePayment =
