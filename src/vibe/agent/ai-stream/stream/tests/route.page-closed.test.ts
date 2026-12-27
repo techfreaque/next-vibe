@@ -20,6 +20,8 @@ import { CreditRepository } from "@/credits/repository";
 import { DefaultFolderId } from "../../../../core/execution-context";
 import { chatMessages, chatThreads } from "../../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../../chat/enum";
+import { agentEnv } from "../../../env";
+import * as envAvailability from "../../../env-availability";
 import { NO_SKILL_ID } from "../../../skills/constants";
 import { scopedTranslation as cancelTranslation } from "../../cancel/i18n";
 import { cancelRepository } from "../../cancel/repository";
@@ -99,6 +101,21 @@ async function send(closed: "before" | "later"): Promise<{
       };
     },
   });
+  // The answer comes from the script above. A clean checkout has no provider
+  // key, and a send without one is refused before any run starts.
+  const originalKey = agentEnv.OPENROUTER_API_KEY;
+  agentEnv.OPENROUTER_API_KEY = "fixture-only";
+  const available = spyOn(
+    envAvailability,
+    "getEnvAvailability",
+  ).mockResolvedValue({
+    ...(await envAvailability.getEnvAvailability()),
+    openRouter: true,
+  });
+  cleanups.push(() => {
+    agentEnv.OPENROUTER_API_KEY = originalKey;
+    available.mockRestore();
+  });
   const provider = spyOn(
     ProviderFactory,
     "getProviderForModel",
@@ -159,7 +176,9 @@ async function send(closed: "before" | "later"): Promise<{
     started,
     sent,
     ended: async () => {
-      await sent;
+      // A refused send has no thread to wait for.
+      const accepted = await sent;
+      expect(accepted.success ? null : accepted.message).toBeNull();
       for (;;) {
         const [thread] = await db
           .select({ state: chatThreads.streamingState })
