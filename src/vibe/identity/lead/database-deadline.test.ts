@@ -777,11 +777,15 @@ describe("guest lead database deadline (local Postgres)", () => {
     try {
       const start = performance.now();
       await expect(
-        withLeadDatabaseDeadline(pool, start + 400, (db) =>
-          db.execute(sql`SELECT pg_sleep(2)`),
-        ),
+        withLeadDatabaseDeadline(pool, start + 400, async (db) => {
+          // Keep the database cancellation separate from the client timer,
+          // as in the lock timeout test. The setup test checks the default.
+          await db.execute(sql`SET LOCAL statement_timeout = '50ms'`);
+          await db.execute(sql`SELECT pg_sleep(2)`);
+        }),
       ).rejects.toMatchObject({ cause: { code: "57014" } });
       expect(performance.now() - start).toBeLessThan(1500);
+      await pool.query("SELECT 1");
     } finally {
       await pool.end();
     }

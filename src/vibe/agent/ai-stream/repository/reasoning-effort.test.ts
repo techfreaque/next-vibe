@@ -10,6 +10,7 @@ import {
 import {
   chatReasoningEffort,
   conciseReasoningEffort,
+  effortForRoute,
   type ReasoningEffort,
   ROUTE_TAKES_EFFORT,
   summaryReasoningEffort,
@@ -144,17 +145,15 @@ describe("reasoning effort", () => {
   });
 
   it("sends nothing to a route that does not take the field", () => {
-    const venice = routesOf(ChatModelId.GLM_5_3_UNCENSORED).find(
+    const venice = routesOf(ChatModelId.ABLITERATED_LARGE_FLASH_V2).find(
       (route) => route.apiProvider === ApiProvider.VENICE_AI,
     );
-    expect(venice).toBeDefined();
-    if (venice) {
-      expect(
-        chatReasoningEffort(venice, {
-          maxOutputTokens: 131_072,
-          interactive: true,
-        }),
-      ).toBeNull();
+    if (!venice) {
+      return expect.unreachable("missing Venice Abliterated Large Flash route");
     }
+    expect(ROUTE_TAKES_EFFORT[venice.apiProvider]?.[venice.providerModel]).toBe(
+      false,
+    );
+    expect(effortForRoute(venice, "high")).toBeNull();
   });
 });

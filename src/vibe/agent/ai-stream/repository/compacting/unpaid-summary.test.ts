@@ -291,7 +291,7 @@ describe("a summary nobody received", () => {
     // Their fetch layer records every cut request: a second row would count twice.
     [ChatModelId.KIMI_K3, ApiProvider.OPENROUTER, 0],
     [ChatModelId.GLM_5_3_UNCENSORED, ApiProvider.NANO_GPT, 0],
-    [ChatModelId.GLM_5_3_UNCENSORED, ApiProvider.VENICE_AI, 0],
+    [ChatModelId.ABLITERATED_LARGE_FLASH_V2, ApiProvider.VENICE_AI, 0],
   ] as const)(
     "records a stopped %s summary on %s once",
     async (id, api, rows) => {
