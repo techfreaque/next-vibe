@@ -40,5 +40,10 @@ jobs:
         # indexes of this commit and not the last committed ones.
         run: env -u CI bun install --frozen-lockfile
 
+      - name: Install the media and XML tools of the server image
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg libxml2-utils
+
       - name: Run tests
         run: bun src/vibe/tooling/testing/ci/run.ts --shard=${{ matrix.shard }}/4

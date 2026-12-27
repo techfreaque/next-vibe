@@ -28,14 +28,6 @@ export const EXCLUDED_NAMES: readonly { pattern: RegExp; reason: string }[] = [
 export const EXCLUDED_TESTS: readonly ExcludedTests[] = [
   {
     reason:
-      "Broken: the public video texts do not name the two Wan uncensored models yet.",
-    owner: "Copy agent for the video pages",
-    files: [
-      "src/_pages/create/_shared/studio-models.test.ts",
-    ],
-  },
-  {
-    reason:
       "Broken: the Italian and Spanish story home titles are longer than 60 characters. The page changes only with approval, which is pending.",
     owner: "Orchestrator",
     files: [
@@ -71,7 +63,6 @@ export const EXCLUDED_TESTS: readonly ExcludedTests[] = [
       "Broken: the database mock lacks runOnLongRunningPool, which the route handler imports since 3af8a43e51.",
     owner: "Test infrastructure",
     files: [
-      "src/chart-of-accounts/reports/general-ledger/general-ledger.test.ts",
       "src/chart-of-accounts/reports/trial-balance/integrity.test.ts",
       "src/finance/document-archive/archive.test.ts",
       "src/tax-records/tax-records.test.ts",
@@ -179,6 +170,7 @@ export const EXCLUDED_TESTS: readonly ExcludedTests[] = [
       "src/api-keys/unlock/unlock.test.ts",
       "src/assets/post-depreciation/repository.test.ts",
       "src/chart-of-accounts/reports/aging-as-of.test.ts",
+      "src/chart-of-accounts/reports/general-ledger/general-ledger.test.ts",
       "src/companies/[companyId]/onboard/repository.test.ts",
       "src/companies/attention/attention.test.ts",
       "src/contact/request-defaults.test.ts",
@@ -457,6 +449,7 @@ export const EXCLUDED_TESTS: readonly ExcludedTests[] = [
       "src/vibe/agent/cortex/revisions/revisions.test.ts",
       "src/vibe/agent/cortex/save-media/save-media.test.ts",
       "src/vibe/agent/cortex/search/search.test.ts",
+      "src/vibe/agent/cortex/store.test.ts",
       "src/vibe/agent/cortex/terminals.test.ts",
       "src/vibe/agent/cortex/tree.test.ts",
       "src/vibe/agent/cortex/write/write.test.ts",

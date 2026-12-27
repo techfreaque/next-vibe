@@ -30,6 +30,7 @@ const { db } = database;
 void mock.module("next-vibe/database", () => ({ db }));
 void mock.module("../../stripe/admin", () => ({ stripeAdminTools: {} }));
 void mock.module("../../stripe/repository", () => ({
+  STRIPE_EARLY_FRAUD_WARNING_EVENT: "radar.early_fraud_warning.created",
   StripeProvider: class {},
 }));
 void mock.module("../../../accounting/env", () => ({

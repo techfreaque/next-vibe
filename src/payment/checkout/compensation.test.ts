@@ -45,6 +45,7 @@ void mock.module("../providers/index", () => ({
 }));
 void mock.module("../providers/stripe/admin", () => ({ stripeAdminTools: {} }));
 void mock.module("../providers/stripe/repository", () => ({
+  STRIPE_EARLY_FRAUD_WARNING_EVENT: "radar.early_fraud_warning.created",
   StripeProvider: { getStripe: (): typeof stripe => stripe },
 }));
 void mock.module("./transaction", () => ({

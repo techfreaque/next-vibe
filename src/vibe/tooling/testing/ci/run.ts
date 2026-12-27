@@ -66,7 +66,7 @@ async function runTests(): Promise<number> {
     const lines = (pending + decoder.decode(chunk, { stream: true })).split("\n");
     pending = lines.pop() ?? "";
     for (const line of lines) {
-      currentFile = /^(src\/\S+\.test\.tsx?):\s*$/.exec(line)?.[1] ?? currentFile;
+      currentFile = /^(?:::group::)?(src\/\S+\.test\.tsx?):\s*$/.exec(line)?.[1] ?? currentFile;
       if (line.startsWith("(fail)") || line.startsWith("# Unhandled error")) {
         failures.set(currentFile, [
           ...(failures.get(currentFile) ?? []),
@@ -78,10 +78,11 @@ async function runTests(): Promise<number> {
   const exitCode = await run.exited;
 
   if (exitCode !== 0) {
+    // Bun annotates each failure in GitHub itself, this is the short list.
     process.stdout.write(`\n[ci tests] ${failures.size} failing files:\n`);
     for (const [file, lines] of failures) {
       process.stdout.write(
-        `::error file=${file}::${lines.slice(0, 5).join("%0A")}\n`,
+        `  ${file}\n${lines.map((line) => `    ${line}\n`).join("")}`,
       );
     }
     process.stdout.write(
