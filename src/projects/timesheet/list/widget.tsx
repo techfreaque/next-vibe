@@ -8,12 +8,15 @@ import { Span } from "next-vibe/ui/components/span";
 import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetForm,
+  useWidgetIsInteractive,
   useWidgetLocale,
   useWidgetNavigation,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import { type JSX, useState } from "react";
+import { CollectionSlots } from "next-vibe/unified-ui/templates/collection/slots";
+import { ControlPanelNewButton } from "next-vibe/unified-ui/templates/control-panel";
+import { type JSX, type ReactNode, useState } from "react";
 
 import { TimesheetPeriod, TimesheetPeriodDB } from "../../enum";
 import {
@@ -31,6 +34,42 @@ const WEEK_PERIODS: readonly string[] = [
   TimesheetPeriod.THIS_WEEK,
   TimesheetPeriod.LAST_WEEK,
 ];
+
+export function TimesheetCollectionControls({
+  children,
+}: {
+  children: ReactNode;
+}): JSX.Element {
+  const interactive = useWidgetIsInteractive();
+  const data = useWidgetValue<typeof definition.GET>();
+  const form = useWidgetForm<typeof definition.GET>();
+  const navigation = useWidgetNavigation();
+  const locale = useWidgetLocale();
+  const t = useWidgetTranslation<typeof definition.GET>();
+  const projectId = form?.watch("projectId");
+
+  return (
+    <CollectionSlots
+      buttons={
+        interactive && data?.canWrite ? (
+          <ControlPanelNewButton
+            locale={locale}
+            label={t("widget.logTime")}
+            onClick={() => {
+              void import("../create/definition").then(({ default: endpoint }) =>
+                navigation.push(endpoint.POST, {
+                  data: projectId ? { projectId } : undefined,
+                }),
+              );
+            }}
+          />
+        ) : undefined
+      }
+    >
+      {children}
+    </CollectionSlots>
+  );
+}
 
 /** Hours per employee and project for the 7 days from `start`. */
 function WeekGrid({

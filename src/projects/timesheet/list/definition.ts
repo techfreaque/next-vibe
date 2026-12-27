@@ -55,6 +55,7 @@ import {
 import timesheetDelete from "../[entryId]/delete/definition";
 import timesheetUpdate from "../[entryId]/update/definition";
 import { PROJECTS_TIMESHEETS_ALIAS } from "./constants";
+import { TimesheetCollectionControls } from "./widget";
 
 const TimesheetListWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.TimesheetListWidget })),
@@ -250,6 +251,7 @@ const { GET } = createEndpoint({
       company: PROJECTS_COMPANY_BINDING,
       group: { field: "projectName" },
       calendar: { field: "entryDate", basis: "date" },
+      controls: TimesheetCollectionControls,
       related: [
         resourceViewRef(fields, "entries", projectDetail.GET, {
           urlPathParams: { projectId: "projectId" },
