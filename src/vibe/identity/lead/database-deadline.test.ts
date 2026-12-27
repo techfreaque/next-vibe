@@ -170,7 +170,7 @@ describe("guest lead database deadline (local Postgres)", () => {
       await expect(
         withLeadDatabaseDeadline(pool, deadline, async (_db, setStep) => {
           setStep("insert-guest");
-          Bun.sleepSync(Math.max(0, deadline - performance.now()) + 5);
+          await Bun.sleep(Math.max(0, deadline - performance.now()) + 50);
           return true;
         }),
       ).rejects.toMatchObject({
@@ -250,6 +250,26 @@ describe("guest lead database deadline (local Postgres)", () => {
     }
   });
 
+  it("gives back a freeze that ended before the deadline", async () => {
+    // Prod _R90pH7swcWFGVdx 2026-12-21 17:30: 1.3 s of a 1.5 s budget frozen.
+    const pool = new Pool({ connectionString, max: 1 });
+    try {
+      await pool.query("SELECT 1");
+      const result = await withLeadDatabaseDeadline(
+        pool,
+        performance.now() + 500,
+        async (db) => {
+          Bun.sleepSync(420);
+          await db.execute(sql`SELECT pg_sleep(0.15)`);
+          return "provisioned";
+        },
+      );
+      expect(result).toBe("provisioned");
+    } finally {
+      await pool.end();
+    }
+  });
+
   it("gives a freeze back to a request that is still queued for a connection", async () => {
     const pool = new Pool({ connectionString, max: 1 });
     const held = await pool.connect();
@@ -285,7 +305,8 @@ describe("guest lead database deadline (local Postgres)", () => {
           setStep("insert-guest");
           Bun.sleepSync(Math.max(0, deadline - performance.now()) + 200);
           await db.execute(sql`SELECT 1`);
-          Bun.sleepSync(400);
+          // Longer than the first freeze, whose whole length was given back.
+          Bun.sleepSync(1000);
           await db.execute(sql`SELECT 1`);
           return true;
         }),

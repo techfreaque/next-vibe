@@ -42,7 +42,7 @@ function describeConnectionFailure(error: Error): ConnectionFailure {
 
 type LeadDatabaseDeadlineEvidence = {
   completedPhases: CompletedLeadDatabasePhase[];
-  /** Frozen time given back once when the deadline timer fired late. */
+  /** Time this process was frozen during the attempt, given back once. */
   stallGraceMs?: number;
   backendProcessId: number | null;
   timerOverrunMs: number;
@@ -344,10 +344,12 @@ export class GuestLeadDatabaseDeadlineError extends Error {
 }
 
 /**
- * A deadline timer that fires this late means this process was frozen (an
- * event-loop stall; same bar as the lag monitor's warning).
+ * A timer that fires this late means this process was frozen (an event-loop
+ * stall; same bar as the lag monitor's warning).
  */
 const TIMER_STALL_MIN_MS = 100;
+/** How often a running attempt checks whether the process still gets to run. */
+const FREEZE_CHECK_MS = 100;
 
 /** An expired checkout never starts work. An outstanding query on an already
  * acquired client is interrupted by destroying the client at the deadline. */
@@ -497,12 +499,28 @@ async function withBoundedCheckout<T>(
    * process mid-INSERT. After a stall, due timers run before pending socket
    * reads, so the deadline fired ahead of a reply that may already have
    * arrived, and the page lost its guest lead to our own freeze, not to the
-   * database. A deadline seen this late (by the timer or by a step check
-   * before the timer could run) proves the process was frozen; that time was
-   * never the database's, so it is given back once. True when granted.
+   * database. Frozen time was never the database's, so it is given back once.
+   * The whole freeze counts, not only its part after the deadline: prod
+   * _R90pH7swcWFGVdx 2026-12-21 17:30 was frozen for 1.3 s in the middle of its
+   * 1.5 s, the timer fired only 52 ms late, and the complete reply was already
+   * in this process. True when granted.
    */
+  let frozenTotalMs = 0;
+  let lastRanAt = now;
+  const noteRunning = (observedAt: number): void => {
+    const lateMs = observedAt - lastRanAt - FREEZE_CHECK_MS;
+    lastRanAt = observedAt;
+    if (lateMs >= TIMER_STALL_MIN_MS) {
+      frozenTotalMs += lateMs;
+    }
+  };
+  const freezeCheck = setInterval(
+    () => noteRunning(performance.now()),
+    FREEZE_CHECK_MS,
+  );
   const graceIfFrozen = (observedAt: number): boolean => {
-    const frozenMs = Math.round(observedAt - deadline);
+    noteRunning(observedAt);
+    const frozenMs = Math.round(frozenTotalMs);
     if (stallGraceMs !== undefined || frozenMs < TIMER_STALL_MIN_MS) {
       return false;
     }
@@ -595,6 +613,7 @@ async function withBoundedCheckout<T>(
     return await Promise.race([run(), timeout.promise]);
   } finally {
     clearTimeout(timer);
+    clearInterval(freezeCheck);
   }
 }
 
