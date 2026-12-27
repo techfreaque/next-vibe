@@ -28,6 +28,7 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { Platform } from "next-vibe/platforms/platforms";
 
+import { chatMediaNames } from "../chat/storage/chat-media-names";
 import { getStorageAdapter } from "../chat/storage/index";
 import { resolveMediaSrc } from "../chat/storage/media-src";
 import { parseStorageFileRef } from "../chat/storage/storage-url";
@@ -600,6 +601,8 @@ export async function planMounts(params: {
   requested: readonly string[];
   incognito: boolean;
   logger: EndpointLogger;
+  toolExecutionContext?: ToolExecutionContext;
+  fetchImpl?: typeof globalThis.fetch;
 }): Promise<MountPlan> {
   const { user, locale, code, requested, incognito, logger } = params;
   const builder = new MountBuilder();
@@ -617,8 +620,56 @@ export async function planMounts(params: {
     timing.storageUrlsMs += Math.round(performance.now() - startedAt);
   };
 
+  const names = params.toolExecutionContext
+    ? chatMediaNames(params.toolExecutionContext)
+    : undefined;
+  const requestedNames = new Set(requested);
+  if (names) {
+    const namedFiles = names
+      .files()
+      .filter(
+        (file) =>
+          requestedNames.has(file.name) ||
+          code.includes(`${RUN_CODE_INCOGNITO_INPUT_DIR}/${file.name}`),
+      );
+    for (const { path, name } of namedFiles.slice(
+      0,
+      RUN_CODE_LIMITS.inputFiles,
+    )) {
+      const file = await loadOwnMediaFile({
+        url: path,
+        position: 1,
+        user,
+        locale,
+        logger,
+        logTag: "[RunCode]",
+        ...(params.fetchImpl && {
+          publicUrl: {
+            maxBytes: RUN_CODE_LIMITS.inputTotalBytes,
+            fetchImpl: params.fetchImpl,
+          },
+        }),
+      });
+      if (file) {
+        builder.add(
+          name,
+          `${RUN_CODE_INCOGNITO_INPUT_DIR}/${name}`,
+          file.bytes,
+          true,
+        );
+      } else {
+        builder.refuse(name, "not-found", true);
+      }
+      requestedNames.delete(name);
+    }
+    builder.overCount += Math.max(
+      0,
+      namedFiles.length - RUN_CODE_LIMITS.inputFiles,
+    );
+  }
+
   if (incognito) {
-    for (const source of requested) {
+    for (const source of requestedNames) {
       if (parseStorageFileRef(source)) {
         await mountNamedStorageUrl(source);
       } else {
@@ -631,7 +682,7 @@ export async function planMounts(params: {
   await mountWorkspaceText(context, timing);
 
   const named = new Map<string, boolean>();
-  for (const source of requested) {
+  for (const source of requestedNames) {
     named.set(source.trim(), true);
   }
   for (const literal of extractCortexPathLiterals(code)) {

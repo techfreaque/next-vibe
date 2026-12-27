@@ -44,18 +44,19 @@ import {
   CREDIT_HOLD_KEEPALIVE_MS,
   CreditRepository,
 } from "@/credits/repository";
+import { listedSpendable } from "@/credits/spendable";
 import { currentTurnCreditHoldIds } from "@/credits/turn-holds-context";
 import {
   CreditUsageChannel,
   usesInferenceCreditPolicy,
 } from "@/credits/usage-channel";
 import { currentCreditUsageChannel } from "@/credits/usage-channel-context";
-import { listedSpendable } from "@/credits/spendable";
 import { CREDIT_VALUE_USD } from "@/products/constants";
 
 import {
   buildStorageFilePath,
   isCortexDocumentPath,
+  isCortexMediaNotePath,
   parseStorageFileRef,
 } from "../chat/storage/storage-url";
 import { mimeFromUrl } from "../chat/storage/url-utils";
@@ -229,7 +230,9 @@ export async function resolveMediaSource(
   // reports) is the same file as its download link.
   const cortexLinkPath =
     cortexReadUrlPath(trimmed, coreEnv.NEXT_PUBLIC_APP_URL) ??
-    (isCortexDocumentPath(trimmed) ? trimmed : null);
+    (isCortexDocumentPath(trimmed) || isCortexMediaNotePath(trimmed)
+      ? trimmed
+      : null);
   if (cortexLinkPath) {
     const { normalizePath, normalizeToCanonicalPath, getNode } =
       await import("../cortex/repository");
@@ -244,9 +247,20 @@ export async function resolveMediaSource(
       onFailure?.("cortex-file-public-session");
       return null;
     }
-    const { loadWorkspaceFileBytes } =
+    const { loadWorkspaceFileBytes, readWorkspaceMediaPreview } =
       await import("../cortex/_shared/workspace-files");
     const node = await getNode(user.id, path);
+    if (node && isCortexMediaNotePath(path)) {
+      const media = await readWorkspaceMediaPreview({
+        node,
+        user,
+        locale,
+        logger,
+      });
+      if (media && media.kind !== "pdf") {
+        return resolveMediaSource(media.url, user, logger, locale, options);
+      }
+    }
     const file = node
       ? await loadWorkspaceFileBytes({ user, locale, node, logger })
       : null;

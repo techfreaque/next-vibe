@@ -51,6 +51,7 @@ import {
   RUN_CODE_INCLUDED_CPU_SECONDS,
 } from "@/products/repository-client";
 
+import { createFixtureFetch } from "../ai-stream/testing/fetch-cache";
 import { isFixtureRun } from "../ai-stream/testing/fixture-run";
 import {
   RUN_CODE_ALIAS,
@@ -207,6 +208,8 @@ export class RunCodeRepository {
         requested: files ?? [],
         incognito,
         logger,
+        toolExecutionContext,
+        fetchImpl: createFixtureFetch(toolExecutionContext, logger),
       });
     } catch (error) {
       logger.error(`${LOG_TAG} Loading input files failed`, {

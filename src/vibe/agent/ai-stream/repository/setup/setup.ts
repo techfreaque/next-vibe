@@ -48,6 +48,7 @@ import {
 import { chatMessages, chatThreads, type ToolCall } from "../../../chat/db";
 import type { ChatMessageRole } from "../../../chat/enum";
 import { ThreadStreamingState } from "../../../chat/enum";
+import { startChatMediaNames } from "../../../chat/storage/chat-media-names";
 import {
   purgeDeletedThreadFiles,
   recordThreadDeletion,
@@ -92,8 +93,8 @@ import { type AiStreamPostRequestOutput } from "../../stream/definition";
 import type { AiStreamT } from "../../stream/i18n";
 import {
   buildSystemPrompt,
-  usesPlainHeadlessPrompt,
   type SystemPromptParams,
+  usesPlainHeadlessPrompt,
 } from "../../system-prompt/builder";
 import type { MediaCapabilitiesParams } from "../../system-prompt/types";
 import { buildMessageContext } from "../context/history";
@@ -120,8 +121,8 @@ import {
   computeOutputCap,
   initialChatAdmissionCeiling,
 } from "../core/output-cost-cap";
-import { AbortControllerSetup, clearStreamingState } from "../core/stream";
 import { registerOwnedRun } from "../core/run-heartbeat";
+import { AbortControllerSetup, clearStreamingState } from "../core/stream";
 import { StreamControl } from "../core/stream-control";
 import {
   clearSettledBackgroundHeartbeat,
@@ -1633,6 +1634,7 @@ async function prepareAiStream(
           ?.messageId ?? data.parentMessageId)
       : data.parentMessageId;
 
+  startChatMediaNames(toolExecutionContext, user, locale, logger);
   const endHistory = timing.phase("history");
   const messages = await buildMessageContext({
     operation: data.operation,

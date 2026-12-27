@@ -1,6 +1,7 @@
 import type { ModelMessage } from "ai";
 
 import type { ChatMessage } from "../../../chat/db";
+import type { ChatMediaNames } from "../../../chat/storage/chat-media-names";
 import {
   buildStorageFilePath,
   parseStorageFileRef,
@@ -132,7 +133,9 @@ export interface CompactedAttachment {
 export function compactedIncognitoAttachmentRefs(
   messages: readonly ModelMessage[],
   threadId: string,
+  names?: ChatMediaNames,
 ): CompactedAttachment[] {
+  const named = new Map(names?.files().map((file) => [file.name, file]));
   const files = new Map<string, CompactedAttachment>();
   for (const message of messages) {
     const labels =
@@ -141,7 +144,7 @@ export function compactedIncognitoAttachmentRefs(
             part.type === "text"
               ? [
                   ...part.text.matchAll(
-                    /^\[Attached (?:image|audio|video)[^\r\n]*? fileUrl: (\S+?)\]/gm,
+                    /^\[(?:Attached (?:image|audio|video)[^\r\n]*? fileUrl|Attachment \d+ of \d+, (?:image|audio|video)): (\S+?)\]/gm,
                   ),
                 ].map((match) => match[1])
               : [],
@@ -152,7 +155,9 @@ export function compactedIncognitoAttachmentRefs(
             )
           : [];
     for (const label of labels) {
-      const ref = label ? parseStorageFileRef(label) : null;
+      const file = label ? named.get(label) : undefined;
+      const path = file?.path ?? label;
+      const ref = path ? parseStorageFileRef(path) : null;
       const id = ref?.filename.split(".")[0];
       if (ref?.threadId === threadId && id) {
         const url = buildStorageFilePath(threadId, ref.filename);
@@ -160,7 +165,7 @@ export function compactedIncognitoAttachmentRefs(
           id,
           url,
           filename: ref.filename,
-          mimeType: "application/octet-stream",
+          mimeType: file?.mimeType ?? "application/octet-stream",
           size: 0,
         });
       }
@@ -177,11 +182,34 @@ export function compactedIncognitoAttachmentRefs(
  * a stored URL (incognito, failed upload) have nothing to point at.
  */
 export function compactedAttachmentsOf(
-  messages: readonly Pick<ChatMessage, "metadata">[],
+  messages: readonly (Pick<ChatMessage, "metadata"> &
+    Partial<Pick<ChatMessage, "id" | "role" | "model" | "createdAt">>)[],
 ): CompactedAttachment[] {
   const byUrl = new Map<string, CompactedAttachment>();
   for (const message of messages) {
+    const generated =
+      message.id && message.role && message.createdAt
+        ? readThreadMediaItem({
+            id: message.id,
+            role: message.role,
+            model: message.model ?? null,
+            createdAt: message.createdAt,
+            metadata: message.metadata,
+          })
+        : null;
+    const generatedRef = generated ? parseStorageFileRef(generated.url) : null;
     const files = [
+      ...(generated && generatedRef
+        ? [
+            {
+              id: generatedRef.filename.split(".")[0] ?? generatedRef.filename,
+              url: generated.url,
+              filename: generatedRef.filename,
+              mimeType: `${generated.type === "sound" ? "audio" : generated.type}/${generatedRef.filename.split(".").at(-1)}`,
+              size: 0,
+            },
+          ]
+        : []),
       ...(message.metadata?.compactedAttachments ?? []),
       ...(message.metadata?.attachments ?? []),
     ];

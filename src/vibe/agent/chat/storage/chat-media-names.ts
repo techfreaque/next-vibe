@@ -1,0 +1,513 @@
+import "server-only";
+
+import type { JSONValue } from "ai";
+import type { ToolExecutionContext } from "next-vibe/core/execution-context";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { MAX_UPLOAD_BYTES } from "next-vibe/core/route/body-limit";
+import { base64MediaHeader } from "next-vibe/core/utils/base64-media-header";
+import type { WidgetData } from "next-vibe/core/utils/json";
+import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import type { EndpointLogger } from "next-vibe/logger/types";
+
+import {
+  buildStorageFilePath,
+  findStorageUrls,
+  parseStorageFileRef,
+} from "./storage-url";
+
+const COLORS_AND_TEXTURES = [
+  "amber",
+  "aqua",
+  "azure",
+  "beige",
+  "black",
+  "blue",
+  "bright",
+  "bronze",
+  "brown",
+  "chalk",
+  "clear",
+  "cobalt",
+  "copper",
+  "coral",
+  "cream",
+  "crisp",
+  "cyan",
+  "dark",
+  "denim",
+  "dusk",
+  "ebony",
+  "fawn",
+  "flax",
+  "gloss",
+  "gold",
+  "gray",
+  "green",
+  "hazel",
+  "indigo",
+  "ink",
+  "ivory",
+  "jade",
+  "lilac",
+  "linen",
+  "lime",
+  "matte",
+  "mint",
+  "navy",
+  "ochre",
+  "olive",
+  "onyx",
+  "opal",
+  "orange",
+  "pearl",
+  "pink",
+  "plum",
+  "purple",
+  "red",
+  "rose",
+  "ruby",
+  "rust",
+  "sable",
+  "sand",
+  "sepia",
+  "silk",
+  "silver",
+  "slate",
+  "snow",
+  "steel",
+  "tan",
+  "teal",
+  "umber",
+  "violet",
+  "white",
+];
+
+const ANIMALS = [
+  "ant",
+  "badger",
+  "bat",
+  "bear",
+  "bee",
+  "bison",
+  "boar",
+  "cat",
+  "clam",
+  "cod",
+  "crab",
+  "crane",
+  "crow",
+  "deer",
+  "dingo",
+  "dove",
+  "duck",
+  "elk",
+  "finch",
+  "fox",
+  "frog",
+  "gecko",
+  "goat",
+  "goose",
+  "gull",
+  "hare",
+  "hawk",
+  "heron",
+  "horse",
+  "ibis",
+  "koala",
+  "lark",
+  "lemur",
+  "lion",
+  "lynx",
+  "mole",
+  "moose",
+  "moth",
+  "mouse",
+  "newt",
+  "orca",
+  "otter",
+  "owl",
+  "panda",
+  "perch",
+  "pike",
+  "pony",
+  "puma",
+  "quail",
+  "raven",
+  "robin",
+  "seal",
+  "shark",
+  "skunk",
+  "sloth",
+  "snail",
+  "swan",
+  "tiger",
+  "toad",
+  "trout",
+  "whale",
+  "wolf",
+  "wren",
+  "yak",
+];
+
+type ChatMediaFile = {
+  path: string;
+  name: string;
+  mimeType: string;
+  noteLinks?: string[];
+  originalName?: string;
+};
+
+export const DIRECT_CHAT_MEDIA_GUIDANCE =
+  "Copy the exact media name shown beside the attachment or returned by a tool into the media argument. Use the bare name, including its extension. Never prepend /uploads/ or /gens/. Save to Cortex when the user asks to keep a copy there. For a saved picture, copy mediaUrl into the next media call. Wait for each result before using it. In your reply, show an image with Markdown using the bare media name as the destination.";
+
+const CHAT_MEDIA_NAME = /\b[a-z]+-[a-z]+-[0-9a-f]{24}\.[a-z0-9]+\b/g;
+
+const MEDIA_EXTENSIONS =
+  /\.(?:png|jpe?g|gif|webp|avif|svg|bmp|heic|heif|tiff?|ico|mp3|wav|ogg|oga|opus|m4a|aac|flac|weba|mp4|webm|mov|m4v|mkv)$/i;
+
+export function isChatMediaName(value: string): boolean {
+  return (
+    value.match(CHAT_MEDIA_NAME)?.[0] === value &&
+    mediaExtension(value) !== undefined
+  );
+}
+
+export function chatMediaNameFromReference(value: string): string | undefined {
+  const name = value.split(/[?#]/, 1)[0]?.split("/").at(-1);
+  return name && isChatMediaName(name) ? name : undefined;
+}
+
+function mediaExtension(url: string): string | undefined {
+  return MEDIA_EXTENSIONS.exec(
+    url.split(/[?#]/, 1)[0] ?? "",
+  )?.[0]?.toLowerCase();
+}
+
+function attachmentExtension(filename: string, mimeType: string): string {
+  return (
+    mediaExtension(filename) ??
+    mediaExtension(`file.${mimeType.split("/")[1]}`) ??
+    ".jpg"
+  );
+}
+
+export class ChatMediaNames {
+  private readonly names = new Map<string, ChatMediaFile>();
+  private readonly byPath = new Map<string, ChatMediaFile>();
+  private readonly readable = new Map<string, Promise<string | null>>();
+  private readonly missing = new Set<string>();
+
+  constructor(
+    private readonly user: JwtPayloadType,
+    private readonly locale: CountryLanguage,
+    private readonly logger: EndpointLogger,
+  ) {}
+
+  files(): ChatMediaFile[] {
+    return [...this.names.values()].toReversed();
+  }
+
+  hasPath(path: string): boolean {
+    return this.byPath.has(path);
+  }
+
+  private add(
+    identity: string,
+    extension: string,
+    path: string,
+    mimeType: string,
+  ): ChatMediaFile {
+    const existing = this.byPath.get(path);
+    if (existing) {
+      return existing;
+    }
+    // Include the identity in every name so a collision in the word pair
+    // cannot change the name when a different branch or history is loaded.
+    const fingerprint = new Bun.CryptoHasher("sha256")
+      .update(identity)
+      .digest("hex")
+      .slice(0, 24);
+    const wordIndex = Number.parseInt(fingerprint.slice(0, 3), 16);
+    const color = COLORS_AND_TEXTURES[wordIndex & 63];
+    const animal = ANIMALS[wordIndex >>> 6];
+    const name = `${color}-${animal}-${fingerprint}${extension}`;
+    const file = { name, path, mimeType };
+    this.names.set(name, file);
+    this.byPath.set(path, file);
+    return file;
+  }
+
+  async attachment(input: {
+    url: string;
+    filename: string;
+    mimeType: string;
+    data?: string;
+  }): Promise<ChatMediaFile | null> {
+    const extension = attachmentExtension(input.filename, input.mimeType);
+    if (!input.url || input.url.startsWith("data:")) {
+      const path = input.data
+        ? `data:${input.mimeType};base64,${input.data}`
+        : input.url;
+      const inline = base64MediaHeader(path);
+      return inline && /^(?:image|video|audio)\//.test(inline.mimeType)
+        ? this.add(path, extension, path, inline.mimeType)
+        : null;
+    }
+    const file = await this.link(
+      input.url,
+      input.mimeType,
+      mediaExtension(input.url) ?? extension,
+    );
+    if (file) {
+      file.originalName ??= input.filename;
+    }
+    return file;
+  }
+
+  async link(
+    url: string,
+    mimeType?: string,
+    extension?: string,
+  ): Promise<ChatMediaFile | null> {
+    // Only immutable stored objects and supplied bytes receive a name.
+    // External links and workspace paths can show different bytes later.
+    const ref = parseStorageFileRef(url);
+    const suffix = extension ?? mediaExtension(url);
+    if (!ref || !suffix) {
+      return null;
+    }
+    const original = buildStorageFilePath(ref.threadId, ref.filename);
+    let check = this.readable.get(original);
+    if (!check) {
+      check = this.readStorage(ref);
+      this.readable.set(original, check);
+    }
+    const path = await check;
+    if (!path) {
+      return null;
+    }
+    const type =
+      mimeType ??
+      `${
+        /^\.(mp4|webm|mov|m4v|mkv)$/.test(suffix)
+          ? "video"
+          : /^\.(mp3|wav|ogg|oga|opus|m4a|aac|flac|weba)$/.test(suffix)
+            ? "audio"
+            : "image"
+      }/${suffix.slice(1)}`;
+    const file = this.add(path, mediaExtension(path) ?? suffix, path, type);
+    this.byPath.set(original, file);
+    return file;
+  }
+
+  private async readStorage(ref: {
+    threadId: string;
+    filename: string;
+  }): Promise<string | null> {
+    const { ChatFileRepository } =
+      await import("../threads/files/[threadId]/[filename]/repository");
+    const result = await ChatFileRepository.getFileSourceWithReason(
+      ref,
+      this.user,
+      this.logger,
+      this.locale,
+    );
+    if (result.source) {
+      return buildStorageFilePath(
+        result.source.threadId,
+        result.source.filename,
+      );
+    }
+    if (result.denialCode === "attachment-thread-has-no-matching-file") {
+      this.missing.add(buildStorageFilePath(ref.threadId, ref.filename));
+    }
+    return null;
+  }
+
+  uploadHasNoStoredFile(url: string): boolean {
+    return this.missing.has(url);
+  }
+
+  async modelJson(value: JSONValue): Promise<JSONValue> {
+    if (typeof value === "string") {
+      return this.modelText(value);
+    }
+    if (Array.isArray(value)) {
+      const result: JSONValue[] = [];
+      for (const entry of value) {
+        result.push(await this.modelJson(entry));
+      }
+      return result;
+    }
+    if (value !== null && typeof value === "object") {
+      if (
+        "mediaUrl" in value &&
+        typeof value.mediaUrl === "string" &&
+        "link" in value &&
+        typeof value.link === "string"
+      ) {
+        const noteLink = /(?:^|\]\()(cortex:[a-f0-9-]{36})(?:$|\)$)/i.exec(
+          value.link,
+        )?.[1];
+        const file = noteLink ? await this.link(value.mediaUrl) : null;
+        if (file && noteLink && !file.noteLinks?.includes(noteLink)) {
+          file.noteLinks = [...(file.noteLinks ?? []), noteLink];
+        }
+      }
+      const fields: Record<string, JSONValue> = {};
+      for (const [key, entry] of Object.entries(value)) {
+        if (
+          entry !== undefined &&
+          !(
+            key === "markdownLink" &&
+            typeof entry === "string" &&
+            findStorageUrls(entry).some(mediaExtension)
+          )
+        ) {
+          Object.defineProperty(fields, key, {
+            value: await this.modelJson(entry),
+            enumerable: true,
+          });
+        }
+      }
+      return fields;
+    }
+    return value;
+  }
+
+  async modelText(value: string): Promise<string> {
+    let rewritten = value;
+    for (const url of new Set(findStorageUrls(value))) {
+      if (!mediaExtension(url)) {
+        continue;
+      }
+      const file = await this.link(url);
+      rewritten = rewritten.replaceAll(
+        url,
+        file?.name ?? "[Media unavailable]",
+      );
+    }
+    return rewritten;
+  }
+
+  async wireInput(
+    input: Record<string, WidgetData>,
+    fields: readonly string[],
+  ): Promise<{ input: Record<string, WidgetData>; unavailable: string[] }> {
+    const unavailable = new Set<string>();
+    const memo = new Map<string, string>();
+    let bytesLeft = MAX_UPLOAD_BYTES;
+    const transfer = async (value: WidgetData): Promise<WidgetData> => {
+      if (typeof value === "string") {
+        const file = this.names.get(value) ?? this.byPath.get(value);
+        if (!file || !parseStorageFileRef(file.path)) {
+          return value;
+        }
+        const cached = memo.get(file.path);
+        if (cached) {
+          return cached;
+        }
+        const { resolveMediaReference } =
+          await import("../../shared/media-generation");
+        const portable = await resolveMediaReference(
+          file.path,
+          this.user,
+          this.logger,
+          this.locale,
+          { caller: "connected media tool" },
+        );
+        if (!portable || portable.length > bytesLeft) {
+          unavailable.add(file.name);
+          return value;
+        }
+        bytesLeft -= portable.length;
+        memo.set(file.path, portable);
+        return portable;
+      }
+      if (Array.isArray(value)) {
+        const mapped: WidgetData[] = [];
+        for (const entry of value) {
+          mapped.push(await transfer(entry));
+        }
+        return mapped;
+      }
+      if (value && typeof value === "object" && "url" in value) {
+        return { ...value, url: await transfer(value.url) };
+      }
+      return value;
+    };
+    const portable = { ...input };
+    for (const field of fields) {
+      if (Object.hasOwn(input, field)) {
+        portable[field] = await transfer(input[field]);
+      }
+    }
+    return { input: portable, unavailable: [...unavailable] };
+  }
+
+  inlineHandoff(prompt: string): File[] {
+    const mentioned = new Set(prompt.match(CHAT_MEDIA_NAME));
+    return [...this.names.values()].flatMap(({ name, path }) => {
+      const header = mentioned.has(name) ? base64MediaHeader(path) : null;
+      return header
+        ? [
+            new File(
+              [Buffer.from(path.slice(header.payloadOffset), "base64")],
+              name,
+              {
+                type: header.mimeType,
+              },
+            ),
+          ]
+        : [];
+    });
+  }
+
+  handoffText(value: string): string {
+    return value.replace(CHAT_MEDIA_NAME, (name) => {
+      const path = this.names.get(name)?.path;
+      return path && !path.startsWith("data:") ? path : name;
+    });
+  }
+
+  answerText(value: string): string {
+    return value.replace(
+      /(\]\(<?)([^\s<>()]+)(?=>?\))/g,
+      (match: string, prefix: string, destination: string) => {
+        const name = chatMediaNameFromReference(destination);
+        const path = name ? this.names.get(name)?.path : undefined;
+        if (!path) {
+          return match;
+        }
+        return `${prefix}${path}`;
+      },
+    );
+  }
+}
+
+const turnNames = new WeakMap<ToolExecutionContext, ChatMediaNames>();
+
+export function startChatMediaNames(
+  context: ToolExecutionContext,
+  user: JwtPayloadType,
+  locale: CountryLanguage,
+  logger: EndpointLogger,
+): void {
+  turnNames.set(context, new ChatMediaNames(user, locale, logger));
+}
+
+export function chatMediaNames(
+  context: ToolExecutionContext | undefined,
+): ChatMediaNames | undefined {
+  return context ? turnNames.get(context) : undefined;
+}
+
+export function inheritChatMediaNames(
+  parent: ToolExecutionContext,
+  child: ToolExecutionContext,
+): void {
+  const names = chatMediaNames(parent);
+  if (names) {
+    turnNames.set(child, names);
+  }
+}

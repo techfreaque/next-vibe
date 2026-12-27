@@ -26,6 +26,10 @@ import { ChatMessageRole } from "../../../chat/enum";
 import { isSummaryRow } from "../../../chat/live-history";
 import { decodeReasoningText } from "../../../chat/reasoning-content";
 import {
+  type ChatMediaNames,
+  chatMediaNames,
+} from "../../../chat/storage/chat-media-names";
+import {
   buildStorageFilePath,
   parseStorageFileRef,
 } from "../../../chat/storage/storage-url";
@@ -82,7 +86,7 @@ import { extractDocumentTextCached } from "./document-text-cache";
 import { resolveImageMediaType } from "./image-media-type";
 import { isNativeToolCall, nativeToolCallText } from "./native-tool-text";
 import { collapseRepeatedUserText } from "./repeated-user-text";
-import { buildToolResultOutput } from "./tool-output";
+import { buildToolResultOutput, nameToolOutput } from "./tool-output";
 import {
   boundToolResultForModel,
   toolResultCharLimit,
@@ -128,6 +132,7 @@ export type MediaPreparation = {
 export interface MediaPreparationOptions {
   /** Ends a running encode when the turn is stopped. */
   readonly signal?: AbortSignal;
+  readonly mediaNames?: ChatMediaNames;
   readonly onPrepared?: (preparation: MediaPreparation) => void;
 }
 
@@ -272,6 +277,7 @@ async function buildOutputForToolCall(
   isCurrentTurn: boolean | undefined,
   resolvedDispatchToolCallIds: ReadonlySet<string> | undefined,
   fetchImpl: typeof globalThis.fetch,
+  mediaNames?: ChatMediaNames,
 ): Promise<ToolResultOutput | null> {
   const isResolvedDispatch =
     toolCall.callbackMode === "wakeUp" &&
@@ -289,13 +295,17 @@ async function buildOutputForToolCall(
         }
       : toolCall.result
         ? boundToolResultForModel(
-            await buildToolResultOutput(
-              logger,
-              toolCall.result,
-              toolCall.toolName,
-              modelConfig,
-              isCurrentTurn,
-              fetchImpl,
+            await nameToolOutput(
+              await buildToolResultOutput(
+                logger,
+                toolCall.result,
+                toolCall.toolName,
+                modelConfig,
+                isCurrentTurn,
+                fetchImpl,
+                mediaNames,
+              ),
+              mediaNames,
             ),
             toolResultCharLimit(modelConfig?.contextWindow),
           )
@@ -345,30 +355,43 @@ function replayedSignature(
  * a system message of its own. As an assistant text the next step's tool calls
  * merged into it, and a later compacting kept the old summary verbatim.
  */
-function summaryMessage(
-  content: string | null,
+async function summaryMessage(
+  content: string | null | undefined,
   files: MessageMetadata["compactedAttachments"],
-): ModelMessage | null {
+  mediaNames?: ChatMediaNames,
+): Promise<ModelMessage | null> {
   const summary = content?.trim();
   if (!summary) {
     return null;
   }
   // A summary replaced the messages that carried these files: keep each
   // stored file's path so the model can still open it (T-96).
-  const lines = (files ?? []).map((file) => {
+  const lines: string[] = [];
+  for (const file of files ?? []) {
+    if (
+      mediaNames &&
+      isBinaryMedia(file.mimeType) &&
+      parseStorageFileRef(file.url)
+    ) {
+      const named = await mediaNames.attachment(file);
+      if (named) {
+        lines.push(`- ${file.filename} (${file.mimeType}): ${named.name}`);
+      }
+      continue;
+    }
     const ref = parseStorageFileRef(file.url);
     const path = ref
       ? buildStorageFilePath(ref.threadId, ref.filename)
       : file.url;
-    return `- ${file.filename} (${file.mimeType}): ${path}`;
-  });
+    lines.push(`- ${file.filename} (${file.mimeType}): ${path}`);
+  }
   return {
     role: "system",
     content: [
       `${MID_STREAM_SUMMARY_PREFIX}${summary}`,
       ...(lines.length > 0
         ? [
-            `[Files the user shared in the summarized messages. The summary holds none of their content; they are still stored. Pass a path to a file or image tool to open one.]\n${lines.join("\n")}`,
+            `[Files the user shared in the summarized messages. The summary holds none of their content; they are still stored. Pass a reference to a file or image tool to open one.]\n${lines.join("\n")}`,
           ]
         : []),
     ].join("\n\n"),
@@ -470,15 +493,46 @@ export async function toAiSdkMessage(
         const encodes: Array<() => Promise<void>> = [];
 
         // Add attachments
-        for (const attachment of attachments) {
+        for (const [index, attachment] of attachments.entries()) {
+          const isImage = attachment.mimeType.startsWith("image/");
+          const mediaNames = mediaPreparation.mediaNames;
+          let authorizedMediaUrl: string | undefined;
+          let mediaLabelPart: { type: "text"; text: string } | undefined;
           if (
+            isBinaryMedia(attachment.mimeType) &&
+            mediaNames &&
+            mediaMode === "inline" &&
+            (!attachment.url ||
+              attachment.url.startsWith("data:") ||
+              parseStorageFileRef(attachment.url))
+          ) {
+            const file = await mediaNames.attachment(attachment);
+            if (!file) {
+              contentParts.push({
+                type: "text",
+                text:
+                  attachment.data &&
+                  mediaNames.uploadHasNoStoredFile(attachment.url)
+                    ? "[Attachment upload failed.]"
+                    : "[Attachment unavailable.]",
+              });
+              continue;
+            }
+            authorizedMediaUrl = file.path;
+            const kind = attachment.mimeType.split("/")[0];
+            mediaLabelPart = {
+              type: "text",
+              text: `[Attachment ${index + 1} of ${attachments.length}, ${kind}: ${file.name}] Use the exact name in media tools.`,
+            };
+            contentParts.push(mediaLabelPart);
+          } else if (
             modelConfig?.supportsTools &&
-            attachment.mimeType.startsWith("image/")
+            isImage &&
+            !mediaNames &&
+            mediaMode === "inline"
           ) {
             const ref = parseStorageFileRef(attachment.url);
             if (ref && ref.threadId === message.threadId) {
-              // The pixel size, so a crop box fits the image: a model that
-              // sees the picture still cannot tell how large it is.
               const size =
                 attachment.data && !needsBridge(attachment)
                   ? await probeImage(Buffer.from(attachment.data, "base64"))
@@ -486,16 +540,6 @@ export async function toAiSdkMessage(
               contentParts.push({
                 type: "text",
                 text: `[Attached image fileUrl: ${buildStorageFilePath(ref.threadId, ref.filename)}]${size ? ` ${size.width}x${size.height} px.` : ""} Copy this exact path if you need to call an image tool.`,
-              });
-            } else if (attachment.data && !attachment.url) {
-              contentParts.push({
-                type: "text",
-                // Sent inline (incognito keeps it in the browser): no link
-                // exists, so an image tool cannot open it. Prod 2026-12-18
-                // 00:01 TdbQIKsST0hZmhOs: DeepSeek V4.1 Flash invented an
-                // unbottled.ai link for such an image and called
-                // generate_image with it four times (HTTP 404 each).
-                text: "[Image attached below.] Use the image input when available. This image has no link: image tools (edit, crop, upscale) cannot open it, so never make one up. To use it with a tool, ask the user for a public image link or to send it in a regular chat.",
               });
             }
           }
@@ -508,7 +552,7 @@ export async function toAiSdkMessage(
             ? parseStorageFileRef(attachment.url)
             : null;
           const mediaPath =
-            mediaRef && mediaRef.threadId === message.threadId
+            !mediaNames && mediaRef && mediaRef.threadId === message.threadId
               ? buildStorageFilePath(mediaRef.threadId, mediaRef.filename)
               : null;
           // Large uploads (chat/uploads, up to 500 MB) are never read into
@@ -600,11 +644,15 @@ export async function toAiSdkMessage(
           if ("data" in attachment && attachment.data) {
             // First message: has base64 data directly
             base64Data = attachment.data;
+          } else if (authorizedMediaUrl?.startsWith("data:")) {
+            base64Data = authorizedMediaUrl.split(",", 2)[1] ?? null;
           } else if (attachment.url && parseStorageUrl(attachment.url)) {
             // Message from history, our own storage: read it directly. The URL
             // is a portable host-free path (or a legacy absolute one minted on
             // another host) — never HTTP-fetch our own auth-gated file route.
-            base64Data = await fetchStorageFileAsBase64(attachment.url);
+            base64Data = await fetchStorageFileAsBase64(
+              authorizedMediaUrl ?? attachment.url,
+            );
           } else if (attachment.url) {
             // Message from history: fetch from URL and convert to base64.
             // Incognito history is client-supplied, so the URL is untrusted:
@@ -649,7 +697,15 @@ export async function toAiSdkMessage(
           }
 
           if (base64Data) {
-            if (attachment.mimeType.startsWith("image/")) {
+            if (isImage) {
+              if (mediaLabelPart) {
+                const size = await probeImage(
+                  Buffer.from(base64Data, "base64"),
+                );
+                if (size) {
+                  mediaLabelPart.text += ` ${size.width}x${size.height} px.`;
+                }
+              }
               // Prefer the validated public URL for large remote images on
               // NanoGPT to avoid multi-MB inline base64 POST bodies; otherwise
               // downscale oversized inline photos (> 1 MiB) so providers never
@@ -876,7 +932,11 @@ export async function toAiSdkMessage(
     }
     case ChatMessageRole.ASSISTANT: {
       if ("metadata" in message && isSummaryRow(message)) {
-        return summaryMessage(content, message.metadata?.compactedAttachments);
+        return summaryMessage(
+          content,
+          message.metadata?.compactedAttachments,
+          mediaMode === "inline" ? mediaPreparation.mediaNames : undefined,
+        );
       }
       const assistantParts: Array<Exclude<AssistantContent, string>[number]> =
         [];
@@ -950,12 +1010,31 @@ export async function toAiSdkMessage(
           data: "",
           mediaType: generatedMedia.mimeType ?? "image/png",
         });
-      } else if (generatedMedia?.url && generatedMedia.type === "image") {
-        const base64Data = await fetchStorageFileAsBase64(
+      } else if (generatedMedia?.url) {
+        const names = mediaPreparation.mediaNames;
+        const file = await names?.link(
           generatedMedia.url,
-          undefined,
-          fetchImpl,
+          generatedMedia.mimeType,
         );
+        if (file) {
+          const size =
+            generatedMedia.width && generatedMedia.height
+              ? ` ${generatedMedia.width}x${generatedMedia.height} px.`
+              : "";
+          assistantParts.push({
+            type: "text",
+            text: `[Generated ${generatedMedia.type}: ${file.name}]${size} Pass this to ${generatedMedia.type} tools as is.`,
+          });
+        }
+        const base64Data =
+          generatedMedia.type === "image" &&
+          (!names || file || !parseStorageFileRef(generatedMedia.url))
+            ? await fetchStorageFileAsBase64(
+                file?.path ?? generatedMedia.url,
+                undefined,
+                fetchImpl,
+              )
+            : null;
         if (base64Data) {
           const inlineImage = await compactInlineImageBase64(
             base64Data,
@@ -973,7 +1052,7 @@ export async function toAiSdkMessage(
           // cWRxS6g6y8Mljm7U 2026-12-18, crop_image 404). Name the exact
           // path, as for the user's attached images.
           const generatedRef = parseStorageFileRef(generatedMedia.url);
-          if (modelConfig?.supportsTools && generatedRef) {
+          if (!names && modelConfig?.supportsTools && generatedRef) {
             assistantParts.push({
               type: "text",
               text: `[Generated image fileUrl: ${buildStorageFilePath(generatedRef.threadId, generatedRef.filename)}] Copy this exact path if you need to call an image tool.`,
@@ -1019,6 +1098,7 @@ export async function toAiSdkMessage(
           isCurrentTurn,
           resolvedDispatchToolCallIds,
           fetchImpl,
+          mediaPreparation.mediaNames,
         );
 
         if (output !== null) {
@@ -1162,6 +1242,8 @@ export async function toAiSdkMessages(
   // One fixture-aware fetch per conversion pass (attachment/media downloads).
   const fetchImpl = createFixtureFetch(toolExecutionContext, logger);
   const result: ModelMessage[] = [];
+  const mediaNames =
+    mediaMode === "inline" ? chatMediaNames(toolExecutionContext) : undefined;
 
   // Track sequenceIds for which we have already emitted a metadata system message.
   // Each logical AI turn shares a sequenceId across its placeholder ASSISTANT + TOOL chain.
@@ -1446,6 +1528,7 @@ export async function toAiSdkMessages(
           isCurrentTurn,
           resolvedDispatchToolCallIds,
           fetchImpl,
+          mediaNames,
         );
 
         if (output !== null) {
@@ -1530,6 +1613,7 @@ export async function toAiSdkMessages(
       {
         signal: toolExecutionContext.abortSignal,
         onPrepared: onMediaPrepared,
+        mediaNames,
       },
     );
     if (
@@ -1593,6 +1677,18 @@ export async function toAiSdkMessages(
       }
     }
 
+    if (mediaNames && !Array.isArray(converted)) {
+      if (typeof converted.content === "string") {
+        converted.content = await mediaNames.modelText(converted.content);
+      } else if (converted.role === "assistant" || converted.role === "user") {
+        for (const part of converted.content) {
+          if (part.type === "text") {
+            part.text = await mediaNames.modelText(part.text);
+          }
+        }
+      }
+    }
+
     // Add the converted message(s)
     if (Array.isArray(converted)) {
       result.push(...converted);
@@ -1629,11 +1725,21 @@ export async function toAiSdkMessages(
     const msg = result[k];
     if (msg.role === "assistant" && Array.isArray(msg.content)) {
       let changed = false;
-      const remapped = msg.content.map((part, p) => {
-        if (!part || part.type !== "tool-call") {
-          return part;
+      const remapped: typeof msg.content = [];
+      for (const [p, part] of msg.content.entries()) {
+        if (part.type !== "tool-call") {
+          remapped.push(part);
+          continue;
         }
-        const toolPart = part;
+        const parsed = mediaNames ? z.json().safeParse(part.input) : undefined;
+        const toolPart =
+          mediaNames && parsed?.success
+            ? {
+                ...part,
+                input: await mediaNames.modelJson(parsed.data),
+              }
+            : part;
+        changed ||= toolPart !== part;
         if (globalSeenToolCallIds.has(toolPart.toolCallId)) {
           const newId = `${toolPart.toolCallId}#h${String(k)}-${String(p)}`;
           pendingRemap.set(toolPart.toolCallId, newId);
@@ -1643,11 +1749,12 @@ export async function toAiSdkMessages(
             "[MessageConverter] Remapped provider-reused toolCallId in history",
             { from: toolPart.toolCallId, to: newId },
           );
-          return { ...toolPart, toolCallId: newId };
+          remapped.push({ ...toolPart, toolCallId: newId });
+          continue;
         }
         globalSeenToolCallIds.add(toolPart.toolCallId);
-        return part;
-      });
+        remapped.push(toolPart);
+      }
       finalMessages.push(changed ? { ...msg, content: remapped } : msg);
       continue;
     }

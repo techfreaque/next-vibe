@@ -7,6 +7,11 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import {
+  chatMediaNames,
+  startChatMediaNames,
+} from "../../../chat/storage/chat-media-names";
+import { completeNamedTargetInput } from "next-vibe/platforms/ai/tools-loader";
 import { ApiProvider } from "../../../models/models";
 import { ChatModelId, getChatModelById } from "../../models";
 import { ToolsSetupHandler } from "./tools-setup-handler";
@@ -120,4 +125,51 @@ it("offers the image schema directly to NanoGPT DeepSeek when it is permitted", 
       availableTools: [{ toolId: "web-search" }],
     }),
   ).toEqual(["execute-tool"]);
+});
+
+
+it("shows available media tools for a picture and honors the turn's exclusions", async () => {
+  const toolExecutionContext = {
+    ...rootlessToolExecutionContext(),
+    rootFolderId: DefaultFolderId.PRIVATE,
+    threadId: crypto.randomUUID(),
+  };
+  startChatMediaNames(toolExecutionContext, setup.user, setup.locale, setup.logger);
+  const picture = await chatMediaNames(toolExecutionContext)?.attachment({
+    url: "",
+    filename: "circle.png",
+    mimeType: "image/png",
+    data: "AQID",
+  });
+  expect(picture).toBeDefined();
+  const configured: Setup = {
+    ...setup,
+    modelConfig: getChatModelById(ChatModelId.QWEN_3_7_FLASH),
+    pinnedTools: [{ toolId: "tool-help" }],
+    toolExecutionContext,
+  };
+  const full = await ToolsSetupHandler.setupStreamingTools(configured);
+  expect(full.systemPrompt).toContain("Set source to the exact name");
+  expect(full.systemPrompt).toContain("crop_image");
+
+  const limited = await ToolsSetupHandler.setupStreamingTools({
+    ...configured,
+    availableTools: [{ toolId: "cortex-save-media" }],
+    deniedToolIds: new Set(["cortex-save-media"]),
+  });
+  expect(limited.systemPrompt).not.toContain("Set source to the exact name");
+  expect(limited.systemPrompt).not.toContain("crop_image");
+
+  const crop = await completeNamedTargetInput(
+    "crop_image",
+    {
+      toolName: "crop_image",
+      input: JSON.stringify({ inputMediaUrl: picture?.name, aspectRatio: "1:1" }),
+    },
+    { user: setup.user, logger: setup.logger, toolExecutionContext },
+  );
+  expect(crop).toEqual({
+    input: { inputMediaUrl: picture?.path, aspectRatio: "1:1" },
+    issues: [],
+  });
 });

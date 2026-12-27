@@ -44,6 +44,10 @@ import { getEndpoint } from "@/generated/endpoints/endpoint";
 
 import type { ToolCall } from "../../../chat/db";
 import {
+  chatMediaNames,
+  inheritChatMediaNames,
+} from "../../../chat/storage/chat-media-names";
+import {
   isStorageUrl,
   mediaUrlSchema,
   withMediaMarkdownLink,
@@ -60,7 +64,8 @@ import { imageBackgroundStringFormat } from "../../../shared/image-format";
 import { VIDEO_GEN_ALIAS } from "../../../video-generation/constants";
 import { parseNativeToolName } from "../../providers/native-agent/tool-name";
 import { takeToolCallWireEvidence } from "../../providers/shared/tool-call-delta-buffer";
-import { liveExecuteToolOutput } from "../context/tool-output";
+import { createFixtureFetch } from "../../testing/fetch-cache";
+import { liveExecuteToolOutput, nameToolOutput } from "../context/tool-output";
 import {
   boundToolResultForModel,
   toolResultCharLimit,
@@ -1809,7 +1814,9 @@ async function settleFallbackOutput(
   toolCallId: string,
   outcome: WidgetData | ErrorResponseType,
 ): Promise<void> {
-  const { modelConfig, logger } = state.p;
+  const { modelConfig, logger, toolExecutionContext } = state.p;
+  const mediaNames = chatMediaNames(toolExecutionContext);
+  const fetchImpl = createFixtureFetch(toolExecutionContext, logger);
   const value = WidgetDataSchema.safeParse(
     JSON.parse(JSON.stringify(outcome ?? null)),
   );
@@ -1819,7 +1826,16 @@ async function settleFallbackOutput(
     toolCallId,
     value.success
       ? boundToolResultForModel(
-          await liveExecuteToolOutput(value.data, modelConfig, logger),
+          await nameToolOutput(
+            await liveExecuteToolOutput(
+              value.data,
+              modelConfig,
+              logger,
+              mediaNames,
+              fetchImpl,
+            ),
+            mediaNames,
+          ),
           toolResultCharLimit(modelConfig.contextWindow),
         )
       : null,
@@ -1937,6 +1953,7 @@ async function executeFallbackTool(
     currentToolMessageId: callMessage.toolMessageId,
     leafMessageId: callMessage.leafMessageId ?? sharedContext.leafMessageId,
   };
+  inheritChatMediaNames(sharedContext, toolExecutionContext);
 
   try {
     logger.debug(

@@ -595,7 +595,7 @@ ${langNote}
 **Downloads:** \`${CORTEX_WRITE_ALIAS}\` and \`${CORTEX_READ_ALIAS}\` return the file's \`downloadUrl\`. To hand a file to the user, give that link verbatim as a markdown link (\`[name.ext](downloadUrl)\`); never build one yourself.
 **Writable:** ${memoriesPath}/ (knowledge) · ${documentsPath}/ (working files) · /skills/ (existing custom skills only; create new skills with \`skill-create\`)
 **Read-only:** /threads/ · /uploads/ · /searches/ · /gens/ · /favorites/ · /tasks/${data.machineAccess ? " · /ssh/" : ""} - use \`${CORTEX_READ_ALIAS}\` or \`${CORTEX_LIST_ALIAS}\` only
-**Media:** /gens/ (generated) and /uploads/ (attached) fill automatically and belong to their chats: deleting a chat deletes its media. To keep a file, \`${CORTEX_SAVE_MEDIA_ALIAS}\` with \`{"source":"/gens/..."}\` (or an /uploads/ path or a stored file URL) stores an independent copy under ${documentsPath}/media/${data.machineAccess ? machineAccessLine : ""}`;
+**Media:** To keep a chat attachment or generated file, pass its exact chat media name as source to \`${CORTEX_SAVE_MEDIA_ALIAS}\`. Pass the returned \`mediaUrl\` to media tools. Use the returned \`link\` in Cortex notes so it survives a move or rename. For earlier files listed under /uploads/ or /gens/, pass the exact listed path.${data.machineAccess ? machineAccessLine : ""}`;
 }
 
 const machineAccessLine = `

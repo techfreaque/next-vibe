@@ -71,6 +71,7 @@ import {
 } from "../../chat/settings/constants";
 import { chatSettings } from "../../chat/settings/db";
 import { isSkillVariantId, isUuid, parseSkillId } from "../../chat/slugify";
+import { chatMediaNames } from "../../chat/storage/chat-media-names";
 import {
   createMessagesEmitter,
   type MessagesWsEmit,
@@ -918,8 +919,6 @@ export class AiStreamRepository {
       if (!resolvedForRun.success) {
         return resolvedForRun;
       }
-      // ai-run is a text one-shot: no voice/audio/attachments inputs exist on
-      // the request, so those fields are genuinely empty here (not defaulted).
       const named =
         data.name && !user.isPublic
           ? await openNamedThread({
@@ -971,7 +970,11 @@ export class AiStreamRepository {
         resumeToken: null,
         // Inherited from the calling stream's context (originally the frontend).
         timezone: toolExecutionContext.timezone,
-        attachments: null,
+        attachments: isIncognito
+          ? (chatMediaNames(toolExecutionContext)?.inlineHandoff(
+              [prompt, effectiveInstructions].filter(Boolean).join("\n"),
+            ) ?? null)
+          : null,
         executionContext: { mode: "local" as const },
       };
 
@@ -1612,46 +1615,46 @@ export class AiStreamRepository {
       DEFAULT_TURN_CREDIT_LIMIT;
 
     const admitTurn: RelayBranchParams["admitTurn"] = async (checked) => {
-        if (lease.claim) {
-          return null;
-        }
-        const queued = await timing.timeAccessStage("queueAdmission", () =>
-          runAutoQueueBranch({
-            data,
-            user,
-            userId,
-            locale,
-            allowNativeSteering:
-              !inboundRemoteLoad && !relayReceiver && !originInstanceId,
-            t: aiStreamT,
-            logger,
-            fixtureScopeId,
-            lease,
-          }),
-        );
-        if (queued) {
-          if (data.threadId) {
-            await startWaiting(data.threadId);
-          }
-          return queued;
-        }
-        if (
-          !lease.claim &&
-          data.threadId &&
-          threadAccess.data?.threadExists &&
-          data.rootFolderId !== DefaultFolderId.INCOGNITO &&
-          !drainRevivalRunId &&
-          // Taken once its message accepted the answer (setup): a second click
-          // on the same confirmation must not end the run of the first.
-          !data.toolConfirmations?.length
-        ) {
-          lease.claim =
-            (await admitReplacing(data.threadId, logger, {
-              unlessRunning: !checked,
-            })) ?? undefined;
-        }
+      if (lease.claim) {
         return null;
-      };
+      }
+      const queued = await timing.timeAccessStage("queueAdmission", () =>
+        runAutoQueueBranch({
+          data,
+          user,
+          userId,
+          locale,
+          allowNativeSteering:
+            !inboundRemoteLoad && !relayReceiver && !originInstanceId,
+          t: aiStreamT,
+          logger,
+          fixtureScopeId,
+          lease,
+        }),
+      );
+      if (queued) {
+        if (data.threadId) {
+          await startWaiting(data.threadId);
+        }
+        return queued;
+      }
+      if (
+        !lease.claim &&
+        data.threadId &&
+        threadAccess.data?.threadExists &&
+        data.rootFolderId !== DefaultFolderId.INCOGNITO &&
+        !drainRevivalRunId &&
+        // Taken once its message accepted the answer (setup): a second click
+        // on the same confirmation must not end the run of the first.
+        !data.toolConfirmations?.length
+      ) {
+        lease.claim =
+          (await admitReplacing(data.threadId, logger, {
+            unlessRunning: !checked,
+          })) ?? undefined;
+      }
+      return null;
+    };
 
     if (!relayReceiver && !lease.claim?.backgroundMain && !drainRevivalRunId) {
       const relayResult = await timing.timeAccessStage("relayResolution", () =>

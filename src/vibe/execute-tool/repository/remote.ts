@@ -21,6 +21,7 @@ import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 
 import { getEndpoint } from "@/generated/endpoints/endpoint";
 
+import { chatMediaNames } from "../../agent/chat/storage/chat-media-names";
 import { getPreferredName } from "../../core/core-utils/path";
 import {
   ErrorResponseTypes,
@@ -31,6 +32,7 @@ import {
 } from "../../core/route/response.schema";
 import type { WidgetData } from "../../core/utils/json";
 import { db } from "../../database";
+import { chatMediaFields } from "../../platforms/ai/chat-arguments";
 import { isCliPlatform, Platform } from "../../platforms/platforms";
 import type { KeyedSignalLoss } from "../../realtime/server/keyed-signal";
 import { PeerPresenceRepository } from "../../remote-connection/peer-presence";
@@ -358,6 +360,30 @@ export class RemoteDispatch {
           result: { status: "waiting_for_confirmation", toolName },
         }),
       };
+    }
+
+    const names =
+      platform === Platform.AI
+        ? chatMediaNames(toolExecutionContext)
+        : undefined;
+    if (strippedInput && names) {
+      const transfer = await names.wireInput(
+        strippedInput,
+        chatMediaFields(toolName),
+      );
+      if (transfer.unavailable.length > 0) {
+        return {
+          kind: "return",
+          value: fail({
+            message: t("executeTool.post.errors.remoteFailed.detail", {
+              toolName,
+              message: transfer.unavailable.join(", "),
+            }),
+            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+          }),
+        };
+      }
+      strippedInput = transfer.input;
     }
 
     // Get threadId and tool message ID from toolExecutionContext (set by the calling AI stream).

@@ -324,6 +324,9 @@ export async function buildMessageContext(
         (attachment) =>
           attachment.url &&
           !attachment.data &&
+          !attachment.mimeType.startsWith("image/") &&
+          !attachment.mimeType.startsWith("audio/") &&
+          !attachment.mimeType.startsWith("video/") &&
           attachment.size <= MAX_UPLOAD_BYTES,
       ),
     );

@@ -31,6 +31,7 @@ import {
 
 import type { ToolExecutionContext } from "../../../../core/execution-context";
 import type { ChatMessage } from "../../../chat/db";
+import { chatMediaNames } from "../../../chat/storage/chat-media-names";
 import { THREAD_MEDIA_LIST_ALIAS } from "../../../chat/threads/media/constants";
 import { ModelUtility } from "../../../models/enum";
 import { ApiProvider } from "../../../models/models";
@@ -98,13 +99,13 @@ import {
   compactedStoredCodeBlocks,
   publishCompactedCode,
 } from "./artifacts";
-import type { SaveCompactingState } from "./notice";
 import { compactedFileActions } from "./file-actions";
 import {
   compactedAttachmentsOf,
   compactedIncognitoAttachmentRefs,
   compactedSummaryWithMedia,
 } from "./media-recovery";
+import type { SaveCompactingState } from "./notice";
 import { planCompactingStages, stagedSummaryMessage } from "./staged-summary";
 import { describeSummaryShape, type SummaryShape } from "./summary-shape";
 import {
@@ -613,6 +614,7 @@ async function runSummary(
                 ? compactedIncognitoAttachmentRefs(
                     params.artifactMessages,
                     threadId,
+                    chatMediaNames(params.toolExecutionContext),
                   )
                 : [],
           },
@@ -1020,7 +1022,7 @@ async function runSummary(
         logger,
       );
       await ctx.dbWriter.emitCompactingDone(published);
-      publishedPrompt = compactedPrompt(
+      const prompt = compactedPrompt(
         published,
         codeBlocks,
         await compactedUserWordsPrompt(
@@ -1029,6 +1031,8 @@ async function runSummary(
           logger,
         ),
       );
+      const names = chatMediaNames(params.toolExecutionContext);
+      publishedPrompt = names ? await names.modelText(prompt) : prompt;
       return;
     }
     if (done.settledCreditCost !== undefined) {

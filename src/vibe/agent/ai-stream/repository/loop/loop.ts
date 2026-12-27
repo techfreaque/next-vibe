@@ -67,6 +67,7 @@ import { formatCreditAmount } from "@/products/credit-money";
 
 import { ChatMessageRole } from "../../../chat/enum";
 import { DEFAULT_TURN_STEP_LIMIT } from "../../../chat/settings/constants";
+import { chatMediaNames } from "../../../chat/storage/chat-media-names";
 import { ApiProvider, calculateCreditCost } from "../../../models/models";
 import { type ChatModelOption, settlesOnWireReceipt } from "../../models";
 import {
@@ -112,6 +113,7 @@ import {
   readNanoGptRouteFailover,
   readNanoGptStreamReceiptId,
 } from "../../providers/shared/upstream-cost";
+import { createFixtureFetch } from "../../testing/fetch-cache";
 import {
   capModelMessageImages,
   rememberAnnouncedImageCap,
@@ -120,7 +122,7 @@ import {
   minimumOutputTokens,
   promptFitsContextWindow,
 } from "../context/token-budget";
-import { liveExecuteToolOutput } from "../context/tool-output";
+import { liveExecuteToolOutput, nameToolOutput } from "../context/tool-output";
 import {
   boundToolResultForModel,
   toolResultCharLimit,
@@ -1785,6 +1787,8 @@ export class StreamLoop implements StreamLoopState {
     // context for every later step of the turn. No loaded tool brings its
     // own toModelOutput today; one that does keeps it unchanged.
     const resultCharLimit = toolResultCharLimit(modelConfig.contextWindow);
+    const mediaNames = chatMediaNames(this.p.toolExecutionContext);
+    const fetchImpl = createFixtureFetch(this.p.toolExecutionContext, logger);
     const tools: ToolSet | undefined = loadedTools
       ? Object.fromEntries(
           Object.entries(loadedTools).map(([name, loadedTool]) => [
@@ -1795,7 +1799,16 @@ export class StreamLoop implements StreamLoopState {
                   ...loadedTool,
                   toModelOutput: async ({ output }: { output: WidgetData }) =>
                     boundToolResultForModel(
-                      await liveExecuteToolOutput(output, modelConfig, logger),
+                      await nameToolOutput(
+                        await liveExecuteToolOutput(
+                          output,
+                          modelConfig,
+                          logger,
+                          mediaNames,
+                          fetchImpl,
+                        ),
+                        mediaNames,
+                      ),
                       resultCharLimit,
                     ),
                 },

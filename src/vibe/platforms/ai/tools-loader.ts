@@ -38,6 +38,11 @@ import {
   FOLDER_ALLOWS_REMOTE_TOOLS,
   FOLDER_BLOCKED_CALLBACK_MODES,
 } from "../../agent/chat/config";
+import {
+  chatMediaNames,
+  DIRECT_CHAT_MEDIA_GUIDANCE,
+  inheritChatMediaNames,
+} from "../../agent/chat/storage/chat-media-names";
 import { withMediaMarkdownLink } from "../../agent/chat/storage/storage-url";
 import { THREAD_EXPORT_ALIAS } from "../../agent/chat/threads/[threadId]/export/constants";
 import { THREAD_MESSAGES_ALIAS } from "../../agent/chat/threads/[threadId]/messages/constants";
@@ -147,6 +152,7 @@ import { RunningTaskRegistry } from "../../tasks/watchdog/registry";
 import { collectServerDefaults } from "../../unified-ui/_shared/utils";
 import { Platform } from "../platforms";
 import {
+  chatMediaFields,
   chatMediaLister,
   resolveChatMedia,
   withChatFolder,
@@ -336,6 +342,9 @@ function yieldEventLoopTurn(): Promise<void> {
   });
 }
 
+const SAVE_CHAT_MEDIA_DESCRIPTION =
+  "Keep an independent copy of a picture, video or audio file in Cortex. For a chat attachment or tool output, pass its exact media name as source. Use the returned mediaUrl with media tools and the returned link in Cortex notes.";
+
 /**
  * Create AI SDK CoreTool from endpoint
  * This is the ONLY AI-specific logic - converting to AI SDK format
@@ -354,8 +363,11 @@ export function createToolFromEndpoint(
   },
 ): CoreTool {
   const translation = endpoint.scopedTranslation.scopedT(context.locale);
-  // Generate description
-  const description = translation.t(endpoint.description || endpoint.title);
+  const toolName = getPreferredToolName(endpoint);
+  const description =
+    toolName === CORTEX_SAVE_MEDIA_ALIAS
+      ? SAVE_CHAT_MEDIA_DESCRIPTION
+      : translation.t(endpoint.description || endpoint.title);
 
   // Generate Zod schema from fields (with transforms)
   // Pass caller roles so `visibleFor`-gated fields are excluded from the AI tool schema
@@ -374,8 +386,6 @@ export function createToolFromEndpoint(
     (key) => translation.t(key),
   );
 
-  // Preferred name (alias if available): Used for AI SDK, execution, and all lookups
-  const toolName = getPreferredToolName(endpoint);
   const allowsRemoteDispatch =
     !context.user.isPublic &&
     FOLDER_ALLOWS_REMOTE_TOOLS[context.toolExecutionContext.rootFolderId] !==
@@ -394,6 +404,20 @@ export function createToolFromEndpoint(
   const schemaObj = jsonSchemaObject as JSONSchema7 & {
     properties?: Record<string, JSONSchema7>;
   };
+  for (const [field, schema] of Object.entries(schemaObj.properties ?? {})) {
+    if (
+      /^(?:input(?:Media|Image|Video|Audio)Url|(?:image|video|audio|file)Urls?|frameReferences|files)$/.test(
+        field,
+      ) ||
+      (field === "url" && toolName === AGENT_VIEW_IMAGE_ALIAS) ||
+      (field === "source" && toolName === CORTEX_SAVE_MEDIA_ALIAS)
+    ) {
+      schema.description =
+        field === "source" && toolName === CORTEX_SAVE_MEDIA_ALIAS
+          ? "For a chat attachment or tool output, copy its exact media name here. An existing Cortex path or stored URL also works."
+          : `Copy the exact chat media name for this argument. ${schema.description ?? ""}`.trim();
+    }
+  }
   if (toolName === VIDEO_GEN_ALIAS) {
     dropEnumValues(
       schemaObj,
@@ -548,6 +572,26 @@ export function createToolFromEndpoint(
         }
       : null;
   };
+  const remoteMediaInput = (
+    args: Record<string, WidgetData>,
+  ): ReturnType<typeof resolveChatMedia> | undefined => {
+    if (toolName !== EXECUTE_TOOL_ALIAS) {
+      return undefined;
+    }
+    const { toolName: targetName, instanceId, input } = normalizeArgs(args);
+    if (
+      typeof targetName !== "string" ||
+      (!instanceId && !targetName.includes("__"))
+    ) {
+      return undefined;
+    }
+    return resolveChatMedia(
+      targetName.split("__").at(-1) ?? targetName,
+      input,
+      chatMediaLister(context),
+    );
+  };
+
   /** Fill in what the turn and its chat leave only one reading for. */
   const completeArgs = async (
     args: Record<string, WidgetData>,
@@ -558,7 +602,10 @@ export function createToolFromEndpoint(
         : args;
     const call = await localCall(targeted);
     if (!call) {
-      return targeted;
+      const remote = await remoteMediaInput(targeted);
+      return remote && remote.input !== normalizeArgs(targeted).input
+        ? { ...normalizeArgs(targeted), input: remote.input }
+        : targeted;
     }
     const { input } = await completeTargetInput(
       call.target,
@@ -579,7 +626,7 @@ export function createToolFromEndpoint(
           call.input,
           chatMediaLister(context),
         )
-      : null;
+      : await remoteMediaInput(raw);
     for (const { field, message } of media?.issues ?? []) {
       ctx.addIssue(
         toolName === EXECUTE_TOOL_ALIAS
@@ -1120,6 +1167,10 @@ export function createToolFromEndpoint(
           },
         );
 
+        inheritChatMediaNames(
+          context.toolExecutionContext,
+          perCalltoolExecutionContext,
+        );
         const result = await RouteExecuteRepository.execute(
           executeData.data,
           context.user,
@@ -1388,6 +1439,7 @@ async function completeTargetInput(
   target: CreateApiEndpointAny,
   input: WidgetData,
   context: Parameters<typeof chatMediaLister>[0],
+  direct = false,
 ): ReturnType<typeof resolveChatMedia> {
   const schema = (): ReturnType<typeof toolInputToJsonSchema> =>
     toolInputToJsonSchema(
@@ -1396,14 +1448,50 @@ async function completeTargetInput(
         filterUserPermissionRoles(context.user.roles),
       ),
     );
+  const name = getPreferredToolName(target);
+  const directFields =
+    input !== null &&
+    typeof input === "object" &&
+    !Array.isArray(input) &&
+    !(input instanceof Date)
+      ? input
+      : undefined;
+  const fields =
+    direct && directFields ? Object.keys(schema().properties ?? {}) : null;
+  const normalized =
+    fields && directFields
+      ? renameToolFieldAliases(
+          name,
+          fields,
+          unwrapSelfToolEnvelope(name, fields, directFields),
+        )
+      : input;
+  const names = chatMediaNames(context.toolExecutionContext);
+  const childInput =
+    name === AI_RUN_ALIAS &&
+    names &&
+    normalized !== null &&
+    typeof normalized === "object" &&
+    !Array.isArray(normalized) &&
+    !(normalized instanceof Date)
+      ? {
+          ...normalized,
+          ...(typeof normalized.prompt === "string" && {
+            prompt: names.handoffText(normalized.prompt),
+          }),
+          ...(typeof normalized.instructions === "string" && {
+            instructions: names.handoffText(normalized.instructions),
+          }),
+        }
+      : normalized;
   return resolveChatMedia(
-    getPreferredToolName(target),
+    name,
     await withChatFolder(
       () => schema().required ?? [],
       withoutEmptyUnknownFields(() => {
         const { properties } = schema();
         return properties && Object.keys(properties);
-      }, input),
+      }, childInput),
     ),
     chatMediaLister(context),
   );
@@ -1419,7 +1507,7 @@ export async function completeNamedTargetInput(
   if (!target) {
     return { input, issues: [] };
   }
-  const completed = await completeTargetInput(target, input, context);
+  const completed = await completeTargetInput(target, input, context, true);
   return {
     input:
       completed.input !== null &&
@@ -2103,7 +2191,14 @@ export async function modelTargetIssues(
   ) {
     const urlSchema = endpoint.aliases?.includes(FETCH_URL_ALIAS)
       ? publicFetchUrlSchema
-      : endpoint.aliases?.includes(AGENT_VIEW_IMAGE_ALIAS)
+      : endpoint.aliases?.includes(AGENT_VIEW_IMAGE_ALIAS) &&
+          !(
+            typeof modelInput.url === "string" &&
+            trusted?.toolExecutionContext &&
+            chatMediaNames(trusted.toolExecutionContext)?.hasPath(
+              modelInput.url,
+            )
+          )
         ? viewImageToolReferenceSchema
         : null;
     const urlResult = urlSchema?.safeParse(modelInput["url"]);
@@ -2272,6 +2367,13 @@ function buildToolCatalog(
       : []),
     `${hasNativeTools ? "Call the remaining tools" : "Call tools in the catalog"} with execute-tool. Set toolName to the catalog entry and put values for its declared fields inside input.`,
     "Send tool arguments as one complete JSON object with quoted field names.",
+    ...(localEntries.some(
+      ({ preferredName }) =>
+        chatMediaFields(preferredName).length > 0 ||
+        preferredName === CORTEX_SAVE_MEDIA_ALIAS,
+    )
+      ? [DIRECT_CHAT_MEDIA_GUIDANCE]
+      : []),
     remoteEntries.length > 0
       ? "Omit instanceId for local tools. For remote tools, use the full name shown with its instance prefix."
       : LOCAL_EXECUTE_TOOL_HINT,
@@ -2305,7 +2407,7 @@ function buildToolCatalog(
     );
     if (e.preferredName === TOOL_HELP_ALIAS) {
       lines.push(
-        "Look up each exact name in a separate tool-help call. Tool-help accepts lookup filters. Put execution arguments in a separate call to the target.",
+        "Call a tool directly from the catalog when its listed fields are enough. Use tool-help for additional details. Put execution arguments in the target call.",
         e.native
           ? 'To inspect a tool, call tool-help with {"toolName":"catalog-name"}. Then call the target separately with its arguments.'
           : 'To inspect a tool, send {"toolName":"tool-help","input":{"toolName":"catalog-name"}}. Then make a separate call with the target as the outer toolName and its arguments directly in input.',
@@ -2448,7 +2550,7 @@ function buildToolCatalog(
       }
     } else if (e.preferredName === CORTEX_SAVE_MEDIA_ALIAS) {
       lines.push(
-        "Set source to the exact file path returned by cortex-list, or to the exact nonempty file URL returned by a successful upload or generation.",
+        "Set source to the exact name beside the chat attachment. To use the saved image, pass the result's mediaUrl to the next media tool. Use path and link when referring to the Cortex note.",
         "Leave path empty to save to a new file under /documents/media. Set path when a particular unused destination is needed.",
       );
     } else if (e.preferredName === CREDITS_HISTORY_ALIAS) {
@@ -2479,7 +2581,7 @@ function buildToolCatalog(
       );
     } else if (e.preferredName === IMAGE_CROP_ALIAS) {
       lines.push(
-        "For an exact output width and height, send targetWidth and targetHeight. The dimensions already define the shape, so omit aspectRatio. For a requested shape without exact dimensions, send aspectRatio with at most one target dimension.",
+        "Use cropWidth and cropHeight for the source box. Width and height also work when they are the only sizes given. Use targetWidth and targetHeight for exact output dimensions. For a requested shape without exact dimensions, send aspectRatio with at most one target dimension.",
       );
       if (
         localEntries.some(
@@ -2487,7 +2589,7 @@ function buildToolCatalog(
         )
       ) {
         lines.push(
-          'If you need to find an earlier image in this saved chat, call thread-media-list with type "image". Copy the returned url exactly into inputMediaUrl.',
+          'If you need to find an earlier image in this saved chat, call thread-media-list with type "image". Pass the returned url value into inputMediaUrl as is.',
         );
       }
     } else if (e.preferredName === IMAGE_GEN_ALIAS) {
@@ -2498,8 +2600,8 @@ function buildToolCatalog(
         "Keep prompt within the character limit for the model used for this call. If the tool returns a limit, shorten the prompt to fit while keeping the requested subject, composition, and visual details.",
         // Not with a text-only model selected: the invitation to edit
         // outweighed the notice above that it takes no reference.
-        `A refusal result or empty imageUrl means no image was created.${textOnlyImageModelId ? "" : " Copy the full imageUrl from a successful generation into inputMediaUrl to edit that image."}`,
-        "Always copy the full URL, chat attachment path, or Cortex path verbatim into inputMediaUrl: a bare file name alone is not a link. Image editing accepts only one reference image in inputMediaUrl.",
+        `A refusal result or empty imageUrl means no image was created.${textOnlyImageModelId ? "" : " Pass the imageUrl name from a successful generation into inputMediaUrl to edit that image."}`,
+        `Pass the chat media name as is in inputMediaUrl. Image editing accepts one reference image.`,
         `${textOnlyModels.length > 0 ? `These image models take text only, so never send them inputMediaUrl: ${textOnlyModels.join(", ")}.` : "Some image models take text only."} If the model in use is one of them, ask the user to approve a compatible model before submitting the edit.`,
         "Each call submits a new generation request. Omit tryAgain. Describe what to avoid in prompt.",
         "Set aspectRatio to a listed value when the user asks for a shape. Omit it to use the saved image setting. Omit scale and outputAspectRatio (outputAspectRatio is returned in the result). Image generation uses the selected model's supported output sizes.",
@@ -2510,7 +2612,7 @@ function buildToolCatalog(
         )
       ) {
         lines.push(
-          'If you need to find an earlier image in this saved chat, call thread-media-list with type "image". Copy the returned url exactly into inputMediaUrl.',
+          'If you need to find an earlier image in this saved chat, call thread-media-list with type "image". Pass the returned url value into inputMediaUrl as is.',
         );
       }
       lines.push(
@@ -2520,7 +2622,7 @@ function buildToolCatalog(
       );
     } else if (e.preferredName === DESCRIBE_IMAGE_ALIAS) {
       lines.push(
-        "fileUrl is required. Copy the exact attachment path, Cortex path, imageUrl, or direct HTTP(S) image URL verbatim into fileUrl; a bare file name is not a link. Do not call describe_image if no image URL or path is available; ask the user to upload or share it.",
+        `fileUrl is required. Pass the chat media name as is. If no image reference is available, ask the user to upload or share it.`,
       );
       if (
         localEntries.some(
@@ -2563,7 +2665,7 @@ function buildToolCatalog(
           : e.native
             ? 'Call generate_video directly with {"prompt":"A goldfinch takes off from a garden fence."}. Send its fields at the top level and omit input.'
             : 'Example arguments: {"toolName":"generate_video","input":{"prompt":"A goldfinch takes off from a garden fence."}}.',
-        `Put the scene and motion in ${fieldPrefix}prompt, including when you start from an image. For image-to-video, include ${fieldPrefix}frameReferences as an array of objects with url and role. Use role "first" for the starting image. Always copy the full URL, chat attachment path, or Cortex path verbatim into ${fieldPrefix}frameReferences[].url: a bare file name alone is not a link. If you also set ${fieldPrefix}model, choose a model whose supportedFrameImages includes first_frame in the models tool. ${imageOnlyModels.length > 0 ? `These models only animate an image, so never set them without frameReferences: ${imageOnlyModels.join(", ")}. ` : ""}Send ${fieldPrefix}duration as a JSON number in seconds when the user asks for a length. It snaps to the nearest length the model supports. Set ${fieldPrefix}aspectRatio (for example "9:16" for a vertical clip) only when the user asks for a shape; it snaps to the nearest ratio the model supports. Omit resolution unless the user requests a size. For an explicit model, check supportedResolutions in the models tool before setting resolution.`,
+        `Put the scene and motion in ${fieldPrefix}prompt, including when you start from an image. For image-to-video, include ${fieldPrefix}frameReferences as an array of objects with url and role. Use role "first" for the starting image. Pass the chat media name as is in ${fieldPrefix}frameReferences[].url. If you also set ${fieldPrefix}model, choose a model whose supportedFrameImages includes first_frame in the models tool. ${imageOnlyModels.length > 0 ? `These models only animate an image, so never set them without frameReferences: ${imageOnlyModels.join(", ")}. ` : ""}Send ${fieldPrefix}duration as a JSON number in seconds when the user asks for a length. It snaps to the nearest length the model supports. Set ${fieldPrefix}aspectRatio (for example "9:16" for a vertical clip) only when the user asks for a shape; it snaps to the nearest ratio the model supports. Omit resolution unless the user requests a size. For an explicit model, check supportedResolutions in the models tool before setting resolution.`,
       );
       if (selectedVideoModel?.supportedResolutions?.length) {
         lines.push(
@@ -2576,7 +2678,7 @@ function buildToolCatalog(
         )
       ) {
         lines.push(
-          `If you need to find an earlier image, video, or audio file in this saved chat, call thread-media-list and copy the returned url verbatim into ${fieldPrefix}frameReferences[].url.`,
+          `If you need to find an earlier image, video, or audio file in this saved chat, call thread-media-list and pass the returned url value into ${fieldPrefix}frameReferences[].url as is.`,
         );
       }
     }
@@ -2791,7 +2893,10 @@ export async function loadTools(params: {
         localCatalogEntries.push({
           preferredName: preferredToolName,
           label,
-          description,
+          description:
+            preferredToolName === CORTEX_SAVE_MEDIA_ALIAS
+              ? SAVE_CHAT_MEDIA_DESCRIPTION
+              : description,
           credits: endpoint.credits ?? 0,
           schemaSummary: buildSchemaSummary(
             endpoint,

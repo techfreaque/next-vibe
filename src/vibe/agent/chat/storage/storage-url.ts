@@ -202,6 +202,14 @@ export function isCortexDocumentPath(value: string): boolean {
   );
 }
 
+/** Note paths accepted by Cortex when saving a media file. */
+export function isCortexMediaNotePath(value: string): boolean {
+  return (
+    /\.md$/i.test(value) &&
+    isCortexDocumentPath(value.replace(/^\/memories\//, "/documents/"))
+  );
+}
+
 /**
  * Request-field schema for media URLs an AI or user passes back in: an
  * absolute URL OR a portable storage path (what tool results now return).
@@ -214,7 +222,8 @@ export const mediaUrlSchema = z
       isStorageUrl(value) ||
       parseUrl(value) !== null ||
       isCortexUploadLink(value) ||
-      isCortexDocumentPath(value),
+      isCortexDocumentPath(value) ||
+      isCortexMediaNotePath(value),
     {
       // A bare file name ("reference.png") is the usual model mistake (prod
       // 2026-12-08 6rxeCp, 2026-12-18 T3WgBpmNrUKzS7oA: UncensoredLM sent

@@ -20,7 +20,9 @@ import { v4 as uuidv4 } from "uuid";
 import type { ToolExecutionContext } from "../../../../core/execution-context";
 import type { DefaultFolderId } from "../../../../core/execution-context";
 import type { ChatMessage } from "../../../chat/db";
+import { chatMediaNames } from "../../../chat/storage/chat-media-names";
 import { MessagesRepository } from "../../../chat/threads/[threadId]/messages/repository";
+import { scopedTranslation as noticeTranslation } from "../../compaction/i18n";
 import type { ChatModelId, ChatModelOption } from "../../models";
 import type { AiStreamT } from "../../stream/i18n";
 import { toAiSdkMessages } from "../context/convert";
@@ -39,7 +41,6 @@ import {
   withCompactingPreservationRules,
 } from "./core";
 import type { SaveCompactingState } from "./notice";
-import { scopedTranslation as noticeTranslation } from "../../compaction/i18n";
 import { compactedUserWordsPrompt } from "./user-words";
 
 /**
@@ -643,17 +644,20 @@ export class CompactingHandler {
       deferredCharges: prepared.charges,
       settlesHoldIds: undefined,
     });
+    const prompt = compactedPrompt(
+      published,
+      prepared.codeBlocks,
+      await compactedUserWordsPrompt(
+        params.threadId,
+        published.compactedUserMessageIds,
+        params.logger,
+      ),
+    );
+    const context = ctx.dbWriter.toolExecutionContext;
+    const names = chatMediaNames(context);
     return {
       success: true,
-      compactedSummary: compactedPrompt(
-        published,
-        prepared.codeBlocks,
-        await compactedUserWordsPrompt(
-          params.threadId,
-          published.compactedUserMessageIds,
-          params.logger,
-        ),
-      ),
+      compactedSummary: names ? await names.modelText(prompt) : prompt,
       compactingMessageId: prepared.id,
     };
   }

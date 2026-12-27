@@ -4,6 +4,7 @@ import {
   normalizeExecuteToolArgs,
   renameToolFieldAliases,
 } from "../../agent/ai-stream/repository/loop/execute-tool-args";
+import { planImageCrop } from "../../agent/image-crop/plan";
 import type { ChatMediaFile } from "./chat-arguments";
 import {
   resolveChatMedia,
@@ -30,6 +31,27 @@ const unread = async (): Promise<ChatMediaFile[]> => {
 };
 
 describe("media a tool call left out or misnamed", () => {
+  it("asks the model to wait for dependent results and use an attachment directly", async () => {
+    const image = { ...cat, name: "amber-fox-0123456789abcdef01234567.jpg" };
+    const placeholder = "[path from first result]";
+    const pending = await resolveChatMedia("crop_image", { inputMediaUrl: placeholder }, lists(image));
+    expect(pending.input).toEqual({ inputMediaUrl: placeholder });
+    expect(pending.issues[0]?.message).toContain("Copy the exact media name");
+    expect(pending.issues[0]?.message).toContain("Wait for each result");
+    expect(await resolveChatMedia("crop_image", { inputMediaUrl: image.name }, lists(image))).toEqual({
+      input: { inputMediaUrl: image.path },
+      issues: [],
+    });
+  });
+
+  it("accepts a chat media name as the Cortex save source", async () => {
+    const image = { ...cat, name: "amber-fox-0123456789abcdef01234567.jpg" };
+    for (const source of [image.name, `/uploads/${image.name}`]) {
+      expect(await resolveChatMedia("cortex-save-media", { source }, lists(image)))
+        .toEqual({ input: { source: image.path }, issues: [] });
+    }
+  });
+
   it("takes the only file of the right type for a required source", async () => {
     const { input, issues } = await resolveChatMedia(
       "describe_image",
@@ -191,6 +213,31 @@ describe("media a tool call left out or misnamed", () => {
 });
 
 describe("fields with one reading", () => {
+  it("treats crop width and height aliases as the box when they are the only dimensions", () => {
+    const args = { inputMediaUrl: "amber-fox-0123456789abcdef01234567.jpg", x: 16, y: 16, width: 320, height: 240 };
+    const expected = { inputMediaUrl: "amber-fox-0123456789abcdef01234567.jpg", x: 16, y: 16, cropWidth: 320, cropHeight: 240 };
+    expect(renameToolFieldAliases("crop_image", Object.keys(expected), args)).toEqual(expected);
+    expect(normalizeExecuteToolArgs({ toolName: "crop_image", input: args })).toEqual({
+      toolName: "crop_image", input: expected,
+    });
+    const withCropSize = { ...args, cropHeight: 200 };
+    const withTargetSize = { ...args, targetWidth: 240 };
+    expect(renameToolFieldAliases("crop_image", null, withCropSize)).toBe(withCropSize);
+    expect(renameToolFieldAliases("crop_image", null, withTargetSize)).toBe(withTargetSize);
+    expect(renameToolFieldAliases("other_image_tool", null, args)).toBe(args);
+  });
+
+  it("keeps the crop box within the actual source dimensions", () => {
+    const source = { width: 480, height: 288 };
+    const options = { x: 16, y: 16, ratio: null, fit: "crop" } as const;
+    expect(
+      planImageCrop(source, { ...options, cropWidth: 320, cropHeight: 240 }),
+    ).toMatchObject({ ok: true, width: 320, height: 240 });
+    expect(
+      planImageCrop(source, { ...options, cropWidth: 480, cropHeight: 480 }),
+    ).toEqual({ ok: false, reason: "boxOutside" });
+  });
+
   it("keeps the start of a preview that is too long to store", () => {
     const { description } = renameToolFieldAliases("rename-thread", null, {
       title: "Trip",

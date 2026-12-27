@@ -11,7 +11,11 @@ import { EXECUTE_TOOL_ALIAS } from "next-vibe/execute-tool/constants";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
-import { mediaMarkdownLink } from "../../../chat/storage/storage-url";
+import type { ChatMediaNames } from "../../../chat/storage/chat-media-names";
+import {
+  mediaMarkdownLink,
+  parseStorageFileRef,
+} from "../../../chat/storage/storage-url";
 import { fetchStorageFileAsBase64 } from "../../../chat/storage/url-utils";
 import { truncateFetchUrlContent } from "../../../fetch-url-content/content-preview";
 import { stripInlineImageData } from "../../../fetch-url-content/inline-image-data";
@@ -149,7 +153,7 @@ type ShapedToolResultContentPart =
 function toToolResultImagePart(
   data: string,
   mediaType: string,
-): ShapedToolResultContentPart {
+): Extract<ShapedToolResultContentPart, { type: "file" }> {
   return {
     type: "file",
     data: { type: "data", data },
@@ -219,6 +223,40 @@ function limitStoredFetchUrlResult(value: WidgetData): WidgetData {
   return wrapped ? { ...value, result: bounded } : bounded;
 }
 
+export async function nameToolOutput(
+  output: ShapedToolResultOutput | { type: "text"; value: string },
+  names: ChatMediaNames | undefined,
+): Promise<ShapedToolResultOutput | { type: "text"; value: string }> {
+  if (!names) {
+    return output;
+  }
+  switch (output.type) {
+    case "json":
+      return {
+        type: "json",
+        value: await names.modelJson(output.value),
+      };
+    case "text":
+      return {
+        type: "text",
+        value: await names.modelText(output.value),
+      };
+    case "content": {
+      const value: ShapedToolResultContentPart[] = [];
+      for (const part of output.value) {
+        value.push(
+          part.type === "text"
+            ? { ...part, text: await names.modelText(part.text) }
+            : part,
+        );
+      }
+      return { type: "content", value };
+    }
+    default:
+      return output;
+  }
+}
+
 /**
  * The executor can nest an already-shaped screenshot in its result envelope.
  * Without toModelOutput, the SDK wraps that envelope in JSON and sends every
@@ -228,6 +266,9 @@ export async function liveExecuteToolOutput(
   result: WidgetData,
   model: ChatModelOption,
   logger: EndpointLogger,
+  mediaNames?: ChatMediaNames,
+  // oxlint-disable-next-line restricted/restricted-syntax -- callers without a fixture chain
+  fetchImpl: typeof globalThis.fetch = fetch,
 ): Promise<ShapedToolResultOutput | { type: "text"; value: string }> {
   if (typeof result === "string") {
     return { type: "text", value: result };
@@ -252,6 +293,9 @@ export async function liveExecuteToolOutput(
         inner,
         undefined,
         model,
+        undefined,
+        fetchImpl,
+        mediaNames,
       );
       if (inner !== result) {
         const envelope = Object.fromEntries(
@@ -326,6 +370,7 @@ export async function buildToolResultOutput(
   /** Fixture-aware fetch for media downloads; defaults to live fetch. */
   // oxlint-disable-next-line restricted/restricted-syntax -- live-fetch default for callers without a fixture chain
   fetchImpl: typeof globalThis.fetch = fetch,
+  mediaNames?: ChatMediaNames,
 ): Promise<ShapedToolResultOutput> {
   // Check if result is a ContentResponse (stored as JSON with marker fields)
   if (
@@ -346,18 +391,42 @@ export async function buildToolResultOutput(
     for (const block of blocks) {
       if (block.type === "text") {
         contentParts.push({ type: "text", text: block.text });
-      } else if (block.type === "image" && modelSupportsImages) {
-        contentParts.push(
-          toToolResultImagePart(
-            block.data,
-            resolveImageMediaType(block.data, block.mimeType),
-          ),
-        );
+      } else if (block.type === "image") {
+        const mimeType = resolveImageMediaType(block.data, block.mimeType);
+        const file = await mediaNames?.attachment({
+          url: "",
+          filename: "",
+          mimeType,
+          data: block.data,
+        });
+        if (file) {
+          contentParts.push({
+            type: "text",
+            text: `[Image: ${file.name}] Pass this to image tools as is.`,
+          });
+        }
+        if (modelSupportsImages) {
+          contentParts.push(toToolResultImagePart(block.data, mimeType));
+        }
       } else if (block.type === "image_url") {
+        const file = await mediaNames?.link(
+          block.url,
+          block.mimeType ?? "image/png",
+        );
+        if (mediaNames && parseStorageFileRef(block.url) && !file) {
+          contentParts.push({ type: "text", text: "[Image unavailable.]" });
+          continue;
+        }
+        if (file) {
+          contentParts.push({
+            type: "text",
+            text: `[Image: ${file.name}] Pass this to image tools as is.`,
+          });
+        }
         if (isCurrentTurn && modelSupportsImages) {
           // Current turn: fetch base64 on-demand so the model can see the image
           const base64 = await fetchStorageFileAsBase64(
-            block.url,
+            file?.path ?? block.url,
             undefined,
             fetchImpl,
           );
@@ -377,6 +446,8 @@ export async function buildToolResultOutput(
               text: `[image: ${block.url}]`,
             });
           }
+        } else if (file) {
+          continue;
         } else if (modelSupportsImages) {
           // History turn: stub with URL + hint — model can re-examine via view_image
           contentParts.push({
@@ -422,12 +493,26 @@ export async function buildToolResultOutput(
       }
       if (parsed.data.type === "text") {
         parts.push(parsed.data);
-      } else if (modelSupportsImages) {
-        parts.push(
+      } else {
+        const image =
           parsed.data.type === "image-data"
             ? toToolResultImagePart(parsed.data.data, parsed.data.mediaType)
-            : parsed.data,
-        );
+            : parsed.data;
+        const file = await mediaNames?.attachment({
+          url: "",
+          filename: "",
+          mimeType: image.mediaType,
+          data: image.data.data,
+        });
+        if (file) {
+          parts.push({
+            type: "text",
+            text: `[Image: ${file.name}] Pass this to image tools as is.`,
+          });
+        }
+        if (modelSupportsImages) {
+          parts.push(image);
+        }
       }
     }
     if (parts.length > 0) {
@@ -543,11 +628,37 @@ export async function buildToolResultOutput(
           : "audio";
 
     const modelCanSee = toolResultCarriesMedia(modelConfig, modality);
+    const file =
+      mediaNames && fileUrl
+        ? isInlineData
+          ? await mediaNames.attachment({
+              url: fileUrl,
+              filename: "",
+              mimeType:
+                /^data:([^;,]+)/.exec(fileUrl)?.[1] ?? `${modality}/png`,
+            })
+          : await mediaNames.link(fileUrl, mediaResult.mediaType)
+        : undefined;
+    if (
+      mediaNames &&
+      fileUrl &&
+      (isInlineData || parseStorageFileRef(fileUrl)) &&
+      !file
+    ) {
+      return {
+        type: "json",
+        value: {
+          ...mediaResultExtraFields(effectiveResult),
+          text: mediaResult.text ?? "[Media unavailable.]",
+          creditCost: mediaResult.creditCost ?? null,
+        },
+      };
+    }
 
     // Ready-to-paste link for own storage files (models that rebuild it from
     // the bare URL drop the /files segment). Undefined for anything else.
     const markdownLink =
-      fileUrl === undefined || isInlineData
+      fileUrl === undefined || isInlineData || file
         ? null
         : mediaMarkdownLink(fileUrl, modality);
     const markdownLinkField = markdownLink ? { markdownLink } : {};
@@ -560,7 +671,11 @@ export async function buildToolResultOutput(
       if (modality === "image") {
         const base64Data = isInlineData
           ? (fileUrl?.split(",")[1] ?? null)
-          : await fetchStorageFileAsBase64(fileUrl, undefined, fetchImpl);
+          : await fetchStorageFileAsBase64(
+              file?.path ?? fileUrl,
+              undefined,
+              fetchImpl,
+            );
         if (base64Data) {
           // generate_image results carry no mediaType: never assume PNG, the
           // provider 400s when the declared type does not match the bytes.
@@ -578,7 +693,8 @@ export async function buildToolResultOutput(
           // pixels but, asked to report the imageUrl, would otherwise have no
           // URL string to cite and tends to hallucinate one (e.g. a sandbox:
           // path). The real URL must be in the result it reads.
-          const citeUrl = safeUrl(mediaResult.imageUrl ?? mediaResult.file);
+          const citeUrl =
+            file?.name ?? safeUrl(mediaResult.imageUrl ?? mediaResult.file);
           if (citeUrl) {
             contentParts.push({ type: "text", text: `imageUrl: ${citeUrl}` });
             if (markdownLink) {
@@ -604,7 +720,7 @@ export async function buildToolResultOutput(
         type: "json" as const,
         value: {
           ...mediaResultExtraFields(effectiveResult),
-          file: safeUrl(fileUrl) ?? null,
+          file: file?.name ?? safeUrl(fileUrl) ?? null,
           ...markdownLinkField,
           text: mediaResult.text ?? null,
           mediaType: mediaResult.mediaType ?? null,
@@ -621,18 +737,18 @@ export async function buildToolResultOutput(
       value: {
         ...mediaResultExtraFields(effectiveResult),
         ...(mediaResult.imageUrl !== undefined && {
-          imageUrl: safeUrl(mediaResult.imageUrl),
+          imageUrl: file?.name ?? safeUrl(mediaResult.imageUrl),
         }),
         ...(mediaResult.videoUrl !== undefined && {
-          videoUrl: safeUrl(mediaResult.videoUrl),
+          videoUrl: file?.name ?? safeUrl(mediaResult.videoUrl),
         }),
         ...(mediaResult.audioUrl !== undefined && {
-          audioUrl: safeUrl(mediaResult.audioUrl),
+          audioUrl: file?.name ?? safeUrl(mediaResult.audioUrl),
         }),
         ...(fileUrl &&
           !mediaResult.imageUrl &&
           !mediaResult.videoUrl &&
-          !mediaResult.audioUrl && { file: safeUrl(fileUrl) }),
+          !mediaResult.audioUrl && { file: file?.name ?? safeUrl(fileUrl) }),
         ...markdownLinkField,
         text: mediaResult.text ?? null,
         mediaType: mediaResult.mediaType ?? null,

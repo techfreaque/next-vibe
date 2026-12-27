@@ -10,9 +10,11 @@ import type { ToolExecutionContext } from "../../../../core/execution-context";
 import { EXECUTE_TOOL_ALIAS } from "../../../../execute-tool/constants";
 import { getDefaultToolIdsForFolder } from "../../../chat/constants";
 import type { ToolCall } from "../../../chat/db";
+import { chatMediaNames } from "../../../chat/storage/chat-media-names";
 import { THREAD_MESSAGES_ALIAS } from "../../../chat/threads/[threadId]/messages/constants";
 import { THREAD_RENAME_ALIAS } from "../../../chat/threads/rename/constants";
 import { readThreadForRenamePrompt } from "../../../chat/threads/rename/prompt-access";
+import { CORTEX_SAVE_MEDIA_ALIAS } from "../../../cortex/constants";
 import {
   CORTEX_EDIT_ALIAS,
   CORTEX_READ_ALIAS,
@@ -20,6 +22,7 @@ import {
   CORTEX_WRITE_ALIAS,
 } from "../../../cortex/constants";
 import { FETCH_URL_ALIAS } from "../../../fetch-url-content/constants";
+import { IMAGE_CROP_ALIAS } from "../../../image-crop/constants";
 import { IMAGE_GEN_ALIAS } from "../../../image-generation/constants";
 import { MEDIA_HISTORY_ALIAS } from "../../../media-studio/history/constants";
 import { ApiProvider } from "../../../models/models";
@@ -169,6 +172,31 @@ export class ToolsSetupHandler {
       activeToolNames = new Set<string>();
       for (const toolConfig of params.availableTools) {
         activeToolNames.add(resolveToolIdToPreferredName(toolConfig.toolId));
+      }
+    }
+
+    // An attachment already gives the model the exact source. Show the
+    // relevant tool schemas so it can act on that source without looking
+    // for a storage path. The turn's permissions and confirmations still apply.
+    const chatFiles =
+      chatMediaNames(params.toolExecutionContext)?.files() ?? [];
+    const incognitoFolderId: string = DefaultFolderId.INCOGNITO;
+    const mediaTools = [
+      ...(chatFiles.some(({ mimeType }) => mimeType.startsWith("image/"))
+        ? [IMAGE_CROP_ALIAS]
+        : []),
+      ...(!params.user.isPublic &&
+      params.rootFolderId !== incognitoFolderId &&
+      chatFiles.length > 0
+        ? [CORTEX_SAVE_MEDIA_ALIAS]
+        : []),
+    ];
+    for (const alias of mediaTools) {
+      if (
+        (activeToolNames === null || activeToolNames.has(alias)) &&
+        !visibleToolIds.some((id) => resolveToolIdToPreferredName(id) === alias)
+      ) {
+        visibleToolIds.push(getFullPath(alias) ?? alias);
       }
     }
 

@@ -38,6 +38,10 @@ import type { ToolExecutionContext } from "../../../../core/execution-context";
 import type { DefaultFolderId } from "../../../../core/execution-context";
 import type { ChatMessage } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
+import {
+  chatMediaNames,
+  startChatMediaNames,
+} from "../../../chat/storage/chat-media-names";
 import type { MessagesWsEmit } from "../../../chat/threads/[threadId]/messages/emitter";
 import type { AgentEnvAvailability } from "../../../env-availability";
 import { ApiProvider } from "../../../models/models";
@@ -489,6 +493,9 @@ async function prepareBackgroundSummary(
     logger,
     toolExecutionContext,
   });
+  if (!chatMediaNames(toolExecutionContext)) {
+    startChatMediaNames(toolExecutionContext, user, params.locale, logger);
+  }
   const historyMessages = await toAiSdkMessages(
     check.branchMessages,
     logger,

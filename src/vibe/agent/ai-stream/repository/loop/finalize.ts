@@ -19,6 +19,7 @@ import type { UsageUpstreamCost } from "@/credits/db";
 import { toLedgerCredits } from "@/credits/precision";
 import { formatCreditAmount } from "@/products/credit-money";
 
+import { chatMediaNames } from "../../../chat/storage/chat-media-names";
 import {
   repairGarbledStorageThreadIdsInText,
   repairMangledStorageUrlsInText,
@@ -106,6 +107,11 @@ export async function finalizeAssistant(
     repairMangledStorageUrlsInText(params.currentAssistantContent),
     state.p.threadId,
   );
+
+  currentAssistantContent =
+    chatMediaNames(state.p.toolExecutionContext)?.answerText(
+      currentAssistantContent,
+    ) ?? currentAssistantContent;
 
   // If reasoning block is still open, close it
   if (isInReasoningBlock) {

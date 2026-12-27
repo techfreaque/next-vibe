@@ -9,21 +9,37 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
+import { AUDIO_CONCAT_ALIAS } from "../../agent/audio-concat/constants";
 import { AUDIO_TRIM_ALIAS } from "../../agent/audio-trim/constants";
 import { chatThreads } from "../../agent/chat/db";
+import {
+  chatMediaNameFromReference,
+  chatMediaNames,
+  DIRECT_CHAT_MEDIA_GUIDANCE,
+  isChatMediaName,
+} from "../../agent/chat/storage/chat-media-names";
 import { mediaUrlSchema } from "../../agent/chat/storage/storage-url";
+import { CORTEX_SAVE_MEDIA_ALIAS } from "../../agent/cortex/constants";
 import { DESCRIBE_AUDIO_ALIAS } from "../../agent/describe-audio/constants";
 import { DESCRIBE_IMAGE_ALIAS } from "../../agent/describe-image/constants";
 import { DESCRIBE_VIDEO_ALIAS } from "../../agent/describe-video/constants";
+import { IMAGE_AUDIO_VIDEO_ALIAS } from "../../agent/image-audio-video/constants";
+import { IMAGE_CONCAT_ALIAS } from "../../agent/image-concat/constants";
 import { IMAGE_CROP_ALIAS } from "../../agent/image-crop/constants";
 import { IMAGE_GEN_ALIAS } from "../../agent/image-generation/constants";
 import { UPSCALE_IMAGE_ALIAS } from "../../agent/image-upscale/constants";
+import {
+  RUN_CODE_ALIAS,
+  RUN_CODE_KEBAB_ALIAS,
+} from "../../agent/run-code/constants";
 import { VOICE_UPLOAD_ALIAS } from "../../agent/text-to-speech/voices/constants";
 import { VIDEO_AUDIO_EXTRACT_ALIAS } from "../../agent/video-audio-extract/constants";
 import { VIDEO_AUDIO_MUX_ALIAS } from "../../agent/video-audio-mux/constants";
+import { VIDEO_CONCAT_ALIAS } from "../../agent/video-concat/constants";
 import { VIDEO_FRAME_ALIAS } from "../../agent/video-frame/constants";
 import { VIDEO_GEN_ALIAS } from "../../agent/video-generation/constants";
 import { VIDEO_TRIM_ALIAS } from "../../agent/video-trim/constants";
+import { AGENT_VIEW_IMAGE_ALIAS } from "../../agent/view-image/constants";
 import type { WidgetData } from "../../core/utils/json";
 
 type MediaKind = "image" | "audio" | "video";
@@ -35,6 +51,9 @@ export interface ChatMediaFile {
   /** Name the file was uploaded or generated under. */
   name: string;
   mimeType: string;
+  noteLinks?: readonly string[];
+  originalName?: string;
+  shortName?: true;
 }
 
 interface SourceField {
@@ -52,6 +71,11 @@ const source = (
 
 /** The files each of these tools works on, one per field. */
 const SOURCE_FIELDS: Readonly<Record<string, readonly SourceField[]>> = {
+  [AGENT_VIEW_IMAGE_ALIAS]: [source("url", "image")],
+  [IMAGE_AUDIO_VIDEO_ALIAS]: [
+    source("imageUrl", "image"),
+    source("audioUrl", "audio"),
+  ],
   [DESCRIBE_IMAGE_ALIAS]: [source("fileUrl", "image")],
   [DESCRIBE_AUDIO_ALIAS]: [source("fileUrl", "audio")],
   [DESCRIBE_VIDEO_ALIAS]: [source("fileUrl", "video")],
@@ -70,7 +94,27 @@ const SOURCE_FIELDS: Readonly<Record<string, readonly SourceField[]>> = {
   [VOICE_UPLOAD_ALIAS]: [source("fileUrl", "audio", false)],
 };
 
+const LIST_SOURCE_FIELDS: Readonly<Record<string, SourceField>> = {
+  [IMAGE_CONCAT_ALIAS]: source("imageUrls", "image"),
+  [VIDEO_CONCAT_ALIAS]: source("videoUrls", "video"),
+  [AUDIO_CONCAT_ALIAS]: source("audioUrls", "audio"),
+};
+
 const FILES_NAMED = 5;
+
+/** Only media arguments are eligible for transfer to a connected tool. */
+export function chatMediaFields(toolName: string): readonly string[] {
+  if (toolName === VIDEO_GEN_ALIAS) {
+    return ["frameReferences"];
+  }
+  if (Object.hasOwn(LIST_SOURCE_FIELDS, toolName)) {
+    const list = LIST_SOURCE_FIELDS[toolName];
+    return list ? [list.field] : [];
+  }
+  return Object.hasOwn(SOURCE_FIELDS, toolName)
+    ? (SOURCE_FIELDS[toolName] ?? []).map(({ field }) => field)
+    : [];
+}
 
 function isFields(value: WidgetData): value is Fields {
   return (
@@ -103,7 +147,8 @@ function isBareName(value: WidgetData): value is string {
   return (
     typeof value === "string" &&
     value.trim() !== "" &&
-    (!mediaUrlSchema.safeParse(value).success ||
+    (chatMediaNameFromReference(value) !== undefined ||
+      !mediaUrlSchema.safeParse(value).success ||
       /^(?!https?:|data:)[a-z][a-z\d+.-]*:/i.test(value.trim()) ||
       PLACEHOLDER_LINK.test(value.trim()))
   );
@@ -124,7 +169,10 @@ export function normalizeChatMediaLink(value: WidgetData): WidgetData {
     MARKDOWN_LINK.exec(trimmed)?.[1] ??
     wrapped?.slice(1).find((part) => part !== undefined) ??
     trimmed;
-  return link !== value && mediaUrlSchema.safeParse(link).success
+  return link !== value &&
+    (mediaUrlSchema.safeParse(link).success ||
+      isChatMediaName(link) ||
+      /^cortex:[a-f0-9-]{36}$/i.test(link))
     ? link
     : value;
 }
@@ -137,9 +185,14 @@ function fileNamed(
   if (!wanted) {
     return undefined;
   }
+  const exact = files.find((file) => file.name === wanted);
+  if (exact || isChatMediaName(wanted)) {
+    return exact?.path;
+  }
   const matches = files.filter(
     (file) =>
-      file.name.toLowerCase() === wanted ||
+      file.noteLinks?.includes(name.trim()) ||
+      file.originalName?.toLowerCase() === wanted ||
       file.path.toLowerCase().endsWith(`/${wanted}`),
   );
   return matches.length === 1 ? matches[0]?.path : undefined;
@@ -158,9 +211,9 @@ function filesHint(kind: MediaKind, files: readonly ChatMediaFile[]): string {
   }
   const shown = files
     .slice(0, FILES_NAMED)
-    .map((file) => `${file.path} (${file.name})`)
+    .map((file) => (file.shortName ? file.name : `${file.path} (${file.name})`))
     .join(", ");
-  return `The ${kind} files of this chat, newest first: ${shown}. Copy the path of the one the user means.`;
+  return `The ${kind} files of this chat, newest first: ${shown}. Pass the name of the one the user means as is.`;
 }
 
 /**
@@ -181,6 +234,38 @@ export async function resolveChatMedia(
 }> {
   if (!isFields(input)) {
     return { input, issues: [] };
+  }
+  if (toolName === CORTEX_SAVE_MEDIA_ALIAS) {
+    const reference = normalizeChatMediaLink(input["source"]);
+    const shortName =
+      typeof reference === "string"
+        ? (chatMediaNameFromReference(reference) ??
+          reference.replace(/^\/uploads\//, ""))
+        : "";
+    if (!shortName || shortName.includes("/")) {
+      return { input, issues: [] };
+    }
+    const files = await listFiles();
+    const path = fileNamed(shortName, files);
+    if (!path && !isChatMediaName(shortName)) {
+      return { input, issues: [] };
+    }
+    return path
+      ? { input: { ...input, source: path }, issues: [] }
+      : {
+          input,
+          issues: [
+            {
+              field: "source",
+              message: files.length
+                ? `Available chat media: ${files
+                    .slice(0, FILES_NAMED)
+                    .map(({ name }) => name)
+                    .join(", ")}. ${DIRECT_CHAT_MEDIA_GUIDANCE}`
+                : "This chat has no available media.",
+            },
+          ],
+        };
   }
   const ofKind = async (kind: MediaKind): Promise<ChatMediaFile[]> =>
     (await listFiles()).filter((file) => file.mimeType.startsWith(`${kind}/`));
@@ -213,15 +298,73 @@ export async function resolveChatMedia(
         toolName === IMAGE_GEN_ALIAS
           ? ` For a new picture from the prompt alone, leave ${field} out.`
           : "";
+      const pendingResult =
+        typeof value === "string" && /^\[.*\bresult\b.*\]$/i.test(value.trim())
+          ? ` ${DIRECT_CHAT_MEDIA_GUIDANCE}`
+          : "";
       issues.push({
         field,
-        message: `${filesHint(kind, files)}${alone}`,
+        message: `${filesHint(kind, files)}${alone}${pendingResult}`,
         ...(files.length === 0 && !required && { noFile: true }),
       });
     }
   }
   if (sources.length > 0) {
     return { input: filled, issues };
+  }
+
+  const listSource = Object.hasOwn(LIST_SOURCE_FIELDS, toolName)
+    ? LIST_SOURCE_FIELDS[toolName]
+    : undefined;
+  if (listSource) {
+    const { field, kind } = listSource;
+    const entries = input[field];
+    if (!Array.isArray(entries)) {
+      return { input, issues };
+    }
+    const normalized = entries.map(normalizeChatMediaLink);
+    const files = normalized.some(isBareName) ? await ofKind(kind) : [];
+    const resolved = normalized.map((entry) =>
+      isBareName(entry) ? (fileNamed(entry, files) ?? entry) : entry,
+    );
+    return {
+      input: { ...input, [field]: resolved },
+      issues: resolved.some(isBareName)
+        ? [{ field, message: filesHint(kind, files) }]
+        : [],
+    };
+  }
+
+  if (
+    (toolName === RUN_CODE_ALIAS || toolName === RUN_CODE_KEBAB_ALIAS) &&
+    Array.isArray(input["files"])
+  ) {
+    const requested = input["files"].filter(
+      (value): value is string =>
+        typeof value === "string" && isChatMediaName(value),
+    );
+    if (requested.length > 0) {
+      const files = await listFiles();
+      const names = new Set(files.map((file) => file.name));
+      const unknown = requested.filter((name) => !names.has(name));
+      if (unknown.length > 0) {
+        return {
+          input,
+          issues: [
+            {
+              field: "files",
+              message:
+                files.length > 0
+                  ? `Available chat media: ${files
+                      .slice(0, FILES_NAMED)
+                      .map((file) => file.name)
+                      .join(", ")}.`
+                  : "This chat has no available media.",
+            },
+          ],
+        };
+      }
+    }
   }
 
   const sent = input["frameReferences"];
@@ -353,6 +496,10 @@ export function chatMediaLister(context: {
     const { threadId } = context.toolExecutionContext;
     if (!threadId) {
       return [];
+    }
+    const names = chatMediaNames(context.toolExecutionContext);
+    if (names) {
+      return names.files().map((file) => ({ ...file, shortName: true }));
     }
     try {
       const { ChatFileRepository } =

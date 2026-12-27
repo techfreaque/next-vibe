@@ -1,0 +1,266 @@
+import { describe, expect, it, spyOn } from "bun:test";
+import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { createEndpointLogger } from "next-vibe/logger/server";
+
+import { resolveChatMedia } from "../../../platforms/ai/chat-arguments";
+import { ChatFileRepository } from "../threads/files/[threadId]/[filename]/repository";
+import { ChatMediaNames } from "./chat-media-names";
+import { buildStorageFilePath } from "./storage-url";
+
+const origin = "11111111-1111-4111-8111-111111111111";
+const other = "22222222-2222-4222-8222-222222222222";
+const logger = createEndpointLogger(false, "en-GLOBAL");
+const viewer: JwtPayloadType = {
+  isPublic: true,
+  leadId: "33333333-3333-4333-8333-333333333333",
+  roles: [UserPermissionRole.PUBLIC],
+};
+
+function names(): ChatMediaNames {
+  return new ChatMediaNames(viewer, "en-GLOBAL", logger);
+}
+
+describe("chat media names", () => {
+  it.each([
+    { label: "uploaded image", thread: origin, field: "inputMediaUrl", tool: "generate_image" },
+    { label: "forked image", thread: other, field: "inputMediaUrl", tool: "crop_image" },
+    { label: "shared image", thread: other, field: "inputMediaUrl", tool: "upscale_image" },
+    { label: "public image", thread: origin, field: "fileUrl", tool: "describe_image" },
+    { label: "image in a generated result", thread: origin, field: "url", tool: "agent-view-image" },
+  ])("$label reaches $tool as the original authorized path", async ({ thread, field, tool }) => {
+    const filename = "44444444-4444-4444-8444-444444444444.png";
+    const path = buildStorageFilePath(thread, filename);
+    const lookup = spyOn(ChatFileRepository, "getFileSourceWithReason").mockResolvedValue({
+      source: { threadId: thread, filename, contentType: "image/png" },
+    });
+    try {
+      const registry = names();
+      const text = await registry.modelText(`Image: ${path}`);
+      const shortName = text.slice("Image: ".length);
+      expect(shortName).toMatch(/^[a-z]+-[a-z]+-[0-9a-f]{24}\.png$/);
+      expect(shortName.length).toBeLessThan(path.length);
+      expect(lookup).toHaveBeenCalledWith(
+        { threadId: thread, filename },
+        viewer,
+        logger,
+        "en-GLOBAL",
+      );
+      const result = await resolveChatMedia(
+        tool,
+        { [field]: shortName },
+        async () => registry.files(),
+      );
+      expect(result).toEqual({ input: { [field]: path }, issues: [] });
+      expect(registry.answerText(`![Picture](${shortName})`)).toBe(`![Picture](${path})`);
+      const prefixed = `https://example.test/gens/${shortName}`;
+      expect(registry.answerText(`![Picture](${prefixed})`)).toBe(`![Picture](${path})`);
+      expect(await resolveChatMedia(tool, { [field]: prefixed }, async () => registry.files())).toEqual(result);
+      expect(await names().modelText(path)).toBe(shortName);
+    } finally {
+      lookup.mockRestore();
+    }
+  });
+
+  it("keeps mutable links and workspace paths as their original references", async () => {
+    const registry = names();
+    const url = "https://example.test/photo.jpg";
+    const path = "/documents/exports/chart.png";
+    const output = { imageUrl: url, outputFiles: [{ path }] };
+    expect(await registry.modelJson(output)).toEqual(output);
+    expect(await registry.modelText(`![Picture](${url})`)).toBe(`![Picture](${url})`);
+    expect(registry.files()).toEqual([]);
+  });
+
+  it("returns an executable short media name from a Cortex save result", async () => {
+    const filename = "44444444-4444-4444-8444-444444444444.png";
+    const path = buildStorageFilePath(origin, filename);
+    const lookup = spyOn(ChatFileRepository, "getFileSourceWithReason").mockResolvedValue({
+      source: { threadId: origin, filename, contentType: "image/png" },
+    });
+    try {
+      const registry = names();
+      const note = "/documents/media/saved-picture.md";
+      const link = `cortex:${origin}`;
+      const markdown = `![Saved picture](${link})`;
+      const result = await registry.modelJson({ mediaUrl: path, path: note, link: markdown });
+      const shortName = registry.files()[0]?.name;
+      expect(shortName).toMatch(/^[a-z]+-[a-z]+-[0-9a-f]{24}\.png$/);
+      expect(result).toEqual({ mediaUrl: shortName, path: note, link: markdown });
+      for (const url of [link, markdown]) {
+        expect(await resolveChatMedia("agent-view-image", { url }, async () => registry.files())).toEqual({
+          input: { url: path },
+          issues: [],
+        });
+      }
+      expect(await resolveChatMedia("crop_image", { inputMediaUrl: shortName }, async () => registry.files())).toEqual({
+        input: { inputMediaUrl: path },
+        issues: [],
+      });
+    } finally {
+      lookup.mockRestore();
+    }
+  });
+
+  it("opens the picture behind an owner's saved note using the normal file access check", async () => {
+    const { CortexNodeType, CortexProtectionMode } = await import("../../cortex/enum");
+    const cortex = await import("../../cortex/repository");
+    const workspace = await import("../../cortex/_shared/workspace-files");
+    const { resolveMediaSource } = await import("../../shared/media-generation");
+    const owner = {
+      isPublic: false,
+      id: other,
+      leadId: viewer.leadId,
+      roles: [UserPermissionRole.CUSTOMER],
+    } satisfies JwtPayloadType;
+    const filename = "44444444-4444-4444-8444-444444444444.png";
+    const mediaUrl = buildStorageFilePath(origin, filename);
+    const note = "/memories/saved-picture.md";
+    const timestamp = new Date();
+    const getNode = spyOn(cortex, "getNode").mockResolvedValue({
+      id: origin, userId: owner.id, path: note,
+      nodeType: CortexNodeType.FILE, content: "Picture", size: 7,
+      viewType: null, icon: null, frontmatter: { mediaUrl }, tags: [],
+      sortOrder: 0, embedding: null, contentHash: null, syncPolicy: null,
+      syncId: null, protectionMode: CortexProtectionMode.NONE, isDeleted: false,
+      createdAt: timestamp, updatedAt: timestamp,
+    });
+    const getPreview = spyOn(workspace, "readWorkspaceMediaPreview").mockResolvedValue({
+      url: mediaUrl, mimeType: "image/png", kind: "image", size: 3,
+    });
+    const bytes = Buffer.from([1, 2, 3]);
+    const read = spyOn(ChatFileRepository, "getFile").mockResolvedValue({
+      buffer: bytes, contentType: "image/png",
+    });
+    try {
+      expect(await resolveMediaSource(note, viewer, logger, "en-GLOBAL")).toBeNull();
+      expect(getNode).not.toHaveBeenCalled();
+      expect(await resolveMediaSource(note, owner, logger, "en-GLOBAL")).toEqual({
+        kind: "bytes", data: bytes, mimeType: "image/png",
+      });
+      expect(getNode).toHaveBeenCalledWith(owner.id, note);
+      expect(read).toHaveBeenCalledWith({ threadId: origin, filename }, owner, logger, "en-GLOBAL", "resolve-media-reference");
+      read.mockResolvedValue({ buffer: Buffer.alloc(0), contentType: "text/plain" });
+      expect(await resolveMediaSource(note, owner, logger, "en-GLOBAL")).toBeNull();
+    } finally {
+      getNode.mockRestore();
+      getPreview.mockRestore();
+      read.mockRestore();
+    }
+  });
+
+  it("uses the second incognito image as the first frame and keeps its name when history is resent", async () => {
+    const registry = names();
+    const first = { url: "", filename: "photo.jpg", mimeType: "image/jpeg", data: "AQID" };
+    const second = { ...first, data: "BAUG" };
+    const firstFile = await registry.attachment(first);
+    const secondFile = await registry.attachment(second);
+    if (!firstFile || !secondFile) {
+      expect.unreachable("Both images have inline bytes");
+      return;
+    }
+    expect(firstFile.name).not.toBe(secondFile.name);
+    const repeatedFile = await names().attachment(second);
+    expect(repeatedFile?.name).toBe(secondFile.name);
+    expect(await resolveChatMedia(
+      "generate_video",
+      { frameReferences: [{ url: secondFile.name, role: "first" }] },
+      async () => registry.files(),
+    )).toEqual({
+      input: { frameReferences: [{ url: "data:image/jpeg;base64,BAUG", role: "first" }] },
+      issues: [],
+    });
+    const handedOff = registry.inlineHandoff(`Edit ${secondFile.name}`);
+    expect(handedOff.map(({ name }) => name)).toEqual([secondFile.name]);
+    expect(await handedOff[0]?.arrayBuffer()).toEqual(
+      new Uint8Array([4, 5, 6]).buffer,
+    );
+    const outsideChat = await resolveChatMedia(
+      "generate_image",
+      { inputMediaUrl: secondFile.name },
+      async () => [],
+    );
+    expect(outsideChat.issues).toHaveLength(1);
+  });
+
+  it("transfers only the selected authorized file to a connected video tool", async () => {
+    const filename = "44444444-4444-4444-8444-444444444444.png";
+    const path = buildStorageFilePath(origin, filename);
+    const lookup = spyOn(ChatFileRepository, "getFileSourceWithReason").mockResolvedValue({
+      source: { threadId: origin, filename, contentType: "image/png" },
+    });
+    const read = spyOn(ChatFileRepository, "getFile").mockResolvedValue({
+      buffer: Buffer.from([1, 2, 3]),
+      contentType: "image/png",
+    });
+    try {
+      const registry = names();
+      await registry.modelText(path);
+      const input = {
+        prompt: path,
+        frameReferences: [{ url: path, role: "first" }],
+      };
+      expect(await registry.wireInput(input, ["frameReferences"])).toEqual({
+        input: {
+          prompt: path,
+          frameReferences: [{ url: "data:image/png;base64,AQID", role: "first" }],
+        },
+        unavailable: [],
+      });
+      expect(await names().wireInput(input, ["frameReferences"])).toEqual({
+        input,
+        unavailable: [],
+      });
+      expect(read).toHaveBeenCalledTimes(1);
+    } finally {
+      lookup.mockRestore();
+      read.mockRestore();
+    }
+  });
+
+  it("refuses to name a stored file denied by the route", async () => {
+    const filename = "44444444-4444-4444-8444-444444444444.png";
+    const path = buildStorageFilePath(other, filename);
+    const lookup = spyOn(ChatFileRepository, "getFileSourceWithReason").mockResolvedValue({
+      source: null,
+      denialCode: "attachment-access-denied",
+    });
+    try {
+      const registry = names();
+      expect(await registry.modelText(path)).toBe("[Media unavailable]");
+      expect(registry.files()).toEqual([]);
+    } finally {
+      lookup.mockRestore();
+    }
+  });
+
+  it("keeps each name across branch subsets and reverse loading order", async () => {
+    const filename = "44444444-4444-4444-8444-444444444444.png";
+    const first = buildStorageFilePath(origin, filename);
+    const second = buildStorageFilePath(other, filename);
+    const lookup = spyOn(ChatFileRepository, "getFileSourceWithReason")
+      .mockImplementation(async (ref) => ({
+        source: { ...ref, contentType: "image/png" },
+      }));
+    try {
+      const both = names();
+      const firstName = await both.modelText(first);
+      const secondName = await both.modelText(second);
+      expect(firstName).not.toBe(secondName);
+      const reversed = names();
+      expect(await reversed.modelText(second)).toBe(secondName);
+      expect(await reversed.modelText(first)).toBe(firstName);
+      const otherBranch = names();
+      expect(await otherBranch.modelText(second)).toBe(secondName);
+      const missing = await resolveChatMedia(
+        "crop_image",
+        { inputMediaUrl: firstName },
+        async () => otherBranch.files(),
+      );
+      expect(missing.issues).toHaveLength(1);
+      expect(missing.input).toEqual({ inputMediaUrl: firstName });
+    } finally {
+      lookup.mockRestore();
+    }
+  });
+});

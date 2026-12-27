@@ -24,6 +24,7 @@ import {
   type ToolExecutionContext,
 } from "next-vibe/core/execution-context";
 
+import { inheritChatMediaNames } from "../../agent/chat/storage/chat-media-names";
 import { getPreferredName } from "../../core/core-utils/path";
 import type { ResponseType } from "../../core/route/response.schema";
 import { success } from "../../core/route/response.schema";
@@ -85,6 +86,8 @@ export class LocalExecution {
       enclosingCall,
       abortSignal: handlerAbort.signal,
     };
+
+    inheritChatMediaNames(toolExecutionContext, exectoolExecutionContext);
 
     const execPromise =
       RouteExecutionExecutor.executeGenericHandler<WidgetData>({

@@ -4,6 +4,7 @@ import {
   rootlessToolExecutionContext,
 } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import type { ChatMessage, ToolCall } from "../../../chat/db";
@@ -13,7 +14,9 @@ import {
   applyAttachmentRemovals,
   AttachmentRemovalReason,
 } from "../../../chat/threads/[threadId]/messages/attachment-moderation";
+import { ChatMediaNames } from "../../../chat/storage/chat-media-names";
 import { buildStorageFilePath } from "../../../chat/storage/storage-url";
+import { ChatFileRepository } from "../../../chat/threads/files/[threadId]/[filename]/repository";
 import type { FfmpegWorkspace } from "../../../shared/ffmpeg";
 import {
   ChatModelId,
@@ -517,7 +520,7 @@ describe("toAiSdkMessage oversized inline image compaction", () => {
   });
 });
 
-it("tells a tool model that an inline image has no link (prod 12-18 TdbQIKsST0hZmhOs)", async () => {
+it("gives a tool model a short reference to an inline image", async () => {
   const logger = createEndpointLogger(false, defaultLocale);
   const toolModel = chatModelOptionsPool.find(
     (option) => option.supportsTools && option.inputs.includes("image"),
@@ -541,15 +544,77 @@ it("tells a tool model that an inline image has no link (prod 12-18 TdbQIKsST0hZ
       ],
     },
   };
-  const converted = await toAiSdkMessage(userMsg, logger, toolModel);
+  const names = new ChatMediaNames(
+    { isPublic: true, leadId: crypto.randomUUID(), roles: [UserPermissionRole.PUBLIC] },
+    defaultLocale,
+    logger,
+  );
+  const converted = await toAiSdkMessage(
+    userMsg, logger, toolModel, true, undefined, undefined, undefined,
+    defaultLocale, "inline", { mediaNames: names },
+  );
   const single = Array.isArray(converted) ? converted[0] : converted;
   const texts = Array.isArray(single?.content)
     ? single.content.flatMap((part) =>
         part.type === "text" ? [part.text] : [],
       )
     : [];
-  expect(texts.join("\n")).toContain("This image has no link");
-  expect(texts.join("\n")).toContain("never make one up");
+  const file = names.files()[0];
+  expect(file?.name).toMatch(/^[a-z]+-[a-z]+-[0-9a-f]{24}\.png$/);
+  expect(texts.join("\n")).toContain(`[Attachment 1 of 1, image: ${file?.name}]`);
+  expect(file?.path).toStartWith("data:image/png;base64,");
+});
+
+it("names an authorized picture from copied history and excludes a denied one", async () => {
+  const logger = createEndpointLogger(false, defaultLocale);
+  const toolModel = chatModelOptionsPool.find(
+    (option) => option.supportsTools && option.inputs.includes("image"),
+  );
+  expect(toolModel).toBeDefined();
+  const oldThread = crypto.randomUUID();
+  const permitted = `${crypto.randomUUID()}.png`;
+  const denied = `${crypto.randomUUID()}.png`;
+  const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
+  const message: ChatMessage = {
+    ...chatMessage(ChatMessageRole.USER, "Use the second one"),
+    metadata: {
+      attachments: [denied, permitted].map((filename) => ({
+        id: filename,
+        url: buildStorageFilePath(oldThread, filename),
+        filename,
+        mimeType: "image/png",
+        size: 68,
+        data: png,
+      })),
+    },
+  };
+  const names = new ChatMediaNames(
+    { isPublic: true, leadId: crypto.randomUUID(), roles: [UserPermissionRole.PUBLIC] },
+    defaultLocale,
+    logger,
+  );
+  const lookup = spyOn(ChatFileRepository, "getFileSourceWithReason")
+    .mockImplementation(async (ref) => ref.filename === permitted
+      ? { source: { ...ref, contentType: "image/png" } }
+      : { source: null, denialCode: "attachment-thread-access-denied" });
+  try {
+    const converted = await toAiSdkMessage(
+      message, logger, toolModel, true, undefined, undefined, undefined,
+      defaultLocale, "inline", { mediaNames: names },
+    );
+    expect(lookup.mock.calls.map(([ref]) => ref)).toEqual([
+      { threadId: oldThread, filename: denied },
+      { threadId: oldThread, filename: permitted },
+    ]);
+    const [image] = names.files();
+    expect(names.files()).toHaveLength(1);
+    expect(image?.path).toBe(buildStorageFilePath(oldThread, permitted));
+    const text = JSON.stringify(converted);
+    expect(text).toContain("[Attachment unavailable.]");
+    expect(text).toContain(`[Attachment 2 of 2, image: ${image?.name}]`);
+  } finally {
+    lookup.mockRestore();
+  }
 });
 
 it("names a stored image by its path and pixel size, so a crop box can fit it", async () => {
