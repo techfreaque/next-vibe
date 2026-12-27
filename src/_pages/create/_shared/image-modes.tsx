@@ -76,7 +76,8 @@ export function ImageModeLinks({
 }
 
 const THREAD_FILES_PATH_MARKER = "/vibe/agent/chat/threads/files/";
-const PREVIEW_IMAGE_EXT_RE = /\.(?:png|jpe?g|webp|gif|avif|svg|bmp|ico|tiff?)$/i;
+const PREVIEW_IMAGE_EXT_RE =
+  /\.(?:png|jpe?g|webp|gif|avif|svg|bmp|ico|tiff?)$/i;
 export const SOURCE_IMAGE_PREVIEW_DEBOUNCE_MS = 400;
 
 function hasCompleteThreadFilePath(pathname: string): boolean {
@@ -85,15 +86,21 @@ function hasCompleteThreadFilePath(pathname: string): boolean {
     return true;
   }
   const cleanPath = pathname.split(/[?#]/, 1)[0] ?? "";
-  const remainder = cleanPath.slice(markerIndex + THREAD_FILES_PATH_MARKER.length);
+  const remainder = cleanPath.slice(
+    markerIndex + THREAD_FILES_PATH_MARKER.length,
+  );
   const lastSegment = remainder.split("/").at(-1) ?? "";
   return (
-    lastSegment.length > 0 && !lastSegment.startsWith(".") && PREVIEW_IMAGE_EXT_RE.test(lastSegment)
+    lastSegment.length > 0 &&
+    !lastSegment.startsWith(".") &&
+    PREVIEW_IMAGE_EXT_RE.test(lastSegment)
   );
 }
 
 /** Return a previewable image URL, skipping partial typing and non-web schemes. */
-export function resolvePreviewImageSrc(value: string | undefined): string | undefined {
+export function resolvePreviewImageSrc(
+  value: string | undefined,
+): string | undefined {
   const trimmed = value?.trim();
   if (!trimmed) {
     return undefined;
@@ -103,14 +110,20 @@ export function resolvePreviewImageSrc(value: string | undefined): string | unde
     return hasCompleteThreadFilePath(resolved) ? resolved : undefined;
   }
   const parsed = parseUrl(resolved);
-  if (!parsed || (parsed.protocol !== "http:" && parsed.protocol !== "https:")) {
+  if (
+    !parsed ||
+    (parsed.protocol !== "http:" && parsed.protocol !== "https:")
+  ) {
     return undefined;
   }
   const host = parsed.hostname.toLowerCase();
   const validHost =
     host === "localhost" ||
     (host.startsWith("[") && host.endsWith("]")) ||
-    (host.includes(".") && !host.startsWith(".") && !host.endsWith(".") && !host.includes(".."));
+    (host.includes(".") &&
+      !host.startsWith(".") &&
+      !host.endsWith(".") &&
+      !host.includes(".."));
   if (!validHost || !hasCompleteThreadFilePath(parsed.pathname)) {
     return undefined;
   }
@@ -124,7 +137,9 @@ export function resolvePreviewImageSrc(value: string | undefined): string | unde
  * local paths, or `blob:` URLs before they 404 server-side (prod 2026-12-14
  * `CsKjh5AD2MItyu03`).
  */
-export function isValidStudioMediaReference(value: string | undefined): boolean {
+export function isValidStudioMediaReference(
+  value: string | undefined,
+): boolean {
   const trimmed = value?.trim();
   if (!trimmed) {
     return false;
@@ -160,10 +175,15 @@ export function SourceImageInput({
   // A broken link replaces the preview with inline guidance instead of leaving
   // a broken image icon or silently hiding the problem before submission.
   const [failed, setFailed] = useState<string | null>(null);
-  const pendingFallback = useRef<{ src: string; failures: Event[] } | null>(null);
+  const pendingFallback = useRef<{ src: string; failures: Event[] } | null>(
+    null,
+  );
   const candidateSrc = resolvePreviewImageSrc(value);
-  const invalidReference = Boolean(value?.trim()) && !isValidStudioMediaReference(value);
-  const [debouncedSrc, setDebouncedSrc] = useState<string | undefined>(() => candidateSrc);
+  const invalidReference =
+    Boolean(value?.trim()) && !isValidStudioMediaReference(value);
+  const [debouncedSrc, setDebouncedSrc] = useState<string | undefined>(
+    () => candidateSrc,
+  );
   const src = candidateSrc ? debouncedSrc : undefined;
 
   useEffect(() => {

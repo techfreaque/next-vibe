@@ -53,7 +53,8 @@ export const translations: typeof enTranslations = {
     "Isto está a demorar mais do que o normal. Continua a correr e aparece no histórico do Studio quando estiver pronto. Já podes começar outro. Só pagas se chegar.",
   videoStillProcessing:
     "O teu vídeo ainda está a ser processado. Acompanha o seu estado no histórico do Studio.",
-  historyError: "Não foi possível abrir seu histórico do Estúdio. Tente de novo.",
+  historyError:
+    "Não foi possível abrir seu histórico do Estúdio. Tente de novo.",
   requestedModelUnavailable: "{{model}} está indisponível no momento.",
   requestedModelUnknown: "Não reconhecemos “{{model}}”.",
   chooseAvailableModel: "Escolha uma opção disponível na lista.",
@@ -67,7 +68,8 @@ export const translations: typeof enTranslations = {
     title: "Uso comercial por modelo",
     intro:
       "A licença de cada modelo define o que você pode fazer com o resultado, por exemplo em um anúncio ou num projeto para cliente. Confira o status antes de publicar.",
-    showAll: "Todos os {{count}} modelos por licença ({{allowed}} permitem uso comercial)",
+    showAll:
+      "Todos os {{count}} modelos por licença ({{allowed}} permitem uso comercial)",
   },
   referenceAudio: "URL do áudio de referência",
   durationSeconds: "Duração da gravação em segundos",
@@ -76,7 +78,8 @@ export const translations: typeof enTranslations = {
   size: "Tamanho",
   quality: "Qualidade",
   reference: "URL da imagem de referência",
-  startImageRequired: "Este modelo anima uma imagem. Adicione uma imagem inicial para gerar.",
+  startImageRequired:
+    "Este modelo anima uma imagem. Adicione uma imagem inicial para gerar.",
   lastFrame: "URL do último quadro",
   creating: "Gerando · {{seconds}} s",
   submitImage: "Gerar imagem",
@@ -127,12 +130,14 @@ export const translations: typeof enTranslations = {
         "Gere imagens a partir de texto ou edite fotos com modelos de IA sem censura, abertos e populares lado a lado. Pague por imagem, com créditos grátis.",
       description:
         "Gere imagens a partir de texto, edite uma foto ou amplie com modelos sem censura, abertos e populares, tudo no mesmo saldo de créditos.",
-      keywords: "gerador de imagens com IA sem censura, arte com IA, texto para imagem",
+      keywords:
+        "gerador de imagens com IA sem censura, arte com IA, texto para imagem",
     },
     video: {
       label: "Vídeo",
       tab: "Vídeo",
-      pitch: "Texto ou um quadro inicial vira um clipe. Escolha duração, proporção e resolução.",
+      pitch:
+        "Texto ou um quadro inicial vira um clipe. Escolha duração, proporção e resolução.",
       title: "Criar um vídeo",
       metaTitle: "Gerador de vídeo com IA: modelos ativos | {{appName}}",
       metaDescription:
@@ -145,18 +150,21 @@ export const translations: typeof enTranslations = {
     music: {
       label: "Música",
       tab: "Música",
-      pitch: "Uma faixa completa a partir de um prompt: clima, gênero, instrumentos, duração.",
+      pitch:
+        "Uma faixa completa a partir de um prompt: clima, gênero, instrumentos, duração.",
       title: "Criar música",
       metaTitle: "Gerador de música com IA: {{appName}}",
       metaDescription:
         "Gere uma faixa completa a partir de um prompt: clima, gênero, instrumentos e duração. Vários modelos de música em um só estúdio. Pague por resultado.",
-      description: "Descreva o clima, os instrumentos e a duração da sua faixa.",
+      description:
+        "Descreva o clima, os instrumentos e a duração da sua faixa.",
       keywords: "gerador de música com IA, texto para música, música com IA",
     },
     sound: {
       label: "Som",
       tab: "Som",
-      pitch: "Passos, chuva, explosões, cliques de interface. Descreva um som e receba o clipe.",
+      pitch:
+        "Passos, chuva, explosões, cliques de interface. Descreva um som e receba o clipe.",
       title: "Criar um efeito sonoro",
       metaTitle: "Gerador de efeitos sonoros com IA | {{appName}}",
       metaDescription:
@@ -168,7 +176,8 @@ export const translations: typeof enTranslations = {
     speech: {
       label: "Voz",
       tab: "Voz",
-      pitch: "Seu roteiro lido em voz alta por vozes naturais em vários idiomas.",
+      pitch:
+        "Seu roteiro lido em voz alta por vozes naturais em vários idiomas.",
       title: "Dê voz ao seu texto",
       metaTitle: "Texto para fala com IA: {{appName}}",
       metaDescription:
@@ -206,7 +215,8 @@ export const translations: typeof enTranslations = {
       faq: "FAQ de IA sem censura: respostas diretas",
     },
     image: {
-      heading: "Gerador de imagens com IA sem censura: modelos, níveis e preços",
+      heading:
+        "Gerador de imagens com IA sem censura: modelos, níveis e preços",
       lead: "O {{appName}} roda {{uncensoredCount}} modelos de imagem com IA sem censura ao lado de modelos abertos e populares, {{modelCount}} no total, a partir de {{uncensoredPrice}} por imagem sem censura. Sem desfoque. Comece com {{guestCredits}} créditos grátis de visitante por mês, sem cadastro, ou use os mesmos modelos pela API de imagens /v1 com qualquer plano a partir de {{subPrice}} por mês. O chat, no mesmo saldo, roda modelos abliterados e o UncensoredLM, treinado com livros e documentos banidos da internet mainstream.",
       tableTitle: "Os {{modelCount}} modelos de imagem ativos comparados",
       guideLink:
@@ -230,7 +240,8 @@ export const translations: typeof enTranslations = {
       heading: "Existe um gerador de vídeo com IA sem censura aqui?",
       lead: "Sim. {{videoTiers}} Todos os outros modelos de vídeo rodam com os filtros dos seus laboratórios e provedores. Vídeo a partir de {{cheapestPrice}} por segundo no {{cheapestName}}, e sem censura a partir de {{uncensoredPrice}} no {{uncensoredName}}, sem marca d'água nossa. O mesmo saldo vale para imagens sem censura e chat sem censura: modelos abliterados e o UncensoredLM, treinado com livros e documentos banidos da internet convencional.",
       tableTitle: "Os {{modelCount}} modelos de vídeo ativos comparados",
-      guideLink: "Comparativo completo de geradores de vídeo com IA: duração, áudio e quadros",
+      guideLink:
+        "Comparativo completo de geradores de vídeo com IA: duração, áudio e quadros",
       faq: {
         uncensored: {
           q: "Existe um gerador de vídeo com IA sem censura no {{appName}}?",

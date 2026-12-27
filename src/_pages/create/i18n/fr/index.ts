@@ -67,7 +67,8 @@ export const translations: typeof enTranslations = {
     title: "Usage commercial par modèle",
     intro:
       "La licence de chaque modèle fixe ce que vous pouvez faire du résultat, par exemple dans une pub ou un projet client. Vérifiez le statut avant de publier.",
-    showAll: "Les {{count}} modèles par licence ({{allowed}} autorisent l'usage commercial)",
+    showAll:
+      "Les {{count}} modèles par licence ({{allowed}} autorisent l'usage commercial)",
   },
   referenceAudio: "URL de l’extrait de référence",
   durationSeconds: "Durée de l’enregistrement en secondes",
@@ -76,7 +77,8 @@ export const translations: typeof enTranslations = {
   size: "Taille",
   quality: "Qualité",
   reference: "URL de l’image de référence",
-  startImageRequired: "Ce modèle anime une image. Ajoutez une image de départ pour générer.",
+  startImageRequired:
+    "Ce modèle anime une image. Ajoutez une image de départ pour générer.",
   lastFrame: "URL de la dernière image",
   creating: "Création en cours · {{seconds}} s",
   submitImage: "Créer une image",
@@ -100,10 +102,12 @@ export const translations: typeof enTranslations = {
     "Collez un lien direct vers un fichier PNG, JPEG ou WebP, ou ouvrez un résultat dans votre historique et touchez Retoucher ou Agrandir.",
   sourcePreviewFailed:
     "L'aperçu n'a pas pu charger. Collez un lien direct vers un fichier image (PNG, JPEG ou WebP), pas une page web ni un lien de partage.",
-  noEditModels: "Aucun modèle de retouche d'image n'est disponible pour le moment.",
+  noEditModels:
+    "Aucun modèle de retouche d'image n'est disponible pour le moment.",
   submitSpeech: "Générer la voix",
   submitTranscribe: "Transcrire l’audio",
-  meteredCost: "Le coût final dépend de la consommation mesurée par le fournisseur.",
+  meteredCost:
+    "Le coût final dépend de la consommation mesurée par le fournisseur.",
   estimatePending: "Ajoutez un enregistrement pour estimer son coût.",
   needsCredits: "Requiert {{amount}} crédits",
   units: {
@@ -147,29 +151,34 @@ export const translations: typeof enTranslations = {
     music: {
       label: "Musique",
       tab: "Musique",
-      pitch: "Un morceau complet à partir d'un prompt : ambiance, genre, instruments, durée.",
+      pitch:
+        "Un morceau complet à partir d'un prompt : ambiance, genre, instruments, durée.",
       title: "Composer un morceau",
       metaTitle: "Générateur de musique IA : {{appName}}",
       metaDescription:
         "Un morceau complet à partir d'un prompt : ambiance, genre, instruments et durée. Plusieurs modèles musicaux dans un seul studio. Paiement au résultat.",
-      description: "Choisissez l’ambiance, les instruments et la durée de votre morceau.",
+      description:
+        "Choisissez l’ambiance, les instruments et la durée de votre morceau.",
       keywords: "générateur de musique IA, texte vers musique, chanson IA",
     },
     sound: {
       label: "Son",
       tab: "Son",
-      pitch: "Pas, pluie, explosions, clics d'interface. Décrivez un son, recevez le clip.",
+      pitch:
+        "Pas, pluie, explosions, clics d'interface. Décrivez un son, recevez le clip.",
       title: "Créer un effet sonore",
       metaTitle: "Générateur d'effets sonores IA | {{appName}}",
       metaDescription:
         "Décrivez un son, recevez le clip en quelques secondes : bruitages, ambiances, impacts, clics d'interface. ElevenLabs et modèles ouverts côte à côte. Paiement à la seconde.",
       description: "Décrivez le son, choisissez la durée, téléchargez le clip.",
-      keywords: "générateur d'effets sonores IA, texte vers effet sonore, générateur SFX, bruitage",
+      keywords:
+        "générateur d'effets sonores IA, texte vers effet sonore, générateur SFX, bruitage",
     },
     speech: {
       label: "Voix",
       tab: "Voix",
-      pitch: "Votre texte lu par des voix naturelles, dans de nombreuses langues.",
+      pitch:
+        "Votre texte lu par des voix naturelles, dans de nombreuses langues.",
       title: "Donner voix à un texte",
       metaTitle: "Synthèse vocale IA : {{appName}}",
       metaDescription:
@@ -180,7 +189,8 @@ export const translations: typeof enTranslations = {
     transcribe: {
       label: "Transcription",
       tab: "Texte",
-      pitch: "Envoyez un enregistrement, récupérez un texte propre. Téléchargez-le en fichier.",
+      pitch:
+        "Envoyez un enregistrement, récupérez un texte propre. Téléchargez-le en fichier.",
       title: "Transcrire un enregistrement",
       metaTitle: "Transcrire audio en texte par IA en ligne | {{appName}}",
       metaDescription:
@@ -201,7 +211,8 @@ export const translations: typeof enTranslations = {
       textOrImage: "Texte ou image",
     },
     links: {
-      abliterated: "Modèles ablitérés en ligne : testez-les dans votre navigateur",
+      abliterated:
+        "Modèles ablitérés en ligne : testez-les dans votre navigateur",
       noSignUp: "Chat IA non censuré sans inscription : crédits invités",
       api: "API IA non censurée : compatible OpenAI et Anthropic",
       faq: "FAQ IA non censurée : réponses directes",

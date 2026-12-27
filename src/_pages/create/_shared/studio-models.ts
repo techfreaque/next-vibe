@@ -1,11 +1,14 @@
 import "server-only";
 
 import { chatModelDefinitions } from "next-vibe/agent/ai-stream/models";
-import { type AgentEnvAvailability, getEnvAvailability } from "next-vibe/agent/env-availability";
+import {
+  type AgentEnvAvailability,
+  getEnvAvailability,
+} from "next-vibe/agent/env-availability";
 import {
   getImageGenModelById,
-  ImageGenModelId,
   imageGenModelDefinitions,
+  ImageGenModelId,
   imageGenModelOptions,
 } from "next-vibe/agent/image-generation/models";
 import {
@@ -24,14 +27,17 @@ import {
   type ModelOptionBase,
   modelProviders,
 } from "next-vibe/agent/models/models";
-import { requiresModelConsent } from "next-vibe/agent/models/uncensored-consent/constants";
 import type { ModelRequest } from "next-vibe/agent/models/requested-model";
+import { requiresModelConsent } from "next-vibe/agent/models/uncensored-consent/constants";
 import {
   musicGenModelDefinitions,
   musicGenModelOptions,
 } from "next-vibe/agent/music-generation/models";
 import { isRouteProviderPaused } from "next-vibe/agent/route-availability";
-import { baseSpeechLanguage, elevenTtsLanguages } from "next-vibe/agent/shared/speech-language";
+import {
+  baseSpeechLanguage,
+  elevenTtsLanguages,
+} from "next-vibe/agent/shared/speech-language";
 import { ContentLevel, IntelligenceLevel } from "next-vibe/agent/skills/enum";
 import {
   availableSoundEffectModels,
@@ -39,7 +45,10 @@ import {
   soundEffectModels,
   soundEffectRatePerSecond,
 } from "next-vibe/agent/sound-effects/models";
-import { sttModelDefinitions, sttModelOptions } from "next-vibe/agent/speech-to-text/models";
+import {
+  sttModelDefinitions,
+  sttModelOptions,
+} from "next-vibe/agent/speech-to-text/models";
 import { supportsTtsLanguage } from "next-vibe/agent/text-to-speech/language";
 import {
   ttsModelDefinitions,
@@ -63,7 +72,11 @@ import {
 } from "@/v1/shared/media-models";
 
 import type { CreateKind } from "./create-kinds";
-import { matchEnumValue, type StudioModel, type StudioVoice } from "./studio-types";
+import {
+  matchEnumValue,
+  type StudioModel,
+  type StudioVoice,
+} from "./studio-types";
 
 type MediaOption = Pick<
   ModelOptionBase,
@@ -114,7 +127,9 @@ function candidateVoiceLanguages(): string[] {
     ...new Set([
       ...LanguagesArr.map((language) => baseSpeechLanguage(language)),
       ...ttsModelOptions.flatMap((option) =>
-        option.voiceMeta?.language ? [baseSpeechLanguage(option.voiceMeta.language)] : [],
+        option.voiceMeta?.language
+          ? [baseSpeechLanguage(option.voiceMeta.language)]
+          : [],
       ),
       ...elevenTtsLanguages,
     ]),
@@ -144,7 +159,9 @@ function voiceFacets(route: TtsModelOption): StudioVoice {
   const facets: StudioVoice = {
     gender: route.voiceMeta?.gender ?? null,
     nativeLanguage: native ? baseSpeechLanguage(native) : null,
-    languages: candidateVoiceLanguages().filter((language) => supportsTtsLanguage(route, language)),
+    languages: candidateVoiceLanguages().filter((language) =>
+      supportsTtsLanguage(route, language),
+    ),
     family,
   };
   voiceFacetsByRoute.set(route, facets);
@@ -173,7 +190,10 @@ export async function studioModelLists(
   const availability = snapshot ?? (await getEnvAvailability());
   const { optionsById, commercialUseById } = catalogOptions();
   const detailPaths = new Map<string, string>(
-    listMediaFacts(availability).map(({ modelId, slug }) => [modelId, `/models/${slug}`]),
+    listMediaFacts(availability).map(({ modelId, slug }) => [
+      modelId,
+      `/models/${slug}`,
+    ]),
   );
   const modelsByKind = new Map<CreateKind, Map<string, StudioModel>>(
     kinds.map((kind) => [kind, new Map()]),
@@ -183,7 +203,8 @@ export async function studioModelLists(
     if (entry.modality === "embedding") {
       continue;
     }
-    const kind = entry.modality === "transcription" ? "transcribe" : entry.modality;
+    const kind =
+      entry.modality === "transcription" ? "transcribe" : entry.modality;
     const models = modelsByKind.get(kind);
     if (models === undefined || models.has(entry.id)) {
       continue;
@@ -194,14 +215,22 @@ export async function studioModelLists(
     if (option && isLegacyModel(option)) {
       continue;
     }
-    const isTokenPriced = kind === "image" && entry.pricing.credits_per_image === null;
-    const id = isTokenPriced ? matchEnumValue(Object.values(ImageGenModelId), entry.id) : undefined;
+    const isTokenPriced =
+      kind === "image" && entry.pricing.credits_per_image === null;
+    const id = isTokenPriced
+      ? matchEnumValue(Object.values(ImageGenModelId), entry.id)
+      : undefined;
     const image = id && getImageGenModelById(id);
-    const rate = Object.values(entry.pricing)[0] ?? (image ? getModelPrice(image) : 0);
+    const rate =
+      Object.values(entry.pricing)[0] ?? (image ? getModelPrice(image) : 0);
     const speech =
-      kind === "speech" ? resolveV1SpeechVoice(entry.id, undefined, user, availability) : undefined;
+      kind === "speech"
+        ? resolveV1SpeechVoice(entry.id, undefined, user, availability)
+        : undefined;
     const stt =
-      kind === "transcribe" ? resolveV1TranscriptionModel(entry.id, user, availability) : undefined;
+      kind === "transcribe"
+        ? resolveV1TranscriptionModel(entry.id, user, availability)
+        : undefined;
     models.set(entry.id, {
       id: entry.id,
       name: entry.name,
@@ -215,7 +244,8 @@ export async function studioModelLists(
         (kind === "video" && videoGenModelRequiresImage(entry.id)),
       acceptsImage: entry.inputs.includes("image"),
       refusalQuote: option ? mediaRefusalQuote(option) : undefined,
-      providerRate: speech?.creditCostPerCharacter ?? stt?.creditCostPerSecond ?? 0,
+      providerRate:
+        speech?.creditCostPerCharacter ?? stt?.creditCostPerSecond ?? 0,
       providerApi: speech?.apiProvider ?? stt?.apiProvider ?? null,
       commercialUse: commercialUseById.get(entry.id),
       icon: option?.icon ?? "sparkles",
@@ -237,7 +267,9 @@ export async function studioModelLists(
   return new Map(
     [...modelsByKind].map(([kind, models]) => [
       kind,
-      [...models.values()].toSorted((a, b) => a.rate - b.rate || a.name.localeCompare(b.name)),
+      [...models.values()].toSorted(
+        (a, b) => a.rate - b.rate || a.name.localeCompare(b.name),
+      ),
     ]),
   );
 }
@@ -266,7 +298,9 @@ function soundStudioModel(model: SoundEffectModel): StudioModel {
 }
 
 /** The image page's Upscale mode route, or null when its provider is not configured. */
-export function studioUpscaler(availability: AgentEnvAvailability): StudioModel | null {
+export function studioUpscaler(
+  availability: AgentEnvAvailability,
+): StudioModel | null {
   if (
     !isImageUpscaleAvailable(availability) ||
     isRouteProviderPaused(IMAGE_UPSCALER, availability)
@@ -301,7 +335,10 @@ const imageDefinitionsById = new Map<string, ModelDefinition>([
 
 const studioDefinitions = {
   image: Object.fromEntries(
-    Object.values(ImageGenModelId).map((id) => [id, imageDefinitionsById.get(id)]),
+    Object.values(ImageGenModelId).map((id) => [
+      id,
+      imageDefinitionsById.get(id),
+    ]),
   ),
   video: videoGenModelDefinitions,
   music: musicGenModelDefinitions,
@@ -336,7 +373,11 @@ export function studioModelRequests(
             : [],
         );
   if (kind === "image") {
-    entries.push({ id: IMAGE_UPSCALER.id, name: IMAGE_UPSCALER.name, routes: [IMAGE_UPSCALER] });
+    entries.push({
+      id: IMAGE_UPSCALER.id,
+      name: IMAGE_UPSCALER.name,
+      routes: [IMAGE_UPSCALER],
+    });
   }
   return Object.fromEntries(
     entries.map(({ id, name, routes }) => {
@@ -344,10 +385,16 @@ export function studioModelRequests(
         if (!providerModel) {
           return [];
         }
-        const held = isRouteProviderPaused({ apiProvider, providerModel }, availability);
+        const held = isRouteProviderPaused(
+          { apiProvider, providerModel },
+          availability,
+        );
         return held ? [held.until] : [];
       });
-      return [id, { name, ...(holds.length > 0 && { pausedUntil: Math.min(...holds) }) }];
+      return [
+        id,
+        { name, ...(holds.length > 0 && { pausedUntil: Math.min(...holds) }) },
+      ];
     }),
   );
 }

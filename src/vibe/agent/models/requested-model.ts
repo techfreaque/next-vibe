@@ -20,7 +20,9 @@ export function resolveRequestedModel<T extends { id: string }>(
   if (model) {
     return { status: "ready", model };
   }
-  const request = Object.hasOwn(catalog, requested) ? catalog[requested] : undefined;
+  const request = Object.hasOwn(catalog, requested)
+    ? catalog[requested]
+    : undefined;
   return request
     ? { status: "unavailable", id: requested, request }
     : { status: "unknown", id: requested };

@@ -49,7 +49,8 @@ export const translations = {
   failed: "Generation failed",
   runContinues:
     "This one takes longer than usual. It keeps running and shows up in your Studio history when it is done. You can start the next one now. You only pay if it arrives.",
-  videoStillProcessing: "Your video is still processing. Follow its status in Studio history.",
+  videoStillProcessing:
+    "Your video is still processing. Follow its status in Studio history.",
   historyError: "Could not open your Studio history. Please try again.",
   requestedModelUnavailable: "{{model}} is unavailable right now.",
   requestedModelUnknown: "We don’t recognize “{{model}}”.",
@@ -64,7 +65,8 @@ export const translations = {
     title: "Commercial use by model",
     intro:
       "Each model's license decides what you may do with its output, for example in an ad or a client project. Check the status before you publish.",
-    showAll: "All {{count}} models by license ({{allowed}} allow commercial use)",
+    showAll:
+      "All {{count}} models by license ({{allowed}} allow commercial use)",
   },
   referenceAudio: "Reference audio URL",
   durationSeconds: "Recording length in seconds",
@@ -73,7 +75,8 @@ export const translations = {
   size: "Size",
   quality: "Quality",
   reference: "Reference image URL",
-  startImageRequired: "This model animates an image. Add a start image to generate.",
+  startImageRequired:
+    "This model animates an image. Add a start image to generate.",
   lastFrame: "Last frame URL",
   creating: "Generating · {{seconds}} s",
   submitImage: "Generate image",
@@ -129,14 +132,16 @@ export const translations = {
     video: {
       label: "Video",
       tab: "Video",
-      pitch: "Text or a first frame to a clip. Pick length, ratio and resolution.",
+      pitch:
+        "Text or a first frame to a clip. Pick length, ratio and resolution.",
       title: "Create a video",
       metaTitle: "AI Video Generator: Live Models | {{appName}}",
       metaDescription:
         "Turn a prompt or a first frame into a video clip across leading models with no watermark from us. Pick length, ratio and resolution. Pay per result.",
       description:
         "Turn a prompt or reference frame into a video clip with full control over length, aspect ratio, and resolution.",
-      keywords: "AI video generator, uncensored AI video generator, text to video, image to video",
+      keywords:
+        "AI video generator, uncensored AI video generator, text to video, image to video",
     },
     music: {
       label: "Music",
@@ -152,13 +157,15 @@ export const translations = {
     sound: {
       label: "Sound",
       tab: "Sound",
-      pitch: "Footsteps, rain, explosions, UI clicks. Describe a sound, get a clip.",
+      pitch:
+        "Footsteps, rain, explosions, UI clicks. Describe a sound, get a clip.",
       title: "Make a sound effect",
       metaTitle: "AI Sound Effect Generator | {{appName}}",
       metaDescription:
         "Describe a sound and get a clip back in seconds: foley, ambience, impacts, UI clicks. ElevenLabs and open models side by side. Pay per second of audio.",
       description: "Describe the sound, pick a length, download the clip.",
-      keywords: "AI sound effect generator, text to sound effect, SFX generator, foley",
+      keywords:
+        "AI sound effect generator, text to sound effect, SFX generator, foley",
     },
     speech: {
       label: "Speech",
@@ -224,7 +231,8 @@ export const translations = {
       heading: "Is there an uncensored AI video generator here?",
       lead: "Yes. {{videoTiers}} Every other video model here runs behind the filters of its lab and provider. Video starts at {{cheapestPrice}} per second on {{cheapestName}}, uncensored video at {{uncensoredPrice}} on {{uncensoredName}}, with no watermark from us. The same balance pays for uncensored images and uncensored chat: abliterated models and UncensoredLM, trained on books and documents banned from the mainstream internet.",
       tableTitle: "All {{modelCount}} live video models compared",
-      guideLink: "Full AI video generator comparison: clip lengths, audio and frames",
+      guideLink:
+        "Full AI video generator comparison: clip lengths, audio and frames",
       faq: {
         uncensored: {
           q: "Is there an uncensored AI video generator on {{appName}}?",

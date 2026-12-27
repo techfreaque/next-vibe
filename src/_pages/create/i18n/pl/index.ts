@@ -67,7 +67,8 @@ export const translations: typeof enTranslations = {
     title: "Użycie komercyjne według modelu",
     intro:
       "Licencja modelu decyduje, co możesz zrobić z wynikiem, na przykład w reklamie albo projekcie dla klienta. Sprawdź status, zanim opublikujesz.",
-    showAll: "Wszystkie modele według licencji: {{count}} (komercyjnie: {{allowed}})",
+    showAll:
+      "Wszystkie modele według licencji: {{count}} (komercyjnie: {{allowed}})",
   },
   referenceAudio: "Adres nagrania wzorcowego",
   durationSeconds: "Długość nagrania w sekundach",
@@ -76,7 +77,8 @@ export const translations: typeof enTranslations = {
   size: "Rozmiar",
   quality: "Jakość",
   reference: "Adres obrazu referencyjnego",
-  startImageRequired: "Ten model animuje obraz. Dodaj obraz startowy, aby generować.",
+  startImageRequired:
+    "Ten model animuje obraz. Dodaj obraz startowy, aby generować.",
   lastFrame: "Adres ostatniej klatki",
   creating: "Tworzenie · {{seconds}} s",
   submitImage: "Utwórz obraz",
@@ -146,7 +148,8 @@ export const translations: typeof enTranslations = {
     music: {
       label: "Muzyka",
       tab: "Muzyka",
-      pitch: "Cały utwór z jednego promptu: nastrój, gatunek, instrumenty, długość.",
+      pitch:
+        "Cały utwór z jednego promptu: nastrój, gatunek, instrumenty, długość.",
       title: "Skomponuj muzykę",
       metaTitle: "Generator muzyki AI: {{appName}}",
       metaDescription:
@@ -164,7 +167,8 @@ export const translations: typeof enTranslations = {
       metaDescription:
         "Opisz dźwięk, a klip dostaniesz w kilka sekund: foley, tła, uderzenia, kliknięcia w interfejsie. ElevenLabs i otwarte modele obok siebie. Płacisz za sekundę audio.",
       description: "Opisz dźwięk, wybierz długość, pobierz klip.",
-      keywords: "generator efektów dźwiękowych AI, tekst na efekt dźwiękowy, generator SFX, foley",
+      keywords:
+        "generator efektów dźwiękowych AI, tekst na efekt dźwiękowy, generator SFX, foley",
     },
     speech: {
       label: "Głos",
@@ -210,7 +214,8 @@ export const translations: typeof enTranslations = {
       heading: "Generator obrazów AI bez cenzury: modele, poziomy i ceny",
       lead: "{{appName}} ma {{uncensoredCount}} modeli obrazów AI bez cenzury obok modeli otwartych i mainstreamowych, łącznie {{modelCount}}, od {{uncensoredPrice}} za obraz bez cenzury. Bez rozmycia. Zacznij jako gość z {{guestCredits}} darmowymi kredytami miesięcznie, bez rejestracji, albo korzystaj z tych samych modeli przez API obrazów /v1 w dowolnym planie od {{subPrice}} miesięcznie. Czat na tym samym saldzie to modele abliterowane i UncensoredLM, trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie.",
       tableTitle: "Wszystkie {{modelCount}} modeli obrazów na żywo",
-      guideLink: "Pełny poradnik: generator obrazów AI bez cenzury i modele do każdego zadania",
+      guideLink:
+        "Pełny poradnik: generator obrazów AI bez cenzury i modele do każdego zadania",
       faq: {
         uncensored: {
           q: "Które modele obrazów są naprawdę bez cenzury?",
@@ -230,7 +235,8 @@ export const translations: typeof enTranslations = {
       heading: "Czy jest tu generator wideo AI bez cenzury?",
       lead: "Tak. {{videoTiers}} Wszystkie pozostałe modele wideo działają za filtrami swoich laboratoriów i dostawców. Wideo kosztuje od {{cheapestPrice}} za sekundę w {{cheapestName}}, a bez cenzury od {{uncensoredPrice}} w {{uncensoredName}}, bez naszego znaku wodnego. Z tego samego salda masz też obrazy bez cenzury i czat bez cenzury: modeli abliterowanych i UncensoredLM, który jest trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie.",
       tableTitle: "Wszystkie {{modelCount}} modeli wideo na żywo",
-      guideLink: "Pełne porównanie generatorów wideo AI: długość klipów, dźwięk i klatki",
+      guideLink:
+        "Pełne porównanie generatorów wideo AI: długość klipów, dźwięk i klatki",
       faq: {
         uncensored: {
           q: "Czy na {{appName}} jest generator wideo AI bez cenzury?",

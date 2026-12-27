@@ -67,7 +67,8 @@ export const translations: typeof enTranslations = {
     title: "Uso commerciale per modello",
     intro:
       "La licenza di ogni modello decide cosa puoi fare con il risultato, per esempio in una pubblicità o in un progetto per un cliente. Controlla lo stato prima di pubblicare.",
-    showAll: "Tutti i {{count}} modelli per licenza ({{allowed}} consentono l'uso commerciale)",
+    showAll:
+      "Tutti i {{count}} modelli per licenza ({{allowed}} consentono l'uso commerciale)",
   },
   referenceAudio: "URL dell'audio di riferimento",
   durationSeconds: "Durata della registrazione in secondi",
@@ -101,7 +102,8 @@ export const translations: typeof enTranslations = {
     "Incolla un link diretto a un file PNG, JPEG o WebP, oppure apri un risultato nella cronologia e tocca Modifica o Ingrandisci.",
   sourcePreviewFailed:
     "Impossibile caricare l'anteprima. Incolla un link diretto a un file immagine (PNG, JPEG o WebP), non una pagina web o un link di condivisione.",
-  noEditModels: "Al momento non c'è nessun modello di modifica immagini disponibile.",
+  noEditModels:
+    "Al momento non c'è nessun modello di modifica immagini disponibile.",
   submitSpeech: "Genera voce",
   submitTranscribe: "Trascrivi audio",
   meteredCost: "L'addebito finale si basa sul consumo comunicato dal provider.",
@@ -128,7 +130,8 @@ export const translations: typeof enTranslations = {
         "Crea immagini da un testo o modifica foto con modelli senza censura, aperti e mainstream a confronto. Paghi a immagine, con crediti ospite gratis.",
       description:
         "Crea immagini da un testo, modifica una foto o ingrandiscila con modelli senza censura, aperti e mainstream, tutti sullo stesso saldo di crediti.",
-      keywords: "generatore immagini IA senza censura, arte IA, testo a immagine",
+      keywords:
+        "generatore immagini IA senza censura, arte IA, testo a immagine",
     },
     video: {
       label: "Video",
@@ -147,12 +150,14 @@ export const translations: typeof enTranslations = {
     music: {
       label: "Musica",
       tab: "Musica",
-      pitch: "Un brano completo da un prompt: atmosfera, genere, strumenti, durata.",
+      pitch:
+        "Un brano completo da un prompt: atmosfera, genere, strumenti, durata.",
       title: "Crea musica",
       metaTitle: "Generatore di musica IA: {{appName}}",
       metaDescription:
         "Un brano completo da un prompt: atmosfera, genere, strumenti e durata. Diversi modelli musicali in un unico studio. Paghi a risultato.",
-      description: "Descrivi l'atmosfera, gli strumenti e la durata della tua traccia.",
+      description:
+        "Descrivi l'atmosfera, gli strumenti e la durata della tua traccia.",
       keywords: "generatore di musica IA, testo in musica, canzone IA",
     },
     sound: {
@@ -165,7 +170,8 @@ export const translations: typeof enTranslations = {
       metaDescription:
         "Descrivi un suono e ricevi la clip in pochi secondi: foley, atmosfere, impatti, clic dell'interfaccia. ElevenLabs e modelli aperti a confronto. Paghi al secondo di audio.",
       description: "Descrivi il suono, scegli la durata, scarica la clip.",
-      keywords: "generatore effetti sonori IA, testo a effetto sonoro, generatore SFX, foley",
+      keywords:
+        "generatore effetti sonori IA, testo a effetto sonoro, generatore SFX, foley",
     },
     speech: {
       label: "Voce",
@@ -181,12 +187,14 @@ export const translations: typeof enTranslations = {
     transcribe: {
       label: "Trascrizione",
       tab: "Testo",
-      pitch: "Carica una registrazione e ottieni un testo pulito. Scaricalo come file.",
+      pitch:
+        "Carica una registrazione e ottieni un testo pulito. Scaricalo come file.",
       title: "Trascrivi audio",
       metaTitle: "Trascrizione audio IA online: voce in testo | {{appName}}",
       metaDescription:
         "Carica un audio e trascrivi il parlato in testo pulito scaricabile in decine di lingue. Confronta modelli Whisper e Deepgram online, paghi solo l'uso.",
-      description: "Trasforma una registrazione in una trascrizione da scaricare.",
+      description:
+        "Trasforma una registrazione in una trascrizione da scaricare.",
       keywords: "trascrizione vocale, trascrizione IA, audio in testo",
     },
   },
@@ -208,7 +216,8 @@ export const translations: typeof enTranslations = {
       faq: "FAQ sull'IA senza censura: risposte dirette",
     },
     image: {
-      heading: "Generatore di immagini IA senza censura: modelli, livelli e prezzi",
+      heading:
+        "Generatore di immagini IA senza censura: modelli, livelli e prezzi",
       lead: "{{appName}} offre {{uncensoredCount}} modelli di immagini IA senza censura accanto a modelli aperti e mainstream, {{modelCount}} in totale, da {{uncensoredPrice}} per immagine senza censura. Niente sfocature. Inizia con {{guestCredits}} crediti ospite gratis al mese, senza registrazione, oppure usa gli stessi modelli tramite l'API immagini /v1 con qualsiasi piano da {{subPrice}} al mese. Con lo stesso saldo, la chat offre modelli abliterati e UncensoredLM, addestrato su libri e documenti banditi dall'internet mainstream.",
       tableTitle: "I {{modelCount}} modelli di immagini attuali a confronto",
       guideLink:
