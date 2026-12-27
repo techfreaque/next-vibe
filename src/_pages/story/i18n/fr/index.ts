@@ -2,6 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   introGuide: "Deux portes d'entrée. Choisissez la vôtre :",
+  introGuestChat: "Essayez le chat IA sans censure sans créer de compte",
   meta: {
     title: "Chat IA sans censure : sans inscription | {{appName}}",
     category: "Plateforme de chat IA",

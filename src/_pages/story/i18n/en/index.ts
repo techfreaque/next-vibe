@@ -1,5 +1,6 @@
 export const translations = {
   introGuide: "Two ways in. Pick yours:",
+  introGuestChat: "Try uncensored AI chat without signing up",
   meta: {
     title:
       "Uncensored AI Chat: No Sign-Up, {{modelCount}} Models | {{appName}}",
