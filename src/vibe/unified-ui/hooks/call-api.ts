@@ -666,6 +666,8 @@ if (typeof window !== "undefined" && import.meta.hot) {
 /** Page visibility, null outside a browser document (SSR, workers). */
 /** Stays well under the browsers' shared 64 KB keepalive budget. */
 const KEEPALIVE_MAX_BODY_CHARS = 16_000;
+/** All keepalive bodies in flight together; a character takes up to 3 bytes. */
+const KEEPALIVE_PENDING_MAX_CHARS = 20_000;
 
 function currentVisibility(): string | null {
   try {
@@ -3243,16 +3245,16 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
     isWebVitalsPost ||
     (endpoint.method === Methods.POST &&
       isFunnelBeaconPath(endpoint.path.join("/")));
-  // These small writes have an effect that is still needed after the page
-  // leaves. In particular, closing the favorites view must not undo a delete
-  // that the user just submitted.
-  // So must the receipt of a delivered incognito turn, and the request for
-  // another signup code: people switch to their mail app right after it (prod
-  // RLuIkiTysK3RUqY7: tab hidden 1.1 s in, request lost, no code sent).
+  // The effect of a small write is still needed after the page leaves: a
+  // deleted favorite, the receipt of a delivered incognito turn, another
+  // signup code (prod RLuIkiTysK3RUqY7), a setting changed just before (prod
+  // a_YdKZQAtIFQSIjI: page left 0.7 s after the POST, it never arrived). Apart
+  // from the named user actions only writes a resend cannot run twice, because
+  // a lost keepalive is resent.
   const isPageExitSafeWrite =
     isUserActionWrite(endpoint, requestData) ||
-    (endpoint.method === Methods.POST &&
-      endpoint.path.join("/") === "vibe/agent/ai-stream/resume");
+    endpoint.resendSafe === true ||
+    diag.idempotencyKey !== undefined;
   if (isTrackingPost) {
     diag.trackingEngagementType = extractTrackingEngagementType(requestData);
   }
@@ -3396,6 +3398,9 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
         platform.isBrowser &&
         typeof postBody === "string" &&
         postBody.length < KEEPALIVE_MAX_BODY_CHARS &&
+        // Over the browser's shared 64 KB, fetch refuses the request outright.
+        pendingKeepaliveBodyBytes + postBody.length <
+          KEEPALIVE_PENDING_MAX_CHARS &&
         !diag.retryTrackingWithoutKeepalive &&
         (isTelemetryBeacon ||
           isPageExitSafeWrite ||

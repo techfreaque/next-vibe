@@ -967,7 +967,7 @@ describe("request id propagation", () => {
     }
   });
 
-  it("sends telemetry beacons with keepalive on a visible page and other writes without", async () => {
+  it("sends telemetry and every resend-safe write with keepalive on a visible page", async () => {
     const { callApi } = await import("./call-api");
     const originalIsBrowser = platform.isBrowser;
     platform.isBrowser = true;
@@ -1028,6 +1028,7 @@ describe("request id propagation", () => {
         { pendingId: "00000000-0000-4000-8000-000000000004" },
         undefined,
       );
+      // Confirming a signup code has no idempotency key: never sent twice.
       expect(sentKeepalive.slice(before)).toEqual([true, true, undefined]);
       // These small writes must finish even if the visible page leaves.
       queuedResponses.push(
@@ -1109,6 +1110,50 @@ describe("request id propagation", () => {
       navigation.mockRestore();
       documentLead.mockRestore();
       fetchFailures = 0;
+      queuedResponses.length = 0;
+    }
+  });
+
+  it("keeps all keepalive bodies in flight inside the browser's shared budget", async () => {
+    const { callApi } = await import("./call-api");
+    const originalIsBrowser = platform.isBrowser;
+    platform.isBrowser = true;
+    const currentPath = spyOn(location, "getCurrentPathname").mockReturnValue(
+      "/en-US/story",
+    );
+    const currentOrigin = spyOn(location, "getCurrentOrigin").mockReturnValue(
+      new URL(coreClientEnv.NEXT_PUBLIC_APP_URL).origin,
+    );
+    const removeFavorites = (): ReturnType<typeof callApi> =>
+      callApi<CreateApiEndpointAny>(
+        favoriteDeleteBatchDefinition.POST,
+        recordingLogger([]),
+        {
+          isPublic: false,
+          id: "00000000-0000-4000-8000-000000000005",
+          leadId: "00000000-0000-4000-8000-000000000003",
+          roles: [],
+        },
+        "en-US",
+        { ids: ["f".repeat(12_000)] },
+        undefined,
+      );
+    try {
+      const before = sentKeepalive.length;
+      queuedResponses.push(
+        recordedResponse(),
+        recordedResponse(),
+        recordedResponse(),
+      );
+      // Past 64 KB together the browser refuses the second one outright.
+      await Promise.all([removeFavorites(), removeFavorites()]);
+      expect(sentKeepalive.slice(before)).toEqual([true, undefined]);
+      await removeFavorites();
+      expect(sentKeepalive.at(-1)).toBe(true);
+    } finally {
+      platform.isBrowser = originalIsBrowser;
+      currentPath.mockRestore();
+      currentOrigin.mockRestore();
       queuedResponses.length = 0;
     }
   });
