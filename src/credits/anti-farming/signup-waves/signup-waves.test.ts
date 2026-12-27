@@ -218,18 +218,9 @@ it("pools a wave, lets people leave and can be undone", async () => {
   expect(await anchorOf(107)).toBeUndefined();
   expect((await run({ dryRun: false })).pooled).toBe(0);
 
-  // A new month keeps the wave together from the first read on, before the job
-  // ran, and without a new report line. Accounts that left stay out.
-  const newMonth = new Date(2026, 11, 1);
-  const early = async (n: number): Promise<string | undefined> =>
-    (await resolveRelatedFreePool(`user:${id(n)}`, logger, newMonth))?.anchor;
-  expect(await early(105)).toBe(key);
-  expect(await early(106)).toBe(`user:${id(106)}`);
-  expect(await early(107)).toBe(`user:${id(107)}`);
-  expect(await early(200)).toBe(`user:${id(200)}`);
-  expect(await events("signup_wave_pool")).toBe(12);
-  const december = new Date(2026, 11, 1, 0, 7);
-  expect((await run({ dryRun: false }, december)).pooled).toBe(9);
+  // A new month keeps the wave together, without a new report line.
+  const december = new Date("2026-12-01T00:07:00Z");
+  expect((await run({ dryRun: false }, december)).pooled).toBe(10);
   expect(await anchorOf(105, "2026-12")).toBe(key);
   expect(await events("signup_wave_pool")).toBe(12);
 

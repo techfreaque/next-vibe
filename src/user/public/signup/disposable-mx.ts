@@ -187,12 +187,10 @@ function forwardingFamily(domain: string): string | undefined {
   );
 }
 
-type MailNetworkKey = `${"mx" | "mx-disposable" | "mx-fwd"}:${string}`;
-
 function forwardingFamilyPoolKey(
   family: string,
   hosts: readonly string[],
-): MailNetworkKey | null {
+): string | null {
   const provider = CATCH_ALL_FORWARDING_MX_PROVIDERS.find(({ suffix }) =>
     hosts.every((host) => {
       const clean = host.toLowerCase().replace(/\.$/, "");
@@ -210,7 +208,7 @@ function forwardingFamilyPoolKey(
 
 export async function forwardingMailNetworkKey(
   domain: string,
-): Promise<MailNetworkKey | null> {
+): Promise<string | null> {
   const normalized = domain.toLowerCase().replace(/\.$/, "");
   const family = forwardingFamily(normalized);
   if (!family) {
@@ -233,9 +231,7 @@ export async function forwardingMailNetworkKey(
  * Returns null for other major providers,
  * missing MX and DNS failures.
  */
-export async function mailNetworkKey(
-  domain: string,
-): Promise<MailNetworkKey | null> {
+export async function mailNetworkKey(domain: string): Promise<string | null> {
   const normalized = domain.toLowerCase().replace(/\.$/, "");
   const listedDomain = disposableEmailDomain(normalized);
   const hosts = await cachedMx(normalized);

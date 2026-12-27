@@ -1,8 +1,8 @@
 /** Free-credit sharing, network data, observability and newsletter eligibility. */
 
-import { setSystemTime } from "bun:test";
+import { gzipSync } from "node:zlib";
 
-import { and, eq, inArray, like, or } from "drizzle-orm";
+import { and, eq, inArray, like } from "drizzle-orm";
 import { ChatModelId } from "next-vibe/agent/ai-stream/models";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { success } from "next-vibe/core/route/response.schema";
@@ -30,7 +30,13 @@ import {
   lookupHostingSubnetAsn,
 } from "@/leads/geo/asn/compact";
 import { isHostingAsn } from "@/leads/geo/asn/hosting-asns";
-import { hostingAsnForIp, hostingIdentityLookup } from "@/leads/geo/asn/lookup";
+import {
+  ASN_SOURCE_ID,
+  hostingAsnForIp,
+  hostingIdentityLookup,
+} from "@/leads/geo/asn/lookup";
+import { geoIpDatabases } from "@/leads/geo/db";
+import { storeAsnRelease } from "@/leads/geo/update/repository";
 import { NewsletterCreditOffer } from "@/newsletter/credit-bonus/enum";
 import { scopedTranslation as creditBonusTranslation } from "@/newsletter/credit-bonus/i18n";
 import { NewsletterCreditBonusRepository } from "@/newsletter/credit-bonus/repository";
@@ -82,6 +88,7 @@ const ALL_GUARDS: FreePoolGuards = {
 /** Test hosting ASN (private-use range) and its fixture network */
 const TEST_ASN = 4_200_000_123;
 const ASN_KEY = `asn:${String(TEST_ASN)}`;
+const ASN_FIXTURE_VERSION = "test-fixture";
 const ASN_FIXTURE_CSV = [
   '1.0.0.0,1.0.0.255,13335,"Cloudflare, Inc."',
   '100.200.0.0,100.201.255.255,64999,"Test Residential ISP"',
@@ -93,6 +100,7 @@ const createdUserIds: string[] = [];
 const createdLeadIds: string[] = [];
 const createdEmails: string[] = [];
 const subnets: string[] = [];
+let savedAsnRow: typeof geoIpDatabases.$inferSelect | undefined;
 
 function rand(n: number): number {
   return Math.floor(Math.random() * n);
@@ -246,27 +254,17 @@ async function clearAsnClaims(): Promise<void> {
 }
 
 beforeAll(async () => {
-  // In this process only: the dev database holds the real network table, which
-  // the dev server reads and which takes precedence over any stored fixture.
-  // Reading a stored release is covered by card-identity/network.test.ts.
-  globalThis.__vibeIpNetworkCache = {
-    table: decodeAsnTable(encodeAsnTable(await buildAsnTable(ASN_FIXTURE_CSV))),
-    feeds: new Map(),
-    orderedFeeds: [],
-    versions: new Map(),
-    checkedAt: Number.POSITIVE_INFINITY,
-    loading: null,
-  };
-  // A killed run leaves its hosting visitors behind; their free usage would
-  // count into this run's pool.
-  await db
-    .delete(leads)
-    .where(
-      or(
-        like(leads.ipAddress, "100.202.%"),
-        like(leads.ipAddress, "100.203.%"),
-      ),
-    );
+  [savedAsnRow] = await db
+    .select()
+    .from(geoIpDatabases)
+    .where(eq(geoIpDatabases.id, ASN_SOURCE_ID));
+  // A run killed before afterAll leaves the fixture behind. Never "restore"
+  // it as the real table: drop it instead, so other suites (and the dev
+  // server) never classify the fixture's ranges (2001:db8::/32) as hosting.
+  if (savedAsnRow?.version === ASN_FIXTURE_VERSION) {
+    savedAsnRow = undefined;
+  }
+  await storeAsnRelease(ASN_FIXTURE_VERSION, gzipSync(ASN_FIXTURE_CSV));
   await clearAsnClaims();
 }, TIMEOUT_MS);
 
@@ -301,7 +299,22 @@ afterAll(async () => {
   await db
     .delete(freePoolClaims)
     .where(like(freePoolClaims.subnet, "asn:4200000123%"));
-  globalThis.__vibeIpNetworkCache = undefined;
+  if (savedAsnRow) {
+    await db
+      .update(geoIpDatabases)
+      .set({
+        version: savedAsnRow.version,
+        data: savedAsnRow.data,
+        v4Ranges: savedAsnRow.v4Ranges,
+        v6Ranges: savedAsnRow.v6Ranges,
+        updatedAt: new Date(),
+      })
+      .where(eq(geoIpDatabases.id, ASN_SOURCE_ID));
+  } else {
+    await db.delete(geoIpDatabases).where(eq(geoIpDatabases.id, ASN_SOURCE_ID));
+  }
+  const { invalidateAsnCache } = await import("@/leads/geo/asn/lookup");
+  invalidateAsnCache();
 }, TIMEOUT_MS);
 
 describe("hosting ASN table", () => {
@@ -353,7 +366,7 @@ describe("hosting ASN table", () => {
     expect(isHostingAsn(7922, "Comcast Cable Communications, LLC")).toBe(false);
   });
 
-  it("resolves through the loaded table", async () => {
+  it("resolves through the stored release", async () => {
     expect(await hostingAsnForIp("100.202.9.9", logger)).toBe(TEST_ASN);
     expect(await hostingAsnForIp("100.200.9.9", logger)).toBeNull();
     expect(await hostingAsnForIp(null, logger)).toBeNull();
@@ -716,52 +729,16 @@ describe("related accounts", () => {
       expect(await resolveAccountFreeAccess(user.id)).toBe("active");
       expect(await freeBalance(user)).toBe(accountBase);
       const now = new Date();
-      // The next month starts a pool of its own, not last month's membership.
-      const nextPool = await resolveRelatedFreePool(
-        `user:${user.id}`,
-        logger,
-        new Date(now.getFullYear(), now.getMonth() + 1, 15),
-      );
-      expect(nextPool?.anchor).toBe(`user:${user.id}`);
+      expect(
+        await resolveRelatedFreePool(
+          `user:${user.id}`,
+          logger,
+          new Date(now.getFullYear(), now.getMonth() + 1, 15),
+        ),
+      ).toBeNull();
     },
     TIMEOUT_MS,
   );
-  it(
-    "shares one allowance after every refill, with fresh credits and one newsletter bonus",
-    async () => {
-      const net = homeNet();
-      const first = await account("refill-a", `${net}.81`, "refill-browser");
-      const second = await account("refill-b", `${net}.82`, "refill-browser");
-      await confirmNewsletter(first, new Date());
-      await confirmNewsletter(second, new Date());
-      const bonus = accountBase + FREE_CREDIT_ALLOWANCE.newsletterBonus;
-      try {
-        for (const now of [
-          undefined,
-          new Date(2027, 0, 1, 0, 0, 0),
-          new Date(2027, 1, 1, 0, 0, 0),
-        ]) {
-          setSystemTime(now);
-          // Full again: nothing spent before the refill counts.
-          expect(await freeBalance(first)).toBe(bonus);
-          // The second one can get its own bonus in a later month; together
-          // they still spend no more than one allowance with one bonus.
-          const allowance = await freeBalance(second);
-          expect(allowance).toBeLessThanOrEqual(bonus);
-          expect(await debit(first, 30)).toBe(true);
-          expect(await freeBalance(first)).toBe(bonus - 30);
-          expect(await freeBalance(second)).toBe(allowance - 30);
-          expect(await debit(first, bonus - 30)).toBe(true);
-          expect(await freeBalance(first)).toBe(0);
-          expect(await freeBalance(second)).toBe(0);
-        }
-      } finally {
-        setSystemTime();
-      }
-    },
-    TIMEOUT_MS,
-  );
-
   it(
     "shares one free pool across aliases of one inbox, keeps paid credits private",
     async () => {

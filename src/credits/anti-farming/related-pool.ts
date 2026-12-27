@@ -3,7 +3,6 @@ import "server-only";
 import {
   and,
   between,
-  desc,
   eq,
   exists,
   gt,
@@ -31,7 +30,10 @@ import { users } from "next-vibe/identity/user/db";
 import { canUseAccountWithEmail } from "next-vibe/identity/user/email-access";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { SIGNUP_WAVE_PREFIX } from "@/leads/analytics/automated-signups-sql";
+import {
+  accountInRealUseSql,
+  SIGNUP_WAVE_PREFIX,
+} from "@/leads/analytics/automated-signups-sql";
 import { uaFingerprintSql } from "@/leads/analytics/bot-sql";
 import { hostingIdentityLookup } from "@/leads/geo/asn/lookup";
 import {
@@ -56,20 +58,6 @@ import { crawlerUserAgent } from "./crawler";
 import { freePoolClaims } from "./db";
 import { protectionEnv } from "./env";
 import { recordAntiFarmingEvent } from "./events";
-import {
-  carryPersonalGroup,
-  findPersonalGroup,
-  isPersonalAnchor,
-  leaveWaveWhenUsed,
-  linkPersonally,
-  lockRelatedMembership,
-  mergePersonalGroups,
-  monthPeriod,
-  PERSONAL_POOL_LIMIT,
-  personalGroupSize,
-  type PoolAnchor,
-  waveClaims,
-} from "./personal-links";
 import { hasPurchased } from "./quota";
 
 const MINUTE_MS = 60_000;
@@ -97,11 +85,7 @@ export interface RelatedFreePool {
   period: string;
 }
 
-/** A pool about to be joined: its anchor says what kind of link it is. */
-type JoinedPool = RelatedFreePool & { anchor: PoolAnchor };
-
 type Reader = Pick<typeof db, "select" | "selectDistinctOn" | "execute">;
-type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 const signupIp = sql<
   string | null
@@ -112,15 +96,6 @@ const fingerprint = uaFingerprintSql(
 
 function publicIp(ip: string | null): ip is string {
   return Boolean(ip && ipPoolKey(ip) && !isPrivateAddress(ip));
-}
-
-function sameNameAndBrowser(a: PoolIdentity, b: PoolIdentity): boolean {
-  return (
-    a.name !== null &&
-    a.name === b.name &&
-    a.fingerprint !== null &&
-    a.fingerprint === b.fingerprint
-  );
 }
 
 /** Exact signup IPs have no age limit. Weaker device signals need recent signups. */
@@ -332,6 +307,10 @@ export async function lockCurrentRelatedFreePool(
   }
 }
 
+export function monthPeriod(now: Date): string {
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+}
+
 export function isHostingFreePool(anchor: string | undefined): boolean {
   return anchor?.startsWith("asn:") === true;
 }
@@ -341,13 +320,47 @@ export function isSignupWavePool(anchor: string | undefined): boolean {
   return anchor?.startsWith(SIGNUP_WAVE_PREFIX) === true;
 }
 
+/** Serializes every change of account pool membership in a month. */
+export async function lockRelatedMembership(
+  tx: Pick<typeof db, "execute">,
+  period: string,
+): Promise<void> {
+  await tx.execute(
+    sql`SELECT pg_advisory_xact_lock(hashtextextended(${`related-free-membership:${period}`}, 0))`,
+  );
+}
+
+/**
+ * An account leaves its wave for good once it paid or was used on a second
+ * day. Its next read then finds its pool like any other account.
+ */
+async function leaveWaveWhenUsed(userId: string): Promise<boolean> {
+  const { rows } = await db.execute<{ used: boolean }>(
+    sql`SELECT ${sql.raw(accountInRealUseSql("account.id"))} AS used
+      FROM (SELECT ${userId}::uuid AS id) account`,
+  );
+  if (!rows[0]?.used) {
+    return false;
+  }
+  await db
+    .delete(freePoolClaims)
+    .where(
+      and(
+        eq(freePoolClaims.kind, "related"),
+        eq(freePoolClaims.poolKey, `user:${userId}`),
+        like(freePoolClaims.subnet, `${SIGNUP_WAVE_PREFIX}%`),
+      ),
+    );
+  return true;
+}
+
 /**
  * A hosting pool uses the ASN as its anchor for both leads and accounts.
  * A crawler user agent links the same way but records `crawler_pool_link`,
  * so crawler cohorts stay visible without feeding the burst alert.
  */
 async function joinHostingPool(
-  pool: JoinedPool,
+  pool: RelatedFreePool,
   ip: string,
   lookup: Awaited<ReturnType<typeof hostingIdentityLookup>>,
   logger: EndpointLogger,
@@ -490,7 +503,7 @@ async function joinHostingPool(
  * it. Membership lives in the claims, so the first account anchors the pool.
  */
 async function joinMailNetworkPool(
-  pool: JoinedPool,
+  pool: RelatedFreePool,
   ip: string | null,
   domain: string,
   logger: EndpointLogger,
@@ -560,10 +573,9 @@ async function joinMailNetworkPool(
  * have independent network assignments; move only the verified inbox group. */
 async function joinEmailAliasPool(
   user: { id: string; createdAt: Date; email: string },
-  now: Date,
+  period: string,
   logger: EndpointLogger,
 ): Promise<RelatedFreePool | null> {
-  const period = monthPeriod(now);
   const member = `user:${user.id}`;
   const peers = await findAliasAccounts(user.email, user.id);
   if (peers.length === 0) {
@@ -578,23 +590,17 @@ async function joinEmailAliasPool(
     .map(({ id }) => `user:${id}`);
   const resolvedAnchor = await db.transaction(async (tx) => {
     await lockRelatedMembership(tx, period);
-    // Peers that have not been read this month still belong to their group.
-    for (const key of group) {
-      await carryPersonalGroup(tx, key, now);
-    }
     const gmail = GMAIL_DOMAINS.includes(emailDomain(user.email) ?? "");
     const memberships = await tx
       .select({ anchor: freePoolClaims.subnet })
       .from(freePoolClaims)
       .where(
         and(
-          inArray(freePoolClaims.kind, ["related", "personal"]),
+          eq(freePoolClaims.kind, "related"),
           eq(freePoolClaims.period, period),
           inArray(freePoolClaims.poolKey, group),
         ),
-      )
-      // The pool in use before the remembered group.
-      .orderBy(desc(freePoolClaims.kind));
+      );
     const anchor = gmail
       ? (memberships.find((membership) =>
           membership.anchor.startsWith("inbox:"),
@@ -639,25 +645,6 @@ async function joinEmailAliasPool(
         set: { subnet: anchor },
         setWhere: sql`${gmail} AND ${freePoolClaims.subnet} NOT LIKE 'inbox:%'`,
       });
-    const joined = await tx
-      .select({ member: freePoolClaims.poolKey })
-      .from(freePoolClaims)
-      .where(
-        and(
-          eq(freePoolClaims.kind, "related"),
-          eq(freePoolClaims.period, period),
-          eq(freePoolClaims.subnet, anchor),
-          inArray(freePoolClaims.poolKey, group),
-        ),
-      );
-    if (joined.length > 1) {
-      await linkPersonally(
-        tx,
-        period,
-        isPersonalAnchor(anchor) ? anchor : (group[0] ?? member),
-        joined.map((row) => row.member),
-      );
-    }
     return (await findLink(tx, period, member)) ?? anchor;
   });
   logger.debug("Free pool shared with accounts on the same inbox", {
@@ -665,51 +652,6 @@ async function joinEmailAliasPool(
     relatedAccounts: peers.length,
   });
   return { anchor: resolvedAnchor, member, period };
-}
-
-/** Draw from the personal group's pool this month. */
-async function joinPersonalPool(
-  tx: Tx,
-  period: string,
-  member: string,
-  carried: string,
-): Promise<string> {
-  await lockRelatedMembership(tx, period);
-  // The group can have merged with another one since it was carried over.
-  const anchor = (await findPersonalGroup(tx, period, member)) ?? carried;
-  await lockRelatedFreePool(tx, anchor, period);
-  await tx
-    .insert(freePoolClaims)
-    .values({
-      kind: "related",
-      subnet: anchor,
-      period,
-      poolKey: member,
-      granted: true,
-    })
-    .onConflictDoNothing();
-  return (await findLink(tx, period, member)) ?? anchor;
-}
-
-/**
- * Whether a direct link may put two accounts into one pool. Past the limit only
- * the same name and browser may; anyone else shares the next pool on that link.
- */
-async function hasRoomFor(
-  tx: Tx,
-  period: string,
-  current: PoolIdentity,
-  candidate: PoolIdentity,
-): Promise<boolean> {
-  if (sameNameAndBrowser(current, candidate)) {
-    return true;
-  }
-  const own = await personalGroupSize(tx, period, `user:${current.id}`);
-  const other = await personalGroupSize(tx, period, `user:${candidate.id}`);
-  return (
-    (own.anchor !== undefined && own.anchor === other.anchor) ||
-    own.size + other.size <= PERSONAL_POOL_LIMIT
-  );
 }
 
 /** Record hosting visitors even when they only load a document. Credit reads
@@ -770,18 +712,11 @@ export async function resolveRelatedFreePool(
   const period = monthPeriod(now);
   let known = await findLink(db, period, member);
   if (known && isSignupWavePool(known)) {
-    if (!account || !(await leaveWaveWhenUsed(db, id))) {
+    if (!account || !(await leaveWaveWhenUsed(id))) {
       return { anchor: known, member, period };
     }
     known = undefined;
   }
-  // The month's first read: the group from before the refill comes along.
-  const personal =
-    account && short && !known
-      ? await db.transaction(
-          async (tx) => await carryPersonalGroup(tx, member, now),
-        )
-      : undefined;
   const canRecheckAccount =
     account && short && (!known || known.startsWith("user:"));
   if (
@@ -844,7 +779,7 @@ export async function resolveRelatedFreePool(
             createdAt: identity.createdAt,
             email: identity.email,
           },
-          now,
+          period,
           logger,
         )
       : null;
@@ -897,20 +832,6 @@ export async function resolveRelatedFreePool(
       primaryIp,
       lookup,
       logger,
-    );
-  }
-  if (!known && personal) {
-    // A shared network forms its pool again first, as in every month.
-    if (domain && network) {
-      return await joinMailNetworkPool(
-        { anchor: network, member, period },
-        primaryIp,
-        domain,
-        logger,
-      );
-    }
-    known = await db.transaction(
-      async (tx) => await joinPersonalPool(tx, period, member, personal),
     );
   }
   if (known && !recentAccount) {
@@ -1028,18 +949,20 @@ export async function resolveRelatedFreePool(
             await tx
               .select({ key: freePoolClaims.poolKey })
               .from(freePoolClaims)
-              .where(waveClaims)
+              .where(
+                and(
+                  eq(freePoolClaims.kind, "related"),
+                  eq(freePoolClaims.period, period),
+                  like(freePoolClaims.subnet, `${SIGNUP_WAVE_PREFIX}%`),
+                ),
+              )
           ).map(({ key }) => key)
         : [],
     );
     let linkedIp: string | null = null;
     let match: PoolIdentity | undefined;
-    // Someone with the same name and browser first: their pool takes the
-    // account in even when it is full.
     for (const candidate of candidates.toSorted(
       (a, b) =>
-        Number(sameNameAndBrowser(identity, b)) -
-          Number(sameNameAndBrowser(identity, a)) ||
         a.createdAt.getTime() - b.createdAt.getTime() ||
         a.id.localeCompare(b.id),
     )) {
@@ -1080,12 +1003,6 @@ export async function resolveRelatedFreePool(
         ) {
           continue;
         }
-        if (account) {
-          await carryPersonalGroup(tx, `user:${candidate.id}`, now);
-          if (!(await hasRoomFor(tx, period, identity, candidate))) {
-            continue;
-          }
-        }
         match = candidate;
         linkedIp = primaryIp;
         break;
@@ -1105,19 +1022,12 @@ export async function resolveRelatedFreePool(
           ),
       );
       if (observation?.ip) {
-        const peer = `user:${candidate.id}`;
-        await carryPersonalGroup(tx, peer, now);
-        const peerAnchor =
-          (await findLink(tx, period, peer)) ??
-          (await findPersonalGroup(tx, period, peer));
+        const peerAnchor = await findLink(tx, period, `user:${candidate.id}`);
         if (
           assigned &&
           peerAnchor &&
           (!peerAnchor.startsWith("user:") || peerAnchor === assigned)
         ) {
-          continue;
-        }
-        if (!(await hasRoomFor(tx, period, identity, candidate))) {
           continue;
         }
         match = candidate;
@@ -1134,9 +1044,7 @@ export async function resolveRelatedFreePool(
     const priorMember = match
       ? `${account ? "user" : "lead"}:${match.id}`
       : member;
-    const priorAnchor =
-      (await findLink(tx, period, priorMember)) ??
-      (await findPersonalGroup(tx, period, priorMember));
+    const priorAnchor = await findLink(tx, period, priorMember);
     // Merge toward the greater anchor so spending can follow a moved claim
     // while holding its previous lock, in the same order as the merge.
     const anchors = [
@@ -1162,9 +1070,6 @@ export async function resolveRelatedFreePool(
             eq(freePoolClaims.subnet, previousAnchor),
           ),
         );
-      if (isPersonalAnchor(anchor)) {
-        await mergePersonalGroups(tx, period, previousAnchor, anchor);
-      }
     }
     await tx
       .insert(freePoolClaims)
@@ -1180,15 +1085,6 @@ export async function resolveRelatedFreePool(
         })),
       )
       .onConflictDoNothing();
-    if (account && match) {
-      // In a network's pool the two still belong together next month.
-      const group = isPersonalAnchor(anchor)
-        ? anchor
-        : ((await findPersonalGroup(tx, period, priorMember)) ??
-          (await findPersonalGroup(tx, period, member)) ??
-          priorMember);
-      await linkPersonally(tx, period, group, [member, priorMember]);
-    }
     return { anchor, linkedIp };
   });
   if (result.linkedIp) {
