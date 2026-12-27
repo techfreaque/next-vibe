@@ -366,7 +366,10 @@ export function toolValidationCause(
     /\bUnknown keys? '/.test(issues) ||
     (targetFields?.unrecognizedFieldCount ?? 0) > 0
   ) {
-    return "unknown-field";
+    const missing = targetFields?.missingRequiredFields ?? [];
+    return missing.length === 0
+      ? "unknown-field"
+      : `unknown-field+missing:${missing.toSorted().slice(0, MAX_CAUSE_FIELDS).join(",")}`;
   }
   if (targetFields && targetFields.missingRequiredFields.length > 0) {
     return `missing:${targetFields.missingRequiredFields

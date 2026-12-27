@@ -2139,6 +2139,9 @@ it("classifies rejected tool fields without values or localized text", () => {
     ),
   ).toBe("unknown-field");
   expect(
+    toolValidationCause(kind, fields(["url"], 1), "Unknown key 'reference'"),
+  ).toBe("unknown-field+missing:url");
+  expect(
     toolValidationCause(
       "arguments-rejected",
       undefined,
