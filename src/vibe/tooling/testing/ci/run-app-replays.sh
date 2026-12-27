@@ -88,7 +88,7 @@ hermes_pid=$!
 for url in "$VIBE_TEST_ATLAS_URL" "$VIBE_TEST_HERMES_URL"; do
   until curl --fail --silent "$url/robots.txt" > /dev/null; do
     if ! kill -0 "$atlas_pid" "$hermes_pid"; then
-      tail -60 "$fixture_root/atlas.log" "$fixture_root/hermes.log"
+      tail -n 60 "$fixture_root/atlas.log" "$fixture_root/hermes.log"
       exit 1
     fi
     sleep 1
@@ -108,6 +108,6 @@ bun test --isolate --timeout=20000 ./src/vibe/agent/skills/favorites/sync-browse
 bun test --isolate --timeout=20000 \
   ./src/vibe/agent/cortex/cortex-sync.test.ts || failed=1
 if [[ "$failed" == 1 ]]; then
-  tail -60 "$fixture_root/atlas.log" "$fixture_root/hermes.log"
+  tail -n 60 "$fixture_root/atlas.log" "$fixture_root/hermes.log"
 fi
 exit "$failed"
