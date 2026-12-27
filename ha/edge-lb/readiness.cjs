@@ -412,13 +412,17 @@ async function databaseAnswers() {
 }
 async function sample() {
   const sampleStartedAt = performance.now();
-  // Read independent procfs counters together so that scheduler delays in
-  // one group do not postpone starting the other group.
-  const rendererBaseline = readRendererCpuTicks();
-  const [before, pressureBefore] = await Promise.all([
-    readHostCpu(),
-    readHostPressure(),
-  ]);
+  // Only aggregate CPU is needed to classify a renderer miss. Process and
+  // pressure counters may be delayed by the same contention we are probing.
+  let rendererBefore;
+  let pressureBefore;
+  void (async () => {
+    rendererBefore = await readRendererCpuTicks();
+  })();
+  void (async () => {
+    pressureBefore = await readHostPressure();
+  })();
+  const before = await readHostCpu();
   const dbProbeStartedAt = new Date().toISOString();
   const database = databaseAnswers();
   // Sample the VM again on a database miss even when the renderer answers.
@@ -431,24 +435,25 @@ async function sample() {
         pgDiag: undefined,
       };
     }
+    const pressureBaseline = pressureBefore;
     const [afterCpu, afterPressure, pgDiag] = await Promise.all([
       before ? readHostCpu() : Promise.resolve(undefined),
-      pressureBefore ? readHostPressure() : Promise.resolve(undefined),
+      pressureBaseline ? readHostPressure() : Promise.resolve(undefined),
       readDatabaseDiagnostics(),
     ]);
     return {
       hostCpuStealPct: hostCpuStealPct(before, afterCpu),
-      pressure: hostPressureDelta(pressureBefore, afterPressure),
+      pressure: hostPressureDelta(pressureBaseline, afterPressure),
       pgDiag,
     };
   });
-  const rendererBefore = await rendererBaseline;
   const rendererProbeStartedAt = new Date().toISOString();
   const probeStartedAt = performance.now();
   const app = await localAppAnswers();
   const probeMs = Math.round(performance.now() - probeStartedAt);
+  const rendererBaseline = rendererBefore;
   const rendererDiagnostics =
-    app.state === "unavailable" && rendererBefore
+    app.state === "unavailable" && rendererBaseline
       ? readRendererCpuTicks()
       : undefined;
   const after =
@@ -495,29 +500,29 @@ async function sample() {
       databaseDiagnostics,
     ]);
     const sameRenderer =
-      rendererBefore?.rendererPid === rendererAfter?.rendererPid;
-    const sameProxy = rendererBefore?.proxyPid === rendererAfter?.proxyPid;
+      rendererBaseline?.rendererPid === rendererAfter?.rendererPid;
+    const sameProxy = rendererBaseline?.proxyPid === rendererAfter?.proxyPid;
     const rendererCpuPct = rendererCpuPercent(
-      sameRenderer ? rendererBefore?.process : undefined,
+      sameRenderer ? rendererBaseline?.process : undefined,
       rendererAfter?.process,
       probeMs,
     );
     const rendererMainThreadCpuPct = rendererCpuPercent(
-      sameRenderer ? rendererBefore?.mainThread : undefined,
+      sameRenderer ? rendererBaseline?.mainThread : undefined,
       rendererAfter?.mainThread,
       probeMs,
     );
     const proxyMainThreadCpuPct = rendererCpuPercent(
-      sameProxy ? rendererBefore?.proxyMainThread : undefined,
+      sameProxy ? rendererBaseline?.proxyMainThread : undefined,
       rendererAfter?.proxyMainThread,
       probeMs,
     );
     const rendererRunQueueMs = runQueueMilliseconds(
-      sameRenderer ? rendererBefore?.mainThreadRunQueueNs : undefined,
+      sameRenderer ? rendererBaseline?.mainThreadRunQueueNs : undefined,
       rendererAfter?.mainThreadRunQueueNs,
     );
     const proxyRunQueueMs = runQueueMilliseconds(
-      sameProxy ? rendererBefore?.proxyMainThreadRunQueueNs : undefined,
+      sameProxy ? rendererBaseline?.proxyMainThreadRunQueueNs : undefined,
       rendererAfter?.proxyMainThreadRunQueueNs,
     );
     // eslint-disable-next-line no-console -- standalone edge service, stdout/stderr is its log

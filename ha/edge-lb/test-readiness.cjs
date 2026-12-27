@@ -36,6 +36,8 @@ async function run() {
   let rendererRunQueueNs = 0;
   let proxyRunQueueNs = 0;
   let releaseInitialHostStat;
+  let releaseInitialRendererScan;
+  let releaseInitialPressureRead;
   let scanStarted = false;
   let delayMissDiagnostics = false;
   let holdNextRendererStat = false;
@@ -71,6 +73,11 @@ async function run() {
       async readdir(path) {
         assert.equal(path, "/proc");
         scanStarted = true;
+        if (!releaseInitialRendererScan) {
+          await new Promise((resolve) => {
+            releaseInitialRendererScan = resolve;
+          });
+        }
         return ["self", "1", "55"];
       },
       async readFile(path) {
@@ -117,6 +124,11 @@ async function run() {
           return `some avg10=0.00 avg60=0.00 avg300=0.00 total=${memSomeUs}\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=${memFullUs}\n`;
         }
         if (path === "/proc/vmstat") {
+          if (!releaseInitialPressureRead) {
+            await new Promise((resolve) => {
+              releaseInitialPressureRead = resolve;
+            });
+          }
           allocStalls += dropLargeRequests ? 17 : 0;
           return `allocstall_normal ${allocStalls}\nallocstall_movable 0\n`;
         }
@@ -229,6 +241,9 @@ async function run() {
     );
   };
   await until(() => state(503, "v1-renderer-not-listening"));
+  // Neither diagnostic may hold up the actual DB or renderer check.
+  releaseInitialRendererScan();
+  releaseInitialPressureRead();
   await new Promise((resolve) => {
     renderer.listen(rendererPort, "127.0.0.1", resolve);
   });
