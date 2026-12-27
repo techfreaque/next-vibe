@@ -11,6 +11,7 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { resourceViewRef } from "next-vibe/core/definition/resource-view";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -22,6 +23,8 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import invoiceDetail from "@/payment/invoice/[invoiceId]/get/definition";
+
 import {
   ProjectsScope,
   TimesheetBillingState,
@@ -32,6 +35,7 @@ import {
   TimesheetPeriodOptions,
 } from "../../enum";
 import { scopedTranslation } from "../../i18n";
+import projectDetail from "../../project/[projectId]/get/definition";
 import {
   PROJECTS_EXAMPLE_IDS,
   projectsAllowedRoles,
@@ -48,6 +52,8 @@ import {
   projectsScopeField,
   projectsSearchField,
 } from "../../shared/list-fields";
+import timesheetDelete from "../[entryId]/delete/definition";
+import timesheetUpdate from "../[entryId]/update/definition";
 import { PROJECTS_TIMESHEETS_ALIAS } from "./constants";
 
 const TimesheetListWidgetLazy = lazyWidget(() =>
@@ -244,6 +250,39 @@ const { GET } = createEndpoint({
       company: PROJECTS_COMPANY_BINDING,
       group: { field: "projectName" },
       calendar: { field: "entryDate", basis: "date" },
+      related: [
+        resourceViewRef(fields, "entries", projectDetail.GET, {
+          urlPathParams: { projectId: "projectId" },
+        }),
+        resourceViewRef(fields, "entries", invoiceDetail.GET, {
+          urlPathParams: { invoiceId: { row: "invoiceId" } },
+        }),
+      ],
+      actions: [
+        resourceViewRef(
+          fields,
+          "entries",
+          timesheetUpdate.PATCH,
+          {
+            urlPathParams: { entryId: "id" },
+            data: {
+              entryDate: "entryDate",
+              hours: "hours",
+              description: "description",
+              taskId: "taskId",
+              billable: "billable",
+            },
+          },
+          { placement: "button", when: { field: "canChange", in: [true] } },
+        ),
+        resourceViewRef(
+          fields,
+          "entries",
+          timesheetDelete.DELETE,
+          { urlPathParams: { entryId: "id" } },
+          { when: { field: "canChange", in: [true] } },
+        ),
+      ],
       sums: [{ field: "hours" }],
       savable: ["scope", "period", "billingState"],
       empty: {

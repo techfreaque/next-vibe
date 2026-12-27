@@ -50,6 +50,7 @@ import {
 } from "../../shared/access";
 import { hoursOf, releaseVoidedEntries } from "../../shared/billing";
 import { isoDay } from "../../shared/definition-shared";
+import { projectAcceptsHours } from "../write";
 import type {
   TimesheetListRequestOutput,
   TimesheetListResponseOutput,
@@ -198,6 +199,7 @@ export class TimesheetListRepository {
           employeeName: hrEmployees.name,
           projectId: timesheetEntries.projectId,
           projectName: projects.name,
+          projectStatus: projects.status,
           taskId: timesheetEntries.taskId,
           taskTitle: projectTasks.title,
           description: timesheetEntries.description,
@@ -235,7 +237,7 @@ export class TimesheetListRepository {
         canWrite: writer,
         totalHours: hoursOf(Number(totals?.hours ?? 0)),
         periodStart: range?.from ?? null,
-        entries: rows.map((row) => ({
+        entries: rows.map(({ projectStatus, ...row }) => ({
           ...row,
           hours: Number(row.hours),
           hourlyRate: numberOrNull(row.hourlyRate),
@@ -243,6 +245,7 @@ export class TimesheetListRepository {
           canChange:
             writer &&
             row.invoiceId === null &&
+            projectAcceptsHours(projectStatus) &&
             (admin || row.employeeId === own),
         })),
       });

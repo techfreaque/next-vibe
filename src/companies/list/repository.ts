@@ -3,9 +3,24 @@
  * Lists companies with pagination and the caller’s membership role
  */
 
-import { and, asc, count, eq, ilike, isNotNull, or } from "drizzle-orm";
-import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import {
+  and,
+  asc,
+  count,
+  eq,
+  ilike,
+  inArray,
+  isNotNull,
+  or,
+  sql,
+} from "drizzle-orm";
+import {
+  type CountryLanguage,
+  defaultLocale,
+  ISO_COUNTRY_CODES,
+} from "next-vibe/core/i18n/core/config";
+import { formatCountryDisplayName } from "next-vibe/core/i18n/core/display-names";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
   ErrorResponseTypes,
@@ -57,10 +72,22 @@ export class CompaniesListRepository {
       const searchText = data.search?.trim();
       const escapedSearch = searchText?.replaceAll(/[\\%_]/gu, "\\$&");
       const searchPattern = escapedSearch ? `%${escapedSearch}%` : undefined;
+      const intlLocale = stableIntlLocale(locale);
+      const countrySearch = searchText?.toLocaleLowerCase(intlLocale);
+      const countryMatches = countrySearch
+        ? ISO_COUNTRY_CODES.filter((code) =>
+            formatCountryDisplayName(code, locale)
+              .toLocaleLowerCase(intlLocale)
+              .includes(countrySearch),
+          )
+        : [];
       const searchCondition = searchPattern
         ? or(
             ilike(companies.name, searchPattern),
             ilike(companies.country, searchPattern),
+            countryMatches.length
+              ? inArray(sql`upper(${companies.country})`, countryMatches)
+              : undefined,
             ilike(companies.currency, searchPattern),
             ilike(companies.email, searchPattern),
             ilike(companies.vatNumber, searchPattern),

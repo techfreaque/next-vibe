@@ -117,6 +117,10 @@ export async function canChangeEntry(
   return own === employeeId;
 }
 
+export function projectAcceptsHours(status: Project["status"]): boolean {
+  return status !== ProjectStatus.DONE && status !== ProjectStatus.CANCELLED;
+}
+
 /** A project of the company that still takes hours. */
 export async function loadOpenProject(
   reader: ProjectsReader,
@@ -133,10 +137,7 @@ export async function loadOpenProject(
   if (!project) {
     return projectsInvalid(t("errors.unknownProject"));
   }
-  if (
-    project.status === ProjectStatus.DONE ||
-    project.status === ProjectStatus.CANCELLED
-  ) {
+  if (!projectAcceptsHours(project.status)) {
     return projectsConflict(t("errors.projectClosed", { name: project.name }));
   }
   return success(project);

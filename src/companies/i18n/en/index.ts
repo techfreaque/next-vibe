@@ -17,8 +17,8 @@ export const translations = {
   },
   enums: {
     companyType: {
-      b2b: "B2B",
-      b2c: "B2C",
+      b2b: "Sells to businesses",
+      b2c: "Sells to consumers",
       individual: "Individual",
     },
     companyMemberRole: {

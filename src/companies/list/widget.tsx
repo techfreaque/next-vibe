@@ -1,5 +1,6 @@
 "use client";
 
+import { formatCountryDisplayName } from "next-vibe/core/i18n/core/display-names";
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { Button, type ButtonMouseEvent } from "next-vibe/ui/components/button";
@@ -278,7 +279,7 @@ export function CompanyListContainer(_props: {
                         ? tCompanies(company.role)
                         : t("get.widget.noMembership"),
                       tCompanies(company.type),
-                      company.country,
+                      formatCountryDisplayName(company.country, locale),
                       company.currency,
                     ]
                       .filter(Boolean)
