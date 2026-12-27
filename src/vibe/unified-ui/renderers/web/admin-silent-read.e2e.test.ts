@@ -18,7 +18,7 @@ import {
 import { scopedTranslation as stateCopy } from "next-vibe/unified-ui/templates/states/i18n";
 import { describe, expect } from "vitest";
 
-import { authAtlas } from "@/chart-of-accounts/tests/atlas-workflow-fixture";
+import { prepareAtlasCompany } from "@/chart-of-accounts/tests/atlas-workflow-fixture";
 import invoiceDefinition from "@/payment/invoice/list/definition";
 import subscriptionDefinition from "@/subscription/definition";
 import { scopedTranslation as subscriptionCopy } from "@/subscription/i18n";
@@ -44,7 +44,11 @@ describe("E2E: silent authenticated admin GET feedback", () => {
         ...user.data.user,
         roles: [...user.data.user.roles, UserRole.ADMIN],
       };
-      const headers = await authAtlas(fixtures, identity);
+      const { companyId, headers } = await prepareAtlasCompany(
+        fixtures,
+        "Disposable Invoice Read Company",
+        identity,
+      );
       const { page, baseUrl } = fixtures;
       const { t } = helpCopy.scopedT(E2E_LOCALE);
       const { t: tSub } = subscriptionCopy.scopedT(E2E_LOCALE);
@@ -163,7 +167,7 @@ describe("E2E: silent authenticated admin GET feedback", () => {
       activeRoute = "/payment/invoice/list";
       injectFailure = true;
       const alias = endpointToUrlSegment(invoiceDefinition.GET);
-      await page.goto(`${baseUrl}/${E2E_LOCALE}/tools/${alias}`, {
+      await page.goto(`${baseUrl}/${E2E_LOCALE}/tools/${alias}?arg.companyId=${companyId}`, {
         waitUntil: "domcontentloaded",
       });
       const pane = page.locator(`[id="admin-tool-${alias}"]`);
