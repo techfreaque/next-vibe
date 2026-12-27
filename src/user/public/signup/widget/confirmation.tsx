@@ -1,10 +1,7 @@
 "use client";
 
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
-import {
-  broadcastAuthChange,
-  onAuthChangeInOtherTab,
-} from "next-vibe/identity/auth/tab-sync";
+import { onAuthChangeInOtherTab } from "next-vibe/identity/auth/tab-sync";
 import { withLogContext } from "next-vibe/logger/with-log-context";
 import { Platform } from "next-vibe/platforms/platforms";
 import { Button } from "next-vibe/ui/components/button";
@@ -21,12 +18,8 @@ import { Mail } from "next-vibe/ui/components/icons/Mail";
 import { Input } from "next-vibe/ui/components/input";
 import { Label } from "next-vibe/ui/components/label";
 import { Link } from "next-vibe/ui/components/link";
-import {
-  addDocumentListener,
-  addWindowListener,
-  getVisibilityState,
-} from "next-vibe/ui/lib/dom";
-import { getCurrentUrl, replaceUrl } from "next-vibe/ui/lib/location";
+import { addDocumentListener, addWindowListener, getVisibilityState } from "next-vibe/ui/lib/dom";
+import { getCurrentUrl } from "next-vibe/ui/lib/location";
 import {
   useWidgetLocale,
   useWidgetLogger,
@@ -36,13 +29,7 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { executeMutation } from "next-vibe/unified-ui/hooks/mutation-executor";
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import definition, {
   type SignupPatchRequestOutput,
@@ -52,6 +39,7 @@ import { suggestSignupEmail } from "../email-suggestion";
 import { scopedTranslation } from "../i18n";
 import { isMicrosoftConsumerMail } from "../microsoft-mail";
 import { normalizeConfirmationNewEmail } from "./confirmation-email";
+import { finishBrowserSignup } from "./finish-browser-signup";
 
 function subscribeToConfirmationHash(notify: () => void): () => void {
   return addWindowListener("hashchange", notify);
@@ -88,9 +76,7 @@ export function SignupConfirmationWidget(): React.JSX.Element {
     <Card>
       <CardHeader>
         <CardTitle>{t("confirmation.title")}</CardTitle>
-        <CardDescription>
-          {data?.message ?? t("confirmation.description")}
-        </CardDescription>
+        <CardDescription>{data?.message ?? t("confirmation.description")}</CardDescription>
       </CardHeader>
     </Card>
   );
@@ -100,9 +86,7 @@ export function isIdempotentSignupPatch(
   data: SignupPatchRequestOutput,
   statusPoll: boolean,
 ): boolean {
-  return (
-    statusPoll || Boolean(data.token) || Boolean(data.code && data.pendingId)
-  );
+  return statusPoll || Boolean(data.token) || Boolean(data.code && data.pendingId);
 }
 
 export function SignupConfirmationStep({
@@ -172,10 +156,7 @@ export function SignupConfirmationStep({
     [user, locale, logger],
   );
   const run = useCallback(
-    async (
-      data: SignupPatchRequestOutput,
-      background = false,
-    ): Promise<void> => {
+    async (data: SignupPatchRequestOutput, background = false): Promise<void> => {
       if (busyRef.current) {
         return;
       }
@@ -229,9 +210,7 @@ export function SignupConfirmationStep({
             confirmLostWrite:
               data.code && data.pendingId
                 ? async (): Promise<boolean> => {
-                    lostConfirm.admitted = await signupConfirmedOnServer(
-                      data.pendingId ?? "",
-                    );
+                    lostConfirm.admitted = await signupConfirmedOnServer(data.pendingId ?? "");
                     return lostConfirm.admitted;
                   }
                 : undefined,
@@ -252,16 +231,14 @@ export function SignupConfirmationStep({
         if (!response.success) {
           if (
             data.code &&
-            response.errorType.errorKey ===
-              ErrorResponseTypes.INVALID_TOKEN_ERROR.errorKey
+            response.errorType.errorKey === ErrorResponseTypes.INVALID_TOKEN_ERROR.errorKey
           ) {
             // Do not burn another guess on the same rejected proof. Keep a
             // newer edit if the user typed while the request was in flight.
             setCode((current) => (current === data.code ? "" : current));
           }
           const alreadyConfirmed =
-            response.errorType.errorKey ===
-            ErrorResponseTypes.CONFLICT.errorKey;
+            response.errorType.errorKey === ErrorResponseTypes.CONFLICT.errorKey;
           if (
             !background ||
             !hasStatus.current ||
@@ -296,13 +273,16 @@ export function SignupConfirmationStep({
         hasStatus.current = true;
         setStatus(response.data);
         if (response.data.redirectTo) {
-          broadcastAuthChange("signup", logger);
           if (platform !== Platform.CLI && platform !== Platform.MCP) {
             redirecting = true;
             unavailableRef.current = true;
             busyRef.current = true;
             setBusy(true);
-            replaceUrl(response.data.redirectTo);
+            await finishBrowserSignup(
+              response.data.redirectTo,
+              response.data.incognitoAccountId,
+              logger,
+            );
           }
         } else if (!background) {
           setEditing(false);
@@ -342,14 +322,11 @@ export function SignupConfirmationStep({
           readStatus();
         }
       }, 15000);
-      const removeVisibilityListener = addDocumentListener(
-        "visibilitychange",
-        () => {
-          if (getVisibilityState() === "visible") {
-            readStatus();
-          }
-        },
-      );
+      const removeVisibilityListener = addDocumentListener("visibilitychange", () => {
+        if (getVisibilityState() === "visible") {
+          readStatus();
+        }
+      });
       // Another tab can consume this challenge before the next status poll.
       // Check this pending signup with the server before leaving its resend
       // controls visible for the rest of the polling interval.
@@ -463,13 +440,9 @@ export function SignupConfirmationStep({
         )}
         {unavailable || invalidLink ? (
           confirmedElsewhere ? (
-            <Link href={`/${locale}/user/login`}>
-              {t("confirmation.login")}
-            </Link>
+            <Link href={`/${locale}/user/login`}>{t("confirmation.login")}</Link>
           ) : (
-            <Link href={`/${locale}/user/signup`}>
-              {t("confirmation.retry")}
-            </Link>
+            <Link href={`/${locale}/user/signup`}>{t("confirmation.retry")}</Link>
           )
         ) : (
           pendingId &&
@@ -488,9 +461,7 @@ export function SignupConfirmationStep({
                   keyboardType={editing ? "email-address" : "numeric"}
                   maxLength={editing ? 254 : undefined}
                   className={
-                    editing
-                      ? "h-12"
-                      : "h-14 text-center font-mono text-2xl tracking-[0.35em]"
+                    editing ? "h-12" : "h-14 text-center font-mono text-2xl tracking-[0.35em]"
                   }
                   value={editing ? address : code}
                   onChangeText={
@@ -501,8 +472,7 @@ export function SignupConfirmationStep({
                             setError("");
                           }
                         }
-                      : (value): void =>
-                          setCode(value.replace(/\D/g, "").slice(0, 6))
+                      : (value): void => setCode(value.replace(/\D/g, "").slice(0, 6))
                   }
                   onKeyDown={(event) => {
                     if (event.key === "Enter") {
@@ -513,11 +483,7 @@ export function SignupConfirmationStep({
                 />
               </Form>
               {editing && suggestion && (
-                <Button
-                  type="button"
-                  variant="link"
-                  onClick={() => setAddress(suggestion)}
-                >
+                <Button type="button" variant="link" onClick={() => setAddress(suggestion)}>
                   {t("confirmation.suggestion", { email: suggestion })}
                 </Button>
               )}
@@ -528,8 +494,7 @@ export function SignupConfirmationStep({
                   busy ||
                   (editing
                     ? !address.trim() ||
-                      address.trim().toLowerCase() ===
-                        status?.address.toLowerCase()
+                      address.trim().toLowerCase() === status?.address.toLowerCase()
                     : code.length !== 6)
                 }
                 onClick={submit}

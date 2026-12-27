@@ -3,8 +3,8 @@
  *
  * An incognito chat made while signed in belongs to that account: after
  * sign-out it is hidden in this browser until the account signs in again.
- * Chats made as a guest stay visible to whoever uses the browser. The storage
- * layer (./storage) asks here, so no screen can show one by another way.
+ * The signup flow assigns the guest's existing chats to the account it just
+ * created. The storage layer (./storage) uses this identity for every read.
  */
 
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";

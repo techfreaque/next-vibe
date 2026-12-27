@@ -15,11 +15,7 @@ import {
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
-import {
-  requestField,
-  responseField,
-  widgetField,
-} from "next-vibe/unified-ui/_shared/utils-i18n";
+import { requestField, responseField, widgetField } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
 import { CALLBACK_URL_MAX_LENGTH } from "../login/callback-url";
@@ -303,6 +299,12 @@ const { POST: signupPost } = createEndpoint({
         hidden: true,
         schema: z.string().optional(),
       }),
+      incognitoAccountId: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "confirmation.pendingId",
+        hidden: true,
+        schema: z.uuid().optional(),
+      }),
       // === SUPPORTED SKILL (hidden - set from localStorage last-attributed UUID skill) ===
       supportedSkillId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
@@ -325,9 +327,7 @@ const { POST: signupPost } = createEndpoint({
               skillId: z.string(),
               customVariantName: z.string().nullable().optional(),
               modelSelection: chatModelSelectionSchema.nullable().optional(),
-              voiceModelSelection: voiceModelSelectionSchema
-                .nullable()
-                .optional(),
+              voiceModelSelection: voiceModelSelectionSchema.nullable().optional(),
             }),
           )
           .optional(),
@@ -410,8 +410,7 @@ const { POST: signupPost } = createEndpoint({
 const POST: typeof signupPost = {
   ...signupPost,
   formSchema: signupPost.formSchema.refine(
-    ({ password, confirmPassword }) =>
-      confirmPassword.length === 0 || password === confirmPassword,
+    ({ password, confirmPassword }) => confirmPassword.length === 0 || password === confirmPassword,
     {
       path: ["confirmPassword"],
       message: "fields.confirmPassword.validation.mismatch",
@@ -525,6 +524,12 @@ const { PATCH } = createEndpoint({
         type: WidgetType.TEXT,
         label: "confirmation.callback",
         schema: z.string().optional(),
+      }),
+      incognitoAccountId: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "confirmation.pendingId",
+        hidden: true,
+        schema: z.uuid().optional(),
       }),
     },
   }),

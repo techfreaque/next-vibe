@@ -19,9 +19,9 @@ import type definition from "../definition";
  */
 export function PasswordMatchIndicator(): React.JSX.Element | null {
   const t = useWidgetTranslation<typeof definition.POST>();
-  const form = useWidgetForm();
-  const password: string = form.watch("password") || "";
-  const confirmPassword: string = form.watch("confirmPassword") || "";
+  const form = useWidgetForm<typeof definition.POST>();
+  const password = form.watch("password") || "";
+  const confirmPassword = form.watch("confirmPassword") || "";
 
   const stillTyping =
     confirmPassword.length < password.length &&

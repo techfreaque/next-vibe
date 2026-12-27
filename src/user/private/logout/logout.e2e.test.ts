@@ -7,6 +7,14 @@
  */
 
 import { eq } from "drizzle-orm";
+import {
+  chatReady,
+  createE2EUser,
+  deleteE2EUser,
+  signInAs,
+  suppressOnboarding,
+} from "next-vibe/agent/chat/testing/e2e-seed";
+import { seedIncognitoChat } from "next-vibe/agent/chat/testing/incognito-seed";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import { sessions } from "next-vibe/identity/session/db";
@@ -97,12 +105,22 @@ describe("E2E: account round trip", () => {
 
   e2e.it(
     "signs up, logs out from the account menu (session revoked), logs back in",
-    async ({ open, page, context, gotoReady, capture, uniqueEmail, cleanup }) => {
+    async ({ open, page, context, baseUrl, loginAs, gotoReady, capture, uniqueEmail, cleanup }) => {
       const email = uniqueEmail("roundtrip");
       cleanup(() => deleteUserByEmail(email));
 
       // 1. Sign up -> signed in
       const signup = await open(signupEndpoints.POST, { path: SIGNUP_PAGE });
+      const preSignupVisitor = await visitorCookies(context);
+      if (!preSignupVisitor.leadId) {
+        expect.fail("Expected the signup browser to have a guest id");
+      }
+      const chat = await seedIncognitoChat(
+        { context, baseUrl },
+        { title: "Before signup", leadId: preSignupVisitor.leadId },
+      );
+      cleanup(chat.removeFile);
+      await suppressOnboarding(context);
       await signup.fill({
         privateName: "E2E Roundtrip",
         publicName: "E2ERoundtrip",
@@ -118,6 +136,7 @@ describe("E2E: account round trip", () => {
       expect(userId).toBeDefined();
       if (!userId) return;
       expect(await sessionCount(userId)).toBeGreaterThan(0);
+      await gotoReady(chat.path, chat.showsWhole(page));
 
       // 2. Log out the way a customer does: account menu in the navbar
       const accountMenu = page
@@ -175,6 +194,19 @@ describe("E2E: account round trip", () => {
       );
       expect(await accountMenu.count()).toBe(0);
 
+      const assertChatHidden = async (): Promise<void> => {
+        await gotoReady(chat.path, chatReady(page));
+        expect(await page.getByText("Before signup").count()).toBe(0);
+        expect(await page.getByText(chat.text).count()).toBe(0);
+        expect(await page.locator(`img[src*="${chat.fileId}"]`).count()).toBe(0);
+      };
+      await assertChatHidden();
+      const other = await createE2EUser(uniqueEmail("same-browser-other"));
+      cleanup(() => deleteE2EUser(other));
+      await signInAs({ context, baseUrl, loginAs }, other);
+      await assertChatHidden();
+      await context.clearCookies({ name: E2E_AUTH_COOKIE_NAME });
+
       // 3. Log back in with the new account
       const login = await open(loginEndpoints.POST, { path: LOGIN_PAGE });
       await login.fill({ email, password: PASSWORD });
@@ -189,6 +221,7 @@ describe("E2E: account round trip", () => {
       });
       expect(await authCookie(context)).toBeDefined();
       expect(await sessionCount(userId)).toBe(1);
+      await gotoReady(chat.path, chat.showsWhole(page));
     },
   );
 
