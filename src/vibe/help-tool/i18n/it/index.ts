@@ -449,6 +449,14 @@ export const translations: typeof enTranslations = {
       detailMode:
         'Chiamare come: esegui-tool toolName =" {{name}} " {{aliases}}. CLI: vibe {{name}} [--field=value].',
       detailModeAliases: " (aliasi: {{aliases}})",
+      switchedOffMatch:
+        "Esiste, ma è disattivato per questa skill: {{names}}.",
+      switchedOffCount:
+        "Esistono altri {{count}} strumenti, disattivati per questa skill; con query si trovano anche questi.",
+      switchedOffHow:
+        "Solo l'utente può attivarlo: modificare la skill, attivare lo strumento in «Strumenti» e premere «Salva e utilizza».",
+      switchedOffByRun:
+        "Gli strumenti li ha scelti chi ha avviato questa esecuzione; qui non si possono attivare.",
       noToolsMatched:
         "Non ci sono strumenti abbinati. Prova una domanda più ampia o chiama senza params per vedere tutte le categorie.",
       compactFullSchema:

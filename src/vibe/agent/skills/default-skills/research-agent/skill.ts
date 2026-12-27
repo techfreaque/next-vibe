@@ -3,7 +3,6 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
 import { DEFAULT_CHAT_MODEL_ID } from "../../../ai-stream/constants";
 import { ChatModelId } from "../../../ai-stream/models";
-import { AI_RUN_ALIAS } from "../../../ai-stream/run/constants";
 import { CORTEX_DELETE_ALIAS } from "../../../cortex/constants";
 import { FETCH_URL_SHORT_ALIAS } from "../../../fetch-url-content/constants";
 import { RUN_CODE_ALIAS } from "../../../run-code/constants";
@@ -27,7 +26,7 @@ import {
   VIDEO_GEN,
   VOICE,
 } from "../_shared/media-presets";
-import { workspaceTools } from "../_shared/workspace-tools";
+import { delegationTools, workspaceTools } from "../_shared/workspace-tools";
 
 export const researchAgentSkill: Skill = {
   id: "research-agent",
@@ -44,7 +43,7 @@ export const researchAgentSkill: Skill = {
     tool(TOOL_HELP_ALIAS),
     // T-230: file processing and sub-agent runs need these listed, not hidden.
     tool(RUN_CODE_ALIAS),
-    tool(AI_RUN_ALIAS),
+    ...delegationTools(),
     ...workspaceTools("edit"),
     tool(CORTEX_DELETE_ALIAS, true),
   ],

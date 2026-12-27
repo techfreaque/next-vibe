@@ -132,6 +132,7 @@ it("names the skill whose whitelist missed, so a later skill does not repeat the
         .t("executeTool.post.errors.toolNotInSkill.title", {
           toolName: "run_code",
           skill: "uncensored-coder",
+          tools: "web-search",
         }),
     );
   } finally {
@@ -176,6 +177,7 @@ it("names the run-level list and its tool ids in the refusal row", async () => {
         .scopedT(defaultLocale)
         .t("executeTool.post.errors.toolNotInRun.title", {
           toolName: "cortex-list",
+          tools: "web-search, cortex-read",
         }),
     );
     const row = warn.mock.calls.find(([message]) => message === DENIAL_WARNING);
@@ -375,4 +377,47 @@ it("attaches structured denialCode and evidence when privateFileFields blocks re
       remoteInbound: true,
     },
   });
+});
+
+it("lists what the skill can use when a model repeats a tool of the chat's former skill", async () => {
+  const logger = createEndpointLogger(false, defaultLocale);
+  spyOn(logger, "warn").mockImplementation(() => undefined);
+  const blocked = await ExecuteToolGuards.preflight({
+    ctx: {
+      toolName: "ai-run",
+      user,
+      locale: defaultLocale,
+      logger,
+      t: aiTranslation.scopedT(defaultLocale).t,
+      toolExecutionContext: {
+        ...makeHeadlessContext(undefined, undefined, "UTC"),
+        skillId: "contract-reviewer",
+      },
+      platform: Platform.AI,
+    },
+    callbackMode: null,
+    instanceId: undefined,
+    input: {},
+  });
+  const message = blocked && !blocked.success ? blocked.message : "";
+  expect(message).toStartWith("ai-run is not in the tool list");
+  const listed = /can use: ([^.]*)\./.exec(message)?.[1]?.split(", ") ?? [];
+  expect(listed).toContain("web-search");
+  expect(listed).not.toContain("ai-run");
+});
+
+it("does not list a tool the user's role may not call", async () => {
+  expect(
+    await ExecuteToolGuards.callableToolNames(
+      {
+        availableTools: [
+          { toolId: "web-search", requiresConfirmation: false },
+          { toolId: "coding-agent", requiresConfirmation: false },
+          { toolId: "cortex-read", requiresConfirmation: false },
+        ],
+        deniedToolIds: new Set(["cortex-read"]),
+      },
+      user,
+    ),
+  ).toEqual(["web-search"]);
 });

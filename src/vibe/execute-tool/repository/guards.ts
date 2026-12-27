@@ -274,6 +274,33 @@ export class ExecuteToolGuards {
    * the call (prod 2026-12-19 sBcS8kYM: guests were sent to run_code, a
    * customer tool, and got 403).
    */
+  /** The names on this call's tool list that this user may really call. */
+  static async callableToolNames(
+    permissions: ResolvedToolPermissions,
+    user: JwtPayloadType,
+  ): Promise<string[]> {
+    const [{ getEndpoint }, { permissionsRegistry }] = await Promise.all([
+      import("@/generated/endpoints/endpoint"),
+      import("../../core/permissions/registry"),
+    ]);
+    const names = await Promise.all(
+      (permissions.availableTools ?? []).map(async ({ toolId }) => {
+        const name = getPreferredName(toolId);
+        const endpoint = await getEndpoint(name);
+        return endpoint &&
+          ExecuteToolGuards.checkToolPermission(name, permissions) === null &&
+          permissionsRegistry.validateEndpointAccess(
+            endpoint,
+            user,
+            Platform.AI,
+          ).allowed
+          ? name
+          : null;
+      }),
+    );
+    return [...new Set(names.filter((name) => name !== null))];
+  }
+
   static async isToolCallable(params: {
     toolName: string;
     toolExecutionContext: ToolExecutionContext;
@@ -620,15 +647,27 @@ export class ExecuteToolGuards {
           : permissions.availableToolsSource === "run"
             ? "tool-not-in-run-whitelist"
             : "tool-not-in-whitelist";
+      // "The tools in your tool list" did not say which: a chat that ran under
+      // a skill with ai-run was switched to a coding skill without it, and the
+      // model repeated its own earlier calls (prod 2026-12-27 dsGwBI21).
+      const tools = whitelistMiss
+        ? (await ExecuteToolGuards.callableToolNames(permissions, user)).join(
+            ", ",
+          )
+        : "";
       return withRouteFailureSource(
         fail({
           message:
-            whitelistMiss && permissions.availableToolsSource === "run"
-              ? t("executeTool.post.errors.toolNotInRun.title", { toolName })
-              : refusedSkill
+            tools && permissions.availableToolsSource === "run"
+              ? t("executeTool.post.errors.toolNotInRun.title", {
+                  toolName,
+                  tools,
+                })
+              : tools && refusedSkill
                 ? t("executeTool.post.errors.toolNotInSkill.title", {
                     toolName,
                     skill: refusedSkill,
+                    tools,
                   })
                 : t("executeTool.post.errors.toolDeniedHere.title", {
                     toolName,

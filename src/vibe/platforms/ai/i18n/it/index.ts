@@ -59,11 +59,11 @@ export const translations: typeof enTranslations = {
         },
         toolNotInSkill: {
           title:
-            "{{toolName}} non è tra gli strumenti della skill {{skill}}. Chiama direttamente gli strumenti della tua lista. Un'altra skill può includerlo.",
+            "{{toolName}} non è tra gli strumenti della skill {{skill}}, anche se è già stato usato in questa chat. Questa skill può usare: {{tools}}. Solo l'utente può cambiarlo: scegliere un'altra skill, oppure modificare questa, attivare lo strumento in «Strumenti» e premere «Salva e utilizza». Diglielo invece di cercare altre strade.",
         },
         toolNotInRun: {
           title:
-            "{{toolName}} non è tra gli strumenti di questa esecuzione. Chiama direttamente gli strumenti della tua lista.",
+            "{{toolName}} non è tra gli strumenti di questa esecuzione. Qui si possono usare: {{tools}}.",
         },
         guardrailForbiddenTool: {
           title:

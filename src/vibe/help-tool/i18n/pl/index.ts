@@ -448,6 +448,14 @@ export const translations: typeof enTranslations = {
       detailMode:
         'Wywołaj: execute-tool toolName="{{name}}"{{aliases}}. CLI: vibe {{name}} [--pole=wartość].',
       detailModeAliases: " (aliasy: {{aliases}})",
+      switchedOffMatch:
+        "Istnieje, ale jest wyłączone w tym skillu: {{names}}.",
+      switchedOffCount:
+        "Narzędzia wyłączone w tym skillu: jeszcze {{count}}. Wyszukiwanie przez query też je znajdzie.",
+      switchedOffHow:
+        "Tylko użytkownik może je włączyć: edytować skill, włączyć narzędzie w sekcji „Narzędzia” i nacisnąć „Zapisz i Użyj”.",
+      switchedOffByRun:
+        "Narzędzia wybrał ten, kto uruchomił to zadanie, więc tutaj nie da się ich włączyć.",
       noToolsMatched:
         "Brak wyników. Spróbuj szerszego zapytania lub wywołaj bez parametrów.",
       compactFullSchema:

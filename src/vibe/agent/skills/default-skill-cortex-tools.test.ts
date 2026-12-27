@@ -1,5 +1,7 @@
 import { describe, expect, it } from "bun:test";
+import { AWAIT_TASK_ALIAS } from "next-vibe/execute-tool/await-task/constants";
 
+import { AI_RUN_ALIAS } from "../ai-stream/run/constants";
 import {
   CORTEX_DELETE_ALIAS,
   CORTEX_EDIT_ALIAS,
@@ -15,9 +17,10 @@ import { IMAGE_GEN_ALIAS } from "../image-generation/constants";
 import { MUSIC_GEN_ALIAS } from "../music-generation/constants";
 import { VIDEO_GEN_ALIAS } from "../video-generation/constants";
 import { COMPANION_SKILLS, DEFAULT_SKILLS } from "./config";
-import { type SkillToolConfigItem, tool } from "./constants";
-import { workspaceTools } from "./default-skills/_shared/workspace-tools";
+import { type SkillToolConfigItem, SKILLS_LIST_ALIAS, tool } from "./constants";
+import { delegationTools, workspaceTools } from "./default-skills/_shared/workspace-tools";
 import { SkillCategory } from "./enum";
+import { FAVORITES_LIST_ALIAS } from "./favorites/constants";
 import { skillListAllowsTool } from "./tool-access";
 
 const workspaceWhitelists: Partial<Record<string, SkillToolConfigItem[]>> = {
@@ -63,7 +66,31 @@ describe("default skill execution tools", () => {
         .filter((id) => /^(run_code|run-code|ai-run)$/.test(id) && !pinned.has(id));
       expect(missing).toEqual([]);
     });
+
+    // T-250: ai-run alone cannot name an agent or collect a detached answer.
+    it(`${skill.id} lists ai-run only with the tools it depends on`, () => {
+      const listed = new Set(
+        (skill.availableTools ?? []).map((item) => item.toolId),
+      );
+      if (!listed.has(AI_RUN_ALIAS)) {
+        return;
+      }
+      expect(
+        delegationTools()
+          .map((item) => item.toolId)
+          .filter((id) => !listed.has(id)),
+      ).toEqual([]);
+    });
   }
+
+  it("hands work to other agents with all four tools", () => {
+    expect(delegationTools().map((item) => item.toolId)).toEqual([
+      AI_RUN_ALIAS,
+      AWAIT_TASK_ALIAS,
+      SKILLS_LIST_ALIAS,
+      FAVORITES_LIST_ALIAS,
+    ]);
+  });
 });
 
 describe("default skill media tools", () => {

@@ -59,11 +59,11 @@ export const translations: typeof enTranslations = {
         },
         toolNotInSkill: {
           title:
-            "Nástroj {{toolName}} nepatrí medzi nástroje skillu {{skill}}. Dostupné nástroje zo svojho zoznamu volaj priamo. Iný skill ho môže mať.",
+            "Nástroj {{toolName}} nepatrí medzi nástroje skillu {{skill}}, aj keď sa v tomto chate už použil. Tento skill môže používať: {{tools}}. Zmeniť to môže len používateľ: vybrať iný skill alebo upraviť tento, zapnúť nástroj v časti „Nástroje“ a stlačiť „Uložiť a použiť“. Povedz mu to a neskúšaj to obísť.",
         },
         toolNotInRun: {
           title:
-            "Nástroj {{toolName}} nepatrí medzi nástroje tohto behu. Dostupné nástroje zo svojho zoznamu volaj priamo.",
+            "Nástroj {{toolName}} nepatrí medzi nástroje tohto behu. Tento beh môže používať: {{tools}}.",
         },
         guardrailForbiddenTool: {
           title:

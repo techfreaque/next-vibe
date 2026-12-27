@@ -59,11 +59,11 @@ export const translations: typeof enTranslations = {
         },
         toolNotInSkill: {
           title:
-            "{{toolName}} tidak termasuk alat skill {{skill}}. Panggil langsung alat yang ada di daftar alat Anda. Skill lain mungkin menyertakannya.",
+            "{{toolName}} tidak termasuk alat skill {{skill}}, meskipun tadi sempat dipakai di chat ini. Skill ini bisa memakai: {{tools}}. Hanya pengguna yang bisa mengubahnya: pilih skill lain, atau edit skill ini, nyalakan alatnya di \"Alat\", lalu tekan \"Simpan dan gunakan\". Sampaikan itu kepadanya, jangan mencoba jalan lain.",
         },
         toolNotInRun: {
           title:
-            "{{toolName}} tidak termasuk alat untuk proses ini. Panggil langsung alat yang ada di daftar alat Anda.",
+            "{{toolName}} tidak termasuk alat untuk proses ini. Proses ini bisa memakai: {{tools}}.",
         },
         guardrailForbiddenTool: {
           title:

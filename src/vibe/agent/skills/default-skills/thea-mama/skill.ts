@@ -19,6 +19,7 @@ import { tool } from "../../constants";
 import { SkillCategory, SkillOwnershipType } from "../../enum";
 import { THEA_VARIANTS } from "../_shared/companion-selections";
 import { THEA_CORE_PROMPT } from "../thea/core";
+import { delegationTools } from "../_shared/workspace-tools";
 
 export const MAMA_SYSTEM_PROMPT = `${THEA_CORE_PROMPT}
 
@@ -95,7 +96,7 @@ export const theaMamaSkill: Skill = {
     tool(EXECUTE_TOOL_ALIAS),
     tool(WEB_SEARCH_ALIAS),
     tool(FETCH_URL_SHORT_ALIAS),
-    tool(AI_RUN_ALIAS),
+    ...delegationTools(),
     tool(CORTEX_READ_ALIAS),
     tool(CORTEX_TREE_ALIAS),
     tool(CORTEX_LIST_ALIAS),

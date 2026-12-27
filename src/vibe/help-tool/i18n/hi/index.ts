@@ -435,6 +435,14 @@ export const translations: typeof enTranslations = {
       detailMode:
         'इस तरह बुलाएँ: execute-tool toolName="{{name}}"{{aliases}}। CLI: vibe {{name}} [--field=value]।',
       detailModeAliases: " (alias: {{aliases}})",
+      switchedOffMatch:
+        "मौजूद है, लेकिन इस स्किल के लिए बंद है: {{names}}।",
+      switchedOffCount:
+        "{{count}} और टूल मौजूद हैं, लेकिन इस स्किल के लिए बंद हैं; query से वे भी मिल जाते हैं।",
+      switchedOffHow:
+        "इसे सिर्फ़ यूज़र चालू कर सकता है: स्किल एडिट करें, \"टूल्स\" में टूल चालू करें और \"सेव करें और इस्तेमाल करें\" दबाएँ।",
+      switchedOffByRun:
+        "इस रन के टूल इसे शुरू करने वाले ने चुने हैं, इसलिए यहाँ चालू नहीं हो सकते।",
       noToolsMatched:
         "कोई टूल नहीं मिला। ज़्यादा व्यापक क्वेरी आज़माएँ या सभी कैटेगरी देखने के लिए बिना पैरामीटर के बुलाएँ।",
       compactFullSchema:

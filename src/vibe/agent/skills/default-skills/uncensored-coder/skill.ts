@@ -2,6 +2,7 @@ import { TOOL_HELP_ALIAS } from "next-vibe/help-tool/constants";
 
 import { ChatModelId } from "../../../ai-stream/models";
 import { CODING_COMPACT_TRIGGER } from "../../../ai-stream/repository/core/constants";
+import { AI_RUN_ALIAS } from "../../../ai-stream/run/constants";
 import { FETCH_URL_SHORT_ALIAS } from "../../../fetch-url-content/constants";
 import { RUN_CODE_ALIAS } from "../../../run-code/constants";
 import { WEB_SEARCH_ALIAS } from "../../../web-search/constants";
@@ -24,7 +25,7 @@ import {
   VIDEO_GEN,
   VOICE,
 } from "../_shared/media-presets";
-import { workspaceTools } from "../_shared/workspace-tools";
+import { delegationTools, workspaceTools } from "../_shared/workspace-tools";
 
 const media = {
   imageGenModelSelection: IMAGE_GEN.uncensoredCheap,
@@ -54,6 +55,9 @@ export const uncensoredCoderSkill: Skill = {
     // DeepSeek called run-code and got not_in_whitelist (prod 2026-12-20
     // ebjvm6FO). The tool's own role check still answers guests.
     tool(RUN_CODE_ALIAS),
+    // T-250: the coding skills without a list (coder, hacker, hermes) can hand
+    // work to other agents; this one was never meant to differ.
+    ...delegationTools(),
   ],
   // T-228: run-code was only whitelisted, so every variant (Ramen Budget
   // included) listed just search and fetch and told the user Run Code was
@@ -62,6 +66,7 @@ export const uncensoredCoderSkill: Skill = {
     tool(WEB_SEARCH_ALIAS),
     tool(FETCH_URL_SHORT_ALIAS),
     tool(RUN_CODE_ALIAS),
+    tool(AI_RUN_ALIAS),
   ],
   // Keep uploaded files and the model's own code verbatim across turns.
   compactTrigger: CODING_COMPACT_TRIGGER,
@@ -73,8 +78,9 @@ export const uncensoredCoderSkill: Skill = {
 3. Then explain what matters: the key decision, the trade-off, how to run it, how to test it.
 4. For bugs: name the root cause, show the fix, show how to verify it. No guess-and-check lists.
 5. Look things up when versions matter. Use \`web-search\` and \`fetch-url\` for current docs, changelogs, error messages and API references, and cite the URL.
-6. Use \`tool-help\` if the task needs a tool you do not have pinned.
-7. Whole files (a sketch, a script, a project): when workspace file tools are available, save each file under the documents folder (one folder per project) and give the user its download link verbatim. Paste code inline too when it is short.
+6. Hand a self-contained part (an audit, a second opinion, a parallel task) to another agent with \`ai-run\` when the user asks for it or it clearly helps. \`skills\` and \`favorites\` list who you can pick.
+7. Use \`tool-help\` if the task needs a tool you do not have pinned.
+8. Whole files (a sketch, a script, a project): when workspace file tools are available, save each file under the documents folder (one folder per project) and give the user its download link verbatim. Paste code inline too when it is short.
 
 **Standards:**
 - Idiomatic code for the language and framework in use. Match the user's existing style and stack.

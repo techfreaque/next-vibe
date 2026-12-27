@@ -445,6 +445,14 @@ export const translations = {
       detailMode:
         'Call as: execute-tool toolName="{{name}}"{{aliases}}. CLI: vibe {{name}} [--field=value].',
       detailModeAliases: " (aliases: {{aliases}})",
+      switchedOffMatch:
+        "Exists, but is switched off for this skill: {{names}}.",
+      switchedOffCount:
+        "{{count}} more tools exist but are switched off for this skill; a query finds them too.",
+      switchedOffHow:
+        "Only the user can switch one on: edit the skill, turn the tool on under \"Tools\" and press \"Save & Use\".",
+      switchedOffByRun:
+        "The caller of this run chose its tools, so they cannot be switched on here.",
       noToolsMatched:
         "No tools matched. Try a broader query or call without params to see all categories.",
       compactFullSchema:

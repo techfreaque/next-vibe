@@ -449,6 +449,14 @@ export const translations: typeof enTranslations = {
       detailMode:
         'Volanie: execute-tool toolName="{{name}}"{{aliases}}. V CLI: vibe {{name}} [--field=value].',
       detailModeAliases: " (aliasy: {{aliases}})",
+      switchedOffMatch:
+        "Existuje, ale v tomto skille je vypnutý: {{names}}.",
+      switchedOffCount:
+        "Ďalšie nástroje vypnuté v tomto skille: {{count}}. Nájde ich aj hľadanie cez query.",
+      switchedOffHow:
+        "Zapnúť ho môže len používateľ: upraviť skill, zapnúť nástroj v časti „Nástroje“ a stlačiť „Uložiť a použiť“.",
+      switchedOffByRun:
+        "Nástroje určil ten, kto tento beh spustil, takže tu sa zapnúť nedajú.",
       noToolsMatched:
         "Žiadny nástroj nevyhovuje vyhľadávaniu. Skúste všeobecnejší výraz alebo spustite volanie bez parametrov a zobrazte všetky kategórie.",
       compactFullSchema:

@@ -59,11 +59,11 @@ export const translations: typeof enTranslations = {
         },
         toolNotInSkill: {
           title:
-            "{{toolName}} nie należy do narzędzi skilla {{skill}}. Wywołuj bezpośrednio narzędzia z Twojej listy. Inny skill może je mieć.",
+            "{{toolName}} nie należy do narzędzi skilla {{skill}}, nawet jeśli wcześniej było użyte w tym czacie. Ten skill może używać: {{tools}}. Może to zmienić tylko użytkownik: wybrać inny skill albo edytować ten, włączyć narzędzie w sekcji „Narzędzia” i nacisnąć „Zapisz i Użyj”. Powiedz mu to, zamiast szukać obejścia.",
         },
         toolNotInRun: {
           title:
-            "{{toolName}} nie należy do narzędzi tego uruchomienia. Wywołuj bezpośrednio narzędzia z Twojej listy.",
+            "{{toolName}} nie należy do narzędzi tego uruchomienia. Możesz tu używać: {{tools}}.",
         },
         guardrailForbiddenTool: {
           title:

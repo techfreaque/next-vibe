@@ -57,11 +57,11 @@ export const translations = {
         },
         toolNotInSkill: {
           title:
-            "{{toolName}} is not in the tool list of the {{skill}} skill. Call the tools in your tool list directly. A different skill may include it.",
+            "{{toolName}} is not in the tool list of the {{skill}} skill, even if an earlier turn of this chat used it. This skill can use: {{tools}}. Only the user can change that: pick another skill, or edit this one, turn the tool on under \"Tools\" and press \"Save & Use\". Tell them that instead of trying another way.",
         },
         toolNotInRun: {
           title:
-            "{{toolName}} is not in this run's tool list. Call the tools in your tool list directly.",
+            "{{toolName}} is not in this run's tool list. This run can use: {{tools}}.",
         },
         guardrailForbiddenTool: {
           title:

@@ -463,6 +463,14 @@ export const translations: typeof enTranslations = {
       detailMode:
         'Chame como: execute-tool toolName="{{name}}"{{aliases}}. CLI: vibe {{name}} [--field=value].',
       detailModeAliases: " (aliases: {{aliases}})",
+      switchedOffMatch:
+        "Existe, mas está desativada nesta skill: {{names}}.",
+      switchedOffCount:
+        "Existem mais {{count}} ferramentas, desativadas nesta skill; com query elas também aparecem.",
+      switchedOffHow:
+        "Só o usuário pode ativar: editar a skill, ligar a ferramenta em \"Ferramentas\" e tocar em \"Salvar e usar\".",
+      switchedOffByRun:
+        "Quem iniciou esta execução escolheu as ferramentas; não dá para ativá-las aqui.",
       noToolsMatched:
         "Nenhuma ferramenta encontrada. Tente uma busca mais ampla ou chame sem parâmetros para ver todas as categorias.",
       compactFullSchema:

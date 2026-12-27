@@ -252,6 +252,9 @@ function detailModeHint(
   return [base, imageHint, videoHint].filter(Boolean).join(" ");
 }
 
+/** Switched-off tools named in one tool-help hint. */
+const SWITCHED_OFF_NAMES_LIMIT = 10;
+
 export class HelpRepository {
   /** Surfaces that pay per token, so detail is rationed as the result set grows. */
   private static isCompactPlatform(platform: Platform): boolean {
@@ -445,6 +448,10 @@ export class HelpRepository {
     const metaModule =
       await loadEndpointsMeta(language).finally(endMetadataLoad);
     let allMeta = metaModule.endpointsMeta.filter(isAdminToolConfigured);
+    // Tools this caller could use, left out only because the skill, favorite or
+    // run lists others. A list that was merely shorter read as "does not exist"
+    // and the model sent the user into a dead end (T-250: ai-run).
+    let switchedOff: EndpointMeta[] = [];
     if (platform === Platform.AI && toolExecutionContext) {
       const { resolveAgentContext } =
         await import("../agent/skills/resolve-context");
@@ -462,11 +469,50 @@ export class HelpRepository {
         new Set(
           context.availableTools.map(({ toolId }) => getPreferredName(toolId)),
         );
-      allMeta = allMeta.filter(({ toolName }) => {
-        const id = getPreferredName(toolName);
-        return !context.deniedToolIds.has(id) && (!allowed || allowed.has(id));
-      });
+      const permitted = allMeta.filter(
+        ({ toolName }) =>
+          !context.deniedToolIds.has(getPreferredName(toolName)),
+      );
+      allMeta = permitted.filter(
+        ({ toolName }) => !allowed || allowed.has(getPreferredName(toolName)),
+      );
+      if (allowed) {
+        switchedOff = filterMetaForUser(permitted, platform, user).filter(
+          ({ toolName }) => !allowed.has(getPreferredName(toolName)),
+        );
+      }
     }
+    const switchedOffHint = (search?: string): string => {
+      const needle = search?.toLowerCase().trim();
+      const exact = needle
+        ? switchedOff.filter(
+            ({ toolName, aliases }) =>
+              toolName.toLowerCase() === needle ||
+              aliases.some((alias) => alias.toLowerCase() === needle),
+          )
+        : [];
+      const matches =
+        needle && exact.length === 0
+          ? searchCatalog(switchedOff, needle, (tool) => tool.toolName)
+          : exact;
+      if (switchedOff.length === 0 || (needle && matches.length === 0)) {
+        return "";
+      }
+      const what = needle
+        ? t("get.hints.switchedOffMatch", {
+            names: matches
+              .slice(0, SWITCHED_OFF_NAMES_LIMIT)
+              .map((tool) => getPreferredName(tool.toolName))
+              .join(", "),
+          })
+        : t("get.hints.switchedOffCount", { count: switchedOff.length });
+      const how = toolExecutionContext?.availableToolsOverride
+        ? t("get.hints.switchedOffByRun")
+        : user.isPublic
+          ? ""
+          : t("get.hints.switchedOffHow");
+      return ` ${what}${how ? ` ${how}` : ""}`;
+    };
 
     // Discovery platform - what platform context are we listing tools for?
     // Compact (AI/MCP/CRON): always the actual platform so counts/filtering match
@@ -833,7 +879,9 @@ export class HelpRepository {
           tools: [] satisfies HelpToolMetadataSerialized[],
           totalCount,
           matchedCount: 0,
-          hint: t("get.hints.toolNotFound", { name: data.toolName }),
+          hint:
+            switchedOffHint(data.toolName).trim() ||
+            t("get.hints.toolNotFound", { name: data.toolName }),
           ...catalogMeta,
           ...statsMeta,
         });
@@ -1044,7 +1092,8 @@ export class HelpRepository {
           totalCount,
           matchedCount,
           categories,
-          hint: t("get.hints.noToolsMatched"),
+          hint:
+            switchedOffHint(query).trim() || t("get.hints.noToolsMatched"),
           ...catalogMeta,
         });
       }
@@ -1076,7 +1125,9 @@ export class HelpRepository {
           tools,
           totalCount,
           matchedCount,
-          hint: t("get.hints.compactFullSchema", { count: matchedCount }),
+          hint:
+            t("get.hints.compactFullSchema", { count: matchedCount }) +
+            switchedOffHint(query),
           ...catalogMeta,
         });
       }
@@ -1095,12 +1146,13 @@ export class HelpRepository {
           totalCount,
           matchedCount,
           categories,
-          hint: t("get.hints.compactCategoryOnly", {
-            matched: matchedCount,
-            categories: categories.length,
-            listThreshold: COMPACT_CATEGORY_ONLY_THRESHOLD,
-            detailThreshold: COMPACT_FULL_DETAIL_THRESHOLD,
-          }),
+          hint:
+            t("get.hints.compactCategoryOnly", {
+              matched: matchedCount,
+              categories: categories.length,
+              listThreshold: COMPACT_CATEGORY_ONLY_THRESHOLD,
+              detailThreshold: COMPACT_FULL_DETAIL_THRESHOLD,
+            }) + switchedOffHint(query),
           ...catalogMeta,
         });
       }
@@ -1128,11 +1180,12 @@ export class HelpRepository {
         // the caller already filtered by; keep it when the result spans several
         // pages, where its sub-category breakdown is how the caller narrows.
         ...(singleCategory && totalPages <= 1 ? {} : { categories }),
-        hint: t("get.hints.compactList", {
-          matched: matchedCount,
-          detailThreshold: COMPACT_FULL_DETAIL_THRESHOLD,
-          pagination: paginationHint,
-        }),
+        hint:
+          t("get.hints.compactList", {
+            matched: matchedCount,
+            detailThreshold: COMPACT_FULL_DETAIL_THRESHOLD,
+            pagination: paginationHint,
+          }) + switchedOffHint(query),
         // Pagination metadata only when it carries signal (more than one page).
         ...(totalPages > 1
           ? { currentPage: safePage, effectivePageSize, totalPages }

@@ -450,6 +450,14 @@ export const translations: typeof enTranslations = {
       detailMode:
         'Panggil dengan: execute-tool toolName="{{name}}"{{aliases}}. CLI: vibe {{name}} [--field=value].',
       detailModeAliases: " (alias: {{aliases}})",
+      switchedOffMatch:
+        "Ada, tetapi dimatikan untuk skill ini: {{names}}.",
+      switchedOffCount:
+        "Ada {{count}} alat lain yang dimatikan untuk skill ini; pencarian dengan query juga menemukannya.",
+      switchedOffHow:
+        "Hanya pengguna yang bisa menyalakannya: edit skill, nyalakan alatnya di \"Alat\", lalu tekan \"Simpan dan gunakan\".",
+      switchedOffByRun:
+        "Alat untuk proses ini dipilih oleh yang memulainya, jadi tidak bisa dinyalakan di sini.",
       noToolsMatched:
         "Tidak ada alat yang cocok. Coba kueri lebih luas atau panggil tanpa parameter untuk melihat semua kategori.",
       compactFullSchema:

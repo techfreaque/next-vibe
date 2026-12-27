@@ -5,7 +5,10 @@ import { eq } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
+import { AI_RUN_ALIAS } from "../../ai-stream/run/constants";
+import { promptToolFilter } from "../../ai-stream/system-prompt/tool-availability";
 import type { SystemPromptFragment } from "../../ai-stream/system-prompt/types";
+import { CODING_AGENT_ALIAS } from "../../coding-agent/constants";
 import { chatSettings } from "./db";
 
 // ─── Fragment ──────────────────────────────────────────────────────────────────
@@ -31,6 +34,11 @@ export const codingAgentSettingFragment: SystemPromptFragment = {
       const codingAgent = rows[0]?.codingAgent ?? null;
 
       if (codingAgent === null) {
+        return null;
+      }
+      const delegateTool =
+        codingAgent === "next-vibe-coder" ? AI_RUN_ALIAS : CODING_AGENT_ALIAS;
+      if (!(await promptToolFilter(params))(delegateTool)) {
         return null;
       }
       if (codingAgent === "next-vibe-coder") {
