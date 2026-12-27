@@ -18,10 +18,10 @@ import type { ChatMessage } from "../../../chat/db";
 import { ThreadStatus, ThreadStreamingState } from "../../../chat/enum";
 import folderContentsDefinition from "../../../chat/folder-contents/[rootFolderId]/definition";
 import { useChatStore } from "../../../chat/hooks/store";
-import { scopedTranslation as chatScopedTranslation } from "../../../chat/i18n";
 import messagesDefinition from "../../../chat/threads/[threadId]/messages/definition";
 import pathDefinitions from "../../../chat/threads/[threadId]/messages/path/definition";
 import threadsDefinition from "../../../chat/threads/definition";
+import { openingTitle } from "../../../chat/threads/rename/opening-title";
 import type { FavoriteConfig } from "../../../skills/favorites/db";
 import type { ChatModelId } from "../../models";
 import { scopedTranslation } from "../i18n";
@@ -225,6 +225,7 @@ export async function sendMessage(
     if (!threadIdToUse) {
       createdThreadIdForNewThread = crypto.randomUUID();
       const newThreadId: string = createdThreadIdForNewThread;
+      const newThreadTitle = openingTitle(content, locale);
 
       // Pre-seed both caches with empty data so queries find existing cache
       // entries on mount and staleTime prevents an immediate refetch.
@@ -272,7 +273,7 @@ export async function sendMessage(
         const { createIncognitoThread } =
           await import("../../../chat/incognito/storage");
         await createIncognitoThread(
-          chatScopedTranslation.scopedT(locale).t("common.newChat"),
+          newThreadTitle,
           currentRootFolderId,
           currentSubFolderId,
           createdThreadIdForNewThread,
@@ -292,7 +293,7 @@ export async function sendMessage(
           type ThreadItem = (typeof oldData.data.threads)[number];
           const newThreadItem: ThreadItem = {
             id: newThreadId,
-            title: chatScopedTranslation.scopedT(locale).t("common.newChat"),
+            title: newThreadTitle,
             rootFolderId: currentRootFolderId,
             folderId: currentSubFolderId,
             status: ThreadStatus.ACTIVE,
@@ -339,7 +340,7 @@ export async function sendMessage(
         createdAt: now,
         updatedAt: now,
         // thread fields
-        title: chatScopedTranslation.scopedT(locale).t("common.newChat"),
+        title: newThreadTitle,
         folderId: currentSubFolderId,
         status: ThreadStatus.ACTIVE,
         description: null,

@@ -523,8 +523,8 @@ export async function waitForThreadSettled(
 /**
  * Fetch a thread's title + description via the thread [threadId] GET endpoint
  * — the endpoint resolves remote threads exactly like the messages GET, so
- * this works unchanged for cross-instance suites. `title` is NOT NULL (defaults
- * to the translated "New Chat"); `description` is nullable (null until an
+ * this works unchanged for cross-instance suites. `title` is NOT NULL (it starts
+ * as the first message's opening words); `description` is nullable (null until an
  * auto-title/rename sets it).
  */
 export async function fetchThreadMeta(

@@ -82,7 +82,7 @@ import {
   type ToolExecutionContext,
 } from "../../../../core/execution-context";
 import { chatMessages } from "../../../chat/db";
-import { scopedTranslation as chatScopedTranslation } from "../../../chat/i18n";
+import { openingTitle } from "../../../chat/threads/rename/opening-title";
 import { repairMangledStorageUrlsInText } from "../../../chat/storage/storage-url";
 import type { ImageGenModelId } from "../../../image-generation/models";
 import { scopedTranslation as consentScopedTranslation } from "../../../models/uncensored-consent/i18n";
@@ -1038,14 +1038,15 @@ Now: explore the tool catalog with ${toolInstr(cfg, "tool-help")} by making THRE
           // ── Thread title + description (rename MUST have happened) ─────────
           // The per-turn housekeeping fragment instructs the model to call
           // rename-thread this turn. By the end of T1 the thread MUST carry a
-          // real, model-authored title AND description — never the placeholder
-          // "New Chat" and never a null description. Fetched via the thread GET
+          // real, model-authored title AND description — never its opening
+          // words and never a null description. Fetched via the thread GET
           // endpoint (never DB) so it holds cross-instance too.
           {
             const meta = await getThreadMeta(threadId);
-            const defaultTitle = chatScopedTranslation
-              .scopedT(defaultLocale)
-              .t("common.newChat");
+            const firstTitle = openingTitle(
+              messages.find((m) => m.role === "user")?.content,
+              defaultLocale,
+            );
             expect(
               meta.title,
               "T1: thread title must be non-null",
@@ -1054,13 +1055,13 @@ Now: explore the tool catalog with ${toolInstr(cfg, "tool-help")} by making THRE
               meta.title,
               "T1: thread title must not be the raw i18n key",
             ).not.toContain("common.newChat");
-            // The model MUST have renamed the thread: the title is no longer the
-            // placeholder default. A still-default title means rename-thread was
+            // The model MUST have renamed the thread: the title is no longer its
+            // opening words. A still-opening title means rename-thread was
             // never executed this turn — a hard failure, not an accepted state.
             expect(
               meta.title,
-              `T1: thread was never renamed — title is still the placeholder "${defaultTitle}". The model must call rename-thread this turn.`,
-            ).not.toBe(defaultTitle);
+              `T1: thread was never renamed — title is still its opening words "${firstTitle}". The model must call rename-thread this turn.`,
+            ).not.toBe(firstTitle);
             // description MUST be a real, concrete sentence written by the model —
             // never null, never the raw i18n key, never a trivial restatement.
             expect(

@@ -17,7 +17,8 @@ import { getIncognitoRename } from "./incognito-title-cache";
 //
 // Per-turn thread titling: the model silently calls `rename-thread` (via
 // execute-tool) in the SAME turn as its real answer, naming the thread from the
-// conversation so far. Required on a still-default thread; never announced.
+// conversation so far. Required while the thread still has its opening title
+// (opening-title.ts) and no summary; never announced.
 export const threadRenameFragment: SystemPromptFragment = {
   id: "thread-rename",
   // TRAILING on purpose: it carries the LIVE thread title (changes per turn) so it
@@ -144,7 +145,7 @@ export const threadRenameFragment: SystemPromptFragment = {
     const fields = `Example: ${callShape}. ${userTitle} For automatic renames, send only title and description (do not include userRequested or any other keys; this tool always renames the current thread). Replace the example title and description with a title of up to eight words and a one-sentence summary of this conversation (under 300 characters).`;
 
     if (isNew) {
-      return `[MANDATORY THIS TURN, ALONGSIDE YOUR ANSWER] This thread still has a placeholder title. Give it a title even if the conversation is just starting. ${timing} ${fields}`;
+      return `[MANDATORY THIS TURN, ALONGSIDE YOUR ANSWER] This thread is still named after its first message. Give it a title even if the conversation is just starting. ${timing} ${fields}`;
     }
 
     const previewOnly =

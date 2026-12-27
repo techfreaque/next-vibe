@@ -44,6 +44,7 @@ import {
 } from "../../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../../chat/enum";
 import { ThreadsRepository } from "../../../chat/threads/repository";
+import { openingTitle } from "../../../chat/threads/rename/opening-title";
 import type { SyncedFolderRow } from "../../../chat/threads/sync-provider";
 import { getEnvAvailability } from "../../../env-availability";
 import { ApiProvider } from "../../../models/models";
@@ -515,14 +516,8 @@ export async function runRelayBranch(
   // An existing chat can receive a turn without location fields. Never turn
   // that into an insert if the row is deleted after reading its history.
   if (!skipLocalWrites && placement.success) {
-    // Localized default title (same as any new chat) — the MODEL renames it
-    // per-turn via the rename-thread fragment. "Remote Stream" was a hardcoded
-    // placeholder that leaked to the UI and broke the new-chat naming.
-    const { scopedTranslation: chatScopedTranslation } =
-      await import("../../../chat/i18n");
-    const defaultTitle = chatScopedTranslation
-      .scopedT(locale)
-      .t("common.newChat");
+    // Titled like any new chat: its opening words, until the model renames it
+    // via the rename-thread fragment.
     // NB: originInstanceId stays NULL on the CALLER — a non-null origin marks a
     // MIRROR (the relay guard above returns early for those). This IS the origin
     // (source) copy; the receiver stamps its own origin on the landing.
@@ -532,7 +527,7 @@ export async function runRelayBranch(
         id: localThreadId,
         userId: userId ?? null,
         leadId: userId ? null : leadId,
-        title: defaultTitle,
+        title: openingTitle(data.content, locale),
         rootFolderId: data.rootFolderId,
         folderId: data.subFolderId ?? null,
         // The loop runs on the resolved instance — persist that on the thread

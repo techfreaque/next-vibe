@@ -61,7 +61,6 @@ import { type ChatMessage, chatThreads, type ToolCall } from "../../chat/db";
 import { syncThreadRows } from "../../cortex/embeddings/sync-listed";
 import { ChatMessageRole, ThreadStreamingState } from "../../chat/enum";
 import { createFolderContentsEmitter } from "../../chat/folder-contents/[rootFolderId]/emitter";
-import { scopedTranslation as chatScopedTranslation } from "../../chat/i18n";
 import { sentParentId, walkToLeaf } from "../../chat/live-history";
 import { requirePublicFolderConsent } from "../../chat/permissions/public-access";
 import {
@@ -1920,6 +1919,7 @@ export class AiStreamRepository {
       effectiveRole,
       threadId: threadResultThreadId,
       isNewThread,
+      threadTitle,
       userMessageId,
       userMessageAuthor,
       userMessageLanded,
@@ -2090,14 +2090,14 @@ export class AiStreamRepository {
     // Emit thread-created so other tabs/clients can render the new thread in
     // the sidebar immediately (the optimistic update only exists in the
     // creating client). NEVER for relay-receiver loops (foreign-copy landing).
-    if (isNewThread && !isIncognito && !relayReceiver) {
+    if (isNewThread && threadTitle !== null && !relayReceiver) {
       const now = new Date();
       emitThreadCreated({
         id: threadResultThreadId,
         streamingState: ThreadStreamingState.STREAMING,
         createdAt: now,
         updatedAt: now,
-        title: chatScopedTranslation.scopedT(locale).t("common.newChat"),
+        title: threadTitle,
         rootFolderId: data.rootFolderId,
         subFolderId: data.subFolderId ?? null,
         logger,

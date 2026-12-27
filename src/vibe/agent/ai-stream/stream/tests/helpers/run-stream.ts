@@ -842,10 +842,10 @@ async function assertCasePlacement(
   const { assertThreadPlacement, HERMES_INSTANCE_ID, SELF_INSTANCE_ID } =
     await import("../../../testing/remote-setup");
   // The ORIGIN's title is the parity anchor: a new thread starts as the
-  // localized "New Chat" default and the MODEL renames it via the rename-thread
-  // fragment (never the raw user message). Every mirror must carry that same
+  // opening words of its first message and the MODEL renames it via the
+  // rename-thread fragment. Every mirror must carry that same
   // title verbatim. We read the origin's live title as the anchor and require it
-  // to be a real model rename (not the "New Chat" default) below.
+  // to be a real model rename (not its opening words) below.
   const [localThreadRow] = await db
     .select({ title: chatThreads.title })
     .from(chatThreads)

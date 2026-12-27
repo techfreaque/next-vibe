@@ -145,7 +145,7 @@ it.each([
       }),
     );
     const ensure = spyOn(ThreadsRepository, "ensureThread").mockResolvedValue(
-      success({ threadId, isNew }),
+      success({ threadId, isNew, title: null }),
     );
     const insert = spyOn(intake, "createUserMessageWithAttachments").mockResolvedValue(
       fail({

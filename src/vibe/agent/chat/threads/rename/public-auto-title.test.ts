@@ -20,7 +20,6 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 
 import { chatThreads } from "../../db";
-import { scopedTranslation } from "../../i18n";
 import {
   createE2EUser,
   deleteE2EUser,
@@ -31,6 +30,7 @@ import {
 } from "../../testing/e2e-seed";
 import { THREAD_RENAME_ALIAS } from "./constants";
 import definitions from "./definition";
+import { openingTitle } from "./opening-title";
 import { threadRenameFragment } from "./system-prompt";
 
 const logger = createEndpointLogger(false, defaultLocale);
@@ -50,8 +50,8 @@ it("asks the owner's AI for a direct rename and stores the title it picks", asyn
       return;
     }
     const folderId = await seedFolder(owner, rootFolderId, `${stamp} category`);
-    // What ensureThread writes for a new thread: the placeholder, no summary.
-    const placeholder = scopedTranslation.scopedT(defaultLocale).t("common.newChat");
+    // What ensureThread writes for a new thread: its opening words, no summary.
+    const placeholder = openingTitle("Which laptop should I buy?", defaultLocale);
     const threadId = await seedThread(owner, { rootFolderId, folderId, title: placeholder, published: true });
     const toolExecutionContext = { ...rootlessToolExecutionContext(), threadId, rootFolderId };
 

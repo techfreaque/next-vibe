@@ -126,6 +126,7 @@ export async function runHeadlessIntakePhase(params: {
       userId,
       leadId: user.leadId,
       childFolder: intake.childFolder,
+      openingText: data.content,
       parentThreadId: params.parentThreadId ?? null,
       isIncognito: false,
       allowGuestBackgroundCreation,

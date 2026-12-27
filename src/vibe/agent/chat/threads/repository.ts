@@ -64,6 +64,7 @@ import { emitThreadCreated } from "./emitter";
 import { scopedTranslation, type ThreadsT } from "./i18n";
 import { ownedThreads } from "./owner-filter";
 import { hasPublicThreadCategory } from "./public-placement";
+import { openingTitle } from "./rename/opening-title";
 
 /**
  * Threads Repository - Static class pattern
@@ -367,6 +368,7 @@ export class ThreadsRepository {
     parentThreadId,
     allowGuestBackgroundCreation = false,
     childFolder,
+    openingText,
   }: {
     threadId: string;
     rootFolderId: DefaultFolderId;
@@ -390,10 +392,14 @@ export class ThreadsRepository {
     childFolder?:
       | { id: string; name: string; threadTitle?: string | undefined }
       | undefined;
+    /** First message of the chat: a new chat is titled after its opening words. */
+    openingText?: string;
   }): Promise<
     ResponseType<{
       threadId: string;
       isNew: boolean;
+      /** Title of the chat; null in incognito, where only the browser has it. */
+      title: string | null;
     }>
   > {
     logger.debug("ensureThread called", {
@@ -418,7 +424,7 @@ export class ThreadsRepository {
     if (isIncognito) {
       logger.debug("Thread ID provided for incognito", { threadId });
       // Incognito threads have no DB row — the chain's context is all there is.
-      return success({ threadId, isNew: true });
+      return success({ threadId, isNew: true, title: null });
     }
 
     const [existing] = await db
@@ -444,7 +450,11 @@ export class ThreadsRepository {
       // Existing thread: fixture bookkeeping lives in the separate `fixtures`
       // table (keyed by threadId), independent of the thread row — nothing to
       // carry back here.
-      return success({ threadId: verifyResult.data, isNew: false });
+      return success({
+        threadId: verifyResult.data,
+        isNew: false,
+        title: existing.title,
+      });
     }
 
     const placement = await ThreadsRepository.validatePublicPlacement(
@@ -456,7 +466,6 @@ export class ThreadsRepository {
       return placement;
     }
 
-    const title = chatScopedTranslation.scopedT(locale).t("common.newChat");
     let folder: ChatFolder | null = null;
 
     const newChildFolder =
@@ -466,6 +475,8 @@ export class ThreadsRepository {
         ? childFolder
         : undefined;
     const existingFolderId = newChildFolder ? null : subFolderId;
+    const title =
+      newChildFolder?.threadTitle ?? openingTitle(openingText, locale);
 
     if (existingFolderId) {
       const [folderResult] = await db
@@ -626,7 +637,7 @@ export class ThreadsRepository {
       id: threadId,
       userId: user.isPublic ? null : (userId ?? null),
       leadId: resolvedLeadId,
-      title: newChildFolder?.threadTitle ?? title,
+      title,
       rootFolderId,
       folderId: subFolderId ?? null,
       originInstanceId: originInstanceId ?? null,
@@ -683,7 +694,7 @@ export class ThreadsRepository {
           locale,
         });
         return access.success
-          ? success({ threadId: access.data, isNew: false })
+          ? success({ threadId: access.data, isNew: false, title })
           : access;
       }
       const { ChatFoldersRepository } =
@@ -700,12 +711,11 @@ export class ThreadsRepository {
 
     logger.debug("Created new thread", {
       threadId,
-      title,
       userId,
       leadId,
     });
 
-    return success({ threadId, isNew: true });
+    return success({ threadId, isNew: true, title });
   }
 
   /**

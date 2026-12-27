@@ -484,6 +484,8 @@ export interface StreamSetupResult {
   effectiveRole: ChatMessageRole;
   threadId: string;
   isNewThread: boolean;
+  /** null in incognito, where only the browser has the title. */
+  threadTitle: string | null;
   userMessageId: string | null;
   /** true = this request's user-message row landed before the run starts
    *  (see createUserMessageWithAttachments userMessageLanded). */
@@ -1260,6 +1262,7 @@ async function prepareAiStream(
     isIncognito,
     allowGuestBackgroundCreation: params.allowGuestBackgroundCreation,
     childFolder: params.childFolder,
+    openingText: effectiveContent,
     logger,
     user,
     locale,
@@ -2040,6 +2043,7 @@ async function prepareAiStream(
       effectiveRole,
       threadId: threadResult.data.threadId,
       isNewThread: threadResult.data.isNew,
+      threadTitle: threadResult.data.title,
       userMessageId,
       userMessageAuthor: userMessageResult.data.userMessageAuthor,
       userMessageLanded: userMessageResult.data.userMessageLanded ?? false,
