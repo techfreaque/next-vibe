@@ -11,7 +11,7 @@ export type IframeProps = {
   width?: number | string;
   height?: number | string;
   allow?: string;
-  sandbox?: string;
+  sandbox?: string | null;
   loading?: "eager" | "lazy";
   srcDoc?: string;
   onLoad?: React.ReactEventHandler<HTMLIFrameElement>;
@@ -27,6 +27,8 @@ export const Iframe = forwardRef<HTMLIFrameElement, IframeProps>(
       ...restProps
     } = props;
 
-    return <iframe ref={ref} title={title} sandbox={sandbox} {...restProps} />;
+    return (
+      <iframe ref={ref} title={title} sandbox={sandbox ?? undefined} {...restProps} />
+    );
   },
 );

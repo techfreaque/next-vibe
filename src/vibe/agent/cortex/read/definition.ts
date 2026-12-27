@@ -242,7 +242,7 @@ const { GET } = createEndpoint({
           .object({
             url: z.string(),
             mimeType: z.string(),
-            kind: z.enum(["image", "audio", "video"]),
+            kind: z.enum(["image", "audio", "video", "pdf"]),
             size: z.number().int().positive(),
           })
           .optional(),

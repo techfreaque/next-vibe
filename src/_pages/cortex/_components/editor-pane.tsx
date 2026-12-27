@@ -2,6 +2,7 @@
 
 import { cortexDownloadUrl } from "next-vibe/agent/cortex/_shared/document-download";
 import { formatBytes } from "next-vibe/agent/cortex/_shared/format-bytes";
+import { CortexMediaPreview } from "next-vibe/agent/cortex/_shared/media-preview";
 import { CortexPinControl } from "next-vibe/agent/cortex/_shared/pin-control";
 import { CortexProtectionControl } from "next-vibe/agent/cortex/_shared/protection-toggle";
 import readDefinitions from "next-vibe/agent/cortex/read/definition";
@@ -84,8 +85,11 @@ export function EditorPane({
   );
   const data = file.read?.data;
   const response = file.read?.response;
+  const media = data?.mediaPreview;
+  const isMediaFile = media !== undefined && !/\.md$/i.test(path);
   const isDirty = draft !== undefined;
-  const editable = data !== undefined && !data.readonly && !data.truncated;
+  const editable =
+    data !== undefined && !data.readonly && !data.truncated && !isMediaFile;
   const content = draft ?? data?.content ?? "";
   const lineCount = content.length === 0 ? 0 : content.split("\n").length;
 
@@ -205,6 +209,11 @@ export function EditorPane({
 
       {/* Body */}
       <Div className="min-h-0 flex-1 overflow-auto">
+        {media && (
+          <Div className="bg-muted/30 p-3 sm:p-5">
+            <CortexMediaPreview key={media.url} media={media} path={path} />
+          </Div>
+        )}
         {!data ? (
           response?.success === false ? (
             <Div className="flex flex-col gap-1 p-4 text-sm">
@@ -221,7 +230,7 @@ export function EditorPane({
               {t("workspace.loading")}
             </Div>
           )
-        ) : (
+        ) : !isMediaFile ? (
           <Textarea
             value={content}
             readOnly={!editable}
@@ -236,7 +245,7 @@ export function EditorPane({
               !editable && "text-foreground/80",
             )}
           />
-        )}
+        ) : null}
       </Div>
 
       {/* Status bar */}
@@ -244,7 +253,9 @@ export function EditorPane({
         id="cortex-editor-status"
         className="flex h-7 shrink-0 items-center gap-3 border-t bg-muted/30 px-3 text-xs text-muted-foreground"
       >
-        {data ? (
+        {isMediaFile && media ? (
+          <Span>{formatBytes(media.size)}</Span>
+        ) : data ? (
           <Span>
             {t("workspace.stats", {
               lines: lineCount,

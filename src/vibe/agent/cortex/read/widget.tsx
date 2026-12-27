@@ -44,6 +44,7 @@ import {
 } from "../_shared/document-download";
 import { DomainEnrichment } from "../_shared/domain-enrichment";
 import { formatBytes } from "../_shared/format-bytes";
+import { CortexMediaPreview } from "../_shared/media-preview";
 import { CortexProtectionToggle } from "../_shared/protection-toggle";
 import { splitFrontmatter } from "../_shared/text-utils";
 import type definition from "./definition";
@@ -59,6 +60,8 @@ export function CortexReadWidget({
   const responsePath =
     typeof value?.responsePath === "string" ? value.responsePath : "";
   const parsed = splitFrontmatter(value?.content ?? "");
+  const media = value?.mediaPreview;
+  const isMediaFile = media !== undefined && !/\.md$/i.test(responsePath);
   const children = field.children;
   const next = value?.page?.next;
   const t = useWidgetTranslation<typeof definition.GET>();
@@ -70,7 +73,8 @@ export function CortexReadWidget({
   // Opened via navigation.push there is no form: show the fetch state here,
   // otherwise the viewer is an empty panel until (or if) the read lands.
   const hasError = response?.success === false;
-  const canWriteFromPreview = value && !value.readonly && !value.truncated;
+  const canWriteFromPreview =
+    value && !value.readonly && !value.truncated && !isMediaFile;
 
   const handleCopy = (): void => {
     if (value?.content) {
@@ -127,7 +131,7 @@ export function CortexReadWidget({
           value && !value.readonly
             ? [
                 "list",
-                "edit",
+                ...(!isMediaFile ? ["edit" as const] : []),
                 ...(canWriteFromPreview ? ["write" as const] : []),
                 "history",
                 "move",
@@ -245,7 +249,9 @@ export function CortexReadWidget({
                   {t("get.response.page.next")}
                 </Button>
               )}
-              <Badge variant="outline">{formatBytes(value.size)}</Badge>
+              <Badge variant="outline">
+                {formatBytes(isMediaFile ? media.size : value.size)}
+              </Badge>
               {canDownload && (
                 <Button
                   variant="ghost"
@@ -259,19 +265,25 @@ export function CortexReadWidget({
                   <Download className="h-3.5 w-3.5" />
                 </Button>
               )}
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={handleCopy}
-                className="h-7 w-7 p-0"
-              >
-                <Copy className="h-3.5 w-3.5" />
-              </Button>
+              {!isMediaFile && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleCopy}
+                  className="h-7 w-7 p-0"
+                >
+                  <Copy className="h-3.5 w-3.5" />
+                </Button>
+              )}
             </Div>
           </Div>
 
+          {media && (
+            <CortexMediaPreview key={media.url} media={media} path={responsePath} />
+          )}
+
           {/* Frontmatter as chips, not as markdown headings */}
-          {parsed.meta.length > 0 && (
+          {!isMediaFile && parsed.meta.length > 0 && (
             <Div className="flex flex-wrap gap-1.5">
               {parsed.meta.map((entry) => (
                 <Span
@@ -286,7 +298,7 @@ export function CortexReadWidget({
 
           {/* Content - rendered as Markdown. No own scroll area: the page or
               dialog scrolls, so there is only one scrollbar. */}
-          <Div className="prose prose-sm dark:prose-invert max-w-none rounded-lg border bg-muted/20 p-4 overflow-x-auto">
+          {!isMediaFile && <Div className="prose prose-sm dark:prose-invert max-w-none rounded-lg border bg-muted/20 p-4 overflow-x-auto">
             {parsed.body ? (
               <Markdown content={parsed.body} />
             ) : (
@@ -294,7 +306,7 @@ export function CortexReadWidget({
                 {t("get.emptyFile")}
               </Span>
             )}
-          </Div>
+          </Div>}
 
           {/* Footer */}
           {value.updatedAt && (

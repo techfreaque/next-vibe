@@ -9,7 +9,7 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { cortexDownloadUrl } from "../_shared/document-download";
-import { CortexNodeType } from "../enum";
+import { CortexNodeType, CortexProtectionMode } from "../enum";
 import * as cortexRepository from "../repository";
 import type { CortexReadResponseOutput } from "./definition";
 import { scopedTranslation } from "./i18n";
@@ -66,6 +66,7 @@ function fileNode(path: string): Awaited<
     contentHash: null,
     syncPolicy: null,
     syncId: null,
+    protectionMode: CortexProtectionMode.NONE,
     isDeleted: false,
     createdAt: timestamp,
     updatedAt: timestamp,

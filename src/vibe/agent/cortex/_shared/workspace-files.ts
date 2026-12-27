@@ -143,11 +143,12 @@ async function resolveWorkspaceMedia(
 interface WorkspaceMediaPreview {
   url: string;
   mimeType: string;
-  kind: "image" | "audio" | "video";
+  kind: "image" | "audio" | "video" | "pdf";
   size: number;
 }
 
 const PREVIEW_KIND_BY_MIME = new Map<string, WorkspaceMediaPreview["kind"]>([
+  ["application/pdf", "pdf"],
   ["image/png", "image"],
   ["image/jpeg", "image"],
   ["image/gif", "image"],

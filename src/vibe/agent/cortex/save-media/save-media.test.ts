@@ -194,6 +194,51 @@ describe("cortex-save-media", () => {
     expect((await findReferencedNamespaces([copy.threadId])).has(copy.threadId)).toBe(false);
   }, 60_000);
 
+  it("uses authorized storage metadata for PDF previews", async () => {
+    if (!owner || !stranger) {
+      expect.unreachable("users not created");
+    }
+    const bytes = Buffer.from("%PDF-1.7\n%%EOF\n");
+    const path = "/documents/media/synthetic-preview.pdf";
+    const user = owner.user;
+    const saved = await saveWorkspaceFile({
+      user,
+      locale: defaultLocale,
+      path,
+      bytes,
+      savedFrom: "fixture",
+      platform: Platform.NEXT_API,
+      toolExecutionContext: makeHeadlessContext(undefined, undefined, "UTC"),
+      logger,
+    });
+    expect(saved).toMatchObject({ success: true, data: { stored: true } });
+    const [node] = await db.select().from(cortexNodes).where(
+      and(eq(cortexNodes.userId, user.id), eq(cortexNodes.path, path)),
+    );
+    const url = node?.frontmatter?.["mediaUrl"];
+    const ref = typeof url === "string" ? parseStorageFileRef(url) : null;
+    const fileId = ref?.filename.split(".")[0];
+    if (!ref || !fileId) {
+      expect.unreachable("workspace copy missing");
+    }
+    stored.push({ fileId, threadId: ref.threadId });
+    const read = (caller = user) =>
+      sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: readEndpoint.GET,
+        data: { path },
+        user: caller,
+      });
+    expect(await read()).toMatchObject({
+      success: true,
+      data: { mediaPreview: { url, mimeType: "application/pdf", kind: "pdf", size: bytes.length } },
+    });
+    expect(await read(stranger.user)).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.NOT_FOUND,
+    });
+  });
+
   it("uses authorized storage metadata for workspace binary previews and downloads", async () => {
     if (!owner || !stranger) {
       expect.unreachable("users not created");
