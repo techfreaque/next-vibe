@@ -719779,6 +719779,7 @@
                     "enums.detailsDisplay.compact": "enums.detailsDisplay.compact",
                     "enums.detailsDisplay.expanded": "enums.detailsDisplay.expanded",
                     "enums.detailsDisplay.collapsed": "enums.detailsDisplay.collapsed",
+                    "enums.detailsDisplay.answersOnly": "enums.detailsDisplay.answersOnly",
                     "enums.detailsDisplay.hidden": "enums.detailsDisplay.hidden"
                   }
                 },
@@ -719788,6 +719789,7 @@
                   "enums.detailsDisplay.compact": "enums.detailsDisplay.compact",
                   "enums.detailsDisplay.expanded": "enums.detailsDisplay.expanded",
                   "enums.detailsDisplay.collapsed": "enums.detailsDisplay.collapsed",
+                  "enums.detailsDisplay.answersOnly": "enums.detailsDisplay.answersOnly",
                   "enums.detailsDisplay.hidden": "enums.detailsDisplay.hidden"
                 },
                 "options": [
@@ -719795,6 +719797,7 @@
                   "enums.detailsDisplay.compact",
                   "enums.detailsDisplay.expanded",
                   "enums.detailsDisplay.collapsed",
+                  "enums.detailsDisplay.answersOnly",
                   "enums.detailsDisplay.hidden"
                 ]
               }
@@ -722386,6 +722389,10 @@
             {
               "value": "enums.detailsDisplay.collapsed",
               "label": "enums.detailsDisplay.collapsed"
+            },
+            {
+              "value": "enums.detailsDisplay.answersOnly",
+              "label": "enums.detailsDisplay.answersOnly"
             }
           ],
           "columns": 6,
@@ -722399,7 +722406,8 @@
                     "enums.detailsDisplay.auto": "enums.detailsDisplay.auto",
                     "enums.detailsDisplay.compact": "enums.detailsDisplay.compact",
                     "enums.detailsDisplay.expanded": "enums.detailsDisplay.expanded",
-                    "enums.detailsDisplay.collapsed": "enums.detailsDisplay.collapsed"
+                    "enums.detailsDisplay.collapsed": "enums.detailsDisplay.collapsed",
+                    "enums.detailsDisplay.answersOnly": "enums.detailsDisplay.answersOnly"
                   }
                 },
                 "type": "enum",
@@ -722407,13 +722415,15 @@
                   "enums.detailsDisplay.auto": "enums.detailsDisplay.auto",
                   "enums.detailsDisplay.compact": "enums.detailsDisplay.compact",
                   "enums.detailsDisplay.expanded": "enums.detailsDisplay.expanded",
-                  "enums.detailsDisplay.collapsed": "enums.detailsDisplay.collapsed"
+                  "enums.detailsDisplay.collapsed": "enums.detailsDisplay.collapsed",
+                  "enums.detailsDisplay.answersOnly": "enums.detailsDisplay.answersOnly"
                 },
                 "options": [
                   "enums.detailsDisplay.auto",
                   "enums.detailsDisplay.compact",
                   "enums.detailsDisplay.expanded",
-                  "enums.detailsDisplay.collapsed"
+                  "enums.detailsDisplay.collapsed",
+                  "enums.detailsDisplay.answersOnly"
                 ]
               }
             },
