@@ -259,6 +259,8 @@ export const translations: typeof enTranslations = {
       placeholder: "2026-12-10",
     },
     assignedUserId: {
+      self: "Atribuir a mim",
+      unassigned: "Sem responsável",
       label: "Responsável",
       description: "Membro da empresa que vai fazer. Vazio significa você.",
       placeholder: "Escolha um membro",

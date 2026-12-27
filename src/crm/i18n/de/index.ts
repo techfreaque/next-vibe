@@ -267,6 +267,8 @@ export const translations: typeof enTranslations = {
       placeholder: "2026-12-10",
     },
     assignedUserId: {
+      self: "Mir zuweisen",
+      unassigned: "Nicht zugewiesen",
       label: "Zuständig",
       description: "Firmenmitglied, das es erledigt. Leer heißt: Sie selbst.",
       placeholder: "Mitglied wählen",

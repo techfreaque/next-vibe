@@ -21,7 +21,7 @@ export const translations = {
       all: "All contacts",
       customer: "Customers",
       vendor: "Suppliers",
-      user: "Users (never paid)",
+      user: "Other contacts",
     },
     partnerSubscription: {
       active: "Subscribed",

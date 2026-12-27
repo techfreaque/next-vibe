@@ -64,6 +64,7 @@ export const translations = {
     terminated: "Terminated",
   },
   fields: {
+    search: "Search contracts",
     companyId: "Company",
     kind: "Type",
     status: "Status",

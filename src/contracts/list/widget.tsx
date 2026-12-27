@@ -13,6 +13,7 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { CollectionSlots } from "next-vibe/unified-ui/templates/collection/slots";
 import {
   AdminForm,
   AdminFormSection,
@@ -20,8 +21,9 @@ import {
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
+import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import type { JSX } from "react";
+import type { JSX, ReactNode } from "react";
 
 import {
   cellButton,
@@ -31,6 +33,83 @@ import {
 } from "../widget-parts";
 import type definition from "./definition";
 
+function ContractsActions({
+  onlyCreate = false,
+}: {
+  onlyCreate?: boolean;
+}): JSX.Element {
+  const data = useWidgetValue<typeof definition.GET>();
+  const form = useWidgetForm<typeof definition.GET>();
+  const t = useWidgetTranslation<typeof definition.GET>();
+  const { push } = useWidgetNavigation();
+  const companyId = form.watch("companyId");
+  const kind = form.watch("kind");
+
+  return (
+    <Div className="flex flex-wrap gap-2">
+      {data?.canManage && (
+        <Button
+          size="sm"
+          type="button"
+          onClick={() => {
+            void import("../create/definition").then(({ default: endpoint }) =>
+              push(endpoint.POST, { data: { companyId, kind } }),
+            );
+          }}
+        >
+          {t("list.new")}
+        </Button>
+      )}
+      {companyId && !onlyCreate && (
+        <>
+          <Button
+            size="sm"
+            type="button"
+            variant="outline"
+            onClick={() => {
+              void import("../profitability/definition").then(
+                ({ default: endpoint }) =>
+                  push(endpoint.GET, { data: { companyId, kind } }),
+              );
+            }}
+          >
+            {t("profitability.titleShort")}
+          </Button>
+          <Button
+            size="sm"
+            type="button"
+            variant="outline"
+            onClick={() => {
+              void import("../price-check/definition").then(
+                ({ default: endpoint }) =>
+                  push(endpoint.GET, { data: { companyId, kind } }),
+              );
+            }}
+          >
+            {t("priceCheck.titleShort")}
+          </Button>
+        </>
+      )}
+    </Div>
+  );
+}
+
+export function ContractsCollectionControls({
+  children,
+}: {
+  children: ReactNode;
+}): JSX.Element {
+  const data = useWidgetValue<typeof definition.GET>();
+  return (
+    <CollectionSlots
+      buttons={<ContractsActions />}
+      emptyAction={data?.canManage ? <ContractsActions onlyCreate /> : null}
+    >
+      {children}
+    </CollectionSlots>
+  );
+}
+
 export function ContractsWidget({
   field,
 }: {
@@ -38,35 +117,15 @@ export function ContractsWidget({
 }): JSX.Element {
   const data = useWidgetValue<typeof definition.GET>();
   const t = useWidgetTranslation<typeof definition.GET>();
-  const form = useWidgetForm<typeof definition.GET>();
   const intlLocale = toIntlLocale(useWidgetLocale());
   const { push } = useWidgetNavigation();
   const c = field.children;
-  const companyId = form?.watch("companyId");
-  const kind = form?.watch("kind");
   const rows = data?.contracts ?? [];
 
-  const openCreate = (): void => {
-    void (async (): Promise<void> => {
-      const def = await import("../create/definition");
-      push(def.default.POST, { data: { companyId, kind } });
-    })();
-  };
   const openOne = (contractId: string): void => {
     void (async (): Promise<void> => {
       const def = await import("../[contractId]/definition");
       push(def.default.GET, { urlPathParams: { contractId } });
-    })();
-  };
-  const openReport = (target: "profitability" | "prices"): void => {
-    void (async (): Promise<void> => {
-      if (target === "profitability") {
-        const def = await import("../profitability/definition");
-        push(def.default.GET, { data: { companyId, kind } });
-        return;
-      }
-      const def = await import("../price-check/definition");
-      push(def.default.GET, { data: { companyId, kind } });
     })();
   };
   const deadline = (row: (typeof rows)[number]): string => {
@@ -88,33 +147,7 @@ export function ContractsWidget({
           field={{ text: "list.show" }}
         />
       }
-      secondaryActions={
-        <Div className="flex flex-wrap gap-2">
-          {data?.canManage ? (
-            <Button size="sm" onClick={openCreate}>
-              {t("list.new")}
-            </Button>
-          ) : null}
-          {companyId ? (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={(): void => openReport("profitability")}
-            >
-              {t("profitability.titleShort")}
-            </Button>
-          ) : null}
-          {companyId ? (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={(): void => openReport("prices")}
-            >
-              {t("priceCheck.titleShort")}
-            </Button>
-          ) : null}
-        </Div>
-      }
+      secondaryActions={<ContractsActions />}
       result={
         data ? (
           <Div className="flex flex-col gap-4">
@@ -192,6 +225,7 @@ export function ContractsWidget({
     >
       <AdminFormSection title={t("list.titleShort")} columns={2}>
         <EntityPickerFieldWidget fieldName="companyId" field={c.companyId} />
+        <TextFieldWidget fieldName="search" field={c.search} />
         <SelectFieldWidget fieldName="kind" field={c.kind} />
         <SelectFieldWidget fieldName="status" field={c.status} />
         <BooleanFieldWidget fieldName="needsAction" field={c.needsAction} />

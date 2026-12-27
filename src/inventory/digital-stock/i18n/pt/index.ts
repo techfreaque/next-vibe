@@ -10,22 +10,21 @@ export const translations: typeof enTranslations = {
     title: "Estoque digital",
     titleShort: "Estoque digital",
     description:
-      "O crédito pré-pago em cada provedor de IA, tratado como estoque: saldo, valor, ponto de reposição e as recargas e o consumo de cada mês. E também os planos e pacotes que você vende, com unidades vendidas.",
+      "Consulte os saldos pré-pagos em provedores e as vendas de produtos digitais desta empresa.",
+    empty: "Sem saldos em provedores ou produtos digitais",
     success: "Estoque digital carregado",
     back: "Voltar",
     pickCompany: "Escolha uma empresa para ver o estoque digital dela.",
     walletsSection: "Crédito nos provedores",
     walletsHint:
       "Os saldos vêm das leituras de hora em hora de cada provedor. Ponto de reposição = limite do alerta de saldo baixo.",
-    walletsEmpty:
-      "Esta empresa não tem contas em provedores. Elas aparecem quando você vincula um provedor em Finanças.",
     movementsSection: "Movimentações por mês",
     movementsHint:
       "Os meses medidos somam as leituras de hora em hora e fecham no saldo contado. Os meses estimados tiram as recargas das faturas e das linhas do banco. A primeira leitura funciona como inventário: o uso que nosso registro não pegou é distribuído entre esses meses conforme as recargas.",
     allProviders: "Todos os provedores",
     productsSection: "Produtos digitais",
     productsHint:
-      "Os itens digitais do catálogo. Planos e pacotes de créditos vêm da tabela de preços. Unidades vendidas contam as linhas de faturas pagas no ano.",
+      "As vendas são calculadas com base nas faturas pagas no ano selecionado.",
     productsEmpty: "Nenhum produto digital no catálogo desta empresa.",
     tieHint:
       "Se a recarga foi registrada como despesa no pagamento, o saldo restante é exibido para consulta.",

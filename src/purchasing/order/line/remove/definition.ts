@@ -52,10 +52,12 @@ const { POST } = createEndpoint({
         requestData: { poId, lineId },
         responseData: { result: totals },
       }) => {
-        const [{ apiClient }, order] = await Promise.all([
-          import("next-vibe/unified-ui/hooks/store"),
-          import("../../[poId]/get/definition"),
-        ]);
+        const [{ apiClient }, order, { refreshPurchaseOrder }] =
+          await Promise.all([
+            import("next-vibe/unified-ui/hooks/store"),
+            import("../../[poId]/get/definition"),
+            import("../../cache"),
+          ]);
         if (!totals) {
           return;
         }
@@ -83,6 +85,7 @@ const { POST } = createEndpoint({
           },
           { urlPathParams: { poId } },
         );
+        await refreshPurchaseOrder(logger);
       },
     },
   },

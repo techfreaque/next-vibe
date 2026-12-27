@@ -10,22 +10,21 @@ export const translations: typeof enTranslations = {
     title: "Stock digital",
     titleShort: "Stock digital",
     description:
-      "El saldo prepagado en cada proveedor de IA, tratado como existencias: saldo, valor, punto de pedido y las recargas y el consumo de cada mes. Además, los planes y paquetes que vende, con unidades vendidas.",
+      "Consulte los saldos prepagados con proveedores y las ventas de productos digitales de esta empresa.",
+    empty: "No hay saldos de proveedores ni productos digitales",
     success: "Stock digital cargado",
     back: "Volver",
     pickCompany: "Elija una empresa para ver su stock digital.",
     walletsSection: "Saldo en proveedores",
     walletsHint:
       "Los saldos salen de las lecturas horarias de cada proveedor. Punto de pedido = umbral de alerta por saldo bajo.",
-    walletsEmpty:
-      "Esta empresa no tiene cuentas de proveedor. Aparecen en cuanto vincule un proveedor en Finanzas.",
     movementsSection: "Movimientos por mes",
     movementsHint:
       "Los meses medidos suman las lecturas horarias y cierran en el saldo contado. Los meses estimados toman sus recargas de las facturas y los apuntes bancarios. La primera lectura hace de inventario: el consumo que nuestro registro no captó se reparte entre esos meses según sus recargas.",
     allProviders: "Todos los proveedores",
     productsSection: "Productos digitales",
     productsHint:
-      "Los artículos digitales del catálogo. Los planes y paquetes de créditos llegan desde la tarifa. Las unidades vendidas cuentan líneas de facturas pagadas del año.",
+      "Las ventas se calculan a partir de las facturas pagadas en el año seleccionado.",
     productsEmpty: "No hay productos digitales en el catálogo de esta empresa.",
     tieHint:
       "Si registras la recarga como gasto cuando la pagas, el saldo restante se muestra solo a título informativo.",

@@ -90,6 +90,7 @@ import type {
 import { scopedTranslation } from "./i18n";
 import { isSelfCatalogActor, scopeToolsPageCatalog } from "./jobs";
 import { readAccountPlan } from "./library/account-plan.server";
+import { readHiddenCompanyMenuRoutes } from "./library/company-menus.server";
 import { narrowPublicPins, resolveAgentPins } from "./repository/agent-pins";
 import {
   buildCategories,
@@ -814,6 +815,18 @@ export class HelpRepository {
       isSelfCatalogActor(user, confirmedCompany !== undefined)
         ? await readAccountPlan(user.id, logger)
         : undefined;
+    const hiddenMenuRoutes =
+      showLibrary && confirmedCompany
+        ? await readHiddenCompanyMenuRoutes(confirmedCompany.id).catch(
+            (error: Error) => {
+              logger.error(
+                "Unable to resolve company menu availability",
+                parseError(error),
+              );
+              return [];
+            },
+          )
+        : [];
     const catalogMeta = {
       ...navigationMeta,
       ...adminMeta,
@@ -821,14 +834,17 @@ export class HelpRepository {
         !chatView && { catalogCheckedAt: new Date().toISOString() }),
       accountPlan,
       ...(showLibrary && {
-        libraryCatalog: buildLibraryCatalog({
-          visibleTools: visibleWeb,
-          categories: CATEGORY_REGISTRY,
-          user: effectiveUser,
-          companyId: confirmedCompany?.id,
-          companyRole: confirmedCompany?.role,
-          locale,
-        }),
+        libraryCatalog: {
+          ...buildLibraryCatalog({
+            visibleTools: visibleWeb,
+            categories: CATEGORY_REGISTRY,
+            user: effectiveUser,
+            companyId: confirmedCompany?.id,
+            companyRole: confirmedCompany?.role,
+            locale,
+          }),
+          ...(hiddenMenuRoutes.length > 0 && { hiddenMenuRoutes }),
+        },
       }),
     };
 
@@ -1092,8 +1108,7 @@ export class HelpRepository {
           totalCount,
           matchedCount,
           categories,
-          hint:
-            switchedOffHint(query).trim() || t("get.hints.noToolsMatched"),
+          hint: switchedOffHint(query).trim() || t("get.hints.noToolsMatched"),
           ...catalogMeta,
         });
       }

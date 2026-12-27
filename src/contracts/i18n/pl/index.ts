@@ -66,6 +66,7 @@ export const translations: typeof enTranslations = {
     terminated: "Wypowiedziano",
   },
   fields: {
+    search: "Szukaj umów",
     companyId: "Firma",
     kind: "Rodzaj",
     status: "Status",

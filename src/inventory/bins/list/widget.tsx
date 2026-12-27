@@ -120,7 +120,7 @@ export function InventoryBinsListWidget(): JSX.Element {
           ) : undefined
         }
         actions={
-          showActions && data?.canWrite !== false ? (
+          showActions && data?.canWrite && bins.length > 0 ? (
             <Button type="button" size="sm" onClick={openCreate}>
               <Plus className="mr-1 h-4 w-4" />
               {t("list.createAction")}
@@ -175,15 +175,17 @@ export function InventoryBinsListWidget(): JSX.Element {
 
       {data && (
         <>
-          <MetricGrid columns={3}>
-            <MetricCard label={t("list.totalLabel")} value={data.total} />
-            <MetricCard
-              label={t("list.activeLabel")}
-              value={activeCount}
-              variant="success"
-            />
-            <MetricCard label={t("list.zonesLabel")} value={zoneCount} />
-          </MetricGrid>
+          {bins.length > 0 && (
+            <MetricGrid columns={3}>
+              <MetricCard label={t("list.totalLabel")} value={data.total} />
+              <MetricCard
+                label={t("list.activeLabel")}
+                value={activeCount}
+                variant="success"
+              />
+              <MetricCard label={t("list.zonesLabel")} value={zoneCount} />
+            </MetricGrid>
+          )}
 
           {bins.length > 0 ? (
             <RecordTable

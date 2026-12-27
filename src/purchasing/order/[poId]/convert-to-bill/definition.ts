@@ -44,6 +44,21 @@ const { POST } = createEndpoint({
     "tags.convertToBill" as const,
   ],
   allowedRoles: purchasingAllowedRoles,
+  options: {
+    mutationOptions: {
+      onSuccess: async ({ logger, pathParams: { poId } }) => {
+        const [{ refreshPurchaseOrder }, { refreshBillDocuments }] =
+          await Promise.all([
+            import("../../cache"),
+            import("@/finance/document-cache"),
+          ]);
+        await Promise.all([
+          refreshPurchaseOrder(logger, poId),
+          refreshBillDocuments(logger),
+        ]);
+      },
+    },
+  },
 
   fields: customWidgetObject({
     render: OrderConvertToBillWidgetLazy,

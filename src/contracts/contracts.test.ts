@@ -28,12 +28,7 @@ import {
   MilestoneStatus,
   PriceDeviation,
 } from "./enum";
-import {
-  addMonths,
-  comparePrices,
-  expiryFacts,
-  expiryStep,
-} from "./logic";
+import { addMonths, comparePrices, expiryFacts, expiryStep } from "./logic";
 
 const pg = new PGlite();
 const testDb = drizzle(pg);
@@ -50,7 +45,11 @@ mock.module("@/payment/invoice/create/repository", () => ({
         companyId: string;
         partnerId?: string;
         currency?: string;
-        lineItems: { description: string; quantity: number; unitPrice: number }[];
+        lineItems: {
+          description: string;
+          quantity: number;
+          unitPrice: number;
+        }[];
       },
     ) => {
       const id = crypto.randomUUID();
@@ -184,7 +183,10 @@ describe("contract rules", () => {
         { ...contract, autoRenew: true, renewalMonths: 12 },
         "2027-04-01",
       ),
-    ).toEqual({ kind: "renew", newEndDate: "2028-03-31" });
+    ).toEqual({
+      kind: "renew",
+      newEndDate: "2028-03-31",
+    });
     expect(addMonths("2027-01-31", 1)).toBe("2027-02-28");
     expect(addMonths("2028-01-31", 1)).toBe("2028-02-29");
   });
@@ -197,19 +199,51 @@ describe("contract rules", () => {
     const found = comparePrices(
       agreed,
       [
-        { lineId: "a", productId: product, description: "Toner black", quantity: 10, unitPrice: 60 },
-        { lineId: "b", productId: null, description: "  support HOUR ", quantity: 5, unitPrice: 80.5 },
-        { lineId: "c", productId: null, description: "Support hour", quantity: 2, unitPrice: 70 },
-        { lineId: "d", productId: crypto.randomUUID(), description: "Paper", quantity: 1, unitPrice: 5 },
-        { lineId: "e", productId: null, description: "Shipping", quantity: 1, unitPrice: 9 },
+        {
+          lineId: "a",
+          productId: product,
+          description: "Toner black",
+          quantity: 10,
+          unitPrice: 60,
+        },
+        {
+          lineId: "b",
+          productId: null,
+          description: "  support HOUR ",
+          quantity: 5,
+          unitPrice: 80.5,
+        },
+        {
+          lineId: "c",
+          productId: null,
+          description: "Support hour",
+          quantity: 2,
+          unitPrice: 70,
+        },
+        {
+          lineId: "d",
+          productId: crypto.randomUUID(),
+          description: "Paper",
+          quantity: 1,
+          unitPrice: 5,
+        },
+        {
+          lineId: "e",
+          productId: null,
+          description: "Shipping",
+          quantity: 1,
+          unitPrice: 9,
+        },
       ],
       1,
     );
-    expect(found.map((row) => [row.lineId, row.deviation, row.impact])).toEqual([
-      ["a", PriceDeviation.ABOVE, 100],
-      ["c", PriceDeviation.BELOW, -20],
-      ["d", PriceDeviation.NOT_IN_CONTRACT, 0],
-    ]);
+    expect(found.map((row) => [row.lineId, row.deviation, row.impact])).toEqual(
+      [
+        ["a", PriceDeviation.ABOVE, 100],
+        ["c", PriceDeviation.BELOW, -20],
+        ["d", PriceDeviation.NOT_IN_CONTRACT, 0],
+      ],
+    );
   });
 });
 
@@ -235,7 +269,12 @@ describe("contracts on the database", () => {
       prices: [{ description: "Support hour", unit: "h", unitPrice: 80 }],
       milestones: [{ title: "Setup", dueDate: day(-5), amount: 2000 }],
     };
-    const denied = await ContractCreateRepository.create(input, viewer, logger, locale);
+    const denied = await ContractCreateRepository.create(
+      input,
+      viewer,
+      logger,
+      locale,
+    );
     expect(denied.success).toBe(false);
     const foreign = await ContractCreateRepository.create(
       { ...input, companyId: otherCompany },
@@ -251,7 +290,12 @@ describe("contracts on the database", () => {
       locale,
     );
     expect(badDates.success).toBe(false);
-    const created = await ContractCreateRepository.create(input, member, logger, locale);
+    const created = await ContractCreateRepository.create(
+      input,
+      member,
+      logger,
+      locale,
+    );
     expect(created.success).toBe(true);
     if (!created.success) {
       return;
@@ -284,10 +328,38 @@ describe("contracts on the database", () => {
     }
   });
 
-  test("only owners and admins sign; a past end date cannot be signed", async () => {
-    const { ContractStatusRepository } = await import(
-      "./[contractId]/status/repository"
+  test("searches contract titles and numbers within the chosen company and kind", async () => {
+    const { ContractsRepository } = await import("./list/repository");
+    const number = await ContractsRepository.list(
+      { companyId: company, search: "0002" },
+      member,
+      logger,
+      locale,
     );
+    expect(number.success && number.data.contracts.map(({ id }) => id)).toEqual(
+      [supplierContract],
+    );
+    const title = await ContractsRepository.list(
+      { companyId: company, search: "support", kind: ContractKind.CUSTOMER },
+      member,
+      logger,
+      locale,
+    );
+    expect(title.success && title.data.contracts.map(({ id }) => id)).toEqual([
+      customerContract,
+    ]);
+    const otherKind = await ContractsRepository.list(
+      { companyId: company, search: "support", kind: ContractKind.VENDOR },
+      member,
+      logger,
+      locale,
+    );
+    expect(otherKind.success && otherKind.data.contracts).toEqual([]);
+  });
+
+  test("only owners and admins sign; a past end date cannot be signed", async () => {
+    const { ContractStatusRepository } =
+      await import("./[contractId]/status/repository");
     const byMember = await ContractStatusRepository.change(
       customerContract,
       { action: ContractAction.ACTIVATE },
@@ -316,10 +388,10 @@ describe("contracts on the database", () => {
     );
     expect(pastEnd.success).toBe(false);
     // Signed directly in the table to test the expiry run on a lapsed term.
-    await pg.query(
-      `update contracts set status = $1 where id = $2`,
-      [ContractStatus.ACTIVE, supplierContract],
-    );
+    await pg.query(`update contracts set status = $1 where id = $2`, [
+      ContractStatus.ACTIVE,
+      supplierContract,
+    ]);
   });
 
   test("links: same customer only, never on two contracts", async () => {
@@ -338,9 +410,8 @@ describe("contracts on the database", () => {
       insert into payment_bills(company_id, vendor_id, bill_number, bill_date, status, currency, subtotal, total) values
         ('${company}', '${supplier}', 'FA-9', now() - interval '20 days', '${BillStatus.APPROVED}', 'EUR', 300, 360);
     `);
-    const { ContractDocumentRepository } = await import(
-      "./[contractId]/documents/repository"
-    );
+    const { ContractDocumentRepository } =
+      await import("./[contractId]/documents/repository");
     const wrongPartner = await ContractDocumentRepository.link(
       customerContract,
       { invoiceId: foreign },
@@ -366,7 +437,9 @@ describe("contracts on the database", () => {
     );
     expect(elsewhere.success).toBe(false);
     const [bill] = (
-      await pg.query<{ id: string }>(`select id from payment_bills where bill_number = 'FA-9'`)
+      await pg.query<{ id: string }>(
+        `select id from payment_bills where bill_number = 'FA-9'`,
+      )
     ).rows;
     const cost = await ContractDocumentRepository.link(
       customerContract,
@@ -393,7 +466,9 @@ describe("contracts on the database", () => {
     const rows = result.data.differences.filter(
       (row) => row.contractId === customerContract,
     );
-    expect(rows.map((row) => [row.documentNumber, row.linked, row.impact])).toEqual([
+    expect(
+      rows.map((row) => [row.documentNumber, row.linked, row.impact]),
+    ).toEqual([
       ["INV-1", true, -100],
       ["INV-3", false, -20],
     ]);
@@ -407,17 +482,26 @@ describe("contracts on the database", () => {
       periodFrom: day(-365),
       periodTo: day(0),
     });
-    const own = findings.filter((row) => row.evidence.contractNumber?.endsWith("-0001"));
-    expect(own.map((row) => [row.entityType, row.severity, row.evidence.subKinds])).toEqual([
+    const own = findings.filter((row) =>
+      row.evidence.contractNumber?.endsWith("-0001"),
+    );
+    expect(
+      own.map((row) => [row.entityType, row.severity, row.evidence.subKinds]),
+    ).toEqual([
       ["CUSTOMER_INVOICE", "MEDIUM", ["CONTRACT_PRICE_BELOW"]],
       ["CUSTOMER_INVOICE", "MEDIUM", ["CONTRACT_PRICE_BELOW"]],
     ]);
-    expect(own[0]?.evidence).toMatchObject({ agreedPrice: 80, billedPrice: 70, amount: -100 });
+    expect(own[0]?.evidence).toMatchObject({
+      agreedPrice: 80,
+      billedPrice: 70,
+      amount: -100,
+    });
     expect(new Set(own.map((row) => row.fingerprint)).size).toBe(2);
   });
 
   test("profitability counts earned invoices and linked bills", async () => {
-    const { ContractDetailRepository } = await import("./[contractId]/repository");
+    const { ContractDetailRepository } =
+      await import("./[contractId]/repository");
     const detail = await ContractDetailRepository.get(
       customerContract,
       viewer,
@@ -451,11 +535,14 @@ describe("contracts on the database", () => {
       logger,
       locale,
     );
-    expect(!other.success && other.errorType).toBe(ErrorResponseTypes.NOT_FOUND);
+    expect(!other.success && other.errorType).toBe(
+      ErrorResponseTypes.NOT_FOUND,
+    );
   });
 
   test("changing signed terms needs the owner and creates a new version", async () => {
-    const { ContractTermsRepository } = await import("./[contractId]/terms/repository");
+    const { ContractTermsRepository } =
+      await import("./[contractId]/terms/repository");
     const byMember = await ContractTermsRepository.change(
       customerContract,
       { prices: [{ description: "Support hour", unitPrice: 70 }] },
@@ -475,7 +562,9 @@ describe("contracts on the database", () => {
       locale,
     );
     expect(changed.success && changed.data.version).toBe(2);
-    const { rows } = await pg.query<{ snapshot: { prices: { unitPrice: string }[] } }>(
+    const { rows } = await pg.query<{
+      snapshot: { prices: { unitPrice: string }[] };
+    }>(
       `select snapshot from contract_revisions where contract_id = $1 and event = 'revisions.termsChanged'`,
       [customerContract],
     );
@@ -491,9 +580,8 @@ describe("contracts on the database", () => {
   });
 
   test("milestones: done, billed once, supplier side refused", async () => {
-    const { MilestoneActionRepository } = await import(
-      "./[contractId]/milestones/[milestoneId]/repository"
-    );
+    const { MilestoneActionRepository } =
+      await import("./[contractId]/milestones/[milestoneId]/repository");
     const done = await MilestoneActionRepository.act(
       customerContract,
       milestoneId,
@@ -528,9 +616,8 @@ describe("contracts on the database", () => {
     );
     expect(rows[0]?.total).toBe(3);
 
-    const { MilestoneAddRepository } = await import(
-      "./[contractId]/milestones/add/repository"
-    );
+    const { MilestoneAddRepository } =
+      await import("./[contractId]/milestones/add/repository");
     const added = await MilestoneAddRepository.add(
       supplierContract,
       { title: "Delivery", amount: 500 },
@@ -574,9 +661,9 @@ describe("contracts on the database", () => {
     if (first.success) {
       // Owner and the contract owner (member) are reminded.
       expect(first.data.notifications).toBe(2);
-      expect(first.data.steps.find((step) => step.outcome === "renew")?.endDate).toBe(
-        addMonths(day(-1), 12),
-      );
+      expect(
+        first.data.steps.find((step) => step.outcome === "renew")?.endDate,
+      ).toBe(addMonths(day(-1), 12));
     }
     const { rows: notes } = await pg.query<{ type: string; title: string }>(
       `select type, title from notifications order by title`,

@@ -266,6 +266,8 @@ export const translations: typeof enTranslations = {
       placeholder: "2026-12-10",
     },
     assignedUserId: {
+      self: "M’attribuer l’activité",
+      unassigned: "Sans responsable",
       label: "Attribuée à",
       description: "Le membre de l'entreprise qui s'en charge. Vide : vous.",
       placeholder: "Choisissez un membre",

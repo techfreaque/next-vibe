@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
       all: "Todos os contatos",
       customer: "Clientes",
       vendor: "Fornecedores",
-      user: "Usuários (nunca pagaram)",
+      user: "Outros contatos",
     },
     partnerSubscription: {
       active: "Assinante",

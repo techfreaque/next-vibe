@@ -28,6 +28,7 @@ import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-f
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
+import { z } from "zod";
 
 import { PartnerRoleFilter } from "@/contacts/enum";
 
@@ -45,10 +46,14 @@ const EMPTY_LINE: Line = {
   taxRate: 0,
 };
 
+const productPickSchema = z.object({ id: z.uuid(), name: z.string() });
+
 function lineNet(line: Line): number {
   return (
     Math.round(
-      line.quantity * line.unitPrice * (100 - (line.discountPercent ?? 0)),
+      line.quantity *
+        (line.unitPrice ?? 0) *
+        (100 - (line.discountPercent ?? 0)),
     ) / 100
   );
 }
@@ -75,6 +80,30 @@ export function SalesOrderCreateWidget({
       lines.map((line, position) =>
         position === index ? { ...line, ...patch } : line,
       ),
+    );
+  };
+
+  const pickProduct = (index: number): void => {
+    if (!companyId) {
+      return;
+    }
+    void import("@/products/catalog/list/definition").then(
+      ({ default: catalog }) =>
+        navigation.push(catalog.GET, {
+          data: { filters: { companyId, isActive: true } },
+          renderInModal: true,
+          pickerCallback: (value) => {
+            const picked = productPickSchema.safeParse(value);
+            if (!picked.success) {
+              return;
+            }
+            patchLine(index, {
+              productId: picked.data.id,
+              description: picked.data.name,
+              unitPrice: undefined,
+            });
+          },
+        }),
     );
   };
 
@@ -182,7 +211,33 @@ export function SalesOrderCreateWidget({
             key={index}
             className="grid grid-cols-2 gap-2 rounded-sm border p-3 @2xl:grid-cols-[minmax(0,3fr)_repeat(4,minmax(0,1fr))_auto]"
           >
-            <Div className="col-span-2 @2xl:col-span-1">
+            <Div className="col-span-2 space-y-2 @2xl:col-span-1">
+              <Div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={line.productId ? "secondary" : "outline"}
+                  disabled={!companyId}
+                  onClick={() => pickProduct(index)}
+                >
+                  {t("fields.productId.label")}
+                </Button>
+                {line.productId && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() =>
+                      patchLine(index, {
+                        productId: undefined,
+                        unitPrice: line.unitPrice ?? 0,
+                      })
+                    }
+                  >
+                    {t("fields.productId.placeholder")}
+                  </Button>
+                )}
+              </Div>
               <Input
                 aria-label={t("fields.description.label")}
                 placeholder={t("fields.description.placeholder")}
@@ -207,6 +262,9 @@ export function SalesOrderCreateWidget({
               locale={locale}
               value={line.unitPrice}
               onChange={(unitPrice) => patchLine(index, { unitPrice })}
+              onClear={() =>
+                patchLine(index, { unitPrice: line.productId ? undefined : 0 })
+              }
             />
             <NumberInput
               aria-label={t("fields.discountPercent.label")}
@@ -230,7 +288,9 @@ export function SalesOrderCreateWidget({
             />
             <Div className="col-span-2 flex items-center justify-between gap-2 @2xl:col-span-1 @2xl:flex-col @2xl:items-end">
               <Span className="text-sm tabular-nums">
-                {formatMoney(lineNet(line), currency, locale)}
+                {line.unitPrice === undefined
+                  ? t("fields.unitPrice.description")
+                  : formatMoney(lineNet(line), currency, locale)}
               </Span>
               <Button
                 type="button"

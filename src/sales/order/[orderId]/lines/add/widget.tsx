@@ -113,7 +113,11 @@ export function SalesOrderLineAddWidget({
             <EntityPickerFieldWidget
               fieldName="productId"
               field={field.children.productId}
-              listData={order ? { companyId: order.companyId } : undefined}
+              listData={
+                order
+                  ? { filters: { companyId: order.companyId, isActive: true } }
+                  : undefined
+              }
             />
             <TextFieldWidget
               fieldName="description"

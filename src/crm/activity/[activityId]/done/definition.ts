@@ -54,7 +54,11 @@ const { POST } = createEndpoint({
     mutationOptions: {
       onSuccess: async (data) => {
         const { refreshCrm } = await import("../../../shared/cache");
-        await refreshCrm(data.logger, data.responseData.activity.opportunityId);
+        await refreshCrm(
+          data.logger,
+          data.responseData.activity.opportunityId,
+          data.responseData.activity.id,
+        );
       },
     },
   },

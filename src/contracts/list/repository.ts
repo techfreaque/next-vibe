@@ -13,7 +13,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { CompanyMemberRole } from "@/companies/enum";
 
-import { ContractStatus, ExpiryState } from "../enum";
+import { ContractKind, ContractStatus, ExpiryState } from "../enum";
 import { scopedTranslation } from "../i18n";
 import { contractCompany, loadContractHeaders } from "../server";
 import type { ContractsRequest, ContractsResponse } from "./definition";
@@ -44,12 +44,23 @@ export class ContractsRepository {
       if (!company.success) {
         return company;
       }
-      const all = await loadContractHeaders(db, data.companyId, {
-        kind: data.kind,
+      const matching = await loadContractHeaders(db, data.companyId, {
+        search: data.search,
         status: data.status,
       });
+      const all = data.kind
+        ? matching.filter(({ kind }) => kind === data.kind)
+        : matching;
+      const kindCounts = {
+        [ContractKind.CUSTOMER]: 0,
+        [ContractKind.VENDOR]: 0,
+      };
+      for (const { kind } of matching) {
+        kindCounts[kind] += 1;
+      }
       return success({
         canManage: company.data.canManage,
+        kindCounts,
         active: all.filter((row) => row.status === ContractStatus.ACTIVE)
           .length,
         actNow: all.filter((row) => needsAction(row.expiry, row.status)).length,

@@ -1,6 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
-import { endpointToUrlSegment } from "next-vibe/core/core-utils/path";
+import {
+  endpointToUrlSegment,
+  getPreferredToolName,
+} from "next-vibe/core/core-utils/path";
 import { db } from "next-vibe/database";
 import { E2E_LOCALE } from "next-vibe/tooling/testing/e2e/config";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
@@ -33,31 +36,53 @@ describe("Purchasing receipt and supplier bill", () => {
   e2e.it(
     "receives stock in two partial shipments before converting exactly one supplier bill",
     async (fixtures) => {
-      const { companyId, userId } = await prepareAtlasCompany(fixtures, "E2E Purchasing Company");
+      const { companyId, userId } = await prepareAtlasCompany(
+        fixtures,
+        "E2E Purchasing Company",
+      );
       const vendorId = randomUUID();
       const warehouseId = randomUUID();
       const productId = randomUUID();
       const poId = randomUUID();
       const poLineId = randomUUID();
       fixtures.cleanup(async () => {
-        await db.delete(paymentBills).where(eq(paymentBills.companyId, companyId));
+        await db
+          .delete(paymentBills)
+          .where(eq(paymentBills.companyId, companyId));
         await db.delete(purchaseOrders).where(eq(purchaseOrders.id, poId));
-        await db.delete(stockMovements).where(eq(stockMovements.warehouseId, warehouseId));
-        await db.delete(stockLevels).where(eq(stockLevels.warehouseId, warehouseId));
-        await db.delete(catalogProducts).where(eq(catalogProducts.id, productId));
+        await db
+          .delete(stockMovements)
+          .where(eq(stockMovements.warehouseId, warehouseId));
+        await db
+          .delete(stockLevels)
+          .where(eq(stockLevels.warehouseId, warehouseId));
+        await db
+          .delete(catalogProducts)
+          .where(eq(catalogProducts.id, productId));
         await db.delete(warehouses).where(eq(warehouses.id, warehouseId));
-        await db.delete(contactPartners).where(eq(contactPartners.id, vendorId));
+        await db
+          .delete(contactPartners)
+          .where(eq(contactPartners.id, vendorId));
         expect(
-          await db.select().from(purchaseReceipts).where(eq(purchaseReceipts.poId, poId)),
+          await db
+            .select()
+            .from(purchaseReceipts)
+            .where(eq(purchaseReceipts.poId, poId)),
         ).toEqual([]);
         expect(
-          await db.select().from(stockMovements).where(eq(stockMovements.warehouseId, warehouseId)),
+          await db
+            .select()
+            .from(stockMovements)
+            .where(eq(stockMovements.warehouseId, warehouseId)),
         ).toEqual([]);
       });
 
-      await db
-        .insert(contactPartners)
-        .values({ isVendor: true, id: vendorId, companyId, name: "E2E Stock Vendor" });
+      await db.insert(contactPartners).values({
+        isVendor: true,
+        id: vendorId,
+        companyId,
+        name: "E2E Stock Vendor",
+      });
       await db.insert(warehouses).values({
         id: warehouseId,
         companyId,
@@ -120,10 +145,10 @@ describe("Purchasing receipt and supplier bill", () => {
           lines: [{ poLineId, quantityReceived }],
         });
       const openOrder = () =>
-        fixtures.open(orderDetails.GET, {
-          query: { poId },
-          ready: () => page.getByText("E2E-PO-01", { exact: true }).first().waitFor(),
-        });
+        fixtures.gotoReady(
+          `/tools/${getPreferredToolName(orderDetails.GET)}?${new URLSearchParams({ "arg.poId": poId })}`,
+          () => page.getByText("E2E-PO-01", { exact: true }).first().waitFor(),
+        );
       const receiveGoods = page.getByRole("button", {
         name: t("orderGet.get.widget.receive"),
         exact: true,
@@ -132,12 +157,21 @@ describe("Purchasing receipt and supplier bill", () => {
         name: t("orderGet.get.widget.convertToBill"),
         exact: true,
       });
-      const submitReceipt = async (quantity: string): Promise<string | undefined> => {
+      const submitReceipt = async (
+        quantity: string,
+      ): Promise<string | undefined> => {
         await receiveGoods.click();
         const input = page.getByLabel("E2E Packing Box", { exact: true });
         await input.fill(quantity);
-        if (process.env["PURCHASING_WORKFLOW_SHOTS"] === "1" && quantity === "2") {
-          await saveAdminViewMatrix(page, "purchasing-receipt-workflow", "partial-receipt");
+        if (
+          process.env["PURCHASING_WORKFLOW_SHOTS"] === "1" &&
+          quantity === "2"
+        ) {
+          await saveAdminViewMatrix(
+            page,
+            "purchasing-receipt-workflow",
+            "partial-receipt",
+          );
         }
         const posted = page.waitForResponse((reply) =>
           new URL(reply.url()).pathname.endsWith(`${base}/receive`),
@@ -183,7 +217,10 @@ describe("Purchasing receipt and supplier bill", () => {
       const convert = () => postAtlas(fixtures, `${base}/convert-to-bill`, {});
       expect((await receive(6)).ok).toBe(false);
       expect(
-        await db.select().from(purchaseReceipts).where(eq(purchaseReceipts.poId, poId)),
+        await db
+          .select()
+          .from(purchaseReceipts)
+          .where(eq(purchaseReceipts.poId, poId)),
       ).toHaveLength(0);
       await openOrder();
       await page
@@ -203,7 +240,6 @@ describe("Purchasing receipt and supplier bill", () => {
         .last()
         .click();
       expect((await confirmed).ok()).toBe(true);
-      await openOrder();
       const partialId = await submitReceipt("2");
       expect(partialId).toBeTruthy();
       expect((await receive(2, partialId)).ok).toBe(true);
@@ -212,15 +248,19 @@ describe("Purchasing receipt and supplier bill", () => {
         .select()
         .from(purchaseOrders)
         .where(eq(purchaseOrders.id, poId));
-      expect(partiallyReceived?.status).toBe("enums.poStatus.partiallyReceived");
+      expect(partiallyReceived?.status).toBe(
+        "enums.poStatus.partiallyReceived",
+      );
       expect(
-        await db.select().from(paymentBills).where(eq(paymentBills.companyId, companyId)),
+        await db
+          .select()
+          .from(paymentBills)
+          .where(eq(paymentBills.companyId, companyId)),
       ).toHaveLength(0);
 
       // Received goods can be billed before the rest arrives (three-way match);
       // this flow waits for the full delivery and bills it once.
-      await openOrder();
-      expect(await createBill.count()).toBe(1);
+      await createBill.waitFor();
       await visitInventory(1);
       await openOrder();
       const finalId = await submitReceipt("3");
@@ -230,16 +270,29 @@ describe("Purchasing receipt and supplier bill", () => {
       const [stock] = await db
         .select()
         .from(stockLevels)
-        .where(and(eq(stockLevels.warehouseId, warehouseId), eq(stockLevels.productId, productId)));
+        .where(
+          and(
+            eq(stockLevels.warehouseId, warehouseId),
+            eq(stockLevels.productId, productId),
+          ),
+        );
       expect(stock?.quantityOnHand).toBe(5);
       expect(stock?.unitCost).toBe(10);
       expect(
-        await db.select().from(purchaseReceipts).where(eq(purchaseReceipts.poId, poId)),
+        await db
+          .select()
+          .from(purchaseReceipts)
+          .where(eq(purchaseReceipts.poId, poId)),
       ).toHaveLength(2);
 
+      await createBill.waitFor();
       await visitInventory(0);
       if (process.env["PURCHASING_WORKFLOW_SHOTS"] === "1") {
-        await saveAdminViewMatrix(page, "purchasing-receipt-workflow", "inventory-dashboard");
+        await saveAdminViewMatrix(
+          page,
+          "purchasing-receipt-workflow",
+          "inventory-dashboard",
+        );
       }
       const stockReply = page.waitForResponse((reply) => {
         const url = new URL(reply.url());
@@ -266,12 +319,18 @@ describe("Purchasing receipt and supplier bill", () => {
         style: "currency",
         currency: "EUR",
       }).format(50);
-      await page.getByText(stockValue, { exact: true }).filter({ visible: true }).first().waitFor();
+      await page
+        .getByText(stockValue, { exact: true })
+        .filter({ visible: true })
+        .first()
+        .waitFor();
 
       await openOrder();
       await createBill.click();
       await page
-        .getByText(t("orderConvertToBill.post.widget.consequence"), { exact: true })
+        .getByText(t("orderConvertToBill.post.widget.consequence"), {
+          exact: true,
+        })
         .waitFor();
       const converted = page.waitForResponse((reply) =>
         new URL(reply.url()).pathname.endsWith(`${base}/convert-to-bill`),
@@ -300,15 +359,16 @@ describe("Purchasing receipt and supplier bill", () => {
         taxAmount: 10,
         journalEntryId: null,
       });
-      await openOrder();
-      await saveWorkflowScreenshots(fixtures, "purchasing-received-order");
       const billRead = page.waitForResponse(
         (reply) =>
-          reply.ok() && new URL(reply.url()).pathname.endsWith(`/payment/bill/${bill?.id}/get`),
+          reply.ok() &&
+          new URL(reply.url()).pathname.endsWith(
+            `/payment/bill/${bill?.id}/get`,
+          ),
       );
       await page
         .getByRole("button", {
-          name: t("orderGet.get.widget.viewBill"),
+          name: t("orderConvertToBill.post.widget.viewBill"),
           exact: true,
         })
         .click();
@@ -319,9 +379,24 @@ describe("Purchasing receipt and supplier bill", () => {
         .first()
         .waitFor();
       if (process.env["PURCHASING_WORKFLOW_SHOTS"] === "1") {
-        await saveAdminViewMatrix(page, "purchasing-receipt-workflow", "supplier-bill");
+        await saveAdminViewMatrix(
+          page,
+          "purchasing-receipt-workflow",
+          "supplier-bill",
+        );
       }
-      const [order] = await db.select().from(purchaseOrders).where(eq(purchaseOrders.id, poId));
+      await openOrder();
+      await saveWorkflowScreenshots(fixtures, "purchasing-received-order");
+      await page
+        .getByRole("button", {
+          name: t("orderGet.get.widget.viewBill"),
+          exact: true,
+        })
+        .waitFor();
+      const [order] = await db
+        .select()
+        .from(purchaseOrders)
+        .where(eq(purchaseOrders.id, poId));
       expect(order?.billId).toBe(bill?.id);
       if (bill) {
         const [line] = await db

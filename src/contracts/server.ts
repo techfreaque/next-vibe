@@ -11,6 +11,7 @@ import {
   desc,
   eq,
   gte,
+  ilike,
   inArray,
   lte,
   ne,
@@ -262,6 +263,7 @@ export async function projectInCompany(
 }
 
 export interface ContractFilter {
+  search?: string;
   kind?: ContractKindValue;
   status?: ContractStatusValue;
   partnerId?: string;
@@ -301,6 +303,9 @@ export async function loadContractHeaders(
   filter: ContractFilter,
   today: string = isoToday(),
 ): Promise<ContractHeader[]> {
+  const pattern = filter.search
+    ? `%${filter.search.replaceAll(/[\\%_]/g, "\\$&")}%`
+    : undefined;
   const rows = await client
     .select({
       contract: contracts,
@@ -314,6 +319,13 @@ export async function loadContractHeaders(
       and(
         eq(contracts.companyId, companyId),
         filter.kind ? eq(contracts.kind, filter.kind) : undefined,
+        pattern
+          ? or(
+              ilike(contracts.contractNumber, pattern),
+              ilike(contracts.title, pattern),
+              ilike(contactPartners.name, pattern),
+            )
+          : undefined,
         filter.status ? eq(contracts.status, filter.status) : undefined,
         filter.partnerId
           ? eq(contracts.partnerId, filter.partnerId)

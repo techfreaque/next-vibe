@@ -259,16 +259,35 @@ export function CrmOpportunityGetWidget({
         .filter(Boolean)
         .join(" · "),
       action: canWrite ? (
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          className="self-start"
-          disabled={doneId === activity.id}
-          onClick={() => markDone(activity.id)}
-        >
-          {t("opportunityGet.widget.markDone")}
-        </Button>
+        <Div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              void import("../../../activity/[activityId]/update/definition").then(
+                ({ default: endpoint }) =>
+                  navigation.push(endpoint.PATCH, {
+                    urlPathParams: { activityId: activity.id },
+                    renderInModal: true,
+                    popNavigationOnSuccess: 1,
+                  }),
+              );
+            }}
+          >
+            {t("activityUpdate.titleShort")}
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="self-start"
+            disabled={doneId === activity.id}
+            onClick={() => markDone(activity.id)}
+          >
+            {t("opportunityGet.widget.markDone")}
+          </Button>
+        </Div>
       ) : undefined,
     }));
   const events: RecordChatterEvent[] = [

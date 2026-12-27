@@ -252,6 +252,8 @@ export const translations: typeof enTranslations = {
       placeholder: "2026-12-10",
     },
     assignedUserId: {
+      self: "मुझे सौंपें",
+      unassigned: "किसी को नहीं सौंपा गया",
       label: "किसको सौंपा",
       description: "कंपनी का मेंबर जो यह करेगा। खाली रखें तो आप।",
       placeholder: "मेंबर चुनें",

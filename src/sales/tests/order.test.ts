@@ -117,24 +117,29 @@ describe("sales orders", () => {
   it(
     "computes totals per line with the discount before tax and numbers orders per company",
     async () => {
-      const first = await createOrder(admin, fixture.companyId, fixture.partnerId, [
-        {
-          productId: fixture.goodsProductId,
-          description: "Steel bracket",
-          quantity: 3,
-          unitPrice: 9.99,
-          discountPercent: 15,
-          taxRate: 0.19,
-        },
-        {
-          productId: fixture.serviceProductId,
-          description: "Installation",
-          quantity: 1,
-          unitPrice: 50,
-          discountPercent: 0,
-          taxRate: 0.07,
-        },
-      ]);
+      const first = await createOrder(
+        admin,
+        fixture.companyId,
+        fixture.partnerId,
+        [
+          {
+            productId: fixture.goodsProductId,
+            description: "Steel bracket",
+            quantity: 3,
+            unitPrice: 9.99,
+            discountPercent: 15,
+            taxRate: 0.19,
+          },
+          {
+            productId: fixture.serviceProductId,
+            description: "Installation",
+            quantity: 1,
+            unitPrice: 50,
+            discountPercent: 0,
+            taxRate: 0.07,
+          },
+        ],
+      );
       expect(first.success).toBe(true);
       if (!first.success) {
         return;
@@ -168,6 +173,32 @@ describe("sales orders", () => {
       expect(foreignFirst.success && foreignFirst.data.order.orderNumber).toBe(
         `SO-${year}-0001`,
       );
+    },
+    TIMEOUT,
+  );
+
+  it(
+    "prices a catalog line during order creation when the unit price is blank",
+    async () => {
+      const result = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: createDefinition.POST,
+        data: {
+          companyId: fixture.companyId,
+          partnerId: fixture.partnerId,
+          lines: [
+            {
+              productId: fixture.goodsProductId,
+              description: "Steel bracket",
+              quantity: 2,
+              discountPercent: 0,
+              taxRate: 0,
+            },
+          ],
+        },
+        user: admin,
+      });
+      expect(result.success && result.data.order.total).toBe(20);
     },
     TIMEOUT,
   );
@@ -420,7 +451,7 @@ describe("sales orders", () => {
       const list = await sendTestRequest({
         toolExecutionContext: undefined,
         endpoint: listDefinition.GET,
-        data: { companyId: fixture.companyId },
+        data: { companyId: fixture.companyId, page: 1, pageSize: 50 },
         user: viewer,
       });
       expect(list.success).toBe(true);

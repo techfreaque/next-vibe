@@ -66,6 +66,7 @@ export const translations: typeof enTranslations = {
     terminated: "Vypovedaná",
   },
   fields: {
+    search: "Hľadať zmluvy",
     companyId: "Firma",
     kind: "Druh",
     status: "Stav",

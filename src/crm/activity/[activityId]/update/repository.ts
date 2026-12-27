@@ -14,6 +14,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { CompanyMemberRole } from "@/companies/enum";
@@ -24,11 +25,67 @@ import { authorizeCrmRecord, isCompanyMember } from "../../../shared/access";
 import { crmDay } from "../../../shared/definition-shared";
 import { activitySummary } from "../../summary";
 import type {
+  CrmActivityGetResponseOutput,
   CrmActivityUpdateRequestOutput,
   CrmActivityUpdateResponseOutput,
 } from "./definition";
 
 export class CrmActivityUpdateRepository {
+  static async getActivity(
+    activityId: string,
+    userId: string,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<CrmActivityGetResponseOutput>> {
+    const { t } = scopedTranslation.scopedT(locale);
+    try {
+      const access = await authorizeCrmRecord(
+        "activity",
+        activityId,
+        userId,
+        CompanyMemberRole.VIEWER,
+        logger,
+        locale,
+      );
+      if (!access.success) {
+        return access;
+      }
+      const { companyId } = access.data;
+      const [row] = await db
+        .select({
+          activity: crmActivities,
+          assignedName: users.publicName,
+          assignedEmail: users.email,
+        })
+        .from(crmActivities)
+        .leftJoin(users, eq(users.id, crmActivities.assignedUserId))
+        .where(
+          and(
+            eq(crmActivities.id, activityId),
+            eq(crmActivities.companyId, companyId),
+          ),
+        );
+      if (!row) {
+        return fail({
+          message: t("errors.activityNotFound"),
+          errorType: ErrorResponseTypes.NOT_FOUND,
+        });
+      }
+      return success({
+        companyId,
+        activity: activitySummary(row.activity),
+        note: row.activity.note,
+        assignedName: row.assignedName ?? row.assignedEmail,
+      });
+    } catch (error) {
+      logger.error("Failed to read CRM activity", parseError(error));
+      return fail({
+        message: t("errors.server.description"),
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      });
+    }
+  }
+
   static async updateActivity(
     activityId: string,
     userId: string,

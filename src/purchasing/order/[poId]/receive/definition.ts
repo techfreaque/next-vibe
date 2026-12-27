@@ -56,7 +56,15 @@ const { POST } = createEndpoint({
     "tags.receive" as const,
   ],
   allowedRoles: purchasingAllowedRoles,
-  options: { formOptions: { persistForm: false } },
+  options: {
+    formOptions: { persistForm: false },
+    mutationOptions: {
+      onSuccess: async ({ logger, pathParams: { poId } }) => {
+        const { refreshPurchaseOrder } = await import("../../cache");
+        await refreshPurchaseOrder(logger, poId);
+      },
+    },
+  },
 
   fields: customWidgetObject({
     render: OrderReceiveWidgetLazy,

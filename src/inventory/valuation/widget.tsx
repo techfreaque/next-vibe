@@ -2,11 +2,11 @@
 
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
+import { DatePicker } from "next-vibe/ui/components/date-picker";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { BarChart3 } from "next-vibe/ui/components/icons/BarChart3";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
-import { Input } from "next-vibe/ui/components/input";
 import { Label } from "next-vibe/ui/components/label";
 import { ListItem } from "next-vibe/ui/components/list-item";
 import { MetricCard } from "next-vibe/ui/components/metric-card";
@@ -31,6 +31,10 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import {
+  pickerDateFromUtcDay,
+  utcDayFromPickerDate,
+} from "next-vibe/unified-ui/widgets/form-fields/date-field/calendar-date";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { type JSX, useEffect, useId } from "react";
 
@@ -81,7 +85,7 @@ export function InventoryValuationWidget(): JSX.Element {
   const showActions = interactive && !responseOnly;
   const toolCompanyId = useToolCompanyId();
   const companyId = form.watch("companyId") ?? toolCompanyId;
-  const asOfDate = form.watch("asOfDate") ?? "";
+  const asOf = form.watch("asOfDate");
   const asOfInputId = useId();
 
   useEffect(() => {
@@ -163,17 +167,21 @@ export function InventoryValuationWidget(): JSX.Element {
               >
                 {t("report.stocktakeAction")}
               </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={openConsumeFifo}
-              >
-                {t("report.consumeFifoAction")}
-              </Button>
-              <Button type="button" size="sm" onClick={openReceiveLot}>
-                {t("report.receiveLotAction")}
-              </Button>
+              {scoped && scoped.currencySummaries.length > 0 && (
+                <>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={openConsumeFifo}
+                  >
+                    {t("report.consumeFifoAction")}
+                  </Button>
+                  <Button type="button" size="sm" onClick={openReceiveLot}>
+                    {t("report.receiveLotAction")}
+                  </Button>
+                </>
+              )}
             </Div>
           ) : undefined
         }
@@ -198,18 +206,19 @@ export function InventoryValuationWidget(): JSX.Element {
           )}
           <Div className="flex flex-col gap-1">
             <Label htmlFor={asOfInputId}>{t("fields.asOfDate")}</Label>
-            <Input
+            <DatePicker
               id={asOfInputId}
-              value={asOfDate}
-              placeholder="YYYY-MM-DD"
-              onChangeText={(value) => {
-                const trimmed = value.trim();
+              aria-label={t("fields.asOfDate")}
+              value={pickerDateFromUtcDay(asOf)}
+              onChange={(date) =>
                 form.setValue(
                   "asOfDate",
-                  trimmed.length === 10 ? trimmed : undefined,
+                  utcDayFromPickerDate(date)?.toISOString().slice(0, 10),
                   { shouldDirty: true },
-                );
-              }}
+                )
+              }
+              locale={locale}
+              localizedDate
             />
           </Div>
         </Div>

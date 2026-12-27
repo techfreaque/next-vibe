@@ -44,6 +44,14 @@ const { POST } = createEndpoint({
     "tags.addLine" as const,
   ],
   allowedRoles: purchasingAllowedRoles,
+  options: {
+    mutationOptions: {
+      onSuccess: async (data) => {
+        const { refreshPurchaseOrder } = await import("../../cache");
+        await refreshPurchaseOrder(data.logger, data.requestData.poId);
+      },
+    },
+  },
 
   fields: customWidgetObject({
     render: OrderLineAddWidgetLazy,

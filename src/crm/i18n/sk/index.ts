@@ -256,6 +256,8 @@ export const translations: typeof enTranslations = {
       placeholder: "2026-12-10",
     },
     assignedUserId: {
+      self: "Priradiť mne",
+      unassigned: "Nepriradené",
       label: "Pridelené",
       description: "Člen firmy, ktorý to urobí. Prázdne znamená vy.",
       placeholder: "Vyberte člena",

@@ -262,6 +262,8 @@ export const translations: typeof enTranslations = {
       placeholder: "2026-12-10",
     },
     assignedUserId: {
+      self: "Przypisz do mnie",
+      unassigned: "Bez przypisania",
       label: "Przypisane do",
       description: "Członek firmy, który to zrobi. Puste oznacza Ciebie.",
       placeholder: "Wybierz osobę",

@@ -182,7 +182,7 @@ export function InventoryLotsListWidget(): JSX.Element {
           ) : undefined
         }
         actions={
-          showActions && data?.canWrite !== false ? (
+          showActions && data?.canWrite && lots.length > 0 ? (
             <Div className="flex flex-wrap gap-2">
               <Button
                 type="button"
@@ -278,24 +278,26 @@ export function InventoryLotsListWidget(): JSX.Element {
 
       {data && (
         <>
-          <MetricGrid columns={4}>
-            <MetricCard label={t("list.totalLabel")} value={data.total} />
-            <MetricCard
-              label={t("list.openLabel")}
-              value={openCount}
-              variant="success"
-            />
-            <MetricCard
-              label={t("list.expiringLabel")}
-              value={expiringCount}
-              variant={expiringCount > 0 ? "warning" : "default"}
-            />
-            <MetricCard
-              label={t("list.expiredLabel")}
-              value={expiredCount}
-              variant={expiredCount > 0 ? "danger" : "default"}
-            />
-          </MetricGrid>
+          {lots.length > 0 && (
+            <MetricGrid columns={4}>
+              <MetricCard label={t("list.totalLabel")} value={data.total} />
+              <MetricCard
+                label={t("list.openLabel")}
+                value={openCount}
+                variant="success"
+              />
+              <MetricCard
+                label={t("list.expiringLabel")}
+                value={expiringCount}
+                variant={expiringCount > 0 ? "warning" : "default"}
+              />
+              <MetricCard
+                label={t("list.expiredLabel")}
+                value={expiredCount}
+                variant={expiredCount > 0 ? "danger" : "default"}
+              />
+            </MetricGrid>
+          )}
 
           {lots.length > 0 ? (
             <RecordTable

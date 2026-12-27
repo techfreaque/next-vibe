@@ -10,22 +10,21 @@ export const translations: typeof enTranslations = {
     title: "Digitálne zásoby",
     titleShort: "Digitálne zásoby",
     description:
-      "Predplatený kredit u každého poskytovateľa AI vedený ako zásoba: zostatok, hodnota, bod objednávky a dobitia a spotreba v každom mesiaci. K tomu plány a balíky, ktoré predávate, s počtom predaných kusov.",
+      "Pozrite si predplatené zostatky u poskytovateľov a predaj digitálnych produktov tejto firmy.",
+    empty: "Žiadne zostatky u poskytovateľov ani digitálne produkty",
     success: "Digitálne zásoby načítané",
     back: "Späť",
     pickCompany: "Vyberte firmu, aby ste videli jej digitálne zásoby.",
     walletsSection: "Kredit u poskytovateľov",
     walletsHint:
       "Zostatky pochádzajú z hodinových odčítaní u poskytovateľov. Bod objednávky = hranica upozornenia na nízky zostatok.",
-    walletsEmpty:
-      "Táto firma nemá účty u poskytovateľov. Zobrazia sa, keď jej vo Financiách priradíte poskytovateľa.",
     movementsSection: "Pohyby po mesiacoch",
     movementsHint:
       "Namerané mesiace sčítavajú hodinové odčítania a končia na spočítanom zostatku. Odhadované mesiace berú dobitia z faktúr a bankových riadkov. Prvé odčítanie je inventúra: spotrebu, ktorú náš záznam nezachytil, rozdelíme na tieto mesiace podľa dobití.",
     allProviders: "Všetci poskytovatelia",
     productsSection: "Digitálne produkty",
     productsHint:
-      "Digitálne položky v katalógu. Plány a balíky kreditov sa tam zapisujú z cenníka. Predané kusy počítajú zaplatené riadky faktúr v danom roku.",
+      "Údaje o predaji vychádzajú z faktúr uhradených vo vybranom roku.",
     productsEmpty: "V katalógu tejto firmy nie sú digitálne produkty.",
     tieHint:
       "Ak ste dobitie zaevidovali ako výdavok pri úhrade, zvyšný kredit slúži len na informáciu.",

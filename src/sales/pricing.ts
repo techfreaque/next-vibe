@@ -306,3 +306,21 @@ export async function resolveUnitPrice(
     itemId: null,
   };
 }
+
+/** Resolve the same line price whether it is drafted with an order or added later. */
+export async function resolveOrderLineUnitPrice(
+  client: Reader,
+  input: Omit<ResolveUnitPriceInput, "productId"> & {
+    productId?: string;
+    unitPrice?: number;
+  },
+): Promise<number | undefined> {
+  if (input.unitPrice !== undefined || !input.productId) {
+    return input.unitPrice;
+  }
+  const resolved = await resolveUnitPrice(client, {
+    ...input,
+    productId: input.productId,
+  });
+  return resolved?.unitPrice;
+}

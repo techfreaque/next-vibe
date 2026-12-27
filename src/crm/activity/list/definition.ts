@@ -42,6 +42,7 @@ import {
   crmErrorTypes,
 } from "../../shared/definition-shared";
 import activityDone from "../[activityId]/done/definition";
+import activityUpdate from "../[activityId]/update/definition";
 import { CRM_ACTIVITIES_ALIAS } from "./constants";
 
 const ActivityListWidgetLazy = lazyWidget(() =>
@@ -285,6 +286,13 @@ const { GET } = createEndpoint({
         urlPathParams: { opportunityId: "opportunityId" },
       }),
       actions: [
+        resourceViewRef(
+          fields,
+          "activities",
+          activityUpdate.PATCH,
+          { urlPathParams: { activityId: "id" } },
+          { when: { field: "doneAt", in: [null] } },
+        ),
         resourceViewRef(
           fields,
           "activities",

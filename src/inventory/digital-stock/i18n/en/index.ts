@@ -8,22 +8,20 @@ export const translations = {
     title: "Digital stock",
     titleShort: "Digital stock",
     description:
-      "Prepaid credit at every AI provider, counted as stock: balance, value, reorder point and each month's top-ups and usage. Plus the plans and packs you sell, with units sold.",
+      "Review prepaid provider balances and sales of digital products for this company.",
+    empty: "No provider balances or digital products",
     success: "Digital stock loaded",
     back: "Back",
     pickCompany: "Pick a company to see its digital stock.",
     walletsSection: "Provider credit on hand",
     walletsHint:
       "Balances come from the hourly provider readings. Reorder point = the low-balance alert floor.",
-    walletsEmpty:
-      "No provider wallets for this company. Wallets appear once a provider is bound to it in Finance.",
     movementsSection: "Movements per month",
     movementsHint:
       "Measured months add up the hourly readings and end on the counted balance. Estimated months take their refills from top-up bills and bank lines. The first reading is the stocktake: usage our log missed is spread over those months by their refills.",
     allProviders: "All providers",
     productsSection: "Digital products",
-    productsHint:
-      "Digital items in the catalog. Plans and credit packs are written there from the pricing config. Units sold count paid invoice lines in the year.",
+    productsHint: "Sales are based on invoices paid in the selected year.",
     productsEmpty: "No digital products in this company's catalog.",
     tieHint:
       "For cash-basis accounting, any credit left over after an expensed top-up is shown for reference.",

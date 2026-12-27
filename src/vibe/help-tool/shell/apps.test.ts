@@ -45,6 +45,36 @@ function makeCatalog(entries: LibraryCatalogEntry[]): LibraryCatalog {
   };
 }
 
+test("keeps a company-hidden menu route available through search and deep links", () => {
+  const digital = "inventory-digital-stock";
+  const stock = "inventory-stock";
+  const catalog = {
+    ...makeCatalog([
+      entry({ route: digital, title: "Digital stock", category: "inventory" }),
+      entry({ route: stock, title: "Stock", category: "inventory" }),
+    ]),
+    hiddenMenuRoutes: [digital],
+  };
+  const inventory = category({
+    key: "inventory",
+    label: "Inventory",
+    appHome: [digital, stock],
+    subcategories: {
+      stock: {
+        label: "Stock",
+        labels: {},
+        icon: "layers",
+        order: 0,
+        items: [digital, stock],
+      },
+    },
+  });
+  const [app] = buildToolsApps(catalog, [inventory], "en-US");
+  expect(app?.defaultRoute).toBe(stock);
+  expect([...(app?.menuRoutes ?? [])]).toEqual([stock]);
+  expect(app?.routes.has(digital)).toBe(true);
+});
+
 test("keeps a menu named like its app so the app home stays one click away", () => {
   const catalog = makeCatalog([
     entry({

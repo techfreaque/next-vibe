@@ -1660,8 +1660,8 @@ export function DefinitionWorkspace({
       if (
         !(view.filters ?? []).includes(key) ||
         (emptyDefault &&
-          defaultPreset &&
-          Object.hasOwn(defaultPreset.request, key))
+          (key === group?.filter ||
+            (defaultPreset && Object.hasOwn(defaultPreset.request, key))))
       ) {
         return false;
       }

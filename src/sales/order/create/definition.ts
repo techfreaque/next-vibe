@@ -165,7 +165,14 @@ const { POST } = createEndpoint({
         fieldType: FieldDataType.TEXT,
         label: "fields.lines.label" as const,
         description: "fields.lines.description" as const,
-        schema: z.array(salesLineInputSchema).max(200).default([]),
+        schema: z
+          .array(
+            salesLineInputSchema.extend({
+              unitPrice: salesLineInputSchema.shape.unitPrice.optional(),
+            }),
+          )
+          .max(200)
+          .default([]),
       }),
 
       order: objectField(scopedTranslation, {

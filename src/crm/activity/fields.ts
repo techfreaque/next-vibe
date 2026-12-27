@@ -53,12 +53,16 @@ export const activityEditableFields = {
   }),
   assignedUserId: requestField(scopedTranslation, {
     type: WidgetType.FORM_FIELD,
-    fieldType: FieldDataType.UUID,
+    fieldType: FieldDataType.ENTITY_PICKER,
     label: "fields.assignedUserId.label" as const,
     description: "fields.assignedUserId.description" as const,
     placeholder: "fields.assignedUserId.placeholder" as const,
     columns: 6,
     schema: z.uuid().nullable().optional(),
+    listEndpoint: async () =>
+      (await import("@/companies/[companyId]/members/list/definition")).default
+        .GET,
+    labelField: "name",
   }),
 };
 

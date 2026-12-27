@@ -20,17 +20,14 @@ import {
 import { CompanyMemberRole } from "@/companies/enum";
 
 import activityDone from "../activity/[activityId]/done/definition";
+import activityUpdate from "../activity/[activityId]/update/definition";
 import activityCreate from "../activity/create/definition";
 import activityList from "../activity/list/definition";
 import { contactPartners } from "@/contacts/db";
 import { paymentEstimates } from "@/payment/db";
 
 import { crmOpportunities, crmStages } from "../db";
-import {
-  CrmActivityDue,
-  CrmActivityKind,
-  OpportunityStatus,
-} from "../enum";
+import { CrmActivityDue, CrmActivityKind, OpportunityStatus } from "../enum";
 import opportunityGet from "../opportunity/[opportunityId]/get/definition";
 import opportunityLost from "../opportunity/[opportunityId]/lost/definition";
 import opportunityMove from "../opportunity/[opportunityId]/move/definition";
@@ -162,14 +159,15 @@ describe("CRM pipeline", () => {
       if (!first.success || !second.success) {
         return;
       }
-      expect(first.data.stages.map((stage) => [stage.name, stage.probability]))
-        .toEqual([
-          ["New", 10],
-          ["Qualified", 25],
-          ["Proposal sent", 50],
-          ["Negotiation", 75],
-          ["Won", 100],
-        ]);
+      expect(
+        first.data.stages.map((stage) => [stage.name, stage.probability]),
+      ).toEqual([
+        ["New", 10],
+        ["Qualified", 25],
+        ["Proposal sent", 50],
+        ["Negotiation", 75],
+        ["Won", 100],
+      ]);
       expect(first.data.stages.at(-1)?.isWonStage).toBe(true);
       expect(second.data.stages.map((stage) => stage.id)).toEqual(
         first.data.stages.map((stage) => stage.id),
@@ -390,6 +388,43 @@ describe("CRM pipeline", () => {
       });
       expect(today.success && today.data.total).toBe(0);
 
+      const activityId = created.data.activity.id;
+      const read = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: activityUpdate.GET,
+        urlPathParams: { activityId },
+        user: admin,
+      });
+      expect(read.success && read.data.companyId).toBe(companyId);
+
+      const foreign = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: activityUpdate.GET,
+        urlPathParams: { activityId },
+        user: outsider,
+      });
+      expect(foreign.success).toBe(false);
+
+      const invalid = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: activityUpdate.PATCH,
+        urlPathParams: { activityId },
+        data: { assignedUserId: outsider.id },
+        user: admin,
+      });
+      expect(invalid.success).toBe(false);
+
+      const reassigned = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: activityUpdate.PATCH,
+        urlPathParams: { activityId },
+        data: { assignedUserId: member.id },
+        user: admin,
+      });
+      expect(
+        reassigned.success && reassigned.data.activity.assignedUserId,
+      ).toBe(member.id);
+
       const done = await sendTestRequest({
         toolExecutionContext: undefined,
         endpoint: activityDone.POST,
@@ -471,10 +506,12 @@ describe("CRM pipeline", () => {
       // The same figures straight from the pipeline rows.
       const rows = open.data.opportunities;
       expect(rows.length).toBe(report.data.openCount);
-      expect(rows.reduce((sum, row) => sum + (row.expectedRevenue ?? 0), 0))
-        .toBe(3800);
-      expect(rows.reduce((sum, row) => sum + (row.weightedRevenue ?? 0), 0))
-        .toBe(1950);
+      expect(
+        rows.reduce((sum, row) => sum + (row.expectedRevenue ?? 0), 0),
+      ).toBe(3800);
+      expect(
+        rows.reduce((sum, row) => sum + (row.weightedRevenue ?? 0), 0),
+      ).toBe(1950);
       expect(open.data.revenueTotals).toEqual([
         { currency: "EUR", amount: "3800.00" },
       ]);

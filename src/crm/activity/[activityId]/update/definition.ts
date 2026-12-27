@@ -14,6 +14,7 @@ import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
   requestField,
   requestUrlPathParamsField,
+  responseField,
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
@@ -32,6 +33,74 @@ import {
 const ActivityUpdateWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.CrmActivityUpdateWidget })),
 );
+
+const activityId = requestUrlPathParamsField(scopedTranslation, {
+  type: WidgetType.FORM_FIELD,
+  fieldType: FieldDataType.UUID,
+  label: "fields.activityId.label" as const,
+  description: "fields.activityId.description" as const,
+  hidden: true,
+  schema: z.uuid(),
+});
+
+const ActivityDetailsWidget = lazyWidget(() =>
+  import("./widget").then((m) => ({ default: m.CrmActivityDetailsWidget })),
+);
+
+const { GET } = createEndpoint({
+  scopedTranslation,
+  method: Methods.GET,
+  path: ["crm", "activity", "[activityId]", "update"],
+  aliases: ["crm-activity-get"],
+  title: "response.activity",
+  titleShort: "response.activity",
+  description: "activityList.description",
+  category: "crm",
+  icon: "calendar",
+  tags: ["tags.crm", "tags.activity"],
+  allowedRoles: crmAllowedRoles,
+  ui: { kind: "record", recordOf: "crm-activity", scope: "company" },
+  fields: customWidgetObject({
+    usage: { request: "urlPathParams", response: true },
+    render: ActivityDetailsWidget,
+    children: {
+      activityId,
+      activity: activitySummaryResponse,
+      companyId: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        hidden: true,
+        label: "fields.companyId.label",
+        schema: z.uuid(),
+      }),
+      note: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "response.note",
+        schema: z.string().nullable(),
+      }),
+      assignedName: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "response.assignedName",
+        schema: z.string().nullable(),
+      }),
+    },
+  }),
+  errorTypes: crmErrorTypes,
+  successTypes: {
+    title: "activityList.success.title",
+    description: "activityList.success.description",
+  },
+  examples: {
+    urlPathParams: { default: { activityId: CRM_EXAMPLE_IDS.activity } },
+    responses: {
+      default: {
+        activity: ACTIVITY_SUMMARY_EXAMPLE,
+        companyId: CRM_EXAMPLE_IDS.company,
+        note: null,
+        assignedName: "Anna",
+      },
+    },
+  },
+});
 
 const { PATCH } = createEndpoint({
   scopedTranslation,
@@ -58,7 +127,11 @@ const { PATCH } = createEndpoint({
     mutationOptions: {
       onSuccess: async (data) => {
         const { refreshCrm } = await import("../../../shared/cache");
-        await refreshCrm(data.logger, data.responseData.activity.opportunityId);
+        await refreshCrm(
+          data.logger,
+          data.responseData.activity.opportunityId,
+          data.responseData.activity.id,
+        );
       },
     },
   },
@@ -67,14 +140,7 @@ const { PATCH } = createEndpoint({
     render: ActivityUpdateWidgetLazy,
     usage: { request: "data&urlPathParams", response: true },
     children: {
-      activityId: requestUrlPathParamsField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.UUID,
-        label: "fields.activityId.label" as const,
-        description: "fields.activityId.description" as const,
-        hidden: true,
-        schema: z.uuid(),
-      }),
+      activityId,
       summary: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXT,
@@ -111,5 +177,7 @@ const { PATCH } = createEndpoint({
 export type CrmActivityUpdateRequestOutput = typeof PATCH.types.RequestOutput;
 export type CrmActivityUpdateResponseOutput = typeof PATCH.types.ResponseOutput;
 
-const definitions = { PATCH } as const;
+export type CrmActivityGetResponseOutput = typeof GET.types.ResponseOutput;
+
+const definitions = { GET, PATCH } as const;
 export default definitions;

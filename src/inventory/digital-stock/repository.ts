@@ -235,14 +235,18 @@ export class DigitalStockRepository {
     list: DigitalStockResponseOutput["wallets"];
     movements: DigitalStockResponseOutput["movements"];
   }> {
-    const [binding] = await db
+    const bindings = await db
       .select({ provider: supplierProviderBindings.provider })
       .from(supplierProviderBindings)
-      .where(eq(supplierProviderBindings.companyId, companyId))
-      .limit(1);
-    if (!binding) {
+      .where(eq(supplierProviderBindings.companyId, companyId));
+    if (bindings.length === 0) {
       return { list: [], movements: [] };
     }
+
+    const providers = bindings.map(({ provider }) => provider);
+    const adapters = PROVIDER_ADAPTERS.filter(({ source }) =>
+      providers.some((provider) => provider === source),
+    );
 
     const [snapshotRows, thresholdRows, evidenceRows, bankRows] =
       await Promise.all([
@@ -261,6 +265,7 @@ export class DigitalStockRepository {
           .from(financeProviderSnapshots)
           .where(
             and(
+              inArray(financeProviderSnapshots.provider, providers),
               gte(financeProviderSnapshots.bucketAt, yearStart),
               lt(financeProviderSnapshots.bucketAt, until),
               isNotNull(financeProviderSnapshots.balanceNative),
@@ -337,7 +342,7 @@ export class DigitalStockRepository {
     );
     const usageBySource = await DigitalStockRepository.ledgerUsage(
       yearStart,
-      firstSnapshot.size === PROVIDER_ADAPTERS.length ? estimatedUntil : until,
+      firstSnapshot.size === adapters.length ? estimatedUntil : until,
     );
 
     const toUsd = async (
@@ -356,7 +361,7 @@ export class DigitalStockRepository {
     const movements: DigitalStockResponseOutput["movements"] = [];
     const usdToCompany = await rate("USD", currency, until);
 
-    for (const adapter of PROVIDER_ADAPTERS) {
+    for (const adapter of adapters) {
       const source = adapter.source;
       const pattern = PROVIDER_BANK_PATTERNS[providerPatternKey(source)];
       const rows = snapshotRows.filter((row) => row.provider === source);

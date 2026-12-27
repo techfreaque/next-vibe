@@ -10,22 +10,21 @@ export const translations: typeof enTranslations = {
     title: "Stock numérique",
     titleShort: "Stock numérique",
     description:
-      "Le crédit prépayé chez chaque fournisseur d'IA, compté comme du stock : solde, valeur, seuil de réapprovisionnement, recharges et consommation de chaque mois. Plus les offres et packs que vous vendez, avec les unités vendues.",
+      "Consultez les soldes prépayés auprès des fournisseurs et les ventes de produits numériques de cette entreprise.",
+    empty: "Aucun solde fournisseur ni produit numérique",
     success: "Stock numérique chargé",
     back: "Retour",
     pickCompany: "Choisissez une entreprise pour voir son stock numérique.",
     walletsSection: "Crédit disponible chez les fournisseurs",
     walletsHint:
       "Les soldes viennent des relevés horaires des fournisseurs. Seuil = niveau d'alerte de solde bas.",
-    walletsEmpty:
-      "Aucun compte fournisseur pour cette entreprise. Ils apparaissent dès qu'un fournisseur lui est rattaché dans Finance.",
     movementsSection: "Mouvements par mois",
     movementsHint:
       "Les mois mesurés additionnent les relevés horaires et finissent sur le solde compté. Les mois estimés reprennent les recharges des factures et des lignes bancaires. Le premier relevé fait office d'inventaire : la consommation absente de notre journal est répartie sur ces mois selon leurs recharges.",
     allProviders: "Tous les fournisseurs",
     productsSection: "Produits numériques",
     productsHint:
-      "Les articles numériques du catalogue. Les offres et packs de crédits y sont inscrits depuis la grille tarifaire. Les unités vendues comptent les lignes de factures payées de l'année.",
+      "Les ventes sont calculées à partir des factures payées au cours de l’année sélectionnée.",
     productsEmpty: "Aucun produit numérique au catalogue de cette entreprise.",
     tieHint:
       "Si la recharge est passée en charge au paiement, le solde restant est affiché à titre indicatif.",

@@ -10,8 +10,17 @@ import { endpointsHandler } from "next-vibe/core/route/multi";
 import definitions from "./definition";
 import { CrmActivityUpdateRepository } from "./repository";
 
-export const { PATCH, tools } = endpointsHandler({
+export const { GET, PATCH, tools } = endpointsHandler({
   endpoint: definitions,
+  [Methods.GET]: {
+    handler: ({ urlPathParams, user, logger, locale }) =>
+      CrmActivityUpdateRepository.getActivity(
+        urlPathParams.activityId,
+        user.id,
+        logger,
+        locale,
+      ),
+  },
   [Methods.PATCH]: {
     handler: ({ data, urlPathParams, user, logger, locale }) =>
       CrmActivityUpdateRepository.updateActivity(

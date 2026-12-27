@@ -66,6 +66,7 @@ export const translations: typeof enTranslations = {
     terminated: "Diputus",
   },
   fields: {
+    search: "Cari kontrak",
     companyId: "Perusahaan",
     kind: "Jenis",
     status: "Status",

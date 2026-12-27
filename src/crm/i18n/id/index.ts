@@ -259,6 +259,8 @@ export const translations: typeof enTranslations = {
       placeholder: "2026-12-10",
     },
     assignedUserId: {
+      self: "Tugaskan kepada saya",
+      unassigned: "Belum ditugaskan",
       label: "Ditugaskan ke",
       description:
         "Anggota perusahaan yang mengerjakannya. Jika kosong, berarti Anda.",

@@ -10,22 +10,21 @@ export const translations: typeof enTranslations = {
     title: "Stok digital",
     titleShort: "Stok digital",
     description:
-      "Saldo prabayar di setiap penyedia AI, dicatat sebagai stok: saldo, nilai, titik pesan ulang, serta isi ulang dan pemakaian tiap bulan. Ditambah paket langganan dan paket kredit yang Anda jual, lengkap dengan unit terjual.",
+      "Lihat saldo prabayar pada penyedia dan penjualan produk digital perusahaan ini.",
+    empty: "Tidak ada saldo penyedia atau produk digital",
     success: "Stok digital dimuat",
     back: "Kembali",
     pickCompany: "Pilih perusahaan untuk melihat stok digitalnya.",
     walletsSection: "Saldo di penyedia",
     walletsHint:
       "Saldo berasal dari pembacaan per jam di setiap penyedia. Titik pesan ulang = batas peringatan saldo rendah.",
-    walletsEmpty:
-      "Perusahaan ini belum punya akun penyedia. Akun muncul setelah penyedia dihubungkan di Keuangan.",
     movementsSection: "Pergerakan per bulan",
     movementsHint:
       "Bulan terukur menjumlahkan pembacaan per jam dan berakhir pada saldo yang dihitung. Bulan perkiraan mengambil isi ulang dari tagihan dan baris bank. Pembacaan pertama adalah stok opname: pemakaian yang tidak tercatat di log kami dibagi ke bulan-bulan itu sesuai isi ulangnya.",
     allProviders: "Semua penyedia",
     productsSection: "Produk digital",
     productsHint:
-      "Item digital di katalog. Paket langganan dan paket kredit ditulis otomatis dari konfigurasi harga. Unit terjual menghitung baris faktur yang lunas dalam tahun itu.",
+      "Angka penjualan dihitung dari faktur yang dibayar pada tahun yang dipilih.",
     productsEmpty: "Tidak ada produk digital di katalog perusahaan ini.",
     tieHint:
       "Jika isi ulang sudah dicatat sebagai beban saat dibayar, sisa saldo ditampilkan sebagai informasi.",

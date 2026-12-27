@@ -146,7 +146,7 @@ export function InventoryStocktakeListWidget(): JSX.Element {
           ) : undefined
         }
         actions={
-          showActions && scoped?.canWrite !== false ? (
+          showActions && scoped?.canWrite && sessions.length > 0 ? (
             <Button type="button" size="sm" onClick={openCreate}>
               <Plus className="mr-1 h-4 w-4" />
               {t("list.createAction")}
@@ -213,19 +213,21 @@ export function InventoryStocktakeListWidget(): JSX.Element {
         </Div>
       ) : scoped ? (
         <>
-          <MetricGrid columns={3}>
-            <MetricCard label={t("list.totalLabel")} value={scoped.total} />
-            <MetricCard
-              label={t("list.openLabel")}
-              value={openCount}
-              variant={openCount > 0 ? "info" : "default"}
-            />
-            <MetricCard
-              label={t("list.postedLabel")}
-              value={postedCount}
-              variant="success"
-            />
-          </MetricGrid>
+          {sessions.length > 0 && (
+            <MetricGrid columns={3}>
+              <MetricCard label={t("list.totalLabel")} value={scoped.total} />
+              <MetricCard
+                label={t("list.openLabel")}
+                value={openCount}
+                variant={openCount > 0 ? "info" : "default"}
+              />
+              <MetricCard
+                label={t("list.postedLabel")}
+                value={postedCount}
+                variant="success"
+              />
+            </MetricGrid>
+          )}
 
           {sessions.length > 0 ? (
             <RecordTable

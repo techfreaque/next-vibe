@@ -24,6 +24,7 @@ import { CompanyAuthRepository } from "@/companies/repository";
 import { customerPartnerIdFor } from "@/contacts/document-partner";
 
 import { scopedTranslation } from "../../i18n";
+import { resolveOrderLineUnitPrice } from "../../pricing";
 import {
   insertSalesOrder,
   isSalesCurrency,
@@ -101,6 +102,25 @@ export class SalesOrderCreateRepository {
               errorType: ErrorResponseTypes.VALIDATION_ERROR,
             });
           }
+          const lines = [];
+          for (const line of data.lines) {
+            const unitPrice = await resolveOrderLineUnitPrice(tx, {
+              companyId: data.companyId,
+              userId,
+              partnerId,
+              productId: line.productId,
+              quantity: line.quantity,
+              currency,
+              unitPrice: line.unitPrice,
+            });
+            if (unitPrice === undefined) {
+              return fail({
+                message: t("errors.invalidLine"),
+                errorType: ErrorResponseTypes.VALIDATION_ERROR,
+              });
+            }
+            lines.push({ ...line, unitPrice });
+          }
           const order = await insertSalesOrder(tx, {
             companyId: data.companyId,
             partnerId,
@@ -114,7 +134,7 @@ export class SalesOrderCreateRepository {
             estimateId: null,
             createdByUserId: userId,
             confirmed: false,
-            lines: data.lines,
+            lines,
           });
           if (!order) {
             rolledBack = fail({

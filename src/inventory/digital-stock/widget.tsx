@@ -109,6 +109,7 @@ export function DigitalStockWidget(): JSX.Element {
   };
 
   const wallets = scoped?.wallets ?? [];
+  const empty = scoped && wallets.length === 0 && scoped.products.length === 0;
   const source =
     selectedSource && wallets.some((w) => w.source === selectedSource)
       ? selectedSource
@@ -120,7 +121,7 @@ export function DigitalStockWidget(): JSX.Element {
       <WidgetHeader
         size="page"
         title={t("get.title")}
-        subtitle={t("get.description")}
+        subtitle={empty ? undefined : t("get.description")}
         backButton={
           showActions && navigation.canGoBack ? (
             <Button
@@ -190,116 +191,123 @@ export function DigitalStockWidget(): JSX.Element {
             title={t("get.pickCompany")}
           />
         </Div>
+      ) : empty ? (
+        <EmptyBlock
+          icon={<Wallet className="h-5 w-5" />}
+          title={t("get.empty")}
+        />
       ) : scoped ? (
         <Div className="flex flex-col gap-5">
-          <MetricGrid columns={4}>
-            <MetricCard
-              label={t("fields.walletValue")}
-              value={amount(scoped.walletValue)}
-              variant="info"
-            />
-            <MetricCard
-              label={t("fields.prepaidLedgerBalance")}
-              value={amount(scoped.prepaidLedgerBalance)}
-            />
-            <MetricCard
-              label={t("fields.unbookedPrepaid")}
-              value={amount(scoped.unbookedPrepaid)}
-              variant="info"
-            />
-            <MetricCard
-              label={t("fields.lowCount")}
-              value={scoped.lowCount}
-              variant={scoped.lowCount > 0 ? "warning" : "success"}
-            />
-          </MetricGrid>
           {wallets.length > 0 && (
-            <Span className="text-sm text-muted-foreground">
-              {Math.abs(scoped.unbookedPrepaid) >= 0.01
-                ? t("get.tieHint")
-                : t("get.tieOk")}
-            </Span>
-          )}
+            <>
+              <MetricGrid columns={4}>
+                <MetricCard
+                  label={t("fields.walletValue")}
+                  value={amount(scoped.walletValue)}
+                  variant="info"
+                />
+                <MetricCard
+                  label={t("fields.prepaidLedgerBalance")}
+                  value={amount(scoped.prepaidLedgerBalance)}
+                />
+                <MetricCard
+                  label={t("fields.unbookedPrepaid")}
+                  value={amount(scoped.unbookedPrepaid)}
+                  variant="info"
+                />
+                <MetricCard
+                  label={t("fields.lowCount")}
+                  value={scoped.lowCount}
+                  variant={scoped.lowCount > 0 ? "warning" : "success"}
+                />
+              </MetricGrid>
+              <Span className="text-sm text-muted-foreground">
+                {Math.abs(scoped.unbookedPrepaid) >= 0.01
+                  ? t("get.tieHint")
+                  : t("get.tieOk")}
+              </Span>
 
-          <SectionGroup
-            title={t("get.walletsSection")}
-            subtitle={t("get.walletsHint")}
-          >
-            {wallets.length === 0 ? (
-              <EmptyBlock size="compact" title={t("get.walletsEmpty")} />
-            ) : (
-              <RecordTable
-                label={t("get.walletsSection")}
-                columns={[
-                  { id: "provider", label: t("fields.provider") },
-                  { id: "balance", label: t("fields.balance"), numeric: true },
-                  { id: "value", label: t("fields.value"), numeric: true },
-                  {
-                    id: "reorderPoint",
-                    label: t("fields.reorderPoint"),
-                    numeric: true,
-                  },
-                  { id: "status", label: t("fields.status") },
-                  { id: "lastReading", label: t("fields.lastReading") },
-                ]}
-                rows={wallets.map((wallet) => {
-                  const providerCell = (
-                    <Div className="flex flex-col">
-                      <Span className="font-medium">{wallet.label}</Span>
-                      {wallet.autoTopUp && (
-                        <Span className="text-xs text-muted-foreground">
-                          {t("get.autoTopUp")}
-                        </Span>
-                      )}
-                    </Div>
-                  );
-                  const statusCell = (
-                    <StatusPill
-                      status={wallet.status}
-                      variant={statusVariant(wallet.status)}
-                      label={t(`status.${wallet.status}`)}
-                    />
-                  );
-                  return {
-                    id: wallet.source,
-                    onOpen: () => setSelectedSource(wallet.source),
-                    cells: {
-                      provider: providerCell,
-                      balance: units(wallet.balance, wallet.unit),
-                      value:
-                        wallet.unitCost === null
-                          ? t("get.noValue")
-                          : amount(wallet.value),
-                      reorderPoint: units(wallet.reorderPoint, wallet.unit),
-                      status: statusCell,
-                      lastReading: wallet.lastReadingAt
-                        ? new Date(wallet.lastReadingAt).toLocaleString(
-                            stableIntlLocale(locale),
-                          )
-                        : "-",
+              <SectionGroup
+                title={t("get.walletsSection")}
+                subtitle={t("get.walletsHint")}
+              >
+                <RecordTable
+                  label={t("get.walletsSection")}
+                  columns={[
+                    { id: "provider", label: t("fields.provider") },
+                    {
+                      id: "balance",
+                      label: t("fields.balance"),
+                      numeric: true,
                     },
-                  };
-                })}
-                compact={
-                  <Div className="flex flex-col gap-2">
-                    {wallets.map((wallet) => (
-                      <ListItem
-                        key={wallet.source}
-                        title={wallet.label}
-                        subtitle={`${units(wallet.balance, wallet.unit)} · ${t(`status.${wallet.status}`)}`}
-                        meta={
+                    { id: "value", label: t("fields.value"), numeric: true },
+                    {
+                      id: "reorderPoint",
+                      label: t("fields.reorderPoint"),
+                      numeric: true,
+                    },
+                    { id: "status", label: t("fields.status") },
+                    { id: "lastReading", label: t("fields.lastReading") },
+                  ]}
+                  rows={wallets.map((wallet) => {
+                    const providerCell = (
+                      <Div className="flex flex-col">
+                        <Span className="font-medium">{wallet.label}</Span>
+                        {wallet.autoTopUp && (
+                          <Span className="text-xs text-muted-foreground">
+                            {t("get.autoTopUp")}
+                          </Span>
+                        )}
+                      </Div>
+                    );
+                    const statusCell = (
+                      <StatusPill
+                        status={wallet.status}
+                        variant={statusVariant(wallet.status)}
+                        label={t(`status.${wallet.status}`)}
+                      />
+                    );
+                    return {
+                      id: wallet.source,
+                      onOpen: () => setSelectedSource(wallet.source),
+                      cells: {
+                        provider: providerCell,
+                        balance: units(wallet.balance, wallet.unit),
+                        value:
                           wallet.unitCost === null
                             ? t("get.noValue")
-                            : amount(wallet.value)
-                        }
-                        onClick={() => setSelectedSource(wallet.source)}
-                      />
-                    ))}
-                  </Div>
-                }
-              />
-            )}
-          </SectionGroup>
+                            : amount(wallet.value),
+                        reorderPoint: units(wallet.reorderPoint, wallet.unit),
+                        status: statusCell,
+                        lastReading: wallet.lastReadingAt
+                          ? new Date(wallet.lastReadingAt).toLocaleString(
+                              stableIntlLocale(locale),
+                            )
+                          : "-",
+                      },
+                    };
+                  })}
+                  compact={
+                    <Div className="flex flex-col gap-2">
+                      {wallets.map((wallet) => (
+                        <ListItem
+                          key={wallet.source}
+                          title={wallet.label}
+                          subtitle={`${units(wallet.balance, wallet.unit)} · ${t(`status.${wallet.status}`)}`}
+                          meta={
+                            wallet.unitCost === null
+                              ? t("get.noValue")
+                              : amount(wallet.value)
+                          }
+                          onClick={() => setSelectedSource(wallet.source)}
+                        />
+                      ))}
+                    </Div>
+                  }
+                />
+              </SectionGroup>
+            </>
+          )}
 
           {wallets.length > 0 && (
             <SectionGroup

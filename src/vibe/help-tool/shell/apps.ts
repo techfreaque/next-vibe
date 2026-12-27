@@ -390,6 +390,10 @@ export function buildToolsApps(
   const libraryEntries = catalog.entries.filter(
     (entry) => isLibraryEntry(entry) && entry.category !== undefined,
   );
+  const hidden = new Set(catalog.hiddenMenuRoutes);
+  const availableMenuEntries = libraryEntries.filter(
+    ({ route }) => !hidden.has(route),
+  );
   // Menu claims: the first app (registry order) that lists a tool owns it.
   const claims = new Map<string, string>();
   for (const category of registry) {
@@ -413,13 +417,14 @@ export function buildToolsApps(
       ? (localizedLabel(category.labels, locale) ?? category.label)
       : (entries[0]?.categoryLabel ?? key);
     const declared = category !== undefined && hasDeclaredMenus(category);
+    const availableEntries = entries.filter(({ route }) => !hidden.has(route));
     const sections = declared
-      ? declaredSections(category, libraryEntries, locale)
+      ? declaredSections(category, availableMenuEntries, locale)
       : derivedSections(
           key,
           appLabel,
           category,
-          entries,
+          availableEntries,
           locale,
           overviewLabel,
         );
@@ -446,7 +451,7 @@ export function buildToolsApps(
         owned.has(route) || entryCategory === undefined ? [] : [entryCategory],
       ),
     );
-    const first = defaultEntry(entries, menuEntries, category);
+    const first = defaultEntry(availableEntries, menuEntries, category);
     if (!first) {
       continue;
     }

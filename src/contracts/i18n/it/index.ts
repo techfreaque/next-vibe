@@ -66,6 +66,7 @@ export const translations: typeof enTranslations = {
     terminated: "Disdetto",
   },
   fields: {
+    search: "Cerca contratti",
     companyId: "Azienda",
     kind: "Tipo",
     status: "Stato",

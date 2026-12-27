@@ -66,6 +66,7 @@ export const translations: typeof enTranslations = {
     terminated: "रद्द किया गया",
   },
   fields: {
+    search: "अनुबंध खोजें",
     companyId: "कंपनी",
     kind: "प्रकार",
     status: "स्टेटस",

@@ -50,6 +50,14 @@ const { POST } = createEndpoint({
     "tags.create" as const,
   ],
   allowedRoles: purchasingAllowedRoles,
+  options: {
+    mutationOptions: {
+      onSuccess: async (data) => {
+        const { refreshPurchaseOrder } = await import("../cache");
+        await refreshPurchaseOrder(data.logger);
+      },
+    },
+  },
 
   fields: customWidgetObject({
     render: OrderCreateWidgetLazy,

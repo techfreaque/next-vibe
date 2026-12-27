@@ -38,6 +38,8 @@ export const libraryCatalogEntrySchema = z.object({
 
 export const libraryCatalogSchema = z.object({
   companyId: z.uuid().optional(),
+  /** Company tools omitted from menus while they are irrelevant to this workspace. */
+  hiddenMenuRoutes: z.array(z.string()).optional(),
   selfOnly: z.boolean(),
   jobs: z.array(z.object({ id: jobSchema, count: z.int().positive() })),
   entries: z.array(libraryCatalogEntrySchema),

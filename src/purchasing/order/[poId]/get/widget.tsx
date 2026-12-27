@@ -126,7 +126,6 @@ export function OrderGetWidget({
       const def = await import("../convert-to-bill/definition");
       navigation.push(def.default.POST, {
         urlPathParams: { poId: result.id },
-        popNavigationOnSuccess: 1,
       });
     })();
   };

@@ -1,20 +1,25 @@
 "use client";
 
 import {
+  useWidgetForm,
+  useWidgetLogger,
   useWidgetNavigation,
   useWidgetTranslation,
+  useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
-import { UuidFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/uuid-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import type { JSX } from "react";
+import { type JSX, useEffect, useMemo, useRef } from "react";
 
+import opportunityDefinition from "../../opportunity/[opportunityId]/get/definition";
 import { CrmFields, CrmFormPage } from "../../shared/form-page";
+import { ActivityAssigneePicker } from "../assignee-picker";
 import type definition from "./definition";
 
 export function CrmActivityCreateWidget({
@@ -25,6 +30,28 @@ export function CrmActivityCreateWidget({
   const data = useWidgetValue<typeof definition.POST>();
   const t = useWidgetTranslation<typeof definition.POST>();
   const navigation = useWidgetNavigation();
+  const form = useWidgetForm<typeof definition.POST>();
+  const user = useWidgetUser();
+  const logger = useWidgetLogger();
+  const selectedOpportunityId = form.watch("opportunityId");
+  const assignedUserId = form.watch("assignedUserId");
+  const options = useMemo(
+    () => ({
+      read: {
+        urlPathParams: { opportunityId: selectedOpportunityId ?? "" },
+        queryOptions: { enabled: !!selectedOpportunityId },
+      },
+    }),
+    [selectedOpportunityId],
+  );
+  const { read } = useEndpoint(opportunityDefinition, options, logger, user);
+  const previousOpportunity = useRef(selectedOpportunityId);
+  useEffect(() => {
+    if (previousOpportunity.current !== selectedOpportunityId) {
+      previousOpportunity.current = selectedOpportunityId;
+      form.setValue("assignedUserId", undefined, { shouldValidate: true });
+    }
+  }, [selectedOpportunityId, form]);
   const opportunityId = data?.activity.opportunityId;
   const openOpportunity = (): void => {
     if (!opportunityId) {
@@ -61,9 +88,17 @@ export function CrmActivityCreateWidget({
       <CrmFields>
         <SelectFieldWidget fieldName="kind" field={field.children.kind} />
         <DateFieldWidget fieldName="dueDate" field={field.children.dueDate} />
-        <UuidFieldWidget
-          fieldName="assignedUserId"
-          field={field.children.assignedUserId}
+        <ActivityAssigneePicker
+          companyId={
+            read?.data?.id === selectedOpportunityId
+              ? read?.data?.companyId
+              : undefined
+          }
+          value={assignedUserId}
+          create
+          onChange={(value) =>
+            form.setValue("assignedUserId", value, { shouldDirty: true })
+          }
         />
       </CrmFields>
       <TextareaFieldWidget fieldName="note" field={field.children.note} />

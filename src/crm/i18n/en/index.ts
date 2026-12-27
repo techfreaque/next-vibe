@@ -256,6 +256,8 @@ export const translations = {
       placeholder: "2026-12-10",
     },
     assignedUserId: {
+      self: "Assign to me",
+      unassigned: "Unassigned",
       label: "Assigned to",
       description: "Company member who does it. Empty means you.",
       placeholder: "Choose a member",

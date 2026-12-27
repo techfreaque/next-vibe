@@ -10,22 +10,21 @@ export const translations: typeof enTranslations = {
     title: "Scorte digitali",
     titleShort: "Scorte digitali",
     description:
-      "Il credito prepagato presso ogni fornitore di IA, gestito come scorta: saldo, valore, punto di riordino, ricariche e consumi di ogni mese. In più i piani e i pacchetti che vende, con le unità vendute.",
+      "Consulta i saldi prepagati presso i fornitori e le vendite di prodotti digitali dell’azienda.",
+    empty: "Nessun saldo presso i fornitori o prodotto digitale",
     success: "Scorte digitali caricate",
     back: "Indietro",
     pickCompany: "Scelga un'azienda per vederne le scorte digitali.",
     walletsSection: "Credito presso i fornitori",
     walletsHint:
       "I saldi arrivano dalle letture orarie dei fornitori. Punto di riordino = soglia di avviso per saldo basso.",
-    walletsEmpty:
-      "Nessun conto fornitore per questa azienda. Compaiono quando in Finanza le colleghi un fornitore.",
     movementsSection: "Movimenti per mese",
     movementsHint:
       "I mesi misurati sommano le letture orarie e chiudono sul saldo contato. I mesi stimati prendono le ricariche da fatture e righe bancarie. La prima lettura fa da inventario: il consumo sfuggito al nostro registro viene ripartito su quei mesi in base alle ricariche.",
     allProviders: "Tutti i fornitori",
     productsSection: "Prodotti digitali",
     productsHint:
-      "Gli articoli digitali del catalogo. Piani e pacchetti di crediti arrivano dal listino. Le unità vendute contano le righe di fatture pagate nell'anno.",
+      "Le vendite si basano sulle fatture pagate nell’anno selezionato.",
     productsEmpty: "Nessun prodotto digitale nel catalogo di questa azienda.",
     tieHint:
       "Se registri la ricarica come spesa al pagamento, il credito residuo è mostrato a titolo informativo.",

@@ -60,6 +60,14 @@ const { PATCH } = createEndpoint({
     "tags.update" as const,
   ],
   allowedRoles: purchasingAllowedRoles,
+  options: {
+    mutationOptions: {
+      onSuccess: async ({ logger, pathParams: { poId } }) => {
+        const { refreshPurchaseOrder } = await import("../../cache");
+        await refreshPurchaseOrder(logger, poId);
+      },
+    },
+  },
 
   fields: customWidgetObject({
     render: OrderUpdateWidgetLazy,

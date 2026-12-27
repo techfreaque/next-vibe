@@ -10,22 +10,21 @@ export const translations: typeof enTranslations = {
     title: "Zasoby cyfrowe",
     titleShort: "Zasoby cyfrowe",
     description:
-      "Przedpłacone środki u każdego dostawcy AI liczone jak zapas: saldo, wartość, punkt ponownego zamówienia oraz doładowania i zużycie w każdym miesiącu. Do tego plany i pakiety, które sprzedajesz, z liczbą sprzedanych sztuk.",
+      "Sprawdź przedpłacone salda u dostawców i sprzedaż produktów cyfrowych tej firmy.",
+    empty: "Brak sald u dostawców i produktów cyfrowych",
     success: "Wczytano zasoby cyfrowe",
     back: "Wstecz",
     pickCompany: "Wybierz firmę, aby zobaczyć jej zasoby cyfrowe.",
     walletsSection: "Środki u dostawców",
     walletsHint:
       "Salda pochodzą z cogodzinnych odczytów u dostawców. Punkt zamówienia = próg alertu o niskim saldzie.",
-    walletsEmpty:
-      "Ta firma nie ma kont u dostawców. Pojawią się, gdy w Finansach przypiszesz do niej dostawcę.",
     movementsSection: "Ruchy w miesiącach",
     movementsHint:
       "Miesiące zmierzone sumują cogodzinne odczyty i kończą się na policzonym saldzie. Miesiące szacowane biorą doładowania z faktur i wyciągów bankowych. Pierwszy odczyt to inwentaryzacja: zużycie, którego nasz dziennik nie zapisał, rozkładamy na te miesiące według doładowań.",
     allProviders: "Wszyscy dostawcy",
     productsSection: "Produkty cyfrowe",
     productsHint:
-      "Pozycje cyfrowe w katalogu. Plany i pakiety kredytów trafiają tam z konfiguracji cen. Sprzedane sztuki to opłacone pozycje faktur w danym roku.",
+      "Dane o sprzedaży pochodzą z faktur opłaconych w wybranym roku.",
     productsEmpty: "W katalogu tej firmy nie ma produktów cyfrowych.",
     tieHint:
       "Jeśli doładowanie zostało ujęte w kosztach w chwili zapłaty, pozostałe środki mają charakter informacyjny.",

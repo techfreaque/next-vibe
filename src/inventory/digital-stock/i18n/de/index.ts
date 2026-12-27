@@ -10,22 +10,21 @@ export const translations: typeof enTranslations = {
     title: "Digitaler Bestand",
     titleShort: "Digitaler Bestand",
     description:
-      "Guthaben bei jedem KI-Anbieter als Lagerbestand: Stand, Wert, Meldebestand sowie Aufladungen und Verbrauch je Monat. Dazu die Tarife und Pakete, die Sie verkaufen, mit verkauften Stück.",
+      "Anbieterguthaben und Verkäufe digitaler Produkte dieses Unternehmens im Überblick.",
+    empty: "Kein Anbieterguthaben und keine digitalen Produkte",
     success: "Digitaler Bestand geladen",
     back: "Zurück",
     pickCompany: "Wählen Sie eine Firma, um ihren digitalen Bestand zu sehen.",
     walletsSection: "Anbieterguthaben",
     walletsHint:
       "Stände aus den stündlichen Anbieterabfragen. Meldebestand = Warnschwelle für niedriges Guthaben.",
-    walletsEmpty:
-      "Diese Firma hat keine Anbieterkonten. Sie erscheinen, sobald ein Anbieter in Finanzen mit ihr verknüpft ist.",
     movementsSection: "Bewegungen je Monat",
     movementsHint:
       "Gemessene Monate summieren die stündlichen Abfragen und enden auf dem gezählten Stand. Geschätzte Monate nehmen ihre Aufladungen aus Rechnungen und Bankzeilen. Die erste Messung ist die Inventur: Verbrauch, den unser Protokoll nicht erfasst hat, verteilt sich nach den Aufladungen auf diese Monate.",
     allProviders: "Alle Anbieter",
     productsSection: "Digitale Produkte",
     productsHint:
-      "Digitale Artikel im Katalog. Tarife und Credit-Pakete kommen automatisch aus der Preiskonfiguration. Verkaufte Stück zählen bezahlte Rechnungszeilen im Jahr.",
+      "Die Verkaufszahlen stammen aus Rechnungen, die im gewählten Jahr bezahlt wurden.",
     productsEmpty: "Im Katalog dieser Firma gibt es keine digitalen Produkte.",
     tieHint:
       "Bei der EÜR dient das Restguthaben zur Information, wenn die Aufladung bereits als Ausgabe erfasst ist.",

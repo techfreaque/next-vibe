@@ -7,6 +7,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 export async function refreshCrm(
   logger: EndpointLogger,
   opportunityId?: string,
+  activityId?: string,
 ): Promise<void> {
   const [{ apiClient }, stages, pipeline, activities, report, detail] =
     await Promise.all([
@@ -22,6 +23,14 @@ export async function refreshCrm(
     apiClient.refetchEndpointVariants(pipeline.default.GET, logger),
     apiClient.refetchEndpointVariants(activities.default.GET, logger),
     apiClient.refetchEndpointVariants(report.default.GET, logger),
+    activityId
+      ? import("../activity/[activityId]/update/definition").then(
+          ({ default: activity }) =>
+            apiClient.refetchEndpoint(activity.GET, logger, {
+              urlPathParams: { activityId },
+            }),
+        )
+      : undefined,
     opportunityId
       ? apiClient.refetchEndpoint(detail.default.GET, logger, {
           urlPathParams: { opportunityId },
