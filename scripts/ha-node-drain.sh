@@ -52,6 +52,14 @@
 #                                     undrain; --wait blocks until this box's
 #                                     zone publishes <node> again
 #
+#   node's box:  caddy-replace        the only way to recreate this box's Caddy:
+#                                     soft/full drain, WebSocket clients moved,
+#                                     waits until no client connection is left
+#                                     (stall rule, no extra deadline), graceful
+#                                     stop, compose recreate from the container's
+#                                     own labels, canary, edge-off. caddy-recreate
+#                                     alone refuses while the node takes traffic.
+#
 # Other verbs: status, app-undrain (abort without recreate), soft-undrain
 # (drop the ai-drain marker and the app drain request), ai-drain-supported
 # (exit 0 when this edge's active config has the ai-drain route), probe <node>
@@ -857,6 +865,114 @@ cmd_replacement_drain() {
   die "replacement drain failed before $NODE was recreated"
 }
 
+# ---- Caddy replacement (2026-12-27) --------------------------------------
+# The 12-27 10:04 S2 recreate stopped Caddy with Docker's default 10 s
+# SIGTERM deadline: relay and WebSocket connections still open at that moment
+# were cut (EOF/reset rows at 10:05). A recreate is only allowed on a node that
+# takes no traffic: drained at DNS and Caddy, the app's WebSocket clients moved
+# to the peer, and no client connection left on :80/:443.
+caddy_container() {
+  case "$NODE" in
+    s1) echo "${HA_CADDY_CONTAINER:-caddy-caddy-1}" ;;
+    *) echo "${HA_CADDY_CONTAINER:-caddy}" ;;
+  esac
+}
+
+# Established connections from clients on the public ports. The peer's relay,
+# this box's own probes and loopback are not clients. HA_CADDY_CONN_CMD
+# replaces the lookup (tests): it prints one peer address per line.
+caddy_client_conns() {
+  local caddy pid
+  if [ -n "${HA_CADDY_CONN_CMD:-}" ]; then
+    bash -c "$HA_CADDY_CONN_CMD"
+    return
+  fi
+  caddy="$(caddy_container)"
+  pid="$(docker inspect -f '{{.State.Pid}}' "$caddy" 2>/dev/null)" || return 1
+  [ -n "$pid" ] && [ "$pid" != 0 ] || return 1
+  nsenter -t "$pid" -n ss -Htn state established '( sport = :443 or sport = :80 )' |
+    awk '{ print $NF }'
+}
+
+caddy_client_count() {
+  local peers
+  peers="$(caddy_client_conns)" || return 1
+  awk -v self="$SELF_IP" -v peer="$PEER_IP" '
+    { a = $0; sub(/:[0-9]+$/, "", a); gsub(/[\[\]]/, "", a) }
+    a == "" || a == self || a == peer || a == "127.0.0.1" || a == "::1" { next }
+    { n++ }
+    END { print n + 0 }' <<<"$peers"
+}
+
+# Wait until no client connection is left. Progress rule as app-wait: a count
+# that does not fall for DRAIN_STALL seconds fails (the caller restores
+# admission); no extra deadline.
+cmd_caddy_conns_wait() {
+  local count last_count=-1 last_change now start stable_since=0
+  start="$(date +%s)"; last_change="$start"
+  while :; do
+    count="$(caddy_client_count)" || die "cannot read client connections of the edge"
+    now="$(date +%s)"
+    if [ "$count" = 0 ]; then
+      [ "$stable_since" != 0 ] || stable_since="$now"
+      if [ $((now - stable_since)) -ge "$DRAIN_STABLE" ]; then
+        log "caddy: no client connection left after $((now - start))s"
+        return 0
+      fi
+    else
+      stable_since=0
+    fi
+    if [ "$last_count" = -1 ] || [ "$count" -lt "$last_count" ]; then
+      last_count="$count"; last_change="$now"
+    elif [ $((now - last_change)) -ge "$DRAIN_STALL" ]; then
+      die "caddy: $count client connection(s) did not fall for ${DRAIN_STALL}s; not replacing the edge"
+    fi
+    sleep "$DRAIN_POLL"
+  done
+}
+
+# The only scripted way to recreate this box's Caddy. Refuses unless the node
+# is drained and has no client connection; reads the compose project from the
+# container's own labels (HA_CADDY_COMPOSE_DIR/_FILES/_SERVICE override).
+cmd_caddy_recreate() {
+  local caddy dir files service count f
+  local -a compose=() list=()
+  caddy="$(caddy_container)"
+  [ -f "$CADDY_DRAIN_DIR/$NODE" ] && [ -f "$ZONE_DIR/drain.$NODE" ] ||
+    die "refusing to recreate $caddy: $NODE is not drained at both Caddy and DNS (use caddy-replace)"
+  count="$(caddy_client_count)" || die "cannot read client connections of the edge"
+  [ "$count" = 0 ] || die "refusing to recreate $caddy: $count client connection(s) still open (use caddy-replace)"
+  dir="${HA_CADDY_COMPOSE_DIR:-$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project.working_dir"}}' "$caddy" 2>/dev/null)}"
+  files="${HA_CADDY_COMPOSE_FILES:-$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project.config_files"}}' "$caddy" 2>/dev/null)}"
+  service="${HA_CADDY_SERVICE:-$(docker inspect -f '{{index .Config.Labels "com.docker.compose.service"}}' "$caddy" 2>/dev/null)}"
+  [ -n "$dir" ] && [ -n "$files" ] && [ -n "$service" ] ||
+    die "$caddy has no compose labels; set HA_CADDY_COMPOSE_DIR, HA_CADDY_COMPOSE_FILES and HA_CADDY_SERVICE"
+  IFS=, read -ra list <<<"$files"
+  for f in "${list[@]}"; do compose+=(-f "$f"); done
+  log "caddy: stopping $caddy (no clients; graceful stop up to ${DRAIN_STALL}s)"
+  docker stop -t "$DRAIN_STALL" "$caddy" >/dev/null || die "cannot stop $caddy"
+  docker compose --project-directory "$dir" "${compose[@]}" up -d --no-deps --force-recreate "$service" ||
+    die "recreate of $service failed; $NODE stays drained, peer serves"
+  log "caddy: $service recreated"
+}
+
+cmd_caddy_replace() {
+  local was_drained=0
+  [ ! -f "$CADDY_DRAIN_DIR/$NODE" ] || was_drained=1
+  if ! { cmd_replacement_drain && cmd_caddy_conns_wait; }; then
+    if [ "$was_drained" = 0 ] && { [ -f "$CADDY_DRAIN_DIR/$NODE" ] || [ -f "$AI_DRAIN_MARKER" ]; }; then
+      (cmd_edge_off "$NODE") && cmd_app_undrain || true
+    fi
+    die "caddy replacement stopped before $NODE's edge was recreated; $NODE serves again"
+  fi
+  cmd_caddy_recreate || die "caddy recreate failed; $NODE stays drained and the peer serves (fix, then run caddy-replace again)"
+  # edge-off warms the app, runs the canary through the new edge and only then
+  # lifts the drains.
+  cmd_edge_off "$NODE" --wait || die "edge canary failed after the recreate; $NODE stays drained"
+  cmd_app_undrain
+  log "caddy replaced on $NODE and back in rotation"
+}
+
 verb="${1:-status}"; shift || true
 # Asset staging reads and compares every release chunk (~40% of a vCPU for
 # minutes) next to the live app: run it at CPU weight 1 so the app's event
@@ -880,6 +996,9 @@ preflight) cmd_preflight "${1:?node}" ;;
 require-serving-peer) require_serving_peer ;;
 edge-drained) test -f "$CADDY_DRAIN_DIR/$NODE" ;;
 replacement-drain) cmd_replacement_drain ;;
+caddy-replace) cmd_caddy_replace ;;
+caddy-recreate) cmd_caddy_recreate ;;
+caddy-conns-wait) cmd_caddy_conns_wait ;;
 archive-app) archive_app_logs ;;
 stage-assets) low_priority python3 scripts/ha-stage-next-assets.py "$APP" "${1:?release image}" "$(dirname "$CADDY_DRAIN_DIR")" ;;
 stage-running-assets) stage_running_assets ;;
@@ -896,5 +1015,5 @@ app-wait) cmd_app_wait ;;
 app-undrain) cmd_app_undrain ;;
 probe) if probe "${1:?node}"; then echo ok; else echo fail; exit 1; fi ;;
 revision) docker inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$APP" ;;
-*) die "usage: $0 status|preflight <node>|require-serving-peer|edge-drained|replacement-drain|archive-app|stage-assets <image>|stage-running-assets|rollback|soft-drain|soft-undrain|ai-drain-supported|edge-on <node>|edge-off <node> [--wait]|swap <from> <to>|soft-swap <from> <to>|steal-wait [second-of-hour]|app-wait|app-undrain|probe <node>|local-probe|revision" ;;
+*) die "usage: $0 status|preflight <node>|require-serving-peer|edge-drained|replacement-drain|caddy-replace|caddy-recreate|caddy-conns-wait|archive-app|stage-assets <image>|stage-running-assets|rollback|soft-drain|soft-undrain|ai-drain-supported|edge-on <node>|edge-off <node> [--wait]|swap <from> <to>|soft-swap <from> <to>|steal-wait [second-of-hour]|app-wait|app-undrain|probe <node>|local-probe|revision" ;;
 esac

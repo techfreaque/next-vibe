@@ -690,6 +690,72 @@ fi
         self.assertFalse(seen["marker"])
 
 
+class CaddyReplaceShellTest(DrainShellFixture):
+    """The only scripted Caddy recreate refuses while the node takes traffic."""
+
+    ENV = {"HA_CADDY_COMPOSE_DIR": "/srv/edge", "HA_CADDY_COMPOSE_FILES": "a.yml,b.yml", "HA_CADDY_SERVICE": "caddy"}
+
+    @staticmethod
+    def logging_docker(root):
+        real = root / "bin" / "docker"
+        real.rename(root / "bin" / "docker.real")
+        real.write_text(
+            '#!/bin/bash\necho "$*" >> "$FIXTURE_ROOT/docker.log"\nexec "$FIXTURE_ROOT/bin/docker.real" "$@"\n'
+        )
+        real.chmod(0o700)
+
+    def drained(self, root):
+        drain = root / "caddy-drain"
+        drain.mkdir()
+        (drain / "s2").write_text("full drain")
+        (root / "zones").mkdir()
+        (root / "zones" / "drain.s2").write_text("DNS drain")
+        self.logging_docker(root)
+
+    def test_refuses_when_the_node_is_not_drained(self):
+        proc = self.run_wait("progress", self.ENV, verb="caddy-recreate", setup=self.logging_docker)
+        self.assertEqual(proc.returncode, 1, proc.stdout)
+        self.assertIn("not drained at both Caddy and DNS", proc.stdout)
+
+    def test_refuses_while_clients_are_connected(self):
+        proc = self.run_wait(
+            "progress", {**self.ENV, "HA_CADDY_CONN_CMD": "echo 198.51.100.7:51000; echo 192.0.2.1:443"},
+            verb="caddy-recreate", setup=self.drained,
+            inspect=lambda root: self.assertNotIn("stop", (root / "docker.log").read_text() if (root / "docker.log").exists() else ""),
+        )
+        self.assertEqual(proc.returncode, 1, proc.stdout)
+        self.assertIn("1 client connection(s) still open", proc.stdout)
+
+    def test_stops_gracefully_then_recreates_from_the_compose_files(self):
+        seen = {}
+
+        def log(root):
+            seen["docker"] = (root / "docker.log").read_text()
+
+        proc = self.run_wait(
+            "progress", {**self.ENV, "HA_CADDY_CONN_CMD": "echo 192.0.2.1:443; echo 127.0.0.1:443; echo 192.0.2.2:443"},
+            verb="caddy-recreate", setup=self.drained, inspect=log,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        lines = seen["docker"].splitlines()
+        stop = next(i for i, line in enumerate(lines) if line.startswith("stop -t 900 caddy"))
+        up = next(i for i, line in enumerate(lines) if line.startswith("compose --project-directory /srv/edge -f a.yml -f b.yml up -d --no-deps --force-recreate caddy"))
+        self.assertLess(stop, up)
+
+    def test_conns_wait_succeeds_once_clients_are_gone_and_fails_when_they_stay(self):
+        counter = "f=$FIXTURE_ROOT/n; n=$(cat $f 2>/dev/null || echo 0); echo $((n+1)) > $f; if [ $n -lt 3 ]; then echo 198.51.100.7:1; fi"
+        proc = self.run_wait(
+            "progress", {"HA_CADDY_CONN_CMD": counter, "HA_DRAIN_STABLE": "0"}, verb="caddy-conns-wait",
+        )
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        self.assertIn("no client connection left", proc.stdout)
+        stuck = self.run_wait(
+            "progress", {"HA_CADDY_CONN_CMD": "echo 198.51.100.7:1", "HA_DRAIN_STALL": "1"}, verb="caddy-conns-wait",
+        )
+        self.assertEqual(stuck.returncode, 1, stuck.stdout)
+        self.assertIn("did not fall", stuck.stdout)
+
+
 class ReadinessProbeShellTest(unittest.TestCase):
     def test_watchdog_and_drain_expect_credential_free_readiness(self):
         drain = (HERE / "ha-node-drain.sh").read_text().replace("/etc/ha-failover/ha.env", "/dev/null")
@@ -701,7 +767,7 @@ class ReadinessProbeShellTest(unittest.TestCase):
     local options=-fs writeout='%{http_code}'
     if [ "$EXPECT_WATCHDOG" = yes ]; then
         options=-s
-        writeout='\n%{http_code}|%{time_connect}|%header{x-ha-readiness}|%header{x-ha-readiness-detail}'
+        writeout='\n%{http_code}|%{time_connect}|%header{x-ha-readiness}|%header{x-ha-readiness-detail}|%header{x-ha-readiness-sample-at}'
     fi
     [ "$1" = "$options" ] && [ "$2" = --max-time ] && [ "$3" = 6 ] || return 90
     shift 3
