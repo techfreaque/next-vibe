@@ -285,7 +285,8 @@ describe("E2E: image generation", () => {
     });
     expect(result.response.success).toBe(false);
     if (result.response.success) return;
-    expect(result.response.message).toBe(
+    // The web transport can append its API access advice to the refusal.
+    expect(result.response.message).toContain(
       t("post.errors.modelNoReferenceImage", {
         model: ImageGenModelId.CHROMA,
         models: imageGenModelsAcceptingReference()
