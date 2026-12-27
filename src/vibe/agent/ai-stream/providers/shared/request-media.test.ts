@@ -7,6 +7,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { ApiProvider, type ModelOptionBase } from "../../../models/models";
 import { chatModelOptionsPool } from "../../models";
 import { ProviderFactory } from "../../repository/core/infra";
+import { TurnTiming } from "../../repository/core/turn-timing";
 import { RequestMedia, wireMediaChars } from "./request-media";
 import { withSdkImageFileParts } from "./sdk-image-parts";
 
@@ -59,6 +60,7 @@ async function send(
   mode: "api" | "chat-stream" = "api",
   /** Answers a chat request instead of the usual reply. */
   answer?: (body: string) => Response | undefined,
+  timing?: TurnTiming,
 ): Promise<Sent> {
   const sent: Sent[] = [];
   const network = spyOn(globalThis, "fetch").mockImplementation(
@@ -96,6 +98,7 @@ async function send(
         rootlessToolExecutionContext(),
         undefined,
         mode,
+        timing,
       ).chat(route.providerModel),
       messages: withSdkImageFileParts(messages),
       allowSystemInMessages: true,
@@ -153,6 +156,29 @@ test.each(providers)(
   },
 );
 
+test.each(providers)(
+  "$apiProvider turn timing records the size and pictures really sent",
+  async ({ route }) => {
+    const timing = new TurnTiming(performance.now());
+    timing.startStep(0);
+    const attempts = spyOn(timing, "startAttempt");
+    const sent = await send(
+      { ...route, contextWindow: 1_000_000 },
+      conversation,
+      "chat-stream",
+      undefined,
+      timing,
+    );
+    expect(attempts.mock.calls.map(([, evidence]) => evidence)).toContainEqual(
+      expect.objectContaining({
+        requestBytes: sent.length,
+        requestImages: sent.text.split('"type":"image_url"').length - 1,
+      }),
+    );
+    expect(sent.length).toBeGreaterThan(5_000_000);
+  },
+);
+
 test("a text that looks like a reference is sent as written", async () => {
   const other = `VibeMediaRef${"0".repeat(32)}x0x99999x`;
   const [{ route }] = providers;
@@ -170,8 +196,8 @@ test("a text that looks like a reference is sent as written", async () => {
 });
 
 test("evidence counts a reference at the size of its media", () => {
-  const reference = `iVBOR VibeMediaRef${"a".repeat(32)}x3x5000000x"}`;
-  expect(wireMediaChars(reference)).toBe(5_000_000 + 'iVBOR "}'.length);
+  const reference = `{"${"A".repeat(256)}VibeMediaRef${"a".repeat(32)}x3x5000000x"}`;
+  expect(wireMediaChars(reference)).toBe(5_000_000 + '{""}'.length);
   expect(wireMediaChars("plain")).toBe(5);
 });
 

@@ -94,7 +94,7 @@ import {
   surfaceRefusalField,
   surfaceStreamRefusal,
 } from "./shared/refusal-field";
-import { wireMediaChars } from "./shared/request-media";
+import { wireMediaBytes, wireMediaChars } from "./shared/request-media";
 import { bindProviderRequestBody } from "./shared/stream-transport";
 import { forwardWireObserver } from "./shared/stream-transport";
 import {
@@ -1732,7 +1732,7 @@ export function createNanoGPT(
                   ...gatewayTiming,
                   requestBytes:
                     typeof init?.body === "string"
-                      ? Buffer.byteLength(init.body)
+                      ? wireMediaBytes(init.body)
                       : null,
                   bodyPresent: body.interrupted ? null : !emptyGateway,
                   server: response.headers
@@ -1863,7 +1863,7 @@ export function createNanoGPT(
       const replacementRequest =
         lastHeld?.summary.status === 502 && typeof init?.body === "string"
           ? {
-              requestBytes: Buffer.byteLength(init.body),
+              requestBytes: wireMediaBytes(init.body),
               ...(await describeRequestShape(init.body)),
             }
           : undefined;

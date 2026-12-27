@@ -19,6 +19,7 @@ import type { TurnTiming } from "../../repository/core/turn-timing";
 import { isJsonRecord, type JsonRecord } from "../openrouter/routing";
 import type { ToolCallHoldKind } from "./prompt-tool-call-parser";
 import { readProviderFailureDetail } from "./provider-failure-detail";
+import { wireMediaBytes } from "./request-media";
 
 const streamingRequest = z.looseObject({
   stream: z.literal(true),
@@ -637,7 +638,7 @@ export function waitForProviderStream(
         providerModel,
         gateWaitMs: init[PROVIDER_GATE_WAIT_MS],
         gateRelease: init[PROVIDER_GATE_RELEASE],
-        requestBytes: Buffer.byteLength(init.body),
+        requestBytes: wireMediaBytes(init.body),
         requestImages: countRequestImages(parsed),
       });
       if (!attempt) {

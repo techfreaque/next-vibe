@@ -92,6 +92,7 @@ import {
   surfaceRefusalField,
   surfaceStreamRefusal,
 } from "./shared/refusal-field";
+import { wireMediaBytes } from "./shared/request-media";
 import { bindProviderRequestBody } from "./shared/stream-transport";
 import {
   classifyRequestAnswer,
@@ -2129,7 +2130,7 @@ export function createOpenUncensored(
                     maxOutputTokens: reset.maxOutputTokens ?? null,
                     requestBytes:
                       typeof init?.body === "string"
-                        ? Buffer.byteLength(init.body)
+                        ? wireMediaBytes(init.body)
                         : null,
                     responseElapsedMs: Math.round(
                       performance.now() - startedAt,
@@ -2233,7 +2234,7 @@ export function createOpenUncensored(
               upstreamErrorCode,
               requestBytes:
                 typeof init?.body === "string"
-                  ? Buffer.byteLength(init.body)
+                  ? wireMediaBytes(init.body)
                   : null,
             },
           },

@@ -53,9 +53,15 @@ function base64Length(data: MediaData): number {
 export function wireMediaChars(text: string): number {
   let chars = text.length;
   for (const match of text.matchAll(REFERENCE)) {
-    chars += Number(match[3]) - match[0].length;
+    // The media's head stands in front of the reference already.
+    chars += Number(match[3]) - HEAD_CHARS - match[0].length;
   }
   return chars;
+}
+
+/** Bytes a body has on the wire, references counted as the media they carry. */
+export function wireMediaBytes(body: string): number {
+  return Buffer.byteLength(body) + wireMediaChars(body) - body.length;
 }
 
 /**

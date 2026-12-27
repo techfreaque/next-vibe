@@ -46,7 +46,7 @@ import {
   processProviderJsonOffThread,
 } from "./provider-request-json";
 import { surfaceRefusalField } from "./refusal-field";
-import { wireMediaChars } from "./request-media";
+import { wireMediaBytes, wireMediaChars } from "./request-media";
 import {
   type OpenAIResponse,
   processStreamingResponseWithToolCalls,
@@ -495,10 +495,7 @@ export function createPromptEngineeredProvider(
         }),
         requestChars: wireMediaChars(bodyString),
         providerStepEvidence: {
-          requestBytes:
-            Buffer.byteLength(bodyString) +
-            wireMediaChars(bodyString) -
-            bodyString.length,
+          requestBytes: wireMediaBytes(bodyString),
           imageSources,
         },
       });
