@@ -4,6 +4,7 @@ import type { NavigationStackEntry } from "../core/definition/endpoint";
 import type { CreateApiEndpointAny } from "../core/definition/endpoint-base";
 import { Methods } from "../core/definition/enums";
 import { type WidgetData, WidgetDataSchema } from "../core/utils/json";
+import { recordCompanyResponseKey } from "../unified-ui/_shared/admin-record-company";
 
 /**
  * Categories whose tools work on one company: their `companyId` input follows
@@ -156,15 +157,5 @@ export function hasFixedRecordCompany(
   if (endpoint.method !== Methods.GET) {
     return companyInput(endpoint) === undefined;
   }
-  if (!(endpoint.responseSchema instanceof z.ZodObject)) {
-    return false;
-  }
-  const shape = endpoint.responseSchema.shape;
-  return (
-    Object.hasOwn(shape, "companyId") ||
-    [shape.entry, shape.result].some(
-      (field) =>
-        field instanceof z.ZodObject && Object.hasOwn(field.shape, "companyId"),
-    )
-  );
+  return recordCompanyResponseKey(endpoint) !== undefined;
 }

@@ -198,6 +198,7 @@ import type {
   HelpGetResponseOutput,
   HelpToolMetadataSerialized,
 } from "./definition";
+import { EditRecordCompany } from "./edit-record-company";
 import {
   applyWorkspaceCompany,
   applyWorkspaceCompanyToEntry,
@@ -3633,6 +3634,20 @@ export function HelpToolsWidget(): JSX.Element {
                     : null
                 }
               >
+                {recordCompanyKey &&
+                  recordEndpoint?.method === Methods.PATCH && (
+                    <EditRecordCompany
+                      key={recordCompanyKey}
+                      edit={recordEndpoint}
+                      urlPathParams={
+                        (recordNavigationEntry?.params ?? selectedToolInputs)
+                          .urlPathParams
+                      }
+                      logger={logger}
+                      user={user}
+                      canOpen={canOpenLocalEndpoint}
+                    />
+                  )}
                 <ToolCompanyContext.Provider
                   value={hasLocalWorkspace ? selectedCompanyId : undefined}
                 >

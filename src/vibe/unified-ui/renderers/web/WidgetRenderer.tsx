@@ -15,6 +15,7 @@ import type {
 } from "../../_shared/types";
 import { useWidgetLocale } from "../../_shared/use-widget-context";
 import { RootWidgetSuspenseContext } from "../../_shared/widget-suspense";
+import { TextWidget } from "../../widgets/display-only/text/widget";
 import { WidgetErrorBoundary } from "./ErrorBoundary";
 
 /**
@@ -91,14 +92,18 @@ function lazyEntry(
 
 // One entry per widget module. Exhaustive over WidgetType (minus FORM_FIELD,
 // which dispatches on FieldDataType, and CUSTOM_WIDGET, which carries its own
-// render). Modules are NOT imported here — each loads on demand.
+// render). Text is already in the response and must render with the first
+// collection rows. Other widget modules load on demand.
 const widgetRegistry: Record<
   Exclude<WidgetType, WidgetType.FORM_FIELD | WidgetType.CUSTOM_WIDGET>,
   LazyWidgetEntry
 > = {
-  [WidgetType.TEXT]: lazyEntry(
-    () => import("../../widgets/display-only/text/widget"),
-  ),
+  [WidgetType.TEXT]: {
+    Component: TextWidget,
+    resolved: TextWidget,
+    load: () => Promise.resolve(TextWidget),
+    resolve: () => Promise.resolve(),
+  },
   [WidgetType.DESCRIPTION]: lazyEntry(
     () => import("../../widgets/display-only/description/widget"),
   ),
