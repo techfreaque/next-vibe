@@ -109,7 +109,7 @@ export function PosTerminalListWidget(
         ) : undefined
       }
       actions={
-        interactive && !isPickerMode ? (
+        interactive && !isPickerMode && terminals.length > 0 ? (
           <Button type="button" onClick={createTill} className="gap-1.5">
             <Plus className="h-4 w-4" />
             {t("terminalList.get.widget.newTill")}

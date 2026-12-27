@@ -53,6 +53,7 @@ export function PosDashboardWidget(
   const numbers = new Intl.NumberFormat(intlLocale);
   const response = useWidgetResponse();
   const read = useWidgetEndpointMutations()?.read;
+  const terminals = data?.terminals ?? [];
 
   const reviewShift = (sessionId: string): void => {
     void import("../session/[sessionId]/get/definition").then((def) =>
@@ -114,7 +115,7 @@ export function PosDashboardWidget(
       subtitle={t("dashboard.get.widget.subtitle")}
       size="page"
       actions={
-        canAct && (
+        canAct && terminals.length > 0 && (
           <Div className="flex flex-wrap gap-2">
             <Button
               type="button"
@@ -164,7 +165,27 @@ export function PosDashboardWidget(
     );
   }
 
-  const terminals = data.terminals ?? [];
+  if (terminals.length === 0) {
+    return (
+      <WidgetShell layout="page">
+        {header}
+        <EmptyBlock
+          size="page"
+          icon={<Monitor className="h-6 w-6" />}
+          title={t("dashboard.get.widget.emptyTitle")}
+          message={t("dashboard.get.widget.emptyMessage")}
+          action={
+            canAct
+              ? {
+                  label: t("dashboard.get.widget.createTill"),
+                  onClick: createTill,
+                }
+              : undefined
+          }
+        />
+      </WidgetShell>
+    );
+  }
   const orders = data.todayOrderCount ?? 0;
   const sales =
     data.salesByCurrency ??
@@ -259,43 +280,26 @@ export function PosDashboardWidget(
         <Span className="text-base font-semibold">
           {t("dashboard.get.widget.tillsTitle")}
         </Span>
-        {canAct && terminals.length > 0 ? (
+        {canAct ? (
           <Button type="button" variant="ghost" size="sm" onClick={manageTills}>
             {t("dashboard.get.widget.manageTills")}
           </Button>
         ) : null}
       </Div>
 
-      {terminals.length === 0 ? (
-        <EmptyBlock
-          size="page"
-          icon={<Monitor className="h-6 w-6" />}
-          title={t("dashboard.get.widget.emptyTitle")}
-          message={t("dashboard.get.widget.emptyMessage")}
-          action={
-            canAct
-              ? {
-                  label: t("dashboard.get.widget.createTill"),
-                  onClick: createTill,
-                }
-              : undefined
-          }
-        />
-      ) : (
-        <Div className="grid grid-cols-1 gap-3 @2xl:grid-cols-2 @5xl:grid-cols-3">
-          {terminals.map((terminal) => (
-            <TillCard
-              key={terminal.id}
-              terminal={terminal}
-              canAct={canAct}
-              onReviewShift={reviewShift}
-              onOpenRegister={openRegister}
-              onOpenTill={openTill}
-              onCloseTill={closeTill}
-            />
-          ))}
-        </Div>
-      )}
+      <Div className="grid grid-cols-1 gap-3 @2xl:grid-cols-2 @5xl:grid-cols-3">
+        {terminals.map((terminal) => (
+          <TillCard
+            key={terminal.id}
+            terminal={terminal}
+            canAct={canAct}
+            onReviewShift={reviewShift}
+            onOpenRegister={openRegister}
+            onOpenTill={openTill}
+            onCloseTill={closeTill}
+          />
+        ))}
+      </Div>
     </WidgetShell>
   );
 }
