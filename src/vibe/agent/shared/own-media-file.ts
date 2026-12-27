@@ -28,6 +28,7 @@ import {
 } from "../fetch-url-content/direct-fetch";
 import {
   type MediaReferenceFailureHandler,
+  ownFilePathsOfCurrentChat,
   resolveMediaSource,
 } from "./media-generation";
 
@@ -79,7 +80,10 @@ export async function loadOwnMediaFile(params: {
       logTag,
     );
     if (file.buffer.length === 0) {
-      onFailure?.(file.failure ?? "empty", file.ownFilePaths);
+      const ownFilePaths = onFailure
+        ? await ownFilePathsOfCurrentChat(file.ownFilePaths, user, logger)
+        : undefined;
+      onFailure?.(file.failure ?? "empty", ownFilePaths);
       logger.info(`${logTag} File not readable`, {
         position,
         reason: file.failure ?? "empty",

@@ -73,6 +73,7 @@ import {
   resolveMediaCharge,
 } from "../models/models";
 import { ContentLevelDB } from "../skills/enum";
+import { currentChatThreadId } from "./current-chat-thread";
 import { describeOwnMediaPath } from "./remote-media-reference";
 
 /**
@@ -100,6 +101,26 @@ export type MediaReferenceFailureHandler = (
   ownFilePaths?: readonly string[],
   publicHttpStatus?: number,
 ) => void;
+
+/**
+ * Paths of the caller's own files in the chat this tool call runs for, when a
+ * failed reference named a chat or file that was never stored and so listed
+ * none of its own. Undefined when the reference already listed files or the
+ * call runs outside a chat.
+ */
+export async function ownFilePathsOfCurrentChat(
+  listedByReference: readonly string[] | undefined,
+  user: JwtPayloadType,
+  logger: EndpointLogger,
+): Promise<readonly string[] | undefined> {
+  const threadId = currentChatThreadId();
+  if ((listedByReference && listedByReference.length > 0) || !threadId) {
+    return listedByReference;
+  }
+  return (await ChatFileRepository.ownFilesIn(threadId, user, logger)).map(
+    (file) => file.path,
+  );
+}
 
 /**
  * A media tool's "file not available" answer, plus the exact paths of the
@@ -317,10 +338,10 @@ export async function resolveMediaSource(
       caller,
     );
     if (file.buffer.length === 0) {
-      onFailure?.(
-        file.failure ?? "attachment-content-empty",
-        file.ownFilePaths,
-      );
+      const ownFilePaths = onFailure
+        ? await ownFilePathsOfCurrentChat(file.ownFilePaths, user, logger)
+        : undefined;
+      onFailure?.(file.failure ?? "attachment-content-empty", ownFilePaths);
       return null;
     }
     const mimeType =

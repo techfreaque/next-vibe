@@ -962,3 +962,56 @@ describe("media credit holds", () => {
     }
   });
 });
+
+it("lists the files of the chat the tool runs in when a link names a chat that was never stored (prod huZS_ggDR3kLCqKv)", async () => {
+  const { resolveMediaReference } = await import("./media-generation");
+  const { runWithCurrentChatThread } = await import("./current-chat-thread");
+  const { ChatFileRepository } =
+    await import("../chat/threads/files/[threadId]/[filename]/repository");
+  const { createEndpointLogger } = await import("next-vibe/logger/server");
+  const logger = createEndpointLogger(false, "en-GLOBAL");
+  const currentThread = "55555555-5555-4555-8555-555555555555";
+  const user = {
+    isPublic: false as const,
+    id: "22222222-2222-4222-8222-222222222222",
+    leadId: "11111111-1111-4111-8111-111111111111",
+    roles: [UserPermissionRole.CUSTOMER],
+  };
+  const getFile = spyOn(ChatFileRepository, "getFile").mockImplementation(
+    async () => ({
+      buffer: Buffer.alloc(0),
+      contentType: "text/plain",
+      failure: "thread-not-found",
+    }),
+  );
+  const ownFilesIn = spyOn(ChatFileRepository, "ownFilesIn").mockImplementation(
+    async (threadId) => [
+      {
+        path: `/api/en-GLOBAL/vibe/agent/chat/threads/files/${threadId}/own.png`,
+        name: "own.png",
+        mimeType: "image/png",
+      },
+    ],
+  );
+  try {
+    const reasons: Array<[string, readonly string[] | undefined]> = [];
+    const link =
+      "/api/en-GLOBAL/vibe/agent/chat/threads/files/66666666-6666-4666-8666-666666666666/x.png";
+    const run = (): Promise<string | null> =>
+      resolveMediaReference(link, user, logger, "en-GLOBAL", {
+        caller: "crop_image",
+        onFailure: (reason, paths) => reasons.push([reason, paths]),
+      });
+    await run();
+    expect(reasons[0]?.[1]).toBeUndefined();
+    await runWithCurrentChatThread(currentThread, run);
+    expect(ownFilesIn).toHaveBeenCalledTimes(1);
+    expect(ownFilesIn.mock.calls[0]?.[0]).toBe(currentThread);
+    expect(reasons[1]?.[1]).toEqual([
+      `/api/en-GLOBAL/vibe/agent/chat/threads/files/${currentThread}/own.png`,
+    ]);
+  } finally {
+    getFile.mockRestore();
+    ownFilesIn.mockRestore();
+  }
+});

@@ -6,6 +6,7 @@
 
 import "server-only";
 
+import { runWithCurrentChatThread } from "next-vibe/agent/shared/current-chat-thread";
 import { isOwnerMetered } from "next-vibe/agent/usage-meter/policy";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { NextRequest } from "next-vibe/ui/lib/request";
@@ -979,10 +980,12 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
           // Pool checkout diagnostics name this endpoint as the connection holder.
           runWithPgCaller(`${endpoint.path.join("/")}/${endpoint.method}`, () =>
             runWithTurnCreditHolds(toolExecutionContext.turnCreditHoldIds, () =>
-              runWithCreditUsageChannel(usageChannel, () =>
-                dbPool === "long-running"
-                  ? runOnLongRunningPool(async () => await runHandler())
-                  : runHandler(),
+              runWithCurrentChatThread(toolExecutionContext.threadId, () =>
+                runWithCreditUsageChannel(usageChannel, () =>
+                  dbPool === "long-running"
+                    ? runOnLongRunningPool(async () => await runHandler())
+                    : runHandler(),
+                ),
               ),
             ),
           ),
