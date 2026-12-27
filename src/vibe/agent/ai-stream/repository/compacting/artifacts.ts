@@ -15,7 +15,6 @@ import {
   MAX_COMPACTED_ATTACHMENTS,
 } from "./media-recovery";
 import { MID_STREAM_SUMMARY_PREFIX } from "./mid-stream-partition";
-import { compactedUserWordsPrompt } from "./user-words";
 
 const INLINE_CODE_BYTES = 2_000;
 const SUMMARIZER_CODE_BYTES = 12_000;
@@ -275,9 +274,11 @@ export async function publishCompactedCode(
 export function compactedPrompt(
   done: Pick<
     CompactingDoneParams,
-    "content" | "compactedAttachments" | "compactedUserMessages" | "messageId"
+    "content" | "compactedAttachments" | "messageId"
   >,
   blocks: readonly string[] = [],
+  /** The user's own messages (user-words.ts). */
+  userWords = "",
 ): string {
   if (!done.content.trim()) {
     return done.content;
@@ -288,7 +289,7 @@ export function compactedPrompt(
     !archivedCode && inlineCompactedCode(blocks).length < blocks.length;
   const appendix = [
     compactedAttachmentPrompt(files),
-    compactedUserWordsPrompt(done.compactedUserMessages),
+    userWords,
     ...(localCodeOmitted
       ? [
           "More exact code is in the original conversation. Ask for the original code again if it is needed and the transcript is unavailable.",

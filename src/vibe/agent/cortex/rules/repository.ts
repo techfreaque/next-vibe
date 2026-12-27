@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -17,6 +17,7 @@ import {
   PINNED_RULES_FILE_CHARS,
   PINNED_RULES_TOTAL_CHARS,
 } from "../_shared/pinned-rules";
+import { cortexNodes } from "../db";
 import { scopedTranslation as cortexTranslation } from "../i18n";
 import { cortexRuleRecords } from "./db";
 import type { CortexRulesResponseOutput } from "./definition";
@@ -42,8 +43,8 @@ export class CortexRulesRepository {
     t: CortexRulesT;
   }): Promise<ResponseType<CortexRulesResponseOutput>> {
     try {
-      const [next, [record]] = await Promise.all([
-        loadPinnedRules(userId).then(toCarriedRules),
+      const [loaded, [record]] = await Promise.all([
+        loadPinnedRules(userId),
         threadId
           ? db
               .select({
@@ -61,9 +62,32 @@ export class CortexRulesRepository {
               .limit(1)
           : [],
       ]);
+      const next = toCarriedRules(loaded);
       const { t: tCortex } = cortexTranslation.scopedT(locale);
-      const nextAt = new Map(next.map((rule) => [rule.path, rule]));
-      const rules = (record?.rules ?? next).map((rule) => {
+      const hashNow = new Map(next.map((rule) => [rule.id, rule.hash]));
+      const carried = record?.rules ?? next;
+      // The record holds ids. A deleted file keeps its row, but not its text.
+      const nodes =
+        carried.length > 0
+          ? await db
+              .select({ id: cortexNodes.id, path: cortexNodes.path })
+              .from(cortexNodes)
+              .where(
+                and(
+                  eq(cortexNodes.userId, userId),
+                  inArray(
+                    cortexNodes.id,
+                    carried.map(({ id }) => id),
+                  ),
+                ),
+              )
+          : [];
+      const pathOf = new Map(nodes.map(({ id, path }) => [id, path]));
+      const rules = carried.flatMap((rule) => {
+        const path = pathOf.get(rule.id);
+        if (path === undefined) {
+          return [];
+        }
         const params = {
           chars: rule.chars,
           fileLimit: PINNED_RULES_FILE_CHARS,
@@ -71,21 +95,23 @@ export class CortexRulesRepository {
           from: rule.notLoadedFromLine ?? 0,
           to: rule.totalLines,
         };
-        return {
-          path: rule.path,
-          fits: rule.notLoadedFromLine === null,
-          chars: rule.chars,
-          changed: nextAt.get(rule.path)?.version !== rule.version,
-          ...(rule.notLoadedFromLine !== null && {
-            note: rule.cutByTotal
-              ? tCortex("pin.cutByTotal", params)
-              : tCortex("pin.cutByFile", params),
-          }),
-        };
+        return [
+          {
+            path,
+            fits: rule.notLoadedFromLine === null,
+            chars: rule.chars,
+            changed: hashNow.get(rule.id) !== rule.hash,
+            ...(rule.notLoadedFromLine !== null && {
+              note: rule.cutByTotal
+                ? tCortex("pin.cutByTotal", params)
+                : tCortex("pin.cutByFile", params),
+            }),
+          },
+        ];
       });
       const changed =
         record !== undefined &&
-        (rules.some((rule) => rule.changed) || rules.length !== next.length);
+        (rules.some((rule) => rule.changed) || carried.length !== next.length);
       return success({
         fromRecord: record !== undefined,
         recordedAt: record?.createdAt ?? null,

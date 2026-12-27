@@ -332,13 +332,8 @@ export type MessageMetadata = {
     mimeType: string;
     size: number;
   }>;
-  /** What the user wrote in the summarized messages, word for word. */
-  compactedUserMessages?: Array<{
-    id: string;
-    at: string;
-    text: string;
-    cut?: number;
-  }>;
+  /** Messages of the user the model keeps word for word: ids, never text. */
+  compactedUserMessageIds?: string[];
 
   // Attachments
   removedAttachments?: RemovedAttachment[];

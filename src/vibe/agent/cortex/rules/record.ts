@@ -11,7 +11,8 @@ import { type CarriedRule, cortexRuleRecords } from "./db";
 
 export function toCarriedRules(rules: readonly PinnedRule[]): CarriedRule[] {
   return rules.map((rule) => ({
-    path: rule.path,
+    id: rule.id,
+    hash: rule.hash,
     version: rule.updatedAt.toISOString(),
     chars: rule.chars,
     totalLines: rule.totalLines,
@@ -24,6 +25,7 @@ export function toCarriedRules(rules: readonly PinnedRule[]): CarriedRule[] {
 /**
  * Keeps which rules the requests of one turn carry. Call it with what went into
  * the prompt, never with what should have. The request does not wait for it.
+ * A chat that never carried a rule gets no row.
  */
 export function carriedRulesRecorder({
   userId,
@@ -43,10 +45,10 @@ export function carriedRulesRecorder({
         SELECT ${userId}::uuid, ${chatThreads.id}, ${carried}::jsonb
         FROM ${chatThreads}
         WHERE ${chatThreads.id} = ${threadId}::uuid
-          AND ${carried}::jsonb IS DISTINCT FROM (
+          AND ${carried}::jsonb IS DISTINCT FROM COALESCE((
             SELECT r.rules FROM cortex_rule_records AS r
             WHERE r.thread_id = ${threadId}::uuid AND r.user_id = ${userId}::uuid
-            ORDER BY r.created_at DESC LIMIT 1)`);
+            ORDER BY r.created_at DESC LIMIT 1), '[]'::jsonb)`);
     } catch (error) {
       last = null;
       logger.error("Failed to record the rules a request carried", {

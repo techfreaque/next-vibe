@@ -10,9 +10,12 @@ import { users } from "next-vibe/identity/user/db";
 
 import { chatThreads } from "../../chat/db";
 
-/** One pinned file as a request carried it. */
+/** One pinned file as a request carried it: which one and which state. */
 export interface CarriedRule {
-  path: string;
+  /** The file's id. Its name and text are never written here. */
+  id: string;
+  /** sha256 of the text. */
+  hash: string;
   /** updatedAt of the file, so a later change is noticed. */
   version: string;
   /** Characters of the whole file without its header. */

@@ -20,7 +20,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import type { ToolExecutionContext } from "../../../../core/execution-context";
-import type { DefaultFolderId } from "../../../../core/execution-context";
+import { DefaultFolderId } from "../../../../core/execution-context";
 import type { ChatMessage, MessageMetadata, ToolCall } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
 import { isSummaryRow } from "../../../chat/live-history";
@@ -347,7 +347,7 @@ function replayedSignature(
  */
 function summaryMessage(
   content: string | null,
-  metadata: MessageMetadata | null | undefined,
+  files: MessageMetadata["compactedAttachments"],
 ): ModelMessage | null {
   const summary = content?.trim();
   if (!summary) {
@@ -355,14 +355,13 @@ function summaryMessage(
   }
   // A summary replaced the messages that carried these files: keep each
   // stored file's path so the model can still open it (T-96).
-  const lines = (metadata?.compactedAttachments ?? []).map((file) => {
+  const lines = (files ?? []).map((file) => {
     const ref = parseStorageFileRef(file.url);
     const path = ref
       ? buildStorageFilePath(ref.threadId, ref.filename)
       : file.url;
     return `- ${file.filename} (${file.mimeType}): ${path}`;
   });
-  const userWords = compactedUserWordsPrompt(metadata?.compactedUserMessages);
   return {
     role: "system",
     content: [
@@ -372,7 +371,6 @@ function summaryMessage(
             `[Files the user shared in the summarized messages. The summary holds none of their content; they are still stored. Pass a path to a file or image tool to open one.]\n${lines.join("\n")}`,
           ]
         : []),
-      ...(userWords ? [userWords] : []),
     ].join("\n\n"),
   };
 }
@@ -878,7 +876,7 @@ export async function toAiSdkMessage(
     }
     case ChatMessageRole.ASSISTANT: {
       if ("metadata" in message && isSummaryRow(message)) {
-        return summaryMessage(content, message.metadata);
+        return summaryMessage(content, message.metadata?.compactedAttachments);
       }
       const assistantParts: Array<Exclude<AssistantContent, string>[number]> =
         [];
@@ -1534,6 +1532,24 @@ export async function toAiSdkMessages(
         onPrepared: onMediaPrepared,
       },
     );
+    if (
+      isSummaryRow(msg) &&
+      // Incognito rows come from the browser: ids in them prove nothing.
+      rootFolderId !== DefaultFolderId.INCOGNITO &&
+      converted !== null &&
+      !Array.isArray(converted) &&
+      converted.role === "system"
+    ) {
+      // Always at this place behind the summary, so the cached prefix holds.
+      const userWords = await compactedUserWordsPrompt(
+        msg.threadId,
+        msg.metadata?.compactedUserMessageIds,
+        logger,
+      );
+      if (userWords) {
+        converted.content = `${converted.content}\n\n${userWords}`;
+      }
+    }
     if (converted === null) {
       // Message was filtered (e.g. empty assistant) - skip metadata injection too
       // to avoid orphaned system messages that could confuse the provider.

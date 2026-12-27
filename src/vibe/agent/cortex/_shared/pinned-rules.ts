@@ -1,5 +1,7 @@
 import "server-only";
 
+import { createHash } from "node:crypto";
+
 /**
  * Pinned rules: which memory files ride along in every prompt, and how much
  * of each one fits.
@@ -176,6 +178,9 @@ export function planPinnedRules(
 }
 
 export interface PinnedRule extends PinnedRulesEntry {
+  id: string;
+  /** Of the whole stored text. */
+  hash: string;
   /** Which state of the file this is. */
   updatedAt: Date;
 }
@@ -188,6 +193,7 @@ export async function loadPinnedRules(userId: string): Promise<PinnedRule[]> {
   const { and, desc, eq, like, sql } = await import("drizzle-orm");
   const files = await db
     .select({
+      id: cortexNodes.id,
       path: cortexNodes.path,
       content: cortexNodes.content,
       updatedAt: cortexNodes.updatedAt,
@@ -204,11 +210,22 @@ export async function loadPinnedRules(userId: string): Promise<PinnedRule[]> {
       ),
     )
     .orderBy(desc(cortexNodes.updatedAt), cortexNodes.path);
-  const updatedAt = new Map(files.map((file) => [file.path, file.updatedAt]));
-  return planPinnedRules(files).map((entry) => ({
-    ...entry,
-    updatedAt: updatedAt.get(entry.path) ?? new Date(0),
-  }));
+  const byPath = new Map(files.map((file) => [file.path, file]));
+  return planPinnedRules(files).flatMap((entry) => {
+    const file = byPath.get(entry.path);
+    return file
+      ? [
+          {
+            ...entry,
+            id: file.id,
+            hash: createHash("sha256")
+              .update(file.content ?? "")
+              .digest("hex"),
+            updatedAt: file.updatedAt,
+          },
+        ]
+      : [];
+  });
 }
 
 export interface PinStatus {

@@ -111,7 +111,10 @@ import {
   absorbUnfinishedSummary,
   type SummaryModelCharge,
 } from "./unpaid-summary";
-import { compactedUserMessagesOf } from "./user-words";
+import {
+  compactedUserMessageIds,
+  compactedUserWordsPrompt,
+} from "./user-words";
 
 /** Upper bound for one text kept whole in a summarizer input that is over budget. */
 const COMPACTING_TEXT_CHAR_CAP = 80_000;
@@ -612,12 +615,16 @@ async function runSummary(
           },
         },
       ]);
-  const compactedUserMessages = stage
-    ? []
-    : compactedUserMessagesOf(
-        params.attachmentMessages ?? messagesToCompact,
-        modelConfig.contextWindow,
-      );
+  // Incognito messages are not on the server, and nothing keeps them here.
+  const userMessageIds =
+    stage || params.isIncognito
+      ? []
+      : await compactedUserMessageIds({
+          messages: params.attachmentMessages ?? messagesToCompact,
+          threadId,
+          contextWindow: modelConfig.contextWindow,
+          logger,
+        });
   const fileActions = stage
     ? ""
     : compactedFileActions(sourceMessages, messagesToCompact);
@@ -1010,7 +1017,15 @@ async function runSummary(
         logger,
       );
       await ctx.dbWriter.emitCompactingDone(published);
-      publishedPrompt = compactedPrompt(published, codeBlocks);
+      publishedPrompt = compactedPrompt(
+        published,
+        codeBlocks,
+        await compactedUserWordsPrompt(
+          threadId,
+          published.compactedUserMessageIds,
+          logger,
+        ),
+      );
       return;
     }
     if (done.settledCreditCost !== undefined) {
@@ -1534,7 +1549,7 @@ async function runSummary(
           settledCreditCost: wireCharge ? settledWireCredits : undefined,
           settlesHoldIds: summaryHolds,
           compactedAttachments,
-          compactedUserMessages,
+          compactedUserMessageIds: userMessageIds,
         });
         providerTiming.persistenceMs = Math.round(
           performance.now() - persistenceStartedAt,
@@ -1651,7 +1666,7 @@ async function runSummary(
       user,
       creditCost: 0,
       compactedAttachments,
-      compactedUserMessages,
+      compactedUserMessageIds: userMessageIds,
     });
   }
   return {

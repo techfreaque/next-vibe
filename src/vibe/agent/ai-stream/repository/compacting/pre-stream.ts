@@ -35,6 +35,7 @@ import {
   runCompactingLLM,
   withCompactingPreservationRules,
 } from "./core";
+import { compactedUserWordsPrompt } from "./user-words";
 
 /**
  * Compacting Handler
@@ -590,7 +591,15 @@ export class CompactingHandler {
     });
     return {
       success: true,
-      compactedSummary: compactedPrompt(published, prepared.codeBlocks),
+      compactedSummary: compactedPrompt(
+        published,
+        prepared.codeBlocks,
+        await compactedUserWordsPrompt(
+          params.threadId,
+          published.compactedUserMessageIds,
+          params.logger,
+        ),
+      ),
       compactingMessageId: prepared.id,
     };
   }
