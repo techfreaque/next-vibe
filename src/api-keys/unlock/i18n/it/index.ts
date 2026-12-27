@@ -38,6 +38,8 @@ export const translations: typeof enTranslations = {
       "Esamina il ricorso {{id}} nella sezione dei ricorsi sul rischio di pagamento. Il documento e il selfie sono disponibili fino alla decisione.",
   },
   lockedOpsMail: {
+    action: "Cosa fare",
+    supportReview: "Controlla il pagamento e la quota API se la persona contatta l’assistenza.",
     refundSubject: "API bloccata dopo un rimborso o una contestazione",
     capSubject: "Un conto bloccato ha raggiunto il limite API",
     insufficientSubject:

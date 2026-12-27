@@ -38,6 +38,8 @@ export const translations: typeof enTranslations = {
       "Tinjau banding {{id}} di bagian banding risiko pembayaran. Dokumen dan swafoto tersedia di sana hingga keputusan dibuat.",
   },
   lockedOpsMail: {
+    action: "Yang perlu dilakukan",
+    supportReview: "Periksa pembayaran dan kuota API jika pengguna menghubungi tim dukungan.",
     refundSubject: "API dikunci setelah pengembalian dana atau sengketa",
     capSubject: "Akun yang dikunci mencapai batas API",
     insufficientSubject: "Permintaan API melebihi sisa kuota akun yang dikunci",

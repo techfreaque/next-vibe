@@ -38,6 +38,8 @@ export const translations: typeof enTranslations = {
       "भुगतान जोखिम अपील में {{id}} की समीक्षा करें। पहचान का दस्तावेज़ और सेल्फ़ी वहाँ मिलेंगे और फ़ैसले के बाद हटा दिए जाएँगे।",
   },
   lockedOpsMail: {
+    action: "क्या करें",
+    supportReview: "अगर उपयोगकर्ता सहायता टीम से संपर्क करे, तो भुगतान और API की शेष सीमा जाँचें।",
     refundSubject: "राशि लौटाने या विवाद के बाद API अवरुद्ध",
     capSubject: "अवरुद्ध खाते ने API की सीमा पूरी कर ली",
     insufficientSubject: "API अनुरोध अवरुद्ध खाते की शेष सीमा से अधिक था",

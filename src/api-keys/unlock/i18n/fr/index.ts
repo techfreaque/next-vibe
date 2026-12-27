@@ -40,6 +40,8 @@ export const translations: typeof enTranslations = {
       "Examinez le recours {{id}} dans les recours pour risque de paiement. La pièce d’identité et le selfie y sont disponibles jusqu’à la décision.",
   },
   lockedOpsMail: {
+    action: "Que faire",
+    supportReview: "Vérifiez le paiement et le quota de l’API si la personne contacte l’assistance.",
     refundSubject: "API bloquée après un remboursement ou une contestation",
     capSubject: "Un compte bloqué a atteint le plafond API",
     insufficientSubject:

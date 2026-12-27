@@ -23,7 +23,10 @@ export const API_UNLOCK_DECIDE_ALIAS = "api-unlock-decide" as const;
 export const API_UNLOCK_REVIEW_RECIPIENT = "thea@unbottled.ai" as const;
 
 /** Ops alerts (a locked account used up its waiting-period allowance). */
-export const API_UNLOCK_ALERT_RECIPIENTS = ["thea@unbottled.ai"] as const;
+export const API_UNLOCK_ALERT_RECIPIENTS = [
+  API_UNLOCK_REVIEW_RECIPIENT,
+  "hi@unbottled.ai",
+] as const;
 
 /**
  * Mailbox notified of ID checks a person reviews: the human support inbox,

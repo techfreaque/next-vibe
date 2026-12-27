@@ -99,7 +99,7 @@ it("records an exhausted API cap at info after SMTP accepts the ops alert", asyn
 });
 
 it("counts a delivered partial-allowance refusal at info with its remaining credits", async () => {
-  spyOn(EmailSendingRepository, "sendEmail").mockResolvedValue(
+  const send = spyOn(EmailSendingRepository, "sendEmail").mockResolvedValue(
     success(accepted),
   );
   const info = spyOn(logger, "info").mockImplementation(() => undefined);
@@ -111,6 +111,11 @@ it("counts a delivered partial-allowance refusal at info with its remaining cred
     logger,
   );
 
+  expect(send.mock.calls.map(([mail]) => mail.toEmail)).toEqual([
+    ...API_UNLOCK_ALERT_RECIPIENTS,
+  ]);
+  expect(send).toHaveBeenCalledTimes(2);
+  expect(send.mock.calls[0]?.[0].text).toContain(`${t("lockedOpsMail.allowance")}: 5`);
   expect(info).toHaveBeenCalledWith(
     OperationalOutcome.API_LOCKED_ALLOWANCE_INSUFFICIENT,
     expect.objectContaining({ windowCreditsLeft: 5, allowanceRemaining: 5 }),

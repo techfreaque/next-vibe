@@ -39,6 +39,8 @@ export const translations: typeof enTranslations = {
       "Prüfe Einspruch {{id}} im Bereich Zahlungsrisiko. Ausweis und Selfie sind dort verfügbar und werden nach deiner Entscheidung gelöscht.",
   },
   lockedOpsMail: {
+    action: "Was zu tun ist",
+    supportReview: "Prüfe die Zahlung und das API-Guthaben, wenn sich die Person beim Support meldet.",
     refundSubject: "API nach Erstattung oder Zahlungsanfechtung gesperrt",
     capSubject: "Gesperrtes Konto hat das API-Limit erreicht",
     insufficientSubject:

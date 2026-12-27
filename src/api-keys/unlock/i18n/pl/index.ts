@@ -38,6 +38,8 @@ export const translations: typeof enTranslations = {
       "Sprawdź odwołanie {{id}} w sekcji odwołań dotyczących ryzyka płatności. Dokument i selfie są tam dostępne do chwili decyzji.",
   },
   lockedOpsMail: {
+    action: "Co zrobić",
+    supportReview: "Jeśli użytkownik skontaktuje się z pomocą, sprawdź płatność i limit API.",
     refundSubject: "Dostęp do API zablokowany po zwrocie lub sporze",
     capSubject: "Zablokowane konto osiągnęło limit API",
     insufficientSubject:

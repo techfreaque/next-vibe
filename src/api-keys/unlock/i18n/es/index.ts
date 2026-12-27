@@ -38,6 +38,8 @@ export const translations: typeof enTranslations = {
       "Revisa la apelación {{id}} en la sección de riesgo de pagos. El documento y la autofoto estarán disponibles hasta que decidas.",
   },
   lockedOpsMail: {
+    action: "Qué hacer",
+    supportReview: "Revisa el pago y el saldo de la API si la persona escribe a soporte.",
     refundSubject: "API bloqueada tras un reembolso o una disputa",
     capSubject: "Una cuenta bloqueada alcanzó el límite de la API",
     insufficientSubject:

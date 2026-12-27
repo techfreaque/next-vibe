@@ -20,7 +20,9 @@ import {
   or,
   sql,
 } from "drizzle-orm";
+import { coreClientEnv } from "next-vibe/core/env-client";
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { getDefaultTimezone } from "next-vibe/core/i18n/core/localization-utils";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
@@ -28,8 +30,8 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { remoteConnections } from "next-vibe/remote-connection/db";
-import { createElement } from "react";
 
+import { renderInternalMail } from "@/messenger/internal-mail";
 import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import { creditTransactions, creditWallets } from "@/credits/db";
 import { CreditTransactionType } from "@/credits/enum";
@@ -674,17 +676,13 @@ export async function reportLockedCapReached(
   const number = new Intl.NumberFormat(intlLocale, {
     maximumFractionDigits: 2,
   });
+  const timeZone = getDefaultTimezone(locale);
   const timestamp = new Intl.DateTimeFormat(intlLocale, {
     dateStyle: "medium",
     timeStyle: "short",
-    timeZone: "UTC",
+    timeZone,
   });
-  const date = (value: string | Date): string => {
-    const parsed = new Date(value);
-    return Number.isNaN(parsed.getTime())
-      ? value.toString()
-      : `${timestamp.format(parsed)} UTC`;
-  };
+  const date = (value: Date): string => `${timestamp.format(value)} (${timeZone})`;
   const subject = t(
     refundLock
       ? "lockedOpsMail.refundSubject"
@@ -692,36 +690,49 @@ export async function reportLockedCapReached(
         ? "lockedOpsMail.capSubject"
         : "lockedOpsMail.insufficientSubject",
   );
-  const lines = [
-    ...(refundLock
-      ? [
-          t("lockedOpsMail.refundIntro"),
-          `${t("lockedOpsMail.lockedSince")}: ${lockedSince ? date(lockedSince) : t("lockedOpsMail.unknown")}`,
-          t("lockedOpsMail.unlockCondition"),
-        ]
+  const mail = renderInternalMail({
+    locale,
+    headline: t(
+      refundLock
+        ? "lockedOpsMail.refundIntro"
+        : allowanceExhausted
+          ? "lockedOpsMail.capIntro"
+          : "lockedOpsMail.insufficientIntro",
+    ),
+    figures: refundLock
+      ? (decision.holdSince ? [{
+          label: t("lockedOpsMail.lockedSince"),
+          value: date(decision.holdSince),
+        }] : [])
       : [
-          t(
-            allowanceExhausted
-              ? "lockedOpsMail.capIntro"
-              : "lockedOpsMail.insufficientIntro",
-          ),
-          `${t("lockedOpsMail.allowance")}: ${number.format(decision.allowanceRemaining)}`,
-          `${t("lockedOpsMail.window")}: ${number.format(config.windowCredits)}`,
-          `${t("lockedOpsMail.unlockAt")}: ${
-            decision.unlocksAt
+          {
+            label: t("lockedOpsMail.allowance"),
+            value: number.format(decision.allowanceRemaining),
+            comparison: `${t("lockedOpsMail.window")} ${number.format(config.windowCredits)}`,
+          },
+          {
+            label: t("lockedOpsMail.unlockAt"),
+            value: decision.unlocksAt
               ? date(decision.unlocksAt)
               : t(
                   decision.hold === ApiUnlockHold.REJECTED_CHECK
                     ? "lockedOpsMail.rejected"
                     : "lockedOpsMail.waiting",
-                )
-          }`,
-        ]),
-    `${t("lockedOpsMail.user")}: ${user.id}`,
-    t("lockedOpsMail.review", {
-      command: "vibe --hermes --thea api-unlock-review",
-    }),
-  ];
+                ),
+          },
+        ],
+    action: {
+      title: t("lockedOpsMail.action"),
+      text: refundLock
+        ? `${t("lockedOpsMail.unlockCondition")} ${t("lockedOpsMail.supportReview")}`
+        : t("lockedOpsMail.supportReview"),
+    },
+    buttons: [{
+      label: t("reviewMail.open"),
+      href: `${coreClientEnv.NEXT_PUBLIC_APP_URL}/${locale}/ops/payment-risk/${user.id}`,
+    }],
+    details: [{ label: t("lockedOpsMail.user"), value: user.id.slice(0, 8) }],
+  });
   try {
     // Commit the claim before SMTP: a second node or a restart must not
     // repeat a delivery whose outcome may be ambiguous.
@@ -741,14 +752,7 @@ export async function reportLockedCapReached(
     for (const to of API_UNLOCK_ALERT_RECIPIENTS) {
       const sent = await EmailSendingRepository.sendEmail(
         {
-          jsx: createElement(
-            "div",
-            { style: { fontFamily: "sans-serif", lineHeight: "1.6" } },
-            ...lines.map((line, index) =>
-              createElement("p", { key: String(index) }, line),
-            ),
-          ),
-          text: lines.join("\n\n"),
+          ...mail,
           subject: `${subject} (${user.id.slice(0, 8)})`,
           toEmail: to,
           toName: to,

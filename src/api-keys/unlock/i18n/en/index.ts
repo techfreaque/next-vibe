@@ -37,6 +37,8 @@ export const translations = {
       "Review appeal {{id}} in Payment Risk Appeals. The ID and selfie are available there and will be deleted after your decision.",
   },
   lockedOpsMail: {
+    action: "What to do",
+    supportReview: "Review the payment and API allowance if the account contacts support.",
     refundSubject: "API locked after a refund or dispute",
     capSubject: "API cap reached by a locked account",
     insufficientSubject:

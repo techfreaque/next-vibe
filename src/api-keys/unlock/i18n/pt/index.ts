@@ -38,6 +38,8 @@ export const translations: typeof enTranslations = {
       "Analise o recurso {{id}} na área de recursos de risco de pagamento. O documento e a selfie ficam disponíveis até a decisão.",
   },
   lockedOpsMail: {
+    action: "O que fazer",
+    supportReview: "Se a pessoa contactar o suporte, verifique o pagamento e o limite da API.",
     refundSubject: "API bloqueada após reembolso ou contestação",
     capSubject: "Uma conta bloqueada atingiu o limite da API",
     insufficientSubject:

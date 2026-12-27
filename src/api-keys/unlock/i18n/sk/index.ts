@@ -37,6 +37,8 @@ export const translations: typeof enTranslations = {
       "Preskúmaj odvolanie {{id}} v sekcii rizikových platieb. Doklad aj selfie sú tam dostupné do rozhodnutia.",
   },
   lockedOpsMail: {
+    action: "Čo urobiť",
+    supportReview: "Ak sa používateľ obráti na podporu, skontrolujte platbu a limit API.",
     refundSubject: "API zablokované po vrátení platby alebo spore",
     capSubject: "Zablokovaný účet dosiahol limit API",
     insufficientSubject:
