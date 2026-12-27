@@ -18,6 +18,18 @@ import { useRef, useState } from "react";
 import type { CountryLanguage } from "../../../core/i18n/core/config";
 import { cn } from "../../../unified-ui/_shared/cn";
 import {
+  type AnalyticsTone,
+  barGeometry,
+  barPlacement,
+  chartPalette,
+  plotAreas,
+  prepareChartSeries,
+  seriesPlot,
+  sparklinePlot,
+  type TimeSeriesChartSeries,
+  type TimeSeriesVariant,
+} from "../../../unified-ui/analytics/chart";
+import {
   ANALYTICS_RANGE_SHORT_KEY,
   type AnalyticsBucket,
   AnalyticsGranularity,
@@ -34,7 +46,6 @@ import {
   formatPeriod,
   formatPointsDelta,
   kpiChange,
-  niceTicks,
   seriesTotal,
 } from "../../../unified-ui/analytics/format";
 import { scopedTranslation } from "../../../unified-ui/analytics/i18n";
@@ -56,41 +67,12 @@ const REMOVE_GLYPH = "\u00D7";
 // Shared types
 // ---------------------------------------------------------------------------
 
-export type AnalyticsTone =
-  | "default"
-  | "positive"
-  | "negative"
-  | "warning"
-  | "muted";
-
-/** Series color slot: 1-5 = --chart-N, or a semantic tone. */
-export type AnalyticsColor = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | AnalyticsTone;
-
-const ANALYTICS_COLORS: Record<string, string> = {
-  "1": "hsl(var(--chart-1))",
-  "2": "hsl(var(--chart-2))",
-  "3": "hsl(var(--chart-3))",
-  "4": "hsl(var(--chart-4))",
-  "5": "hsl(var(--chart-5))",
-  "6": "hsl(var(--primary))",
-  "7": "hsl(var(--muted-foreground) / 0.7)",
-  "8": "hsl(var(--destructive))",
-  default: "hsl(var(--chart-1))",
-  positive: "hsl(var(--chart-2))",
-  negative: "hsl(var(--destructive))",
-  warning: "hsl(var(--chart-4))",
-  muted: "hsl(var(--muted-foreground) / 0.55)",
-};
-
-function analyticsColor(
-  color: AnalyticsColor | undefined,
-  index: number,
-): string {
-  if (color === undefined) {
-    return ANALYTICS_COLORS[String((index % 8) + 1)];
-  }
-  return ANALYTICS_COLORS[String(color)];
-}
+export type {
+  AnalyticsColor,
+  AnalyticsTone,
+  TimeSeriesChartSeries,
+  TimeSeriesVariant,
+} from "../../../unified-ui/analytics/chart";
 
 // ---------------------------------------------------------------------------
 // KPI
@@ -139,15 +121,7 @@ function Sparkline({
   if (values.length < 2) {
     return null;
   }
-  const max = Math.max(...values, 0);
-  const n = values.length;
-  const points = values
-    .map((v, i) => {
-      const x = (i / (n - 1)) * 100;
-      const y = max > 0 ? 28 - (v / max) * 26 : 28;
-      return `${x.toFixed(2)},${y.toFixed(2)}`;
-    })
-    .join(" ");
+  const { points, zero } = sparklinePlot(values);
   return (
     <svg
       viewBox="0 0 100 30"
@@ -155,7 +129,20 @@ function Sparkline({
       className="h-8 w-full"
       aria-hidden="true"
     >
-      <polygon points={`0,30 ${points} 100,30`} fill={color} opacity={0.12} />
+      <polygon
+        points={`0,${zero} ${points} 100,${zero}`}
+        fill={color}
+        opacity={0.12}
+      />
+      <line
+        x1={0}
+        x2={100}
+        y1={zero}
+        y2={zero}
+        stroke="currentColor"
+        opacity={0.35}
+        vectorEffect="non-scaling-stroke"
+      />
       <polyline
         points={points}
         fill="none"
@@ -234,8 +221,8 @@ export function KpiTile({
           values={sparkline}
           color={
             tone === "negative"
-              ? ANALYTICS_COLORS.negative
-              : ANALYTICS_COLORS["1"]
+              ? "hsl(var(--destructive))"
+              : "hsl(var(--chart-1))"
           }
         />
       </span>
@@ -297,30 +284,11 @@ KpiGrid.displayName = "KpiGrid";
 // Time series
 // ---------------------------------------------------------------------------
 
-export interface TimeSeriesChartSeries {
-  key: string;
-  label: string;
-  values: readonly number[];
-  color?: AnalyticsColor;
-  /**
-   * Period total shown in the legend. Default: sum of the buckets. Pass the
-   * true value for distinct counts (active users) or null to hide it.
-   */
-  total?: number | null;
-  /** How the legend total aggregates buckets: sum (default), last, avg. */
-  aggregate?: "sum" | "last" | "avg";
-}
-
-export type TimeSeriesVariant =
-  | "line"
-  | "area"
-  | "bar"
-  | "stacked-bar"
-  | "stacked-area";
-
 export type TimeSeriesChartProps = {
   title?: string;
   subtitle?: string;
+  /** Additional period totals needed to interpret the series. */
+  legendNote?: string;
   buckets: readonly string[];
   bucket: AnalyticsBucket;
   series: readonly TimeSeriesChartSeries[];
@@ -341,8 +309,9 @@ export type TimeSeriesChartProps = {
   drillHint?: string;
 } & StyleType;
 
-function isStacked(variant: TimeSeriesVariant): boolean {
-  return variant === "stacked-bar" || variant === "stacked-area";
+function seriesColor(slot: number): string {
+  const { light, dark } = chartPalette[slot];
+  return `light-dark(${light}, ${dark})`;
 }
 
 function TimeSeriesData({
@@ -455,6 +424,7 @@ function TimeSeriesData({
 export function TimeSeriesChart({
   title,
   subtitle,
+  legendNote,
   buckets,
   bucket,
   series,
@@ -475,25 +445,22 @@ export function TimeSeriesChart({
   const [hidden, setHidden] = useState<readonly string[]>([]);
   const [hover, setHover] = useState<number | null>(null);
 
-  const visible = series.filter((s) => !hidden.includes(s.key));
   const n = buckets.length;
-  const stacked = isStacked(variant);
-  const indices = [...buckets.keys()];
-  const totals = indices.map((i) =>
-    visible.reduce((sum, s) => sum + (s.values[i] ?? 0), 0),
-  );
-  const rawMax = stacked
-    ? Math.max(0, ...totals)
-    : Math.max(0, ...visible.flatMap((s) => s.values.slice(0, n)));
-  const ticks = niceTicks(
-    rawMax,
-    4,
+  const plotted = prepareChartSeries(series, n, t("analytics.chart.other"));
+  const visible = plotted.filter((s) => !hidden.includes(s.key));
+  const stacked = variant === "stacked-bar" || variant === "stacked-area";
+  const bars = variant === "bar" || variant === "stacked-bar";
+  const {
+    scale: { ticks, y },
+    bands,
+    totals,
+  } = seriesPlot(
+    visible,
+    n,
+    variant,
     format === "number" || format === "compact",
   );
-  const max = ticks.at(-1) ?? 1;
-  const allZero = series.every((s) => s.values.every((v) => v === 0));
   const fmt = { format, currency, locale };
-  const y = (v: number): number => 100 - (v / max) * 100;
 
   // X labels: at most ~7 evenly spaced, alternate ones hidden on narrow panes.
   const labelEvery = Math.max(1, Math.ceil(n / 7));
@@ -501,85 +468,45 @@ export function TimeSeriesChart({
     .map((key, i) => ({ key, i }))
     .filter(({ i }) => i % labelEvery === 0);
 
-  const cumulative: number[] = indices.map(() => 0);
-  const shapes: React.JSX.Element[] = [];
-  visible.forEach((s, sIndex) => {
-    const color = analyticsColor(
-      s.color,
-      series.findIndex((x) => x.key === s.key),
-    );
-    if (variant === "bar" || variant === "stacked-bar") {
-      const groupWidth = 0.72;
-      const barWidth =
-        variant === "bar"
-          ? groupWidth / Math.max(1, visible.length)
-          : groupWidth;
-      indices.forEach((i) => {
-        const v = s.values[i] ?? 0;
-        if (v <= 0) {
-          return;
+  const shapes = visible.map((s, sIndex) => {
+    const color = seriesColor(s.slot);
+    const band = bands[sIndex];
+    if (bars) {
+      return band.map(({ base, end }, i) => {
+        if (base === end) {
+          return null;
         }
-        const base = variant === "stacked-bar" ? cumulative[i] : 0;
-        const x =
-          i +
-          (1 - groupWidth) / 2 +
-          (variant === "bar" ? sIndex * barWidth : 0);
-        shapes.push(
+        return (
           <rect
             key={`${s.key}-${i}`}
-            x={x}
-            width={barWidth}
-            y={y(base + v)}
-            height={Math.max(0, y(base) - y(base + v))}
+            {...barPlacement(i, sIndex, visible.length, stacked)}
+            {...barGeometry(y, base, end)}
             fill={color}
+            stroke={stacked ? "hsl(var(--card))" : undefined}
+            strokeWidth={stacked ? 0.65 : undefined}
+            vectorEffect="non-scaling-stroke"
             opacity={hover === null || hover === i ? 1 : 0.55}
-          />,
+          />
         );
-        if (variant === "stacked-bar") {
-          cumulative[i] += v;
-        }
-      });
-      return;
-    }
-    const tops = indices.map((i) => {
-      const v = s.values[i] ?? 0;
-      return stacked ? cumulative[i] + v : v;
-    });
-    const bases = indices.map((i) => (stacked ? cumulative[i] : 0));
-    const line = tops
-      .map((v, i) => `${(i + 0.5).toFixed(3)},${y(v).toFixed(3)}`)
-      .join(" ");
-    if (variant === "area" || variant === "stacked-area") {
-      const back = bases
-        .map((v, i) => `${(i + 0.5).toFixed(3)},${y(v).toFixed(3)}`)
-        .toReversed()
-        .join(" ");
-      shapes.push(
-        <polygon
-          key={`${s.key}-area`}
-          points={`${line} ${back}`}
-          fill={color}
-          opacity={stacked ? 0.35 : 0.12}
-        />,
-      );
-    }
-    shapes.push(
-      <polyline
-        key={`${s.key}-line`}
-        points={line}
-        fill="none"
-        stroke={color}
-        strokeWidth={2}
-        vectorEffect="non-scaling-stroke"
-        strokeLinejoin="round"
-        strokeLinecap="round"
-      />,
-    );
-    if (stacked) {
-      tops.forEach((v, i) => {
-        cumulative[i] = v;
       });
     }
+    return plotAreas(band, y, stacked).map(({ fill, top }, index) => (
+      <g key={`${s.key}-${index}`}>
+        {variant !== "line" && (
+          <polygon points={fill} fill={color} opacity={stacked ? 0.35 : 0.12} />
+        )}
+        <polyline
+          points={top}
+          fill="none"
+          stroke={color}
+          strokeWidth={2}
+          strokeDasharray={n > 1 ? chartPalette[s.slot].dash : undefined}
+          vectorEffect="non-scaling-stroke"
+          strokeLinejoin="round"
+          strokeLinecap="round"
+        />
+      </g>
+    ));
   });
 
   const hoverIndex = hover !== null && hover < n ? hover : null;
@@ -589,7 +516,7 @@ export function TimeSeriesChart({
       ref={chartRef}
       tabIndex={activePeriod ? -1 : undefined}
       className={cn(
-        "@container flex min-w-0 flex-col rounded-lg border bg-card",
+        "@container flex min-w-0 flex-col rounded-lg border bg-card [color-scheme:light] dark:[color-scheme:dark]",
         className,
       )}
       style={style}
@@ -629,9 +556,9 @@ export function TimeSeriesChart({
       )}
 
       {/* Legend with period totals; click toggles a series */}
-      {series.length > 1 || title ? (
+      {plotted.length > 0 ? (
         <div className="flex flex-wrap gap-x-3 gap-y-1 px-4 pt-2">
-          {series.map((s, index) => {
+          {plotted.map((s) => {
             const off = hidden.includes(s.key);
             const total = seriesTotal(s);
             return (
@@ -653,7 +580,7 @@ export function TimeSeriesChart({
               >
                 <span
                   className="size-2.5 shrink-0 rounded-sm"
-                  style={{ backgroundColor: analyticsColor(s.color, index) }}
+                  style={{ backgroundColor: seriesColor(s.slot) }}
                 />
                 <span className="text-muted-foreground">{s.label}</span>
                 <span className="font-medium tabular-nums">
@@ -670,18 +597,25 @@ export function TimeSeriesChart({
         </div>
       ) : null}
 
-      {n === 0 || allZero ? (
+      {legendNote && (
+        <div className="px-5 pt-1 text-xs tabular-nums text-muted-foreground">
+          {legendNote}
+        </div>
+      )}
+      {visible.length === 0 ? (
         <div
           className="flex items-center justify-center px-4 text-sm text-muted-foreground"
           style={{ height }}
         >
-          {emptyLabel ?? t("analytics.chart.empty")}
+          {plotted.length > 0
+            ? t("analytics.chart.noSeries")
+            : (emptyLabel ?? t("analytics.chart.empty"))}
         </div>
       ) : (
         <div className="flex gap-2 px-2 pb-2 pt-3 @md:px-4">
           {/* Y axis */}
           <div
-            className="relative w-9 shrink-0 text-[10px] tabular-nums text-muted-foreground @md:w-11"
+            className="relative w-12 shrink-0 text-[10px] tabular-nums text-muted-foreground @md:w-14"
             style={{ height }}
           >
             {ticks.map((tick) => (
@@ -697,18 +631,15 @@ export function TimeSeriesChart({
           <div className="relative min-w-0 flex-1">
             <div className="relative" style={{ height }}>
               {/* grid */}
-              {ticks.map((tick) => (
-                <div
-                  key={tick}
-                  className={cn(
-                    "absolute inset-x-0 border-t",
-                    tick === 0
-                      ? "border-border"
-                      : "border-border/40 border-dashed",
-                  )}
-                  style={{ top: `${y(tick)}%` }}
-                />
-              ))}
+              {ticks
+                .filter((tick) => tick !== 0)
+                .map((tick) => (
+                  <div
+                    key={tick}
+                    className="absolute inset-x-0 border-t border-dashed border-border/40"
+                    style={{ top: `${y(tick)}%` }}
+                  />
+                ))}
               <svg
                 viewBox={`0 0 ${n} 100`}
                 preserveAspectRatio="none"
@@ -717,6 +648,15 @@ export function TimeSeriesChart({
                 aria-label={title}
               >
                 {shapes}
+                <line
+                  x1={0}
+                  x2={n}
+                  y1={y(0)}
+                  y2={y(0)}
+                  stroke="hsl(var(--muted-foreground))"
+                  strokeWidth={1}
+                  vectorEffect="non-scaling-stroke"
+                />
                 {hoverIndex !== null ? (
                   <line
                     x1={hoverIndex + 0.5}
@@ -743,25 +683,50 @@ export function TimeSeriesChart({
                     onMouseLeave={() => setHover(null)}
                     onFocus={() => setHover(i)}
                     onBlur={() => setHover(null)}
-                    onClick={
-                      onBucketClick ? () => onBucketClick(key) : undefined
+                    onClick={() => {
+                      setHover(i);
+                      onBucketClick?.(key);
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key === "Escape") {
+                        setHover(null);
+                        return;
+                      }
+                      const direction =
+                        event.key === "ArrowRight"
+                          ? 1
+                          : event.key === "ArrowLeft"
+                            ? -1
+                            : 0;
+                      if (direction === 0) {
+                        return;
+                      }
+                      event.preventDefault();
+                      const sibling =
+                        direction === 1
+                          ? event.currentTarget.nextElementSibling
+                          : event.currentTarget.previousElementSibling;
+                      if (sibling instanceof HTMLButtonElement) {
+                        sibling.focus();
+                      }
+                    }}
+                    tabIndex={
+                      onBucketClick || i === 0 || hoverIndex === i ? 0 : -1
                     }
-                    tabIndex={onBucketClick ? 0 : -1}
-                    aria-hidden={onBucketClick ? undefined : true}
-                    aria-label={formatBucketLabel(key, bucket, locale, "long")}
+                    aria-label={[
+                      formatBucketLabel(key, bucket, locale, "long"),
+                      ...visible.map(
+                        (s) =>
+                          `${s.label} ${formatAnalyticsValue(s.values[i] ?? 0, fmt)}`,
+                      ),
+                    ].join(", ")}
                   />
                 ))}
               </div>
               {hoverIndex !== null ? (
                 <div
-                  className="pointer-events-none absolute top-1 z-10 min-w-36 max-w-60 rounded-md border bg-popover px-2.5 py-2 text-xs text-popover-foreground shadow-md"
-                  style={
-                    hoverIndex < n / 2
-                      ? { left: `calc(${((hoverIndex + 1) / n) * 100}% + 6px)` }
-                      : {
-                          right: `calc(${((n - hoverIndex) / n) * 100}% + 6px)`,
-                        }
-                  }
+                  className="pointer-events-none absolute top-1 z-10 w-max max-w-[min(100%,15rem)] rounded-md border bg-popover px-2.5 py-2 text-xs text-popover-foreground shadow-md"
+                  style={hoverIndex < (n - 1) / 2 ? { right: 0 } : { left: 0 }}
                 >
                   <div className="mb-1 font-medium">
                     {formatBucketLabel(
@@ -780,15 +745,10 @@ export function TimeSeriesChart({
                         <span
                           className="size-2 shrink-0 rounded-sm"
                           style={{
-                            backgroundColor: analyticsColor(
-                              s.color,
-                              series.findIndex((x) => x.key === s.key),
-                            ),
+                            backgroundColor: seriesColor(s.slot),
                           }}
                         />
-                        <span className="truncate text-muted-foreground">
-                          {s.label}
-                        </span>
+                        <span className="text-muted-foreground">{s.label}</span>
                       </span>
                       <span className="font-medium tabular-nums">
                         {formatAnalyticsValue(s.values[hoverIndex] ?? 0, fmt)}
@@ -826,12 +786,12 @@ export function TimeSeriesChart({
           </div>
         </div>
       )}
-      {n > 0 && series.length > 0 && (
+      {visible.length > 0 && (
         <TimeSeriesData
           title={title}
           buckets={buckets}
           bucket={bucket}
-          series={series}
+          series={visible}
           format={format}
           currency={currency}
           locale={locale}
@@ -931,7 +891,7 @@ export function FunnelChart({
                   className="block h-full rounded-full"
                   style={{
                     width: `${Math.max(step.value > 0 ? 1 : 0, ofFirst * 100)}%`,
-                    backgroundColor: analyticsColor(undefined, 0),
+                    backgroundColor: "hsl(var(--chart-1))",
                     opacity: 1 - index * 0.1,
                   }}
                 />

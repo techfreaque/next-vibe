@@ -55,6 +55,7 @@ export const translations: typeof enTranslations = {
       vsPrevious: "rispetto al periodo precedente",
       noPrevious: "nessun dato precedente",
       empty: "Nessun dato in questo periodo.",
+      noSeries: "Nessuna serie selezionata.",
       total: "Totale",
       other: "Altro",
       share: "Quota",

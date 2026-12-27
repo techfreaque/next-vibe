@@ -60,6 +60,7 @@ export const translations = {
       vsPrevious: "vs previous period",
       noPrevious: "no previous data",
       empty: "No data in this period.",
+      noSeries: "No series selected.",
       total: "Total",
       other: "Other",
       share: "Share",

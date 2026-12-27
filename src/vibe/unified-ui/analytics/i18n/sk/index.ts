@@ -62,6 +62,7 @@ export const translations: typeof enTranslations = {
       vsPrevious: "oproti predchádzajúcemu obdobiu",
       noPrevious: "údaje za predchádzajúce obdobie chýbajú",
       empty: "Za toto obdobie nie sú k dispozícii údaje.",
+      noSeries: "Nie je vybraný žiadny rad údajov.",
       total: "Spolu",
       other: "Ostatné",
       share: "Podiel",

@@ -6,9 +6,14 @@
  */
 
 import { Box, Text } from "ink";
-import type { JSX } from "react";
+import { type JSX, useState } from "react";
 
 import { useIsMcp } from "../../../unified-ui/_shared/use-widget-context";
+import {
+  chartPalette,
+  prepareChartSeries,
+  seriesPlot,
+} from "../../../unified-ui/analytics/chart";
 import {
   formatAnalyticsValue,
   formatBucketLabel,
@@ -17,6 +22,7 @@ import {
   formatPointsDelta,
   kpiChange,
   seriesTotal,
+  signedSparkline,
   sparkline,
   textBar,
 } from "../../../unified-ui/analytics/format";
@@ -30,6 +36,7 @@ import type {
   KpiTileProps,
   TimeSeriesChartProps,
 } from "../../web/components/analytics";
+import { Button } from "./button";
 import { MetricCard } from "./metric-card";
 
 export type {
@@ -138,9 +145,14 @@ export function KpiGrid({ children }: KpiGridProps): JSX.Element {
 
 export function TimeSeriesChart({
   title,
+  subtitle,
+  legendNote,
   buckets,
   bucket,
-  series,
+  series: inputSeries,
+  variant = "area",
+  activePeriod,
+  onBucketClick,
   format = "number",
   currency,
   locale,
@@ -151,8 +163,24 @@ export function TimeSeriesChart({
   const isMcp = useIsMcp();
   const { t } = scopedTranslation.scopedT(locale);
   const fmt = { format, currency, locale };
-  const empty =
-    buckets.length === 0 || series.every((s) => s.values.every((v) => v === 0));
+  const [hidden, setHidden] = useState<readonly string[]>([]);
+  const plotted = prepareChartSeries(
+    inputSeries,
+    buckets.length,
+    t("analytics.chart.other"),
+  );
+  const series = plotted.filter((s) => !hidden.includes(s.key));
+  const empty = series.length === 0;
+  const emptyMessage =
+    plotted.length > 0
+      ? t("analytics.chart.noSeries")
+      : (emptyLabel ?? t("analytics.chart.empty"));
+  const { scale, bands } = seriesPlot(
+    series,
+    buckets.length,
+    variant,
+    format === "number" || format === "compact",
+  );
 
   if (isMcp) {
     const header = [t("analytics.chart.period"), ...series.map((s) => s.label)];
@@ -168,8 +196,10 @@ export function TimeSeriesChart({
             {drillHint ? ` (-> ${drillHint})` : ""}
           </Text>
         ) : null}
+        {subtitle ? <Text>{subtitle}</Text> : null}
+        {legendNote ? <Text>{legendNote}</Text> : null}
         {empty ? (
-          <Text>{emptyLabel ?? t("analytics.chart.empty")}</Text>
+          <Text>{emptyMessage}</Text>
         ) : (
           <>
             <Text>
@@ -221,24 +251,74 @@ export function TimeSeriesChart({
           {drillHint ? <Text color="cyan">{`  -> ${drillHint}`}</Text> : null}
         </Text>
       ) : null}
+      {subtitle ? <Text dimColor>{subtitle}</Text> : null}
+      {activePeriod && (
+        <Box gap={1}>
+          <Text>{activePeriod.label}</Text>
+          <Button onClick={activePeriod.onRestore}>
+            {t("analytics.chart.restoreRange")}
+          </Button>
+        </Box>
+      )}
+      {plotted.length > 0 && (
+        <Box flexWrap="wrap" gap={1}>
+          {plotted.map((s) => (
+            <Button
+              key={s.key}
+              variant={hidden.includes(s.key) ? "ghost" : "outline"}
+              onClick={() =>
+                setHidden((previous) =>
+                  previous.includes(s.key)
+                    ? previous.filter((key) => key !== s.key)
+                    : [...previous, s.key],
+                )
+              }
+            >
+              {s.label}
+            </Button>
+          ))}
+        </Box>
+      )}
+      {legendNote ? <Text dimColor>{legendNote}</Text> : null}
       {empty ? (
-        <Text dimColor>{emptyLabel ?? t("analytics.chart.empty")}</Text>
+        <Text dimColor>{emptyMessage}</Text>
       ) : (
         <>
-          {series.map((s) => (
-            <Text key={s.key}>
-              <Text dimColor>{`${pad(s.label, labelWidth)}  `}</Text>
-              <Text color="cyan">{`${sparkline(s.values, 40)}  `}</Text>
-              <Text bold>
-                {seriesTotal(s) === null ||
-                ((format === "percent" || format === "duration") &&
-                  s.total === undefined &&
-                  (s.aggregate ?? "sum") === "sum")
-                  ? ""
-                  : formatAnalyticsValue(seriesTotal(s), fmt)}
-              </Text>
-            </Text>
-          ))}
+          {series.map((s, index) => {
+            const values = bands[index].map(({ end }) => end);
+            const plot = signedSparkline(values, 40, scale);
+            const color = chartPalette[s.slot].dark;
+            const margin = " ".repeat(labelWidth + 2);
+            return (
+              <Box key={s.key} flexDirection="column">
+                {scale.y(0) > 0 && (
+                  <Text color={color}>
+                    {margin}
+                    {plot.above}
+                  </Text>
+                )}
+                <Text>
+                  <Text
+                    dimColor
+                  >{`${pad(s.label, labelWidth)}  ${plot.zero}  `}</Text>
+                  <Text bold>
+                    {seriesTotal(s) === null ||
+                    ((format === "percent" || format === "duration") &&
+                      s.total === undefined &&
+                      (s.aggregate ?? "sum") === "sum")
+                      ? ""
+                      : formatAnalyticsValue(seriesTotal(s), fmt)}
+                  </Text>
+                </Text>
+                {scale.y(0) < 100 && (
+                  <Text color={color}>
+                    {margin}
+                    {plot.below}
+                  </Text>
+                )}
+              </Box>
+            );
+          })}
           {cliTable ? (
             <Box flexDirection="column" marginTop={1}>
               <Text dimColor>
@@ -256,18 +336,30 @@ export function TimeSeriesChart({
                 </Text>
               ) : null}
               {recent.map((key, i) => (
-                <Text key={key}>
-                  {pad(formatBucketLabel(key, bucket, locale), 14)}
-                  {series
-                    .map((s, si) =>
-                      pad(
-                        formatAnalyticsValue(s.values[offset + i] ?? 0, fmt),
-                        colWidths[si],
-                        true,
-                      ),
-                    )
-                    .join("")}
-                </Text>
+                <Box key={key}>
+                  {onBucketClick ? (
+                    <Box width={14}>
+                      <Button variant="link" onClick={() => onBucketClick(key)}>
+                        {formatBucketLabel(key, bucket, locale)}
+                      </Button>
+                    </Box>
+                  ) : (
+                    <Text>
+                      {pad(formatBucketLabel(key, bucket, locale), 14)}
+                    </Text>
+                  )}
+                  <Text>
+                    {series
+                      .map((s, si) =>
+                        pad(
+                          formatAnalyticsValue(s.values[offset + i] ?? 0, fmt),
+                          colWidths[si],
+                          true,
+                        ),
+                      )
+                      .join("")}
+                  </Text>
+                </Box>
               ))}
             </Box>
           ) : null}

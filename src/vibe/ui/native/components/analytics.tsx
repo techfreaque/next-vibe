@@ -1,14 +1,23 @@
 /**
  * Analytics components (native).
  *
- * Same props as the web renderer. Charts are drawn with Views (bars) so they
- * need no SVG runtime; lines/areas render as columns per bucket.
+ * Uses the shared signed scale and SVG geometry with native press targets.
  */
 
 import { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
+import { G, Line, Polygon, Polyline, Rect, Svg } from "react-native-svg";
 
 import { cn } from "../../../unified-ui/_shared/cn";
+import {
+  barGeometry,
+  barPlacement,
+  chartPalette,
+  plotAreas,
+  prepareChartSeries,
+  seriesPlot,
+  sparklinePlot,
+} from "../../../unified-ui/analytics/chart";
 import {
   ANALYTICS_RANGE_SHORT_KEY,
   AnalyticsGranularity,
@@ -16,11 +25,13 @@ import {
 } from "../../../unified-ui/analytics/enum";
 import {
   formatAnalyticsValue,
+  formatAxisValue,
   formatBucketLabel,
   formatDelta,
   formatPeriod,
   formatPointsDelta,
   kpiChange,
+  seriesTotal,
 } from "../../../unified-ui/analytics/format";
 import { scopedTranslation } from "../../../unified-ui/analytics/i18n";
 import type {
@@ -32,7 +43,9 @@ import type {
   KpiTileProps,
   TimeSeriesChartProps,
 } from "../../web/components/analytics";
+import { useColorScheme } from "../lib/useColorScheme";
 import { styledNative } from "../utils/style-converter";
+import { Button } from "./button";
 import { MetricCard } from "./metric-card";
 import { Text } from "./text";
 
@@ -85,6 +98,7 @@ export function KpiTile({
   invertDelta = false,
   deltaTone = "auto",
   hint,
+  sparkline,
   onClick,
   className,
 }: KpiTileProps): React.JSX.Element {
@@ -115,6 +129,11 @@ export function KpiTile({
       : invertDelta
         ? change < 0
         : change > 0;
+  const spark =
+    sparkline && sparkline.length > 1 ? sparklinePlot(sparkline) : null;
+  const { colorScheme } = useColorScheme();
+  const sparkColor =
+    colorScheme === "dark" ? chartPalette[0].dark : chartPalette[0].light;
   // One card for every KPI: this tile only formats, MetricCard renders.
   return (
     <MetricCard
@@ -133,6 +152,32 @@ export function KpiTile({
               }
       }
       description={hint}
+      footer={
+        spark ? (
+          <Svg
+            width="100%"
+            height={30}
+            viewBox="0 0 100 30"
+            preserveAspectRatio="none"
+          >
+            <Line
+              x1={0}
+              x2={100}
+              y1={spark.zero}
+              y2={spark.zero}
+              stroke={sparkColor}
+              opacity={0.35}
+            />
+            <Polyline
+              points={spark.points}
+              fill="none"
+              stroke={sparkColor}
+              strokeWidth={1.5}
+              vectorEffect="non-scaling-stroke"
+            />
+          </Svg>
+        ) : undefined
+      }
       onClick={onClick}
       className={className}
     />
@@ -153,6 +198,7 @@ export function KpiGrid({
 export function TimeSeriesChart({
   title,
   subtitle,
+  legendNote,
   buckets,
   bucket,
   series,
@@ -162,21 +208,38 @@ export function TimeSeriesChart({
   locale,
   height = 180,
   onBucketClick,
+  activePeriod,
   emptyLabel,
   className,
 }: TimeSeriesChartProps): React.JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
+  const { colorScheme } = useColorScheme();
   const [selected, setSelected] = useState<number | null>(null);
-  const stacked = variant === "stacked-bar" || variant === "stacked-area";
-  const totals = [...buckets.keys()].map((i) =>
-    series.reduce((sum, s) => sum + (s.values[i] ?? 0), 0),
+  const [hidden, setHidden] = useState<readonly string[]>([]);
+  const plotted = prepareChartSeries(
+    series,
+    buckets.length,
+    t("analytics.chart.other"),
   );
-  const max = stacked
-    ? Math.max(1, ...totals)
-    : Math.max(1, ...series.flatMap((s) => s.values));
-  const empty = totals.every((v) => v === 0);
+  const visible = plotted.filter((s) => !hidden.includes(s.key));
+  const {
+    scale: { ticks, y },
+    bands,
+  } = seriesPlot(
+    visible,
+    buckets.length,
+    variant,
+    format === "number" || format === "compact",
+  );
+  const stacked = variant === "stacked-bar" || variant === "stacked-area";
+  const bars = variant === "bar" || variant === "stacked-bar";
   const fmt = { format, currency, locale };
-  const active = selected ?? buckets.length - 1;
+  const last = buckets.length - 1;
+  const active = Math.min(selected ?? last, last);
+  const lineColor = colorScheme === "dark" ? "#aab5c5" : "#5c6572";
+  const cardColor = colorScheme === "dark" ? "#121826" : "#ffffff";
+  const color = (slot: number): string =>
+    colorScheme === "dark" ? chartPalette[slot].dark : chartPalette[slot].light;
 
   return (
     <StyledView
@@ -189,62 +252,199 @@ export function TimeSeriesChart({
       {subtitle ? (
         <Text className="text-xs text-muted-foreground">{subtitle}</Text>
       ) : null}
-      {empty ? (
+      {activePeriod && (
+        <StyledView className="flex-row flex-wrap items-center justify-between gap-2">
+          <Text className="text-xs font-medium">{activePeriod.label}</Text>
+          <Button size="sm" variant="outline" onClick={activePeriod.onRestore}>
+            {t("analytics.chart.restoreRange")}
+          </Button>
+        </StyledView>
+      )}
+      <StyledView className="flex-row flex-wrap gap-2">
+        {plotted.map((s) => {
+          const off = hidden.includes(s.key);
+          const total = seriesTotal(s);
+          return (
+            <StyledPressable
+              key={s.key}
+              accessibilityRole="button"
+              accessibilityState={{ selected: !off }}
+              onPress={() =>
+                setHidden((previous) =>
+                  off
+                    ? previous.filter((key) => key !== s.key)
+                    : [...previous, s.key],
+                )
+              }
+              className="min-h-8 flex-row items-center gap-1.5"
+              style={{ opacity: off ? 0.4 : 1 }}
+            >
+              <StyledView
+                className="size-2.5 rounded-sm"
+                style={{ backgroundColor: color(s.slot) }}
+              />
+              <Text className="text-xs">
+                {s.label}
+                {total === null ||
+                ((format === "percent" || format === "duration") &&
+                  s.total === undefined &&
+                  (s.aggregate ?? "sum") === "sum")
+                  ? ""
+                  : ` ${formatAnalyticsValue(total, fmt)}`}
+              </Text>
+            </StyledPressable>
+          );
+        })}
+      </StyledView>
+      {legendNote && (
+        <Text className="text-xs text-muted-foreground">{legendNote}</Text>
+      )}
+      {visible.length === 0 ? (
         <Text className="py-6 text-center text-sm text-muted-foreground">
-          {emptyLabel ?? t("analytics.chart.empty")}
+          {plotted.length > 0
+            ? t("analytics.chart.noSeries")
+            : (emptyLabel ?? t("analytics.chart.empty"))}
         </Text>
       ) : (
         <>
-          <StyledView className="flex-row items-end gap-px" style={{ height }}>
-            {buckets.map((key, i) => (
-              <StyledPressable
-                key={key}
-                className="h-full flex-1 flex-col justify-end"
-                onPress={() => {
-                  setSelected(i);
-                  onBucketClick?.(key);
-                }}
-              >
-                {stacked ? (
-                  series.map((s, sIndex) => (
-                    <StyledView
-                      key={s.key}
-                      style={{
-                        height: `${((s.values[i] ?? 0) / max) * 100}%`,
-                        backgroundColor: colorAt(sIndex),
-                        opacity: i === active ? 1 : 0.7,
-                      }}
-                    />
-                  ))
-                ) : (
-                  <StyledView
-                    style={{
-                      height: `${((series[0]?.values[i] ?? 0) / max) * 100}%`,
-                      backgroundColor: colorAt(0),
-                      opacity: i === active ? 1 : 0.7,
-                    }}
-                  />
-                )}
-              </StyledPressable>
-            ))}
-          </StyledView>
-          {buckets[active] ? (
-            <StyledView className="flex-col gap-0.5">
-              <Text className="text-xs font-medium">
-                {formatBucketLabel(buckets[active], bucket, locale, "long")}
-              </Text>
-              {series.map((s, sIndex) => (
-                <StyledView key={s.key} className="flex-row justify-between">
-                  <Text className="text-xs" style={{ color: colorAt(sIndex) }}>
-                    {s.label}
-                  </Text>
-                  <Text className="text-xs font-medium">
-                    {formatAnalyticsValue(s.values[active] ?? 0, fmt)}
-                  </Text>
-                </StyledView>
+          <StyledView className="my-2 flex-row gap-2" style={{ height }}>
+            <StyledView className="w-12">
+              {ticks.map((tick) => (
+                <Text
+                  key={tick}
+                  className="absolute right-0 text-[10px] text-muted-foreground"
+                  style={{ top: (y(tick) * height) / 100 - 7 }}
+                >
+                  {formatAxisValue(tick, fmt)}
+                </Text>
               ))}
             </StyledView>
-          ) : null}
+            <StyledView className="relative flex-1">
+              <Svg
+                width="100%"
+                height="100%"
+                viewBox={`0 0 ${buckets.length} 100`}
+                preserveAspectRatio="none"
+                style={{ position: "absolute" }}
+              >
+                {ticks
+                  .filter((tick) => tick !== 0)
+                  .map((tick) => (
+                    <Line
+                      key={tick}
+                      x1={0}
+                      x2={buckets.length}
+                      y1={y(tick)}
+                      y2={y(tick)}
+                      stroke={lineColor}
+                      opacity={0.28}
+                      strokeWidth={1}
+                      vectorEffect="non-scaling-stroke"
+                    />
+                  ))}
+                {visible.map((s, index) => {
+                  const band = bands[index];
+                  const fill = color(s.slot);
+                  if (bars) {
+                    return band.map(({ base, end }, i) =>
+                      base === end ? null : (
+                        <Rect
+                          key={`${s.key}-${i}`}
+                          {...barPlacement(i, index, visible.length, stacked)}
+                          {...barGeometry(y, base, end)}
+                          fill={fill}
+                          stroke={stacked ? cardColor : undefined}
+                          strokeWidth={stacked ? 0.65 : undefined}
+                          vectorEffect="non-scaling-stroke"
+                        />
+                      ),
+                    );
+                  }
+                  return plotAreas(band, y, stacked).map(
+                    ({ fill: area, top }, areaIndex) => (
+                      <G key={`${s.key}-${areaIndex}`}>
+                        {variant !== "line" && (
+                          <Polygon
+                            points={area}
+                            fill={fill}
+                            opacity={stacked ? 0.35 : 0.12}
+                          />
+                        )}
+                        <Polyline
+                          points={top}
+                          fill="none"
+                          stroke={fill}
+                          strokeWidth={2}
+                          strokeDasharray={
+                            buckets.length > 1
+                              ? chartPalette[s.slot].dash
+                              : undefined
+                          }
+                          vectorEffect="non-scaling-stroke"
+                          strokeLinecap="round"
+                        />
+                      </G>
+                    ),
+                  );
+                })}
+                <Line
+                  x1={0}
+                  x2={buckets.length}
+                  y1={y(0)}
+                  y2={y(0)}
+                  stroke={lineColor}
+                  strokeWidth={1}
+                  vectorEffect="non-scaling-stroke"
+                />
+                <Line
+                  x1={active + 0.5}
+                  x2={active + 0.5}
+                  y1={0}
+                  y2={100}
+                  stroke={lineColor}
+                  opacity={0.4}
+                  strokeWidth={1}
+                  vectorEffect="non-scaling-stroke"
+                />
+              </Svg>
+              <StyledView className="h-full flex-row">
+                {buckets.map((key, index) => (
+                  <StyledPressable
+                    key={key}
+                    className="h-full flex-1"
+                    accessibilityRole="button"
+                    accessibilityLabel={[
+                      formatBucketLabel(key, bucket, locale, "long"),
+                      ...visible.map(
+                        (s) =>
+                          `${s.label} ${formatAnalyticsValue(s.values[index] ?? 0, fmt)}`,
+                      ),
+                    ].join(", ")}
+                    onFocus={() => setSelected(index)}
+                    onPress={() => {
+                      setSelected(index);
+                      onBucketClick?.(key);
+                    }}
+                  />
+                ))}
+              </StyledView>
+            </StyledView>
+          </StyledView>
+          <StyledView className="flex-col gap-0.5">
+            <Text className="text-xs font-medium">
+              {formatBucketLabel(buckets[active], bucket, locale, "long")}
+            </Text>
+            {visible.map((s) => (
+              <StyledView key={s.key} className="flex-row justify-between">
+                <Text className="text-xs" style={{ color: color(s.slot) }}>
+                  {s.label}
+                </Text>
+                <Text className="text-xs font-medium">
+                  {formatAnalyticsValue(s.values[active] ?? 0, fmt)}
+                </Text>
+              </StyledView>
+            ))}
+          </StyledView>
         </>
       )}
     </StyledView>

@@ -62,6 +62,7 @@ export const translations: typeof enTranslations = {
       vsPrevious: "पिछली अवधि के मुकाबले",
       noPrevious: "पिछला डेटा नहीं",
       empty: "इस अवधि में कोई डेटा नहीं।",
+      noSeries: "कोई डेटा शृंखला नहीं चुनी गई है।",
       total: "कुल",
       other: "अन्य",
       share: "हिस्सा",

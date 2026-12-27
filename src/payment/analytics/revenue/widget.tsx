@@ -1954,6 +1954,14 @@ export function RevenueReportWidget({
               <TimeSeriesChart
                 title={t("widget.collectionsTrend")}
                 subtitle={t("widget.collectionsTrendHint")}
+                legendNote={
+                  processorTotal
+                    ? [
+                        `${t("widget.costs.totalFees")} ${formatUsd(0 - totalFees(processorTotal))}`,
+                        `${t("widget.costs.chargebacks")} ${formatUsd(0 - processorTotal.chargebacksUsd)}`,
+                      ].join(" · ")
+                    : undefined
+                }
                 buckets={collections.buckets}
                 bucket={win.bucket}
                 series={[
@@ -1961,21 +1969,20 @@ export function RevenueReportWidget({
                     key: "gross",
                     label: t("widget.kpi.grossRevenueUsd"),
                     values: grossSeries,
-                    color: "positive",
+                    total: kpis?.grossRevenueUsd.value,
                   },
                   {
                     key: "refunds",
                     label: t("widget.kpi.refundsUsd"),
-                    values: refundsSeries.map((amount) =>
-                      amount === 0 ? 0 : -amount,
-                    ),
+                    values: refundsSeries.map((amount) => 0 - amount),
+                    total: kpis ? 0 - kpis.refundsUsd.value : undefined,
                     color: "negative",
                   },
                   {
                     key: "net",
                     label: t("widget.kpi.netRevenueUsd"),
                     values: netSeries,
-                    color: 2,
+                    total: kpis?.netRevenueUsd.value,
                   },
                 ]}
                 variant="bar"
@@ -2146,11 +2153,10 @@ export function RevenueReportWidget({
               title={t("widget.chart.processor")}
               buckets={value.revenueByProcessor.buckets}
               bucket={win.bucket}
-              series={value.revenueByProcessor.series.map((s, index) => ({
+              series={value.revenueByProcessor.series.map((s) => ({
                 key: s.key,
                 label: keyLabel(s.key),
                 values: s.values,
-                color: index === 0 ? 3 : 5,
               }))}
               variant="stacked-bar"
               format="currency"

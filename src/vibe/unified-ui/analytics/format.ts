@@ -8,6 +8,7 @@ import { CREDIT_DECIMAL_PLACES } from "@/credits/precision";
 import type { CountryLanguage } from "../../core/i18n/core/config";
 import { toIntlLocale } from "../../core/i18n/core/language-utils";
 import { formatMoney } from "../_shared/format-money";
+import type { chartScale } from "./chart";
 import type { AnalyticsBucket } from "./enum";
 
 export type AnalyticsValueFormat =
@@ -228,9 +229,9 @@ export function niceTicks(max: number, count = 4, integer = false): number[] {
 const SPARK_CHARS = ["▁", "▂", "▃", "▄", "▅", "▆", "▇", "█"];
 
 /** Unicode sparkline (CLI). Long series are averaged into `width` cells. */
-export function sparkline(values: readonly number[], width = 48): string {
+function sparklineCells(values: readonly number[], width: number): number[] {
   if (values.length === 0) {
-    return "";
+    return [];
   }
   const cells: number[] = [];
   if (values.length <= width) {
@@ -247,13 +248,47 @@ export function sparkline(values: readonly number[], width = 48): string {
       cells.push(sum / (end - start));
     }
   }
-  const max = Math.max(...cells);
-  if (max <= 0) {
-    return SPARK_CHARS[0].repeat(cells.length);
-  }
+  return cells;
+}
+
+export function sparkline(values: readonly number[], width = 48): string {
+  const cells = sparklineCells(values, width);
+  const min = Math.min(0, ...cells);
+  const max = Math.max(0, ...cells);
+  const span = max - min;
   return cells
-    .map((v) => SPARK_CHARS[Math.min(7, Math.round((v / max) * 7))])
+    .map(
+      (value) =>
+        SPARK_CHARS[span === 0 ? 0 : Math.round(((value - min) / span) * 7)],
+    )
     .join("");
+}
+
+/** A terminal plot with separate rows above and below the same zero baseline. */
+export function signedSparkline(
+  values: readonly number[],
+  width: number,
+  scale: ReturnType<typeof chartScale>,
+): { above: string; zero: string; below: string } {
+  const cells = sparklineCells(values, width);
+  const baseline = scale.y(0);
+  const above = cells
+    .map((value) =>
+      value > 0
+        ? SPARK_CHARS[Math.round(((baseline - scale.y(value)) / baseline) * 7)]
+        : " ",
+    )
+    .join("");
+  const below = cells
+    .map((value) => {
+      if (value >= 0) {
+        return " ";
+      }
+      const ratio = (scale.y(value) - baseline) / (100 - baseline);
+      return ratio > 0.66 ? "█" : ratio > 0.33 ? "▀" : "▔";
+    })
+    .join("");
+  return { above, zero: "─".repeat(cells.length), below };
 }
 
 /** Horizontal text bar (CLI share bars). */

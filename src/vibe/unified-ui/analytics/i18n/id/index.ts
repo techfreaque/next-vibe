@@ -62,6 +62,7 @@ export const translations: typeof enTranslations = {
       vsPrevious: "dibanding periode sebelumnya",
       noPrevious: "tidak ada data sebelumnya",
       empty: "Tidak ada data pada periode ini.",
+      noSeries: "Belum ada seri data yang dipilih.",
       total: "Total",
       other: "Lainnya",
       share: "Proporsi",
