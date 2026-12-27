@@ -110,11 +110,6 @@ export class ReplacedAttempts {
     return text.slice(this.dropped.text);
   }
 
-  /** The step's reasoning without its dropped attempts. */
-  keptReasoning(reasoning: string | undefined): string | undefined {
-    return reasoning?.slice(this.dropped.reasoning);
-  }
-
   /** The step's response messages without its dropped attempts. */
   apply(messages: ModelMessage[]): ModelMessage[] {
     const left = { ...this.dropped };

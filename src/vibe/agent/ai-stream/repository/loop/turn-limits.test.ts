@@ -5164,7 +5164,11 @@ async function stubObliteratusRoutes(nanoGPT: boolean): Promise<void> {
   });
 }
 
-it("asks the model's next route for the answer when a route stops after reasoning with no visible text", async () => {
+it.each([
+  ["after reasoning", "I should explain the result clearly.", 388],
+  // Prod n2JStfd_lW6WxvB9: GLM 5.3 Flash on Venice, no text and no reasoning.
+  ["with nothing at all", undefined, 0],
+])("asks the model's next route for the answer when a route stops %s", async (...[, reasoning, reasoningTokens]) => {
   // Prod 2026-12-23 (H4g9I5BKynq7WET3 / n2JStfd_lW6WxvB9): Obliteratus on
   // Venice ended with finishReason "stop", reasoning tokens, and 0 content.
   const veniceObliteratus = chatModelOptionsPool.find(
@@ -5179,8 +5183,8 @@ it("asks the model's next route for the answer when a route stops after reasonin
     [
       {
         finalAnswer: [],
-        reasoning: "I should explain the result clearly.",
-        reasoningTokens: 388,
+        reasoning,
+        reasoningTokens,
         args: {},
       },
       {
@@ -5239,7 +5243,7 @@ it("asks the model's next route for the answer when a route stops after reasonin
   expect(loop.p.ctx.turnHasAnswerText).toBe(true);
   expect(loop.p.ctx.emptyModelSteps).toBe(1);
   expect(requestBodies[1]).toContain(
-    "Your previous response stopped after internal reasoning without writing any visible reply",
+    "Your previous response stopped without any visible reply",
   );
   const recoveryBody = z
     .object({ tools: z.array(z.json()).optional() })

@@ -86,13 +86,13 @@ export const TURN_STILL_OPEN_INSTRUCTIONS =
 
 /**
  * Injected on the single tool-free recovery step when a model finishes with
- * reasoning tokens and `finishReason: "stop"` but no visible reply
- * (prod 2026-12-23 H4g9I5BKynq7WET3 / n2JStfd_lW6WxvB9: Obliteratus on
- * Venice stopped after reasoning with 0 content chars).
+ * `finishReason: "stop"` but no visible reply (prod 2026-12-23
+ * H4g9I5BKynq7WET3: Obliteratus on Venice stopped after reasoning;
+ * n2JStfd_lW6WxvB9: GLM 5.3 Flash on Venice stopped with nothing at all).
  */
-export const REASONING_ONLY_ANSWER_INSTRUCTIONS =
-  "Your previous response stopped after internal reasoning without writing " +
-  "any visible reply (thinking is not visible to the user). Tools are " +
+export const EMPTY_ANSWER_INSTRUCTIONS =
+  "Your previous response stopped without any visible reply (thinking is " +
+  "not visible to the user). Tools are " +
   "disabled now. Write your final answer to the user's last message in " +
   "plain text now.";
 
@@ -262,16 +262,17 @@ export function missingFinalAnswer(turn: {
 }
 
 /**
- * True when a turn ended with `finishReason: "stop"` after producing only
- * internal reasoning and no visible reply (or no final reply after tool
- * results), so one tool-free answer recovery step should run.
+ * True when a turn that owes an answer ended with `finishReason: "stop"` and
+ * no visible reply (or no final reply after tool results), so one tool-free
+ * answer recovery step should run. Whether the empty step carried reasoning
+ * does not matter: GLM 5.3 Flash on Venice stopped with neither text nor
+ * reasoning (prod n2JStfd_lW6WxvB9, C3HdvJ8jnPbQXxP8), and the person got an
+ * error where a reasoning-only stop was asked again.
  */
-export function needsReasoningOnlyAnswerRetry(input: {
+export function needsAnswerRetry(input: {
   finishReason: string;
   finalStepToolCallCount: number;
   finalStepFileCount: number;
-  finalStepReasoningTokens: number;
-  finalStepReasoningText: string | undefined;
   turnHasAnswerText: boolean;
   producedMedia: boolean;
   emptyStepAfterTools: EmptyStepAfterTools | null;
@@ -304,12 +305,6 @@ export function needsReasoningOnlyAnswerRetry(input: {
   // reasoning chars/tokens. Recover once whenever tool results went unanswered.
   if (finalAnswerMissing) {
     return true;
-  }
-  const hasReasoning =
-    input.finalStepReasoningTokens > 0 ||
-    (input.finalStepReasoningText?.trim().length ?? 0) > 0;
-  if (!hasReasoning) {
-    return false;
   }
   return !input.turnHasAnswerText && !input.producedMedia;
 }

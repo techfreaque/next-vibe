@@ -194,8 +194,8 @@ import {
   endLoopNeedsAnswerStep,
   isAnswerHousekeepingCall,
   isThreadRenameCall,
-  needsReasoningOnlyAnswerRetry,
-  REASONING_ONLY_ANSWER_INSTRUCTIONS,
+  needsAnswerRetry,
+  EMPTY_ANSWER_INSTRUCTIONS,
 } from "./helpers";
 import { extractMediaPrompt, onFilePart } from "./media-parts";
 import { checkNativeTurnAdmission } from "./native-admission";
@@ -1832,7 +1832,6 @@ export class StreamLoop implements StreamLoopState {
           toolCallCount: number;
           fileCount: number;
           reasoningTokens: number;
-          reasoningText: string | undefined;
           stepCount: number;
           usage: StepResult<ToolSet>["usage"];
           providerMetadata: StepResult<ToolSet>["providerMetadata"];
@@ -1959,9 +1958,6 @@ export class StreamLoop implements StreamLoopState {
           fileCount: stepResult.files.length,
           reasoningTokens:
             stepResult.usage.outputTokenDetails.reasoningTokens ?? 0,
-          reasoningText: this.replacedAttempts.keptReasoning(
-            stepResult.reasoningText,
-          ),
           stepCount: stepNumber + 1,
           usage: stepResult.usage,
           providerMetadata: stepResult.providerMetadata,
@@ -2258,12 +2254,10 @@ export class StreamLoop implements StreamLoopState {
       !streamAbortController.signal.aborted &&
       !this.taskDispatchStop &&
       primaryLastStep !== undefined &&
-      needsReasoningOnlyAnswerRetry({
+      needsAnswerRetry({
         finishReason: primaryLastStep.finishReason,
         finalStepToolCallCount: primaryLastStep.toolCallCount,
         finalStepFileCount: primaryLastStep.fileCount,
-        finalStepReasoningTokens: primaryLastStep.reasoningTokens,
-        finalStepReasoningText: primaryLastStep.reasoningText,
         turnHasAnswerText: ctx.turnHasAnswerText,
         producedMedia:
           primaryLastStep.fileCount > 0 ||
@@ -2287,7 +2281,7 @@ export class StreamLoop implements StreamLoopState {
       const recoveryStepOffset = primaryLastStep.stepCount;
       const recoveryMessages: ModelMessage[] = [
         ...this.lastPromptMessages,
-        { role: "system", content: REASONING_ONLY_ANSWER_INSTRUCTIONS },
+        { role: "system", content: EMPTY_ANSWER_INSTRUCTIONS },
       ];
       const emptyRoute = this.p.modelConfig;
       const recoveryRoute = await this.answerRecoveryRoute(recoveryMessages);
@@ -2336,7 +2330,7 @@ export class StreamLoop implements StreamLoopState {
         this.lastPromptMessages = recoveryMessages;
         ctx.estimatedInputTokens = recoveryBudget.inputTokens;
         logger.info(
-          "[AI Stream] Retrying once with a text-only answer step after reasoning-only stop",
+          "[AI Stream] Retrying once with a text-only answer step after a stop without an answer",
           {
             model: this.p.model,
             apiProvider: emptyRoute.apiProvider,

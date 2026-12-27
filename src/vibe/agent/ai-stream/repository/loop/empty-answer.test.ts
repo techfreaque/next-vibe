@@ -12,7 +12,7 @@ import {
   isAnswerHousekeepingCall,
   isThreadRenameCall,
   missingFinalAnswer,
-  needsReasoningOnlyAnswerRetry,
+  needsAnswerRetry,
   promptOwesNoAnswer,
   stepLeavesToolResultsToAnswer,
 } from "./helpers";
@@ -268,13 +268,11 @@ describe("promptOwesNoAnswer", () => {
 
 // Prod 2026-12-23 (H4g9I5BKynq7WET3 / n2JStfd_lW6WxvB9): Obliteratus on Venice
 // stopped with finishReason "stop", reasoning tokens, and 0 content chars.
-describe("needsReasoningOnlyAnswerRetry", () => {
+describe("needsAnswerRetry", () => {
   const base = {
     finishReason: "stop",
     finalStepToolCallCount: 0,
     finalStepFileCount: 0,
-    finalStepReasoningTokens: 388,
-    finalStepReasoningText: "Working through the reply.",
     turnHasAnswerText: false,
     producedMedia: false,
     emptyStepAfterTools: null,
@@ -285,23 +283,14 @@ describe("needsReasoningOnlyAnswerRetry", () => {
     pausedOrStopped: false,
   };
 
-  it("triggers one recovery step for a reasoning-only stop without visible text", () => {
-    expect(needsReasoningOnlyAnswerRetry(base)).toBe(true);
-    expect(
-      needsReasoningOnlyAnswerRetry({
-        ...base,
-        finalStepReasoningTokens: 0,
-        finalStepReasoningText: "Reasoning text only",
-      }),
-    ).toBe(true);
+  it("triggers one recovery step for a stop without visible text", () => {
+    expect(needsAnswerRetry(base)).toBe(true);
   });
 
-  it("triggers one recovery step when final step after tool results is empty even without reasoning tokens", () => {
+  it("triggers one recovery step when final step after tool results is empty after earlier text", () => {
     expect(
-      needsReasoningOnlyAnswerRetry({
+      needsAnswerRetry({
         ...base,
-        finalStepReasoningTokens: 0,
-        finalStepReasoningText: undefined,
         turnHasAnswerText: true,
         emptyStepAfterTools: emptyStepAfterTools({
           stepIndex: 5,
@@ -319,28 +308,21 @@ describe("needsReasoningOnlyAnswerRetry", () => {
     ).toBe(true);
   });
 
-  it("does not retry length limits, non-reasoning empties, answered turns, or a second time", () => {
+  it("does not retry length limits, answered turns, or a second time", () => {
     expect(
-      needsReasoningOnlyAnswerRetry({ ...base, finishReason: "length" }),
+      needsAnswerRetry({ ...base, finishReason: "length" }),
     ).toBe(false);
     expect(
-      needsReasoningOnlyAnswerRetry({
-        ...base,
-        finalStepReasoningTokens: 0,
-        finalStepReasoningText: undefined,
-      }),
+      needsAnswerRetry({ ...base, turnHasAnswerText: true }),
     ).toBe(false);
     expect(
-      needsReasoningOnlyAnswerRetry({ ...base, turnHasAnswerText: true }),
+      needsAnswerRetry({ ...base, forcedAnswerStepUsed: true }),
     ).toBe(false);
     expect(
-      needsReasoningOnlyAnswerRetry({ ...base, forcedAnswerStepUsed: true }),
+      needsAnswerRetry({ ...base, hasProviderError: true }),
     ).toBe(false);
     expect(
-      needsReasoningOnlyAnswerRetry({ ...base, hasProviderError: true }),
-    ).toBe(false);
-    expect(
-      needsReasoningOnlyAnswerRetry({ ...base, needsAnswer: false }),
+      needsAnswerRetry({ ...base, needsAnswer: false }),
     ).toBe(false);
   });
 });
