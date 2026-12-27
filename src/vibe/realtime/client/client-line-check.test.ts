@@ -200,6 +200,8 @@ async function openPage(): Promise<{ socket: TestSocket; leave: () => void }> {
     "en-US",
     logger,
   );
+  // A failed test must not leave its subscription to the next one.
+  restore.push(leave);
   await pass(500);
   const socket = latest();
   socket.open();
@@ -311,8 +313,15 @@ it.each([
   await pass(300);
   fakeDocument.dispatchEvent(new Event("resume"));
   heardAt = closedAfter3s ? before : Date.now() + 1;
-  await pass(3_500);
-  expect(questions).toBe(1);
+  // Once it is closed the page has no connection and asks at a random moment
+  // whether the line is back: only questions about this socket count.
+  let askedAboutSocket = 0;
+  await pass(3_500, () => {
+    if (socket.closeRequest === null) {
+      askedAboutSocket = questions;
+    }
+  });
+  expect(askedAboutSocket).toBe(1);
   expect(socket.closeRequest !== null).toBe(closedAfter3s);
   if (!closedAfter3s) {
     // The slow phone line delivers the answer after all: nothing reconnects.
