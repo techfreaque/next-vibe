@@ -19,9 +19,15 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { createEndpointLogger } from "next-vibe/logger/server";
-import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import {
+  createE2EUser,
+  deleteE2EUser,
+  type E2EAccount,
+  promotePublicChatTestAdmin,
+} from "../chat/testing/e2e-seed";
 
 import { getLocaleRootsSync } from "./_shared/roots";
 import { cortexNodes } from "./db";
@@ -92,14 +98,17 @@ function getTree(
 }
 
 describe("Cortex Tree E2E", () => {
+  let account: E2EAccount;
   beforeAll(async () => {
-    user = await resolveTestAdminUser();
+    account = await createE2EUser(`cortex-tree-${crypto.randomUUID()}@example.test`);
+    user = await promotePublicChatTestAdmin(account);
     await cleanup(user.id);
   });
 
   afterAll(async () => {
     if (user) {
       await cleanup(user.id);
+      await deleteE2EUser(account);
     }
   });
 
