@@ -202,10 +202,15 @@ describe("signing requests", () => {
     const { logger } = capturingLogger();
     const previousPath = filePath();
     const currentPath = filePath();
+    const currentRequested = Promise.withResolvers<void>();
     answer = {
       ok: true,
       signedPaths: [previousPath, currentPath],
       onRequest: () => {
+        if (viewersInRequests.at(-1) === current.leadId) {
+          currentRequested.resolve();
+          return;
+        }
         requestSignedLink(
           { user: current, logger, locale: defaultLocale },
           chatFileLinkKey(current, currentPath),
@@ -218,7 +223,9 @@ describe("signing requests", () => {
       chatFileLinkKey(previous, previousPath),
       previousPath,
     );
-    await settle();
+    await currentRequested.promise;
+    // Let the flush continuation store the mock response after the dispatch.
+    await Promise.resolve();
     expect(viewersInRequests).toEqual([previous.leadId, current.leadId]);
     expect(currentChatFileLink(previous, previousPath)).toBeUndefined();
     expect(currentChatFileLink(current, currentPath)).toContain("fileSig=");
