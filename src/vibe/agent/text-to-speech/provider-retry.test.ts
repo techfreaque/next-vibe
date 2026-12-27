@@ -187,7 +187,11 @@ describe("TTS provider transient retry", () => {
       new Response(NANOGPT_SERVER_500, { status: 500 }),
       new Response(new Uint8Array([1, 2, 3]), {
         status: 200,
-        headers: { "content-type": "audio/mpeg" },
+        headers: {
+          "content-type": "audio/mpeg",
+          "request-id": "tts-fixture-200",
+          "cf-ray": "fixture-LHR",
+        },
       }),
     ];
     let callCount = 0;
@@ -228,7 +232,15 @@ describe("TTS provider transient retry", () => {
         providerEdgeRay: "fixture-FRA",
         status: 503,
       }),
-      { recovered: true, retryAttempts: 3 },
+      {
+        recovered: true,
+        retryAttempts: 3,
+        retryResponse: {
+          status: 200,
+          providerRequestId: "tts-fixture-200",
+          providerEdgeRay: "fixture-LHR",
+        },
+      },
     );
   });
 
@@ -263,7 +275,15 @@ describe("TTS provider transient retry", () => {
     expect(error).toHaveBeenCalledWith(
       "[TTS] Upstream provider transient error, retrying",
       expect.objectContaining({ provider: "NanoGPT", status: 503 }),
-      { recovered: false, retryAttempts: 3 },
+      {
+        recovered: false,
+        retryAttempts: 3,
+        retryResponse: {
+          status: 503,
+          providerRequestId: null,
+          providerEdgeRay: null,
+        },
+      },
     );
   });
 

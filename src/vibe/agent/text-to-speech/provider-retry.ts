@@ -373,10 +373,22 @@ export async function fetchTtsWithRetry(
 
   function finish(result: TtsRetryFetchResult): TtsRetryFetchResult {
     const recovered = result.ok && result.response.ok;
+    const retryResponse = result.ok
+      ? {
+          status: result.response.status,
+          providerRequestId: diagnosticToken(
+            extractHeaderRequestId(result.response.headers),
+          ),
+          providerEdgeRay: diagnosticToken(
+            result.response.headers.get("cf-ray"),
+          ),
+        }
+      : null;
     for (const { message, evidence } of failures) {
       params.logger.error(message, evidence, {
         recovered,
         retryAttempts: result.attempts,
+        retryResponse,
       });
     }
     return result;
