@@ -12,6 +12,12 @@ export const MODEL_CATALOG_SCAN_CRON_SCHEDULE = "40 6 * * *";
 
 export const SCAN_INTERVAL_DAYS = 5;
 
+/**
+ * How many earlier scans (two months) are searched for one that saw a
+ * provider's list, to tell a model that just left it from a known one.
+ */
+export const EARLIER_SCANS_COMPARED = 12;
+
 /** Grace so a scan that ran a few minutes late yesterday does not slip a day. */
 export const SCAN_INTERVAL_GRACE_HOURS = 2;
 

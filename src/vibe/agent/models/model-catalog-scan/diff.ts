@@ -227,6 +227,48 @@ export function findMissingUpstream(
   return result.toSorted((a, b) => Number(a.legacy) - Number(b.legacy));
 }
 
+/** A stored scan, as far as the comparison below needs it. */
+export interface EarlierScan {
+  report: Pick<CatalogReport, "missingUpstream" | "sources">;
+}
+
+/**
+ * Entries that left their provider's list since the last scan that could see
+ * it. Each one is an error once: a model that stays unlisted while it still
+ * answers (Gemma 4 Uncensored on Venice since 2026-12-01) is known by then.
+ * A scan in which the provider's list failed to load proves nothing and is
+ * passed over. `earlier` is newest first; without one there is no "since".
+ */
+export function findNewlyGone(
+  missing: readonly CatalogMissingModel[],
+  listings: readonly UpstreamListing[],
+  earlier: readonly EarlierScan[],
+): CatalogMissingModel[] {
+  return missing.filter((model) => {
+    // A stored report holds the provider as plain text.
+    const isSameProvider = (provider: string): boolean =>
+      provider === model.apiProvider;
+    const names = new Set(
+      listings
+        .filter((listing) => isSameProvider(listing.apiProvider))
+        .map((listing) => listing.source),
+    );
+    const reference = earlier.find(({ report }) => {
+      const seen = report.sources.filter(({ source }) => names.has(source));
+      return seen.length > 0 && seen.every(({ ok }) => ok);
+    });
+    return (
+      reference !== undefined &&
+      !reference.report.missingUpstream.some(
+        (known) =>
+          known.apiProvider === model.apiProvider &&
+          known.providerModel === model.providerModel &&
+          known.modelId === model.modelId,
+      )
+    );
+  });
+}
+
 /** Upstream shutdown dates for ids we still reference. */
 export function findDeprecations(
   listings: readonly UpstreamListing[],

@@ -32,6 +32,8 @@ export interface TokenPriceEntry {
   contextWindow?: number;
   /** Longest output one request may write on this route */
   maxOutputTokens?: number;
+  /** The provider's list says the model takes tool definitions natively */
+  nativeTools?: boolean;
   inputs: Modality[];
   outputs: Modality[];
 }
@@ -145,6 +147,22 @@ export function collectTokenPriceUpdates(params: {
       }
       if (!enumKey) {
         continue;
+      }
+      if (
+        entry.nativeTools !== undefined &&
+        !(
+          "nativeTools" in providerConfig &&
+          providerConfig.nativeTools === entry.nativeTools
+        )
+      ) {
+        settingsUpdates.push({
+          enumKey,
+          apiProvider,
+          providerModel: providerConfig.providerModel,
+          field: "nativeTools",
+          source,
+          tsLiteral: String(entry.nativeTools),
+        });
       }
       const primaryProvider = def.providers[0]?.apiProvider;
       if (

@@ -839,6 +839,12 @@ export interface ModelProviderConfigTokenBased {
    */
   maxContextTokens?: number;
   /**
+   * Whether THIS route takes tool definitions natively, from the provider's
+   * own catalog (Venice capabilities.supportsFunctionCalling, written by the
+   * price refresh). Unset = the provider's list does not say.
+   */
+  nativeTools?: boolean;
+  /**
    * A decided route (latency or reliability evidence) that serves this model
    * before cheaper routes whenever it is configured; the cheaper ones stay
    * its failover. It is also the listed price, so the price a user sees is

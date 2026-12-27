@@ -67,7 +67,10 @@ interface VeniceModel {
       inpaint?: VeniceUsdPrice;
       resolutions?: Record<string, VeniceUsdPrice>;
     };
-    capabilities?: { supportsVision?: boolean };
+    capabilities?: {
+      supportsVision?: boolean;
+      supportsFunctionCalling?: boolean;
+    };
   };
 }
 
@@ -114,7 +117,10 @@ const veniceModelsResponseSchema: z.ZodType<{ data?: VeniceModel[] }> =
                 })
                 .optional(),
               capabilities: z
-                .object({ supportsVision: z.boolean().optional() })
+                .object({
+                  supportsVision: z.boolean().optional(),
+                  supportsFunctionCalling: z.boolean().optional(),
+                })
                 .optional(),
             })
             .optional(),
@@ -167,6 +173,7 @@ function toEntry(model: VeniceModel): TokenPriceEntry | undefined {
         : [],
     contextWindow,
     maxOutputTokens: model.model_spec?.maxCompletionTokens,
+    nativeTools: model.model_spec?.capabilities?.supportsFunctionCalling,
     inputs,
     outputs: ["text"],
   };

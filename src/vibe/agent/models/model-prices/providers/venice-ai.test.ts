@@ -4,6 +4,61 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { VenicePriceFetcher } from "./venice-ai";
 
+/** The text list answers with these models, everything else with nothing. */
+async function nativeToolsUpdates(
+  capabilities: Record<string, { supportsFunctionCalling?: boolean }>,
+): Promise<{ settings: Record<string, string>; missing: string[] }> {
+  const fetchMock = spyOn(globalThis, "fetch")
+    .mockResolvedValueOnce(
+      Response.json({
+        data: Object.entries(capabilities).map(([id, listed]) => ({
+          id,
+          model_spec: {
+            pricing: { input: { usd: 1 }, output: { usd: 2 } },
+            capabilities: listed,
+          },
+        })),
+      }),
+    )
+    .mockResolvedValue(new Response(null, { status: 404 }));
+  try {
+    const result = await new VenicePriceFetcher().fetch(
+      createEndpointLogger(false, defaultLocale),
+    );
+    return {
+      settings: Object.fromEntries(
+        (result.settingsUpdates ?? [])
+          .filter((update) => update.field === "nativeTools")
+          .map((update) => [update.providerModel, update.tsLiteral]),
+      ),
+      missing: result.failures.map((failure) => failure.reason),
+    };
+  } finally {
+    fetchMock.mockRestore();
+  }
+}
+
+describe("Venice native tools", () => {
+  it("follows Venice's list", async () => {
+    const { settings } = await nativeToolsUpdates({
+      "obliteratus-kimi-k3-1-pro": { supportsFunctionCalling: false },
+      "glm-5-3-flash-uncensored": { supportsFunctionCalling: true },
+    });
+    // GLM is stored as true already, so only the change is written.
+    expect(settings).toEqual({ "obliteratus-kimi-k3-1-pro": "false" });
+  });
+
+  it("leaves a route alone when its model or the capability is not listed", async () => {
+    const { settings, missing } = await nativeToolsUpdates({
+      "obliteratus-kimi-k3-1-pro": {},
+    });
+    expect(settings).toEqual({});
+    expect(missing).toContain(
+      "Not found in Venice.ai API (glm-5-3-flash-uncensored)",
+    );
+  });
+});
+
 describe("Venice image prices", () => {
   it("collects generation and inpaint prices from the model catalog", async () => {
     const fetchMock = spyOn(globalThis, "fetch")

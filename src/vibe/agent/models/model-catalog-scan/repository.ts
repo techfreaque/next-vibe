@@ -49,6 +49,7 @@ import {
   FIRST_SCAN_LOOKBACK_DAYS,
   HISTORY_LIMIT,
   LOOKBACK_MARGIN_HOURS,
+  EARLIER_SCANS_COMPARED,
   MODEL_CATALOG_REPORT_RECIPIENTS,
   OBSERVED_COST_MAX_ROWS,
   OBSERVED_COST_WINDOW_DAYS,
@@ -67,6 +68,7 @@ import {
   composeReportText,
   findDeprecations,
   findMissingUpstream,
+  findNewlyGone,
   findNewModels,
   findObservedCostGaps,
   findPriceChanges,
@@ -242,11 +244,12 @@ export class ModelCatalogScanRepository {
   ): Promise<ResponseType<ModelCatalogScanPostResponseOutput>> {
     try {
       const now = new Date();
-      const [previous] = await db
+      const earlier = await db
         .select()
         .from(modelCatalogScans)
         .orderBy(desc(modelCatalogScans.createdAt))
-        .limit(1);
+        .limit(EARLIER_SCANS_COMPARED);
+      const previous = earlier.at(0);
 
       const minAgeMs =
         SCAN_INTERVAL_DAYS * DAY_MS - SCAN_INTERVAL_GRACE_HOURS * HOUR_MS;
@@ -329,6 +332,21 @@ export class ModelCatalogScanRepository {
         return fail({
           message: t("errors.scanFailed", { error: "insert returned no row" }),
           errorType: ErrorResponseTypes.DATABASE_ERROR,
+        });
+      }
+
+      // The routes stay as they are: a provider may keep serving a model it no
+      // longer lists. Whether to retire it is decided from this one report.
+      for (const gone of findNewlyGone(
+        report.missingUpstream,
+        listings,
+        earlier,
+      )) {
+        logger.error("A model we serve left its provider's list", {
+          modelId: gone.modelId,
+          apiProvider: gone.apiProvider,
+          providerModel: gone.providerModel,
+          legacy: gone.legacy,
         });
       }
 

@@ -16,12 +16,15 @@ import {
   composeReportText,
   findDeprecations,
   findMissingUpstream,
+  findNewlyGone,
   findNewModels,
   findObservedCostGaps,
   findPriceChanges,
   isUnderPriced,
+  type EarlierScan,
   type ObservedCostSample,
 } from "./diff";
+import type { CatalogMissingModel } from "./schema";
 import type { UpstreamListing, UpstreamModel } from "./sources";
 
 function upstream(
@@ -140,6 +143,67 @@ describe("findNewModels", () => {
       since,
     );
     expect(result).toEqual([]);
+  });
+});
+
+describe("findNewlyGone", () => {
+  const venice = (ok: boolean): UpstreamListing => ({
+    source: "venice",
+    apiProvider: ApiProvider.VENICE_AI,
+    ok,
+    error: ok ? null : "503",
+    models: [upstream("still-listed")],
+  });
+  const gone = (providerModel: string): CatalogMissingModel => ({
+    modelId: `ours-${providerModel}`,
+    apiProvider: ApiProvider.VENICE_AI,
+    providerModel,
+    legacy: false,
+  });
+  const scan = (ok: boolean, missing: CatalogMissingModel[]): EarlierScan => ({
+    report: {
+      missingUpstream: missing,
+      sources: [{ source: "venice", ok, modelCount: 1, error: null }],
+    },
+  });
+
+  it("names a model only in the first scan that misses it", () => {
+    const missing = [gone("known-unlisted"), gone("just-left")];
+    const first = findNewlyGone(
+      missing,
+      [venice(true)],
+      [scan(true, [gone("known-unlisted")])],
+    );
+    expect(first.map((model) => model.providerModel)).toEqual(["just-left"]);
+    expect(
+      findNewlyGone(missing, [venice(true)], [scan(true, missing)]),
+    ).toEqual([]);
+  });
+
+  it("looks past a scan whose list failed to load", () => {
+    const missing = [gone("known-unlisted")];
+    expect(
+      findNewlyGone(
+        missing,
+        [venice(true)],
+        [scan(false, []), scan(true, missing)],
+      ),
+    ).toEqual([]);
+  });
+
+  it("names it again when it came back and left once more", () => {
+    const missing = [gone("on-and-off")];
+    expect(
+      findNewlyGone(
+        missing,
+        [venice(true)],
+        [scan(true, []), scan(true, missing)],
+      ),
+    ).toEqual(missing);
+  });
+
+  it("says nothing without an earlier scan", () => {
+    expect(findNewlyGone([gone("x")], [venice(true)], [])).toEqual([]);
   });
 });
 
