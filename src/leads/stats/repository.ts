@@ -40,7 +40,6 @@ import {
   CountryFilter,
   LanguageFilter,
 } from "next-vibe/identity/lead/enum";
-import { isFirstVisitor } from "next-vibe/identity/lead/first-visitor";
 import {
   ActivityType,
   EmailCampaignStageFilter,
@@ -51,7 +50,10 @@ import {
   mapSourceFilter,
   mapStatusFilter,
 } from "next-vibe/identity/lead/enum";
+import { isFirstVisitor } from "next-vibe/identity/lead/first-visitor";
 import type { EndpointLogger } from "next-vibe/logger/types";
+
+import { MessageStatus } from "@/messenger/messages/enum";
 
 import { AcquisitionRepository } from "../growth/acquisition-repository";
 import type {
@@ -78,6 +80,23 @@ import type { LeadsStatsT } from "./i18n";
 interface HistoricalMetricResult {
   date: string;
   value: number;
+}
+
+const campaignWasSent = sql`${emailCampaigns.sentAt} IS NOT NULL AND ${emailCampaigns.status} <> ${MessageStatus.FAILED}`;
+const campaignWasOpened = sql`${emailCampaigns.openedAt} IS NOT NULL`;
+const campaignWasClicked = sql`${emailCampaigns.clickedAt} IS NOT NULL`;
+
+function historicalBucketKey(date: string): string {
+  return new Date(`${date.replace(" ", "T")}Z`).toISOString();
+}
+
+const rate = (part: number, total: number): number =>
+  total > 0 ? Math.round((part / total) * 10_000) / 10_000 : 0;
+
+interface HistoricalBucket {
+  start: Date;
+  end: Date;
+  label: string;
 }
 
 export class LeadStatsRepository {
@@ -113,9 +132,6 @@ export class LeadStatsRepository {
     UNSUBSCRIBED: "unsubscribed",
     BOUNCED: "bounced",
     INVALID: "invalid",
-    EMAILS_SENT: "emails_sent",
-    EMAILS_OPENED: "emails_opened",
-    EMAILS_CLICKED: "emails_clicked",
   } as const;
 
   // PostgreSQL date truncation constants
@@ -568,9 +584,6 @@ export class LeadStatsRepository {
         types.UNSUBSCRIBED,
         types.BOUNCED,
         types.INVALID,
-        types.EMAILS_SENT,
-        types.EMAILS_OPENED,
-        types.EMAILS_CLICKED,
       ];
       const emptyIntervalData = intervals.map((interval) => ({
         x: interval.label,
@@ -628,38 +641,52 @@ export class LeadStatsRepository {
         unsubscribedLeadsData,
         bouncedLeadsData,
         invalidLeadsData,
-        emailsSentData,
-        emailsOpenedData,
-        emailsClickedData,
       ] = data;
 
-      // Calculate rates from the raw data
-      const openRateData = LeadStatsRepository.calculateRateData(
-        emailsOpenedData,
-        emailsSentData,
-        logger,
+      const [emailCohorts, leadCohorts] = await Promise.all([
+        LeadStatsRepository.emailCohorts(
+          intervals,
+          timePeriod,
+          filters,
+          dateFrom,
+          dateTo,
+        ),
+        LeadStatsRepository.leadCohorts(
+          intervals,
+          timePeriod,
+          whereConditions,
+          dateTo,
+        ),
+      ]);
+      const emailMetric = (
+        metric: "sent" | "opened" | "clicked",
+      ): { x: string; y: number }[] =>
+        emailCohorts.map(({ x, [metric]: y }) => ({ x, y }));
+      const emailsSentData = emailMetric("sent");
+      const emailsOpenedData = emailMetric("opened");
+      const emailsClickedData = emailMetric("clicked");
+      const openRateData = emailCohorts.map(({ x, opened, sent }) => ({
+        x,
+        y: rate(opened, sent),
+      }));
+      const clickRateData = emailCohorts.map(({ x, clicked, sent }) => ({
+        x,
+        y: rate(clicked, sent),
+      }));
+      const conversionRateData = leadCohorts.map(({ x, converted, total }) => ({
+        x,
+        y: rate(converted, total),
+      }));
+      const signupRateData = leadCohorts.map(({ x, signedUp, total }) => ({
+        x,
+        y: rate(signedUp, total),
+      }));
+      const subscriptionConfirmationRateData = leadCohorts.map(
+        ({ x, subscribed, total }) => ({
+          x,
+          y: rate(subscribed, total),
+        }),
       );
-      const clickRateData = LeadStatsRepository.calculateRateData(
-        emailsClickedData,
-        emailsSentData,
-        logger,
-      );
-      const conversionRateData = LeadStatsRepository.calculateRateData(
-        convertedLeadsData,
-        totalLeadsData,
-        logger,
-      );
-      const signupRateData = LeadStatsRepository.calculateRateData(
-        signedUpLeadsData,
-        totalLeadsData,
-        logger,
-      );
-      const subscriptionConfirmationRateData =
-        LeadStatsRepository.calculateRateData(
-          subscriptionConfirmedLeadsData,
-          totalLeadsData,
-          logger,
-        );
 
       return {
         totalLeads: {
@@ -785,12 +812,12 @@ export class LeadStatsRepository {
         averageEmailEngagementScore: {
           name: "response.averageEmailEngagementScore",
           type: ChartType.LINE,
-          data: await LeadStatsRepository.calculateEngagementScore(
-            intervals,
-            timePeriod,
-            filters,
-            logger,
-          ),
+          data: emailCohorts.map(({ x, sent, opened, clicked }) => ({
+            x,
+            y: sent
+              ? Math.round(((opened + clicked * 2) / sent) * 100) / 100
+              : 0,
+          })),
           color: "#dc2626",
         },
         leadVelocity: {
@@ -938,17 +965,32 @@ export class LeadStatsRepository {
   private static async generateTopPerformingCampaigns(
     whereConditions: SQL | undefined,
   ): Promise<LeadsStatsTopPerformingCampaigns> {
-    // Get top performing campaigns based on conversion rates
+    const sent = db
+      .select({
+        sent: sql<number>`count(*)::int`.as("sent"),
+        opened:
+          sql<number>`count(*) FILTER (WHERE ${campaignWasOpened})::int`.as(
+            "opened",
+          ),
+        clicked:
+          sql<number>`count(*) FILTER (WHERE ${campaignWasClicked})::int`.as(
+            "clicked",
+          ),
+      })
+      .from(emailCampaigns)
+      .where(and(eq(emailCampaigns.leadId, leads.id), campaignWasSent))
+      .as("sent");
     const campaignStats = await db
       .select({
         stage: leads.currentCampaignStage,
         totalLeads: count(),
         convertedLeads: sql<number>`COUNT(CASE WHEN ${leads.convertedAt} IS NOT NULL THEN 1 END)::int`,
-        emailsSent: sql<number>`COALESCE(SUM(${leads.emailsSent}), 0)::int`,
-        emailsOpened: sql<number>`COALESCE(SUM(${leads.emailsOpened}), 0)::int`,
-        emailsClicked: sql<number>`COALESCE(SUM(${leads.emailsClicked}), 0)::int`,
+        emailsSent: sql<number>`COALESCE(SUM(${sent.sent}), 0)::int`,
+        emailsOpened: sql<number>`COALESCE(SUM(${sent.opened}), 0)::int`,
+        emailsClicked: sql<number>`COALESCE(SUM(${sent.clicked}), 0)::int`,
       })
       .from(leads)
+      .leftJoinLateral(sent, sql`true`)
       .where(whereConditions)
       .groupBy(leads.currentCampaignStage)
       .orderBy(
@@ -1044,37 +1086,37 @@ export class LeadStatsRepository {
         switch (timePeriod) {
           case TimePeriod.HOUR:
             intervalEnd = new Date(current);
-            intervalEnd.setHours(intervalEnd.getHours() + 1, 0, 0, 0);
+            intervalEnd.setUTCHours(intervalEnd.getUTCHours() + 1, 0, 0, 0);
             break;
           case TimePeriod.DAY:
             intervalEnd = new Date(current);
-            intervalEnd.setDate(intervalEnd.getDate() + 1);
-            intervalEnd.setHours(0, 0, 0, 0);
+            intervalEnd.setUTCDate(intervalEnd.getUTCDate() + 1);
+            intervalEnd.setUTCHours(0, 0, 0, 0);
             break;
           case TimePeriod.WEEK:
             intervalEnd = new Date(current);
             // Add 7 days to get to next week start
-            intervalEnd.setDate(intervalEnd.getDate() + 7);
+            intervalEnd.setUTCDate(intervalEnd.getUTCDate() + 7);
             break;
           case TimePeriod.MONTH:
             intervalEnd = new Date(current);
-            intervalEnd.setMonth(intervalEnd.getMonth() + 1, 1);
-            intervalEnd.setHours(0, 0, 0, 0);
+            intervalEnd.setUTCMonth(intervalEnd.getUTCMonth() + 1, 1);
+            intervalEnd.setUTCHours(0, 0, 0, 0);
             break;
           case TimePeriod.QUARTER:
             intervalEnd = new Date(current);
-            intervalEnd.setMonth(intervalEnd.getMonth() + 3, 1);
-            intervalEnd.setHours(0, 0, 0, 0);
+            intervalEnd.setUTCMonth(intervalEnd.getUTCMonth() + 3, 1);
+            intervalEnd.setUTCHours(0, 0, 0, 0);
             break;
           case TimePeriod.YEAR:
             intervalEnd = new Date(current);
-            intervalEnd.setFullYear(intervalEnd.getFullYear() + 1, 0, 1);
-            intervalEnd.setHours(0, 0, 0, 0);
+            intervalEnd.setUTCFullYear(intervalEnd.getUTCFullYear() + 1, 0, 1);
+            intervalEnd.setUTCHours(0, 0, 0, 0);
             break;
           default:
             intervalEnd = new Date(current);
-            intervalEnd.setDate(intervalEnd.getDate() + 1);
-            intervalEnd.setHours(0, 0, 0, 0);
+            intervalEnd.setUTCDate(intervalEnd.getUTCDate() + 1);
+            intervalEnd.setUTCHours(0, 0, 0, 0);
         }
 
         // Don't exceed the end date
@@ -1146,36 +1188,36 @@ export class LeadStatsRepository {
 
     switch (timePeriod) {
       case TimePeriod.HOUR:
-        aligned.setMinutes(0, 0, 0);
+        aligned.setUTCMinutes(0, 0, 0);
         break;
       case TimePeriod.DAY:
-        aligned.setHours(0, 0, 0, 0);
+        aligned.setUTCHours(0, 0, 0, 0);
         break;
       case TimePeriod.WEEK: {
         // Align to Monday (start of week)
-        const dayOfWeek = aligned.getDay();
+        const dayOfWeek = aligned.getUTCDay();
         const daysToMonday = dayOfWeek === 0 ? 6 : dayOfWeek - 1; // Sunday = 0, Monday = 1
-        aligned.setDate(aligned.getDate() - daysToMonday);
-        aligned.setHours(0, 0, 0, 0);
+        aligned.setUTCDate(aligned.getUTCDate() - daysToMonday);
+        aligned.setUTCHours(0, 0, 0, 0);
         break;
       }
       case TimePeriod.MONTH:
-        aligned.setDate(1);
-        aligned.setHours(0, 0, 0, 0);
+        aligned.setUTCDate(1);
+        aligned.setUTCHours(0, 0, 0, 0);
         break;
       case TimePeriod.QUARTER: {
         // Align to start of quarter (Jan, Apr, Jul, Oct)
-        const quarterStartMonth = Math.floor(aligned.getMonth() / 3) * 3;
-        aligned.setMonth(quarterStartMonth, 1);
-        aligned.setHours(0, 0, 0, 0);
+        const quarterStartMonth = Math.floor(aligned.getUTCMonth() / 3) * 3;
+        aligned.setUTCMonth(quarterStartMonth, 1);
+        aligned.setUTCHours(0, 0, 0, 0);
         break;
       }
       case TimePeriod.YEAR:
-        aligned.setMonth(0, 1);
-        aligned.setHours(0, 0, 0, 0);
+        aligned.setUTCMonth(0, 1);
+        aligned.setUTCHours(0, 0, 0, 0);
         break;
       default:
-        aligned.setHours(0, 0, 0, 0);
+        aligned.setUTCHours(0, 0, 0, 0);
     }
 
     return aligned;
@@ -1495,90 +1537,6 @@ export class LeadStatsRepository {
           break;
         }
 
-        case "emails_sent": {
-          // For emails sent, use lastEmailSentAt when available, otherwise fall back to createdAt
-          // This provides better historical accuracy for when emails were actually sent
-          const emailsSentConditions: SQL[] = [];
-
-          const timestampField = sql`COALESCE(${leads.lastEmailSentAt}, ${leads.createdAt})`;
-          emailsSentConditions.push(gte(timestampField, dateFrom));
-          emailsSentConditions.push(lte(timestampField, dateTo));
-          emailsSentConditions.push(sql`${leads.emailsSent} > 0`); // Only include leads that have sent emails
-
-          const nonDateConditions =
-            LeadStatsRepository.buildNonDateConditions(filters);
-          if (nonDateConditions.length > 0) {
-            emailsSentConditions.push(...nonDateConditions);
-          }
-
-          query = db
-            .select({
-              date: sql<string>`DATE_TRUNC(${sql.raw(dateTrunc)}, ${timestampField})::text`,
-              value: sql<number>`COALESCE(SUM(${leads.emailsSent}), 0)::int`,
-            })
-            .from(leads)
-            .where(and(...emailsSentConditions))
-            .groupBy(sql`DATE_TRUNC(${sql.raw(dateTrunc)}, ${timestampField})`)
-            .orderBy(sql`DATE_TRUNC(${sql.raw(dateTrunc)}, ${timestampField})`);
-          break;
-        }
-
-        case "emails_opened": {
-          // For emails opened, use lastEngagementAt when available, otherwise fall back to createdAt
-          // This provides better historical accuracy for when emails were actually opened
-          const emailsOpenedConditions: SQL[] = [];
-
-          const timestampField = sql`COALESCE(${leads.lastEngagementAt}, ${leads.createdAt})`;
-          emailsOpenedConditions.push(gte(timestampField, dateFrom));
-          emailsOpenedConditions.push(lte(timestampField, dateTo));
-          emailsOpenedConditions.push(sql`${leads.emailsOpened} > 0`); // Only include leads that have opened emails
-
-          const nonDateConditions =
-            LeadStatsRepository.buildNonDateConditions(filters);
-          if (nonDateConditions.length > 0) {
-            emailsOpenedConditions.push(...nonDateConditions);
-          }
-
-          query = db
-            .select({
-              date: sql<string>`DATE_TRUNC(${sql.raw(dateTrunc)}, ${timestampField})::text`,
-              value: sql<number>`COALESCE(SUM(${leads.emailsOpened}), 0)::int`,
-            })
-            .from(leads)
-            .where(and(...emailsOpenedConditions))
-            .groupBy(sql`DATE_TRUNC(${sql.raw(dateTrunc)}, ${timestampField})`)
-            .orderBy(sql`DATE_TRUNC(${sql.raw(dateTrunc)}, ${timestampField})`);
-          break;
-        }
-
-        case "emails_clicked": {
-          // For emails clicked, use lastEngagementAt when available, otherwise fall back to createdAt
-          // This provides better historical accuracy for when emails were actually clicked
-          const emailsClickedConditions: SQL[] = [];
-
-          const timestampField = sql`COALESCE(${leads.lastEngagementAt}, ${leads.createdAt})`;
-          emailsClickedConditions.push(gte(timestampField, dateFrom));
-          emailsClickedConditions.push(lte(timestampField, dateTo));
-          emailsClickedConditions.push(sql`${leads.emailsClicked} > 0`); // Only include leads that have clicked emails
-
-          const nonDateConditions =
-            LeadStatsRepository.buildNonDateConditions(filters);
-          if (nonDateConditions.length > 0) {
-            emailsClickedConditions.push(...nonDateConditions);
-          }
-
-          query = db
-            .select({
-              date: sql<string>`DATE_TRUNC(${sql.raw(dateTrunc)}, ${timestampField})::text`,
-              value: sql<number>`COALESCE(SUM(${leads.emailsClicked}), 0)::int`,
-            })
-            .from(leads)
-            .where(and(...emailsClickedConditions))
-            .groupBy(sql`DATE_TRUNC(${sql.raw(dateTrunc)}, ${timestampField})`)
-            .orderBy(sql`DATE_TRUNC(${sql.raw(dateTrunc)}, ${timestampField})`);
-          break;
-        }
-
         default:
           return intervals.map((interval) => ({
             x: interval.label,
@@ -1593,7 +1551,7 @@ export class LeadStatsRepository {
       const resultMap = new Map<string, number>();
 
       for (const result of queryResults) {
-        const dateKey = new Date(result.date).toISOString();
+        const dateKey = historicalBucketKey(result.date);
         resultMap.set(dateKey, result.value);
       }
 
@@ -1687,7 +1645,7 @@ export class LeadStatsRepository {
       // Create a map of period-specific results
       const resultMap = new Map<string, number>();
       for (const result of queryResults) {
-        const dateKey = new Date(result.date).toISOString();
+        const dateKey = historicalBucketKey(result.date);
         resultMap.set(dateKey, result.value);
       }
 
@@ -1821,91 +1779,83 @@ export class LeadStatsRepository {
     }
   }
 
-  /**
-   * Calculate rate data from two metric arrays with proper handling of zero denominators
-   * Ensures rates are calculated correctly for each individual TimePeriod bucket
-   */
-  private static calculateRateData(
-    numeratorData: Array<{ x: string; y: number }>,
-    denominatorData: Array<{ x: string; y: number }>,
-    logger: EndpointLogger,
-  ): Array<{ x: string; y: number }> {
-    try {
-      // Validate input arrays
-      if (!numeratorData || !denominatorData) {
-        logger.error("Invalid input arrays for rate calculation", {
-          numeratorData: !!numeratorData,
-          denominatorData: !!denominatorData,
-        });
-        return [];
-      }
+  /** Outcomes are attached to the lead's entry bucket for conversion rates. */
+  private static async leadCohorts(
+    intervals: HistoricalBucket[],
+    timePeriod: TimePeriod,
+    whereConditions: SQL | undefined,
+    until: Date,
+  ): Promise<
+    {
+      x: string;
+      total: number;
+      converted: number;
+      signedUp: number;
+      subscribed: number;
+    }[]
+  > {
+    const trunc = sql.raw(LeadStatsRepository.getDateTruncString(timePeriod));
+    const bucket = sql`DATE_TRUNC(${trunc}, ${leads.createdAt})`;
+    const rows = await db
+      .select({
+        date: sql<string>`${bucket}::text`,
+        total: sql<number>`count(*)::int`,
+        converted: sql<number>`count(*) FILTER (WHERE ${leads.convertedAt} <= ${until})::int`,
+        signedUp: sql<number>`count(*) FILTER (WHERE ${leads.signedUpAt} <= ${until})::int`,
+        subscribed: sql<number>`count(*) FILTER (WHERE ${leads.subscriptionConfirmedAt} <= ${until})::int`,
+      })
+      .from(leads)
+      .where(whereConditions)
+      .groupBy(bucket);
+    const byDate = new Map(
+      rows.map(({ date, ...counts }) => [historicalBucketKey(date), counts]),
+    );
+    return intervals.map(({ label: x }) => ({
+      x,
+      ...(byDate.get(x) ?? {
+        total: 0,
+        converted: 0,
+        signedUp: 0,
+        subscribed: 0,
+      }),
+    }));
+  }
 
-      // Log warning if arrays don't match but continue processing
-      if (numeratorData.length !== denominatorData.length) {
-        logger.debug("Rate calculation array length mismatch", {
-          numeratorLength: numeratorData.length,
-          denominatorLength: denominatorData.length,
-        });
-      }
-
-      // Create a map of denominator data for more efficient lookup
-      const denominatorMap = new Map<string, number>();
-      for (const item of denominatorData) {
-        denominatorMap.set(item.x, item.y);
-      }
-
-      return numeratorData.map((item) => {
-        const denominator = denominatorMap.get(item.x) || 0;
-        const numerator = item.y || 0;
-
-        // Validate numeric values
-        if (!Number.isFinite(numerator) || !Number.isFinite(denominator)) {
-          logger.debug("Invalid numeric values in rate calculation", {
-            date: item.x,
-            numerator,
-            denominator,
-          });
-          return {
-            x: item.x,
-            y: 0,
-          };
-        }
-
-        // Handle zero denominator case and calculate rate
-        const rate = denominator > 0 ? numerator / denominator : 0;
-
-        // Ensure rate is within reasonable bounds (0-1 for most rates)
-        const clampedRate = Math.max(0, Math.min(rate, 1));
-
-        // Log warning if rate was clamped
-        if (rate !== clampedRate) {
-          logger.debug("Rate value clamped to valid range", {
-            date: item.x,
-            originalRate: rate,
-            clampedRate,
-            numerator,
-            denominator,
-          });
-        }
-
-        return {
-          x: item.x,
-          y: Math.round(clampedRate * 10000) / 10000, // Round to 4 decimal places for precision
-        };
-      });
-    } catch (error) {
-      logger.error("Error in rate calculation", {
-        error: parseError(error).message,
-        numeratorLength: numeratorData?.length || 0,
-        denominatorLength: denominatorData?.length || 0,
-      });
-
-      // Return empty array with same length as numerator data
-      return (numeratorData || []).map((item) => ({
-        x: item.x,
-        y: 0,
-      }));
-    }
+  /** Count sent messages once and credit opens and clicks to that same send bucket. */
+  private static async emailCohorts(
+    intervals: HistoricalBucket[],
+    timePeriod: TimePeriod,
+    filters: LeadsStatsRequestOutput,
+    from: Date,
+    to: Date,
+  ): Promise<{ x: string; sent: number; opened: number; clicked: number }[]> {
+    const trunc = sql.raw(LeadStatsRepository.getDateTruncString(timePeriod));
+    const bucket = sql`DATE_TRUNC(${trunc}, ${emailCampaigns.sentAt})`;
+    const rows = await db
+      .select({
+        date: sql<string>`${bucket}::text`,
+        sent: sql<number>`count(*)::int`,
+        opened: sql<number>`count(*) FILTER (WHERE ${emailCampaigns.openedAt} <= ${to})::int`,
+        clicked: sql<number>`count(*) FILTER (WHERE ${emailCampaigns.clickedAt} <= ${to})::int`,
+      })
+      .from(emailCampaigns)
+      .innerJoin(leads, eq(leads.id, emailCampaigns.leadId))
+      .where(
+        and(
+          campaignWasSent,
+          gte(emailCampaigns.sentAt, from),
+          lte(emailCampaigns.sentAt, to),
+          ...LeadStatsRepository.buildNonDateConditions(filters),
+        ),
+      )
+      .groupBy(bucket);
+    const byDate = new Map(
+      rows.map(({ date, ...counts }) => [historicalBucketKey(date), counts]),
+    );
+    return intervals.map(({ label: x }) => ({
+      x,
+      ...(byDate.get(x) ?? { sent: 0, opened: 0, clicked: 0 }),
+    }));
   }
 
   /**
@@ -1951,7 +1901,7 @@ export class LeadStatsRepository {
     // Create a map of results for quick lookup
     const resultMap = new Map<string, number>();
     for (const result of queryResults) {
-      const dateKey = new Date(result.date).toISOString();
+      const dateKey = historicalBucketKey(result.date);
       resultMap.set(dateKey, result.value);
     }
 
@@ -2163,92 +2113,6 @@ export class LeadStatsRepository {
   }
 
   /**
-   * Calculate average email engagement score over time using efficient SQL
-   * Uses engagement timestamps for more accurate historical representation
-   */
-  private static async calculateEngagementScore(
-    intervals: Array<{ start: Date; end: Date; label: string }>,
-    timePeriod: TimePeriod,
-    filters: LeadsStatsRequestOutput,
-    logger: EndpointLogger,
-  ): Promise<Array<{ x: string; y: number }>> {
-    try {
-      if (intervals.length === 0) {
-        return [];
-      }
-
-      const dateFrom = intervals[0].start;
-      const dateTo = intervals[intervals.length - 1].end;
-      const dateTrunc = LeadStatsRepository.getDateTruncString(timePeriod);
-
-      // Use engagement timestamp for better historical accuracy
-      const engagementConditions: SQL[] = [];
-
-      const timestampField = sql`COALESCE(${leads.lastEngagementAt}, ${leads.lastEmailSentAt}, ${leads.createdAt})`;
-      engagementConditions.push(gte(timestampField, dateFrom));
-      engagementConditions.push(lte(timestampField, dateTo));
-      engagementConditions.push(sql`${leads.emailsSent} > 0`); // Only include leads with email activity
-
-      const nonDateConditions =
-        LeadStatsRepository.buildNonDateConditions(filters);
-      if (nonDateConditions.length > 0) {
-        engagementConditions.push(...nonDateConditions);
-      }
-
-      const query = db
-        .select({
-          date: sql<string>`DATE_TRUNC(${sql.raw(dateTrunc)}, ${timestampField})::text`,
-          totalEmails: sql<number>`COALESCE(SUM(${leads.emailsSent}), 0)::int`,
-          totalOpened: sql<number>`COALESCE(SUM(${leads.emailsOpened}), 0)::int`,
-          totalClicked: sql<number>`COALESCE(SUM(${leads.emailsClicked}), 0)::int`,
-        })
-        .from(leads)
-        .where(and(...engagementConditions))
-        .groupBy(sql`DATE_TRUNC(${sql.raw(dateTrunc)}, ${timestampField})`)
-        .orderBy(sql`DATE_TRUNC(${sql.raw(dateTrunc)}, ${timestampField})`);
-
-      const queryResults = await query;
-
-      // Create a map of results for quick lookup
-      const resultMap = new Map<string, number>();
-      for (const result of queryResults) {
-        const totalEmails = result.totalEmails || 0;
-        const totalOpened = result.totalOpened || 0;
-        const totalClicked = result.totalClicked || 0;
-
-        // Calculate engagement score: (opens + clicks * 2) / total emails (as decimal)
-        // Clicks are weighted more heavily as they indicate higher engagement
-        const engagementScore =
-          totalEmails > 0 ? (totalOpened + totalClicked * 2) / totalEmails : 0;
-
-        // Ensure score is within reasonable bounds
-        const clampedScore = Math.max(0, Math.min(engagementScore, 3)); // Max score of 3 (all emails opened and clicked)
-
-        const dateKey = new Date(result.date).toISOString();
-        resultMap.set(dateKey, Math.round(clampedScore * 100) / 100);
-      }
-
-      // Fill in missing intervals with zero values
-      return intervals.map((interval) => ({
-        x: interval.label,
-        y: resultMap.get(interval.label) || 0,
-      }));
-    } catch (error) {
-      logger.error("Error calculating engagement score", {
-        error: parseError(error).message,
-        timePeriod,
-        intervalCount: intervals.length,
-      });
-
-      // Return empty data for the intervals to prevent UI crashes
-      return intervals.map((interval) => ({
-        x: interval.label,
-        y: 0,
-      }));
-    }
-  }
-
-  /**
    * Calculate lead velocity (leads moving through stages) over time using efficient SQL
    * Tracks leads progressing through advanced stages to measure conversion momentum
    */
@@ -2321,7 +2185,7 @@ export class LeadStatsRepository {
       // Create a map of results for quick lookup
       const resultMap = new Map<string, number>();
       for (const result of queryResults) {
-        const dateKey = new Date(result.date).toISOString();
+        const dateKey = historicalBucketKey(result.date);
         resultMap.set(dateKey, result.value);
       }
 
@@ -2412,7 +2276,7 @@ export class LeadStatsRepository {
         // Ensure rate is within valid bounds
         const clampedRate = Math.max(0, Math.min(completenessRate, 1));
 
-        const dateKey = new Date(result.date).toISOString();
+        const dateKey = historicalBucketKey(result.date);
         resultMap.set(dateKey, Math.round(clampedRate * 100) / 100);
       }
 
