@@ -513,6 +513,32 @@ describe("TTS provider transient retry", () => {
 });
 
 describe("TTS provider error sanitization", () => {
+  it.each([
+    ["OpenRouter", ""],
+    [
+      "NanoGPT",
+      JSON.stringify({
+        error: {
+          code: "TTS_PROVIDER_REJECTED",
+          type: "invalid_request_error",
+          message: "TTS provider rejected the request",
+        },
+      }),
+    ],
+  ])("offers voice recovery for an opaque 400 from %s", async (providerLabel, rawBody) => {
+    const failure = await formatTtsProviderFailure({
+      providerLabel,
+      status: 400,
+      headers: new Headers(),
+      rawBody,
+      t,
+    });
+
+    expect(failure.availabilityFailure).toBeUndefined();
+    expect(failure.errorType).toBe(ErrorResponseTypes.EXTERNAL_SERVICE_ERROR);
+    expect(String(failure.message)).toContain("Try another voice.");
+  });
+
   it("hides raw NanoGPT billing reservation JSON on 503/500/429 and reassures user credits were not charged", async () => {
     const cases: ReadonlyArray<readonly [number, string]> = [
       [503, NANOGPT_BILLING_503],

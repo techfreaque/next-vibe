@@ -100,6 +100,8 @@ export const translations: typeof enTranslations = {
       notConfigured:
         "Kunci API {{label}} belum diatur. Tambahkan {{envKey}}=<your-key> ke file .env. Dapatkan kuncinya di {{url}}",
       conversionFailed: "Gagal membuat suara: {{error}}",
+      providerRejectedSpeech:
+        "Penyedia suara menolak permintaan ini ({{error}}). Coba suara lain. Kreditmu tidak dipotong.",
       unsupportedLanguage:
         "Suara yang sudah diatur belum mendukung bahasa ini.",
       voiceLanguageMismatch:

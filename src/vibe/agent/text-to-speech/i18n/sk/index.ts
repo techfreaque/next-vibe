@@ -99,6 +99,8 @@ export const translations: typeof enTranslations = {
       notConfigured:
         "Kľúč API pre {{label}} nie je nastavený. Do súboru .env pridajte {{envKey}}=<your-key>. Kľúč získate na {{url}}.",
       conversionFailed: "Syntéza reči zlyhala: {{error}}",
+      providerRejectedSpeech:
+        "Poskytovateľ syntézy reči odmietol požiadavku ({{error}}). Skús iný hlas. Kredity sme ti neodpočítali.",
       unsupportedLanguage: "Tento jazyk nepodporuje žiadny dostupný hlas.",
       voiceLanguageMismatch:
         "Hlas „{{voice}}“ nehovorí jazykom {{language}}. Hovoria ním tieto hlasy: {{voices}}.",

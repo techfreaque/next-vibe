@@ -98,6 +98,8 @@ export const translations: typeof enTranslations = {
       notConfigured:
         "{{label}} की API key सेट नहीं है। अपनी .env फ़ाइल में {{envKey}}=<your-key> जोड़ें। key यहाँ से लें: {{url}}",
       conversionFailed: "स्पीच सिंथेसिस फ़ेल हुआ: {{error}}",
+      providerRejectedSpeech:
+        "आवाज़ सेवा ने यह अनुरोध अस्वीकार कर दिया ({{error}})। कोई दूसरी आवाज़ आज़माएँ। आपके क्रेडिट नहीं काटे गए।",
       unsupportedLanguage: "उपलब्ध आवाज़ों में कोई भी इस भाषा का समर्थन नहीं करती।",
       voiceLanguageMismatch:
         "„{{voice}}” आवाज़ {{language}} नहीं बोलती। ये आवाज़ें बोलती हैं: {{voices}}।",

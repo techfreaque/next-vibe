@@ -100,6 +100,8 @@ export const translations: typeof enTranslations = {
       notConfigured:
         "La chiave {{label}} API non è configurata. Aggiungi {{envKey}} = <your-key> al tuo file.env. Ottieni la tua chiave a {{url}}",
       conversionFailed: "La sintesi vocale è fallita: {{error}}",
+      providerRejectedSpeech:
+        "Il fornitore della sintesi vocale ha rifiutato la richiesta ({{error}}). Prova un’altra voce. Non ti abbiamo addebitato crediti.",
       unsupportedLanguage: "Nessuna voce disponibile supporta questa lingua.",
       voiceLanguageMismatch:
         "La voce «{{voice}}» non parla {{language}}. Queste sì: {{voices}}.",

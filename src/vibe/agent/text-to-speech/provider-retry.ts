@@ -284,15 +284,28 @@ export async function formatTtsProviderFailure(params: {
     params.headers,
     params.rawBody,
   );
-  const { providerErrorCode } = await describeTtsProviderRejection(
-    params.headers,
-    params.rawBody,
-  );
+  const { providerErrorCode, providerErrorField } =
+    await describeTtsProviderRejection(params.headers, params.rawBody);
   if (
     isTtsAvailabilityRejection(detail) ||
     (providerErrorCode && isTtsAvailabilityRejection(providerErrorCode))
   ) {
     return unavailableTtsProvider(params.t);
+  }
+  if (
+    params.status === 400 &&
+    (params.rawBody.trim() === "" ||
+      (providerErrorCode === "TTS_PROVIDER_REJECTED" &&
+        providerErrorField === null))
+  ) {
+    // The gateway refused this request without naming a field to correct.
+    // Give the caller a way forward without retrying as an availability error.
+    return fail({
+      message: params.t("post.errors.providerRejectedSpeech", {
+        error: detail,
+      }),
+      errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+    });
   }
   return fail({
     message: params.t("post.errors.conversionFailed", { error: detail }),
