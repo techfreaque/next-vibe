@@ -32,6 +32,7 @@ import { AdminRecordDetail } from "../../../_shared/admin-record-detail";
 import { cn } from "../../../_shared/cn";
 import { readFieldVisibility } from "../../../_shared/field-helpers";
 import type { ReactWidgetProps } from "../../../_shared/react-types";
+import { useRefusalLine } from "../../../_shared/refusal-line";
 import { hasChild, hasChildren } from "../../../_shared/type-guards";
 import type {
   ArrayChildConstraint,
@@ -328,6 +329,7 @@ export function ContainerWidget<
     isRootContainer &&
     showFormAlert &&
     !(inlineButtonInfo?.hasFormAlert ?? false);
+  useRefusalLine(shouldShowAutoFormAlert && response?.success === false);
 
   // Find backButton field in children if it exists (for explicit submitButton config)
   let hasBackButton = false;

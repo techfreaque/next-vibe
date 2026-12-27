@@ -8,6 +8,7 @@ import type { JSX } from "react";
 
 import type { CreateApiEndpointAny } from "../../../../core/definition/endpoint-base";
 import type { ReactStaticWidgetProps } from "../../../_shared/react-types";
+import { useRefusalLine } from "../../../_shared/refusal-line";
 import type { FieldUsageConfig } from "../../../_shared/types";
 import {
   useWidgetForm,
@@ -34,6 +35,7 @@ export function FormAlertWidget<
   const form = useWidgetForm();
   const locale = useWidgetLocale();
   const rootError = getRootFormErrorMessage(form?.formState.errors, locale);
+  useRefusalLine(Boolean(rootError) || response?.success === false);
 
   if (rootError) {
     return (

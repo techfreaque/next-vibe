@@ -52,7 +52,7 @@ export function InventoryWarehouseUpdateWidget({
     user,
   });
   const loaded =
-    current.data?.result?.id === warehouseId ? current.data.result : undefined;
+    current.data?.result?.id === warehouseId ? current.data?.result : undefined;
   useEffect(() => {
     if (!loaded || form.formState.isDirty) {
       return;

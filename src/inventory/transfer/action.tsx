@@ -57,7 +57,7 @@ export function TransferAction({
     user,
   });
   const transfer =
-    query.data?.result.id === transferId ? query.data.result : undefined;
+    query.data?.result.id === transferId ? query.data?.result : undefined;
   const dispatch = action === "dispatch";
   const expected: readonly TransferStatusDbValue[] =
     action === "cancel"

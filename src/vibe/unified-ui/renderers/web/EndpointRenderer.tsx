@@ -64,6 +64,7 @@ import type {
   EndpointFormValues,
   ReactWidgetContext,
 } from "../../_shared/react-types";
+import { createRefusalLines, RefusalLinesContext } from "../../_shared/refusal-line";
 import { isResponseField } from "../../_shared/type-guards";
 import { WidgetContextProvider } from "../../_shared/WidgetContextProvider";
 import { createFormErrorMap } from "../../hooks/form-error-map";
@@ -81,6 +82,7 @@ import {
   formBlockErrorLogMessage,
   type ValidationFeedback,
 } from "./form-block-report";
+import { RefusalNotice } from "./refusal-notice";
 import {
   type FocusableControlLike,
   listUntouchedInvalidFields,
@@ -320,6 +322,7 @@ export function EndpointRenderer<TEndpoint extends CreateApiEndpointAny>({
   const admin = useContext(AdminRecordContext);
   const baseNavigation = useNavigationStack();
   // Extract stable refs to avoid creating new object on every render
+  const [refusalLines] = useState(createRefusalLines);
   const basePush = baseNavigation.push;
   const baseReplace = baseNavigation.replace;
   const basePop = baseNavigation.pop;
@@ -1079,6 +1082,15 @@ export function EndpointRenderer<TEndpoint extends CreateApiEndpointAny>({
       content
     );
 
+  const refusalNotice =
+    endpoint.method === Methods.GET ? null : (
+      <RefusalNotice
+        response={response}
+        isSubmitting={isSubmitting}
+        lines={refusalLines}
+      />
+    );
+
   // Check if there are any request fields
   const hasRequest =
     "usage" in endpoint.fields && endpoint.fields.usage.request;
@@ -1167,8 +1179,11 @@ export function EndpointRenderer<TEndpoint extends CreateApiEndpointAny>({
             className={className}
             noFormElement={_noFormElement}
           >
-            {withReadFeedback(rootWidget)}
-            {children}
+            <RefusalLinesContext.Provider value={refusalLines}>
+              {withReadFeedback(rootWidget)}
+              {children}
+              {refusalNotice}
+            </RefusalLinesContext.Provider>
           </Form>
           {confirmation}
         </WidgetContextProvider>
@@ -1269,12 +1284,15 @@ export function EndpointRenderer<TEndpoint extends CreateApiEndpointAny>({
           className={className}
           noFormElement={_noFormElement}
         >
-          {withReadFeedback(
-            <Div className="flex flex-col gap-6">
-              {allWidgets}
-              {children}
-            </Div>,
-          )}
+          <RefusalLinesContext.Provider value={refusalLines}>
+            {withReadFeedback(
+              <Div className="flex flex-col gap-6">
+                {allWidgets}
+                {children}
+              </Div>,
+            )}
+            {refusalNotice}
+          </RefusalLinesContext.Provider>
         </Form>
         {confirmation}
       </WidgetContextProvider>
