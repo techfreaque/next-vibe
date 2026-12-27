@@ -23,6 +23,7 @@ import {
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { contacts } from "../../../contact/db";
+import { ContactSubject } from "../../../contact/enum";
 import { newsletterSubscriptions } from "../../../newsletter/db";
 import { paymentInvoices, paymentTransactions } from "../../../payment/db";
 import { scopedTranslation } from "./i18n";
@@ -70,7 +71,7 @@ describe("account erasure", () => {
     });
     const [c] = await db
       .insert(contacts)
-      .values({ name: "Erase Me", email, subject: "hi", message: "secret", userId: account.user.id })
+      .values({ name: "Erase Me", email, subject: ContactSubject.HELP_SUPPORT, message: "secret", userId: account.user.id })
       .returning({ id: contacts.id });
     contactId = c?.id ?? "";
     const [thread] = await db

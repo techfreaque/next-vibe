@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
@@ -11,6 +12,8 @@ import { toAiSdkMessage } from "../../../../../../ai-stream/repository/context/c
 import { chatMessages } from "../../../../../db";
 import { ChatMessageRole } from "../../../../../enum";
 import { getStorageAdapter } from "../../../../../storage";
+import { storagePurgeJobs } from "../../../../../storage/storage-purge/db";
+import { recordFileDeletion } from "../../../../../storage/storage-purge/file-deletion";
 import {
   createE2EUser,
   deleteE2EUser,
@@ -71,6 +74,17 @@ describe("Public message restoration and deletion", () => {
       data: { ...data, parentId: undefined }, toolExecutionContext: undefined,
     });
     expect(conflict.success).toBe(false);
+
+    // Its message was deleted and the file still waits for the purge.
+    const purgeJobId = await recordFileDeletion(db, [
+      { threadId, filename: file.filename },
+    ]);
+    expect(purgeJobId).not.toBeNull();
+    const queued = await sendTestRequest({
+      endpoint: definitions.POST, user: admin, urlPathParams: target, data, toolExecutionContext: undefined,
+    });
+    await db.delete(storagePurgeJobs).where(eq(storagePurgeJobs.id, purgeJobId ?? crypto.randomUUID()));
+    expect(queued).toMatchObject({ success: false, errorType: ErrorResponseTypes.CONFLICT });
 
     await loginAs(admin);
     const form = await open(definitions.POST, { query: target });

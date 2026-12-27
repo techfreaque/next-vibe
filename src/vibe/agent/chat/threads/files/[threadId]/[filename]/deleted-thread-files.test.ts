@@ -19,10 +19,12 @@ import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-te
 import { studioGenerations } from "../../../../../media-studio/db";
 import folderEndpoints from "../../../../folders/subfolders/[subFolderId]/definition";
 import { getStorageAdapter } from "../../../../storage";
+import { signChatFileUrl } from "../../../../storage/signed-file-url";
 import {
   deletedThreadNamespaces,
   storagePurgeJobs,
 } from "../../../../storage/storage-purge/db";
+import { recordFileDeletion } from "../../../../storage/storage-purge/file-deletion";
 import {
   createE2EUser,
   deleteE2EUser,
@@ -34,6 +36,7 @@ import {
   TINY_PNG,
 } from "../../../../testing/e2e-seed";
 import threadByIdEndpoints from "../../../[threadId]/definition";
+import { scopedTranslation } from "./i18n";
 import { ChatFileRepository } from "./repository";
 
 const logger = createEndpointLogger(false, defaultLocale);
@@ -133,6 +136,56 @@ describe("deleted thread media", () => {
         defaultLocale,
       ),
     ).toBeNull();
+  });
+
+  it("refuses a file that waits for its deletion, also through an earlier signed link", async () => {
+    const liveThread = await seedThread(owner, {
+      rootFolderId: DefaultFolderId.PRIVATE,
+      title: `queued file ${Date.now()}`,
+    });
+    const file = await seedThreadFile(owner, liveThread, IMAGE);
+    leftovers.push(file);
+    const urlPathParams = { threadId: liveThread, filename: file.filename };
+    const link = signChatFileUrl(file.url);
+    expect(link).not.toBeNull();
+    const signed = new Request(
+      new URL(link?.url ?? file.url, "http://localhost:3000"),
+    );
+    const open = async (): Promise<{ direct: boolean; signed: boolean }> => ({
+      direct:
+        (await ChatFileRepository.getFileSource(
+          urlPathParams,
+          owner.user,
+          logger,
+          defaultLocale,
+        )) !== null,
+      signed: await ChatFileRepository.getFileResponse(
+        urlPathParams,
+        undefined,
+        logger,
+        scopedTranslation.scopedT(defaultLocale).t,
+        defaultLocale,
+        signed,
+      ).then(async (response) => {
+        if (!("isStreamingResponse" in response)) {
+          return false;
+        }
+        await response.response.body?.cancel();
+        return response.response.ok;
+      }),
+    });
+    expect(await open()).toEqual({ direct: true, signed: true });
+
+    const jobId = await recordFileDeletion(db, [urlPathParams]);
+    expect(jobId).not.toBeNull();
+    try {
+      expect(await open()).toEqual({ direct: false, signed: false });
+    } finally {
+      await db
+        .delete(storagePurgeJobs)
+        .where(eq(storagePurgeJobs.id, jobId ?? crypto.randomUUID()));
+    }
+    expect(await open()).toEqual({ direct: true, signed: true });
   });
 
   it("refuses old account files of a thread deleted before tombstones existed", async () => {

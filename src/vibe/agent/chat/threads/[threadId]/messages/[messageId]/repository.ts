@@ -785,7 +785,7 @@ export class MessageRepository {
       const [deletedMessage] = deleted;
       if (deletedMessage) {
         rememberMessageDelete(deletedMessage.id, Date.now());
-        await purgeDeletedFiles(purgeJobId, logger);
+        purgeDeletedFiles(purgeJobId, logger);
       }
       if (!deletedMessage) {
         return fail({

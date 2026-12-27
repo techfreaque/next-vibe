@@ -13,7 +13,7 @@ import { LEAD_ID_COOKIE_NAME } from "@/env/constants";
 import { createE2EFreeGuest } from "../../ai-stream/testing/e2e-credit-user";
 import { chatMessages } from "../../chat/db";
 import { ChatMessageRole } from "../../chat/enum";
-import { getStorageAdapter } from "../../chat/storage";
+import { type FileMetadata, getStorageAdapter } from "../../chat/storage";
 import {
   createE2EUser,
   deleteE2EUser,
@@ -33,6 +33,21 @@ const historyRoute = "**/vibe/agent/media-studio/history";
 
 function guestUser(leadId: string): JWTPublicPayloadType {
   return { isPublic: true, leadId, roles: [UserPermissionRole.PUBLIC] };
+}
+
+/** The purge deletes the file right after the answer. */
+async function isGone(file: FileMetadata): Promise<boolean> {
+  const storage = getStorageAdapter();
+  for (let attempt = 0; attempt < 100; attempt++) {
+    if (
+      (await storage.getFileSize(file.threadId, file.filename)) === null &&
+      (await storage.getFileMetadata(file.id, file.threadId)) === null
+    ) {
+      return true;
+    }
+    await Bun.sleep(100);
+  }
+  return false;
 }
 
 describe("E2E: delete one Media Studio item", () => {
@@ -175,18 +190,7 @@ describe("E2E: delete one Media Studio item", () => {
           .getByRole("status")
           .filter({ hasText: t("delete.deleted") })
           .waitFor();
-        expect(
-          await storage.getFileSize(
-            generated.metadata.threadId,
-            generated.metadata.filename,
-          ),
-        ).toBeNull();
-        expect(
-          await storage.getFileMetadata(
-            generated.fileId,
-            generated.metadata.threadId,
-          ),
-        ).toBeNull();
+        expect(await isGone(generated.metadata)).toBe(true);
         if (screenshots) {
           await page.screenshot({
             path: `${screenshots}/deleted-${locale}.png`,
@@ -276,17 +280,19 @@ describe("E2E: delete one Media Studio item", () => {
       .where(eq(chatMessages.id, id));
     expect(message?.parentId).toBe(assistant);
     expect(message?.metadata?.toolCall?.result).toEqual({ mediaDeleted: true });
-    expect(
-      await storage.getFileSize(threadId, generated.metadata.filename),
-    ).toBeNull();
+    expect(await isGone(generated.metadata)).toBe(true);
 
     await gotoReady(
       `/threads/private/${threadId}`,
-      () => page.getByText(t("delete.deleted"), { exact: true }).waitFor(),
+      () => page.getByText("The rest of the message stays.").waitFor(),
       "en-US",
     );
-    expect(await page.getByText("The rest of the message stays.", { exact: true }).isVisible()).toBe(true);
+    // The image in the text failed while the page was still server HTML.
     await page.getByText(t("delete.unavailable"), { exact: true }).waitFor();
+    // Finished tool calls are folded into one row.
+    await page.getByTestId("steps-summary").click();
+    await page.getByText(t("delete.deleted"), { exact: true }).waitFor();
+    expect(await page.getByText("The rest of the message stays.", { exact: true }).isVisible()).toBe(true);
     if (screenshots) {
       await page.screenshot({
         path: `${screenshots}/chat-placeholder-en-US.png`,

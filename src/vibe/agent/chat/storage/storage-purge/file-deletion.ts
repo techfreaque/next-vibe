@@ -13,9 +13,12 @@
 
 import "server-only";
 
+import { and, eq, sql } from "drizzle-orm";
+import { trackBackgroundWork } from "next-vibe/core/utils/background-work";
 import type { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { storagePurgeJobs } from "./db";
 import { enqueueStoragePurge } from "./enqueue";
 import { StoragePurgeRepository } from "./repository";
 
@@ -25,28 +28,56 @@ export interface DeletedFileRef {
   filename: string;
 }
 
-/** Queue single files for deletion; null when there is none. */
-export async function recordFileDeletion(
-  database: Pick<typeof db, "insert">,
-  files: readonly DeletedFileRef[],
-): Promise<string | null> {
-  return enqueueStoragePurge(database, {
-    reason: "fileDeletion",
-    userId: null,
-    leadIds: [],
-    threadIds: files.map(({ threadId, filename }) => `${threadId}/${filename}`),
-  });
+function fileKey({ threadId, filename }: DeletedFileRef): string {
+  return `${threadId}/${filename}`;
 }
 
 /**
- * Delete the queued files now, after the commit. Never throws: a failure is
- * logged and the job stays queued.
+ * Queue single files for deletion; null when there is none. A file another
+ * entry still uses when the purge gets to it stays (./file-references.ts),
+ * except with `fileRemoval`: what a moderator removed goes everywhere.
  */
-export async function purgeDeletedFiles(
+export async function recordFileDeletion(
+  database: Pick<typeof db, "insert">,
+  files: readonly DeletedFileRef[],
+  reason: "fileDeletion" | "fileRemoval" = "fileDeletion",
+): Promise<string | null> {
+  return enqueueStoragePurge(database, {
+    reason,
+    userId: null,
+    leadIds: [],
+    threadIds: files.map(fileKey),
+  });
+}
+
+/** Whether the file waits for its deletion: it is served to nobody anymore. */
+export async function isFileQueuedForDeletion(
+  database: Pick<typeof db, "select">,
+  file: DeletedFileRef,
+): Promise<boolean> {
+  const [queued] = await database
+    .select({ id: storagePurgeJobs.id })
+    .from(storagePurgeJobs)
+    .where(
+      and(
+        eq(storagePurgeJobs.status, "pendingFiles"),
+        sql`${storagePurgeJobs.threadIds} @> ${JSON.stringify([fileKey(file)])}::jsonb`,
+      ),
+    )
+    .limit(1);
+  return queued !== undefined;
+}
+
+/**
+ * Start deleting the queued files, after the commit. Nobody waits for it: the
+ * files are refused from the commit on, and finding out who else uses one can
+ * take seconds. A failure is logged and the job stays queued.
+ */
+export function purgeDeletedFiles(
   jobId: string | null,
   logger: EndpointLogger,
-): Promise<void> {
+): void {
   if (jobId) {
-    await StoragePurgeRepository.runJobsNow([jobId], logger);
+    trackBackgroundWork(StoragePurgeRepository.runJobsNow([jobId], logger));
   }
 }

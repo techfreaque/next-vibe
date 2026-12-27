@@ -6,6 +6,8 @@ export const StoragePurgeReasonDB = [
   "leadRetention",
   "threadDeletion",
   "fileDeletion",
+  // A moderator removed the file: it goes even if another entry uses it.
+  "fileRemoval",
 ] as const;
 export type StoragePurgeReason = (typeof StoragePurgeReasonDB)[number];
 

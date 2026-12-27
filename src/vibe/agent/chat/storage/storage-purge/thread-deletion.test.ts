@@ -16,7 +16,6 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 
 import type { FileMetadata } from "../index";
 import { deletedThreadNamespaces, storagePurgeJobs } from "./db";
-import type { DeletedFileRef } from "./file-deletion";
 
 const pg = new PGlite();
 const fixtureDb = drizzle(pg);
@@ -48,7 +47,6 @@ const stored = new Map<string, FileMetadata>(
   [...deletedFiles, otherFile, flakyFile].map((f) => [f.id, f]),
 );
 let fullScans = 0;
-let flakyFails = true;
 
 mock.module("next-vibe/database", () => ({ db: fixtureDb }));
 mock.module("../index", () => ({
@@ -57,14 +55,10 @@ mock.module("../index", () => ({
       fullScans++;
       return [deletedThread, otherThread, flakyThread];
     },
-    getFileMetadata: async (fileId: string, threadId: string) => {
-      const file = stored.get(fileId);
-      return file?.threadId === threadId ? file : null;
-    },
     listFilesByThread: async (threadId: string) =>
       [...stored.values()].filter((f) => f.threadId === threadId),
     deleteFileContent: async (file: FileMetadata) => {
-      if (file.id === flakyFile.id && flakyFails) {
+      if (file.id === flakyFile.id) {
         return Promise.reject(new Error("fixture storage unavailable"));
       }
     },
@@ -77,16 +71,12 @@ mock.module("../index", () => ({
 let recordThreadDeletion: typeof import("./thread-deletion").recordThreadDeletion;
 let findDeletedThreadNamespaces: typeof import("./thread-deletion").findDeletedThreadNamespaces;
 let runJobsNow: typeof import("./repository").StoragePurgeRepository.runJobsNow;
-let runPurge: typeof import("./repository").StoragePurgeRepository.run;
-let recordFileDeletion: typeof import("./file-deletion").recordFileDeletion;
-let purgeDeletedFiles: typeof import("./file-deletion").purgeDeletedFiles;
 // The app's db handle, mocked to the in-memory fixture above.
 let appDb: typeof import("next-vibe/database").db;
 
 beforeAll(async () => {
   ({ recordThreadDeletion, findDeletedThreadNamespaces } = await import("./thread-deletion"));
-  ({ runJobsNow, run: runPurge } = (await import("./repository")).StoragePurgeRepository);
-  ({ recordFileDeletion, purgeDeletedFiles } = await import("./file-deletion"));
+  ({ runJobsNow } = (await import("./repository")).StoragePurgeRepository);
   ({ db: appDb } = await import("next-vibe/database"));
   await pg.exec(`
     CREATE TABLE chat_threads (id uuid PRIMARY KEY);
@@ -177,65 +167,4 @@ test("a failed delete is logged and stays pending for the cron", async () => {
   expect(row?.threadIds).toEqual([flakyThread]);
   expect(row?.lastError).toContain("fixture storage unavailable");
   expect(stored.has(flakyFile.id)).toBe(true);
-});
-
-test("single files go after the commit, a failed one stays queued until it is gone", async () => {
-  const thread = randomUUID();
-  const doomed = makeFile(thread);
-  const neighbour = makeFile(thread);
-  const lost = makeFile(thread); // its bytes and metadata are already gone
-  stored.set(doomed.id, doomed);
-  stored.set(neighbour.id, neighbour);
-  const ref = ({ threadId, filename }: FileMetadata): DeletedFileRef => ({
-    threadId,
-    filename,
-  });
-
-  // A rolled back delete queues nothing.
-  await expect(
-    fixtureDb.transaction(async () => {
-      await recordFileDeletion(appDb, []);
-      await Promise.reject(new Error("rollback"));
-    }),
-  ).rejects.toThrow("rollback");
-
-  const jobId = await recordFileDeletion(appDb, [ref(doomed), ref(lost)]);
-  expect(jobId).not.toBeNull();
-  if (!jobId) {
-    return;
-  }
-  // A node on the previous build only takes "pending" jobs.
-  expect((await jobRow(jobId))?.status).toBe("pendingFiles");
-  expect(stored.has(doomed.id)).toBe(true);
-  await purgeDeletedFiles(jobId, logger);
-  expect(stored.has(doomed.id)).toBe(false);
-  expect(stored.has(neighbour.id)).toBe(true);
-  expect(await jobRow(jobId)).toMatchObject({
-    status: "completed",
-    threadIds: [],
-  });
-
-  stored.set(flakyFile.id, flakyFile);
-  flakyFails = true;
-  const retryId = await recordFileDeletion(appDb, [ref(flakyFile)]);
-  if (!retryId) {
-    expect(retryId).not.toBeNull();
-    return;
-  }
-  await purgeDeletedFiles(retryId, logger);
-  expect(stored.has(flakyFile.id)).toBe(true);
-  expect(await jobRow(retryId)).toMatchObject({
-    status: "pendingFiles",
-    threadIds: [`${flakyThread}/${flakyFile.filename}`],
-  });
-  flakyFails = false;
-  const cron = await runPurge(
-    { dryRun: false },
-    undefined,
-    logger,
-    defaultLocale,
-  );
-  expect(cron.success).toBe(true);
-  expect(stored.has(flakyFile.id)).toBe(false);
-  expect((await jobRow(retryId))?.status).toBe("completed");
 });

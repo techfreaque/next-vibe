@@ -185,7 +185,7 @@ export class MediaDeleteRepository {
         return deleted;
       });
       if (outcome.success) {
-        await purgeDeletedFiles(purgeJobId, logger);
+        purgeDeletedFiles(purgeJobId, logger);
       }
       return outcome;
     } catch (error) {

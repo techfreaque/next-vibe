@@ -18,10 +18,8 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { type ChatMessage, chatMessages, chatThreads } from "../../../../../db";
 import { getPublicMessageModerationRole } from "../../../../../permissions/permissions";
 import { type FileMetadata, getStorageAdapter } from "../../../../../storage";
-import {
-  purgeDeletedFiles,
-  recordFileDeletion,
-} from "../../../../../storage/storage-purge/file-deletion";
+import { recordFileDeletion } from "../../../../../storage/storage-purge/file-deletion";
+import { StoragePurgeRepository } from "../../../../../storage/storage-purge/repository";
 import { isSafeStoredFile } from "../../../../../storage/storage-purge/selection";
 import {
   parseStorageFileRef,
@@ -254,7 +252,11 @@ export class RemoveAttachmentRepository {
           }
         }
 
-        purgeJobId = await recordFileDeletion(tx, [...files.values()]);
+        purgeJobId = await recordFileDeletion(
+          tx,
+          [...files.values()],
+          "fileRemoval",
+        );
         for (const update of updates) {
           await tx
             .update(chatMessages)
@@ -279,7 +281,11 @@ export class RemoveAttachmentRepository {
       if (!result.success) {
         return result;
       }
-      await purgeDeletedFiles(purgeJobId, logger);
+      // Quick (no search for other uses), and the moderator's answer means gone.
+      await StoragePurgeRepository.runJobsNow(
+        purgeJobId ? [purgeJobId] : [],
+        logger,
+      );
 
       if (result.data.updates.length > 0) {
         const emit = createMessagesGetEmitter(logger, user, {

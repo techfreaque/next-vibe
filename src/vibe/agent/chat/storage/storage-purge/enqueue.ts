@@ -10,12 +10,17 @@ import type { db } from "next-vibe/database";
 import type { StoragePurgeReason } from "./constants";
 import { storagePurgeJobs } from "./db";
 
+/** Jobs of these reasons name single files instead of owners. */
+export function isSingleFileReason(reason: StoragePurgeReason): boolean {
+  return reason === "fileDeletion" || reason === "fileRemoval";
+}
+
 export interface StoragePurgeInput {
   reason: StoragePurgeReason;
   /** Deleted account id (matches `uploadedBy`), null for lead-only purges. */
   userId: string | null;
   leadIds: string[];
-  /** Whole namespaces; `threadId/filename` of single files for fileDeletion. */
+  /** Whole namespaces; `threadId/filename` of single files (isSingleFileReason). */
   threadIds: string[];
 }
 
@@ -32,7 +37,7 @@ export async function enqueueStoragePurge(
     .insert(storagePurgeJobs)
     .values({
       reason: input.reason,
-      status: input.reason === "fileDeletion" ? "pendingFiles" : "pending",
+      status: isSingleFileReason(input.reason) ? "pendingFiles" : "pending",
       userId: input.userId,
       leadIds,
       threadIds,

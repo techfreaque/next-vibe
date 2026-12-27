@@ -1269,6 +1269,20 @@ function handleImageInModalKeyDown(
   e.stopPropagation();
 }
 
+/**
+ * An image in the server HTML can fail before React attaches onError: the
+ * error is lost and the page keeps a broken image instead of "unavailable".
+ * Loading it again repeats the error for the handler (next/image does the same).
+ */
+function reloadImageFailedBeforeHydration(
+  image: HTMLImageElement | null,
+): void {
+  if (image?.complete && image.naturalWidth === 0) {
+    const { src } = image;
+    image.src = src;
+  }
+}
+
 // Image component with modal
 const MarkdownImage = memo(function MarkdownImage({
   src,
@@ -1459,6 +1473,7 @@ const MarkdownImage = memo(function MarkdownImage({
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             key={isLocalStorageUrl ? storageRetry.key : undefined}
+            ref={reloadImageFailedBeforeHydration}
             src={trimmedSrc}
             alt={alt}
             onLoad={isLocalStorageUrl ? storageRetry.onLoad : undefined}

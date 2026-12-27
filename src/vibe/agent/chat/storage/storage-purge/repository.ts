@@ -36,6 +36,8 @@ import {
   STORAGE_PURGE_PAUSE_MS,
 } from "./constants";
 import { type StoragePurgeJob, storagePurgeJobs } from "./db";
+import { isSingleFileReason } from "./enqueue";
+import { findFileUse } from "./file-references";
 import type {
   StoragePurgePostRequestOutput,
   StoragePurgePostResponseOutput,
@@ -49,6 +51,8 @@ import {
 } from "./selection";
 
 interface JobProgress {
+  /** Single-file jobs: the files still to delete. */
+  remaining?: Set<string>;
   filesDeleted: number;
   bytesDeleted: number;
   failed: number;
@@ -202,8 +206,8 @@ export class StoragePurgeRepository {
       deletedSincePause: 0,
       handled: new Set(),
     };
-    const fileJobs = jobs.filter((job) => job.reason === "fileDeletion");
-    const ownerJobs = jobs.filter((job) => job.reason !== "fileDeletion");
+    const fileJobs = jobs.filter((job) => isSingleFileReason(job.reason));
+    const ownerJobs = jobs.filter((job) => !isSingleFileReason(job.reason));
     const index = buildPurgeIndex(
       ownerJobs.map((job) => ({
         jobId: job.id,
@@ -288,7 +292,7 @@ export class StoragePurgeRepository {
   }
 
   /**
-   * Delete the single files of a fileDeletion job. The delete goes by key, so
+   * Delete the single files of a job that no other entry uses. The delete goes by key, so
    * bytes without metadata, and the owner row of a file that is already gone,
    * are removed too.
    */
@@ -304,6 +308,8 @@ export class StoragePurgeRepository {
     if (!progress) {
       return;
     }
+    const remaining = new Set(job.threadIds);
+    progress.remaining = remaining;
     for (const key of job.threadIds) {
       if (abortSignal?.aborted) {
         return;
@@ -334,6 +340,36 @@ export class StoragePurgeRepository {
         logger.error("[StoragePurge] Unsafe file key", { jobId: job.id });
         continue;
       }
+      if (job.reason === "fileDeletion") {
+        let use: string | null;
+        try {
+          use = await findFileUse({
+            threadId,
+            filename,
+            uploadedBy: stored?.uploadedBy,
+            leadId: stored?.leadId,
+          });
+        } catch (error) {
+          // Unknown is not unused: try again with the next run.
+          const parsed = parseError(error);
+          progress.failed++;
+          progress.lastError = parsed.message;
+          logger.error("[StoragePurge] File use unknown, not deleted", {
+            jobId: job.id,
+            error: parsed.message,
+          });
+          continue;
+        }
+        if (use) {
+          remaining.delete(key);
+          logger.info("[StoragePurge] File kept, another entry uses it", {
+            jobId: job.id,
+            use,
+          });
+          continue;
+        }
+      }
+      const failedBefore = progress.failed;
       await StoragePurgeRepository.purgeFile(
         adapter,
         file,
@@ -344,6 +380,9 @@ export class StoragePurgeRepository {
         abortSignal,
         logger,
       );
+      if (progress.failed === failedBefore) {
+        remaining.delete(key);
+      }
     }
   }
 
@@ -579,7 +618,9 @@ export class StoragePurgeRepository {
               leadIds: [],
               threadIds: [],
             }
-          : {}),
+          : progress.remaining
+            ? { threadIds: [...progress.remaining] }
+            : {}),
       })
       .where(
         and(

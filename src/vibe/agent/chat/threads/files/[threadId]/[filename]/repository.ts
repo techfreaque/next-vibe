@@ -69,6 +69,7 @@ import {
 } from "../../../../storage/read-error";
 import { verifyChatFileSignature } from "../../../../storage/signed-file-url";
 import { hasSignedFileParams } from "../../../../storage/signed-file-url-params";
+import { isFileQueuedForDeletion } from "../../../../storage/storage-purge/file-deletion";
 import { findDeletedThreadNamespaces } from "../../../../storage/storage-purge/thread-deletion";
 import {
   buildStorageFilePath,
@@ -1280,7 +1281,11 @@ export class ChatFileRepository {
         logger,
         false,
       );
-      if (!metadata || !isStorageFileOwner(metadata, user)) {
+      if (
+        !metadata ||
+        !isStorageFileOwner(metadata, user) ||
+        (await isFileQueuedForDeletion(db, owned))
+      ) {
         return null;
       }
       return {
@@ -1308,6 +1313,11 @@ export class ChatFileRepository {
   ): Promise<
     { source: StoredFileSource } | { source: null; denialCode: string }
   > {
+    // Deleted, only its bytes still wait for the purge: answers like a file of
+    // a deleted chat, also to a signed link issued before.
+    if (await isFileQueuedForDeletion(db, data)) {
+      return { source: null, denialCode: "attachment-thread-deleted" };
+    }
     const fileMetadata =
       knownMetadata ??
       (await ChatFileRepository.resolveFileMetadata(
