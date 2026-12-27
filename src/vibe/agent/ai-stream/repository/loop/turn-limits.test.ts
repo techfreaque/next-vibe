@@ -3548,8 +3548,8 @@ it.each([
 
 it("counts a tool refusal the balance stop kept from the model as a stopped turn", async () => {
   // Prod 6rxeCp + kfk2vz (2026-12-08 13:51): UncensoredLM sent generate_image
-  // a non-URL inputMediaUrl, the 400 was stored as the tool result, and the
-  // balance could not pay the step that would have carried it back.
+  // a reference the tool refused, the 400 was stored as the tool result, and
+  // the balance could not pay the step that would have carried it back.
   const timing = new TurnTiming(performance.now());
   const { loop, replay, notice } = makeToolLoop({
     turnStepLimit: 5,
@@ -3560,7 +3560,7 @@ it("counts a tool refusal the balance stop kept from the model as a stopped turn
     recording: [
       {
         toolName: "generate_image",
-        args: { prompt: "Draw a goldfinch.", inputMediaUrl: "reference.png" },
+        args: { prompt: "Draw a goldfinch.", inputMediaUrl: "https://example.test/reference" },
       },
     ],
   });
@@ -3568,7 +3568,7 @@ it("counts a tool refusal the balance stop kept from the model as a stopped turn
     fail({
       message: t("errors.toolExecutionErrorDetail", {
         error:
-          "inputMediaUrl: Expected an absolute URL, a storage file path or a Cortex file path",
+          "The link on example.test opens a web page, not an image file",
       }),
       errorType: ErrorResponseTypes.VALIDATION_ERROR,
     }),
