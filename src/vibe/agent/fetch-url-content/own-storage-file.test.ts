@@ -14,6 +14,7 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { createCliBypassUser } from "next-vibe/platforms/cli/auth/cli-bypass-user";
+import { Platform } from "next-vibe/platforms/platforms";
 
 import { type FileMetadata, getStorageAdapter } from "../chat/storage/index";
 import { RUN_CODE_ALIAS } from "../run-code/constants";
@@ -158,6 +159,7 @@ describe("fetch-url on own chat storage files", () => {
       locale: defaultLocale,
       logger,
       t,
+      platform: Platform.CLI,
       toolExecutionContext: {
         ...rootlessToolExecutionContext(),
         threadId: saveThread,
@@ -197,6 +199,7 @@ describe("fetch-url on own chat storage files", () => {
         locale: defaultLocale,
         logger,
         t,
+        platform: Platform.CLI,
         toolExecutionContext: {
           ...rootlessToolExecutionContext(),
           threadId: saveThread,
