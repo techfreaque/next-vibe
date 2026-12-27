@@ -23,6 +23,7 @@ beforeAll(async () => {
   }));
   void mock.module("next-vibe/database/client", () => ({
     ...client,
+    isPglite: true,
     pool: pg,
   }));
 

@@ -11,8 +11,19 @@
  */
 
 import { Glob } from "bun";
+import { Client } from "pg";
 
+import { assertTestEnvironment } from "../production-guard.mjs";
 import { EXCLUDED_NAMES, EXCLUDED_TESTS } from "./excluded-tests";
+
+// These suites modify service-wide state, so normal per-account isolation
+// cannot prevent them from interfering with other test files.
+const ISOLATED_DATABASE_TESTS = new Set([
+  "src/credits/public-cap/repository.test.ts",
+  "src/payment/analytics/revenue/repository.test.ts",
+  "src/subscription/admin/sync-stripe/sync-stripe.test.ts",
+  "src/subscription/provider-reconcile/reconcile.test.ts",
+]);
 
 const shardArgs = process.argv
   .slice(2)
@@ -41,7 +52,14 @@ if (stale.length > 0) {
   );
 }
 
-async function runTests(): Promise<number> {
+async function runTests(
+  testFiles: readonly string[],
+  args: readonly string[],
+  env = process.env,
+): Promise<number> {
+  if (testFiles.length === 0) {
+    return 0;
+  }
   const run = Bun.spawn(
     [
       process.execPath,
@@ -49,10 +67,10 @@ async function runTests(): Promise<number> {
       "--parallel=3",
       // A shared runner is several times slower than a workstation.
       "--timeout=20000",
-      ...shardArgs,
-      ...files.map((file) => `./${file}`),
+      ...args,
+      ...testFiles.map((file) => `./${file}`),
     ],
-    { stdout: "inherit", stderr: "pipe" },
+    { env, stdout: "inherit", stderr: "pipe" },
   );
 
   // Bun reports on stderr. Collect what failed: the summary at the end saves the
@@ -95,7 +113,69 @@ async function runTests(): Promise<number> {
       "[ci tests] Fix the failing test or the code it covers. If the test needs a running server or another resource unavailable in CI, document the reason in excluded-tests.ts.\n",
     );
   }
-  return exitCode !== 0 || stale.length > 0 ? 1 : 0;
+  return exitCode === 0 ? 0 : 1;
 }
 
-void runTests().then((code) => process.exit(code));
+async function runIsolatedTests(testFiles: readonly string[]): Promise<number> {
+  if (testFiles.length === 0) {
+    return 0;
+  }
+  const url = URL.parse(process.env["DATABASE_URL"] ?? "");
+  if (!url || url.pathname !== "/vibe_test") {
+    process.stderr.write(
+      "[ci tests] Isolated suites require the seeded vibe_test database.\n",
+    );
+    return 1;
+  }
+  assertTestEnvironment();
+
+  // Connect to the maintenance database in this ephemeral cluster. PostgreSQL
+  // can only clone the seeded template while no session is connected to it.
+  const maintenance = new URL(url);
+  maintenance.pathname = "/postgres";
+  const client = new Client({ connectionString: maintenance.href });
+  let failed = false;
+  try {
+    await client.connect();
+    for (const file of testFiles) {
+      const name = `vibe_test_${crypto.randomUUID().replaceAll("-", "")}`;
+      await client.query(`CREATE DATABASE "${name}" TEMPLATE vibe_test`);
+      try {
+        url.pathname = `/${name}`;
+        const code = await runTests([file], [], {
+          ...process.env,
+          DATABASE_URL: url.href,
+        });
+        failed ||= code !== 0;
+      } finally {
+        await client.query(`DROP DATABASE "${name}" WITH (FORCE)`);
+      }
+    }
+  } catch (error) {
+    process.stderr.write(
+      `[ci tests] Isolated database setup failed: ${String(error)}\n`,
+    );
+    failed = true;
+  } finally {
+    await client.end();
+  }
+  return failed ? 1 : 0;
+}
+
+async function runShard(): Promise<number> {
+  const shard = /^--shard=(\d+)\/(\d+)$/.exec(shardArgs[0] ?? "");
+  const shardIndex = Number(shard?.[1] ?? 1) - 1;
+  const shardCount = Number(shard?.[2] ?? 1);
+  const isolated = files.filter(
+    (file, index) =>
+      ISOLATED_DATABASE_TESTS.has(file) && index % shardCount === shardIndex,
+  );
+  const isolatedCode = await runIsolatedTests(isolated);
+  const regularCode = await runTests(
+    files.filter((file) => !ISOLATED_DATABASE_TESTS.has(file)),
+    shardArgs,
+  );
+  return isolatedCode !== 0 || regularCode !== 0 || stale.length > 0 ? 1 : 0;
+}
+
+void runShard().then((code) => process.exit(code));

@@ -41,7 +41,11 @@ beforeAll(async () => {
     isPglite: true,
     supportsAdvancedSql: false,
   }));
-  void mock.module("next-vibe/database/client", () => ({ ...client, pool: pg }));
+  void mock.module("next-vibe/database/client", () => ({
+    ...client,
+    isPglite: true,
+    pool: pg,
+  }));
   await pg.exec(`
     CREATE TABLE users (id uuid PRIMARY KEY);
     CREATE TABLE leads (id uuid PRIMARY KEY, converted_user_id uuid, is_bot boolean DEFAULT false, metadata jsonb DEFAULT '{}');
