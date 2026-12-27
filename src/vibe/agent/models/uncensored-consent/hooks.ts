@@ -53,9 +53,16 @@ export function getCachedUncensoredConsent(
 
 /** The server refused a run for missing consent: remember that locally. */
 export function markUncensoredConsentMissing(logger: EndpointLogger): void {
-  writeStatusCache(
-    { consented: false, consentedAt: null, version: null },
+  apiClient.updateEndpointData(
+    uncensoredConsentEndpoints.GET,
     logger,
+    (cached) =>
+      success({
+        ...(cached?.success ? cached.data : {}),
+        consented: false,
+        consentedAt: null,
+        version: null,
+      }),
   );
 }
 

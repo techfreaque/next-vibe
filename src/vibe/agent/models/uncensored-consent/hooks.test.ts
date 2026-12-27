@@ -15,6 +15,7 @@ import { ChatModelId } from "../../ai-stream/models";
 import uncensoredConsentEndpoints from "./definition";
 import {
   canSendWithModel,
+  markUncensoredConsentMissing,
   submitUncensoredConsent,
   useUncensoredConsentGate,
 } from "./hooks";
@@ -26,6 +27,31 @@ const { t } = scopedTranslation.scopedT(defaultLocale);
 afterEach(() => {
   vi.restoreAllMocks();
   useUncensoredConsentGate.getState().close();
+});
+
+it("keeps the public rules decision when model consent is refused", () => {
+  const publicRulesAcceptedAt = new Date("2026-01-01T00:00:00Z");
+  apiClient.updateEndpointData(uncensoredConsentEndpoints.GET, logger, () =>
+    success({
+      consented: true,
+      consentedAt: publicRulesAcceptedAt,
+      version: 1,
+      publicRulesAcceptedAt,
+      publicRulesVersion: 1,
+    }),
+  );
+
+  markUncensoredConsentMissing(logger);
+
+  expect(apiClient.getEndpointData(uncensoredConsentEndpoints.GET, logger)).toEqual(
+    success({
+      consented: false,
+      consentedAt: null,
+      version: null,
+      publicRulesAcceptedAt,
+      publicRulesVersion: 1,
+    }),
+  );
 });
 
 describe("submitUncensoredConsent", () => {
