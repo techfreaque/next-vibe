@@ -32,6 +32,7 @@ export const translations: typeof enTranslations = {
   reviewMail: {
     action: "Co zrobić",
     decide: "Otwórz przegląd płatności i zdecyduj, które płatności zatrzymać, a które zwrócić.",
+    verifyOutcome: "Otwórz dokumentację płatności i sprawdź zapisany wynik.",
     reviewList: "Płatności do sprawdzenia",
     automaticRefunds: "Automatyczne zwroty",
     amount: "Kwota",

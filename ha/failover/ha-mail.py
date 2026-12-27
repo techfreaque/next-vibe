@@ -559,18 +559,57 @@ EVENT_ACTIONS["backlog"] = EVENT_ACTIONS["edge-failed"]
 EVENT_ACTIONS["backup-failed"] = EVENT_ACTIONS["backup-stale"]
 EVENT_ACTIONS["service"] = EVENT_ACTIONS["local-service"]
 
+RUNBOOK_ROOT = "https://github.com/techfreaque/next-vibe/blob/main/ha/"
+FAILOVER_RUNBOOK = RUNBOOK_ROOT + "README.md#manual-commands-on-s2"
+MONITORING_RUNBOOK = RUNBOOK_ROOT + "monitoring/README.md"
+EVENT_RUNBOOKS = {
+    "edge-failed": RUNBOOK_ROOT + "edge-smoke/README.md",
+    "edge-remind": RUNBOOK_ROOT + "edge-smoke/README.md",
+    "edge-ok": RUNBOOK_ROOT + "edge-smoke/README.md",
+    "backlog": MONITORING_RUNBOOK,
+    "service": MONITORING_RUNBOOK,
+    "local-service": MONITORING_RUNBOOK,
+    "backup-failed": MONITORING_RUNBOOK + "#verified-backups",
+    "backup-stale": MONITORING_RUNBOOK + "#verified-backups",
+    "backup-ok": MONITORING_RUNBOOK + "#verified-backups",
+    "postfix": MONITORING_RUNBOOK + "#postfix-deferred-queue",
+}
+NEXT_STEP = (
+    "What to do", "Nächster Schritt", "Następny krok", "Qué hacer",
+    "Marche à suivre", "Cosa fare", "Ďalší krok", "आगे क्या करें",
+    "Langkah berikutnya", "O que fazer",
+)
+RUNBOOK_LABEL = (
+    "Open the runbook", "Betriebshandbuch öffnen", "Otwórz instrukcję operacyjną",
+    "Abrir la guía operativa", "Ouvrir le guide d’exploitation", "Apri la guida operativa",
+    "Otvoriť prevádzkovú príručku", "संचालन पुस्तिका खोलें", "Buka panduan operasional",
+    "Abrir o guia de operações",
+)
+
 
 def render_operator_html(body, locale):
     """Render a host notice without application services or third-party packages."""
     language = escape(locale.partition("-")[0], quote=True)
     paragraphs = [part.strip() for part in body.strip().split("\n\n") if part.strip()]
     headline = escape(paragraphs[0]) if paragraphs else ""
-    rows = "".join(
-        '<p style="white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0 0">'
-        + escape(part)
-        + "</p>"
-        for part in paragraphs[1:]
-    )
+    index = LANGUAGES.index(language)
+    rows = []
+    for part in paragraphs[1:]:
+        label, _, value = part.partition("\n")
+        if label == RUNBOOK_LABEL[index] and value in {FAILOVER_RUNBOOK, *EVENT_RUNBOOKS.values()}:
+            row = (
+                f'<a href="{escape(value, quote=True)}" style="display:inline-block;'
+                'background:#17559b;color:#fff;padding:9px 14px;border-radius:6px">'
+                f'{escape(label)}</a>'
+            )
+        elif label == NEXT_STEP[index]:
+            row = f"<strong>{escape(label)}</strong><br>{escape(value)}"
+        else:
+            row = escape(part)
+        rows.append(
+            '<p style="white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0 0">'
+            + row + "</p>"
+        )
     return (
         f'<!doctype html><html lang="{language}"><head><meta charset="utf-8">'
         '<meta name="color-scheme" content="light dark">'
@@ -583,7 +622,7 @@ def render_operator_html(body, locale):
         '<main class="card" style="max-width:600px;margin:auto;background:#fff;'
         'border-radius:12px;padding:24px 18px">'
         f'<h1 style="font-size:25px;line-height:1.25;margin:0">{headline}</h1>'
-        f'{rows}</main></body></html>'
+        f'{"".join(rows)}</main></body></html>'
     )
 
 
@@ -606,7 +645,9 @@ def render_event(event, diagnostics, locale, drill=False, marker=None):
     title = EVENT_COPY[event][index]
     marker = marker or ("[unbottled HA DRILL]" if drill else "[unbottled HA]")
     actions = EVENT_ACTIONS.get(event, ACTION_COPY[event in RECOVERY_EVENTS])
-    body = f"{title}\n\n{actions[index]}"
+    body = f"{title}\n\n{NEXT_STEP[index]}\n{actions[index]}"
+    if event != "daily":
+        body += f"\n\n{RUNBOOK_LABEL[index]}\n{EVENT_RUNBOOKS.get(event, FAILOVER_RUNBOOK)}"
     if diagnostics.strip():
         body += f"\n\n{EVENT_COPY['details'][index]}:\n{diagnostics.rstrip()}"
     return f"{marker} {title}", body

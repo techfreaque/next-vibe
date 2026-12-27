@@ -681,7 +681,7 @@ export async function dispatchClearProtectiveRefund(
           paymentId,
           userId,
           reason: "clearScore",
-          subject: `[risk review] ${t("reviewMail.clearSubject", { id: paymentId.slice(0, 8) })}`,
+          subject: t("reviewMail.clearSubject", { id: paymentId.slice(0, 8) }),
           content: {
             headline: t("reviewMail.clearIntro"),
             figures: [{

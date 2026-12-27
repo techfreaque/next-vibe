@@ -9,7 +9,7 @@ import * as platformSend from "@/messenger/system-mailbox/platform-send";
 
 import { paymentTransactions } from "../db";
 import { CheckoutMode, PaymentProvider, PaymentStatus } from "../enum";
-import { sendRiskReviewAlert } from "./review-alert";
+import { type RiskReviewReason, sendRiskReviewAlert } from "./review-alert";
 
 const logger = createEndpointLogger(false, "en-US");
 
@@ -29,12 +29,12 @@ it("mails both ops inboxes once per payment, and again after a held mail", async
     .returning({ id: paymentTransactions.id });
   const paymentId = payment?.id ?? "";
   const send = spyOn(platformSend, "sendViaPlatformMailer");
-  const alert = (): Promise<boolean> =>
+  const alert = (reason: RiskReviewReason = "clearScore"): Promise<boolean> =>
     sendRiskReviewAlert(
       {
         paymentId,
         userId,
-        reason: "clearScore",
+        reason,
         subject: "review",
         content: { headline: "No refund was issued." },
       },
@@ -52,13 +52,14 @@ it("mails both ops inboxes once per payment, and again after a held mail", async
     const [to, ccEmail] = conversionMailRecipients();
     expect(mail?.to).toBe(to);
     expect(mail?.ccEmail).toBe(ccEmail);
-    expect(mail?.text).toContain(
-      `/ops/payment-risk/${userId}`,
-    );
+    expect(mail?.subject).toBe("[risk review] [clear-score] review");
+    expect(mail?.text).toContain(paymentId);
+    expect(mail?.text).toContain(`/ops/payment-risk/${userId}`);
+    expect(await alert("issuerFlag")).toBe(true);
+    expect(await alert("issuerFlag")).toBe(false);
+    expect(send.mock.calls[2]?.[0].subject).toBe("[risk review] [issuer-flag] review");
   } finally {
     send.mockRestore();
-    await db
-      .delete(paymentTransactions)
-      .where(inArray(paymentTransactions.id, [paymentId]));
+    await db.delete(paymentTransactions).where(inArray(paymentTransactions.id, [paymentId]));
   }
 }, 30_000);

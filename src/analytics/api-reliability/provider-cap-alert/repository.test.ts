@@ -200,6 +200,7 @@ it("reports Gab's authorization, current balance split and recorded quota credit
       "[unbottled] Gab AI balance could not cover a request",
     );
     const email = send.mock.calls[0]?.[0].text;
+    expect(email).toContain("/ops/finance");
     expect(email).toContain("Reported Gab AI balance: 42 credits available (request required up to 43 credits).");
     expect(email).toContain("77.60 total (42.60 monthly + 35.00 purchased)");
     expect(email).toContain("Recorded Gab quota use today: 0.38 credits.");

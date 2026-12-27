@@ -15,6 +15,7 @@ import {
   ApiProvider,
   apiProviderDisplayNames,
 } from "next-vibe/agent/models/models";
+import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { getDefaultTimezone } from "next-vibe/core/i18n/core/localization-utils";
@@ -34,6 +35,7 @@ import { isTheaQuotaAlertEnabled } from "@/credits/public-cap/alert/environment"
 import { notSignupCarryover } from "@/credits/usage-filter";
 import { listedCreditsToProviderCostUsd } from "@/finance/cost-providers";
 import { financeEnv } from "@/finance/env";
+import { scopedTranslation as financeTranslation } from "@/finance/i18n";
 import { type InternalMailContent, renderInternalMail } from "@/messenger/internal-mail";
 import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import {
@@ -172,7 +174,17 @@ export class ProviderCapAlertRepository {
     logger: EndpointLogger,
     extraRecipients: readonly string[] = [],
   ): Promise<boolean> {
-    const mail = renderInternalMail(content);
+    const { locale } = content;
+    const { t } = financeTranslation.scopedT(locale);
+    const mail = renderInternalMail({
+      ...content,
+      buttons: [
+        {
+          label: t("category"),
+          href: new URL(`/${locale}/ops/finance`, coreEnv.NEXT_PUBLIC_APP_URL).href,
+        },
+      ],
+    });
     let allSent = true;
     for (const to of [PLATFORM_SENDER, ...extraRecipients]) {
       const sent = await sendViaPlatformMailer(

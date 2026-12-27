@@ -33,6 +33,19 @@ class HostMailTest(unittest.TestCase):
         self.assertTrue(subject.startswith("[unbottled HA]"))
         self.assertIn("Check the failing route on each edge.", body)
 
+    def test_runbook_is_clickable_before_diagnostics_in_every_language(self):
+        for language in mail["LANGUAGES"]:
+            locale = f"{language}-GLOBAL"
+            for event in mail["EVENT_COPY"].keys() - {"details", "daily"}:
+                with self.subTest(locale=locale, event=event):
+                    subject, body = mail["render_event"](event, "Fixture <queue>", locale)
+                    url = mail["EVENT_RUNBOOKS"].get(event, mail["FAILOVER_RUNBOOK"])
+                    html = mail["render_operator_html"](body, locale)
+                    self.assertTrue(subject.startswith("[unbottled HA]"))
+                    self.assertLess(body.index(url), body.index("Fixture"))
+                    self.assertLess(html.index(f'href="{url}"'), html.index("Fixture"))
+                    self.assertIn("Fixture &lt;queue&gt;", html)
+
 
 if __name__ == "__main__":
     unittest.main()

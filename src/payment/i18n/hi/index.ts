@@ -31,6 +31,7 @@ export const translations: typeof enTranslations = {
   reviewMail: {
     action: "क्या करें",
     decide: "भुगतान समीक्षा खोलें और तय करें कि कौन से भुगतान रखें और कौन से वापस करें।",
+    verifyOutcome: "पेमेंट का रिकॉर्ड खोलकर उसमें दर्ज नतीजे की पुष्टि करें।",
     reviewList: "समीक्षा के लिए भुगतान",
     automaticRefunds: "अपने आप शुरू हुए रिफ़ंड",
     amount: "राशि",

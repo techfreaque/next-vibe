@@ -32,11 +32,11 @@ The app already validates `VIBE_CLI_LOCALE` against its supported locales. Autom
 ## Subject consumers
 
 - Ticket intake, sent-mail sync, and mailbox logging use `parseTicketSubjectTag` in `src/contact/tickets/constants.ts`. Intake also searches for the literal `[#T-` prefix. Keep `[#T-n]` in both locales.
-- Conversion tests and inbox triage rely on `[risk]`. Reversal notices keep the exact provider refund or dispute reference and their bracketed prefixes. Tests assert those prefixes and references.
-- `scratchpad/ops-scripts/outreach-stats.py` joins outreach replies by normalized subject or message references. Its `SYSTEM_SUBJECT` filter also contains English phrases, including `unbottled daily`, `invoice`, and `your sign-up`. The local filter also recognizes the stable bracketed operator and ticket markers for localized subjects. The filter recognizes both [risk] and [risk review]. Dedicated searches for payment-approval and outreach subjects continue to use their existing subjects.
+- Conversion tests and inbox triage rely on `[risk]`. Payment review uses `[risk review] [issuer-flag]` or `[risk review] [clear-score]` and shows the full payment ID in the details. For older messages headed only by `[risk review]`, inspect the message to identify its review reason. Reversal notices keep their bracketed prefixes and exact provider references.
+- The local inbox reader and outreach report share the classifier in `ha/monitoring/operator-mail-subject.py`. It reads the stable bracketed markers and the inbox reader displays the resulting routing tag alongside the original subject. Every unread message stays visible. The outreach report retains its English fallbacks for older mail.
 
 ## Host alerts
 
-Install the HA mailer with its failover, edge smoke, edge reporting and Postfix callers. These services still have a direct SMTP path when the app is unavailable. Set VIBE_CLI_LOCALE in the host mail secret file to the same value as the app. A service environment value takes precedence. The renderer rejects invalid values before mail delivery and defaults to en-GLOBAL. Logs, service identifiers and command output are included as diagnostic data.
+Install the HA mailer with its failover, edge smoke, edge reporting and Postfix callers. These services still have a direct SMTP path when the app is unavailable. Set VIBE_CLI_LOCALE in the host mail secret file to the same value as the app. A service environment value takes precedence. The renderer rejects invalid values before mail delivery and defaults to en-GLOBAL. The message puts the next step and a runbook link before raw diagnostics.
 
 The workstation failure reporter uses the same host renderer for timer alerts. The local operations scripts also pass backup and browser events to that renderer. Authored report bodies stay as supplied by the author.

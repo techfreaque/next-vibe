@@ -26,6 +26,11 @@ const claimKeys: Record<RiskReviewReason, string> = {
   issuerFlag: "issuerFlagReviewedAt",
 };
 
+const reviewSubjectTags: Record<RiskReviewReason, string> = {
+  clearScore: "[clear-score]",
+  issuerFlag: "[issuer-flag]",
+};
+
 /** The account's card attempts, scores, blocks and linked accounts. */
 export function dossierUrl(
   userId: string,
@@ -35,6 +40,49 @@ export function dossierUrl(
   return `${base}/${locale}/ops/payment-risk/${userId}`;
 }
 
+interface RiskReviewAlertInput {
+  paymentId: string;
+  userId: string;
+  reason: RiskReviewReason;
+  subject: string;
+  content: Pick<InternalMailContent, "headline" | "figures" | "tables" | "sections">;
+  action?: string;
+}
+
+export function composeRiskReviewAlertMail(
+  input: RiskReviewAlertInput,
+  payment: { amount: string; currency: string },
+  locale: CountryLanguage,
+): ReturnType<typeof renderInternalMail> & { subject: string } {
+  const { t } = scopedTranslation.scopedT(locale);
+  return {
+    subject: `[risk review] ${reviewSubjectTags[input.reason]} ${input.subject}`,
+    ...renderInternalMail({
+      locale,
+      ...input.content,
+      figures: [
+        {
+          label: t("reviewMail.amount"),
+          value: new Intl.NumberFormat(toIntlLocale(locale), {
+            style: "currency",
+            currency: payment.currency,
+          }).format(Number(payment.amount)),
+        },
+        ...(input.content.figures ?? []),
+      ],
+      action: {
+        title: t("reviewMail.action"),
+        text: input.action ?? t("reviewMail.verifyOutcome"),
+      },
+      buttons: [{ label: t("reviewMail.dossier"), href: dossierUrl(input.userId, locale) }],
+      details: [
+        { label: t("reviewMail.payment"), value: input.paymentId },
+        { label: t("reviewMail.account"), value: input.userId.slice(0, 8) },
+      ],
+    }),
+  };
+}
+
 /**
  * Ask the ops inboxes to decide on a captured payment that no approved rule
  * refunds on its own. The payment row owns the claim, so webhook redeliveries
@@ -42,14 +90,7 @@ export function dossierUrl(
  * claim back, so the next delivery sends it.
  */
 export async function sendRiskReviewAlert(
-  input: {
-    paymentId: string;
-    userId: string;
-    reason: RiskReviewReason;
-    subject: string;
-    content: Pick<InternalMailContent, "headline" | "figures" | "tables" | "sections">;
-    action?: string;
-  },
+  input: RiskReviewAlertInput,
   logger: EndpointLogger,
   enabled: boolean = isProductionMailer() && !coreEnv.IS_PREVIEW_MODE,
 ): Promise<boolean> {
@@ -75,30 +116,8 @@ export async function sendRiskReviewAlert(
     return false;
   }
   const locale = getInternalMailLocale();
-  const { t } = scopedTranslation.scopedT(locale);
   const sent = await sendViaPlatformMailer(
-    {
-      to,
-      ccEmail,
-      subject: input.subject,
-      ...renderInternalMail({
-        locale,
-        ...input.content,
-        figures: [
-          {
-            label: t("reviewMail.amount"),
-            value: new Intl.NumberFormat(toIntlLocale(locale), {
-              style: "currency",
-              currency: claimed.currency,
-            }).format(Number(claimed.amount)),
-          },
-          ...(input.content.figures ?? []),
-        ],
-        ...(input.action ? { action: { title: t("reviewMail.action"), text: input.action } } : {}),
-        buttons: [{ label: t("reviewMail.dossier"), href: dossierUrl(input.userId, locale) }],
-        details: [{ label: t("reviewMail.account"), value: input.userId.slice(0, 8) }],
-      }),
-    },
+    { to, ccEmail, ...composeRiskReviewAlertMail(input, claimed, locale) },
     logger,
     locale,
   );

@@ -25,6 +25,10 @@ Existing installations own their Compose files. Before the first rollout with th
 
 For ERP backfills, run the wrapper on the backup workstation with `DOCKER_HOST=ssh://<production-alias>` and `DOCKER_CONTEXT` unset. Set `ERP_BACKUP_DIR` to the local pre-backfill directory. The wrapper verifies the custom PostgreSQL archive before the apply step and expires pre-backfill dumps older than three days after a verified replacement.
 
+## Verified backups
+
+For a failed or overdue backup, check the last successful verification in the alert and open the failing backup or verification unit's journal on the workstation. Resolve the reported error before rerunning that unit. Confirm that the retry verifies a new backup and that the observed verification time advances. For a recovery notice, compare the new verification time with the previously reported gap.
+
 ## Postfix deferred queue
 
 Run `python3 postfix-queue.py -- <read-only command that runs postqueue -j>` from the monitor. Omit the command when Postfix is local. The check returns 2 when 30 or more deferred messages arrived in the past six hours, 3 when the queue cannot be read, and 0 otherwise. Its output includes the total deferred count for trend monitoring and excludes recipient addresses.

@@ -348,7 +348,7 @@ export async function reviewIssuerFlag(
         paymentId: flagged.id,
         userId,
         reason: "issuerFlag",
-        subject: `[risk review] ${t("reviewMail.flaggedSubject", { source, id: reference, count: number.format(open.length) })}`,
+        subject: t("reviewMail.flaggedSubject", { source, id: reference, count: number.format(open.length) }),
         content: {
           headline: t("reviewMail.flaggedIntro", {
             source,
