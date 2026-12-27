@@ -752,7 +752,15 @@ export function withContentRefusalFailover(
             onOutcome({
               ...refusal,
               ending,
-              recovered: ending === "recovered",
+              // The replacement route took the request over. A consumer that
+              // stops it mid-answer (a stop, a closed client) ends a request
+              // that was being served, not a failed failover.
+              recovered:
+                ending === "recovered" ||
+                (ending === "next-route-cancelled" &&
+                  replacementStream.textChars +
+                    replacementStream.reasoningChars >
+                    0),
               nextError,
               replacementStream,
             }),

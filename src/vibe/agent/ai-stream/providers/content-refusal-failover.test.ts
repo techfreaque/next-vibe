@@ -819,6 +819,41 @@ describe("in-stream route refusal failover", () => {
     ]);
   });
 
+  it("counts a replacement that was answering when its consumer stopped as taken over", async () => {
+    const next: LanguageModelV4 = {
+      ...partsModel("aiml", []),
+      doStream: () =>
+        Promise.resolve({
+          stream: new ReadableStream<LanguageModelV4StreamPart>({
+            start(controller) {
+              controller.enqueue({ type: "stream-start", warnings: [] });
+              controller.enqueue({
+                type: "reasoning-delta",
+                id: "r1",
+                delta: "thinking about it",
+              });
+            },
+          }),
+        }),
+    };
+    const outcomes: RouteRefusalOutcome[] = [];
+    const model = withContentRefusalFailover(
+      partsModel("nano", inStreamRefusal),
+      async () => ({ model: next, onFailover: () => undefined }),
+      (outcome) => outcomes.push(outcome),
+      undefined,
+      classifyRouteRefusalPart,
+    );
+    const { stream } = await model.doStream(options);
+    const reader = stream.getReader();
+    await reader.read();
+    await reader.read();
+    await reader.cancel();
+    expect(outcomes.map(({ recovered, ending }) => ({ recovered, ending }))).toEqual([
+      { recovered: true, ending: "next-route-cancelled" },
+    ]);
+  });
+
   it("lets the in-stream refusal stand without another route", async () => {
     const outcomes: RouteRefusalOutcome[] = [];
     const model = withContentRefusalFailover(
