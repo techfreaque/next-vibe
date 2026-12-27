@@ -208,6 +208,10 @@ export const translations: typeof enTranslations = {
       creditRefusalUnread: "Anda perlu lebih banyak kredit untuk mengirim ini.",
       appUpdated:
         "Situs diperbarui saat halaman ini terbuka. Muat ulang halaman untuk melanjutkan.",
+      signedOut:
+        "Anda sudah keluar dari akun di halaman ini. Muat ulang, lalu masuk lagi.",
+      cookiesBlocked:
+        "Browser Anda tidak menyimpan cookie situs ini. Izinkan cookie, muat ulang halaman, lalu coba lagi.",
       connectionLost: "Koneksi terputus. Periksa koneksi Anda lalu coba lagi.",
       requestFailed: "Permintaan ke {{path}} gagal: {{error}}",
       /**

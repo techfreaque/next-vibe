@@ -53,6 +53,11 @@ import {
 import { parseUrl } from "../../core/utils/parse-url";
 import { scopedTranslation as authScopedTranslation } from "../../identity/auth/i18n";
 import { AuthClientRepository } from "../../identity/auth/repository-client";
+import {
+  explainLostIdentity,
+  isLostIdentityResponse,
+  renewGuestIdentity,
+} from "../../identity/auth/lost-identity";
 import { notifyGuestLeadRecovered } from "../../identity/auth/tab-sync";
 import type { JwtPayloadType } from "../../identity/auth/types";
 import { EngagementTypesDB } from "../../identity/lead/enum";
@@ -71,6 +76,7 @@ import {
   DOCUMENT_LEAD_HEADER,
   GUEST_DOCUMENT_PROOF_HEADER,
   GUEST_LEAD_RECOVERED_TIMING_METRIC,
+  IDENTITY_RENEWED_HEADER,
   isEngagementEndpointPath,
   isFunnelBeaconPath,
 } from "../../logger/document-lead-timing";
@@ -3474,6 +3480,40 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
       }
     };
     let response = await fetchWithAdmissionRetry();
+    // The browser lost the cookies this page was opened with. A guest gets a
+    // new identity and the call, refused before any handler ran, is sent
+    // exactly once more; an account must sign in, because repeating its call
+    // would act as someone else.
+    let lostIdentity: "signed-out" | "cookies-blocked" | "refused" | null =
+      null;
+    if (
+      platform.isBrowser &&
+      urlOrigin === getCurrentOrigin() &&
+      !isTelemetryBeacon &&
+      (await isLostIdentityResponse(response))
+    ) {
+      if (!user.isPublic) {
+        lostIdentity = "signed-out";
+      } else if ((await renewGuestIdentity(logger)) && !signal?.aborted) {
+        const renewedCsrfToken = isMutatingMethod
+          ? await getCsrfToken(logger)
+          : null;
+        if (renewedCsrfToken) {
+          headers[CSRF_TOKEN_HEADER_NAME] = renewedCsrfToken;
+        }
+        // Still refused after this: the server logs it as an error.
+        headers[IDENTITY_RENEWED_HEADER] = "1";
+        response = await fetchWithAdmissionRetry();
+        if (await isLostIdentityResponse(response)) {
+          lostIdentity = await explainLostIdentity(logger);
+        } else {
+          logger.info(OperationalOutcome.GUEST_IDENTITY_RENEWED);
+          notifyGuestLeadRecovered();
+        }
+      } else {
+        lostIdentity = await explainLostIdentity(logger);
+      }
+    }
     diag.headersReceivedAt = Date.now();
     diag.status = response.status;
     // CSRF race: a parallel response (first visit, or the 1-day cookie expired
@@ -3807,6 +3847,19 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
           parsedError.data.publicRoleDenial === true
         ) {
           refreshBrowserIdentity(logger);
+        }
+        if (lostIdentity === "signed-out" || lostIdentity === "cookies-blocked") {
+          // Say what the person can do instead of "Authentication error".
+          return {
+            ...parsedError.data,
+            message: hooksTranslation
+              .scopedT(locale)
+              .t(
+                lostIdentity === "signed-out"
+                  ? "apiUtils.errors.signedOut"
+                  : "apiUtils.errors.cookiesBlocked",
+              ),
+          };
         }
         return parsedError.data;
       }

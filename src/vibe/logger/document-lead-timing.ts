@@ -8,6 +8,8 @@ export const VERIFIED_CRAWLER_TIMING_METRIC = "vibe-verified-crawler";
 export const DOCUMENT_LEAD_HEADER = "x-vibe-document-lead";
 export const GUEST_DOCUMENT_PROOF_TIMING_METRIC = "vibe-guest-document";
 export const GUEST_DOCUMENT_PROOF_HEADER = "x-vibe-guest-document";
+/** On the one repeat of a call after the page asked for a new guest identity. */
+export const IDENTITY_RENEWED_HEADER = "x-vibe-identity-renewed";
 export const GUEST_LEAD_RECOVERED_TIMING_METRIC = "vibe-guest-lead-recovered";
 export const CHAT_SETTINGS_IDENTITY_MISSING_METRIC =
   "vibe-chat-settings-identity-missing";

@@ -25,6 +25,7 @@ import * as leadOps from "../../../identity/lead/middleware-ops";
 import { createLeadId } from "../../../identity/middleware/lead-id";
 import { UserPermissionRole } from "../../../identity/roles/enum";
 import {
+  IDENTITY_RENEWED_HEADER,
   CHAT_SETTINGS_IDENTITY_MISSING_METRIC,
   DOCUMENT_LEAD_HEADER,
   GUEST_DOCUMENT_PROOF_HEADER,
@@ -394,6 +395,7 @@ it("reports missing and malformed API lead cookies without logging credentials",
         browserAutomation: "other-crawler",
         refusalDetail: {
           ownClientRefused: false,
+          identityRenewed: false,
           userAgentShell: "browser",
           client: "bot",
           userAgentProduct: "Googlebot",
@@ -447,6 +449,7 @@ it("reports missing and malformed API lead cookies without logging credentials",
         browserAutomation: null,
         refusalDetail: {
           ownClientRefused: true,
+          identityRenewed: false,
           userAgentShell: expect.any(String),
           client: "none",
           userAgentProduct: "none",
@@ -3347,6 +3350,54 @@ it("answers a script-shaped signup refusal with the public API and records its s
     expect.objectContaining({ acceptLanguage: true, clientHints: true }),
   ]);
   expect(JSON.stringify(evidence)).not.toContain("198.51.100.231");
+});
+
+it("logs an error when a page is still refused after it asked for a new identity", async () => {
+  useProxyAttestedCallers();
+  const logger = serverLogger.createEndpointLogger(false, defaultLocale);
+  const info = mock<EndpointLogger["info"]>();
+  const error = mock<EndpointLogger["error"]>();
+  spyOn(serverLogger, "createEndpointLogger").mockReturnValue({
+    ...logger,
+    info,
+    error,
+  });
+  const appOrigin = new URL(coreEnv.NEXT_PUBLIC_APP_URL).origin;
+  const pageCall = (renewed: boolean): NextRequest => {
+    const call = apiRequestFromAddress("credits", "192.0.2.201");
+    call.headers.delete("cookie");
+    call.headers.set(
+      "user-agent",
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
+    );
+    call.headers.set("accept", "application/json");
+    call.headers.set("sec-fetch-site", "same-origin");
+    call.headers.set("sec-fetch-mode", "cors");
+    call.headers.set("referer", `${appOrigin}/${defaultLocale}/threads`);
+    call.headers.set(PAGE_BUILD_HEADER_NAME, "rendered-page-build");
+    if (renewed) {
+      call.headers.set(IDENTITY_RENEWED_HEADER, "1");
+    }
+    return call;
+  };
+
+  expect((await middleware(pageCall(false), options)).status).toBe(401);
+  expect(info).toHaveBeenCalledWith(
+    OperationalOutcome.API_SESSION_COOKIES_CLEARED,
+    expect.anything(),
+  );
+  expect(error).not.toHaveBeenCalled();
+
+  expect((await middleware(pageCall(true), options)).status).toBe(401);
+  expect(error).toHaveBeenCalledWith(
+    "API identity rejected in middleware",
+    expect.objectContaining({
+      refusalDetail: expect.objectContaining({
+        ownClientRefused: true,
+        identityRenewed: true,
+      }),
+    }),
+  );
 });
 
 it("counts identity refusals of foreign documents and keeps those of our own page as error rows", async () => {

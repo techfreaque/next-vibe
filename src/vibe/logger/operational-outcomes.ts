@@ -193,6 +193,9 @@ export const OperationalOutcome = {
     "API read from a script replaying a session cookie that does not verify refused",
   API_SESSION_COOKIES_CLEARED:
     "API read from the app after the browser cleared its cookies refused",
+  RUN_CODE_SCRIPT_EXCEPTION: "A run_code script ended with its own exception",
+  GUEST_IDENTITY_RENEWED:
+    "A guest page whose cookies were gone got a new identity and repeated its call",
   WS_UPGRADE_SESSION_COOKIES_CLEARED:
     "[WS] Upgrade from the app after the browser cleared its cookies refused",
   VERIFIED_CRAWLER_API_READ: "API read from a verified search crawler refused",
@@ -673,6 +676,7 @@ const CLIENT_OUTCOMES = new Set<string>([
   OperationalOutcome.WS_DELTA_FOR_UNKNOWN_ITEM,
   OperationalOutcome.WS_CLOSED_ON_UNLOAD,
   OperationalOutcome.WS_SESSION_COOKIES_CLEARED,
+  OperationalOutcome.GUEST_IDENTITY_RENEWED,
   OperationalOutcome.WS_BACKGROUND_OUTAGE_HELD,
   OperationalOutcome.WS_POST_WAKE_OUTAGE_HELD,
   OperationalOutcome.WS_RECOVERED_DURING_WAKE_CONFIRM,

@@ -211,6 +211,10 @@ export const translations: typeof enTranslations = {
       creditRefusalUnread: "Necesita más créditos para enviar esto.",
       appUpdated:
         "El sitio se actualizó mientras tenías la página abierta. Recárgala para seguir.",
+      signedOut:
+        "Tu sesión ya no está abierta en esta página. Recárgala y vuelve a entrar.",
+      cookiesBlocked:
+        "Tu navegador no guarda las cookies de este sitio. Permítelas, recarga la página e inténtalo otra vez.",
       connectionLost: "Se cortó la conexión. Revísela y vuelva a intentarlo.",
       requestFailed: "Falló la solicitud a {{path}}: {{error}}",
       /**

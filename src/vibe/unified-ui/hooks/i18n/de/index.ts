@@ -209,6 +209,10 @@ export const translations: typeof enTranslations = {
         "Für diese Nachricht reichen Ihre Credits nicht aus.",
       appUpdated:
         "Die Seite wurde aktualisiert, während du sie offen hattest. Lade sie neu, um weiterzumachen.",
+      signedOut:
+        "Du bist hier nicht mehr angemeldet. Lade die Seite neu und melde dich wieder an.",
+      cookiesBlocked:
+        "Dein Browser speichert für diese Seite keine Cookies. Erlaube sie, lade die Seite neu und versuch es noch einmal.",
       connectionLost:
         "Die Verbindung ist abgebrochen. Prüfen Sie sie und versuchen Sie es erneut.",
       requestFailed: "Anfrage an {{path}} fehlgeschlagen: {{error}}",

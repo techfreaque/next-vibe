@@ -87,6 +87,7 @@ import {
   getVisitorTelemetryEndpoint,
   GUEST_DOCUMENT_PROOF_HEADER,
   GUEST_LEAD_RECOVERED_TIMING_METRIC,
+  IDENTITY_RENEWED_HEADER,
   readDocumentLeadState,
   readTelemetryProxyCookieState,
   TELEMETRY_PROXY_COOKIE_HEADER,
@@ -1367,6 +1368,9 @@ export async function middleware(
         leadIdCheck === LeadIdCheckResult.MISSING &&
         authHeader === null &&
         applicationCookiesAbsent &&
+        // The page already asked for a new guest identity and is still
+        // without one: the person is stuck, so it stays an error row below.
+        !request.headers.has(IDENTITY_RENEWED_HEADER) &&
         fetchSite === "same-origin" &&
         // Firefox reports mode "same-origin" for some of the page's own
         // beacons (prod 2026-12-10 13:15 CUkIka1o6I-MdYkE: leads/tracking,
@@ -2026,6 +2030,7 @@ export async function middleware(
           : refusalGuardEvidence(guardIp, route),
         refusalDetail: {
           ownClientRefused,
+          identityRenewed: request.headers.has(IDENTITY_RENEWED_HEADER),
           client: userAgentFamily(userAgent),
           userAgentShell: userAgentShell(userAgent),
           userAgentProduct: userAgentProduct(userAgent),

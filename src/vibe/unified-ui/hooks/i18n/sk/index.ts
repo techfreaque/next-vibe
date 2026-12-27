@@ -206,6 +206,10 @@ export const translations: typeof enTranslations = {
       recordTimeout: "Načítanie záznamu trvá príliš dlho. Skúste to znova.",
       creditRefusalUnread: "Na odoslanie potrebujete viac kreditov.",
       appUpdated: "Stránka sa medzitým aktualizovala. Obnov ju a pokračuj.",
+      signedOut:
+        "Táto karta stratila tvoje prihlásenie. Obnov stránku a prihlás sa znova.",
+      cookiesBlocked:
+        "Tvoj prehliadač neukladá cookies tejto stránky. Povoľ ich, obnov stránku a skús to znova.",
       connectionLost:
         "Spojenie sa prerušilo. Skontrolujte ho a skúste to znova.",
       requestFailed: "Požiadavka na {{path}} zlyhala: {{error}}",

@@ -204,6 +204,10 @@ export const translations = {
       creditRefusalUnread: "You need more credits to send this.",
       appUpdated:
         "This site got an update while the page was open. Reload the page to continue.",
+      signedOut:
+        "You are no longer signed in here. Reload the page and sign in again.",
+      cookiesBlocked:
+        "Your browser isn't keeping cookies for this site. Allow them, reload the page and send it again.",
       connectionLost: "Your connection dropped. Check it and try again.",
       requestFailed: "Request to {{path}} failed: {{error}}",
       /**
