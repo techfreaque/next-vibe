@@ -14,6 +14,7 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { leads } from "next-vibe/identity/lead/db";
 import { LeadSource, LeadStatus } from "next-vibe/identity/lead/enum";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { httpFailureSource } from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 import { afterAll, describe, expect, it } from "vitest";
@@ -26,6 +27,8 @@ import { newsletterSubscriptions } from "../db";
 import { NewsletterCreditBonus } from "../enum";
 import subscribeEndpoints from "../subscribe/definition";
 import confirmEndpoints from "./definition";
+import { scopedTranslation as confirmScopedTranslation } from "./i18n";
+import { NewsletterConfirmRepository } from "./repository";
 
 const logger = createEndpointLogger(false, defaultLocale);
 const creditsT = creditsScopedTranslation.scopedT(defaultLocale).t;
@@ -127,6 +130,29 @@ describe("newsletter double opt-in unlocks the free-credit bonus", () => {
     if (!row?.token) {
       return;
     }
+
+    // A link damaged in the mail: the refusal says how it differs from the
+    // visitor's own open token, and holds neither of the two.
+    const damaged = `${row.token.slice(0, 20)}~`;
+    const refused = await NewsletterConfirmRepository.confirm(
+      { token: damaged },
+      guest,
+      logger,
+      confirmScopedTranslation.scopedT(defaultLocale).t,
+    );
+    const source = httpFailureSource(refused);
+    expect(source).toEqual({
+      stage: "handler-result",
+      denialCode: "newsletter-token-unknown",
+      evidence: {
+        tokenLength: 21,
+        issuedShape: false,
+        ownPendingToken: true,
+        ownTokenLength: 32,
+        sharedPrefixLength: 20,
+        sameIgnoringCase: false,
+      },
+    });
 
     const confirmed = await sendTestRequest({
       endpoint: confirmEndpoints.POST,

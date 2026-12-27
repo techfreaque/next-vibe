@@ -369,6 +369,7 @@ describe("pending signup", () => {
     expect(subscription?.confirmedAt).toBeNull();
     await NewsletterConfirmRepository.confirm(
       { token: subscription?.confirmationToken ?? "" },
+      accountUser,
       logger,
       newsletterConfirmTranslation.scopedT(defaultLocale).t,
     );

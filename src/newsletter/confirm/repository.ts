@@ -5,7 +5,7 @@
 
 import "server-only";
 
-import { and, eq, isNull, lte, sql } from "drizzle-orm";
+import { and, desc, eq, isNotNull, isNull, lte, sql } from "drizzle-orm";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
   ErrorResponseTypes,
@@ -14,6 +14,8 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { FREE_CREDIT_ALLOWANCE } from "@/products/constants";
@@ -29,6 +31,7 @@ import type { NewsletterConfirmT } from "./i18n";
 export class NewsletterConfirmRepository {
   static async confirm(
     data: ConfirmPostRequestOutput,
+    user: JwtPayloadType,
     logger: EndpointLogger,
     t: NewsletterConfirmT,
   ): Promise<ResponseType<ConfirmPostResponseOutput>> {
@@ -46,10 +49,18 @@ export class NewsletterConfirmRepository {
         .limit(1);
 
       if (!subscription) {
-        return fail({
-          message: t("post.errors.notFound.description"),
-          errorType: ErrorResponseTypes.NOT_FOUND,
-        });
+        return withRouteFailureSource(
+          fail({
+            message: t("post.errors.notFound.description"),
+            errorType: ErrorResponseTypes.NOT_FOUND,
+          }),
+          "handler-result",
+          "newsletter-token-unknown",
+          await NewsletterConfirmRepository.describeUnknownToken(
+            data.token,
+            user,
+          ),
+        );
       }
 
       // Idempotent: a second click (or a mail scanner) changes nothing
@@ -167,5 +178,55 @@ export class NewsletterConfirmRepository {
       FunnelStep.NEWSLETTER,
       logger,
     );
+  }
+
+  /**
+   * How a token nobody holds compares with the caller's own open one. Tells a
+   * link damaged on its way through the mail from a made-up or replaced token.
+   * Neither token is recorded.
+   */
+  private static async describeUnknownToken(
+    token: string,
+    user: JwtPayloadType,
+  ): Promise<{
+    tokenLength: number;
+    issuedShape: boolean;
+    ownPendingToken: boolean;
+    ownTokenLength: number | null;
+    sharedPrefixLength: number | null;
+    sameIgnoringCase: boolean | null;
+  }> {
+    const [own] = await db
+      .select({ token: newsletterSubscriptions.confirmationToken })
+      .from(newsletterSubscriptions)
+      .where(
+        and(
+          user.isPublic
+            ? eq(newsletterSubscriptions.leadId, user.leadId)
+            : eq(newsletterSubscriptions.userId, user.id),
+          isNull(newsletterSubscriptions.confirmedAt),
+          isNotNull(newsletterSubscriptions.confirmationToken),
+        ),
+      )
+      .orderBy(desc(newsletterSubscriptions.createdAt))
+      .limit(1);
+    const ownToken = own?.token ?? null;
+    let shared = 0;
+    for (const char of ownToken ?? "") {
+      if (token[shared] !== char) {
+        break;
+      }
+      shared += 1;
+    }
+    return {
+      tokenLength: token.length,
+      issuedShape: /^[\w-]{32}$/.test(token),
+      ownPendingToken: ownToken !== null,
+      ownTokenLength: ownToken?.length ?? null,
+      sharedPrefixLength: ownToken ? shared : null,
+      sameIgnoringCase: ownToken
+        ? token.toLowerCase() === ownToken.toLowerCase()
+        : null,
+    };
   }
 }
