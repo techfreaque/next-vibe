@@ -18,25 +18,53 @@ export function composeFinanceAlertMail(
   locale: CountryLanguage,
 ): ReturnType<typeof renderInternalMail> & { subject: string } {
   if (candidate.dedupKey.startsWith(OVERDUE_WHOP_HOLD_ALERT_PREFIX)) {
-    return buildOverdueHoldMail(candidate.metadata, locale, coreEnv.NEXT_PUBLIC_APP_URL);
+    return buildOverdueHoldMail(
+      candidate.metadata,
+      locale,
+      coreEnv.NEXT_PUBLIC_APP_URL,
+    );
   }
   const { t } = scopedTranslation.scopedT(locale);
   const { t: mailT } = mailTranslation.scopedT(locale);
   const intl = toIntlLocale(locale);
-  const usd = new Intl.NumberFormat(intl, { style: "currency", currency: "USD" });
+  const usd = new Intl.NumberFormat(intl, {
+    style: "currency",
+    currency: "USD",
+  });
   const preciseUsd = new Intl.NumberFormat(intl, {
-    style: "currency", currency: "USD", minimumFractionDigits: 4, maximumFractionDigits: 4,
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: 4,
+    maximumFractionDigits: 4,
   });
   const number = new Intl.NumberFormat(intl, { maximumFractionDigits: 2 });
-  const percent = new Intl.NumberFormat(intl, { style: "percent", maximumFractionDigits: 2 });
-  const date = new Intl.DateTimeFormat(intl, { dateStyle: "medium", timeZone: "UTC" });
+  const percent = new Intl.NumberFormat(intl, {
+    style: "percent",
+    maximumFractionDigits: 2,
+  });
+  const date = new Intl.DateTimeFormat(intl, {
+    dateStyle: "medium",
+    timeZone: "UTC",
+  });
   const title = t(candidate.type);
-  const source = FinanceSourceDB.find((key) => key === candidate.subject || key === candidate.metadata.provider);
+  const source = FinanceSourceDB.find(
+    (key) => key === candidate.subject || key === candidate.metadata.provider,
+  );
   const model = candidate.metadata.model;
-  const modelName = typeof model === "string" ? getInternalMailModelName(model) : undefined;
+  const modelName =
+    typeof model === "string" ? getInternalMailModelName(model) : undefined;
+  const spendDay = candidate.metadata.spendDay;
+  const reconciliationDay =
+    candidate.type === FinanceAlertType.BILLING_GAP &&
+    typeof spendDay === "string" &&
+    /^\d{4}-\d{2}-\d{2}$/.test(spendDay)
+      ? date.format(new Date(spendDay))
+      : undefined;
   const target = /^\d{4}-\d{2}-\d{2}$/.test(candidate.subject)
     ? date.format(new Date(candidate.subject))
-    : [source ? t(source) : "", modelName].filter(Boolean).join(" · ");
+    : [source ? t(source) : "", modelName, reconciliationDay]
+        .filter(Boolean)
+        .join(" · ");
   const fields: ReadonlyArray<[string, string, Intl.NumberFormat, number?]> = [
     ["netRevenueUsd", mailT("metric.charged"), usd],
     ["coverageMarginUsd", mailT("metric.margin"), usd],
@@ -44,6 +72,8 @@ export function composeFinanceAlertMail(
     ["marginFloorPct", mailT("metric.threshold"), percent, 100],
     ["ledgerUsd", mailT("metric.ledger"), preciseUsd],
     ["providerUsd", mailT("metric.cost"), preciseUsd],
+    ["actualUsd", mailT("metric.cost"), preciseUsd],
+    ["attemptUsd", mailT("metric.ledger"), preciseUsd],
     ["deltaUsd", mailT("metric.unexplained"), preciseUsd],
     ["disputesUsd", mailT("metric.disputes"), usd],
     ["balanceUsd", mailT("metric.balance"), usd],
@@ -69,18 +99,49 @@ export function composeFinanceAlertMail(
     ["hoursSinceLastPaid", mailT("sincePaid"), number],
   ];
   const spendKeys = ["spendUsd", "hourlySpendCapUsd", "elapsedHours"];
-  const marginKeys = ["coverageMarginPct", "coverageMarginUsd", "marginFloorPct", "internalBilledUsd", "upstreamCostUsd", "netRevenueUsd"];
+  const marginKeys = [
+    "coverageMarginPct",
+    "coverageMarginUsd",
+    "marginFloorPct",
+    "internalBilledUsd",
+    "upstreamCostUsd",
+    "netRevenueUsd",
+  ];
   const keys = {
-    [FinanceAlertType.LOW_BALANCE]: ["balanceUsd", "balanceCredits", "thresholdUsd", "thresholdCredits", "runwayHours"],
+    [FinanceAlertType.LOW_BALANCE]: [
+      "balanceUsd",
+      "balanceCredits",
+      "thresholdUsd",
+      "thresholdCredits",
+      "runwayHours",
+    ],
     [FinanceAlertType.SPEND_SPIKE]: spendKeys,
     [FinanceAlertType.BALANCE_DRAIN]: spendKeys,
     [FinanceAlertType.NEGATIVE_MARGIN]: marginKeys,
     [FinanceAlertType.THIN_MARGIN]: marginKeys,
-    [FinanceAlertType.REFUND_SPIKE]: ["refundRatePct", "customerRefundsUsd", "grossRevenueUsd"],
+    [FinanceAlertType.REFUND_SPIKE]: [
+      "refundRatePct",
+      "customerRefundsUsd",
+      "grossRevenueUsd",
+    ],
     [FinanceAlertType.DISPUTE_SPIKE]: ["disputeCount", "disputesUsd"],
     [FinanceAlertType.CANCELLATION_SPIKE]: ["cancellationCount", "trailingAvg"],
-    [FinanceAlertType.BILLING_GAP]: ["upstreamCostUsd", "internalBilledUsd", "providerUsd", "ledgerUsd", "deltaUsd"],
-    [FinanceAlertType.CHECKOUT_STALL]: ["checkoutsStarted", "buyersStarted", "checkoutsPaid", "bankDeclines", "hoursSinceLastPaid"],
+    [FinanceAlertType.BILLING_GAP]: [
+      "upstreamCostUsd",
+      "internalBilledUsd",
+      "providerUsd",
+      "ledgerUsd",
+      "deltaUsd",
+      "actualUsd",
+      "attemptUsd",
+    ],
+    [FinanceAlertType.CHECKOUT_STALL]: [
+      "checkoutsStarted",
+      "buyersStarted",
+      "checkoutsPaid",
+      "bankDeclines",
+      "hoursSinceLastPaid",
+    ],
   }[candidate.type];
   const observations = keys.flatMap((key) => {
     const field = fields.find(([name]) => name === key);
@@ -92,23 +153,33 @@ export function composeFinanceAlertMail(
     return [{ label, value: formatter.format(value / divisor) }];
   });
   const { unassignedUsd, liveBalanceUnavailable } = candidate.metadata;
-  const balanceAction = liveBalanceUnavailable === true
-    ? t("ingest.runway.unverified")
-    : typeof unassignedUsd === "number" && unassignedUsd > 0
-      ? t("ingest.runway.assign", { amount: usd.format(unassignedUsd) })
-      : t("ingest.runway.topUp");
+  const balanceAction =
+    liveBalanceUnavailable === true
+      ? t("ingest.runway.unverified")
+      : typeof unassignedUsd === "number" && unassignedUsd > 0
+        ? t("ingest.runway.assign", { amount: usd.format(unassignedUsd) })
+        : t("ingest.runway.topUp");
   const providerName = source ? t(source) : "";
-  const spendDescriptions = candidate.metadata.ledgerExplained === true
-    ? t("spendAlert.explained", { provider: providerName })
-    : candidate.metadata.providerReceiptsMatch === true
-      ? t("spendAlert.receiptsExplained", { provider: providerName })
-      : candidate.metadata.ledgerAboveProvider === true && typeof candidate.metadata.spendUsd === "number"
-        ? t("spendAlert.ledgerAboveProvider", { provider: providerName, spend: usd.format(candidate.metadata.spendUsd) })
-        : candidate.metadata.ledgerUnderRecorded === true
-          ? t("spendAlert.underRecorded", { provider: providerName })
-          : t("spendAlert.unexplained", { provider: providerName });
-  const describedSpend = providerName && (candidate.type === FinanceAlertType.SPEND_SPIKE ||
-      candidate.type === FinanceAlertType.BALANCE_DRAIN) ? spendDescriptions : "";
+  const spendDescriptions =
+    candidate.metadata.ledgerExplained === true
+      ? t("spendAlert.explained", { provider: providerName })
+      : candidate.metadata.providerReceiptsMatch === true
+        ? t("spendAlert.receiptsExplained", { provider: providerName })
+        : candidate.metadata.ledgerAboveProvider === true &&
+            typeof candidate.metadata.spendUsd === "number"
+          ? t("spendAlert.ledgerAboveProvider", {
+              provider: providerName,
+              spend: usd.format(candidate.metadata.spendUsd),
+            })
+          : candidate.metadata.ledgerUnderRecorded === true
+            ? t("spendAlert.underRecorded", { provider: providerName })
+            : t("spendAlert.unexplained", { provider: providerName });
+  const describedSpend =
+    providerName &&
+    (candidate.type === FinanceAlertType.SPEND_SPIKE ||
+      candidate.type === FinanceAlertType.BALANCE_DRAIN)
+      ? spendDescriptions
+      : "";
   const analysis = candidate.dedupKey.startsWith("stale-reading:")
     ? mailT("metric.unavailable")
     : candidate.dedupKey.includes(":credits-exhausted:")
@@ -124,10 +195,20 @@ export function composeFinanceAlertMail(
     [FinanceAlertType.DISPUTE_SPIKE]: mailT("disputes"),
     [FinanceAlertType.CANCELLATION_SPIKE]: mailT("cancellations"),
     [FinanceAlertType.BILLING_GAP]: mailT("billing"),
-    [FinanceAlertType.CHECKOUT_STALL]: mailT(candidate.metadata.rule === "started-none-paid-bank-declines" ? "checkoutDeclined" : "checkout"),
+    [FinanceAlertType.CHECKOUT_STALL]: mailT(
+      candidate.metadata.rule === "started-none-paid-bank-declines"
+        ? "checkoutDeclined"
+        : "checkout",
+    ),
   }[candidate.type];
   const primary = observations[0];
-  const headline = [title, target, primary && `${primary.label} ${primary.value}`].filter(Boolean).join(" · ");
+  const headline = [
+    title,
+    target,
+    primary && `${primary.label} ${primary.value}`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
   const factualSubject = `[finance] ${t(candidate.severity).toLocaleUpperCase(intl)}: ${headline}`;
   return {
     subject: factualSubject,
@@ -137,12 +218,15 @@ export function composeFinanceAlertMail(
       figures: observations.slice(0, 5),
       action: {
         title: mailT("action"),
-        text: analysis && analysis !== action ? `${analysis} ${action}` : action,
+        text:
+          analysis && analysis !== action ? `${analysis} ${action}` : action,
       },
-      buttons: [{
-        label: t("category"),
-        href: `${coreEnv.NEXT_PUBLIC_APP_URL}/${locale}/ops/finance`,
-      }],
+      buttons: [
+        {
+          label: t("category"),
+          href: `${coreEnv.NEXT_PUBLIC_APP_URL}/${locale}/ops/finance`,
+        },
+      ],
       details: observations.slice(5),
     }),
   };

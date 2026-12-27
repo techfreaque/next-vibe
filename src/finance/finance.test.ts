@@ -28,6 +28,7 @@ import { db } from "next-vibe/database";
 import { pgliteReady } from "next-vibe/database/client";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { cliEnv } from "next-vibe/platforms/cli/env";
 import {
   createTestUser,
   deleteTestUser,
@@ -3801,6 +3802,8 @@ describe("finance ingest (mocked externals)", () => {
           subject === provider && type === FinanceAlertType.BILLING_GAP,
       );
     await db.insert(creditWallets).values({ id: walletId });
+    const previousOperatorLocale = cliEnv.VIBE_CLI_LOCALE;
+    cliEnv.VIBE_CLI_LOCALE = "en-US";
     try {
       observedAt = open;
       const start = await ingest(IngestScope.BALANCES);
@@ -3918,12 +3921,12 @@ describe("finance ingest (mocked externals)", () => {
       expect(providerAlert(await ingest(IngestScope.ALL))?.delivery).toBe(
         "suppressed",
       );
-      expect(
-        mails.filter(({ text }) =>
-          text.includes("OpenUncensored for Mar 4, 2031 UTC") &&
-          text.includes("Wallet spend was $7.0000 and recorded attempts cost $6.0000"),
-        ),
-      ).toHaveLength(1);
+      const reconciliation = mails.filter(({ text }) =>
+        text.includes("OpenUncensored · Mar 4, 2031"),
+      );
+      expect(reconciliation).toHaveLength(1);
+      expect(reconciliation[0]?.text).toContain("Provider cost: $7.0000");
+      expect(reconciliation[0]?.text).toContain("Ledger cost: $6.0000");
       const stored = await db
         .select()
         .from(financeAlerts)
@@ -3947,6 +3950,7 @@ describe("finance ingest (mocked externals)", () => {
         attemptCount: 2,
       });
     } finally {
+      cliEnv.VIBE_CLI_LOCALE = previousOperatorLocale;
       await db.delete(creditWallets).where(eq(creditWallets.id, walletId));
     }
   });
