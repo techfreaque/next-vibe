@@ -25,6 +25,10 @@ import {
   chromiumProductionBlockArgs,
   protectTestBrowserContext,
 } from "../../tooling/testing/production-guard.mjs";
+import {
+  EVENT_STREAM_ID_PARAM,
+  LINE_CHECK_STREAM_ID,
+} from "../core/event-stream";
 import { getLocalBroadcast } from "../core/local-broadcast";
 import { startWebSocketServer, type WebSocketServerHandle } from "../server/server";
 
@@ -214,6 +218,16 @@ describe("E2E: a job that ends unheard still shows as done", () => {
     return { page, job };
   }
 
+  /** Isolate WebSocket recovery while preserving the independent hub check. */
+  async function blockEventStreamTransport(page: Page): Promise<void> {
+    await page.route(/\/ws\/events\?/, (route) =>
+      new URL(route.request().url()).searchParams.get(EVENT_STREAM_ID_PARAM) ===
+      LINE_CHECK_STREAM_ID
+        ? route.continue()
+        : route.abort(),
+    );
+  }
+
   /** Store the result, then send its event once. */
   function complete(job: Job): void {
     job.status = "completed";
@@ -283,7 +297,7 @@ describe("E2E: a job that ends unheard still shows as done", () => {
   it("when the connection drops while the job ends", async () => {
     let down = false;
     const { page, job } = await openJobPage(async (target) => {
-      await target.route(/\/ws\/events\?/, (route) => route.abort());
+      await blockEventStreamTransport(target);
       await target.route(/\/(job|other)$/, (route) =>
         down ? route.abort("internetdisconnected") : route.fallback(),
       );
@@ -324,7 +338,7 @@ describe("E2E: a job that ends unheard still shows as done", () => {
     const { page, job } = await openJobPage(async (target) => {
       // An HTTP answer during the upgrade starts an event stream next to it,
       // and either can win. These cases are about a WebSocket.
-      await target.route(/\/ws\/events\?/, (route) => route.abort());
+      await blockEventStreamTransport(target);
       target.on("websocket", (socket) => {
         sockets++;
         socket.on("framesent", ({ payload }) => frames.push(`> ${payload}`));
@@ -372,7 +386,7 @@ describe("E2E: a job that ends unheard still shows as done", () => {
     const { page, job } = await openJobPage(async (target) => {
       // An HTTP answer during the upgrade starts an event stream next to it,
       // and either can win. These cases are about a WebSocket.
-      await target.route(/\/ws\/events\?/, (route) => route.abort());
+      await blockEventStreamTransport(target);
       target.on("websocket", () => {
         sockets++;
       });
