@@ -58,6 +58,16 @@ const testWallets: string[] = [];
 const testDbLeadIds: string[] = [];
 const testClaimAnchors: string[] = [];
 
+/** Each case owns a documented IPv6 address and its persisted counter. */
+function testIpAddress(): string {
+  const suffix = crypto.randomUUID().replaceAll("-", "").slice(0, 24);
+  const groups = suffix.match(/.{4}/g);
+  assert(groups);
+  const ipAddress = `2001:db8:${groups.join(":")}`;
+  testIpHashes.push(PublicCapRepository.hashIp(ipAddress));
+  return ipAddress;
+}
+
 /** A wallet with free usage recorded at `createdAt` (defaults to now). */
 async function walletWithFreeUse(
   used: number,
@@ -270,8 +280,7 @@ describe("PublicCapRepository", () => {
     expect(updated.success).toBe(true);
 
     const leadId = lead("high-spend");
-    const ipAddress = `192.0.2.${String(Math.floor(Math.random() * 200) + 10)}`;
-    testIpHashes.push(PublicCapRepository.hashIp(ipAddress));
+    const ipAddress = testIpAddress();
     const poolKey = pool("high-spend");
     const cost = 10_000.5;
     const admission = await PublicCapRepository.gate(
@@ -684,6 +693,8 @@ describe("PublicCapRepository", () => {
   });
 
   it("bounds a taper refusal by the spendable wallet", async () => {
+    // Let the whole hourly slot release so this test reaches the wallet gate.
+    setSystemTime(new Date(new Date().setUTCHours(12, 59, 30, 0)));
     await setRow({ spendToday: 998, capAmount: 1000, perLeadCap: 100 });
     const request = {
       leadId: lead("retry-after-shared-cap"),
@@ -781,11 +792,7 @@ describe("PublicCapRepository", () => {
       perLeadCap: 100,
       perIpCap: 20,
     });
-    const ipAddress = `198.51.100.${String(Math.floor(Math.random() * 200) + 10)}`;
-    testIpHashes.push(PublicCapRepository.hashIp(ipAddress));
-    await db
-      .delete(publicCapSpenders)
-      .where(eq(publicCapSpenders.key, PublicCapRepository.hashIp(ipAddress)));
+    const ipAddress = testIpAddress();
     const id = lead("signed-in-ip");
     await PublicCapRepository.incrementSpend(19.5, logger, {
       leadId: lead("other-lead-on-ip"),
@@ -875,8 +882,7 @@ describe("PublicCapRepository", () => {
       perLeadCap: 100,
       perIpCap: 5,
     });
-    const ip = `203.0.113.${Math.floor(Math.random() * 250)}`;
-    testIpHashes.push(PublicCapRepository.hashIp(ip));
+    const ip = testIpAddress();
     await PublicCapRepository.incrementSpend(5, logger, {
       leadId: lead("ip1"),
       ipAddress: ip,
@@ -960,8 +966,7 @@ describe("PublicCapRepository", () => {
       perLeadCap: 1000,
       perIpCap: 4,
     });
-    const ip = `198.51.100.${Math.floor(Math.random() * 250)}`;
-    testIpHashes.push(PublicCapRepository.hashIp(ip));
+    const ip = testIpAddress();
     const results = await Promise.all(
       Array.from(Array.from({ length: 10 }).keys(), (i) =>
         PublicCapRepository.gate(
@@ -1417,8 +1422,7 @@ describe("PublicCapRepository", () => {
     await setSlotPressure(24_000, 0.75);
 
     // Linked IP pool: lead A spends 6 on one IP, lead B on the same IP gets only 4 more.
-    const sharedIp = `198.51.100.${String(Math.floor(Math.random() * 200) + 10)}`;
-    testIpHashes.push(PublicCapRepository.hashIp(sharedIp));
+    const sharedIp = testIpAddress();
     await PublicCapRepository.incrementSpend(6, logger, {
       leadId: lead("ip-pool-a"),
       ipAddress: sharedIp,

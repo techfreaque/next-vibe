@@ -400,7 +400,7 @@ export class V1EmbeddingsRepository {
         reason: charged.message,
       });
     } else if (!isOwnerMetered(gate.user)) {
-      await recordKeySpend(gate.key.id, credits, logger);
+      await recordKeySpend(gate.key.id, charged.data.charged, logger);
     }
 
     const promptTokens = body.usage?.prompt_tokens ?? estimatedTokens;

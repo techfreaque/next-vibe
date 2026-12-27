@@ -1052,7 +1052,7 @@ async function bill(params: {
       },
     );
   } else if (!isOwnerMetered(user)) {
-    await recordRequestKeySpend(params.request, cost, logger);
+    await recordRequestKeySpend(params.request, deducted.data.charged, logger);
   }
   return {
     inputTokens,
@@ -1148,7 +1148,7 @@ async function billCutOffEstimate(params: {
     return totals;
   }
   if (!isOwnerMetered(user)) {
-    await recordRequestKeySpend(params.request, stepEstimate.credits, logger);
+    await recordRequestKeySpend(params.request, deducted.data.charged, logger);
   }
   return { ...totals, credits: deducted.data.charged };
 }
