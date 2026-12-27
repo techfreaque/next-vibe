@@ -9,7 +9,7 @@ import {
   TabsList,
   TabsTrigger,
 } from "next-vibe/ui/components/tabs";
-import { H1, P } from "next-vibe/ui/components/typography";
+import { H2, P } from "next-vibe/ui/components/typography";
 import { type JSX, type ReactNode, useState } from "react";
 
 import type { CountryLanguage } from "../../../core/i18n/core/config";
@@ -129,9 +129,9 @@ export function RecordSheetTitle({
     <Div className="flex min-w-0 flex-col-reverse gap-4 @4xl/rf:flex-row @4xl/rf:items-start @4xl/rf:justify-between">
       <Div className="flex min-w-0 flex-col gap-1">
         <Div className="flex min-w-0 flex-row flex-wrap items-center gap-2">
-          <H1 className="min-w-0 border-0 pb-0 text-2xl leading-tight font-semibold tracking-tight [overflow-wrap:anywhere] lg:text-3xl">
+          <H2 className="min-w-0 border-0 pb-0 text-2xl leading-tight font-semibold tracking-tight [overflow-wrap:anywhere] lg:text-3xl">
             {title}
-          </H1>
+          </H2>
           {badges}
         </Div>
         {subtitle && (

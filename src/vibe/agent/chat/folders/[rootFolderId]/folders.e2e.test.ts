@@ -20,12 +20,14 @@ import {
   signInAs,
   suppressOnboarding,
 } from "../../testing/e2e-seed";
+import { scopedTranslation as consentTranslation } from "../../../models/uncensored-consent/i18n";
 import { scopedTranslation as createScopedTranslation } from "./create/i18n";
 import foldersEndpoints from "./definition";
 import { scopedTranslation } from "./i18n";
 
 const endpoint = foldersEndpoints.GET;
 const { t } = scopedTranslation.scopedT(defaultLocale);
+const { t: tConsent } = consentTranslation.scopedT(defaultLocale);
 const { t: tCreate } = createScopedTranslation.scopedT(defaultLocale);
 
 describe("E2E: chat folder list", () => {
@@ -61,6 +63,17 @@ describe("E2E: chat folder list", () => {
     // Anonymous visitors land in incognito (private redirects there)
     const form = await open(endpoint, { path: "/threads/incognito" });
     await rootFolderTab(page, DefaultFolderId.PUBLIC).click();
+    // The list is read only once the visitor accepted the community rules
+    const gate = page.getByRole("dialog", {
+      name: tConsent("publicRules.heading"),
+    });
+    await gate.waitFor();
+    for (const check of await gate.getByRole("checkbox").all()) {
+      await check.check();
+    }
+    await gate
+      .getByRole("button", { name: tConsent("publicRules.enter") })
+      .click();
     const call = await form.nextCall();
 
     expect(call.response.success, JSON.stringify(call.response)).toBe(true);
@@ -70,7 +83,12 @@ describe("E2E: chat folder list", () => {
     expect(folders.every((f) => f.rootFolderId === DefaultFolderId.PUBLIC)).toBe(true);
     // Anonymous visitors may read the community folders, never manage them
     expect(folders.every((f) => !f.canManage)).toBe(true);
-    await page.getByText(folders[0].name, { exact: true }).first().waitFor();
+    // The sidebar has its own order and loads long lists in parts
+    await folders
+      .map((folder) => page.getByText(folder.name, { exact: true }).first())
+      .reduce((any, name) => any.or(name))
+      .first()
+      .waitFor();
     expect(
       await page.getByTitle(t("widget.common.newPublicFolder")).count(),
     ).toBe(0);

@@ -20,11 +20,17 @@ import { z } from "zod";
 
 import { ChatModelId } from "../../ai-stream/models";
 import { createE2ECreditUser } from "../../ai-stream/testing/e2e-credit-user";
+import {
+  getTourSelector,
+  TOUR_DATA_ATTRS,
+} from "../../ai-stream/stream/widget/chat-ui/data-attrs";
 import { STORAGE_KEYS } from "../../chat/constants";
 import chatSettingsEndpoints from "../../chat/settings/definition";
 import { parseSkillId } from "../../chat/slugify";
+import { suppressOnboarding } from "../../chat/testing/e2e-seed";
 import { scopedTranslation as skillT } from "../[id]/i18n";
 import { DEFAULT_SKILLS } from "../config";
+import { SKILL_GET_ALIAS } from "../constants";
 import { ModelSelectionType } from "../enum";
 import { scopedTranslation as skillsT } from "../i18n";
 import { FAVORITES_LIST_ALIAS } from "./constants";
@@ -39,7 +45,11 @@ const { t: tSkills } = skillsT.scopedT(E2E_LOCALE);
 
 /** Built-in, non-companion skill with 3 variants (no auto-seeded favorites). */
 const SKILL_ID = "devils-advocate";
-const SKILL_PAGE = `/skill/${SKILL_ID}`;
+/**
+ * The skill's versions with their "Add" buttons, as the chat's skill picker opens
+ * them. The public page /skill/<id> has one "Add to my skills" instead.
+ */
+const SKILL_PAGE = `/tools/${SKILL_GET_ALIAS}?id=${SKILL_ID}`;
 
 interface VariantInfo {
   id: string;
@@ -65,6 +75,8 @@ type GotoReady = (path: string, ready: () => Promise<void>) => Promise<void>;
 /** Atlas dev answers an occasional 500 while other edits re-evaluate SSR modules. */
 const NAV_ATTEMPTS = 3;
 const NAV_READY_TIMEOUT_MS = 20_000;
+/** The chat page loads far more modules than a tool page. */
+const CHAT_READY_TIMEOUT_MS = 45_000;
 /** Each flow does several full page loads on a dev server: double the default budget. */
 const TEST_TIMEOUT_MS = 240_000;
 
@@ -144,6 +156,7 @@ async function addVariant(
   gotoReady: GotoReady,
   variant: VariantInfo,
   isStored: VariantStored,
+  reopen: typeof openSkillPage = openSkillPage,
 ): Promise<void> {
   for (let attempt = 0; attempt < NAV_ATTEMPTS; attempt++) {
     const card = variantCard(page, variant);
@@ -158,7 +171,7 @@ async function addVariant(
     if (shown) {
       return;
     }
-    await openSkillPage(page, gotoReady);
+    await reopen(page, gotoReady);
   }
   expect.unreachable(`could not add ${SKILL_ID}__${variant.id}`);
 }
@@ -175,6 +188,88 @@ async function openFavorites(page: Page, gotoReady: GotoReady): Promise<void> {
       .first()
       .waitFor({ state: "visible", timeout: NAV_READY_TIMEOUT_MS });
   });
+}
+
+/**
+ * A guest's list, in the model picker of the chat: the tool pages ask guests to
+ * sign in. Every call is a full page load.
+ */
+async function openGuestFavorites(
+  page: Page,
+  gotoReady: GotoReady,
+): Promise<void> {
+  const picker = page
+    .locator(`${getTourSelector(TOUR_DATA_ATTRS.MODEL_SELECTOR)}:enabled`)
+    .first();
+  await load(gotoReady, "/threads/incognito", async () => {
+    await page
+      .locator("[data-hydrated]")
+      .first()
+      .waitFor({ state: "attached", timeout: CHAT_READY_TIMEOUT_MS });
+    await picker.click({ timeout: CHAT_READY_TIMEOUT_MS });
+    await page
+      .locator("[data-favorite-row]")
+      .or(page.getByText(tFav("get.emptyState")))
+      .first()
+      .waitFor({ state: "visible", timeout: CHAT_READY_TIMEOUT_MS });
+  });
+}
+
+/** The skill's versions as a guest reaches them: list > menu > View skill. */
+async function openGuestSkill(page: Page, gotoReady: GotoReady): Promise<void> {
+  await openGuestFavorites(page, gotoReady);
+  await skillGroup(page)
+    .getByRole("button", { name: tFav("get.actions.menu") })
+    .first()
+    .click();
+  await page.getByRole("menuitem", { name: tFav("get.viewSkill") }).click();
+  const [first] = VARIANTS;
+  if (first) {
+    await labelledButton(
+      variantCard(page, first),
+      tSkill("get.useNow"),
+    ).waitFor({ state: "visible", timeout: CHAT_READY_TIMEOUT_MS });
+  }
+}
+
+/** A guest who has one version of the skill and adds the others in the chat. */
+async function addAllAsGuest(page: Page, gotoReady: GotoReady): Promise<void> {
+  const [first, ...others] = VARIANTS;
+  if (!first) {
+    return;
+  }
+  await load(gotoReady, "/threads/incognito", async () => {
+    await page.locator("[data-hydrated]").first().waitFor({
+      state: "attached",
+      timeout: CHAT_READY_TIMEOUT_MS,
+    });
+  });
+  await page.evaluate<void, [string, string]>(
+    ([key, stored]) => window.localStorage.setItem(key, stored),
+    [
+      STORAGE_KEYS.FAVORITE_CHARACTERS,
+      JSON.stringify([
+        {
+          id: "guest-first",
+          skillId: `${SKILL_ID}__${first.id}`,
+          customIcon: null,
+          voiceModelSelection: null,
+          modelSelection: null,
+          position: 0,
+        },
+      ]),
+    ],
+  );
+  await openGuestSkill(page, gotoReady);
+  for (const variant of others) {
+    await addVariant(
+      page,
+      gotoReady,
+      variant,
+      storedLocally(page),
+      openGuestSkill,
+    );
+  }
 }
 
 /** The favorites card for SKILL_ID (header + variant rows), or an empty locator. */
@@ -485,22 +580,20 @@ describe("E2E: skill favorites", () => {
 
   e2e.it(
     "guest removes a whole multi-variant skill and every variant is gone",
-    async ({ page, gotoReady }) => {
-      await openSkillPage(page, gotoReady);
-      for (const variant of VARIANTS) {
-        await addVariant(page, gotoReady, variant, storedLocally(page));
-      }
+    async ({ page, gotoReady, context }) => {
+      await suppressOnboarding(context);
+      await addAllAsGuest(page, gotoReady);
       const added = await localFavorites(page);
       expect(added.map((f) => variantIdOf(f.skillId)).toSorted()).toEqual(
         VARIANTS.map((v) => v.id).toSorted(),
       );
 
-      await openFavorites(page, gotoReady);
+      await openGuestFavorites(page, gotoReady);
       expect(await renderedRowIds(page)).toEqual(added.map((f) => f.id));
       await removeWholeSkill(page);
 
       for (let pass = 0; pass < 2; pass++) {
-        await openFavorites(page, gotoReady);
+        await openGuestFavorites(page, gotoReady);
         expect(await renderedRowIds(page)).toEqual([]);
         expect(await localFavorites(page)).toEqual([]);
       }
@@ -510,11 +603,9 @@ describe("E2E: skill favorites", () => {
 
   e2e.it(
     "guest removes one variant and only that variant is gone",
-    async ({ page, gotoReady }) => {
-      await openSkillPage(page, gotoReady);
-      for (const variant of VARIANTS) {
-        await addVariant(page, gotoReady, variant, storedLocally(page));
-      }
+    async ({ page, gotoReady, context }) => {
+      await suppressOnboarding(context);
+      await addAllAsGuest(page, gotoReady);
       const added = await localFavorites(page);
       expect(added).toHaveLength(VARIANTS.length);
       const [removed, ...kept] = added;
@@ -522,13 +613,13 @@ describe("E2E: skill favorites", () => {
         return;
       }
 
-      await openFavorites(page, gotoReady);
+      await openGuestFavorites(page, gotoReady);
       await renderedRowIds(page);
       await removeOneVariant(page, removed.id);
 
       const keptIds = kept.map((f) => f.id);
       for (let pass = 0; pass < 2; pass++) {
-        await openFavorites(page, gotoReady);
+        await openGuestFavorites(page, gotoReady);
         expect(await renderedRowIds(page)).toEqual(keptIds);
         expect((await localFavorites(page)).map((f) => f.id)).toEqual(keptIds);
       }

@@ -68,8 +68,9 @@ describe("E2E: edit a lead", () => {
           return;
         }
         const id = created.response.data.lead.summary.id;
+        // The page title in the breadcrumbs; the sheet repeats the name below it
         await page
-          .getByRole("heading", { name: businessName, exact: true })
+          .getByRole("heading", { name: businessName, exact: true, level: 1 })
           .waitFor();
         await db
           .update(leads)
@@ -164,6 +165,7 @@ describe("E2E: edit a lead", () => {
         const heading = page.getByRole("heading", {
           name: updatedName,
           exact: true,
+          level: 1,
         });
         await heading.waitFor({ timeout: 60_000 });
         await saveAdminReviewScreenshots(page, "leads_id_GET", locale);
