@@ -15,6 +15,7 @@ import { describe, expect } from "vitest";
 import { authAtlas } from "@/chart-of-accounts/tests/atlas-workflow-fixture";
 import { scopedTranslation as listTranslation } from "@/leads/list/i18n";
 
+import { scopedTranslation as panelTranslation } from "next-vibe/unified-ui/templates/control-panel/i18n";
 import { scopedTranslation as uiTranslation } from "../../../../ui/web/i18n";
 
 async function screenshot(
@@ -39,7 +40,7 @@ describe("Shared multiselect accessibility", () => {
   e2e.it(
     "filters localized options and keeps keyboard focus on the intended field",
     async (fixtures) => {
-      const { page, baseUrl } = fixtures;
+      const { page, gotoReady } = fixtures;
       const id = crypto.randomUUID();
       const email = fixtures.uniqueEmail("multiselect");
       const businessName = "E2E Multiselect Bookshop";
@@ -69,30 +70,19 @@ describe("Shared multiselect accessibility", () => {
         const { t: uiT } = uiTranslation.scopedT(locale);
         const { t: leadT } = leadTranslation.scopedT(locale);
         const website = leadT(LeadSource.WEBSITE);
-        const url = new URL(`/${locale}/tools/leads-list`, baseUrl);
-        url.searchParams.set("arg.statusFilters.search", email);
+        const query = new URLSearchParams({ "arg.statusFilters.search": email });
         await page.setViewportSize({ width: 390, height: 844 });
-        let response = await page.goto(url.toString(), {
-          waitUntil: "domcontentloaded",
-        });
-        for (
-          let retry = 0;
-          (!response ||
-            response.status() === 503 ||
-            response.status() === 504) &&
-          retry < 3;
-          retry++
-        ) {
-          await Bun.sleep(5000);
-          response = await page.reload({ waitUntil: "domcontentloaded" });
-        }
-        expect(response?.status()).toBe(200);
-        await page
-          .getByText(businessName, { exact: true })
-          .filter({ visible: true })
-          .first()
-          .waitFor();
+        await gotoReady(
+          `/tools/leads-list?${query}`,
+          () => page.getByText(businessName, { exact: true })
+            .filter({ visible: true }).first().waitFor(),
+          locale,
+        );
 
+        await page.getByRole("button", {
+          name: panelTranslation.scopedT(locale).t("toggleSearchPanel"),
+          exact: true,
+        }).click();
         const source = page.getByRole("combobox", {
           name: listT("filters.source.label"),
           exact: true,
@@ -101,6 +91,8 @@ describe("Shared multiselect accessibility", () => {
           name: listT("filters.currentCampaignStage.label"),
           exact: true,
         });
+        await source.waitFor();
+        await stage.waitFor();
         expect(await source.count()).toBe(1);
         expect(await stage.count()).toBe(1);
         const ids = await Promise.all(
