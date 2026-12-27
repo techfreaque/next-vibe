@@ -268,6 +268,7 @@ import {
   guestPoolLeadIdsSql,
   guestPoolWalletLeadIdsSql,
   userPoolLeadIdsSql,
+  walletOfLeads,
 } from "./pool-members";
 import {
   type PublicCapAllowance,
@@ -601,7 +602,7 @@ export class CreditRepository {
         .select()
         .from(creditWallets)
         .where(
-          sql`${creditWallets.leadId} IN (${guestPoolWalletLeadIdsSql(leadId)})`,
+          walletOfLeads(guestPoolWalletLeadIdsSql(leadId)),
         );
 
       if (leadWallets.length === 0) {
@@ -671,7 +672,7 @@ export class CreditRepository {
         .select()
         .from(creditWallets)
         .where(
-          sql`${creditWallets.leadId} IN (${guestPoolWalletLeadIdsSql(leadId)})`,
+          walletOfLeads(guestPoolWalletLeadIdsSql(leadId)),
         );
 
       // If no wallets exist, create wallet for the PRIMARY lead only
@@ -3684,7 +3685,7 @@ export class CreditRepository {
           .select({ id: creditWallets.id, leadId: creditWallets.leadId })
           .from(creditWallets)
           .where(
-            sql`${creditWallets.leadId} IN (${guestPoolWalletLeadIdsSql(spendingLeadId)})`,
+            walletOfLeads(guestPoolWalletLeadIdsSql(spendingLeadId)),
           )
           .orderBy(creditWallets.createdAt, creditWallets.id);
         const spendingOwner = await CreditRepository.findPoolOwner(

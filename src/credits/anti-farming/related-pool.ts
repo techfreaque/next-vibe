@@ -1078,13 +1078,22 @@ export async function readRelatedFreeUsage(
       WHERE members.prefix = 'user'
       UNION
       (${peerGuestPoolWalletLeadIdsSql(sql`SELECT id FROM members WHERE prefix = 'lead'`)})
+    ), peer_wallets AS MATERIALIZED (
+      -- Settle the pool's own wallets first. The planner cannot estimate the
+      -- member walk; joined directly, it totalled every wallet on the platform
+      -- and only then kept the pool's.
+      SELECT wallet.id
+      FROM peer_leads
+      CROSS JOIN LATERAL (
+        SELECT ${creditWallets.id} FROM ${creditWallets}
+        WHERE ${creditWallets.leadId} = peer_leads.lead_id
+        OFFSET 0
+      ) wallet
+      WHERE ${walletIds.length ? notInArray(sql`wallet.id`, walletIds) : sql`true`}
     )
     SELECT coalesce(sum(used.credits), 0)::float8 AS spent,
       ${carryover} AS carryover
-    FROM peer_leads
-    JOIN ${creditWallets} ON ${creditWallets.leadId} = peer_leads.lead_id
-    -- Few members ever spent. Reading their own rows by wallet index keeps
-    -- the cost with the pool instead of the whole ledger.
+    FROM peer_wallets
     CROSS JOIN LATERAL (
       SELECT sum(${
         since
@@ -1092,13 +1101,12 @@ export async function readRelatedFreeUsage(
           : monthlyFreeUsageCredits
       }) AS credits
       FROM ${creditTransactions}
-      WHERE ${creditTransactions.walletId} = ${creditWallets.id}
+      WHERE ${creditTransactions.walletId} = peer_wallets.id
         AND ${since ? sql`${creditTransactions.createdAt} >= ${since}` : eq(creditTransactions.freePeriodId, pool.period)}
         AND ${creditTransactions.type} = ${CreditTransactionType.USAGE}
         AND ${hosting || since ? notSignupCarryover : sql`true`}
       OFFSET 0
     ) used
-    WHERE ${walletIds.length ? notInArray(creditWallets.id, walletIds) : sql`true`}
   `);
   const [holds] =
     includeHolds && peer

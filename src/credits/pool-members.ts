@@ -204,12 +204,21 @@ export function peerGuestPoolWalletLeadIdsSql(seeds: SQL): SQL {
   return readGuestPoolLeadIdsSql(seeds, true);
 }
 
-/** Its members are current: no pending repair and no change waiting to drain. */
+/**
+ * Wallet condition for a pool: `lead_id` is one of these leads.
+ * The planner cannot estimate a pool walk. As `IN (subquery)` it assumed a huge
+ * list and read every wallet on the platform for each guest balance. An array
+ * is resolved first and then looked up in the lead index.
+ */
+export function walletOfLeads(leadIds: SQL): SQL {
+  return sql`${creditWallets.leadId} = ANY(ARRAY(${leadIds}))`;
+}
+
+/** Its members are current: no pending repair and no change waiting to drain.
+ * Hardly any pool is stale, so list those once instead of looking up each pool
+ * (guest_pool_members.pool_id always references an existing pool). */
 function cleanPool(poolId: SQL): SQL {
-  return sql`(
-    SELECT pool.dirty_since IS NULL FROM ${guestPools} pool
-    WHERE pool.pool_id = ${poolId}
-  ) AND ${poolId} NOT IN (SELECT pool_id FROM touched_pools)`;
+  return sql`${poolId} NOT IN (SELECT pool_id FROM stale_pools)`;
 }
 
 // Per-lead primary-key lookups. A free hash join over the whole guest-pool
@@ -248,7 +257,9 @@ function readGuestPoolLeadIdsSql(seeds: SQL, walletsOnly: boolean): SQL {
   return sql`
     /* credit-materialized-guest-pool */
     WITH seeds(lead_id) AS MATERIALIZED (${seeds}),
-    touched_pools AS MATERIALIZED (
+    stale_pools AS MATERIALIZED (
+      SELECT pool_id FROM ${guestPools} WHERE dirty_since IS NOT NULL
+      UNION
       SELECT change.deleted_from_pool_id AS pool_id
       FROM ${guestPoolChanges} change
       WHERE change.deleted_from_pool_id IS NOT NULL

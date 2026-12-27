@@ -150,14 +150,25 @@ async function findSeed(includeBackfill: boolean): Promise<string | undefined> {
 async function planRepair(seed: string): Promise<RepairPlan | undefined> {
   const { rows } = await db.execute<RepairPlan>(sql`
     WITH members AS (${guestPoolWalkLeadIdsSql(seed)}),
+    -- Lookups per member and per pool. The planner cannot estimate the walk, so
+    -- plain joins read both guest-pool tables completely for every repair.
     current_membership AS MATERIALIZED (
-      SELECT members.lead_id, current_member.pool_id
-      FROM members LEFT JOIN ${guestPoolMembers} current_member USING (lead_id)
+      SELECT members.lead_id, (
+        SELECT current_member.pool_id FROM ${guestPoolMembers} current_member
+        WHERE current_member.lead_id = members.lead_id
+      ) AS pool_id
+      FROM members
+    ), found AS MATERIALIZED (
+      SELECT pool_id, count(*) AS members FROM current_membership
+      WHERE pool_id IS NOT NULL GROUP BY pool_id
     ), retained AS (
-      SELECT m.pool_id FROM current_membership m JOIN ${guestPools} pool USING (pool_id)
-      GROUP BY m.pool_id, pool.size
-      HAVING count(*) = pool.size
-      ORDER BY pool.size DESC, m.pool_id LIMIT 1
+      SELECT found.pool_id FROM found
+      CROSS JOIN LATERAL (
+        SELECT size FROM ${guestPools} WHERE guest_pools.pool_id = found.pool_id
+        OFFSET 0
+      ) pool
+      WHERE found.members = pool.size
+      ORDER BY pool.size DESC, found.pool_id LIMIT 1
     )
     SELECT state.generation, retained.pool_id AS retained_pool, ARRAY(
       SELECT m.lead_id FROM current_membership m

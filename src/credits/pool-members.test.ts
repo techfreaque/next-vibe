@@ -1,6 +1,6 @@
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, it, mock, spyOn } from "bun:test";
-import { fillPlaceholders, type SQL, sql } from "drizzle-orm";
+import { fillPlaceholders, type Query, type SQL, sql } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
 import { drizzle } from "drizzle-orm/pglite";
 
@@ -312,3 +312,132 @@ it("skips leads backfill scans on steady-state maintenance ticks once backfill_c
   ).toBe(false);
   expect(queries.some((q) => q.includes('FROM "leads"'))).toBe(false);
 });
+
+it("reads a pool's wallets and usage without touching unrelated wallets", async () => {
+  const { readRelatedFreeUsage } = await import("./anti-farming/related-pool");
+  const { walletOfLeads } = await import("./pool-members");
+  const { maintainGuestPools } = await import("./guest-pool/repository");
+  await pg.exec(`
+    ALTER TABLE credit_wallets ADD COLUMN id uuid NOT NULL DEFAULT gen_random_uuid();
+    CREATE INDEX wallet_fixture_lead ON credit_wallets (lead_id);
+    CREATE TABLE free_pool_claims (
+      kind text, subnet text, period text, pool_key text
+    );
+    CREATE TABLE credit_guest_debit_reversals (
+      original_debit_id uuid, wallet_id uuid, free_period_id text, amount numeric
+    );
+    CREATE TABLE credit_transactions (
+      id uuid DEFAULT gen_random_uuid(), wallet_id uuid, amount numeric,
+      type text, free_period_id text, metadata jsonb, created_at timestamp
+    );
+    INSERT INTO leads (id)
+      SELECT ('00000000-0000-0000-0000-' || lpad(i::text, 12, '0'))::uuid
+      FROM generate_series(20000, 25999) AS i;
+    INSERT INTO credit_wallets (lead_id)
+      SELECT ('00000000-0000-0000-0000-' || lpad(i::text, 12, '0'))::uuid
+      FROM generate_series(20000, 25999) AS i;
+    INSERT INTO free_pool_claims
+      SELECT 'related', 'asn:64500', '2026-12',
+        'lead:00000000-0000-0000-0000-' || lpad(i::text, 12, '0')
+      FROM generate_series(25000, 25999) AS i
+      UNION ALL VALUES ('related', 'asn:64500', '2026-12', 'user:${id(20)}');
+    INSERT INTO credit_transactions
+      SELECT gen_random_uuid(), id, -2, 'enums.transactionType.usage', '2026-12',
+        '{"freeCreditsUsed": 1.5}'::jsonb, '2026-12-26'::timestamp FROM credit_wallets
+      UNION ALL
+      SELECT gen_random_uuid(), id, -9, 'enums.transactionType.usage', '2026-11',
+        '{"freeCreditsUsed": 9}', '2026-11-26' FROM credit_wallets
+      UNION ALL
+      SELECT gen_random_uuid(), id, -7, 'enums.transactionType.usage', '2026-12',
+        '{"freeCreditsUsed": 7, "signupCarryover": "true"}', '2026-12-26'
+      FROM credit_wallets;
+    CREATE INDEX transaction_fixture_wallet ON credit_transactions (wallet_id, created_at);
+  `);
+  await maintainGuestPools();
+  // Shared IPs link a few leads thousands of times, so the planner expects
+  // every pool walk to return more leads than there are wallets.
+  await pg.exec(`
+    SET session_replication_role = replica;
+    INSERT INTO lead_lead_links
+      SELECT
+        ('00000000-0000-0000-0000-' || lpad((1000 + i % 20)::text, 12, '0'))::uuid,
+        ('00000000-0000-0000-0000-' || lpad((1000 + i % 19)::text, 12, '0'))::uuid,
+        'manual'
+      FROM generate_series(1, 60000) AS i;
+    RESET session_replication_role;
+    ANALYZE;
+  `);
+
+  const own = await pg.query<{ id: string }>(
+    `SELECT id FROM credit_wallets WHERE lead_id = '${id(25_000)}'`,
+  );
+  const accountWallets = await pg.query(
+    `SELECT id FROM credit_wallets WHERE lead_id IN ('${id(3)}', '${id(9)}')`,
+  );
+  const pool = {
+    anchor: "asn:64500",
+    member: `lead:${id(25_000)}`,
+    period: "2026-12",
+  };
+  const ownIds = own.rows.map((row) => row.id);
+  const run = pg.query.bind(pg);
+  const usageReads: Query[] = [];
+  const querySpy = spyOn(pg, "query").mockImplementation(
+    (query, params, options) => {
+      if (query.includes("peer_leads")) {
+        usageReads.push({ sql: query, params: params ?? [] });
+      }
+      return run(query, params, options);
+    },
+  );
+  for (const since of [undefined, new Date("2026-12-01T00:00:00Z")]) {
+    const usage = await readRelatedFreeUsage(
+      pool,
+      ownIds,
+      undefined,
+      false,
+      since,
+    );
+    // 999 other guests and the linked account's wallets, 1.5 credits each.
+    expect(usage.spent).toBe((999 + accountWallets.rows.length) * 1.5);
+    expect(usage.shared).toBe(true);
+  }
+
+  // Each ledger lookup belongs to a pool wallet, not to one of the others.
+  querySpy.mockRestore();
+  expect(usageReads).toHaveLength(2);
+  for (const { sql: query, params } of usageReads) {
+    const plan = await pg.query<{ "QUERY PLAN": string }>(
+      `EXPLAIN (ANALYZE, COSTS OFF, TIMING OFF) ${query}`,
+      params,
+    );
+    const loops = plan.rows.flatMap(({ "QUERY PLAN": line }) =>
+      line.includes(" on credit_transactions")
+        ? [Number(/loops=(\d+)/.exec(line)?.[1] ?? 0)]
+        : [],
+    );
+    expect(Math.max(...loops)).toBeGreaterThan(0);
+    expect(Math.max(...loops)).toBeLessThanOrEqual(1001);
+  }
+
+  const wallets = dialect.sqlToQuery(sql`
+    SELECT lead_id FROM credit_wallets
+    WHERE ${walletOfLeads(guestPoolWalletLeadIdsSql(id(3)))}
+  `);
+  const walletPlan = await pg.query<{ "QUERY PLAN": string }>(
+    `EXPLAIN (COSTS OFF) ${wallets.sql}`,
+    wallets.params,
+  );
+  expect(
+    walletPlan.rows.map((row) => row["QUERY PLAN"]).join("\n"),
+  ).not.toContain("Seq Scan on credit_wallets");
+  expect(await members(sql`
+    SELECT lead_id FROM credit_wallets
+    WHERE ${walletOfLeads(guestPoolWalletLeadIdsSql(id(3)))}
+  `)).toEqual(
+    await members(sql`
+      SELECT lead_id FROM credit_wallets
+      WHERE lead_id IN (${guestPoolWalkLeadIdsSql(id(3))})
+    `),
+  );
+}, 30_000);

@@ -23,7 +23,11 @@ import {
 } from "./db";
 import { spendablePacks } from "./funding";
 import { monthlyFreeUsageTotal } from "./monthly-free-usage";
-import { guestPoolWalletLeadIdsSql, userPoolLeadIdsSql } from "./pool-members";
+import {
+  guestPoolWalletLeadIdsSql,
+  userPoolLeadIdsSql,
+  walletOfLeads,
+} from "./pool-members";
 
 // plv8 is a global injected by PostgreSQL's V8 engine at runtime.
 // Declared here for type safety inside the logic function body.
@@ -69,7 +73,7 @@ export const getPoolBalance = defineDbFunction({
       .select({ id: creditWallets.id })
       .from(creditWallets)
       .where(
-        sql`${creditWallets.leadId} IN (${userPoolLeadIdsSql(p.p_user_id)})`,
+        walletOfLeads(userPoolLeadIdsSql(p.p_user_id)),
       ),
 
     /** The starting lead's own wallet */
@@ -86,9 +90,7 @@ export const getPoolBalance = defineDbFunction({
       .select({ id: creditWallets.id })
       .from(creditWallets)
       .where(
-        sql`${creditWallets.leadId} IN (
-          ${guestPoolWalletLeadIdsSql(p.p_lead_id)}
-        )`,
+        walletOfLeads(guestPoolWalletLeadIdsSql(p.p_lead_id)),
       ),
 
     // ── Expiry (wallet subquery instead of array param) ───────────────────
@@ -156,9 +158,7 @@ export const getPoolBalance = defineDbFunction({
       })
       .from(creditWallets)
       .where(
-        sql`${creditWallets.leadId} IN (
-          ${guestPoolWalletLeadIdsSql(p.p_lead_id)}
-        )`,
+        walletOfLeads(guestPoolWalletLeadIdsSql(p.p_lead_id)),
       ),
 
     /**
