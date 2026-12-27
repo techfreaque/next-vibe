@@ -1086,7 +1086,10 @@ export function rawToolArgumentSchema(
                   ? ` Send input as a JSON object with path and content. Escape quotes and line breaks inside content. Example: ${cortexWriteInputExample(true)}. If you only need to change part of an existing file, use cortex-edit.`
                   : target === EXECUTE_TOOL_ALIAS && typeof input === "string"
                     ? " Send the actual target's exact name as toolName. Put the target's fields in input as a JSON object. If a field holds long text, quote that field's value."
-                    : " Use a JSON object for input. Put text inside the named field from the target tool schema. Use {} for a tool with no arguments.";
+                    : typeof input === "string" &&
+                        (typeof target !== "string" || target.trim() === "")
+                      ? " If the intended tool has a native schema, call it directly with its fields. Otherwise, set toolName to the exact catalog name and pass its fields as a JSON object in input, without encoding the object as a string."
+                      : " Use a JSON object for input. Put text inside the named field from the target tool schema. Use {} for a tool with no arguments.";
           }
           // glm-5.3 sent cortex-edit { path: "", replace: "", newContent }
           // (prod 2026-12-19 i_0nudgS) and read "Too small: expected string

@@ -9,6 +9,9 @@ export const translations = {
       'Tool "{{toolName}}" was not found. Use {{toolHelp}} to find the registered tool name and try again.',
     toolCatalogMissWithTools:
       'There is no tool named "{{toolName}}". You can call: {{tools}}. Search for others with {{toolHelp}}.',
+    toolCatalogMissWithoutDiscovery: "There is no tool named “{{toolName}}”.",
+    toolCatalogMissWithAvailableTools:
+      "There is no tool named “{{toolName}}”. You can call: {{tools}}.",
     toolCatalogMissWithArguments:
       "Put only the exact registered name in toolName. Put the arguments in input as a JSON object. Use {{toolHelp}} to find the name and fields if needed.",
     toolCatalogMissReadAlias:

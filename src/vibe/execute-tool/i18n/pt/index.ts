@@ -11,6 +11,10 @@ export const translations: typeof enTranslations = {
       "A ferramenta “{{toolName}}” não foi encontrada. Use {{toolHelp}} para encontrar o nome cadastrado da ferramenta e tente novamente.",
     toolCatalogMissWithTools:
       "Não existe ferramenta chamada “{{toolName}}”. Você pode usar: {{tools}}. Procure outras com {{toolHelp}}.",
+    toolCatalogMissWithoutDiscovery:
+      "Não existe ferramenta chamada “{{toolName}}”.",
+    toolCatalogMissWithAvailableTools:
+      "Não existe ferramenta chamada “{{toolName}}”. Você pode usar: {{tools}}.",
     toolCatalogMissWithArguments:
       "Em toolName, informe apenas o nome registrado exato. Envie os argumentos como um objeto JSON em input. Use {{toolHelp}} para consultar o nome e os campos, se precisar.",
     toolCatalogMissReadAlias:

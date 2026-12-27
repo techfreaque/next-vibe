@@ -2233,6 +2233,32 @@ it("reports malformed wrapped JSON without storing its contents", async () => {
   expect(JSON.stringify(warning)).not.toContain("private text");
 });
 
+it("asks for both the target and an object when the dispatcher input is broken JSON", async () => {
+  const args = { callbackMode: "wait", input: '{"title":"broken",}' };
+  const { loop, dispatch, stored, requestBodies, warnings } = makeRenameReplay([
+    { answer: "Hello!", args },
+    { args: rename },
+  ]);
+
+  await loop.run();
+
+  const correction = "pass its fields as a JSON object in input";
+  expect(dispatch.mock.calls.map(([data]) => data)).toEqual([rename]);
+  expect(stored.mock.calls[0]?.[0].toolCall.error?.message).toContain(
+    correction,
+  );
+  expect(requestBodies[1]).toContain(correction);
+  expect(warnings.mock.calls).toContainEqual([
+    "[AI Stream] Invalid model tool arguments",
+    expect.objectContaining({
+      issueKind: "wrapper-target-missing",
+      toolValidationTurnEvidence: expect.objectContaining({
+        wrapperInputJsonFailure: "invalid-syntax",
+      }),
+    }),
+  ]);
+});
+
 it("rejects a Cortex read without a path before dispatch and links the failed call", async () => {
   const corrected = {
     toolName: "cortex-read",

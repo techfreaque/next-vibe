@@ -365,6 +365,19 @@ export class ExecuteToolGuards {
     const { t } = executeToolScopedTranslation.scopedT(params.locale);
     const toolName = params.toolName.trim().slice(0, UNKNOWN_NAME_LIMIT);
     const others = tools.filter((name) => name !== EXECUTE_TOOL_ALIAS);
+    const canDiscover =
+      ExecuteToolGuards.checkToolPermission(
+        TOOL_HELP_ALIAS,
+        params.permissions,
+      ) === null;
+    if (!canDiscover) {
+      return others.length > 0
+        ? t("errors.toolCatalogMissWithAvailableTools", {
+            toolName,
+            tools: others.join(", "),
+          })
+        : t("errors.toolCatalogMissWithoutDiscovery", { toolName });
+    }
     return others.length > 0
       ? t("errors.toolCatalogMissWithTools", {
           toolName,

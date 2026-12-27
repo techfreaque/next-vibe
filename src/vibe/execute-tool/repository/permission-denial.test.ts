@@ -235,10 +235,9 @@ it("answers an invented name with the tools there are, not with a setting to cha
       expect(result.message).not.toContain("Save & Use");
       if (availableTools) {
         expect(result.message).toBe(
-          t("errors.toolCatalogMissWithTools", {
+          t("errors.toolCatalogMissWithAvailableTools", {
             toolName: "bash",
             tools: "run_code, web-search",
-            toolHelp: "tool-help",
           }),
         );
       }
@@ -247,6 +246,23 @@ it("answers an invented name with the tools there are, not with a setting to cha
     }
   }
   suspended.mockRestore();
+});
+
+it("does not suggest discovery when the only callable tool is the dispatcher", async () => {
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  const message = await ExecuteToolGuards.unknownToolMessage({
+    toolName: "debug-empty",
+    permissions: {
+      availableTools: [{ toolId: "execute-tool", requiresConfirmation: false }],
+      deniedToolIds: new Set(),
+    },
+    rootFolderId: DefaultFolderId.BACKGROUND,
+    user,
+    locale: defaultLocale,
+  });
+  expect(message).toBe(
+    t("errors.toolCatalogMissWithoutDiscovery", { toolName: "debug-empty" }),
+  );
 });
 
 it("names the run-level list and its tool ids in the refusal row", async () => {

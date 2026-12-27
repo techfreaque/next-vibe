@@ -11,6 +11,10 @@ export const translations: typeof enTranslations = {
       "Nie znaleziono narzędzia „{{toolName}}”. Użyj {{toolHelp}}, aby znaleźć zarejestrowaną nazwę narzędzia, i spróbuj ponownie.",
     toolCatalogMissWithTools:
       "Nie ma narzędzia o nazwie „{{toolName}}”. Możesz użyć: {{tools}}. Innych poszukaj przez {{toolHelp}}.",
+    toolCatalogMissWithoutDiscovery:
+      "Nie ma narzędzia o nazwie „{{toolName}}”.",
+    toolCatalogMissWithAvailableTools:
+      "Nie ma narzędzia o nazwie „{{toolName}}”. Możesz użyć: {{tools}}.",
     toolCatalogMissWithArguments:
       "W polu toolName podaj wyłącznie dokładną zarejestrowaną nazwę. Argumenty przekaż jako obiekt JSON w polu input. W razie potrzeby sprawdź nazwę i pola za pomocą {{toolHelp}}.",
     toolCatalogMissReadAlias:
