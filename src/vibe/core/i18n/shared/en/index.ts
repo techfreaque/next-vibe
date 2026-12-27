@@ -13,6 +13,7 @@ export const translations = {
     shared_allowance_reached:
       "Your shared free allowance is used up. Add credits or wait for the next window.",
     public_rules_consent_required: "Public folder consent required",
+    approval_required: "Your approval is needed",
     consent_required: "Consent required",
     database_error: "Database error",
     email_error: "Email error",

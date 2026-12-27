@@ -17,6 +17,7 @@ export const translations: typeof enTranslations = {
       "Você usou todo o limite compartilhado de créditos gratuitos. Adicione créditos ou aguarde a renovação do limite.",
     public_rules_consent_required:
       "É preciso aceitar as regras da pasta pública",
+    approval_required: "Sua aprovação é necessária",
     consent_required: "Consentimento obrigatório",
     database_error: "Erro no banco de dados",
     email_error: "Erro de e-mail",

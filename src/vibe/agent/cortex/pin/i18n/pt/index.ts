@@ -5,7 +5,9 @@ export const translations: typeof enTranslations = {
     title: "Fixar uma regra",
     titleShort: "Fixar",
     dynamicTitle: "Fixar: {{path}}",
-    description: "Carrega um arquivo de memória como regra em todas as conversas, ou para de fazer isso. Não é preciso escrever nenhum cabeçalho no arquivo.",
+    unpinTitle: "Desafixar: {{path}}",
+    description:
+      "Carrega um arquivo de memória como regra em todas as conversas, ou para de fazer isso. Não é preciso escrever nenhum cabeçalho no arquivo.",
     tags: { cortex: "Cortex" },
     status: { loading: "Salvando...", done: "Salvo" },
     fields: {
@@ -16,7 +18,8 @@ export const translations: typeof enTranslations = {
       },
       pinned: {
         label: "Carregar em todas as conversas",
-        description: "Ligado: o arquivo vale como regra em todas as conversas. Desligado: continua salvo, mas deixa de ser regra.",
+        description:
+          "Ligado: o arquivo vale como regra em todas as conversas. Desligado: continua salvo, mas deixa de ser regra.",
       },
     },
     response: {

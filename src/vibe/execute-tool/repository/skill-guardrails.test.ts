@@ -21,6 +21,7 @@ import {
 import { db } from "next-vibe/database";
 import { users } from "next-vibe/identity/user/db";
 
+import { cortexChangeTargets } from "../../agent/cortex/_shared/change-targets";
 import { cortexNodeRevisions, cortexNodes } from "../../agent/cortex/db";
 import { CortexNodeType, CortexProtectionMode } from "../../agent/cortex/enum";
 import { scopedTranslation as protectScopedT } from "../../agent/cortex/protect/i18n";
@@ -37,10 +38,7 @@ import { Platform } from "../../platforms/platforms";
 import { CallbackMode } from "../constants";
 import { ExecuteToolGuards } from "./guards";
 import { orchestrateNonLocal } from "./orchestration";
-import {
-  evaluateSkillToolGuardrails,
-  extractCortexMutationTargets,
-} from "./skill-guardrails";
+import { evaluateSkillToolGuardrails } from "./skill-guardrails";
 
 const logger = createEndpointLogger(false, defaultLocale);
 const { t } = aiTranslation.scopedT(defaultLocale);
@@ -48,7 +46,10 @@ const { t } = aiTranslation.scopedT(defaultLocale);
 describe("evaluateSkillToolGuardrails (pure rules)", () => {
   const guardrails: SkillToolGuardrails = {
     forbiddenTools: [
-      { toolId: "cortex-delete", reason: "Never delete files in this workflow" },
+      {
+        toolId: "cortex-delete",
+        reason: "Never delete files in this workflow",
+      },
     ],
     forbiddenArgPatterns: [
       {
@@ -110,7 +111,8 @@ describe("evaluateSkillToolGuardrails (pure rules)", () => {
       toolName: "cortex-write",
       input: {
         path: "/documents/a.md",
-        content: "drop table users; RULE-01: Never paraphrase canonical definitions.",
+        content:
+          "drop table users; RULE-01: Never paraphrase canonical definitions.",
       },
       executedToolsInTurn: new Set(),
       t,
@@ -129,7 +131,8 @@ describe("evaluateSkillToolGuardrails (pure rules)", () => {
       toolName: "cortex-write",
       input: {
         path: "/documents/a.md",
-        content: "Safe content. RULE-01: Never paraphrase canonical definitions.",
+        content:
+          "Safe content. RULE-01: Never paraphrase canonical definitions.",
       },
       executedToolsInTurn: new Set(),
       t,
@@ -183,22 +186,23 @@ describe("evaluateSkillToolGuardrails (pure rules)", () => {
     }
   });
 
-  it("extracts cortex mutation targets, with the folder below a move or delete", () => {
+  it("reads what a call changes, with the folder below a move or delete", async () => {
+    const owner = { userId: "nobody", locale: defaultLocale };
     expect(
-      extractCortexMutationTargets(
+      await cortexChangeTargets(
         "cortex-move",
         { from: "/documents/rules/a.md", to: "/documents/archive/a.md" },
-        defaultLocale,
+        owner,
       ),
     ).toEqual([
       { path: "/documents/rules/a.md", subtree: true },
       { path: "/documents/archive/a.md", subtree: true },
     ]);
     expect(
-      extractCortexMutationTargets(
+      await cortexChangeTargets(
         "cortex-write",
         { path: "/documents/rules/a.md" },
-        defaultLocale,
+        owner,
       ),
     ).toEqual([{ path: "/documents/rules/a.md", subtree: false }]);
   });
@@ -242,9 +246,7 @@ describe("ExecuteToolGuards.preflight + protected Cortex files (integration)", (
         forbiddenTools: [
           { toolId: "cortex-delete", reason: "No deletions allowed" },
         ],
-        requiredOrder: [
-          { toolId: "cortex-edit", mustFollow: "cortex-read" },
-        ],
+        requiredOrder: [{ toolId: "cortex-edit", mustFollow: "cortex-read" }],
         protectedPaths: [
           {
             pathPrefix: "/documents/skill-locked",
@@ -317,7 +319,9 @@ describe("ExecuteToolGuards.preflight + protected Cortex files (integration)", (
     }
   });
 
-  function makeLiveContext(overrides?: Partial<ToolExecutionContext>): ToolExecutionContext {
+  function makeLiveContext(
+    overrides?: Partial<ToolExecutionContext>,
+  ): ToolExecutionContext {
     return {
       ...makeHeadlessContext(undefined, undefined, "UTC"),
       headless: false,
@@ -425,12 +429,16 @@ describe("ExecuteToolGuards.preflight + protected Cortex files (integration)", (
     });
     expect(res?.success).toBe(false);
     if (res && !res.success) {
-      expect(res.errorType.errorKey).toBe(ErrorResponseTypes.FORBIDDEN.errorKey);
+      expect(res.errorType.errorKey).toBe(
+        ErrorResponseTypes.FORBIDDEN.errorKey,
+      );
     }
   });
 
   it("parks CONFIRM-protected file edits for user confirmation and allows confirmed re-execution", async () => {
-    const ctx = makeLiveContext({ executedToolsInTurn: new Set(["cortex-read"]) });
+    const ctx = makeLiveContext({
+      executedToolsInTurn: new Set(["cortex-read"]),
+    });
     const parked = await ExecuteToolGuards.preflight({
       ctx: {
         toolName: "cortex-write",

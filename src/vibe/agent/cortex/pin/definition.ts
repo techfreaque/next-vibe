@@ -20,6 +20,7 @@ import {
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { z } from "zod";
 
+import { shownPath } from "../_shared/roots";
 import { pinDetailSchema } from "../_shared/pin-note";
 import { CORTEX_PIN_ALIAS, resolveCortexIcon } from "../constants";
 import { scopedTranslation } from "./i18n";
@@ -41,8 +42,11 @@ const { POST } = createEndpoint({
   dynamicTitle: ({ request }) => {
     if (request?.path) {
       return {
-        message: "post.dynamicTitle" as const,
-        messageParams: { path: request.path },
+        message:
+          request.pinned === false
+            ? ("post.unpinTitle" as const)
+            : ("post.dynamicTitle" as const),
+        messageParams: { path: shownPath(request.path) },
       };
     }
     return undefined;

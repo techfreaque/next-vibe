@@ -92,19 +92,9 @@ export const translations: typeof enTranslations = {
           defaultReason:
             "I frammenti protetti devono comparire alla lettera senza parafrasi.",
         },
-        guardrailProtectedPath: {
-          title:
-            'Bloccato dalla protezione Cortex: "{{toolName}}" non puo modificare il percorso protetto "{{path}}". Motivo: {{reason}}',
-          defaultReason:
-            "Questo file o cartella e bloccato contro le modifiche dell'IA.",
-        },
         paidSubstituteApproval: {
           title:
             "Non è stato possibile recuperare la fonte richiesta. Chiedi all’utente di approvare {{toolName}} come alternativa prima di spendere crediti.",
-        },
-        guardrailProtectedPathConfirmRequired: {
-          title:
-            'Bloccato dalla protezione Cortex: "{{toolName}}" su "{{path}}" richiede conferma esplicita dell\'utente in una chat interattiva.',
         },
         emptyInput: {
           title:

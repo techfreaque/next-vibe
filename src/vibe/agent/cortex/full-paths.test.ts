@@ -36,7 +36,7 @@ import { cortexNodes } from "./db";
 import { CortexNodeType } from "./enum";
 import editEndpoint from "./edit/definition";
 import readEndpoint from "./read/definition";
-import { cortexFragment } from "./system-prompt";
+import { cortexFragment, cortexGuideFragment } from "./system-prompt";
 
 const TEST_TIMEOUT = 60_000;
 
@@ -157,7 +157,7 @@ describe("Cortex full paths", () => {
       toolExecutionContext.availableToolsOverride = [
         { toolId: "web-search", requiresConfirmation: false },
       ];
-      const prompt = await cortexFragment.build({
+      const params = {
         toolExecutionContext,
         user: user!,
         logger: createEndpointLogger(false, "en-GLOBAL"),
@@ -169,10 +169,11 @@ describe("Cortex full paths", () => {
         isExposedFolder: false,
         subAgentDepth: 0,
         threadId: undefined,
-      });
+      } satisfies Parameters<typeof cortexFragment.build>[0];
+      const prompt = await cortexGuideFragment.build(params);
+      expect(await cortexFragment.build(params)).toBeNull();
       expect(prompt).toContain("Cortex tools are not enabled for this skill");
       expect(prompt).not.toContain("cortex-read");
-      expect(prompt).not.toContain(NESTED_MEMORY);
     },
     TEST_TIMEOUT,
   );

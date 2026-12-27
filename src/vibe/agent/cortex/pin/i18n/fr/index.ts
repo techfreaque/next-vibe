@@ -5,7 +5,9 @@ export const translations: typeof enTranslations = {
     title: "Épingler une règle",
     titleShort: "Épingler",
     dynamicTitle: "Épingler : {{path}}",
-    description: "Charge un fichier de mémoire comme règle dans chaque conversation, ou arrête de le faire. Aucune ligne d’en-tête à écrire dans le fichier.",
+    unpinTitle: "Ne plus épingler : {{path}}",
+    description:
+      "Charge un fichier de mémoire comme règle dans chaque conversation, ou arrête de le faire. Aucune ligne d’en-tête à écrire dans le fichier.",
     tags: { cortex: "Cortex" },
     status: { loading: "Enregistrement...", done: "Enregistré" },
     fields: {
@@ -16,7 +18,8 @@ export const translations: typeof enTranslations = {
       },
       pinned: {
         label: "Charger dans chaque conversation",
-        description: "Activé : le fichier sert de règle dans chaque conversation. Désactivé : il reste enregistré, mais n’est plus une règle.",
+        description:
+          "Activé : le fichier sert de règle dans chaque conversation. Désactivé : il reste enregistré, mais n’est plus une règle.",
       },
     },
     response: {
@@ -37,7 +40,8 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Pas de connexion",
-        description: "La modification n’a pas été enregistrée. Vérifie ta connexion.",
+        description:
+          "La modification n’a pas été enregistrée. Vérifie ta connexion.",
       },
       unauthorized: {
         title: "Connecte-toi d’abord",

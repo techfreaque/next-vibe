@@ -31,7 +31,11 @@ export const translations: typeof enTranslations = {
     locked:
       "{{path}} è bloccato. Solo l'utente può modificarlo, spostarlo, eliminarlo o sbloccarlo in Cortex. Di' all'utente che cosa volevi cambiare.",
     needsApproval:
-      "{{path}} è protetto: per modificarlo serve l'ok dell'utente nella chat, e in questa esecuzione non c'è nessuno a cui chiedere. Di' all'utente che cosa volevi cambiare.",
+      "Per {{path}} l'utente vuole essere interpellato prima di ogni modifica. Non è stato cambiato nulla, perché in questa esecuzione non c'è nessuno a cui chiedere. Di' all'utente quale modifica vuoi fare. Può chiederla in una chat, dove una scheda gli domanda conferma, oppure consentire le modifiche al file in Cortex.",
+    askWithCard:
+      "Per {{path}} l'utente vuole essere interpellato prima di ogni modifica. Non è stato cambiato nulla e all'utente non è ancora stato chiesto. Chiama lo strumento Cortex solo per questa modifica e senza callbackMode: una scheda chiederà conferma all'utente.",
+    lockedBecause:
+      "{{path}} è bloccato: {{reason}} Solo l'utente può modificarlo, spostarlo, eliminarlo o sbloccarlo. Di' all'utente che cosa volevi cambiare.",
     loosen:
       "Solo l'utente può allentare la protezione di {{path}}. Puoi aggiungere protezione, non toglierla.",
     isFolder: "{{path}} è una cartella. Scegli un nome di file al suo interno.",

@@ -31,7 +31,11 @@ export const translations: typeof enTranslations = {
     locked:
       "{{path}} terkunci. Hanya pengguna yang bisa mengubah, memindahkan, menghapus, atau membuka kuncinya di Cortex. Beri tahu pengguna apa yang ingin kamu ubah.",
     needsApproval:
-      "{{path}} dilindungi: perubahan perlu persetujuan pengguna di chat, dan pada proses ini tidak ada yang bisa ditanya. Beri tahu pengguna apa yang ingin kamu ubah.",
+      "{{path}} diatur agar pengguna ditanya sebelum setiap perubahan. Tidak ada yang diubah, karena pada proses ini tidak ada yang bisa ditanya. Beri tahu pengguna perubahan apa yang ingin Anda buat. Pengguna bisa memintanya di chat, tempat sebuah kartu akan bertanya, atau mengizinkan perubahan file ini di Cortex.",
+    askWithCard:
+      "{{path}} diatur agar pengguna ditanya sebelum setiap perubahan. Tidak ada yang diubah, dan pengguna belum ditanya. Panggil alat Cortex khusus untuk perubahan ini tanpa callbackMode: sebuah kartu lalu bertanya kepada pengguna.",
+    lockedBecause:
+      "{{path}} terkunci: {{reason}} Hanya pengguna yang bisa mengubah, memindahkan, menghapus, atau membuka kuncinya. Beri tahu pengguna apa yang ingin Anda ubah.",
     loosen:
       "Hanya pengguna yang bisa melonggarkan perlindungan {{path}}. Kamu bisa menambah perlindungan, bukan menghapusnya.",
     isFolder: "{{path}} adalah folder. Pilih nama file di dalamnya.",

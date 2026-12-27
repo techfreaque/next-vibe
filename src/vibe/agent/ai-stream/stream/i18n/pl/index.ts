@@ -584,6 +584,8 @@ export const translations: typeof enTranslations = {
     toolDisabledByUser:
       "To narzędzie zostało wyłączone przez użytkownika. Nie próbuj go ponownie wywoływać.",
     userDeclinedTool: "Wykonanie narzędzia zostało anulowane.",
+    userRefusedTool:
+      "Odrzucono. Nic nie zostało wykonane ani zmienione. Nie próbować ponownie bez wyraźnej prośby.",
     pendingToolCall:
       "Narzędzie jest nadal uruchomione w tle. Poczekaj na jego zakończenie przed kontynuowaniem.",
     streamError: "Odpowiedź AI nie mogła zostać ukończona. Spróbuj ponownie.",

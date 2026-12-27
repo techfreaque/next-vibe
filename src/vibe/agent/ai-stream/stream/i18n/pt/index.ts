@@ -626,6 +626,8 @@ export const translations: typeof enTranslations = {
     toolDisabledByUser:
       "O usuário desativou esta ferramenta. Não tente chamá-la de novo.",
     userDeclinedTool: "A execução da ferramenta foi cancelada.",
+    userRefusedTool:
+      "Recusado. Nada foi executado nem alterado. Não tentar de novo, a menos que seja pedido claramente.",
     streamError: "A IA não conseguiu terminar a resposta. Tente novamente.",
     pendingToolCall:
       "Uma ferramenta ainda está rodando em segundo plano. Aguarde a conclusão antes de continuar.",

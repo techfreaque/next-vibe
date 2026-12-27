@@ -92,19 +92,9 @@ export const translations: typeof enTranslations = {
           defaultReason:
             "Chranene textove fragmenty sa musia objavit doslovne bez parafrazy.",
         },
-        guardrailProtectedPath: {
-          title:
-            'Zablokovane ochranou Cortex: "{{toolName}}" nemoze upravit chranenu cestu "{{path}}". Dovod: {{reason}}',
-          defaultReason:
-            "Tento subor alebo priecinok je zamknuty proti upravam AI.",
-        },
         paidSubstituteApproval: {
           title:
             "Požadovaný zdroj sa nepodarilo načítať. Pred minutím kreditov požiadajte používateľa o schválenie nástroja {{toolName}} ako alternatívy.",
-        },
-        guardrailProtectedPathConfirmRequired: {
-          title:
-            'Zablokovane ochranou Cortex: "{{toolName}}" na "{{path}}" vyzaduje vyslovne potvrdenie pouzivatela v interaktivnom chate.',
         },
         emptyInput: {
           title:

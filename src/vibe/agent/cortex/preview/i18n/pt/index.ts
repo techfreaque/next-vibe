@@ -19,6 +19,8 @@ export const translations: typeof enTranslations = {
       newContent: { label: "Novas linhas" },
       content: { label: "Novo texto do arquivo" },
       recursive: { label: "Incluir o conteúdo da pasta" },
+      instanceId: { label: "Instância" },
+      threadId: { label: "Chat" },
     },
     response: {
       path: { content: "Caminho" },
@@ -26,6 +28,7 @@ export const translations: typeof enTranslations = {
       fileCount: { content: "Número de arquivos" },
       isNew: { content: "Arquivo novo" },
       diff: { content: "Alterações" },
+      instance: { content: "Instância" },
       problem: { content: "Por que nada mudaria" },
     },
     modes: {
@@ -36,6 +39,7 @@ export const translations: typeof enTranslations = {
     },
     submit: "Mostrar prévia",
     widget: {
+      onInstance: "Em {{instance}}",
       newFile: "Arquivo novo",
       unchanged: "O texto continua como está.",
       deleteCount: "Arquivos que serão excluídos: {{count}}",
@@ -49,6 +53,8 @@ export const translations: typeof enTranslations = {
         "Não foi possível carregar a prévia. Os campos abaixo mostram o que foi pedido.",
     },
     problems: {
+      unreachable:
+        "O arquivo está em {{instance}}, e essa instância não enviou o conteúdo. A mudança não aparece aqui. Se você aprovar, ela será feita lá mesmo assim.",
       missing: "Este arquivo não existe. Se você aprovar, nada muda.",
       noMatch:
         "O texto a substituir não está no arquivo. Se você aprovar, nada muda.",

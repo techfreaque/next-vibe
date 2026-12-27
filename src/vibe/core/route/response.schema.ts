@@ -538,6 +538,7 @@ type ErrorTypes =
   | "TOO_MANY_REQUESTS"
   | "CONSENT_REQUIRED"
   | "PUBLIC_RULES_CONSENT_REQUIRED"
+  | "APPROVAL_REQUIRED"
   | "CONFLICT";
 
 export type ErrorResponseTypesElements = {
@@ -593,6 +594,14 @@ export const ErrorResponseTypes: ErrorResponseTypesElements = {
   },
   PUBLIC_RULES_CONSENT_REQUIRED: {
     errorKey: "errorTypes.public_rules_consent_required",
+    errorCode: 403,
+  },
+  /**
+   * The user can allow exactly this call. In a chat the dispatcher turns it
+   * into the approval card (execute-tool/needs-approval.ts).
+   */
+  APPROVAL_REQUIRED: {
+    errorKey: "errorTypes.approval_required",
     errorCode: 403,
   },
   FORBIDDEN: {

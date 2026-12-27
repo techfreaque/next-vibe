@@ -23,6 +23,7 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { shownPath } from "../_shared/roots";
 import { coverageSchema } from "../_shared/coverage-schema";
 import { CORTEX_LIST_ALIAS, resolveCortexIcon } from "../constants";
 import { CortexProtectionModeDB } from "../enum";
@@ -48,7 +49,7 @@ const { GET } = createEndpoint({
     if (request?.path) {
       return {
         message: "get.dynamicTitle" as const,
-        messageParams: { path: request.path },
+        messageParams: { path: shownPath(request.path) },
       };
     }
     return undefined;

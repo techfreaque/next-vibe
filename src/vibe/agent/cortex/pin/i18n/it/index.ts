@@ -5,7 +5,9 @@ export const translations: typeof enTranslations = {
     title: "Fissa una regola",
     titleShort: "Fissa",
     dynamicTitle: "Fissa: {{path}}",
-    description: "Carica un file dei ricordi come regola in ogni conversazione, oppure smette di farlo. Nel file non serve alcuna riga di intestazione.",
+    unpinTitle: "Non fissare più: {{path}}",
+    description:
+      "Carica un file dei ricordi come regola in ogni conversazione, oppure smette di farlo. Nel file non serve alcuna riga di intestazione.",
     tags: { cortex: "Cortex" },
     status: { loading: "Salvataggio...", done: "Salvato" },
     fields: {
@@ -16,7 +18,8 @@ export const translations: typeof enTranslations = {
       },
       pinned: {
         label: "Carica in ogni conversazione",
-        description: "Attivo: il file vale come regola in ogni conversazione. Disattivo: resta salvato, ma non è più una regola.",
+        description:
+          "Attivo: il file vale come regola in ogni conversazione. Disattivo: resta salvato, ma non è più una regola.",
       },
     },
     response: {
@@ -37,7 +40,8 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Nessuna connessione",
-        description: "La modifica non è stata salvata. Controlla la connessione.",
+        description:
+          "La modifica non è stata salvata. Controlla la connessione.",
       },
       unauthorized: {
         title: "Prima accedi",

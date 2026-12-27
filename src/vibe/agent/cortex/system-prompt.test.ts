@@ -20,9 +20,11 @@ import {
   type CortexDirEntry,
   type CortexFileEntry,
   cortexFragment,
+  cortexGuideFragment,
   type CortexRenderData,
-  type CortexUnavailableData,
+  type CortexGuideData,
   renderCortexFragment,
+  renderCortexGuide,
   renderCortexTree,
 } from "./system-prompt";
 
@@ -65,9 +67,7 @@ function makeData(
     hasSearches: false,
     hasGenerations: false,
     taskCount: 0,
-    languageName: undefined,
     localeRoots: DEFAULT_LOCALE_ROOTS,
-    machineAccess: false,
     ...partial,
   };
 }
@@ -76,9 +76,13 @@ function buildFragment(partial: Parameters<typeof makeData>[0] = {}): string {
   return renderCortexFragment(makeData(partial));
 }
 
-function buildUnavailable(unavailableNote: string): string {
-  const data: CortexUnavailableData = { unavailableNote };
-  return renderCortexFragment(data);
+function buildGuide(partial: Partial<CortexGuideData> = {}): string {
+  return renderCortexGuide({
+    languageName: undefined,
+    localeRoots: DEFAULT_LOCALE_ROOTS,
+    machineAccess: false,
+    ...partial,
+  });
 }
 
 // ── cleanExcerpt ──────────────────────────────────────────────────────────────
@@ -156,7 +160,11 @@ describe("renderCortexTree - empty and leaf cases", () => {
   });
 
   it("appends uploads/searches/gens leaf lines at root", () => {
-    const data = makeData({ hasUploads: true, hasSearches: true, hasGenerations: true });
+    const data = makeData({
+      hasUploads: true,
+      hasSearches: true,
+      hasGenerations: true,
+    });
     const out = renderCortexTree(data);
     expect(out).toBe(
       [
@@ -417,12 +425,9 @@ describe("cortexFragment metadata", () => {
   });
 });
 
-// ── cortexFragment.build: unavailable ─────────────────────────────────────────
-
-describe("cortexFragment.build - unavailable", () => {
-  it("returns only the unavailable note when set", () => {
-    const out = buildUnavailable("Cortex is disabled in incognito mode.");
-    expect(out).toBe("## Cortex\nCortex is disabled in incognito mode.");
+describe("cortexGuideFragment metadata", () => {
+  it("stands in the cached part, before the history", () => {
+    expect(cortexGuideFragment.placement).toBe("leading");
   });
 });
 
@@ -467,9 +472,9 @@ describe("cortexFragment.build - empty workspace", () => {
 
 // ── cortexFragment.build: structure and content ───────────────────────────────
 
-describe("cortexFragment.build - structure and content", () => {
+describe("renderCortexGuide", () => {
   it("includes the cortex header and tool aliases", () => {
-    const out = buildFragment();
+    const out = buildGuide();
     expect(out).toContain("## Cortex (Your Persistent Brain)");
     expect(out).toContain("cortex-write");
     expect(out).toContain("cortex-read");
@@ -478,7 +483,7 @@ describe("cortexFragment.build - structure and content", () => {
   });
 
   it("shows the read, write and edit argument sets with the localized mount", () => {
-    const out = buildFragment({
+    const out = buildGuide({
       localeRoots: { memories: "/erinnerungen", documents: "/dokumente" },
     });
     expect(out).toContain('{"path":"/dokumente/notes.md","maxLines":100}');
@@ -504,6 +509,59 @@ describe("cortexFragment.build - structure and content", () => {
     expect(out).toContain("put the complete file arguments in `input`");
   });
 
+  it("includes the Cortex file language note only when languageName is set and scopes it away from overriding skill language", () => {
+    const withLang = buildGuide({ languageName: "German" });
+    expect(withLang).toContain(
+      "Write Cortex files in the language of your active role/skill or the conversation (UI locale fallback: German).",
+    );
+    expect(withLang).toContain(
+      "never to override your active role/skill's response language",
+    );
+    const withoutLang = buildGuide();
+    expect(withoutLang).not.toContain("Cortex file language");
+  });
+
+  it("uses locale roots in the writable paths note", () => {
+    const out = buildGuide({
+      localeRoots: { memories: "/erinnerungen", documents: "/dokumente" },
+      languageName: "German",
+    });
+    expect(out).toContain("/erinnerungen/ (knowledge)");
+    expect(out).toContain("/dokumente/ (working files)");
+  });
+
+  it("defaults writable paths to /memories and /documents", () => {
+    const out = buildGuide();
+    expect(out).toContain("/memories/ (knowledge)");
+    expect(out).toContain("/documents/ (working files)");
+  });
+});
+
+describe("machine access line", () => {
+  it("never advertises /ssh or cortex-exec without machine access", () => {
+    const out = buildGuide({ machineAccess: false });
+    expect(out).not.toContain("/ssh/");
+    expect(out).not.toContain("SSH/Machines");
+  });
+
+  it("documents /ssh + exec for admins", () => {
+    const out = buildGuide({ machineAccess: true });
+    expect(out).toContain("/ssh/");
+    expect(out).toContain("SSH/Machines");
+  });
+});
+
+describe("standing instructions", () => {
+  it("tells the model to keep user rules in a pinned preferences file", () => {
+    const out = buildGuide({
+      localeRoots: { memories: "/erinnerungen", documents: "/dokumente" },
+    });
+    expect(out).toContain("/erinnerungen/context/preferences.md");
+    expect(out).toContain("`pinned: true`");
+  });
+});
+
+describe("cortexFragment.build - structure and content", () => {
   it("embeds the rendered tree from renderCortexTree", () => {
     const dir = makeDir({
       path: "/memories",
@@ -521,58 +579,8 @@ describe("cortexFragment.build - structure and content", () => {
     const out = renderCortexFragment(data);
     expect(out).toContain(renderCortexTree(data));
     expect(out).toContain("memories/ (1)");
-  });
-
-  it("includes the Cortex file language note only when languageName is set and scopes it away from overriding skill language", () => {
-    const withLang = buildFragment({ languageName: "German" });
-    expect(withLang).toContain(
-      "Write Cortex files in the language of your active role/skill or the conversation (UI locale fallback: German).",
-    );
-    expect(withLang).toContain(
-      "never to override your active role/skill's response language",
-    );
-    const withoutLang = buildFragment();
-    expect(withoutLang).not.toContain("Cortex file language");
-  });
-
-  it("uses locale roots in the writable paths note", () => {
-    const out = buildFragment({
-      localeRoots: { memories: "/erinnerungen", documents: "/dokumente" },
-      languageName: "German",
-    });
-    expect(out).toContain("/erinnerungen/ (knowledge)");
-    expect(out).toContain("/dokumente/ (working files)");
-  });
-
-  it("defaults writable paths to /memories and /documents", () => {
-    const out = buildFragment();
-    expect(out).toContain("/memories/ (knowledge)");
-    expect(out).toContain("/documents/ (working files)");
-  });
-});
-
-describe("machine access line", () => {
-  it("never advertises /ssh or cortex-exec without machine access", () => {
-    const out = buildFragment({ machineAccess: false });
-    expect(out).not.toContain("/ssh/");
-    expect(out).not.toContain("SSH/Machines");
-  });
-
-  it("documents /ssh + exec for admins", () => {
-    const out = buildFragment({ machineAccess: true });
-    expect(out).toContain("/ssh/");
-    expect(out).toContain("SSH/Machines");
-  });
-});
-
-
-describe("standing instructions", () => {
-  it("tells the model to keep user rules in a pinned preferences file", () => {
-    const out = buildFragment({
-      localeRoots: { memories: "/erinnerungen", documents: "/dokumente" },
-    });
-    expect(out).toContain("/erinnerungen/context/preferences.md");
-    expect(out).toContain("`pinned: true`");
+    // What is the same on every turn stands in the cached part.
+    expect(out).not.toContain("cortex-write");
   });
 });
 
@@ -616,7 +624,7 @@ describe("buildMemoriesDir - pinned files", () => {
 
 describe("skills directory note", () => {
   it("clarifies that /skills/ only edits existing custom skills and new ones use skill-create", () => {
-    const out = renderCortexFragment(makeData());
+    const out = buildGuide();
     expect(out).toContain(
       "/skills/ (existing custom skills only; create new skills with `skill-create`)",
     );

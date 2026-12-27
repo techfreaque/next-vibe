@@ -271,7 +271,11 @@ export async function callToolDirect(params: {
                 message: remoteMessage,
               })
             : t("executeTool.post.errors.notFound.title"),
-          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+          // The user is in the chat on this side: here the call can be asked.
+          errorType:
+            remoteErrorKey === ErrorResponseTypes.APPROVAL_REQUIRED.errorKey
+              ? ErrorResponseTypes.APPROVAL_REQUIRED
+              : ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
         });
       }
       const RemoteResponseBodySchema = z.union([

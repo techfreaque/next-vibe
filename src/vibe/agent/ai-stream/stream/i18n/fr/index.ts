@@ -626,6 +626,8 @@ export const translations: typeof enTranslations = {
     toolDisabledByUser:
       "Cet outil a été désactivé par l'utilisateur. N'essayez plus de l'appeler.",
     userDeclinedTool: "L'exécution de l'outil a été annulée.",
+    userRefusedTool:
+      "Refusé. Rien n'a été exécuté ni modifié. Ne pas réessayer, sauf demande explicite.",
     streamError: "La réponse de l'IA n'a pas pu aboutir. Veuillez réessayer.",
     pendingToolCall:
       "Un outil tourne encore en arrière-plan. Attendez qu'il se termine avant de continuer.",

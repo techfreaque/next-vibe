@@ -8,6 +8,7 @@
 
 "use client";
 
+import { useApprovalTarget } from "next-vibe/execute-tool/approval-target";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { AlertTriangle } from "next-vibe/ui/components/icons/AlertTriangle";
@@ -23,6 +24,7 @@ import {
 import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
 import { type JSX, type ReactNode, useState } from "react";
 
+import { shownPath } from "../_shared/roots";
 import { RevisionChanges } from "../revert/widget/revision-changes";
 import previewDefinitions, {
   type CortexPreviewRequestOutput,
@@ -98,7 +100,15 @@ export function ChangePreviewResult({
   result: CortexPreviewResponseOutput;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(useWidgetLocale());
-  const { responsePath, files, fileCount, isNew, diff, problem } = result;
+  const {
+    responsePath,
+    files,
+    fileCount,
+    isNew,
+    diff,
+    problem,
+    responseInstance: instance,
+  } = result;
   const takesFiles = change === "delete" || change === "move";
   return (
     <Div className="flex flex-col gap-3" data-testid="cortex-change-preview">
@@ -110,7 +120,7 @@ export function ChangePreviewResult({
           <>
             <ArrowRight className="h-3 w-3 shrink-0 text-muted-foreground" />
             <Span className="min-w-0 break-all font-mono text-sm font-medium">
-              {to}
+              {shownPath(to)}
             </Span>
           </>
         ) : null}
@@ -119,8 +129,17 @@ export function ChangePreviewResult({
             {t("post.widget.newFile")}
           </Span>
         ) : null}
+        {instance ? (
+          <Span className="text-xs text-muted-foreground">
+            {t("post.widget.onInstance", { instance })}
+          </Span>
+        ) : null}
       </Div>
-      {problem ? <Notice>{t(`post.problems.${problem}`)}</Notice> : null}
+      {problem ? (
+        <Notice>
+          {t(`post.problems.${problem}`, { instance: instance ?? "" })}
+        </Notice>
+      ) : null}
       {takesFiles && fileCount > 0 ? (
         <FileList
           label={t(
@@ -154,9 +173,10 @@ function RequestedChange({
   const logger = useWidgetLogger();
   const user = useWidgetUser();
   const { t } = scopedTranslation.scopedT(useWidgetLocale());
+  const { instanceId, threadId } = useApprovalTarget();
   const preview = useApiQuery({
     endpoint: previewDefinitions.POST,
-    requestData: request,
+    requestData: { ...request, instanceId, threadId },
     logger,
     user,
     options: { enabled: !user.isPublic, staleTime: 0 },
@@ -181,11 +201,11 @@ function RequestedChange({
  * The fields of a call, and before them, while the user is asked to approve
  * it, what it changes. The fields then stay folded: the change is what counts.
  */
-export function ApprovalFields({
-  request,
+export function AskedFields({
+  change,
   children,
 }: {
-  request: CortexPreviewRequestOutput;
+  change: ReactNode;
   children: ReactNode;
 }): JSX.Element {
   const asking = useWidgetOnCancel() !== undefined;
@@ -196,7 +216,7 @@ export function ApprovalFields({
   }
   return (
     <Div className="flex flex-col gap-3">
-      {request.path ? <RequestedChange request={request} /> : null}
+      {change}
       <Button
         type="button"
         variant="ghost"
@@ -208,5 +228,22 @@ export function ApprovalFields({
       </Button>
       {open ? children : null}
     </Div>
+  );
+}
+
+/** `AskedFields` for a call that names the file it changes. */
+export function ApprovalFields({
+  request,
+  children,
+}: {
+  request: CortexPreviewRequestOutput;
+  children: ReactNode;
+}): JSX.Element {
+  return (
+    <AskedFields
+      change={request.path ? <RequestedChange request={request} /> : null}
+    >
+      {children}
+    </AskedFields>
   );
 }

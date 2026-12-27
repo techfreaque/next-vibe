@@ -620,6 +620,8 @@ export const translations: typeof enTranslations = {
     toolDisabledByUser:
       "Tento nástroj bol vypnutý používateľom. Nepokúšajte sa ho volať znova.",
     userDeclinedTool: "Vykonanie nástroja bolo zrušené.",
+    userRefusedTool:
+      "Zamietnuté. Nič sa nespustilo ani nezmenilo. Neskúšať znova, pokiaľ to nie je výslovne žiadané.",
     streamError: "Odpoveď AI sa nedokončila. Skús znova.",
     pendingToolCall:
       "Nástroj ešte beží na pozadí. Pred pokračovaním počkaj, kým sa dokončí.",

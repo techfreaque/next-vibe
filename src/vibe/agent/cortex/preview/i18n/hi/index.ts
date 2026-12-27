@@ -19,6 +19,8 @@ export const translations: typeof enTranslations = {
       newContent: { label: "नई पंक्तियाँ" },
       content: { label: "फ़ाइल का नया टेक्स्ट" },
       recursive: { label: "फ़ोल्डर की सामग्री भी शामिल करें" },
+      instanceId: { label: "इंस्टेंस" },
+      threadId: { label: "चैट" },
     },
     response: {
       path: { content: "पाथ" },
@@ -26,6 +28,7 @@ export const translations: typeof enTranslations = {
       fileCount: { content: "फ़ाइलों की संख्या" },
       isNew: { content: "नई फ़ाइल" },
       diff: { content: "बदलाव" },
+      instance: { content: "इंस्टेंस" },
       problem: { content: "कुछ क्यों नहीं बदलेगा" },
     },
     modes: {
@@ -36,6 +39,7 @@ export const translations: typeof enTranslations = {
     },
     submit: "झलक दिखाएँ",
     widget: {
+      onInstance: "{{instance}} पर",
       newFile: "नई फ़ाइल",
       unchanged: "टेक्स्ट जैसा है वैसा ही रहेगा।",
       deleteCount: "हटने वाली फ़ाइलें: {{count}}",
@@ -48,6 +52,8 @@ export const translations: typeof enTranslations = {
       failed: "झलक लोड नहीं हो सकी। नीचे के फ़ील्ड दिखाते हैं कि क्या माँगा गया था।",
     },
     problems: {
+      unreachable:
+        "फ़ाइल {{instance}} पर है और उस इंस्टेंस ने उसकी सामग्री नहीं भेजी। बदलाव यहाँ नहीं दिख सकता। मंज़ूरी देने पर वह वहाँ फिर भी हो जाएगा।",
       missing: "यह फ़ाइल मौजूद नहीं है। मंज़ूरी देने पर कुछ नहीं बदलेगा।",
       noMatch: "जो टेक्स्ट बदलना है, वह फ़ाइल में नहीं है। मंज़ूरी देने पर कुछ नहीं बदलेगा।",
       needsRecursive:

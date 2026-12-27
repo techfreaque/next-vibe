@@ -32,8 +32,17 @@ export function CortexPreviewWidget({
   return (
     <Box flexDirection="column">
       <Text>{value.responsePath}</Text>
+      {value.responseInstance ? (
+        <Text>
+          {t("post.widget.onInstance", { instance: value.responseInstance })}
+        </Text>
+      ) : null}
       {value.problem ? (
-        <Text>{t(`post.problems.${value.problem}`)}</Text>
+        <Text>
+          {t(`post.problems.${value.problem}`, {
+            instance: value.responseInstance ?? "",
+          })}
+        </Text>
       ) : null}
       {value.isNew ? <Text>{t("post.widget.newFile")}</Text> : null}
       <RevisionChangeLines

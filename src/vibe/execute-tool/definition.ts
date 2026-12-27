@@ -213,6 +213,9 @@ const { POST } = createEndpoint({
         callerFileWord: z
           .object({ named: z.boolean(), room: z.boolean() })
           .optional(),
+        // The user approved exactly this call in the caller's chat. The HTTP
+        // leg says the same with its confirmed header.
+        confirmed: z.boolean().optional(),
         // Tests only: the caller's fixture-scope thread id. The receiver reads
         // that thread's fixture prefix + ordinal counter from its OWN synced
         // copy (the thread syncs cross-instance), so its external calls

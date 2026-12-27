@@ -10,7 +10,11 @@ import cortexWriteDefinition from "next-vibe/agent/cortex/write/definition";
 import awaitTaskDefinition from "next-vibe/execute-tool/await-task/definition";
 import executeToolDefinition from "next-vibe/execute-tool/definition";
 
-import { isToolCallDone, unwrapDirectToolResult } from "./tool-call-result";
+import {
+  hasToolAnswer,
+  isToolCallDone,
+  unwrapDirectToolResult,
+} from "./tool-call-result";
 
 describe("unwrapDirectToolResult", () => {
   it("unwraps { result: actualData } for direct pinned tools without a result field", () => {
@@ -206,6 +210,34 @@ describe("titles of tools that change something (T-44)", () => {
     for (const { planned, done } of titles) {
       expect(planned).toContain("/documents/a.md");
       expect(planned).not.toBe(done);
+    }
+  });
+});
+
+describe("the stored result is the tool's answer only once it has one (T-256)", () => {
+  const call = {
+    toolCallId: "call",
+    toolName: "cortex-edit",
+    args: { path: "/documents/a.md" },
+    result: { responsePath: "/documents/a.md", size: 5 },
+  };
+  it("counts a finished call, also one from the background", () => {
+    expect(hasToolAnswer(call)).toBe(true);
+    expect(
+      hasToolAnswer({ ...call, callbackMode: "wakeUp", isDeferred: true }),
+    ).toBe(true);
+  });
+  it("not while it waits, runs elsewhere, or after it failed", () => {
+    const parked = { status: "waiting_for_confirmation", toolName: "x" };
+    for (const other of [
+      { waitingForConfirmation: true, result: parked },
+      { waitingForConfirmation: true, result: { result: parked } },
+      { callbackMode: "detach" as const, result: { hint: "h", taskId: "t" } },
+      { callbackMode: "wakeUp" as const, result: { hint: "h", taskId: "t" } },
+      { status: "failed" as const },
+      { result: { success: false, message: "no" } },
+    ]) {
+      expect(hasToolAnswer({ ...call, ...other })).toBe(false);
     }
   });
 });

@@ -5,7 +5,9 @@ export const translations: typeof enTranslations = {
     title: "Przypnij regułę",
     titleShort: "Przypnij",
     dynamicTitle: "Przypnij: {{path}}",
-    description: "Wczytuje plik z pamięci jako regułę w każdej rozmowie albo przestaje to robić. W pliku nie trzeba nic dopisywać.",
+    unpinTitle: "Odepnij: {{path}}",
+    description:
+      "Wczytuje plik z pamięci jako regułę w każdej rozmowie albo przestaje to robić. W pliku nie trzeba nic dopisywać.",
     tags: { cortex: "Cortex" },
     status: { loading: "Zapisywanie...", done: "Zapisano" },
     fields: {
@@ -16,7 +18,8 @@ export const translations: typeof enTranslations = {
       },
       pinned: {
         label: "Wczytuj w każdej rozmowie",
-        description: "Włączone: plik jest regułą w każdej rozmowie. Wyłączone: zostaje zapisany, ale nie jest już regułą.",
+        description:
+          "Włączone: plik jest regułą w każdej rozmowie. Wyłączone: zostaje zapisany, ale nie jest już regułą.",
       },
     },
     response: {

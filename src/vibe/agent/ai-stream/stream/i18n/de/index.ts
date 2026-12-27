@@ -591,6 +591,8 @@ export const translations: typeof enTranslations = {
     toolDisabledByUser:
       "Dieses Werkzeug wurde vom Benutzer deaktiviert. Versuche nicht, es erneut aufzurufen.",
     userDeclinedTool: "Werkzeug-Ausführung wurde abgebrochen.",
+    userRefusedTool:
+      "Abgelehnt. Es wurde nichts ausgeführt oder geändert. Nicht noch einmal versuchen, außer es wird ausdrücklich gewünscht.",
     pendingToolCall:
       "Ein Werkzeug läuft noch im Hintergrund. Bitte warten Sie, bis es abgeschlossen ist.",
     streamError:

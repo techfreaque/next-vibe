@@ -19,6 +19,8 @@ export const translations: typeof enTranslations = {
       newContent: { label: "Baris baru" },
       content: { label: "Isi baru file" },
       recursive: { label: "Sertakan isi folder" },
+      instanceId: { label: "Instans" },
+      threadId: { label: "Obrolan" },
     },
     response: {
       path: { content: "Path" },
@@ -26,11 +28,13 @@ export const translations: typeof enTranslations = {
       fileCount: { content: "Jumlah file" },
       isNew: { content: "File baru" },
       diff: { content: "Perubahan" },
+      instance: { content: "Instans" },
       problem: { content: "Mengapa tidak ada yang berubah" },
     },
     modes: { edit: "Edit", write: "Tulis", delete: "Hapus", move: "Pindahkan" },
     submit: "Tampilkan pratinjau",
     widget: {
+      onInstance: "Di {{instance}}",
       newFile: "File baru",
       unchanged: "Isinya tetap sama.",
       deleteCount: "File yang akan dihapus: {{count}}",
@@ -44,6 +48,8 @@ export const translations: typeof enTranslations = {
         "Pratinjau tidak bisa dimuat. Kolom di bawah menunjukkan apa yang diminta.",
     },
     problems: {
+      unreachable:
+        "File ini ada di {{instance}}, dan instans itu tidak mengirim isinya. Perubahannya tidak terlihat di sini. Jika Anda setujui, perubahan tetap dilakukan di sana.",
       missing: "File ini tidak ada. Jika Anda setujui, tidak ada yang berubah.",
       noMatch:
         "Teks yang ingin diganti tidak ada di file. Jika Anda setujui, tidak ada yang berubah.",

@@ -17,6 +17,8 @@ export const translations = {
       newContent: { label: "New lines" },
       content: { label: "New file text" },
       recursive: { label: "Include folder contents" },
+      instanceId: { label: "Instance" },
+      threadId: { label: "Chat" },
     },
     response: {
       path: { content: "Path" },
@@ -24,11 +26,13 @@ export const translations = {
       fileCount: { content: "Number of files" },
       isNew: { content: "New file" },
       diff: { content: "Changes" },
+      instance: { content: "Instance" },
       problem: { content: "Why nothing would change" },
     },
     modes: { edit: "Edit", write: "Write", delete: "Delete", move: "Move" },
     submit: "Show preview",
     widget: {
+      onInstance: "On {{instance}}",
       newFile: "New file",
       unchanged: "The text stays as it is.",
       deleteCount: "Files that will be deleted: {{count}}",
@@ -42,6 +46,8 @@ export const translations = {
         "The preview could not be loaded. The fields below show what was requested.",
     },
     problems: {
+      unreachable:
+        "The file is on {{instance}}, and that instance did not show its content. The change is not visible here. If you approve, it is made there anyway.",
       missing: "This file does not exist. Approving changes nothing.",
       noMatch:
         "The text to replace is not in the file. Approving changes nothing.",

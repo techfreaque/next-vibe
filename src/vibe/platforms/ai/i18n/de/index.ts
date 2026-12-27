@@ -92,19 +92,9 @@ export const translations: typeof enTranslations = {
           defaultReason:
             "Geschuetzte Textabschnitte muessen woertlich und ohne Umformulierung erscheinen.",
         },
-        guardrailProtectedPath: {
-          title:
-            'Durch Cortex-Schutz blockiert: "{{toolName}}" darf den geschuetzten Pfad "{{path}}" nicht aendern. Grund: {{reason}}',
-          defaultReason:
-            "Diese Datei oder dieser Ordner ist gegen KI-Bearbeitungen gesperrt.",
-        },
         paidSubstituteApproval: {
           title:
             "Die angeforderte Quelle konnte nicht abgerufen werden. Lass {{toolName}} als Alternative bestätigen, bevor Guthaben verbraucht wird.",
-        },
-        guardrailProtectedPathConfirmRequired: {
-          title:
-            'Durch Cortex-Schutz blockiert: "{{toolName}}" auf "{{path}}" erfordert eine ausdrueckliche Bestaetigung im interaktiven Chat.',
         },
         emptyInput: {
           title:

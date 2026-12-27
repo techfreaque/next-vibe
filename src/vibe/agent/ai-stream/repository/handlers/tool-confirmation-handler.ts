@@ -407,7 +407,7 @@ class ToolConfirmationHandler {
         waitingForConfirmation: false,
         originalToolCallId: toolCall.toolCallId,
         error: fail({
-          message: t("errors.userDeclinedTool"),
+          message: t("errors.userRefusedTool"),
           errorType: ErrorResponseTypes.FORBIDDEN,
         }),
       };

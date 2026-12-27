@@ -92,19 +92,9 @@ export const translations: typeof enTranslations = {
           defaultReason:
             "Chronione fragmenty tekstu musza pojawic sie doslownie bez parafrazowania.",
         },
-        guardrailProtectedPath: {
-          title:
-            'Zablokowane przez ochrone Cortex: "{{toolName}}" nie moze modyfikowac chronionej sciezki "{{path}}". Powod: {{reason}}',
-          defaultReason:
-            "Ten plik lub folder jest zablokowany przed edycja przez AI.",
-        },
         paidSubstituteApproval: {
           title:
             "Nie udało się pobrać wskazanego źródła. Przed wydaniem kredytów poproś użytkownika o zgodę na użycie {{toolName}} jako rozwiązania zastępczego.",
-        },
-        guardrailProtectedPathConfirmRequired: {
-          title:
-            'Zablokowane przez ochrone Cortex: "{{toolName}}" dla "{{path}}" wymaga wyraznego potwierdzenia uzytkownika na czacie.',
         },
         emptyInput: {
           title:

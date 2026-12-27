@@ -31,7 +31,11 @@ export const translations: typeof enTranslations = {
     locked:
       "{{path}} est verrouillé. Seul l'utilisateur peut le modifier, le déplacer, le supprimer ou le déverrouiller dans Cortex. Dis à l'utilisateur ce que tu voulais changer.",
     needsApproval:
-      "{{path}} est protégé : toute modification demande l'accord de l'utilisateur dans le chat, et personne n'est là pour répondre pendant cette exécution. Dis à l'utilisateur ce que tu voulais changer.",
+      "Pour {{path}}, l'utilisateur veut être consulté avant chaque modification. Rien n'a été modifié, car personne ne peut répondre pendant cette exécution. Dis à l'utilisateur ce que tu veux modifier. Il peut le demander dans un chat, où une carte lui pose la question, ou autoriser les modifications du fichier dans Cortex.",
+    askWithCard:
+      "Pour {{path}}, l'utilisateur veut être consulté avant chaque modification. Rien n'a été modifié et la question ne lui a pas encore été posée. Appelle l'outil Cortex pour cette seule modification, sans callbackMode : une carte lui posera alors la question.",
+    lockedBecause:
+      "{{path}} est verrouillé : {{reason}} Seul l'utilisateur peut le modifier, le déplacer, le supprimer ou le déverrouiller. Dis à l'utilisateur ce que tu voulais changer.",
     loosen:
       "Seul l'utilisateur peut alléger la protection de {{path}}. Tu peux en ajouter, pas en retirer.",
     isFolder:

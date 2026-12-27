@@ -19,6 +19,8 @@ export const translations: typeof enTranslations = {
       newContent: { label: "Nowe wiersze" },
       content: { label: "Nowa treść pliku" },
       recursive: { label: "Razem z zawartością folderu" },
+      instanceId: { label: "Instancja" },
+      threadId: { label: "Czat" },
     },
     response: {
       path: { content: "Ścieżka" },
@@ -26,6 +28,7 @@ export const translations: typeof enTranslations = {
       fileCount: { content: "Liczba plików" },
       isNew: { content: "Nowy plik" },
       diff: { content: "Zmiany" },
+      instance: { content: "Instancja" },
       problem: { content: "Dlaczego nic się nie zmieni" },
     },
     modes: {
@@ -36,6 +39,7 @@ export const translations: typeof enTranslations = {
     },
     submit: "Pokaż podgląd",
     widget: {
+      onInstance: "Na {{instance}}",
       newFile: "Nowy plik",
       unchanged: "Tekst zostaje bez zmian.",
       deleteCount: "Pliki do usunięcia: {{count}}",
@@ -49,6 +53,8 @@ export const translations: typeof enTranslations = {
         "Nie udało się wczytać podglądu. Pola poniżej pokazują, o co poproszono.",
     },
     problems: {
+      unreachable:
+        "Plik jest na {{instance}}, a ta instancja nie przekazała jego treści. Zmiany nie widać tutaj. Jeśli ją zatwierdzisz, i tak zostanie tam wykonana.",
       missing: "Tego pliku nie ma. Zatwierdzenie niczego nie zmieni.",
       noMatch:
         "W pliku nie ma tekstu do zamiany. Zatwierdzenie niczego nie zmieni.",

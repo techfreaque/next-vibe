@@ -53,7 +53,7 @@ import { CronTaskStatus } from "../../tasks/enum";
 import { EXECUTE_TOOL_ALIAS } from "../constants";
 import { pendingCallResults } from "../db";
 import { PARKED_RESUME_TASK_PREFIX, TaskCompletion } from "./completion";
-import { splitToolTarget } from "./envelope";
+import { splitToolTarget } from "../tool-target";
 import { pendingResultKey } from "./inbound-guards";
 import { PendingCalls } from "./pending-calls";
 import { RemoteDispatch } from "./remote";

@@ -1,6 +1,7 @@
 import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 import type { WidgetData } from "next-vibe/core/utils/json";
 import { AWAIT_TASK_ALIAS } from "next-vibe/execute-tool/await-task/constants";
+import { CallbackMode } from "next-vibe/execute-tool/constants";
 import {
   readResourceRecord,
   type ResourceRecord,
@@ -130,5 +131,39 @@ export function isToolCallDone(call: ToolCallProgress): boolean {
     !call.isPartial &&
     !call.isWaitingForConfirmation &&
     !call.isParkedBackground
+  );
+}
+
+/** Sent to the background and not back yet: detach never comes back. */
+export function isParkedInBackground({
+  callbackMode,
+  isDeferred,
+  status,
+}: Pick<ToolCall, "callbackMode" | "isDeferred" | "status">): boolean {
+  if (isDeferred) {
+    return false;
+  }
+  return (
+    callbackMode === CallbackMode.DETACH ||
+    (callbackMode === CallbackMode.WAKE_UP &&
+      status !== "completed" &&
+      status !== "failed")
+  );
+}
+
+/**
+ * Whether the stored result is the tool's own answer. A call that waits for
+ * the user or runs in the background also has one, but it only says that; a
+ * declined or failed call has an error. A tool's result view, its summary and
+ * its title get a result only when this is true.
+ */
+export function hasToolAnswer(call: ToolCall): boolean {
+  const result = readResourceRecord(call.result);
+  return (
+    call.waitingForConfirmation !== true &&
+    !call.error &&
+    call.status !== "failed" &&
+    result?.success !== false &&
+    !isParkedInBackground(call)
   );
 }

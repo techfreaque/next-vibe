@@ -9,6 +9,7 @@ import type {
   DefaultFolderId,
   ToolExecutionContext,
 } from "next-vibe/core/execution-context";
+import { hasSomeoneToAsk } from "next-vibe/core/execution-context";
 
 import { parseSkillId } from "../../agent/chat/slugify";
 import { THREAD_RENAME_ALIAS } from "../../agent/chat/threads/rename/constants";
@@ -19,7 +20,10 @@ import {
 import type { CountryLanguage } from "../../core/i18n/core/config";
 import type { TranslatedKeyType } from "../../core/i18n/core/scoped-translation";
 import type { InstallationModuleId } from "../../core/installation-modules/catalog";
-import type { ResponseType } from "../../core/route/response.schema";
+import type {
+  ErrorResponseType,
+  ResponseType,
+} from "../../core/route/response.schema";
 import {
   ErrorResponseTypes,
   fail,
@@ -42,6 +46,7 @@ import type {
   RouteExecuteResponseOutput,
 } from "../definition";
 import { scopedTranslation as executeToolScopedTranslation } from "../i18n";
+import { asksForApproval, needsApproval } from "../needs-approval";
 import { closestNames, UNKNOWN_NAME_LIMIT } from "./closest-names";
 import { needsPaidSubstituteApproval } from "./paid-substitute";
 import type { RouteExecuteContext } from "./types";
@@ -95,32 +100,51 @@ export class ExecuteToolGuards {
     const hint = t("executeTool.post.errors.paidSubstituteApproval.title", {
       toolName,
     });
-    if (toolExecutionContext.headless && !toolExecutionContext.relayReceiver) {
-      return withRouteFailureSource(
-        fail({
-          message: hint,
-          errorType: ErrorResponseTypes.FORBIDDEN,
-        }),
-        "endpoint-access",
-        "paid-substitute-approval",
-        { toolName },
-      );
+    const asked = await ExecuteToolGuards.askOrRefuse({
+      ctx,
+      input,
+      refusal: needsApproval(hint, "paid-substitute-approval"),
+    });
+    return asked.success ? success({ result: { ...asked.data, hint } }) : asked;
+  }
+
+  /**
+   * The one place where a refusal the user can lift becomes the approval card.
+   *
+   * Whoever decides about a change refuses with `needsApproval`: the Cortex
+   * store for every tool that writes files, the paid substitute rule. Nothing
+   * was changed at that point, so the call can run again once it is approved.
+   * Every other refusal, and one nobody can answer, goes back as it is.
+   */
+  static async askOrRefuse(params: {
+    ctx: RouteExecuteContext;
+    input: Record<string, WidgetData>;
+    refusal: ErrorResponseType;
+  }): Promise<ResponseType<{ status: string; toolName: string }>> {
+    const { ctx, input, refusal } = params;
+    const { toolName, toolExecutionContext, logger } = ctx;
+    if (
+      ctx.platform !== Platform.AI ||
+      toolExecutionContext.isConfirmedReExecution === true ||
+      !asksForApproval(refusal) ||
+      !hasSomeoneToAsk(toolExecutionContext)
+    ) {
+      return refusal;
     }
+    // A call that cannot run never reaches the card: the model gets the
+    // validation error now and can correct it.
     const { validateBeforeConfirmation } = await import("./confirm-validate");
     const invalid = await validateBeforeConfirmation({ ctx, input });
-    if (invalid) {
-      return invalid;
-    }
-    return success({
-      result: {
-        ...ExecuteToolGuards.parkForConfirmation({
+    return (
+      invalid ??
+      success(
+        ExecuteToolGuards.parkForConfirmation({
           toolName,
           toolExecutionContext,
           logger,
         }),
-        hint,
-      },
-    });
+      )
+    );
   }
 
   /**
@@ -533,36 +557,17 @@ export class ExecuteToolGuards {
     if (!(await ExecuteToolGuards.isConfirmationRequired(params))) {
       return null;
     }
-    logger.debug(
-      "[RouteExecute] Target requires confirmation - backfilling tool message and halting",
-      { toolName },
-    );
-    // Mutate the pending tool message entry so tool-result-handler builds the
-    // final toolCall with waitingForConfirmation=true. Without this it spreads
-    // toolCallData.toolCall (waitingForConfirmation=false for execute-tool)
-    // and overwrites any DB update made here.
-    const callerToolCallId = toolExecutionContext.callerToolCallId;
-    if (callerToolCallId && toolExecutionContext.pendingToolMessages) {
-      const pending =
-        toolExecutionContext.pendingToolMessages.get(callerToolCallId);
-      if (pending?.toolCallData) {
-        pending.toolCallData.toolCall = {
-          ...pending.toolCallData.toolCall,
-          requiresConfirmation: true,
-          waitingForConfirmation: true,
-          isConfirmed: false,
-        };
-      }
-    }
-    // Signal the stream to abort at finish-step before the AI response turn.
-    toolExecutionContext.stepHasToolsAwaitingConfirmation = true;
-    return { status: "waiting_for_confirmation", toolName };
+    return ExecuteToolGuards.parkForConfirmation({
+      toolName,
+      toolExecutionContext,
+      logger,
+    });
   }
 
   /**
-   * Park a tool call for user confirmation using the exact same confirmation UI
-   * mechanism as applyConfirmationGate (used by protected Cortex paths in
-   * "confirm" mode).
+   * Make this call wait for the user: the tool result handler builds the final
+   * tool call from the pending entry, so the entry has to say it waits. The
+   * stream stops at the end of this step, before the model answers.
    */
   static parkForConfirmation(params: {
     toolName: string;
@@ -604,8 +609,7 @@ export class ExecuteToolGuards {
     if (
       data.callbackMode === "approve" ||
       toolExecutionContext.isConfirmedReExecution === true ||
-      (toolExecutionContext.headless === true &&
-        toolExecutionContext.relayReceiver !== true)
+      !hasSomeoneToAsk(toolExecutionContext)
     ) {
       return false;
     }
@@ -865,48 +869,11 @@ export class ExecuteToolGuards {
         t,
       });
       if (guardrailResult.kind === "block") {
-        return guardrailResult.response;
-      }
-      if (guardrailResult.kind === "require_confirmation") {
-        // Plain headless runs have no interactive confirmation UI — never silently bypass.
-        if (
-          toolExecutionContext.headless === true &&
-          toolExecutionContext.relayReceiver !== true
-        ) {
-          const canonicalName = getPreferredName(toolName);
-          return withRouteFailureSource(
-            fail({
-              message: t(
-                "executeTool.post.errors.guardrailProtectedPathConfirmRequired.title",
-                {
-                  toolName: canonicalName,
-                  path: guardrailResult.matchedPath,
-                },
-              ),
-              errorType: ErrorResponseTypes.FORBIDDEN,
-            }),
-            "endpoint-access",
-            "guardrail-protected-path-confirm-required",
-            { toolName: canonicalName },
-          );
-        }
-        const { validateBeforeConfirmation } =
-          await import("./confirm-validate");
-        const invalid = await validateBeforeConfirmation({ ctx, input });
-        if (invalid) {
-          logger.debug(
-            "[RouteExecute] Protected Cortex call failed validation - not parked for confirmation",
-            { toolName },
-          );
-          return invalid;
-        }
-        return success(
-          ExecuteToolGuards.parkForConfirmation({
-            toolName,
-            toolExecutionContext,
-            logger,
-          }),
-        );
+        return await ExecuteToolGuards.askOrRefuse({
+          ctx,
+          input,
+          refusal: guardrailResult.response,
+        });
       }
     }
 

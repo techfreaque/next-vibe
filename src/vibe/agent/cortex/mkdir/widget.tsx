@@ -21,6 +21,7 @@ import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-a
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 
 import { CortexNav } from "../_shared/cortex-nav";
+import { AskedFields } from "../preview/change-preview";
 import type definition from "./definition";
 
 interface CustomWidgetProps {
@@ -53,24 +54,26 @@ export function CortexMkdirWidget({
 
       {/* Form */}
       {!isDisabled && (
-        <Div className="flex flex-col gap-3 p-4 border rounded-lg bg-card mx-4">
-          <TextFieldWidget fieldName="path" field={children.path} />
-          <BooleanFieldWidget
-            fieldName="createParents"
-            field={children.createParents}
-          />
-          <FormAlertWidget field={{}} />
-          <Div className="flex gap-2">
-            <SubmitButtonWidget<typeof definition.POST>
-              field={{
-                text: "post.submitButton.label",
-                loadingText: "post.submitButton.loadingText",
-                icon: "folder-plus",
-                variant: "primary",
-              }}
+        <AskedFields change={null}>
+          <Div className="flex flex-col gap-3 p-4 border rounded-lg bg-card mx-4">
+            <TextFieldWidget fieldName="path" field={children.path} />
+            <BooleanFieldWidget
+              fieldName="createParents"
+              field={children.createParents}
             />
+            <FormAlertWidget field={{}} />
+            <Div className="flex gap-2">
+              <SubmitButtonWidget<typeof definition.POST>
+                field={{
+                  text: "post.submitButton.label",
+                  loadingText: "post.submitButton.loadingText",
+                  icon: "folder-plus",
+                  variant: "primary",
+                }}
+              />
+            </Div>
           </Div>
-        </Div>
+        </AskedFields>
       )}
 
       {/* Response */}

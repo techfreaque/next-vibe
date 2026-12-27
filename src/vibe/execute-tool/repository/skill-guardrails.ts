@@ -9,11 +9,11 @@
  *    - forbiddenArgPatterns: regex/substring patterns blocked on specific fields or full input
  *    - verbatimFragments: protected text fragments that must appear unchanged in matching tool args
  * 2. Protected Cortex files/folders:
- *    - The Cortex store (agent/cortex/store.ts) holds the rule and enforces it
- *      for every writer. Here cortex-write, cortex-edit, cortex-move and
- *      cortex-delete ask it before they run.
- *    - "block" -> typed FORBIDDEN error (cannot be bypassed by approve or isConfirmedReExecution)
- *    - "confirm" -> routes through the existing tool confirmation gate (APPROVE / waitingForConfirmation)
+ *    - The Cortex store (agent/cortex/store.ts) holds the rule and decides for
+ *      every writer, also after this. Here it is asked early, so that no call
+ *      starts work the user has not approved.
+ *    - A file that asks before a change gives a refusal the dispatcher turns
+ *      into the approval card (needs-approval.ts); a locked one stays refused.
  */
 
 import "server-only";
@@ -28,12 +28,7 @@ import {
   CORTEX_MOVE_ALIAS,
   CORTEX_WRITE_ALIAS,
 } from "../../agent/cortex/constants";
-import { CortexProtectionMode } from "../../agent/cortex/enum";
-import {
-  normalizePath,
-  normalizeToCanonicalPath,
-} from "../../agent/cortex/repository";
-import type { CortexTarget } from "../../agent/cortex/store";
+import { cortexChangeTargets } from "../../agent/cortex/_shared/change-targets";
 import type {
   SkillForbiddenArgPatternRule,
   SkillToolGuardrails,
@@ -45,7 +40,7 @@ import {
   skillChangesFilesUnasked,
 } from "../../agent/skills/resolver";
 import { getPreferredName } from "../../core/core-utils/path";
-import type { ResponseType } from "../../core/route/response.schema";
+import type { ErrorResponseType } from "../../core/route/response.schema";
 import { ErrorResponseTypes, fail } from "../../core/route/response.schema";
 import type { WidgetData } from "../../core/utils/json";
 import type { JwtPayloadType } from "../../identity/auth/types";
@@ -53,13 +48,6 @@ import { withRouteFailureSource } from "../../logger/security-event";
 import type { EndpointLogger } from "../../logger/types";
 import type { AiT } from "../../platforms/ai/i18n";
 import { Platform } from "../../platforms/platforms";
-
-const CORTEX_MUTATION_TOOLS = new Set<string>([
-  CORTEX_WRITE_ALIAS,
-  CORTEX_EDIT_ALIAS,
-  CORTEX_MOVE_ALIAS,
-  CORTEX_DELETE_ALIAS,
-]);
 
 const DEFAULT_VERBATIM_TOOLS = new Set<string>([
   CORTEX_WRITE_ALIAS,
@@ -76,12 +64,7 @@ export type GuardrailEvaluationResult =
         | "forbidden_arg_pattern"
         | "verbatim_fragment"
         | "protected_cortex_path";
-      response: ResponseType<never>;
-    }
-  | {
-      kind: "require_confirmation";
-      matchedPath: string;
-      reason?: string;
+      response: ErrorResponseType;
     };
 
 /** Compare tool identifiers by preferred canonical alias/name. */
@@ -186,26 +169,6 @@ function collectStringValues(value: WidgetData | undefined): string[] {
   return [];
 }
 
-/** What a mutating Cortex tool call would change, in canonical paths. */
-export function extractCortexMutationTargets(
-  canonicalToolName: string,
-  input: Record<string, WidgetData>,
-  locale: CountryLanguage,
-): CortexTarget[] {
-  if (!CORTEX_MUTATION_TOOLS.has(canonicalToolName)) {
-    return [];
-  }
-  const isMove = canonicalToolName === CORTEX_MOVE_ALIAS;
-  return (isMove ? [input.from, input.to] : [input.path])
-    .filter((raw) => typeof raw === "string")
-    .filter((raw) => raw.trim() !== "")
-    .map((raw) => ({
-      path: normalizeToCanonicalPath(normalizePath(raw.trim()), locale),
-      // Moving or deleting a folder changes everything in it.
-      subtree: isMove || canonicalToolName === CORTEX_DELETE_ALIAS,
-    }));
-}
-
 /** What the user of the calling chat said about the files of a remote call. */
 export async function callerFileWord(params: {
   toolName: string;
@@ -217,7 +180,9 @@ export async function callerFileWord(params: {
   const { input, user, locale, toolExecutionContext } = params;
   const toolName = getPreferredName(params.toolName);
   // A move asks for the file it takes away, not for the place it goes to.
-  const [target] = extractCortexMutationTargets(toolName, input, locale);
+  const [target] = user.isPublic
+    ? []
+    : await cortexChangeTargets(toolName, input, { userId: user.id, locale });
   if (
     !target ||
     (await changesFilesUnasked({
@@ -487,13 +452,17 @@ export async function evaluateToolGuardrails(params: {
     return skillResult;
   }
 
-  // 2. Evaluate protected Cortex paths for mutating Cortex tools
-  if (CORTEX_MUTATION_TOOLS.has(canonicalToolName) && !user.isPublic) {
-    // The store checks again when it writes; asking first is what opens the
-    // confirmation dialog.
-    const { cortexCaller, previewCortexProtection } =
+  // 2. Files that are locked, or that ask before a change
+  const targets = user.isPublic
+    ? []
+    : await cortexChangeTargets(canonicalToolName, input, {
+        userId: user.id,
+        locale,
+      });
+  if (targets.length > 0 && !user.isPublic) {
+    const { cortexCaller, refuseProtectedPath } =
       await import("../../agent/cortex/store");
-    const protection = await previewCortexProtection(
+    const refusal = await refuseProtectedPath(
       await cortexCaller({
         userId: user.id,
         user,
@@ -501,53 +470,13 @@ export async function evaluateToolGuardrails(params: {
         toolExecutionContext,
         platform: Platform.AI,
       }),
-      extractCortexMutationTargets(canonicalToolName, input, locale),
+      targets,
     );
-
-    if (protection?.mode === CortexProtectionMode.BLOCK) {
-      const matchedPath = protection.path;
-      const reason =
-        protection.reason?.trim() ||
-        t("executeTool.post.errors.guardrailProtectedPath.defaultReason");
-      logger.info("[SkillGuardrails] Cortex mutation blocked (protected)", {
-        toolName: canonicalToolName,
-        matchedPath,
-      });
+    if (refusal) {
       return {
         kind: "block",
         ruleType: "protected_cortex_path",
-        response: withRouteFailureSource(
-          fail({
-            message: t("executeTool.post.errors.guardrailProtectedPath.title", {
-              toolName: canonicalToolName,
-              path: matchedPath,
-              reason,
-            }),
-            errorType: ErrorResponseTypes.FORBIDDEN,
-          }),
-          "endpoint-access",
-          "guardrail-protected-path",
-          { toolName: canonicalToolName },
-        ),
-      };
-    }
-
-    if (
-      protection?.mode === CortexProtectionMode.CONFIRM &&
-      toolExecutionContext.isConfirmedReExecution !== true
-    ) {
-      const matchedPath = protection.path;
-      logger.info(
-        "[SkillGuardrails] Cortex mutation requires user confirmation",
-        {
-          toolName: canonicalToolName,
-          matchedPath,
-        },
-      );
-      return {
-        kind: "require_confirmation",
-        matchedPath,
-        reason: protection.reason,
+        response: refusal,
       };
     }
   }

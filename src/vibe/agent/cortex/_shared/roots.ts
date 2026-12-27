@@ -41,3 +41,28 @@ export function getLocaleRootsSync(locale: CountryLanguage): {
     documents: `/${t("scaffold.roots.documents")}`,
   };
 }
+
+/** The names both roots have in some language. roots.test.ts compares them with the translations. */
+const TRANSLATED_ROOTS = new Map([
+  ["erinnerungen", MEMORIES_PREFIX],
+  ["memoires", MEMORIES_PREFIX],
+  ["मेमोरी", MEMORIES_PREFIX],
+  ["wspomnienia", MEMORIES_PREFIX],
+  ["memórias", MEMORIES_PREFIX],
+  ["pamäte", MEMORIES_PREFIX],
+  ["dokumente", DOCUMENTS_PREFIX],
+  ["दस्तावेज़", DOCUMENTS_PREFIX],
+  ["dokumenty", DOCUMENTS_PREFIX],
+  ["documentos", DOCUMENTS_PREFIX],
+]);
+
+/**
+ * The path as every result and file page spells it. A model may name a file
+ * with the root of the chat's language ("/dokumente/plan.md"): the title of its
+ * call and the file shown below it have to say the same.
+ */
+export function shownPath(path: string): string {
+  const [root = "", ...rest] = path.replace(/^\//, "").split("/");
+  const canonical = TRANSLATED_ROOTS.get(root.normalize("NFC"));
+  return canonical ? [canonical, ...rest].join("/") : path;
+}

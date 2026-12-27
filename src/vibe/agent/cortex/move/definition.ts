@@ -19,6 +19,7 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { shownPath } from "../_shared/roots";
 import { CORTEX_MOVE_ALIAS, resolveCortexIcon } from "../constants";
 import { scopedTranslation } from "./i18n";
 
@@ -44,7 +45,10 @@ const { POST } = createEndpoint({
         message: done
           ? ("post.dynamicTitle" as const)
           : ("post.plannedTitle" as const),
-        messageParams: { from: request.from, to: request.to ?? "" },
+        messageParams: {
+          from: shownPath(request.from),
+          to: shownPath(request.to ?? ""),
+        },
       };
     }
     return undefined;

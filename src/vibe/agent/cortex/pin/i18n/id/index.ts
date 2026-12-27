@@ -5,7 +5,9 @@ export const translations: typeof enTranslations = {
     title: "Sematkan aturan",
     titleShort: "Sematkan",
     dynamicTitle: "Sematkan: {{path}}",
-    description: "Memuat file memori sebagai aturan di setiap percakapan, atau menghentikannya. Tidak perlu menulis baris header di file.",
+    unpinTitle: "Lepas sematan: {{path}}",
+    description:
+      "Memuat file memori sebagai aturan di setiap percakapan, atau menghentikannya. Tidak perlu menulis baris header di file.",
     tags: { cortex: "Cortex" },
     status: { loading: "Menyimpan...", done: "Tersimpan" },
     fields: {
@@ -16,7 +18,8 @@ export const translations: typeof enTranslations = {
       },
       pinned: {
         label: "Muat di setiap percakapan",
-        description: "Aktif: file menjadi aturan di setiap percakapan. Nonaktif: file tetap tersimpan, tapi bukan aturan lagi.",
+        description:
+          "Aktif: file menjadi aturan di setiap percakapan. Nonaktif: file tetap tersimpan, tapi bukan aturan lagi.",
       },
     },
     response: {

@@ -16,6 +16,7 @@ export const translations: typeof enTranslations = {
       "Das gemeinsame Gratisguthaben ist aufgebraucht. Lade Credits auf oder warte auf die nächste Gutschrift.",
     public_rules_consent_required:
       "Zustimmung für den öffentlichen Ordner erforderlich",
+    approval_required: "Deine Zustimmung ist nötig",
     consent_required: "Einwilligung erforderlich",
     database_error: "Datenbankfehler",
     email_error: "E-Mail-Fehler",

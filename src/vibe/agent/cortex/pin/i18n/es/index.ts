@@ -5,7 +5,9 @@ export const translations: typeof enTranslations = {
     title: "Fijar una regla",
     titleShort: "Fijar",
     dynamicTitle: "Fijar: {{path}}",
-    description: "Carga un archivo de memoria como regla en cada conversación, o deja de hacerlo. No hace falta escribir ninguna cabecera en el archivo.",
+    unpinTitle: "Dejar de fijar: {{path}}",
+    description:
+      "Carga un archivo de memoria como regla en cada conversación, o deja de hacerlo. No hace falta escribir ninguna cabecera en el archivo.",
     tags: { cortex: "Cortex" },
     status: { loading: "Guardando...", done: "Guardado" },
     fields: {
@@ -16,7 +18,8 @@ export const translations: typeof enTranslations = {
       },
       pinned: {
         label: "Cargar en cada conversación",
-        description: "Activado: el archivo es una regla en cada conversación. Desactivado: sigue guardado, pero ya no es una regla.",
+        description:
+          "Activado: el archivo es una regla en cada conversación. Desactivado: sigue guardado, pero ya no es una regla.",
       },
     },
     response: {

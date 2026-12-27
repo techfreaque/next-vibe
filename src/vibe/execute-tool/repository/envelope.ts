@@ -19,6 +19,7 @@ import type { JwtPayloadType } from "../../identity/auth/types";
 import type { EndpointLogger } from "../../logger/types";
 import { CallbackMode, CallbackModeDB } from "../constants";
 import type { RouteExecuteRequestOutput } from "../definition";
+import { splitToolTarget } from "../tool-target";
 
 export interface ParsedEnvelope {
   /** Post-prefix tool name — never carries an instance prefix. */
@@ -29,19 +30,6 @@ export interface ParsedEnvelope {
   data: RouteExecuteRequestOutput;
   /** The target tool's input, stripped of execute-tool's own contract words. */
   input: RouteExecuteRequestOutput["input"];
-}
-
-export function splitToolTarget(toolName: string): {
-  toolName: string;
-  instanceId?: string;
-} {
-  const separator = toolName.indexOf("__");
-  return separator === -1
-    ? { toolName }
-    : {
-        instanceId: toolName.slice(0, separator),
-        toolName: toolName.slice(separator + 2),
-      };
 }
 
 /**

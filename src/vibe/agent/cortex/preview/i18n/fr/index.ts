@@ -19,6 +19,8 @@ export const translations: typeof enTranslations = {
       newContent: { label: "Nouvelles lignes" },
       content: { label: "Nouveau texte du fichier" },
       recursive: { label: "Inclure le contenu du dossier" },
+      instanceId: { label: "Instance" },
+      threadId: { label: "Discussion" },
     },
     response: {
       path: { content: "Chemin" },
@@ -26,6 +28,7 @@ export const translations: typeof enTranslations = {
       fileCount: { content: "Nombre de fichiers" },
       isNew: { content: "Nouveau fichier" },
       diff: { content: "Changements" },
+      instance: { content: "Instance" },
       problem: { content: "Pourquoi rien ne changerait" },
     },
     modes: {
@@ -36,6 +39,7 @@ export const translations: typeof enTranslations = {
     },
     submit: "Afficher l'aperçu",
     widget: {
+      onInstance: "Sur {{instance}}",
       newFile: "Nouveau fichier",
       unchanged: "Le texte reste tel quel.",
       deleteCount: "Fichiers qui seront supprimés : {{count}}",
@@ -49,6 +53,8 @@ export const translations: typeof enTranslations = {
         "Impossible de charger l'aperçu. Les champs ci-dessous montrent ce qui a été demandé.",
     },
     problems: {
+      unreachable:
+        "Le fichier se trouve sur {{instance}}, et cette instance n'a pas transmis son contenu. La modification n'est pas visible ici. Si vous approuvez, elle sera tout de même faite là-bas.",
       missing: "Ce fichier n'existe pas. Si vous approuvez, rien ne change.",
       noMatch:
         "Le texte à remplacer ne figure pas dans le fichier. Si vous approuvez, rien ne change.",

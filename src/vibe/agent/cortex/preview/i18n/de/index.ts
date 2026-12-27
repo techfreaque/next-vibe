@@ -19,6 +19,8 @@ export const translations: typeof enTranslations = {
       newContent: { label: "Neue Zeilen" },
       content: { label: "Neuer Dateitext" },
       recursive: { label: "Ordnerinhalt einschließen" },
+      instanceId: { label: "Instanz" },
+      threadId: { label: "Chat" },
     },
     response: {
       path: { content: "Pfad" },
@@ -26,6 +28,7 @@ export const translations: typeof enTranslations = {
       fileCount: { content: "Anzahl Dateien" },
       isNew: { content: "Neue Datei" },
       diff: { content: "Änderungen" },
+      instance: { content: "Instanz" },
       problem: { content: "Warum sich nichts ändern würde" },
     },
     modes: {
@@ -36,6 +39,7 @@ export const translations: typeof enTranslations = {
     },
     submit: "Vorschau anzeigen",
     widget: {
+      onInstance: "Auf {{instance}}",
       newFile: "Neue Datei",
       unchanged: "Der Text bleibt, wie er ist.",
       deleteCount: "Dateien, die gelöscht werden: {{count}}",
@@ -49,6 +53,8 @@ export const translations: typeof enTranslations = {
         "Die Vorschau ließ sich nicht laden. Die Felder darunter zeigen, was angefragt wurde.",
     },
     problems: {
+      unreachable:
+        "Die Datei liegt auf {{instance}}, und diese Instanz hat den Inhalt nicht geliefert. Die Änderung ist hier nicht zu sehen. Mit deiner Freigabe wird sie dort trotzdem gemacht.",
       missing: "Diese Datei gibt es nicht. Eine Freigabe ändert nichts.",
       noMatch:
         "Der zu ersetzende Text steht nicht in der Datei. Eine Freigabe ändert nichts.",

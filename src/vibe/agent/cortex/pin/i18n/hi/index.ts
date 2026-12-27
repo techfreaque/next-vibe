@@ -5,7 +5,9 @@ export const translations: typeof enTranslations = {
     title: "नियम पिन करें",
     titleShort: "पिन करें",
     dynamicTitle: "पिन करें: {{path}}",
-    description: "मेमोरी की किसी फ़ाइल को हर बातचीत में नियम के रूप में लोड करता है, या ऐसा करना बंद करता है। फ़ाइल में कोई हेडर लाइन लिखने की ज़रूरत नहीं।",
+    unpinTitle: "पिन हटाएँ: {{path}}",
+    description:
+      "मेमोरी की किसी फ़ाइल को हर बातचीत में नियम के रूप में लोड करता है, या ऐसा करना बंद करता है। फ़ाइल में कोई हेडर लाइन लिखने की ज़रूरत नहीं।",
     tags: { cortex: "Cortex" },
     status: { loading: "सेव हो रहा है...", done: "सेव हो गया" },
     fields: {
@@ -16,7 +18,8 @@ export const translations: typeof enTranslations = {
       },
       pinned: {
         label: "हर बातचीत में लोड करें",
-        description: "चालू: फ़ाइल हर बातचीत में नियम है। बंद: फ़ाइल सेव रहती है, पर अब नियम नहीं है।",
+        description:
+          "चालू: फ़ाइल हर बातचीत में नियम है। बंद: फ़ाइल सेव रहती है, पर अब नियम नहीं है।",
       },
     },
     response: {

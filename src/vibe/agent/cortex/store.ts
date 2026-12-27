@@ -14,9 +14,10 @@ import "server-only";
  * single connection, so a query through `db` would wait for itself.
  */
 import { and, desc, eq, inArray, isNull, ne, type SQL, sql } from "drizzle-orm";
-import type {
-  CortexChangeAction,
-  ToolExecutionContext,
+import {
+  type CortexChangeAction,
+  hasSomeoneToAsk,
+  type ToolExecutionContext,
 } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
@@ -27,6 +28,7 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
+import { needsApproval } from "next-vibe/execute-tool/needs-approval";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import {
   markHttpRefusalReported,
@@ -76,12 +78,12 @@ export interface CortexCaller {
   isOwner: boolean;
   /** The user approved exactly this call in the confirmation dialog. */
   confirmed: boolean;
+  /** Somebody sees this run and can answer an approval card. */
+  canAsk?: boolean;
   /** Paths the active skill protects. */
   skillRules: readonly SkillProtectedPathRule[];
   /** Set when the user is there to be asked before many files change. */
   changeScope?: ChangeScope;
-  /** Told which files a commit changed. Set for an AI run with a ledger. */
-  onCommitted?: (paths: readonly string[]) => void;
 }
 
 /** The request a change came in with, or who made it when that is known. */
@@ -110,11 +112,9 @@ export function cortexActor(origin: CortexOrigin): CortexRevisionSourceValue {
     toolExecutionContext.aiMessageId !== undefined ||
     toolExecutionContext.callerToolCallId !== undefined
   ) {
-    // A relayed call runs headless here for a chat that is live elsewhere.
-    return toolExecutionContext.headless === true &&
-      toolExecutionContext.relayReceiver !== true
-      ? CortexRevisionSource.BACKGROUND
-      : CortexRevisionSource.AI;
+    return hasSomeoneToAsk(toolExecutionContext)
+      ? CortexRevisionSource.AI
+      : CortexRevisionSource.BACKGROUND;
   }
   return CortexRevisionSource.USER;
 }
@@ -169,15 +169,9 @@ export async function cortexCaller({
       !user.isPublic &&
       user.id === userId,
     confirmed,
+    canAsk: actor === CortexRevisionSource.AI && platform === Platform.AI,
     skillRules,
     ...(scope && { changeScope: scope }),
-    ...(toolExecutionContext.cortexLedger && {
-      onCommitted: (paths): void => {
-        for (const path of paths) {
-          toolExecutionContext.cortexLedger?.changes.add(path);
-        }
-      },
-    }),
   };
 }
 
@@ -274,17 +268,6 @@ async function loadProtection(
   ];
 }
 
-/**
- * What a change would run into, before it is made: the tool dispatcher asks
- * this to open the confirmation dialog. The commit checks again.
- */
-export async function previewCortexProtection(
-  caller: CortexCaller,
-  targets: readonly CortexTarget[],
-): Promise<ProtectionRule | null> {
-  return strictestProtection(await loadProtection(db, caller), targets);
-}
-
 /** Refusals of this module, for callers that treat them as a normal outcome. */
 const refusals = new WeakSet<ErrorResponseType>();
 
@@ -295,30 +278,39 @@ export function isProtectionRefusal(result: ErrorResponseType): boolean {
 function refuse(
   caller: CortexCaller,
   kind: "locked" | "needsApproval" | "loosen",
-  rule: ProtectionRule,
+  { path, reason = "" }: ProtectionRule,
 ): ErrorResponseType {
   const { t } = scopedTranslation.scopedT(caller.locale);
-  const refusal = withRouteFailureSource(
-    fail({
-      message:
-        kind === "loosen"
-          ? t("refused.loosen", { path: rule.path })
-          : kind === "locked"
-            ? t("refused.locked", { path: rule.path })
-            : t("refused.needsApproval", { path: rule.path }),
-      errorType: ErrorResponseTypes.FORBIDDEN,
-    }),
-    "handler-result",
-    "cortex-protected",
-  );
+  const refusal =
+    kind === "needsApproval"
+      ? needsApproval(
+          caller.canAsk
+            ? t("refused.askWithCard", { path })
+            : t("refused.needsApproval", { path }),
+          "cortex-needs-approval",
+        )
+      : withRouteFailureSource(
+          fail({
+            message:
+              kind === "loosen"
+                ? t("refused.loosen", { path })
+                : reason.trim()
+                  ? t("refused.lockedBecause", { path, reason: reason.trim() })
+                  : t("refused.locked", { path }),
+            errorType: ErrorResponseTypes.FORBIDDEN,
+          }),
+          "handler-result",
+          "cortex-protected",
+        );
   markHttpRefusalReported(refusal);
   refusals.add(refusal);
   return refusal;
 }
 
 /**
- * The refusal for a change that never reaches cortex_nodes (skill files,
- * machines): same rule, same words. Null = allowed.
+ * The refusal for a change that is not a commit below: skill files and
+ * machines, or a call that has to be asked about before it starts. Same rule,
+ * same words. Null = allowed.
  */
 export async function refuseProtectedPath(
   caller: CortexCaller,
@@ -1233,7 +1225,6 @@ export async function commitCortex<T>(
   change: (store: CortexStore) => Promise<T>,
   within?: CortexTransaction,
 ): Promise<T> {
-  let committed: { path: string }[] = [];
   const run = async (tx: CortexTransaction): Promise<T> => {
     await tx.execute(
       sql`SELECT pg_advisory_xact_lock(hashtextextended(${`cortex:${caller.userId}`}, 0))`,
@@ -1248,23 +1239,9 @@ export async function commitCortex<T>(
         changeSetId,
       ),
     );
-    if (caller.onCommitted) {
-      // Read back what is stored: the receipt can never claim more.
-      committed = await tx
-        .select({ path: cortexNodeRevisions.path })
-        .from(cortexNodeRevisions)
-        .where(
-          and(
-            eq(cortexNodeRevisions.userId, caller.userId),
-            eq(cortexNodeRevisions.changeSetId, changeSetId),
-          ),
-        );
-    }
     return result;
   };
-  const result = within ? await run(within) : await db.transaction(run);
-  caller.onCommitted?.(committed.map(({ path }) => path));
-  return result;
+  return within ? run(within) : db.transaction(run);
 }
 
 /**
@@ -1294,7 +1271,6 @@ export async function keepMountVersion(
       operation: version.operation,
     })
     .returning({ id: cortexNodeRevisions.id });
-  caller.onCommitted?.([version.path]);
   await pruneVersions(
     db,
     and(

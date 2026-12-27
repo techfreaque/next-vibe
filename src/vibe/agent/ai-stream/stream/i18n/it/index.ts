@@ -630,6 +630,8 @@ export const translations: typeof enTranslations = {
     toolDisabledByUser:
       "Questo strumento è stato disabilitato dall'utente. Non cercare di chiamarlo di nuovo.",
     userDeclinedTool: "L'esecuzione degli strumenti è stata annullata.",
+    userRefusedTool:
+      "Rifiutato. Non è stato eseguito né modificato nulla. Non riprovare se non viene chiesto espressamente.",
     streamError:
       "La risposta AI non è riuscita a completare. Per favore, riprovate.",
     pendingToolCall:

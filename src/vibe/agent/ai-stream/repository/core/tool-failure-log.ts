@@ -108,6 +108,7 @@ const CREDIT_KEYS: ReadonlySet<string> = new Set([
 ]);
 const ACCESS_KEYS: ReadonlySet<string> = new Set([
   ErrorResponseTypes.FORBIDDEN.errorKey,
+  ErrorResponseTypes.APPROVAL_REQUIRED.errorKey,
   ErrorResponseTypes.UNAUTHORIZED.errorKey,
   ErrorResponseTypes.CONSENT_REQUIRED.errorKey,
   ErrorResponseTypes.PUBLIC_RULES_CONSENT_REQUIRED.errorKey,

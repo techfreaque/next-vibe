@@ -17,6 +17,7 @@ export const translations: typeof enTranslations = {
       "Se han agotado los créditos gratuitos compartidos. Añade créditos o espera a que se renueve el saldo.",
     public_rules_consent_required:
       "Hace falta aceptar las normas de la carpeta pública",
+    approval_required: "Hace falta tu aprobación",
     consent_required: "Consentimiento requerido",
     database_error: "Error de base",
     email_error: "Error de correo electrónico",

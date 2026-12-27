@@ -35,6 +35,8 @@ export const CORTEX_CHANGE_PROBLEMS = [
   "noMatch",
   "needsRecursive",
   "targetTaken",
+  /** The files are on another instance, and it did not answer. */
+  "unreachable",
 ] as const;
 
 const { POST } = createEndpoint({
@@ -158,6 +160,22 @@ const { POST } = createEndpoint({
         includeInCacheKey: true,
         schema: z.boolean().optional(),
       }),
+      instanceId: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "post.fields.instanceId.label" as const,
+        columns: 6,
+        includeInCacheKey: true,
+        schema: z.string().optional(),
+      }),
+      threadId: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "post.fields.threadId.label" as const,
+        columns: 6,
+        includeInCacheKey: true,
+        schema: z.uuid().optional(),
+      }),
 
       responsePath: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
@@ -189,6 +207,11 @@ const { POST } = createEndpoint({
         type: WidgetType.TEXT,
         label: "post.response.problem.content" as const,
         schema: z.enum(CORTEX_CHANGE_PROBLEMS).nullable(),
+      }),
+      responseInstance: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "post.response.instance.content" as const,
+        schema: z.string().optional(),
       }),
     },
   }),

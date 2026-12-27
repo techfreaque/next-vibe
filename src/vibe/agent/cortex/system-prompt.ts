@@ -27,8 +27,8 @@ import type { FavoriteSummaryItem } from "../skills/favorites/favorites-formatte
 import { PINNED_RULES_FILE_CHARS } from "./_shared/pin-note";
 import { loadPinnedRules } from "./_shared/pinned-rules";
 import { stripFrontmatter, truncateContent } from "./_shared/text-utils";
-import { renderTurnCounts } from "./_shared/turn-counts";
 import { cosineSimilarity } from "./_shared/vector-utils";
+import { renderOpenCheck } from "./audit/open-check";
 import {
   CORTEX_AUDIT_ALIAS,
   CORTEX_EXEC_ALIAS,
@@ -205,22 +205,82 @@ export const cortexPinnedRulesFragment: SystemPromptFragment = {
 };
 
 /**
- * What this run has read and changed, as the server counted it. The trailing
- * part is rebuilt before each step, so it stands before the final answer.
+ * A check of many files that is still open. The trailing part is rebuilt
+ * before each step, so it stands before the final answer.
  */
-export const cortexCountsFragment: SystemPromptFragment = {
-  id: "cortex-counts",
+export const cortexOpenCheckFragment: SystemPromptFragment = {
+  id: "cortex-open-check",
   placement: "trailing",
   priority: 195,
-  build: async ({ toolExecutionContext, user, locale, logger }) =>
-    user.isPublic
-      ? null
-      : await renderTurnCounts({
-          context: toolExecutionContext,
-          user,
-          locale,
-          logger,
-        }),
+  build: async ({ toolExecutionContext, user, locale, logger }) => {
+    if (user.isPublic || !toolExecutionContext?.cortexLedger) {
+      return null;
+    }
+    try {
+      return await renderOpenCheck({
+        context: toolExecutionContext,
+        user,
+        locale,
+      });
+    } catch (error) {
+      logger.error("Open Cortex check lookup failed", parseError(error));
+      return null;
+    }
+  },
+};
+
+/** Why this chat has no Cortex, null when it has one. */
+async function cortexUnavailableNote(
+  params: SystemPromptServerParams,
+): Promise<string | null> {
+  const { user, rootFolderId } = params;
+  if (params.isIncognito || rootFolderId === DefaultFolderId.INCOGNITO) {
+    return user.isPublic
+      ? "Not available in incognito. Create a free account and use the private folder to get persistent memory across conversations."
+      : "Cortex tools are disabled in incognito. Continue with the conversation. Switch to your private folder to access memories and tasks.";
+  }
+  if (user.isPublic) {
+    return "Not available without an account. Sign in and use the private folder to access persistent memory.";
+  }
+  if (rootFolderId === DefaultFolderId.PUBLIC) {
+    return "Not available in the public folder. Switch to your private folder to access memories and tasks.";
+  }
+  // The section names cortex paths and tools; a skill or favorite whose
+  // tool set leaves out cortex-read cannot use any of it. Prod MwbIun
+  // (2026-12-08 12:33): a skill with 8 tools followed this section, called
+  // cortex-read through execute-tool and was denied by the same cascade.
+  // Same resolution the media and web sections share (one per prompt build).
+  const { promptToolFilter } =
+    await import("../ai-stream/system-prompt/tool-availability");
+  const mayCall = await promptToolFilter(params);
+  return mayCall(CORTEX_READ_ALIAS)
+    ? null
+    : "Cortex tools are not enabled for this skill. Continue with the conversation. The user can switch to a skill with memory access to use memories and documents.";
+}
+
+/**
+ * How Cortex works: the same words on every turn. Leading, so the provider
+ * keeps it cached; only what is in the files goes behind the history.
+ */
+export const cortexGuideFragment: SystemPromptFragment = {
+  id: "cortex-guide",
+  placement: "leading",
+  priority: 540,
+  build: async (params) => {
+    const unavailable = await cortexUnavailableNote(params);
+    if (unavailable) {
+      return `## Cortex\n${unavailable}`;
+    }
+    const { user, locale } = params;
+    const { country } = getLanguageAndCountryFromLocale(locale);
+    const { getLocaleRoots } = await import("./seeds/templates");
+    return renderCortexGuide({
+      languageName: languageConfig.countryInfo[country]?.langName,
+      localeRoots: getLocaleRoots(locale),
+      machineAccess:
+        !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN),
+    });
+  },
 };
 
 export const cortexFragment: SystemPromptFragment = {
@@ -228,67 +288,13 @@ export const cortexFragment: SystemPromptFragment = {
   placement: "trailing",
   priority: 190,
   build: async (params) => {
-    const { user, logger, locale, rootFolderId } = params;
-    const isIncognito =
-      params.isIncognito || rootFolderId === DefaultFolderId.INCOGNITO;
-
-    const { country } = getLanguageAndCountryFromLocale(locale);
-    const countryInfo = languageConfig.countryInfo[country];
-    const languageName = countryInfo?.langName;
-    const userId = user.isPublic ? undefined : user.id;
-
+    const { user, logger, locale } = params;
+    if (user.isPublic || (await cortexUnavailableNote(params))) {
+      return null;
+    }
+    const userId = user.id;
     const { getLocaleRoots } = await import("./seeds/templates");
     const localeRoots = getLocaleRoots(locale);
-
-    const emptyBase = {
-      tree: [] as CortexEntry[],
-      threadCounts: {} as Record<string, number>,
-      totalThreads: 0,
-      hasUploads: false,
-      hasSearches: false,
-      hasGenerations: false,
-      taskCount: 0,
-      languageName,
-      localeRoots,
-      machineAccess:
-        !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN),
-    };
-
-    const isPublicFolder = rootFolderId === DefaultFolderId.PUBLIC;
-    const blockCortex = !userId || isIncognito || isPublicFolder;
-
-    if (blockCortex) {
-      let unavailableNote: string;
-      if (isIncognito && userId) {
-        unavailableNote =
-          "Cortex tools are disabled in incognito. Continue with the conversation. Switch to your private folder to access memories and tasks.";
-      } else if (isIncognito) {
-        unavailableNote =
-          "Not available in incognito. Create a free account and use the private folder to get persistent memory across conversations.";
-      } else if (isPublicFolder && userId) {
-        unavailableNote =
-          "Not available in the public folder. Switch to your private folder to access memories and tasks.";
-      } else {
-        unavailableNote =
-          "Not available without an account. Sign in and use the private folder to access persistent memory.";
-      }
-      return renderCortexFragment({ unavailableNote });
-    }
-
-    // The section names cortex paths and tools; a skill or favorite whose
-    // tool set leaves out cortex-read cannot use any of it. Prod MwbIun
-    // (2026-12-08 12:33): a skill with 8 tools followed this section, called
-    // cortex-read through execute-tool and was denied by the same cascade.
-    // Same resolution the media and web sections share (one per prompt build).
-    const { promptToolFilter } =
-      await import("../ai-stream/system-prompt/tool-availability");
-    const mayCall = await promptToolFilter(params);
-    if (!mayCall(CORTEX_READ_ALIAS)) {
-      return renderCortexFragment({
-        unavailableNote:
-          "Cortex tools are not enabled for this skill. Continue with the conversation. The user can switch to a skill with memory access to use memories and documents.",
-      });
-    }
 
     const startedAt = Date.now();
     const activeQueries = new Set<string>();
@@ -473,8 +479,8 @@ export const cortexFragment: SystemPromptFragment = {
         buildFavoritesDir(favs.items, favs.activeId),
       ];
 
-      const data = {
-        ...emptyBase,
+      const data: CortexRenderData = {
+        localeRoots,
         tree,
         threadCounts: counts.threads.byRoot,
         totalThreads: counts.threads.total,
@@ -520,25 +526,19 @@ export interface CortexRenderData {
   hasSearches: boolean;
   hasGenerations: boolean;
   taskCount: number;
+  localeRoots: { memories: string; documents: string };
+}
+
+/** What the fixed part depends on: nothing that changes within a chat. */
+export interface CortexGuideData {
   languageName: string | undefined;
   localeRoots: { memories: string; documents: string };
   /** Admin-only /ssh machine mount + cortex-exec — hidden from everyone else */
   machineAccess: boolean;
 }
 
-/** Unavailable cortex state — no data, just a reason string */
-export interface CortexUnavailableData {
-  unavailableNote: string;
-}
-
 /** Pure renderer: called by cortexFragment.build after data assembly, exported for tests */
-export function renderCortexFragment(
-  data: CortexRenderData | CortexUnavailableData,
-): string {
-  if ("unavailableNote" in data) {
-    return `## Cortex\n${data.unavailableNote}`;
-  }
-
+export function renderCortexFragment(data: CortexRenderData): string {
   const memoriesPath = data.localeRoots.memories;
   const documentsPath = data.localeRoots.documents;
 
@@ -565,21 +565,26 @@ export function renderCortexFragment(
     !data.hasSearches &&
     !data.hasGenerations;
 
-  const langNote = data.languageName
-    ? `**Cortex file language:** Write Cortex files in the language of your active role/skill or the conversation (UI locale fallback: ${data.languageName}). This applies only to Cortex files, never to override your active role/skill's response language.\n`
-    : "";
-
   const emptyNotice = isEmptyWorkspace
     ? `\n> Empty workspace - learn the user's name, role, goals. Write to ${memoriesPath}/identity/ right now.\n`
     : "";
 
-  const treeStr = renderCortexTree(data);
+  return `## Cortex: your files now
+${emptyNotice}
+${renderCortexTree(data)}`;
+}
+
+/** Pure renderer of the fixed part, exported for tests */
+export function renderCortexGuide(data: CortexGuideData): string {
+  const memoriesPath = data.localeRoots.memories;
+  const documentsPath = data.localeRoots.documents;
+  const langNote = data.languageName
+    ? `**Cortex file language:** Write Cortex files in the language of your active role/skill or the conversation (UI locale fallback: ${data.languageName}). This applies only to Cortex files, never to override your active role/skill's response language.\n`
+    : "";
 
   return `## Cortex (Your Persistent Brain)
 Shared memory between you and the user. Persists across conversations. You read and write files directly.
-${langNote}${emptyNotice}
-${treeStr}
-
+${langNote}
 **Tools:** \`${CORTEX_WRITE_ALIAS}\` (create or overwrite) · \`cortex-edit\` (targeted edits to existing files) · \`${CORTEX_READ_ALIAS}\` · \`${CORTEX_SEARCH_ALIAS}\` · \`${CORTEX_LIST_ALIAS}\` (+ move/delete/mkdir/tree - \`tool-help query="cortex"\`)
 **Write proactively:** After learning something new about the user, write it. After completing a task, document it. After spotting a stale memory, update it. Use \`cortex-edit\` only for existing files already in the tree; use \`${CORTEX_WRITE_ALIAS}\` for any new file or full rewrite.
 **Standing instructions:** When the user gives a lasting rule (file or folder names, thread titles, formats, conventions, things to always or never do), save it in the same turn to \`${memoriesPath}/context/preferences.md\` with \`pinned: true\` frontmatter: one rule per line, newest first. When a rule changes, edit that line instead of adding a new file. Pinned files appear in this prompt on every turn, so follow them without being reminded. Keep each pinned file under ${PINNED_RULES_FILE_CHARS} characters: what is longer is not loaded.

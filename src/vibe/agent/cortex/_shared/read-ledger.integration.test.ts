@@ -14,7 +14,6 @@ import {
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
-import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 import {
@@ -25,6 +24,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { chatMessages, chatThreads } from "../../chat/db";
 import { ChatMessageRole, ThreadStatus } from "../../chat/enum";
+import { renderOpenCheck } from "../audit/open-check";
 import { checkState, latestCheck } from "../audit/state";
 import { cortexNodes } from "../db";
 import { CortexNodeType } from "../enum";
@@ -38,7 +38,6 @@ import auditEndpoint, {
 import treeEndpoint from "../tree/definition";
 import writeEndpoint from "../write/definition";
 import { isFullyRead, readPageForModel, recordCortexRead } from "./read-ledger";
-import { renderTurnCounts } from "./turn-counts";
 
 const FOLDER = "/documents/audit";
 const FILES = 30;
@@ -50,7 +49,6 @@ const ledger = (resultCharLimit = LIMIT): CortexLedger => ({
   branchTipId: null,
   resultCharLimit,
   files: new Map(),
-  changes: new Set(),
 });
 
 describe("the page that reaches the model", () => {
@@ -353,28 +351,6 @@ describe("coverage of an AI run", () => {
     });
   }, 60_000);
 
-  it("states what the run read and changed, from the store", async () => {
-    const context = run();
-    const counts = (): Promise<string | null> =>
-      renderTurnCounts({
-        context,
-        user,
-        locale: "en-GLOBAL",
-        logger: createEndpointLogger(false, "en-GLOBAL"),
-      });
-    expect(await counts()).toBeNull();
-    await read(context, file(7));
-    expect(await counts()).toContain("changed no files");
-    // Its own whole rewrite is a text the model knows.
-    await write(context, file(7), "# Note 7\nrewritten");
-    await write(context, `${FOLDER}/new.md`, "fresh");
-    const text = await counts();
-    expect(text).toMatch(/has read 2 of \d+ files completely/);
-    expect(text).toContain(
-      `This turn changed 2 files: ${file(7)}, ${FOLDER}/new.md.`,
-    );
-  }, 60_000);
-
   it("marks a search that left matches out", async () => {
     const search = async (
       maxResults: number,
@@ -394,7 +370,7 @@ describe("coverage of an AI run", () => {
     };
     const cut = await search(5, run());
     expect(cut).toMatchObject({ total: 5, complete: false });
-    expect(cut.coverage).toMatchObject({ filesRead: 0, filesTotal: FILES + 1 });
+    expect(cut.coverage).toMatchObject({ filesRead: 0, filesTotal: FILES });
   }, 60_000);
 
   it("stays silent outside an AI run", async () => {
@@ -403,12 +379,7 @@ describe("coverage of an AI run", () => {
   }, 60_000);
 
   const prompt = (context: ToolExecutionContext): Promise<string | null> =>
-    renderTurnCounts({
-      context,
-      user,
-      locale: "en-GLOBAL",
-      logger: createEndpointLogger(false, "en-GLOBAL"),
-    });
+    renderOpenCheck({ context, user, locale: "en-GLOBAL" });
   const check = async (
     context: ToolExecutionContext,
     data: CortexAuditRequestInput,
@@ -443,7 +414,7 @@ describe("coverage of an AI run", () => {
       `cortex-audit {"path":"${FOLDER}","findings":[{"path":"${start.toCheck[0]?.path}","status":"finding"`,
     );
     expect(await prompt(context)).toContain(
-      `not finished: 0 of ${start.filesTotal} files are checked. Go on with`,
+      `The check of ${FOLDER} is not finished. Go on with`,
     );
 
     // Asked again without findings, the texts do not come twice.
@@ -489,7 +460,7 @@ describe("coverage of an AI run", () => {
     });
     // Files without a finding are checked, but there is nothing to list.
     expect(state.allFindings).toHaveLength(calls);
-    expect(await prompt(context)).not.toContain("not finished");
+    expect(await prompt(context)).toBeNull();
 
     const done = await stored();
     expect(done.closedAt).not.toBeNull();
@@ -525,7 +496,7 @@ describe("coverage of an AI run", () => {
     // The next turn knows the state before it has called anything.
     const second = run();
     expect(await prompt(second)).toContain(
-      `not finished: ${paths.length} of ${start.filesTotal} files are checked. When the user wants`,
+      `The check of ${FOLDER} is not finished. When the user wants`,
     );
     let state = await check(second, {});
     expect(state).toMatchObject({ folder: FOLDER, filesDone: paths.length });

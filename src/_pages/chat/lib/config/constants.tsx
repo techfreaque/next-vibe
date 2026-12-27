@@ -45,6 +45,8 @@ export const DOM_IDS = {
 
   /** Prefix for individual message elements */
   MESSAGE_PREFIX: "msg-",
+  /** The card of a tool call that waits for the user. */
+  APPROVAL_PREFIX: "approval-",
 } as const;
 
 /**

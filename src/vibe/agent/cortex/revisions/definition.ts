@@ -24,6 +24,7 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { shownPath } from "../_shared/roots";
 import { CORTEX_HISTORY_ALIAS, resolveCortexIcon } from "../constants";
 import {
   CortexRevisionOperation,
@@ -54,7 +55,7 @@ const { GET } = createEndpoint({
     if (request?.path) {
       return {
         message: "list.dynamicTitle" as const,
-        messageParams: { path: request.path },
+        messageParams: { path: shownPath(request.path) },
       };
     }
     return undefined;

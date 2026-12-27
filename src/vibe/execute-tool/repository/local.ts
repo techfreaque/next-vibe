@@ -133,8 +133,14 @@ export class LocalExecution {
     }
 
     if (!result.success) {
-      // Validation detail is already baked into `message` by validateData.
-      return result;
+      // Whatever the tool wanted to change, the place that decides may want the
+      // user's OK first: then this call waits on its approval card. Validation
+      // detail is already baked into `message` by validateData.
+      return await ExecuteToolGuards.askOrRefuse({
+        ctx,
+        input: input ?? {},
+        refusal: result,
+      });
     }
 
     // Record successful tool execution in this turn for skill requiredOrder guardrails.

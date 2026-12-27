@@ -17,6 +17,7 @@ export const translations: typeof enTranslations = {
       "Les crédits gratuits partagés sont épuisés. Achetez des crédits ou attendez le renouvellement du quota.",
     public_rules_consent_required:
       "Accord requis pour ouvrir le dossier public",
+    approval_required: "Ton accord est nécessaire",
     consent_required: "Consentement requis",
     database_error: "Erreur de base de données",
     email_error: "Erreur d'e-mail",

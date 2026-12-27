@@ -29,7 +29,11 @@ export const translations: typeof enTranslations = {
     locked:
       "{{path}} ist gesperrt. Nur der Nutzer kann hier etwas ändern, verschieben, löschen oder die Sperre in Cortex aufheben. Sag dem Nutzer, was du ändern wolltest.",
     needsApproval:
-      "{{path}} ist geschützt: Eine Änderung braucht die Zustimmung des Nutzers im Chat, und in diesem Lauf ist niemand da, den man fragen kann. Sag dem Nutzer, was du ändern wolltest.",
+      "Bei {{path}} soll der Nutzer vor jeder Änderung gefragt werden. Es wurde nichts geändert, weil in diesem Lauf niemand gefragt werden kann. Sag dem Nutzer, welche Änderung du vorhast. Er kann sie in einem Chat machen lassen, dort fragt ihn eine Karte, oder Änderungen an der Datei in Cortex erlauben.",
+    askWithCard:
+      "Bei {{path}} soll der Nutzer vor jeder Änderung gefragt werden. Es wurde nichts geändert, und der Nutzer wurde noch nicht gefragt. Ruf das Cortex-Tool für diese Änderung einzeln und ohne callbackMode auf: Dann fragt eine Karte den Nutzer.",
+    lockedBecause:
+      "{{path}} ist gesperrt: {{reason}} Nur der Nutzer kann hier etwas ändern, verschieben, löschen oder die Sperre aufheben. Sag dem Nutzer, was du ändern wolltest.",
     loosen:
       "Nur der Nutzer kann den Schutz von {{path}} lockern. Du kannst Schutz hinzufügen, aber nicht entfernen.",
     isFolder: "{{path}} ist ein Ordner. Wähle einen Dateinamen darin.",

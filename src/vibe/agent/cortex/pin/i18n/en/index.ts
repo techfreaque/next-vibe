@@ -3,7 +3,9 @@ export const translations = {
     title: "Pin a rule",
     titleShort: "Pin",
     dynamicTitle: "Pin: {{path}}",
-    description: "Load a memory file in every chat as a rule, or stop loading it. The text of the file does not need a header line.",
+    unpinTitle: "Unpin: {{path}}",
+    description:
+      "Load a memory file in every chat as a rule, or stop loading it. The text of the file does not need a header line.",
     tags: { cortex: "Cortex" },
     status: { loading: "Saving...", done: "Saved" },
     fields: {
@@ -14,7 +16,8 @@ export const translations = {
       },
       pinned: {
         label: "Load in every chat",
-        description: "On: the file is a rule in every chat. Off: it stays saved, but is no longer a rule.",
+        description:
+          "On: the file is a rule in every chat. Off: it stays saved, but is no longer a rule.",
       },
     },
     response: {

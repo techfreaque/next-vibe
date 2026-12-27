@@ -623,6 +623,8 @@ export const translations: typeof enTranslations = {
     toolExecutionFailed: "Alat gagal dijalankan. Coba lagi.",
     toolDisabledByUser: "Pengguna menonaktifkan alat ini. Jangan panggil lagi.",
     userDeclinedTool: "Eksekusi alat dibatalkan.",
+    userRefusedTool:
+      "Ditolak. Tidak ada yang dijalankan atau diubah. Jangan coba lagi kecuali diminta secara jelas.",
     streamError: "Respons AI gagal diselesaikan. Coba lagi.",
     pendingToolCall:
       "Ada alat yang masih berjalan di latar belakang. Tunggu sampai selesai untuk melanjutkan.",

@@ -29,7 +29,11 @@ export const translations = {
     locked:
       "{{path}} is locked. Only the user can change, move or delete it, or unlock it in Cortex. Tell the user what you wanted to change.",
     needsApproval:
-      "{{path}} is protected: a change needs the user's approval in the chat, and this run has no one to ask. Tell the user what you wanted to change.",
+      "{{path}} is set to ask the user before every change. Nothing was changed, because nobody can be asked in this run. Tell the user which change you want to make. They can have it made in a chat, where a card asks them, or allow changes to the file in Cortex.",
+    askWithCard:
+      "{{path}} is set to ask the user before every change. Nothing was changed, and the user was not asked yet. Call the Cortex tool for this change on its own, without a callbackMode: a card then asks the user.",
+    lockedBecause:
+      "{{path}} is locked: {{reason}} Only the user can change, move or delete it, or unlock it. Tell the user what you wanted to change.",
     loosen:
       "Only the user can loosen the protection of {{path}}. You can add protection, not remove it.",
     isFolder: "{{path}} is a folder. Choose a file name inside it.",

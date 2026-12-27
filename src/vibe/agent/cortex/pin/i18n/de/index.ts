@@ -5,7 +5,9 @@ export const translations: typeof enTranslations = {
     title: "Regel anheften",
     titleShort: "Anheften",
     dynamicTitle: "Anheften: {{path}}",
-    description: "Lädt eine Datei aus den Erinnerungen als Regel in jedes Gespräch oder beendet das. Eine Kopfzeile in der Datei ist nicht nötig.",
+    unpinTitle: "Nicht mehr anheften: {{path}}",
+    description:
+      "Lädt eine Datei aus den Erinnerungen als Regel in jedes Gespräch oder beendet das. Eine Kopfzeile in der Datei ist nicht nötig.",
     tags: { cortex: "Cortex" },
     status: { loading: "Wird gespeichert...", done: "Gespeichert" },
     fields: {
@@ -16,7 +18,8 @@ export const translations: typeof enTranslations = {
       },
       pinned: {
         label: "In jedes Gespräch laden",
-        description: "An: Die Datei gilt als Regel in jedem Gespräch. Aus: Sie bleibt gespeichert, ist aber keine Regel mehr.",
+        description:
+          "An: Die Datei gilt als Regel in jedem Gespräch. Aus: Sie bleibt gespeichert, ist aber keine Regel mehr.",
       },
     },
     response: {
@@ -37,7 +40,8 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Keine Verbindung",
-        description: "Die Änderung wurde nicht gespeichert. Prüfe deine Verbindung.",
+        description:
+          "Die Änderung wurde nicht gespeichert. Prüfe deine Verbindung.",
       },
       unauthorized: {
         title: "Bitte anmelden",
@@ -65,7 +69,8 @@ export const translations: typeof enTranslations = {
       },
       conflict: {
         title: "Konflikt",
-        description: "Die Datei wurde gleichzeitig geändert. Versuch es noch einmal.",
+        description:
+          "Die Datei wurde gleichzeitig geändert. Versuch es noch einmal.",
       },
     },
     success: {

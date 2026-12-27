@@ -31,7 +31,11 @@ export const translations: typeof enTranslations = {
     locked:
       "{{path}} está bloqueado. Solo el usuario puede cambiarlo, moverlo, borrarlo o quitar el bloqueo en Cortex. Dile al usuario qué querías cambiar.",
     needsApproval:
-      "{{path}} está protegido: para cambiarlo hace falta que el usuario lo apruebe en el chat, y en esta ejecución no hay nadie a quien preguntar. Dile al usuario qué querías cambiar.",
+      "{{path}} está configurado para preguntar al usuario antes de cada cambio. No se ha cambiado nada, porque en esta ejecución no hay a quién preguntar. Dile al usuario qué cambio quieres hacer. Puede pedirlo en un chat, donde una tarjeta le pregunta, o permitir los cambios del archivo en Cortex.",
+    askWithCard:
+      "{{path}} está configurado para preguntar al usuario antes de cada cambio. No se ha cambiado nada y todavía no se le ha preguntado. Llama a la herramienta de Cortex solo para este cambio y sin callbackMode: entonces una tarjeta se lo pregunta.",
+    lockedBecause:
+      "{{path}} está bloqueado: {{reason}} Solo el usuario puede cambiarlo, moverlo, borrarlo o quitar el bloqueo. Dile al usuario qué querías cambiar.",
     loosen:
       "Solo el usuario puede rebajar la protección de {{path}}. Puedes añadir protección, no quitarla.",
     isFolder:

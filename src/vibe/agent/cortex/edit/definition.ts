@@ -21,6 +21,7 @@ import {
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { z } from "zod";
 
+import { shownPath } from "../_shared/roots";
 import { cortexDiffSchema } from "../_shared/content-diff";
 import { CORTEX_EDIT_ALIAS, resolveCortexIcon } from "../constants";
 import { scopedTranslation } from "./i18n";
@@ -46,7 +47,7 @@ const { PATCH } = createEndpoint({
         message: done
           ? ("patch.dynamicTitle" as const)
           : ("patch.plannedTitle" as const),
-        messageParams: { path: request.path },
+        messageParams: { path: shownPath(request.path) },
       };
     }
     return undefined;

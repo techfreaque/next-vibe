@@ -17,6 +17,7 @@
  */
 
 "use client";
+import { CORTEX_PREVIEWED_ALIASES } from "next-vibe/agent/cortex/constants";
 import { ImageRefusalAction } from "next-vibe/agent/image-generation/refusal-action";
 import { getMediaModelName } from "next-vibe/agent/media-studio/model-name";
 import { ToolConsentAction } from "next-vibe/agent/models/uncensored-consent/widget/tool-consent-action";
@@ -28,14 +29,13 @@ import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { type WidgetData, WidgetDataSchema } from "next-vibe/core/utils/json";
+import { ApprovalTargetProvider } from "next-vibe/execute-tool/approval-target";
 import { AWAIT_TASK_ALIAS } from "next-vibe/execute-tool/await-task/constants";
 import { endpoints as cancelCallEndpoints } from "next-vibe/execute-tool/call-control/cancel/definition";
 import { endpoints as detachCallEndpoints } from "next-vibe/execute-tool/call-control/detach/definition";
 import { endpoints as resumeWhenDoneEndpoints } from "next-vibe/execute-tool/call-control/resume-when-done/definition";
-import {
-  CallbackMode,
-  EXECUTE_TOOL_ALIAS,
-} from "next-vibe/execute-tool/constants";
+import { EXECUTE_TOOL_ALIAS } from "next-vibe/execute-tool/constants";
+import { splitToolTarget } from "next-vibe/execute-tool/tool-target";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { type EndpointLogger } from "next-vibe/logger/types";
 import { Platform } from "next-vibe/platforms/platforms";
@@ -74,6 +74,7 @@ import type { FieldValues, UseFormProps } from "react-hook-form";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
+import { DOM_IDS } from "@/_pages/chat/lib/config/constants";
 import { pathToAliasMap } from "@/generated/endpoints/alias-map";
 
 import {
@@ -91,6 +92,8 @@ import { readStoredChatMediaResult } from "../../../../storage/tool-media-result
 import { readImageToolRefusal } from "./image-tool-refusal";
 import { ToolCallErrorKeyContext } from "./tool-call-outcome-context";
 import {
+  hasToolAnswer,
+  isParkedInBackground,
   isToolCallDone,
   resolveInnerCall,
   unwrapDirectToolResult,
@@ -233,15 +236,27 @@ export function ToolCallRenderer({
 
   // Create a form for managing the tool parameters when waiting for confirmation
   const toolArgs = readResourceRecord(toolCall.args);
-  // An execute-tool call asks with the card of the tool it runs, except when
-  // that tool runs on another instance: its card would read the files here.
+  const wrappedToolName =
+    toolCall.toolName === EXECUTE_TOOL_ALIAS &&
+    typeof toolArgs?.toolName === "string"
+      ? toolArgs.toolName
+      : null;
+  const targetInstanceId =
+    splitToolTarget(wrappedToolName ?? toolCall.toolName).instanceId ??
+    (wrappedToolName !== null && typeof toolArgs?.instanceId === "string"
+      ? toolArgs.instanceId
+      : undefined);
+  // An execute-tool call asks with the card of the tool it runs. When that
+  // tool runs on another instance, only a card that asks that instance will
+  // do: any other would show what is stored here.
   const askedDefinition =
     isWaitingForConfirmation &&
-    toolCall.toolName === EXECUTE_TOOL_ALIAS &&
     loadedInnerTool !== null &&
-    loadedInnerTool.name === toolArgs?.toolName &&
-    !loadedInnerTool.name.includes("__") &&
-    !toolArgs.instanceId &&
+    loadedInnerTool.name === wrappedToolName &&
+    (targetInstanceId === undefined ||
+      loadedInnerTool.definition.aliases?.some((alias) =>
+        CORTEX_PREVIEWED_ALIASES.includes(alias),
+      )) &&
     loadedInnerTool.definition.method !== Methods.GET
       ? loadedInnerTool.definition
       : null;
@@ -430,7 +445,8 @@ export function ToolCallRenderer({
   const innerToolName = innerCall?.name;
   // The actual tool's args and result, not the wrapper's.
   const innerToolRequest = innerCall?.request;
-  const innerToolResponse = innerCall?.response;
+  const isAnswered = hasToolAnswer(toolCall);
+  const innerToolResponse = isAnswered ? innerCall?.response : undefined;
 
   const mediaModelName = getMediaModelName(
     readStoredChatMediaResult(toolCall)?.model,
@@ -514,11 +530,7 @@ export function ToolCallRenderer({
   // still parked — only the injected final result (terminal status or a
   // deferred backfill) counts as done. detach never backfills, so it only
   // expands if a deferred result arrives.
-  const isParkedBackground =
-    (toolCall.callbackMode === CallbackMode.WAKE_UP &&
-      !toolCall.isDeferred &&
-      !isCallTerminal) ||
-    (toolCall.callbackMode === CallbackMode.DETACH && !toolCall.isDeferred);
+  const isParkedBackground = isParkedInBackground(toolCall);
   const shouldAutoExpand = Boolean(
     expandDefinition?.defaultExpanded &&
     isCallDone &&
@@ -798,11 +810,11 @@ export function ToolCallRenderer({
     typeof toolCall.result === "string"
       ? parseStoredToolResult(toolCall.result)
       : toolCall.result;
-  const unwrappedDirectResult = unwrapDirectToolResult(
-    parsedStoredResult,
-    definition,
-    { isExecuteTool, isAwaitTaskOuter },
-  );
+  const storedRecord = unwrapDirectToolResult(parsedStoredResult, definition, {
+    isExecuteTool,
+    isAwaitTaskOuter,
+  });
+  const directAnswer = isAnswered ? storedRecord : undefined;
 
   const isDone = isToolCallDone({
     isPartial,
@@ -863,8 +875,8 @@ export function ToolCallRenderer({
           ? toolCall.args
           : undefined,
       response:
-        unwrappedDirectResult ??
-        (toolCall.result && typeof toolCall.result === "object"
+        directAnswer ??
+        (isAnswered && toolCall.result && typeof toolCall.result === "object"
           ? toolCall.result
           : undefined),
     };
@@ -892,12 +904,13 @@ export function ToolCallRenderer({
     innerToolDefinition?.dynamicCredits?.(innerDisplayData) ??
     definition?.dynamicCredits?.({
       request: toolCall.args ?? undefined,
-      response: unwrappedDirectResult ?? toolCall.result ?? undefined,
+      response: storedRecord ?? toolCall.result ?? undefined,
     });
   const isVideoTool =
     wrappedVideoDefinition !== null ||
     definition?.aliases?.includes(VIDEO_GEN_ALIAS) === true;
-  const pricedResult = innerToolResponse ?? unwrappedDirectResult;
+  // A refused picture can still have cost something.
+  const pricedResult = innerCall?.response ?? storedRecord;
   const settledCredits =
     pricedResult &&
     typeof pricedResult === "object" &&
@@ -995,7 +1008,14 @@ export function ToolCallRenderer({
   }
 
   return (
-    <Div className="rounded-lg border border-border/50 bg-muted overflow-hidden">
+    <Div
+      id={
+        isWaitingForConfirmation && messageId
+          ? `${DOM_IDS.APPROVAL_PREFIX}${messageId}`
+          : undefined
+      }
+      className="rounded-lg border border-border/50 bg-muted overflow-hidden"
+    >
       <Collapsible open={isOpen} onOpenChange={handleToggle}>
         {/* Header */}
         <CollapsibleTrigger asChild>
@@ -1445,7 +1465,7 @@ export function ToolCallRenderer({
                     !hasError) &&
                 (() => {
                   const argsObj = toolArgs ?? {};
-                  const resultObj = { ...unwrappedDirectResult };
+                  const resultObj = { ...directAnswer };
                   if (imageRefusal && resultObj?.refusal) {
                     delete resultObj.refusal;
                   }
@@ -1575,7 +1595,7 @@ export function ToolCallRenderer({
                             platform={loadPlatform}
                             disabled
                             response={
-                              !isWaitingForConfirmation && innerToolResponse
+                              innerToolResponse
                                 ? { success: true, data: innerToolResponse }
                                 : undefined
                             }
@@ -1598,59 +1618,65 @@ export function ToolCallRenderer({
                       ) : (
                         /* POST/PATCH/PUT/DELETE and completed/declined: EndpointRenderer with
                          confirmationForm - submit calls handleConfirm (sendMessage), not real API */
-                        <NavigationStackProvider>
-                          <EndpointRenderer
-                            user={user}
-                            key={asked?.path.join("/")}
-                            endpoint={asked ?? definition}
-                            locale={locale}
-                            data={asked ? askedArgs : mergedData}
-                            logger={logger}
-                            platform={loadPlatform}
-                            disabled={!needsConfirmation || hasPendingDecision}
-                            form={
-                              needsConfirmation || isDeclined
-                                ? confirmationForm
-                                : undefined
-                            }
-                            onSubmit={
-                              needsConfirmation ? handleConfirm : undefined
-                            }
-                            onCancel={
-                              needsConfirmation ? handleCancel : undefined
-                            }
-                            submitButton={
-                              needsConfirmation
-                                ? {
-                                    text: "widgets.toolCall.actions.confirm" satisfies ReactHooksTranslationKey,
-                                    variant:
-                                      decision?.type === "confirmed"
-                                        ? "default"
-                                        : decision?.type === "declined"
-                                          ? "ghost"
-                                          : "default",
-                                  }
-                                : undefined
-                            }
-                            cancelButton={
-                              needsConfirmation
-                                ? {
-                                    variant:
-                                      decision?.type === "declined"
-                                        ? "destructive"
-                                        : "outline",
-                                  }
-                                : undefined
-                            }
-                            response={
-                              !hasError &&
-                              resultObj &&
-                              Object.keys(resultObj).length > 0
-                                ? { success: true, data: resultObj }
-                                : undefined
-                            }
-                          />
-                        </NavigationStackProvider>
+                        <ApprovalTargetProvider
+                          value={{ instanceId: targetInstanceId, threadId }}
+                        >
+                          <NavigationStackProvider>
+                            <EndpointRenderer
+                              user={user}
+                              key={asked?.path.join("/")}
+                              endpoint={asked ?? definition}
+                              locale={locale}
+                              data={asked ? askedArgs : mergedData}
+                              logger={logger}
+                              platform={loadPlatform}
+                              disabled={
+                                !needsConfirmation || hasPendingDecision
+                              }
+                              form={
+                                needsConfirmation || isDeclined
+                                  ? confirmationForm
+                                  : undefined
+                              }
+                              onSubmit={
+                                needsConfirmation ? handleConfirm : undefined
+                              }
+                              onCancel={
+                                needsConfirmation ? handleCancel : undefined
+                              }
+                              submitButton={
+                                needsConfirmation
+                                  ? {
+                                      text: "widgets.toolCall.actions.confirm" satisfies ReactHooksTranslationKey,
+                                      variant:
+                                        decision?.type === "confirmed"
+                                          ? "default"
+                                          : decision?.type === "declined"
+                                            ? "ghost"
+                                            : "default",
+                                    }
+                                  : undefined
+                              }
+                              cancelButton={
+                                needsConfirmation
+                                  ? {
+                                      variant:
+                                        decision?.type === "declined"
+                                          ? "destructive"
+                                          : "outline",
+                                    }
+                                  : undefined
+                              }
+                              response={
+                                !hasError &&
+                                resultObj &&
+                                Object.keys(resultObj).length > 0
+                                  ? { success: true, data: resultObj }
+                                  : undefined
+                              }
+                            />
+                          </NavigationStackProvider>
+                        </ApprovalTargetProvider>
                       )}
                     </Div>
                   );

@@ -130,7 +130,6 @@ beforeAll(async () => {
       branchTipId: null,
       resultCharLimit: 8_000,
       files: new Map(),
-      changes: new Set(),
     },
   };
 }, TIMEOUT);

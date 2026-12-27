@@ -1,7 +1,11 @@
 /**
- * Format byte count as human-readable string.
+ * Format byte count as human-readable string. A stored result of an older
+ * release may lack the size.
  */
-export function formatBytes(bytes: number): string {
+export function formatBytes(bytes: number | null | undefined): string {
+  if (bytes === null || bytes === undefined || !Number.isFinite(bytes)) {
+    return "-";
+  }
   if (bytes < 1024) {
     return `${bytes} B`;
   }
@@ -14,8 +18,8 @@ export function formatBytes(bytes: number): string {
 /**
  * Format byte count for CLI display (fixed-width).
  */
-export function formatBytesCli(bytes: number | null): string {
-  if (bytes === null) {
+export function formatBytesCli(bytes: number | null | undefined): string {
+  if (bytes === null || bytes === undefined || !Number.isFinite(bytes)) {
     return "  -  ";
   }
   if (bytes < 1024) {

@@ -16,6 +16,7 @@ export const translations: typeof enTranslations = {
       "Wspólna pula darmowych kredytów jest wyczerpana. Doładuj konto lub poczekaj na odnowienie puli.",
     public_rules_consent_required:
       "Wymagana zgoda na dostęp do folderu publicznego",
+    approval_required: "Potrzebna jest Twoja zgoda",
     consent_required: "Wymagana zgoda",
     database_error: "Błąd bazy danych",
     email_error: "Błąd e-mail",

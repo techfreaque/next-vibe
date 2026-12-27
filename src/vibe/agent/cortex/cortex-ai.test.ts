@@ -29,7 +29,11 @@ import "server-only";
 globalThis.AI_SDK_LOG_WARNINGS = false;
 
 import { and, eq, like } from "drizzle-orm";
-import { DefaultFolderId, makeHeadlessContext, rootlessToolExecutionContext } from "next-vibe/core/execution-context";
+import {
+  DefaultFolderId,
+  makeHeadlessContext,
+  rootlessToolExecutionContext,
+} from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { WidgetData } from "next-vibe/core/utils/json";
 import { db } from "next-vibe/database";
@@ -1325,8 +1329,7 @@ describe("Cortex Mount: /skills", () => {
 
     // Create a test skill so the /skills mount has something to list/read
     // IMPORTANT: slug must be deterministic (not timestamp-based) so fixture replay works
-    const { customSkills: customSkillsTable } =
-      await import("../skills/db");
+    const { customSkills: customSkillsTable } = await import("../skills/db");
     testSkillSlug = "cortex-test-skill-fixture";
     const [inserted] = await db
       .insert(customSkillsTable)
@@ -1373,8 +1376,7 @@ describe("Cortex Mount: /skills", () => {
     if (!testSkillId) {
       return;
     }
-    const { customSkills: customSkillsTable } =
-      await import("../skills/db");
+    const { customSkills: customSkillsTable } = await import("../skills/db");
     await db
       .delete(customSkillsTable)
       .where(eq(customSkillsTable.id, testSkillId));
@@ -2480,10 +2482,11 @@ describe("Cortex System Prompt Injection", () => {
         return;
       }
 
-      const { cortexFragment } = await import("./system-prompt");
+      const { cortexFragment, cortexGuideFragment } =
+        await import("./system-prompt");
       const logger = createEndpointLogger(false, defaultLocale);
 
-      const prompt = await cortexFragment.build({
+      const params = {
         toolExecutionContext: rootlessToolExecutionContext(),
         user: testUser,
         logger,
@@ -2494,7 +2497,12 @@ describe("Cortex System Prompt Injection", () => {
         isIncognito: false,
         isExposedFolder: false,
         subAgentDepth: 0,
-      });
+      };
+      const parts = await Promise.all([
+        cortexGuideFragment.build(params),
+        cortexFragment.build(params),
+      ]);
+      const prompt = parts.join("\n\n");
       expect(prompt, "SP2: fragment must produce output").toBeTruthy();
       if (!prompt) {
         return;
@@ -2544,10 +2552,10 @@ describe("Cortex System Prompt Injection", () => {
         return;
       }
 
-      const { cortexFragment } = await import("./system-prompt");
+      const { cortexGuideFragment } = await import("./system-prompt");
       const logger = createEndpointLogger(false, defaultLocale);
 
-      const prompt = await cortexFragment.build({
+      const prompt = await cortexGuideFragment.build({
         toolExecutionContext: rootlessToolExecutionContext(),
         user: testUser,
         logger,

@@ -15,6 +15,7 @@ export const translations: typeof enTranslations = {
     shared_allowance_reached:
       "आपका साझा फ़्री कोटा ख़त्म हो गया है। क्रेडिट जोड़ें या अगली विंडो का इंतज़ार करें।",
     public_rules_consent_required: "सार्वजनिक फ़ोल्डर के लिए सहमति ज़रूरी है",
+    approval_required: "आपकी मंज़ूरी चाहिए",
     consent_required: "सहमति ज़रूरी है",
     database_error: "डेटाबेस एरर",
     email_error: "ईमेल एरर",

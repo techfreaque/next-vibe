@@ -12,6 +12,7 @@ import { Check } from "next-vibe/ui/components/icons/Check";
 import { Span } from "next-vibe/ui/components/span";
 import {
   useWidgetDisabled,
+  useWidgetForm,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
@@ -23,6 +24,8 @@ import type { JSX } from "react";
 
 import { CortexNav } from "../../_shared/cortex-nav";
 import { formatBytes } from "../../_shared/format-bytes";
+import { AskedFields } from "../../preview/change-preview";
+import { AskedVersion } from "../../revisions/restore/asked-version";
 import type definition from "../definition";
 import { RevisionChanges } from "./revision-changes";
 
@@ -33,6 +36,7 @@ interface CustomWidgetProps {
 export function CortexRevertWidget({ field }: CustomWidgetProps): JSX.Element {
   const value = useWidgetValue<typeof definition.POST>();
   const children = field.children;
+  const form = useWidgetForm<typeof definition.POST>();
   const t = useWidgetTranslation<typeof definition.POST>();
   const isDisabled = useWidgetDisabled();
 
@@ -54,19 +58,31 @@ export function CortexRevertWidget({ field }: CustomWidgetProps): JSX.Element {
 
       {!isDisabled && (
         <Div className="flex flex-col gap-3 p-4 border rounded-lg bg-card mx-4">
-          <TextFieldWidget fieldName="revisionId" field={children.revisionId} />
-          <BooleanFieldWidget fieldName="force" field={children.force} />
-          <FormAlertWidget field={{}} />
-          <Div className="flex gap-2">
-            <SubmitButtonWidget<typeof definition.POST>
-              field={{
-                text: "post.submitButton.label",
-                loadingText: "post.submitButton.loadingText",
-                icon: "rotate-ccw",
-                variant: "primary",
-              }}
+          <AskedFields
+            change={
+              <AskedVersion
+                revisionId={form?.watch("revisionId")}
+                beforeChange
+              />
+            }
+          >
+            <TextFieldWidget
+              fieldName="revisionId"
+              field={children.revisionId}
             />
-          </Div>
+            <BooleanFieldWidget fieldName="force" field={children.force} />
+            <FormAlertWidget field={{}} />
+            <Div className="flex gap-2">
+              <SubmitButtonWidget<typeof definition.POST>
+                field={{
+                  text: "post.submitButton.label",
+                  loadingText: "post.submitButton.loadingText",
+                  icon: "rotate-ccw",
+                  variant: "primary",
+                }}
+              />
+            </Div>
+          </AskedFields>
         </Div>
       )}
 

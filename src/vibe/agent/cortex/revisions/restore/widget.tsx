@@ -27,6 +27,7 @@ import { RotateCcw } from "next-vibe/ui/components/icons/RotateCcw";
 import { Span } from "next-vibe/ui/components/span";
 import {
   useWidgetDisabled,
+  useWidgetForm,
   useWidgetLocale,
   useWidgetLogger,
   useWidgetTranslation,
@@ -42,8 +43,10 @@ import { type JSX, useState } from "react";
 
 import { CortexNav } from "../../_shared/cortex-nav";
 import { formatBytes } from "../../_shared/format-bytes";
+import { AskedFields } from "../../preview/change-preview";
 import { RevisionChanges } from "../../revert/widget/revision-changes";
 import { scopedTranslation } from "../i18n";
+import { AskedVersion } from "./asked-version";
 import restoreDefinitions from "./definition";
 
 type RestoreState =
@@ -203,6 +206,7 @@ interface CustomWidgetProps {
 export function CortexRestoreWidget({ field }: CustomWidgetProps): JSX.Element {
   const value = useWidgetValue<typeof restoreDefinitions.POST>();
   const children = field.children;
+  const form = useWidgetForm<typeof restoreDefinitions.POST>();
   const t = useWidgetTranslation<typeof restoreDefinitions.POST>();
   const locale = useWidgetLocale();
   const isDisabled = useWidgetDisabled();
@@ -224,22 +228,34 @@ export function CortexRestoreWidget({ field }: CustomWidgetProps): JSX.Element {
 
       {!isDisabled && (
         <Div className="mx-4 flex flex-col gap-3 rounded-lg border bg-card p-4">
-          <TextFieldWidget fieldName="revisionId" field={children.revisionId} />
-          <BooleanFieldWidget
-            fieldName="beforeChange"
-            field={children.beforeChange}
-          />
-          <FormAlertWidget field={{}} />
-          <Div className="flex gap-2">
-            <SubmitButtonWidget<typeof restoreDefinitions.POST>
-              field={{
-                text: "restore.submitButton.label",
-                loadingText: "restore.submitButton.loadingText",
-                icon: "rotate-ccw",
-                variant: "primary",
-              }}
+          <AskedFields
+            change={
+              <AskedVersion
+                revisionId={form?.watch("revisionId")}
+                beforeChange={form?.watch("beforeChange") === true}
+              />
+            }
+          >
+            <TextFieldWidget
+              fieldName="revisionId"
+              field={children.revisionId}
             />
-          </Div>
+            <BooleanFieldWidget
+              fieldName="beforeChange"
+              field={children.beforeChange}
+            />
+            <FormAlertWidget field={{}} />
+            <Div className="flex gap-2">
+              <SubmitButtonWidget<typeof restoreDefinitions.POST>
+                field={{
+                  text: "restore.submitButton.label",
+                  loadingText: "restore.submitButton.loadingText",
+                  icon: "rotate-ccw",
+                  variant: "primary",
+                }}
+              />
+            </Div>
+          </AskedFields>
         </Div>
       )}
 

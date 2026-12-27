@@ -23,6 +23,7 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import { CortexNav } from "../_shared/cortex-nav";
 import { pinNote } from "../_shared/pin-note";
 import { scopedTranslation } from "../i18n";
+import { AskedFields } from "../preview/change-preview";
 import type definition from "./definition";
 
 interface CustomWidgetProps {
@@ -42,21 +43,23 @@ export function CortexPinWidget({
       <CortexNav path={value?.responsePath} actions={["list"]} />
 
       {!isDisabled && (
-        <Div className="flex flex-col gap-3 px-4">
-          <TextFieldWidget fieldName="path" field={children.path} />
-          <BooleanFieldWidget fieldName="pinned" field={children.pinned} />
-          <FormAlertWidget field={{}} />
-          <Div className="flex gap-2">
-            <SubmitButtonWidget<typeof definition.POST>
-              field={{
-                text: "post.submitButton.label",
-                loadingText: "post.submitButton.loadingText",
-                icon: "pin",
-                variant: "primary",
-              }}
-            />
+        <AskedFields change={null}>
+          <Div className="flex flex-col gap-3 px-4">
+            <TextFieldWidget fieldName="path" field={children.path} />
+            <BooleanFieldWidget fieldName="pinned" field={children.pinned} />
+            <FormAlertWidget field={{}} />
+            <Div className="flex gap-2">
+              <SubmitButtonWidget<typeof definition.POST>
+                field={{
+                  text: "post.submitButton.label",
+                  loadingText: "post.submitButton.loadingText",
+                  icon: "pin",
+                  variant: "primary",
+                }}
+              />
+            </Div>
           </Div>
-        </Div>
+        </AskedFields>
       )}
 
       {value && (

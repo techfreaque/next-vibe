@@ -45,6 +45,7 @@ import {
   type TurnStep,
 } from "./details-display";
 import {
+  hasToolAnswer,
   type InnerCall,
   resolveInnerCall,
   unwrapDirectToolResult,
@@ -187,7 +188,7 @@ function useResultSummary(
   const { t } = scopedTranslation.scopedT(locale);
   const plural = new Intl.PluralRules(getLanguageFromLocale(locale));
   return mergeResultSummaries(
-    calls.map((toolCall) => {
+    calls.filter(hasToolAnswer).map((toolCall) => {
       const definition = definitions.get(getEffectiveToolName(toolCall));
       const inner = getInnerCall(toolCall);
       const response = inner

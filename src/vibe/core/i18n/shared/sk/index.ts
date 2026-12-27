@@ -16,6 +16,7 @@ export const translations: typeof enTranslations = {
     shared_allowance_reached:
       "Spoločný limit bezplatných kreditov je vyčerpaný. Dobi si kredity alebo počkaj na obnovenie limitu.",
     public_rules_consent_required: "Verejný priečinok vyžaduje súhlas",
+    approval_required: "Je potrebný tvoj súhlas",
     consent_required: "Vyžaduje sa súhlas",
     database_error: "Chyba databázy",
     email_error: "Chyba e-mailu",

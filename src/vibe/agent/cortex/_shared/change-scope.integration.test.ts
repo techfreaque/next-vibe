@@ -106,7 +106,6 @@ describe("many files", () => {
       branchTipId: tip,
       resultCharLimit: 8_000,
       files: new Map(),
-      changes: new Set(),
     },
     ...over,
   });

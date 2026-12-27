@@ -73,6 +73,9 @@ export async function emitToolRequest(params: {
       callerFavoriteId: params.callerFavoriteId ?? undefined,
       callerPlatform: params.callerPlatform,
       callerFileWord: params.callerFileWord,
+      ...(params.toolExecutionContext.isConfirmedReExecution === true
+        ? { confirmed: true }
+        : {}),
       ...(threadId ? { toolExecutionContext: threadId } : {}),
     },
   });

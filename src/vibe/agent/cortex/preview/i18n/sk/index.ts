@@ -19,6 +19,8 @@ export const translations: typeof enTranslations = {
       newContent: { label: "Nové riadky" },
       content: { label: "Nový text súboru" },
       recursive: { label: "Vrátane obsahu priečinka" },
+      instanceId: { label: "Inštancia" },
+      threadId: { label: "Chat" },
     },
     response: {
       path: { content: "Cesta" },
@@ -26,6 +28,7 @@ export const translations: typeof enTranslations = {
       fileCount: { content: "Počet súborov" },
       isNew: { content: "Nový súbor" },
       diff: { content: "Zmeny" },
+      instance: { content: "Inštancia" },
       problem: { content: "Prečo by sa nič nezmenilo" },
     },
     modes: {
@@ -36,6 +39,7 @@ export const translations: typeof enTranslations = {
     },
     submit: "Ukázať náhľad",
     widget: {
+      onInstance: "Na {{instance}}",
       newFile: "Nový súbor",
       unchanged: "Text zostáva, ako je.",
       deleteCount: "Súbory, ktoré sa vymažú: {{count}}",
@@ -48,6 +52,8 @@ export const translations: typeof enTranslations = {
       failed: "Náhľad sa nepodarilo načítať. Polia nižšie ukazujú, o čo išlo.",
     },
     problems: {
+      unreachable:
+        "Súbor je na {{instance}} a táto inštancia neposlala jeho obsah. Zmenu tu nevidno. Ak ju schválite, tam sa aj tak vykoná.",
       missing: "Tento súbor neexistuje. Schválenie nič nezmení.",
       noMatch: "Text na nahradenie v súbore nie je. Schválenie nič nezmení.",
       needsRecursive:

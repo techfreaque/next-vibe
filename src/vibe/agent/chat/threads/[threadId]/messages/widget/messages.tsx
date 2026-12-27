@@ -815,6 +815,33 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
     () => buildMessagePath(realMessages, branchIndices, leafMessageId),
     [realMessages, branchIndices, leafMessageId],
   );
+  // Where a pinned view rests. That is the end of the chat, unless a tool call
+  // waits for the user: then the head of its card, which names the tool and
+  // holds both buttons, has to stay in view and clear of the bars that float
+  // over the messages.
+  const waitingMessageId = realPath.find(
+    (message) => message.metadata?.toolCall?.waitingForConfirmation,
+  )?.id;
+  const showLinearBranding = showBranding && viewMode === ViewMode.LINEAR;
+  const floatingBarsHeight = showLinearBranding ? 128 : 68;
+  const restingScrollTop = useCallback(
+    (container: DivRefObject): number => {
+      const end = container.scrollHeight - container.clientHeight;
+      const card = waitingMessageId
+        ? getElementById(`${DOM_IDS.APPROVAL_PREFIX}${waitingMessageId}`)
+        : null;
+      if (!card) {
+        return end;
+      }
+      const cardTop =
+        container.scrollTop +
+        card.getBoundingClientRect().top -
+        container.getBoundingClientRect().top;
+      return Math.max(0, Math.min(end, cardTop - floatingBarsHeight));
+    },
+    [floatingBarsHeight, waitingMessageId],
+  );
+
   const lastReplyModel = realPath.findLast(
     (message) => message.role === ChatMessageRole.ASSISTANT && message.model,
   )?.model;
@@ -990,7 +1017,7 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
         return;
       }
       programmaticScrollRef.current = true;
-      container.scrollTop = container.scrollHeight;
+      container.scrollTop = restingScrollTop(container);
       lastSnapScrollHeightRef.current = container.scrollHeight;
       lastScrollHandlerHeightRef.current = container.scrollHeight;
       // Double-rAF: first frame lets the browser emit the scroll event triggered
@@ -1012,7 +1039,7 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
     return (): void => {
       observer.disconnect();
     };
-  }, []);
+  }, [restingScrollTop]);
 
   // Re-evaluate button visibility whenever messages change (content height may have changed)
   useEffect(() => {
@@ -1065,7 +1092,7 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
     ) {
       initialScrollDoneRef.current.add(currentThreadId);
       programmaticScrollRef.current = true;
-      container.scrollTop = container.scrollHeight;
+      container.scrollTop = restingScrollTop(container);
       lastSnapScrollHeightRef.current = container.scrollHeight;
       lastScrollHandlerHeightRef.current = container.scrollHeight;
       requestAnimationFrame(() => {
@@ -1089,7 +1116,7 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
       return;
     }
     programmaticScrollRef.current = true;
-    container.scrollTop = container.scrollHeight;
+    container.scrollTop = restingScrollTop(container);
     lastSnapScrollHeightRef.current = container.scrollHeight;
     lastScrollHandlerHeightRef.current = container.scrollHeight;
     requestAnimationFrame(() => {
@@ -1125,7 +1152,6 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
       ? (realPath.find((message) => message.metadata?.hasOlderHistory)?.id ??
         null)
       : messagesData.nextBefore;
-  const showLinearBranding = showBranding && viewMode === ViewMode.LINEAR;
   // On md+ a right-aligned user message sits on the same line as the logo.
   // Any other first message (e.g. an AI message opening a public thread) is
   // left-aligned and would hide behind the logo, so it starts below it.

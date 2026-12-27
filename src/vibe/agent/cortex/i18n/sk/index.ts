@@ -31,7 +31,11 @@ export const translations: typeof enTranslations = {
     locked:
       "{{path}} je zamknutý. Zmeniť, presunúť, zmazať alebo odomknúť ho v Cortexe môže iba používateľ. Povedz používateľovi, čo si chcel zmeniť.",
     needsApproval:
-      "{{path}} je chránený: zmena potrebuje súhlas používateľa v chate a pri tomto spustení nie je koho sa opýtať. Povedz používateľovi, čo si chcel zmeniť.",
+      "Pri {{path}} sa má systém používateľa opýtať pred každou zmenou. Nič sa nezmenilo, lebo pri tomto spustení nie je koho sa opýtať. Povedz používateľovi, akú zmenu chceš urobiť. Môže o ňu požiadať v chate, kde sa ho karta opýta, alebo povoliť zmeny súboru v Cortexe.",
+    askWithCard:
+      "Pri {{path}} sa má systém používateľa opýtať pred každou zmenou. Nič sa nezmenilo a používateľa sa zatiaľ nikto neopýtal. Zavolaj nástroj Cortex len pre túto zmenu a bez callbackMode: karta sa potom opýta používateľa.",
+    lockedBecause:
+      "{{path}} je zamknutý: {{reason}} Zmeniť, presunúť, zmazať alebo odomknúť ho môže iba používateľ. Povedz používateľovi, čo si chcel zmeniť.",
     loosen:
       "Ochranu {{path}} môže uvoľniť iba používateľ. Ochranu môžeš pridať, nie odobrať.",
     isFolder: "{{path}} je priečinok. Zvoľ názov súboru v ňom.",

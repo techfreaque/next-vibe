@@ -1305,9 +1305,8 @@ export class StreamLoop implements StreamLoopState {
       branchTipId: ctx.lastParentId,
       resultCharLimit: toolResultCharLimit(this.p.modelConfig.contextWindow),
       files: new Map(),
-      changes: new Set(),
     };
-    // The prompt before each step states the same numbers.
+    // The prompt before each step names the check this run works on.
     if (this.p.systemPromptParams) {
       this.p.systemPromptParams.toolExecutionContext.cortexLedger =
         this.p.toolExecutionContext.cortexLedger;

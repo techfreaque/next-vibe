@@ -92,19 +92,9 @@ export const translations: typeof enTranslations = {
           defaultReason:
             "Les fragments proteges doivent apparaitre a l'identique sans paraphrase.",
         },
-        guardrailProtectedPath: {
-          title:
-            'Bloque par la protection Cortex : "{{toolName}}" ne peut pas modifier le chemin protege "{{path}}". Raison : {{reason}}',
-          defaultReason:
-            "Ce fichier ou dossier est verrouille contre les modifications IA.",
-        },
         paidSubstituteApproval: {
           title:
             "La source demandée est inaccessible. Demandez à l’utilisateur d’approuver {{toolName}} comme solution de remplacement avant de dépenser des crédits.",
-        },
-        guardrailProtectedPathConfirmRequired: {
-          title:
-            'Bloque par la protection Cortex : "{{toolName}}" sur "{{path}}" exige une confirmation explicite dans un chat interactif.',
         },
         emptyInput: {
           title:

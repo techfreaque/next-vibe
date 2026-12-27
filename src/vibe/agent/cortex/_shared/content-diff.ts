@@ -45,6 +45,37 @@ export interface CortexDiffRow {
   newLine: number | null;
 }
 
+/** The same change backwards: what taking it back does to the lines. */
+export function reverseCortexDiff(diff: CortexDiff): CortexDiff {
+  return {
+    ...diff,
+    added: diff.removed,
+    removed: diff.added,
+    hunks: diff.hunks.map((hunk) => {
+      const lines: string[] = [];
+      let added: string[] = [];
+      for (const line of hunk.lines) {
+        if (line.startsWith("-")) {
+          added.push(`+${line.slice(1)}`);
+        } else if (line.startsWith("+")) {
+          // Removed lines are shown before the ones that replace them.
+          lines.push(`-${line.slice(1)}`);
+        } else {
+          lines.push(...added, line);
+          added = [];
+        }
+      }
+      return {
+        oldStart: hunk.newStart,
+        oldLines: hunk.newLines,
+        newStart: hunk.oldStart,
+        newLines: hunk.oldLines,
+        lines: [...lines, ...added],
+      };
+    }),
+  };
+}
+
 /**
  * Flatten hunks into display rows with old/new line numbers, one "hunk"
  * header row per hunk (git-style `@@ -a,b +c,d @@`).

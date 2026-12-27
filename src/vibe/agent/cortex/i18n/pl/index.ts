@@ -29,7 +29,11 @@ export const translations: typeof enTranslations = {
     locked:
       "{{path}} jest zablokowany. Tylko użytkownik może go zmienić, przenieść, usunąć albo odblokować w Cortex. Powiedz użytkownikowi, co chcesz zmienić.",
     needsApproval:
-      "{{path}} jest chroniony: zmiana wymaga zgody użytkownika na czacie, a w tym uruchomieniu nie ma kogo zapytać. Powiedz użytkownikowi, co chcesz zmienić.",
+      "Przy {{path}} użytkownik chce być pytany przed każdą zmianą. Nic nie zmieniono, bo w tym uruchomieniu nie ma kogo zapytać. Powiedz użytkownikowi, jaką zmianę chcesz wprowadzić. Może ją zlecić na czacie, gdzie karta poprosi go o zgodę, albo zezwolić na zmiany pliku w Cortex.",
+    askWithCard:
+      "Przy {{path}} użytkownik chce być pytany przed każdą zmianą. Nic nie zmieniono, a użytkownika jeszcze nie zapytano. Wywołaj narzędzie Cortex tylko dla tej zmiany i bez callbackMode: wtedy karta zapyta użytkownika.",
+    lockedBecause:
+      "{{path}} jest zablokowany: {{reason}} Tylko użytkownik może go zmienić, przenieść, usunąć albo odblokować. Powiedz użytkownikowi, co chcesz zmienić.",
     loosen:
       "Tylko użytkownik może osłabić ochronę {{path}}. Możesz dodać ochronę, ale nie możesz jej zdjąć.",
     isFolder: "{{path}} to folder. Wybierz nazwę pliku w jego środku.",

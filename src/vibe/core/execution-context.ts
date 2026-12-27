@@ -112,8 +112,6 @@ export interface CortexLedger {
   files: Map<string, CortexFileReads>;
   /** Loading the reads of earlier turns, started by the first lookup. */
   earlier?: Promise<void>;
-  /** Paths of the files this run changed, as the store committed them. */
-  changes: Set<string>;
   /** The check of many files this run works on, and the files it handed over. */
   check?: { id: string; handed: Set<string> };
   /** Whose word counts for the files this run changes. */
@@ -140,6 +138,30 @@ export interface EnclosingCall {
 }
 
 /**
+ * Whether a person sees this run and can answer a question in it: a chat turn,
+ * a turn that goes on in the person's own chat after a background task, or a
+ * call relayed here for a chat that is open on another instance.
+ */
+export function hasSomeoneToAsk(
+  context: Pick<
+    ToolExecutionContext,
+    | "headless"
+    | "relayReceiver"
+    | "isRevival"
+    | "subAgentDepth"
+    | "rootFolderId"
+  >,
+): boolean {
+  return (
+    context.headless !== true ||
+    context.relayReceiver === true ||
+    (context.isRevival === true &&
+      context.subAgentDepth === 0 &&
+      context.rootFolderId !== DefaultFolderId.BACKGROUND)
+  );
+}
+
+/**
  * The chat this context works for: its own while somebody watches it, else the
  * one that started it. Null for a run nobody started from a chat.
  */
@@ -147,11 +169,7 @@ export function cortexChangeScope(
   context: ToolExecutionContext,
 ): CortexChangeScope | null {
   const { cortexLedger: ledger, threadId } = context;
-  if (
-    ledger &&
-    threadId &&
-    (context.headless !== true || context.relayReceiver === true)
-  ) {
+  if (ledger && threadId && hasSomeoneToAsk(context)) {
     return (ledger.scope ??= {
       threadId,
       made: new Set(),

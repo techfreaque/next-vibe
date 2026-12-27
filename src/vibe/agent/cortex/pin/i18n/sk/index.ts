@@ -5,7 +5,9 @@ export const translations: typeof enTranslations = {
     title: "Pripnúť pravidlo",
     titleShort: "Pripnúť",
     dynamicTitle: "Pripnúť: {{path}}",
-    description: "Načíta súbor z pamäte ako pravidlo do každej konverzácie alebo to vypne. Do súboru netreba nič dopisovať.",
+    unpinTitle: "Odopnúť: {{path}}",
+    description:
+      "Načíta súbor z pamäte ako pravidlo do každej konverzácie alebo to vypne. Do súboru netreba nič dopisovať.",
     tags: { cortex: "Cortex" },
     status: { loading: "Ukladá sa...", done: "Uložené" },
     fields: {
@@ -16,7 +18,8 @@ export const translations: typeof enTranslations = {
       },
       pinned: {
         label: "Načítať do každej konverzácie",
-        description: "Zapnuté: súbor je pravidlom v každej konverzácii. Vypnuté: ostane uložený, ale už nie je pravidlom.",
+        description:
+          "Zapnuté: súbor je pravidlom v každej konverzácii. Vypnuté: ostane uložený, ale už nie je pravidlom.",
       },
     },
     response: {

@@ -615,6 +615,8 @@ export const translations = {
     toolDisabledByUser:
       "This tool has been disabled by the user. Do not attempt to call it again.",
     userDeclinedTool: "Tool execution was cancelled.",
+    userRefusedTool:
+      "Declined. Nothing was run or changed. Do not try this again unless you are asked to.",
     streamError: "The AI response failed to complete. Please try again.",
     pendingToolCall:
       "A tool is still running in the background. Please wait for it to complete before continuing.",
