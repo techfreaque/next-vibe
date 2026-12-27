@@ -32,9 +32,9 @@ import { REQUEST_ID_HEADER_NAME } from "@/env/constants";
 import { hostingAsnFromCache } from "@/leads/geo/asn/lookup";
 
 import {
+  COMPACTION_HUB_PATH,
   compactionHubRequestSchema,
   compactionNoticeChannel,
-  COMPACTION_HUB_PATH,
   isCompactionNoticeChannel,
 } from "../../agent/ai-stream/compaction-notice";
 import {
@@ -51,6 +51,7 @@ import { coreEnv } from "../../core/env";
 import type { CountryLanguage } from "../../core/i18n/core/config";
 import { CountryLanguageValues } from "../../core/i18n/core/config";
 import { MAX_SERVER_REQUEST_BODY_BYTES } from "../../core/route/body-limit";
+import { combineAbortSignals } from "../../core/utils/combine-abort-signals";
 import { parseError } from "../../core/utils/parse-error";
 import type { JwtPayloadType } from "../../identity/auth/types";
 import {
@@ -118,12 +119,12 @@ import {
   recordWsOpen,
   recordWsSubscribe,
 } from "./activity";
-import { EventStreamPeer } from "./event-stream-peer";
 import { ChatCompaction, COMPACTION_CONTROL_CHANNEL } from "./chat-compaction";
 import {
   acceptsCompactionRequest,
   COMPACTION_PROOF_HEADER,
 } from "./chat-compaction-auth";
+import { EventStreamPeer } from "./event-stream-peer";
 import { handleHttpProxy } from "./http-proxy";
 import { LongPollPeer, type LongPollResult } from "./long-poll-peer";
 import {
@@ -1526,7 +1527,7 @@ export function startWebSocketServer(
         bunServer.timeout(req, 0);
         const { notice } = body.data;
         const connection = new AbortController();
-        const signal = AbortSignal.any([req.signal, connection.signal]);
+        const signal = combineAbortSignals([req.signal, connection.signal]);
         const encoder = new TextEncoder();
         const stream = new ReadableStream<Uint8Array>({
           start(controller): void {
