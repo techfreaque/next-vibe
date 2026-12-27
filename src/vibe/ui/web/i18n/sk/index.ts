@@ -54,6 +54,8 @@ export const translations: typeof enTranslations = {
       copied: "Skopírované!",
       copy: "Kopírovať",
       copyCode: "Kopírovať kód",
+      copyManually:
+        "Prehliadač zablokoval automatické kopírovanie. Označený kód skopírujte ručne.",
     },
     multiSelect: {
       search: "Vyhľadajte možnosť",

@@ -54,6 +54,8 @@ export const translations: typeof enTranslations = {
       copied: "Skopiowano!",
       copy: "Kopiuj",
       copyCode: "Kopiuj kod",
+      copyManually:
+        "Przeglądarka zablokowała automatyczne kopiowanie. Skopiuj zaznaczony kod ręcznie.",
     },
     multiSelect: {
       search: "Szukaj opcji",

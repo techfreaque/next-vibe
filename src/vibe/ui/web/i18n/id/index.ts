@@ -54,6 +54,8 @@ export const translations: typeof enTranslations = {
       copied: "Tersalin!",
       copy: "Salin",
       copyCode: "Salin kode",
+      copyManually:
+        "Browser Anda memblokir penyalinan otomatis. Salin kode yang dipilih secara manual.",
     },
     multiSelect: {
       search: "Cari opsi",

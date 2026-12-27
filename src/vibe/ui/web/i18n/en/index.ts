@@ -52,6 +52,8 @@ export const translations = {
       copied: "Copied!",
       copy: "Copy",
       copyCode: "Copy code",
+      copyManually:
+        "Your browser blocked automatic copying. Copy the selected code manually.",
     },
     multiSelect: {
       search: "Search options",

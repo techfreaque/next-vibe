@@ -7,13 +7,14 @@
  * looks from answer to answer (prod 2026-12-19 T-158).
  */
 
-import { afterAll, beforeAll, describe, expect, it } from "bun:test";
+import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
 import { JSDOM } from "jsdom";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import { LoggerContext } from "../../../logger/context";
 import { LoggerProvider } from "../hooks/logger-provider";
 import { splitCodeChunks } from "../lib/markdown-code-chunks";
-import { CodeBlock } from "./markdown";
+import { CodeBlock, CodeSnippet } from "./markdown";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>");
 
@@ -97,3 +98,63 @@ describe("CodeBlock over the highlight limit", () => {
     });
   });
 });
+
+it.each([CodeBlock, CodeSnippet])(
+  "offers the selected source for manual copying when clipboard writes fail",
+  async (Code) => {
+    const { act } = await import("react");
+    const { createRoot } = await import("react-dom/client");
+    const container = document.createElement("div");
+    document.body.append(container);
+    const root = createRoot(container);
+    const clipboard = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+    const warn = mock();
+    const logger = {
+      isDebugEnabled: false,
+      debug: () => undefined,
+      info: () => undefined,
+      warn,
+      vibe: () => undefined,
+      error: () => undefined,
+    };
+    const code = "  let value = 1;\n\n  value += 2;\n";
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: {
+        writeText: (): Promise<void> =>
+          Promise.reject(new DOMException("Clipboard denied", "NotAllowedError")),
+      },
+    });
+    try {
+      await act(async () => {
+        root.render(
+          <LoggerContext.Provider value={logger}>
+            <Code code={code} language="javascript" />
+          </LoggerContext.Provider>,
+        );
+      });
+      await act(async () => {
+        container.querySelector("button")?.click();
+      });
+      const field = container.querySelector("textarea");
+      expect(field?.value).toBe(code);
+      expect(field?.readOnly).toBe(true);
+      expect(field?.selectionStart).toBe(0);
+      expect(field?.selectionEnd).toBe(code.length);
+      expect(warn).toHaveBeenCalledWith(
+        "Code block copy failed",
+        expect.objectContaining({ errorName: "NotAllowedError" }),
+      );
+    } finally {
+      await act(async () => {
+        root.unmount();
+      });
+      container.remove();
+      if (clipboard) {
+        Object.defineProperty(navigator, "clipboard", clipboard);
+      } else {
+        Reflect.deleteProperty(navigator, "clipboard");
+      }
+    }
+  },
+);

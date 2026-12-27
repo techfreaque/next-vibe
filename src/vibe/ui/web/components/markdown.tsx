@@ -1009,6 +1009,50 @@ const CodeChunkView = memo(function CodeChunkView({
   );
 });
 
+function useCodeCopy(
+  code: string,
+  source: "CodeBlock" | "CodeSnippet",
+): {
+  copied: boolean;
+  manualCode: string | null;
+  handleCopy: () => Promise<void>;
+} {
+  const logger = useLogger();
+  const [copied, setCopied] = useState(false);
+  const [manualCode, setManualCode] = useState<string | null>(null);
+  const handleCopy = async (): Promise<void> => {
+    const success = await copyToClipboard(code, logger, source);
+    setCopied(success);
+    setManualCode(success ? null : code);
+    if (success) {
+      setTimeout(() => setCopied(false), 2000);
+    }
+  };
+  return { copied, manualCode, handleCopy };
+}
+
+function ManualCodeCopy({ code }: { code: string }): JSX.Element {
+  const { locale } = useTranslation();
+  const { t } = scopedTranslation.scopedT(locale);
+  const textarea = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    textarea.current?.focus();
+    textarea.current?.select();
+  }, []);
+  return (
+    <label className="flex flex-col gap-2 p-3 text-xs text-slate-200">
+      <span>{t("ui.markdown.copyManually")}</span>
+      <textarea
+        ref={textarea}
+        readOnly
+        rows={4}
+        value={code}
+        className="w-full resize-y rounded border border-slate-600 bg-slate-900 p-2 font-mono text-sm"
+      />
+    </label>
+  );
+}
+
 // Code block component with copy button
 export const CodeBlock = memo(function CodeBlock({
   code,
@@ -1022,9 +1066,7 @@ export const CodeBlock = memo(function CodeBlock({
 }): JSX.Element {
   const { locale } = useTranslation();
   const { t } = scopedTranslation.scopedT(locale);
-  const [copied, setCopied] = useState(false);
-  // Nullable: markdown also renders outside LoggerProvider (CLI/MCP trees)
-  const logger = useLogger();
+  const { copied, manualCode, handleCopy } = useCodeCopy(code, "CodeBlock");
   // Server and hydration pass agree (both false); highlighting large blocks
   // waits for the browser.
   const mounted = useMounted();
@@ -1051,13 +1093,6 @@ export const CodeBlock = memo(function CodeBlock({
     lineHeight: "1.6",
     border: "unset",
     borderRadius: "",
-  };
-
-  const handleCopy = async (): Promise<void> => {
-    if (await copyToClipboard(code, logger, "CodeBlock")) {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    }
   };
 
   return (
@@ -1100,7 +1135,9 @@ export const CodeBlock = memo(function CodeBlock({
           </button>
         </div>
       )}
-      {chunked ? (
+      {manualCode !== null ? (
+        <ManualCodeCopy code={manualCode} />
+      ) : chunked ? (
         <div
           className="overflow-x-auto"
           style={{ background: CODE_BLOCK_BG_COLOR }}
@@ -1172,40 +1209,34 @@ export const CodeSnippet = memo(function CodeSnippet({
 }): JSX.Element {
   const { locale } = useTranslation();
   const { t } = scopedTranslation.scopedT(locale);
-  const [copied, setCopied] = useState(false);
-  // Nullable: markdown also renders outside LoggerProvider (CLI/MCP trees)
-  const logger = useLogger();
-
-  const handleCopy = async (): Promise<void> => {
-    if (await copyToClipboard(code, logger, "CodeSnippet")) {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    }
-  };
+  const { copied, manualCode, handleCopy } = useCodeCopy(code, "CodeSnippet");
 
   const fontSize = size === "md" ? "0.9rem" : "0.8rem";
   const padding = variant === "bare" ? "0.75rem 1rem" : "0.9rem 1.25rem";
 
-  const highlighter = (
-    <SyntaxHighlighter
-      language={language}
-      style={atomDark}
-      customStyle={{
-        margin: 0,
-        padding,
-        fontSize,
-        background: "transparent",
-        lineHeight: "1.65",
-        border: "unset",
-        borderRadius: "",
-        // wrapLines adds span wrappers per line which breaks Enter-key formatting
-        // - we never enable it for CodeSnippet
-      }}
-      wrapLongLines={false}
-    >
-      {code}
-    </SyntaxHighlighter>
-  );
+  const highlighter =
+    manualCode !== null ? (
+      <ManualCodeCopy code={manualCode} />
+    ) : (
+      <SyntaxHighlighter
+        language={language}
+        style={atomDark}
+        customStyle={{
+          margin: 0,
+          padding,
+          fontSize,
+          background: "transparent",
+          lineHeight: "1.65",
+          border: "unset",
+          borderRadius: "",
+          // wrapLines adds span wrappers per line which breaks Enter-key formatting
+          // - we never enable it for CodeSnippet
+        }}
+        wrapLongLines={false}
+      >
+        {code}
+      </SyntaxHighlighter>
+    );
 
   if (variant === "bare") {
     return <div className="overflow-x-auto font-mono">{highlighter}</div>;
