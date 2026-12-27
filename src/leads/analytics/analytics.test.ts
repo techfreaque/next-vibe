@@ -647,7 +647,7 @@ test("acquisition, funnel and drill-down agree on the Chrome 131 crawler", async
   ]);
 });
 
-test("a Google arrival without a browser language is automation unless it acted", async () => {
+test("a browser that names no language is automation unless it acted", async () => {
   const at = "2026-12-22 12:00:00";
   const rows = [
     { n: 401, host: "google.com" },
@@ -657,8 +657,11 @@ test("a Google arrival without a browser language is automation unless it acted"
     { n: 405, host: "google.com" },
     { n: 406, host: "google.com", signedUpAt: at },
     { n: 407, host: "google.com", api: true },
+    { n: 408, host: null, brand: " OPR/142.0.0.0" },
+    { n: 409, host: "google.com", brand: " OPR/142.0.0.0" },
   ];
-  for (const { n, host, language, engagedAt, signedUpAt, api } of rows) {
+  for (const row of rows) {
+    const { n, host, language, engagedAt, signedUpAt, api, brand } = row;
     await pg.query(
       `INSERT INTO leads (id, created_at, country, business_name, user_agent,
          accept_language, accept_languages, last_engagement_at, signed_up_at, metadata)
@@ -666,7 +669,7 @@ test("a Google arrival without a browser language is automation unless it acted"
       [
         id(n),
         at,
-        CHROME_131_CRAWLER_UA,
+        `${CHROME_131_CRAWLER_UA}${brand ?? ""}`,
         language ?? null,
         engagedAt ?? null,
         signedUpAt ?? null,
@@ -692,11 +695,11 @@ test("a Google arrival without a browser language is automation unless it acted"
     ...day,
     botFamily: BotFamily.AUTOMATION,
   });
-  expect(bots && (await db.execute(bots)).rows.map((row) => row.id)).toEqual([
-    id(401),
-  ]);
+  expect(
+    bots && (await db.execute(bots)).rows.map((row) => row.id).toSorted(),
+  ).toEqual([id(401), id(403), id(409)]);
   const everyone = matchingLeadIdsSql(day);
-  expect(everyone && (await db.execute(everyone)).rows.length).toBe(7);
+  expect(everyone && (await db.execute(everyone)).rows.length).toBe(9);
 
   const { computeAcquisitionCore } = await import("./acquisition/repository");
   const { getAcquisitionHeadline } = await import("./overview");

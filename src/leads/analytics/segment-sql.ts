@@ -66,19 +66,24 @@ const chrome131Crawler = (noLeadChat: SQL): SQL => sql`(
   AND j.first_chat_at IS NULL AND ${noLeadChat}
 )`;
 
-// A document request with a Google referrer from a browser that names no
-// language. Every browser sends Accept-Language with a page load, HTTP clients
-// posing as one often do not. This replaces the stored referrer path above as
-// evidence: guest leads stopped recording it on 2026-12-03 (ae47797ba4), so
-// the same crawl then counted as people arriving from Google. Prod 2026-12-13
-// to 12-26: 2,969 such arrivals on its user agent, none with a chat, account
-// or page script event. Leads that did anything of the kind stay human.
-const googleReferrerWithoutLanguage = (noLeadChat: SQL): SQL => sql`(
-  j.first_referrer_host = ${CHROME_131_CRAWLER_REFERRER_HOST}
-  AND l.accept_language IS NULL AND l.accept_languages IS NULL
+// A page request from a browser that names no language. Browsers send
+// Accept-Language with a page load, HTTP clients posing as one often do not.
+// Counted as automation in two proven groups, and never for a lead with a
+// chat, an account or a page event (prod 2026-12-13 to 12-26):
+// - a Google referrer with any browser user agent. This replaces the referrer
+//   path above as evidence, which guest leads stopped recording on 2026-12-03
+//   (ae47797ba4). The crawl made 2,969 such arrivals, none of them active.
+// - desktop Chrome with any or no referrer: 13 of 45,528 leads ran a page
+//   event, against 4.5 % of desktop leads that name a language.
+// Opera and ChromeOS stay out of the second group: some people there send no
+// language.
+const browserWithoutLanguage = (noLeadChat: SQL): SQL => sql`(
+  l.accept_language IS NULL AND l.accept_languages IS NULL
   AND l.metadata->>'browserSession' = 'true'
   AND l.created_at >= timestamp '2026-12-03'
   AND ident.ua LIKE 'Mozilla/5.0 (%'
+  AND (j.first_referrer_host = ${CHROME_131_CRAWLER_REFERRER_HOST}
+    OR (ident.ua LIKE '%Chrome/%Safari/%' AND ident.ua !~ 'Mobile|Android|OPR/|Edg|CrOS'))
   AND l.last_engagement_at IS NULL
   AND l.email IS NULL
   AND l.converted_user_id IS NULL AND j.user_id IS NULL
@@ -144,7 +149,7 @@ export function leadFactsSql(leadCondition: SQL = sql`TRUE`): SQL {
       FROM agent_shapes INNER JOIN shape_families USING (shape)
     )`;
   const noLeadChat = sql`lead_chat.first_at IS NULL`;
-  const automation = sql`(${chrome131Crawler(noLeadChat)} OR ${googleReferrerWithoutLanguage(noLeadChat)} OR ${macChromeCrawler(
+  const automation = sql`(${chrome131Crawler(noLeadChat)} OR ${browserWithoutLanguage(noLeadChat)} OR ${macChromeCrawler(
     noLeadChat,
     sql`agent_families.mac_chrome_agent IS TRUE`,
   )})`;
@@ -221,7 +226,7 @@ export function humanLeadCreationsSql(leadCondition: SQL): SQL {
       SELECT l.created_at, ident.ua,
         CASE WHEN ident.ua = ${CHROME_131_CRAWLER_UA} THEN ${chrome131Crawler(noLeadChat)}
              ELSE false END AS chrome_131_automation,
-        ${googleReferrerWithoutLanguage(noLeadChat)} AS google_without_language,
+        ${browserWithoutLanguage(noLeadChat)} AS browser_without_language,
         ${macChromeCrawler(noLeadChat, sql`true`)} AS mac_chrome_evidence
       FROM leads l
       CROSS JOIN LATERAL (SELECT ${leadUserAgentSql("l")} AS ua) ident
@@ -243,7 +248,7 @@ export function humanLeadCreationsSql(leadCondition: SQL): SQL {
     SELECT cohort.created_at
     FROM cohort INNER JOIN human_agents USING (ua)
     WHERE cohort.chrome_131_automation IS NOT TRUE
-      AND cohort.google_without_language IS NOT TRUE
+      AND cohort.browser_without_language IS NOT TRUE
       AND NOT (human_agents.mac_chrome_agent AND cohort.mac_chrome_evidence IS TRUE)
   `;
 }
