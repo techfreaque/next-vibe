@@ -228,6 +228,8 @@ export const translations: typeof enTranslations = {
       webOnly: "Tento súbor stiahnete vo webovej aplikácii.",
       back: "Späť",
       openPdf: "Otvoriť PDF",
+      details: "Podrobnosti súboru",
+      previewExcerpt: "Náhľad zobrazuje začiatok. Stiahnite si súbor, ak chcete čítať ďalej.",
       previewAlt: "Náhľad súboru {{filename}}",
     },
   },

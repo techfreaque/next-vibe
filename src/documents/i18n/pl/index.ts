@@ -227,6 +227,8 @@ export const translations: typeof enTranslations = {
       webOnly: "Otwórz aplikację webową, aby pobrać ten plik.",
       back: "Wstecz",
       openPdf: "Otwórz PDF",
+      details: "Informacje o pliku",
+      previewExcerpt: "Podgląd pokazuje początek. Pobierz plik, aby przeczytać resztę.",
       previewAlt: "Podgląd pliku {{filename}}",
     },
   },

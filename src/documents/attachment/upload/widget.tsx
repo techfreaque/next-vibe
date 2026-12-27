@@ -49,6 +49,7 @@ export function AttachmentUploadWidget({
   const responseOnly = useWidgetResponseOnly();
   const interactive = useWidgetIsInteractive() && !responseOnly;
   const inputId = useId();
+  const [fileInputVersion, setFileInputVersion] = useState(0);
   const reader = useRef<FileReader | null>(null);
   const [pending, setPending] = useState(false);
   const [fileError, setFileError] = useState<"tooLarge" | "unreadable" | null>(
@@ -182,6 +183,7 @@ export function AttachmentUploadWidget({
           <Div className="flex flex-col gap-1.5">
             <Label htmlFor={inputId}>{t("upload.widget.pick")}</Label>
             <Input
+              key={fileInputVersion}
               id={inputId}
               type="file"
               accept={ATTACHMENT_ACCEPT}
@@ -211,7 +213,9 @@ export function AttachmentUploadWidget({
                 variant="ghost"
                 onClick={() => {
                   pick(undefined);
+                  setFileInputVersion((version) => version + 1);
                   form?.setValue("note", undefined, { shouldDirty: true });
+                  form?.setValue("tags", undefined, { shouldDirty: true });
                 }}
               >
                 {t("upload.widget.another")}

@@ -224,6 +224,8 @@ export const translations = {
       webOnly: "Open the web app to download this file.",
       back: "Back",
       openPdf: "Open PDF",
+      details: "File details",
+      previewExcerpt: "This preview shows the beginning. Download the file to read the rest.",
       previewAlt: "Preview of {{filename}}",
     },
   },

@@ -230,6 +230,8 @@ export const translations: typeof enTranslations = {
       webOnly: "Buka aplikasi web untuk mengunduh file ini.",
       back: "Kembali",
       openPdf: "Buka PDF",
+      details: "Detail file",
+      previewExcerpt: "Pratinjau ini menampilkan bagian awal. Unduh file untuk membaca sisanya.",
       previewAlt: "Pratinjau {{filename}}",
     },
   },

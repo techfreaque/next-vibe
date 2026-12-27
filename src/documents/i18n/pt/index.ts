@@ -233,6 +233,8 @@ export const translations: typeof enTranslations = {
       webOnly: "Abra o app web para baixar este arquivo.",
       back: "Voltar",
       openPdf: "Abrir PDF",
+      details: "Detalhes do arquivo",
+      previewExcerpt: "A prévia mostra o início. Baixe o arquivo para ler o restante.",
       previewAlt: "Pré-visualização de {{filename}}",
     },
   },

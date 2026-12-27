@@ -223,6 +223,8 @@ export const translations: typeof enTranslations = {
       webOnly: "यह फ़ाइल डाउनलोड करने के लिए वेब ऐप खोलें।",
       back: "वापस",
       openPdf: "PDF खोलें",
+      details: "फ़ाइल का विवरण",
+      previewExcerpt: "यहाँ फ़ाइल का शुरुआती हिस्सा दिख रहा है। बाकी पढ़ने के लिए फ़ाइल डाउनलोड करें।",
       previewAlt: "{{filename}} का प्रीव्यू",
     },
   },

@@ -28,6 +28,7 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
 import { CollectionSlots } from "next-vibe/unified-ui/templates/collection/slots";
+import { ControlPanelNewButton } from "next-vibe/unified-ui/templates/control-panel";
 import type { JSX, ReactNode } from "react";
 
 import { AttachmentRecordType, AttachmentRecordTypeDB } from "../../enum";
@@ -41,8 +42,28 @@ export function AttachmentCollectionControls({
   children: ReactNode;
 }): JSX.Element {
   const locale = useWidgetLocale();
+  const t = useWidgetTranslation<typeof definition.GET>();
+  const data = useWidgetValue<typeof definition.GET>();
+  const interactive = useWidgetIsInteractive();
+  const navigation = useWidgetNavigation();
+  const companyId = data?.selectedCompanyId;
   return (
     <CollectionSlots
+      buttons={
+        interactive && data?.canWrite && companyId ? (
+          <ControlPanelNewButton
+            locale={locale}
+            label={t("list.widget.upload")}
+            onClick={() => {
+              void import("../upload/definition").then(({ default: endpoint }) =>
+                navigation.push(endpoint.POST, {
+                  data: { companyId, recordType: AttachmentRecordType.COMPANY },
+                }),
+              );
+            }}
+          />
+        ) : undefined
+      }
       renderCell={(column, value) =>
         column === "length" && typeof value === "number" ? (
           <Span className="tabular-nums">{formatFileSize(value, locale)}</Span>

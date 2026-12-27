@@ -4,11 +4,13 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
+import { Details } from "next-vibe/ui/components/details";
 import { Div } from "next-vibe/ui/components/div";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { Download } from "next-vibe/ui/components/icons/Download";
 import { Image } from "next-vibe/ui/components/image";
 import { Span } from "next-vibe/ui/components/span";
+import { Summary } from "next-vibe/ui/components/summary";
 import { P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
@@ -36,6 +38,15 @@ import {
   PREVIEWABLE_PDF_TYPE,
 } from "../../limits";
 import type definition from "./definition";
+
+const TEXT_PREVIEW_BYTES = 48 * 1024;
+const PREVIEWABLE_TEXT_TYPES = new Set([
+  "text/plain",
+  "text/csv",
+  "application/csv",
+  "application/xml",
+  "text/xml",
+]);
 
 function decode(base64: string): Uint8Array<ArrayBuffer> {
   const binary = atob(base64);
@@ -88,13 +99,19 @@ export function AttachmentDownloadWidget(): JSX.Element {
   const content = supportsTextFileDownload ? file.contentBase64 : null;
   const isImage = PREVIEWABLE_IMAGE_TYPES.includes(file.mimeType);
   const isPdf = file.mimeType === PREVIEWABLE_PDF_TYPE;
+  const textPreview =
+    content && PREVIEWABLE_TEXT_TYPES.has(file.mimeType)
+      ? new TextDecoder().decode(decode(content.slice(0, TEXT_PREVIEW_BYTES / 3 * 4)), {
+          stream: file.length > TEXT_PREVIEW_BYTES,
+        })
+      : null;
 
   return (
     <WidgetShell layout="compact">
       <WidgetHeader
-        size="section"
+        size="page"
         title={file.filename}
-        subtitle={`${t(file.recordType)} ${file.recordLabel}`}
+        subtitle={`${file.recordLabel || t(file.recordType)} · ${size} · ${formatDocDate(file.createdAt, locale)}`}
         backButton={
           navigation.canGoBack && (
             <Button
@@ -154,18 +171,6 @@ export function AttachmentDownloadWidget(): JSX.Element {
           ))}
         </Div>
       )}
-      <DetailGrid>
-        <DetailField label={t("response.mimeType")} value={file.mimeType} />
-        <DetailField label={t("response.length")} value={size} />
-        <DetailField
-          label={t("response.createdAt")}
-          value={formatDocDate(file.createdAt, locale)}
-        />
-        {file.note ? (
-          <DetailField label={t("response.note")} value={file.note} />
-        ) : null}
-        <DetailField label={t("response.sha256")} value={file.sha256} />
-      </DetailGrid>
       {content && isImage ? (
         <Div className="relative h-[min(60vh,32rem)] w-full overflow-hidden rounded-md border bg-muted">
           <Image
@@ -175,6 +180,17 @@ export function AttachmentDownloadWidget(): JSX.Element {
             unoptimized
             className="object-contain"
           />
+        </Div>
+      ) : textPreview !== null ? (
+        <Div className="flex min-w-0 flex-col gap-2">
+          <P className="m-0 max-h-[60vh] overflow-auto whitespace-pre-wrap rounded-md border p-4 font-mono text-sm [overflow-wrap:anywhere]">
+            {textPreview}
+          </P>
+          {file.length > TEXT_PREVIEW_BYTES ? (
+            <P className="text-sm text-muted-foreground">
+              {t("download.widget.previewExcerpt")}
+            </P>
+          ) : null}
         </Div>
       ) : content && !isPdf ? (
         <P className="text-sm text-muted-foreground">
@@ -186,6 +202,18 @@ export function AttachmentDownloadWidget(): JSX.Element {
           {file.bytesNote ?? t("download.widget.webOnly")}
         </P>
       )}
+      {file.note ? <P>{file.note}</P> : null}
+      <Details className="rounded-md border px-3 py-2">
+        <Summary className="cursor-pointer text-sm font-medium">
+          {t("download.widget.details")}
+        </Summary>
+        <Div className="pt-2 [overflow-wrap:anywhere]">
+          <DetailGrid>
+            <DetailField label={t("response.mimeType")} value={file.mimeType} />
+            <DetailField label={t("response.sha256")} value={file.sha256} />
+          </DetailGrid>
+        </Div>
+      </Details>
     </WidgetShell>
   );
 }
