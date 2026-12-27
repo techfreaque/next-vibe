@@ -87,13 +87,20 @@ sweeps 2; expect "S1 drops S2 on header alone" "$S1 "
 
 echo "== C2: a refused readiness probe retains the edge reason"
 setup "$S1"
-printf '503\n-\nnot ready\n0\n0.1 0.1 0.2\nx-ha-readiness: v1-renderer-unavailable\nx-ha-readiness-detail: renderer-deadline\n' > "$SCEN/$S1"
-sweeps 2
+readiness_refusal(){
+  printf '503\n-\nnot ready\n0\n0.1 0.1 0.2\nx-ha-readiness: v1-renderer-cpu-steal\nx-ha-readiness-detail: renderer-deadline-cpu-steal-64pct-852ms\nx-ha-readiness-sample-at: %s\n' "$1" > "$SCEN/$S1"
+}
+readiness_refusal 2026-12-27T17:20:01.892Z
+sweeps 1
+readiness_refusal 2026-12-27T17:20:03.608Z
+sweeps 1
 expect "S1 is removed after two readiness failures" "$S2 "
-grep -q 'probe failing: public http 503 readiness=v1-renderer-unavailable readinessDetail=renderer-deadline' "$W/run/log" &&
-  ok "503 readiness reason retained" || bad "503 readiness reason missing"
-grep -q 'REMOVED from rotation (failed 2 probes); last probe: public http 503 readiness=v1-renderer-unavailable readinessDetail=renderer-deadline' "$W/run/log" &&
-  ok "removal carries the deciding probe reason" || bad "removal lost the deciding probe reason"
+grep -q 'probe failing: public http 503 readiness=v1-renderer-cpu-steal readinessDetail=renderer-deadline-cpu-steal-64pct-852ms readinessSampleAt=2026-12-27T17:20:01.892Z' "$W/run/log" &&
+  ok "503 readiness sample retained" || bad "503 readiness sample missing"
+[ "$(grep -c 'node s1 probe failing' "$W/run/log")" = 1 ] &&
+  ok "the sample does not change the failure reason" || bad "new sample logged as a new reason"
+grep -q 'REMOVED from rotation (failed 2 probes); last probe: .*readinessSampleAt=2026-12-27T17:20:03.608Z' "$W/run/log" &&
+  ok "removal carries the deciding sample" || bad "removal lost the deciding sample"
 
 echo "== D: header missing (Caddy not updated) = fail"
 setup $S1; resp $S1 200 - "$good"; sweeps 2; expect "S1 without header dropped" "$S2 "

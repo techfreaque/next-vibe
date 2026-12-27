@@ -1393,6 +1393,9 @@ def runtime_diagnostic_receipt(role, line, domain):
             probe_detail = reporter.readiness_detail(event)
             if probe_detail:
                 details["upstreamReadinessDetail"] = probe_detail
+            sample_at = event.get("readiness_sample_at")
+            if isinstance(sample_at, str) and PROBE_STARTED.fullmatch(sample_at):
+                details["readinessSampleAt"] = sample_at
             request_id = reporter.edge_failure_request_id(event)
             if (
                 surface in ("admission", "health or drain check")
@@ -1912,7 +1915,7 @@ def host_incident_evidence(details):
 
 
 def probe_readiness_fields(values):
-    return {
+    details = {
         target: values[source]
         for source, target in (
             ("readiness", "upstreamReadiness"),
@@ -1920,6 +1923,9 @@ def probe_readiness_fields(values):
         )
         if READINESS_TOKEN.fullmatch(values.get(source, ""))
     }
+    if PROBE_STARTED.fullmatch(values.get("readinessSampleAt", "")):
+        details["readinessSampleAt"] = values["readinessSampleAt"]
+    return details
 
 
 def failover_app_probe_fields(message):
@@ -2096,7 +2102,7 @@ def journal_diagnostic_receipt(entry, app_container):
             return None
         kv = dict(READINESS_KV.findall(msg))
         probe_fields = {}
-        for key in ("dbProbeStartedAt", "rendererProbeStartedAt"):
+        for key in ("dbProbeStartedAt", "rendererProbeStartedAt", "readinessSampleAt"):
             if PROBE_STARTED.fullmatch(kv.get(key, "")):
                 probe_fields[key] = kv[key]
         for key in (

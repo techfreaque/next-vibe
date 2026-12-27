@@ -148,6 +148,11 @@ EOF
       if readiness_token "$probe_detail"; then
         REASON="$REASON readinessDetail=$probe_detail"
       fi
+      probe_sample_at="$(response_header X-HA-Readiness-Sample-At "$probe_headers")"
+      case "$probe_sample_at" in
+        [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z)
+          REASON="$REASON readinessSampleAt=$probe_sample_at" ;;
+      esac
     fi
     return 1
   fi
@@ -227,8 +232,14 @@ leave(){ rm -f "$STATE_DIR/$1.in"; }
 
 # Log a failing probe's reason once per change (not every sweep).
 note_fail(){
-  [ "$(cat "$STATE_DIR/$1.why" 2>/dev/null)" = "$2" ] && return 0
-  printf '%s' "$2" > "$STATE_DIR/$1.why"; log "node $1 probe failing: $2"
+  previous_reason="$(cat "$STATE_DIR/$1.why" 2>/dev/null)"
+  [ "$previous_reason" = "$2" ] && return 0
+  printf '%s' "$2" > "$STATE_DIR/$1.why"
+  # A newer sample may confirm the same failure. Retain the deciding sample
+  # for removals while keeping the reason-change log keyed on the reason.
+  [ "${previous_reason% readinessSampleAt=*}" = "${2% readinessSampleAt=*}" ] ||
+    log "node $1 probe failing: $2"
+  return 0
 }
 note_pass(){
   [ -s "$STATE_DIR/$1.why" ] || return 0

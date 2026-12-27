@@ -40,6 +40,8 @@ const sampleFreshnessMs = 2300;
 let sampledAt = -Infinity;
 let result;
 let failureDetail;
+let readinessSampleAt;
+let reportObservedFailure;
 let lastStatus;
 let staleProbeResponses = 0;
 async function readHostCpu() {
@@ -491,6 +493,7 @@ async function sample() {
     Number.isFinite(previousSampleAgeMs) &&
     previousSampleAgeMs >= sampleFreshnessMs;
   sampledAt = completedAt;
+  readinessSampleAt = rendererProbeStartedAt;
   const status = `db=${db} app=${app.state} readiness=${result} rendererProbe=${app.reason} dbPath=${dbPath} dbProbe=${dbProbe.reason}`;
   // A slow sample can expire the last answer even if both samples agree.
   const report = status !== lastStatus || previousSampleExpired;
@@ -500,7 +503,7 @@ async function sample() {
   setTimeout(() => {
     void sample();
   }, 700);
-  if (report) {
+  const reportSample = async () => {
     // These counters explain a miss but do not determine admission.
     const reportedAt = new Date().toISOString();
     const [rendererAfter, dbEvidence, reportedHostCpuStealPct] =
@@ -605,7 +608,17 @@ async function sample() {
       ...(probeMs >= 250 && reportedHostCpuStealPct >= 30
         ? ["evidence=hypervisor-cpu-steal-during-renderer-probe"]
         : []),
+      ...(db && app.state === "ready"
+        ? []
+        : [`readinessSampleAt=${rendererProbeStartedAt}`]),
     );
+  };
+  // Strict probes need diagnostics for the sample they actually consumed,
+  // even when an earlier sample had the same readiness result.
+  reportObservedFailure =
+    !report && result !== "v1-ready" ? reportSample : undefined;
+  if (report) {
+    void reportSample();
   }
 }
 createServer((req, res) => {
@@ -630,9 +643,15 @@ createServer((req, res) => {
         : {
             "Retry-After": "1",
             "X-HA-Readiness-Detail": fresh ? failureDetail : "sample-stale",
+            ...(fresh ? { "X-HA-Readiness-Sample-At": readinessSampleAt } : {}),
           }),
     })
     .end(ok ? "ready\n" : "unavailable\n");
+  if (fresh && req.method === "GET" && reportObservedFailure) {
+    const reportSample = reportObservedFailure;
+    reportObservedFailure = undefined;
+    void reportSample();
+  }
 }).listen(3099, "0.0.0.0", () => {
   writeFileSync("/tmp/unbottled-ha-readiness.pid", `${String(process.pid)}\n`, {
     mode: 0o600,

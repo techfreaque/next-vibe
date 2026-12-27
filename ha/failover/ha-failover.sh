@@ -692,13 +692,13 @@ esac
 HEAL_PROBE_URL="${HEAL_URL}/_ha/ready"
 
 app_probe() {
-  local response rc=0 code connect readiness detail phase started
+  local response rc=0 code connect readiness detail sample_at phase started
   APP_PROBE_READINESS=""
   started="$(date -u +%FT%T.%3NZ)"
   response="$(LC_ALL=C curl -s --max-time 6 --noproxy '*' -A unbottled-ha-probe/1 \
-    -w '\n%{http_code}|%{time_connect}|%header{x-ha-readiness}|%header{x-ha-readiness-detail}' \
+    -w '\n%{http_code}|%{time_connect}|%header{x-ha-readiness}|%header{x-ha-readiness-detail}|%header{x-ha-readiness-sample-at}' \
     "$HEAL_PROBE_URL")" || rc=$?
-  IFS='|' read -r code connect readiness detail <<< "${response##*$'\n'}"
+  IFS='|' read -r code connect readiness detail sample_at <<< "${response##*$'\n'}"
   APP_PROBE_RECEIPT="probeStartedAt=$started curlExit=$rc"
   if [[ "$code" =~ ^(000|[1-5][0-9]{2})$ ]]; then
     APP_PROBE_RECEIPT+=" probeStatus=$code"
@@ -725,6 +725,9 @@ app_probe() {
     APP_PROBE_RECEIPT+=" readiness=$readiness"
     if [[ "$detail" =~ ^[a-z0-9][a-z0-9_-]{0,47}$ ]]; then
       APP_PROBE_RECEIPT+=" readinessDetail=$detail"
+    fi
+    if [[ "$sample_at" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3}Z$ ]]; then
+      APP_PROBE_RECEIPT+=" readinessSampleAt=$sample_at"
     fi
   fi
   return 1

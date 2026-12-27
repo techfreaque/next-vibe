@@ -227,9 +227,12 @@ async function run() {
     "renderer baseline starts during host baseline",
   );
   const url = `http://127.0.0.1:${companion.address().port}/_ha/ready`;
-  const state = async (status, reason, detail) => {
+  const read = (method = "GET") => {
     // oxlint-disable-next-line restricted/no-raw-fetch -- external API: the HA readiness companion, not a vibe endpoint
-    const r = await fetch(url);
+    return fetch(url, { method });
+  };
+  const state = async (status, reason, detail) => {
+    const r = await read();
     return (
       r.status === status &&
       r.headers.get("x-ha-readiness") === reason &&
@@ -266,6 +269,35 @@ async function run() {
         line.includes("proxyRunQueueMs=40") &&
         line.includes("evidence=hypervisor-cpu-steal-during-renderer-probe"),
     ),
+  );
+  const firstFailure = await read();
+  const firstSample = firstFailure.headers.get("x-ha-readiness-sample-at");
+  assert.match(firstSample ?? "", /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/);
+  let nextSample;
+  await until(async () => {
+    const response = await read();
+    const sampleAt = response.headers.get("x-ha-readiness-sample-at");
+    if (response.status !== 503 || !sampleAt || sampleAt === firstSample) {
+      return false;
+    }
+    nextSample = sampleAt;
+    return true;
+  });
+  await until(() =>
+    diagnostics.some((line) =>
+      line.includes(`readinessSampleAt=${nextSample}`),
+    ),
+  );
+  const repeatedRead = await read();
+  assert.equal(
+    repeatedRead.headers.get("x-ha-readiness-sample-at"),
+    nextSample,
+  );
+  assert.equal(
+    diagnostics.filter((line) =>
+      line.includes(`readinessSampleAt=${nextSample}`),
+    ).length,
+    1,
   );
   // A renderer miss independently reports process and main-thread CPU.
   assert.ok(
@@ -337,7 +369,11 @@ async function run() {
   holdQuery = true;
   await until(() => releaseQuery !== undefined);
   reportedTimeOffset += 2400;
-  assert.equal(await state(503, "v1-unknown", "sample-stale"), true);
+  const stale = await read("HEAD");
+  assert.equal(stale.status, 503);
+  assert.equal(stale.headers.get("x-ha-readiness"), "v1-unknown");
+  assert.equal(stale.headers.get("x-ha-readiness-detail"), "sample-stale");
+  assert.equal(stale.headers.get("x-ha-readiness-sample-at"), null);
   holdQuery = false;
   releaseQuery();
   await until(() => state(200, "v1-ready"));
@@ -375,21 +411,29 @@ async function run() {
   await new Promise((resolve) => {
     fixture.listen(0, "127.0.0.1", resolve);
   });
-  http.get = (...[, cb]) =>
+  http.get = (...[, options, cb]) =>
     get(
       probeMode === "companion"
         ? url
         : `http://127.0.0.1:${fixture.address().port}/_ha/ready`,
+      options,
       cb,
     );
-  const { databaseAdmission } =
+  const { admissionUnavailable, databaseAdmission } =
     await import("../../src/vibe/realtime/server/database-admission.ts");
   const unavailable = await databaseAdmission();
   assert.equal(unavailable.signal.aborted, true);
-  assert.deepEqual(unavailable.probe, {
-    state: "v1-db-unavailable",
-    detail: "db-not-writable-primary",
-  });
+  assert.equal(unavailable.probe.state, "v1-db-unavailable");
+  assert.equal(unavailable.probe.detail, "db-not-writable-primary");
+  assert.match(
+    unavailable.probe.sampleAt ?? "",
+    /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/,
+  );
+  const strict = admissionUnavailable("fixture-request", unavailable.probe);
+  assert.equal(
+    strict.headers.get("x-ha-readiness-sample-at"),
+    unavailable.probe.sampleAt,
+  );
   for (const mode of ["missing", "legacy", "timeout"]) {
     probeMode = mode;
     await until(

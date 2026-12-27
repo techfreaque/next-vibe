@@ -73,7 +73,7 @@ REPORT_OCCURRENCE_FIELDS = (
 )
 RECEIPT_OCCURRENCE_FIELDS = (
     "upstreamReadiness", "upstreamReadinessDetail", "rendererProbe",
-    "probeFailure", "probePhase", "probeStatus", "probeCurlExit", "probeStartedAt",
+    "probeFailure", "probePhase", "probeStatus", "probeCurlExit", "probeStartedAt", "readinessSampleAt", "targetNode",
     "curlExit", "failoverEvent", "peerProbe", "peerProbeExit", "readiness",
     "dbPath", "dbProbe", "dbProbeStartedAt", "dbProbeConnectMs", "dbProbeQueryMs",
     "dbProbeHostCpuStealPct", "dbProbeIoFullMs", "dbProbeMemFullMs", "dbProbePgTopWait",

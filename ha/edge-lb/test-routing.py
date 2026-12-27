@@ -165,6 +165,7 @@ class App(BaseHTTPRequestHandler):
             self.send_header("X-HA-Readiness", "v1-ready" if ready else server.reason)
             if not ready and server.reason == "v1-db-unavailable":
                 self.send_header("X-HA-Readiness-Detail", "db-connect-ETIMEDOUT")
+                self.send_header("X-HA-Readiness-Sample-At", "2026-12-27T17:20:01.892Z")
             if not ready and server.reason == "v1-renderer-cpu-steal":
                 self.send_header("X-HA-Readiness-Detail", "renderer-deadline-cpu-steal-63pct-850ms")
         self.send_header("Content-Length", str(len(body)))
@@ -1075,6 +1076,7 @@ https://:{h2_ingress} {{
             own.ready = False
             response, _ = request("/_ha/ready")
             assert response.status == 503 and response.getheader("X-HA-Upstream") == local_app
+            assert response.getheader("X-HA-Readiness-Sample-At") == "2026-12-27T17:20:01.892Z"
             own.probe_delay = 1.25
             response, _ = request("/_ha/ready")
             assert response.status == 503, response.getheaders()
@@ -1555,6 +1557,7 @@ https://:{h2_ingress} {{
                 event.get("status") == 503 and event.get("edge_phase") == "readiness"
                 and event.get("upstream_readiness") == "v1-db-unavailable"
                 and event.get("upstream_readiness_detail") == "db-connect-ETIMEDOUT"
+                and event.get("readiness_sample_at") == "2026-12-27T17:20:01.892Z"
                 for event in access
             ), evidence
             assert any(

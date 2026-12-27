@@ -2802,15 +2802,17 @@ class Evidence(unittest.TestCase):
         )
         probe_failed = (
             "10:59:40 ha-dns-health: node s1 probe failing: public http 503 "
-            "readiness=v1-renderer-unavailable readinessDetail=renderer-deadline"
+            "readiness=v1-renderer-cpu-steal readinessDetail=renderer-deadline-cpu-steal-64pct-852ms "
+            "readinessSampleAt=2026-12-27T17:20:01.892Z"
         )
         self.assertEqual(
             host.runtime_diagnostic_receipt("dns-health", probe_failed, domain),
             ("warn", "HA DNS health probe failing", {
                 "targetNode": "s1",
                 "probeFailure": "http-503",
-                "upstreamReadiness": "v1-renderer-unavailable",
-                "upstreamReadinessDetail": "renderer-deadline",
+                "upstreamReadiness": "v1-renderer-cpu-steal",
+                "upstreamReadinessDetail": "renderer-deadline-cpu-steal-64pct-852ms",
+                "readinessSampleAt": "2026-12-27T17:20:01.892Z",
             }, None),
         )
         no_origin = "10:59:39 ha-dns-health: no passing origin; keeping administratively eligible addresses; origins: s1=probe-failed(2 consecutive) s2=drained"

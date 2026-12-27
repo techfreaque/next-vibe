@@ -277,6 +277,7 @@ route {
 	respond /_ha/replay-check 404
 	handle /_ha/ready {
 		vars edge_phase readiness
+		log_append readiness_sample_at {http.response.header.X-Ha-Readiness-Sample-At}
 		# Steal shed (edge-lb/steal-shed.py): under sustained host CPU steal
 		# this edge asks the DNS health daemons to drop its address while the
 		# peer serves. Readiness itself is unchanged.
