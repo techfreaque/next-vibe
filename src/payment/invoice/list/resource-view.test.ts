@@ -39,7 +39,9 @@ const targets = [
 const findEndpoint: FindResourceViewEndpoint = (ref) =>
   targets.find((target) => {
     const method: string = target.method;
-    return method === ref.method && target.path.join("/") === ref.path.join("/");
+    return (
+      method === ref.method && target.path.join("/") === ref.path.join("/")
+    );
   });
 
 const invoiceId = "456e7890-e89b-42d3-a456-426614174000";
