@@ -62,6 +62,16 @@ export function markStreamFailureReceipt(receipt: string): {
   return { vibeRecordedProviderFailure: receipt };
 }
 
+/** Whether a raw frame carries a logged failure's receipt (kept in place). */
+export function hasStreamFailureReceipt(
+  raw: Parameters<typeof streamFailureSchema.safeParse>[0],
+): boolean {
+  const frame = streamFailureSchema.safeParse(raw).data;
+  return (
+    frame !== undefined && streamReceipts.has(frame.vibeRecordedProviderFailure)
+  );
+}
+
 export function takeStreamFailureReceipt(
   raw: Parameters<typeof streamFailureSchema.safeParse>[0],
 ): boolean {

@@ -45,6 +45,7 @@ import {
   createNanoGPT,
   NANO_GPT_TERRA_MULTIMODAL_TOOL_MAX_TOKENS,
 } from "../../providers/nano-gpt";
+import { attemptReplacedMarkerSchema } from "../../providers/openrouter/replacement-attempts";
 import {
   activeProviderFamilyHold,
   clearRouteStalls,
@@ -389,6 +390,84 @@ describe("Venice model overload", () => {
       );
     },
   );
+});
+
+// Prod 2026-12-25 4thcmuSS6kglWsLX: Venice ended a started answer with this
+// event after 149 s; the turn ended although two other hosts have the model.
+it("continues a Venice answer that breaks mid-stream at the next route", async () => {
+  availability.mockResolvedValue({
+    ...withGab,
+    veniceAI: true,
+    openUncensored: true,
+  });
+  const logger = createEndpointLogger(false, "en-US");
+  const error = spyOn(logger, "error").mockImplementation(() => undefined);
+  const primary = chatModelOptionsPool.find(
+    (option) =>
+      option.id === ChatModelId.GEMMA_4_UNCENSORED &&
+      option.apiProvider === ApiProvider.VENICE_AI,
+  );
+  if (!primary) {
+    expect.unreachable("Venice Gemma route is required");
+  }
+  const request = fetchOf(
+    () =>
+      new Response(
+        chunk({
+          id: "chatcmpl-first",
+          choices: [{ index: 0, delta: { content: "Half an ans" } }],
+        }) +
+          chunk({
+            error: {
+              message: "The stream was inactive for too long",
+              code: "stream_inactivity_timeout",
+            },
+          }),
+        { status: 200, headers: { "content-type": "text/event-stream" } },
+      ),
+  );
+  providerFactory.mockReturnValue(
+    createNanoGPT(
+      logger,
+      fetchOf(() => sseCompletion("Alternate answer")),
+    ),
+  );
+  const served: ApiProvider[] = [];
+  const { stream } = await withRouteRefusalFailover(
+    createVeniceAI(logger, request).chat(primary.providerModel),
+    primary,
+    {
+      user,
+      logger,
+      toolExecutionContext: rootlessToolExecutionContext(),
+      threadId: null,
+      source: "chat",
+    },
+    (next) => served.push(next.apiProvider),
+  ).doStream({
+    prompt: [{ role: "user", content: [{ type: "text", text: "Offline" }] }],
+    includeRawChunks: true,
+  });
+  const parts = await Array.fromAsync(stream);
+  expect(served).toEqual([ApiProvider.OPENUNCENSORED]);
+  expect(parts.some((part) => part.type === "error")).toBe(false);
+  const marker = parts.findIndex(
+    (part) =>
+      part.type === "raw" &&
+      attemptReplacedMarkerSchema.safeParse(part.rawValue).success,
+  );
+  const text = (from: number, to?: number): string =>
+    parts
+      .slice(from, to)
+      .map((part) => (part.type === "text-delta" ? part.delta : ""))
+      .join("");
+  expect(marker).toBeGreaterThan(0);
+  expect(text(0, marker)).toBe("Half an ans");
+  expect(text(marker)).toBe("Alternate answer");
+  // Venice's own row stays the one error for this event.
+  expect(error.mock.calls.map(([message]) => message)).toEqual([
+    "[Venice.ai] Upstream stream ended before the completion event",
+  ]);
 });
 
 describe("Gab stream authorization refusal", () => {

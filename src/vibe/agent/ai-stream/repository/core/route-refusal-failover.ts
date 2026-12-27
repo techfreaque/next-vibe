@@ -39,6 +39,7 @@ import {
   findChatModelRouteForUser,
   getChatModelById,
 } from "../../models";
+import { createUnreportedChatAttemptRecorder } from "../../provider-costs/estimated-attempts";
 import { classifyAimlApiRouteRefusal } from "../../providers/aiml-api";
 import { classifyComputeCheapRouteRefusal } from "../../providers/compute-cheap";
 import {
@@ -284,6 +285,7 @@ export function logRouteRefusalOutcome(
         ? { apiProvider: next.apiProvider, providerModel: next.providerModel }
         : null,
       replacementStream: outcome.replacementStream ?? null,
+      brokenAnswerChars: outcome.brokenAnswer?.outputChars ?? null,
       nextAttempt: APICallError.isInstance(outcome.nextError)
         ? upstreamHttpAttempt(outcome.nextError)
         : null,
@@ -355,6 +357,7 @@ export function logRouteRefusalOutcome(
       outcome.kind === "model-unavailable" ||
       outcome.kind === "request-rejected" ||
       outcome.kind === "upstream-overloaded" ||
+      outcome.kind === "answer-interrupted" ||
       outcome.kind === "upstream-empty-response") &&
     outcome.ending === "next-route-failed" &&
     (refusedFailureLogged || providerReceiptPending) &&
@@ -401,6 +404,15 @@ export function logRouteRefusalOutcome(
   ) {
     context.logger.info(
       "[Route failover] No other route: the same route is retried",
+      metadata,
+    );
+    return;
+  }
+  if (outcome.kind === "answer-interrupted") {
+    context.logger.error(
+      outcome.ending === "next-route-failed"
+        ? "[Route failover] Provider broke off an answer and the next route failed"
+        : "[Route failover] Provider broke off an answer",
       metadata,
     );
     return;
@@ -593,6 +605,11 @@ export function withRouteRefusalFailover(
   }
   let nextRoute: ChatModelOption | undefined;
   let promptOwedNoAnswer = false;
+  // NanoGPT and OpenUncensored continue a broken stream in their own wire
+  // layer, which bills each attempt (route-failover.ts).
+  const continuesOnItsOwn =
+    refused.apiProvider === ApiProvider.NANO_GPT ||
+    refused.apiProvider === ApiProvider.OPENUNCENSORED;
   return withContentRefusalFailover(
     routeModel,
     (kind, options) => {
@@ -608,14 +625,16 @@ export function withRouteRefusalFailover(
         options,
       );
     },
-    (outcome) =>
+    (outcome) => {
       logRouteRefusalOutcome(
         refused,
         outcome,
         context,
         nextRoute,
         promptOwedNoAnswer,
-      ),
+      );
+      recordReplacedAnswerCost(refused, outcome, context);
+    },
     refused.apiProvider === ApiProvider.AIMLAPI
       ? classifyAimlApiRouteRefusal
       : refused.apiProvider === ApiProvider.COMPUTE_CHEAP
@@ -631,7 +650,37 @@ export function withRouteRefusalFailover(
       : refused.apiProvider === ApiProvider.GAB_AI
         ? classifyGabRouteRefusalPart
         : undefined,
+    !continuesOnItsOwn,
   );
+}
+
+/**
+ * The next route's answer is what the turn bills. The provider that broke off
+ * may charge for what it had sent, so that attempt is stored as absorbed cost.
+ * Venice's client records its own attempts without a reported cost.
+ */
+function recordReplacedAnswerCost(
+  refused: ChatModelOption,
+  outcome: RouteRefusalOutcome,
+  context: RouteRefusalContext,
+): void {
+  if (
+    outcome.brokenAnswer === undefined ||
+    outcome.replacementStream === undefined ||
+    refused.apiProvider === ApiProvider.VENICE_AI
+  ) {
+    return;
+  }
+  createUnreportedChatAttemptRecorder(refused, context.logger, {
+    threadId: context.threadId ?? undefined,
+    messageId: context.toolExecutionContext.aiMessageId,
+  })?.({
+    endedBy: "body-error",
+    finishReason: null,
+    requestChars: outcome.brokenAnswer.promptChars,
+    outputChars: outcome.brokenAnswer.outputChars,
+    startedAt: outcome.brokenAnswer.startedAt,
+  });
 }
 
 /**

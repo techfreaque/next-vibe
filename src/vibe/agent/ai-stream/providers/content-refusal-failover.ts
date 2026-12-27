@@ -23,6 +23,10 @@
  * the route that actually served it. A refusal by the next route ends the
  * turn as before: one failover only. For streaming requests, `onOutcome`
  * records whether the replacement produced usable output.
+ *
+ * `continueBrokenAnswer` covers the other half: a stream that breaks after it
+ * started (`answer-interrupted`) continues at the next route the same way,
+ * for every provider without a mid-stream failover of its own.
  */
 
 import "server-only";
@@ -35,9 +39,19 @@ import type {
   LanguageModelV4StreamResult,
 } from "@ai-sdk/provider";
 import { APICallError } from "@ai-sdk/provider";
+import { isAbortError } from "@ai-sdk/provider-utils";
 import { z } from "zod";
 
 import { extractHeaderRequestId } from "../../shared/provider-job-id";
+import { isStreamAbort } from "../repository/core/constants";
+import {
+  ATTEMPT_REPLACED_MARKER_KEY,
+  ROUTE_FAILOVER_RULE,
+} from "./openrouter/replacement-attempts";
+import {
+  hasStreamFailureReceipt,
+  markProviderFailureLogged,
+} from "./shared/provider-failure-receipt";
 import { readNanoGptStreamReceiptId } from "./shared/upstream-cost";
 import { parseContentPolicyRefusal } from "./shared/upstream-error";
 
@@ -128,7 +142,9 @@ export type RouteRefusalKind =
   // refused something another host of the same model may accept.
   | "request-rejected"
   // No answer at all, or a provider-side 5xx (AI/ML API: by status).
-  | "provider-unreachable";
+  | "provider-unreachable"
+  // The provider broke off a stream it had already started to answer.
+  | "answer-interrupted";
 
 /** A provider's pause of one model family for our account. */
 export interface ModelFamilyRestriction {
@@ -465,6 +481,13 @@ export function isContentPolicyRefusal(error: Error | APICallError): boolean {
   return classifyRouteRefusal(error) === "content-policy";
 }
 
+/** Sizes of an answer its provider broke off, never its text. */
+export interface BrokenAnswer {
+  readonly outputChars: number;
+  readonly promptChars: number;
+  readonly startedAt: Date;
+}
+
 /** What happened to one refused request. */
 export interface RouteRefusalOutcome {
   readonly kind: RouteRefusalKind;
@@ -485,6 +508,8 @@ export interface RouteRefusalOutcome {
   readonly sdkRetries?: boolean;
   /** The next route's error when it failed too. */
   readonly nextError: Error | null;
+  /** What the broken stream had sent before it broke (`answer-interrupted`). */
+  readonly brokenAnswer?: BrokenAnswer;
   readonly refusedStream?: {
     readonly requestId: string | null;
     readonly responseId: string | null;
@@ -653,6 +678,27 @@ function observeReplacementOutput(
   });
 }
 
+/** Characters of the prompt's text parts (media is not counted). */
+function promptTextChars(prompt: LanguageModelV4CallOptions["prompt"]): number {
+  let chars = 0;
+  for (const message of prompt) {
+    if (typeof message.content === "string") {
+      chars += message.content.length;
+      continue;
+    }
+    for (const part of message.content) {
+      if (part.type === "text" || part.type === "reasoning") {
+        chars += part.text.length;
+      } else if (part.type === "tool-call") {
+        chars += JSON.stringify(part.input)?.length ?? 0;
+      } else if (part.type === "tool-result") {
+        chars += JSON.stringify(part.output).length;
+      }
+    }
+  }
+  return chars;
+}
+
 /** The call options with the serving route's output limit applied. */
 function withOutputLimit(
   options: LanguageModelV4CallOptions,
@@ -691,6 +737,12 @@ export function withContentRefusalFailover(
    * over like the HTTP answer. Omitted: the stream is passed through.
    */
   classifyPart?: (part: LanguageModelV4StreamPart) => RouteRefusalKind | null,
+  /**
+   * A stream the provider breaks off (an error event, a failed read) goes on
+   * at the next route, replacing what it had shown. Needs a caller that reads
+   * the replace marker, so only requests with `includeRawChunks`.
+   */
+  continueBrokenAnswer = false,
 ): LanguageModelV4 {
   let serving: LanguageModelV4 = primary;
   let servingOutputLimit: number | undefined;
@@ -792,7 +844,10 @@ export function withContentRefusalFailover(
 
   function observeAlternateStream(
     result: LanguageModelV4StreamResult,
-    refusal: Pick<RouteRefusalOutcome, "kind" | "error" | "refusedStream">,
+    refusal: Pick<
+      RouteRefusalOutcome,
+      "kind" | "error" | "refusedStream" | "brokenAnswer"
+    >,
   ): ReadableStream<LanguageModelV4StreamPart> {
     return onOutcome
       ? observeReplacementOutput(
@@ -868,15 +923,219 @@ export function withContentRefusalFailover(
           stream: observeAlternateStream(value, refusal),
         }),
       );
-      if (!classifyPart || failedOver || serving !== primary) {
+      if (failedOver || serving !== primary) {
         return result;
       }
+      const stream = classifyPart
+        ? watchStreamStart(result, options, classifyPart)
+        : result.stream;
       return {
         ...result,
-        stream: watchStreamStart(result, options, classifyPart),
+        stream:
+          continueBrokenAnswer && options.includeRawChunks === true
+            ? watchBrokenAnswer(stream, result, options)
+            : stream,
       };
     },
   };
+
+  /**
+   * Pass the primary route's stream through until the provider breaks it off.
+   * Then the request goes ONCE to the next route: the open blocks are closed,
+   * the replace marker drops what the broken attempt showed, and the next
+   * route's answer follows. Prod 2026-12-25 4thcmuSS6kglWsLX: Venice ended a
+   * GLM 5.3 Flash Uncensored answer after 149 s with an in-stream
+   * `stream_inactivity_timeout`; the turn ended there although two other
+   * hosts serve the model. Not replaced: a step whose tool call was already
+   * handed over (it may have run), a stop, and a second failure.
+   */
+  function watchBrokenAnswer(
+    stream: ReadableStream<LanguageModelV4StreamPart>,
+    result: LanguageModelV4StreamResult,
+    options: LanguageModelV4CallOptions,
+  ): ReadableStream<LanguageModelV4StreamPart> {
+    const startedAt = new Date();
+    const openBlocks = new Map<
+      string,
+      "text-end" | "reasoning-end" | "tool-input-end"
+    >();
+    let active = stream.getReader();
+    let replaced = false;
+    let cancelled = false;
+    let final = false;
+    let failureLogged = false;
+    let responseId: string | null = null;
+    let outputChars = 0;
+
+    const note = (part: LanguageModelV4StreamPart): void => {
+      switch (part.type) {
+        case "text-start":
+        case "reasoning-start":
+        case "tool-input-start":
+          openBlocks.set(
+            part.id,
+            part.type === "text-start"
+              ? "text-end"
+              : part.type === "reasoning-start"
+                ? "reasoning-end"
+                : "tool-input-end",
+          );
+          return;
+        case "text-end":
+        case "reasoning-end":
+        case "tool-input-end":
+          openBlocks.delete(part.id);
+          return;
+        case "text-delta":
+        case "reasoning-delta":
+        case "tool-input-delta":
+          outputChars += part.delta.length;
+          return;
+        case "raw":
+          failureLogged ||= hasStreamFailureReceipt(part.rawValue);
+          return;
+        case "response-metadata":
+          responseId =
+            part.id?.match(/^[a-z0-9_.:-]{1,128}$/i)?.[0] ?? responseId;
+          return;
+        case "stream-start":
+        case "error":
+          return;
+        default:
+          // A finish, or output that cannot be taken back (tool call, file).
+          final = true;
+      }
+    };
+
+    /** The next route's stream, or undefined when the failure stands. */
+    const openNext = async (
+      cause: Error,
+    ): Promise<LanguageModelV4StreamResult | undefined> => {
+      failedOver = true;
+      const error = failureLogged ? markProviderFailureLogged(cause) : cause;
+      const refusal = {
+        kind: "answer-interrupted" as const,
+        error,
+        refusedStream: { requestId: streamHeaderRequestId(result), responseId },
+        brokenAnswer: {
+          outputChars,
+          promptChars: promptTextChars(options.prompt),
+          startedAt,
+        },
+      };
+      const next = await resolveNext(refusal.kind, options);
+      if (!next || options.abortSignal?.aborted) {
+        onOutcome?.({
+          ...refusal,
+          recovered: false,
+          ending: "no-other-route",
+          nextError: null,
+        });
+        return undefined;
+      }
+      const started = await Promise.resolve(
+        next.model.doStream(withOutputLimit(options, next.maxOutputTokens)),
+      ).then(
+        (value) => ({ ok: true as const, value }),
+        (nextError: Error) => ({ ok: false as const, nextError }),
+      );
+      if (!started.ok) {
+        onOutcome?.({
+          ...refusal,
+          recovered: false,
+          ending: "next-route-failed",
+          nextError: started.nextError,
+        });
+        return undefined;
+      }
+      next.onFailover();
+      serving = next.model;
+      servingOutputLimit = next.maxOutputTokens;
+      return {
+        ...started.value,
+        stream: observeAlternateStream(started.value, refusal),
+      };
+    };
+
+    return new ReadableStream<LanguageModelV4StreamPart>({
+      async pull(controller): Promise<void> {
+        for (;;) {
+          const read = await active
+            .read()
+            .catch((failure: Error) => ({ failure }));
+          if (cancelled) {
+            return;
+          }
+          if (!("failure" in read) && read.done) {
+            controller.close();
+            return;
+          }
+          const part = "failure" in read ? null : (read.value ?? null);
+          if (replaced) {
+            if ("failure" in read) {
+              controller.error(read.failure);
+              return;
+            }
+            // The step has started already.
+            if (part === null || part.type === "stream-start") {
+              continue;
+            }
+            controller.enqueue(part);
+            return;
+          }
+          const broken =
+            "failure" in read
+              ? read.failure
+              : part?.type === "error" &&
+                  classifyRouteRefusalPart(part) !== "content-policy"
+                ? streamPartError(part)
+                : null;
+          if (
+            broken !== null &&
+            !final &&
+            !failedOver &&
+            options.abortSignal?.aborted !== true &&
+            !isAbortError(broken) &&
+            !isStreamAbort(broken)
+          ) {
+            const next = await openNext(broken);
+            if (next) {
+              void active.cancel().catch(() => undefined);
+              active = next.stream.getReader();
+              replaced = true;
+              for (const [id, type] of openBlocks) {
+                controller.enqueue({ type, id });
+              }
+              controller.enqueue({
+                type: "raw",
+                rawValue: {
+                  choices: [],
+                  [ATTEMPT_REPLACED_MARKER_KEY]: {
+                    rule: ROUTE_FAILOVER_RULE,
+                    host: primary.provider,
+                  },
+                },
+              });
+              return;
+            }
+          }
+          if ("failure" in read) {
+            controller.error(read.failure);
+            return;
+          }
+          if (part !== null) {
+            note(part);
+            controller.enqueue(part);
+            return;
+          }
+        }
+      },
+      cancel(reason): Promise<void> {
+        cancelled = true;
+        return active.cancel(reason);
+      },
+    });
+  }
 
   /**
    * Pass the primary route's stream through, except a route refusal sent as

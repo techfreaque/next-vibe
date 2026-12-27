@@ -25,7 +25,9 @@ import {
   type RouteRefusalOutcome,
   withContentRefusalFailover,
 } from "./content-refusal-failover";
+import { ReplacedAttempts } from "../repository/loop/replaced-attempts";
 import { createNanoGPT } from "./nano-gpt";
+import { attemptReplacedMarkerSchema } from "./openrouter/replacement-attempts";
 import { clearRouteStalls } from "./route-stall-breaker";
 
 const options: LanguageModelV4CallOptions = { prompt: [] };
@@ -952,5 +954,210 @@ describe("in-stream route refusal failover", () => {
       "finish",
     ]);
     expect(resolved).toBe(0);
+  });
+});
+
+describe("an answer its provider breaks off", () => {
+  const stopped: LanguageModelV4StreamPart = {
+    ...finish,
+    finishReason: { unified: "stop", raw: "stop" },
+  };
+  // Prod 2026-12-25 4thcmuSS6kglWsLX: Venice, after 149 s and 378 characters.
+  const timedOut: LanguageModelV4StreamPart = {
+    type: "error",
+    error: {
+      message: "The stream was inactive for too long",
+      code: "stream_inactivity_timeout",
+    },
+  };
+  const half: LanguageModelV4StreamPart[] = [
+    { type: "stream-start", warnings: [] },
+    { type: "reasoning-start", id: "r" },
+    { type: "reasoning-delta", id: "r", delta: "first thought" },
+    { type: "reasoning-end", id: "r" },
+    { type: "text-start", id: "0" },
+    { type: "text-delta", id: "0", delta: "Half an ans" },
+  ];
+  const whole: LanguageModelV4StreamPart[] = [
+    { type: "stream-start", warnings: [] },
+    { type: "text-start", id: "0" },
+    { type: "text-delta", id: "0", delta: "The whole answer" },
+    { type: "text-end", id: "0" },
+    stopped,
+  ];
+  const playing = (
+    label: string,
+    parts: LanguageModelV4StreamPart[],
+    failure?: Error,
+  ): LanguageModelV4 & { calls: number } => {
+    const model = {
+      ...fakeModel(label, []),
+      calls: 0,
+      doStream: (): Promise<LanguageModelV4StreamResult> => {
+        model.calls += 1;
+        const left = [...parts];
+        return Promise.resolve({
+          stream: new ReadableStream<LanguageModelV4StreamPart>({
+            pull(controller): void {
+              const part = left.shift();
+              if (part) {
+                controller.enqueue(part);
+              } else if (failure) {
+                controller.error(failure);
+              } else {
+                controller.close();
+              }
+            },
+          }),
+        });
+      },
+    };
+    return model;
+  };
+  const wrapped = (
+    primary: LanguageModelV4,
+    next: LanguageModelV4 | undefined,
+    outcomes: RouteRefusalOutcome[] = [],
+    served: string[] = [],
+  ): LanguageModelV4 =>
+    withContentRefusalFailover(
+      primary,
+      () =>
+        Promise.resolve(
+          next && {
+            model: next,
+            onFailover: (): void => {
+              served.push(next.modelId);
+            },
+          },
+        ),
+      (outcome) => outcomes.push(outcome),
+      undefined,
+      undefined,
+      true,
+    );
+  const read = async (
+    model: LanguageModelV4,
+    includeRawChunks = true,
+  ): Promise<LanguageModelV4StreamPart[]> => {
+    const { stream } = await model.doStream({ ...options, includeRawChunks });
+    const parts: LanguageModelV4StreamPart[] = [];
+    for await (const part of stream) {
+      parts.push(part);
+    }
+    return parts;
+  };
+
+  const breaks: {
+    name: string;
+    parts: LanguageModelV4StreamPart[];
+    failure?: Error;
+  }[] = [
+    { name: "an error event", parts: [...half, timedOut] },
+    { name: "a dead connection", parts: half, failure: new Error("ECONNRESET") },
+  ];
+  it.each(breaks)("goes on at the next route after $name", async ({ parts, failure }) => {
+    const outcomes: RouteRefusalOutcome[] = [];
+    const served: string[] = [];
+    const next = playing("next", whole);
+    const got = await read(
+      wrapped(playing("first", parts, failure), next, outcomes, served),
+    );
+    expect(got.slice(0, half.length)).toEqual(half);
+    // The open block ends before the marker, so it belongs to the old attempt.
+    expect(got[half.length]).toEqual({ type: "text-end", id: "0" });
+    const marker = got[half.length + 1];
+    expect(
+      marker?.type === "raw" &&
+        attemptReplacedMarkerSchema.safeParse(marker.rawValue).success,
+    ).toBe(true);
+    expect(got.slice(half.length + 2)).toEqual(whole.slice(1));
+    expect(served).toEqual(["next"]);
+    expect(next.calls).toBe(1);
+    expect(outcomes).toHaveLength(1);
+    expect(outcomes[0]).toMatchObject({
+      kind: "answer-interrupted",
+      recovered: true,
+      ending: "recovered",
+      brokenAnswer: { outputChars: 24 },
+    });
+  });
+
+  it("leaves only the whole answer in the step the loop sends back", async () => {
+    const replaced = new ReplacedAttempts();
+    const result = streamText({
+      model: wrapped(
+        playing("first", [...half, timedOut]),
+        playing("next", whole),
+      ),
+      prompt: "Hello",
+      maxRetries: 0,
+      include: { rawChunks: true },
+      onChunk: ({ chunk }) => replaced.observe(chunk),
+    });
+    const types: string[] = [];
+    for await (const part of result.fullStream) {
+      types.push(part.type);
+    }
+    expect(types).not.toContain("error");
+    expect(replaced.keptText(await result.text)).toBe("The whole answer");
+    const messages = replaced.apply((await result.response).messages);
+    expect(messages).toHaveLength(1);
+    expect(messages[0]?.content).toMatchObject([
+      { type: "text", text: "The whole answer" },
+    ]);
+  });
+
+  it("keeps the failure when it cannot take the attempt back", async () => {
+    const call: LanguageModelV4StreamPart = {
+      type: "tool-call",
+      toolCallId: "c",
+      toolName: "search",
+      input: "{}",
+    };
+    const next = playing("next", whole);
+    expect(
+      await read(wrapped(playing("first", [...half, call, timedOut]), next)),
+    ).toEqual([...half, call, timedOut]);
+    // A caller that never sees the marker would join both answers.
+    expect(
+      await read(wrapped(playing("first", [...half, timedOut]), next), false),
+    ).toEqual([...half, timedOut]);
+    expect(next.calls).toBe(0);
+  });
+
+  it("keeps the first route's failure when no other route starts", async () => {
+    const outcomes: RouteRefusalOutcome[] = [];
+    const served: string[] = [];
+    const parts = [...half, timedOut, finish];
+    expect(
+      await read(
+        wrapped(playing("first", parts), undefined, outcomes, served),
+      ),
+    ).toEqual(parts);
+    expect(
+      await read(
+        wrapped(
+          playing("first", parts),
+          fakeModel("next", [apiError(503, "{}")]),
+          outcomes,
+          served,
+        ),
+      ),
+    ).toEqual(parts);
+    expect(outcomes.map((outcome) => outcome.ending)).toEqual([
+      "no-other-route",
+      "next-route-failed",
+    ]);
+    expect(served).toEqual([]);
+  });
+
+  it("passes on a second failure and starts no third route", async () => {
+    const next = playing("next", [...half, timedOut]);
+    const got = await read(
+      wrapped(playing("first", [...half, timedOut]), next),
+    );
+    expect(got.at(-1)).toEqual(timedOut);
+    expect(next.calls).toBe(1);
   });
 });

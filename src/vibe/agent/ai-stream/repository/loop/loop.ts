@@ -3506,6 +3506,8 @@ export class StreamLoop implements StreamLoopState {
     // flight; clear it so the replacement attempt's id is captured next.
     ctx.activeProviderRequestId = null;
     ctx.lastProviderErrorRecorded = false;
+    // A logged failure belongs to the dropped attempt, not to the next one.
+    this.receivedStreamFailureReceipt = false;
     // Discard a half-parsed inline <think> of the dropped attempt.
     ctx.inlineThink.flush();
     // The dropped attempt is absorbed provider cost, not the cut-off step.
