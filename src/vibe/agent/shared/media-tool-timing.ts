@@ -57,12 +57,15 @@ export type MediaProviderAttempt = {
 };
 
 export function mediaResponseReceipt(
-  responseHeaders: Readonly<Record<string, string>> | undefined,
+  responseHeaders: Headers | Readonly<Record<string, string>> | undefined,
 ): Pick<MediaProviderAttempt, "providerResponseDate" | "edgeRequestId"> {
   if (!responseHeaders) {
     return {};
   }
-  const headers = new Headers(responseHeaders);
+  const headers =
+    responseHeaders instanceof Headers
+      ? responseHeaders
+      : new Headers(responseHeaders);
   const providerResponseDate = readProviderResponseDate(headers);
   const edgeRequestId = extractHeaderRequestId(headers, [
     "cf-ray",

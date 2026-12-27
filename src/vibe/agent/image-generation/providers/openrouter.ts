@@ -13,6 +13,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import { agentEnv } from "../../env";
+import { mediaResponseReceipt } from "../../shared/media-tool-timing";
 import { resolveOpenRouterUsageCost } from "../../shared/openrouter-usage-cost";
 import { pollDelay } from "../../shared/poll-delay";
 import {
@@ -321,6 +322,7 @@ export async function generateWithOpenRouter(params: {
       "x-generation-id",
       "x-request-id",
     ]);
+    const responseReceipt = mediaResponseReceipt(response.headers);
     let responseShape:
       | ReturnType<typeof openRouterImagesResponseSchema.safeParse>
       | undefined;
@@ -336,6 +338,7 @@ export async function generateWithOpenRouter(params: {
         model: providerModel,
         status: response.status,
         providerJobId: headerRequestId ?? null,
+        ...responseReceipt,
         failureKind: responseShape ? "invalid-envelope" : "invalid-json",
         responseChars: rawText.length,
       });
@@ -400,6 +403,7 @@ export async function generateWithOpenRouter(params: {
         status: response.status,
         providerErrorCode: data.error?.code ?? null,
         providerJobId: providerJobId ?? null,
+        ...responseReceipt,
         upstreamProvider:
           typeof providerName === "string" &&
           /^[A-Za-z0-9][A-Za-z0-9 ._-]{0,63}$/.test(providerName)

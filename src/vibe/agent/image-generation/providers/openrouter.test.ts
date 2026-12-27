@@ -85,7 +85,13 @@ test("keeps a Meta content-management rejection as a terminal supplier refusal",
           message: "The response was filtered due to the prompt triggering our content management policy.",
           metadata: { provider_name: "Meta" },
         },
-      }, { status: 400, headers: { "x-request-id": "fixture-meta-policy" } }));
+      }, {
+        status: 400,
+        headers: {
+          "cf-ray": "fixture-meta-edge",
+          date: "Thu, 01 Jan 2026 00:00:00 GMT",
+        },
+      }));
     },
     { preconnect: fetch.preconnect },
   );
@@ -95,12 +101,19 @@ test("keeps a Meta content-management rejection as a terminal supplier refusal",
       logger, locale: "en-US", fetchImpl,
     })).toMatchObject({
       success: true,
-      data: { imageUrl: "", providerJobId: "fixture-meta-policy", refusal: { kind: "contentPolicy" } },
+      data: { imageUrl: "", refusal: { kind: "contentPolicy" } },
     });
     expect(requests).toBe(1);
     expect(error).toHaveBeenCalledWith(
       "[OpenRouter Image] Request refused",
-      expect.objectContaining({ upstreamProvider: "Meta", failureKind: "contentPolicy", status: 400 }),
+      expect.objectContaining({
+        upstreamProvider: "Meta",
+        failureKind: "contentPolicy",
+        status: 400,
+        providerJobId: null,
+        providerResponseDate: "2026-01-01T00:00:00.000Z",
+        edgeRequestId: "fixture-meta-edge",
+      }),
     );
   } finally {
     error.mockRestore();

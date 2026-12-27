@@ -481,6 +481,13 @@ it.each([undefined, "eden-ai-tts"])("attributes endLoop speech inside a slow ste
         slowPhase: "step-finalization-speech",
         ...(vendor && {
           upstreamMs: 22_100,
+          occurrenceEvidence: expect.objectContaining({
+            vendor,
+            providerRequestId: "fixture-speech-receipt",
+            providerModel: "nova",
+            mediaAttemptCount: 1,
+            longestMediaAttemptMs: 22_100,
+          }),
           slowTurnTiming: expect.objectContaining({ speechAttempts: attempts }),
         }),
       }),
@@ -2798,6 +2805,12 @@ it("reports which local work dominated a slow history phase", () => {
       "[AI Stream] Slow turn phase",
       expect.objectContaining({
         slowPhase: "history",
+        occurrenceEvidence: expect.objectContaining({
+          historySource: "database",
+          historyBranchReadMs: 200,
+          historyAttachmentReadMs: 150_000,
+          historyConversionMs: 2_500,
+        }),
         slowTurnTiming: expect.objectContaining({
           slowPhaseMs: 155_000,
           historyPreparation: preparation,

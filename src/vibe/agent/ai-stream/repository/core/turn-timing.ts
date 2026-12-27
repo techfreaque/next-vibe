@@ -2859,23 +2859,93 @@ export class TurnTiming {
       const slowStep = timing.steps.find(
         (step) => step.index === slowStepIndex,
       );
-      const waitedAttempt = isCompaction
-        ? undefined
-        : slowAttemptIndex !== undefined
-          ? slowStep?.attempts[slowAttemptIndex]
-          : slowStep?.attempts.length === 1
-            ? slowStep.attempts[0]
-            : undefined;
+      const waitedAttempt =
+        !slowPhase.startsWith("provider-") && slowPhase !== "held-output"
+          ? undefined
+          : slowAttemptIndex !== undefined
+            ? slowStep?.attempts[slowAttemptIndex]
+            : slowStep?.attempts.length === 1
+              ? slowStep.attempts[0]
+              : undefined;
+      const bridge = slowBridgeCalls?.[0];
+      const media = slowTurnTiming.mediaTool;
+      const speechAttempts =
+        slowPhase === "step-finalization-speech" && slowStepIndex !== undefined
+          ? this.stepSpeechAttempts.get(slowStepIndex)
+          : undefined;
+      const mediaAttempts =
+        bridge?.providerReceipts ??
+        speechAttempts ??
+        (media && "attempts" in media ? media.attempts : undefined);
+      const vendorAttempts = mediaAttempts?.filter(
+        (attempt) => vendor === undefined || attempt.provider === vendor,
+      );
+      const longestMediaAttempt = vendorAttempts?.reduce<
+        MediaProviderAttempt | undefined
+      >(
+        (longest, attempt) =>
+          !longest || attempt.elapsedMs > longest.elapsedMs ? attempt : longest,
+        undefined,
+      );
+      const history = slowTurnTiming.historyPreparation;
+      const longestHistoryEncode = history?.media?.reduce<
+        NonNullable<HistoryPreparationTiming["media"]>[number] | undefined
+      >(
+        (longest, item) =>
+          !longest || item.encodeMs > longest.encodeMs ? item : longest,
+        undefined,
+      );
       const occurrence = {
         phase: slowPhase,
+        cause: slowCause,
+        vendor,
         slowPhaseMs,
         upstreamMs: slow.upstreamMs ?? null,
         stepIndex: slowStepIndex ?? null,
         model,
         providerModel:
           compactionProvider?.providerModel ??
+          longestMediaAttempt?.model ??
           waitedAttempt?.providerModel ??
           null,
+        providerRequestId: (
+          compactionProvider?.providerRequestId ??
+          longestMediaAttempt?.requestId ??
+          (waitedAttempt && this.providerRequestIds.get(waitedAttempt))
+        )?.match(/^[a-z0-9._:-]{1,120}$/i)?.[0],
+        ...(waitedAttempt && {
+          providerResponseId: this.providerStreamResponseIds
+            .get(waitedAttempt)
+            ?.match(/^[a-z0-9._:-]{1,120}$/i)?.[0],
+          providerHttpStatus: waitedAttempt.httpStatus,
+          providerEndReason: waitedAttempt.endReason,
+          providerBodyWaitMs: waitedAttempt.bodyReadWaitMs,
+          providerLongestReadMs: waitedAttempt.longestBodyReadWaitMs,
+        }),
+        ...(mediaAttempts && {
+          mediaAttemptCount: vendorAttempts?.length,
+          longestMediaAttemptMs: longestMediaAttempt?.elapsedMs,
+          mediaAttemptHeadersMs: longestMediaAttempt?.responseHeadersMs,
+        }),
+        ...(bridge && {
+          bridgeModality: bridge.modality,
+          bridgeOutcome: bridge.outcome,
+          bridgeOwnMs: bridge.elapsedMs - (bridge.providerMs ?? 0),
+        }),
+        ...(media?.tool === "describe_video" && {
+          videoTranscodeMs: media.transcodeMs,
+          videoProbeMs: media.videoProbeMs,
+          videoWorkspaceWaitMs: media.workspaceWaitMs,
+        }),
+        ...(history && {
+          historySource: history.historySource,
+          historyBranchReadMs: history.branchReadMs,
+          historyAttachmentReadMs: history.attachmentReadMs,
+          historyConversionMs: history.conversionMs,
+          historyMediaKind: longestHistoryEncode?.kind,
+          historyMediaEncodeMs: longestHistoryEncode?.encodeMs,
+          historyMediaEncoderWaitMs: longestHistoryEncode?.encoderWaitMs,
+        }),
         firstOutputMs:
           compactionProvider?.sdkTimeToFirstOutputMs ??
           (waitedAttempt?.firstOutputAtMs === undefined

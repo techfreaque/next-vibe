@@ -111,6 +111,13 @@ it("attributes slow sound-effect Venice wait (incl. content refusal) to venice-a
     slowPhase: "tool-execution",
     slowCause: "generate_sound_effect",
     upstreamMs: 121_000,
+    occurrenceEvidence: {
+      vendor: "venice-ai",
+      providerModel: "elevenlabs-sound-effects-v2",
+      providerRequestId: "req-venice-sfx",
+      mediaAttemptCount: 1,
+      longestMediaAttemptMs: 121_000,
+    },
     slowTurnTiming: {
       mediaTool: { tool: "generate_sound_effect", attempts },
     },

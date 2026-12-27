@@ -509,6 +509,10 @@ async function logValidationFailure(
     : null;
   const toolName = loggedToolName(call.toolName);
   const targetToolName = target ? loggedToolName(target) : undefined;
+  const toolMessageTag = createHash("sha256")
+    .update(evidence.toolMessageId)
+    .digest("base64url")
+    .slice(0, 12);
   const metadata = {
     model: state.p.model,
     modelFamily: modelFamily(state.p.model),
@@ -523,9 +527,13 @@ async function logValidationFailure(
     occurrenceEvidence: {
       model: state.p.model,
       provider: state.p.modelConfig.apiProvider,
+      providerModel: state.p.modelConfig.providerModel,
       toolName,
       targetToolName,
+      toolMessageTag,
       issueKind,
+      validationCause,
+      validationSource: evidence.source,
       wrappedTargetOffered,
       referenceFormat,
       unknownFieldCount: targetFields?.unrecognizedFieldCount,
@@ -538,10 +546,7 @@ async function logValidationFailure(
         .digest("base64url")
         .slice(0, 12),
       // Join this rejection to its persisted call before assessing later calls.
-      toolMessageTag: createHash("sha256")
-        .update(evidence.toolMessageId)
-        .digest("base64url")
-        .slice(0, 12),
+      toolMessageTag,
       historyExpected: !state.p.isIncognito,
       source: evidence.source,
       responseErrorKey: evidence.response?.errorType.errorKey,

@@ -2222,6 +2222,10 @@ it("reports malformed wrapped JSON without storing its contents", async () => {
   );
   expect(warning?.[1]).toMatchObject({
     issueKind: "wrapper-input-not-object",
+    occurrenceEvidence: {
+      toolMessageTag: expect.stringMatching(/^[\w-]{12}$/),
+      validationSource: "recorded-input",
+    },
     toolValidationTurnEvidence: {
       source: "recorded-input",
       wrapperInputEncoding: "malformed-json",
