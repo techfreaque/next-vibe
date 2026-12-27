@@ -40,6 +40,7 @@ import {
   RetryError,
   streamText as aiStreamText,
 } from "ai";
+import { hasSomeoneToAsk } from "next-vibe/core/execution-context";
 import { errorResponseSchema } from "next-vibe/core/route/error-response.schema";
 import {
   type ErrorResponseType,
@@ -1846,7 +1847,6 @@ export class StreamLoop implements StreamLoopState {
       };
     }
 
-    const { headless, relayReceiver } = this.p.toolExecutionContext;
     const withReasoning = (
       route: ChatModelOption,
       maxOutputTokens: number | undefined,
@@ -1854,7 +1854,7 @@ export class StreamLoop implements StreamLoopState {
       const merged = { ...mediaOptions };
       const reasoning = chatReasoningEffort(route, {
         maxOutputTokens,
-        interactive: !headless || relayReceiver === true,
+        interactive: hasSomeoneToAsk(this.p.toolExecutionContext),
       });
       for (const [provider, options] of Object.entries(
         reasoning?.providerOptions ?? {},

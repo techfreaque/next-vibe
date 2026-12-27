@@ -19,6 +19,8 @@ export const translations: typeof enTranslations = {
     totalAttempts: "बिना वसूली की कोशिशें",
     sharePct: "कोशिशों की लागत में हिस्सा",
     unsettledAttempts: "लेजर जाँच बाकी",
+    replacedAnswers: "बदले गए जवाब",
+    replacedAnswerUsd: "बदले गए जवाबों की लागत",
     days: "हर दिन और प्रोवाइडर",
     models: "जुड़े मॉडल",
   },
@@ -28,6 +30,8 @@ export const translations: typeof enTranslations = {
     window: "{{from}} से {{to}} तक (UTC)",
     shareHint: "खुद उठाई लागत को सभी जाँची गई कोशिशों की लागत से भाग दिया गया",
     unsettledHint: "सेटल टास्क इन्हें खत्म होने के करीब 2 घंटे बाद जाँचता है",
+    replacedHint:
+      "जवाब पूरा होने से पहले यूज़र ने दोबारा पूछा या सवाल बदला। कोई वसूली नहीं, कुछ रकम अनुमानित",
     columns: {
       day: "दिन (UTC)",
       provider: "प्रोवाइडर",

@@ -114,6 +114,8 @@ describe("absorbed provider cost", () => {
         absorbedUsd: 0.95,
         walletShortfallUsd: 0.75,
         freeTierOvershootUsd: 0,
+        replacedAnswers: 0,
+        replacedAnswerUsd: 0,
         attemptCostUsd: 1.2,
         unsettledAttempts: 0,
       },
@@ -125,6 +127,8 @@ describe("absorbed provider cost", () => {
         absorbedUsd: 0.3,
         walletShortfallUsd: 0,
         freeTierOvershootUsd: 0,
+        replacedAnswers: 0,
+        replacedAnswerUsd: 0,
         attemptCostUsd: 0.3,
         unsettledAttempts: 1,
       },
@@ -387,9 +391,45 @@ describe("absorbed provider cost", () => {
         absorbedUsd: 0.5,
         walletShortfallUsd: 0.5,
         freeTierOvershootUsd: 0.4,
+        replacedAnswers: 0,
+        replacedAnswerUsd: 0,
         attemptCostUsd: 0,
         unsettledAttempts: 0,
       },
     ]);
+  });
+
+  it("shows replaced answers apart, with their estimated cost", async () => {
+    const day = new Date(Date.UTC(2001, 0, 17, 9));
+    for (const row of [
+      { costSource: "generation-lookup", providerCostUsd: 0.2 },
+      { costSource: "estimate", providerCostUsd: 0.05 },
+    ] as const) {
+      await insert({
+        ...row,
+        startedAt: day,
+        modelId: "kimi-k3",
+        ledgered: false,
+        endedBy: "cancelled",
+        absorptionReason: "answer-replaced",
+      });
+    }
+    const range = {
+      from: new Date(Date.UTC(2001, 0, 17)),
+      to: new Date(Date.UTC(2001, 0, 18)),
+    };
+    const groups = await absorbedCostGroups(range);
+    expect(groups).toMatchObject([
+      {
+        absorbedUsd: 0.2,
+        unsettledAttempts: 1,
+        replacedAnswers: 2,
+        replacedAnswerUsd: 0.25,
+      },
+    ]);
+    expect(shapeAbsorbedCosts(groups, range)).toMatchObject({
+      replacedAnswers: 2,
+      replacedAnswerUsd: 0.25,
+    });
   });
 });

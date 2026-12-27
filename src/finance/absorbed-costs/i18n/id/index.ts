@@ -19,6 +19,8 @@ export const translations: typeof enTranslations = {
     totalAttempts: "Percobaan tak ditagih",
     sharePct: "Porsi dari biaya percobaan",
     unsettledAttempts: "Menunggu cek buku besar",
+    replacedAnswers: "Jawaban yang diganti",
+    replacedAnswerUsd: "Biaya jawaban yang diganti",
     days: "Per hari dan penyedia",
     models: "Model terkait",
   },
@@ -30,6 +32,8 @@ export const translations: typeof enTranslations = {
       "Biaya yang kami tanggung dibagi biaya semua percobaan yang sudah dicek",
     unsettledHint:
       "Tugas penyelesaian mengeceknya sekitar 2 jam setelah selesai",
+    replacedHint:
+      "Pengguna mengulang atau mengedit sebelum jawaban selesai. Tidak ditagih, sebagian perkiraan",
     columns: {
       day: "Hari (UTC)",
       provider: "Penyedia",

@@ -1651,6 +1651,60 @@ describe("cut-off step on abort", () => {
     expect(errorContents()).toEqual([]);
   });
 
+  // A retry or an edit puts a new run in this one's place.
+  it.each([
+    [ChatModelId.GLM_5_3_UNCENSORED, 0, ApiProvider.NANO_GPT],
+    [ChatModelId.UNCENSORED_LM_V1_2, 1, ApiProvider.UNCENSORED_AI],
+    [ChatModelId.CLAUDE_SONNET_5_5, 1, ApiProvider.AIMLAPI],
+  ] as const)(
+    "a replaced %s answer keeps its text and its end, and costs the person nothing",
+    async (model, absorbedRows, routeProvider) => {
+      const { loop, ctx, charges, absorbedCharges, interruptionTypes } = setup(
+        model,
+        "",
+        undefined,
+        routeProvider,
+      );
+      loop.p.isIncognito = false;
+      const messageId = crypto.randomUUID();
+      ctx.currentAssistantMessageId = messageId;
+      ctx.currentAssistantContent = "Partial answer";
+      ctx.stepHasAnswerText = true;
+      ctx.stepPricingStartedAt = Date.now();
+      ctx.estimatedInputTokens = 4000;
+      const partial = spyOn(ctx.dbWriter, "emitContentDone");
+      const metadata = spyOn(ctx.dbWriter, "writeTokenMetadataOnly");
+      const error = new StreamAbortError(
+        AbortReason.SUPERSEDED,
+        undefined,
+        "replacement",
+      );
+      loop.p.streamAbortController.abort(error);
+
+      expect(await runAbortHandler(loop, error)).toEqual({ wasHandled: true });
+      expect(charges()).toBe(0);
+      expect(interruptionTypes()).toEqual([]);
+      expect(partial.mock.calls.at(-1)?.[0]).toMatchObject({
+        messageId,
+        content: "Partial answer",
+      });
+      expect(metadata.mock.calls.at(-1)?.[1]).toMatchObject({
+        finishReason: "replaced",
+        creditCost: 0,
+      });
+      // NanoGPT's own request row carries the cost; other providers get one.
+      expect(absorbedCharges()).toHaveLength(absorbedRows);
+      for (const charge of absorbedCharges()) {
+        expect(charge).toMatchObject({
+          absorptionReason: "answer-replaced",
+          endedBy: "cancelled",
+          messageId,
+        });
+        expect(charge.costUsd).toBeGreaterThan(0);
+      }
+    },
+  );
+
   it("an abort before the first token bills nothing", async () => {
     const { charges } = await abortWith(AbortReason.USER_CANCELLED, "", false);
     expect(charges()).toBe(0);

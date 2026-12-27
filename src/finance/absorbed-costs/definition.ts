@@ -124,6 +124,16 @@ const { GET } = createEndpoint({
         label: "response.unsettledAttempts",
         schema: z.number().int().min(0),
       }),
+      replacedAnswers: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "response.replacedAnswers",
+        schema: z.number().int().min(0),
+      }),
+      replacedAnswerUsd: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "response.replacedAnswerUsd",
+        schema: z.number(),
+      }),
       daily: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "response.days",
@@ -158,6 +168,8 @@ const { GET } = createEndpoint({
         totalAttempts: 412,
         sharePct: 4.7,
         unsettledAttempts: 38,
+        replacedAnswers: 3,
+        replacedAnswerUsd: 0.0412,
         daily: [
           {
             day: "2026-12-05",

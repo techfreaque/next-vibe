@@ -825,6 +825,8 @@ export function createNanoGPT(
   failoverRoute?: NanoGptFailoverRoute,
   /** The caller can switch to a different provider on overload. */
   preferAlternateOnOverload = false,
+  /** The abort of the run these requests serve. */
+  runSignal?: AbortSignal,
 ): {
   chat: (modelId: string) => OpenAICompatibleChatLanguageModel;
   /**
@@ -868,6 +870,7 @@ export function createNanoGPT(
         response.status,
         startedAt,
         logger,
+        runSignal,
       );
       // The response body id is a completion id. Use the billing header for
       // the SDK's non-streaming response and for callers that stop mid-stream.

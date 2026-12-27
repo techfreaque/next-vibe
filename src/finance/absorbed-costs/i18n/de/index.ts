@@ -19,6 +19,8 @@ export const translations: typeof enTranslations = {
     totalAttempts: "Nicht belastete Versuche",
     sharePct: "Anteil an den Versuchskosten",
     unsettledAttempts: "Ledger-Prüfung ausstehend",
+    replacedAnswers: "Ersetzte Antworten",
+    replacedAnswerUsd: "Kosten ersetzter Antworten",
     days: "Je Tag und Anbieter",
     models: "Betroffene Modelle",
   },
@@ -29,6 +31,8 @@ export const translations: typeof enTranslations = {
     shareHint:
       "Selbst getragene Kosten geteilt durch die Kosten aller geprüften Versuche",
     unsettledHint: "Der Abgleich-Task prüft sie etwa 2 Stunden nach ihrem Ende",
+    replacedHint:
+      "Neu angefordert oder Frage geändert, bevor die Antwort fertig war. Nicht berechnet, teils geschätzt",
     columns: {
       day: "Tag (UTC)",
       provider: "Anbieter",

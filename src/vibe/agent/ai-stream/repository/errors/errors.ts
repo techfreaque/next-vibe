@@ -58,6 +58,7 @@ import type { AiStreamT, AiStreamTranslationKey } from "../../stream/i18n";
 import {
   AbortReason,
   cutOffFinish,
+  isReplaced,
   isProviderTimeoutAbort,
   isStreamAbort,
   type StreamAbortError,
@@ -696,9 +697,11 @@ export class AbortErrorHandler {
 
     const isToolConfirmation = streamAbort?.isToolPause ?? false;
     const isLoopStop = streamAbort?.isLoopStop ?? false;
-    // isSilentStop: intentional stops that must not write anything to DB.
-    // SUPERSEDED: a new stream replaced this one - the new stream owns the thread state.
-    const isSilentStop = streamAbort?.reason === AbortReason.SUPERSEDED;
+    // A retry or an edit put a new run in this one's place. That run owns the
+    // thread's state; what this one wrote is still its own message and keeps
+    // its text, its tokens and its end. The person is not charged for the step
+    // that was cut: its request is absorbed provider cost (runAbortHandler).
+    const replaced = isReplaced(streamAbort);
     // isNoErrorStop: save partial content but do NOT emit an error message bubble.
     // CLIENT_DISCONNECTED: user closed the tab - partial content is preserved but no
     // "Generation was stopped" bubble should appear (nobody is there to read it, and
@@ -707,24 +710,23 @@ export class AbortErrorHandler {
     // partial answer is kept and billed like any cut-off step, the turn ends
     // cleanly, and no error-role message (or error log row) is written.
     const isNoErrorStop =
+      replaced ||
       streamAbort?.reason === AbortReason.CLIENT_DISCONNECTED ||
       streamAbort?.reason === AbortReason.USER_CANCELLED;
     logger.debug("[AI Stream] Stream aborted", {
       reason: streamAbort?.reason ?? error.name,
       isToolConfirmation,
       isLoopStop,
-      isSilentStop,
+      replaced,
       isNoErrorStop,
       hasPartialContent: !!ctx.currentAssistantContent,
       contentLength: ctx.currentAssistantContent.length,
     });
 
     // Save partial content and settle interrupted calls.
-    // Suppressed for tool-confirmation, loop-stop and superseded runs.
-    // Tool confirmation and loop stop close the controller early in finish-step-handler
-    // so SSE emission would panic. User-cancelled and superseded are intentional stops
-    // that must not leave error messages in the thread.
-    if (!isToolConfirmation && !isLoopStop && !isSilentStop) {
+    // Suppressed for tool-confirmation and loop-stop: they close the controller
+    // early in finish-step-handler so SSE emission would panic.
+    if (!isToolConfirmation && !isLoopStop) {
       let cleanupPhase = "prepare-partial-output";
       try {
         // Images the in-flight step already delivered: onFilePart closes and
@@ -783,7 +785,8 @@ export class AbortErrorHandler {
             !params.cutOffStepSettled &&
             !params.openUncensoredSettled &&
             !params.cutOffStepFailedOver &&
-            !providerTimedOut;
+            !providerTimedOut &&
+            !replaced;
           if (params.cutOffStepFailedOver) {
             logger.info(
               "[AI Stream] Cut-off step was served by the failover route - billed as its own charge row",
@@ -800,7 +803,9 @@ export class AbortErrorHandler {
             !params.cutOffStepSettled
           ) {
             logger.info(
-              "[AI Stream] Provider timed out mid-step - cut-off step not billed, absorbed as provider cost",
+              replaced
+                ? "[AI Stream] Answer replaced mid-step - cut-off step not billed, absorbed as provider cost"
+                : "[AI Stream] Provider timed out mid-step - cut-off step not billed, absorbed as provider cost",
               {
                 model,
                 apiProvider: modelConfig.apiProvider,
@@ -1280,7 +1285,7 @@ export class AbortErrorHandler {
             abortReason: streamAbort,
             error: fail({
               message: t(
-                streamAbort?.reason === AbortReason.USER_CANCELLED
+                streamAbort?.reason === AbortReason.USER_CANCELLED || replaced
                   ? "errors.userDeclinedTool"
                   : "errors.toolExecutionFailed",
               ),

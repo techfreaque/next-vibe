@@ -42,7 +42,7 @@ export function withCancelledBeforeHeadersEstimate(
     ...(CancelEstimateRoute | undefined)[],
   ],
   logger: EndpointLogger,
-  context: { threadId?: string; messageId?: string },
+  context: { threadId?: string; messageId?: string; runSignal?: AbortSignal },
   createRecorder: typeof createUnreportedChatAttemptRecorder = createUnreportedChatAttemptRecorder,
 ): typeof globalThis.fetch {
   const [primary] = routes;

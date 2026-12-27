@@ -357,12 +357,16 @@ export class ProviderCostsRepository {
       for (const row of rows) {
         const isNanoGpt = row.apiProvider === NANO_GPT_PROVIDER_ID;
         const isEstimate = row.costSource === "estimate";
-        const isLedgered = isEstimate
-          ? row.messageId !== null &&
-            billedEstimates.get(row.apiProvider)?.has(row.messageId) === true
-          : row.absorptionReason === null &&
-            row.generationId !== null &&
-            ledgeredIds.get(row.apiProvider)?.has(row.generationId) === true;
+        // A request with a reason was never charged, even when earlier steps
+        // of the same message were.
+        const isLedgered =
+          row.absorptionReason === null &&
+          (isEstimate
+            ? row.messageId !== null &&
+              billedEstimates.get(row.apiProvider)?.has(row.messageId) === true
+            : row.generationId !== null &&
+              ledgeredIds.get(row.apiProvider)?.has(row.generationId) ===
+                true);
         let update: RowUpdate;
         let finalLookupReceipt: NanoGptLookupReceipt | undefined;
         if (isEstimate) {

@@ -19,6 +19,8 @@ export const translations: typeof enTranslations = {
     totalAttempts: "Tentativi non addebitati",
     sharePct: "Quota del costo dei tentativi",
     unsettledAttempts: "In attesa del controllo sul registro",
+    replacedAnswers: "Risposte sostituite",
+    replacedAnswerUsd: "Costo delle risposte sostituite",
     days: "Per giorno e fornitore",
     models: "Modelli coinvolti",
   },
@@ -30,6 +32,8 @@ export const translations: typeof enTranslations = {
       "Costi a nostro carico divisi per il costo di tutti i tentativi controllati",
     unsettledHint:
       "Il task di regolazione li controlla circa 2 ore dopo la fine",
+    replacedHint:
+      "L'utente ha riprovato o modificato prima della fine della risposta. Mai addebitato, in parte stimato",
     columns: {
       day: "Giorno (UTC)",
       provider: "Fornitore",

@@ -280,15 +280,30 @@ export class StreamAbortError extends Error {
  */
 export const STEP_STOPPED_BY_USER = "stopped";
 export const STEP_INTERRUPTED = "interrupted";
+/** A retry or an edited message of the same person took its place. */
+export const STEP_REPLACED = "replaced";
 
 export function cutOffFinish(
   abort: Error | null | undefined,
-): typeof STEP_STOPPED_BY_USER | typeof STEP_INTERRUPTED {
+):
+  | typeof STEP_STOPPED_BY_USER
+  | typeof STEP_REPLACED
+  | typeof STEP_INTERRUPTED {
+  if (isReplaced(abort)) {
+    return STEP_REPLACED;
+  }
   return abort &&
     isStreamAbort(abort) &&
     abort.reason === AbortReason.USER_CANCELLED
     ? STEP_STOPPED_BY_USER
     : STEP_INTERRUPTED;
+}
+
+/** A newer run of the thread took this one's place. */
+export function isReplaced(abort: Error | null | undefined): boolean {
+  return Boolean(
+    abort && isStreamAbort(abort) && abort.reason === AbortReason.SUPERSEDED,
+  );
 }
 
 /** True when a StreamAbortError came from a provider first-token or stall timeout. */

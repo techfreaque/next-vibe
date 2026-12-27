@@ -11,6 +11,7 @@ import {
   type JSONValue,
   type streamText as aiStreamText,
 } from "ai";
+import { hasSomeoneToAsk } from "next-vibe/core/execution-context";
 import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
 import { ErrorResponseTypes, fail } from "next-vibe/core/route/response.schema";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
@@ -35,7 +36,8 @@ import {
   AbortReason,
   isProviderTimeoutAbort,
   isStreamAbort,
-  STEP_STOPPED_BY_USER,
+  cutOffFinish,
+  isReplaced,
   StreamErrorType,
 } from "../core/constants";
 import { hostContentRefusalMessage } from "../core/route-refusal-failover";
@@ -44,6 +46,7 @@ import {
   explicitUpstreamHttpStatus,
   providerErrorTranslationKey,
 } from "../errors/provider-error-key";
+import { cutOffPrompt } from "./cut-off-prompt";
 import { endLoopNeedsAnswerStep, missingFinalAnswer } from "./helpers";
 import { summarizePromptImages } from "./prompt-size";
 import { absorbProviderCutStep } from "./provider-cut";
@@ -463,8 +466,8 @@ export async function billCompletedSteps(
       metered &&
       abort &&
       isStreamAbort(abort) &&
-      abort.reason === AbortReason.USER_CANCELLED
-        ? STEP_STOPPED_BY_USER
+      (abort.reason === AbortReason.USER_CANCELLED || isReplaced(abort))
+        ? cutOffFinish(abort)
         : null;
     const metadata = {
       promptTokens: metered?.inputTokens ?? ctx.tokenLastInput,
@@ -544,7 +547,7 @@ export async function runAbortHandler(
     ctx.pendingToolMessages.size === 0 &&
     ctx.lastParentId &&
     endLoopNeedsAnswerStep(toolExecutionContext) &&
-    (!toolExecutionContext.headless || toolExecutionContext.relayReceiver)
+    hasSomeoneToAsk(toolExecutionContext)
   ) {
     const content = t("info.turnEndedAfterTools");
     await ctx.dbWriter
@@ -568,6 +571,9 @@ export async function runAbortHandler(
         });
       });
   }
+  // The handler closes the message it saves the cut answer in.
+  const cutMessageId =
+    ctx.currentAssistantMessageId ?? ctx.lastAssistantMessageId;
   const result = await AbortErrorHandler.handleAbortError({
     error,
     ctx: state.p.ctx,
@@ -589,12 +595,14 @@ export async function runAbortHandler(
   // token (our provider timeout), or its response body failed mid-stream
   // (thrown as an APICallError on the 2xx response). The handler billed
   // nothing for it; the request is absorbed provider cost. A user stop or a
-  // client disconnect keeps its own billing in the handler.
+  // client disconnect keeps its own billing in the handler. An answer a retry
+  // or an edit replaced is not charged either.
+  const replaced = isReplaced(error);
   const providerCut = isStreamAbort(error)
     ? isProviderTimeoutAbort(error)
     : !result.wasHandled && isResponseBodyFailure(error);
   if (
-    providerCut &&
+    (providerCut || replaced) &&
     !alreadyHandled &&
     !cutOffStepSettled &&
     !cutOffStepFailedOver &&
@@ -603,7 +611,11 @@ export async function runAbortHandler(
     absorbProviderCutStep(
       state.p.modelConfig,
       {
-        cause: isStreamAbort(error) ? "provider-timeout" : "stream-failed",
+        cause: replaced
+          ? "replaced"
+          : isStreamAbort(error)
+            ? "provider-timeout"
+            : "stream-failed",
         inputTokens: 0,
         outputTokens: 0,
         reportedCostUsd: null,
@@ -611,11 +623,15 @@ export async function runAbortHandler(
           ctx.stepStreamedOutputChars,
           ctx.currentAssistantContent.length,
         ),
-        promptTokensEstimate: ctx.lastStepInputTokens,
+        // The turn's first request has no finished step to size it by.
+        promptTokensEstimate:
+          ctx.lastStepInputTokens ||
+          cutOffPrompt(ctx.estimatedInputTokens, ctx.measuredPrompt).cost
+            .inputTokens,
         providerRequestId: ctx.activeProviderRequestId,
         startedAt: ctx.stepPricingStartedAt,
         threadId: state.p.threadId,
-        messageId: ctx.currentAssistantMessageId ?? ctx.lastAssistantMessageId,
+        messageId: cutMessageId,
       },
       state.p.logger,
     );
@@ -1103,13 +1119,12 @@ export async function complete(
   //   content flush → token metadata → credit deduction
   const { ctx, ttsHandler, user, t } = state.p;
   // A paused turn ends with a neutral notice and the Continue action.
-  const { headless, relayReceiver } = state.p.toolExecutionContext;
   const hitOutputLimit =
     finishReason === "length" &&
     ctx.turnHasAnswerText &&
     ctx.currentAssistantMessageId !== null &&
     ctx.currentAssistantContent.length > 0 &&
-    (!headless || relayReceiver === true);
+    hasSomeoneToAsk(state.p.toolExecutionContext);
   const pausedAt: TurnPause | null =
     !providerFailed &&
     finishReason !== "content-filter" &&

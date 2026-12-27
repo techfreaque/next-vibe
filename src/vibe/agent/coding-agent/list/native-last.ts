@@ -11,6 +11,7 @@ import {
 import { nativeWorkspaceRoot } from "../../ai-stream/providers/native-agent/workspace";
 import {
   STEP_INTERRUPTED,
+  STEP_REPLACED,
   STEP_STOPPED_BY_USER,
   StreamErrorType,
 } from "../../ai-stream/repository/core/constants";
@@ -110,7 +111,7 @@ export async function readNativeLast(
             AND (${saved.model ?? null}::text IS NULL OR m.model = ${saved.model ?? null})
             AND m.metadata->>'isStreaming' IS DISTINCT FROM 'true'
             AND m.metadata->>'isCompacting' IS DISTINCT FROM 'true'
-            AND (m.metadata->>'finishReason' IN ('stop', 'other', 'error', ${STEP_STOPPED_BY_USER}, ${STEP_INTERRUPTED}) OR m.metadata ? 'nativeRecovery')))
+            AND (m.metadata->>'finishReason' IN ('stop', 'other', 'error', ${STEP_STOPPED_BY_USER}, ${STEP_REPLACED}, ${STEP_INTERRUPTED}) OR m.metadata ? 'nativeRecovery')))
       LIMIT 3
     ), error_parents (error_id, parent_id, sequence_id) AS (
       -- Walk only the recorded parent path. UNION deduplicates a corrupt cycle
@@ -196,6 +197,7 @@ export async function readNativeLast(
     head.errorType === StreamErrorType.STREAM_INTERRUPTED ||
     assistant?.finishReason === "other" ||
     assistant?.finishReason === STEP_STOPPED_BY_USER ||
+    assistant?.finishReason === STEP_REPLACED ||
     assistant?.finishReason === STEP_INTERRUPTED;
   const status = failed
     ? AgentStatus.FAILED

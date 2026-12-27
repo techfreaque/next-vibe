@@ -28,6 +28,7 @@ import { CREDIT_VALUE_USD } from "@/products/constants";
 import { ApiProvider, calculateTokenCostUsd } from "../../../models/models";
 import type { ChatModelOption } from "../../models";
 import { recordAbsorbedProviderCharge } from "../../provider-costs/recorder";
+import { REPLACED_ANSWER_ABSORPTION_REASON } from "../../provider-costs/replaced-answer";
 import { estimateCompletionTokens } from "../core/token-estimator";
 import type { StepUpstreamCost } from "./token-accumulator";
 
@@ -53,8 +54,12 @@ export function recordsOwnAttempts(apiProvider: ApiProvider): boolean {
 }
 
 export interface ProviderCutStep {
-  /** How the provider cut it (log evidence and the row's end). */
+  /**
+   * How the provider cut it (log evidence and the row's end). "replaced": we
+   * cut it, for a retry or an edit of the person.
+   */
   cause:
+    | "replaced"
     | "finish-error"
     | "provider-timeout"
     | "stream-failed"
@@ -188,7 +193,9 @@ export function absorbProviderCutStep(
       ? "[AI Stream] Empty provider refusal charged to platform"
       : emptyStop
         ? "[AI Stream] Empty provider response charged to platform"
-        : "[AI Stream] Provider cut the step - not billed, absorbed",
+        : step.cause === "replaced"
+          ? "[AI Stream] Replaced answer charged to platform"
+          : "[AI Stream] Provider cut the step - not billed, absorbed",
     {
       model: modelConfig.id,
       apiProvider: modelConfig.apiProvider,
@@ -230,7 +237,9 @@ export function absorbProviderCutStep(
       endedBy:
         refused || emptyStop || step.cause === "finish-error"
           ? "body"
-          : "body-error",
+          : step.cause === "replaced"
+            ? "cancelled"
+            : "body-error",
       finishReason: refused
         ? "content_filter"
         : emptyStop
@@ -239,6 +248,9 @@ export function absorbProviderCutStep(
             ? "error"
             : null,
       ...(emptyAfterTools && { absorptionReason: "empty-after-tools" }),
+      ...(step.cause === "replaced" && {
+        absorptionReason: REPLACED_ANSWER_ABSORPTION_REASON,
+      }),
       threadId: step.threadId,
       messageId: step.messageId ?? undefined,
     },

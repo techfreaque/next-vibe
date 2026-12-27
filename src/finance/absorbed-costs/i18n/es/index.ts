@@ -19,6 +19,8 @@ export const translations: typeof enTranslations = {
     totalAttempts: "Intentos sin cobrar",
     sharePct: "Parte del coste de intentos",
     unsettledAttempts: "Pendientes de revisión en el registro",
+    replacedAnswers: "Respuestas reemplazadas",
+    replacedAnswerUsd: "Coste de respuestas reemplazadas",
     days: "Por día y proveedor",
     models: "Modelos implicados",
   },
@@ -30,6 +32,8 @@ export const translations: typeof enTranslations = {
       "Coste asumido dividido entre el coste de todos los intentos revisados",
     unsettledHint:
       "La tarea de liquidación los revisa unas 2 horas después de terminar",
+    replacedHint:
+      "El usuario reintentó o editó antes de que terminara la respuesta. No se cobra; en parte es una estimación",
     columns: {
       day: "Día (UTC)",
       provider: "Proveedor",

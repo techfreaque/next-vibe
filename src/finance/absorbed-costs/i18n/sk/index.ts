@@ -19,6 +19,8 @@ export const translations: typeof enTranslations = {
     totalAttempts: "Neúčtované pokusy",
     sharePct: "Podiel na nákladoch pokusov",
     unsettledAttempts: "Čakajú na kontrolu v evidencii",
+    replacedAnswers: "Nahradené odpovede",
+    replacedAnswerUsd: "Náklady na nahradené odpovede",
     days: "Podľa dňa a poskytovateľa",
     models: "Dotknuté modely",
   },
@@ -30,6 +32,8 @@ export const translations: typeof enTranslations = {
       "Náklady, ktoré nesieme sami, vydelené nákladmi všetkých skontrolovaných pokusov",
     unsettledHint:
       "Zúčtovacia úloha ich skontroluje približne 2 hodiny po skončení",
+    replacedHint:
+      "Používateľ skúsil znova alebo upravil správu skôr, než bola odpoveď hotová. Neúčtuje sa, časť je odhad",
     columns: {
       day: "Deň (UTC)",
       provider: "Poskytovateľ",

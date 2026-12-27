@@ -17,6 +17,7 @@ import { forwardWireObserver } from "../providers/shared/stream-transport";
 import type { OpenAIMessage } from "../providers/shared/tool-calling-prompt-engineering";
 import { closedBodyEnd } from "./body-end";
 import { recordAbsorbedProviderCharge } from "./recorder";
+import { replacedAnswerReason } from "./replaced-answer";
 
 /** Rough token size of English text; the estimate is marked, never billed. */
 const CHARS_PER_TOKEN = 4;
@@ -96,7 +97,7 @@ export function createUnreportedChatAttemptRecorder(
     creditCost?: ModelOptionBase["creditCost"];
   },
   logger: EndpointLogger,
-  context?: { threadId?: string; messageId?: string },
+  context?: { threadId?: string; messageId?: string; runSignal?: AbortSignal },
 ): UnreportedChatAttemptRecorder | undefined {
   const { inputTokenCost, outputTokenCost, creditCost } = route;
   const estimateUsd =
@@ -129,6 +130,10 @@ export function createUnreportedChatAttemptRecorder(
         finishReason: attempt.finishReason,
         threadId: context?.threadId,
         messageId: context?.messageId,
+        absorptionReason: replacedAnswerReason(
+          context?.runSignal,
+          attempt.endedBy,
+        ),
         // The normal path may have billed the cut-off step already.
         deferLedgerCheck: context?.messageId !== undefined,
       },
