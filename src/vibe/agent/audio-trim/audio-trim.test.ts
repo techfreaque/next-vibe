@@ -369,6 +369,12 @@ describe("audio trim (repository + storage + ffmpeg)", () => {
       errorType: ErrorResponseTypes.INVALID_FORMAT_ERROR,
       message: t("post.errors.notAudio"),
     });
+    if (!still.success) {
+      expect(httpFailureSource(still)).toMatchObject({
+        denialCode: "media-audio-track-missing",
+        evidence: { hasVideoTrack: true },
+      });
+    }
     const foreign = await run(
       { inputAudioUrl: urls.mp3, startMs: 0, endMs: 1000 },
       stranger.user,

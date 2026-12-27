@@ -17,7 +17,9 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
+import type { ErrorResponseType } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
+import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
@@ -337,6 +339,19 @@ export interface MediaProbe {
     channels: number;
     durationSeconds: number;
   } | null;
+}
+
+/** A readable container without an audio track differs from a failed probe. */
+export function withAudioTrackFailure(
+  error: ErrorResponseType,
+  probe: MediaProbe | null,
+): ErrorResponseType {
+  return withRouteFailureSource(
+    error,
+    "handler-result",
+    probe === null ? "media-input-undecodable" : "media-audio-track-missing",
+    { hasVideoTrack: probe === null ? null : probe.video !== null },
+  );
 }
 
 function parseFrameRate(value: string | undefined): number {

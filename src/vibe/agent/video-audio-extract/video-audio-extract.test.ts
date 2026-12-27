@@ -296,6 +296,12 @@ describe("video audio extract (repository + storage + ffmpeg)", () => {
       errorType: ErrorResponseTypes.INVALID_FORMAT_ERROR,
       message: t("post.errors.noAudioTrack"),
     });
+    if (!silent.success) {
+      expect(httpFailureSource(silent)).toMatchObject({
+        denialCode: "media-audio-track-missing",
+        evidence: { hasVideoTrack: true },
+      });
+    }
 
     const foreign = await run({ inputVideoUrl: urls.aac }, stranger.user);
     expect(foreign).toMatchObject({

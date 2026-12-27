@@ -29,6 +29,7 @@ import {
 import {
   type FfmpegRunResult,
   probeMedia,
+  withAudioTrackFailure,
   withFfmpegWorkspace,
 } from "../shared/ffmpeg";
 import { collectMediaFailure } from "../shared/media-generation";
@@ -176,17 +177,23 @@ export class AudioTrimRepository {
               "probe",
             );
           }
-          return fail({
-            message: t("post.errors.notAudio"),
-            errorType: ErrorResponseTypes.INVALID_FORMAT_ERROR,
-          });
+          return withAudioTrackFailure(
+            fail({
+              message: t("post.errors.notAudio"),
+              errorType: ErrorResponseTypes.INVALID_FORMAT_ERROR,
+            }),
+            probed.probe,
+          );
         }
         const sourceAudio = probed.probe.audio;
         if (!sourceAudio) {
-          return fail({
-            message: t("post.errors.notAudio"),
-            errorType: ErrorResponseTypes.INVALID_FORMAT_ERROR,
-          });
+          return withAudioTrackFailure(
+            fail({
+              message: t("post.errors.notAudio"),
+              errorType: ErrorResponseTypes.INVALID_FORMAT_ERROR,
+            }),
+            probed.probe,
+          );
         }
         const sourceSeconds =
           sourceAudio.durationSeconds > 0
