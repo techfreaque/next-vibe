@@ -16,6 +16,8 @@ import {
   getPreferredName,
   getPreferredToolName,
 } from "../../core/core-utils/path";
+import type { CountryLanguage } from "../../core/i18n/core/config";
+import type { TranslatedKeyType } from "../../core/i18n/core/scoped-translation";
 import type { ResponseType } from "../../core/route/response.schema";
 import {
   ErrorResponseTypes,
@@ -23,6 +25,7 @@ import {
   success,
 } from "../../core/route/response.schema";
 import type { WidgetData } from "../../core/utils/json";
+import { TOOL_HELP_ALIAS } from "../../help-tool/constants";
 import type { JwtPayloadType } from "../../identity/auth/types";
 import { OperationalOutcome } from "../../logger/operational-outcomes";
 import {
@@ -32,11 +35,12 @@ import {
 import type { EndpointLogger } from "../../logger/types";
 import type { AiT } from "../../platforms/ai/i18n";
 import { Platform } from "../../platforms/platforms";
-import { CallbackMode } from "../constants";
+import { CallbackMode, EXECUTE_TOOL_ALIAS } from "../constants";
 import type {
   RouteExecuteRequestOutput,
   RouteExecuteResponseOutput,
 } from "../definition";
+import { scopedTranslation as executeToolScopedTranslation } from "../i18n";
 import { needsPaidSubstituteApproval } from "./paid-substitute";
 import type { RouteExecuteContext } from "./types";
 
@@ -63,6 +67,36 @@ export type AvailableToolsSource = "run" | "favorite" | "skill";
 
 /** Allowed tool ids are named in the refusal row up to this list size. */
 const REFUSAL_ALLOWED_IDS_LIMIT = 20;
+/** Most tools one refusal names; the closest names come first. */
+const REFUSAL_NAMED_TOOLS_LIMIT = 20;
+const CLOSEST_NAMES_LIMIT = 5;
+/** Models put whole calls into the name: repeat only its start. */
+const UNKNOWN_NAME_LIMIT = 80;
+
+const nameWords = (name: string): string[] =>
+  name
+    .slice(0, UNKNOWN_NAME_LIMIT)
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((word) => word.length > 2 && word !== "tool");
+
+/** Tool names that share the most words with the requested one. */
+export function closestToolNames(
+  requested: string,
+  names: readonly string[],
+): string[] {
+  const wanted = new Set(nameWords(requested));
+  return names
+    .map((name) => {
+      const words = nameWords(name);
+      const shared = words.filter((word) => wanted.has(word)).length;
+      return { name, shared, extra: words.length - shared };
+    })
+    .filter(({ shared }) => shared > 0)
+    .toSorted((a, b) => b.shared - a.shared || a.extra - b.extra)
+    .slice(0, CLOSEST_NAMES_LIMIT)
+    .map(({ name }) => name);
+}
 
 export class ExecuteToolGuards {
   static async requirePaidSubstituteApproval(
@@ -265,6 +299,109 @@ export class ExecuteToolGuards {
   }
 
   /**
+   * Tools to name in a refusal: the ones this user may really call, closest
+   * name first, then the default ones. Capped, because a saved list can hold
+   * every tool there is (670 names in one tool result).
+   */
+  static async callableToolNames(params: {
+    requested: string;
+    permissions: ResolvedToolPermissions;
+    rootFolderId: DefaultFolderId;
+    user: JwtPayloadType;
+    locale: CountryLanguage;
+  }): Promise<string[]> {
+    const { permissions, user } = params;
+    const [
+      { getEndpoint },
+      { permissionsRegistry },
+      { getDefaultToolIdsForFolder },
+    ] = await Promise.all([
+      import("@/generated/endpoints/endpoint"),
+      import("../../core/permissions/registry"),
+      import("../../agent/chat/constants"),
+    ]);
+    const defaults = getDefaultToolIdsForFolder(user, params.rootFolderId).map(
+      (toolId) => getPreferredName(toolId),
+    );
+    const listed = permissions.availableTools?.map(({ toolId }) =>
+      getPreferredName(toolId),
+    );
+    const known = listed ?? (await ExecuteToolGuards.aiToolNames(params));
+    const ordered = new Set([
+      ...closestToolNames(params.requested, known),
+      ...(listed ? defaults.filter((name) => listed.includes(name)) : defaults),
+      ...(listed ?? []),
+    ]);
+    const names: string[] = [];
+    for (const name of ordered) {
+      const endpoint = await getEndpoint(name);
+      if (
+        !endpoint ||
+        ExecuteToolGuards.checkToolPermission(name, permissions) !== null ||
+        !permissionsRegistry.validateEndpointAccess(endpoint, user, Platform.AI)
+          .allowed
+      ) {
+        continue;
+      }
+      if (names.length === REFUSAL_NAMED_TOOLS_LIMIT) {
+        return [...names, "…"];
+      }
+      names.push(name);
+    }
+    return names;
+  }
+
+  /** Every tool name the AI may use for this user, without loading the tools. */
+  private static async aiToolNames(params: {
+    user: JwtPayloadType;
+    locale: CountryLanguage;
+  }): Promise<string[]> {
+    const [
+      { loadEndpointsMeta },
+      { filterMetaForUser },
+      { getLanguageFromLocale },
+    ] = await Promise.all([
+      import("../../help-tool/repository/meta-loader"),
+      import("../../help-tool/repository/meta-filter"),
+      import("../../core/i18n/core/language-utils"),
+    ]);
+    const { endpointsMeta } = await loadEndpointsMeta(
+      getLanguageFromLocale(params.locale),
+    );
+    return filterMetaForUser(endpointsMeta, Platform.AI, params.user).map(
+      ({ toolName }) => getPreferredName(toolName),
+    );
+  }
+
+  /**
+   * The answer to a tool name that does not exist. It names the tools this
+   * call can use: a model that guessed `bash` read "was not found", then tried
+   * eight more shell names, with run_code on its list (prod n3PyH9A2, VCl3oMio).
+   */
+  static async unknownToolMessage(params: {
+    toolName: string;
+    permissions: ResolvedToolPermissions;
+    rootFolderId: DefaultFolderId;
+    user: JwtPayloadType;
+    locale: CountryLanguage;
+  }): Promise<TranslatedKeyType> {
+    const tools = await ExecuteToolGuards.callableToolNames({
+      ...params,
+      requested: params.toolName,
+    });
+    const { t } = executeToolScopedTranslation.scopedT(params.locale);
+    const toolName = params.toolName.trim().slice(0, UNKNOWN_NAME_LIMIT);
+    const others = tools.filter((name) => name !== EXECUTE_TOOL_ALIAS);
+    return others.length > 0
+      ? t("errors.toolCatalogMissWithTools", {
+          toolName,
+          tools: others.join(", "),
+          toolHelp: TOOL_HELP_ALIAS,
+        })
+      : t("errors.toolCatalogMiss", { toolName, toolHelp: TOOL_HELP_ALIAS });
+  }
+
+  /**
    * Whether the model behind this context may call `toolName`: the same
    * cascade the execute-tool preflight applies. Error texts and hints check
    * it before naming a tool, so they never send the model to a tool the run
@@ -274,33 +411,6 @@ export class ExecuteToolGuards {
    * the call (prod 2026-12-19 sBcS8kYM: guests were sent to run_code, a
    * customer tool, and got 403).
    */
-  /** The names on this call's tool list that this user may really call. */
-  static async callableToolNames(
-    permissions: ResolvedToolPermissions,
-    user: JwtPayloadType,
-  ): Promise<string[]> {
-    const [{ getEndpoint }, { permissionsRegistry }] = await Promise.all([
-      import("@/generated/endpoints/endpoint"),
-      import("../../core/permissions/registry"),
-    ]);
-    const names = await Promise.all(
-      (permissions.availableTools ?? []).map(async ({ toolId }) => {
-        const name = getPreferredName(toolId);
-        const endpoint = await getEndpoint(name);
-        return endpoint &&
-          ExecuteToolGuards.checkToolPermission(name, permissions) === null &&
-          permissionsRegistry.validateEndpointAccess(
-            endpoint,
-            user,
-            Platform.AI,
-          ).allowed
-          ? name
-          : null;
-      }),
-    );
-    return [...new Set(names.filter((name) => name !== null))];
-  }
-
   static async isToolCallable(params: {
     toolName: string;
     toolExecutionContext: ToolExecutionContext;
@@ -641,8 +751,13 @@ export class ExecuteToolGuards {
         toolExecutionContext.skillId
           ? parseSkillId(toolExecutionContext.skillId).skillId
           : null;
-      const denialCode =
-        permissionBlock === "denied"
+      // A name no tool has is a guess, not a switched-off tool: "turn it on"
+      // would send the user looking for something that does not exist.
+      const unknownTool =
+        whitelistMiss && target === null && !toolName.includes("__");
+      const denialCode = unknownTool
+        ? "tool-route-not-in-local-catalog"
+        : permissionBlock === "denied"
           ? "tool-permission-denied"
           : permissions.availableToolsSource === "run"
             ? "tool-not-in-run-whitelist"
@@ -650,15 +765,29 @@ export class ExecuteToolGuards {
       // "The tools in your tool list" did not say which: a chat that ran under
       // a skill with ai-run was switched to a coding skill without it, and the
       // model repeated its own earlier calls (prod 2026-12-27 dsGwBI21).
-      const tools = whitelistMiss
-        ? (await ExecuteToolGuards.callableToolNames(permissions, user)).join(
-            ", ",
-          )
-        : "";
+      const tools =
+        whitelistMiss && !unknownTool
+          ? (
+              await ExecuteToolGuards.callableToolNames({
+                requested: toolName,
+                permissions,
+                rootFolderId: toolExecutionContext.rootFolderId,
+                user,
+                locale: ctx.locale,
+              })
+            ).join(", ")
+          : "";
       return withRouteFailureSource(
         fail({
-          message:
-            tools && permissions.availableToolsSource === "run"
+          message: unknownTool
+            ? await ExecuteToolGuards.unknownToolMessage({
+                toolName,
+                permissions,
+                rootFolderId: toolExecutionContext.rootFolderId,
+                user,
+                locale: ctx.locale,
+              })
+            : tools && permissions.availableToolsSource === "run"
               ? t("executeTool.post.errors.toolNotInRun.title", {
                   toolName,
                   tools,
@@ -672,7 +801,9 @@ export class ExecuteToolGuards {
                 : t("executeTool.post.errors.toolDeniedHere.title", {
                     toolName,
                   }),
-          errorType: ErrorResponseTypes.FORBIDDEN,
+          errorType: unknownTool
+            ? ErrorResponseTypes.INVALID_REQUEST_ERROR
+            : ErrorResponseTypes.FORBIDDEN,
         }),
         "endpoint-access",
         denialCode,

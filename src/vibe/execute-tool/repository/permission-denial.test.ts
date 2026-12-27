@@ -12,6 +12,7 @@ import {
   makeHeadlessContext,
 } from "next-vibe/core/execution-context";
 
+import * as accountAccess from "next-vibe/identity/auth/account-access";
 import { defaultLocale } from "../../core/i18n/core/config";
 import type { JwtPrivatePayloadType } from "../../identity/auth/types";
 import { UserPermissionRole } from "../../identity/roles/enum";
@@ -22,7 +23,8 @@ import { scopedTranslation as aiTranslation } from "../../platforms/ai/i18n";
 import { CLI_BYPASS_USER_ID } from "../../platforms/cli/auth/cli-bypass-user";
 import { Platform } from "../../platforms/platforms";
 import { CallbackMode } from "../constants";
-import { ExecuteToolGuards } from "./guards";
+import { scopedTranslation } from "../i18n";
+import { closestToolNames, ExecuteToolGuards } from "./guards";
 import { RouteExecuteRepository } from "./index";
 
 const user: JwtPrivatePayloadType = {
@@ -140,6 +142,67 @@ it("names the skill whose whitelist missed, so a later skill does not repeat the
   }
 });
 
+it("answers an invented name with the tools there are, not with a setting to change", async () => {
+  // Prod dYTyrABe: `run_code" type="string"` was "not in the list, the user
+  // can turn it on"; n3PyH9A2: nine shell names in a row, run_code at hand.
+  const logger = createEndpointLogger(false, defaultLocale);
+  spyOn(logger, "warn").mockImplementation(() => undefined);
+  // The fixture account has no users row, which reads as a revoked session.
+  const suspended = spyOn(
+    accountAccess,
+    "isAgentAccessSuspended",
+  ).mockResolvedValue(false);
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  const toolExecutionContext = makeHeadlessContext(undefined, undefined, "UTC");
+  for (const availableTools of [
+    [
+      { toolId: "web-search", requiresConfirmation: false },
+      { toolId: "run_code", requiresConfirmation: false },
+    ],
+    null,
+  ]) {
+    const permissions = spyOn(
+      ExecuteToolGuards,
+      "resolveToolPermissions",
+    ).mockResolvedValue({ availableTools, deniedToolIds: new Set() });
+    try {
+      const result = await RouteExecuteRepository.execute(
+        {
+          toolName: "bash",
+          input: { command: "ls" },
+          callbackMode: CallbackMode.WAIT,
+        },
+        user,
+        defaultLocale,
+        logger,
+        aiTranslation.scopedT(defaultLocale).t,
+        toolExecutionContext,
+        Platform.AI,
+      );
+      expect(result.success).toBe(false);
+      if (result.success) {
+        break;
+      }
+      expect(result.message).toContain("no tool named");
+      expect(result.errorType.errorCode).toBe(400);
+      expect(result.message).toContain("run_code");
+      expect(result.message).not.toContain("Save & Use");
+      if (availableTools) {
+        expect(result.message).toBe(
+          t("errors.toolCatalogMissWithTools", {
+            toolName: "bash",
+            tools: "run_code, web-search",
+            toolHelp: "tool-help",
+          }),
+        );
+      }
+    } finally {
+      permissions.mockRestore();
+    }
+  }
+  suspended.mockRestore();
+});
+
 it("names the run-level list and its tool ids in the refusal row", async () => {
   const logger = createEndpointLogger(false, defaultLocale);
   const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
@@ -177,7 +240,7 @@ it("names the run-level list and its tool ids in the refusal row", async () => {
         .scopedT(defaultLocale)
         .t("executeTool.post.errors.toolNotInRun.title", {
           toolName: "cortex-list",
-          tools: "web-search, cortex-read",
+          tools: "cortex-read, web-search",
         }),
     );
     const row = warn.mock.calls.find(([message]) => message === DENIAL_WARNING);
@@ -408,8 +471,9 @@ it("lists what the skill can use when a model repeats a tool of the chat's forme
 
 it("does not list a tool the user's role may not call", async () => {
   expect(
-    await ExecuteToolGuards.callableToolNames(
-      {
+    await ExecuteToolGuards.callableToolNames({
+      requested: "bash",
+      permissions: {
         availableTools: [
           { toolId: "web-search", requiresConfirmation: false },
           { toolId: "coding-agent", requiresConfirmation: false },
@@ -417,7 +481,25 @@ it("does not list a tool the user's role may not call", async () => {
         ],
         deniedToolIds: new Set(["cortex-read"]),
       },
+      rootFolderId: DefaultFolderId.PRIVATE,
       user,
-    ),
+      locale: defaultLocale,
+    }),
   ).toEqual(["web-search"]);
+});
+
+it("names the closest tools first and stops at a readable number", async () => {
+  const names = await ExecuteToolGuards.callableToolNames({
+    requested: "generate_picture",
+    permissions: { availableTools: null, deniedToolIds: new Set() },
+    rootFolderId: DefaultFolderId.PRIVATE,
+    user,
+    locale: defaultLocale,
+  });
+  expect(names[0]).toStartWith("generate");
+  expect(names).toContain("run_code");
+  expect(names.length).toBeLessThanOrEqual(21);
+  expect(closestToolNames("fetch_page", ["web-search", "fetch-url"])).toEqual([
+    "fetch-url",
+  ]);
 });

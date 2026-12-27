@@ -9,6 +9,8 @@ export const translations: typeof enTranslations = {
   errors: {
     toolCatalogMiss:
       "L’outil « {{toolName}} » est introuvable. Utilisez {{toolHelp}} pour trouver le nom enregistré de l’outil, puis réessayez.",
+    toolCatalogMissWithTools:
+      "Aucun outil ne s’appelle « {{toolName}} ». Outils utilisables : {{tools}}. Pour en trouver d’autres, utilisez {{toolHelp}}.",
     toolCatalogMissWithArguments:
       "Indique uniquement le nom enregistré exact dans toolName. Place les arguments dans input sous forme d’objet JSON. Utilise {{toolHelp}} pour retrouver le nom et les champs au besoin.",
     toolCatalogMissReadAlias:

@@ -31,6 +31,7 @@ import {
 } from "../../core/core-utils/path";
 import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
 import type { CountryLanguage } from "../../core/i18n/core/config";
+import type { TranslatedKeyType } from "../../core/i18n/core/scoped-translation";
 import type { GenericHandlerBase } from "../../core/route/handler";
 import type { ResponseType } from "../../core/route/response.schema";
 import {
@@ -69,6 +70,32 @@ const paidCalls =
   createPaidCallDedupe<Awaited<ReturnType<GenericHandlerBase>>>();
 
 export class RouteExecutionExecutor {
+  /** What a model reads after calling a name no tool has: the tools it can use. */
+  private static async aiCatalogMiss(params: {
+    toolName: string;
+    user: JwtPayloadType;
+    locale: CountryLanguage;
+    logger: EndpointLogger;
+    toolExecutionContext: ToolExecutionContext;
+  }): Promise<TranslatedKeyType> {
+    const { ExecuteToolGuards } = await import("./guards");
+    const { toolExecutionContext: context, ...call } = params;
+    return ExecuteToolGuards.unknownToolMessage({
+      ...call,
+      rootFolderId: context.rootFolderId,
+      permissions: await ExecuteToolGuards.resolveToolPermissions({
+        favoriteId: context.favoriteId,
+        skillId: context.skillId,
+        availableToolsOverride: context.availableToolsOverride,
+        pinnedToolsOverride: context.pinnedToolsOverride,
+        user: params.user,
+        rootFolderId: context.rootFolderId,
+        logger: params.logger,
+        applyAiPreferences: true,
+      }),
+    });
+  }
+
   /**
    * Execute generic handler - THE method ALL platforms use
    * toolName is the full path with method or alias - no parsing needed
@@ -259,10 +286,12 @@ export class RouteExecutionExecutor {
                   ? tCatalog("errors.toolCatalogMissWithArguments", {
                       toolHelp: TOOL_HELP_ALIAS,
                     })
-                  : tCatalog("errors.toolCatalogMiss", {
-                      toolName: params.toolName,
-                      toolHelp: TOOL_HELP_ALIAS,
-                    }),
+                  : params.platform === Platform.AI
+                    ? await RouteExecutionExecutor.aiCatalogMiss(params)
+                    : tCatalog("errors.toolCatalogMiss", {
+                        toolName: params.toolName,
+                        toolHelp: TOOL_HELP_ALIAS,
+                      }),
             errorType: ErrorResponseTypes.INVALID_REQUEST_ERROR,
           }),
           "handler-result",
