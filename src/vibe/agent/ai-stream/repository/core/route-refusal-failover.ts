@@ -35,8 +35,8 @@ import {
   type ChatModelId,
   type ChatModelOption,
   chatModelOptionsPool,
+  findChatModelRouteForUser,
   getChatModelById,
-  getChatModelForUser,
 } from "../../models";
 import { classifyAimlApiRouteRefusal } from "../../providers/aiml-api";
 import { classifyComputeCheapRouteRefusal } from "../../providers/compute-cheap";
@@ -108,14 +108,12 @@ export async function nextRouteAfter(
     (needsImageInput && !option.inputs.includes("image")) ||
     isRouteStalled(option, undefined, threadId ?? undefined) ||
     isQuotaRouteShort(option, null);
-  const next = getChatModelForUser(
+  return findChatModelRouteForUser(
     failed.id,
     user,
     await getEnvAvailability(),
     isUnsuitable,
   );
-  // The availability filter already left out routes without a key here.
-  return isUnsuitable(next) ? undefined : next;
 }
 
 /**
@@ -142,13 +140,12 @@ export async function nextWiderContextRoute(
     (needsImageInput && !option.inputs.includes("image")) ||
     isRouteStalled(option, undefined, threadId ?? undefined) ||
     isQuotaRouteShort(option, null);
-  const next = getChatModelForUser(
+  return findChatModelRouteForUser(
     current.id,
     user,
     await getEnvAvailability(),
     isUnsuitable,
   );
-  return isUnsuitable(next) ? undefined : next;
 }
 
 /**

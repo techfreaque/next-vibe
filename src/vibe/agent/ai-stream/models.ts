@@ -501,6 +501,39 @@ export function getChatModelForUser(
   isRouteSkipped?: (option: ChatModelOption) => boolean,
   isQuotaOpen?: (option: ChatModelOption) => boolean,
 ): ChatModelOption {
+  const routes = chatModelRoutesForUser(
+    modelId,
+    user,
+    availability,
+    isQuotaOpen,
+  );
+  return (
+    (isRouteSkipped
+      ? routes.find((option) => !isRouteSkipped(option))
+      : undefined) ??
+    routes[0] ??
+    getChatModelById(modelId)
+  );
+}
+
+/** Recovery needs a configured, eligible route, or there is nowhere to send the request. */
+export function findChatModelRouteForUser(
+  modelId: ChatModelId,
+  user: JwtPayloadType,
+  availability: AgentEnvAvailability,
+  isRouteSkipped: (option: ChatModelOption) => boolean,
+): ChatModelOption | undefined {
+  return chatModelRoutesForUser(modelId, user, availability).find(
+    (option) => !isRouteSkipped(option),
+  );
+}
+
+function chatModelRoutesForUser(
+  modelId: ChatModelId,
+  user: JwtPayloadType,
+  availability: AgentEnvAvailability,
+  isQuotaOpen?: (option: ChatModelOption) => boolean,
+): ChatModelOption[] {
   const isAdmin =
     !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN);
   const pooled = chatModelOptionsPool.filter(
@@ -512,7 +545,7 @@ export function getChatModelForUser(
   const quotaLeads = (option: ChatModelOption): number =>
     isQuotaOpen && isQuotaFirstOption(option) && isQuotaOpen(option) ? 1 : 0;
   // Stable: everything else keeps the pool's order (length, preferred, price).
-  const usable = isQuotaOpen
+  return isQuotaOpen
     ? pooled.toSorted(
         (a, b) =>
           Number(optionHasReducedOutputLimit(a)) -
@@ -520,13 +553,6 @@ export function getChatModelForUser(
           quotaLeads(b) - quotaLeads(a),
       )
     : pooled;
-  return (
-    (isRouteSkipped
-      ? usable.find((option) => !isRouteSkipped(option))
-      : undefined) ??
-    usable[0] ??
-    getChatModelById(modelId)
-  );
 }
 
 /**

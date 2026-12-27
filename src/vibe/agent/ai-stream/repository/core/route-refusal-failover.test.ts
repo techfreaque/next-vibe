@@ -60,6 +60,7 @@ import {
   isLoggedUncensoredRouteFilter,
   logRouteRefusalOutcome,
   modelFamilyPausedMessage,
+  nextRouteAfter,
   nextWiderContextRoute,
   withRouteRefusalFailover,
 } from "./route-refusal-failover";
@@ -238,6 +239,16 @@ afterAll(() => {
   reserveHold.mockRestore();
   releaseHolds.mockRestore();
   providerFactory.mockRestore();
+});
+
+it("keeps an unconfigured catalog default out of recovery", async () => {
+  availability.mockResolvedValue({
+    ...nanoOnly,
+    nanoGPT: false,
+  });
+  const failed = route(ApiProvider.GAB_AI);
+  expect(await nextRouteAfter(failed, user, null)).toBeUndefined();
+  expect(await nextWiderContextRoute(failed, 100, user, null)).toBeUndefined();
 });
 
 describe("Venice model overload", () => {
