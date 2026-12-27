@@ -15,7 +15,6 @@ import {
   inArray,
   isNull,
   lt,
-  lte,
   ne,
   or,
   sql,
@@ -41,20 +40,15 @@ import type { Platform } from "next-vibe/platforms/platforms";
 
 import { journalEntries } from "@/chart-of-accounts/db";
 import { JournalEntryStatus } from "@/chart-of-accounts/enum";
-import { ProfitLossRepository } from "@/chart-of-accounts/reports/profit-loss/repository";
 import { companies, type CompanyMember } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { contacts } from "@/contact/db";
 import { ContactStatus } from "@/contact/enum";
-import { contactPartners } from "@/contacts/db";
 import { expenseReports } from "@/expenses/db";
 import { ExpenseReportScope, ExpenseReportStatus } from "@/expenses/enum";
 import { bankStatementLines } from "@/finance/bank/db";
-import {
-  getBillPaymentsSubquery,
-  getInvoiceOpenBalanceParts,
-} from "@/finance/document-balance";
+import { getInvoiceOpenBalanceParts } from "@/finance/document-balance";
 import {
   canManageCompanyDocuments,
   getDocumentCompanies,
@@ -63,12 +57,8 @@ import { supplierDocumentReviewItems } from "@/finance/supplier-evidence/review/
 import { ReviewStatus } from "@/finance/supplier-evidence/review/enum";
 import { hrEmployees } from "@/hr/db";
 import { billMailboxReview } from "@/messenger/system-mailbox/bills/db";
-import {
-  paymentBills,
-  paymentInvoices,
-  paymentTransactions,
-} from "@/payment/db";
-import { BillStatus, InvoiceStatus, PaymentStatus } from "@/payment/enum";
+import { paymentBills, paymentInvoices } from "@/payment/db";
+import { BillStatus, InvoiceStatus } from "@/payment/enum";
 import { OVERDUE_INVOICE_FILTER } from "@/payment/invoice/list/filters";
 import { SubscriptionFocus } from "@/subscription/admin/list/enum";
 import { subscriptions } from "@/subscription/db";
@@ -113,8 +103,6 @@ const TARGET_DEFINITIONS: Record<
       .GET,
   "support-tickets-admin": async () =>
     (await import("@/contact/tickets/admin/list/definition")).default.GET,
-  "payment-processor": async () =>
-    (await import("@/payment/processor/definition")).default.GET,
   "subscription-admin-list": async () =>
     (await import("@/subscription/admin/list/definition")).default.GET,
 };
@@ -159,7 +147,7 @@ interface CompanyScope {
   now: Date;
 }
 
-type Candidate = AttentionItem & { nextUpcomingDate?: string };
+type Candidate = AttentionItem;
 
 export async function companyCandidates({
   companyId,
@@ -376,8 +364,6 @@ export async function companyCandidates({
       key: "taxFilingsDue",
       count: dueFilings.length,
       dueDate: dueFilings[0]?.dueDate,
-      nextUpcomingDate: dueFilings.find((filing) => filing.dueDate >= asOfDate)
-        ?.dueDate,
       alias: "tax-calendar",
       args: company,
     },
@@ -386,7 +372,7 @@ export async function companyCandidates({
 
 async function platformCandidates(now: Date): Promise<Candidate[]> {
   const ticketStatuses = [ContactStatus.NEW, ContactStatus.IN_PROGRESS];
-  const [[errors], [tickets], [canceled], [failed]] = await Promise.all([
+  const [[errors], [tickets], [canceled]] = await Promise.all([
     db
       .select({ count: count() })
       .from(errorLogs)
@@ -399,15 +385,6 @@ async function platformCandidates(now: Date): Promise<Candidate[]> {
       .select({ count: count() })
       .from(subscriptions)
       .where(gte(subscriptions.canceledAt, startOfUtcDay(now))),
-    db
-      .select({ count: count() })
-      .from(paymentTransactions)
-      .where(
-        and(
-          eq(paymentTransactions.status, PaymentStatus.FAILED),
-          gte(paymentTransactions.createdAt, startOfUtcDay(now)),
-        ),
-      ),
   ]);
   return [
     {
@@ -423,15 +400,6 @@ async function platformCandidates(now: Date): Promise<Candidate[]> {
       args: { status: ticketStatuses },
     },
     {
-      key: "failedPayments",
-      count: failed?.count ?? 0,
-      alias: "payment-processor",
-      args: {
-        status: PaymentStatus.FAILED,
-        from: startOfUtcDay(now).toISOString().slice(0, 10),
-      },
-    },
-    {
       key: "subscriptionsCanceledToday",
       count: canceled?.count ?? 0,
       alias: "subscription-admin-list",
@@ -441,204 +409,6 @@ async function platformCandidates(now: Date): Promise<Candidate[]> {
     },
   ];
 }
-
-async function workspaceSummary(
-  companyId: string,
-  now: Date,
-  user: JwtPrivatePayloadType,
-  platform: Platform,
-  logger: EndpointLogger,
-  locale: CountryLanguage,
-  nextTaxDate: string | undefined,
-  canSetUp: boolean,
-): Promise<
-  Pick<WorkspaceAttentionResponseOutput, "forecast" | "performance" | "setup">
-> {
-  const allows = async (
-    target: Promise<CreateApiEndpointAny>,
-  ): Promise<boolean> =>
-    permissionsRegistry.validateEndpointAccess(await target, user, platform)
-      .allowed;
-  const [
-    canReadInvoices,
-    canReadBills,
-    canReadTax,
-    canReadReport,
-    canAddContact,
-    canAddInvoice,
-    canImportBank,
-  ] = await Promise.all([
-    allows(TARGET_DEFINITIONS["payment-invoice-list"]()),
-    allows(TARGET_DEFINITIONS["payment-bill-list"]()),
-    allows(TARGET_DEFINITIONS["tax-calendar"]()),
-    allows(
-      import("@/chart-of-accounts/reports/profit-loss/definition").then(
-        ({ default: def }) => def.GET,
-      ),
-    ),
-    canSetUp &&
-      allows(
-        import("@/contacts/partner/create/definition").then(
-          ({ default: def }) => def.POST,
-        ),
-      ),
-    canSetUp &&
-      allows(
-        import("@/payment/invoice/create/definition").then(
-          ({ default: def }) => def.POST,
-        ),
-      ),
-    canSetUp &&
-      allows(
-        import("@/finance/bank/import/definition").then(
-          ({ default: def }) => def.POST,
-        ),
-      ),
-  ]);
-  const today = startOfUtcDay(now);
-  const through = new Date(today);
-  through.setUTCDate(today.getUTCDate() + MIN_HORIZON_DAYS);
-  const { payments, credits, paymentJoin, creditJoin, openAmount } =
-    getInvoiceOpenBalanceParts(db, companyId);
-  const billPayments = getBillPaymentsSubquery(db, companyId);
-  const billOpen = sql`greatest(${paymentBills.total} - coalesce(${billPayments.paid}, 0), 0)`;
-  const [incoming, outgoing, report, customers, invoices, transactions] =
-    await Promise.all([
-      canReadInvoices
-        ? db
-            .select({
-              currency: paymentInvoices.currency,
-              amount: sql<number>`sum(${openAmount})`.mapWith(Number),
-            })
-            .from(paymentInvoices)
-            .leftJoin(payments, paymentJoin)
-            .leftJoin(credits, creditJoin)
-            .where(
-              and(
-                eq(paymentInvoices.companyId, companyId),
-                eq(paymentInvoices.status, InvoiceStatus.OPEN),
-                gte(paymentInvoices.dueDate, today),
-                lte(paymentInvoices.dueDate, through),
-                sql`${openAmount} > 0`,
-              ),
-            )
-            .groupBy(paymentInvoices.currency)
-        : undefined,
-      canReadBills
-        ? db
-            .select({
-              currency: paymentBills.currency,
-              amount: sql<number>`sum(${billOpen})`.mapWith(Number),
-            })
-            .from(paymentBills)
-            .leftJoin(
-              billPayments,
-              and(
-                eq(paymentBills.id, billPayments.billId),
-                eq(paymentBills.currency, billPayments.currency),
-              ),
-            )
-            .where(
-              and(
-                eq(paymentBills.companyId, companyId),
-                eq(paymentBills.status, BillStatus.APPROVED),
-                isNull(paymentBills.paidAt),
-                gte(paymentBills.dueDate, today),
-                lte(paymentBills.dueDate, through),
-                sql`${billOpen} > 0`,
-              ),
-            )
-            .groupBy(paymentBills.currency)
-        : undefined,
-      canReadReport
-        ? ProfitLossRepository.getProfitLoss(
-            { companyId },
-            logger,
-            user,
-            locale,
-          )
-        : undefined,
-      canAddContact
-        ? db
-            .select({ id: contactPartners.id })
-            .from(contactPartners)
-            .where(
-              and(
-                eq(contactPartners.companyId, companyId),
-                eq(contactPartners.isCustomer, true),
-              ),
-            )
-            .limit(1)
-        : undefined,
-      canAddInvoice
-        ? db
-            .select({ id: paymentInvoices.id })
-            .from(paymentInvoices)
-            .where(eq(paymentInvoices.companyId, companyId))
-            .limit(1)
-        : undefined,
-      canImportBank
-        ? db
-            .select({ id: bankStatementLines.id })
-            .from(bankStatementLines)
-            .where(eq(bankStatementLines.companyId, companyId))
-            .limit(1)
-        : undefined,
-    ]);
-  const setup: NonNullable<WorkspaceAttentionResponseOutput["setup"]> = [];
-  if (customers?.length === 0) {
-    setup.push("customer");
-  }
-  if (invoices?.length === 0) {
-    setup.push("invoice");
-  }
-  if (transactions?.length === 0) {
-    setup.push("bank");
-  }
-  return {
-    forecast:
-      canReadInvoices || canReadBills || canReadTax
-        ? {
-            through: through.toISOString().slice(0, 10),
-            incoming,
-            outgoing,
-            nextTaxDate:
-              canReadTax &&
-              nextTaxDate &&
-              nextTaxDate >= today.toISOString().slice(0, 10)
-                ? nextTaxDate
-                : undefined,
-          }
-        : undefined,
-    performance: report?.success
-      ? {
-          currency: report.data.reportCurrency,
-          from: report.data.fromResponse.toISOString().slice(0, 10),
-          to: report.data.toResponse.toISOString().slice(0, 10),
-          revenue: report.data.totalRevenue,
-          expenses: report.data.totalExpenses,
-          profit: report.data.netProfit,
-        }
-      : undefined,
-    setup,
-  };
-}
-
-const priority: Record<AttentionItem["key"], number> = {
-  unresolvedErrors: 0,
-  overdueInvoices: 1,
-  failedPayments: 2,
-  taxFilingsDue: 3,
-  openSupportTickets: 4,
-  billsToPay: 5,
-  billsToApprove: 6,
-  bankLinesToBook: 7,
-  documentsToReview: 8,
-  mailBillsToReview: 9,
-  expenseReportsToApprove: 10,
-  draftJournalEntries: 11,
-  subscriptionsCanceledToday: 12,
-};
 
 export class WorkspaceAttentionRepository {
   static async getAttention(
@@ -668,10 +438,6 @@ export class WorkspaceAttentionRepository {
           : undefined;
 
       let companyItems: Candidate[] = [];
-      let summary: Pick<
-        WorkspaceAttentionResponseOutput,
-        "forecast" | "performance" | "setup"
-      > = {};
       if (selected) {
         const member = await CompanyAuthRepository.requireMember(
           user.id,
@@ -689,17 +455,6 @@ export class WorkspaceAttentionRepository {
           userId: user.id,
           now,
         });
-        summary = await workspaceSummary(
-          selected.id,
-          now,
-          user,
-          platform,
-          logger,
-          locale,
-          companyItems.find((item) => item.key === "taxFilingsDue")
-            ?.nextUpcomingDate,
-          canManageCompanyDocuments(member.data.role),
-        );
       }
       const platformItems = isPlatformAdmin
         ? await platformCandidates(now)
@@ -724,10 +479,7 @@ export class WorkspaceAttentionRepository {
       return success({
         selectedCompanyId: selected?.id ?? null,
         selectedCompanyName: selected?.name ?? null,
-        items: visible
-          .filter((item): item is AttentionItem => item !== null)
-          .toSorted((left, right) => priority[left.key] - priority[right.key]),
-        ...summary,
+        items: visible.filter((item): item is AttentionItem => item !== null),
       });
     } catch (error) {
       logger.error("Error loading workspace attention", parseError(error));

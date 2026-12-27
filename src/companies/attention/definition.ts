@@ -56,26 +56,6 @@ export const attentionItemSchema = z.object({
   args: attentionArgsSchema.optional(),
 });
 
-const workspaceForecastSchema = z.object({
-  through: z.iso.date(),
-  incoming: z
-    .array(z.object({ currency: z.string(), amount: z.number() }))
-    .optional(),
-  outgoing: z
-    .array(z.object({ currency: z.string(), amount: z.number() }))
-    .optional(),
-  nextTaxDate: z.iso.date().optional(),
-});
-
-const workspacePerformanceSchema = z.object({
-  currency: z.string(),
-  from: z.iso.date(),
-  to: z.iso.date(),
-  revenue: z.number(),
-  expenses: z.number(),
-  profit: z.number(),
-});
-
 export type AttentionItem = z.infer<typeof attentionItemSchema>;
 export type AttentionArgs = z.infer<typeof attentionArgsSchema>;
 
@@ -118,21 +98,6 @@ const { GET } = createEndpoint({
         type: WidgetType.TEXT,
         hidden: true,
         schema: z.string().nullable(),
-      }),
-      forecast: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "widget.forecast",
-        schema: workspaceForecastSchema.optional(),
-      }),
-      performance: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "widget.performance",
-        schema: workspacePerformanceSchema.optional(),
-      }),
-      setup: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "widget.setup",
-        schema: z.array(z.enum(["customer", "invoice", "bank"])).optional(),
       }),
       items: responseField(scopedTranslation, {
         type: WidgetType.TEXT,

@@ -53,7 +53,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "next-vibe/ui/components/tooltip";
-import { H1, H2, P } from "next-vibe/ui/components/typography";
+import { H2, P } from "next-vibe/ui/components/typography";
 import {
   useRouter,
   useSearchParams,
@@ -1023,7 +1023,7 @@ export function HelpToolsWidget(): JSX.Element {
   const [toolPreferenceError, setToolPreferenceError] = useState(false);
   const recentStorageId =
     !user.isPublic && isAdminLayout
-      ? `admin-recent-tools:${user.id}:${activeCompany?.id ?? "account"}`
+      ? `admin-recent-tools:${user.id}`
       : undefined;
   const [recentTools, setRecentTools] = useState<{
     key: string;
@@ -1371,7 +1371,7 @@ export function HelpToolsWidget(): JSX.Element {
       path: string[],
       filter?: StatsFilter,
       mode: "home" | "directory" = "home",
-      shell?: { mode: "today" | "apps" | "you" },
+      shell?: { mode: "today" | "you" },
     ): void => {
       setSidebarPathRaw(path);
       const sp = copyToolDestinationSearchParams(effectiveSearchRef.current);
@@ -1380,8 +1380,8 @@ export function HelpToolsWidget(): JSX.Element {
       sp.delete("p");
       sp.delete("shell");
       clearLegacyLibraryLink(sp);
-      if (shell && shell.mode !== "today") {
-        sp.set("shell", shell.mode);
+      if (shell?.mode === "you") {
+        sp.set("shell", "you");
       }
       setShowDirectory(mode === "directory");
       if (mode === "directory") {
@@ -3003,10 +3003,6 @@ export function HelpToolsWidget(): JSX.Element {
     const privilegedCatalog = isAdminUser && hasLocalWorkspace;
     const isHome = shellState.mode === "today" && !activeInstanceId;
     const isYou = shellState.mode === "you";
-    const isApps = shellState.mode === "apps" && !activeInstanceId;
-    const openApps = (): void => {
-      setSidebarPath([], "webPinned", "home", { mode: "apps" });
-    };
     const canEditPreferences = canPin && !activeInstanceId && !activeViewAsRole;
     const createCompanyAction = scopeMatches
       ? response?.adminCategoryLandings?.companies?.createActions[0]
@@ -3393,7 +3389,7 @@ export function HelpToolsWidget(): JSX.Element {
         : undefined;
     // An unavailable deep link is not home: the apps button stays unselected.
     const onLauncher =
-      (isHome || isApps) &&
+      isHome &&
       !pageEndpoint &&
       !isRestoringTool &&
       !unavailableSelection &&
@@ -3571,32 +3567,6 @@ export function HelpToolsWidget(): JSX.Element {
           )
         : undefined;
     const recentEntries = preferenceShortcuts?.recent ?? [];
-    const sidebarApps = [
-      ...new Map(
-        [
-          ...apps.filter(({ key }) => key === currentApp?.key),
-          ...[...(preferenceShortcuts?.pinned ?? []), ...recentEntries].flatMap(
-            (entry) => {
-              const app = findToolsApp(
-                apps,
-                entry.route,
-                entry.category,
-                undefined,
-              );
-              return app ? [app] : [];
-            },
-          ),
-        ].map((app) => [app.key, app]),
-      ).values(),
-    ]
-      .slice(0, 7)
-      .map((app) => ({
-        key: app.key,
-        label: app.label,
-        icon: app.icon,
-        onOpen: (): void => openApp(app),
-      }));
-
     const recentTitles = shortcutTitles(recentEntries);
     const recents = recentEntries.map((entry) => ({
       alias: entry.route,
@@ -3755,57 +3725,31 @@ export function HelpToolsWidget(): JSX.Element {
                 : []),
             ]}
           />
-        ) : isHome || isApps ? (
+        ) : isHome ? (
           libraryCatalog ? (
-            isApps || user.isPublic ? (
-              <ToolsAppLauncher locale={locale} apps={apps} onOpen={openApp} />
-            ) : (
-              <Div
-                data-tools-today=""
-                className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 py-6 lg:px-9 lg:py-8"
-              >
-                <H1 className="text-3xl font-semibold tracking-tight">
-                  {shellT("today")}
-                </H1>
-                <CatalogOverview
-                  alias={WORKSPACE_ATTENTION_ALIAS}
-                  companyId={activeCompany?.id}
-                  queryKey={JSON.stringify([
-                    "tools-attention",
-                    user.id,
-                    activeCompany?.id ?? "",
-                    locale,
-                  ])}
-                  pageProps={{
-                    ...toolPageProps,
-                    navigationOverride: catalogOverviewNavigation,
-                  }}
-                />
-                {!activeCompany && createCompanyAction && (
-                  <Div>
-                    <Button
-                      onClick={() => openShellTool(createCompanyAction.alias)}
-                    >
-                      {t("erp.createCompany")}
-                    </Button>
-                  </Div>
-                )}
-                {recents.length > 0 && (
-                  <Div className="rounded-xl border bg-card p-4">
-                    <P className="mb-2 font-semibold">{shellT("recent")}</P>
-                    {recents.slice(0, 3).map((entry) => (
-                      <Button
-                        key={entry.alias}
-                        variant="ghost"
-                        onClick={() => openShellTool(entry.alias)}
-                      >
-                        {entry.title}
-                      </Button>
-                    ))}
-                  </Div>
-                )}
-              </Div>
-            )
+            <ToolsAppLauncher
+              locale={locale}
+              apps={apps}
+              onOpen={openApp}
+              attention={
+                user.isPublic ? undefined : (
+                  <CatalogOverview
+                    alias={WORKSPACE_ATTENTION_ALIAS}
+                    companyId={activeCompany?.id}
+                    queryKey={JSON.stringify([
+                      "tools-attention",
+                      user.id,
+                      activeCompany?.id ?? "",
+                      locale,
+                    ])}
+                    pageProps={{
+                      ...toolPageProps,
+                      navigationOverride: catalogOverviewNavigation,
+                    }}
+                  />
+                )
+              }
+            />
           ) : catalogLoading ? (
             <LoadingBlock announce message={t("aiTools.modal.loading")} />
           ) : (
@@ -4027,11 +3971,8 @@ export function HelpToolsWidget(): JSX.Element {
     return (
       <ToolsShell
         locale={locale}
-        home={isHome && onLauncher}
-        appsOpen={isApps || (isHome && user.isPublic)}
-        sidebarApps={sidebarApps}
-        onHome={activeInstanceId || user.isPublic ? undefined : goHome}
-        onApps={activeInstanceId ? undefined : openApps}
+        home={onLauncher}
+        onHome={activeInstanceId ? undefined : goHome}
         app={shellApp}
         title={
           isYou
