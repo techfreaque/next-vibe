@@ -88,6 +88,7 @@ test.each([DefaultFolderId.PRIVATE, DefaultFolderId.INCOGNITO])(
         refusalDetail: {
           stage: "message-intake",
           operation: "send",
+          attachmentIndex: 1,
           sizeBytes: invalid.size,
           declaredTypePresent: true,
           fileExtension: "html",
@@ -167,6 +168,7 @@ test("infers allowlisted MIME type from extension on server intake and reports e
       refusalDetail: {
         stage: "message-intake",
         operation: "send",
+        attachmentIndex: 0,
         sizeBytes: 3,
         declaredTypePresent: false,
         fileExtension: "bin",
