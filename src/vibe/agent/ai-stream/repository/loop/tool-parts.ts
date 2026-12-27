@@ -408,11 +408,11 @@ async function logValidationFailure(
     call.toolCallId.split("::dup")[0] ?? "",
   );
   const argumentsEncoding = describeExecuteToolInputEncoding(raw);
-  // Prompt-engineered tool calls can arrive with a malformed JSON string
-  // even when the SDK has no provider delta receipt for the tool call.
+  // Prompt-engineered calls carry a wire receipt, but it does not contain
+  // the JSON failure detail recorded by native tool-call deltas.
   const invalidWireJson = wire?.repair === "unparsable";
   const invalidJson = invalidWireJson || argumentsEncoding === "malformed-json";
-  const argumentsJson = wire
+  const argumentsJson = wire?.jsonFailure
     ? undefined
     : describeMalformedToolJson(raw, argumentsEncoding);
   const jsonFailure = wire?.jsonFailure ?? argumentsJson?.reason;

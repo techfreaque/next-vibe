@@ -29,7 +29,10 @@ function fakeResult(
   finishReason: string,
   rawFinishReason?: string,
 ): GenerateResult {
-  const partial: Pick<GenerateResult, "text" | "finishReason" | "rawFinishReason"> = {
+  const partial: Pick<
+    GenerateResult,
+    "text" | "finishReason" | "rawFinishReason"
+  > = {
     text,
     finishReason: finishReason as GenerateResult["finishReason"],
     rawFinishReason,
@@ -44,7 +47,11 @@ describe("describeWithVisionFallback", () => {
     const outcome = await describeWithVisionFallback<ImageVisionModelOption>({
       model: primary!,
       mediaSource: "remote-url",
-      mediaContext: { remoteHost: "example.test", urlExt: "png", mimeType: "image/png" },
+      mediaContext: {
+        remoteHost: "example.test",
+        urlExt: "png",
+        mimeType: "image/png",
+      },
       resolveFallback: () => fallback!,
       run: async (model) => {
         calls.push(model.id);
@@ -82,7 +89,11 @@ describe("describeWithVisionFallback", () => {
       run: async (model) =>
         model.id === primary!.id
           ? fakeResult("", "other", "error")
-          : fakeResult("A red bicycle leaning on a brick wall.", "stop", "stop"),
+          : fakeResult(
+              "A red bicycle leaning on a brick wall.",
+              "stop",
+              "stop",
+            ),
       logger: { ...logger, error },
       logTag: "[Test]",
     });
@@ -106,13 +117,19 @@ describe("describeWithVisionFallback", () => {
       mediaSource: "storage-file",
       resolveFallback: () => fallback!,
       run: async () => fakeResult("", "other", "error"),
-      logger: { ...logger, warn: mock(logger.warn), error: mock<typeof logger.error>() },
+      logger: {
+        ...logger,
+        warn: mock(logger.warn),
+        error: mock<typeof logger.error>(),
+      },
       logTag: "[Test]",
     });
     expect(outcome.ok).toBe(false);
     if (!outcome.ok) {
       expect(outcome.contentRefused).toBeUndefined();
-      expect(outcome.reason).toContain("provider error (empty output, finishReason=error)");
+      expect(outcome.reason).toContain(
+        "provider error (empty output, finishReason=error)",
+      );
     }
   });
 
@@ -134,7 +151,10 @@ describe("describeWithVisionFallback", () => {
       "[DescribeVideo] Vision model failed",
       expect.objectContaining({
         continuesWith: "still frames",
-        visionAttempt: expect.objectContaining({ rawFinishReason: "error", outputEmpty: true }),
+        visionAttempt: expect.objectContaining({
+          rawFinishReason: "error",
+          outputEmpty: true,
+        }),
       }),
     );
   });
@@ -146,14 +166,17 @@ describe("describeWithVisionFallback", () => {
       model: primary!,
       mediaSource: "storage-file",
       resolveFallback: () => null,
-      run: () => Promise.reject(new APICallError({
-        message: "Payload Too Large",
-        url: "https://provider.example.test/audio",
-        requestBodyValues: {},
-        statusCode: 413,
-        responseHeaders: { "x-generation-id": "gen-audio-payload" },
-        isRetryable: false,
-      })),
+      run: () =>
+        Promise.reject(
+          new APICallError({
+            message: "Payload Too Large",
+            url: "https://provider.example.test/audio",
+            requestBodyValues: {},
+            statusCode: 413,
+            responseHeaders: { "x-generation-id": "gen-audio-payload" },
+            isRetryable: false,
+          }),
+        ),
       logger: { ...logger, warn, error },
       logTag: "[DescribeAudio]",
     });
@@ -355,7 +378,8 @@ describe("describeWithVisionFallback", () => {
     const warn = mock<typeof logger.warn>();
     const error = mock<typeof logger.error>();
     const socketClosed = new APICallError({
-      message: "Cannot connect to API: The socket connection was closed unexpectedly.",
+      message:
+        "Cannot connect to API: The socket connection was closed unexpectedly.",
       url: "https://provider.example.test/vision",
       requestBodyValues: {},
       isRetryable: true,
@@ -502,38 +526,95 @@ describe("describeWithVisionFallback", () => {
     );
   });
 
-  test.each([ApiProvider.NANO_GPT, ApiProvider.OPENROUTER, ApiProvider.VENICE_AI])(
-    "counts a user Stop on the primary %s description without starting fallback",
-    async (apiProvider) => {
+  test("a sole unusable description has one terminal failure with the supplier receipt", async () => {
     if (!primary) {
       expect.unreachable("expected a vision route");
     }
-    const caller = new AbortController();
-    const resolveFallback = mock(() => null);
     const warn = mock<typeof logger.warn>();
-    const info = mock<typeof logger.info>();
-    const abort = new StreamAbortError(AbortReason.USER_CANCELLED, undefined, "cancel-request");
+    const error = mock<typeof logger.error>();
+    const result = fakeResult(
+      "I'm sorry, I can't describe this audio.",
+      "stop",
+    );
     const outcome = await describeWithVisionFallback({
-      model: { ...primary, apiProvider },
+      model: primary,
       mediaSource: "storage-file",
-      resolveFallback,
-      callerSignal: caller.signal,
-      run: (_model, signal) => {
-        caller.abort(abort);
-        expect(signal?.reason).toBe(abort);
-        return Promise.reject(new DOMException("Stopped", "AbortError"));
-      },
-      logger: { ...logger, info, warn },
-      logTag: "[DescribeImage]",
+      resolveFallback: () => null,
+      run: () =>
+        Promise.resolve({
+          ...result,
+          response: { ...result.response, id: "fixture-sole-refusal" },
+        }),
+      logger: { ...logger, warn, error },
+      logTag: "[Test]",
     });
 
-    expect(outcome).toEqual({ ok: false, reason: "Vision description cancelled", cancelledByUser: true });
-    expect(resolveFallback).not.toHaveBeenCalled();
+    expect(outcome).toMatchObject({ ok: false, contentRefused: true });
     expect(warn).not.toHaveBeenCalled();
-    expect(info).toHaveBeenCalledWith(
-      OperationalOutcome.VISION_DESCRIPTION_USER_CANCELLED,
-      expect.objectContaining({ visionAttempt: expect.objectContaining({ endReason: "caller-cancelled" }) }),
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenCalledWith(
+      "[Test] Vision model refused",
+      expect.objectContaining({
+        terminal: true,
+        visionAttempt: expect.objectContaining({
+          apiProvider: primary.apiProvider,
+          providerModel: primary.providerModel,
+          requestId: "fixture-sole-refusal",
+          finishReason: "stop",
+          outputEmpty: false,
+        }),
+      }),
     );
+  });
+
+  test.each([
+    ApiProvider.NANO_GPT,
+    ApiProvider.OPENROUTER,
+    ApiProvider.VENICE_AI,
+  ])(
+    "counts a user Stop on the primary %s description without starting fallback",
+    async (apiProvider) => {
+      if (!primary) {
+        expect.unreachable("expected a vision route");
+      }
+      const caller = new AbortController();
+      const resolveFallback = mock(() => null);
+      const warn = mock<typeof logger.warn>();
+      const info = mock<typeof logger.info>();
+      const abort = new StreamAbortError(
+        AbortReason.USER_CANCELLED,
+        undefined,
+        "cancel-request",
+      );
+      const outcome = await describeWithVisionFallback({
+        model: { ...primary, apiProvider },
+        mediaSource: "storage-file",
+        resolveFallback,
+        callerSignal: caller.signal,
+        run: (_model, signal) => {
+          caller.abort(abort);
+          expect(signal?.reason).toBe(abort);
+          return Promise.reject(new DOMException("Stopped", "AbortError"));
+        },
+        logger: { ...logger, info, warn },
+        logTag: "[DescribeImage]",
+      });
+
+      expect(outcome).toEqual({
+        ok: false,
+        reason: "Vision description cancelled",
+        cancelledByUser: true,
+      });
+      expect(resolveFallback).not.toHaveBeenCalled();
+      expect(warn).not.toHaveBeenCalled();
+      expect(info).toHaveBeenCalledWith(
+        OperationalOutcome.VISION_DESCRIPTION_USER_CANCELLED,
+        expect.objectContaining({
+          visionAttempt: expect.objectContaining({
+            endReason: "caller-cancelled",
+          }),
+        }),
+      );
     },
   );
 
@@ -560,9 +641,13 @@ describe("describeWithVisionFallback", () => {
         if (model.id === primary.id) {
           return Promise.reject(providerError);
         }
-        caller.abort(new StreamAbortError(
-          AbortReason.USER_CANCELLED, undefined, "local-request",
-        ));
+        caller.abort(
+          new StreamAbortError(
+            AbortReason.USER_CANCELLED,
+            undefined,
+            "local-request",
+          ),
+        );
         return Promise.reject(new DOMException("Stopped", "AbortError"));
       },
       logger: { ...logger, info, warn },
@@ -573,24 +658,32 @@ describe("describeWithVisionFallback", () => {
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn).toHaveBeenCalledWith(
       "[DescribeImage] Vision model failed",
-      expect.objectContaining({ visionAttempt: expect.objectContaining({
-        isFallback: false,
-        upstreamStatus: 502,
-        requestId: "primary-vision-receipt",
-      }) }),
+      expect.objectContaining({
+        visionAttempt: expect.objectContaining({
+          isFallback: false,
+          upstreamStatus: 502,
+          requestId: "primary-vision-receipt",
+        }),
+      }),
     );
     expect(info).toHaveBeenCalledWith(
       OperationalOutcome.VISION_DESCRIPTION_USER_CANCELLED,
-      expect.objectContaining({ visionAttempt: expect.objectContaining({
-        isFallback: true,
-        endReason: "caller-cancelled",
-      }) }),
+      expect.objectContaining({
+        visionAttempt: expect.objectContaining({
+          isFallback: true,
+          endReason: "caller-cancelled",
+        }),
+      }),
     );
   });
 
   for (const abort of [
     new StreamAbortError(AbortReason.SUPERSEDED, undefined, "replacement"),
-    new StreamAbortError(AbortReason.USER_CANCELLED, undefined, "local-request"),
+    new StreamAbortError(
+      AbortReason.USER_CANCELLED,
+      undefined,
+      "local-request",
+    ),
   ]) {
     test(`counts a ${abort.cancelSource ?? ""} stop as the user's, not a failed model`, async () => {
       if (!primary) {
@@ -611,7 +704,11 @@ describe("describeWithVisionFallback", () => {
         logger: { ...logger, info, warn },
         logTag: "[DescribeImage]",
       });
-      expect(outcome).toEqual({ ok: false, reason: "Vision description cancelled", cancelledByUser: true });
+      expect(outcome).toEqual({
+        ok: false,
+        reason: "Vision description cancelled",
+        cancelledByUser: true,
+      });
       expect(warn).not.toHaveBeenCalled();
       expect(info).toHaveBeenCalledWith(
         OperationalOutcome.VISION_DESCRIPTION_USER_CANCELLED,
@@ -645,7 +742,11 @@ describe("describeWithVisionFallback", () => {
       logger: { ...logger, info, warn },
       logTag: "[DescribeImage]",
     });
-    expect(outcome).toEqual({ ok: false, reason: "Vision description cancelled", cancelledByUser: true });
+    expect(outcome).toEqual({
+      ok: false,
+      reason: "Vision description cancelled",
+      cancelledByUser: true,
+    });
     expect(warn).not.toHaveBeenCalled();
     expect(info).toHaveBeenCalledWith(
       OperationalOutcome.VISION_DESCRIPTION_USER_CANCELLED,
@@ -672,7 +773,10 @@ describe("describeWithVisionFallback", () => {
       logger: { ...logger, warn },
       logTag: "[DescribeImage]",
     });
-    expect(outcome).toEqual({ ok: false, reason: "Vision description cancelled" });
+    expect(outcome).toEqual({
+      ok: false,
+      reason: "Vision description cancelled",
+    });
     expect(warn).toHaveBeenCalledWith(
       "[DescribeImage] Vision model failed",
       expect.objectContaining({
@@ -705,12 +809,17 @@ describe("describeWithVisionFallback", () => {
       logger: { ...logger, warn },
       logTag: "[Test]",
     });
-    expect(outcome).toEqual({ ok: false, reason: "Vision description cancelled" });
+    expect(outcome).toEqual({
+      ok: false,
+      reason: "Vision description cancelled",
+    });
     expect(resolveFallback).not.toHaveBeenCalled();
     expect(warn).toHaveBeenCalledWith(
       "[Test] Vision model failed",
       expect.objectContaining({
-        visionAttempt: expect.objectContaining({ endReason: "caller-cancelled" }),
+        visionAttempt: expect.objectContaining({
+          endReason: "caller-cancelled",
+        }),
       }),
     );
   });
@@ -722,7 +831,12 @@ describe("describeWithVisionFallback during a provider account hold", () => {
     recordProviderAccountHold(primary!.apiProvider, {
       reason: "insufficient-balance",
       until: Date.now() + 60_000,
-      refusal: { status: 402, statusText: "Payment Required", body: "{}", contentType: "application/json" },
+      refusal: {
+        status: 402,
+        statusText: "Payment Required",
+        body: "{}",
+        contentType: "application/json",
+      },
     });
     try {
       const calls: string[] = [];
@@ -744,7 +858,11 @@ describe("describeWithVisionFallback during a provider account hold", () => {
       expect(warn).not.toHaveBeenCalled();
       expect(info).toHaveBeenCalledWith(
         OperationalOutcome.PROVIDER_ACCOUNT_HOLD_REFUSAL,
-        expect.objectContaining({ source: "vision-describe", skippedModelId: primary!.id, holdReason: "insufficient-balance" }),
+        expect.objectContaining({
+          source: "vision-describe",
+          skippedModelId: primary!.id,
+          holdReason: "insufficient-balance",
+        }),
       );
     } finally {
       clearRouteStalls();
@@ -783,7 +901,10 @@ describe("describeWithVisionFallback on a stalled route", () => {
       expect(error).not.toHaveBeenCalled();
       expect(info).toHaveBeenCalledWith(
         "[Test] Skipping stalled vision route",
-        expect.objectContaining({ stalledModelId: primary.id, fallbackModelId: fallback.id }),
+        expect.objectContaining({
+          stalledModelId: primary.id,
+          fallbackModelId: fallback.id,
+        }),
       );
     } finally {
       clearRouteStalls();

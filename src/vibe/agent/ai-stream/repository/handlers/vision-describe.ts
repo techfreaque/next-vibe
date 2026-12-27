@@ -490,15 +490,23 @@ export async function describeWithVisionFallback<
   if (
     !params.continuesWith &&
     failedAttempts.length === 1 &&
-    pendingPrimary?.outcome === "provider-error"
+    pendingPrimary &&
+    pendingPrimary.outcome !== "moderation"
   ) {
-    // The provider receipt explains the entire failed description when no
-    // fallback ran. Keep its request ID and status on the terminal error.
+    // When no fallback ran the attempt is also the terminal outcome. Keep
+    // one error with its request ID, including completed but unusable replies.
     logger.error(pendingPrimary.message, {
       ...pendingPrimary.metadata,
       terminal: true,
     });
-    return { ok: false, reason, payloadTooLarge };
+    return {
+      ok: false,
+      reason,
+      ...(pendingPrimary.outcome === "unusable-output" && {
+        contentRefused: true,
+      }),
+      payloadTooLarge,
+    };
   }
   // When the primary was the only failed attempt, put the next step on its
   // supplier receipt. Another warning would count the same failure twice.

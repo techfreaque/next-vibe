@@ -618,7 +618,7 @@ export class VideoGenerationRepository {
     }
     // Image-to-video only models (every route animates a first frame): reject
     // before any credit check or provider call, with the model named.
-    if (!seedImageUrl && videoGenModelRequiresImage(videoModel.id)) {
+    if (missingStartImage) {
       // Which surface let an image-less request through: the Studio form
       // blocks it, so from a form, API or MCP caller it is a gap to fix.
       // A chat model that ignored "start frame required" in the tool schema
@@ -626,6 +626,9 @@ export class VideoGenerationRepository {
       // (MODEL_TOOL_VALIDATION_DELIVERED once the model read this refusal,
       // a warning naming why when it never did). Prod 12-19
       // syqTcTwvObzzclUg 12:27: platform ai, in a thread.
+      const frameRoles = data.frameReferences?.map(
+        (frame) => frame.role ?? "reference",
+      );
       if (platform !== Platform.AI) {
         logger.warn("[VideoGen] Model requires a start image", {
           model: videoModel.id,
@@ -635,18 +638,26 @@ export class VideoGenerationRepository {
           refusalDetail: {
             reason: "missing-start-image",
             stage: "before-provider-request",
-            frameRoles: data.frameReferences?.map(
-              (frame) => frame.role ?? "reference",
-            ),
+            frameRoles,
           },
         });
       }
-      return fail({
-        message: t("post.errors.imageRequiredForModel", {
-          model: videoModel.name,
+      return withRouteFailureSource(
+        fail({
+          message: t("post.errors.imageRequiredForModel", {
+            model: videoModel.name,
+          }),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
         }),
-        errorType: ErrorResponseTypes.VALIDATION_ERROR,
-      });
+        "handler-result",
+        "video-missing-start-image",
+        {
+          model: videoModel.id,
+          provider: videoModel.apiProvider,
+          frameRoles: frameRoles ?? [],
+          platform,
+        },
+      );
     }
 
     // Veo accepts shorter text and bookend clips, but its reference-image

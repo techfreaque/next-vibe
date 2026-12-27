@@ -129,6 +129,11 @@ export function chatReasoningEffort(
         // Flash defaults to max effort too. High in interactive chat reduces
         // the time it spends reasoning before it answers.
         return interactive ? (tight ? "low" : "high") : null;
+      case ChatModelId.SUBQ_SAVANT_1_5:
+        // Savant defaults to high and shares its output allowance between
+        // reasoning and the answer. In HKT1MFg07Ek0EjzT all 32,768 tokens
+        // were reasoning. Use its supported medium effort in chat.
+        return interactive ? (tight ? "low" : "medium") : null;
       case ChatModelId.GEMINI_4_NEON:
       case ChatModelId.KIMI_K3:
         // A small output room is consumed entirely by hidden reasoning:
@@ -191,7 +196,5 @@ export function summaryReasoningEffort(
   route: Parameters<typeof conciseReasoningEffort>[0],
 ): ReturnType<typeof effortForRoute> {
   const effort = SUMMARY_EFFORT.get(route.id);
-  return effort
-    ? effortForRoute(route, effort)
-    : conciseReasoningEffort(route);
+  return effort ? effortForRoute(route, effort) : conciseReasoningEffort(route);
 }

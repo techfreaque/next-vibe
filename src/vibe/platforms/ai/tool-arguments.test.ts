@@ -646,6 +646,14 @@ describe("model tool arguments", () => {
     expect(rootCallback.error?.message).toContain("Omit callbackMode");
     expect(rootCallback.error?.message).not.toContain("Set callbackMode");
     expect(nestedCallback.error?.message).toContain("Omit callbackMode");
+    const imageCall = {
+      toolName: IMAGE_GEN_ALIAS,
+      input: { prompt: "A cedar tree", callbackMode: "endLoop" },
+    };
+    expect(guestArguments.safeParse(imageCall).error?.message).toContain(
+      "Omit callbackMode",
+    );
+    expect(argumentsSchema.safeParse(imageCall).success).toBe(true);
     expect(guestArguments.safeParse(renameCall).success).toBe(true);
   });
 
@@ -705,9 +713,7 @@ describe("model tool arguments", () => {
         signed,
       ),
     ).toEqual([
-      expect.stringContaining(
-        `To search the web, call ${WEB_SEARCH_ALIAS} with {"query":...}`,
-      ),
+      "input.url: required. Supply the exact page URL. The query field only filters that page.",
     ]);
     expect(
       await modelTargetIssues(
@@ -2032,7 +2038,9 @@ describe("model tool arguments", () => {
       input: '{"path":"/documents/notes/plan.md","content":"Unfinished',
     });
     expect(result.success).toBe(false);
-    expect(result.error?.issues.map((issue) => issue.message).join("\n")).toContain(
+    expect(
+      result.error?.issues.map((issue) => issue.message).join("\n"),
+    ).toContain(
       `Escape quotes and line breaks inside content. Example: ${JSON.stringify(example)}.`,
     );
     expect(argumentsSchema.safeParse(example).success).toBe(true);
@@ -2358,6 +2366,42 @@ describe("model tool arguments", () => {
       expect(await schema.validate?.({ input })).toMatchObject({
         success: false,
       });
+    }
+  });
+
+  it("only suggests search tools offered to the model after a URL-less fetch", async () => {
+    const user: JwtPrivatePayloadType = {
+      isPublic: false,
+      id: crypto.randomUUID(),
+      leadId: crypto.randomUUID(),
+      roles: [UserRole.CUSTOMER],
+    };
+    const args = { toolName: "fetch-url", input: { query: "train schedules" } };
+    for (const searchOffered of [false, true]) {
+      const result = await loadTools({
+        requestedTools: searchOffered
+          ? [FETCH_URL_ALIAS, WEB_SEARCH_ALIAS]
+          : [FETCH_URL_ALIAS],
+        locale: defaultLocale,
+        logger: createEndpointLogger(false, defaultLocale),
+        systemPrompt: "offline fixture",
+        toolExecutionContext: rootlessToolExecutionContext(),
+        user,
+      });
+      const schema = asSchema(result.tools?.["execute-tool"]?.inputSchema);
+      const checked = await schema.validate?.(args);
+      expect(checked).toMatchObject({ success: false });
+      if (checked?.success === false) {
+        expect(checked.error.message).toContain("Supply the exact page URL");
+        expect(checked.error.message.includes(WEB_SEARCH_ALIAS)).toBe(
+          searchOffered,
+        );
+        if (searchOffered) {
+          expect(checked.error.message).toContain(
+            "put its name in the outer toolName of execute-tool",
+          );
+        }
+      }
     }
   });
 

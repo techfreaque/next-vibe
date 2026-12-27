@@ -41,25 +41,47 @@ describe("reasoning effort", () => {
     [ChatModelId.GLM_5_3_UNCENSORED, 16_384, "low"],
     [ChatModelId.GLM_5_3_FLASH_UNCENSORED, 131_072, "high"],
     [ChatModelId.GLM_5_3_FLASH_UNCENSORED, 16_384, "low"],
+    [ChatModelId.SUBQ_SAVANT_1_5, 32_768, "medium"],
+    [ChatModelId.SUBQ_SAVANT_1_5, 16_384, "low"],
     [ChatModelId.GEMINI_4_NEON, 16_384, "low"],
     [ChatModelId.GEMINI_4_NEON, 65_536, null],
     [ChatModelId.KIMI_K3, 16_384, "low"],
     [ChatModelId.CLAUDE_SONNET_5_5, 128_000, "medium"],
     [ChatModelId.CLAUDE_SONNET_5_5, 18_950, "low"],
   ];
-  it.each(cases)("%s with %i output tokens: %s on every route", (id, cap, effort) => {
-    const routes = routesOf(id).filter(takesEffort);
-    expect(routes.length).toBeGreaterThan(0);
-    for (const route of routes) {
-      expect({
-        host: route.apiProvider,
-        effort:
-          chatReasoningEffort(route, {
-            maxOutputTokens: cap,
-            interactive: true,
-          })?.effort ?? null,
-      }).toEqual({ host: route.apiProvider, effort });
+  it.each(cases)(
+    "%s with %i output tokens: %s on every route",
+    (id, cap, effort) => {
+      const routes = routesOf(id).filter(takesEffort);
+      expect(routes.length).toBeGreaterThan(0);
+      for (const route of routes) {
+        expect({
+          host: route.apiProvider,
+          effort:
+            chatReasoningEffort(route, {
+              maxOutputTokens: cap,
+              interactive: true,
+            })?.effort ?? null,
+        }).toEqual({ host: route.apiProvider, effort });
+      }
+    },
+  );
+
+  it("uses the gateway's reasoning field for Savant chat and leaves background effort implicit", () => {
+    const [route] = routesOf(ChatModelId.SUBQ_SAVANT_1_5);
+    if (!route) {
+      return expect.unreachable("missing SubQ Savant route");
     }
+    const maxOutputTokens = route.maxOutputTokens;
+    expect(
+      chatReasoningEffort(route, { maxOutputTokens, interactive: true }),
+    ).toEqual({
+      effort: "medium",
+      providerOptions: { openrouter: { reasoning: { effort: "medium" } } },
+    });
+    expect(
+      chatReasoningEffort(route, { maxOutputTokens, interactive: false }),
+    ).toBeNull();
   });
 
   it("gives summaries and image descriptions one effort per model on every host", () => {

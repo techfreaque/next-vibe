@@ -384,6 +384,7 @@ export function createAimlApi(
         status: response.status,
         family: hold.family,
         familyLabel: hold.familyLabel,
+        heldProviderModel: hold.providerModel,
         heldUntil: new Date(hold.until).toISOString(),
         model,
         cfRay: upstreamError.cfRay,
@@ -398,7 +399,7 @@ export function createAimlApi(
       };
       if (opened) {
         logger.error(
-          `[${AIML_API_LABEL}] Provider paused a model family for our account`,
+          `[${AIML_API_LABEL}] Provider refused a model for our account`,
           familyEvidence,
         );
       } else {

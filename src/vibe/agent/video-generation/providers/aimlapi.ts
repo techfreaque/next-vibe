@@ -619,6 +619,7 @@ export async function generateVideoWithAimlapi(params: {
           model: body.model,
           family: hold.family,
           familyLabel: hold.familyLabel,
+          heldProviderModel: hold.providerModel,
           heldUntil: new Date(hold.until).toISOString(),
           ...(requestId || edgeRequestId
             ? {

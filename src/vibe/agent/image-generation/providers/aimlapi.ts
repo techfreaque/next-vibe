@@ -1003,6 +1003,7 @@ export async function generateWithAimlapi(params: {
             model: providerModel,
             family: hold.family,
             familyLabel: hold.familyLabel,
+            heldProviderModel: hold.providerModel,
             heldUntil: new Date(hold.until).toISOString(),
             size: submittedSize,
             providerJobId,

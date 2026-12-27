@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, mock, spyOn } from "bun:test";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import { ErrorResponseTypes, fail } from "next-vibe/core/route/response.schema";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { httpFailureSource } from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 
@@ -43,7 +44,10 @@ it("uses the Venice Wan preset that matches each default's input requirements", 
   expect(global).toBe(models.VideoGenModelId.WAN_3_0_UNCENSORED);
   expect(cheap).toBe(models.VideoGenModelId.WAN_2_2_ENHANCED_UNCENSORED);
   for (const id of [global, cheap]) {
-    expect(models.videoGenModelOptions.find((option) => option.id === id)?.apiProvider).toBe(ApiProvider.VENICE_AI);
+    expect(
+      models.videoGenModelOptions.find((option) => option.id === id)
+        ?.apiProvider,
+    ).toBe(ApiProvider.VENICE_AI);
   }
   expect(models.videoGenModelRequiresImage(global ?? "")).toBe(false);
   expect(models.videoGenModelRequiresImage(cheap)).toBe(true);
@@ -51,7 +55,8 @@ it("uses the Venice Wan preset that matches each default's input requirements", 
 
 describe("image-to-video only models", () => {
   it("flags exactly the routes the ModelsLab builder rejects without an image", async () => {
-    const { buildModelsLabVideoRequest } = await import("./providers/modelslab");
+    const { buildModelsLabVideoRequest } =
+      await import("./providers/modelslab");
     for (const def of Object.values(models.videoGenModelDefinitions)) {
       for (const provider of def.providers) {
         if (provider.apiProvider !== ApiProvider.MODELSLAB) {
@@ -64,16 +69,23 @@ describe("image-to-video only models", () => {
         });
         const needsImage = !request.ok && request.reason === "imageRequired";
         const flagged =
-          "requiresFrameImage" in provider && provider.requiresFrameImage === true;
+          "requiresFrameImage" in provider &&
+          provider.requiresFrameImage === true;
         expect({ route: provider.providerModel, flagged }).toEqual({
           route: provider.providerModel,
           flagged: needsImage,
         });
-        expect(flagged).toBe(MODELSLAB_IMAGE_TO_VIDEO.has(provider.providerModel));
+        expect(flagged).toBe(
+          MODELSLAB_IMAGE_TO_VIDEO.has(provider.providerModel),
+        );
       }
     }
-    expect(models.videoGenModelRequiresImage(models.VideoGenModelId.WAN_2_6_I2V)).toBe(true);
-    expect(models.videoGenModelRequiresImage(models.VideoGenModelId.WAN_2_7_T2V)).toBe(false);
+    expect(
+      models.videoGenModelRequiresImage(models.VideoGenModelId.WAN_2_6_I2V),
+    ).toBe(true);
+    expect(
+      models.videoGenModelRequiresImage(models.VideoGenModelId.WAN_2_7_T2V),
+    ).toBe(false);
     expect(models.videoGenModelRequiresImage("not-a-model")).toBe(false);
   });
 
@@ -122,11 +134,16 @@ describe("image-to-video only models", () => {
         platform,
       );
 
-    for (const frames of [undefined, [{ role: "last" as const, url: "https://example.test/end.png" }]]) {
+    for (const frames of [
+      undefined,
+      [{ role: "last" as const, url: "https://example.test/end.png" }],
+    ]) {
       expect(await generate(frames)).toMatchObject({
         success: false,
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
-        message: t("post.errors.imageRequiredForModel", { model: "Wan 2.6 I2V" }),
+        message: t("post.errors.imageRequiredForModel", {
+          model: "Wan 2.6 I2V",
+        }),
       });
     }
     expect(balance).not.toHaveBeenCalled();
@@ -165,9 +182,19 @@ describe("image-to-video only models", () => {
 
     // A chat model's call gets the same refusal (the model reads it as its
     // tool result) but no warning here: the loop's delivery report owns it.
-    expect(await generate(undefined, Platform.AI)).toMatchObject({
+    const toolRefusal = await generate(undefined, Platform.AI);
+    expect(toolRefusal).toMatchObject({
       success: false,
       errorType: ErrorResponseTypes.VALIDATION_ERROR,
+    });
+    expect(httpFailureSource(toolRefusal)).toMatchObject({
+      stage: "handler-result",
+      denialCode: "video-missing-start-image",
+      evidence: {
+        model: model.id,
+        provider: model.apiProvider,
+        frameRoles: [],
+      },
     });
     expect(balance).not.toHaveBeenCalled();
     expect(warn).toHaveBeenCalledTimes(2);

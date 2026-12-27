@@ -2326,42 +2326,55 @@ it("reports malformed wire JSON separately from a missing wrapper target", async
   expect(JSON.stringify(warning)).not.toContain("private marker");
 });
 
-it("keeps the malformed argument shape when the provider supplied no wire receipt", async () => {
-  const takeWireEvidence = toolCallWire.takeToolCallWireEvidence;
-  spyOn(toolCallWire, "takeToolCallWireEvidence").mockImplementation((id) => {
-    // The following replay reuses fixture tool-call IDs. Consume this one's
-    // wire evidence even though this test makes it unavailable to the loop.
-    takeWireEvidence(id);
-    return undefined;
-  });
-  const args = '{"toolName": "private marker ✨';
-  const { loop, dispatch, stored, warnings } = makeRenameReplay(
-    [{ answer: "Hello!", args }, { args: rename }],
-    false,
-    getChatModelById(ChatModelId.UNCENSORED_LM_V1_2),
-  );
-  await loop.run();
+it.each([false, true])(
+  "keeps the malformed argument shape with a prompt wire receipt present: %s",
+  async (hasPromptReceipt) => {
+    const takeWireEvidence = toolCallWire.takeToolCallWireEvidence;
+    const args = '{"toolName": "private marker ✨';
+    spyOn(toolCallWire, "takeToolCallWireEvidence").mockImplementation((id) => {
+      takeWireEvidence(id);
+      return hasPromptReceipt
+        ? {
+            provider: "UncensoredAI",
+            host: null,
+            promptSource: "markup",
+            deltaCount: 0,
+            firstParsableChars: null,
+            finalChars: args.length,
+            repair: "none",
+          }
+        : undefined;
+    });
+    const { loop, dispatch, stored, warnings } = makeRenameReplay(
+      [{ answer: "Hello!", args }, { args: rename }],
+      false,
+      getChatModelById(ChatModelId.UNCENSORED_LM_V1_2),
+    );
+    await loop.run();
 
-  expect(dispatch.mock.calls.map(([data]) => data)).toEqual([rename]);
-  expect(stored.mock.calls[0]?.[0].toolCall.error?.message).toContain(
-    "Close every string with a double quote",
-  );
-  const warning = warnings.mock.calls.find(
-    ([message]) => message === "[AI Stream] Invalid model tool arguments",
-  );
-  expect(warning?.[1]).toMatchObject({
-    issueKind: "arguments-invalid-json",
-    toolValidationTurnEvidence: {
-      wire: null,
-      argumentsJson: {
-        reason: "unterminated-string",
-        chars: args.length,
+    expect(dispatch.mock.calls.map(([data]) => data)).toEqual([rename]);
+    expect(stored.mock.calls[0]?.[0].toolCall.error?.message).toContain(
+      "Close every string with a double quote",
+    );
+    const warning = warnings.mock.calls.find(
+      ([message]) => message === "[AI Stream] Invalid model tool arguments",
+    );
+    expect(warning?.[1]).toMatchObject({
+      issueKind: "arguments-invalid-json",
+      toolValidationTurnEvidence: {
+        wire: hasPromptReceipt
+          ? expect.objectContaining({ promptSource: "markup", repair: "none" })
+          : null,
+        argumentsJson: {
+          reason: "unterminated-string",
+          chars: args.length,
+        },
       },
-    },
-  });
-  expect(JSON.stringify(warning)).not.toContain("private marker");
-  expect(JSON.stringify(warning)).not.toContain("✨");
-});
+    });
+    expect(JSON.stringify(warning)).not.toContain("private marker");
+    expect(JSON.stringify(warning)).not.toContain("✨");
+  },
+);
 
 it("asks the model to remove text after a whole argument object before retrying", async () => {
   const takeWireEvidence = toolCallWire.takeToolCallWireEvidence;

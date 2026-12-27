@@ -690,7 +690,7 @@ export function createToolFromEndpoint(
       ctx.addIssue({
         code: "custom",
         path: ["input"],
-        message: `These fields fit ${fitting.join(", ")}, not ${targetName}. Use that toolName if it is the one you mean.`,
+        message: `These fields fit ${fitting.join(", ")}. To call one of those tools, keep the same input and put its name in the outer toolName of execute-tool.`,
       });
     }
   });
@@ -2013,23 +2013,20 @@ export async function modelTargetIssues(
       missingRequiredFields.length > 0 &&
       (issues.length === 0 || Object.keys(suppliedFields).length > 0)
     ) {
-      const searchInsteadOfFetch =
+      const fetchQueryWithoutUrl =
         endpoint.aliases?.includes(FETCH_URL_ALIAS) &&
         missingRequiredFields.includes("url") &&
         Object.hasOwn(suppliedFields, "query");
-      // glm-5.3 sent fetch-url { query } 4 times in one turn (prod
-      // 2026-12-19 Zlvoe8ma): it wanted a web search; query here only
-      // filters the page fetched from url.
+      // The wrapper checks this turn's offered targets for alternatives.
+      // The fetch validator only knows the fields of the selected endpoint.
       issues.push(
-        `${partialInputIssue(
-          toolName,
-          Object.keys(suppliedFields),
-          missingRequiredFields,
-        )}${
-          searchInsteadOfFetch
-            ? `. ${FETCH_URL_ALIAS} reads one page at url; query only filters that page. To search the web, call ${WEB_SEARCH_ALIAS} with {"query":...}`
-            : ""
-        }`,
+        fetchQueryWithoutUrl
+          ? "input.url: required. Supply the exact page URL. The query field only filters that page."
+          : partialInputIssue(
+              toolName,
+              Object.keys(suppliedFields),
+              missingRequiredFields,
+            ),
       );
     }
   } else if (source === "model") {

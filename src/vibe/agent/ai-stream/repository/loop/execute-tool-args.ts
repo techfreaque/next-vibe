@@ -26,8 +26,8 @@
  *     "rename-thread", input: { title } } }) unwraps to the inner input.
  *  6. The tool-help lookup written backwards ({ toolName: "generate_image",
  *     input: { toolName: "tool-help" } }) becomes the lookup it names.
- *  7. A rename-thread call with endLoop in its input puts the mode at the top
- *     level so validation, the executor and the loop see the same control.
+ *  7. Move an unambiguous synchronous callback mode to the dispatcher
+ *     envelope so validation, execution and the loop read the same control.
  *  8. A rename-thread call without the outer target, with target and title
  *     nested below the description, gets its envelope back.
  *  9. A run_code call whose `input` is the code itself as plain text (or a
@@ -1269,61 +1269,67 @@ function repairExecuteToolEnvelope(args: ArgsRecord): ArgsRecord {
   }
 
   const mode = out["callbackMode"];
-  const renameTarget = out["toolName"];
-  const renameInput = out["input"];
-  // DeepSeek put the default wait control beside the local image prompt, and
-  // GLM 5.3 Uncensored put it inside local ai-run input (prod lA7LBZ7G).
-  // Keep the explicit mode on the envelope and preserve conflicting modes
-  // and peer input for validation.
-  if (
-    (mediaTarget === IMAGE_GEN_ALIAS || mediaTarget === AI_RUN_ALIAS) &&
-    out["instanceId"] === undefined &&
-    (mode === undefined || mode === CallbackMode.WAIT) &&
-    isRecord(renameInput) &&
-    renameInput["callbackMode"] === CallbackMode.WAIT
-  ) {
-    return {
-      ...out,
-      callbackMode: CallbackMode.WAIT,
-      input: without(renameInput, "callbackMode"),
-    };
-  }
+  const dispatchTarget = out["toolName"];
+  const dispatchInput = out["input"];
   // OpenUncensored GLM Flash put the title and repeated target one level
   // deeper than the description. Retain the supplied title, preview and mode.
   if (
-    renameTarget === THREAD_RENAME_ALIAS &&
+    dispatchTarget === THREAD_RENAME_ALIAS &&
     out["instanceId"] === undefined &&
     (mode === undefined || mode === CallbackMode.END_LOOP) &&
-    isRecord(renameInput) &&
-    Object.keys(renameInput).length === 3 &&
-    typeof renameInput["description"] === "string" &&
-    renameInput["callbackMode"] === CallbackMode.END_LOOP &&
-    isRecord(renameInput["input"]) &&
-    Object.keys(renameInput["input"]).length === 2 &&
-    renameInput["input"]["toolName"] === THREAD_RENAME_ALIAS &&
-    typeof renameInput["input"]["title"] === "string"
+    isRecord(dispatchInput) &&
+    Object.keys(dispatchInput).length === 3 &&
+    typeof dispatchInput["description"] === "string" &&
+    dispatchInput["callbackMode"] === CallbackMode.END_LOOP &&
+    isRecord(dispatchInput["input"]) &&
+    Object.keys(dispatchInput["input"]).length === 2 &&
+    dispatchInput["input"]["toolName"] === THREAD_RENAME_ALIAS &&
+    typeof dispatchInput["input"]["title"] === "string"
   ) {
     return {
       ...out,
       callbackMode: CallbackMode.END_LOOP,
       input: {
-        title: renameInput["input"]["title"],
-        description: renameInput["description"],
+        title: dispatchInput["input"]["title"],
+        description: dispatchInput["description"],
       },
     };
   }
+  // The target does not own dispatcher controls. A local call with a single
+  // synchronous mode can pass through the usual outer-mode validation. Leave
+  // conflicting, async and approval modes in place for explicit correction.
+  const nestedMode = isRecord(dispatchInput)
+    ? dispatchInput["callbackMode"]
+    : undefined;
   if (
-    typeof renameTarget === "string" &&
-    (renameTarget === THREAD_RENAME_ALIAS ||
-      renameTarget.endsWith(`__${THREAD_RENAME_ALIAS}`)) &&
-    isRecord(renameInput) &&
-    renameInput["callbackMode"] === CallbackMode.END_LOOP &&
+    typeof dispatchTarget === "string" &&
+    dispatchTarget.trim() !== "" &&
+    dispatchTarget !== EXECUTE_TOOL_ALIAS &&
+    !dispatchTarget.includes("__") &&
+    out["instanceId"] === undefined &&
+    isRecord(dispatchInput) &&
+    (nestedMode === CallbackMode.WAIT ||
+      nestedMode === CallbackMode.END_LOOP) &&
+    (mode === undefined || mode === nestedMode)
+  ) {
+    return {
+      ...out,
+      callbackMode: nestedMode,
+      input: without(dispatchInput, "callbackMode"),
+    };
+  }
+  if (
+    typeof dispatchTarget === "string" &&
+    (dispatchTarget === THREAD_RENAME_ALIAS ||
+      dispatchTarget.endsWith(`__${THREAD_RENAME_ALIAS}`)) &&
+    isRecord(dispatchInput) &&
+    dispatchInput["callbackMode"] === CallbackMode.END_LOOP &&
     (mode === undefined || mode === CallbackMode.END_LOOP)
   ) {
     return {
       ...out,
       callbackMode: CallbackMode.END_LOOP,
-      input: without(renameInput, "callbackMode"),
+      input: without(dispatchInput, "callbackMode"),
     };
   }
 

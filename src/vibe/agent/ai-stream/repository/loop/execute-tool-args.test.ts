@@ -12,6 +12,7 @@ import {
   describeNestedExecuteToolArgs,
   describeToolArgShape,
   describeWrappedJsonFailure,
+  modelDispatchControls,
   normalizeExecuteToolArgs,
   renameToolFieldAliases,
   unwrapSelfToolEnvelope,
@@ -361,7 +362,9 @@ describe("normalizeExecuteToolArgs", () => {
   it("reads a bounded Cortex range sent without a target", () => {
     const input = { path: "/documents/draft.md", startLine: 3, endLine: 8 };
     const expected = { toolName: "cortex-read", input, callbackMode: "wait" };
-    expect(normalizeExecuteToolArgs({ ...input, callbackMode: "wait" })).toEqual(expected);
+    expect(
+      normalizeExecuteToolArgs({ ...input, callbackMode: "wait" }),
+    ).toEqual(expected);
     const ambiguous = { path: input.path };
     expect(normalizeExecuteToolArgs(ambiguous)).toEqual(ambiguous);
     const remote = { ...input, instanceId: "peer" };
@@ -792,6 +795,33 @@ describe("normalizeExecuteToolArgs", () => {
     expect(normalizeExecuteToolArgs(conflicting)).toEqual(conflicting);
     expect(normalizeExecuteToolArgs(remote)).toEqual(remote);
     expect(normalizeExecuteToolArgs(nestedDetach)).toEqual(nestedDetach);
+  });
+
+  it("uses a single local endLoop mode for both dispatch and the stream loop", () => {
+    const request = {
+      toolName: "generate_image",
+      input: {
+        prompt: "A cedar tree",
+        aspectRatio: "16:9",
+        callbackMode: "endLoop",
+      },
+    };
+    const normalized = {
+      toolName: request.toolName,
+      input: { prompt: "A cedar tree", aspectRatio: "16:9" },
+      callbackMode: "endLoop",
+    };
+    expect(normalizeExecuteToolArgs(request)).toEqual(normalized);
+    expect(normalizeExecuteToolArgs(normalized)).toEqual(normalized);
+    expect(modelDispatchControls("execute-tool", request)).toMatchObject({
+      wrappedToolName: request.toolName,
+      callbackMode: "endLoop",
+    });
+
+    const conflicting = { ...request, callbackMode: "wait" };
+    const remote = { ...request, toolName: "peer__generate_image" };
+    expect(normalizeExecuteToolArgs(conflicting)).toEqual(conflicting);
+    expect(normalizeExecuteToolArgs(remote)).toEqual(remote);
   });
 
   it("leaves valid and unrecoverable args unchanged", () => {
@@ -1508,13 +1538,19 @@ describe("renameToolFieldAliases", () => {
   it("reads the same Cortex excerpt when the two line bounds are reversed", () => {
     const input = { path: "/documents/draft.md", startLine: 8, endLine: 3 };
     const ordered = { ...input, startLine: 3, endLine: 8 };
-    expect(renameToolFieldAliases("cortex-read", Object.keys(input), input)).toEqual(ordered);
-    expect(normalizeExecuteToolArgs({ toolName: "cortex-read", input })).toEqual({
+    expect(
+      renameToolFieldAliases("cortex-read", Object.keys(input), input),
+    ).toEqual(ordered);
+    expect(
+      normalizeExecuteToolArgs({ toolName: "cortex-read", input }),
+    ).toEqual({
       toolName: "cortex-read",
       input: ordered,
     });
     const bounded = { ...input, maxLines: 2 };
-    expect(renameToolFieldAliases("cortex-read", Object.keys(bounded), bounded)).toBe(bounded);
+    expect(
+      renameToolFieldAliases("cortex-read", Object.keys(bounded), bounded),
+    ).toBe(bounded);
   });
 
   it("uses the requested CSS background in direct and wrapped image calls", () => {

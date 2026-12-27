@@ -594,9 +594,19 @@ describe("AI/ML API unavailability by status", () => {
       }),
     ).toBeUndefined();
     expect(
-      activeProviderFamilyHold(ApiProvider.AIMLAPI, "anthropic/claude-opus-5.5"),
+      activeProviderFamilyHold(
+        ApiProvider.AIMLAPI,
+        "anthropic/claude-opus-5.5",
+      ),
     ).toBeUndefined();
     expect(errorSpy).toHaveBeenCalledTimes(1);
+    expect(errorSpy).toHaveBeenCalledWith(
+      "[AI/ML API] Provider refused a model for our account",
+      expect.objectContaining({
+        familyLabel: "openai",
+        heldProviderModel: "openai/gpt-6.1-terra",
+      }),
+    );
 
     // A second call to the refused model is answered without calling fetch.
     await expect(
@@ -931,7 +941,9 @@ describe("AI/ML API Gemini thought signatures", () => {
               type: "function",
               function: { name: "lookup", arguments: '{"q":"x"}' },
               ...(signature
-                ? { extra_content: { google: { thought_signature: signature } } }
+                ? {
+                    extra_content: { google: { thought_signature: signature } },
+                  }
                 : {}),
             },
           ],
@@ -954,12 +966,14 @@ describe("AI/ML API Gemini thought signatures", () => {
 
   async function twoSteps(signature: string | null): Promise<string[]> {
     const bodies: string[] = [];
-    const fetchFixture = mock((_input: RequestInfo | URL, init?: RequestInit) => {
-      bodies.push(typeof init?.body === "string" ? init.body : "");
-      return Promise.resolve(
-        sse([bodies.length === 1 ? toolCallChunk(signature) : textChunk]),
-      );
-    });
+    const fetchFixture = mock(
+      (_input: RequestInfo | URL, init?: RequestInit) => {
+        bodies.push(typeof init?.body === "string" ? init.body : "");
+        return Promise.resolve(
+          sse([bodies.length === 1 ? toolCallChunk(signature) : textChunk]),
+        );
+      },
+    );
     const provider = createAimlApi(
       logger,
       Object.assign(fetchFixture, { preconnect: fetch.preconnect }),
@@ -998,10 +1012,12 @@ describe("AI/ML API Gemini thought signatures", () => {
 
   it("leaves non-Gemini requests untouched", async () => {
     let sentBody = "";
-    const fetchFixture = mock((_input: RequestInfo | URL, init?: RequestInit) => {
-      sentBody = typeof init?.body === "string" ? init.body : "";
-      return Promise.resolve(sse([textChunk]));
-    });
+    const fetchFixture = mock(
+      (_input: RequestInfo | URL, init?: RequestInit) => {
+        sentBody = typeof init?.body === "string" ? init.body : "";
+        return Promise.resolve(sse([textChunk]));
+      },
+    );
     const provider = createAimlApi(
       logger,
       Object.assign(fetchFixture, { preconnect: fetch.preconnect }),
@@ -1036,10 +1052,12 @@ describe("AI/ML API Gemini thought signatures", () => {
   it("injects per-user safetyIdentifier as `user` and shapes bursts with 429 + Retry-After", async () => {
     aimlapiGuard.resetForTests();
     const sentBodies: string[] = [];
-    const fetchFixture = mock((_input: RequestInfo | URL, init?: RequestInit) => {
-      sentBodies.push(typeof init?.body === "string" ? init.body : "");
-      return Promise.resolve(sse([textChunk]));
-    });
+    const fetchFixture = mock(
+      (_input: RequestInfo | URL, init?: RequestInit) => {
+        sentBodies.push(typeof init?.body === "string" ? init.body : "");
+        return Promise.resolve(sse([textChunk]));
+      },
+    );
     const safetyId = "b".repeat(64);
     const provider = createAimlApi(
       logger,
@@ -1109,27 +1127,29 @@ describe("AI/ML API Gemini thought signatures", () => {
       ],
     };
     let callCount = 0;
-    const fetchFixture = mock((_input: RequestInfo | URL, init?: RequestInit) => {
-      callCount += 1;
-      const bodyStr = typeof init?.body === "string" ? init.body : "{}";
-      if (bodyStr.includes('"anthropic/claude-opus-5"')) {
-        return Promise.resolve(sse([textChunk]));
-      }
-      if (callCount <= 2) {
-        return Promise.resolve(
-          Response.json(
-            {
-              error: {
-                code: "content_policy_violation",
-                message: "Your request was rejected by our safety system.",
+    const fetchFixture = mock(
+      (_input: RequestInfo | URL, init?: RequestInit) => {
+        callCount += 1;
+        const bodyStr = typeof init?.body === "string" ? init.body : "{}";
+        if (bodyStr.includes('"anthropic/claude-opus-5"')) {
+          return Promise.resolve(sse([textChunk]));
+        }
+        if (callCount <= 2) {
+          return Promise.resolve(
+            Response.json(
+              {
+                error: {
+                  code: "content_policy_violation",
+                  message: "Your request was rejected by our safety system.",
+                },
               },
-            },
-            { status: 400 },
-          ),
-        );
-      }
-      return Promise.resolve(sse([refusalChunk]));
-    });
+              { status: 400 },
+            ),
+          );
+        }
+        return Promise.resolve(sse([refusalChunk]));
+      },
+    );
     const safetyId = "c".repeat(64);
     const provider = createAimlApi(
       logger,
