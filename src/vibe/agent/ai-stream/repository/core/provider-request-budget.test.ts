@@ -16,7 +16,10 @@ import { ChatModelId, chatModelOptionsPool } from "../../models";
 import { clearRouteStalls } from "../../providers/route-stall-breaker";
 import { ProviderFactory } from "./infra";
 import { stepOutputTokenLimit } from "./output-token-limit";
-import { ProviderRequestContextError } from "./provider-request-budget";
+import {
+  ProviderRequestContextError,
+  withProviderRequestBudget,
+} from "./provider-request-budget";
 import {
   estimateRequestInputTokens,
   estimateRequestSchemaTokens,
@@ -87,6 +90,36 @@ const wireShape = z.looseObject({
 });
 
 afterEach(() => clearRouteStalls());
+
+it("rewrites both root budgets without encoding the large message again", async () => {
+  const providerRoute = route(ApiProvider.VENICE_AI, "claude-sonnet-5-5");
+  const send = mockProviderFetch(() => Promise.resolve(completion()));
+  const transport = withProviderRequestBudget(fetch, {
+    ...providerRoute,
+    maxOutputTokens: 512,
+  });
+  const media = JSON.stringify({
+    type: "image_url",
+    image_url: { url: `data:image/png;base64,${"YQ==".repeat(1_250_000)}` },
+  });
+  const messages = `[{"role":"user","content":[${media}],"metadata":{"max_tokens":1234,"label":"\\\"},["}}]`;
+  const original = ` { "max_tokens" : 900, "messages" : ${messages},
+    "model": "${providerRoute.providerModel}", "max_\\u0074okens": 800,
+    "max_completion_tokens": {"legacy":[3,4]} }`;
+  try {
+    await transport("https://api.venice.ai/chat/completions", {
+      method: "POST",
+      body: original,
+    });
+    const sent = String(send.mock.lastCall?.[1]?.body);
+    expect(sent).toContain(`"messages" : ${messages}`);
+    const parsed = wireShape.parse(JSON.parse(sent));
+    expect(parsed.max_tokens).toBe(512);
+    expect(parsed.max_completion_tokens).toBe(512);
+  } finally {
+    send.mockRestore();
+  }
+});
 
 it("accounts for Arya's injected instructions after SDK admission", async () => {
   const send = mockProviderFetch(() => Promise.resolve(completion()));

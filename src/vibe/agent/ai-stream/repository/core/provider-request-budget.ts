@@ -8,6 +8,7 @@ import {
   isJsonRecord,
   type JsonRecord,
 } from "../../providers/openrouter/routing";
+import { MAX_INLINE_PROVIDER_JSON_CHARS } from "../../providers/shared/provider-request-json";
 import {
   bindProviderRequestBody,
   readProviderRequestBody,
@@ -102,6 +103,122 @@ export class ProviderRequestContextError extends APICallError {
 export const PROVIDER_REQUEST_CONTEXT_CODE = "context_length_exceeded";
 
 /**
+ * Patch root fields in the already parsed JSON, preserving the SDK's large
+ * message strings verbatim. Scan quoted strings by jumping between quotes so
+ * an image or audio field does not need another full stringify.
+ */
+function rewriteWireOutputLimit(
+  serialized: string,
+  outputLimit: number,
+  writeLegacy: boolean,
+  writeCompletion: boolean,
+): string | undefined {
+  const structural = /["{}[\],:]/g;
+  const replacement = String(outputLimit);
+  const chunks: string[] = [];
+  let depth = 0;
+  let cursor = 0;
+  let rootEnd: number | undefined;
+  let foundLegacy = false;
+  let foundCompletion = false;
+  let replacementPending = false;
+  let keyExpected = false;
+  // The byte jump is useful for large strings. Let the native encoder handle
+  // heavily escaped or structurally dense payloads.
+  let remainingSearches = 16_384;
+  for (
+    let match = structural.exec(serialized);
+    match;
+    match = structural.exec(serialized)
+  ) {
+    if (--remainingSearches === 0) {
+      return undefined;
+    }
+    const token = match[0];
+    if (token === '"') {
+      let end = serialized.indexOf('"', match.index + 1);
+      while (end !== -1) {
+        let slash = end;
+        while (serialized[slash - 1] === "\\") {
+          slash--;
+        }
+        if ((end - slash) % 2 === 0) {
+          break;
+        }
+        if (--remainingSearches === 0) {
+          return undefined;
+        }
+        end = serialized.indexOf('"', end + 1);
+      }
+      if (end === -1) {
+        return undefined;
+      }
+      structural.lastIndex = end + 1;
+      if (depth !== 1 || !keyExpected) {
+        continue;
+      }
+      keyExpected = false;
+      // These short keys can also be encoded with a Unicode escape.
+      const key = serialized.slice(match.index, end + 1);
+      const field = key.includes("\\")
+        ? String(JSON.parse(key))
+        : key.slice(1, -1);
+      if (field !== "max_tokens" && field !== "max_completion_tokens") {
+        continue;
+      }
+      const legacy = field === "max_tokens";
+      if (legacy ? !writeLegacy : !writeCompletion) {
+        continue;
+      }
+      // Replace the value through the next root delimiter. Strings and
+      // nested values are skipped by the same scanner on the next iterations.
+      const valueStart = serialized.indexOf(":", end + 1) + 1;
+      chunks.push(serialized.slice(cursor, valueStart), replacement);
+      cursor = valueStart;
+      replacementPending = true;
+      if (legacy) {
+        foundLegacy = true;
+      } else {
+        foundCompletion = true;
+      }
+      continue;
+    }
+    if (token === "{" || token === "[") {
+      depth++;
+      keyExpected = depth === 1;
+      continue;
+    }
+    if (token === "}" || token === "]") {
+      depth--;
+      if (depth === 0) {
+        rootEnd = match.index;
+      } else {
+        continue;
+      }
+    } else if (token !== "," || depth !== 1) {
+      continue;
+    }
+    if (replacementPending) {
+      cursor = match.index;
+      replacementPending = false;
+    }
+    keyExpected = depth === 1;
+  }
+  if (rootEnd === undefined) {
+    return undefined;
+  }
+  chunks.push(serialized.slice(cursor, rootEnd));
+  if (writeLegacy && !foundLegacy) {
+    chunks.push(`,"max_tokens":${replacement}`);
+  }
+  if (writeCompletion && !foundCompletion) {
+    chunks.push(`,"max_completion_tokens":${replacement}`);
+  }
+  chunks.push(serialized.slice(rootEnd));
+  return chunks.join("");
+}
+
+/**
  * Validate the physical chat payload after SDK and adapter transforms.
  * The transport's existing host attribution selects the alternate route
  * when adapters reuse the primary fetch, even if both use the same model slug.
@@ -171,15 +288,30 @@ export function withProviderRequestBudget(
       return fetchImpl(input, parsedInit);
     }
     const rewritten = { ...body };
-    if (completion !== undefined) {
+    const writeCompletion = completion !== undefined;
+    const writeLegacy = legacy !== undefined || !writeCompletion;
+    if (writeCompletion) {
       rewritten["max_completion_tokens"] = outputLimit;
     }
-    if (legacy !== undefined || completion === undefined) {
+    if (writeLegacy) {
       rewritten["max_tokens"] = outputLimit;
     }
+    const updatedWire =
+      init.body.length > MAX_INLINE_PROVIDER_JSON_CHARS
+        ? rewriteWireOutputLimit(
+            init.body,
+            outputLimit,
+            writeLegacy,
+            writeCompletion,
+          )
+        : undefined;
     return fetchImpl(
       input,
-      bindProviderRequestBody(init, JSON.stringify(rewritten), rewritten),
+      bindProviderRequestBody(
+        init,
+        updatedWire ?? JSON.stringify(rewritten),
+        rewritten,
+      ),
     );
   };
   return Object.assign(wrapped, { preconnect: fetchImpl.preconnect });
