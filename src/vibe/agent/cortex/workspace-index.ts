@@ -71,7 +71,7 @@ interface IndexScope {
 /** Every live root and its loader. Adding a mount without one is a type error. */
 const LIVE_ROOTS: Record<
   LiveRoot,
-  (userId: string) => Promise<LiveMountIndex>
+  (userId: string, ids?: readonly string[]) => Promise<LiveMountIndex>
 > = {
   "/threads": async (userId) =>
     (await import("./mounts/threads")).indexThreads(userId),
@@ -81,11 +81,12 @@ const LIVE_ROOTS: Record<
     (await import("./mounts/favorites")).indexFavorites(userId),
   "/tasks": async (userId) =>
     (await import("./mounts/tasks")).indexTasks(userId),
-  "/uploads": async (userId) =>
-    (await import("./mounts/uploads")).indexUploads(userId),
-  "/searches": async (userId) =>
-    (await import("./mounts/searches")).indexSearches(userId),
-  "/gens": async (userId) => (await import("./mounts/gens")).indexGens(userId),
+  "/uploads": async (userId, ids) =>
+    (await import("./mounts/uploads")).indexUploads(userId, ids),
+  "/searches": async (userId, ids) =>
+    (await import("./mounts/searches")).indexSearches(userId, ids),
+  "/gens": async (userId, ids) =>
+    (await import("./mounts/gens")).indexGens(userId, ids),
 };
 
 export function isLiveRoot(root: string): root is LiveRoot {
@@ -194,12 +195,16 @@ export async function indexStoredPath(
   return entries.filter((entry) => entry.path !== path);
 }
 
-/** Every entry of one live root. */
+/**
+ * Every entry of one live root. With `ids` (the ids in the entries' paths) a
+ * root that reads messages looks up only those instead of scanning the chats.
+ */
 export async function indexLiveRoot(
   userId: string,
   root: LiveRoot,
+  ids?: readonly string[],
 ): Promise<{ entries: WorkspaceEntry[]; complete: boolean }> {
-  const { entries, complete } = await LIVE_ROOTS[root](userId);
+  const { entries, complete } = await LIVE_ROOTS[root](userId, ids);
   return { entries: entries.map(fromLiveEntry), complete };
 }
 

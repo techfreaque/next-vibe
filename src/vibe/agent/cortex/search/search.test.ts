@@ -27,7 +27,7 @@ import {
   createE2ECreditUser,
   type E2ECreditUser,
 } from "../../ai-stream/testing/e2e-credit-user";
-import { chatThreads } from "../../chat/db";
+import { chatFolders, chatThreads } from "../../chat/db";
 import { ThreadStatus } from "../../chat/enum";
 import { customSkills } from "../../skills/db";
 import { SkillCategory, SkillOwnershipType } from "../../skills/enum";
@@ -208,7 +208,9 @@ describe("Cortex Search E2E", () => {
     const provider = vi.spyOn(embeddingService, "generateEmbeddingWithCost");
     provider.mockImplementation((text) =>
       Promise.resolve(
-        text.includes(THREAD_TOKEN) ? { embedding, costUsd: 0 } : null,
+        text.includes(THREAD_TOKEN)
+          ? { embedding, costUsd: 0, reportedCostUsd: 0, fallbackCostUsd: 0 }
+          : null,
       ),
     );
     restoreEmbedding = (): void => provider.mockRestore();
@@ -597,6 +599,51 @@ describe("Cortex Search E2E", () => {
           r.excerpt.trim().length,
           `virtual hit ${r.resultPath} should have a live-resolved excerpt`,
         ).toBeGreaterThan(0);
+      }
+    },
+    SEARCH_TIMEOUT,
+  );
+
+  it(
+    "finds a renamed chat in a nested folder, once, where the listings show it",
+    async () => {
+      const [outer] = await db
+        .insert(chatFolders)
+        .values({
+          userId: user.id,
+          name: "Outer",
+          rootFolderId: DefaultFolderId.PRIVATE,
+        })
+        .returning({ id: chatFolders.id });
+      const [inner] = await db
+        .insert(chatFolders)
+        .values({
+          userId: user.id,
+          name: "Inner",
+          rootFolderId: DefaultFolderId.PRIVATE,
+          parentId: outer?.id,
+        })
+        .returning({ id: chatFolders.id });
+      // The search row keeps the path it was written with.
+      await db
+        .update(chatThreads)
+        .set({ folderId: inner?.id, title: "Renamed since" })
+        .where(eq(chatThreads.id, threadId ?? ""));
+
+      for (const path of ["/", "/threads"]) {
+        const res = await sendTestRequest({
+          toolExecutionContext: undefined,
+          endpoint: searchEndpoint.GET,
+          data: { query: THREAD_TOKEN, path, maxResults: 10 },
+          user,
+        });
+        const hits = res.success
+          ? res.data.results.filter((r) => r.resultPath.includes(threadId ?? "?"))
+          : [];
+        expect(hits.map((r) => r.resultPath)).toEqual([
+          `/threads/${DefaultFolderId.PRIVATE}/${outer?.id}/${inner?.id}/renamed-since-${threadId}.md`,
+        ]);
+        expect(hits[0]?.excerpt.trim()).not.toBe("");
       }
     },
     SEARCH_TIMEOUT,

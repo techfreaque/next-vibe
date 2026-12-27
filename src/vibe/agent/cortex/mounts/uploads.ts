@@ -6,7 +6,15 @@ import "server-only";
  * Each file renders as markdown with a download link + metadata frontmatter.
  * Organized by MIME type: images/, documents/, audio/, video/, other/
  */
-import { and, desc, eq, isNotNull, type SQL, sql } from "drizzle-orm";
+import {
+  and,
+  desc,
+  eq,
+  inArray,
+  isNotNull,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import { db } from "next-vibe/database";
 
 import { chatMessages, chatThreads } from "../../chat/db";
@@ -118,7 +126,8 @@ const UPLOAD_SCAN_LIMIT = 1000;
 async function loadUserAttachments(
   userId: string,
   includeMessageContext = false,
-  threadId?: string,
+  /** Only the files of these chats. */
+  threadIds?: readonly string[],
 ): Promise<{ attachments: AttachmentRow[]; complete: boolean }> {
   const rows = await db
     .select({
@@ -152,7 +161,7 @@ async function loadUserAttachments(
     .where(
       and(
         eq(chatThreads.userId, userId),
-        threadId ? eq(chatMessages.threadId, threadId) : undefined,
+        threadIds ? inArray(chatMessages.threadId, [...threadIds]) : undefined,
         isNotNull(chatMessages.metadata),
         sql`jsonb_typeof(${chatMessages.metadata}->'attachments') = 'array'`,
         sql`${chatMessages.metadata}->'attachments' <> '[]'::jsonb`,
@@ -288,7 +297,7 @@ async function findUploadAttachment(
   const { attachments: allAttachments } = await loadUserAttachments(
     userId,
     includeMessageContext,
-    threadId,
+    [threadId],
   );
   const threadAttachments = allAttachments.filter(
     (a) =>
@@ -361,8 +370,15 @@ async function renderUploadAttachment(
 }
 
 /** Every upload of the user, newest first, in type and chat folders. */
-export async function indexUploads(userId: string): Promise<LiveMountIndex> {
-  const { attachments, complete } = await loadUserAttachments(userId);
+export async function indexUploads(
+  userId: string,
+  threadIds?: readonly string[],
+): Promise<LiveMountIndex> {
+  const { attachments, complete } = await loadUserAttachments(
+    userId,
+    false,
+    threadIds,
+  );
   const now = new Date().toISOString();
   const folders: VirtualListEntry[] = TYPE_FOLDERS.map((folder) => ({
     name: folder,

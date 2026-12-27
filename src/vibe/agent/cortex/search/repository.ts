@@ -19,6 +19,7 @@ import { db, supportsAdvancedSql } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { isUuid } from "../../chat/slugify";
 import { truncateContent } from "../_shared/text-utils";
 import { cosineSimilarity } from "../_shared/vector-utils";
 import { cortexNodes } from "../db";
@@ -31,7 +32,12 @@ import {
   normalizePath,
   normalizeToCanonicalPath,
 } from "../repository";
-import { atOrUnderPath, indexLiveRoot, isLiveRoot } from "../workspace-index";
+import {
+  atOrUnderPath,
+  indexLiveRoot,
+  isLiveRoot,
+  type LiveRoot,
+} from "../workspace-index";
 import type { CortexSearchResponseOutput } from "./definition";
 import type { CortexSearchT } from "./i18n";
 
@@ -362,19 +368,24 @@ async function keepExisting(
   locale: CountryLanguage,
   hits: CortexSearchResponseOutput["results"],
 ): Promise<CortexSearchResponseOutput["results"]> {
-  const roots = new Set(
-    hits.flatMap((hit) => {
-      const root = getMountPrefix(hit.resultPath, locale);
-      return root !== null && isLiveRoot(root) ? [root] : [];
-    }),
-  );
-  if (roots.size === 0) {
+  const idsByRoot = new Map<LiveRoot, string[]>();
+  for (const { resultPath } of hits) {
+    const root = getMountPrefix(resultPath, locale);
+    if (root !== null && isLiveRoot(root)) {
+      const id = entryKey(resultPath).slice(0, UUID_LENGTH);
+      idsByRoot.set(root, [
+        ...(idsByRoot.get(root) ?? []),
+        ...(isUuid(id) ? [id] : []),
+      ]);
+    }
+  }
+  if (idsByRoot.size === 0) {
     return hits;
   }
   const indexes = new Map(
     await Promise.all(
-      [...roots].map(async (root) => {
-        const { entries, complete } = await indexLiveRoot(userId, root);
+      [...idsByRoot].map(async ([root, ids]) => {
+        const { entries, complete } = await indexLiveRoot(userId, root, ids);
         const byKey = new Map(
           entries
             .filter((entry) => entry.nodeType === "file")
@@ -406,15 +417,20 @@ async function keepExisting(
   });
 }
 
+const UUID_LENGTH = 36;
+
 /**
- * What stays the same when a chat is renamed or moved: the id and whatever
- * follows it (the file name of an upload). Without an id, the whole path.
+ * What stays the same when a chat is renamed or moved to another folder: the
+ * id at the end of the name, for an upload the chat's id and the file name.
+ * Folders of chats are ids too, so only an upload's folder counts. Without an
+ * id, the whole path.
  */
 function entryKey(path: string): string {
-  const key =
-    /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?:\/[^/]*)?$/i.exec(
-      path.replace(/\.md$/, ""),
-    );
+  const key = (
+    path.startsWith("/uploads/")
+      ? /[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\/[^/]*$/i
+      : /[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
+  ).exec(path.replace(/\.md$/, ""));
   return key ? key[0].toLowerCase() : path;
 }
 

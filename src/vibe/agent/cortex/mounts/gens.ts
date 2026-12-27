@@ -5,7 +5,17 @@ import "server-only";
  * Exposes AI-generated media (images, audio, video) as markdown files
  * at /gens/<type>/<YYYY-MM>/<prompt-slug>-<id>.md.
  */
-import { and, desc, eq, isNotNull, ne, or, type SQL, sql } from "drizzle-orm";
+import {
+  and,
+  desc,
+  eq,
+  inArray,
+  isNotNull,
+  ne,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { db } from "next-vibe/database";
 import { z } from "zod";
@@ -129,7 +139,8 @@ const GEN_SCAN_LIMIT = 500;
 async function loadUserGens(
   userId: string,
   type: GenType,
-  id?: string,
+  /** Only these generations. */
+  ids?: readonly string[],
 ): Promise<{ gens: GenRow[]; complete: boolean }> {
   const chat = db
     .select({
@@ -144,7 +155,7 @@ async function loadUserGens(
     .where(
       and(
         chatGenFilter(userId, type),
-        id ? eq(chatMessages.id, id) : undefined,
+        ids ? inArray(chatMessages.id, [...ids]) : undefined,
       ),
     )
     .orderBy(desc(chatMessages.createdAt))
@@ -164,7 +175,7 @@ async function loadUserGens(
           .where(
             and(
               studioVideoFilter(userId),
-              id ? eq(studioGenerations.id, id) : undefined,
+              ids ? inArray(studioGenerations.id, [...ids]) : undefined,
             ),
           )
           .orderBy(desc(studioGenerations.createdAt))
@@ -272,7 +283,7 @@ async function findGen(userId: string, path: string): Promise<GenRow | null> {
   }
   const {
     gens: [gen],
-  } = await loadUserGens(userId, typeSegment, uuidMatch[1]);
+  } = await loadUserGens(userId, typeSegment, [uuidMatch[1]]);
   return gen ?? null;
 }
 
@@ -355,11 +366,14 @@ export async function readGenPath(
 }
 
 /** Every generation of the user, newest first, in type and month folders. */
-export async function indexGens(userId: string): Promise<LiveMountIndex> {
+export async function indexGens(
+  userId: string,
+  ids?: readonly string[],
+): Promise<LiveMountIndex> {
   const loaded = await Promise.all(
     GEN_TYPE_FOLDERS.map(async (type) => ({
       type,
-      ...(await loadUserGens(userId, type)),
+      ...(await loadUserGens(userId, type, ids)),
     })),
   );
   const now = new Date().toISOString();

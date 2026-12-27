@@ -102,6 +102,8 @@ const SEARCH_SCAN_LIMIT = 500;
  */
 async function loadUserSearches(
   userId: string,
+  /** Only the searches of these messages. */
+  ids?: readonly string[],
 ): Promise<{ searches: SearchRow[]; complete: boolean }> {
   const rows = await db
     .select({
@@ -113,7 +115,12 @@ async function loadUserSearches(
     })
     .from(chatMessages)
     .innerJoin(chatThreads, eq(chatMessages.threadId, chatThreads.id))
-    .where(searchCandidates(userId))
+    .where(
+      and(
+        searchCandidates(userId),
+        ids ? inArray(chatMessages.id, [...ids]) : undefined,
+      ),
+    )
     .orderBy(desc(chatMessages.createdAt))
     .limit(SEARCH_SCAN_LIMIT);
 
@@ -237,8 +244,11 @@ export async function readSearchPath(
 }
 
 /** Every search of the user, newest first, in month folders. */
-export async function indexSearches(userId: string): Promise<LiveMountIndex> {
-  const { searches, complete } = await loadUserSearches(userId);
+export async function indexSearches(
+  userId: string,
+  ids?: readonly string[],
+): Promise<LiveMountIndex> {
+  const { searches, complete } = await loadUserSearches(userId, ids);
   const months = new Map<string, VirtualListEntry>();
   const files: VirtualListEntry[] = [];
   for (const search of searches) {
