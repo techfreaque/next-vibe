@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     fileUrl: {
       label: "URL obrazu",
       description:
-        "Wymagany adres URL lub ścieżka obrazu. Skopiuj dokładnie ścieżkę załącznika, ścieżkę Cortex, imageUrl albo bezpośredni adres HTTP(S) obrazu; nie wywołuj describe_image bez adresu obrazu.",
+        "Wymagany adres URL lub ścieżka obrazu. Skopiuj dokładnie ścieżkę załącznika, ścieżkę Cortex, imageUrl albo bezpośredni adres HTTP(S) obrazu (nie strony internetowej); nie wywołuj describe_image bez adresu obrazu.",
     },
     context: {
       label: "Kontekst",

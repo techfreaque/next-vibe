@@ -13,7 +13,7 @@ export const translations = {
     fileUrl: {
       label: "Image URL",
       description:
-        "Required image URL or path. Copy the exact attachment path, Cortex path, imageUrl, or direct HTTP(S) image URL verbatim; do not call describe_image without one.",
+        "Required image URL or path. Copy the exact attachment path, Cortex path, imageUrl, or direct HTTP(S) image URL (not a web page) verbatim; do not call describe_image without one.",
     },
     context: {
       label: "Context",

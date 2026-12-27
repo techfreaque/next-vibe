@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
     fileUrl: {
       label: "URL obrázka",
       description:
-        "Povinná adresa URL alebo cesta obrázka. Skopíruj presnú cestu prílohy, cestu Cortex, imageUrl alebo priamu HTTP(S) adresu obrázka; nevolaj describe_image bez adresy obrázka.",
+        "Povinná adresa URL alebo cesta obrázka. Skopíruj presnú cestu prílohy, cestu Cortex, imageUrl alebo priamu HTTP(S) adresu obrázka (nie webovej stránky); nevolaj describe_image bez adresy obrázka.",
     },
     context: {
       label: "Kontext",

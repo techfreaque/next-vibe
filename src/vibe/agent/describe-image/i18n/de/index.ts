@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     fileUrl: {
       label: "Bild-URL",
       description:
-        "Erforderliche Bild-URL oder Pfad. Kopiere den genauen Anhangspfad, Cortex-Pfad, die imageUrl oder die direkte HTTP(S)-Bild-URL zeichengenau; rufe describe_image nicht ohne Bildadresse auf.",
+        "Erforderliche Bild-URL oder Pfad. Kopiere den genauen Anhangspfad, Cortex-Pfad, die imageUrl oder die direkte HTTP(S)-Bild-URL (keine Webseite) zeichengenau; rufe describe_image nicht ohne Bildadresse auf.",
     },
     context: {
       label: "Kontext",

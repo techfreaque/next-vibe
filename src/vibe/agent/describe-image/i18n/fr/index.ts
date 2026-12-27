@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
     fileUrl: {
       label: "URL de l'image",
       description:
-        "URL ou chemin obligatoire de l'image. Copiez exactement le chemin de pièce jointe, le chemin Cortex, imageUrl ou l'URL HTTP(S) directe de l'image ; n'appelez pas describe_image sans lien d'image.",
+        "URL ou chemin obligatoire de l'image. Copiez exactement le chemin de pièce jointe, le chemin Cortex, imageUrl ou l'URL HTTP(S) directe de l'image (pas une page web) ; n'appelez pas describe_image sans lien d'image.",
     },
     context: {
       label: "Contexte",

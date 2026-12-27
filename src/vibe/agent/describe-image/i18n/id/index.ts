@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
     fileUrl: {
       label: "URL gambar",
       description:
-        "URL atau path gambar yang wajib diisi. Salin persis path lampiran, path Cortex, imageUrl, atau URL HTTP(S) gambar langsung; jangan panggil describe_image tanpa URL atau path gambar.",
+        "URL atau path gambar yang wajib diisi. Salin persis path lampiran, path Cortex, imageUrl, atau URL HTTP(S) gambar langsung (bukan halaman web); jangan panggil describe_image tanpa URL atau path gambar.",
     },
     context: {
       label: "Konteks",
