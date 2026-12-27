@@ -1,5 +1,7 @@
+import { readFields } from "next-vibe/tooling/testing/e2e/endpoint-form";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
+import type { Request } from "playwright";
 import { describe, expect } from "vitest";
 
 describe("Lead acquisition reports", () => {
@@ -44,15 +46,15 @@ describe("Lead acquisition reports", () => {
         if (!(await referrerInput.isVisible())) {
           await moreFilters.click();
         }
-        const matchesReferrer = (requestUrl: string): boolean => {
-          const url = new URL(requestUrl);
+        const matchesReferrer = (request: Request): boolean => {
+          const url = new URL(request.url());
           return (
             url.pathname.endsWith("/leads/list") &&
-            url.searchParams.get("referrerHost") === referrer
+            readFields(request).get("referrerHost") === referrer
           );
         };
         const earlyRequest = page.waitForRequest(
-          (request) => matchesReferrer(request.url()),
+          (request) => matchesReferrer(request),
           { timeout: 1_000 },
         );
         await Promise.all([
@@ -65,7 +67,7 @@ describe("Lead acquisition reports", () => {
         expect(await chip.isVisible()).toBe(false);
 
         const [response] = await Promise.all([
-          page.waitForResponse((result) => matchesReferrer(result.url())),
+          page.waitForResponse((result) => matchesReferrer(result.request())),
           submit(),
         ]);
         expect(response.ok()).toBe(true);

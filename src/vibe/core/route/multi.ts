@@ -10,6 +10,7 @@ import { z } from "zod";
 
 import type { CreateApiEndpointAny } from "../definition/endpoint-base";
 import { Methods } from "../definition/enums";
+import { isReadInBody } from "../definition/private-read";
 import type { CountryLanguage } from "../i18n/core/config";
 import type { GenericHandlerReturnType, MethodHandlerConfig } from "./handler";
 import { messagingHandlerOptions } from "./handler-messaging";
@@ -107,12 +108,13 @@ export function endpointsHandler<const T extends EndpointDefinitionsConstraint>(
   // We construct the result object gradually and assert the final type at return
   // This pattern is necessary because TypeScript cannot properly track conditional
   // types during dynamic object construction
+  type HttpHandler = NextHandlerReturnType<
+    ResponseType<Record<string, string | number | boolean>>,
+    Record<string, string> & { locale: CountryLanguage }
+  >;
   type FlexibleResult = Record<
     string,
-    | NextHandlerReturnType<
-        ResponseType<Record<string, string | number | boolean>>,
-        Record<string, string> & { locale: CountryLanguage }
-      >
+    | HttpHandler
     | Record<string, GenericHandlerReturnType<CreateApiEndpointAny>>
   > & {
     tools: Record<string, GenericHandlerReturnType<CreateApiEndpointAny>>;
@@ -121,6 +123,8 @@ export function endpointsHandler<const T extends EndpointDefinitionsConstraint>(
   const result: FlexibleResult = {
     tools: {},
   };
+
+  let read: HttpHandler | undefined;
 
   // Process GET method
   if (Methods.GET in definitions && Methods.GET in methodConfigs) {
@@ -135,7 +139,8 @@ export function endpointsHandler<const T extends EndpointDefinitionsConstraint>(
         fieldDefaults: methodConfig.fieldDefaults,
         dbPool: methodConfig.dbPool,
       });
-      result[Methods.GET] = handler[Methods.GET];
+      read = handler[Methods.GET];
+      result[Methods.GET] = read;
       if (headFromGet) {
         result.HEAD = async (request, context): Promise<Response> => {
           const response = await handler[Methods.GET](request, context);
@@ -177,7 +182,15 @@ export function endpointsHandler<const T extends EndpointDefinitionsConstraint>(
         fieldDefaults: methodConfig.fieldDefaults,
         dbPool: methodConfig.dbPool,
       });
-      result[Methods.POST] = handler[Methods.POST];
+      const readHandler = read;
+      const write: HttpHandler = handler[Methods.POST];
+      // Reads with private fields share the path of this POST.
+      result[Methods.POST] = readHandler
+        ? (request, context): ReturnType<HttpHandler> =>
+            isReadInBody(request.headers)
+              ? readHandler(request, context)
+              : write(request, context)
+        : write;
       result.tools[Methods.POST] = handler.tools[Methods.POST];
       if (typeof methodConfig.resolveChannel === "function") {
         result.tools[Methods.POST].resolveChannel = methodConfig.resolveChannel;

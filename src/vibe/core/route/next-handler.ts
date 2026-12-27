@@ -56,6 +56,7 @@ import {
 import { readEdgeRequestId } from "../../realtime/core/proxy-timing";
 import type { CreateApiEndpointAny } from "../definition/endpoint-base";
 import { Methods } from "../definition/enums";
+import { isReadInBody } from "../definition/private-read";
 import { type CountryLanguage, defaultLocale } from "../i18n/core/config";
 import { scopedTranslation as sharedScopedTranslation } from "../i18n/shared";
 import { WidgetDataSchema } from "../utils/json";
@@ -65,6 +66,7 @@ import {
   isContentLengthTooLarge,
   MAX_REQUEST_BODY_BYTES,
   MAX_UPLOAD_MEGABYTES,
+  readBoundedRequestBody,
 } from "./body-limit";
 import { matchesAppOrigin, validateCsrf } from "./csrf";
 import { ErrorResponseError } from "./error-response-error";
@@ -188,6 +190,12 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
     },
   ) => {
     const httpReceivedAt = performance.now();
+    // A read whose fields must not be in the address arrives as a POST.
+    const readInBody =
+      endpoint.method === Methods.GET && request.method === "POST";
+    if (readInBody && !isReadInBody(request.headers)) {
+      return new Response(null, { status: 405, headers: { Allow: "GET" } });
+    }
     // Extract Next.js-specific data
     const parsedParams = routeParamsSchema.safeParse(await params);
     const { locale, ...urlPathParams } = parsedParams.success
@@ -518,7 +526,7 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
       };
       const contentLength = request.headers.get("content-length");
       if (
-        endpoint.method !== Methods.GET &&
+        (endpoint.method !== Methods.GET || readInBody) &&
         isContentLengthTooLarge(contentLength)
       ) {
         return await respondBodyTooLarge(
@@ -536,10 +544,21 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
           unsafeKeys.add(key);
         }
       };
+      const readBody = readInBody
+        ? await readBoundedRequestBody(request.body)
+        : null;
+      if (readBody?.tooLarge) {
+        return await respondBodyTooLarge(
+          readBody.receivedBytes,
+          "chunked-read",
+        );
+      }
       const requestData =
         endpoint.method === Methods.GET
           ? parseSearchParams(
-              request.nextUrl.searchParams,
+              readBody
+                ? new URLSearchParams(new TextDecoder().decode(readBody.bytes))
+                : request.nextUrl.searchParams,
               endpoint.requestSchema,
               recordUnsafeKey,
             )
@@ -584,7 +603,9 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
           keys: [...unsafeKeys, ...authorityKeys],
           ip: httpCallerForLogger(logger)?.ip ?? null,
           inputSource:
-            endpoint.method === Methods.GET ? "query-string" : "request-body",
+            endpoint.method === Methods.GET && !readInBody
+              ? "query-string"
+              : "request-body",
           unsafeKeyCount: unsafeKeys.size,
           authorityKeyCount: authorityKeys.length,
         });

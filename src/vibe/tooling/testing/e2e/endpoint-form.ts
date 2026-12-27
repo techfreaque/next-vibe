@@ -26,6 +26,7 @@ import { z } from "zod";
 
 import type { CreateApiEndpointAny } from "../../../core/definition/endpoint-base";
 import { FieldDataType, Methods } from "../../../core/definition/enums";
+import { isReadInBody } from "../../../core/definition/private-read";
 import type { ResponseType } from "../../../core/route/response.schema";
 import type { WidgetData } from "../../../core/utils/json";
 import { getTranslatorFromEndpoint } from "../../../unified-ui/_shared/field-helpers";
@@ -205,12 +206,29 @@ function flattenForQuery(
   return out;
 }
 
+/** A read whose fields travel in the body of a POST (private-read.ts). */
+function readsPrivately(request: Request): boolean {
+  return isReadInBody(new Headers(request.headers()));
+}
+
+/** The fields of a read, wherever they travel. */
+export function readFields(request: Request): URLSearchParams {
+  return readsPrivately(request)
+    ? new URLSearchParams(request.postData() ?? "")
+    : new URL(request.url()).searchParams;
+}
+
+/** The method the endpoint declares, also when a read travels as a POST. */
+export function endpointMethod(request: Request): string {
+  return readsPrivately(request) ? Methods.GET : request.method();
+}
+
 function readRequestBody(
   endpoint: CreateApiEndpointAny,
   request: Request,
 ): WidgetData {
   if (endpoint.method === Methods.GET) {
-    return Object.fromEntries(new URL(request.url()).searchParams);
+    return Object.fromEntries(readFields(request));
   }
   try {
     const parsed = widgetDataSchema.safeParse(request.postDataJSON());
@@ -248,7 +266,7 @@ class CallRecorder<TEndpoint extends CreateApiEndpointAny> {
       (url) => this.pattern.test(url.pathname),
       async (route) => {
         const request = route.request();
-        if (request.method() !== expectedMethod) {
+        if (endpointMethod(request) !== expectedMethod) {
           await route.fallback();
           return;
         }

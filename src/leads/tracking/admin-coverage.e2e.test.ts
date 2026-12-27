@@ -1,3 +1,4 @@
+import { endpointMethod, readFields } from "next-vibe/tooling/testing/e2e/endpoint-form";
 import { and, eq } from "drizzle-orm";
 import { Countries, Languages } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
@@ -161,8 +162,8 @@ describe("E2E: lead tracking and attribution administration", () => {
           const url = new URL(candidate.url());
           return (
             url.pathname === `/api/${locale}/leads/tracking` &&
-            candidate.request().method() === "GET" &&
-            url.searchParams.get("url") === destination
+            endpointMethod(candidate.request()) === "GET" &&
+            readFields(candidate.request()).get("url") === destination
           );
         }),
         page.getByTestId("endpoint-submit").filter({ visible: true }).click(),

@@ -5,6 +5,11 @@ import { z } from "zod";
 
 import type { CreateApiEndpointAny } from "../../../core/definition/endpoint-base";
 import { Methods } from "../../../core/definition/enums";
+import {
+  READ_IN_BODY_CONTENT_TYPE,
+  READ_IN_BODY_HEADER,
+  readsInBody,
+} from "../../../core/definition/private-read";
 import type { WidgetData } from "../../../core/utils/json";
 import { serializeGetQuery } from "../../../unified-ui/hooks/call-api";
 import { E2E_LOCALE } from "./config";
@@ -37,23 +42,32 @@ export async function visitorRequest(
   }
   const isGet = endpoint.method === Methods.GET;
   const query = isGet ? serializeGetQuery(data) : "";
-  const url = `${origin}/api/${E2E_LOCALE}/${endpoint.path.join("/")}${query ? `?${query}` : ""}`;
+  const privateRead =
+    isGet && readsInBody(endpoint.requestSchema, new URLSearchParams(query));
+  const url = `${origin}/api/${E2E_LOCALE}/${endpoint.path.join("/")}${query && !privateRead ? `?${query}` : ""}`;
+  const headers: Record<string, string> = privateRead
+    ? {
+        "content-type": READ_IN_BODY_CONTENT_TYPE,
+        [READ_IN_BODY_HEADER]: Methods.GET,
+      }
+    : { "content-type": "application/json" };
   const { status, text } = await page.evaluate(
-    async ({ target, method, body }) => {
+    async ({ target, method, headers: requestHeaders, body }) => {
       // oxlint-disable-next-line restricted/no-raw-fetch -- the visitor's browser calls the endpoint itself
       const response = await fetch(target, {
         method,
         credentials: "same-origin",
         ...(body === null
           ? {}
-          : { headers: { "content-type": "application/json" }, body }),
+          : { headers: requestHeaders, body }),
       });
       return { status: response.status, text: await response.text() };
     },
     {
       target: url,
-      method: endpoint.method,
-      body: isGet ? null : JSON.stringify(data),
+      method: privateRead ? Methods.POST : endpoint.method,
+      headers,
+      body: privateRead ? query : isGet ? null : JSON.stringify(data),
     },
   );
   return { status, body: z.json().parse(JSON.parse(text)) };

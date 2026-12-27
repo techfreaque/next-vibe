@@ -11,6 +11,7 @@ import {
 } from "next-vibe/identity/lead/enum";
 import { atlasRequest } from "next-vibe/tooling/testing/e2e/atlas-request";
 import { saveAdminReviewScreenshots } from "next-vibe/tooling/testing/e2e/admin-review-screenshots";
+import { readFields } from "next-vibe/tooling/testing/e2e/endpoint-form";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import { describe, expect } from "vitest";
@@ -66,8 +67,7 @@ describe("Lead spreadsheet export", () => {
         await page.setViewportSize({ width: 390, height: 844 });
         await page.route("**/api/**/leads/export**", async (route) => {
           exports++;
-          const url = new URL(route.request().url());
-          const search = url.searchParams.get("search");
+          const search = readFields(route.request()).get("search");
           if (search !== email && search !== unmatched) {
             await route.abort();
             return;
@@ -245,7 +245,7 @@ describe("Lead spreadsheet export", () => {
           const url = new URL(result.url());
           return (
             url.pathname.endsWith("/leads/export") &&
-            url.searchParams.get("search") === unmatched
+            readFields(result.request()).get("search") === unmatched
           );
         });
         await prepare.click();

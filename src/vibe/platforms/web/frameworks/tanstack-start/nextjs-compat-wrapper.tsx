@@ -9,6 +9,8 @@ import { NextRequest } from "next-vibe/ui/lib/request";
 import type { ReactNode } from "react";
 import { z } from "zod";
 
+import { isReadInBody } from "../../../../core/definition/private-read";
+
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
@@ -131,7 +133,12 @@ export function wrapNextApiRoute(
       // Module initialization can race HMR. Only retry the import, since
       // dispatching the handler a second time could repeat a committed write.
       const mod = await retryViteModuleRace(importFn);
-      const handler = mod[method];
+      // The generated Next route exports this alias for reads sent in a body.
+      const served =
+        method === "POST" && !mod.POST && isReadInBody(ctx.request.headers)
+          ? "GET"
+          : method;
+      const handler = mod[served];
       if (!handler) {
         return new Response("Method Not Allowed", { status: 405 });
       }

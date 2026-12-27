@@ -1,5 +1,6 @@
 import { mkdir } from "node:fs/promises";
 
+import { readFields } from "next-vibe/tooling/testing/e2e/endpoint-form";
 import { E2E_LOCALE } from "next-vibe/tooling/testing/e2e/config";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
@@ -55,7 +56,7 @@ const directoryResult = z.object({
 async function searchDirectory(page: Page, value: string): Promise<{ count: number; containsFixture: boolean } | undefined> {
   const pending = page.waitForResponse((reply) => {
     const url = new URL(reply.url());
-    return reply.ok() && url.pathname.endsWith("/users/list") && url.searchParams.get("search") === value;
+    return reply.ok() && url.pathname.endsWith("/users/list") && readFields(reply.request()).get("search") === value;
   });
   await page.getByRole("textbox", { name: String(t("get.fields.search.label")), exact: true }).last().fill(value);
   const result = directoryResult.safeParse(await (await pending).json());

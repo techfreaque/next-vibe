@@ -192,6 +192,21 @@ function exportedHttpMethods(file: string): Set<string> {
 }
 
 /**
+ * An endpoint read without a POST beside it. Its private fields arrive in the
+ * body of a POST (core/definition/private-read.ts), so the route answers POST
+ * with the GET handler, which refuses every other POST.
+ */
+function readsWithoutPost(file: string, methods: Set<string>): boolean {
+  return (
+    methods.has("GET") &&
+    !methods.has("POST") &&
+    /export\s+const\s+\{[^}]*\bGET\b[^}]*\}\s*=\s*endpointsHandler\(/.test(
+      readFileSync(file, "utf8"),
+    )
+  );
+}
+
+/**
  * The definition's platform markers are THE source of truth for "is this
  * endpoint on the web": tool lists, the /tools page and the permission
  * registry all read them. This generator additionally skips any route.ts that
@@ -248,7 +263,14 @@ function shell(
   const alias = sourceAlias(srcAbs, outPath);
   const header = `// AUTO-GENERATED from ${srcRel}. Add "use custom" to this file to preserve customizations.`;
   if (kind === "route") {
-    return [header, `export * from "${alias}";`, ``].join("\n");
+    return [
+      header,
+      `export * from "${alias}";`,
+      ...(readsWithoutPost(srcAbs, exportedHttpMethods(srcAbs))
+        ? [`export { GET as POST } from "${alias}";`]
+        : []),
+      ``,
+    ].join("\n");
   }
   const needsUseClient =
     kind === "special" &&
@@ -377,12 +399,18 @@ function emitApiRouteIndex(
   skipped: string[],
 ): void {
   const entries = apiRouteFiles
-    .map((file) => ({
-      route: getPublicApiRoutePath(
-        toPosixPath(relative(API_DIR, dirname(file))),
-      ),
-      methods: [...exportedHttpMethods(file)].toSorted(),
-    }))
+    .map((file) => {
+      const methods = exportedHttpMethods(file);
+      if (readsWithoutPost(file, methods)) {
+        methods.add("POST");
+      }
+      return {
+        route: getPublicApiRoutePath(
+          toPosixPath(relative(API_DIR, dirname(file))),
+        ),
+        methods: [...methods].toSorted(),
+      };
+    })
     .filter(
       (entry) => entry.methods.length > 0 && !entry.route.startsWith("[..."),
     )

@@ -32,6 +32,11 @@ import {
 import { validateData } from "../../core/core-utils/validation";
 import { type CreateApiEndpointAny } from "../../core/definition/endpoint-base";
 import { Methods } from "../../core/definition/enums";
+import {
+  READ_IN_BODY_CONTENT_TYPE,
+  READ_IN_BODY_HEADER,
+  readsInBody,
+} from "../../core/definition/private-read";
 import { coreClientEnv as envClient, platform } from "../../core/env-client";
 import type { CountryLanguage } from "../../core/i18n/core/config";
 import type { CsrfReason } from "../../core/route/csrf";
@@ -274,7 +279,7 @@ function buildUrl<TEndpoint extends CreateApiEndpointAny>(
   requestData: TEndpoint["types"]["RequestOutput"],
   pathParams: TEndpoint["types"]["UrlVariablesOutput"],
   logger: EndpointLogger,
-): { url: string; missingParam?: string } {
+): { url: string; missingParam?: string; readBody?: string } {
   let url = `${envClient.NEXT_PUBLIC_APP_URL}/api/${locale}`;
 
   for (const segment of endpoint.path) {
@@ -315,6 +320,9 @@ function buildUrl<TEndpoint extends CreateApiEndpointAny>(
 
   if (endpoint.method === Methods.GET) {
     const queryString = serializeGetQuery(requestData);
+    if (readsInBody(endpoint.requestSchema, new URLSearchParams(queryString))) {
+      return { url, readBody: queryString };
+    }
     if (queryString) {
       url += `?${queryString}`;
     }
@@ -3192,7 +3200,7 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
     );
   }
 
-  const { url, missingParam } = buildUrl(
+  const { url, missingParam, readBody } = buildUrl(
     endpoint,
     locale,
     requestData,
@@ -3260,7 +3268,10 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
         [IDEMPOTENCY_KEY_HEADER_NAME]: diag.idempotencyKey,
       }),
     };
-    if (!(postBody instanceof FormData)) {
+    if (readBody !== undefined) {
+      headers["Content-Type"] = READ_IN_BODY_CONTENT_TYPE;
+      headers[READ_IN_BODY_HEADER] = Methods.GET;
+    } else if (!(postBody instanceof FormData)) {
       headers["Content-Type"] = "application/json";
     }
 
@@ -3332,7 +3343,8 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
     }
 
     const options: RequestInit = {
-      method: endpoint.method,
+      method: readBody === undefined ? endpoint.method : Methods.POST,
+      body: readBody,
       headers,
       credentials: "include",
       // Endpoint answers are per user and per moment. Never let the browser

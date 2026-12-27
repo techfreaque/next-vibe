@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import { endpointMethod } from "next-vibe/tooling/testing/e2e/endpoint-form";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import { describe, expect } from "vitest";
@@ -39,7 +40,7 @@ describe("Users directory empty and recovery states", () => {
       await page.route(
         (url) => url.origin === origin && [listPath, detailPath].includes(url.pathname),
         async (route) => {
-          if (route.request().method() !== "GET") {
+          if (endpointMethod(route.request()) !== "GET") {
             await route.fallback();
             return;
           }
@@ -82,7 +83,7 @@ describe("Users directory empty and recovery states", () => {
         `${baseUrl}/${locale}/tools/${route}`, { waitUntil: "commit", timeout: 60_000 },
       );
       const read = (path: string) => page.waitForResponse(
-        (response) => response.request().method() === "GET" && new URL(response.url()).pathname === path,
+        (response) => endpointMethod(response.request()) === "GET" && new URL(response.url()).pathname === path,
         { timeout: 55_000 },
       );
 
