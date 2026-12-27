@@ -1,3 +1,5 @@
+import { isBrowserNetworkLossMessage } from "../core/utils/parse-error";
+
 /**
  * A browser can lose its HTTP and WebSocket connections together while
  * navigator.onLine stays true. Keep a bounded history in this page so the
@@ -25,7 +27,7 @@ interface EdgeResponse {
 
 const edgeResponses: EdgeResponse[] = [];
 
-type RequestAbortEvidence = {
+type RequestTransportEvidence = {
   endpoint: string;
   requestId: string;
   phase: string | null;
@@ -35,7 +37,30 @@ type RequestAbortEvidence = {
 
 export type BrowserAbortReason = Error | DOMException;
 
-const requestAborts = new WeakMap<BrowserAbortReason, RequestAbortEvidence[]>();
+const requestAborts = new WeakMap<
+  BrowserAbortReason,
+  RequestTransportEvidence[]
+>();
+
+const requestFailures = new WeakMap<Error, RequestTransportEvidence>();
+
+/** A fetch wrapper can fork a rejected promise while the request's caller
+ * handles the original. Link by exception identity, since unrelated requests
+ * can fail with identical messages and stacks. */
+export function recordBrowserRequestFailure(
+  reason: Error,
+  receipt: RequestTransportEvidence,
+): void {
+  if (isBrowserNetworkLossMessage(reason.message)) {
+    requestFailures.set(reason, receipt);
+  }
+}
+
+export function browserRequestFailureEvidence(
+  reason: Error | undefined,
+): RequestTransportEvidence | null {
+  return reason ? (requestFailures.get(reason) ?? null) : null;
+}
 
 /**
  * Firefox rejects a body read (`response.clone().text()`) with a new
@@ -44,7 +69,7 @@ const requestAborts = new WeakMap<BrowserAbortReason, RequestAbortEvidence[]>();
  */
 const recentAbortStacks: {
   stack: string;
-  receipts: RequestAbortEvidence[];
+  receipts: RequestTransportEvidence[];
 }[] = [];
 
 /**
@@ -53,7 +78,7 @@ const recentAbortStacks: {
  */
 export function recordBrowserRequestAbort(
   reason: BrowserAbortReason,
-  receipt: RequestAbortEvidence,
+  receipt: RequestTransportEvidence,
 ): void {
   const receipts = requestAborts.get(reason);
   if (!receipts) {
@@ -77,7 +102,7 @@ export function recordBrowserRequestAbort(
 
 export function browserRequestAbortEvidence(
   reason: BrowserAbortReason,
-): readonly RequestAbortEvidence[] | undefined {
+): readonly RequestTransportEvidence[] | undefined {
   return (
     requestAborts.get(reason) ??
     (reason.name === "AbortError" && reason.stack

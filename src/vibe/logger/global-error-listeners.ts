@@ -67,6 +67,7 @@ import {
 } from "./browser-script-load";
 import {
   browserRequestAbortEvidence,
+  browserRequestFailureEvidence,
   browserTransportComparison,
   foreignFetchWrapperEvidence,
   nearbyBrowserTransportFailure,
@@ -5131,15 +5132,20 @@ function inlineMediaPlaybackRejectionEvidence(
 
 function fetchRejectionContext(
   message: string,
-): Record<string, LoggerMetadata> {
+  promise: WeakKey | undefined,
+  reason?: Error,
+): Record<string, LoggerMetadata> | undefined {
   if (!NETWORK_FETCH_FAILURE.test(message.trim())) {
-    return {};
+    return undefined;
   }
   return {
     fetchRejectionContext: {
       online: isOnline() ?? null,
       visibility: getVisibilityState(),
       documentReadyState: getReadyState(),
+      linkedRequestFailure: browserRequestFailureEvidence(reason),
+      fetchWrapper: foreignFetchWrapperEvidence(),
+      rejectedPromise: ownPromiseName(promise),
     },
   };
 }
@@ -5295,7 +5301,7 @@ function handleUnhandledRejection(
         ...routeRenderTransportEvidence(Date.now()),
         exceptionStackShape: stackShape,
         ...inlineMediaPlaybackRejectionEvidence(reason.name, reason.stack),
-        ...fetchRejectionContext(reason.message),
+        ...fetchRejectionContext(reason.message, event.promise, reason),
         ...chromeIosTranslateRequestEvidence(attributed),
         ...(browserMasked
           ? {
@@ -5380,7 +5386,7 @@ function handleUnhandledRejection(
         ...routeRenderTransportEvidence(Date.now()),
         exceptionStackShape: readExceptionStackShape(details.reasonStack),
         rejectionCapturedBy: details.capturedBy,
-        ...fetchRejectionContext(details.summary),
+        ...fetchRejectionContext(details.summary, event.promise),
         ...chromeIosTranslateRequestEvidence(
           attributed,
           details.reasonSourceUrl,
@@ -5458,6 +5464,7 @@ function handleUnhandledRejection(
     linkedNonErrorAbort,
     ownPromiseName(event.promise),
   );
+  const fetchEvidence = fetchRejectionContext(details.summary, event.promise);
   logger.error(message, {
     source: "unhandledrejection",
     reasonType: details.reasonType,
@@ -5466,7 +5473,6 @@ function handleUnhandledRejection(
     reasonEventType: details.reasonEventType,
     reasonCode: details.reasonCode,
     reasonKeys: details.reasonKeys,
-    ...fetchRejectionContext(details.summary),
     ...(honorAdRequestId
       ? {
           errorSource: "third-party-script",
@@ -5476,7 +5482,15 @@ function handleUnhandledRejection(
             honorAdsRequestId: honorAdRequestId,
           },
         }
-      : abortEvidence),
+      : fetchEvidence
+        ? {
+            browserTransportDetail: {
+              ...navigationTimingEvidence(),
+              ...routeRenderTransportEvidence(Date.now()),
+              ...fetchEvidence,
+            },
+          }
+        : abortEvidence),
   });
 }
 

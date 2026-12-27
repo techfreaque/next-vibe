@@ -13,7 +13,10 @@
  */
 
 import { nameOwnPromise } from "../../logger/browser-failure-evidence";
-import { recordBrowserRequestAbort } from "../../logger/browser-transport-evidence";
+import {
+  recordBrowserRequestAbort,
+  recordBrowserRequestFailure,
+} from "../../logger/browser-transport-evidence";
 import { mintRequestId } from "../../logger/with-log-context";
 import {
   createEventStreamParser,
@@ -86,6 +89,25 @@ function recordStreamAbort(
     responseStatus,
     ...(responsePhase && { responsePhase }),
   });
+}
+
+function recordStreamRequestFailure(
+  error: Error,
+  url: string,
+  method: "GET" | "POST",
+  responseStatus: number | null,
+): void {
+  const requestId = URL.canParse(url)
+    ? new URL(url).searchParams.get("requestId")
+    : null;
+  if (requestId !== null) {
+    recordBrowserRequestFailure(error, {
+      endpoint: `${EVENT_STREAM_PATH}/${method}`,
+      requestId,
+      phase: responseStatus === null ? "fetch" : "read-body",
+      responseStatus,
+    });
+  }
 }
 
 export interface RealtimeMessageEvent {
@@ -271,6 +293,9 @@ export class EventStreamSocket implements RealtimeSocket {
       response = await request;
       this.responseStatus = response.status;
     } catch (error) {
+      if (error instanceof Error) {
+        recordStreamRequestFailure(error, this.url, "GET", null);
+      }
       this.fail(
         `event-stream-network:${streamFailureName(
           error instanceof Error ||
@@ -331,6 +356,9 @@ export class EventStreamSocket implements RealtimeSocket {
     } catch (error) {
       if (this.state === CLOSING || this.state === CLOSED) {
         return; // our own close() aborted the read
+      }
+      if (error instanceof Error) {
+        recordStreamRequestFailure(error, this.url, "GET", this.responseStatus);
       }
       // On WebKit, a native DOMException can sit outside the Error prototype chain.
       readFailure = streamFailureName(
@@ -548,7 +576,10 @@ async function postStreamFrames(
     });
     void response.body?.cancel().catch(() => undefined);
     return response.status;
-  } catch {
+  } catch (error) {
+    if (error instanceof Error) {
+      recordStreamRequestFailure(error, target.href, "POST", null);
+    }
     return null;
   }
 }
@@ -770,6 +801,9 @@ export class LongPollEventStreamSocket implements RealtimeSocket {
         const parsed = longPollResponseSchema.safeParse(await body);
         return parsed.success ? parsed.data : "invalid-body";
       } catch (error) {
+        if (error instanceof Error) {
+          recordStreamRequestFailure(error, url, "GET", responseStatus);
+        }
         if (responseStatus === null) {
           return "before-headers";
         }

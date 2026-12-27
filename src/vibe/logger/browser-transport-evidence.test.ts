@@ -2,12 +2,34 @@ import { expect, it, jest } from "bun:test";
 
 import {
   browserRequestAbortEvidence,
+  browserRequestFailureEvidence,
   browserTransportComparison,
   foreignFetchWrapperEvidence,
   recordBrowserEdgeResponse,
   recordBrowserRequestAbort,
+  recordBrowserRequestFailure,
   recordBrowserTransportFailure,
 } from "./browser-transport-evidence";
+
+it("links a network rejection to its handled request by exception identity", () => {
+  const reason = new TypeError("Failed to fetch");
+  const receipt = {
+    endpoint: "leads/events/POST",
+    requestId: "failed-fetch",
+    phase: "fetch",
+    responseStatus: null,
+  };
+  recordBrowserRequestFailure(reason, receipt);
+  expect(browserRequestFailureEvidence(reason)).toEqual(receipt);
+
+  const lookalike = new TypeError(reason.message);
+  lookalike.stack = reason.stack;
+  expect(browserRequestFailureEvidence(lookalike)).toBeNull();
+
+  const parseError = new SyntaxError("Invalid JSON");
+  recordBrowserRequestFailure(parseError, receipt);
+  expect(browserRequestFailureEvidence(parseError)).toBeNull();
+});
 
 it("relates a historical socket failure to the closest distinct HTTP observations", () => {
   const closeAt = 50_000;

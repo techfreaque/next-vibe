@@ -77,6 +77,7 @@ import {
   recordBrowserHttpSettled,
   recordBrowserHttpStart,
   recordBrowserRequestAbort,
+  recordBrowserRequestFailure,
   recordBrowserTransportFailure,
 } from "../../logger/browser-transport-evidence";
 import { currentBuildId } from "../../logger/chunk-reload";
@@ -4047,6 +4048,18 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
     // Network failure, timeout, CORS, aborted request or JSON parse error -
     // reported by callApi() with the Error itself (name + stack).
     diag.thrown = error instanceof Error ? error : new Error(String(error));
+    if (
+      platform.isBrowser &&
+      error instanceof Error &&
+      diag.phase !== "prepare"
+    ) {
+      recordBrowserRequestFailure(error, {
+        endpoint: `${endpoint.path.join("/")}/${endpoint.method}`,
+        requestId: diag.requestId,
+        phase: diag.phase ?? null,
+        responseStatus: diag.status ?? null,
+      });
+    }
     if (signal?.aborted) {
       diag.callerAborted = true;
       if (
