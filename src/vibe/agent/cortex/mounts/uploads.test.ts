@@ -2,7 +2,10 @@ import { afterAll, beforeAll, expect, it, mock } from "bun:test";
 
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
+import { DefaultFolderId } from "next-vibe/core/execution-context";
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 
+import { chatMessages, chatThreads } from "../../chat/db";
 import type { WorkspaceEntry } from "../workspace-index";
 
 const pg = new PGlite();
@@ -36,16 +39,14 @@ async function listUploads(
 }
 
 beforeAll(async () => {
-  await pg.exec(`
-    CREATE TABLE chat_threads (id uuid PRIMARY KEY, user_id uuid, title text);
-    CREATE TABLE chat_messages (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), thread_id uuid, metadata jsonb, content text, created_at timestamp NOT NULL DEFAULT now(), role text DEFAULT 'user'
-    );
-  `);
-  await pg.query("INSERT INTO chat_threads VALUES ($1, $2, 'Sample thread')", [
-    threadId,
-    owner,
-  ]);
+  for (const table of [chatThreads, chatMessages]) {
+    await pg.exec(looseTable(table).replace(/\bvector\(\d+\)/g, "text"));
+  }
+  await pg.exec("ALTER TABLE chat_messages ALTER COLUMN role SET DEFAULT 'user'");
+  await pg.query(
+    "INSERT INTO chat_threads (id, user_id, title, root_folder_id) VALUES ($1, $2, 'Sample thread', $3)",
+    [threadId, owner, DefaultFolderId.PRIVATE],
+  );
   await pg.query(
     "INSERT INTO chat_messages (thread_id,metadata,content,created_at) VALUES ($1, $2, $3, '2026-11-22 01:00:00')",
     [
