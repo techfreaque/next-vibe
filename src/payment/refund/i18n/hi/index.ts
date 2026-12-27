@@ -2,6 +2,12 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   opsMail: {
+    refunded: "{{amount}} का रिफ़ंड पक्का हो गया।",
+    disputed: "{{amount}} के कार्ड भुगतान पर विवाद दर्ज हुआ।",
+    action: "क्या करें",
+    disputeNext: "विवाद और जवाब देने की समय सीमा देखें।",
+    noticeNext: "जाँचें कि ग्राहक को सूचना मिली है या नहीं।",
+    done: "रिफ़ंड दर्ज हो गया है। अब कुछ और करने की ज़रूरत नहीं है।",
     trigger: "कारण",
     provider: "प्रदाता",
     amount: "राशि",
@@ -28,7 +34,7 @@ export const translations: typeof enTranslations = {
     duplicate: "कार्ड बदलने के बाद दोहरा भुगतान होने पर अपने आप राशि लौटी",
     standard: "प्रदाता ने राशि लौटाई",
     flagged:
-      "अपने आप राशि लौटाई गई: कार्ड जारीकर्ता या ग्राहक ने समाधान केंद्र में {{payment}} की सूचना दी ({{reason}})",
+      "अपने आप राशि लौटाई गई: कार्ड जारीकर्ता या ग्राहक ने समाधान केंद्र में {{payment}} की सूचना दी",
     thisPayment: "इस भुगतान",
     otherPayment: "इसी ग्राहक के भुगतान {{id}}",
     sent: "भेजा गया",

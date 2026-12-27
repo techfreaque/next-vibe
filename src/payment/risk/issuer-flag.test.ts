@@ -532,7 +532,7 @@ it("refunds the buyer's open payments once, never a disputed or refunded one", a
       expect(mail?.ccEmail).toBe(ccEmail);
       expect(mail?.text).toContain("Amount: USD\u00a020.00");
       expect(mail?.text).toContain(
-        `the issuer or the customer in the Resolution Center flagged payment ${flaggedId} from the same buyer (product_not_received)`,
+        `the issuer or the customer in the Resolution Center flagged payment ${flaggedId.slice(0, 8)} from the same buyer`,
       );
       expect(mail?.text).toContain(`Dossier: ${dossierUrl(userId)}`);
     } finally {

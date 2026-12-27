@@ -288,7 +288,8 @@ describe("Payment dispute notice", () => {
     for (const alert of alerts) {
       expect(alert.toEmail).toBe(support);
       expect(alert.ccEmail).toBe(copy);
-      expect(alert.subject).toContain(`rf_test_alert_${stamp}`);
+      expect(alert.subject).toContain("Refund confirmed");
+      expect(alert.subject).not.toContain(`rf_test_alert_${stamp}`);
       expect(alert.text).toContain("automatic issuer alert refund");
       expect(alert.text).toContain(
         "Original processing fees retained: EUR\u00a01.00",

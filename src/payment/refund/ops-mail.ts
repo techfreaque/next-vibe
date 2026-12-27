@@ -9,6 +9,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import { conversionMailRecipients } from "@/leads/growth/conversion-mail/recipients";
+import { renderInternalMail } from "@/messenger/internal-mail";
 import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import {
   isProductionMailer,
@@ -23,10 +24,13 @@ import {
   paymentWebhooks,
 } from "../db";
 import { PaymentProvider, RefundStatus } from "../enum";
+import { scopedTranslation as paymentTranslation } from "../i18n";
 import { minorToDecimal } from "../money";
 import { whopMoneySchema, whopMoneyToMinor } from "../providers/whop/api";
 import { paymentRiskAssessments } from "../risk/db";
+import { scopedTranslation as riskTranslation } from "../risk/i18n";
 import { paymentHoldReviews } from "../risk/hold-review/db";
+import { scopedTranslation as holdTranslation } from "../risk/hold-review/i18n";
 import {
   protectiveRefundCases,
   protectiveRefundPayments,
@@ -34,6 +38,7 @@ import {
 import { WHOP_PAYMENT_PREFIX } from "../risk/provider-evidence";
 import { webhookPayload } from "../risk/provider-payload";
 import { dossierUrl } from "../risk/review-alert";
+import { PAYMENT_RISK_SCORE_MAX } from "../risk/rules";
 import { scopedTranslation, type PaymentRefundTranslationKey } from "./i18n";
 import { readRefundMetadata } from "./record";
 
@@ -77,7 +82,6 @@ type RefundDetails = {
   reference: string;
   amount: string;
   currency: string;
-  reason: string | null;
   admin: boolean;
 };
 
@@ -118,7 +122,6 @@ async function stripeRefundDetails(chargeId: string): Promise<RefundDetails[]> {
           reference: refund.id,
           amount: minorToDecimal(refund.amount),
           currency: refund.currency.toUpperCase(),
-          reason: refund.reason ?? null,
           admin: Boolean(refund.metadata?.adminId),
         });
       }
@@ -230,10 +233,9 @@ export async function sendReversalOpsMail(
       currency,
       currencyDisplay: "code",
     }).format(Number(amount));
-  const label = (key: PaymentRefundTranslationKey, value: string): string =>
-    `${t(key)}: ${value}`;
-  const unavailable = t("opsMail.unavailable");
-  const none = t("opsMail.none");
+  const { t: riskT } = riskTranslation.scopedT(locale);
+  const { t: paymentT } = paymentTranslation.scopedT(locale);
+  const { t: holdT } = holdTranslation.scopedT(locale);
   const noticeKeys = {
     sent: "opsMail.sent",
     pending: "opsMail.pending",
@@ -276,7 +278,6 @@ export async function sendReversalOpsMail(
         reference,
         amount: table.amount,
         currency: table.currency,
-        reason: table.reason,
         metadata: table.metadata,
         payment: paymentTransactions,
         caseId: protectiveRefundCases.id,
@@ -367,9 +368,6 @@ export async function sendReversalOpsMail(
                 reference: row.reference,
                 amount: row.amount,
                 currency: row.currency,
-                reason:
-                  meta.providerReason ??
-                  (kind === "dispute" ? row.reason : null),
                 admin: false,
               },
             ];
@@ -398,8 +396,7 @@ export async function sendReversalOpsMail(
                     payment:
                       flag.paymentId === row.payment.id
                         ? t("opsMail.thisPayment")
-                        : t("opsMail.otherPayment", { id: flag.paymentId }),
-                    reason: flag.reason ?? unavailable,
+                        : t("opsMail.otherPayment", { id: flag.paymentId.slice(0, 8) }),
                   })
                 : t(protectiveTriggers[row.trigger])
               : t(
@@ -410,42 +407,49 @@ export async function sendReversalOpsMail(
                   ),
                 );
         const amount = money(entry.amount, entry.currency);
-        const subject = `[unbottled ${row.caseId ? "protective refund" : kind}] ${amount} · ${entry.reference}`;
-        const signals = row.assessment?.signals
-          ?.map(({ code, points }) => `${code} (${number.format(points)})`)
-          .join(", ");
+        const headline = t(kind === "dispute" ? "opsMail.disputed" : "opsMail.refunded", { amount });
+        const subject = `[unbottled ${row.caseId ? "protective refund" : kind}] ${headline}`;
+        const signals = (row.assessment?.signals ?? [])
+          .filter(({ points }) => points > 0)
+          .toSorted((left, right) => right.points - left.points)
+          .slice(0, 3)
+          .map(({ code }) => riskT(code));
         const feeLabel = (minor: number | null): string =>
-          minor === null
-            ? unavailable
-            : money(minorToDecimal(minor), row.payment.currency);
-        const body = [
-          label("opsMail.trigger", trigger),
-          label(
-            "opsMail.provider",
-            row.payment.provider.split(".").at(-1) ?? row.payment.provider,
-          ),
-          label("opsMail.amount", amount),
-          label("opsMail.fees", feeLabel(fee)),
-          ...(meta.issuerAlert || target.kind === "dispute"
-            ? [label("opsMail.disputeFees", feeLabel(postSaleFee))]
-            : []),
-          label("opsMail.providerReason", entry.reason ?? unavailable),
-          label(
-            "opsMail.risk",
-            row.assessment
-              ? `v${row.assessment.version} ${row.assessment.level} ${number.format(row.assessment.score)}`
-              : unavailable,
-          ),
-          label("opsMail.signals", signals || none),
-          label("opsMail.hold", row.holdReason ?? none),
-          label("opsMail.customerMail", t(noticeKeys[notice])),
-          label("opsMail.reference", entry.reference),
-          label("opsMail.payment", row.payment.id),
-          ...(row.caseId ? [label("opsMail.case", row.caseId)] : []),
-          ...(row.payment.userId
-            ? [label("opsMail.dossier", dossierUrl(row.payment.userId))]
-            : []),
-        ].join("\n");
+          minor === null ? "" : money(minorToDecimal(minor), row.payment.currency);
+        const mail = renderInternalMail({
+          locale,
+          headline,
+          figures: [
+            { label: t("opsMail.amount"), value: amount },
+            { label: t("widget.originalAmount"), value: money(row.payment.amount, row.payment.currency) },
+            { label: t("opsMail.fees"), value: feeLabel(fee) },
+            { label: t("opsMail.disputeFees"), value: feeLabel(postSaleFee) },
+            { label: t("opsMail.customerMail"), value: t(noticeKeys[notice]) },
+          ],
+          sections: [
+            { title: t("opsMail.trigger"), paragraphs: [trigger] },
+            { title: t("opsMail.signals"), paragraphs: signals },
+          ],
+          action: {
+            title: t("opsMail.action"),
+            text: kind === "dispute"
+              ? t("opsMail.disputeNext")
+              : notice === "sent" ? t("opsMail.done") : t("opsMail.noticeNext"),
+          },
+          buttons: row.payment.userId
+            ? [{ label: t("opsMail.dossier"), href: dossierUrl(row.payment.userId, locale) }]
+            : [],
+          details: [
+            { label: t("opsMail.provider"), value: paymentT(row.payment.provider) },
+            {
+              label: t("opsMail.risk"),
+              value: row.assessment ? `${number.format(row.assessment.score)} / ${number.format(PAYMENT_RISK_SCORE_MAX)}` : "",
+            },
+            { label: t("opsMail.hold"), value: row.holdReason ? holdT(row.holdReason) : "" },
+            { label: t("opsMail.payment"), value: row.payment.id.slice(0, 8) },
+            { label: t("opsMail.case"), value: row.caseId?.slice(0, 8) ?? "" },
+          ],
+        });
         const suffix = stripeCumulative ? `:${entry.reference}` : "";
         const claimKey = `reversalOpsMailClaimedAt${suffix}`;
         const [claimed] = await db
@@ -464,7 +468,7 @@ export async function sendReversalOpsMail(
           continue;
         }
         const sent = await sendViaPlatformMailer(
-          { to, ccEmail, subject, text: body },
+          { to, ccEmail, subject, ...mail },
           logger,
           locale,
         );

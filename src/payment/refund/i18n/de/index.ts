@@ -2,6 +2,12 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   opsMail: {
+    refunded: "Erstattung über {{amount}} bestätigt.",
+    disputed: "Für {{amount}} wurde eine Rückbuchung gemeldet.",
+    action: "Was zu tun ist",
+    disputeNext: "Prüfe die Rückbuchung und die Frist für eine Antwort.",
+    noticeNext: "Prüfe, ob die Person die Mitteilung erhalten hat.",
+    done: "Die Erstattung ist verbucht. Es ist nichts weiter zu tun.",
     trigger: "Auslöser",
     provider: "Anbieter",
     amount: "Betrag",
@@ -30,7 +36,7 @@ export const translations: typeof enTranslations = {
       "automatische Rückerstattung einer doppelten Zahlung nach Kartenwechsel",
     standard: "Rückerstattung durch den Zahlungsanbieter",
     flagged:
-      "Automatische Rückerstattung: Der Kartenanbieter oder die Kundschaft im Konfliktlösungscenter hat {{payment}} gemeldet ({{reason}})",
+      "Automatische Rückerstattung: Der Kartenanbieter oder die Kundschaft im Konfliktlösungscenter hat {{payment}} gemeldet",
     thisPayment: "diese Zahlung",
     otherPayment: "die Zahlung {{id}} desselben Kundenkontos",
     sent: "gesendet",

@@ -2,6 +2,12 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   opsMail: {
+    refunded: "Foi confirmado um reembolso de {{amount}}.",
+    disputed: "Foi registada uma contestação de cartão no valor de {{amount}}.",
+    action: "O que fazer",
+    disputeNext: "Verifique a contestação e o prazo de resposta.",
+    noticeNext: "Confirme se a pessoa recebeu a notificação.",
+    done: "O reembolso ficou registado. Não é preciso fazer mais nada.",
     trigger: "Motivo",
     provider: "Prestador",
     amount: "Montante",
@@ -30,7 +36,7 @@ export const translations: typeof enTranslations = {
       "reembolso automático de um pagamento duplicado após troca de cartão",
     standard: "reembolso pelo prestador",
     flagged:
-      "Reembolso automático: o emissor ou o cliente sinalizou {{payment}} no centro de resolução ({{reason}})",
+      "Reembolso automático: o emissor ou o cliente sinalizou {{payment}} no centro de resolução",
     thisPayment: "este pagamento",
     otherPayment: "o pagamento {{id}} do mesmo cliente",
     sent: "enviado",

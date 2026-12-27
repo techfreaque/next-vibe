@@ -1,5 +1,11 @@
 export const translations = {
   opsMail: {
+    refunded: "Refund confirmed for {{amount}}.",
+    disputed: "A card dispute was recorded for {{amount}}.",
+    action: "What to do",
+    disputeNext: "Review the dispute and any response deadline.",
+    noticeNext: "Check whether the customer has received the notice.",
+    done: "The refund is recorded. No further action is needed.",
     trigger: "Trigger",
     provider: "Provider",
     amount: "Amount",
@@ -26,7 +32,7 @@ export const translations = {
     duplicate: "automatic refund of a duplicate card-switch payment",
     standard: "provider refund",
     flagged:
-      "Automatic refund: the issuer or the customer in the Resolution Center flagged {{payment}} ({{reason}})",
+      "Automatic refund: the issuer or the customer in the Resolution Center flagged {{payment}}",
     thisPayment: "this payment",
     otherPayment: "payment {{id}} from the same buyer",
     sent: "sent",

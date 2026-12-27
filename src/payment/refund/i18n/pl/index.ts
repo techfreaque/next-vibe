@@ -2,6 +2,12 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   opsMail: {
+    refunded: "Potwierdzono zwrot na kwotę {{amount}}.",
+    disputed: "Zarejestrowano spór dotyczący płatności kartą na kwotę {{amount}}.",
+    action: "Co zrobić",
+    disputeNext: "Sprawdź spór i termin odpowiedzi.",
+    noticeNext: "Sprawdź, czy klient otrzymał powiadomienie.",
+    done: "Zwrot został zapisany. Dalsze działania nie są potrzebne.",
     trigger: "Przyczyna",
     provider: "Dostawca",
     amount: "Kwota",
@@ -29,7 +35,7 @@ export const translations: typeof enTranslations = {
     duplicate: "automatyczny zwrot podwójnej płatności po zmianie karty",
     standard: "zwrot od dostawcy",
     flagged:
-      "Automatyczny zwrot: wystawca karty lub klient w centrum rozstrzygania sporów zgłosił {{payment}} ({{reason}})",
+      "Automatyczny zwrot: wystawca karty lub klient w centrum rozstrzygania sporów zgłosił {{payment}}",
     thisPayment: "tę płatność",
     otherPayment: "płatność {{id}} tego samego klienta",
     sent: "wysłany",

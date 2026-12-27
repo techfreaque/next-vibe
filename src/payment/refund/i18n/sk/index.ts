@@ -2,6 +2,12 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   opsMail: {
+    refunded: "Vrátenie sumy {{amount}} je potvrdené.",
+    disputed: "K platbe kartou vo výške {{amount}} bol zaznamenaný spor.",
+    action: "Čo urobiť",
+    disputeNext: "Skontrolujte spor a lehotu na odpoveď.",
+    noticeNext: "Overte, či zákazník dostal oznámenie.",
+    done: "Vrátenie je zaevidované. Ďalšie kroky nie sú potrebné.",
     trigger: "Spúšťač",
     provider: "Poskytovateľ",
     amount: "Suma",
@@ -29,7 +35,7 @@ export const translations: typeof enTranslations = {
     duplicate: "automatické vrátenie duplicitnej platby po zmene karty",
     standard: "vrátenie platby poskytovateľom",
     flagged:
-      "Automatické vrátenie platby: vydavateľ karty alebo zákazník v centre riešenia sporov nahlásil {{payment}} ({{reason}})",
+      "Automatické vrátenie platby: vydavateľ karty alebo zákazník v centre riešenia sporov nahlásil {{payment}}",
     thisPayment: "túto platbu",
     otherPayment: "platbu {{id}} toho istého zákazníka",
     sent: "odoslaný",

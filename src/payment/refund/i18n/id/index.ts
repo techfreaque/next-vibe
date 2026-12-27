@@ -2,6 +2,12 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   opsMail: {
+    refunded: "Pengembalian dana sebesar {{amount}} telah dikonfirmasi.",
+    disputed: "Sengketa pembayaran kartu sebesar {{amount}} telah dicatat.",
+    action: "Yang perlu dilakukan",
+    disputeNext: "Periksa sengketa dan batas waktu untuk menanggapi.",
+    noticeNext: "Periksa apakah pelanggan sudah menerima pemberitahuan.",
+    done: "Pengembalian dana sudah dicatat. Tidak ada tindakan lanjutan.",
     trigger: "Pemicu",
     provider: "Penyedia",
     amount: "Jumlah",
@@ -31,7 +37,7 @@ export const translations: typeof enTranslations = {
       "pengembalian dana otomatis atas pembayaran ganda setelah pergantian kartu",
     standard: "pengembalian dana oleh penyedia",
     flagged:
-      "Pengembalian dana otomatis: penerbit kartu atau pelanggan melaporkan {{payment}} di pusat penyelesaian sengketa ({{reason}})",
+      "Pengembalian dana otomatis: penerbit kartu atau pelanggan melaporkan {{payment}} di pusat penyelesaian sengketa",
     thisPayment: "pembayaran ini",
     otherPayment: "pembayaran {{id}} dari pelanggan yang sama",
     sent: "terkirim",
