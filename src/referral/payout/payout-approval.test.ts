@@ -23,6 +23,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { creditTransactions } from "@/credits/db";
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
+import { toLedgerCredits } from "@/credits/precision";
 import { CreditRepository } from "@/credits/repository";
 import { paymentTransactions } from "@/payment/db";
 import { PaymentStatus } from "@/payment/enum";
@@ -223,9 +224,11 @@ describe("Crypto payout approval takes the earned credits", () => {
     }
     expect(afterApprove.data.locked).toBe(0);
     expect(afterApprove.data.total).toBe(
-      before.data.total - REFERRAL_CONFIG.MIN_PAYOUT_CENTS,
+      toLedgerCredits(before.data.total - REFERRAL_CONFIG.MIN_PAYOUT_CENTS),
     );
-    expect(afterApprove.data.available).toBe(before.data.available);
+    expect(afterApprove.data.available).toBe(
+      toLedgerCredits(before.data.available),
+    );
 
     // Spending everything left cannot undo the payout.
     await spendAllBut(0);

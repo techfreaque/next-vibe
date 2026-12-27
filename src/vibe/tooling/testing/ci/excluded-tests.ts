@@ -147,7 +147,6 @@ export const EXCLUDED_TESTS: readonly ExcludedTests[] = [
       "src/payment/risk/issuer-flag.test.ts",
       "src/payment/risk/oversight/oversight.test.ts",
       "src/payment/risk/review-alert.test.ts",
-      "src/referral/payout/payout-approval.test.ts",
       "src/v1/chat/completions/content-filter.test.ts",
       "src/v1/coding-formats.test.ts",
       "src/v1/embeddings/embeddings.test.ts",
