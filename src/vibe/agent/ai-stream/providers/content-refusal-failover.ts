@@ -38,10 +38,7 @@ import { APICallError } from "@ai-sdk/provider";
 import { z } from "zod";
 
 import { extractHeaderRequestId } from "../../shared/provider-job-id";
-
-const contentPolicyErrorSchema = z.object({
-  error: z.object({ code: z.literal("content_policy_violation") }),
-});
+import { parseContentPolicyRefusal } from "./shared/upstream-error";
 
 const unsupportedModelErrorSchema = z.object({
   error: z.object({
@@ -283,17 +280,9 @@ export function classifyRouteRefusal(
   if (isUnsupportedModelRoute(error.statusCode, error.responseBody)) {
     return "model-unavailable";
   }
-  if (error.statusCode !== 400) {
-    return null;
-  }
-  try {
-    return contentPolicyErrorSchema.safeParse(JSON.parse(error.responseBody))
-      .success
-      ? "content-policy"
-      : null;
-  } catch {
-    return null;
-  }
+  return parseContentPolicyRefusal(error.statusCode, error.responseBody)
+    ? "content-policy"
+    : null;
 }
 
 /** The error object of an in-stream error part (OpenAI-compatible chunk). */

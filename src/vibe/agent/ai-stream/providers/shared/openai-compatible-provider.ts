@@ -23,7 +23,7 @@ import {
 import { parseJsonData } from "next-vibe/core/utils/json";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
-import { z } from "zod";
+import type { z } from "zod";
 
 import type { ApiProvider } from "../../../models/models";
 import {
@@ -58,6 +58,7 @@ import {
 } from "./tool-calling-prompt-engineering";
 import { readVeniceCostUsd, upstreamCostMetadata } from "./upstream-cost";
 import {
+  parseContentPolicyRefusal,
   summarizeUpstreamError,
   upstreamErrorResponse,
 } from "./upstream-error";
@@ -243,54 +244,6 @@ class UpstreamCostChatModel extends OpenAICompatibleChatLanguageModel {
   }
 }
 
-const contentPolicyRefusalSchema = z.object({
-  error: z.union([
-    z.string(),
-    z.object({
-      message: z.string().optional(),
-      code: z.string().optional(),
-    }),
-  ]),
-  venice_request_id: z.string().optional(),
-  inference_request_id: z.string().optional(),
-});
-
-function parseContentPolicyRefusal(
-  status: number,
-  isHtmlPage: boolean,
-  rawBody: string,
-): {
-  providerRequestId: string | null;
-  inferenceRequestId: string | null;
-} | null {
-  if ((status !== 400 && status !== 422) || isHtmlPage) {
-    return null;
-  }
-  let parsedJson: ReturnType<typeof parseJsonData>;
-  try {
-    parsedJson = parseJsonData(rawBody);
-  } catch {
-    return null;
-  }
-  const parsed = contentPolicyRefusalSchema.safeParse(parsedJson);
-  if (!parsed.success) {
-    return null;
-  }
-  const errorField = parsed.data.error;
-  const isContentPolicy =
-    typeof errorField === "string"
-      ? /\bviolates the content policy\b/i.test(errorField)
-      : errorField.code === "content_policy_violation" ||
-        /\bviolates the content policy\b/i.test(errorField.message ?? "");
-  if (!isContentPolicy) {
-    return null;
-  }
-  return {
-    providerRequestId: parsed.data.venice_request_id ?? null,
-    inferenceRequestId: parsed.data.inference_request_id ?? null,
-  };
-}
-
 /** Venice names writes differently. The OpenAI SDK only retains cache_write_tokens. */
 function normalizeVeniceWrites(body: OpenAIResponse): void {
   const details = body.usage?.prompt_tokens_details;
@@ -465,7 +418,6 @@ export function createPromptEngineeredProvider(
       );
       const contentPolicyRefusal = parseContentPolicyRefusal(
         response.status,
-        upstreamError.isHtmlPage,
         upstreamError.body,
       );
       if (contentPolicyRefusal) {

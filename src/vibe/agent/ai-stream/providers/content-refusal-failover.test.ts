@@ -177,8 +177,20 @@ describe("content-policy failover", () => {
     expect(budgets).toEqual([16_384, 256, 16_384]);
   });
 
-  it("recognises only NanoGPT's content_policy_violation 400", async () => {
+  it("recognises the providers' explicit HTTP content-policy refusals", async () => {
     expect(await isContentPolicyRefusal(contentPolicy())).toBe(true);
+    expect(
+      isContentPolicyRefusal(
+        apiError(422, JSON.stringify({
+          error: "Your prompt violates the content policy of Venice.ai or the model provider.",
+        })),
+      ),
+    ).toBe(true);
+    expect(
+      isContentPolicyRefusal(
+        apiError(422, JSON.stringify({ error: "Model parameter is invalid." })),
+      ),
+    ).toBe(false);
     expect(
       await isContentPolicyRefusal(
         apiError(400, JSON.stringify({ error: { code: "invalid_request_error" } })),

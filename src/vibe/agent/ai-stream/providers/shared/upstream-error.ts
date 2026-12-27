@@ -9,6 +9,8 @@
  * provider's own JSON error) pass through unchanged.
  */
 
+import { z } from "zod";
+
 const HTML_BODY_PATTERN = /^\s*(<!doctype html|<html)/i;
 const TITLE_PATTERN = /<title[^>]*>([^<]*)<\/title>/i;
 const MAX_TEXT_BODY_CHARS = 2000;
@@ -70,4 +72,50 @@ export function upstreamErrorResponse(
     statusText: response.statusText,
     headers,
   });
+}
+
+const contentPolicyRefusalSchema = z.object({
+  error: z.union([
+    z.string(),
+    z.object({
+      message: z.string().optional(),
+      code: z.string().optional(),
+    }),
+  ]),
+  venice_request_id: z.string().optional(),
+  inference_request_id: z.string().optional(),
+});
+
+export function parseContentPolicyRefusal(
+  status: number | undefined,
+  rawBody: string,
+): {
+  providerRequestId: string | null;
+  inferenceRequestId: string | null;
+} | null {
+  if (status !== 400 && status !== 422) {
+    return null;
+  }
+  let parsed: ReturnType<typeof contentPolicyRefusalSchema.safeParse>;
+  try {
+    parsed = contentPolicyRefusalSchema.safeParse(JSON.parse(rawBody));
+  } catch {
+    return null;
+  }
+  if (!parsed.success) {
+    return null;
+  }
+  const errorField = parsed.data.error;
+  const isContentPolicy =
+    typeof errorField === "string"
+      ? /\bviolates the content policy\b/i.test(errorField)
+      : errorField.code === "content_policy_violation" ||
+        /\bviolates the content policy\b/i.test(errorField.message ?? "");
+  if (!isContentPolicy) {
+    return null;
+  }
+  return {
+    providerRequestId: parsed.data.venice_request_id ?? null,
+    inferenceRequestId: parsed.data.inference_request_id ?? null,
+  };
 }
