@@ -292,6 +292,63 @@ describe("recoverIncognitoThreadDelivery (T-170 client recovery)", () => {
     }
   });
 
+  it("replaces a held incognito mailbox read when a fresh snapshot is required", async () => {
+    const threadId = crypto.randomUUID();
+    const deliveryId = crypto.randomUUID();
+    const assistant = makeAssistantMessage(
+      threadId,
+      crypto.randomUUID(),
+      "Reply buffered while the tab was away",
+    );
+    const started = Promise.withResolvers<void>();
+    const abandoned = Promise.withResolvers<ReturnType<typeof failInline>>();
+    const aborted = failInline({
+      message: "Read cancelled",
+      errorType: ErrorResponseTypes.HTTP_ERROR,
+    });
+    let firstSignal: AbortSignal | undefined;
+    fetchSpy = spyOn(apiClient, "fetch")
+      .mockImplementationOnce((_endpoint, _logger, _user, _data, _path, _locale, options) => {
+        firstSignal = options?.signal;
+        const stop = (): void =>
+          abandoned.resolve(aborted);
+        firstSignal?.addEventListener("abort", stop, { once: true });
+        started.resolve();
+        return abandoned.promise;
+      })
+      .mockResolvedValue(
+        success({
+          deliveryId,
+          streamingState: ThreadStreamingState.IDLE,
+          messages: [assistant],
+        }),
+      );
+    mutateSpy = spyOn(apiClient, "mutate").mockResolvedValue(
+      success({ acknowledged: true }),
+    );
+    const params = {
+      threadId,
+      user: guestUser,
+      logger,
+      locale: defaultLocale,
+      fromReplayGap: false,
+    };
+    const pending = recoverIncognitoThreadDelivery(params);
+    await started.promise;
+    const fresh = recoverIncognitoThreadDelivery({ ...params, freshReadRequired: true });
+    const joined = recoverIncognitoThreadDelivery({ ...params, freshReadRequired: true });
+    try {
+      expect(firstSignal?.aborted).toBe(true);
+      expect(await Promise.all([pending, fresh, joined])).toEqual([false, true, true]);
+      expect(fetchSpy).toHaveBeenCalledTimes(2);
+      expect(mutateSpy).toHaveBeenCalledTimes(1);
+      expect((await getMessagesForThread(threadId, logger)).map((item) => item.id)).toContain(assistant.id);
+    } finally {
+      abandoned.resolve(aborted);
+      await Promise.all([pending, fresh, joined]);
+    }
+  });
+
   it("rechecks the mailbox when an in-flight foreground read predates a replay gap", async () => {
     const threadId = crypto.randomUUID();
     useAIStreamStore.getState().addIncognitoStream(threadId);

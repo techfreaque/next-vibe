@@ -435,6 +435,7 @@ export const apiClient = {
       "queryKey"
     > & {
       queryKey?: QueryKey;
+      signal?: AbortSignal;
       /**
        * The caller reads this endpoint again on reconnect or on its own
        * schedule, so a read the browser could not send needs no error row
@@ -484,6 +485,7 @@ export const apiClient = {
       pathParams,
       locale,
       user,
+      signal: options.signal,
       refetchesOnReconnect: options.refetchesOnReconnect,
       options: {
         onSuccess: options.onSuccess,

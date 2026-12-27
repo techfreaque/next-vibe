@@ -33,7 +33,7 @@ import { removeAllOptimistic, upsertMessage } from "./update-messages";
 /** Coalesce simultaneous resync / pageshow / visibilitychange / mount checks. */
 const inFlightRecoveries = new Map<
   string,
-  { result: Promise<boolean>; fromReplayGap: boolean }
+  { result: Promise<boolean>; fromReplayGap: boolean; cancelRead: () => void }
 >();
 
 /**
@@ -63,7 +63,7 @@ export async function recoverIncognitoThreadDelivery(params: {
   logger: EndpointLogger;
   locale: CountryLanguage;
   fromReplayGap: boolean;
-  /** A read already in flight is too old: read again once it settled. */
+  /** Request a new mailbox snapshot after the currently held read. */
   freshReadRequired?: boolean;
 }): Promise<boolean> {
   const { threadId, user, logger, locale, fromReplayGap } = params;
@@ -74,6 +74,10 @@ export async function recoverIncognitoThreadDelivery(params: {
   const existing = inFlightRecoveries.get(threadId);
   if (existing) {
     if (params.freshReadRequired) {
+      // The resumed page or live channel asks for a fresh snapshot. A read
+      // held on the old connection must release the slot, but once its
+      // delivery is being applied, let that write and acknowledgement finish.
+      existing.cancelRead();
       await existing.result;
       return recoverIncognitoThreadDelivery({
         ...params,
@@ -91,6 +95,8 @@ export async function recoverIncognitoThreadDelivery(params: {
       : recovered;
   }
 
+  const controller = new AbortController();
+  let reading = true;
   const run = (async (): Promise<boolean> => {
     const rootFolderId = DefaultFolderId.INCOGNITO;
     const urlPathParams = { threadId };
@@ -118,8 +124,12 @@ export async function recoverIncognitoThreadDelivery(params: {
         { threadId },
         undefined,
         locale,
-        { refetchesOnReconnect: true },
+        { refetchesOnReconnect: true, signal: controller.signal },
       );
+      reading = false;
+      if (controller.signal.aborted) {
+        return false;
+      }
 
       // A transport failure leaves the mailbox state unknown. Clearing the
       // run here would remove Stop even if the server still has an active turn.
@@ -219,6 +229,9 @@ export async function recoverIncognitoThreadDelivery(params: {
       await finishIncognitoThreadIfIncognito(threadId, rootFolderId, logger);
       return false;
     } catch (error) {
+      if (controller.signal.aborted) {
+        return false;
+      }
       logger.error(
         "Could not recover the local incognito thread",
         parseError(error),
@@ -233,7 +246,15 @@ export async function recoverIncognitoThreadDelivery(params: {
     }
   });
 
-  inFlightRecoveries.set(threadId, { result: run, fromReplayGap });
+  inFlightRecoveries.set(threadId, {
+    result: run,
+    fromReplayGap,
+    cancelRead: () => {
+      if (reading) {
+        controller.abort();
+      }
+    },
+  });
   return run;
 }
 
@@ -286,21 +307,20 @@ export function useIncognitoReplayRecovery(
     // nothing about a run started here, so an empty mailbox must not end it.
     const stopResync = onChannelResync(
       channel,
-      (request) =>
-        recover(!request.beforeFirstAck, request.beforeFirstAck === true),
+      (request) => recover(!request.beforeFirstAck, request.freshReadRequired),
       () => false,
     );
 
     // 2. BFCache restore (pageshow) — fetch even if WS has not reconnected yet
     // or if no replay cursor existed when the page was hidden.
-    const stopPageShow = addWindowListener("pageshow", () => {
-      recover(false);
+    const stopPageShow = addWindowListener("pageshow", (event) => {
+      recover(false, event.persisted);
     });
 
     // 3. Tab foreground / mobile wake / React Native AppState active.
     const stopVisibility = addDocumentListener("visibilitychange", () => {
       if (getVisibilityState() === "visible") {
-        recover(false);
+        recover(false, true);
       }
     });
 
