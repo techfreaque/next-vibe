@@ -32,6 +32,13 @@ import {
 import { validateData } from "../../core/core-utils/validation";
 import { type CreateApiEndpointAny } from "../../core/definition/endpoint-base";
 import { Methods } from "../../core/definition/enums";
+import {
+  noteReadInBodySupport,
+  READ_IN_BODY_CONTENT_TYPE,
+  READ_IN_BODY_HEADER,
+  readsInBody,
+  serverTakesReadInBody,
+} from "../../core/definition/private-read";
 import { coreClientEnv as envClient, platform } from "../../core/env-client";
 import type { CountryLanguage } from "../../core/i18n/core/config";
 import type { CsrfReason } from "../../core/route/csrf";
@@ -268,13 +275,20 @@ export function serializeGetQuery(requestData: WidgetData): string {
   return searchParams.toString();
 }
 
+function isOwnServer(url: string): boolean {
+  return (
+    platform.isBrowser &&
+    (url.startsWith("/") || url.startsWith(`${getCurrentOrigin()}/`))
+  );
+}
+
 function buildUrl<TEndpoint extends CreateApiEndpointAny>(
   endpoint: TEndpoint,
   locale: CountryLanguage,
   requestData: TEndpoint["types"]["RequestOutput"],
   pathParams: TEndpoint["types"]["UrlVariablesOutput"],
   logger: EndpointLogger,
-): { url: string; missingParam?: string } {
+): { url: string; missingParam?: string; readBody?: string } {
   let url = `${envClient.NEXT_PUBLIC_APP_URL}/api/${locale}`;
 
   for (const segment of endpoint.path) {
@@ -315,6 +329,14 @@ function buildUrl<TEndpoint extends CreateApiEndpointAny>(
 
   if (endpoint.method === Methods.GET) {
     const queryString = serializeGetQuery(requestData);
+    // The server that delivered this page also takes its private reads. Any
+    // other one may run an older version: it gets a GET until it says so.
+    if (
+      (isOwnServer(url) || serverTakesReadInBody()) &&
+      readsInBody(endpoint.requestSchema, new URLSearchParams(queryString))
+    ) {
+      return { url, readBody: queryString };
+    }
     if (queryString) {
       url += `?${queryString}`;
     }
@@ -3194,7 +3216,7 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
     );
   }
 
-  const { url, missingParam } = buildUrl(
+  const { url, missingParam, readBody } = buildUrl(
     endpoint,
     locale,
     requestData,
@@ -3262,7 +3284,10 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
         [IDEMPOTENCY_KEY_HEADER_NAME]: diag.idempotencyKey,
       }),
     };
-    if (!(postBody instanceof FormData)) {
+    if (readBody !== undefined) {
+      headers["Content-Type"] = READ_IN_BODY_CONTENT_TYPE;
+      headers[READ_IN_BODY_HEADER] = Methods.GET;
+    } else if (!(postBody instanceof FormData)) {
       headers["Content-Type"] = "application/json";
     }
 
@@ -3334,7 +3359,8 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
     }
 
     const options: RequestInit = {
-      method: endpoint.method,
+      method: readBody === undefined ? endpoint.method : Methods.POST,
+      body: readBody,
       headers,
       credentials: "include",
       // Endpoint answers are per user and per moment. Never let the browser
@@ -3485,6 +3511,7 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
       }
     };
     let response = await fetchWithAdmissionRetry();
+    noteReadInBodySupport(response.headers);
     // The browser lost the cookies this page was opened with. A guest gets a
     // new identity and the call, refused before any handler ran, is sent
     // exactly once more; an account must sign in, because repeating its call

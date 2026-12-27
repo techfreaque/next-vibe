@@ -19,6 +19,18 @@ export const READ_IN_BODY_CONTENT_TYPE = "application/x-www-form-urlencoded";
  */
 export const TAKES_READ_IN_BODY_HEADER = "x-takes-read-in-body";
 
+let announced = false;
+
+/** Call with every answer of the server this client was built for. */
+export function noteReadInBodySupport(headers: Headers): void {
+  announced ||= headers.get(TAKES_READ_IN_BODY_HEADER) === "1";
+}
+
+/** False until the server said so: an older one refuses or misreads the POST. */
+export function serverTakesReadInBody(): boolean {
+  return announced;
+}
+
 /**
  * The POST names the read it carries; any other POST to a read is refused. Our
  * writes send JSON or multipart, so the header alone changes nothing for them.
