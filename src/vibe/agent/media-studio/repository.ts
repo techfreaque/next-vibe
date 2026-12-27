@@ -33,6 +33,8 @@ export type ProviderJobIdRecorder = (providerJobId: string) => void;
 export interface StudioRunCallbacks {
   progress?: StudioProgress;
   recordProviderJobId?: ProviderJobIdRecorder;
+  /** The charge of a result that is delivered before its price is known (null = not billed). */
+  recordLateCredits?: (credits: Promise<number | null>) => void;
 }
 
 interface MediaOutput {
@@ -204,8 +206,15 @@ export class MediaStudioRepository {
           });
       }
     };
+    const late: { credits?: Promise<number | null> } = {};
     const result = await params
-      .generate({ progress, recordProviderJobId })
+      .generate({
+        progress,
+        recordProviderJobId,
+        recordLateCredits: (credits) => {
+          late.credits = credits;
+        },
+      })
       .catch((error: Error) => {
         logger.error("Studio generation failed", parseError(error));
         return fail({
@@ -273,6 +282,22 @@ export class MediaStudioRepository {
         });
         return false;
       });
+    if (late.credits && result.success && saved) {
+      void late.credits
+        .then(async (credits) => {
+          if (credits !== null) {
+            await save({ credits });
+            notifyHistory();
+          }
+          return undefined;
+        })
+        .catch((error: Error) => {
+          logger.error("Could not save the credits of a Studio result", {
+            id,
+            error: parseError(error).message,
+          });
+        });
+    }
     if (pendingJobId && saved && !result.success) {
       return withPendingVideoJob(
         fail({

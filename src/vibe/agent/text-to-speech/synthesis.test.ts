@@ -960,6 +960,42 @@ describe("shared TTS synthesis: same-voice failover", () => {
     }
   });
 
+  it("hands deferred audio over before its receipt, and a stop does not lose the receipt", async () => {
+    const turn = new AbortController();
+    const lookups: (AbortSignal | null | undefined)[] = [];
+    const result = await run(
+      async (url, init) => {
+        if (url === "https://openrouter.ai/api/v1/generation?id=gen-tts-9") {
+          lookups.push(init?.signal);
+          return Response.json({ data: { total_cost: 0.004 } });
+        }
+        return new Response(new Uint8Array([0x49, 0x44, 0x33]), {
+          headers: {
+            "content-type": "audio/mpeg",
+            "x-generation-id": "gen-tts-9",
+          },
+        });
+      },
+      {
+        deferCost: true,
+        signal: turn.signal,
+        availability: { ...availability, openRouter: true },
+      },
+      TtsModelId.ORPHEUS_LEO,
+    );
+
+    expect(result.success).toBe(true);
+    if (!result.success) {
+      return;
+    }
+    expect(lookups).toHaveLength(0);
+    expect(result.data.providerCostUsd).toBeUndefined();
+    turn.abort();
+    expect((await result.data.readCost?.())?.providerCostUsd).toBe(0.004);
+    expect(lookups).toHaveLength(1);
+    expect(lookups[0]?.aborted).toBe(false);
+  });
+
   it("does not reroute a request rejected for invalid input", async () => {
     const calls: string[] = [];
     const result = await run(async (url) => {

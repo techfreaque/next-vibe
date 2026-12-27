@@ -26,6 +26,7 @@ import {
 } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import type { UsageAttribution, UsageUpstreamCost } from "@/credits/db";
 import { CreditRepository } from "@/credits/repository";
 import { formatCreditAmount } from "@/products/credit-money";
 
@@ -58,6 +59,7 @@ import {
   resolveTtsLanguage,
 } from "../shared/speech-language";
 import { ModelSelectionType } from "../skills/enum";
+import { billAfterDelivery } from "./after-delivery";
 import type {
   TextToSpeechPostRequestInput,
   TextToSpeechPostRequestOutput,
@@ -75,7 +77,11 @@ import {
   type VoiceModelSelection,
 } from "./models";
 import { isRetryableTtsNetworkError } from "./provider-retry";
-import { type TtsOutputOptions, TtsSynthesis } from "./synthesis";
+import {
+  type TtsOutputOptions,
+  type TtsReportedCost,
+  TtsSynthesis,
+} from "./synthesis";
 import {
   calculateVoiceCloneCredits,
   PRIMARY_VOICE_CLONE_ROUTE,
@@ -158,6 +164,7 @@ export class TextToSpeechRepository {
           toolExecutionContext,
           {},
           callbacks,
+          true,
         ),
     });
   }
@@ -173,6 +180,12 @@ export class TextToSpeechRepository {
     /** Audio format + speed (the /v1/audio/speech API); default mp3, 1x. */
     output: TtsOutputOptions = {},
     callbacks: StudioRunCallbacks = {},
+    /**
+     * Hand the audio over before its cost receipt is there and bill it
+     * afterwards; `creditCost` then stays out of the answer. The v1 API names
+     * the charge in a response header, so it waits.
+     */
+    billLater = false,
   ): Promise<
     ResponseType<TextToSpeechPostResponseOutput & { voiceId: TtsModelId }>
   > {
@@ -205,6 +218,7 @@ export class TextToSpeechRepository {
           toolExecutionContext,
           output,
           callbacks,
+          billLater,
         );
       }
       const inConversation =
@@ -354,10 +368,12 @@ export class TextToSpeechRepository {
 
     const attempts: MediaProviderAttempt[] = [];
     let storeMs = 0;
+    let billingLater = false;
     try {
       await callbacks.progress?.("running");
       const generated = await TtsSynthesis.run({
         trackProviderAttempts: true,
+        deferCost: billLater,
         text: data.text,
         language,
         requestedLanguage,
@@ -404,10 +420,9 @@ export class TextToSpeechRepository {
       }
       const {
         model: modelOption,
-        providerCostUsd,
         providerJobId,
         providerJobIds,
-        unpricedCharacters,
+        readCost,
       } = generated.data;
       let { audioUrl } = generated.data;
       const characterCount = ttsBilledCharacters(modelOption, data.text);
@@ -415,70 +430,65 @@ export class TextToSpeechRepository {
         callbacks.recordProviderJobId?.(providerJobId);
       }
 
+      const settledReservation = reservation;
       // Bill the real upstream charge when the provider reported one,
       // otherwise the voice's own per-character rate. Same markup either way.
-      const actualCredits = calculateTtsCharge(
-        modelOption,
-        characterCount,
+      const bill = async ({
         providerCostUsd,
         unpricedCharacters,
-      );
-
-      const creditsNeeded =
-        modelOption.apiProvider === ApiProvider.OPENROUTER &&
-        providerCostUsd !== undefined
-          ? actualCredits
-          : (reservation.limitCharge?.(actualCredits) ?? actualCredits);
-
-      logger.debug("[TTS] Billing TTS request", {
-        characterCount,
-        creditsNeeded,
-        providerCostUsd,
-        voiceId: modelOption.id,
-        apiProvider: modelOption.apiProvider,
-      });
-
-      // Deduct credits AFTER successful completion
-      const deductResult = await CreditRepository.deductCreditsForTTS(
-        user,
-        creditsNeeded,
-        logger,
-        locale,
-        reservation.tCredits,
-        {
-          modelId: modelOption.id,
-          apiProvider: modelOption.apiProvider,
-          providerJobId,
-          providerJobIds,
-        },
-        calculateTtsUpstreamCost(
+      }: TtsReportedCost): Promise<ResponseType<{ credits: number }>> => {
+        const actualCredits = calculateTtsCharge(
           modelOption,
           characterCount,
           providerCostUsd,
           unpricedCharacters,
-        ),
-        reservation.holdId,
-        reservation.publicCapReservationId,
-      );
-
-      if (!deductResult.success) {
-        logger.error("[TTS] Failed to deduct credits", { creditsNeeded });
-        return fail({
-          message: t("post.errors.creditsFailed", {
-            error: deductResult.message,
-          }),
-          errorType: ErrorResponseTypes.PAYMENT_ERROR,
-        });
-      }
-
-      if (deductResult.data.partialDeduction) {
-        logger.debug("[TTS] Partial credit deduction (insufficient funds)", {
-          requestedCost: creditsNeeded,
+        );
+        const credits =
+          modelOption.apiProvider === ApiProvider.OPENROUTER &&
+          providerCostUsd !== undefined
+            ? actualCredits
+            : (settledReservation.limitCharge?.(actualCredits) ??
+              actualCredits);
+        return TextToSpeechRepository.settle({
+          user,
+          locale,
+          logger,
+          t,
+          reservation: settledReservation,
+          credits,
           characterCount,
+          attribution: {
+            modelId: modelOption.id,
+            apiProvider: modelOption.apiProvider,
+            providerJobId,
+            providerJobIds,
+          },
+          upstreamCost: calculateTtsUpstreamCost(
+            modelOption,
+            characterCount,
+            providerCostUsd,
+            unpricedCharacters,
+          ),
         });
-      }
+      };
 
-      await reservation.releaseHold?.(true);
+      let creditCost: number | undefined;
+      if (readCost) {
+        billingLater = true;
+        TextToSpeechRepository.settleLater({
+          readCost,
+          bill,
+          reservation: settledReservation,
+          callbacks,
+          logger,
+        });
+      } else {
+        const billed = await bill(generated.data);
+        if (!billed.success) {
+          return billed;
+        }
+        creditCost = billed.data.credits;
+      }
 
       // Upload to storage so message history only ever carries a URL — a data
       // URI in the tool result blows up the model context on later turns.
@@ -513,7 +523,7 @@ export class TextToSpeechRepository {
 
       return success({
         audioUrl,
-        creditCost: creditsNeeded,
+        creditCost,
         voiceId: modelOption.id,
         modelUsed: modelOption.id,
       });
@@ -540,8 +550,84 @@ export class TextToSpeechRepository {
       });
       // A successful debit already deleted the hold in its own transaction;
       // every other exit (provider failure, upload failure) frees it now.
-      await reservation.releaseHold?.();
+      // Speech billed after its delivery keeps the hold until then.
+      if (!billingLater) {
+        await reservation.releaseHold?.();
+      }
     }
+  }
+
+  /** Charge one delivered speech request and settle its credit hold. */
+  private static async settle(params: {
+    user: JwtPayloadType;
+    locale: CountryLanguage;
+    logger: EndpointLogger;
+    t: TextToSpeechT;
+    reservation: MediaBalanceCheckResult;
+    credits: number;
+    characterCount: number;
+    attribution: UsageAttribution;
+    upstreamCost: UsageUpstreamCost | undefined;
+  }): Promise<ResponseType<{ credits: number }>> {
+    const { logger, t, reservation, credits, characterCount } = params;
+    logger.debug("[TTS] Billing TTS request", {
+      characterCount,
+      credits,
+      modelId: params.attribution.modelId,
+      apiProvider: params.attribution.apiProvider,
+    });
+    const deductResult = await CreditRepository.deductCreditsForTTS(
+      params.user,
+      credits,
+      logger,
+      params.locale,
+      reservation.tCredits,
+      params.attribution,
+      params.upstreamCost,
+      reservation.holdId,
+      reservation.publicCapReservationId,
+    );
+    if (!deductResult.success) {
+      logger.error("[TTS] Failed to deduct credits", {
+        creditsNeeded: credits,
+      });
+      return fail({
+        message: t("post.errors.creditsFailed", {
+          error: deductResult.message,
+        }),
+        errorType: ErrorResponseTypes.PAYMENT_ERROR,
+      });
+    }
+    if (deductResult.data.partialDeduction) {
+      logger.debug("[TTS] Partial credit deduction (insufficient funds)", {
+        requestedCost: credits,
+        characterCount,
+      });
+    }
+    await reservation.releaseHold?.(true);
+    return success({ credits });
+  }
+
+  /** Bill once the provider's receipt is written; the audio is on its way. */
+  private static settleLater(params: {
+    readCost: () => Promise<TtsReportedCost>;
+    bill: (cost: TtsReportedCost) => Promise<ResponseType<{ credits: number }>>;
+    reservation: MediaBalanceCheckResult;
+    callbacks: StudioRunCallbacks;
+    logger: EndpointLogger;
+  }): void {
+    const settled = Promise.withResolvers<number | null>();
+    params.callbacks.recordLateCredits?.(settled.promise);
+    billAfterDelivery(async () => {
+      let credits: number | null = null;
+      try {
+        const billed = await params.bill(await params.readCost());
+        credits = billed.success ? billed.data.credits : null;
+      } finally {
+        settled.resolve(credits);
+        await params.reservation.releaseHold?.();
+      }
+    }, params.logger);
   }
 
   /**
@@ -604,6 +690,7 @@ export class TextToSpeechRepository {
     toolExecutionContext: ToolExecutionContext,
     output: TtsOutputOptions,
     callbacks: StudioRunCallbacks,
+    billLater: boolean,
   ): Promise<
     ResponseType<TextToSpeechPostResponseOutput & { voiceId: TtsModelId }>
   > {
@@ -634,11 +721,13 @@ export class TextToSpeechRepository {
       return reservation;
     }
 
+    let billingLater = false;
     try {
       const attempts: MediaProviderAttempt[] = [];
       await callbacks.progress?.("running");
       const generated = await TtsSynthesis.runClone({
         trackProviderAttempts: true,
+        deferCost: billLater,
         text: data.text,
         voice,
         routes: VOICE_CLONE_ROUTES,
@@ -659,42 +748,49 @@ export class TextToSpeechRepository {
         });
         return generated;
       }
-      const { route, providerJobId, providerCostUsd } = generated.data;
+      const { route, providerJobId, readCost } = generated.data;
       if (providerJobId) {
         callbacks.recordProviderJobId?.(providerJobId);
       }
-      const creditsNeeded = calculateTtsCharge(
-        route,
-        characterCount,
+      const bill = ({
         providerCostUsd,
-      );
-      const deductResult = await CreditRepository.deductCreditsForTTS(
-        user,
-        creditsNeeded,
-        logger,
-        locale,
-        reservation.data.tCredits,
-        { modelId: route.id, apiProvider: route.apiProvider, providerJobId },
-        calculateTtsUpstreamCost(route, characterCount, providerCostUsd),
-        reservation.data.holdId,
-        reservation.data.publicCapReservationId,
-      );
-      if (!deductResult.success) {
-        logger.error("[TTS] Failed to deduct credits", { creditsNeeded });
-        return fail({
-          message: t("post.errors.creditsFailed", {
-            error: deductResult.message,
-          }),
-          errorType: ErrorResponseTypes.PAYMENT_ERROR,
+      }: TtsReportedCost): Promise<ResponseType<{ credits: number }>> =>
+        TextToSpeechRepository.settle({
+          user,
+          locale,
+          logger,
+          t,
+          reservation: reservation.data,
+          credits: calculateTtsCharge(route, characterCount, providerCostUsd),
+          characterCount,
+          attribution: {
+            modelId: route.id,
+            apiProvider: route.apiProvider,
+            providerJobId,
+          },
+          upstreamCost: calculateTtsUpstreamCost(
+            route,
+            characterCount,
+            providerCostUsd,
+          ),
         });
+      let creditCost: number | undefined;
+      if (readCost) {
+        billingLater = true;
+        TextToSpeechRepository.settleLater({
+          readCost,
+          bill,
+          reservation: reservation.data,
+          callbacks,
+          logger,
+        });
+      } else {
+        const billed = await bill(generated.data);
+        if (!billed.success) {
+          return billed;
+        }
+        creditCost = billed.data.credits;
       }
-      logger.debug("[TTS] Cloned voice speech billed", {
-        characterCount,
-        creditsNeeded,
-        modelId: route.id,
-        voiceId: voice.id,
-      });
-      await reservation.data.releaseHold?.(true);
       const scThreadId =
         toolExecutionContext.threadId ??
         (data.saveToStudio ? crypto.randomUUID() : undefined);
@@ -726,13 +822,15 @@ export class TextToSpeechRepository {
 
       return success({
         audioUrl,
-        creditCost: creditsNeeded,
+        creditCost,
         clonedVoiceId: voice.id,
         modelUsed: route.id,
         voiceId: data.voiceId,
       });
     } finally {
-      await reservation.data.releaseHold?.();
+      if (!billingLater) {
+        await reservation.data.releaseHold?.();
+      }
     }
   }
 }

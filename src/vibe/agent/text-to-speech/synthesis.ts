@@ -13,6 +13,7 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { trackOpenRouterFetch } from "../ai-stream/provider-costs/recorder";
+import { FIXTURE_REPLAY_HEADER } from "../ai-stream/testing/fetch-cache";
 import { concatMp3, parseMp3 } from "../audio-concat/mp3";
 import { agentEnv } from "../env";
 import {
@@ -117,12 +118,21 @@ const ELEVENLABS_OUTPUT_FORMAT: Partial<Record<TtsOutputFormat, string>> = {
   pcm: "pcm_24000",
 };
 
-interface TtsProviderAudio {
+/** What the provider reported for one speech request (absent = list price). */
+export interface TtsReportedCost {
+  providerCostUsd?: number;
+  unpricedCharacters?: number;
+}
+
+interface TtsProviderAudio extends TtsReportedCost {
   audioUrl: string;
   providerJobId?: string;
   providerJobIds?: string[];
-  providerCostUsd?: number;
-  unpricedCharacters?: number;
+  /**
+   * Set when the caller deferred the cost: the audio is complete, its receipt
+   * is still being written. Deliver first, then read this and bill.
+   */
+  readCost?: () => Promise<TtsReportedCost>;
 }
 
 type SynthesisCaller =
@@ -154,6 +164,8 @@ interface SynthesisParams {
   caller: SynthesisCaller;
   requireMatchingVoice?: boolean;
   onAttempt?: (attempt: MediaProviderAttempt) => void;
+  /** Return the audio without waiting for a separate cost receipt. */
+  deferCost?: boolean;
   /** Check consent and affordability before a substitute receives the text. */
   trackProviderAttempts?: boolean;
   authorizeFallback: (
@@ -669,6 +681,7 @@ export class TtsSynthesis {
     signal: AbortSignal;
     onAttempt?: (attempt: MediaProviderAttempt) => void;
     trackProviderAttempts?: boolean;
+    deferCost?: boolean;
   }): Promise<
     TtsProviderResult<TtsProviderAudio & { route: VoiceCloneRoute }>
   > {
@@ -700,6 +713,7 @@ export class TtsSynthesis {
           output,
           "openRouter",
           signal,
+          { fetchImpl: params.fetchImpl, defer: params.deferCost === true },
           voice,
         );
       } catch (error) {
@@ -777,6 +791,10 @@ export class TtsSynthesis {
     fetchImpl: TtsFetchImpl,
   ): Promise<TtsProviderResult<TtsProviderAudio>> {
     const { text, language, requestedLanguage, logger, t, output } = params;
+    const receipt = {
+      fetchImpl: params.fetchImpl,
+      defer: params.deferCost === true,
+    };
     switch (model.apiProvider) {
       case ApiProvider.OPENAI_TTS:
         return TtsSynthesis.callOpenAITTS(
@@ -809,6 +827,7 @@ export class TtsSynthesis {
           output,
           "nanoGPT",
           params.signal,
+          receipt,
         );
       case ApiProvider.OPENROUTER: {
         const synthesize = (
@@ -824,6 +843,7 @@ export class TtsSynthesis {
             output,
             "openRouter",
             params.signal,
+            receipt,
           );
         if (
           model.providerModel.startsWith("canopylabs/orpheus-3b-0.1-ft:") &&
@@ -863,9 +883,11 @@ export class TtsSynthesis {
     const pcm = output.format === "pcm";
     const clips: Buffer[] = [];
     const providerJobIds: string[] = [];
-    let providerCostUsd = 0;
-    let unpricedCharacters = 0;
-    let hasReportedCost = false;
+    const costs: {
+      characters: number;
+      read: () => Promise<TtsReportedCost>;
+    }[] = [];
+    let deferred = false;
     const invalidAudio = (reason: string): ErrorResponseType => {
       logger.error("[TTS] Could not join Orpheus speech chunks", {
         provider: ApiProvider.OPENROUTER,
@@ -901,12 +923,15 @@ export class TtsSynthesis {
       if (result.data.providerJobId) {
         providerJobIds.push(result.data.providerJobId);
       }
-      if (result.data.providerCostUsd === undefined) {
-        unpricedCharacters += chunk.length;
-      } else {
-        hasReportedCost = true;
-        providerCostUsd += result.data.providerCostUsd;
-      }
+      const { providerCostUsd, readCost } = result.data;
+      deferred ||= readCost !== undefined;
+      costs.push({
+        characters: chunk.length,
+        read:
+          readCost ??
+          ((): Promise<TtsReportedCost> =>
+            Promise.resolve({ providerCostUsd })),
+      });
     }
 
     if (clips.length === 0) {
@@ -926,13 +951,25 @@ export class TtsSynthesis {
       }
       bytes = Buffer.from(joined.bytes);
     }
+    const readCost = async (): Promise<TtsReportedCost> => {
+      const reported = await Promise.all(costs.map(({ read }) => read()));
+      let providerCostUsd: number | undefined;
+      let unpricedCharacters = 0;
+      for (const [index, cost] of reported.entries()) {
+        if (cost.providerCostUsd === undefined) {
+          unpricedCharacters += costs[index].characters;
+        } else {
+          providerCostUsd = (providerCostUsd ?? 0) + cost.providerCostUsd;
+        }
+      }
+      return { providerCostUsd, unpricedCharacters };
+    };
     return success({
       // eslint-disable-next-line i18next/no-literal-string
       audioUrl: `data:${pcm ? "audio/pcm" : "audio/mpeg"};base64,${bytes.toString("base64")}`,
       providerJobId: providerJobIds[0],
       providerJobIds,
-      providerCostUsd: hasReportedCost ? providerCostUsd : undefined,
-      unpricedCharacters,
+      ...(deferred ? { readCost } : await readCost()),
     });
   }
 
@@ -1085,6 +1122,11 @@ export class TtsSynthesis {
     output: TtsOutputOptions,
     target: "nanoGPT" | "openRouter",
     signal: AbortSignal,
+    /**
+     * How the cost receipt is read. Its fetch is not bound to `signal`: a stop
+     * after the audio arrived ends the playback, not what the audio cost.
+     */
+    receipt: { fetchImpl: TtsFetchImpl; defer: boolean },
     /** Cloned voice: the reference clip (+ transcript) rides along. */
     reference?: Pick<VoiceForSynthesis, "referenceAudio" | "transcript">,
   ): Promise<TtsProviderResult<TtsProviderAudio>> {
@@ -1317,23 +1359,27 @@ export class TtsSynthesis {
       "x-request-id",
       "request-id",
     ]);
-    const providerCostUsd =
-      target === "openRouter" && audioBuffer.byteLength > 0
-        ? await resolveOpenRouterUsageCost({
-            response,
-            generationId: providerJobId,
-            apiKey,
-            fetchImpl,
-            logger,
-            providerModel,
-          })
-        : undefined;
     // eslint-disable-next-line i18next/no-literal-string
-    return success({
-      audioUrl: `data:${contentType};base64,${base64Audio}`,
-      providerJobId,
-      providerCostUsd,
+    const audioUrl = `data:${contentType};base64,${base64Audio}`;
+    if (target !== "openRouter" || audioBuffer.byteLength === 0) {
+      return success({ audioUrl, providerJobId });
+    }
+    const readCost = async (): Promise<TtsReportedCost> => ({
+      providerCostUsd: await resolveOpenRouterUsageCost({
+        response,
+        generationId: providerJobId,
+        apiKey,
+        fetchImpl: receipt.fetchImpl,
+        logger,
+        providerModel,
+        afterDelivery: receipt.defer,
+      }),
     });
+    // A replayed fixture has no receipt to wait for.
+    return receipt.defer &&
+      response.headers.get(FIXTURE_REPLAY_HEADER) !== "true"
+      ? success({ audioUrl, providerJobId, readCost })
+      : success({ audioUrl, providerJobId, ...(await readCost()) });
   }
 
   /**

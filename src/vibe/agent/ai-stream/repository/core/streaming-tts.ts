@@ -15,6 +15,7 @@ import {
   ErrorResponseTypes,
   type ResponseType,
 } from "next-vibe/core/route/response.schema";
+import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -39,6 +40,7 @@ import {
 } from "../../../shared/media-generation";
 import { resolveTtsLanguage } from "../../../shared/speech-language";
 import { ModelSelectionType } from "../../../skills/enum";
+import { billAfterDelivery } from "../../../text-to-speech/after-delivery";
 import { scopedTranslation as ttsTranslation } from "../../../text-to-speech/i18n";
 import {
   isTtsVoiceServable,
@@ -49,6 +51,7 @@ import {
   type VoiceModelSelection,
 } from "../../../text-to-speech/models";
 import {
+  type TtsReportedCost,
   TtsSynthesis,
   type TtsSynthesizedAudio,
 } from "../../../text-to-speech/synthesis";
@@ -128,6 +131,11 @@ export class StreamingTTSHandler {
    * deducting only the growth of the rounded total across chunks.
    */
   private readonly chargeMeter = new TtsChargeMeter();
+  /**
+   * Bills delivered chunks one after the other: the meter charges the growth
+   * of the running total. Playback and the end of the turn never wait for it.
+   */
+  private billingChain: Promise<void> = Promise.resolve();
   /**
    * Sequential generation chain: at most one TTS API call in-flight at a time.
    * The next chunk's generation starts as soon as the previous one resolves,
@@ -357,6 +365,7 @@ export class StreamingTTSHandler {
       return balance;
     };
     let hasAudio = false;
+    let billingLater = false;
     try {
       const generated = await this.generateTTS(
         cleanText,
@@ -386,58 +395,6 @@ export class StreamingTTSHandler {
         return;
       }
       if (generated && audioDataUrl) {
-        // Use the receipt and price any unverified text at the voice's rate.
-        const actualCredits = this.chargeMeter.addChunk(
-          generated.model,
-          ttsBilledCharacters(generated.model, cleanText),
-          generated.providerCostUsd,
-          generated.unpricedCharacters,
-        );
-        const creditsNeeded =
-          generated.model.apiProvider === ApiProvider.OPENROUTER &&
-          generated.providerCostUsd !== undefined
-            ? actualCredits
-            : (reservation.current?.limitCharge?.(actualCredits) ??
-              actualCredits);
-        if (creditsNeeded > 0 || isOwnerMetered(this.user)) {
-          const creditsT =
-            reservation.current?.tCredits ??
-            creditsScopedTranslation.scopedT(this.locale).t;
-          const { model, providerJobId, providerJobIds } = generated;
-          const deductResult = await CreditRepository.deductCreditsForTTS(
-            this.user,
-            creditsNeeded,
-            this.logger,
-            this.locale,
-            creditsT,
-            {
-              modelId: model.id,
-              apiProvider: model.apiProvider,
-              providerJobId,
-              providerJobIds,
-            },
-            this.chargeMeter.consumePendingCost(model.apiProvider),
-            reservation.current?.holdId,
-            reservation.current?.publicCapReservationId,
-          );
-
-          if (deductResult.success) {
-            await reservation.current?.releaseHold?.(true);
-            this.logger.debug("[Streaming TTS] Credits deducted", {
-              skills: cleanText.length,
-              credits: creditsNeeded,
-              partial: deductResult.data.partialDeduction,
-            });
-          } else {
-            this.logger.warn("[Streaming TTS] Failed to deduct credits", {
-              skills: cleanText.length,
-              creditsNeeded,
-              errorKey: deductResult.errorType.errorKey,
-            });
-            this.reportCreditFailure(deductResult);
-            return;
-          }
-        }
         hasAudio = true;
         this.totalSkillsProcessed += cleanText.length;
         if (this.wsEmit && !signal.aborted) {
@@ -457,6 +414,11 @@ export class StreamingTTSHandler {
           textLength: cleanText.length,
           audioDataLength: audioDataUrl.length,
         });
+        billingLater = true;
+        this.billChunk(generated, cleanText, reservation.current);
+        if (!generated.readCost) {
+          await this.billingChain;
+        }
       } else if (this.isEnabled) {
         this.reportProviderFailure();
         const modelOption = this.resolvedTtsModel || null;
@@ -485,8 +447,96 @@ export class StreamingTTSHandler {
         textLength: cleanText.length,
       });
     } finally {
-      await reservation.current?.releaseHold?.();
+      if (!billingLater) {
+        await reservation.current?.releaseHold?.();
+      }
     }
+  }
+
+  /**
+   * Bill a chunk that already plays. Its credits stay held until the debit:
+   * OpenRouter writes the receipt of a chunk seconds after its audio.
+   */
+  private billChunk(
+    generated: StreamingTtsAudio,
+    cleanText: string,
+    reservation: MediaBalanceCheckResult | undefined,
+  ): void {
+    // Receipts are read side by side, only the debits queue.
+    const cost = generated.readCost?.() ?? Promise.resolve(generated);
+    const previous = this.billingChain;
+    billAfterDelivery(() => {
+      this.billingChain = (async (): Promise<void> => {
+        await previous;
+        try {
+          await this.settleChunk(generated, cleanText, reservation, await cost);
+        } catch (error) {
+          this.logger.error("[Streaming TTS] Delivered chunk not billed", {
+            error: parseError(error).message,
+            textLength: cleanText.length,
+          });
+        } finally {
+          await reservation?.releaseHold?.();
+        }
+      })();
+      return this.billingChain;
+    }, this.logger);
+  }
+
+  private async settleChunk(
+    { model, providerJobId, providerJobIds }: StreamingTtsAudio,
+    cleanText: string,
+    reservation: MediaBalanceCheckResult | undefined,
+    { providerCostUsd, unpricedCharacters }: TtsReportedCost,
+  ): Promise<void> {
+    // Use the receipt and price any unverified text at the voice's rate.
+    const actualCredits = this.chargeMeter.addChunk(
+      model,
+      ttsBilledCharacters(model, cleanText),
+      providerCostUsd,
+      unpricedCharacters,
+    );
+    // The hold of an OpenRouter chunk was taken before the previous chunk was
+    // billed, so the rounded total can differ from it by one ledger digit.
+    const creditsNeeded =
+      model.apiProvider === ApiProvider.OPENROUTER
+        ? actualCredits
+        : (reservation?.limitCharge?.(actualCredits) ?? actualCredits);
+    if (creditsNeeded <= 0 && !isOwnerMetered(this.user)) {
+      return;
+    }
+    const deductResult = await CreditRepository.deductCreditsForTTS(
+      this.user,
+      creditsNeeded,
+      this.logger,
+      this.locale,
+      reservation?.tCredits ?? creditsScopedTranslation.scopedT(this.locale).t,
+      {
+        modelId: model.id,
+        apiProvider: model.apiProvider,
+        providerJobId,
+        providerJobIds,
+      },
+      this.chargeMeter.consumePendingCost(model.apiProvider),
+      reservation?.holdId,
+      reservation?.publicCapReservationId,
+    );
+    if (deductResult.success) {
+      await reservation?.releaseHold?.(true);
+      this.logger.debug("[Streaming TTS] Credits deducted", {
+        skills: cleanText.length,
+        credits: creditsNeeded,
+        partial: deductResult.data.partialDeduction,
+      });
+      return;
+    }
+    // The chunk was delivered against its hold. A wallet that cannot pay the
+    // next one refuses there, before the provider call.
+    this.logger.error("[Streaming TTS] Failed to deduct credits", {
+      skills: cleanText.length,
+      creditsNeeded,
+      errorKey: deductResult.errorType.errorKey,
+    });
   }
 
   private reportCreditFailure(failure: ErrorResponseType): void {
@@ -654,6 +704,7 @@ export class StreamingTTSHandler {
     const { t } = ttsTranslation.scopedT(this.locale);
     const generated = await TtsSynthesis.run({
       trackProviderAttempts: true,
+      deferCost: true,
       text,
       language: this.requestedLanguage ?? getLanguageFromLocale(this.locale),
       requestedLanguage: this.requestedLanguage,
@@ -717,6 +768,7 @@ export class StreamingTTSHandler {
     const { t } = ttsTranslation.scopedT(this.locale);
     const generated = await TtsSynthesis.runClone({
       trackProviderAttempts: true,
+      deferCost: true,
       text,
       voice,
       routes: VOICE_CLONE_ROUTES,
