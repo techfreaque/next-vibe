@@ -36,6 +36,8 @@ import writeEndpoint from "../write/definition";
 import {
   PINNED_RULES_FILE_CHARS,
   PINNED_RULES_TOTAL_CHARS,
+} from "./pin-note";
+import {
   planPinnedRules,
   resolvePinFlags,
   withUnpinnedHeader,

@@ -38,6 +38,7 @@ import {
   compactedUserMessageIds,
   compactedUserWordsPrompt,
   fittingUserMessages,
+  withUserWords,
 } from "./user-words";
 
 const logger = createEndpointLogger(false, defaultLocale);
@@ -181,6 +182,30 @@ describe("the user's own messages behind a summary", () => {
       );
       expect(prompt).toContain("A font was chosen.");
       expect(prompt).not.toContain("Garamond");
+    },
+    TIMEOUT,
+  );
+
+  it(
+    "travel with a request to an instance that does not hold the chat",
+    async () => {
+      const sent = await withUserWords(await rows(), logger);
+      // The other side runs it like a history a browser sent.
+      const prompt = JSON.stringify(
+        await toAiSdkMessages(
+          sent.filter((message) => message.id === last),
+          logger,
+          "UTC",
+          DefaultFolderId.INCOGNITO,
+          undefined,
+          undefined,
+          rootlessToolExecutionContext(),
+        ),
+      );
+      expect(prompt.split("never Arial")).toHaveLength(2);
+      expect(
+        (await rows()).find((message) => message.id === last)?.content,
+      ).toBe("- A font was chosen.");
     },
     TIMEOUT,
   );

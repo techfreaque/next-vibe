@@ -12,11 +12,8 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import {
-  loadPinnedRules,
-  PINNED_RULES_FILE_CHARS,
-  PINNED_RULES_TOTAL_CHARS,
-} from "../_shared/pinned-rules";
+import { pinNote } from "../_shared/pin-note";
+import { loadPinnedRules, ruleDetail } from "../_shared/pinned-rules";
 import { cortexNodes } from "../db";
 import { scopedTranslation as cortexTranslation } from "../i18n";
 import { cortexRuleRecords } from "./db";
@@ -88,13 +85,7 @@ export class CortexRulesRepository {
         if (path === undefined) {
           return [];
         }
-        const params = {
-          chars: rule.chars,
-          fileLimit: PINNED_RULES_FILE_CHARS,
-          totalLimit: PINNED_RULES_TOTAL_CHARS,
-          from: rule.notLoadedFromLine ?? 0,
-          to: rule.totalLines,
-        };
+        const pinDetail = ruleDetail(rule);
         return [
           {
             path,
@@ -102,9 +93,8 @@ export class CortexRulesRepository {
             chars: rule.chars,
             changed: hashNow.get(rule.id) !== rule.hash,
             ...(rule.notLoadedFromLine !== null && {
-              note: rule.cutByTotal
-                ? tCortex("pin.cutByTotal", params)
-                : tCortex("pin.cutByFile", params),
+              note: pinNote(tCortex, pinDetail),
+              pinDetail,
             }),
           },
         ];

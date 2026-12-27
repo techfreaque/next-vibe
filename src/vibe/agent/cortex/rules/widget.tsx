@@ -20,6 +20,7 @@ import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-a
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 
 import { CortexNav } from "../_shared/cortex-nav";
+import { pinNote } from "../_shared/pin-note";
 import { scopedTranslation as cortexTranslation } from "../i18n";
 import type definition from "./definition";
 
@@ -38,7 +39,8 @@ export function CortexRulesWidget({
   return (
     <Div className="flex flex-col gap-4">
       <CortexNav actions={["list"]} />
-      {!isDisabled && (
+      {/* Opened for a chat, the chat is already chosen. */}
+      {!isDisabled && !value?.fromRecord && (
         <Div className="flex flex-col gap-3 px-4">
           <TextFieldWidget fieldName="threadId" field={field.children.threadId} />
           <FormAlertWidget field={{}} />
@@ -56,7 +58,15 @@ export function CortexRulesWidget({
       )}
       {value ? (
         <Div className="mx-4 mb-4 flex flex-col gap-3">
-          <Span className="text-sm text-muted-foreground">{value.note}</Span>
+          <Span className="text-sm text-muted-foreground">
+            {value.changed
+              ? t("get.state.changed")
+              : value.rules.length === 0
+                ? t("get.state.none")
+                : value.fromRecord
+                  ? t("get.state.sent")
+                  : t("get.state.upcoming")}
+          </Span>
           {value.rules.map((rule) => (
             <Div
               key={rule.path}
@@ -78,9 +88,9 @@ export function CortexRulesWidget({
                   </Badge>
                 )}
               </Div>
-              {rule.note ? (
+              {rule.pinDetail ? (
                 <Span className="text-xs text-muted-foreground">
-                  {rule.note}
+                  {pinNote(tCortex, rule.pinDetail)}
                 </Span>
               ) : null}
             </Div>

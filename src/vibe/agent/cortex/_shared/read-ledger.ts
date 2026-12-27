@@ -25,7 +25,11 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { chatMessages } from "../../chat/db";
 import { ChatMessageRole } from "../../chat/enum";
-import { type AuditFinding, cortexAudits } from "../audit/db";
+import {
+  type AuditFinding,
+  cortexAuditFindings,
+  cortexAudits,
+} from "../audit/db";
 import {
   CORTEX_AUDIT_ALIAS,
   CORTEX_READ_ALIAS,
@@ -483,7 +487,7 @@ async function openAudit(
     return null;
   }
   const [audit] = await db
-    .select({ folder: cortexAudits.folder, findings: cortexAudits.findings })
+    .select({ id: cortexAudits.id, folder: cortexAudits.folder })
     .from(cortexAudits)
     .where(
       and(
@@ -499,26 +503,37 @@ async function openAudit(
   if (!audit || !counted) {
     return null;
   }
-  const done = counted.files.filter((file) =>
-    isAudited(file, audit.findings),
-  ).length;
+  const findings = await auditFindings(db, audit.id);
+  const done = counted.files.filter((file) => isAudited(file, findings)).length;
   return done < counted.files.length
     ? `The check of ${audit.folder} started with ${CORTEX_AUDIT_ALIAS} is not finished: ${done} of ${counted.files.length} files have a finding.`
     : null;
 }
 
-/** Whether the file has a finding for its present state. */
+/** The findings of one "check everything" by file. */
+export async function auditFindings(
+  store: Pick<typeof db, "select">,
+  auditId: string,
+): Promise<Map<string, AuditFinding>> {
+  const rows = await store
+    .select({
+      path: cortexAuditFindings.path,
+      finding: cortexAuditFindings.finding,
+      checkedAt: cortexAuditFindings.checkedAt,
+    })
+    .from(cortexAuditFindings)
+    .where(eq(cortexAuditFindings.auditId, auditId));
+  return new Map(rows.map(({ path, ...finding }) => [path, finding]));
+}
+
+/** Whether the finding is about the file as it is now, whoever changed it. */
 export function isAudited(
-  file: Pick<FileReadState, "path" | "updatedAt" | "state">,
-  findings: Record<string, AuditFinding>,
+  file: Pick<FileReadState, "path" | "updatedAt">,
+  findings: ReadonlyMap<string, AuditFinding>,
 ): boolean {
-  const kept = findings[file.path];
+  const kept = findings.get(file.path);
   return (
-    kept !== undefined &&
-    // The model's own edit after its finding leaves the file checked: it
-    // knows the text it left behind.
-    (file.state === "read" ||
-      file.updatedAt.getTime() <= Date.parse(kept.version))
+    kept !== undefined && file.updatedAt.getTime() <= kept.checkedAt.getTime()
   );
 }
 

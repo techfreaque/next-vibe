@@ -1,12 +1,19 @@
-import { index, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import {
+  index,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uuid,
+} from "drizzle-orm/pg-core";
 import { users } from "next-vibe/identity/user/db";
 
 import { chatThreads } from "../../chat/db";
 
 export interface AuditFinding {
   finding: string;
-  /** updatedAt of the file that was checked. A newer file is open again. */
-  version: string;
+  /** updatedAt of the file when it was checked. A newer file is open again. */
+  checkedAt: Date;
 }
 
 /**
@@ -24,10 +31,6 @@ export const cortexAudits = pgTable(
       .notNull()
       .references(() => chatThreads.id, { onDelete: "cascade" }),
     folder: text("folder").notNull(),
-    findings: jsonb("findings")
-      .$type<Record<string, AuditFinding>>()
-      .notNull()
-      .default({}),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },
@@ -39,5 +42,29 @@ export const cortexAudits = pgTable(
       table.createdAt,
     ),
     index("cortex_audits_user_idx").on(table.userId),
+  ],
+);
+
+/**
+ * What a check says about one file. Triggers of the database
+ * (cortex_findings_follow) delete it with its file and move it with its file,
+ * whichever route does that.
+ */
+export const cortexAuditFindings = pgTable(
+  "cortex_audit_findings",
+  {
+    auditId: uuid("audit_id")
+      .notNull()
+      .references(() => cortexAudits.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    path: text("path").notNull(),
+    finding: text("finding").notNull(),
+    checkedAt: timestamp("checked_at").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.auditId, table.path] }),
+    index("cortex_audit_findings_file_idx").on(table.userId, table.path),
   ],
 );

@@ -62,6 +62,7 @@ import {
   inferenceVerificationUrl,
 } from "../../stream/inference-access";
 import { buildSystemPrompt } from "../../system-prompt/builder";
+import { withUserWords } from "../compacting/user-words";
 import { createUserMessageWithAttachments } from "../intake/messages";
 import type { HeadlessAiStreamResult } from "../setup/setup";
 import { settleInferenceRelay } from "./billing";
@@ -476,7 +477,7 @@ export async function runRelayBranch(
           .where(eq(chatMessages.threadId, data.threadId))
           .orderBy(asc(chatMessages.createdAt))
       : [];
-  const relayMessageHistory = historyRows.length > 0 ? historyRows : [];
+  const relayMessageHistory = await withUserWords(historyRows, logger);
   const relayToolConfirmations = hasToolConfirmations
     ? (data.toolConfirmations ?? undefined)
     : undefined;

@@ -29,7 +29,15 @@ export function CortexAuditWidget(): React.JSX.Element {
             <Badge variant={value.complete ? "default" : "outline"}>
               {`${value.filesDone}/${value.filesTotal}`}
             </Badge>
-            <Span className="text-sm text-muted-foreground">{value.note}</Span>
+            <Span className="text-sm text-muted-foreground">
+              {value.complete
+                ? t("post.state.complete", { total: value.filesTotal })
+                : t("post.state.open", {
+                    done: value.filesDone,
+                    total: value.filesTotal,
+                    open: value.filesTotal - value.filesDone,
+                  })}
+            </Span>
           </Div>
           {value.toCheck.map((file) => (
             <Div key={file.path} className="flex items-center gap-2">
@@ -44,9 +52,9 @@ export function CortexAuditWidget(): React.JSX.Element {
             </Div>
           ))}
           {[
-            ...value.rejected.map(({ path, reason }) => ({
+            ...value.rejected.map(({ path, state }) => ({
               path,
-              text: reason,
+              text: t(`post.rejected.${state}`),
             })),
             ...value.allFindings.map(({ path, finding }) => ({
               path,

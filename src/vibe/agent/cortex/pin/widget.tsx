@@ -21,6 +21,7 @@ import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-a
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 
 import { CortexNav } from "../_shared/cortex-nav";
+import { pinNote } from "../_shared/pin-note";
 import { scopedTranslation } from "../i18n";
 import type definition from "./definition";
 
@@ -75,8 +76,10 @@ export function CortexPinWidget({
               </Badge>
             ) : null}
           </Div>
-          {value.note ? (
-            <Span className="text-xs text-muted-foreground">{value.note}</Span>
+          {value.pinDetail ? (
+            <Span className="text-xs text-muted-foreground">
+              {pinNote(t, value.pinDetail)}
+            </Span>
           ) : null}
         </Div>
       )}

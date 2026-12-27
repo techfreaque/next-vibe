@@ -14,9 +14,14 @@ import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { type FileReadState, isAudited, readStates } from "../_shared/read-ledger";
+import {
+  auditFindings,
+  type FileReadState,
+  isAudited,
+  readStates,
+} from "../_shared/read-ledger";
 import { normalizePath, normalizeToCanonicalPath } from "../repository";
-import { type AuditFinding, cortexAudits } from "./db";
+import { type AuditFinding, cortexAuditFindings, cortexAudits } from "./db";
 import type {
   CortexAuditRequestOutput,
   CortexAuditResponseOutput,
@@ -71,22 +76,15 @@ export class CortexAuditRepository {
       const { folder, files } = counted;
       const byPath = new Map(files.map((file) => [file.path, file]));
       const rejected: CortexAuditResponseOutput["rejected"] = [];
-      const accepted: Record<string, AuditFinding> = {};
+      const accepted = new Map<string, AuditFinding>();
       for (const { path: rawPath, finding } of data.findings ?? []) {
         const path = normalizeToCanonicalPath(normalizePath(rawPath), locale);
         const file = byPath.get(path) ?? byPath.get(`${path}.md`);
         if (file?.state === "read") {
-          accepted[file.path] = {
-            finding,
-            version: file.updatedAt.toISOString(),
-          };
+          accepted.set(file.path, { finding, checkedAt: file.updatedAt });
         } else {
-          rejected.push({
-            path,
-            reason: file
-              ? t(`post.rejected.${file.state}`)
-              : t("post.rejected.missing"),
-          });
+          const state = file?.state ?? "missing";
+          rejected.push({ path, reason: t(`post.rejected.${state}`), state });
         }
       }
       const findings = await CortexAuditRepository.keep({
@@ -94,7 +92,6 @@ export class CortexAuditRepository {
         threadId,
         folder,
         accepted,
-        readNow: files.filter(({ state }) => state === "read"),
         restart: data.restart === true,
       });
 
@@ -111,7 +108,7 @@ export class CortexAuditRepository {
         for (const file of done.slice(from)) {
           const item = {
             path: file.path,
-            finding: findings[file.path]?.finding ?? "",
+            finding: findings.get(file.path)?.finding ?? "",
           };
           chars += JSON.stringify(item).length;
           if (page.length > 0 && chars > room) {
@@ -159,24 +156,22 @@ export class CortexAuditRepository {
     threadId,
     folder,
     accepted,
-    readNow,
     restart,
   }: {
     userId: string;
     threadId: string;
     folder: string;
-    accepted: Record<string, AuditFinding>;
-    readNow: readonly FileReadState[];
+    accepted: ReadonlyMap<string, AuditFinding>;
     restart: boolean;
-  }): Promise<Record<string, AuditFinding>> {
+  }): Promise<Map<string, AuditFinding>> {
     return db.transaction(async (tx) => {
       await tx.execute(
         sql`SELECT pg_advisory_xact_lock(hashtextextended(${`cortex-audit:${userId}:${threadId}:${folder}`}, 0))`,
       );
-      const [audit] = restart
+      const [open] = restart
         ? []
         : await tx
-            .select({ id: cortexAudits.id, findings: cortexAudits.findings })
+            .select({ id: cortexAudits.id })
             .from(cortexAudits)
             .where(
               and(
@@ -187,26 +182,39 @@ export class CortexAuditRepository {
             )
             .orderBy(desc(cortexAudits.createdAt))
             .limit(1);
+      const [audit] = open
+        ? await tx
+            .update(cortexAudits)
+            .set({ updatedAt: new Date() })
+            .where(eq(cortexAudits.id, open.id))
+            .returning({ id: cortexAudits.id })
+        : await tx
+            .insert(cortexAudits)
+            .values({ userId, threadId, folder })
+            .returning({ id: cortexAudits.id });
       if (!audit) {
+        return new Map();
+      }
+      if (accepted.size > 0) {
         await tx
-          .insert(cortexAudits)
-          .values({ userId, threadId, folder, findings: accepted });
-        return accepted;
+          .insert(cortexAuditFindings)
+          .values(
+            [...accepted].map(([path, finding]) => ({
+              auditId: audit.id,
+              userId,
+              path,
+              ...finding,
+            })),
+          )
+          .onConflictDoUpdate({
+            target: [cortexAuditFindings.auditId, cortexAuditFindings.path],
+            set: {
+              finding: sql`excluded.finding`,
+              checkedAt: sql`excluded.checked_at`,
+            },
+          });
       }
-      const findings = { ...audit.findings };
-      // Files this run edited itself keep their finding in later turns too.
-      for (const { path, updatedAt } of readNow) {
-        const kept = findings[path];
-        if (kept) {
-          findings[path] = { ...kept, version: updatedAt.toISOString() };
-        }
-      }
-      Object.assign(findings, accepted);
-      await tx
-        .update(cortexAudits)
-        .set({ findings, updatedAt: new Date() })
-        .where(eq(cortexAudits.id, audit.id));
-      return findings;
+      return auditFindings(tx, audit.id);
     });
   }
 }

@@ -142,3 +142,27 @@ export async function compactedUserWordsPrompt(
     return "";
   }
 }
+
+/**
+ * Rows on their way to an instance that does not hold this chat: it cannot
+ * look the ids up, so each summary carries the words of this one request.
+ */
+export async function withUserWords(
+  rows: readonly ChatMessage[],
+  logger: EndpointLogger,
+): Promise<ChatMessage[]> {
+  return Promise.all(
+    rows.map(async (row) => {
+      const ids = row.metadata?.compactedUserMessageIds;
+      if (!row.content || !ids?.length) {
+        return row;
+      }
+      const words = await compactedUserWordsPrompt(row.threadId, ids, logger);
+      return {
+        ...row,
+        content: [row.content, words].filter(Boolean).join("\n\n"),
+        metadata: { ...row.metadata, compactedUserMessageIds: undefined },
+      };
+    }),
+  );
+}

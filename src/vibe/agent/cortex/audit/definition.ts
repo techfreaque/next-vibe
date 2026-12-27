@@ -163,6 +163,12 @@ const { POST } = createEndpoint({
               label: "post.response.reason.content" as const,
               schema: z.string(),
             }),
+            // The reason as data: a card says it in its viewer's language.
+            state: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              hidden: true,
+              schema: z.enum(["partly", "changed", "unread", "missing"]),
+            }),
           },
         }),
       }),

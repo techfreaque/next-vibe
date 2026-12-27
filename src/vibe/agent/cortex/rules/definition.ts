@@ -22,6 +22,7 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { pinDetailSchema } from "../_shared/pin-note";
 import { CORTEX_RULES_ALIAS } from "../constants";
 import { scopedTranslation } from "./i18n";
 
@@ -121,6 +122,12 @@ const { GET } = createEndpoint({
               type: WidgetType.TEXT,
               label: "get.response.note.content" as const,
               schema: z.string().optional(),
+            }),
+            // The note as data: a card says it in its viewer's language.
+            pinDetail: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              hidden: true,
+              schema: pinDetailSchema.optional(),
             }),
           },
         }),

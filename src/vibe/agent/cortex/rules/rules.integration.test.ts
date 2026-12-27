@@ -22,6 +22,8 @@ import {
 
 import { buildSystemPrompt } from "../../ai-stream/system-prompt/builder";
 import { chatThreads } from "../../chat/db";
+import { pinNote } from "../_shared/pin-note";
+import { scopedTranslation as cortexTranslation } from "../i18n";
 import { scopedTranslation as pinT } from "../pin/i18n";
 import { CortexPinRepository } from "../pin/repository";
 import { scopedTranslation as writeT } from "../write/i18n";
@@ -200,6 +202,11 @@ describe("the active rules of a chat", () => {
       const [rule] = (await active(threadId)).rules;
       expect(rule).toMatchObject({ path: PATH, fits: false });
       expect(rule?.note).toContain("81-100");
+      // The card says the same in the language of whoever looks at it.
+      expect(
+        rule?.pinDetail &&
+          pinNote(cortexTranslation.scopedT("de-DE").t, rule.pinDetail),
+      ).toContain("Die Zeilen 81-100 fehlen");
     },
     TIMEOUT,
   );

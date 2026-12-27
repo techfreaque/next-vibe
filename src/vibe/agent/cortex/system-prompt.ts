@@ -24,10 +24,8 @@ import type { chatMessages as chatMessagesTable } from "../chat/db";
 import type { ChatMessageRole as chatMessageRoleValue } from "../chat/enum";
 import { KNOWLEDGE_ROOT } from "../chat/folders/subfolders/[subFolderId]/project/project-roots";
 import type { FavoriteSummaryItem } from "../skills/favorites/favorites-formatter";
-import {
-  loadPinnedRules,
-  PINNED_RULES_FILE_CHARS,
-} from "./_shared/pinned-rules";
+import { PINNED_RULES_FILE_CHARS } from "./_shared/pin-note";
+import { loadPinnedRules } from "./_shared/pinned-rules";
 import { renderCortexReceipt } from "./_shared/read-ledger";
 import { stripFrontmatter, truncateContent } from "./_shared/text-utils";
 import { cosineSimilarity } from "./_shared/vector-utils";

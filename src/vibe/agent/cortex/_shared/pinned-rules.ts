@@ -16,12 +16,15 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import type { CortexNode } from "../db";
+import {
+  PINNED_RULES_FILE_CHARS,
+  PINNED_RULES_TOTAL_CHARS,
+  type PinDetail,
+  pinNote,
+} from "./pin-note";
 import { stripFrontmatter, truncateContent } from "./text-utils";
 
 type Frontmatter = CortexNode["frontmatter"];
-
-export const PINNED_RULES_FILE_CHARS = 8000;
-export const PINNED_RULES_TOTAL_CHARS = 24_000;
 
 const MEMORIES_ROOT = "/memories/";
 
@@ -235,6 +238,24 @@ export interface PinStatus {
   pinFits?: boolean;
   /** What the file is now: a rule, saved only, or cut from which line. */
   note?: TranslatedKeyType;
+  /** The same as data, for a card in another language. */
+  pinDetail?: PinDetail;
+}
+
+export function ruleDetail(
+  rule: Pick<
+    PinnedRulesEntry,
+    "chars" | "cutByTotal" | "notLoadedFromLine" | "totalLines"
+  >,
+): PinDetail {
+  return rule.notLoadedFromLine === null
+    ? { state: "loaded" }
+    : {
+        state: rule.cutByTotal ? "cutByTotal" : "cutByFile",
+        chars: rule.chars,
+        from: rule.notLoadedFromLine,
+        to: rule.totalLines,
+      };
 }
 
 /** What a tool result says about the pin of a file that was just stored. */
@@ -256,11 +277,15 @@ export async function describePin({
   }
   const { scopedTranslation } = await import("../i18n");
   const { t } = scopedTranslation.scopedT(locale);
+  const status = (pinned: boolean, pinDetail: PinDetail): PinStatus => ({
+    pinned,
+    note: pinNote(t, pinDetail),
+    pinDetail,
+  });
   if (!isRule(stored)) {
-    return {
-      pinned: false,
-      note: isArchived(stored) ? t("pin.archived") : t("pin.notLoaded"),
-    };
+    return status(false, {
+      state: isArchived(stored) ? "archived" : "notLoaded",
+    });
   }
   try {
     const rules = await loadPinnedRules(userId);
@@ -269,33 +294,12 @@ export async function describePin({
       // An empty file: pinned, nothing to load yet.
       return { pinned: true, pinFits: true };
     }
-    const params = {
-      chars: entry.chars,
-      fileLimit: PINNED_RULES_FILE_CHARS,
-      totalLimit: PINNED_RULES_TOTAL_CHARS,
-      from: entry.notLoadedFromLine ?? 0,
-      to: entry.totalLines,
-    };
-    const pinFits = entry.notLoadedFromLine === null;
-    const note = pinFits
-      ? t("pin.loaded")
-      : entry.cutByTotal
-        ? t("pin.cutByTotal", params)
-        : t("pin.cutByFile", params);
     const pushedOut = rules
       .filter((item) => item.cutByTotal && item.path !== path)
       .map((item) => item.path);
     return {
-      pinned: true,
-      pinFits,
-      note:
-        pushedOut.length > 0
-          ? t("pin.others", {
-              note,
-              totalLimit: PINNED_RULES_TOTAL_CHARS,
-              paths: pushedOut.join(", "),
-            })
-          : note,
+      ...status(true, { ...ruleDetail(entry), pushedOut }),
+      pinFits: entry.notLoadedFromLine === null,
     };
   } catch (error) {
     // The file is stored; only the fit is unknown.
