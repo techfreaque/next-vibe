@@ -59,6 +59,14 @@ interface ExportNamedDeclaration extends OxlintASTNode {
   type: "ExportNamedDeclaration";
   declaration?: OxlintASTNode;
   exportKind?: "value" | "type";
+  source?: { value: string } | null;
+  specifiers?: ExportSpecifier[];
+}
+
+/** One name in `export { local as exported }` */
+interface ExportSpecifier extends OxlintASTNode {
+  local: { name?: string };
+  exported: { name?: string };
 }
 
 /** AST node for VariableDeclaration */
@@ -498,6 +506,20 @@ function isIdentifier(node: OxlintASTNode, name?: string): node is Identifier {
 // Rule: route-pattern
 // ============================================================
 
+/**
+ * Generated Next.js shims answer a read sent as a form body by re-exporting
+ * the source route's own GET handler: `export { GET as POST } from "…/route"`.
+ */
+function isGetAsPostReExport(node: ExportNamedDeclaration): boolean {
+  const [specifier, ...others] = node.specifiers ?? [];
+  return (
+    others.length === 0 &&
+    specifier?.local.name === "GET" &&
+    specifier.exported.name === "POST" &&
+    (node.source?.value.endsWith("/route") ?? false)
+  );
+}
+
 const routePatternRule = {
   meta: {
     type: "problem",
@@ -545,6 +567,9 @@ const routePatternRule = {
       // We check ExportNamedDeclaration at the program level
       ExportNamedDeclaration(node: OxlintASTNode): void {
         if (!isExportNamedDeclaration(node)) {
+          return;
+        }
+        if (isGetAsPostReExport(node)) {
           return;
         }
         exportCount++;
