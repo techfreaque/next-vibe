@@ -21,11 +21,17 @@ export const RUN_CODE_INCOGNITO_OUTPUT_DIR = "/outputs";
  * Prod nodes have 15 GB RAM with 9-11 GB free, so one run executes at a time
  * (up to `memoryMbPerRun` resident) next to one booted standby interpreter
  * (~400 MB). Further runs wait in a queue, shown as "queued" in the chat; the
- * wait has no timeout of its own (the turn's normal handling applies).
+ * wait has no timeout of its own (the turn's normal handling applies). While
+ * runs wait, up to `standbyWhileQueued` interpreters boot at once.
  */
 export const RUN_CODE_CAPACITY = {
   /** Runs executing at the same time on this server (others queue). */
   concurrentRuns: 1,
+  /**
+   * Interpreters booting at once at most while runs wait. A boot is about 4 s
+   * of CPU, so this also bounds what a queue takes from the serving process.
+   */
+  standbyWhileQueued: 2,
   /** Resident memory one run may use before it is stopped, MB. */
   memoryMbPerRun: 1536,
 } as const;

@@ -362,6 +362,26 @@ print("system", os.waitstatus_to_exitcode(os.system("ls")))
     });
   }, 120_000);
 
+  it("boots an interpreter for every waiting run instead of one after the other", async () => {
+    const run = (): ReturnType<typeof runInSandbox> =>
+      runInSandbox(
+        {
+          code: 'print("short")',
+          cwd: "/work",
+          files: [],
+          writableRoots: ["/documents"],
+        },
+        logger,
+      );
+    const outcomes = await Promise.all([run(), run(), run()]);
+    expect(outcomes.every((outcome) => outcome.ok)).toBe(true);
+    // The waiting runs find interpreters that booted together with the first
+    // one (prod 2026-12-27: each paid its own 4.4 s boot).
+    const boots = outcomes.map(({ timing }) => timing.bootMs ?? 0);
+    const longest = Math.max(...boots);
+    expect(boots[2]).toBeLessThan(longest / 2);
+  }, 120_000);
+
   it("stops a running run when its caller leaves and frees the slot", async () => {
     const caller = new AbortController();
     const started = Date.now();

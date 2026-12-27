@@ -9,7 +9,9 @@ import "server-only";
  * empty environment. One process is kept booted ("warm": interpreter and the
  * data stack already loaded) so a run starts in well under a second; after
  * its single run a process exits and a new warm one boots in the background.
- * The warm process exits after WARM_IDLE_MS without work.
+ * While runs wait in line, one is booted per waiting run
+ * (RUN_CODE_CAPACITY.standbyWhileQueued at most). A warm process exits after
+ * WARM_IDLE_MS without work.
  *
  * Resource bounds per run (RUN_CODE_LIMITS): the pool samples the process's
  * CPU time and resident memory from /proc and kills it past the CPU or
@@ -180,23 +182,24 @@ interface SandboxProcess {
 }
 
 interface PoolState {
-  warm: SandboxProcess | null;
+  /** Booting or booted processes that have not run anything yet. */
+  standby: SandboxProcess[];
   running: number;
   waiters: (() => void)[];
   nodeBinary: Promise<string | null> | undefined;
 }
 
 declare global {
-  var __vibeRunCodePool: PoolState | undefined;
+  var __vibeRunCodeSandboxes: PoolState | undefined;
 }
 
-globalThis.__vibeRunCodePool ??= {
-  warm: null,
+globalThis.__vibeRunCodeSandboxes ??= {
+  standby: [],
   running: 0,
   waiters: [],
   nodeBinary: undefined,
 };
-const pool: PoolState = globalThis.__vibeRunCodePool;
+const pool: PoolState = globalThis.__vibeRunCodeSandboxes;
 
 /**
  * A real Node.js (not Bun's `node` shim) with the permission model. Prod
@@ -388,36 +391,41 @@ function safeJson(line: string): JsonValue {
   }
 }
 
-function retireWarm(): void {
-  const warm = pool.warm;
-  pool.warm = null;
-  if (warm) {
-    if (warm.idleTimer) {
-      clearTimeout(warm.idleTimer);
-    }
-    if (!warm.exited) {
-      warm.child.kill("SIGKILL");
-    }
+function retire(sandbox: SandboxProcess): void {
+  pool.standby = pool.standby.filter((entry) => entry !== sandbox);
+  if (sandbox.idleTimer) {
+    clearTimeout(sandbox.idleTimer);
+  }
+  if (!sandbox.exited) {
+    sandbox.child.kill("SIGKILL");
   }
 }
 
-function bootWarm(
+/**
+ * Keep an interpreter booting for the next run, and more while several runs
+ * wait. With a single standby every waiting run paid a full boot:
+ * four calls of one answer took 2.3, 8.0, 13.1 and 17.8 s, each about 0.2 s
+ * of Python after a 5 s boot (prod 2026-12-27 IXMP6GBHdmyhXxK6).
+ */
+function bootStandby(
   assets: SandboxAssets,
   nodeBinary: string,
   logger: EndpointLogger,
 ): void {
-  if (pool.warm && !pool.warm.exited) {
-    return;
+  pool.standby = pool.standby.filter((entry) => !entry.exited);
+  const wanted = Math.max(
+    1,
+    Math.min(pool.waiters.length, RUN_CODE_CAPACITY.standbyWhileQueued),
+  );
+  while (pool.standby.length < wanted) {
+    const sandbox = spawnSandbox(assets, nodeBinary, logger);
+    sandbox.child.unref();
+    sandbox.idleTimer = setTimeout(() => {
+      retire(sandbox);
+    }, WARM_IDLE_MS);
+    allowProcessExit(sandbox.idleTimer);
+    pool.standby.push(sandbox);
   }
-  const sandbox = spawnSandbox(assets, nodeBinary, logger);
-  sandbox.child.unref();
-  sandbox.idleTimer = setTimeout(() => {
-    if (pool.warm === sandbox) {
-      retireWarm();
-    }
-  }, WARM_IDLE_MS);
-  allowProcessExit(sandbox.idleTimer);
-  pool.warm = sandbox;
 }
 
 function allowProcessExit(timer: number | NodeJS.Timeout): void {
@@ -547,7 +555,10 @@ export async function runInSandbox(
       ? AbortSignal.any([signal, answerDeadline])
       : (signal ?? answerDeadline);
   const queueStartedAt = performance.now();
-  const acquired = await acquireSlot(onQueued, admissionSignal);
+  const acquired = await acquireSlot((position) => {
+    bootStandby(assets, nodeBinary, logger);
+    onQueued?.(position);
+  }, admissionSignal);
   timing.slotWaitMs = Math.round(performance.now() - queueStartedAt);
   if (!acquired) {
     return signal?.aborted ? cancelled() : answerExpired();
@@ -560,15 +571,18 @@ export async function runInSandbox(
       return answerExpired();
     }
     const bootStartedAt = performance.now();
-    let sandbox = pool.warm;
+    let sandbox = pool.standby.shift();
     let warmStart = true;
-    pool.warm = null;
     if (sandbox?.idleTimer) {
       clearTimeout(sandbox.idleTimer);
     }
     if (!sandbox || sandbox.exited) {
       sandbox = spawnSandbox(assets, nodeBinary, logger);
       warmStart = false;
+    }
+    if (pool.waiters.length > 0) {
+      // This run may just have taken the interpreter meant for a waiting one.
+      bootStandby(assets, nodeBinary, logger);
     }
     const booted = await sandbox.ready;
     if (!booted || sandbox.exited) {
@@ -583,7 +597,7 @@ export async function runInSandbox(
     }
     timing.bootMs ??= Math.round(performance.now() - bootStartedAt);
     // The next caller finds a booted interpreter.
-    bootWarm(assets, nodeBinary, logger);
+    bootStandby(assets, nodeBinary, logger);
     if (signal?.aborted) {
       // Left while the interpreter booted: drop this process unused.
       sandbox.child.kill("SIGKILL");
@@ -921,5 +935,7 @@ function writeSandboxLine(
 
 /** Stop the warm process (tests, shutdown). */
 export function shutdownSandboxPool(): void {
-  retireWarm();
+  for (const sandbox of pool.standby) {
+    retire(sandbox);
+  }
 }
