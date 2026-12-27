@@ -4,10 +4,21 @@
 -- Only the summary's parent moves, to the last row of its batch. Taken only
 -- when the side branch is one straight line of tool rows of the same sequence,
 -- written before the summary; real branches stay as they are.
-WITH RECURSIVE "summary" AS MATERIALIZED (
+--
+-- Rows are narrowed by the message tree first: reading the metadata of every
+-- message takes most of a minute on a large database.
+WITH RECURSIVE "beside_tools" AS MATERIALIZED (
+  SELECT DISTINCT m."id"
+  FROM "chat_messages" p
+  JOIN "chat_messages" m ON m."parent_id" = p."id" AND m."thread_id" = p."thread_id" AND m."role" <> 'tool'
+  JOIN "chat_messages" s ON s."parent_id" = p."id" AND s."thread_id" = p."thread_id" AND s."role" = 'tool'
+  WHERE p."role" = 'tool'
+), "summary" AS MATERIALIZED (
   SELECT m."id", m."parent_id", m."thread_id", m."created_at", p."sequence_id"
-  FROM "chat_messages" m
-  JOIN "chat_messages" p ON p."id" = m."parent_id" AND p."thread_id" = m."thread_id" AND p."role" = 'tool'
+  FROM "beside_tools" b
+  -- OFFSET 0 keeps this a lookup by id, whatever the planner estimates
+  JOIN LATERAL (SELECT * FROM "chat_messages" WHERE "id" = b."id" OFFSET 0) m ON true
+  JOIN "chat_messages" p ON p."id" = m."parent_id"
   WHERE m."metadata" @> '{"isCompacting": true, "compactedMessageCount": 0}'::jsonb
     AND m."metadata"->>'compactingFailed' IS DISTINCT FROM 'true'
     AND m."metadata"->>'isStreaming' IS DISTINCT FROM 'true'
