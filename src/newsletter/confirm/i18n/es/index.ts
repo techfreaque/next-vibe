@@ -11,6 +11,9 @@ export const translations: typeof enTranslations = {
     placeholder: "Pega el código que recibiste por correo",
   },
   response: {
+    alreadyConfirmed: "Enlace ya utilizado",
+    creditBonus: "Estado del bono del boletín",
+    balance: "Saldo de créditos disponible",
     confirmed: "Confirmado",
     email: "Correo electrónico",
     bonusCredits: "Créditos de bonificación por mes",
@@ -19,7 +22,7 @@ export const translations: typeof enTranslations = {
     title: "Confirma tu correo para el boletín",
     titleShort: "Confirmar correo",
     description:
-      "Confirma una dirección del boletín con el código del correo de bienvenida. Activa el bono mensual de créditos gratis.",
+      "Confirma tu dirección de correo para completar la suscripción al boletín.",
     errors: {
       validation: {
         title: "Código no válido",
@@ -46,19 +49,29 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Correo confirmado",
-      description: "El bono se aplica a tu cuenta gratuita",
+      description: "Suscripción al boletín confirmada",
     },
   },
   widget: {
-    heroTitle: "Un clic. +{{bonusCredits}} créditos cada mes.",
+    bonusActive:
+      "Tu asignación mensual incluye {{bonusCredits}} créditos extra por el boletín.",
+    bonusUnavailable:
+      "Tu cuenta no puede recibir el bono del boletín este mes.",
+    bonusGuest:
+      "El bono del boletín está disponible para las cuentas que cumplan los requisitos. Inicia sesión con este correo para consultar tus créditos.",
+    bonusOtherAccount:
+      "Puedes consultar el bono del boletín desde la cuenta vinculada a esta suscripción.",
+    bonusCheckBalance:
+      "Consulta tus créditos para comprobar si se aplicó el bono.",
+    availableBalance: "Saldo disponible: {{balance}} créditos.",
+    heroTitle: "Confirma tu suscripción al boletín",
     heroDescription:
-      "Confirma tu dirección. Si tienes una cuenta gratis, el bono se suma a tus créditos de inmediato.",
+      "Confirma tu dirección de correo para completar la suscripción al boletín.",
     confirmButton: "Confirmar mi correo",
     confirming: "Confirmando…",
-    confirmedTitle:
-      "Correo confirmado. +{{bonusCredits}} créditos al mes en tu cuenta gratis.",
+    confirmedTitle: "Suscripción al boletín confirmada",
     confirmedDescription:
-      "¿Ya iniciaste sesión? El bono ya está en tu saldo gratis y se renueva cada mes mientras sigas suscrito. Si todavía no tienes cuenta, regístrate gratis en este navegador para activarlo.",
+      "La suscripción al boletín ya se confirmó con este enlace.",
     startChatting: "Empieza a chatear",
   },
 };

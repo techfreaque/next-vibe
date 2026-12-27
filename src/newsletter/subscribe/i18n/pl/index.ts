@@ -11,6 +11,7 @@ export const translations: typeof enTranslations = {
       events: "Wydarzenia",
     },
     creditBonus: {
+      unavailable: "Bonus jest niedostępny",
       active: "Bonus aktywny",
       pendingConfirmation: "Potwierdź e-mail, żeby odblokować",
       claimedElsewhere: "Już odebrany przez inne konto",
@@ -179,8 +180,7 @@ export const translations: typeof enTranslations = {
     welcome: {
       title: "AI bez cenzury, zero kazań. Jesteś na liście.",
       subject: "Jesteś na liście: nowe modele AI bez cenzury jako pierwszy",
-      confirm_subject:
-        "Potwierdź zapis na newsletter i odbieraj {{bonusCredits}} dodatkowych kredytów miesięcznie",
+      confirm_subject: "Potwierdź subskrypcję newslettera",
       preview: "Nowe modele, porównania i nowości o funkcjach.",
       greeting_with_name: "Cześć {{name}},",
       greeting: "Cześć,",
@@ -196,11 +196,10 @@ export const translations: typeof enTranslations = {
         "Newsletter dostajesz, gdy pojawią się istotne nowości. Wypisać się możesz w każdej chwili jednym kliknięciem.",
       unsubscribe_text: "Nie chcesz już dostawać tych maili?",
       unsubscribe_link: "Wypisz się",
-      confirm_title:
-        "Twoja korzyść: {{bonusCredits}} darmowych kredytów więcej co miesiąc",
+      confirm_title: "Potwierdź subskrypcję newslettera",
       confirm_text:
-        "Z darmowym kontem i aktywnym newsletterem dostajesz co miesiąc {{bonusCredits}} dodatkowych darmowych kredytów, łącznie {{totalCredits}}. Potwierdź teraz zapis na newsletter.",
-      confirm_button: "Potwierdź newsletter i odbierz dodatkowe kredyty",
+        "Uprawnione konta z potwierdzoną subskrypcją mogą otrzymywać co miesiąc {{bonusCredits}} dodatkowych darmowych kredytów, łącznie do {{totalCredits}}.",
+      confirm_button: "Potwierdź subskrypcję newslettera",
       confirm_ignore:
         "Nie zapisywałeś się na nasz newsletter? Możesz zignorować tę wiadomość.",
     },

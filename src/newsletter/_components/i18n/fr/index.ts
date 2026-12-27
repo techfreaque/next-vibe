@@ -9,10 +9,10 @@ export const translations: typeof enTranslations = {
   subheadingLoggedIn:
     "Nouveaux modèles non censurés, nouveautés produit, zéro spam.",
   bonusGuest:
-    "Compte gratuit : {{freeCreditsSignedIn}} crédits par mois, {{freeCreditsMax}} avec la newsletter.",
+    "Jusqu’à {{freeCreditsSignedIn}} crédits gratuits par mois avec un compte, ou {{freeCreditsMax}} avec le bonus de la newsletter.",
   bonusGuestLink: "Inscription gratuite",
   bonusAccount:
-    "Confirmez votre e-mail : +{{bonusCredits}} crédits gratuits, {{freeCreditsMax}} par mois au total.",
+    "Les comptes éligibles peuvent recevoir {{bonusCredits}} crédits gratuits supplémentaires par mois avec une inscription confirmée, soit jusqu’à {{freeCreditsMax}} au total.",
   emailPlaceholder: "vous@exemple.fr",
   invalidEmail: "Saisissez une adresse e-mail valide.",
   subscribe: "S'abonner",
@@ -24,15 +24,14 @@ export const translations: typeof enTranslations = {
     title: "Confirmez depuis votre boîte de réception",
     bodyWithEmail: "Le lien de confirmation a été envoyé à {{email}}.",
     body: "Le lien de confirmation vous attend dans votre boîte de réception.",
-    bonus: "Un clic débloque +{{bonusCredits}} crédits gratuits par mois.",
+    bonus:
+      "Les comptes éligibles peuvent recevoir {{bonusCredits}} crédits gratuits de plus par mois",
     resend: "Renvoyer l'e-mail",
     resending: "Envoi...",
     resent: "Envoyé. Vérifiez aussi vos spams s'il n'apparaît pas.",
   },
   subscribedNotice: {
     title: "Vous êtes abonné",
-    bonus:
-      "+{{bonusCredits}} crédits gratuits par mois sont actifs sur votre compte.",
     body: "Les nouveaux modèles et les nouveautés produit arrivent dans votre boîte de réception.",
     manage: "Gérer ou se désabonner",
   },

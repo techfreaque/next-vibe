@@ -9,10 +9,10 @@ export const translations: typeof enTranslations = {
   subheadingLoggedIn:
     "Model baru tanpa sensor dan kabar rilis produk. Bebas spam.",
   bonusGuest:
-    "Akun gratis mendapat {{freeCreditsSignedIn}} kredit per bulan. Langganan buletin menambahnya jadi {{freeCreditsMax}}.",
+    "Hingga {{freeCreditsSignedIn}} kredit gratis per bulan dengan akun, atau hingga {{freeCreditsMax}} dengan bonus buletin.",
   bonusGuestLink: "Buat akun gratis",
   bonusAccount:
-    "Konfirmasi email untuk mendapat +{{bonusCredits}} kredit gratis. Totalnya {{freeCreditsMax}} kredit per bulan.",
+    "Akun yang memenuhi syarat bisa mendapat {{bonusCredits}} kredit gratis tambahan per bulan setelah mengonfirmasi langganan, dengan total hingga {{freeCreditsMax}} kredit.",
   emailPlaceholder: "you@example.com",
   invalidEmail: "Masukkan alamat email yang valid.",
   subscribe: "Berlangganan",
@@ -25,14 +25,13 @@ export const translations: typeof enTranslations = {
     bodyWithEmail: "Tautan konfirmasi telah dikirim ke {{email}}.",
     body: "Tautan konfirmasi ada di kotak masuk Anda.",
     bonus:
-      "Klik tautannya untuk mendapat +{{bonusCredits}} kredit gratis per bulan.",
+      "Akun yang memenuhi syarat bisa mendapat {{bonusCredits}} kredit gratis tambahan per bulan",
     resend: "Kirim ulang email",
     resending: "Mengirim…",
     resent: "Terkirim. Cek folder spam jika emailnya belum muncul.",
   },
   subscribedNotice: {
     title: "Anda sudah berlangganan",
-    bonus: "Akun Anda kini mendapat +{{bonusCredits}} kredit gratis per bulan.",
     body: "Kabar model baru dan rilis produk akan masuk ke email Anda.",
     manage: "Kelola atau hentikan langganan",
   },

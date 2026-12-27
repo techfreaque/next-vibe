@@ -9,6 +9,7 @@ export const translations = {
       events: "Events",
     },
     creditBonus: {
+      unavailable: "Bonus unavailable",
       active: "Bonus active",
       pendingConfirmation: "Confirm your email to unlock",
       claimedElsewhere: "Already claimed by another account",
@@ -175,8 +176,7 @@ export const translations = {
     welcome: {
       title: "Uncensored AI updates. Zero lectures.",
       subject: "You're on the list. New uncensored AI models first.",
-      confirm_subject:
-        "Confirm your newsletter signup and claim {{bonusCredits}} extra credits every month",
+      confirm_subject: "Confirm your newsletter subscription",
       preview: "New models, comparisons and news on features.",
       greeting_with_name: "Hi {{name}},",
       greeting: "Hi,",
@@ -193,11 +193,10 @@ export const translations = {
         "You get the newsletter when there is relevant news. You can unsubscribe at any time with one click.",
       unsubscribe_text: "Don't want to receive these emails?",
       unsubscribe_link: "Unsubscribe",
-      confirm_title:
-        "Your benefit: {{bonusCredits}} more free credits every month",
+      confirm_title: "Confirm your newsletter subscription",
       confirm_text:
-        "With a free account and an active newsletter subscription you get {{bonusCredits}} extra free credits every month, {{totalCredits}} in total. Confirm your newsletter signup now.",
-      confirm_button: "Confirm newsletter and claim extra credits",
+        "Eligible accounts can get {{bonusCredits}} extra free credits a month with a confirmed subscription, up to {{totalCredits}} free credits in total.",
+      confirm_button: "Confirm your newsletter subscription",
       confirm_ignore:
         "Didn’t sign up for our newsletter? You can ignore this email.",
     },

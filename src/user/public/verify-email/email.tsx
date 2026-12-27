@@ -33,7 +33,7 @@ import type {
   EmailResolvedData,
   EmailTemplateDefinition,
 } from "@/messenger/registry/template";
-import { FREE_CREDIT_ALLOWANCE } from "@/products/constants";
+import { FREE_CREDIT_SIGNED_IN_TOTAL } from "@/products/constants";
 import { getPricingParams } from "@/products/platform-products";
 
 import type signupDefinition from "../signup/definition";
@@ -57,7 +57,7 @@ const propsSchema = z.object({
   /** Follow-up sent when the first link was not clicked */
   reminder: z.boolean().optional(),
   /** Newsletter ticked at signup and not yet confirmed: this link confirms it too */
-  newsletterBonusCredits: z.number().optional(),
+  confirmNewsletter: z.boolean().optional(),
 });
 
 type VerifyEmailProps = z.infer<typeof propsSchema>;
@@ -84,8 +84,8 @@ function VerifyEmail({
       title={t("email.title")}
       previewText={
         props.reminder
-          ? t("email.reminder.previewText", params)
-          : t("email.previewText", params)
+          ? t("email.reminder.previewText")
+          : t("email.previewText")
       }
       recipientEmail={recipientEmail}
       tracking={tracking}
@@ -105,7 +105,7 @@ function VerifyEmail({
           ? t("email.reminder.body", params)
           : t("email.body", params)}
       </Text>
-      {props.newsletterBonusCredits !== undefined && (
+      {props.confirmNewsletter && (
         <Text
           style={{
             fontSize: "16px",
@@ -115,7 +115,7 @@ function VerifyEmail({
             marginBottom: "28px",
           }}
         >
-          {t("email.newsletter", { credits: props.newsletterBonusCredits })}
+          {t("email.newsletter")}
         </Text>
       )}
       <Section style={{ textAlign: "center", marginBottom: "28px" }}>
@@ -194,9 +194,7 @@ async function buildVerificationEmail(
         name: recipient.name,
         verifyUrl,
         credits: subjectParams.credits,
-        ...(newsletterPending
-          ? { newsletterBonusCredits: FREE_CREDIT_ALLOWANCE.newsletterBonus }
-          : {}),
+        confirmNewsletter: newsletterPending,
       },
       t,
       locale,
@@ -246,7 +244,7 @@ const meta = {
 const exampleProps = {
   name: "Max",
   verifyUrl: "https://example.com/en-US/user/verify-email/token123",
-  credits: "40",
+  credits: String(FREE_CREDIT_SIGNED_IN_TOTAL),
 };
 
 /** Resend: logged-in user asks for a fresh link (POST /user/public/verify-email, no token). */

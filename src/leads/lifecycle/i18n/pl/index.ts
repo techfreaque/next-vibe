@@ -266,27 +266,25 @@ export const translations: typeof enTranslations = {
     inviteSignup: {
       subject:
         "Pytania, na które ChatGPT nie odpowie? Zapytaj niecenzurowaną AI.",
-      preview:
-        "{{modelCount}} modeli AI, {{freeCreditsMax}} darmowych kredytów miesięcznie, bez karty.",
+      preview: "Do {{freeCreditsMax}} darmowych kredytów miesięcznie",
       intro:
         "Pytania polityczne, kontrowersyjne opinie, tematy tabu albo czarny humor? W unbottled.ai sam wybierasz, z którą AI o tym rozmawiasz. Do dyspozycji masz {{modelCount}} modeli AI: niecenzurowane i znane.",
-      itemTitle: "{{freeCreditsMax}} darmowych kredytów co miesiąc",
+      itemTitle: "Do {{freeCreditsMax}} darmowych kredytów miesięcznie",
       itemBody:
-        "{{freeCreditsSignedIn}} kredytów za darmowe konto plus {{freeCreditsNewsletterBonus}} za zapis do newslettera. Bez karty, bez subskrypcji.",
+        "Uprawnione konta z potwierdzoną subskrypcją mogą otrzymywać co miesiąc {{freeCreditsNewsletterBonus}} dodatkowych darmowych kredytów, łącznie do {{freeCreditsMax}}.",
       body: "Rejestracja zajmuje minutę.",
       cta: "Załóż darmowe konto teraz",
     },
     inviteReminder: {
-      subject:
-        "Twoja korzyść z newslettera: {{freeCreditsMax}} darmowych kredytów AI co miesiąc",
+      subject: "Do {{freeCreditsMax}} darmowych kredytów miesięcznie",
       preview: "Bez karty. Rejestracja zajmuje minutę.",
       intro:
         "Zadawaj też niewygodne pytania, na które popularne AI nie odpowiadają, i rozmawiaj o kontrowersyjnych tematach bez moralizowania. Wybierasz spośród {{modelCount}} modeli AI, także niecenzurowanych.",
-      itemTitle: "{{freeCreditsMax}} darmowych kredytów AI co miesiąc",
+      itemTitle: "Do {{freeCreditsMax}} darmowych kredytów miesięcznie",
       itemBody:
-        "{{freeCreditsSignedIn}} kredytów za darmowe konto plus {{freeCreditsNewsletterBonus}} kredytów za zapis do newslettera, dodawane automatycznie.",
+        "Uprawnione konta z potwierdzoną subskrypcją mogą otrzymywać co miesiąc {{freeCreditsNewsletterBonus}} dodatkowych darmowych kredytów, łącznie do {{freeCreditsMax}}.",
       body: "Bez karty, bez płatnej subskrypcji. Rejestracja zajmuje minutę.",
-      cta: "Załóż darmowe konto i odbierz {{freeCreditsMax}} kredytów",
+      cta: "Załóż darmowe konto teraz",
       ps: "P.S. To nasze ostatnie przypomnienie o założeniu konta. Newsletter nadal będziesz dostawać.",
     },
   },

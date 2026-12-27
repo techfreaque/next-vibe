@@ -266,27 +266,25 @@ export const translations: typeof enTranslations = {
     },
     inviteSignup: {
       subject: "Perguntas que o ChatGPT recusa? Pergunte a uma IA sem censura.",
-      preview:
-        "{{modelCount}} modelos de IA, {{freeCreditsMax}} créditos grátis por mês, sem cartão.",
+      preview: "Até {{freeCreditsMax}} créditos gratuitos por mês",
       intro:
         "Perguntas políticas espinhosas, opiniões polêmicas, temas tabu ou humor negro? No unbottled.ai você escolhe com qual IA conversar sobre isso. Você tem {{modelCount}} modelos de IA: sem censura e conhecidos.",
-      itemTitle: "{{freeCreditsMax}} créditos grátis todo mês",
+      itemTitle: "Até {{freeCreditsMax}} créditos gratuitos por mês",
       itemBody:
-        "{{freeCreditsSignedIn}} créditos pela conta gratuita mais {{freeCreditsNewsletterBonus}} como assinante da newsletter. Sem cartão, sem assinatura.",
+        "Contas elegíveis podem receber {{freeCreditsNewsletterBonus}} créditos gratuitos extras por mês com a assinatura confirmada, até {{freeCreditsMax}} créditos no total.",
       body: "O cadastro leva um minuto.",
       cta: "Criar minha conta grátis agora",
     },
     inviteReminder: {
-      subject:
-        "Sua vantagem da newsletter: {{freeCreditsMax}} créditos de IA grátis todo mês",
+      subject: "Até {{freeCreditsMax}} créditos gratuitos por mês",
       preview: "Sem cartão. O cadastro leva um minuto.",
       intro:
         "Faça também as perguntas incômodas que as IAs comuns recusam e discuta temas polêmicos sem sermão. Aqui você escolhe entre {{modelCount}} modelos de IA, inclusive sem censura.",
-      itemTitle: "{{freeCreditsMax}} créditos de IA grátis todo mês",
+      itemTitle: "Até {{freeCreditsMax}} créditos gratuitos por mês",
       itemBody:
-        "{{freeCreditsSignedIn}} créditos pela conta gratuita mais {{freeCreditsNewsletterBonus}} créditos pela assinatura da newsletter, adicionados automaticamente.",
+        "Contas elegíveis podem receber {{freeCreditsNewsletterBonus}} créditos gratuitos extras por mês com a assinatura confirmada, até {{freeCreditsMax}} créditos no total.",
       body: "Sem cartão, sem assinatura paga. O cadastro leva um minuto.",
-      cta: "Criar conta grátis e garantir {{freeCreditsMax}} créditos",
+      cta: "Criar minha conta grátis agora",
       ps: "P.S. Este é nosso último lembrete para criar a conta. Você continua recebendo a newsletter.",
     },
   },

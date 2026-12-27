@@ -12,10 +12,12 @@ export const translations: typeof enTranslations = {
       pendingConfirmation: "Čaká na potvrdenie e-mailu",
       active: "Bonus aktívny",
       notEligible: "Nie je k dispozícii",
-      networkLimit: "Tento mesiac už využitý vo tvojej sieti",
+      networkLimit:
+        "Tvoj účet tento mesiac nemôže získať bonus za odber noviniek.",
     },
   },
   response: {
+    balance: "Dostupný zostatok kreditov",
     offer: "Bonus za newsletter",
     email: "E-mail k účtu",
     bonusCredits: "Bonusové kredity mesačne",
@@ -62,16 +64,14 @@ export const translations: typeof enTranslations = {
     description: "Stav bonusu za odber newslettera bol načítaný",
   },
   widget: {
-    available: "+{{bonusCredits}} bezplatných kreditov každý mesiac",
+    available:
+      "Účty, ktoré spĺňajú podmienky, môžu mesačne získať {{bonusCredits}} bezplatných kreditov navyše",
     availableHint:
       "Prihlás adresu {{email}} na odber newslettera. Najprv pošleme potvrdzovací odkaz.",
-    claim: "Získať +{{bonusCredits}} kreditov mesačne",
+    claim: "Potvrď odber noviniek",
     pending:
-      "Skontroluj schránku {{email}}. Po potvrdení odberu dostaneš +{{bonusCredits}} kreditov mesačne.",
-    active: "Bonus je aktívny: +{{bonusCredits}} kreditov mesačne.",
+      "V schránke {{email}} nájdeš odkaz na potvrdenie. Po potvrdení si môžeš overiť, či sa bonus pripísal.",
     notEligible: "Pre tento účet bonus za newsletter nie je dostupný.",
-    networkLimit:
-      "Newsletter potvrdený. Iný účet vo tvojej sieti už tento mesiac dostal bonus +{{bonusCredits}}, tvoj sa spustí budúci mesiac.",
     refill: "Bezplatné kredity sa obnovia {{date}}.",
   },
 };

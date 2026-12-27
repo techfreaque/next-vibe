@@ -52,7 +52,7 @@ export const translations: typeof enTranslations = {
       free: {
         title: "Créditos grátis por mês",
         description:
-          "Sem conta: {{guest}} créditos grátis/mês. Conta gratuita: {{signedIn}}/mês. Conta + newsletter: {{max}}/mês.",
+          "Sem conta, você pode usar até {{guest}} créditos gratuitos por mês. Até {{signedIn}} créditos gratuitos por mês com uma conta verificada, ou até {{max}} com o bônus da newsletter.",
       },
       earned: {
         title: "Créditos ganhos",
@@ -77,7 +77,7 @@ export const translations: typeof enTranslations = {
         free: {
           title: "Créditos grátis",
           description:
-            "Créditos grátis por mês: {{guest}} sem conta, {{signedIn}} com uma conta grátis e {{max}} se você também confirmar a inscrição na newsletter. Os créditos grátis não liberam chaves de API nem a compra de pacotes.",
+            "Sem conta, você pode usar até {{guest}} créditos gratuitos por mês. Até {{signedIn}} créditos gratuitos por mês com uma conta verificada, ou até {{max}} com o bônus da newsletter. Créditos gratuitos não liberam chaves de API nem a compra de pacotes.",
         },
       },
       plans: {

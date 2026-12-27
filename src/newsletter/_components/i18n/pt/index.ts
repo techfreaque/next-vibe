@@ -7,10 +7,10 @@ export const translations: typeof enTranslations = {
   subheadingPublic: "Novos modelos sem censura e novidades do app. Sem spam.",
   subheadingLoggedIn: "Novos modelos sem censura e novidades do app. Sem spam.",
   bonusGuest:
-    "Com uma conta grátis, você ganha {{freeCreditsSignedIn}} créditos por mês. Com a newsletter, o total sobe para {{freeCreditsMax}}.",
+    "Até {{freeCreditsSignedIn}} créditos gratuitos por mês com uma conta, ou até {{freeCreditsMax}} com o bônus da newsletter.",
   bonusGuestLink: "Criar conta grátis",
   bonusAccount:
-    "Confirme seu e-mail para ganhar +{{bonusCredits}} créditos grátis e chegar a {{freeCreditsMax}} por mês.",
+    "Contas elegíveis podem receber {{bonusCredits}} créditos gratuitos extras por mês com a assinatura confirmada, até {{freeCreditsMax}} créditos no total.",
   emailPlaceholder: "you@example.com",
   invalidEmail: "Informe um endereço de e-mail válido.",
   subscribe: "Quero receber",
@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
     bodyWithEmail: "Enviamos o link de confirmação para {{email}}.",
     body: "O link de confirmação está na sua caixa de entrada.",
     bonus:
-      "Confirme com um clique e ganhe +{{bonusCredits}} créditos grátis por mês.",
+      "Contas elegíveis podem receber {{bonusCredits}} créditos gratuitos extras por mês",
     resend: "Reenviar e-mail",
     resending: "Enviando...",
     resent:
@@ -31,7 +31,6 @@ export const translations: typeof enTranslations = {
   },
   subscribedNotice: {
     title: "Inscrição confirmada",
-    bonus: "Sua conta já recebe +{{bonusCredits}} créditos grátis por mês.",
     body: "Novos modelos e novidades do app vão direto para sua caixa de entrada.",
     manage: "Gerenciar ou cancelar inscrição",
   },

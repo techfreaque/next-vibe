@@ -47,6 +47,7 @@ export function VerifyEmailWidget(): JSX.Element {
       <Div className="flex flex-col gap-1">
         <FormAlertWidget field={{}} />
         {res && <P className="m-0">{res.message}</P>}
+        {res?.creditReceipt && <P className="m-0">{res.creditReceipt}</P>}
       </Div>
     );
   }
@@ -74,6 +75,9 @@ export function VerifyEmailWidget(): JSX.Element {
             ? t("widget.doneDescription")
             : t("widget.heroDescription")}
       </P>
+      {res?.creditReceipt && (
+        <P className="m-0 text-muted-foreground">{res.creditReceipt}</P>
+      )}
       <FormAlertWidget field={{}} />
       {done ? (
         <Link

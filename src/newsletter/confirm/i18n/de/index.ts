@@ -11,6 +11,9 @@ export const translations: typeof enTranslations = {
     placeholder: "Code aus der E-Mail einfügen",
   },
   response: {
+    alreadyConfirmed: "Link bereits verwendet",
+    creditBonus: "Status des Newsletter-Bonus",
+    balance: "Verfügbares Guthaben",
     confirmed: "Bestätigt",
     email: "E-Mail",
     bonusCredits: "Bonus-Credits pro Monat",
@@ -19,7 +22,7 @@ export const translations: typeof enTranslations = {
     title: "Newsletter-E-Mail bestätigen",
     titleShort: "E-Mail bestätigen",
     description:
-      "Newsletter-Adresse mit dem Code aus der Willkommens-E-Mail bestätigen. Schaltet den monatlichen Gratis-Credit-Bonus frei.",
+      "Bestätige deine E-Mail-Adresse, um die Newsletter-Anmeldung abzuschließen.",
     errors: {
       validation: {
         title: "Ungültiger Code",
@@ -45,19 +48,29 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "E-Mail bestätigt",
-      description: "Der Bonus gilt für dein Gratis-Konto",
+      description: "Newsletter-Abo bestätigt",
     },
   },
   widget: {
-    heroTitle: "Ein Klick. +{{bonusCredits}} Credits jeden Monat.",
+    bonusActive:
+      "In deinem monatlichen Kontingent sind {{bonusCredits}} Newsletter-Bonus-Credits enthalten.",
+    bonusUnavailable:
+      "Dein Konto kann den Newsletter-Bonus diesen Monat nicht erhalten.",
+    bonusGuest:
+      "Berechtigte Konten können den Newsletter-Bonus erhalten. Melde dich mit dieser E-Mail-Adresse an, um dein Guthaben zu prüfen.",
+    bonusOtherAccount:
+      "Den Newsletter-Bonus siehst du im Konto, das mit diesem Abo verknüpft ist.",
+    bonusCheckBalance:
+      "In deiner Guthabenübersicht siehst du, ob der Bonus gutgeschrieben wurde.",
+    availableBalance: "Verfügbares Guthaben: {{balance}} Credits.",
+    heroTitle: "Bestätige dein Newsletter-Abo",
     heroDescription:
-      "Bestätige deine Adresse. Mit Gratis-Konto landet der Bonus sofort auf deinem Kontingent.",
+      "Bestätige deine E-Mail-Adresse, um die Newsletter-Anmeldung abzuschließen.",
     confirmButton: "E-Mail bestätigen",
     confirming: "Wird bestätigt...",
-    confirmedTitle:
-      "Bestätigt. +{{bonusCredits}} Credits pro Monat auf deinem Gratis-Konto.",
+    confirmedTitle: "Newsletter-Abo bestätigt",
     confirmedDescription:
-      "Angemeldet? Dann steckt der Bonus schon in deinem Gratis-Guthaben und erneuert sich monatlich, solange du dabei bleibst. Noch kein Konto? Registriere dich kostenlos in diesem Browser und schalte ihn frei.",
+      "Dein Newsletter-Abo wurde mit diesem Link bereits bestätigt.",
     startChatting: "Loschatten",
   },
 };

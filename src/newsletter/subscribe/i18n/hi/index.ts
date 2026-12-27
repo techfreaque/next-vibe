@@ -11,6 +11,7 @@ export const translations: typeof enTranslations = {
       events: "इवेंट",
     },
     creditBonus: {
+      unavailable: "बोनस उपलब्ध नहीं है",
       active: "बोनस चालू",
       pendingConfirmation: "अनलॉक करने के लिए ईमेल कन्फ़र्म करें",
       claimedElsewhere: "किसी दूसरे अकाउंट ने पहले ही ले लिया",
@@ -173,8 +174,7 @@ export const translations: typeof enTranslations = {
     welcome: {
       title: "बिना सेंसर वाला AI, कोई उपदेश नहीं। आप जुड़ गए हैं।",
       subject: "आप लिस्ट में हैं: नए बिना सेंसर वाले AI मॉडल सबसे पहले",
-      confirm_subject:
-        "न्यूज़लेटर साइन-अप कन्फ़र्म करें और हर महीने {{bonusCredits}} एक्स्ट्रा क्रेडिट पाएँ",
+      confirm_subject: "न्यूज़लेटर की सदस्यता की पुष्टि करें",
       preview: "नए मॉडल, तुलनाएँ और फ़ीचर की ख़बरें।",
       greeting_with_name: "नमस्ते {{name}},",
       greeting: "नमस्ते,",
@@ -189,10 +189,10 @@ export const translations: typeof enTranslations = {
         "जब कोई काम की ख़बर होती है, तभी आपको न्यूज़लेटर मिलता है। आप कभी भी एक क्लिक में अनसब्सक्राइब कर सकते हैं।",
       unsubscribe_text: "ये ईमेल नहीं चाहिए?",
       unsubscribe_link: "अनसब्सक्राइब करें",
-      confirm_title: "आपका फ़ायदा: हर महीने {{bonusCredits}} फ़्री क्रेडिट ज़्यादा",
+      confirm_title: "न्यूज़लेटर की सदस्यता की पुष्टि करें",
       confirm_text:
-        "फ़्री अकाउंट और चालू न्यूज़लेटर सब्सक्रिप्शन के साथ आपको हर महीने {{bonusCredits}} एक्स्ट्रा फ़्री क्रेडिट मिलते हैं, कुल {{totalCredits}}। अभी अपना न्यूज़लेटर साइन-अप कन्फ़र्म करें।",
-      confirm_button: "न्यूज़लेटर कन्फ़र्म करें और एक्स्ट्रा क्रेडिट पाएँ",
+        "सदस्यता की पुष्टि के बाद पात्र खातों को हर महीने {{bonusCredits}} अतिरिक्त मुफ़्त क्रेडिट मिल सकते हैं, यानी कुल {{totalCredits}} तक।",
+      confirm_button: "न्यूज़लेटर की सदस्यता की पुष्टि करें",
       confirm_ignore:
         "आपने हमारे न्यूज़लेटर के लिए साइन अप नहीं किया? तो इस ईमेल को अनदेखा कर सकते हैं।",
     },

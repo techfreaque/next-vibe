@@ -270,27 +270,25 @@ export const translations: typeof enTranslations = {
     },
     inviteSignup: {
       subject: "Fragen, bei denen ChatGPT abblockt? Frag eine unzensierte KI.",
-      preview:
-        "{{modelCount}} KI-Modelle, {{freeCreditsMax}} Gratis-Credits im Monat, keine Kreditkarte.",
+      preview: "Bis zu {{freeCreditsMax}} Gratis-Credits im Monat",
       intro:
         "Politisch brisante Fragen, kontroverse Meinungen, Tabuthemen oder schwarzer Humor? Bei unbottled.ai entscheidest du selbst, mit welcher KI du darüber sprichst. Dir stehen {{modelCount}} KI-Modelle zur Verfügung: unzensierte Modelle und bekannte Modelle.",
-      itemTitle: "{{freeCreditsMax}} Gratis-Credits jeden Monat",
+      itemTitle: "Bis zu {{freeCreditsMax}} Gratis-Credits im Monat",
       itemBody:
-        "{{freeCreditsSignedIn}} Credits für dein kostenloses Konto plus {{freeCreditsNewsletterBonus}} als Newsletter-Abonnent. Ohne Kreditkarte, ohne Abo.",
+        "Berechtigte Konten können mit einem bestätigten Abo monatlich {{freeCreditsNewsletterBonus}} zusätzliche Gratis-Credits erhalten, insgesamt bis zu {{freeCreditsMax}}.",
       body: "Die Anmeldung dauert eine Minute.",
       cta: "Jetzt kostenloses Konto erstellen",
     },
     inviteReminder: {
-      subject:
-        "Dein Newsletter-Vorteil: {{freeCreditsMax}} kostenlose KI-Credits jeden Monat",
+      subject: "Bis zu {{freeCreditsMax}} Gratis-Credits im Monat",
       preview: "Ohne Kreditkarte. Die Anmeldung dauert eine Minute.",
       intro:
         "Stell auch die unbequemen Fragen, die Mainstream-KIs verweigern, und diskutiere kontroverse Themen ohne erhobenen Zeigefinger. Bei uns wählst du aus {{modelCount}} KI-Modellen, darunter unzensierte.",
-      itemTitle: "{{freeCreditsMax}} kostenlose KI-Credits jeden Monat",
+      itemTitle: "Bis zu {{freeCreditsMax}} Gratis-Credits im Monat",
       itemBody:
-        "{{freeCreditsSignedIn}} Credits für dein kostenloses Konto plus {{freeCreditsNewsletterBonus}} Credits für dein Newsletter-Abo, automatisch gutgeschrieben.",
+        "Berechtigte Konten können mit einem bestätigten Abo monatlich {{freeCreditsNewsletterBonus}} zusätzliche Gratis-Credits erhalten, insgesamt bis zu {{freeCreditsMax}}.",
       body: "Keine Kreditkarte, kein kostenpflichtiges Abo. Die Anmeldung dauert eine Minute.",
-      cta: "Kostenloses Konto erstellen und {{freeCreditsMax}} Credits sichern",
+      cta: "Jetzt kostenloses Konto erstellen",
       ps: "P.S. Das ist unsere letzte Erinnerung zur Kontoerstellung. Deinen Newsletter bekommst du weiterhin.",
     },
   },

@@ -12,9 +12,8 @@ import { scopedTranslation } from "./i18n";
  * - ACTIVE: confirmed subscription in the account's pool, bonus is live
  * - NOT_ELIGIBLE: had the bonus before, or the account
  *   email's subscription belongs to someone else. Never offered again.
- * - NETWORK_LIMIT: confirmed, but the account's network already got this
- *   month's newsletter bonus (credits/anti-farming/quota.ts). Unlocks next
- *   month.
+ * - NETWORK_LIMIT: confirmed, but the current free allowance has no newsletter
+ *   bonus. The existing wire value is used by clients to render the unavailable state.
  */
 export const {
   enum: NewsletterCreditOffer,

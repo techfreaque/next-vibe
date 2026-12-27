@@ -269,27 +269,25 @@ export const translations: typeof enTranslations = {
     },
     inviteSignup: {
       subject: "¿Preguntas que ChatGPT rechaza? Pregunta a una IA sin censura.",
-      preview:
-        "{{modelCount}} modelos de IA, {{freeCreditsMax}} créditos gratis al mes, sin tarjeta.",
+      preview: "Hasta {{freeCreditsMax}} créditos gratuitos al mes",
       intro:
         "¿Preguntas políticamente espinosas, opiniones polémicas, temas tabú o humor negro? En unbottled.ai eliges tú con qué IA hablar de ello. Tienes {{modelCount}} modelos de IA: sin censura y conocidos.",
-      itemTitle: "{{freeCreditsMax}} créditos gratis cada mes",
+      itemTitle: "Hasta {{freeCreditsMax}} créditos gratuitos al mes",
       itemBody:
-        "{{freeCreditsSignedIn}} créditos por tu cuenta gratuita más {{freeCreditsNewsletterBonus}} por ser suscriptor del boletín. Sin tarjeta, sin suscripción.",
+        "Las cuentas que cumplan los requisitos pueden recibir {{freeCreditsNewsletterBonus}} créditos gratuitos extra al mes con una suscripción confirmada, hasta {{freeCreditsMax}} en total.",
       body: "Registrarte lleva un minuto.",
       cta: "Crear mi cuenta gratuita ahora",
     },
     inviteReminder: {
-      subject:
-        "Tu ventaja del boletín: {{freeCreditsMax}} créditos de IA gratis cada mes",
+      subject: "Hasta {{freeCreditsMax}} créditos gratuitos al mes",
       preview: "Sin tarjeta. Registrarte lleva un minuto.",
       intro:
         "Haz también las preguntas incómodas que las IA convencionales rechazan y debate temas polémicos sin sermones. Aquí eliges entre {{modelCount}} modelos de IA, también sin censura.",
-      itemTitle: "{{freeCreditsMax}} créditos de IA gratis cada mes",
+      itemTitle: "Hasta {{freeCreditsMax}} créditos gratuitos al mes",
       itemBody:
-        "{{freeCreditsSignedIn}} créditos por tu cuenta gratuita más {{freeCreditsNewsletterBonus}} créditos por tu suscripción al boletín, abonados automáticamente.",
+        "Las cuentas que cumplan los requisitos pueden recibir {{freeCreditsNewsletterBonus}} créditos gratuitos extra al mes con una suscripción confirmada, hasta {{freeCreditsMax}} en total.",
       body: "Sin tarjeta y sin suscripción de pago. Registrarte lleva un minuto.",
-      cta: "Crear cuenta gratuita y asegurar {{freeCreditsMax}} créditos",
+      cta: "Crear mi cuenta gratuita ahora",
       ps: "P.D. Este es nuestro último recordatorio para crear la cuenta. El boletín lo sigues recibiendo.",
     },
   },

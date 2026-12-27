@@ -52,7 +52,7 @@ export const translations: typeof enTranslations = {
       free: {
         title: "Kredit bulanan gratis",
         description:
-          "Tanpa akun: {{guest}} kredit gratis/bulan. Akun gratis: {{signedIn}}/bulan. Akun + newsletter: {{max}}/bulan.",
+          "Tanpa akun, kamu bisa memakai hingga {{guest}} kredit gratis per bulan. Hingga {{signedIn}} kredit gratis per bulan untuk akun terverifikasi, atau hingga {{max}} dengan bonus buletin.",
       },
       earned: {
         title: "Kredit hasil referral",
@@ -77,7 +77,7 @@ export const translations: typeof enTranslations = {
         free: {
           title: "Kredit gratis",
           description:
-            "Kredit gratis per bulan: {{guest}} tanpa akun, {{signedIn}} dengan akun gratis, dan {{max}} jika langganan newsletter juga sudah dikonfirmasi. Kredit gratis tidak membuka akses ke kunci API atau pembelian paket kredit.",
+            "Tanpa akun, kamu bisa memakai hingga {{guest}} kredit gratis per bulan. Hingga {{signedIn}} kredit gratis per bulan untuk akun terverifikasi, atau hingga {{max}} dengan bonus buletin. Kredit gratis tidak membuka akses ke kunci API atau pembelian paket kredit.",
         },
       },
       plans: {

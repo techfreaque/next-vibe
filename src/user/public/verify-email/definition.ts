@@ -83,6 +83,11 @@ const { POST } = createEndpoint({
         label: "response.emailChanged",
         schema: z.boolean().optional(),
       }),
+      creditReceipt: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "response.message",
+        schema: z.string().optional(),
+      }),
       message: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "response.message",

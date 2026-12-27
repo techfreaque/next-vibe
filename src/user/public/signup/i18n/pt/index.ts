@@ -247,14 +247,14 @@ export const translations: typeof enTranslations = {
       },
     },
     subscribeToNewsletter: {
-      label: "Entre na newsletter para ganhar créditos grátis extras todo mês",
+      label: "Assine a newsletter e confira se você pode receber o bônus",
       description:
-        "Confirme seu endereço para ativar o bônus mensal da newsletter.",
+        "Assinantes elegíveis podem receber {{credits}} créditos extras por mês. Confirme seu e-mail para concluir a inscrição.",
       checkboxLabel:
-        "Entrar na newsletter: +{{credits}} créditos grátis todo mês",
+        "Assine a newsletter e confira se você pode receber o bônus",
       hint: "Novos modelos e novidades do produto a cada poucas semanas. Cancele quando quiser.",
       tooltip:
-        "Clique no link do e-mail de boas-vindas da newsletter para receber {{credits}} créditos extras por mês, {{total}} no total, enquanto continuar inscrito.",
+        "Assinantes elegíveis podem receber {{credits}} créditos extras por mês. Confirme seu e-mail para concluir a inscrição.",
     },
     acceptTerms: {
       label: "Aceito os Termos de Uso e confirmo ter pelo menos 13 anos.",
@@ -526,7 +526,7 @@ export const translations: typeof enTranslations = {
     free: {
       title: "O que sua conta grátis oferece:",
       credits:
-        "{{freeCreditsSignedIn}} créditos grátis por mês. Com a assinatura da newsletter confirmada, até {{freeCreditsMax}}",
+        "Até {{freeCreditsSignedIn}} créditos gratuitos por mês com uma conta verificada, ou até {{freeCreditsMax}} com o bônus da newsletter.",
       allModels: "Acesso a todos os {{modelCount}} modelos de IA",
       uncensored:
         "Modelos de IA sem censura para discussões críticas, perguntas polêmicas e temas tabu",
@@ -535,8 +535,8 @@ export const translations: typeof enTranslations = {
       noCard: "Sem cartão de crédito para o uso gratuito",
     },
     verify: {
-      note: "Seus créditos grátis são ativados assim que você confirmar este endereço.",
-      cta: "Confirmar e-mail e ganhar {{freeCreditsSignedIn}} créditos",
+      note: "Abra o link que enviamos por e-mail e confira os créditos disponíveis.",
+      cta: "Confirmar meu e-mail",
     },
     ctaButton: "Começar a conversar",
     upgrade: {

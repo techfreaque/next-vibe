@@ -477,6 +477,7 @@ export const translations: typeof enTranslations = {
       complained: "Dilaporkan spam",
     },
     creditBonus: {
+      unavailable: "Bonus tidak tersedia",
       active: "Bonus aktif",
       pendingConfirmation: "Konfirmasi email untuk mengaktifkan",
       claimedElsewhere: "Sudah diklaim oleh akun lain",

@@ -11,6 +11,7 @@ export const translations: typeof enTranslations = {
       events: "Acara",
     },
     creditBonus: {
+      unavailable: "Bonus tidak tersedia",
       active: "Bonus aktif",
       pendingConfirmation: "Konfirmasi email untuk menerima bonus",
       claimedElsewhere: "Sudah diklaim oleh akun lain",
@@ -177,8 +178,7 @@ export const translations: typeof enTranslations = {
     welcome: {
       title: "AI tanpa sensor, tanpa ceramah. Kamu sudah masuk daftar.",
       subject: "Kamu sudah terdaftar: model AI tanpa sensor baru paling awal",
-      confirm_subject:
-        "Konfirmasi pendaftaran newsletter Anda dan dapatkan {{bonusCredits}} kredit ekstra setiap bulan",
+      confirm_subject: "Konfirmasi langganan buletinmu",
       preview: "Model baru, perbandingan, dan kabar tentang fitur.",
       greeting_with_name: "Halo {{name}},",
       greeting: "Halo,",
@@ -194,11 +194,10 @@ export const translations: typeof enTranslations = {
         "Anda menerima newsletter saat ada kabar yang relevan. Berhenti berlangganan bisa kapan saja dengan satu klik.",
       unsubscribe_text: "Tidak ingin menerima email ini lagi?",
       unsubscribe_link: "Berhenti berlangganan",
-      confirm_title:
-        "Keuntungan Anda: {{bonusCredits}} kredit gratis lebih banyak setiap bulan",
+      confirm_title: "Konfirmasi langganan buletinmu",
       confirm_text:
-        "Dengan akun gratis dan langganan newsletter yang aktif, Anda mendapat {{bonusCredits}} kredit gratis ekstra setiap bulan, total {{totalCredits}}. Konfirmasi pendaftaran newsletter Anda sekarang.",
-      confirm_button: "Konfirmasi newsletter dan klaim kredit ekstra",
+        "Akun yang memenuhi syarat bisa mendapat {{bonusCredits}} kredit gratis tambahan per bulan setelah mengonfirmasi langganan, dengan total hingga {{totalCredits}} kredit.",
+      confirm_button: "Konfirmasi langganan buletinmu",
       confirm_ignore:
         "Tidak merasa mendaftar newsletter kami? Abaikan saja email ini.",
     },

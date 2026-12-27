@@ -264,27 +264,25 @@ export const translations = {
     },
     inviteSignup: {
       subject: "Questions ChatGPT refuses? Ask an uncensored AI.",
-      preview:
-        "{{modelCount}} AI models, {{freeCreditsMax}} free credits a month, no credit card.",
+      preview: "Up to {{freeCreditsMax}} free credits per month",
       intro:
         "Politically charged questions, controversial opinions, taboo topics or dark humor? On unbottled.ai you choose which AI you talk to about them. {{modelCount}} AI models are waiting: uncensored ones and well-known ones.",
-      itemTitle: "{{freeCreditsMax}} free credits every month",
+      itemTitle: "Up to {{freeCreditsMax}} free credits per month",
       itemBody:
-        "{{freeCreditsSignedIn}} credits for your free account plus {{freeCreditsNewsletterBonus}} as a newsletter subscriber. No credit card, no subscription.",
+        "Eligible accounts can get {{freeCreditsNewsletterBonus}} extra free credits a month with a confirmed subscription, up to {{freeCreditsMax}} free credits in total.",
       body: "Signing up takes one minute.",
       cta: "Create your free account now",
     },
     inviteReminder: {
-      subject:
-        "Your newsletter perk: {{freeCreditsMax}} free AI credits every month",
+      subject: "Up to {{freeCreditsMax}} free credits per month",
       preview: "No credit card. Signing up takes one minute.",
       intro:
         "Ask the uncomfortable questions mainstream AIs refuse, and discuss controversial topics without a wagging finger. Here you pick from {{modelCount}} AI models, uncensored ones included.",
-      itemTitle: "{{freeCreditsMax}} free AI credits every month",
+      itemTitle: "Up to {{freeCreditsMax}} free credits per month",
       itemBody:
-        "{{freeCreditsSignedIn}} credits for your free account plus {{freeCreditsNewsletterBonus}} credits for your newsletter subscription, added automatically.",
+        "Eligible accounts can get {{freeCreditsNewsletterBonus}} extra free credits a month with a confirmed subscription, up to {{freeCreditsMax}} free credits in total.",
       body: "No credit card, no paid subscription. Signing up takes one minute.",
-      cta: "Create a free account and claim {{freeCreditsMax}} credits",
+      cta: "Create your free account now",
       ps: "P.S. This is our last reminder to create an account. You keep getting your newsletter.",
     },
   },

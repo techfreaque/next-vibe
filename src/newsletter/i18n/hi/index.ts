@@ -455,6 +455,7 @@ export const translations: typeof enTranslations = {
       complained: "शिकायत की",
     },
     creditBonus: {
+      unavailable: "बोनस उपलब्ध नहीं है",
       active: "बोनस चालू",
       pendingConfirmation: "अनलॉक करने के लिए ईमेल कन्फ़र्म करें",
       claimedElsewhere: "किसी दूसरे अकाउंट ने पहले ही ले लिया",

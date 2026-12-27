@@ -11,6 +11,7 @@ export const translations: typeof enTranslations = {
       events: "Podujatia",
     },
     creditBonus: {
+      unavailable: "Bonus nie je dostupný",
       active: "Bonus aktívny",
       pendingConfirmation: "Potvrdiť e-mail a získať bonus",
       claimedElsewhere: "Bonus už získal iný účet",
@@ -178,8 +179,7 @@ export const translations: typeof enTranslations = {
     welcome: {
       title: "AI bez cenzúry, bez poučovania. Si prihlásený.",
       subject: "Si na zozname: nové modely AI bez cenzúry ako prvý",
-      confirm_subject:
-        "Potvrď odber newslettra a získaj {{bonusCredits}} kreditov navyše každý mesiac",
+      confirm_subject: "Potvrď odber noviniek",
       preview: "Nové modely, porovnania a novinky o funkciách.",
       greeting_with_name: "Ahoj {{name}},",
       greeting: "Ahoj,",
@@ -194,11 +194,10 @@ export const translations: typeof enTranslations = {
         "Newsletter dostaneš, keď sú k dispozícii relevantné novinky. Odhlásiť sa môžeš kedykoľvek jedným kliknutím.",
       unsubscribe_text: "Nechceš už dostávať tieto e-maily?",
       unsubscribe_link: "Odhlásiť sa",
-      confirm_title:
-        "Tvoja výhoda: každý mesiac o {{bonusCredits}} bezplatných kreditov viac",
+      confirm_title: "Potvrď odber noviniek",
       confirm_text:
-        "S bezplatným účtom a aktívnym odberom newslettra dostaneš každý mesiac {{bonusCredits}} bezplatných kreditov navyše, spolu {{totalCredits}}. Potvrď odber newslettra teraz.",
-      confirm_button: "Potvrdiť newsletter a získať kredity navyše",
+        "Účty, ktoré spĺňajú podmienky a majú potvrdený odber, môžu mesačne získať {{bonusCredits}} bezplatných kreditov navyše, spolu až {{totalCredits}}.",
+      confirm_button: "Potvrď odber noviniek",
       confirm_ignore:
         "Neprihlásil si sa na náš newsletter? Tento e-mail môžeš ignorovať.",
     },

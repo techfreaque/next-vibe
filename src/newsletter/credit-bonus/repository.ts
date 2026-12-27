@@ -12,8 +12,11 @@
 
 import "server-only";
 
-import { eq, inArray, or } from "drizzle-orm";
-import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { eq, inArray, or, sql } from "drizzle-orm";
+import {
+  type CountryLanguage,
+  defaultLocale,
+} from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
   ErrorResponseTypes,
@@ -22,21 +25,24 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
-import type { JwtPayloadType } from "next-vibe/identity/auth/types";
-import { userLeadLinks } from "next-vibe/identity/lead/db";
+import type {
+  JwtPayloadType,
+  JwtPrivatePayloadType,
+} from "next-vibe/identity/auth/types";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { isNewsletterBonusNetworkLimited } from "@/credits/anti-farming/quota";
+import { userPoolLeadIdsSql } from "@/credits/pool-members";
 import { configScopedTranslation } from "@/env/i18n";
 import { FREE_CREDIT_ALLOWANCE } from "@/products/constants";
 
 import { newsletterSubscriptions } from "../db";
-import { NewsletterCreditBonus, NewsletterSubscriptionStatus } from "../enum";
+import { NewsletterSubscriptionStatus } from "../enum";
 import type { SubscribePostResponseOutput } from "../subscribe/definition";
 import { newsletterWelcomeEmailTemplate } from "../subscribe/email";
 import { scopedTranslation as subscribeScopedTranslation } from "../subscribe/i18n";
 import { NewsletterSubscribeRepository } from "../subscribe/repository";
+import { readNewsletterCreditBalance } from "./balance";
 import type {
   CreditBonusGetResponseOutput,
   CreditBonusPostResponseOutput,
@@ -72,7 +78,9 @@ export function decideCreditOffer({
   const owned = rows.filter(
     (row) =>
       row.userId === userId ||
-      (row.leadId !== null && leadIds.includes(row.leadId)) ||
+      (row.userId === null &&
+        row.leadId !== null &&
+        leadIds.includes(row.leadId)) ||
       (row.userId === null && row.leadId === null),
   );
   const isSubscribed = (row: SubscriptionRow): boolean =>
@@ -101,6 +109,7 @@ export function decideCreditOffer({
 }
 
 interface AccountContext {
+  user: JwtPrivatePayloadType;
   userId: string;
   email: string;
   leadIds: string[];
@@ -111,6 +120,7 @@ export class NewsletterCreditBonusRepository {
     user: JwtPayloadType,
     logger: EndpointLogger,
     t: NewsletterCreditBonusT,
+    locale: CountryLanguage = defaultLocale,
   ): Promise<ResponseType<CreditBonusGetResponseOutput>> {
     const account = await NewsletterCreditBonusRepository.loadAccount(
       user,
@@ -122,11 +132,11 @@ export class NewsletterCreditBonusRepository {
       return account;
     }
     try {
-      const offer = await NewsletterCreditBonusRepository.resolveOffer(
+      return await NewsletterCreditBonusRepository.resolveOffer(
         account.data,
-      );
-      return success(
-        NewsletterCreditBonusRepository.toResponse(account.data, offer),
+        locale,
+        logger,
+        t,
       );
     } catch (error) {
       logger.error("Newsletter credit bonus lookup failed", {
@@ -158,16 +168,20 @@ export class NewsletterCreditBonusRepository {
     try {
       const current = await NewsletterCreditBonusRepository.resolveOffer(
         account.data,
+        locale,
+        logger,
+        t,
       );
-      if (current !== NewsletterCreditOffer.AVAILABLE) {
+      if (!current.success) {
+        return current;
+      }
+      if (current.data.offer !== NewsletterCreditOffer.AVAILABLE) {
         // Idempotent: nothing to grant, report where the account stands
         logger.info("Newsletter credit bonus claim skipped", {
           userId: account.data.userId,
-          offer: current,
+          offer: current.data.offer,
         });
-        return success(
-          NewsletterCreditBonusRepository.toResponse(account.data, current),
-        );
+        return current;
       }
 
       const { t: subscribeT } = subscribeScopedTranslation.scopedT(locale);
@@ -191,20 +205,11 @@ export class NewsletterCreditBonusRepository {
         logger,
       );
 
-      const offer =
-        subscribed.data.creditBonus === NewsletterCreditBonus.ACTIVE
-          ? NewsletterCreditOffer.ACTIVE
-          : subscribed.data.creditBonus ===
-              NewsletterCreditBonus.PENDING_CONFIRMATION
-            ? NewsletterCreditOffer.PENDING_CONFIRMATION
-            : NewsletterCreditOffer.NOT_ELIGIBLE;
-      logger.info("Newsletter credit bonus claimed", {
-        userId: account.data.userId,
-        subscriptionId: subscribed.data.subscriptionId,
-        offer,
-      });
-      return success(
-        NewsletterCreditBonusRepository.toResponse(account.data, offer),
+      return await NewsletterCreditBonusRepository.resolveOffer(
+        account.data,
+        locale,
+        logger,
+        t,
       );
     } catch (error) {
       logger.error("Newsletter credit bonus claim failed", {
@@ -263,9 +268,7 @@ export class NewsletterCreditBonusRepository {
           // Same rule as the subscribe route: a mail that asks for the
           // confirming click says so in its subject.
           subject: confirmationToken
-            ? subscribeT("emailTemplate.welcome.confirm_subject", {
-                bonusCredits: FREE_CREDIT_ALLOWANCE.newsletterBonus,
-              })
+            ? subscribeT("emailTemplate.welcome.confirm_subject")
             : subscribeT("emailTemplate.welcome.subject", {
                 appName: configT("appName"),
               }),
@@ -293,9 +296,11 @@ export class NewsletterCreditBonusRepository {
   private static toResponse(
     account: AccountContext,
     offer: typeof NewsletterCreditOfferValue,
+    balance: number | null,
   ): CreditBonusGetResponseOutput {
     return {
       offer,
+      balance,
       email: account.email,
       bonusCredits: FREE_CREDIT_ALLOWANCE.newsletterBonus,
       freeRefillAt: getNextFreeRefill(),
@@ -337,17 +342,14 @@ export class NewsletterCreditBonusRepository {
           errorType: ErrorResponseTypes.NOT_FOUND,
         });
       }
-      const links = await db
-        .select({ leadId: userLeadLinks.leadId })
-        .from(userLeadLinks)
-        .where(eq(userLeadLinks.userId, user.id));
-      const leadIds = [
-        ...new Set([user.leadId, ...links.map((l) => l.leadId)]),
-      ];
+      const { rows } = await db.execute<{ lead_id: string }>(
+        userPoolLeadIdsSql(user.id),
+      );
       return success({
+        user,
         userId: user.id,
         email: account.email,
-        leadIds,
+        leadIds: rows.map((row) => row.lead_id),
       });
     } catch (error) {
       logger.error("Newsletter credit bonus: account lookup failed", {
@@ -363,7 +365,10 @@ export class NewsletterCreditBonusRepository {
 
   private static async resolveOffer(
     account: AccountContext,
-  ): Promise<typeof NewsletterCreditOfferValue> {
+    locale: CountryLanguage,
+    logger: EndpointLogger,
+    t: NewsletterCreditBonusT,
+  ): Promise<ResponseType<CreditBonusGetResponseOutput>> {
     const rows = await db
       .select({
         email: newsletterSubscriptions.email,
@@ -375,7 +380,10 @@ export class NewsletterCreditBonusRepository {
       .from(newsletterSubscriptions)
       .where(
         or(
-          eq(newsletterSubscriptions.email, account.email),
+          eq(
+            sql`lower(${newsletterSubscriptions.email})`,
+            account.email.toLowerCase(),
+          ),
           eq(newsletterSubscriptions.userId, account.userId),
           inArray(newsletterSubscriptions.leadId, account.leadIds),
         ),
@@ -386,14 +394,30 @@ export class NewsletterCreditBonusRepository {
       leadIds: account.leadIds,
       accountEmail: account.email,
     });
-    // Confirmed, but the network's monthly bonus went to another account:
-    // say so instead of showing an active bonus that adds nothing
-    if (
-      offer === NewsletterCreditOffer.ACTIVE &&
-      (await isNewsletterBonusNetworkLimited(account.userId))
-    ) {
-      return NewsletterCreditOffer.NETWORK_LIMIT;
+    if (offer !== NewsletterCreditOffer.ACTIVE) {
+      return success(
+        NewsletterCreditBonusRepository.toResponse(account, offer, null),
+      );
     }
-    return offer;
+    const balance = await readNewsletterCreditBalance(
+      account.user,
+      locale,
+      logger,
+    );
+    if (!balance) {
+      return fail({
+        message: t("errors.internal.description"),
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      });
+    }
+    return success(
+      NewsletterCreditBonusRepository.toResponse(
+        account,
+        balance.applied
+          ? NewsletterCreditOffer.ACTIVE
+          : NewsletterCreditOffer.NETWORK_LIMIT,
+        balance.total,
+      ),
+    );
   }
 }

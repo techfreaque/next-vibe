@@ -265,27 +265,25 @@ export const translations: typeof enTranslations = {
     inviteSignup: {
       subject:
         "Otázky, na ktoré ChatGPT neodpovie? Opýtaj sa necenzurovanej AI.",
-      preview:
-        "{{modelCount}} modelov AI, {{freeCreditsMax}} kreditov zadarmo mesačne, bez karty.",
+      preview: "Až {{freeCreditsMax}} bezplatných kreditov mesačne",
       intro:
         "Politicky ostré otázky, kontroverzné názory, tabuizované témy alebo čierny humor? V unbottled.ai si sám vyberieš, s ktorou AI sa o nich porozprávaš. Máš k dispozícii {{modelCount}} modelov AI: necenzurované aj známe.",
-      itemTitle: "{{freeCreditsMax}} kreditov zadarmo každý mesiac",
+      itemTitle: "Až {{freeCreditsMax}} bezplatných kreditov mesačne",
       itemBody:
-        "{{freeCreditsSignedIn}} kreditov za bezplatný účet plus {{freeCreditsNewsletterBonus}} za odber newslettera. Bez karty, bez predplatného.",
+        "Účty, ktoré spĺňajú podmienky a majú potvrdený odber, môžu mesačne získať {{freeCreditsNewsletterBonus}} bezplatných kreditov navyše, spolu až {{freeCreditsMax}}.",
       body: "Registrácia trvá minútu.",
       cta: "Vytvoriť bezplatný účet hneď",
     },
     inviteReminder: {
-      subject:
-        "Tvoja výhoda z newslettera: {{freeCreditsMax}} kreditov AI zadarmo každý mesiac",
+      subject: "Až {{freeCreditsMax}} bezplatných kreditov mesačne",
       preview: "Bez karty. Registrácia trvá minútu.",
       intro:
         "Pýtaj sa aj nepríjemné otázky, ktoré bežné AI odmietajú, a diskutuj o kontroverzných témach bez moralizovania. Vyberáš si z {{modelCount}} modelov AI, aj necenzurovaných.",
-      itemTitle: "{{freeCreditsMax}} kreditov AI zadarmo každý mesiac",
+      itemTitle: "Až {{freeCreditsMax}} bezplatných kreditov mesačne",
       itemBody:
-        "{{freeCreditsSignedIn}} kreditov za bezplatný účet plus {{freeCreditsNewsletterBonus}} kreditov za odber newslettera, pripísané automaticky.",
+        "Účty, ktoré spĺňajú podmienky a majú potvrdený odber, môžu mesačne získať {{freeCreditsNewsletterBonus}} bezplatných kreditov navyše, spolu až {{freeCreditsMax}}.",
       body: "Bez karty, bez platenej služby. Registrácia trvá minútu.",
-      cta: "Vytvoriť bezplatný účet a získať {{freeCreditsMax}} kreditov",
+      cta: "Vytvoriť bezplatný účet hneď",
       ps: "P.S. Toto je naša posledná pripomienka na vytvorenie účtu. Newsletter dostávaš naďalej.",
     },
   },

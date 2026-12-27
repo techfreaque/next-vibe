@@ -911,7 +911,7 @@ export const translations: typeof enTranslations = {
       free: {
         question: "Apa yang tetap gratis?",
         answer:
-          "Tamu mendapat {{freeCreditsGuest}} kredit per bulan. Akun gratis mendapat {{freeCreditsSignedIn}} kredit, atau {{freeCreditsMax}} jika sudah mengonfirmasi langganan buletin. Tanpa kartu.",
+          "Tanpa akun, kamu bisa memakai hingga {{freeCreditsGuest}} kredit gratis per bulan. Hingga {{freeCreditsSignedIn}} kredit gratis per bulan untuk akun terverifikasi, atau hingga {{freeCreditsMax}} dengan bonus buletin.",
       },
       api: {
         question: "Apakah langganan memberi akses API?",

@@ -14,8 +14,8 @@ import { NewsletterCreditBonusRepository } from "./repository";
 export const { GET, POST, tools } = endpointsHandler({
   endpoint: endpoints,
   [Methods.GET]: {
-    handler: ({ user, logger, t }) =>
-      NewsletterCreditBonusRepository.getOffer(user, logger, t),
+    handler: ({ user, logger, t, locale }) =>
+      NewsletterCreditBonusRepository.getOffer(user, logger, t, locale),
   },
   [Methods.POST]: {
     handler: ({ user, locale, logger, t }) =>

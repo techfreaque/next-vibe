@@ -51,7 +51,7 @@ export const translations: typeof enTranslations = {
       free: {
         title: "Bezplatné mesačné kredity",
         description:
-          "Mesačné kredity zadarmo: {{guest}} bez účtu, {{signedIn}} s bezplatným účtom a {{max}} s účtom a odberom noviniek.",
+          "Bez účtu môžeš mesačne použiť až {{guest}} bezplatných kreditov. S overeným účtom až {{signedIn}} bezplatných kreditov mesačne, s bonusom za odber noviniek až {{max}}.",
       },
       earned: {
         title: "Získané kredity",
@@ -76,7 +76,7 @@ export const translations: typeof enTranslations = {
         free: {
           title: "Bezplatné kredity",
           description:
-            "Bezplatné kredity každý mesiac: {{guest}} bez účtu, {{signedIn}} s bezplatným účtom a {{max}} po potvrdení odberu noviniek. Bezplatné kredity nesprístupnia kľúče API ani nákup balíkov.",
+            "Bez účtu môžeš mesačne použiť až {{guest}} bezplatných kreditov. S overeným účtom až {{signedIn}} bezplatných kreditov mesačne, s bonusom za odber noviniek až {{max}}. Bezplatné kredity neumožňujú používať kľúče API ani kupovať balíky kreditov.",
         },
       },
       plans: {

@@ -47,27 +47,26 @@ export const translations = {
     dismiss: "Dismiss",
   },
   creditsPrompt: {
-    title: "Confirm your email to get your free credits",
+    title: "Confirm my email",
     description:
-      "Click the link we emailed you and your account gets {{credits}} free credits every month.",
+      "Open the link we emailed you, then check your available credits.",
     resend: "Resend link",
     sending: "Sending...",
     sent: "Link sent to {{email}}. Check your spam folder too.",
   },
   email: {
-    subject: "Confirm your email: {{credits}} free credits on {{appName}}",
+    subject: "Confirm your email for {{appName}}",
     title: "Confirm your email",
-    previewText:
-      "One click confirms your address and switches on your free credits.",
+    previewText: "Confirm your email to finish setting up your account.",
     greeting: "Hi {{name}},",
-    body: "Your account is ready. Confirm this address and it gets {{credits}} free credits every month. No card needed.",
+    body: "After you confirm this address, your account can use up to {{credits}} free credits per month. No card needed.",
     newsletter:
-      "This same click also confirms your newsletter subscription: your account gets {{credits}} extra free credits every month while you stay subscribed.",
-    button: "Confirm and get my credits",
+      "This link also confirms your newsletter signup. Once signed in, you can check whether your account received the bonus.",
+    button: "Confirm my email",
     reminder: {
-      subject: "Your {{credits}} free credits are still on hold",
-      previewText: "One click on the link switches them on.",
-      body: "You created your {{appName}} account yesterday, but this address is not confirmed yet. Until it is, your {{credits}} free credits per month stay on hold. One click fixes that.",
+      subject: "Still need to confirm your email?",
+      previewText: "Use the link to confirm your address.",
+      body: "Use the link below to verify your {{appName}} account, then sign in to check your available credits.",
     },
     expiry:
       "This link works for {{days}} days. If you didn't create an account, ignore this email.",

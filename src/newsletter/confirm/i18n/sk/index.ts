@@ -11,6 +11,9 @@ export const translations: typeof enTranslations = {
     placeholder: "Vlož kód z e-mailu",
   },
   response: {
+    alreadyConfirmed: "Odkaz už bol použitý",
+    creditBonus: "Stav bonusu za odber noviniek",
+    balance: "Dostupný zostatok kreditov",
     confirmed: "Potvrdené",
     email: "E-mail",
     bonusCredits: "Bonusové kredity mesačne",
@@ -19,7 +22,7 @@ export const translations: typeof enTranslations = {
     title: "Potvrdiť adresu odberu newslettera",
     titleShort: "Potvrdiť e-mail",
     description:
-      "Potvrď adresu odberu kódom z uvítacieho e-mailu a získaj bonusové kredity každý mesiac.",
+      "Potvrď e-mailovú adresu a dokonči prihlásenie na odber noviniek.",
     errors: {
       validation: {
         title: "Neplatný kód",
@@ -45,19 +48,26 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "E-mail potvrdený",
-      description: "Bonus sa pripíše na tvoj bezplatný účet",
+      description: "Odber noviniek je potvrdený",
     },
   },
   widget: {
-    heroTitle: "Jedno kliknutie. +{{bonusCredits}} kreditov každý mesiac.",
+    bonusActive:
+      "Tvoj mesačný limit zahŕňa {{bonusCredits}} bonusových kreditov za odber noviniek.",
+    bonusUnavailable:
+      "Tvoj účet tento mesiac nemôže získať bonus za odber noviniek.",
+    bonusGuest:
+      "Bonus za odber noviniek môžu získať účty, ktoré spĺňajú podmienky. Prihlás sa pomocou tejto e-mailovej adresy a skontroluj si kredity.",
+    bonusOtherAccount: "Stav bonusu nájdeš v účte prepojenom s týmto odberom.",
+    bonusCheckBalance: "Skontroluj si kredity a zisti, či sa bonus pripísal.",
+    availableBalance: "Dostupný zostatok: {{balance}} kreditov.",
+    heroTitle: "Potvrď odber noviniek",
     heroDescription:
-      "Potvrď svoju adresu. Ak máš bezplatný účet, bonus ihneď pribudne k tvojim bezplatným kreditom.",
+      "Potvrď e-mailovú adresu a dokonči prihlásenie na odber noviniek.",
     confirmButton: "Potvrdiť môj e-mail",
     confirming: "Potvrdzuje sa…",
-    confirmedTitle:
-      "Potvrdené. Na bezplatnom účte máš každý mesiac +{{bonusCredits}} kreditov.",
-    confirmedDescription:
-      "Po prihlásení nájdeš bonus medzi bezplatnými kreditmi. Obnoví sa každý mesiac počas odberu. Ak účet ešte nemáš, vytvor si ho zadarmo v tomto prehliadači a získaj bonus.",
+    confirmedTitle: "Odber noviniek je potvrdený",
+    confirmedDescription: "Týmto odkazom už bol odber noviniek potvrdený.",
     startChatting: "Začať chatovať",
   },
 };

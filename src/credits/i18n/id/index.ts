@@ -276,7 +276,7 @@ export const translations: typeof enTranslations = {
     balance: {
       subscribe: "Lihat paket",
       freePlanHint:
-        "{{count}} kredit gratis per bulan, atau {{max}} jika berlangganan buletin. Paket mulai dari {{planPrice}} untuk {{subCredits}} kredit per bulan.",
+        "Hingga {{count}} kredit gratis per bulan untuk akun terverifikasi, atau hingga {{max}} dengan bonus buletin. Paket mulai dari {{planPrice}} untuk {{subCredits}} kredit per bulan.",
       lowBalance: {
         title: "Tersisa {{count}} kredit",
         emptyTitle: "Kredit Anda habis",
@@ -324,9 +324,9 @@ export const translations: typeof enTranslations = {
       free: {
         title: "Kredit gratis",
         description:
-          "{{count}} gratis per bulan, atau {{max}} jika berlangganan buletin",
+          "Hingga {{count}} kredit gratis per bulan untuk akun terverifikasi, atau hingga {{max}} dengan bonus buletin.",
         descriptionGuest:
-          "{{guest}} gratis per bulan. Buat akun untuk mendapat {{signedIn}} kredit, atau {{max}} jika berlangganan buletin.",
+          "Tanpa akun, kamu bisa memakai hingga {{guest}} kredit gratis per bulan. Hingga {{signedIn}} kredit gratis per bulan untuk akun terverifikasi, atau hingga {{max}} dengan bonus buletin.",
         adminDescription:
           "Kuota gratis bulanan per kelompok (dipakai bersama lintas perangkat): {{guest}} untuk tamu, {{signedIn}} dengan akun, {{max}} dengan akun dan buletin",
       },

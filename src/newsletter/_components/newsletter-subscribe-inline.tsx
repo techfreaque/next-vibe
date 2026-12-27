@@ -14,11 +14,15 @@ import { Mail } from "next-vibe/ui/components/icons/Mail";
 import { Send } from "next-vibe/ui/components/icons/Send";
 import { Input } from "next-vibe/ui/components/input";
 import { Link } from "next-vibe/ui/components/link";
+import { useLogger } from "next-vibe/ui/hooks/use-logger";
 import { Skeleton } from "next-vibe/ui/components/skeleton";
 import { Span } from "next-vibe/ui/components/span";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
 import { useId } from "react";
+
+import { useNewsletterCreditBonus } from "../credit-bonus/hooks";
+import { newsletterOfferReceipt } from "../credit-bonus/receipt";
 
 import { useNewsletterEmail } from "@/newsletter/promo-state";
 import type { StatusGetResponseOutput } from "@/newsletter/status/definition";
@@ -103,7 +107,7 @@ export function NewsletterSubscribeInline({
     return (
       <NewsletterSubscribedNotice
         locale={locale}
-        isGuest={user.isPublic}
+        user={user}
         className={className}
       />
     );
@@ -311,14 +315,17 @@ export function NewsletterPendingNotice({
 /** Confirmed subscriber, where the section must stay (profile hub). */
 export function NewsletterSubscribedNotice({
   locale,
-  isGuest,
+  user,
   className,
 }: {
   locale: CountryLanguage;
-  isGuest: boolean;
+  user: JwtPayloadType;
   className?: string;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
+  const logger = useLogger();
+  const { data } = useNewsletterCreditBonus(user, logger, !user.isPublic);
+  const receipt = data ? newsletterOfferReceipt(locale, data) : null;
   return (
     <Div
       className={cn(
@@ -333,11 +340,7 @@ export function NewsletterSubscribedNotice({
           {t("subscribedNotice.title")}
         </Span>
         <Span className="text-xs leading-snug text-muted-foreground">
-          {isGuest
-            ? t("subscribedNotice.body")
-            : t("subscribedNotice.bonus", {
-                bonusCredits: FREE_CREDIT_ALLOWANCE.newsletterBonus,
-              })}
+          {receipt ?? t("subscribedNotice.body")}
         </Span>
       </Div>
       <Link

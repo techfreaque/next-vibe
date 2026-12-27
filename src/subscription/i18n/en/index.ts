@@ -902,7 +902,7 @@ export const translations = {
       free: {
         question: "What stays free?",
         answer:
-          "Guests get {{freeCreditsGuest}} credits a month. A free account gets {{freeCreditsSignedIn}}, and {{freeCreditsMax}} with a confirmed newsletter subscription. No card needed.",
+          "Guests can use up to {{freeCreditsGuest}} free credits per month. Up to {{freeCreditsSignedIn}} free credits per month for a verified account, or up to {{freeCreditsMax}} with the newsletter bonus.",
       },
       api: {
         question: "Does a plan unlock the API?",

@@ -49,27 +49,25 @@ export const translations: typeof enTranslations = {
     dismiss: "Zavrieť",
   },
   creditsPrompt: {
-    title: "Potvrď e-mail a získaj bezplatné kredity",
-    description:
-      "Klikni na odkaz z e-mailu a každý mesiac získaš {{credits}} kred. zdarma.",
+    title: "Potvrdiť e-mail",
+    description: "Otvor odkaz z e-mailu a skontroluj si dostupné kredity.",
     resend: "Poslať odkaz znova",
     sending: "Odosiela sa…",
     sent: "Odkaz sme poslali na {{email}}. Skontroluj aj priečinok so spamom.",
   },
   email: {
-    subject: "Získaj {{credits}} kred. zdarma na {{appName}}",
+    subject: "Potvrď e-mailovú adresu pre {{appName}}",
     title: "Potvrď e-mail",
-    previewText:
-      "Jediným kliknutím potvrdíš adresu a aktivuješ bezplatné kredity.",
+    previewText: "Potvrď e-mailovú adresu a dokonči vytvorenie účtu.",
     greeting: "Ahoj, {{name}},",
-    body: "Tvoj účet je pripravený. Potvrď túto adresu a každý mesiac získaš {{credits}} kred. zdarma. Platobnú kartu nepotrebuješ.",
+    body: "Po potvrdení môžeš s účtom využiť až {{credits}} bezplatných kreditov mesačne. Platobnú kartu nepotrebuješ.",
     newsletter:
-      "Tým istým kliknutím potvrdíš aj odber noviniek. Kým ich odoberáš, každý mesiac získaš ďalších {{credits}} kred. zdarma.",
-    button: "Potvrdiť a získať kredity",
+      "Tento odkaz potvrdí aj odber noviniek. Po prihlásení si môžeš overiť, či tvoj účet dostal bonus.",
+    button: "Potvrdiť e-mail",
     reminder: {
-      subject: "Kredity zdarma ({{credits}} kred.) stále čakajú na potvrdenie",
-      previewText: "Aktivuješ ich jediným kliknutím na odkaz.",
-      body: "Včera si si vytvoril účet {{appName}}, no e-mailová adresa ešte nie je potvrdená. Mesačná dávka {{credits}} kred. zdarma sa aktivuje po potvrdení. Stačí jedno kliknutie.",
+      subject: "Tvoj e-mail stále čaká na potvrdenie",
+      previewText: "Klikni na odkaz a potvrď svoju adresu.",
+      body: "Over svoj účet v {{appName}} cez odkaz nižšie. Potom sa prihlás a skontroluj si zostatok kreditov.",
     },
     expiry:
       "Počet dní platnosti odkazu: {{days}}. Ak si si účet nevytvoril, tento e-mail môžeš ignorovať.",

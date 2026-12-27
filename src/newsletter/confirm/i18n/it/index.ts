@@ -11,6 +11,9 @@ export const translations: typeof enTranslations = {
     placeholder: "Incolla il codice ricevuto via email",
   },
   response: {
+    alreadyConfirmed: "Link già utilizzato",
+    creditBonus: "Stato del bonus della newsletter",
+    balance: "Saldo crediti disponibile",
     confirmed: "Confermato",
     email: "Email",
     bonusCredits: "Crediti bonus al mese",
@@ -19,7 +22,7 @@ export const translations: typeof enTranslations = {
     title: "Conferma l’email per la newsletter",
     titleShort: "Conferma l’email",
     description:
-      "Conferma un indirizzo newsletter con il codice dell'email di benvenuto. Attiva il bonus mensile di crediti gratis.",
+      "Conferma il tuo indirizzo email per completare l’iscrizione alla newsletter.",
     errors: {
       validation: {
         title: "Codice non valido",
@@ -46,19 +49,29 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Email confermata",
-      description: "Il bonus si applica al tuo account gratuito",
+      description: "Iscrizione alla newsletter confermata",
     },
   },
   widget: {
-    heroTitle: "Un clic. +{{bonusCredits}} crediti ogni mese.",
+    bonusActive:
+      "La tua quota mensile include {{bonusCredits}} crediti bonus per la newsletter.",
+    bonusUnavailable:
+      "Questo mese il tuo account non può ricevere il bonus della newsletter.",
+    bonusGuest:
+      "Il bonus della newsletter è previsto per gli account idonei. Accedi con questo indirizzo email per controllare i tuoi crediti.",
+    bonusOtherAccount:
+      "Puoi verificare il bonus della newsletter dall’account associato a questa iscrizione.",
+    bonusCheckBalance:
+      "Controlla i tuoi crediti per vedere se il bonus è stato applicato.",
+    availableBalance: "Saldo disponibile: {{balance}} crediti.",
+    heroTitle: "Conferma l’iscrizione alla newsletter",
     heroDescription:
-      "Conferma l’indirizzo. Se hai un account gratuito, il bonus si aggiunge subito ai tuoi crediti.",
+      "Conferma il tuo indirizzo email per completare l’iscrizione alla newsletter.",
     confirmButton: "Conferma la mia email",
     confirming: "Conferma in corso…",
-    confirmedTitle:
-      "Email confermata. +{{bonusCredits}} crediti al mese sul tuo account gratuito.",
+    confirmedTitle: "Iscrizione alla newsletter confermata",
     confirmedDescription:
-      "Hai già effettuato l’accesso? Il bonus è già nel tuo saldo gratuito e si rinnova ogni mese finché resti iscritto. Se non hai un account, registrati gratis in questo browser per attivarlo.",
+      "Questo link è già stato usato per confermare l’iscrizione alla newsletter.",
     startChatting: "Inizia a chattare",
   },
 };

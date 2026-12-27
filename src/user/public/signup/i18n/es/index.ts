@@ -248,15 +248,14 @@ export const translations: typeof enTranslations = {
       },
     },
     subscribeToNewsletter: {
-      label:
-        "Suscríbete al boletín y recibe créditos gratis adicionales cada mes",
+      label: "Suscríbete al boletín y comprueba si puedes recibir el bono",
       description:
-        "Confirma tu correo para activar el bono mensual del boletín.",
+        "Si cumples los requisitos, la suscripción al boletín puede darte {{credits}} créditos extra al mes. Confirma tu correo para completar la suscripción.",
       checkboxLabel:
-        "Suscríbete al boletín y recibe +{{credits}} créditos gratis cada mes",
+        "Suscríbete al boletín y comprueba si puedes recibir el bono",
       hint: "Nuevos modelos y novedades del producto cada pocas semanas. Cancela cuando quieras.",
       tooltip:
-        "Pulsa el enlace del correo de bienvenida del boletín y recibe {{credits}} créditos extra cada mes, {{total}} en total, mientras sigas suscrito.",
+        "Si cumples los requisitos, la suscripción al boletín puede darte {{credits}} créditos extra al mes. Confirma tu correo para completar la suscripción.",
     },
     acceptTerms: {
       label:
@@ -533,7 +532,7 @@ export const translations: typeof enTranslations = {
     free: {
       title: "Esto te da tu cuenta gratuita:",
       credits:
-        "{{freeCreditsSignedIn}} créditos gratis al mes. Con la suscripción al boletín confirmada, hasta {{freeCreditsMax}}",
+        "Hasta {{freeCreditsSignedIn}} créditos gratuitos al mes con una cuenta verificada, o hasta {{freeCreditsMax}} con el bono del boletín.",
       allModels: "Acceso a los {{modelCount}} modelos de IA",
       uncensored:
         "Modelos de IA sin censura para debates críticos, preguntas polémicas y temas tabú",
@@ -542,8 +541,8 @@ export const translations: typeof enTranslations = {
       noCard: "Sin tarjeta de crédito para el uso gratuito",
     },
     verify: {
-      note: "Tus créditos gratis se activan al confirmar esta dirección.",
-      cta: "Confirma tu correo y recibe {{freeCreditsSignedIn}} créditos",
+      note: "Abre el enlace que te enviamos y consulta tus créditos disponibles.",
+      cta: "Confirmar mi correo",
     },
     ctaButton: "Empieza a chatear",
     upgrade: {

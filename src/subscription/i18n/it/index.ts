@@ -917,7 +917,7 @@ export const translations: typeof enTranslations = {
       free: {
         question: "Cosa resta gratis?",
         answer:
-          "Gli ospiti ricevono {{freeCreditsGuest}} crediti al mese. Un account gratuito ne riceve {{freeCreditsSignedIn}}, e {{freeCreditsMax}} con l’iscrizione alla newsletter confermata. Senza carta.",
+          "Senza un account puoi usare fino a {{freeCreditsGuest}} crediti gratuiti al mese. Fino a {{freeCreditsSignedIn}} crediti gratuiti al mese con un account verificato, o fino a {{freeCreditsMax}} con il bonus della newsletter.",
       },
       api: {
         question: "Un piano include l’accesso all’API?",

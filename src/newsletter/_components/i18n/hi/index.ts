@@ -7,10 +7,10 @@ export const translations: typeof enTranslations = {
   subheadingPublic: "नए अनसेंसर्ड मॉडल, नए फ़ीचर्स। स्पैम बिल्कुल नहीं।",
   subheadingLoggedIn: "नए अनसेंसर्ड मॉडल, नए फ़ीचर्स। स्पैम बिल्कुल नहीं।",
   bonusGuest:
-    "फ़्री अकाउंट: हर महीने {{freeCreditsSignedIn}} क्रेडिट, न्यूज़लेटर के साथ {{freeCreditsMax}}।",
+    "खाते के साथ हर महीने {{freeCreditsSignedIn}} तक मुफ़्त क्रेडिट, या न्यूज़लेटर बोनस के साथ {{freeCreditsMax}} तक।",
   bonusGuestLink: "फ़्री में साइन अप करें",
   bonusAccount:
-    "अपना ईमेल कन्फ़र्म करें: +{{bonusCredits}} फ़्री क्रेडिट, कुल {{freeCreditsMax}} हर महीने।",
+    "सदस्यता की पुष्टि के बाद पात्र खातों को हर महीने {{bonusCredits}} अतिरिक्त मुफ़्त क्रेडिट मिल सकते हैं, यानी कुल {{freeCreditsMax}} तक।",
   emailPlaceholder: "you@example.com",
   invalidEmail: "सही ईमेल पता डालें।",
   subscribe: "सब्सक्राइब करें",
@@ -22,14 +22,13 @@ export const translations: typeof enTranslations = {
     title: "कन्फ़र्म करने के लिए इनबॉक्स देखें",
     bodyWithEmail: "कन्फ़र्म लिंक {{email}} पर भेजा गया है।",
     body: "कन्फ़र्म लिंक आपके इनबॉक्स में है।",
-    bonus: "एक क्लिक करें और हर महीने +{{bonusCredits}} फ़्री क्रेडिट पाएँ।",
+    bonus: "पात्र खातों को हर महीने {{bonusCredits}} अतिरिक्त मुफ़्त क्रेडिट मिल सकते हैं",
     resend: "ईमेल दोबारा भेजें",
     resending: "भेजा जा रहा है...",
     resent: "भेज दिया। न दिखे तो स्पैम फ़ोल्डर भी देखें।",
   },
   subscribedNotice: {
     title: "आप सब्सक्राइब हो गए",
-    bonus: "हर महीने +{{bonusCredits}} फ़्री क्रेडिट आपके अकाउंट पर चालू हैं।",
     body: "नए मॉडल और नए फ़ीचर्स की खबर सीधे आपके इनबॉक्स में।",
     manage: "मैनेज करें या अनसब्सक्राइब करें",
   },

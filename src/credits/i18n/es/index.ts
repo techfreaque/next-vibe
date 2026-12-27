@@ -284,7 +284,7 @@ export const translations: typeof enTranslations = {
     balance: {
       subscribe: "Ver planes",
       freePlanHint:
-        "{{count}} créditos gratis al mes, {{max}} con el boletín. Planes desde {{planPrice}} por {{subCredits}} créditos al mes.",
+        "Hasta {{count}} créditos gratuitos al mes con una cuenta verificada, o hasta {{max}} con el bono del boletín. Planes desde {{planPrice}} por {{subCredits}} créditos al mes.",
       lowBalance: {
         title: "Te quedan {{count}} créditos",
         emptyTitle: "Te quedaste sin créditos",
@@ -332,9 +332,10 @@ export const translations: typeof enTranslations = {
       },
       free: {
         title: "Créditos gratis",
-        description: "{{count}} gratis cada mes, {{max}} con el boletín",
+        description:
+          "Hasta {{count}} créditos gratuitos al mes con una cuenta verificada, o hasta {{max}} con el bono del boletín.",
         descriptionGuest:
-          "{{guest}} gratis cada mes. Regístrate para recibir {{signedIn}}, o {{max}} con el boletín.",
+          "Sin cuenta, puedes usar hasta {{guest}} créditos gratuitos al mes. Hasta {{signedIn}} créditos gratuitos al mes con una cuenta verificada, o hasta {{max}} con el bono del boletín.",
         adminDescription:
           "Límite mensual gratis compartido entre dispositivos. {{guest}} sin cuenta, {{signedIn}} con cuenta y {{max}} con cuenta y boletín.",
       },

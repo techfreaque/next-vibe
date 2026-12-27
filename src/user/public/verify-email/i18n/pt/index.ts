@@ -49,27 +49,26 @@ export const translations: typeof enTranslations = {
     dismiss: "Dispensar",
   },
   creditsPrompt: {
-    title: "Confirme seu e-mail para receber créditos grátis",
+    title: "Confirmar meu e-mail",
     description:
-      "Clique no link que enviamos por e-mail para receber {{credits}} créditos grátis todo mês.",
+      "Abra o link que enviamos por e-mail e confira os créditos disponíveis.",
     resend: "Reenviar link",
     sending: "Enviando...",
     sent: "Enviamos o link para {{email}}. Confira também a pasta de spam.",
   },
   email: {
-    subject:
-      "Confirme seu e-mail e receba {{credits}} créditos grátis na {{appName}}",
+    subject: "Confirme seu e-mail para {{appName}}",
     title: "Confirme seu e-mail",
-    previewText: "Um clique confirma seu e-mail e libera seus créditos grátis.",
+    previewText: "Confirme seu e-mail para terminar de configurar a conta.",
     greeting: "Oi, {{name}}!",
-    body: "Sua conta está pronta. Confirme este e-mail para receber {{credits}} créditos grátis todo mês. Você não precisa de cartão.",
+    body: "Depois de confirmar o e-mail, você pode usar até {{credits}} créditos gratuitos por mês. Não precisa de cartão.",
     newsletter:
-      "O mesmo clique confirma a assinatura da newsletter. Você recebe mais {{credits}} créditos grátis por mês enquanto a assinatura estiver ativa.",
-    button: "Confirmar e receber meus créditos",
+      "Este link também confirma sua inscrição na newsletter. Depois de entrar, você pode conferir se sua conta recebeu o bônus.",
+    button: "Confirmar meu e-mail",
     reminder: {
-      subject: "Seus {{credits}} créditos grátis esperam sua confirmação",
-      previewText: "Clique no link para liberar seus créditos.",
-      body: "Você criou sua conta na {{appName}} ontem. Falta só um clique para confirmar seu endereço e receber {{credits}} créditos grátis por mês.",
+      subject: "Seu e-mail ainda precisa de confirmação",
+      previewText: "Use o link para confirmar seu endereço de e-mail.",
+      body: "Use o link abaixo para verificar sua conta em {{appName}}. Depois, entre para conferir os créditos disponíveis.",
     },
     expiry:
       "O link vale por {{days}} dias. Se você não criou uma conta, ignore este e-mail.",

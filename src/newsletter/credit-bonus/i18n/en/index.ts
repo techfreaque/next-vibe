@@ -10,10 +10,12 @@ export const translations = {
       pendingConfirmation: "Waiting for email confirmation",
       active: "Bonus active",
       notEligible: "Not available",
-      networkLimit: "Taken on your network this month",
+      networkLimit:
+        "Your account can’t receive the newsletter bonus this month.",
     },
   },
   response: {
+    balance: "Available credit balance",
     offer: "Newsletter bonus",
     email: "Account email",
     bonusCredits: "Bonus credits per month",
@@ -59,16 +61,14 @@ export const translations = {
     description: "Newsletter bonus status loaded",
   },
   widget: {
-    available: "+{{bonusCredits}} free credits every month",
+    available:
+      "Eligible accounts can get +{{bonusCredits}} free credits a month",
     availableHint:
       "Subscribe {{email}} to the newsletter. We'll send a confirm link first.",
-    claim: "Get +{{bonusCredits}} credits/month",
+    claim: "Confirm your newsletter subscription",
     pending:
-      "Check {{email}}. Click the confirm link to unlock +{{bonusCredits}} credits/month.",
-    active: "Newsletter bonus active: +{{bonusCredits}} credits/month.",
+      "Check {{email}} for the confirmation link. Once you confirm, you can check whether the bonus was applied.",
     notEligible: "Newsletter bonus not available for this account.",
-    networkLimit:
-      "Newsletter confirmed. Another account on your network already got this month's +{{bonusCredits}} bonus, so yours starts next month.",
     refill: "Free credits refill on {{date}}.",
   },
 };

@@ -8,7 +8,10 @@
 import "server-only";
 
 import { and, eq, exists, inArray, ne, sql } from "drizzle-orm";
-import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import {
+  type CountryLanguage,
+  defaultLocale,
+} from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
   ErrorResponseTypes,
@@ -32,6 +35,15 @@ import { passwordResets } from "../reset-password/db";
 import { caseFoldedEmailSql } from "../signup/email-guard";
 import { isSignupVerificationDeferred } from "../signup/verification-deferred";
 import { requestAccountChallenge } from "./account-challenge";
+import { readNewsletterCreditBalance } from "@/newsletter/credit-bonus/balance";
+import {
+  availableCreditBalance,
+  newsletterCreditReceipt,
+} from "@/newsletter/confirm/receipt";
+import { scopedTranslation as newsletterConfirmTranslation } from "@/newsletter/confirm/i18n";
+import { NewsletterCreditBonus } from "@/newsletter/enum";
+import { FREE_CREDIT_ALLOWANCE } from "@/products/constants";
+
 import { accountEmailChallenges } from "./db";
 import type {
   VerifyEmailPostRequestOutput,
@@ -57,7 +69,10 @@ export class VerifyEmailRepository {
   ): Promise<ResponseType<VerifyEmailPostResponseOutput>> {
     try {
       if (data.token) {
-        return await VerifyEmailRepository.verify(data.token, logger, t);
+        return await VerifyEmailRepository.verify(data.token, logger, t, {
+          user,
+          locale,
+        });
       }
       if (user.isPublic) {
         return fail({
@@ -135,6 +150,7 @@ export class VerifyEmailRepository {
     token: string,
     logger: EndpointLogger,
     t: VerifyEmailT,
+    viewer?: { user: JwtPayloadType; locale: CountryLanguage },
   ): Promise<ResponseType<VerifyEmailPostResponseOutput>> {
     const claimedId = peekTokenUserId(token);
     const invalid = (): ResponseType<VerifyEmailPostResponseOutput> =>
@@ -221,17 +237,50 @@ export class VerifyEmailRepository {
       logger.debug("Email verified", { userId: row.id });
     }
     // Newsletter ticked at signup: this link is its double opt-in too
+    let newsletterConfirmed = false;
     if (issuedAt) {
       const { NewsletterConfirmRepository } =
         await import("@/newsletter/confirm/repository");
-      await NewsletterConfirmRepository.confirmForVerifiedAccount(
-        { userId: row.id, email: row.email, linkIssuedAt: issuedAt },
-        logger,
-      );
+      newsletterConfirmed =
+        await NewsletterConfirmRepository.confirmForVerifiedAccount(
+          { userId: row.id, email: row.email, linkIssuedAt: issuedAt },
+          logger,
+        );
     }
+    const user = viewer?.user;
+    const locale = viewer?.locale ?? defaultLocale;
+    const ownsAccount = user && !user.isPublic && user.id === row.id;
+    const balance = ownsAccount
+      ? await readNewsletterCreditBalance(
+          user,
+          locale,
+          logger,
+          !row.verified || newsletterConfirmed,
+        )
+      : null;
+    const { t: newsletterT } = newsletterConfirmTranslation.scopedT(locale);
+    const creditReceipt = newsletterConfirmed
+      ? `${newsletterT("widget.confirmedTitle")}. ${newsletterCreditReceipt(
+          locale,
+          {
+            creditBonus: ownsAccount
+              ? balance
+                ? balance.applied
+                  ? NewsletterCreditBonus.ACTIVE
+                  : NewsletterCreditBonus.UNAVAILABLE
+                : null
+              : NewsletterCreditBonus.ACCOUNT_REQUIRED,
+            bonusCredits: FREE_CREDIT_ALLOWANCE.newsletterBonus,
+            balance: balance?.total ?? null,
+          },
+        )}`
+      : balance
+        ? availableCreditBalance(locale, balance.total)
+        : undefined;
     return success({
       verified: true,
       email: row.email,
+      creditReceipt,
       message: row.verified
         ? t("success.alreadyVerified")
         : t("success.verified"),

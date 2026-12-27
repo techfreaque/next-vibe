@@ -12,10 +12,11 @@ export const translations: typeof enTranslations = {
       pendingConfirmation: "Menunggu konfirmasi email",
       active: "Bonus aktif",
       notEligible: "Tidak tersedia",
-      networkLimit: "Sudah diklaim di jaringan Anda bulan ini",
+      networkLimit: "Akunmu tidak bisa menerima bonus buletin bulan ini.",
     },
   },
   response: {
+    balance: "Saldo kredit tersedia",
     offer: "Bonus buletin",
     email: "Email akun",
     bonusCredits: "Kredit bonus per bulan",
@@ -61,16 +62,14 @@ export const translations: typeof enTranslations = {
     description: "Status bonus buletin berhasil dimuat",
   },
   widget: {
-    available: "+{{bonusCredits}} kredit gratis setiap bulan",
+    available:
+      "Akun yang memenuhi syarat bisa mendapat {{bonusCredits}} kredit gratis tambahan per bulan",
     availableHint:
       "Daftarkan {{email}} ke buletin. Kami akan mengirim tautan konfirmasi terlebih dahulu.",
-    claim: "Dapatkan +{{bonusCredits}} kredit per bulan",
+    claim: "Konfirmasi langganan buletinmu",
     pending:
-      "Periksa {{email}}. Klik tautan konfirmasi untuk mendapat +{{bonusCredits}} kredit per bulan.",
-    active: "Bonus buletin aktif: +{{bonusCredits}} kredit per bulan.",
+      "Cek tautan konfirmasi di {{email}}. Setelah konfirmasi, kamu bisa melihat apakah bonus sudah masuk.",
     notEligible: "Bonus buletin tidak tersedia untuk akun ini.",
-    networkLimit:
-      "Langganan buletin sudah dikonfirmasi. Akun lain di jaringan Anda sudah mendapat bonus +{{bonusCredits}} bulan ini. Bonus Anda mulai bulan depan.",
     refill: "Kredit gratis diisi ulang pada {{date}}.",
   },
 };

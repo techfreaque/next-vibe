@@ -921,7 +921,7 @@ export const translations: typeof enTranslations = {
       free: {
         question: "Qu’est-ce qui reste gratuit ?",
         answer:
-          "Les visiteurs reçoivent {{freeCreditsGuest}} crédits par mois. Un compte gratuit en reçoit {{freeCreditsSignedIn}}, et {{freeCreditsMax}} avec un abonnement confirmé à la newsletter. Sans carte.",
+          "Sans compte, vous pouvez utiliser jusqu’à {{freeCreditsGuest}} crédits gratuits par mois. Jusqu’à {{freeCreditsSignedIn}} crédits gratuits par mois avec un compte vérifié, ou {{freeCreditsMax}} avec le bonus de la newsletter.",
       },
       api: {
         question: "Une formule débloque-t-elle l’API ?",

@@ -50,7 +50,7 @@ export const translations = {
       free: {
         title: "Free Monthly Credits",
         description:
-          "No account: {{guest}} free credits/month. Free account: {{signedIn}}/month. Account + newsletter: {{max}}/month.",
+          "Guests can use up to {{guest}} free credits per month. Up to {{signedIn}} free credits per month for a verified account, or up to {{max}} with the newsletter bonus.",
       },
       earned: {
         title: "Earned Credits",
@@ -75,7 +75,7 @@ export const translations = {
         free: {
           title: "Free credits",
           description:
-            "Monthly credits without an account: {{guest}}. With a free account: {{signedIn}}. With a free account and a confirmed newsletter subscription: {{max}}. Free credits do not unlock API keys or pack purchases.",
+            "Guests can use up to {{guest}} free credits per month. Up to {{signedIn}} free credits per month for a verified account, or up to {{max}} with the newsletter bonus. Free credits do not unlock API keys or credit pack purchases.",
         },
       },
       plans: {

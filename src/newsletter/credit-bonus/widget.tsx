@@ -26,6 +26,7 @@ import type React from "react";
 
 import type definition from "./definition";
 import { NewsletterCreditOffer } from "./enum";
+import { newsletterOfferReceipt } from "./receipt";
 
 interface NewsletterCreditBonusWidgetProps {
   field: (typeof definition.POST)["fields"];
@@ -52,11 +53,10 @@ export function NewsletterCreditBonusWidget(
       case NewsletterCreditOffer.PENDING_CONFIRMATION:
         return t("widget.pending", params);
       case NewsletterCreditOffer.ACTIVE:
-        return t("widget.active", params);
+      case NewsletterCreditOffer.NETWORK_LIMIT:
+        return newsletterOfferReceipt(locale, data);
       case NewsletterCreditOffer.NOT_ELIGIBLE:
         return t("widget.notEligible");
-      case NewsletterCreditOffer.NETWORK_LIMIT:
-        return t("widget.networkLimit", params);
       default:
         return null;
     }

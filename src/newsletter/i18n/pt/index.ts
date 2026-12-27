@@ -484,6 +484,7 @@ export const translations: typeof enTranslations = {
       complained: "Marcado como spam",
     },
     creditBonus: {
+      unavailable: "Bônus indisponível",
       active: "Bônus ativo",
       pendingConfirmation: "Confirme seu e-mail para liberar",
       claimedElsewhere: "Já resgatado por outra conta",

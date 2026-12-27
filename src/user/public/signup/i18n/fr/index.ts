@@ -252,15 +252,14 @@ export const translations: typeof enTranslations = {
       },
     },
     subscribeToNewsletter: {
-      label:
-        "Abonnez-vous à la newsletter pour recevoir des crédits gratuits en bonus chaque mois",
+      label: "Inscrivez-vous à la newsletter pour pouvoir bénéficier du bonus",
       description:
-        "Confirmez votre adresse pour activer le bonus mensuel de la newsletter.",
+        "Les abonnés éligibles peuvent recevoir {{credits}} crédits de plus par mois. Confirmez votre adresse e-mail pour finaliser votre inscription.",
       checkboxLabel:
-        "S'abonner à la newsletter : +{{credits}} crédits gratuits chaque mois",
+        "Inscrivez-vous à la newsletter pour pouvoir bénéficier du bonus",
       hint: "Les nouveaux modèles et les actualités du produit toutes les quelques semaines. Désabonnez-vous à tout moment.",
       tooltip:
-        "Cliquez sur le lien de l'e-mail de bienvenue de la newsletter et recevez {{credits}} crédits supplémentaires par mois, soit {{total}} au total, tant que vous restez abonné.",
+        "Les abonnés éligibles peuvent recevoir {{credits}} crédits de plus par mois. Confirmez votre adresse e-mail pour finaliser votre inscription.",
     },
     acceptTerms: {
       label:
@@ -538,7 +537,7 @@ export const translations: typeof enTranslations = {
     free: {
       title: "Ce que votre compte gratuit vous offre :",
       credits:
-        "{{freeCreditsSignedIn}} crédits gratuits par mois. Avec l’abonnement confirmé à la newsletter, jusqu’à {{freeCreditsMax}}",
+        "Jusqu’à {{freeCreditsSignedIn}} crédits gratuits par mois avec un compte vérifié, ou {{freeCreditsMax}} avec le bonus de la newsletter.",
       allModels: "Accès aux {{modelCount}} modèles d'IA",
       uncensored:
         "Des modèles d’IA sans censure pour les débats critiques, les questions controversées et les sujets tabous",
@@ -546,8 +545,8 @@ export const translations: typeof enTranslations = {
       noCard: "Aucune carte bancaire pour l’usage gratuit",
     },
     verify: {
-      note: "Vos crédits gratuits s'activent dès que vous confirmez cette adresse.",
-      cta: "Confirmer l'e-mail et recevoir {{freeCreditsSignedIn}} crédits",
+      note: "Ouvrez le lien reçu par e-mail, puis consultez vos crédits disponibles.",
+      cta: "Confirmer mon adresse e-mail",
     },
     ctaButton: "Commencer à discuter",
     upgrade: {

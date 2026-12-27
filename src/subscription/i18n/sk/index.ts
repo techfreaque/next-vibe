@@ -911,7 +911,7 @@ export const translations: typeof enTranslations = {
       free: {
         question: "Čo zostáva zadarmo?",
         answer:
-          "Mesačné kredity bez účtu: {{freeCreditsGuest}}. S bezplatným účtom: {{freeCreditsSignedIn}}. S potvrdeným odberom newslettera: {{freeCreditsMax}}. Platobnú kartu nepotrebuješ.",
+          "Bez účtu môžeš mesačne použiť až {{freeCreditsGuest}} bezplatných kreditov. S overeným účtom až {{freeCreditsSignedIn}} bezplatných kreditov mesačne, s bonusom za odber noviniek až {{freeCreditsMax}}.",
       },
       api: {
         question: "Odomkne mi plán prístup k API?",

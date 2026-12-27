@@ -49,28 +49,26 @@ export const translations: typeof enTranslations = {
     dismiss: "Tutup",
   },
   creditsPrompt: {
-    title: "Konfirmasi email untuk mendapat kredit gratis",
+    title: "Konfirmasi email saya",
     description:
-      "Klik tautan di email yang kami kirim untuk mendapat {{credits}} kredit gratis setiap bulan.",
+      "Buka tautan di email yang kami kirim, lalu cek kredit yang tersedia.",
     resend: "Kirim ulang tautan",
     sending: "Mengirim...",
     sent: "Tautan dikirim ke {{email}}. Periksa juga folder spam.",
   },
   email: {
-    subject:
-      "Konfirmasi email untuk mendapat {{credits}} kredit gratis di {{appName}}",
+    subject: "Konfirmasi emailmu untuk {{appName}}",
     title: "Konfirmasi email Anda",
-    previewText:
-      "Satu klik untuk mengonfirmasi alamat email dan mengaktifkan kredit gratis.",
+    previewText: "Konfirmasi alamat email untuk menyelesaikan pembuatan akun.",
     greeting: "Halo {{name}},",
-    body: "Akun Anda sudah siap. Konfirmasi alamat ini untuk mendapat {{credits}} kredit gratis setiap bulan. Tidak perlu kartu.",
+    body: "Setelah mengonfirmasi email, akunmu bisa memakai hingga {{credits}} kredit gratis per bulan. Tidak perlu kartu.",
     newsletter:
-      "Klik yang sama juga mengonfirmasi langganan buletin. Selama masih berlangganan, Anda mendapat tambahan {{credits}} kredit gratis setiap bulan.",
-    button: "Konfirmasi dan ambil kredit saya",
+      "Tautan ini juga mengonfirmasi langganan buletinmu. Setelah masuk, kamu bisa mengecek apakah bonus sudah masuk ke akunmu.",
+    button: "Konfirmasi email saya",
     reminder: {
-      subject: "{{credits}} kredit gratis Anda belum aktif",
-      previewText: "Klik tautannya sekali untuk mengaktifkan kredit.",
-      body: "Anda membuat akun {{appName}} kemarin, tetapi alamat email ini belum dikonfirmasi. Cukup satu klik untuk mengaktifkan {{credits}} kredit gratis per bulan.",
+      subject: "Emailmu belum dikonfirmasi?",
+      previewText: "Gunakan tautan untuk mengonfirmasi alamat emailmu.",
+      body: "Gunakan tautan di bawah untuk verifikasi akun {{appName}}, lalu masuk untuk mengecek kredit yang tersedia.",
     },
     expiry:
       "Tautan ini berlaku selama {{days}} hari. Jika Anda tidak membuat akun, abaikan email ini.",

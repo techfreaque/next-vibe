@@ -52,7 +52,7 @@ export const translations: typeof enTranslations = {
       free: {
         title: "Darmowe miesięczne kredyty",
         description:
-          "Bez konta: {{guest}} darmowych kredytów/mies. Darmowe konto: {{signedIn}}/mies. Konto z newsletterem: {{max}}/mies.",
+          "Goście mogą wykorzystać do {{guest}} darmowych kredytów miesięcznie. Do {{signedIn}} darmowych kredytów miesięcznie dla zweryfikowanego konta, a z premią za newsletter do {{max}}.",
       },
       earned: {
         title: "Zarobione kredyty",
@@ -77,7 +77,7 @@ export const translations: typeof enTranslations = {
         free: {
           title: "Darmowe kredyty",
           description:
-            "Bezpłatne kredyty co miesiąc: {{guest}} bez konta, {{signedIn}} z darmowym kontem i {{max}} po potwierdzeniu zapisu na newsletter. Darmowe kredyty nie odblokowują kluczy API ani zakupu pakietów.",
+            "Goście mogą wykorzystać do {{guest}} darmowych kredytów miesięcznie. Do {{signedIn}} darmowych kredytów miesięcznie dla zweryfikowanego konta, a z premią za newsletter do {{max}}. Darmowe kredyty nie odblokowują kluczy API ani zakupu pakietów.",
         },
       },
       plans: {

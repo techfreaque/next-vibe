@@ -11,6 +11,9 @@ export const translations: typeof enTranslations = {
     placeholder: "Cole o código do seu e-mail",
   },
   response: {
+    alreadyConfirmed: "Link já utilizado",
+    creditBonus: "Status do bônus da newsletter",
+    balance: "Saldo de créditos disponível",
     confirmed: "Confirmado",
     email: "E-mail",
     bonusCredits: "Créditos extras por mês",
@@ -18,8 +21,7 @@ export const translations: typeof enTranslations = {
   post: {
     title: "Confirmar e-mail da newsletter",
     titleShort: "Confirmar e-mail",
-    description:
-      "Confirme o e-mail da newsletter com o código que chegou na mensagem de boas-vindas e receba créditos grátis todo mês.",
+    description: "Confirme seu e-mail para concluir a inscrição na newsletter.",
     errors: {
       validation: {
         title: "Código inválido",
@@ -46,19 +48,29 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "E-mail confirmado",
-      description: "O bônus vale para sua conta grátis",
+      description: "Assinatura da newsletter confirmada",
     },
   },
   widget: {
-    heroTitle: "Um clique rende +{{bonusCredits}} créditos todo mês.",
+    bonusActive:
+      "Sua cota mensal inclui {{bonusCredits}} créditos de bônus da newsletter.",
+    bonusUnavailable:
+      "Sua conta não pode receber o bônus da newsletter neste mês.",
+    bonusGuest:
+      "O bônus da newsletter está disponível para contas elegíveis. Entre com este e-mail para conferir seus créditos.",
+    bonusOtherAccount:
+      "Você pode conferir o bônus da newsletter na conta vinculada a esta assinatura.",
+    bonusCheckBalance:
+      "Confira seus créditos para ver se o bônus foi aplicado.",
+    availableBalance: "Saldo disponível: {{balance}} créditos.",
+    heroTitle: "Confirme sua assinatura da newsletter",
     heroDescription:
-      "Confirme seu e-mail. Se você já tem uma conta grátis, o bônus entra no saldo na hora.",
+      "Confirme seu e-mail para concluir a inscrição na newsletter.",
     confirmButton: "Confirmar meu e-mail",
     confirming: "Confirmando...",
-    confirmedTitle:
-      "E-mail confirmado. Sua conta grátis ganha +{{bonusCredits}} créditos por mês.",
+    confirmedTitle: "Assinatura da newsletter confirmada",
     confirmedDescription:
-      "Se você já entrou na conta, os créditos estão no saldo e se renovam todo mês enquanto sua assinatura da newsletter estiver ativa. Para receber o bônus, crie uma conta grátis neste navegador.",
+      "Este link já foi usado para confirmar sua assinatura da newsletter.",
     startChatting: "Começar a conversar",
   },
 };

@@ -492,6 +492,7 @@ export const translations: typeof enTranslations = {
       complained: "Denuncias",
     },
     creditBonus: {
+      unavailable: "Bono no disponible",
       active: "Bono activo",
       pendingConfirmation: "Confirma tu correo para desbloquear el bono",
       claimedElsewhere: "Ya reclamado por otra cuenta",

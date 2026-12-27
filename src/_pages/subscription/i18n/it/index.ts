@@ -52,7 +52,7 @@ export const translations: typeof enTranslations = {
       free: {
         title: "Crediti mensili gratuiti",
         description:
-          "Senza account: {{guest}} crediti gratuiti al mese. Con un account gratuito: {{signedIn}} al mese. Con account e newsletter: {{max}} al mese.",
+          "Senza un account puoi usare fino a {{guest}} crediti gratuiti al mese. Fino a {{signedIn}} crediti gratuiti al mese con un account verificato, o fino a {{max}} con il bonus della newsletter.",
       },
       earned: {
         title: "Crediti guadagnati",
@@ -77,7 +77,7 @@ export const translations: typeof enTranslations = {
         free: {
           title: "Crediti gratuiti",
           description:
-            "Crediti gratuiti al mese: {{guest}} senza account, {{signedIn}} con un account gratuito e {{max}} se confermi anche l’iscrizione alla newsletter. I crediti gratuiti non sbloccano le chiavi API né l’acquisto di pacchetti.",
+            "Senza un account puoi usare fino a {{guest}} crediti gratuiti al mese. Fino a {{signedIn}} crediti gratuiti al mese con un account verificato, o fino a {{max}} con il bonus della newsletter. I crediti gratuiti non danno accesso alle chiavi API né all’acquisto di pacchetti.",
         },
       },
       plans: {

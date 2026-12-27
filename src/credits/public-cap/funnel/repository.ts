@@ -29,10 +29,7 @@ import { v5 as uuidv5 } from "uuid";
 import { isMicrosoftConsumerMail } from "@/user/public/signup/microsoft-mail";
 
 import { FreeCreditsStatus } from "../../enum";
-import {
-  computeFreeAllowance,
-  poolHasConfirmedNewsletter,
-} from "../../free-allowance";
+import { poolHasConfirmedNewsletter } from "../../free-allowance";
 import { scopedTranslation as creditsScopedTranslation } from "../../i18n";
 import { CreditRepository } from "../../repository";
 import { publicCapEvents } from "../db";
@@ -68,10 +65,6 @@ export class FreeTierFunnelRepository {
     try {
       const slot = await PublicCapRepository.readSlot();
       const tier = await FreeTierFunnelRepository.tierOf(user);
-      const freeAllowance = computeFreeAllowance({
-        isUserPool: tier !== "guest",
-        hasConfirmedNewsletter: tier === "accountNewsletter",
-      });
       const { t: creditsT } = creditsScopedTranslation.scopedT(locale);
       const balance = await CreditRepository.getCreditBalanceForUser(
         user,
@@ -79,16 +72,21 @@ export class FreeTierFunnelRepository {
         logger,
         creditsT,
       );
-      const free = balance.success ? balance.data.free : freeAllowance;
-      const hasPaid =
-        balance.success &&
-        balance.data.total - balance.data.free > PAID_EPSILON;
-      // Unverified or shared-network pools have their own prompt (verify the
-      // email, shared free credits): never a second one here.
+      if (!balance.success) {
+        return balance;
+      }
+      const { free, total, freeStatus, monthlyFreeAllowance } = balance.data;
+      if (monthlyFreeAllowance === undefined) {
+        return fail({
+          message: t("errors.server.description"),
+          errorType: ErrorResponseTypes.INTERNAL_ERROR,
+        });
+      }
+      const freeAllowance = monthlyFreeAllowance;
+      const hasPaid = total - free > PAID_EPSILON;
+      // Unverified or shared pools already have a prompt in the credits view.
       const freeActive =
-        !balance.success ||
-        balance.data.freeStatus === undefined ||
-        balance.data.freeStatus === FreeCreditsStatus.ACTIVE;
+        freeStatus === undefined || freeStatus === FreeCreditsStatus.ACTIVE;
       const halfUsed = free <= freeAllowance / 2;
       const promptReason =
         hasPaid || !freeActive

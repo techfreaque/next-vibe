@@ -89,6 +89,18 @@ const { GET } = createEndpoint({
         schema: z.coerce.number(),
       }),
 
+      monthlyFreeAllowance: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "historyLabels.monthlyAccount",
+        schema: z.number().optional(),
+      }),
+
+      newsletterBonusApplied: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "historyLabels.newsletterBonus",
+        schema: z.boolean().optional(),
+      }),
+
       freeStatus: responseField(scopedTranslation, {
         type: WidgetType.BADGE,
         label: "get.freeStatus.content" as const,
@@ -157,6 +169,9 @@ const { GET } = createEndpoint({
         "free",
         "expiresAt",
         "capacity",
+        "freeStatus",
+        "monthlyFreeAllowance",
+        "newsletterBonusApplied",
       ] as const,
       operation: "merge" as const,
     },

@@ -264,27 +264,25 @@ export const translations: typeof enTranslations = {
     },
     inviteSignup: {
       subject: "Pertanyaan yang ditolak ChatGPT? Tanyakan ke AI tanpa sensor.",
-      preview:
-        "{{modelCount}} model AI, {{freeCreditsMax}} kredit gratis per bulan, tanpa kartu.",
+      preview: "Hingga {{freeCreditsMax}} kredit gratis per bulan",
       intro:
         "Pertanyaan politik yang panas, opini kontroversial, topik tabu, atau humor gelap? Di unbottled.ai kamu sendiri yang memilih AI untuk membahasnya. Tersedia {{modelCount}} model AI: tanpa sensor dan yang sudah dikenal.",
-      itemTitle: "{{freeCreditsMax}} kredit gratis setiap bulan",
+      itemTitle: "Hingga {{freeCreditsMax}} kredit gratis per bulan",
       itemBody:
-        "{{freeCreditsSignedIn}} kredit untuk akun gratismu ditambah {{freeCreditsNewsletterBonus}} sebagai pelanggan newsletter. Tanpa kartu, tanpa langganan.",
+        "Akun yang memenuhi syarat bisa mendapat {{freeCreditsNewsletterBonus}} kredit gratis tambahan per bulan setelah mengonfirmasi langganan, dengan total hingga {{freeCreditsMax}} kredit.",
       body: "Pendaftaran hanya butuh satu menit.",
       cta: "Buat akun gratismu sekarang",
     },
     inviteReminder: {
-      subject:
-        "Keuntungan newsletter-mu: {{freeCreditsMax}} kredit AI gratis setiap bulan",
+      subject: "Hingga {{freeCreditsMax}} kredit gratis per bulan",
       preview: "Tanpa kartu. Pendaftaran hanya butuh satu menit.",
       intro:
         "Ajukan juga pertanyaan tidak nyaman yang ditolak AI arus utama, dan bahas topik kontroversial tanpa ceramah. Di sini kamu memilih dari {{modelCount}} model AI, termasuk yang tanpa sensor.",
-      itemTitle: "{{freeCreditsMax}} kredit AI gratis setiap bulan",
+      itemTitle: "Hingga {{freeCreditsMax}} kredit gratis per bulan",
       itemBody:
-        "{{freeCreditsSignedIn}} kredit untuk akun gratismu ditambah {{freeCreditsNewsletterBonus}} kredit untuk langganan newsletter-mu, ditambahkan otomatis.",
+        "Akun yang memenuhi syarat bisa mendapat {{freeCreditsNewsletterBonus}} kredit gratis tambahan per bulan setelah mengonfirmasi langganan, dengan total hingga {{freeCreditsMax}} kredit.",
       body: "Tanpa kartu, tanpa langganan berbayar. Pendaftaran hanya butuh satu menit.",
-      cta: "Buat akun gratis dan amankan {{freeCreditsMax}} kredit",
+      cta: "Buat akun gratismu sekarang",
       ps: "P.S. Ini pengingat terakhir kami untuk membuat akun. Newsletter tetap kamu terima.",
     },
   },

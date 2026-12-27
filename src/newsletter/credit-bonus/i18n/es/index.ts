@@ -12,10 +12,11 @@ export const translations: typeof enTranslations = {
       pendingConfirmation: "Esperando confirmación del correo",
       active: "Bono activo",
       notEligible: "No disponible",
-      networkLimit: "Ya usado en tu red este mes",
+      networkLimit: "Tu cuenta no puede recibir el bono del boletín este mes.",
     },
   },
   response: {
+    balance: "Saldo de créditos disponible",
     offer: "Estado del bono",
     email: "Correo electrónico de la cuenta",
     bonusCredits: "Créditos extra al mes",
@@ -62,16 +63,14 @@ export const translations: typeof enTranslations = {
     description: "Estado del bono del boletín cargado",
   },
   widget: {
-    available: "+{{bonusCredits}} créditos gratis cada mes",
+    available:
+      "Las cuentas que cumplan los requisitos pueden recibir {{bonusCredits}} créditos gratuitos extra al mes",
     availableHint:
       "Suscribe {{email}} al boletín. Primero te enviaremos un enlace de confirmación.",
-    claim: "Recibe +{{bonusCredits}} créditos al mes",
+    claim: "Confirma tu suscripción al boletín",
     pending:
-      "Revisa el correo de {{email}}. Abre el enlace de confirmación para activar +{{bonusCredits}} créditos al mes.",
-    active: "Bono del boletín activo: +{{bonusCredits}} créditos al mes.",
+      "Busca el enlace de confirmación en {{email}}. Después de confirmar, podrás comprobar si se aplicó el bono.",
     notEligible: "El bono no está disponible para esta cuenta.",
-    networkLimit:
-      "Boletín confirmado. Otra cuenta de tu red ya recibió el bono de +{{bonusCredits}} este mes, así que el tuyo empieza el mes que viene.",
     refill: "Los créditos gratis se renuevan el {{date}}.",
   },
 };

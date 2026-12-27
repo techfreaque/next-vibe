@@ -354,7 +354,7 @@ export const translations: typeof enTranslations = {
     balance: {
       subscribe: "Abos ansehen",
       freePlanHint:
-        "{{count}} Gratis-Credits pro Monat, mit Newsletter {{max}}. Abos ab {{planPrice}} für {{subCredits}} Credits im Monat.",
+        "Mit einem bestätigten Konto sind bis zu {{count}} Gratis-Credits im Monat möglich, mit Newsletter-Bonus bis zu {{max}}. Tarife starten bei {{planPrice}} für {{subCredits}} Credits im Monat.",
       lowBalance: {
         title: "Noch {{count}} Credits",
         emptyTitle: "Deine Credits sind aufgebraucht",
@@ -400,9 +400,10 @@ export const translations: typeof enTranslations = {
       },
       free: {
         title: "Kostenlose Credits",
-        description: "{{count}} gratis im Monat, {{max}} mit Newsletter-Abo",
+        description:
+          "Mit einem bestätigten Konto sind bis zu {{count}} Gratis-Credits im Monat möglich, mit Newsletter-Bonus bis zu {{max}}.",
         descriptionGuest:
-          "{{guest}} gratis jeden Monat. Mit Konto {{signedIn}}, mit Konto und Newsletter {{max}}.",
+          "Ohne Konto sind bis zu {{guest}} Gratis-Credits im Monat möglich. Mit einem bestätigten Konto sind bis zu {{signedIn}} Gratis-Credits im Monat möglich, mit Newsletter-Bonus bis zu {{max}}.",
         adminDescription:
           "Gratis-Limit pro Pool/Monat (geteilt über Geräte): {{guest}} Gast, {{signedIn}} angemeldet, {{max}} angemeldet mit Newsletter",
       },

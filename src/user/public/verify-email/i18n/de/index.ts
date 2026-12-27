@@ -49,27 +49,27 @@ export const translations: typeof enTranslations = {
     dismiss: "Ausblenden",
   },
   creditsPrompt: {
-    title: "E-Mail bestätigen, Gratis-Credits erhalten",
+    title: "E-Mail bestätigen",
     description:
-      "Klick auf den Link in unserer E-Mail, dann bekommt dein Konto jeden Monat {{credits}} Gratis-Credits.",
+      "Öffne den Link aus unserer E-Mail und prüfe danach dein Guthaben.",
     resend: "Link erneut senden",
     sending: "Wird gesendet...",
     sent: "Link an {{email}} gesendet. Schau auch im Spam-Ordner nach.",
   },
   email: {
-    subject: "E-Mail bestätigen: {{credits}} Gratis-Credits bei {{appName}}",
+    subject: "Bestätige deine E-Mail-Adresse für {{appName}}",
     title: "E-Mail bestätigen",
     previewText:
-      "Ein Klick bestätigt deine Adresse und aktiviert deine Gratis-Credits.",
+      "Bestätige deine E-Mail-Adresse, um dein Konto fertig einzurichten.",
     greeting: "Hallo {{name}},",
-    body: "Dein Konto steht. Bestätige diese Adresse und es bekommt jeden Monat {{credits}} Gratis-Credits. Ganz ohne Karte.",
+    body: "Nach der Bestätigung kannst du mit deinem Konto monatlich bis zu {{credits}} Gratis-Credits nutzen. Du brauchst keine Kreditkarte.",
     newsletter:
-      "Derselbe Klick bestätigt auch dein Newsletter-Abo: Dein Konto erhält jeden Monat {{credits}} Gratis-Credits zusätzlich, solange du abonniert bleibst.",
-    button: "Bestätigen und Credits erhalten",
+      "Dieser Link bestätigt auch deine Newsletter-Anmeldung. Nach dem Anmelden siehst du, ob dein Konto den Bonus erhalten hat.",
+    button: "E-Mail bestätigen",
     reminder: {
-      subject: "Deine {{credits}} Gratis-Credits warten noch",
-      previewText: "Ein Klick auf den Link schaltet sie frei.",
-      body: "Du hast gestern dein {{appName}}-Konto erstellt, aber diese Adresse ist noch nicht bestätigt. Bis dahin liegen deine {{credits}} Gratis-Credits pro Monat auf Eis. Ein Klick genügt.",
+      subject: "Hast du deine E-Mail-Adresse schon bestätigt?",
+      previewText: "Über den Link kannst du deine Adresse bestätigen.",
+      body: "Bestätige dein {{appName}}-Konto über den Link und melde dich an, um dein Guthaben zu prüfen.",
     },
     expiry:
       "Dieser Link ist {{days}} Tage gültig. Falls du kein Konto erstellt hast, ignoriere diese E-Mail.",

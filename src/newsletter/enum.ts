@@ -65,6 +65,7 @@ export const {
   Value: NewsletterCreditBonusValue,
 } = createEnumOptions(scopedTranslation, {
   ACTIVE: "enum.creditBonus.active",
+  UNAVAILABLE: "enum.creditBonus.unavailable",
   PENDING_CONFIRMATION: "enum.creditBonus.pendingConfirmation",
   CLAIMED_ELSEWHERE: "enum.creditBonus.claimedElsewhere",
   /** Public visitor: the bonus is account-only, the newsletter itself still works */

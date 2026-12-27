@@ -244,14 +244,13 @@ export const translations: typeof enTranslations = {
       },
     },
     subscribeToNewsletter: {
-      label:
-        "Prihlás sa na odber noviniek a každý mesiac získaš bezplatné kredity navyše",
+      label: "Prihlás sa na odber a zisti, či môžeš získať bonus",
       description:
-        "Potvrď e-mailovú adresu a aktivuj mesačný bonus za odber noviniek.",
-      checkboxLabel: "Odber noviniek: každý mesiac +{{credits}} kred. zdarma",
+        "Odberatelia, ktorí spĺňajú podmienky, môžu mesačne získať {{credits}} kreditov navyše. Potvrď e-mail a dokonči prihlásenie na odber.",
+      checkboxLabel: "Prihlás sa na odber a zisti, či môžeš získať bonus",
       hint: "Nové modely a novinky z aplikácie každých pár týždňov. Odber môžeš kedykoľvek zrušiť.",
       tooltip:
-        "Klikni na odkaz v uvítacom e-maile newslettera. Kým odoberáš novinky, získaš každý mesiac {{credits}} kred. navyše, spolu {{total}} kred.",
+        "Odberatelia, ktorí spĺňajú podmienky, môžu mesačne získať {{credits}} kreditov navyše. Potvrď e-mail a dokonči prihlásenie na odber.",
     },
     acceptTerms: {
       label:
@@ -524,7 +523,7 @@ export const translations: typeof enTranslations = {
     free: {
       title: "Čo ti dáva bezplatný účet:",
       credits:
-        "{{freeCreditsSignedIn}} bezplatných kreditov mesačne. S potvrdeným odberom newslettra až {{freeCreditsMax}}",
+        "S overeným účtom až {{freeCreditsSignedIn}} bezplatných kreditov mesačne, s bonusom za odber noviniek až {{freeCreditsMax}}.",
       allModels: "Prístup ku všetkým modelom AI ({{modelCount}})",
       uncensored:
         "AI modely bez cenzúry pre kritické diskusie, kontroverzné otázky a tabuizované témy",
@@ -532,8 +531,8 @@ export const translations: typeof enTranslations = {
       noCard: "Na bezplatné používanie netreba kreditnú kartu",
     },
     verify: {
-      note: "Bezplatné kredity sa aktivujú po potvrdení tejto adresy.",
-      cta: "Potvrď e-mail a získaj {{freeCreditsSignedIn}} kred.",
+      note: "Otvor odkaz z e-mailu a skontroluj si dostupné kredity.",
+      cta: "Potvrdiť e-mail",
     },
     ctaButton: "Začať četovať",
     upgrade: {

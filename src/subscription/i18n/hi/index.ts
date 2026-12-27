@@ -870,7 +870,7 @@ export const translations: typeof enTranslations = {
       free: {
         question: "क्या फ़्री रहता है?",
         answer:
-          "गेस्ट को महीने में {{freeCreditsGuest}} क्रेडिट मिलते हैं। फ़्री अकाउंट को {{freeCreditsSignedIn}}, और कन्फ़र्म न्यूज़लेटर सब्सक्रिप्शन के साथ {{freeCreditsMax}}। कार्ड की ज़रूरत नहीं।",
+          "बिना खाते के हर महीने {{freeCreditsGuest}} तक मुफ़्त क्रेडिट इस्तेमाल कर सकते हैं। सत्यापित खाते को हर महीने {{freeCreditsSignedIn}} तक मुफ़्त क्रेडिट मिल सकते हैं। न्यूज़लेटर बोनस के साथ यह सीमा {{freeCreditsMax}} तक है।",
       },
       api: {
         question: "क्या प्लान से API अनलॉक होता है?",

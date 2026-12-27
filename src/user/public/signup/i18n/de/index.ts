@@ -260,14 +260,13 @@ export const translations: typeof enTranslations = {
       },
     },
     subscribeToNewsletter: {
-      label: "Newsletter abonnieren für monatliche Bonus-Credits",
+      label: "Newsletter abonnieren und Bonus prüfen",
       description:
-        "Mit der E-Mail-Bestätigung wird auch dein monatlicher Newsletter-Bonus aktiv.",
-      checkboxLabel:
-        "Newsletter abonnieren: +{{credits}} Gratis-Credits jeden Monat",
+        "Wer den Newsletter abonniert und die Voraussetzungen erfüllt, kann monatlich {{credits}} zusätzliche Credits erhalten. Bestätige deine E-Mail-Adresse, um die Anmeldung abzuschließen.",
+      checkboxLabel: "Newsletter abonnieren und Bonus prüfen",
       hint: "Alle paar Wochen neue Modelle und Produktnews. Jederzeit abbestellbar.",
       tooltip:
-        "Ein Klick auf den Link in der Newsletter-Willkommensmail bringt dir monatlich {{credits}} zusätzliche Credits, insgesamt {{total}}, solange du den Newsletter abonniert hast.",
+        "Wer den Newsletter abonniert und die Voraussetzungen erfüllt, kann monatlich {{credits}} zusätzliche Credits erhalten. Bestätige deine E-Mail-Adresse, um die Anmeldung abzuschließen.",
     },
 
     referralCode: {
@@ -532,7 +531,7 @@ export const translations: typeof enTranslations = {
     free: {
       title: "Das bietet dir dein kostenloses Konto:",
       credits:
-        "{{freeCreditsSignedIn}} Gratis-Credits pro Monat. Mit bestätigtem Newsletter-Abo sogar {{freeCreditsMax}}",
+        "Mit einem bestätigten Konto sind bis zu {{freeCreditsSignedIn}} Gratis-Credits im Monat möglich, mit Newsletter-Bonus bis zu {{freeCreditsMax}}.",
       allModels: "Zugriff auf alle {{modelCount}} KI-Modelle",
       uncensored:
         "Unzensierte KI-Modelle für kritische Diskussionen, kontroverse Fragen und Tabuthemen",
@@ -540,8 +539,8 @@ export const translations: typeof enTranslations = {
       noCard: "Keine Kreditkarte für die kostenlose Nutzung nötig",
     },
     verify: {
-      note: "Deine Gratis-Credits starten, sobald du diese Adresse bestätigst.",
-      cta: "E-Mail bestätigen, {{freeCreditsSignedIn}} Credits holen",
+      note: "Öffne den Link aus unserer E-Mail und prüfe danach dein Guthaben.",
+      cta: "E-Mail bestätigen",
     },
     ctaButton: "Jetzt chatten",
     upgrade: {

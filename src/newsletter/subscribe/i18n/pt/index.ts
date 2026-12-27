@@ -11,6 +11,7 @@ export const translations: typeof enTranslations = {
       events: "Eventos",
     },
     creditBonus: {
+      unavailable: "Bônus indisponível",
       active: "Bônus ativo",
       pendingConfirmation: "Confirme seu e-mail para receber o bônus",
       claimedElsewhere: "Outra conta já resgatou o bônus",
@@ -176,8 +177,7 @@ export const translations: typeof enTranslations = {
     welcome: {
       title: "IA sem censura, zero sermão. Você está na lista.",
       subject: "Você entrou: novos modelos de IA sem censura primeiro",
-      confirm_subject:
-        "Confirme sua inscrição na newsletter e garanta {{bonusCredits}} créditos extras por mês",
+      confirm_subject: "Confirme sua assinatura da newsletter",
       preview: "Modelos novos, comparações e novidades sobre recursos.",
       greeting_with_name: "Olá {{name}},",
       greeting: "Olá,",
@@ -194,11 +194,10 @@ export const translations: typeof enTranslations = {
         "Você recebe a newsletter quando há novidades relevantes. Pode cancelar a inscrição a qualquer momento com um clique.",
       unsubscribe_text: "Não quer mais receber estes e-mails?",
       unsubscribe_link: "Cancelar inscrição",
-      confirm_title:
-        "Sua vantagem: {{bonusCredits}} créditos grátis a mais todo mês",
+      confirm_title: "Confirme sua assinatura da newsletter",
       confirm_text:
-        "Com uma conta grátis e a newsletter ativa, você recebe {{bonusCredits}} créditos grátis extras todo mês, {{totalCredits}} no total. Confirme agora sua inscrição na newsletter.",
-      confirm_button: "Confirmar newsletter e garantir créditos extras",
+        "Contas elegíveis podem receber {{bonusCredits}} créditos gratuitos extras por mês com a assinatura confirmada, até {{totalCredits}} créditos no total.",
+      confirm_button: "Confirme sua assinatura da newsletter",
       confirm_ignore:
         "Não se inscreveu na nossa newsletter? Pode ignorar este e-mail.",
     },

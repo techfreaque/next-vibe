@@ -26,6 +26,10 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { FREE_CREDIT_ALLOWANCE } from "@/products/constants";
 
+import {
+  ownsNewsletterSubscription,
+  readNewsletterCreditBalance,
+} from "../credit-bonus/balance";
 import { newsletterSubscriptions } from "../db";
 import {
   NewsletterCreditBonus,
@@ -152,10 +156,6 @@ export class NewsletterSubscribeRepository {
           existingSubscription,
           user,
         );
-        const creditBonus = await NewsletterSubscribeRepository.getCreditBonus(
-          claimed,
-          user,
-        );
         // Anyone can submit any address: never name the account behind it.
         const ownUserId =
           !user.isPublic && claimed.userId === user.id ? user.id : undefined;
@@ -174,7 +174,12 @@ export class NewsletterSubscribeRepository {
             leadId,
             subscriptionId: existingSubscription.id,
             userId: ownUserId,
-            creditBonus,
+            creditBonus: await NewsletterSubscribeRepository.getCreditBonus(
+              claimed,
+              user,
+              locale,
+              logger,
+            ),
             bonusCredits: FREE_CREDIT_ALLOWANCE.newsletterBonus,
           });
         }
@@ -201,7 +206,12 @@ export class NewsletterSubscribeRepository {
           leadId,
           subscriptionId: existingSubscription.id,
           userId: ownUserId,
-          creditBonus,
+          creditBonus: await NewsletterSubscribeRepository.getCreditBonus(
+            claimed,
+            user,
+            locale,
+            logger,
+          ),
           bonusCredits: FREE_CREDIT_ALLOWANCE.newsletterBonus,
         });
       }
@@ -395,25 +405,22 @@ export class NewsletterSubscribeRepository {
   private static async getCreditBonus(
     subscription: NewsletterSubscriptionRow,
     user: JwtPayloadType,
+    locale: CountryLanguage,
+    logger: EndpointLogger,
   ): Promise<typeof NewsletterCreditBonusValue> {
     if (user.isPublic) {
       return NewsletterCreditBonus.ACCOUNT_REQUIRED;
     }
-    const ownedByVisitor =
-      subscription.leadId === user.leadId ||
-      (!user.isPublic &&
-        (subscription.userId === user.id ||
-          (subscription.leadId !== null &&
-            (await NewsletterSubscribeRepository.isLeadLinkedToUser(
-              subscription.leadId,
-              user.id,
-            )))));
-    if (!ownedByVisitor) {
+    if (!(await ownsNewsletterSubscription(user.id, subscription))) {
       return NewsletterCreditBonus.CLAIMED_ELSEWHERE;
     }
-    return subscription.confirmedAt
+    if (!subscription.confirmedAt) {
+      return NewsletterCreditBonus.PENDING_CONFIRMATION;
+    }
+    const balance = await readNewsletterCreditBalance(user, locale, logger);
+    return balance?.applied
       ? NewsletterCreditBonus.ACTIVE
-      : NewsletterCreditBonus.PENDING_CONFIRMATION;
+      : NewsletterCreditBonus.UNAVAILABLE;
   }
 
   /**

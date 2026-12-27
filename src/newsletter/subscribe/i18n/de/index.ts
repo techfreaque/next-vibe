@@ -11,6 +11,7 @@ export const translations: typeof enTranslations = {
       events: "Veranstaltungen",
     },
     creditBonus: {
+      unavailable: "Bonus nicht verfügbar",
       active: "Bonus aktiv",
       pendingConfirmation: "E-Mail bestätigen zum Freischalten",
       claimedElsewhere: "Bereits von einem anderen Konto beansprucht",
@@ -184,8 +185,7 @@ export const translations: typeof enTranslations = {
     welcome: {
       title: "Unzensierte KI ohne Belehrung. Du bist dabei.",
       subject: "Du bist dabei: Neue unzensierte KI-Modelle zuerst",
-      confirm_subject:
-        "Bestätige deine Newsletter-Anmeldung und sichere dir monatlich {{bonusCredits}} Extra-Credits",
+      confirm_subject: "Bestätige dein Newsletter-Abo",
       preview: "Neue Modelle, Vergleiche und Neuigkeiten zu Funktionen.",
       greeting_with_name: "Hallo {{name}},",
       greeting: "Hallo,",
@@ -201,11 +201,10 @@ export const translations: typeof enTranslations = {
         "Du erhältst den Newsletter, wenn es relevante Neuigkeiten gibt. Abmelden kannst du dich jederzeit mit einem Klick.",
       unsubscribe_text: "Du willst diese E-Mails nicht mehr bekommen?",
       unsubscribe_link: "Abmelden",
-      confirm_title:
-        "Dein Vorteil: {{bonusCredits}} Gratis-Credits mehr jeden Monat",
+      confirm_title: "Bestätige dein Newsletter-Abo",
       confirm_text:
-        "Mit einem kostenlosen Konto und einem aktiven Newsletter-Abo erhältst du jeden Monat {{bonusCredits}} zusätzliche Gratis-Credits, insgesamt {{totalCredits}}. Bestätige jetzt deine Newsletter-Anmeldung.",
-      confirm_button: "Newsletter bestätigen und Extra-Credits sichern",
+        "Berechtigte Konten können mit einem bestätigten Abo monatlich {{bonusCredits}} zusätzliche Gratis-Credits erhalten, insgesamt bis zu {{totalCredits}}.",
+      confirm_button: "Bestätige dein Newsletter-Abo",
       confirm_ignore:
         "Du hast dich nicht für unseren Newsletter angemeldet? Dann kannst du diese E-Mail ignorieren.",
     },

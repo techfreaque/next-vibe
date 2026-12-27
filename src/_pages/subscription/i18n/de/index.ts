@@ -52,7 +52,7 @@ export const translations: typeof enTranslations = {
       free: {
         title: "Kostenlose monatliche Credits",
         description:
-          "Ohne Konto: {{guest}} Gratis-Credits/Monat. Gratis-Konto: {{signedIn}}/Monat. Konto plus Newsletter: {{max}}/Monat.",
+          "Ohne Konto sind bis zu {{guest}} Gratis-Credits im Monat möglich. Mit einem bestätigten Konto sind bis zu {{signedIn}} Gratis-Credits im Monat möglich, mit Newsletter-Bonus bis zu {{max}}.",
       },
       earned: {
         title: "Verdiente Credits",
@@ -77,7 +77,7 @@ export const translations: typeof enTranslations = {
         free: {
           title: "Gratis-Credits",
           description:
-            "Monatliche Gratis-Credits: {{guest}} ohne Konto, {{signedIn}} mit kostenlosem Konto und {{max}} mit kostenlosem Konto und bestätigtem Newsletter-Abo. Gratis-Credits schalten weder API-Schlüssel noch den Kauf von Credit-Paketen frei.",
+            "Ohne Konto sind bis zu {{guest}} Gratis-Credits im Monat möglich. Mit einem bestätigten Konto sind bis zu {{signedIn}} Gratis-Credits im Monat möglich, mit Newsletter-Bonus bis zu {{max}}. Für API-Zugriff und Credit-Pakete gelten die Voraussetzungen der kostenpflichtigen Angebote.",
         },
       },
       plans: {

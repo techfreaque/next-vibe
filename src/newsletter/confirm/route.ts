@@ -12,7 +12,7 @@ import { NewsletterConfirmRepository } from "./repository";
 export const { POST, tools } = endpointsHandler({
   endpoint: endpoints,
   [Methods.POST]: {
-    handler: ({ data, user, logger, t }) =>
-      NewsletterConfirmRepository.confirm(data, user, logger, t),
+    handler: ({ data, user, logger, t, locale }) =>
+      NewsletterConfirmRepository.confirm(data, user, logger, t, locale),
   },
 });

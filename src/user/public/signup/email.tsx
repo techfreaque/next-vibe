@@ -329,9 +329,7 @@ function SignupWelcomeEmail({
             boxShadow: "0 4px 12px rgba(37, 99, 235, 0.35)",
           }}
         >
-          {props.verifyUrl
-            ? t("email.verify.cta", pricingParams)
-            : t("email.ctaButton")}
+          {props.verifyUrl ? t("email.verify.cta") : t("email.ctaButton")}
         </Button>
       </Section>
 

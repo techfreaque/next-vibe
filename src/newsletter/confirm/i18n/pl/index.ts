@@ -11,6 +11,9 @@ export const translations: typeof enTranslations = {
     placeholder: "Wklej kod z maila",
   },
   response: {
+    alreadyConfirmed: "Link został już użyty",
+    creditBonus: "Status premii za newsletter",
+    balance: "Dostępne kredyty",
     confirmed: "Potwierdzono",
     email: "E-mail",
     bonusCredits: "Bonusowe kredyty miesięcznie",
@@ -18,8 +21,7 @@ export const translations: typeof enTranslations = {
   post: {
     title: "Potwierdź e-mail newslettera",
     titleShort: "Potwierdź e-mail",
-    description:
-      "Potwierdź adres newslettera kodem z maila powitalnego. Odblokowuje miesięczny bonus darmowych kredytów.",
+    description: "Potwierdź adres e-mail, aby dokończyć zapis na newsletter.",
     errors: {
       validation: {
         title: "Nieprawidłowy kod",
@@ -46,19 +48,29 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "E-mail potwierdzony",
-      description: "Bonus trafia na Twoje darmowe konto",
+      description: "Subskrypcja newslettera potwierdzona",
     },
   },
   widget: {
-    heroTitle: "Jedno kliknięcie. +{{bonusCredits}} kredytów co miesiąc.",
+    bonusActive:
+      "Twój miesięczny limit obejmuje {{bonusCredits}} kredytów za newsletter.",
+    bonusUnavailable:
+      "W tym miesiącu Twoje konto nie może otrzymać premii za newsletter.",
+    bonusGuest:
+      "Premia za newsletter przysługuje uprawnionym kontom. Zaloguj się tym adresem e-mail, aby sprawdzić saldo.",
+    bonusOtherAccount:
+      "Premię za newsletter możesz sprawdzić na koncie powiązanym z tą subskrypcją.",
+    bonusCheckBalance:
+      "Sprawdź saldo, aby zobaczyć, czy premia została naliczona.",
+    availableBalance: "Dostępne kredyty: {{balance}}.",
+    heroTitle: "Potwierdź subskrypcję newslettera",
     heroDescription:
-      "Potwierdź adres. Na darmowym koncie bonus od razu trafi do Twojej puli.",
+      "Potwierdź adres e-mail, aby dokończyć zapis na newsletter.",
     confirmButton: "Potwierdź mój e-mail",
     confirming: "Potwierdzam...",
-    confirmedTitle:
-      "Gotowe. +{{bonusCredits}} kredytów miesięcznie na Twoim darmowym koncie.",
+    confirmedTitle: "Subskrypcja newslettera potwierdzona",
     confirmedDescription:
-      "Jesteś zalogowany? Bonus jest już w Twojej darmowej puli i odnawia się co miesiąc, dopóki jesteś zapisany. Nie masz konta? Załóż je za darmo w tej przeglądarce, żeby go odblokować.",
+      "Subskrypcja newslettera została już potwierdzona tym linkiem.",
     startChatting: "Zacznij czatować",
   },
 };

@@ -248,13 +248,14 @@ export const translations: typeof enTranslations = {
       },
     },
     subscribeToNewsletter: {
-      label: "Gabung buletin untuk bonus kredit gratis setiap bulan",
+      label: "Berlangganan buletin dan cek apakah kamu bisa mendapat bonus",
       description:
-        "Konfirmasi alamat email untuk mengaktifkan bonus buletin bulanan.",
-      checkboxLabel: "Gabung buletin: +{{credits}} kredit gratis setiap bulan",
+        "Pelanggan buletin yang memenuhi syarat bisa mendapat {{credits}} kredit tambahan per bulan. Konfirmasi email untuk menyelesaikan pendaftaran.",
+      checkboxLabel:
+        "Berlangganan buletin dan cek apakah kamu bisa mendapat bonus",
       hint: "Model baru dan kabar produk setiap beberapa minggu. Bisa berhenti kapan saja.",
       tooltip:
-        "Klik tautan di email sambutan buletin untuk mendapatkan tambahan {{credits}} kredit tiap bulan, total {{total}}, selama Anda tetap berlangganan.",
+        "Pelanggan buletin yang memenuhi syarat bisa mendapat {{credits}} kredit tambahan per bulan. Konfirmasi email untuk menyelesaikan pendaftaran.",
     },
     acceptTerms: {
       label:
@@ -528,7 +529,7 @@ export const translations: typeof enTranslations = {
     free: {
       title: "Yang Anda dapat dari akun gratis:",
       credits:
-        "{{freeCreditsSignedIn}} kredit gratis per bulan. Dengan langganan newsletter yang terkonfirmasi, bahkan {{freeCreditsMax}}",
+        "Hingga {{freeCreditsSignedIn}} kredit gratis per bulan untuk akun terverifikasi, atau hingga {{freeCreditsMax}} dengan bonus buletin.",
       allModels: "Akses ke semua {{modelCount}} model AI",
       uncensored:
         "Model AI tanpa sensor untuk diskusi kritis, pertanyaan kontroversial, dan topik tabu",
@@ -536,8 +537,8 @@ export const translations: typeof enTranslations = {
       noCard: "Tanpa kartu kredit untuk pemakaian gratis",
     },
     verify: {
-      note: "Kredit gratis Anda aktif begitu alamat email ini dikonfirmasi.",
-      cta: "Konfirmasi email, ambil {{freeCreditsSignedIn}} kredit",
+      note: "Buka tautan di email yang kami kirim, lalu cek kredit yang tersedia.",
+      cta: "Konfirmasi email saya",
     },
     ctaButton: "Mulai ngobrol sekarang",
     upgrade: {

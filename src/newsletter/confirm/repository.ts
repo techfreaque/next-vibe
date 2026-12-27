@@ -6,6 +6,10 @@
 import "server-only";
 
 import { and, desc, eq, isNotNull, isNull, lte, sql } from "drizzle-orm";
+import {
+  type CountryLanguage,
+  defaultLocale,
+} from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
   ErrorResponseTypes,
@@ -20,8 +24,12 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { FREE_CREDIT_ALLOWANCE } from "@/products/constants";
 
+import {
+  ownsNewsletterSubscription,
+  readNewsletterCreditBalance,
+} from "../credit-bonus/balance";
 import { newsletterSubscriptions } from "../db";
-import { NewsletterSubscriptionStatus } from "../enum";
+import { NewsletterCreditBonus, NewsletterSubscriptionStatus } from "../enum";
 import type {
   ConfirmPostRequestOutput,
   ConfirmPostResponseOutput,
@@ -34,6 +42,7 @@ export class NewsletterConfirmRepository {
     user: JwtPayloadType,
     logger: EndpointLogger,
     t: NewsletterConfirmT,
+    locale: CountryLanguage = defaultLocale,
   ): Promise<ResponseType<ConfirmPostResponseOutput>> {
     try {
       const [subscription] = await db
@@ -41,6 +50,7 @@ export class NewsletterConfirmRepository {
           id: newsletterSubscriptions.id,
           email: newsletterSubscriptions.email,
           confirmedAt: newsletterSubscriptions.confirmedAt,
+          status: newsletterSubscriptions.status,
           userId: newsletterSubscriptions.userId,
           leadId: newsletterSubscriptions.leadId,
         })
@@ -63,23 +73,63 @@ export class NewsletterConfirmRepository {
         );
       }
 
-      // Idempotent: a second click (or a mail scanner) changes nothing
+      // A repeated click or a concurrent request must not repeat confirmation.
+      let newlyConfirmed = false;
       if (!subscription.confirmedAt) {
         const now = new Date();
-        await db
+        const [updated] = await db
           .update(newsletterSubscriptions)
           .set({ confirmedAt: now, updatedAt: now })
-          .where(eq(newsletterSubscriptions.id, subscription.id));
-        logger.debug("Newsletter subscription confirmed", {
-          subscriptionId: subscription.id,
-        });
-        await NewsletterConfirmRepository.markFunnelStep(subscription, logger);
+          .where(
+            and(
+              eq(newsletterSubscriptions.id, subscription.id),
+              isNull(newsletterSubscriptions.confirmedAt),
+            ),
+          )
+          .returning({ id: newsletterSubscriptions.id });
+        newlyConfirmed = updated !== undefined;
+        if (newlyConfirmed) {
+          logger.debug("Newsletter subscription confirmed", {
+            subscriptionId: subscription.id,
+          });
+          await NewsletterConfirmRepository.markFunnelStep(
+            subscription,
+            logger,
+          );
+        }
       }
+
+      const ownsSubscription =
+        !user.isPublic &&
+        (await ownsNewsletterSubscription(user.id, subscription));
+      const balance =
+        !user.isPublic && ownsSubscription
+          ? await readNewsletterCreditBalance(
+              user,
+              locale,
+              logger,
+              newlyConfirmed,
+            )
+          : null;
+      const applied =
+        subscription.status === NewsletterSubscriptionStatus.SUBSCRIBED &&
+        balance?.applied === true;
 
       return success({
         confirmed: true,
         email: subscription.email,
-        bonusCredits: FREE_CREDIT_ALLOWANCE.newsletterBonus,
+        alreadyConfirmed: !newlyConfirmed,
+        creditBonus: user.isPublic
+          ? NewsletterCreditBonus.ACCOUNT_REQUIRED
+          : !ownsSubscription
+            ? NewsletterCreditBonus.CLAIMED_ELSEWHERE
+            : balance
+              ? applied
+                ? NewsletterCreditBonus.ACTIVE
+                : NewsletterCreditBonus.UNAVAILABLE
+              : null,
+        bonusCredits: applied ? FREE_CREDIT_ALLOWANCE.newsletterBonus : 0,
+        balance: balance?.total ?? null,
       });
     } catch (error) {
       logger.error("Newsletter confirmation failed", parseError(error));
@@ -95,7 +145,7 @@ export class NewsletterConfirmRepository {
    * subscription for its current email, but only one that already existed
    * when the verification email was issued, so the email that carried the
    * link also told the user it confirms the newsletter.
-   * @returns number of subscriptions confirmed
+   * Returns whether the link confirmed a subscription, including on repeat visits.
    */
   static async confirmForVerifiedAccount(
     {
@@ -104,22 +154,22 @@ export class NewsletterConfirmRepository {
       linkIssuedAt,
     }: { userId: string; email: string; linkIssuedAt: Date },
     logger: EndpointLogger,
-  ): Promise<number> {
+  ): Promise<boolean> {
+    const linkedSubscription = and(
+      eq(newsletterSubscriptions.userId, userId),
+      eq(sql`lower(${newsletterSubscriptions.email})`, email.toLowerCase()),
+      eq(
+        newsletterSubscriptions.status,
+        NewsletterSubscriptionStatus.SUBSCRIBED,
+      ),
+      lte(newsletterSubscriptions.subscriptionDate, linkIssuedAt),
+    );
     const now = new Date();
     const confirmed = await db
       .update(newsletterSubscriptions)
       .set({ confirmedAt: now, updatedAt: now })
       .where(
-        and(
-          eq(newsletterSubscriptions.userId, userId),
-          eq(sql`lower(${newsletterSubscriptions.email})`, email.toLowerCase()),
-          eq(
-            newsletterSubscriptions.status,
-            NewsletterSubscriptionStatus.SUBSCRIBED,
-          ),
-          isNull(newsletterSubscriptions.confirmedAt),
-          lte(newsletterSubscriptions.subscriptionDate, linkIssuedAt),
-        ),
+        and(linkedSubscription, isNull(newsletterSubscriptions.confirmedAt)),
       )
       .returning({
         id: newsletterSubscriptions.id,
@@ -136,7 +186,17 @@ export class NewsletterConfirmRepository {
       );
       await NewsletterConfirmRepository.markFunnelStep(subscription, logger);
     }
-    return confirmed.length;
+    if (confirmed.length > 0) {
+      return true;
+    }
+    const [existing] = await db
+      .select({ id: newsletterSubscriptions.id })
+      .from(newsletterSubscriptions)
+      .where(
+        and(linkedSubscription, isNotNull(newsletterSubscriptions.confirmedAt)),
+      )
+      .limit(1);
+    return existing !== undefined;
   }
 
   /**

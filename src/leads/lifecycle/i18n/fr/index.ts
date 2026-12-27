@@ -276,27 +276,25 @@ export const translations: typeof enTranslations = {
     inviteSignup: {
       subject:
         "Des questions que ChatGPT refuse ? Pose-les à une IA sans censure.",
-      preview:
-        "{{modelCount}} modèles d'IA, {{freeCreditsMax}} crédits gratuits par mois, sans carte bancaire.",
+      preview: "Jusqu’à {{freeCreditsMax}} crédits gratuits par mois",
       intro:
         "Questions politiques sensibles, opinions controversées, sujets tabous ou humour noir ? Sur unbottled.ai, tu choisis toi-même avec quelle IA en parler. {{modelCount}} modèles d'IA t'attendent : sans censure et grands classiques.",
-      itemTitle: "{{freeCreditsMax}} crédits gratuits chaque mois",
+      itemTitle: "Jusqu’à {{freeCreditsMax}} crédits gratuits par mois",
       itemBody:
-        "{{freeCreditsSignedIn}} crédits pour ton compte gratuit, plus {{freeCreditsNewsletterBonus}} comme abonné à la newsletter. Sans carte, sans abonnement.",
+        "Les comptes éligibles peuvent recevoir {{freeCreditsNewsletterBonus}} crédits gratuits supplémentaires par mois avec une inscription confirmée, soit jusqu’à {{freeCreditsMax}} au total.",
       body: "L'inscription prend une minute.",
       cta: "Créer mon compte gratuit maintenant",
     },
     inviteReminder: {
-      subject:
-        "Ton avantage newsletter : {{freeCreditsMax}} crédits d'IA gratuits chaque mois",
+      subject: "Jusqu’à {{freeCreditsMax}} crédits gratuits par mois",
       preview: "Sans carte bancaire. L'inscription prend une minute.",
       intro:
         "Pose aussi les questions gênantes que les IA grand public refusent et discute de sujets controversés sans leçon de morale. Ici, tu choisis parmi {{modelCount}} modèles d'IA, dont des modèles sans censure.",
-      itemTitle: "{{freeCreditsMax}} crédits d'IA gratuits chaque mois",
+      itemTitle: "Jusqu’à {{freeCreditsMax}} crédits gratuits par mois",
       itemBody:
-        "{{freeCreditsSignedIn}} crédits pour ton compte gratuit, plus {{freeCreditsNewsletterBonus}} crédits pour ton abonnement à la newsletter, ajoutés automatiquement.",
+        "Les comptes éligibles peuvent recevoir {{freeCreditsNewsletterBonus}} crédits gratuits supplémentaires par mois avec une inscription confirmée, soit jusqu’à {{freeCreditsMax}} au total.",
       body: "Sans carte bancaire, sans abonnement payant. L'inscription prend une minute.",
-      cta: "Créer un compte gratuit et obtenir {{freeCreditsMax}} crédits",
+      cta: "Créer mon compte gratuit maintenant",
       ps: "P.S. C'est notre dernier rappel pour créer un compte. Tu continues à recevoir la newsletter.",
     },
   },

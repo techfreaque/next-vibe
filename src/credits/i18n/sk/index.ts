@@ -279,7 +279,7 @@ export const translations: typeof enTranslations = {
     balance: {
       subscribe: "Zobraziť plány",
       freePlanHint:
-        "Bezplatné kredity za mesiac: {{count}}, s newsletterom {{max}}. Plány začínajú od {{planPrice}} mesačne a najnižší plán zahŕňa {{subCredits}} kreditov mesačne.",
+        "S overeným účtom až {{count}} bezplatných kreditov mesačne, s bonusom za odber noviniek až {{max}}. Programy začínajú od {{planPrice}} za {{subCredits}} kreditov mesačne.",
       lowBalance: {
         title: "Zostávajúce kredity: {{count}}",
         emptyTitle: "Minuli sa ti kredity",
@@ -325,9 +325,9 @@ export const translations: typeof enTranslations = {
       free: {
         title: "Bezplatné kredity",
         description:
-          "Bezplatné kredity za mesiac: {{count}}, s newsletterom {{max}}",
+          "S overeným účtom až {{count}} bezplatných kreditov mesačne, s bonusom za odber noviniek až {{max}}.",
         descriptionGuest:
-          "Bezplatné kredity za mesiac: {{guest}}. Po registrácii dostaneš {{signedIn}}, s newsletterom {{max}}.",
+          "Bez účtu môžeš mesačne použiť až {{guest}} bezplatných kreditov. S overeným účtom až {{signedIn}} bezplatných kreditov mesačne, s bonusom za odber noviniek až {{max}}.",
         adminDescription:
           "Spoločný mesačný limit bezplatných kreditov pre prepojené zariadenia: {{guest}} bez účtu, {{signedIn}} s účtom, {{max}} s účtom a newsletterom",
       },

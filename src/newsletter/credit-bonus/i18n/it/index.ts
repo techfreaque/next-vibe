@@ -12,10 +12,12 @@ export const translations: typeof enTranslations = {
       pendingConfirmation: "In attesa di conferma email",
       active: "Bonus attivo",
       notEligible: "Non disponibile",
-      networkLimit: "Già usato sulla tua rete questo mese",
+      networkLimit:
+        "Questo mese il tuo account non può ricevere il bonus della newsletter.",
     },
   },
   response: {
+    balance: "Saldo crediti disponibile",
     offer: "Stato del bonus",
     email: "Email dell'account",
     bonusCredits: "Crediti bonus al mese",
@@ -61,16 +63,14 @@ export const translations: typeof enTranslations = {
     description: "Stato del bonus newsletter caricato",
   },
   widget: {
-    available: "+{{bonusCredits}} crediti gratis ogni mese",
+    available:
+      "Gli account idonei possono ricevere {{bonusCredits}} crediti gratuiti in più al mese",
     availableHint:
       "Iscrivi {{email}} alla newsletter. Prima ti invieremo un link di conferma.",
-    claim: "Ricevi +{{bonusCredits}} crediti al mese",
+    claim: "Conferma l’iscrizione alla newsletter",
     pending:
-      "Controlla la posta di {{email}}. Apri il link di conferma per attivare +{{bonusCredits}} crediti al mese.",
-    active: "Bonus newsletter attivo: +{{bonusCredits}} crediti al mese.",
+      "Cerca il link di conferma in {{email}}. Dopo la conferma puoi controllare se il bonus è stato applicato.",
     notEligible: "Bonus newsletter non disponibile per questo account.",
-    networkLimit:
-      "Newsletter confermata. Un altro account sulla tua rete ha già ricevuto il bonus di +{{bonusCredits}} questo mese, quindi il tuo parte il mese prossimo.",
     refill: "I crediti gratuiti si rinnovano il {{date}}.",
   },
 };

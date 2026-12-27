@@ -272,7 +272,7 @@ export const translations = {
     balance: {
       subscribe: "See plans",
       freePlanHint:
-        "{{count}} free credits a month, {{max}} with the newsletter. Plans start at {{planPrice}} for {{subCredits}} credits a month.",
+        "Up to {{count}} free credits per month for a verified account, or up to {{max}} with the newsletter bonus. Plans start at {{planPrice}} for {{subCredits}} credits per month.",
       lowBalance: {
         title: "{{count}} credits left",
         emptyTitle: "You're out of credits",
@@ -317,9 +317,10 @@ export const translations = {
       },
       free: {
         title: "Free Credits",
-        description: "{{count}} free every month, {{max}} with the newsletter",
+        description:
+          "Up to {{count}} free credits per month for a verified account, or up to {{max}} with the newsletter bonus.",
         descriptionGuest:
-          "{{guest}} free every month. Sign up for {{signedIn}}, {{max}} with the newsletter.",
+          "Guests can use up to {{guest}} free credits per month. Up to {{signedIn}} free credits per month for a verified account, or up to {{max}} with the newsletter bonus.",
         adminDescription:
           "Free cap per pool/month (shared across devices): {{guest}} guest, {{signedIn}} signed in, {{max}} signed in + newsletter",
       },

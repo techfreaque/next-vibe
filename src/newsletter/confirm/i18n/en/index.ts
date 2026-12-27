@@ -9,6 +9,9 @@ export const translations = {
     placeholder: "Paste the code from your email",
   },
   response: {
+    alreadyConfirmed: "Link already used",
+    creditBonus: "Newsletter bonus status",
+    balance: "Available credit balance",
     confirmed: "Confirmed",
     email: "Email",
     bonusCredits: "Bonus credits per month",
@@ -17,7 +20,7 @@ export const translations = {
     title: "Confirm Newsletter Email",
     titleShort: "Confirm email",
     description:
-      "Confirm a newsletter address with the code from the welcome email. Unlocks the monthly free-credit bonus.",
+      "Confirm your email address to finish signing up for the newsletter.",
     errors: {
       validation: {
         title: "Invalid code",
@@ -43,19 +46,29 @@ export const translations = {
     },
     success: {
       title: "Email confirmed",
-      description: "Bonus applies to your free account",
+      description: "Newsletter subscription confirmed",
     },
   },
   widget: {
-    heroTitle: "One click. +{{bonusCredits}} credits every month.",
+    bonusActive:
+      "Your monthly allowance includes {{bonusCredits}} newsletter bonus credits.",
+    bonusUnavailable:
+      "Your account can’t receive the newsletter bonus this month.",
+    bonusGuest:
+      "The newsletter bonus is available to eligible accounts. Sign in with this email address to check your credits.",
+    bonusOtherAccount:
+      "You can check the newsletter bonus from the account linked to this subscription.",
+    bonusCheckBalance:
+      "Check your credits to see whether the bonus was applied.",
+    availableBalance: "Available balance: {{balance}} credits.",
+    heroTitle: "Confirm your newsletter subscription",
     heroDescription:
-      "Confirm your address. On a free account the bonus lands on your allowance right away.",
+      "Confirm your email address to finish signing up for the newsletter.",
     confirmButton: "Confirm my email",
     confirming: "Confirming...",
-    confirmedTitle:
-      "Confirmed. +{{bonusCredits}} credits a month on your free account.",
+    confirmedTitle: "Newsletter subscription confirmed",
     confirmedDescription:
-      "Signed in? It is already in your free balance and renews monthly while you stay subscribed. No account yet? Sign up free in this browser to unlock it.",
+      "This link has already confirmed your newsletter subscription.",
     startChatting: "Start chatting",
   },
 };

@@ -20,8 +20,12 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
-import { FREE_CREDIT_ALLOWANCE } from "@/products/constants";
+import {
+  FREE_CREDIT_ALLOWANCE,
+  FREE_CREDIT_MAX_TOTAL,
+} from "@/products/constants";
 
+import { NewsletterCreditBonus } from "../enum";
 import { scopedTranslation } from "./i18n";
 
 const NewsletterConfirmWidget = lazyWidget(() =>
@@ -71,6 +75,21 @@ const { POST } = createEndpoint({
         type: WidgetType.TEXT,
         label: "response.confirmed",
         schema: z.boolean(),
+      }),
+      alreadyConfirmed: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "response.alreadyConfirmed",
+        schema: z.boolean(),
+      }),
+      creditBonus: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "response.creditBonus",
+        schema: z.enum(NewsletterCreditBonus).nullable(),
+      }),
+      balance: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "response.balance",
+        schema: z.number().nullable(),
       }),
       email: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
@@ -136,6 +155,9 @@ const { POST } = createEndpoint({
     responses: {
       default: {
         confirmed: true,
+        alreadyConfirmed: false,
+        creditBonus: NewsletterCreditBonus.ACTIVE,
+        balance: FREE_CREDIT_MAX_TOTAL,
         email: "user@example.com",
         bonusCredits: FREE_CREDIT_ALLOWANCE.newsletterBonus,
       },

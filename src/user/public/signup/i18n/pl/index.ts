@@ -253,14 +253,14 @@ export const translations: typeof enTranslations = {
       },
     },
     subscribeToNewsletter: {
-      label: "Zapisz się do newslettera po bonusowe kredyty co miesiąc",
+      label: "Zapisz się na newsletter i sprawdź, czy przysługuje Ci premia",
       description:
-        "Potwierdź adres, aby włączyć miesięczny bonus za newsletter.",
+        "Subskrybenci newslettera, którzy spełniają warunki, mogą otrzymywać {{credits}} dodatkowych kredytów miesięcznie. Potwierdź adres e-mail, aby dokończyć zapis.",
       checkboxLabel:
-        "Zapisz się do newslettera: +{{credits}} darmowych kredytów co miesiąc",
+        "Zapisz się na newsletter i sprawdź, czy przysługuje Ci premia",
       hint: "Nowe modele i wiadomości o produkcie co kilka tygodni. Możesz zrezygnować w każdej chwili.",
       tooltip:
-        "Kliknij link w powitalnym mailu newslettera, a co miesiąc dostaniesz {{credits}} dodatkowych kredytów, łącznie {{total}}, dopóki subskrybujesz newsletter.",
+        "Subskrybenci newslettera, którzy spełniają warunki, mogą otrzymywać {{credits}} dodatkowych kredytów miesięcznie. Potwierdź adres e-mail, aby dokończyć zapis.",
     },
 
     referralCode: {
@@ -523,7 +523,7 @@ export const translations: typeof enTranslations = {
     free: {
       title: "Co daje Ci darmowe konto:",
       credits:
-        "{{freeCreditsSignedIn}} darmowych kredytów miesięcznie. Z potwierdzonym newsletterem nawet {{freeCreditsMax}}",
+        "Do {{freeCreditsSignedIn}} darmowych kredytów miesięcznie dla zweryfikowanego konta, a z premią za newsletter do {{freeCreditsMax}}.",
       allModels: "Dostęp do wszystkich {{modelCount}} modeli AI",
       uncensored:
         "Modele AI bez cenzury do krytycznych dyskusji, kontrowersyjnych pytań i tematów tabu",
@@ -532,8 +532,8 @@ export const translations: typeof enTranslations = {
       noCard: "Do darmowego korzystania nie potrzebujesz karty",
     },
     verify: {
-      note: "Darmowe kredyty włączą się, gdy potwierdzisz ten adres.",
-      cta: "Potwierdź e-mail, odbierz {{freeCreditsSignedIn}} kredytów",
+      note: "Otwórz link z naszej wiadomości, a następnie sprawdź saldo swoich kredytów.",
+      cta: "Potwierdź adres e-mail",
     },
     ctaButton: "Zacznij rozmawiać",
     upgrade: {

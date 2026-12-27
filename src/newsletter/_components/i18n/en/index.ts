@@ -5,10 +5,10 @@ export const translations = {
   subheadingPublic: "New uncensored models, product drops, no spam.",
   subheadingLoggedIn: "New uncensored models, product drops, no spam.",
   bonusGuest:
-    "Free account: {{freeCreditsSignedIn}} credits a month, {{freeCreditsMax}} with the newsletter.",
+    "Up to {{freeCreditsSignedIn}} free credits a month with an account, or {{freeCreditsMax}} with the newsletter bonus.",
   bonusGuestLink: "Sign up free",
   bonusAccount:
-    "Confirm your email: +{{bonusCredits}} free credits, {{freeCreditsMax}} a month in total.",
+    "Eligible accounts can get {{bonusCredits}} extra free credits a month with a confirmed subscription, up to {{freeCreditsMax}} free credits in total.",
   emailPlaceholder: "you@example.com",
   invalidEmail: "Enter a valid email address.",
   subscribe: "Subscribe",
@@ -20,14 +20,13 @@ export const translations = {
     title: "Check your inbox to confirm",
     bodyWithEmail: "The confirm link went to {{email}}.",
     body: "The confirm link is in your inbox.",
-    bonus: "One click unlocks +{{bonusCredits}} free credits a month.",
+    bonus: "Eligible accounts can get +{{bonusCredits}} free credits a month",
     resend: "Resend the email",
     resending: "Sending...",
     resent: "Sent. Check spam too if it does not show up.",
   },
   subscribedNotice: {
     title: "You're subscribed",
-    bonus: "+{{bonusCredits}} free credits a month are live on your account.",
     body: "New models and product drops land in your inbox.",
     manage: "Manage or unsubscribe",
   },

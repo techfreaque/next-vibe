@@ -8,10 +8,10 @@ export const translations: typeof enTranslations = {
   subheadingLoggedIn:
     "Nové modely bez cenzúry a novinky z platformy. Bez spamu.",
   bonusGuest:
-    "Bezplatný účet: {{freeCreditsSignedIn}} kreditov mesačne, s newsletterom {{freeCreditsMax}}.",
+    "S účtom až {{freeCreditsSignedIn}} bezplatných kreditov mesačne, s bonusom za odber noviniek až {{freeCreditsMax}}.",
   bonusGuestLink: "Registrovať sa zadarmo",
   bonusAccount:
-    "Potvrď e-mail a získaš +{{bonusCredits}} bezplatných kreditov. Spolu {{freeCreditsMax}} mesačne.",
+    "Účty, ktoré spĺňajú podmienky a majú potvrdený odber, môžu mesačne získať {{bonusCredits}} bezplatných kreditov navyše, spolu až {{freeCreditsMax}}.",
   emailPlaceholder: "you@example.com",
   invalidEmail: "Zadaj platnú e-mailovú adresu.",
   subscribe: "Prihlásiť sa na odber",
@@ -24,14 +24,13 @@ export const translations: typeof enTranslations = {
     bodyWithEmail: "Potvrdzovací odkaz sme poslali na {{email}}.",
     body: "Potvrdzovací odkaz je v tvojej schránke.",
     bonus:
-      "Jediné kliknutie ti pridá +{{bonusCredits}} bezplatných kreditov mesačne.",
+      "Účty, ktoré spĺňajú podmienky, môžu mesačne získať {{bonusCredits}} bezplatných kreditov navyše",
     resend: "Poslať e-mail znova",
     resending: "Odosiela sa…",
     resent: "Odoslané. Ak správa neprišla, skontroluj aj spam.",
   },
   subscribedNotice: {
     title: "Odber je aktívny",
-    bonus: "Na účte máš každý mesiac +{{bonusCredits}} bezplatných kreditov.",
     body: "Nové modely a ďalšie novinky ti prídu e-mailom.",
     manage: "Spravovať alebo zrušiť odber",
   },

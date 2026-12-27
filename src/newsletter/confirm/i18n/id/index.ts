@@ -11,6 +11,9 @@ export const translations: typeof enTranslations = {
     placeholder: "Tempel kode dari email",
   },
   response: {
+    alreadyConfirmed: "Tautan sudah digunakan",
+    creditBonus: "Status bonus buletin",
+    balance: "Saldo kredit tersedia",
     confirmed: "Terkonfirmasi",
     email: "Email",
     bonusCredits: "Bonus kredit per bulan",
@@ -19,7 +22,7 @@ export const translations: typeof enTranslations = {
     title: "Konfirmasi email buletin",
     titleShort: "Konfirmasi email",
     description:
-      "Gunakan kode dari email sambutan untuk mengonfirmasi alamat email buletin dan mendapat bonus kredit gratis setiap bulan.",
+      "Konfirmasi alamat email untuk menyelesaikan pendaftaran buletin.",
     errors: {
       validation: {
         title: "Kode tidak valid",
@@ -45,19 +48,27 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Email terkonfirmasi",
-      description: "Bonus berlaku untuk akun gratis Anda",
+      description: "Langganan buletin sudah dikonfirmasi",
     },
   },
   widget: {
-    heroTitle: "Sekali klik, dapat +{{bonusCredits}} kredit tiap bulan.",
+    bonusActive:
+      "Kuota bulananmu mencakup {{bonusCredits}} kredit bonus buletin.",
+    bonusUnavailable: "Akunmu tidak bisa menerima bonus buletin bulan ini.",
+    bonusGuest:
+      "Bonus buletin tersedia untuk akun yang memenuhi syarat. Masuk dengan alamat email ini untuk mengecek kreditmu.",
+    bonusOtherAccount:
+      "Kamu bisa mengecek bonus buletin dari akun yang terhubung dengan langganan ini.",
+    bonusCheckBalance: "Cek kreditmu untuk melihat apakah bonus sudah masuk.",
+    availableBalance: "Saldo tersedia: {{balance}} kredit.",
+    heroTitle: "Konfirmasi langganan buletinmu",
     heroDescription:
-      "Konfirmasi alamat email. Bonus langsung masuk ke jatah kredit akun gratis Anda.",
+      "Konfirmasi alamat email untuk menyelesaikan pendaftaran buletin.",
     confirmButton: "Konfirmasi email saya",
     confirming: "Mengonfirmasi…",
-    confirmedTitle:
-      "Email terkonfirmasi. Akun gratis Anda dapat +{{bonusCredits}} kredit tiap bulan.",
+    confirmedTitle: "Langganan buletin sudah dikonfirmasi",
     confirmedDescription:
-      "Sudah masuk? Bonus sudah masuk ke saldo gratis Anda dan akan bertambah lagi setiap bulan selama masih berlangganan buletin. Belum punya akun? Buat akun gratis di browser ini untuk mendapat bonus.",
+      "Tautan ini sudah digunakan untuk mengonfirmasi langganan buletinmu.",
     startChatting: "Mulai mengobrol",
   },
 };

@@ -84,9 +84,7 @@ function NewsletterWelcomeEmail({
       locale={locale}
       title={
         props.confirmationToken
-          ? t("emailTemplate.welcome.confirm_subject", {
-              bonusCredits: FREE_CREDIT_ALLOWANCE.newsletterBonus,
-            })
+          ? t("emailTemplate.welcome.confirm_subject")
           : t("emailTemplate.welcome.title", { appName })
       }
       previewText={t("emailTemplate.welcome.preview")}
@@ -173,9 +171,7 @@ function NewsletterWelcomeEmail({
               marginBottom: "8px",
             }}
           >
-            {t("emailTemplate.welcome.confirm_title", {
-              bonusCredits: FREE_CREDIT_ALLOWANCE.newsletterBonus,
-            })}
+            {t("emailTemplate.welcome.confirm_title")}
           </div>
           <div
             style={{
@@ -340,9 +336,7 @@ export const newsletterWelcomeEmailTemplate: EmailTemplateDefinition<
         toEmail: requestData.email,
         toName: requestData.name || requestData.email,
         subject: confirmationToken
-          ? t("emailTemplate.welcome.confirm_subject", {
-              bonusCredits: FREE_CREDIT_ALLOWANCE.newsletterBonus,
-            })
+          ? t("emailTemplate.welcome.confirm_subject")
           : t("emailTemplate.welcome.subject", {
               appName: configT("appName"),
             }),
@@ -509,7 +503,8 @@ export const adminNewsletterSubscribeEmailTemplate: EmailTemplateDefinition<
           source: facts.source,
           confirmed:
             facts.confirmed ??
-            (responseData?.creditBonus === NewsletterCreditBonus.ACTIVE
+            (responseData?.creditBonus === NewsletterCreditBonus.ACTIVE ||
+            responseData?.creditBonus === NewsletterCreditBonus.UNAVAILABLE
               ? true
               : responseData?.creditBonus ===
                   NewsletterCreditBonus.PENDING_CONFIRMATION

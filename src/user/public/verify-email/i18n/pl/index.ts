@@ -49,26 +49,26 @@ export const translations: typeof enTranslations = {
     dismiss: "Ukryj",
   },
   creditsPrompt: {
-    title: "Potwierdź e-mail i odbierz darmowe kredyty",
+    title: "Potwierdź adres e-mail",
     description:
-      "Kliknij link z naszego maila, a Twoje konto będzie dostawać {{credits}} darmowych kredytów co miesiąc.",
+      "Otwórz link z naszej wiadomości, a następnie sprawdź saldo swoich kredytów.",
     resend: "Wyślij link ponownie",
     sending: "Wysyłanie...",
     sent: "Link wysłany na {{email}}. Zajrzyj też do spamu.",
   },
   email: {
-    subject: "Potwierdź e-mail: {{credits}} darmowych kredytów w {{appName}}",
+    subject: "Potwierdź adres e-mail w {{appName}}",
     title: "Potwierdź e-mail",
-    previewText: "Jedno kliknięcie potwierdza adres i włącza darmowe kredyty.",
+    previewText: "Potwierdź adres e-mail, aby dokończyć konfigurację konta.",
     greeting: "Cześć {{name}},",
-    body: "Twoje konto jest gotowe. Potwierdź ten adres, a co miesiąc dostaniesz {{credits}} darmowych kredytów. Bez karty.",
+    body: "Po potwierdzeniu adresu możesz wykorzystać do {{credits}} darmowych kredytów miesięcznie. Karta płatnicza nie jest potrzebna.",
     newsletter:
-      "Ten sam klik potwierdza też Twoją subskrypcję newslettera: konto dostaje co miesiąc dodatkowe {{credits}} darmowych kredytów, dopóki subskrybujesz.",
-    button: "Potwierdź i odbierz kredyty",
+      "Ten link potwierdza też zapis na newsletter. Po zalogowaniu możesz sprawdzić, czy premia trafiła na Twoje konto.",
+    button: "Potwierdź adres e-mail",
     reminder: {
-      subject: "{{credits}} darmowych kredytów wciąż na Ciebie czeka",
-      previewText: "Jedno kliknięcie w link je odblokuje.",
-      body: "Wczoraj powstało Twoje konto w {{appName}}, ale ten adres nie jest jeszcze potwierdzony. Do tego czasu {{credits}} darmowych kredytów miesięcznie jest wstrzymanych. Wystarczy jedno kliknięcie.",
+      subject: "Twój adres e-mail nadal czeka na potwierdzenie",
+      previewText: "Potwierdź adres za pomocą linku.",
+      body: "Użyj linku poniżej, aby zweryfikować konto w {{appName}}, a następnie zaloguj się i sprawdź saldo.",
     },
     expiry:
       "Link działa przez {{days}} dni. Jeśli nie zakładałeś konta, zignoruj tę wiadomość.",

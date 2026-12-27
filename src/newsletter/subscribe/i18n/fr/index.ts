@@ -11,6 +11,7 @@ export const translations: typeof enTranslations = {
       events: "Événements",
     },
     creditBonus: {
+      unavailable: "Bonus indisponible",
       active: "Bonus actif",
       pendingConfirmation: "Confirmez votre e-mail pour le débloquer",
       claimedElsewhere: "Déjà obtenu par un autre compte",
@@ -184,8 +185,7 @@ export const translations: typeof enTranslations = {
     welcome: {
       title: "IA non censurée, zéro morale. Tu es inscrit.",
       subject: "Tu es sur la liste : nouveaux modèles non censurés en premier",
-      confirm_subject:
-        "Confirmez votre inscription à la newsletter et profitez de {{bonusCredits}} crédits en plus chaque mois",
+      confirm_subject: "Confirmez votre inscription à la newsletter",
       preview: "Nouveaux modèles, comparatifs et nouveautés sur les fonctions.",
       greeting_with_name: "Salut {{name}},",
       greeting: "Salut,",
@@ -202,11 +202,10 @@ export const translations: typeof enTranslations = {
         "Vous recevez la newsletter quand il y a des nouveautés utiles. Vous pouvez vous désabonner à tout moment en un clic.",
       unsubscribe_text: "Tu ne veux plus recevoir ces e-mails ?",
       unsubscribe_link: "Se désinscrire",
-      confirm_title:
-        "Votre avantage : {{bonusCredits}} crédits gratuits de plus chaque mois",
+      confirm_title: "Confirmez votre inscription à la newsletter",
       confirm_text:
-        "Avec un compte gratuit et un abonnement actif à la newsletter, vous recevez {{bonusCredits}} crédits gratuits en plus chaque mois, soit {{totalCredits}} au total. Confirmez dès maintenant votre inscription.",
-      confirm_button: "Confirmer la newsletter et profiter des crédits en plus",
+        "Les comptes éligibles peuvent recevoir {{bonusCredits}} crédits gratuits supplémentaires par mois avec une inscription confirmée, soit jusqu’à {{totalCredits}} au total.",
+      confirm_button: "Confirmez votre inscription à la newsletter",
       confirm_ignore:
         "Vous ne vous êtes pas inscrit à notre newsletter ? Vous pouvez ignorer cet e-mail.",
     },

@@ -238,14 +238,13 @@ export const translations = {
       },
     },
     subscribeToNewsletter: {
-      label: "Join the newsletter for bonus free credits every month",
+      label: "Join the newsletter and check your bonus eligibility",
       description:
-        "Confirm your address to activate the monthly newsletter bonus.",
-      checkboxLabel:
-        "Join the newsletter: +{{credits}} free credits every month",
+        "Newsletter subscribers who qualify can get {{credits}} extra credits per month. Confirm your email to finish signing up.",
+      checkboxLabel: "Join the newsletter and check your bonus eligibility",
       hint: "New models and product news every few weeks. Unsubscribe anytime.",
       tooltip:
-        "Click the link in the newsletter welcome email to get {{credits}} extra credits each month, {{total}} in total, for as long as you stay subscribed.",
+        "Newsletter subscribers who qualify can get {{credits}} extra credits per month. Confirm your email to finish signing up.",
     },
     acceptTerms: {
       label:
@@ -517,7 +516,7 @@ export const translations = {
     free: {
       title: "What your free account gives you:",
       credits:
-        "{{freeCreditsSignedIn}} free credits per month. With a confirmed newsletter subscription, even {{freeCreditsMax}}",
+        "Up to {{freeCreditsSignedIn}} free credits per month for a verified account, or up to {{freeCreditsMax}} with the newsletter bonus.",
       allModels: "Access to all {{modelCount}} AI models",
       uncensored:
         "Uncensored AI models for critical discussions, controversial questions and taboo topics",
@@ -525,8 +524,8 @@ export const translations = {
       noCard: "No credit card needed for free use",
     },
     verify: {
-      note: "Your free credits switch on when you confirm this address.",
-      cta: "Confirm email, get {{freeCreditsSignedIn}} credits",
+      note: "Open the link we emailed you, then check your available credits.",
+      cta: "Confirm my email",
     },
     ctaButton: "Start Chatting Now",
     upgrade: {

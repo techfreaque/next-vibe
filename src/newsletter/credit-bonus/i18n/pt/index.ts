@@ -12,10 +12,12 @@ export const translations: typeof enTranslations = {
       pendingConfirmation: "Aguardando confirmação por e-mail",
       active: "Bônus ativo",
       notEligible: "Indisponível",
-      networkLimit: "Já resgatado na sua rede neste mês",
+      networkLimit:
+        "Sua conta não pode receber o bônus da newsletter neste mês.",
     },
   },
   response: {
+    balance: "Saldo de créditos disponível",
     offer: "Bônus da newsletter",
     email: "E-mail da conta",
     bonusCredits: "Créditos de bônus por mês",
@@ -62,17 +64,14 @@ export const translations: typeof enTranslations = {
     description: "Situação do bônus da newsletter carregada",
   },
   widget: {
-    available: "+{{bonusCredits}} créditos grátis todo mês",
+    available:
+      "Contas elegíveis podem receber {{bonusCredits}} créditos gratuitos extras por mês",
     availableHint:
       "Inscreva {{email}} na newsletter. Primeiro, enviaremos um link para confirmar a inscrição.",
-    claim: "Ganhar +{{bonusCredits}} créditos por mês",
+    claim: "Confirme sua assinatura da newsletter",
     pending:
-      "Confira sua caixa de entrada em {{email}}. Clique no link de confirmação para receber +{{bonusCredits}} créditos por mês.",
-    active:
-      "Bônus da newsletter ativo. Você recebe +{{bonusCredits}} créditos por mês.",
+      "Procure o link de confirmação em {{email}}. Depois de confirmar, você poderá verificar se o bônus foi aplicado.",
     notEligible: "O bônus da newsletter não está disponível para esta conta.",
-    networkLimit:
-      "Inscrição confirmada. Outra conta na sua rede já recebeu o bônus de +{{bonusCredits}} deste mês. O seu começa no mês que vem.",
     refill: "Seus créditos grátis serão renovados em {{date}}.",
   },
 };

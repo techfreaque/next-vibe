@@ -28,9 +28,8 @@ import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-a
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type React from "react";
 
-import { FREE_CREDIT_ALLOWANCE } from "@/products/constants";
-
 import type definition from "./definition";
+import { newsletterCreditReceipt } from "./receipt";
 
 interface NewsletterConfirmWidgetProps {
   field: (typeof definition.POST)["fields"];
@@ -47,8 +46,9 @@ export function NewsletterConfirmWidget({
   const form = useWidgetForm<typeof definition.POST>();
   const data = useWidgetValue<typeof definition.POST>();
 
-  const bonusCredits =
-    data?.bonusCredits ?? FREE_CREDIT_ALLOWANCE.newsletterBonus;
+  const receipt = data?.confirmed
+    ? newsletterCreditReceipt(locale, data)
+    : null;
   // Deep link seeds the token - hide the raw code; shown for manual paste only
   const hasPrefilledToken = Boolean(form?.formState.defaultValues?.token);
 
@@ -66,11 +66,10 @@ export function NewsletterConfirmWidget({
   if (isCli) {
     if (data?.confirmed) {
       return (
-        <Div className="flex items-center gap-2">
-          <CheckCircle className="h-5 w-5 text-success" />
-          <Span className="font-semibold">
-            {t("widget.confirmedTitle", { bonusCredits })}
-          </Span>
+        <Div className="flex flex-col gap-1">
+          <Span className="font-semibold">{t("widget.confirmedTitle")}</Span>
+          {data.alreadyConfirmed && <P>{t("widget.confirmedDescription")}</P>}
+          <P>{receipt}</P>
         </Div>
       );
     }
@@ -91,10 +90,15 @@ export function NewsletterConfirmWidget({
             <Div className="flex flex-col items-start gap-4">
               <CheckCircle className="h-10 w-10 text-success" />
               <H1 className="text-3xl font-semibold tracking-tight text-balance md:text-4xl">
-                {t("widget.confirmedTitle", { bonusCredits })}
+                {t("widget.confirmedTitle")}
               </H1>
+              {data.alreadyConfirmed && (
+                <P className="text-muted-foreground">
+                  {t("widget.confirmedDescription")}
+                </P>
+              )}
               <P className="text-lg leading-relaxed text-pretty text-muted-foreground">
-                {t("widget.confirmedDescription")}
+                {receipt}
               </P>
               <Link
                 href={`/${locale}/threads`}
@@ -107,7 +111,7 @@ export function NewsletterConfirmWidget({
             <>
               <Gift className="h-10 w-10 text-primary" />
               <H1 className="mt-4 text-3xl font-semibold tracking-tight text-balance md:text-4xl">
-                {t("widget.heroTitle", { bonusCredits })}
+                {t("widget.heroTitle")}
               </H1>
               <P className="mt-4 text-lg leading-relaxed text-pretty text-muted-foreground">
                 {t("widget.heroDescription")}

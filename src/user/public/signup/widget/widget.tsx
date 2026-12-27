@@ -67,10 +67,7 @@ import { useWatch } from "react-hook-form";
 
 import { scopedTranslation as newsletterTranslation } from "@/newsletter/_components/i18n";
 import { useNewsletterPromo } from "@/newsletter/hooks";
-import {
-  FREE_CREDIT_ALLOWANCE,
-  FREE_CREDIT_MAX_TOTAL,
-} from "@/products/constants";
+import { FREE_CREDIT_ALLOWANCE } from "@/products/constants";
 import { getReferralRateParams } from "@/referral/config";
 import {
   authPageHref,
@@ -85,10 +82,7 @@ import { PasswordMatchIndicator } from "./password-match-indicator";
 import { PasswordStrengthIndicator } from "./password-strength-indicator";
 
 /** Newsletter bonus copy reads the live tiers, never hardcoded numbers */
-const newsletterCredits = {
-  credits: FREE_CREDIT_ALLOWANCE.newsletterBonus,
-  total: FREE_CREDIT_MAX_TOTAL,
-};
+const newsletterCredits = { credits: FREE_CREDIT_ALLOWANCE.newsletterBonus };
 
 /** Radio value for "support nobody" (radix items need a non-empty value) */
 const NO_SUPPORTED_SKILL = "__none__";
@@ -425,10 +419,7 @@ function SignupFields({ field }: CustomWidgetProps): React.JSX.Element {
                         htmlFor={formField.name}
                         className="cursor-pointer text-sm font-medium leading-snug"
                       >
-                        {t(
-                          "fields.subscribeToNewsletter.checkboxLabel",
-                          newsletterCredits,
-                        )}
+                        {t("fields.subscribeToNewsletter.checkboxLabel")}
                       </Label>
                       <TooltipProvider delayDuration={300}>
                         <Tooltip>

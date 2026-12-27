@@ -49,27 +49,27 @@ export const translations: typeof enTranslations = {
     dismiss: "Ocultar",
   },
   creditsPrompt: {
-    title: "Confirma tu correo y recibe tus créditos gratis",
+    title: "Confirmar mi correo",
     description:
-      "Abre el enlace que te enviamos por correo y recibe {{credits}} créditos gratis cada mes.",
+      "Abre el enlace que te enviamos y consulta tus créditos disponibles.",
     resend: "Reenviar enlace",
     sending: "Enviando…",
     sent: "Enviamos el enlace a {{email}}. Revisa también el correo no deseado.",
   },
   email: {
-    subject: "Confirma tu correo: {{credits}} créditos gratis en {{appName}}",
+    subject: "Confirma tu correo para {{appName}}",
     title: "Confirma tu correo",
     previewText:
-      "Con un clic confirmas tu dirección y activas tus créditos gratis.",
+      "Confirma tu correo para completar la configuración de tu cuenta.",
     greeting: "Hola, {{name}}:",
-    body: "Tu cuenta está lista. Confirma esta dirección y recibe {{credits}} créditos gratis cada mes. No necesitas tarjeta.",
+    body: "Después de confirmar tu correo, tu cuenta puede usar hasta {{credits}} créditos gratuitos al mes. No hace falta tarjeta.",
     newsletter:
-      "Con ese mismo clic confirmas tu suscripción al boletín. Recibirás {{credits}} créditos gratis adicionales cada mes mientras sigas suscrito.",
-    button: "Confirmar y recibir mis créditos",
+      "Este enlace también confirma tu suscripción al boletín. Cuando inicies sesión, podrás comprobar si tu cuenta recibió el bono.",
+    button: "Confirmar mi correo",
     reminder: {
-      subject: "Tus {{credits}} créditos gratis siguen pendientes",
-      previewText: "Haz clic en el enlace para activarlos.",
-      body: "Creaste tu cuenta de {{appName}} ayer. Solo falta confirmar tu dirección para activar tus {{credits}} créditos gratis al mes. Basta con un clic.",
+      subject: "¿Aún no has confirmado tu correo?",
+      previewText: "Usa el enlace para confirmar tu dirección.",
+      body: "Usa el enlace para verificar tu cuenta de {{appName}} e inicia sesión para consultar tus créditos disponibles.",
     },
     expiry:
       "El enlace es válido por {{days}} días. Si no creaste una cuenta, ignora este correo.",

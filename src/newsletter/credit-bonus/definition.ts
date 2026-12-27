@@ -76,6 +76,7 @@ const errorTypes = {
 
 const exampleResponse = {
   offer: NewsletterCreditOffer.AVAILABLE,
+  balance: null,
   email: "user@example.com",
   bonusCredits: FREE_CREDIT_ALLOWANCE.newsletterBonus,
   freeRefillAt: "2026-12-01T00:00:00.000Z",
@@ -113,6 +114,11 @@ const { GET } = createEndpoint({
         type: WidgetType.TEXT,
         label: "response.bonusCredits",
         schema: z.number(),
+      }),
+      balance: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "response.balance",
+        schema: z.number().nullable(),
       }),
       freeRefillAt: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
@@ -165,6 +171,11 @@ const { POST } = createEndpoint({
         type: WidgetType.TEXT,
         label: "response.bonusCredits",
         schema: z.number(),
+      }),
+      balance: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "response.balance",
+        schema: z.number().nullable(),
       }),
       freeRefillAt: responseField(scopedTranslation, {
         type: WidgetType.TEXT,

@@ -49,28 +49,27 @@ export const translations: typeof enTranslations = {
     dismiss: "Masquer",
   },
   creditsPrompt: {
-    title: "Confirmez votre e-mail pour recevoir vos crédits gratuits",
+    title: "Confirmer mon adresse e-mail",
     description:
-      "Cliquez sur le lien que nous vous avons envoyé et votre compte recevra {{credits}} crédits gratuits chaque mois.",
+      "Ouvrez le lien reçu par e-mail, puis consultez vos crédits disponibles.",
     resend: "Renvoyer le lien",
     sending: "Envoi...",
     sent: "Lien envoyé à {{email}}. Pensez aussi à vérifier vos spams.",
   },
   email: {
-    subject:
-      "Confirmez votre e-mail : {{credits}} crédits gratuits sur {{appName}}",
+    subject: "Confirmez votre adresse e-mail pour {{appName}}",
     title: "Confirmez votre e-mail",
     previewText:
-      "Un clic confirme votre adresse et active vos crédits gratuits.",
+      "Confirmez votre adresse e-mail pour terminer la création de votre compte.",
     greeting: "Bonjour {{name}},",
-    body: "Votre compte est prêt. Confirmez cette adresse et il recevra {{credits}} crédits gratuits chaque mois. Aucune carte bancaire requise.",
+    body: "Après confirmation, vous pourrez utiliser jusqu’à {{credits}} crédits gratuits par mois. Aucune carte bancaire requise.",
     newsletter:
-      "Ce même clic confirme aussi votre abonnement à la newsletter : votre compte reçoit {{credits}} crédits gratuits supplémentaires chaque mois tant que vous restez abonné.",
-    button: "Confirmer et recevoir mes crédits",
+      "Ce lien confirme aussi votre inscription à la newsletter. Une fois connecté, vous pourrez vérifier si le bonus a été ajouté à votre compte.",
+    button: "Confirmer mon adresse e-mail",
     reminder: {
-      subject: "Vos {{credits}} crédits gratuits sont toujours en attente",
-      previewText: "Un clic sur le lien suffit pour les activer.",
-      body: "Vous avez créé votre compte {{appName}} hier, mais cette adresse n'est pas encore confirmée. Tant qu'elle ne l'est pas, vos {{credits}} crédits gratuits mensuels restent en attente. Un clic suffit.",
+      subject: "Votre adresse e-mail reste à confirmer",
+      previewText: "Suivez le lien pour confirmer votre adresse.",
+      body: "Vérifiez votre compte {{appName}} avec le lien ci-dessous, puis connectez-vous pour consulter vos crédits disponibles.",
     },
     expiry:
       "Ce lien est valable {{days}} jours. Si vous n'avez pas créé de compte, ignorez cet e-mail.",

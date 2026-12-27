@@ -246,15 +246,14 @@ export const translations: typeof enTranslations = {
       },
     },
     subscribeToNewsletter: {
-      label:
-        "Iscriviti alla newsletter per ricevere crediti extra gratis ogni mese",
+      label: "Iscriviti alla newsletter e verifica se puoi ricevere il bonus",
       description:
-        "Conferma il tuo indirizzo per attivare il bonus mensile della newsletter.",
+        "Gli iscritti idonei possono ricevere {{credits}} crediti extra al mese. Conferma l’indirizzo email per completare l’iscrizione.",
       checkboxLabel:
-        "Iscriviti alla newsletter e ricevi +{{credits}} crediti gratis ogni mese",
+        "Iscriviti alla newsletter e verifica se puoi ricevere il bonus",
       hint: "Nuovi modelli e novità ogni qualche settimana. Puoi disiscriverti quando vuoi.",
       tooltip:
-        "Clicca il link nell'email di benvenuto della newsletter e ricevi {{credits}} crediti extra ogni mese, {{total}} in tutto, finché resti iscritto.",
+        "Gli iscritti idonei possono ricevere {{credits}} crediti extra al mese. Conferma l’indirizzo email per completare l’iscrizione.",
     },
     acceptTerms: {
       label: "Accetto le condizioni d’uso e confermo di avere almeno 13 anni.",
@@ -527,7 +526,7 @@ export const translations: typeof enTranslations = {
     free: {
       title: "Cosa ti offre l’account gratuito:",
       credits:
-        "{{freeCreditsSignedIn}} crediti gratuiti al mese. Con l’iscrizione alla newsletter confermata, fino a {{freeCreditsMax}}",
+        "Fino a {{freeCreditsSignedIn}} crediti gratuiti al mese con un account verificato, o fino a {{freeCreditsMax}} con il bonus della newsletter.",
       allModels: "Accesso a tutti i {{modelCount}} modelli di IA",
       uncensored:
         "Modelli di IA senza censura per discussioni critiche, domande controverse e temi tabù",
@@ -536,8 +535,8 @@ export const translations: typeof enTranslations = {
       noCard: "Nessuna carta di credito per l’uso gratuito",
     },
     verify: {
-      note: "I crediti gratuiti si attivano quando confermi questo indirizzo.",
-      cta: "Conferma l’email e ottieni {{freeCreditsSignedIn}} crediti",
+      note: "Apri il link che ti abbiamo inviato e controlla i crediti disponibili.",
+      cta: "Conferma la mia email",
     },
     ctaButton: "Inizia a chattare",
     upgrade: {

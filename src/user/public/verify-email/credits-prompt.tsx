@@ -29,8 +29,6 @@ import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
 import type { JSX } from "react";
 import { useState } from "react";
 
-import { getPricingParams } from "@/products/repository-client";
-
 import verifyEmailDefinitions from "./definition";
 import { scopedTranslation } from "./i18n";
 
@@ -78,7 +76,6 @@ export function VerifyEmailCreditsPrompt({
     return null;
   }
 
-  const credits = getPricingParams(locale).freeCreditsSignedIn;
   const sending = mutation.isPending;
 
   const resend = async (): Promise<void> => {
@@ -153,7 +150,7 @@ export function VerifyEmailCreditsPrompt({
               {t("creditsPrompt.title")}
             </P>
             <P className="m-0 text-sm leading-snug text-muted-foreground">
-              {t("creditsPrompt.description", { credits })}
+              {t("creditsPrompt.description")}
             </P>
             {feedback}
           </Div>
@@ -180,7 +177,7 @@ export function VerifyEmailCreditsPrompt({
             {t("creditsPrompt.title")}
           </P>
           <P className="m-0 text-sm leading-snug text-muted-foreground">
-            {t("creditsPrompt.description", { credits })}
+            {t("creditsPrompt.description")}
           </P>
           {feedback}
         </Div>

@@ -1914,7 +1914,11 @@ export class CreditRepository {
     logger: EndpointLogger,
     // oxlint-disable-next-line no-unused-vars -- kept for call-site stability; allowance no longer depends on locale
     locale: CountryLanguage,
-  ): Promise<{ cap: number; access: FreeCreditsAccess }> {
+  ): Promise<{
+    cap: number;
+    access: FreeCreditsAccess;
+    newsletterBonusApplied: boolean;
+  }> {
     const { allowance, legacyAllowance, tier, access } =
       await CreditRepository.resolvePoolFreeAllowance(pool, logger);
     if (access === "active" && allowance > 0) {
@@ -1951,7 +1955,12 @@ export class CreditRepository {
       });
     }
     await CreditRepository.topUpFreeAllowanceForPool(pool, cap, tier, logger);
-    return { cap, access };
+    return {
+      cap,
+      access,
+      newsletterBonusApplied:
+        access === "active" && tier === "accountNewsletter",
+    };
   }
 
   /** Convert the shared budget into a cap for this account's private wallets. */
@@ -2431,12 +2440,15 @@ export class CreditRepository {
       }
 
       // Monthly free credit reset + tier top-up (side effect - must happen before balance read)
-      const { cap: freeAllowance, access } =
-        await CreditRepository.ensurePoolFreeCredits(
-          poolResult.data,
-          logger,
-          locale,
-        );
+      const {
+        cap: freeAllowance,
+        access,
+        newsletterBonusApplied,
+      } = await CreditRepository.ensurePoolFreeCredits(
+        poolResult.data,
+        logger,
+        locale,
+      );
       const { cap, showShared } = await CreditRepository.relatedFreeCap(
         poolResult.data,
         freeAllowance,
@@ -2455,6 +2467,7 @@ export class CreditRepository {
             logger,
           )),
           freeStatus,
+          monthlyFreeAllowance: freeAllowance,
         });
       }
 
@@ -2470,6 +2483,7 @@ export class CreditRepository {
           ...balance,
           capacity: balance.capacity + (freeAllowance - cap),
           freeStatus,
+          monthlyFreeAllowance: freeAllowance,
         });
       }
 
@@ -2492,6 +2506,8 @@ export class CreditRepository {
         expiresAt: result.expires_at ? new Date(result.expires_at) : null,
         capacity: result.capacity + (freeAllowance - cap),
         freeStatus,
+        monthlyFreeAllowance: freeAllowance,
+        newsletterBonusApplied,
       });
     } catch (error) {
       logger.error("Failed to get balance", parseError(error), {
@@ -2617,12 +2633,15 @@ export class CreditRepository {
 
       // Monthly free credit reset + tier top-up (side effect)
       stage = "ensure-free-credits";
-      const { cap: freeAllowance, access } =
-        await CreditRepository.ensurePoolFreeCredits(
-          poolResult.data,
-          logger,
-          locale,
-        );
+      const {
+        cap: freeAllowance,
+        access,
+        newsletterBonusApplied,
+      } = await CreditRepository.ensurePoolFreeCredits(
+        poolResult.data,
+        logger,
+        locale,
+      );
       const { cap, showShared } = await CreditRepository.relatedFreeCap(
         poolResult.data,
         freeAllowance,
@@ -2642,6 +2661,7 @@ export class CreditRepository {
             logger,
           )),
           freeStatus,
+          monthlyFreeAllowance: freeAllowance,
         });
       }
 
@@ -2658,6 +2678,7 @@ export class CreditRepository {
           ...balance,
           capacity: balance.capacity + (freeAllowance - cap),
           freeStatus,
+          monthlyFreeAllowance: freeAllowance,
         });
       }
 
@@ -2681,6 +2702,8 @@ export class CreditRepository {
         expiresAt: result.expires_at ? new Date(result.expires_at) : null,
         capacity: result.capacity + (freeAllowance - cap),
         freeStatus,
+        monthlyFreeAllowance: freeAllowance,
+        newsletterBonusApplied,
       });
     } catch (error) {
       logger.error("Failed to get user balance", parseError(error), {
@@ -8344,6 +8367,20 @@ export class CreditRepository {
     }
   }
 
+  /** Broadcast a balance already settled by the canonical read. */
+  static publishBalanceUpdate(
+    user: JwtPayloadType,
+    balance: CreditsGetResponseOutput,
+    logger: EndpointLogger,
+  ): void {
+    const emitCredits = createEndpointEmitter(
+      creditsDefinitions.GET,
+      logger,
+      user,
+    );
+    emitCredits("credits-balance-updated", { responseData: balance });
+  }
+
   private static emitBalanceUpdate(
     user: JwtPayloadType,
     logger: EndpointLogger,
@@ -8355,31 +8392,7 @@ export class CreditRepository {
         if (!result.success) {
           return undefined;
         }
-        const {
-          total,
-          expiring,
-          permanent,
-          earned,
-          free,
-          expiresAt,
-          capacity,
-        } = result.data;
-        const emitCredits = createEndpointEmitter(
-          creditsDefinitions.GET,
-          logger,
-          user,
-        );
-        emitCredits("credits-balance-updated", {
-          responseData: {
-            total,
-            expiring,
-            permanent,
-            earned,
-            free,
-            expiresAt,
-            capacity,
-          },
-        });
+        CreditRepository.publishBalanceUpdate(user, result.data, logger);
         return undefined;
       },
     );

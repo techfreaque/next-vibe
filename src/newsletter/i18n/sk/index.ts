@@ -469,6 +469,7 @@ export const translations: typeof enTranslations = {
       complained: "Nahlásené ako spam",
     },
     creditBonus: {
+      unavailable: "Bonus nie je dostupný",
       active: "Bonus aktívny",
       pendingConfirmation: "Potvrdiť e-mail a získať bonus",
       claimedElsewhere: "Bonus už získal iný účet",
