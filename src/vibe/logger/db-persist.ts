@@ -671,37 +671,41 @@ function buildRow(
     (options?.stackTrace
       ? truncate(sanitizeLogText(options.stackTrace), MAX_STACK_LENGTH)
       : null);
-  const baseKey = fingerprintBaseKey(level, errorType, truncatedMessage);
-  const messageTemplate = truncate(
-    sanitizeLogText(message),
-    MAX_MESSAGE_LENGTH,
-  );
   const causes = error instanceof Error ? errorDiagnostics(error) : undefined;
-  const sourceMeta = causes
-    ? [...serializedMeta, { errorCauses: causes }]
-    : serializedMeta;
   const sourceFingerprint =
     httpFingerprint ??
     fingerprintFromEvidence(level, errorType, truncatedMessage, serializedMeta);
-  const stableFingerprint =
-    sourceFingerprint ??
-    fingerprintFromSource(
+  let fingerprint = sourceFingerprint;
+  let collapsed = false;
+  let storedTemplate: string | undefined;
+  // Evidence-defined groups already have their final identity. In particular,
+  // a CPU-steal warning must not do the generic normalization that it bypasses.
+  if (!fingerprint) {
+    const messageTemplate = truncate(
+      sanitizeLogText(message),
+      MAX_MESSAGE_LENGTH,
+    );
+    fingerprint = fingerprintFromSource(
       level,
       errorType,
       messageTemplate,
       stackTrace,
-      sourceMeta,
+      causes ? [...serializedMeta, { errorCauses: causes }] : serializedMeta,
     );
-  const { fingerprint, collapsed } = stableFingerprint
-    ? { fingerprint: stableFingerprint, collapsed: false }
-    : resolveFingerprint(
+    if (fingerprint) {
+      storedTemplate = messageTemplate;
+    } else {
+      const baseKey = fingerprintBaseKey(level, errorType, truncatedMessage);
+      ({ fingerprint, collapsed } = resolveFingerprint(
         baseKey,
         computeFingerprint(
           baseKey,
           serializedMeta,
           options?.fingerprintIgnoreKeys,
         ),
-      );
+      ));
+    }
+  }
   if (causes) {
     serializedMeta.push(serializeLogValue({ errorCauses: causes }));
   }
@@ -711,9 +715,9 @@ function buildRow(
   if (checkout) {
     serializedMeta.push(serializeLogValue({ pgCheckoutTimeout: checkout }));
   }
-  if (!sourceFingerprint && stableFingerprint) {
+  if (storedTemplate !== undefined) {
     serializedMeta.push(
-      serializeLogValue({ logMessageTemplate: messageTemplate }),
+      serializeLogValue({ logMessageTemplate: storedTemplate }),
     );
   }
   if (collapsed) {
