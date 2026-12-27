@@ -264,10 +264,11 @@ export async function issueSignupChallenge(
       reserved: boolean;
       limits: string[];
       retry_after_ms: number | null;
+      mail_network_attempts: number | null;
     }>(sql`
       WITH scopes(scope, budget, window_ms) AS (VALUES ${scopes}),
       attempts_by_scope AS (
-        SELECT scope, window_ms, max(sent_at) AS latest_send,
+        SELECT scope, window_ms, max(sent_at) AS latest_send, count(*)::int AS attempt_count,
           (array_agg(sent_at ORDER BY sent_at DESC))[budget] AS budget_threshold_send
         FROM ${signupMailAttempts} JOIN scopes USING (scope)
         WHERE sent_at >= ${now.toISOString()}::timestamp - window_ms * interval '1 millisecond'
@@ -293,13 +294,31 @@ export async function issueSignupChallenge(
       SELECT EXISTS(SELECT 1 FROM reserved) AS reserved,
         ARRAY(SELECT reason FROM limited ORDER BY reason) AS limits,
         (SELECT ceil(extract(epoch FROM max(retry_at) - ${now.toISOString()}::timestamp) * 1000)::integer FROM limited)
-          AS retry_after_ms`);
+          AS retry_after_ms,
+        (SELECT attempt_count FROM attempts_by_scope WHERE scope = ${mailNetworkScope}::text)
+          AS mail_network_attempts`);
     const decision = reservation.rows[0];
     if (!decision?.reserved) {
+      const previousForAddress =
+        previous !== null &&
+        normalizeEmailForUniqueness(previous.email) ===
+          normalizeEmailForUniqueness(input.email)
+          ? previous
+          : null;
       const rateLimitEvidence = {
         limits: decision?.limits ?? [],
         retryAfterMs: decision?.retry_after_ms ?? null,
         replacingChallenge: previous !== null,
+        ...(decision?.limits.includes("mailnet-hourly") && {
+          mailNetworkAttempts: decision.mail_network_attempts,
+          mailNetworkLimit: MAX_MAIL_NETWORK_SENDS,
+          previousChallengeForAddress: previousForAddress !== null,
+          previousRelayAccepted: Boolean(previousForAddress?.messageId),
+          previousDeliveryFailed:
+            previousForAddress === null
+              ? null
+              : previousForAddress.bounced || previousForAddress.deliveryFailed,
+        }),
       };
       const rejected = fail({
         message: t("confirmation.cooldown"),
@@ -332,10 +351,12 @@ export async function issueSignupChallenge(
         httpCallerForLogger(logger)?.requestContext?.fetchSite ===
           "same-origin";
       let hasAcceptedRecentChallenge =
-        previous !== null &&
-        previous.messageId !== null &&
-        !previous.bounced &&
-        !previous.deliveryFailed;
+        previousForAddress !== null &&
+        previousForAddress.sentAt.getTime() > now.getTime() - MINUTE &&
+        previousForAddress.expiresAt > now &&
+        previousForAddress.messageId !== null &&
+        !previousForAddress.bounced &&
+        !previousForAddress.deliveryFailed;
       if (
         isSameOriginEmailCooldown &&
         !hasAcceptedRecentChallenge &&
@@ -348,6 +369,7 @@ export async function issueSignupChallenge(
           .where(
             and(
               gt(pendingSignups.sentAt, new Date(now.getTime() - MINUTE)),
+              gt(pendingSignups.expiresAt, now),
               isNotNull(pendingSignups.messageId),
               eq(pendingSignups.bounced, false),
               eq(pendingSignups.deliveryFailed, false),
@@ -391,9 +413,8 @@ export async function issueSignupChallenge(
         ? null
         : foreignScriptRejectionOutcome(caller);
       const previousFailedSameAddress =
-        previous !== null &&
-        previous.email === input.email &&
-        (previous.bounced || previous.deliveryFailed);
+        previousForAddress !== null &&
+        (previousForAddress.bounced || previousForAddress.deliveryFailed);
       if (repeatSignupLimited) {
         logger.info(OperationalOutcome.SIGNUP_REPEAT_ACCOUNT_RATE_LIMITED, {
           ...rateLimitEvidence,

@@ -718,6 +718,22 @@ it("counts a browser resend inside the cooldown after an accepted mail", async (
   );
   expect(warn).not.toHaveBeenCalled();
 
+  const otherAddress = browserLogger();
+  const otherAddressWarn = spyOn(otherAddress, "warn").mockImplementation(() => undefined);
+  const otherAddressCooldown = await issueSignupChallenge(
+    input,
+    { ...first.data, email: "other-recipient@example.test", messageId: "accepted-fixture" },
+    null,
+    otherAddress,
+    t,
+    deliver,
+  );
+  expect(otherAddressCooldown.success).toBe(false);
+  expect(otherAddressWarn).toHaveBeenCalledWith(
+    "Signup confirmation send rate limited",
+    expect.objectContaining({ limits: ["email-cooldown"] }),
+  );
+
   // Prod 2026-12-14 0iVkQi_3p7fbHhaP: fresh browser lead re-submitting the
   // same address within 60 s after an accepted send (previous === null) is
   // still a normal browser cooldown refusal once the pending row has a
@@ -1092,6 +1108,11 @@ it("throttles OTP sends per shared catch-all mail network across rotating domain
       "Signup confirmation send rate limited",
       expect.objectContaining({
         limits: ["mailnet-hourly"],
+        mailNetworkAttempts: MAX_MAIL_NETWORK_SENDS,
+        mailNetworkLimit: MAX_MAIL_NETWORK_SENDS,
+        previousChallengeForAddress: false,
+        previousRelayAccepted: false,
+        previousDeliveryFailed: null,
       }),
     );
 
