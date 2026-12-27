@@ -78,7 +78,7 @@ import {
   type ObservedCostSample,
 } from "./diff";
 import type { ModelCatalogScanT } from "./i18n";
-import { ModelCatalogScanEmail } from "./report-email";
+import { buildModelCatalogScanMail } from "./report-email";
 import type {
   CatalogReport,
   CatalogScanSummary,
@@ -374,19 +374,14 @@ export class ModelCatalogScanRepository {
       let row = inserted;
       if (data.sendEmail) {
         const mailLocale = getInternalMailLocale();
-        const mail = composeReportText(report, inserted.createdAt, mailLocale);
+        const mail = buildModelCatalogScanMail(report, inserted.createdAt, mailLocale);
         const emailedTo: string[] = [];
         const errors: string[] = [];
         for (const to of MODEL_CATALOG_REPORT_RECIPIENTS) {
           // Platform system SMTP: the path signup and admin mails use on prod.
           const sent = await EmailSendingRepository.sendEmail(
             {
-              jsx: ModelCatalogScanEmail({
-                locale: mailLocale,
-                subject: mail.subject,
-                body: mail.body,
-              }),
-              subject: mail.subject,
+              ...mail,
               toEmail: to,
               toName: to,
               locale: mailLocale,
