@@ -1,5 +1,6 @@
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+
+import { formatCreditBalance } from "@/products/credit-money";
 
 import {
   NewsletterCreditBonus,
@@ -7,19 +8,13 @@ import {
 } from "../enum";
 import { scopedTranslation } from "./i18n";
 
-function creditFormatter(locale: CountryLanguage): Intl.NumberFormat {
-  return new Intl.NumberFormat(stableIntlLocale(locale), {
-    maximumFractionDigits: 4,
-  });
-}
-
 export function availableCreditBalance(
   locale: CountryLanguage,
   balance: number,
 ): string {
   const { t } = scopedTranslation.scopedT(locale);
   return t("widget.availableBalance", {
-    balance: creditFormatter(locale).format(balance),
+    balance: formatCreditBalance(balance, locale),
   });
 }
 
@@ -32,11 +27,10 @@ export function newsletterCreditReceipt(
   },
 ): string {
   const { t } = scopedTranslation.scopedT(locale);
-  const number = creditFormatter(locale);
   const status =
     receipt.creditBonus === NewsletterCreditBonus.ACTIVE
       ? t("widget.bonusActive", {
-          bonusCredits: number.format(receipt.bonusCredits),
+          bonusCredits: formatCreditBalance(receipt.bonusCredits, locale),
         })
       : receipt.creditBonus === NewsletterCreditBonus.UNAVAILABLE
         ? t("widget.bonusUnavailable")
