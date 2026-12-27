@@ -2019,6 +2019,25 @@ describe("model tool arguments", () => {
     expect(argumentsSchema.safeParse(example).success).toBe(true);
   });
 
+  it("shows an object-shaped Cortex Write call when a nested string is unfinished", () => {
+    const example = {
+      toolName: "cortex-write",
+      input: {
+        path: "/documents/notes/plan.md",
+        content: "# Plan\n\nDraft the outline.",
+      },
+    };
+    const result = argumentsSchema.safeParse({
+      toolName: example.toolName,
+      input: '{"path":"/documents/notes/plan.md","content":"Unfinished',
+    });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues.map((issue) => issue.message).join("\n")).toContain(
+      `Escape quotes and line breaks inside content. Example: ${JSON.stringify(example)}.`,
+    );
+    expect(argumentsSchema.safeParse(example).success).toBe(true);
+  });
+
   it("shows a multiline Python example in the native and dispatcher catalogs", async () => {
     const user: JwtPrivatePayloadType = {
       isPublic: false,

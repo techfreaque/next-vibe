@@ -152,6 +152,7 @@ import {
   withoutEmptyUnknownFields,
 } from "./chat-arguments";
 import {
+  cortexWriteInputExample,
   EXECUTE_TOOL_ENVELOPE_HINT,
   loggedToolName,
   matchEnumKeyValues,
@@ -2343,8 +2344,8 @@ function buildToolCatalog(
       lines.push(
         "Cortex Write takes the complete file text in content. The newContent field belongs to Cortex Edit.",
         e.native
-          ? 'Call cortex-write with {"path":"/documents/notes/plan.md","content":"# Plan\\n\\nDraft the outline."}. Include the complete file text in content.'
-          : 'Cortex write needs both the destination path and the complete file text as a JSON string. Use hyphens in file and folder names in place of underscores or percent signs. Example arguments: {"toolName":"cortex-write","input":{"path":"/documents/notes/plan.md","content":"# Plan\\n\\nDraft the outline."}}',
+          ? `Call cortex-write with ${cortexWriteInputExample(false)}. Escape quotes and line breaks inside content.`
+          : `Send input as an object with path and content. Escape quotes and line breaks inside content. Use hyphens in file and folder names in place of underscores or percent signs. Example: ${cortexWriteInputExample(true)}.`,
       );
     } else if (e.preferredName === CORTEX_EDIT_ALIAS) {
       lines.push(

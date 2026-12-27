@@ -31,6 +31,16 @@ export function runCodeInputExample(toolName?: string): string {
   return JSON.stringify(toolName ? { toolName, input } : input);
 }
 
+export function cortexWriteInputExample(wrapped: boolean): string {
+  const input = {
+    path: "/documents/notes/plan.md",
+    content: "# Plan\n\nDraft the outline.",
+  };
+  return JSON.stringify(
+    wrapped ? { toolName: CORTEX_WRITE_ALIAS, input } : input,
+  );
+}
+
 type FieldSchema = NonNullable<JSONSchema7["additionalProperties"]>;
 
 interface SchemaSummaryOptions {
@@ -1072,9 +1082,11 @@ export function rawToolArgumentSchema(
               (target === RUN_CODE_ALIAS || target === RUN_CODE_KEBAB_ALIAS) &&
               typeof input === "string"
                 ? ` Send input as a JSON object and put the complete Python script in its code string. Escape quotes and line breaks inside code. Example: ${runCodeInputExample(target)}.`
-                : target === EXECUTE_TOOL_ALIAS && typeof input === "string"
-                  ? " Send the actual target's exact name as toolName. Put the target's fields in input as a JSON object. If a field holds long text, quote that field's value."
-                  : " Use a JSON object for input. Put text inside the named field from the target tool schema. Use {} for a tool with no arguments.";
+                : target === CORTEX_WRITE_ALIAS && typeof input === "string"
+                  ? ` Send input as a JSON object with path and content. Escape quotes and line breaks inside content. Example: ${cortexWriteInputExample(true)}. If you only need to change part of an existing file, use cortex-edit.`
+                  : target === EXECUTE_TOOL_ALIAS && typeof input === "string"
+                    ? " Send the actual target's exact name as toolName. Put the target's fields in input as a JSON object. If a field holds long text, quote that field's value."
+                    : " Use a JSON object for input. Put text inside the named field from the target tool schema. Use {} for a tool with no arguments.";
           }
           // glm-5.3 sent cortex-edit { path: "", replace: "", newContent }
           // (prod 2026-12-19 i_0nudgS) and read "Too small: expected string
