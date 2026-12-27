@@ -8,6 +8,8 @@
 
 import "server-only";
 
+import type { ErrorResponseType } from "next-vibe/core/route/response.schema";
+import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type sharpFactory from "sharp";
 import type { Sharp } from "sharp";
 
@@ -20,6 +22,21 @@ import {
 export interface ImageSize {
   width: number;
   height: number;
+}
+
+/** A loaded image reached the format check. Keep its failure distinct from lookup or download. */
+export function withImageInputFailure(
+  error: ErrorResponseType,
+  bytes: number,
+  check: "header" | "metadata" | "decode",
+  position?: number,
+): ErrorResponseType {
+  return withRouteFailureSource(
+    error,
+    "handler-result",
+    "media-image-input-unreadable",
+    { bytes, check, position },
+  );
 }
 
 async function loadSharp(): Promise<typeof sharpFactory> {

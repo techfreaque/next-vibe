@@ -7,6 +7,8 @@ export const translations: typeof enTranslations = {
       "L’immagine non è disponibile a questo indirizzo. Caricala o inserisci un link diretto al file.",
     remoteBlocked:
       "Quel sito fa passare solo i browser e blocca i download automatici, quindi questo link non si può caricare. Chiedi all’utente di caricare il file o usa un link diretto al file da un sito che ne consente il download.",
+    remoteAccessDenied:
+      "Il server ha rifiutato il download. Carica il file o invia un link pubblico diretto che si apra senza accedere.",
     remoteSignInRequired:
       "Il link apre una pagina di accesso, quindi il file non è condiviso pubblicamente. Chiedi all’utente di impostare la condivisione su «Chiunque abbia il link» o di caricare il file.",
     pdfInImageTool:

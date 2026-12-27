@@ -44,7 +44,11 @@ import { TokenAccumulator } from "../ai-stream/repository/loop/token-accumulator
 import { scopedTranslation as aiStreamTranslation } from "../ai-stream/stream/i18n";
 import { getEnvAvailability } from "../env-availability";
 import { VISION_MINIMUM_BALANCE } from "../shared/constants";
-import { downloadVisionMedia } from "../shared/fixture-download";
+import {
+  downloadVisionMedia,
+  visionDownloadFailureEvidence,
+  visionDownloadFailureMessage,
+} from "../shared/fixture-download";
 import {
   blockedRemoteMediaAnswer,
   collectMediaFailure,
@@ -252,11 +256,7 @@ export class DescribeAudioRepository {
               (evidence.terminalOwnPathKind === "api" ||
                 (evidence.redirectHops === 0 &&
                   ownPath.ownPathKind === "api"))));
-        const downloadEvidence = {
-          disposition: evidence.disposition,
-          status: evidence.status ?? null,
-          host: evidence.host ?? null,
-        };
+        const downloadEvidence = visionDownloadFailureEvidence(evidence);
         if (needsAccessibleAudioLink) {
           return withRouteFailureSource(
             fail({
@@ -280,7 +280,11 @@ export class DescribeAudioRepository {
             )
           : withRouteFailureSource(
               fail({
-                message: t("post.errors.not_found.description"),
+                message: visionDownloadFailureMessage(
+                  evidence,
+                  t("post.errors.not_found.description"),
+                  locale,
+                ),
                 errorType: ErrorResponseTypes.NOT_FOUND,
               }),
               "handler-result",
@@ -453,34 +457,53 @@ export class DescribeAudioRepository {
             errorType: ErrorResponseTypes.VALIDATION_ERROR,
           });
         }
+        const failureEvidence = {
+          modelId: visionModel.id,
+          visionAttempts: outcome.failedAttempts ?? [],
+        };
         if (outcome.contentRefused) {
-          return fail({
-            message: t("post.errors.contentRefused", {
-              model: visionModel.name,
-              models: ModalityResolver.alternativeVisionModelNames(
-                "audio",
-                visionModel.id,
-                user,
-                availability,
-              ),
+          return withRouteFailureSource(
+            fail({
+              message: t("post.errors.contentRefused", {
+                model: visionModel.name,
+                models: ModalityResolver.alternativeVisionModelNames(
+                  "audio",
+                  visionModel.id,
+                  user,
+                  availability,
+                ),
+              }),
+              errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
             }),
-            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-          });
+            "handler-result",
+            "describe-audio-content-refused",
+            failureEvidence,
+          );
         }
         if (outcome.payloadTooLarge) {
-          return fail({
-            message: t("post.errors.audioPayloadTooLarge", {
-              model: visionModel.name,
+          return withRouteFailureSource(
+            fail({
+              message: t("post.errors.audioPayloadTooLarge", {
+                model: visionModel.name,
+              }),
+              errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+            }),
+            "handler-result",
+            "describe-audio-provider-payload-too-large",
+            failureEvidence,
+          );
+        }
+        return withRouteFailureSource(
+          fail({
+            message: t("post.errors.descriptionFailed", {
+              error: outcome.reason,
             }),
             errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-          });
-        }
-        return fail({
-          message: t("post.errors.descriptionFailed", {
-            error: outcome.reason,
           }),
-          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-        });
+          "handler-result",
+          "describe-audio-description-failed",
+          failureEvidence,
+        );
       }
       const { result, model: usedModel, text: description } = outcome;
       // Same rule as chat turns: providers that report the call's real cost

@@ -7,6 +7,8 @@ export const translations: typeof enTranslations = {
       "Der Link führt zu keinem Bild. Lade das Bild hoch oder gib einen Link direkt zur Bilddatei an.",
     remoteBlocked:
       "Diese Website lässt nur Browser durch und sperrt automatische Downloads, der Link lässt sich also nicht laden. Bitte den Nutzer, die Datei hochzuladen, oder nimm einen direkten Dateilink von einer Seite, die Downloads erlaubt.",
+    remoteAccessDenied:
+      "Der Server hat den Download abgelehnt. Lade die Datei hoch oder sende einen öffentlichen Direktlink, der ohne Anmeldung funktioniert.",
     remoteSignInRequired:
       "Der Link führt zu einer Anmeldeseite, die Datei ist also nicht öffentlich freigegeben. Bitte den Nutzer, die Freigabe auf „Jeder mit dem Link“ zu stellen oder die Datei hochzuladen.",
     pdfInImageTool:

@@ -73,6 +73,22 @@ export function directShareMediaUrl(url: URL | null): URL | null {
 }
 
 export const PAGE_IMAGE_SCAN_BYTES = 256 * 1024;
+/** A viewer page can carry a media extension or an incorrect content type. */
+export function isMediaHtmlDocument(
+  mimeType: string | undefined,
+  bytes: Uint8Array,
+): boolean {
+  const mediaType = mimeType?.split(";")[0]?.trim().toLowerCase();
+  if (mediaType === "text/html" || mediaType === "application/xhtml+xml") {
+    return true;
+  }
+  const head = new TextDecoder()
+    .decode(bytes.subarray(0, 256))
+    .trimStart()
+    .toLowerCase();
+  return head.startsWith("<!doctype html") || /^<html(?:\s|>)/.test(head);
+}
+
 const META_TAG = /<meta\b[^>]*>/gi;
 const PAGE_IMAGE_KEYS = new Set([
   "og:image",

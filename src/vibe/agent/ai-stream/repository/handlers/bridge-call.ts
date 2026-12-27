@@ -115,7 +115,11 @@ import {
 } from "./bridge-provider-time";
 import { describeMediaOptions } from "./description-options";
 import { type BridgeFailureClass, maxBridgeModels } from "./vision-fallback";
-import { detectVisionRefusal, isModerationError } from "./vision-refusal";
+import {
+  detectVisionRefusal,
+  isModerationError,
+  isReasoningOnlyVisionOutput,
+} from "./vision-refusal";
 
 const BRIDGE_PROMPTS = {
   image: `You are a vision bridge. Your output will be the ONLY representation of this image that another AI model will ever receive - it cannot see the image itself.
@@ -913,10 +917,11 @@ export async function attemptBridgeModel(params: {
         const stage = refusalStage(refusal, result.finishReason);
         // A provider that stopped after returning only reasoning supplied
         // neither an answer nor an explicit content refusal.
-        const reasoningOnly =
-          stage === "empty-output" &&
-          ((answerUsage.reasoningTokens ?? 0) > 0 ||
-            Boolean(result.reasoningText?.trim()));
+        const reasoningOnly = isReasoningOnlyVisionOutput(
+          refusal,
+          answerUsage.reasoningTokens,
+          result.reasoningText,
+        );
         attempts.push({
           ...base,
           stage,

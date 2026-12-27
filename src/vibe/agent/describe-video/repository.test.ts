@@ -510,7 +510,10 @@ it("sends still frames directly for sub-2s clips on Qwen video models (prod oOrA
   expect(deduct).toHaveBeenCalledTimes(1);
 });
 
-it("tags remote download failures with a typed denial code and evidence", async () => {
+it.each([
+  { status: 404, message: "The video was not found" },
+  { status: 403, message: "The server refused the download" },
+])("explains remote download failures with HTTP $status", async ({ status, message }) => {
   const locale = "en-US";
   const logger = createEndpointLogger(false, locale);
   spyOn(logger, "warn").mockImplementation(() => undefined);
@@ -537,7 +540,7 @@ it("tags remote download failures with a typed denial code and evidence", async 
     ok: false,
     evidence: {
       host: "media.example.com",
-      status: 404,
+      status,
       elapsedMs: 12,
       disposition: "http-failure",
       redirectHops: 0,
@@ -562,13 +565,18 @@ it("tags remote download failures with a typed denial code and evidence", async 
     success: false,
     errorType: ErrorResponseTypes.NOT_FOUND,
   });
-  expect(httpFailureSource(result)).toEqual({
+  if (!result.success) {
+    expect(result.message).toContain(message);
+  }
+  expect(httpFailureSource(result)).toMatchObject({
     stage: "handler-result",
     denialCode: "describe-video-remote-download-failed",
     evidence: {
       disposition: "http-failure",
-      status: 404,
+      status,
       host: "media.example.com",
+      htmlResponse: false,
+      redirectHops: 0,
     },
   });
 });
@@ -705,7 +713,7 @@ it.each([471, 403])(
       success: false,
       errorType: ErrorResponseTypes.FORBIDDEN,
     });
-    expect(httpFailureSource(result)).toEqual({
+    expect(httpFailureSource(result)).toMatchObject({
       stage: "handler-result",
       denialCode: "describe-video-remote-blocked",
       evidence: {

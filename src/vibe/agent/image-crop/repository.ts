@@ -30,7 +30,12 @@ import {
   IMAGE_TOOL_MAX_SIDE,
   parseImageBackground,
 } from "../shared/image-format";
-import { encodeImage, openImage, probeImage } from "../shared/image-ops";
+import {
+  encodeImage,
+  openImage,
+  probeImage,
+  withImageInputFailure,
+} from "../shared/image-ops";
 import { withStoredFilesHint } from "../shared/media-generation";
 import { loadOwnMediaFile, storeOwnToolMedia } from "../shared/own-media-file";
 import {
@@ -134,12 +139,16 @@ export class ImageCropRepository {
     }
     const source = await probeImage(loaded.bytes);
     if (!source) {
-      return fail({
-        message: t("post.errors.notAnImage", {
-          megapixels: Math.round(IMAGE_TOOL_MAX_PIXELS / 1_000_000),
+      return withImageInputFailure(
+        fail({
+          message: t("post.errors.notAnImage", {
+            megapixels: Math.round(IMAGE_TOOL_MAX_PIXELS / 1_000_000),
+          }),
+          errorType: ErrorResponseTypes.INVALID_FORMAT_ERROR,
         }),
-        errorType: ErrorResponseTypes.INVALID_FORMAT_ERROR,
-      });
+        loaded.bytes.length,
+        "metadata",
+      );
     }
 
     const plan = planImageCrop(source, {

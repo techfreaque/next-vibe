@@ -555,6 +555,10 @@ it.each([
     });
     if (handled && !result.success) {
       expect(result.expected).toBe(true);
+      expect(httpFailureSource(result)).toMatchObject({
+        denialCode: "describe-image-remote-not-found",
+        evidence: { disposition: "http-failure", status: 404 },
+      });
       const response = wrapErrorResponse(
         result,
         logger,
@@ -899,7 +903,22 @@ it("tells the model a bot-challenged host blocks downloads and counts it (prod 3
   );
 });
 
-it("rejects a downloaded HTML webpage before calling any vision model", async () => {
+it.each([
+  {
+    mediaType: "text/html",
+    errorType: ErrorResponseTypes.VALIDATION_ERROR,
+    denialCode: "describe-image-remote-non-image",
+  },
+  {
+    mediaType: "image/png",
+    errorType: ErrorResponseTypes.INVALID_FORMAT_ERROR,
+    denialCode: "describe-image-web-page-input",
+  },
+])("rejects an HTML page served as $mediaType before calling any vision model", async ({
+  mediaType,
+  errorType,
+  denialCode,
+}) => {
   const logger = createEndpointLogger(false, "en-US");
   const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
   const { t } = scopedTranslation.scopedT("en-US");
@@ -927,11 +946,11 @@ it("rejects a downloaded HTML webpage before calling any vision model", async ()
     data: new Uint8Array(
       Buffer.from("<!doctype html><html><body>Page</body></html>"),
     ),
-    mediaType: "text/html",
+    mediaType,
     evidence: {
       host: "imgur.com",
       status: 200,
-      mimeType: "text/html",
+      mimeType: mediaType,
       container: "unrecognized",
       elapsedMs: 120,
       byteLength: 45,
@@ -955,21 +974,24 @@ it("rejects a downloaded HTML webpage before calling any vision model", async ()
   expect(dispatch).not.toHaveBeenCalled();
   expect(result).toMatchObject({
     success: false,
-    errorType: ErrorResponseTypes.VALIDATION_ERROR,
+    errorType,
   });
   if (!result.success) {
     expect(result.message).toContain("Upload the image");
+    expect(httpFailureSource(result)).toMatchObject({ denialCode });
   }
-  expect(warn).toHaveBeenCalledWith(
-    "[DescribeImage] Remote media could not be loaded",
-    expect.objectContaining({
-      mediaDownload: expect.objectContaining({
-        host: "imgur.com",
-        disposition: "policy-refusal",
-        policyReason: "URL returned non-image content",
+  if (mediaType === "text/html") {
+    expect(warn).toHaveBeenCalledWith(
+      "[DescribeImage] Remote media could not be loaded",
+      expect.objectContaining({
+        mediaDownload: expect.objectContaining({
+          host: "imgur.com",
+          disposition: "policy-refusal",
+          policyReason: "URL returned non-image content",
+        }),
       }),
-    }),
-  );
+    );
+  }
 });
 
 it("follows the preview image a share page names (one hop)", async () => {

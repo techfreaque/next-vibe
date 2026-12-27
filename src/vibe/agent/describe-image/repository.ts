@@ -56,7 +56,10 @@ import { VISION_MINIMUM_BALANCE } from "../shared/constants";
 import {
   downloadVisionMedia,
   isBlockedByForeignHost,
+  visionDownloadFailureEvidence,
+  visionDownloadFailureMessage,
 } from "../shared/fixture-download";
+import { withImageInputFailure } from "../shared/image-ops";
 import {
   blockedRemoteMediaAnswer,
   rejectMissingRemoteImage,
@@ -79,6 +82,7 @@ import {
   describeOwnMediaPath,
   directShareMediaUrl,
   isDeadLinkKind,
+  isMediaHtmlDocument,
   sharePageImageUrl,
 } from "../shared/remote-media-reference";
 import {
@@ -335,12 +339,24 @@ export class DescribeImageRepository {
           evidence.status === 404 &&
           (directPublicLink || redirectedAppPage)
         ) {
-          return rejectMissingRemoteImage(
+          const missing = rejectMissingRemoteImage(
             "describe-image",
             locale,
             logger,
             redirectedAppPage,
           );
+          return missing.success
+            ? missing
+            : withRouteFailureSource(
+                missing,
+                "handler-result",
+                "describe-image-remote-not-found",
+                {
+                  ...visionDownloadFailureEvidence(evidence),
+                  requestedOwnPathKind: ownPath.ownPathKind,
+                  redirectedAppPage,
+                },
+              );
         }
         const unresolvedHost =
           evidence.disposition === "policy-refusal" &&
@@ -450,11 +466,7 @@ export class DescribeImageRepository {
           (evidence.status === 401 || evidence.status === 403) &&
           (evidence.terminalOwnPathKind === "api" ||
             (evidence.redirectHops === 0 && ownPath.ownPathKind === "api"));
-        const downloadEvidence = {
-          disposition: evidence.disposition,
-          status: evidence.status ?? null,
-          host: evidence.host ?? null,
-        };
+        const downloadEvidence = visionDownloadFailureEvidence(evidence);
         return evidence.disposition === "policy-refusal" || rejectedApiLink
           ? withRouteFailureSource(
               fail({
@@ -469,7 +481,11 @@ export class DescribeImageRepository {
             )
           : withRouteFailureSource(
               fail({
-                message: t("post.errors.not_found.description"),
+                message: visionDownloadFailureMessage(
+                  evidence,
+                  t("post.errors.not_found.description"),
+                  locale,
+                ),
                 errorType: ErrorResponseTypes.NOT_FOUND,
               }),
               "handler-result",
@@ -531,31 +547,47 @@ export class DescribeImageRepository {
       // Providers only decode PNG/JPEG/GIF/WebP. Re-encode other formats
       // ourselves; refuse what we cannot decode (ICO, BMP) instead of paying
       // two vision calls that both 400.
-      const visionImage = await toVisionImageFormat(
+      const bytes =
         typeof mediaData === "string"
           ? Buffer.from(mediaData, "base64")
           : Buffer.from(
               mediaData.buffer,
               mediaData.byteOffset,
               mediaData.byteLength,
-            ),
-        inlineFile
-          ? sniffImageMediaType(
-              typeof inlineFile.data === "string"
-                ? inlineFile.data
-                : inlineFile.data.subarray(0, 12).toString("base64"),
-            )
-          : sniffedImageType,
+            );
+      const detectedImageType = inlineFile
+        ? sniffImageMediaType(bytes.subarray(0, 12).toString("base64"))
+        : sniffedImageType;
+      if (!detectedImageType && isMediaHtmlDocument(mimeType, bytes)) {
+        const { t: tAgent } = agentScopedTranslation.scopedT(locale);
+        return withRouteFailureSource(
+          fail({
+            message: tAgent("media.remoteImageMissing"),
+            errorType: ErrorResponseTypes.INVALID_FORMAT_ERROR,
+            expected: true,
+          }),
+          "handler-result",
+          "describe-image-web-page-input",
+          { bytes: bytes.length, inline: inlineFile !== null },
+        );
+      }
+      const visionImage = await toVisionImageFormat(
+        bytes,
+        detectedImageType,
         mimeType,
         logger,
       );
       if (!visionImage.ok) {
         if (visionImage.reason === "unreadable") {
-          return fail({
-            message: t("post.errors.validation_failed.description"),
-            errorType: ErrorResponseTypes.INVALID_FORMAT_ERROR,
-            expected: true,
-          });
+          return withImageInputFailure(
+            fail({
+              message: t("post.errors.validation_failed.description"),
+              errorType: ErrorResponseTypes.INVALID_FORMAT_ERROR,
+              expected: true,
+            }),
+            bytes.length,
+            "decode",
+          );
         }
         return rejectUnsupportedImageFormat(
           "describe-image",
@@ -739,26 +771,40 @@ export class DescribeImageRepository {
             errorType: ErrorResponseTypes.VALIDATION_ERROR,
           });
         }
+        const failureEvidence = {
+          modelId: visionModel.id,
+          visionAttempts: outcome.failedAttempts ?? [],
+        };
         if (outcome.contentRefused) {
-          return fail({
-            message: t("post.errors.contentRefused", {
-              model: visionModel.name,
-              models: ModalityResolver.alternativeVisionModelNames(
-                "image",
-                visionModel.id,
-                user,
-                availability,
-              ),
+          return withRouteFailureSource(
+            fail({
+              message: t("post.errors.contentRefused", {
+                model: visionModel.name,
+                models: ModalityResolver.alternativeVisionModelNames(
+                  "image",
+                  visionModel.id,
+                  user,
+                  availability,
+                ),
+              }),
+              errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+            }),
+            "handler-result",
+            "describe-image-content-refused",
+            failureEvidence,
+          );
+        }
+        return withRouteFailureSource(
+          fail({
+            message: t("post.errors.descriptionFailed", {
+              error: outcome.reason,
             }),
             errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-          });
-        }
-        return fail({
-          message: t("post.errors.descriptionFailed", {
-            error: outcome.reason,
           }),
-          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-        });
+          "handler-result",
+          "describe-image-description-failed",
+          failureEvidence,
+        );
       }
       const { result, model: usedModel, text: description } = outcome;
       // Same rule as chat turns: providers that report the call's real cost

@@ -50,6 +50,10 @@ import {
 } from "../../../chat/storage/storage-url";
 import { IMAGE_CONCAT_ALIAS } from "../../../image-concat/constants";
 import { IMAGE_CROP_ALIAS } from "../../../image-crop/constants";
+import {
+  IMAGE_ASPECT_RATIO_CHOICES,
+  parseAspectRatio,
+} from "../../../image-generation/aspect-ratio";
 import { IMAGE_GEN_ALIAS } from "../../../image-generation/constants";
 import { ApiProvider } from "../../../models/models";
 import { imageBackgroundStringFormat } from "../../../shared/image-format";
@@ -266,7 +270,12 @@ function mediaReferenceFormat(
 
 const mediaRefusalEvidence = z
   .object({
+    status: z.number().nullable().optional(),
     publicHttpStatus: z.number().nullable().optional(),
+    htmlResponse: z.boolean().optional(),
+    redirectHops: z.number().optional(),
+    transportStage: z.enum(["url-check", "headers", "body"]).optional(),
+    deadlineFired: z.boolean().optional(),
     probeStage: z
       .enum([
         "fetch-error",
@@ -291,6 +300,24 @@ const mediaRefusalEvidence = z
     maxBytes: z.number().optional(),
   })
   .refine((value) => Object.values(value).some((entry) => entry !== undefined));
+
+/** Distinguish an unsupported ratio from prose or a malformed field, without storing it. */
+function imageAspectRatioFormat(input: WidgetData): string | undefined {
+  if (!isPlainRecord(input) || !Object.hasOwn(input, "aspectRatio")) {
+    return undefined;
+  }
+  const ratio = input["aspectRatio"];
+  if (typeof ratio !== "string") {
+    return describeToolArgShape(ratio);
+  }
+  if (IMAGE_ASPECT_RATIO_CHOICES.some((option) => option === ratio)) {
+    return "listed";
+  }
+  if (IMAGE_ASPECT_RATIO_CHOICES.some((option) => option === ratio.trim())) {
+    return "listed-with-whitespace";
+  }
+  return parseAspectRatio(ratio) === null ? "non-ratio-text" : "unlisted-ratio";
+}
 
 /** Record frame structure and registered roles without recording media URLs. */
 function videoFrameReferenceEvidence(
@@ -504,6 +531,10 @@ async function logValidationFailure(
     ? undefined
     : (mediaReferenceFormat(targetInput, "fileUrl") ??
       mediaReferenceFormat(targetInput, "inputMediaUrl"));
+  const aspectRatioFormat =
+    schemaTarget === IMAGE_GEN_ALIAS
+      ? imageAspectRatioFormat(targetInput)
+      : undefined;
   const wrappedTargetOffered = target
     ? Object.hasOwn(state.p.tools ?? {}, target)
     : null;
@@ -536,6 +567,7 @@ async function logValidationFailure(
       validationSource: evidence.source,
       wrappedTargetOffered,
       referenceFormat,
+      aspectRatioFormat,
       unknownFieldCount: targetFields?.unrecognizedFieldCount,
       missingRequiredCount: targetFields?.missingRequiredFields.length,
       jsonFailure,
@@ -565,6 +597,7 @@ async function logValidationFailure(
         schemaTarget === IMAGE_CONCAT_ALIAS || schemaTarget === IMAGE_CROP_ALIAS
           ? imageBackgroundFormat(targetInput)
           : undefined,
+      imageAspectRatioFormat: aspectRatioFormat,
       imagePromptLimit:
         routeFailure?.denialCode === "image-prompt-too-long-for-model"
           ? z

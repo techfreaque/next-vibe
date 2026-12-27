@@ -42,7 +42,11 @@ import {
   type ProviderAccountHold,
 } from "../../providers/route-stall-breaker";
 import { AbortReason, isStreamAbort } from "../core/constants";
-import { detectVisionRefusal, isModerationError } from "./vision-refusal";
+import {
+  detectVisionRefusal,
+  isModerationError,
+  isReasoningOnlyVisionOutput,
+} from "./vision-refusal";
 
 type VisionGenerateResult = Awaited<ReturnType<typeof generateText>>;
 
@@ -115,6 +119,8 @@ export type VisionDescribeOutcome<TOption extends ModelOptionTokenBased> =
       creditRefusal?: ErrorResponseType;
       cancelledByUser?: true;
       payloadTooLarge?: true;
+      /** Provider receipts for the failed tool result, without the provider message. */
+      failedAttempts?: VisionFailureAttempt[];
       /**
        * Every attempt was refused under a provider's content policy (no
        * provider error): the caller names the model and the models that can
@@ -367,11 +373,17 @@ export async function describeWithVisionFallback<
       const emptyAtOutputLimit =
         text.length === 0 &&
         (result.finishReason === "length" || rawFinishReason === "length");
+      const reasoningOnly = isReasoningOnlyVisionOutput(
+        refusal,
+        result.usage?.outputTokenDetails?.reasoningTokens,
+        result.reasoningText,
+      );
       reason = providerErrored
         ? "provider error (empty output, finishReason=error)"
         : refusal;
       const refusedAttempt = {
         ...attemptRoute,
+        failureStage,
         finishReason: result.finishReason,
         ...(rawFinishReason !== undefined &&
           rawFinishReason !== result.finishReason && { rawFinishReason }),
@@ -385,7 +397,7 @@ export async function describeWithVisionFallback<
         ...(requestId ? { requestId } : {}),
       };
       const outcome =
-        providerErrored || emptyAtOutputLimit
+        providerErrored || emptyAtOutputLimit || reasoningOnly
           ? "provider-error"
           : "unusable-output";
       failedAttempts.push({ ...refusedAttempt, outcome });
@@ -546,6 +558,7 @@ export async function describeWithVisionFallback<
     return {
       ok: false,
       reason,
+      failedAttempts,
       ...(pendingPrimary.outcome === "unusable-output" && {
         contentRefused: true,
       }),
@@ -595,6 +608,7 @@ export async function describeWithVisionFallback<
   return {
     ok: false,
     reason,
+    failedAttempts,
     ...(contentRefused && { contentRefused }),
     ...(payloadTooLarge && { payloadTooLarge }),
   };

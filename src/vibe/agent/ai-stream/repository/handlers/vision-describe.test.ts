@@ -133,6 +133,35 @@ describe("describeWithVisionFallback", () => {
     }
   });
 
+  test.each([
+    { finishReason: "stop", attemptOutcome: "provider-error", contentRefused: undefined },
+    { finishReason: "content-filter", attemptOutcome: "unusable-output", contentRefused: true },
+  ])("separates reasoning-only output from moderation for $finishReason", async ({
+    finishReason,
+    attemptOutcome,
+    contentRefused,
+  }) => {
+    const outcome = await describeWithVisionFallback({
+      model: primary!,
+      mediaSource: "storage-file",
+      resolveFallback: () => null,
+      run: async () => ({
+        ...fakeResult("", finishReason),
+        reasoningText: "fixture reasoning",
+      }),
+      logger: { ...logger, error: mock<typeof logger.error>() },
+      logTag: "[DescribeVideo]",
+    });
+
+    expect(outcome).toMatchObject({
+      ok: false,
+      failedAttempts: [{ outcome: attemptOutcome, outputEmpty: true }],
+    });
+    if (!outcome.ok) {
+      expect(outcome.contentRefused).toBe(contentRefused);
+    }
+  });
+
   test("keeps a single provider failure receipt when the caller tries still frames", async () => {
     const warn = mock<typeof logger.warn>();
     const outcome = await describeWithVisionFallback({
@@ -181,7 +210,17 @@ describe("describeWithVisionFallback", () => {
       logTag: "[DescribeAudio]",
     });
 
-    expect(outcome).toMatchObject({ ok: false, payloadTooLarge: true });
+    expect(outcome).toMatchObject({
+      ok: false,
+      payloadTooLarge: true,
+      failedAttempts: [
+        {
+          requestId: "gen-audio-payload",
+          upstreamStatus: 413,
+          failureStage: "generation",
+        },
+      ],
+    });
     expect(warn).not.toHaveBeenCalled();
     expect(error).toHaveBeenCalledTimes(1);
     expect(error).toHaveBeenCalledWith(
@@ -304,6 +343,7 @@ describe("describeWithVisionFallback", () => {
               requestId: "gen-refused",
               upstreamStatus: 400,
               upstreamRetryable: false,
+              sdkAttemptCount: undefined,
               errorName: "AI_APICallError",
               failureStage: "generation",
             },
@@ -312,6 +352,7 @@ describe("describeWithVisionFallback", () => {
               providerModel: fallback!.providerModel,
               isFallback: true,
               outcome: "unusable-output",
+              failureStage: "description-result",
               finishReason: "content-filter",
               outputEmpty: true,
             },

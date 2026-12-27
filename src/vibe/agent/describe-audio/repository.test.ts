@@ -13,6 +13,7 @@ import { CreditRepository } from "@/credits/repository";
 import { ProviderFactory } from "../ai-stream/repository/core/infra";
 import { ModalityResolver } from "../ai-stream/repository/core/modality-resolver";
 import { audioVisionModelOptions } from "../ai-stream/vision-models";
+import { scopedTranslation as agentScopedTranslation } from "../i18n";
 import * as fixtureDownload from "../shared/fixture-download";
 import * as mediaGeneration from "../shared/media-generation";
 import { scopedTranslation } from "./i18n";
@@ -153,10 +154,15 @@ it.each([
     expect(result).toMatchObject({
       success: false,
       errorType: ErrorResponseTypes.NOT_FOUND,
-      message: guide
-        ? t("post.errors.authenticatedAudioLink")
-        : t("post.errors.not_found.description"),
     });
+    const expectedMessage = guide
+      ? t("post.errors.authenticatedAudioLink")
+      : status === 403
+        ? agentScopedTranslation.scopedT(locale).t("media.remoteAccessDenied")
+        : t("post.errors.not_found.description");
+    if (!result.success) {
+      expect(result.message).toBe(expectedMessage);
+    }
     if (missingUpload) {
       expect(download).not.toHaveBeenCalled();
       expect(httpFailureSource(result)).toMatchObject({

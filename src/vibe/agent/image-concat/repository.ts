@@ -34,6 +34,7 @@ import {
   type ImageSize,
   probeImage,
   resizeToRaw,
+  withImageInputFailure,
 } from "../shared/image-ops";
 import { collectMediaFailure } from "../shared/media-generation";
 import { loadOwnMediaFile, storeOwnToolMedia } from "../shared/own-media-file";
@@ -113,13 +114,18 @@ export class ImageConcatRepository {
       }
       const size = await probeImage(loaded.bytes);
       if (!size) {
-        return fail({
-          message: t("post.errors.notAnImage", {
-            position,
-            megapixels: Math.round(IMAGE_TOOL_MAX_PIXELS / 1_000_000),
+        return withImageInputFailure(
+          fail({
+            message: t("post.errors.notAnImage", {
+              position,
+              megapixels: Math.round(IMAGE_TOOL_MAX_PIXELS / 1_000_000),
+            }),
+            errorType: ErrorResponseTypes.INVALID_FORMAT_ERROR,
           }),
-          errorType: ErrorResponseTypes.INVALID_FORMAT_ERROR,
-        });
+          loaded.bytes.length,
+          "metadata",
+          position,
+        );
       }
       sources.push({ bytes: loaded.bytes, size });
     }

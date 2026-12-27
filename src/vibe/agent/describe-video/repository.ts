@@ -50,6 +50,8 @@ import { VISION_MINIMUM_BALANCE } from "../shared/constants";
 import {
   downloadVisionMedia,
   isBlockedByForeignHost,
+  visionDownloadFailureEvidence,
+  visionDownloadFailureMessage,
 } from "../shared/fixture-download";
 import {
   blockedRemoteMediaAnswer,
@@ -70,6 +72,7 @@ import {
 import {
   describeOwnMediaPath,
   directShareMediaUrl,
+  isMediaHtmlDocument,
 } from "../shared/remote-media-reference";
 import {
   resolveActiveFavoriteConfig,
@@ -90,24 +93,6 @@ import { extractVideoFrames, type VideoFrame } from "./video-frames";
 
 /** Video models first; image models for the still-frames last resort. */
 type DescribeVisionModel = VideoVisionModelOption | ImageVisionModelOption;
-
-function isHtmlDocument(
-  mimeType: string | undefined,
-  bytes: Uint8Array,
-): boolean {
-  const normalizedMime = mimeType?.split(";")[0]?.trim().toLowerCase();
-  if (
-    normalizedMime === "text/html" ||
-    normalizedMime === "application/xhtml+xml"
-  ) {
-    return true;
-  }
-  const head = new TextDecoder("utf-8", { fatal: false })
-    .decode(bytes.subarray(0, 256))
-    .trimStart()
-    .toLowerCase();
-  return head.startsWith("<!doctype html") || head.startsWith("<html");
-}
 
 export class DescribeVideoRepository {
   static async describeVideo(
@@ -286,14 +271,9 @@ export class DescribeVideoRepository {
         );
       }
       if (downloaded && !downloaded.ok) {
-        const downloadEvidence = {
-          disposition: downloaded.evidence.disposition,
-          status: downloaded.evidence.status ?? null,
-          host: downloaded.evidence.host ?? null,
-          ...(downloaded.evidence.challengeMarker && {
-            challengeMarker: downloaded.evidence.challengeMarker,
-          }),
-        };
+        const downloadEvidence = visionDownloadFailureEvidence(
+          downloaded.evidence,
+        );
         if (
           isBlockedByForeignHost(
             downloaded.evidence,
@@ -329,7 +309,11 @@ export class DescribeVideoRepository {
             )
           : withRouteFailureSource(
               fail({
-                message: t("post.errors.not_found.description"),
+                message: visionDownloadFailureMessage(
+                  downloaded.evidence,
+                  t("post.errors.not_found.description"),
+                  locale,
+                ),
                 errorType: ErrorResponseTypes.NOT_FOUND,
               }),
               "handler-result",
@@ -363,7 +347,7 @@ export class DescribeVideoRepository {
       // Prod 2026-12-23 (RVYlSC4SokMMV-ry): a model passed a web page URL
       // (200 text/html) to describe_video. Refuse before spawning ffmpeg so the
       // caller learns it got HTML instead of a video file and does not retry.
-      if (isHtmlDocument(receivedMimeType, rawBytes)) {
+      if (isMediaHtmlDocument(receivedMimeType, rawBytes)) {
         logger.info(OperationalOutcome.UNPLAYABLE_VIDEO_REJECTED, {
           tool: "describe-video",
           reason: "web-page",
@@ -621,6 +605,15 @@ export class DescribeVideoRepository {
         if (outcome.cancelledByUser || signal.aborted) {
           return cancelled();
         }
+        const failureEvidence = {
+          modelId: visionModel.id,
+          videoAttempts: videoOutcome.ok
+            ? []
+            : (videoOutcome.failedAttempts ?? []),
+          ...(outcome !== videoOutcome && {
+            frameAttempts: outcome.failedAttempts ?? [],
+          }),
+        };
         if (outcome.contentRefused) {
           return withRouteFailureSource(
             fail({
@@ -637,7 +630,7 @@ export class DescribeVideoRepository {
             }),
             "handler-result",
             "describe-video-content-refused",
-            { modelId: visionModel.id },
+            failureEvidence,
           );
         }
         return withRouteFailureSource(
@@ -649,7 +642,7 @@ export class DescribeVideoRepository {
           }),
           "handler-result",
           "describe-video-description-failed",
-          { modelId: visionModel.id },
+          failureEvidence,
         );
       }
       const { result, model: usedModel, text: description } = outcome;

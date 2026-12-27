@@ -265,6 +265,30 @@ it("keeps the HTTP status of an unavailable image outside the tool response", as
   }
 });
 
+it("identifies an unreadable image header before calling the provider", async () => {
+  const bytes = Buffer.from("Not an image");
+  const result = await ImageUpscaleRepository.upscale(
+    definition.POST.requestSchema.parse({ inputMediaUrl: dataUri(bytes) }),
+    {
+      isPublic: true,
+      leadId: crypto.randomUUID(),
+      roles: [UserPermissionRole.PUBLIC],
+    },
+    defaultLocale,
+    logger,
+    t,
+    makeHeadlessContext(undefined, undefined, "UTC"),
+  );
+  expect(result).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.INVALID_FORMAT_ERROR,
+  });
+  expect(result.success ? null : httpFailureSource(result)).toMatchObject({
+    denialCode: "media-image-input-unreadable",
+    evidence: { bytes: bytes.length, check: "header" },
+  });
+});
+
 describe("Venice upscale (recorded)", () => {
   let buyer: E2ECreditUser | undefined;
   const scope = crypto.randomUUID();

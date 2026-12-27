@@ -2,6 +2,8 @@ import "server-only";
 
 import type { Experimental_DownloadFunction } from "ai";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
 import { MAX_UPLOAD_BYTES } from "next-vibe/core/route/body-limit";
 import { combineAbortSignals } from "next-vibe/core/utils/combine-abort-signals";
 import { fetchPublicUrl } from "next-vibe/core/utils/ssrf-guard";
@@ -16,6 +18,7 @@ import {
   type BotChallengeMarker,
   botChallengeMarker,
 } from "../fetch-url-content/direct-first";
+import { scopedTranslation } from "../i18n";
 import { describeOwnMediaPath } from "./remote-media-reference";
 
 export type FixtureDownloadEvidence = {
@@ -76,6 +79,47 @@ export type FixtureDownloadEvidence = {
   /** The URL answered an HTML share page; this download is the image it named. */
   sharePageFollowed?: true;
 };
+
+/** Keep the diagnostic fields needed to distinguish a rejected link from a failed transfer. */
+export function visionDownloadFailureEvidence(
+  evidence: FixtureDownloadEvidence,
+): {
+  disposition: FixtureDownloadEvidence["disposition"];
+  status: number | null;
+  host: string | null;
+  htmlResponse: boolean;
+  terminalOwnPathKind: FixtureDownloadEvidence["terminalOwnPathKind"];
+  redirectHops: number | undefined;
+  transportStage: FixtureDownloadEvidence["transportStage"];
+  challengeMarker: FixtureDownloadEvidence["challengeMarker"];
+  deadlineFired: boolean | undefined;
+} {
+  return {
+    disposition: evidence.disposition,
+    status: evidence.status ?? null,
+    host: evidence.host ?? null,
+    htmlResponse: evidence.mimeType === "text/html",
+    terminalOwnPathKind: evidence.terminalOwnPathKind,
+    redirectHops: evidence.redirectHops,
+    transportStage: evidence.transportStage,
+    challengeMarker: evidence.challengeMarker,
+    deadlineFired: evidence.deadlineFired,
+  };
+}
+
+export function visionDownloadFailureMessage(
+  evidence: FixtureDownloadEvidence,
+  fallback: TranslatedKeyType,
+  locale: CountryLanguage,
+): TranslatedKeyType {
+  if (
+    evidence.disposition === "http-failure" &&
+    (evidence.status === 401 || evidence.status === 403)
+  ) {
+    return scopedTranslation.scopedT(locale).t("media.remoteAccessDenied");
+  }
+  return fallback;
+}
 
 /** Statuses a foreign CDN answers with an HTML page when it blocks fetchers. */
 const FOREIGN_BLOCK_STATUSES: ReadonlySet<number> = new Set([403, 471]);

@@ -36,7 +36,11 @@ import {
   IMAGE_OUTPUT_MIME,
   type ImageOutputFormat,
 } from "../shared/image-format";
-import { encodeImage, openImage } from "../shared/image-ops";
+import {
+  encodeImage,
+  openImage,
+  withImageInputFailure,
+} from "../shared/image-ops";
 import {
   checkMediaBalance,
   deductMediaCredits,
@@ -264,10 +268,14 @@ export class ImageUpscaleRepository {
     }
     const inputSize = readImageDimensions(input);
     if (!inputSize) {
-      return fail({
-        message: t("post.errors.notAnImage"),
-        errorType: ErrorResponseTypes.INVALID_FORMAT_ERROR,
-      });
+      return withImageInputFailure(
+        fail({
+          message: t("post.errors.notAnImage"),
+          errorType: ErrorResponseTypes.INVALID_FORMAT_ERROR,
+        }),
+        input.length,
+        "header",
+      );
     }
     const target = upscaleTargetSize(inputSize, {
       width: data.targetWidth,

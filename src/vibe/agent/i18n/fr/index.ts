@@ -7,6 +7,8 @@ export const translations: typeof enTranslations = {
       "Ce lien ne donne accès à aucune image. Importez l’image ou indiquez un lien direct vers le fichier.",
     remoteBlocked:
       "Ce site ne laisse passer que les navigateurs et bloque les téléchargements automatiques : ce lien ne peut pas être chargé. Demande à l’utilisateur d’envoyer le fichier, ou utilise un lien direct vers le fichier sur un site qui autorise le téléchargement.",
+    remoteAccessDenied:
+      "Le serveur a refusé le téléchargement. Joignez le fichier ou envoyez un lien public direct qui s’ouvre sans connexion.",
     remoteSignInRequired:
       "Ce lien ouvre une page de connexion : le fichier n’est pas partagé publiquement. Demande à l’utilisateur d’activer « Tous les utilisateurs disposant du lien » ou d’envoyer le fichier.",
     pdfInImageTool:

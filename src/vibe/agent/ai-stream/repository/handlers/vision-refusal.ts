@@ -47,6 +47,18 @@ export function isModerationError(message: string): boolean {
   return MODERATION_ERROR_PATTERN.test(message);
 }
 
+/** Reasoning with no visible description is an incomplete provider result. */
+export function isReasoningOnlyVisionOutput(
+  reason: string,
+  reasoningTokens: number | undefined,
+  reasoningText: string | undefined,
+): boolean {
+  return (
+    reason.startsWith("empty description") &&
+    ((reasoningTokens ?? 0) > 0 || Boolean(reasoningText?.trim()))
+  );
+}
+
 /**
  * Why a completed vision call is not a usable description, or null when it is.
  */
