@@ -17,6 +17,7 @@ import { z } from "zod";
 /** Packages (and their dependencies) taken from the Pyodide distribution. */
 const PYODIDE_PACKAGES = [
   "numpy",
+  "scipy",
   "pandas",
   "matplotlib",
   "lxml",

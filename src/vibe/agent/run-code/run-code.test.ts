@@ -60,6 +60,28 @@ describe("run_code sandbox isolation", () => {
     shutdownSandboxPool();
   });
 
+  it("loads SciPy on demand alongside NumPy and Pillow", async () => {
+    const outcome = await runInSandbox(
+      {
+        code: [
+          "from PIL import Image",
+          "import numpy as np",
+          "from scipy.ndimage import maximum_filter",
+          'pixels = np.asarray(Image.new("L", (2, 2), 7))',
+          "print(maximum_filter(pixels, size=2).tolist())",
+        ].join("\n"),
+        cwd: "/work",
+        files: [],
+        writableRoots: [],
+      },
+      logger,
+    );
+    expect(outcome).toMatchObject({
+      ok: true,
+      result: { ok: true, stdout: "[[7, 7], [7, 7]]" },
+    });
+  }, 35_000);
+
   it("has no network, no host files, no JS globals and no environment", async () => {
     const outcome = await runInSandbox(
       {
