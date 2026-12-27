@@ -34,6 +34,7 @@ import type { EmptyToolContinuation } from "../../providers/route-failover";
 import type { MeasuredPrompt } from "../loop/cut-off-prompt";
 import { EndLoopLedger } from "../loop/end-loop";
 import type { EmptyStepAfterTools } from "../loop/helpers";
+import type { FinishedStep } from "../loop/step-outcome";
 import { SearchProgressTracker } from "../loop/search-progress";
 import type { WakeUpPayload } from "../revival/revival";
 import { InlineThinkSplitter } from "./inline-think-splitter";
@@ -347,13 +348,10 @@ export class ToolExecutionContextImpl {
   tokenStepCount = 0;
   /** Finished provider requests that delivered nothing (no visible text, no
    *  tool call, no file): kept OUT of the token counters, so they are never
-   *  billed (see stepProducedOutput). Their presence still marks the turn as
-   *  step-tracked, so complete() never re-bills them from the SDK aggregate. */
+   *  billed (see step-outcome.ts). */
   emptyModelSteps = 0;
-  /** Steps the provider cut (finish_reason=error): never billed, absorbed as
-   *  provider cost (loop/provider-cut.ts). Like empty steps they mark the
-   *  turn as step-tracked, so the SDK aggregate never bills them. */
-  providerCutSteps = 0;
+  /** What the latest finished step was; null before the first one finished. */
+  lastStep: FinishedStep | null = null;
   /** Gab output refusals with an explicit positive USD receipt. */
   gabPaidRefusal?: { usd: number; steps: number };
   gabQuotaCredits?: number[];

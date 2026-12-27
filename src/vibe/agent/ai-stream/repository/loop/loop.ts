@@ -28,6 +28,7 @@ import type {
   ModelMessage,
   ProviderMetadata,
   StepResult,
+  StopCondition,
   SystemModelMessage,
   TextStreamPart,
   ToolSet,
@@ -220,6 +221,7 @@ import {
   onStepFinish,
   prepareStep,
   sanitizeStepMessages,
+  type StepReport,
 } from "./steps";
 import {
   advanceTip,
@@ -246,6 +248,28 @@ import {
   TruncatedToolCalls,
 } from "./truncated-tool-calls";
 import { turnCreditsUsed } from "./turn-meter";
+
+/** What differs between the tool loop and the text-only answer step. */
+interface ModelRunInput {
+  model: Exclude<LanguageModel, string>;
+  messages: ModelMessage[];
+  system: string;
+  maxOutputTokens: number | undefined;
+  providerOptions: Record<string, Record<string, JSONValue>>;
+  samplingParams: ReturnType<typeof chatSamplingParams>;
+  /** Steps the turn's earlier runs already took. */
+  stepOffset: number;
+  tools?: ToolSet;
+  stopWhen?: StopCondition<ToolSet>;
+  prepareStep?: () => PreparedStep;
+}
+
+interface ModelRun {
+  result: ReturnType<typeof aiStreamText>;
+  /** The SDK's end event; unset while the run lives or after a cut. */
+  completion: GenerateTextEndEvent | undefined;
+  stepCount: number;
+}
 
 /** A finished model call whose step the SDK has not reported yet. */
 export interface FinishedModelCall {
@@ -1839,7 +1863,6 @@ export class StreamLoop implements StreamLoopState {
     this.lastPromptMessages = messages;
     this.lastPromptSystem = systemPrompt;
     let nextStep: PreparedStep | null = null;
-    const replacementParams = replacementParamsFor(modelConfig);
     ctx.creditBudgetOutputTokens = initialMaxOutputTokens ?? null;
     const { nativeSession, tools: nativeTools, activeToolNames } = this.p;
     if (nativeSession && nativeTools) {
@@ -1868,245 +1891,14 @@ export class StreamLoop implements StreamLoopState {
     if (settlesOnWireReceipt(modelConfig)) {
       this.wireBillingModel = languageModel;
     }
-    let completion: GenerateTextEndEvent | undefined;
-    let primaryLastStep:
-      | {
-          finishReason: string;
-          toolCallCount: number;
-          fileCount: number;
-          reasoningTokens: number;
-          stepCount: number;
-          usage: StepResult<ToolSet>["usage"];
-          providerMetadata: StepResult<ToolSet>["providerMetadata"];
-          response: StepResult<ToolSet>["response"];
-          files: StepResult<ToolSet>["files"];
-          text: StepResult<ToolSet>["text"];
-          providerTextPresent: boolean;
-        }
-      | undefined;
-    const streamResult = aiStreamText({
+    const primaryRun = this.startModelRun({
       model: surfaceMissingToolCall(languageModel),
-      messages: withSdkImageFileParts(messages),
-      onStepStart: ({ stepNumber }): void => {
-        this.finishedModelCall = null;
-        this.failoversAtStepStart = nanoGptRouteFailoversStarted(
-          this.failoverBillingModel,
-        );
-        this.p.timing?.startStep(stepNumber);
-      },
-      onChunk: ({ chunk }): void => {
-        this.replacedAttempts.observe(chunk);
-        const isToolOutput = classifySdkOutputChunk(chunk);
-        if (isToolOutput !== null) {
-          this.p.timing?.recordSdkOutput(isToolOutput);
-        }
-      },
-      onLanguageModelCallStart: (request): void => {
-        this.p.timing?.recordStepRequest(
-          stepRequestSettings(request, providerOptions),
-        );
-      },
-      onLanguageModelCallEnd: ({
-        content,
-        finishReason,
-        usage,
-        responseId,
-        providerMetadata,
-      }): Promise<void> | undefined => {
-        // Explicit fields: the SDK's usage is read now, before tools run.
-        this.noteFinishedModelCall({
-          usage: {
-            inputTokens: usage.inputTokens,
-            outputTokens: usage.outputTokens,
-            totalTokens: usage.totalTokens,
-            inputTokenDetails: {
-              cacheReadTokens: usage.inputTokenDetails.cacheReadTokens,
-              cacheWriteTokens: usage.inputTokenDetails.cacheWriteTokens,
-            },
-            raw: usage.raw,
-          },
-          finishReason,
-          providerMetadata,
-          responseId,
-          text: content
-            .map((part) => (part.type === "text" ? part.text : ""))
-            .join(""),
-          toolCallCount: content.filter((part) => part.type === "tool-call")
-            .length,
-          files: content.flatMap((part) =>
-            part.type === "file" ? [{ mediaType: part.file.mediaType }] : [],
-          ),
-        });
-        if (
-          !tools ||
-          (finishReason !== "stop" && finishReason !== "tool-calls") ||
-          !content.some(
-            (part) =>
-              part.type === "tool-call" &&
-              !part.invalid &&
-              Object.hasOwn(tools, part.toolName),
-          )
-        ) {
-          return undefined;
-        }
-        // The SDK awaits this before executing tools, independent of how far
-        // the stream consumer got with persisting tool-call messages.
-        const outputChars = content.reduce((length, part) => {
-          switch (part.type) {
-            case "text":
-            case "reasoning":
-              return length + part.text.length;
-            case "tool-call":
-              return length + (JSON.stringify(part.input)?.length ?? 0);
-            default:
-              return length;
-          }
-        }, 0);
-        return this.creditHolds.toolPhaseStarted({
-          inputTokens: usage.inputTokens,
-          outputTokens: usage.outputTokens,
-          outputChars,
-        });
-      },
-      onStepEnd: (stepResult): void => {
-        const { performance: step, stepNumber } = stepResult;
-        this.p.timing?.sdkStepEnded(
-          stepNumber,
-          step.stepTimeMs,
-          step.responseTimeMs,
-          step.toolExecutionMs,
-          {
-            toolCalls: stepResult.toolCalls,
-            content: stepResult.content,
-            providerCompletion: {
-              finishReason: stepResult.finishReason,
-              outputTokens: stepResult.usage.outputTokens,
-              reasoningTokens:
-                stepResult.usage.outputTokenDetails.reasoningTokens,
-              hasText:
-                this.replacedAttempts.keptText(stepResult.text).trim() !== "",
-              firstOutputMs:
-                step.timeToFirstOutputMs === undefined
-                  ? undefined
-                  : Math.round(step.timeToFirstOutputMs),
-              longestOutputGapMs:
-                step.timeBetweenOutputChunksMs === undefined
-                  ? undefined
-                  : Math.round(step.timeBetweenOutputChunksMs.max),
-            },
-          },
-        );
-        primaryLastStep = {
-          finishReason: stepResult.finishReason,
-          toolCallCount: stepResult.toolCalls.length,
-          fileCount: stepResult.files.length,
-          reasoningTokens:
-            stepResult.usage.outputTokenDetails.reasoningTokens ?? 0,
-          stepCount: stepNumber + 1,
-          usage: stepResult.usage,
-          providerMetadata: stepResult.providerMetadata,
-          response: stepResult.response,
-          files: stepResult.files,
-          text: this.replacedAttempts.keptText(stepResult.text),
-          providerTextPresent: stepResult.text.length > 0,
-        };
-        const toolResultsInPrompt =
-          stepNumber === 0 && messages.at(-1)?.role === "tool";
-        const emptyResumedStep =
-          toolResultsInPrompt &&
-          !primaryLastStep.providerTextPresent &&
-          stepResult.toolCalls.length === 0 &&
-          !this.p.nativeMeter;
-        if (
-          !tools &&
-          !emptyResumedStep &&
-          !(
-            this.p.modelConfig.apiProvider === ApiProvider.GAB_AI &&
-            stepResult.finishReason === "content-filter"
-          )
-        ) {
-          const { usage } = stepResult;
-          this.p.nativeMeter?.observeStepUsage({
-            inputTokens: usage.inputTokens ?? 0,
-            outputTokens: usage.outputTokens ?? 0,
-            cachedInputTokens: usage.inputTokenDetails.cacheReadTokens ?? 0,
-            cacheWriteTokens: usage.inputTokenDetails.cacheWriteTokens ?? 0,
-            hourWriteTokens: 0,
-          });
-          return;
-        }
-        // Read here (SDK-typed) so steps.ts stays free of the SDK's
-        // untyped tool input: what each call of this step was and whether
-        // it asked endLoop (rule in end-loop.ts).
-        const rejected = validationRejectedToolCalls(stepResult);
-        const failed = failedToolCalls(stepResult);
-        if (stepNumber > 0) {
-          ctx.sdkEndLoop.finishStep();
-        }
-        let onlyRenameCalls = stepResult.toolCalls.length > 0;
-        let onlyHousekeepingCalls = onlyRenameCalls;
-        const toolNames: string[] = [];
-        for (const call of stepResult.toolCalls) {
-          const controls = modelDispatchControls(
-            call.toolName,
-            WidgetDataSchema.safeParse(call.input).data,
-          );
-          toolNames.push(controls.wrappedToolName ?? call.toolName);
-          const rename = isThreadRenameCall(
-            call.toolName,
-            controls.wrappedToolName,
-          );
-          onlyRenameCalls &&= rename;
-          onlyHousekeepingCalls &&= isAnswerHousekeepingCall(
-            call.toolName,
-            controls.wrappedToolName,
-          );
-          ctx.sdkEndLoop.recordCall(
-            call.toolCallId,
-            call.toolName,
-            controls.wrappedToolName,
-          );
-          if (controls.callbackMode === CallbackMode.END_LOOP) {
-            ctx.sdkEndLoop.requestEndLoop(call.toolCallId);
-          }
-          if (
-            rejected.has(call.toolCallId) ||
-            InvalidToolInputError.isInstance(call.error)
-          ) {
-            ctx.sdkEndLoop.rejectCall(call.toolCallId);
-          } else if (failed.has(call.toolCallId)) {
-            ctx.sdkEndLoop.failCall(call.toolCallId);
-          }
-        }
-        // Explicit fields, never a spread: the SDK's step result is a
-        // class whose usage/text/files are prototype getters.
-        this.onStepFinish({
-          usage: stepResult.usage,
-          finishReason: stepResult.finishReason,
-          providerMetadata: stepResult.providerMetadata,
-          response: stepResult.response,
-          files: stepResult.files,
-          text: this.replacedAttempts.keptText(stepResult.text),
-          providerTextPresent: primaryLastStep.providerTextPresent,
-          toolResultsInPrompt,
-          toolCallCount: stepResult.toolCalls.length,
-          toolNames,
-          onlyRenameCalls,
-          onlyHousekeepingCalls,
-        });
-      },
-      onEnd: (event): void => {
-        completion = event;
-      },
-      ...replacementParams,
-      ...temperatureParam,
-      ...(initialMaxOutputTokens !== undefined
-        ? { maxOutputTokens: initialMaxOutputTokens }
-        : {}),
-      abortSignal: streamAbortController.signal,
-      system: systemPrompt ? cachedSystemInstructions(systemPrompt) : undefined,
-      allowSystemInMessages: true,
-      ...(Object.keys(providerOptions).length > 0 ? { providerOptions } : {}),
+      messages,
+      system: systemPrompt,
+      maxOutputTokens: initialMaxOutputTokens,
+      providerOptions,
+      samplingParams: temperatureParam,
+      stepOffset: 0,
       ...(tools
         ? {
             tools,
@@ -2300,20 +2092,25 @@ export class StreamLoop implements StreamLoopState {
         : {}),
     });
 
-    const primaryPump = await this.pumpStreamResult(streamResult, setPhase);
+    const primaryPump = await this.pumpStreamResult(
+      primaryRun.result,
+      setPhase,
+    );
     if (primaryPump.terminated) {
       return;
     }
 
-    let finalStreamResult = streamResult;
+    let finalRun = primaryRun;
     let finalSawFinish = primaryPump.sawFinish;
-    let finalCompletion = completion;
+    const primaryLastStep = ctx.lastStep;
 
     if (
       primaryPump.sawFinish &&
       !streamAbortController.signal.aborted &&
       !this.taskDispatchStop &&
-      primaryLastStep !== undefined &&
+      primaryRun.stepCount > 0 &&
+      primaryLastStep !== null &&
+      primaryLastStep.finishReason !== null &&
       needsAnswerRetry({
         finishReason: primaryLastStep.finishReason,
         finalStepToolCallCount: primaryLastStep.toolCallCount,
@@ -2338,7 +2135,7 @@ export class StreamLoop implements StreamLoopState {
         ),
       })
     ) {
-      const recoveryStepOffset = primaryLastStep.stepCount;
+      const recoveryStepOffset = primaryRun.stepCount;
       const recoveryMessages: ModelMessage[] = [
         ...this.lastPromptMessages,
         { role: "system", content: EMPTY_ANSWER_INSTRUCTIONS },
@@ -2351,29 +2148,6 @@ export class StreamLoop implements StreamLoopState {
         recoveryRoute,
       );
       if (recoveryBudget !== null) {
-        // Tool-free primary runs skipped onStepFinish; record the reasoning-only
-        // empty step now so its provider cost is absorbed and step accounting
-        // stays consistent across both runs.
-        if (
-          !tools &&
-          ctx.tokenStepCount === 0 &&
-          ctx.emptyModelSteps === 0 &&
-          ctx.providerCutSteps === 0
-        ) {
-          this.onStepFinish({
-            usage: primaryLastStep.usage,
-            finishReason: primaryLastStep.finishReason,
-            providerMetadata: primaryLastStep.providerMetadata,
-            response: primaryLastStep.response,
-            files: primaryLastStep.files,
-            text: primaryLastStep.text,
-            providerTextPresent: primaryLastStep.providerTextPresent,
-            toolCallCount: 0,
-            toolNames: [],
-            onlyRenameCalls: false,
-            onlyHousekeepingCalls: false,
-          });
-        }
         // After the empty step is on its own route's record.
         const recoveryModel = recoveryRoute
           ? this.switchToRoute(recoveryRoute)
@@ -2402,134 +2176,24 @@ export class StreamLoop implements StreamLoopState {
             steps: ctx.tokenStepCount,
           },
         );
-        let recoveryCompletion: GenerateTextEndEvent | undefined;
-        const recoveryStreamResult = aiStreamText({
+        finalRun = this.startModelRun({
           model: recoveryModel,
-          messages: withSdkImageFileParts(recoveryMessages),
-          onStepStart: ({ stepNumber }): void => {
-            this.finishedModelCall = null;
-            this.failoversAtStepStart = nanoGptRouteFailoversStarted(
-              this.failoverBillingModel,
-            );
-            this.p.timing?.startStep(recoveryStepOffset + stepNumber);
-          },
-          onChunk: ({ chunk }): void => {
-            this.replacedAttempts.observe(chunk);
-            const isToolOutput = classifySdkOutputChunk(chunk);
-            if (isToolOutput !== null) {
-              this.p.timing?.recordSdkOutput(isToolOutput);
-            }
-          },
-          onLanguageModelCallStart: (request): void => {
-            this.p.timing?.recordStepRequest(
-              stepRequestSettings(request, recoveryOptions),
-            );
-          },
-          onLanguageModelCallEnd: ({
-            content,
-            finishReason,
-            usage,
-            responseId,
-            providerMetadata,
-          }): void => {
-            this.noteFinishedModelCall({
-              usage: {
-                inputTokens: usage.inputTokens,
-                outputTokens: usage.outputTokens,
-                totalTokens: usage.totalTokens,
-                inputTokenDetails: {
-                  cacheReadTokens: usage.inputTokenDetails.cacheReadTokens,
-                  cacheWriteTokens: usage.inputTokenDetails.cacheWriteTokens,
-                },
-                raw: usage.raw,
-              },
-              finishReason,
-              providerMetadata,
-              responseId,
-              text: content
-                .map((part) => (part.type === "text" ? part.text : ""))
-                .join(""),
-              toolCallCount: content.filter((part) => part.type === "tool-call")
-                .length,
-              files: content.flatMap((part) =>
-                part.type === "file"
-                  ? [{ mediaType: part.file.mediaType }]
-                  : [],
-              ),
-            });
-          },
-          onStepEnd: (stepResult): void => {
-            const { performance: step, stepNumber } = stepResult;
-            this.p.timing?.sdkStepEnded(
-              recoveryStepOffset + stepNumber,
-              step.stepTimeMs,
-              step.responseTimeMs,
-              step.toolExecutionMs,
-              {
-                toolCalls: stepResult.toolCalls,
-                content: stepResult.content,
-                providerCompletion: {
-                  finishReason: stepResult.finishReason,
-                  outputTokens: stepResult.usage.outputTokens,
-                  reasoningTokens:
-                    stepResult.usage.outputTokenDetails.reasoningTokens,
-                  hasText:
-                    this.replacedAttempts.keptText(stepResult.text).trim() !==
-                    "",
-                  firstOutputMs:
-                    step.timeToFirstOutputMs === undefined
-                      ? undefined
-                      : Math.round(step.timeToFirstOutputMs),
-                  longestOutputGapMs:
-                    step.timeBetweenOutputChunksMs === undefined
-                      ? undefined
-                      : Math.round(step.timeBetweenOutputChunksMs.max),
-                },
-              },
-            );
-            this.onStepFinish({
-              usage: stepResult.usage,
-              finishReason: stepResult.finishReason,
-              providerMetadata: stepResult.providerMetadata,
-              response: stepResult.response,
-              files: stepResult.files,
-              text: this.replacedAttempts.keptText(stepResult.text),
-              providerTextPresent: stepResult.text.length > 0,
-              toolResultsInPrompt: recoveryMessages.at(-1)?.role === "tool",
-              toolCallCount: 0,
-              toolNames: [],
-              onlyRenameCalls: false,
-              onlyHousekeepingCalls: false,
-            });
-          },
-          onEnd: (event): void => {
-            recoveryCompletion = event;
-          },
-          ...replacementParamsFor(this.p.modelConfig),
-          ...temperatureParam,
-          ...(recoveryBudget.maxOutputTokens !== undefined
-            ? { maxOutputTokens: recoveryBudget.maxOutputTokens }
-            : {}),
-          abortSignal: streamAbortController.signal,
-          system: this.lastPromptSystem
-            ? cachedSystemInstructions(this.lastPromptSystem)
-            : undefined,
-          allowSystemInMessages: true,
-          ...(Object.keys(recoveryOptions).length > 0
-            ? { providerOptions: recoveryOptions }
-            : {}),
+          messages: recoveryMessages,
+          system: this.lastPromptSystem,
+          maxOutputTokens: recoveryBudget.maxOutputTokens,
+          providerOptions: recoveryOptions,
+          samplingParams: temperatureParam,
+          stepOffset: recoveryStepOffset,
         });
         const recoveryPump = await this.pumpStreamResult(
-          recoveryStreamResult,
+          finalRun.result,
           setPhase,
         );
         if (recoveryPump.terminated) {
           return;
         }
-        finalStreamResult = recoveryStreamResult;
         finalSawFinish = recoveryPump.sawFinish;
-        finalCompletion = recoveryCompletion;
-        if (recoveryCompletion?.text.trim()) {
+        if (finalRun.completion?.text.trim()) {
           // The answer arrived, but the first route failed the request. A turn
           // that stays empty gets its row in finalize.
           logger.error("[AI Stream] Route ended the turn without an answer", {
@@ -2575,9 +2239,216 @@ export class StreamLoop implements StreamLoopState {
     // one. Without a finish part, the end callback describes the earlier step.
     await complete(
       this,
-      finalStreamResult,
-      finalSawFinish ? finalCompletion : undefined,
+      finalRun.result,
+      finalSawFinish ? finalRun.completion : undefined,
     );
+  }
+
+  /**
+   * The one way this harness starts a model run: the tool loop and the
+   * text-only answer step differ in their input only. Timing, receipts and
+   * step accounting hang on it here, with or without tools.
+   */
+  private startModelRun(input: ModelRunInput): ModelRun {
+    const { ctx, streamAbortController } = this.p;
+    const { messages, tools, providerOptions, maxOutputTokens } = input;
+    const run: Omit<ModelRun, "result"> = {
+      completion: undefined,
+      stepCount: 0,
+    };
+    const result = aiStreamText({
+      model: input.model,
+      messages: withSdkImageFileParts(messages),
+      onStepStart: ({ stepNumber }): void => {
+        this.finishedModelCall = null;
+        this.failoversAtStepStart = nanoGptRouteFailoversStarted(
+          this.failoverBillingModel,
+        );
+        this.p.timing?.startStep(input.stepOffset + stepNumber);
+      },
+      onChunk: ({ chunk }): void => {
+        this.replacedAttempts.observe(chunk);
+        const isToolOutput = classifySdkOutputChunk(chunk);
+        if (isToolOutput !== null) {
+          this.p.timing?.recordSdkOutput(isToolOutput);
+        }
+      },
+      onLanguageModelCallStart: (request): void => {
+        this.p.timing?.recordStepRequest(
+          stepRequestSettings(request, providerOptions),
+        );
+      },
+      onLanguageModelCallEnd: ({
+        content,
+        finishReason,
+        usage,
+        responseId,
+        providerMetadata,
+      }): Promise<void> | undefined => {
+        // Explicit fields: the SDK's usage is read now, before tools run.
+        this.noteFinishedModelCall({
+          usage: {
+            inputTokens: usage.inputTokens,
+            outputTokens: usage.outputTokens,
+            totalTokens: usage.totalTokens,
+            inputTokenDetails: {
+              cacheReadTokens: usage.inputTokenDetails.cacheReadTokens,
+              cacheWriteTokens: usage.inputTokenDetails.cacheWriteTokens,
+            },
+            raw: usage.raw,
+          },
+          finishReason,
+          providerMetadata,
+          responseId,
+          text: content
+            .map((part) => (part.type === "text" ? part.text : ""))
+            .join(""),
+          toolCallCount: content.filter((part) => part.type === "tool-call")
+            .length,
+          files: content.flatMap((part) =>
+            part.type === "file" ? [{ mediaType: part.file.mediaType }] : [],
+          ),
+        });
+        if (
+          !tools ||
+          (finishReason !== "stop" && finishReason !== "tool-calls") ||
+          !content.some(
+            (part) =>
+              part.type === "tool-call" &&
+              !part.invalid &&
+              Object.hasOwn(tools, part.toolName),
+          )
+        ) {
+          return undefined;
+        }
+        // The SDK awaits this before executing tools, independent of how far
+        // the stream consumer got with persisting tool-call messages.
+        const outputChars = content.reduce((length, part) => {
+          switch (part.type) {
+            case "text":
+            case "reasoning":
+              return length + part.text.length;
+            case "tool-call":
+              return length + (JSON.stringify(part.input)?.length ?? 0);
+            default:
+              return length;
+          }
+        }, 0);
+        return this.creditHolds.toolPhaseStarted({
+          inputTokens: usage.inputTokens,
+          outputTokens: usage.outputTokens,
+          outputChars,
+        });
+      },
+      onStepEnd: (stepResult): void => {
+        const { performance: step, stepNumber } = stepResult;
+        this.p.timing?.sdkStepEnded(
+          input.stepOffset + stepNumber,
+          step.stepTimeMs,
+          step.responseTimeMs,
+          step.toolExecutionMs,
+          {
+            toolCalls: stepResult.toolCalls,
+            content: stepResult.content,
+            providerCompletion: {
+              finishReason: stepResult.finishReason,
+              outputTokens: stepResult.usage.outputTokens,
+              reasoningTokens:
+                stepResult.usage.outputTokenDetails.reasoningTokens,
+              hasText:
+                this.replacedAttempts.keptText(stepResult.text).trim() !== "",
+              firstOutputMs:
+                step.timeToFirstOutputMs === undefined
+                  ? undefined
+                  : Math.round(step.timeToFirstOutputMs),
+              longestOutputGapMs:
+                step.timeBetweenOutputChunksMs === undefined
+                  ? undefined
+                  : Math.round(step.timeBetweenOutputChunksMs.max),
+            },
+          },
+        );
+        run.stepCount = stepNumber + 1;
+        // Read here (SDK-typed) so steps.ts stays free of the SDK's
+        // untyped tool input: what each call of this step was and whether
+        // it asked endLoop (rule in end-loop.ts).
+        const rejected = validationRejectedToolCalls(stepResult);
+        const failed = failedToolCalls(stepResult);
+        if (stepNumber > 0) {
+          ctx.sdkEndLoop.finishStep();
+        }
+        let onlyRenameCalls = stepResult.toolCalls.length > 0;
+        let onlyHousekeepingCalls = onlyRenameCalls;
+        const toolNames: string[] = [];
+        for (const call of stepResult.toolCalls) {
+          const controls = modelDispatchControls(
+            call.toolName,
+            WidgetDataSchema.safeParse(call.input).data,
+          );
+          toolNames.push(controls.wrappedToolName ?? call.toolName);
+          const rename = isThreadRenameCall(
+            call.toolName,
+            controls.wrappedToolName,
+          );
+          onlyRenameCalls &&= rename;
+          onlyHousekeepingCalls &&= isAnswerHousekeepingCall(
+            call.toolName,
+            controls.wrappedToolName,
+          );
+          ctx.sdkEndLoop.recordCall(
+            call.toolCallId,
+            call.toolName,
+            controls.wrappedToolName,
+          );
+          if (controls.callbackMode === CallbackMode.END_LOOP) {
+            ctx.sdkEndLoop.requestEndLoop(call.toolCallId);
+          }
+          if (
+            rejected.has(call.toolCallId) ||
+            InvalidToolInputError.isInstance(call.error)
+          ) {
+            ctx.sdkEndLoop.rejectCall(call.toolCallId);
+          } else if (failed.has(call.toolCallId)) {
+            ctx.sdkEndLoop.failCall(call.toolCallId);
+          }
+        }
+        // Explicit fields, never a spread: the SDK's step result is a
+        // class whose usage/text/files are prototype getters.
+        this.onStepFinish({
+          usage: stepResult.usage,
+          finishReason: stepResult.finishReason,
+          providerMetadata: stepResult.providerMetadata,
+          response: stepResult.response,
+          files: stepResult.files,
+          text: this.replacedAttempts.keptText(stepResult.text),
+          providerTextPresent: stepResult.text.length > 0,
+          toolResultsInPrompt:
+            stepNumber === 0 && messages.at(-1)?.role === "tool",
+          toolCallCount: stepResult.toolCalls.length,
+          toolNames,
+          onlyRenameCalls,
+          onlyHousekeepingCalls,
+        });
+      },
+      onEnd: (event): void => {
+        run.completion = event;
+      },
+      ...replacementParamsFor(this.p.modelConfig),
+      ...input.samplingParams,
+      ...(maxOutputTokens !== undefined ? { maxOutputTokens } : {}),
+      abortSignal: streamAbortController.signal,
+      system: input.system ? cachedSystemInstructions(input.system) : undefined,
+      allowSystemInMessages: true,
+      ...(Object.keys(providerOptions).length > 0 ? { providerOptions } : {}),
+      ...(tools
+        ? {
+            tools,
+            stopWhen: input.stopWhen,
+            prepareStep: input.prepareStep,
+          }
+        : {}),
+    });
+    return Object.assign(run, { result });
   }
 
   private async prepareReasoningOnlyRecoveryBudget(
@@ -3931,33 +3802,7 @@ export class StreamLoop implements StreamLoopState {
 
   // ─── step accounting ────────────────────────────────────────────────────────
 
-  private onStepFinish(stepResult: {
-    usage: {
-      inputTokens?: number;
-      outputTokens?: number;
-      cachedInputTokens?: number;
-      totalTokens?: number;
-      inputTokenDetails?: {
-        cacheReadTokens?: number;
-        cacheWriteTokens?: number;
-      };
-      raw?: JSONValue;
-    };
-    finishReason?: string;
-    providerMetadata?: ProviderMetadata;
-    response?: {
-      id?: string;
-      headers?: Readonly<Record<string, string>>;
-    };
-    files?: ReadonlyArray<{ mediaType: string }>;
-    text: string;
-    providerTextPresent?: boolean;
-    toolResultsInPrompt?: boolean;
-    toolCallCount: number;
-    toolNames?: readonly string[];
-    onlyRenameCalls: boolean;
-    onlyHousekeepingCalls: boolean;
-  }): void {
+  private onStepFinish(stepResult: StepReport): void {
     // The step is reported (billed or counted empty): no finished call waits.
     this.finishedModelCall = null;
     this.p.onModelStepUsage?.(stepResult, this.p.ctx.stepPricingStartedAt);

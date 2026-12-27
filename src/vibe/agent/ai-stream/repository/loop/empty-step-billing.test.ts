@@ -64,6 +64,7 @@ import {
 } from "../errors/cut-off-cost";
 import { AbortErrorHandler } from "../errors/errors";
 import { billCompletedSteps, complete, runAbortHandler } from "./finalize";
+import { bookReplayedStep } from "./finished-step.fixture";
 import { stepProducedOutput } from "./helpers";
 import { StreamLoop } from "./loop";
 import type { StreamLoopParams } from "./state";
@@ -115,7 +116,8 @@ function chunkStream(
 interface Harness {
   loop: StreamLoop;
   ctx: stream.ToolExecutionContextImpl;
-  run: () => ReturnType<typeof streamText>;
+  /** Replays the body and books its step; `false` leaves booking to the test. */
+  run: (bookStep?: boolean) => ReturnType<typeof streamText>;
   /** Number of model charges attempted. */
   charges: () => number;
   /** Amount of the first model charge, undefined when none. */
@@ -247,7 +249,16 @@ function setup(
   return {
     loop,
     ctx,
-    run: () => streamText({ model: providerModel, prompt: "fixture" }),
+    run: (bookStep = true) =>
+      streamText({
+        model: providerModel,
+        prompt: "fixture",
+        onStepEnd: (step): void => {
+          if (bookStep) {
+            bookReplayedStep(loop, step);
+          }
+        },
+      }),
     charges: () => deduct.mock.calls.length,
     billed: () => deduct.mock.calls[0]?.[0].amount,
     errorContents: () =>
@@ -782,7 +793,11 @@ describe("turn completion (models without tools)", () => {
     );
     ctx.lastAssistantMessageId = crypto.randomUUID();
     ctx.sdkStopReason = "max-tool-calls";
-    ctx.sdkLastStepCalledTools = true;
+    onStepFinish(loop, {
+      ...EMPTY_STEP,
+      toolCallCount: 1,
+      finishReason: "tool-calls",
+    });
 
     await complete(loop, run());
 
@@ -923,7 +938,7 @@ describe("step-tracked turns (models with tools)", () => {
       ctx.dbWriter,
       "deductAndEmitCredits",
     ).mockResolvedValue(undefined);
-    const finishedTool = run();
+    const finishedTool = run(false);
     onStepFinish(loop, {
       ...EMPTY_STEP,
       toolCallCount: 1,
@@ -932,7 +947,7 @@ describe("step-tracked turns (models with tools)", () => {
       response: await finishedTool.response,
       providerMetadata: await finishedTool.providerMetadata,
     });
-    const empty = run();
+    const empty = run(false);
     onStepFinish(loop, {
       ...EMPTY_STEP,
       text: await empty.text,
@@ -1002,9 +1017,11 @@ describe("step-tracked turns (models with tools)", () => {
       usage: {},
       finishReason: "error",
     });
+    expect(ctx.tokenStepCount).toBe(0);
+    expect(ctx.lastStep?.outcome.kind).toBe("absorbed");
     onStepFinish(loop, { ...EMPTY_STEP, usage: {}, text: "Answer" });
     expect(ctx.tokenStepCount).toBe(1);
-    expect(ctx.providerCutSteps).toBe(1);
+    expect(ctx.lastStep?.outcome.kind).toBe("billed");
     ctx.turnHasAnswerText = true;
     await complete(loop, run());
     expect(billed()).toBe(calculateCreditCost(getChatModelById(model), 0, 0));
@@ -2051,7 +2068,7 @@ describe("provider-cut steps are absorbed, never billed", () => {
     expect(control.amount).toBeGreaterThan(0);
     expect(amount).toBe(control.amount);
     expect(harness.ctx.tokenStepCount).toBe(1);
-    expect(harness.ctx.providerCutSteps).toBe(1);
+    expect(harness.ctx.lastStep?.outcome.kind).toBe("absorbed");
     // The cut request stays off the ledger row: the settle task stores its
     // OpenRouter attempt row unledgered with the receipt (counted once).
     expect(harness.ctx.providerJobIds).toEqual(["gen-paid"]);
@@ -2086,7 +2103,7 @@ describe("provider-cut steps are absorbed, never billed", () => {
     expect(control.billed()).toBeGreaterThan(0);
     expect(turn.billed()).toBe(control.billed());
     expect(turn.ctx.tokenStepCount).toBe(1);
-    expect(turn.ctx.providerCutSteps).toBe(1);
+    expect(turn.ctx.lastStep?.outcome.kind).toBe("absorbed");
     expect(turn.ctx.providerJobIds).toEqual(["req_finished_tool"]);
     expect(turn.absorbedCharges()).toEqual([]);
     expect(turn.warningCalls()).toContainEqual([
@@ -2139,7 +2156,7 @@ describe("provider-cut steps are absorbed, never billed", () => {
     ]);
     expect(amount).toBe(control.amount);
     expect(harness.ctx.tokenStepCount).toBe(2);
-    expect(harness.ctx.providerCutSteps).toBe(1);
+    expect(harness.ctx.emptyModelSteps).toBe(0);
     expect(harness.ctx.providerJobIds).toEqual(["gen-paid", "gen-answer"]);
   });
 
@@ -2163,7 +2180,7 @@ describe("provider-cut steps are absorbed, never billed", () => {
 
     onStepFinish(loop, refusal);
 
-    expect(ctx.providerCutSteps).toBe(1);
+    expect(ctx.lastStep?.outcome.kind).toBe("absorbed");
     expect(absorbedCharges()).toEqual([]);
 
     onStepFinish(loop, {

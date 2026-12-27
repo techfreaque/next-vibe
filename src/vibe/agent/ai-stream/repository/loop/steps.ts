@@ -42,18 +42,14 @@ import {
   stepProducedOutput,
   TURN_STILL_OPEN_INSTRUCTIONS,
 } from "./helpers";
-import {
-  absorbProviderCutStep,
-  isMeteredEmptyStop,
-  isUnrecordedMeteredRefusal,
-  reportedUncensoredCost,
-} from "./provider-cut";
+import { absorbProviderCutStep, reportedUncensoredCost } from "./provider-cut";
 import { recordBilledProviderRequestIds } from "./provider-request-ids";
 import type { StreamLoopState } from "./state";
 import {
   type MessageNormalizationPhase,
   sanitizeStepMessages,
 } from "./step-message-normalization";
+import { classifyStep, type FinishedStep } from "./step-outcome";
 import {
   producedImageFile,
   readCacheUsage,
@@ -960,41 +956,49 @@ function trackEmptyStepAfterTools(
   }
 }
 
+/** A finished model step as the SDK reported it. */
+export interface StepReport {
+  usage: {
+    inputTokens?: number;
+    outputTokens?: number;
+    cachedInputTokens?: number;
+    totalTokens?: number;
+    inputTokenDetails?: {
+      cacheReadTokens?: number;
+      cacheWriteTokens?: number;
+    };
+    outputTokenDetails?: { reasoningTokens?: number };
+    raw?: JSONValue;
+  };
+  finishReason?: string;
+  providerMetadata?: ProviderMetadata;
+  response?: {
+    id?: string;
+    headers?: Readonly<Record<string, string>>;
+  };
+  files?: ReadonlyArray<{ mediaType: string }>;
+  /** Visible text of this step (reasoning excluded). */
+  text: string;
+  providerTextPresent?: boolean;
+  toolResultsInPrompt?: boolean;
+  /** Tool calls the model made in this step (native or prompt-parsed). */
+  toolCallCount: number;
+  /** The tools those calls targeted (execute-tool's wrapped target). */
+  toolNames?: readonly string[];
+  /** The step called tools and every one was the silent rename-thread. */
+  onlyRenameCalls: boolean;
+  /** The step called tools and every one was read-only housekeeping
+   *  (isAnswerHousekeepingCall). */
+  onlyHousekeepingCalls: boolean;
+}
+
+/**
+ * Book one finished model step: what it was (step-outcome.ts), what it cost
+ * and who pays. Every step of every turn passes here exactly once.
+ */
 export function onStepFinish(
   state: StreamLoopState,
-  stepResult: {
-    usage: {
-      inputTokens?: number;
-      outputTokens?: number;
-      cachedInputTokens?: number;
-      totalTokens?: number;
-      inputTokenDetails?: {
-        cacheReadTokens?: number;
-        cacheWriteTokens?: number;
-      };
-      raw?: JSONValue;
-    };
-    finishReason?: string;
-    providerMetadata?: ProviderMetadata;
-    response?: {
-      id?: string;
-      headers?: Readonly<Record<string, string>>;
-    };
-    files?: ReadonlyArray<{ mediaType: string }>;
-    /** Visible text of this step (reasoning excluded). */
-    text: string;
-    providerTextPresent?: boolean;
-    toolResultsInPrompt?: boolean;
-    /** Tool calls the model made in this step (native or prompt-parsed). */
-    toolCallCount: number;
-    /** The tools those calls targeted (execute-tool's wrapped target). */
-    toolNames?: readonly string[];
-    /** The step called tools and every one was the silent rename-thread. */
-    onlyRenameCalls: boolean;
-    /** The step called tools and every one was read-only housekeeping
-     *  (isAnswerHousekeepingCall). */
-    onlyHousekeepingCalls: boolean;
-  },
+  stepResult: StepReport,
 ): void {
   const { ctx, modelConfig } = state.p;
 
@@ -1005,7 +1009,7 @@ export function onStepFinish(
     ctx.sdkLastStepCalledTools ||
     ctx.sdkLastStepHousekeepingAfterAnswer !== null;
   const emptyContinuation =
-    (followedToolResults || stepResult.toolResultsInPrompt) &&
+    (followedToolResults || stepResult.toolResultsInPrompt === true) &&
     !(stepResult.providerTextPresent ?? stepResult.text.length > 0) &&
     stepResult.toolCallCount === 0;
   trackEmptyStepAfterTools(state, stepResult);
@@ -1038,29 +1042,6 @@ export function onStepFinish(
     state.p.ctx.lastStepInputTokens = inputTokens;
   }
 
-  if (
-    !emptyContinuation &&
-    modelConfig.apiProvider === ApiProvider.GAB_AI &&
-    stepResult.finishReason === "content-filter"
-  ) {
-    if (TokenAccumulator.recordGabRefusal(ctx, stepResult.usage.raw)) {
-      recordBilledProviderRequestIds(
-        state.p.provider,
-        stepResult.response,
-        ctx.providerJobIds,
-      );
-    } else {
-      ctx.emptyModelSteps += 1;
-    }
-    ctx.stepImageCount = 0;
-    return;
-  }
-
-  const producedOutput = stepProducedOutput({
-    text: stepResult.text,
-    toolCallCount: stepResult.toolCallCount,
-    fileCount: stepResult.files?.length ?? 0,
-  });
   const upstream = readStepUpstreamCost(
     stepResult.providerMetadata,
     modelConfig.apiProvider,
@@ -1079,53 +1060,56 @@ export function onStepFinish(
       estimate: ctx.estimatedInputTokens,
     };
   }
-  // A continuation that returned provider text can be metered even when the
-  // UI shows none. An empty continuation is charged to the platform.
-  const meteredToolContinuation =
-    followedToolResults &&
-    ctx.tokenStepCount > 0 &&
-    (stepResult.finishReason === "stop" ||
-      stepResult.finishReason === "length") &&
-    (inputTokens > 0 || outputTokens > 0 || upstream.costUsd !== null);
-  const billStep =
-    !emptyContinuation && (producedOutput || meteredToolContinuation);
-  // AI/ML API can meter input on a content filter response without returning
-  // an answer (prod 12-15 20:35 UTC, two Sonnet 5.5 requests, no customer debit).
-  // Same for every provider whose attempts nobody else records.
-  const meteredRefusal = isUnrecordedMeteredRefusal(
-    modelConfig.apiProvider,
-    stepResult.finishReason,
-    billStep,
-    inputTokens > 0 || outputTokens > 0 || upstream.costUsd !== null,
-  );
-  // NanoGPT can include a tool call alongside a terminal content filter.
-  // The tool-call part does not make the refused generation billable.
-  const nanoGptRefusal =
-    modelConfig.apiProvider === ApiProvider.NANO_GPT &&
-    stepResult.finishReason === "content-filter" &&
-    upstream.nanoGptRouteFailover === undefined;
-  const meteredEmptyStop = isMeteredEmptyStop(
-    modelConfig,
-    stepResult.finishReason,
-    billStep,
-    inputTokens > 0 || outputTokens > 0 || upstream.costUsd !== null,
-    upstream.costUsd,
-  );
+  const metered =
+    inputTokens > 0 || outputTokens > 0 || upstream.costUsd !== null;
+  const outcome = classifyStep({
+    model: modelConfig,
+    finishReason: stepResult.finishReason,
+    producedOutput: stepProducedOutput({
+      text: stepResult.text,
+      toolCallCount: stepResult.toolCallCount,
+      fileCount: stepResult.files?.length ?? 0,
+    }),
+    emptyContinuation,
+    continuesPaidTurn: followedToolResults && ctx.tokenStepCount > 0,
+    metered,
+    reportedCostUsd: upstream.costUsd,
+    failedOver: upstream.nanoGptRouteFailover !== undefined,
+    native: Boolean(state.p.nativeMeter),
+  });
+  const finished: FinishedStep = {
+    outcome,
+    requestId: null,
+    finishReason: stepResult.finishReason ?? null,
+    toolCallCount: stepResult.toolCallCount,
+    fileCount: stepResult.files?.length ?? 0,
+    reasoningTokens: stepResult.usage.outputTokenDetails?.reasoningTokens ?? 0,
+    metered,
+    failedOver: upstream.nanoGptRouteFailover !== undefined,
+  };
+  ctx.lastStep = finished;
+  // Billed from its real usage now; only images of a later, cut-off step are
+  // left for the abort path's estimate.
+  ctx.stepImageCount = 0;
 
-  // The provider cut this step (finish_reason=error: its own error or
-  // malformed frame, a stream it ended before the completion event). The
-  // user pays nothing for it, last step or not; the request is absorbed
-  // provider cost (provider-cut.ts). Its partial text and the error bubble
-  // stay as they are. Native agent runs settle from their own run meter.
-  // UncensoredAI also charges a flat fee for a completed empty step.
-  if (
-    (stepResult.finishReason === "error" ||
-      meteredRefusal ||
-      nanoGptRefusal ||
-      meteredEmptyStop ||
-      emptyContinuation) &&
-    !state.p.nativeMeter
-  ) {
+  if (outcome.kind === "refusal-receipt") {
+    const priced = TokenAccumulator.recordGabRefusal(ctx, stepResult.usage.raw);
+    finished.requestId =
+      recordBilledProviderRequestIds(
+        state.p.provider,
+        stepResult.response,
+        priced ? ctx.providerJobIds : undefined,
+      ) ?? null;
+    if (!priced) {
+      ctx.emptyModelSteps += 1;
+    }
+    return;
+  }
+
+  // The user pays nothing for an absorbed step; the request is provider cost
+  // (provider-cut.ts). Its partial text and the error bubble stay as they are.
+  if (outcome.kind === "absorbed") {
+    const { cause } = outcome;
     const cutRequestId = recordBilledProviderRequestIds(
       state.p.provider,
       withActiveProviderReceiptId(
@@ -1136,6 +1120,7 @@ export function onStepFinish(
       undefined,
     );
     const requestId = cutRequestId ?? ctx.activeProviderRequestId;
+    finished.requestId = requestId;
     if (ctx.emptyStepAfterTools && requestId) {
       ctx.emptyStepAfterTools.providerRequestId = requestId;
     }
@@ -1146,18 +1131,16 @@ export function onStepFinish(
         finishedAt: Date.now(),
       });
     }
-    if (meteredEmptyStop || emptyContinuation) {
+    if (cause === "empty-stop" || emptyContinuation) {
       ctx.emptyModelSteps += 1;
-    } else {
-      ctx.providerCutSteps += 1;
     }
-    ctx.stepImageCount = 0;
     if (
-      emptyContinuation &&
-      (modelConfig.apiProvider === ApiProvider.OPENUNCENSORED ||
-        upstream.nanoGptRouteFailover !== undefined)
+      finished.failedOver ||
+      (emptyContinuation &&
+        modelConfig.apiProvider === ApiProvider.OPENUNCENSORED)
     ) {
-      // These requests are priced once using their wire receipts.
+      // These requests are priced once using their wire receipts: a step the
+      // next route served has its own failover charge row.
       return;
     }
     const gabCost =
@@ -1168,14 +1151,7 @@ export function onStepFinish(
     absorbProviderCutStep(
       modelConfig,
       {
-        cause:
-          meteredRefusal || nanoGptRefusal
-            ? "content-filter"
-            : emptyContinuation
-              ? "empty-after-tools"
-              : meteredEmptyStop
-                ? "empty-stop"
-                : "finish-error",
+        cause,
         finishReason: stepResult.finishReason,
         inputTokens,
         outputTokens,
@@ -1190,7 +1166,7 @@ export function onStepFinish(
               ? gabCost
               : upstream.costUsd,
         reportedCostProvider: upstream.metadataProvider,
-        ...(meteredRefusal || nanoGptRefusal || emptyContinuation
+        ...(cause === "content-filter" || emptyContinuation
           ? { cachedInputTokens, cacheWriteTokens, hourWriteTokens }
           : {}),
         streamedOutputChars: Math.max(
@@ -1216,10 +1192,11 @@ export function onStepFinish(
       stepResult.response,
       stepResult.providerMetadata,
     ),
-    billStep && upstream.nanoGptRouteFailover === undefined
+    outcome.kind === "billed" && !finished.failedOver
       ? ctx.providerJobIds
       : undefined,
   );
+  finished.requestId = stepProviderJobId ?? null;
   if (ctx.emptyStepAfterTools) {
     ctx.emptyStepAfterTools.providerRequestId = stepProviderJobId;
   }
@@ -1237,11 +1214,11 @@ export function onStepFinish(
     hourWriteTokens,
     imageOutputTokens,
   };
-  if (!billStep) {
+  if (outcome.kind === "empty") {
     ctx.emptyModelSteps += 1;
-    ctx.stepImageCount = 0;
-    const metered = modelConfig.apiProvider === ApiProvider.OPENUNCENSORED;
-    if (metered && upstream.costUsd !== null) {
+    const settledOnWire =
+      modelConfig.apiProvider === ApiProvider.OPENUNCENSORED;
+    if (settledOnWire && upstream.costUsd !== null) {
       // OpenUncensored settles a completed empty HTTP response from its
       // receipt. Count the cost toward the limit without adding its tokens
       // to the assistant answer.
@@ -1254,7 +1231,7 @@ export function onStepFinish(
       );
     }
     state.p.logger.info(
-      metered
+      settledOnWire
         ? "[AI Stream] OpenUncensored step delivered no output"
         : "[AI Stream] Step delivered no output - not billed",
       {
@@ -1283,9 +1260,6 @@ export function onStepFinish(
       ? stepTokens
       : withoutFailoverTokens(stepTokens),
   );
-  // This step's images are billed from its real usage now; only images of a
-  // later, cut-off step are left for the abort path's estimate.
-  state.p.ctx.stepImageCount = 0;
   const stepCharge = TokenAccumulator.recordUpstreamCost(
     state.p.ctx,
     modelConfig,

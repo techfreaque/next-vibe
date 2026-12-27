@@ -580,9 +580,8 @@ export class TokenAccumulator {
   }
 
   /**
-   * Merge accumulated step data with the SDK's aggregate totals.
-   * For models with supportsTools=false, onStepFinish is never registered so
-   * accumulators stay at zero — fall back to SDK aggregate (single-step, accurate).
+   * The turn's totals: its billed steps, or what the SDK measured when none
+   * was billed (shown on the message, never charged).
    */
   static finalize(
     ctx: TokenCounters,

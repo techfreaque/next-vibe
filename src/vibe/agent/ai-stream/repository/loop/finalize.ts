@@ -26,10 +26,7 @@ import {
 } from "../../../chat/storage/storage-url";
 import { getEnvAvailability } from "../../../env-availability";
 import { ApiProvider } from "../../../models/models";
-import {
-  mergeProviderJobIds,
-  withActiveProviderReceiptId,
-} from "../../../shared/provider-job-id";
+import { mergeProviderJobIds } from "../../../shared/provider-job-id";
 import type { OpenUncensoredCharge } from "../../providers/openuncensored";
 import type { RouteFailoverCharge } from "../../providers/route-failover";
 import { isProviderRequestFailureLogged } from "../../providers/shared/provider-failure-receipt";
@@ -48,22 +45,13 @@ import {
 } from "../errors/provider-error-key";
 import { endLoopNeedsAnswerStep, missingFinalAnswer } from "./helpers";
 import { summarizePromptImages } from "./prompt-size";
-import {
-  absorbProviderCutStep,
-  isMeteredEmptyStop,
-  isUnrecordedMeteredRefusal,
-  reportedUncensoredCost,
-} from "./provider-cut";
-import {
-  inFlightGenerationId,
-  recordBilledProviderRequestIds,
-} from "./provider-request-ids";
+import { absorbProviderCutStep } from "./provider-cut";
+import { inFlightGenerationId } from "./provider-request-ids";
 import type { StreamLoopState } from "./state";
 import {
   producedImageFile,
   readCacheUsage,
   readImageOutputTokens,
-  readStepUpstreamCost,
   TokenAccumulator,
   type TokenCounters,
 } from "./token-accumulator";
@@ -658,86 +646,35 @@ export async function complete(
   // The fullStream iterator already consumed the response. Reading the SDK's
   // result getters starts another consumeStream() over its buffered parts
   // for every getter, including when all pieces of the result are ready.
-  const [usageData, providerMeta, generatedFiles, responseMeta, finishReason] =
+  const [usageData, providerMeta, generatedFiles, finishReason] =
     await Promise.all([
       completion ? completion.totalUsage : streamResult.usage,
       completion ? completion.providerMetadata : streamResult.providerMetadata,
       completion ? completion.files : streamResult.files,
-      completion ? completion.response : streamResult.response,
       completion ? completion.finishReason : streamResult.finishReason,
     ]);
-  const upstream = readStepUpstreamCost(providerMeta, modelConfig.apiProvider);
   const producedMedia =
     generatedFiles.length > 0 ||
     Boolean(state.p.ctx.dbWriter.lastGeneratedMediaUrl);
-  // A metered refusal on a provider whose attempts nobody else records
-  // (provider-cut.ts isUnrecordedMeteredRefusal; was AI/ML API alone).
-  const meteredRefusal = isUnrecordedMeteredRefusal(
-    modelConfig.apiProvider,
-    finishReason,
-    state.p.ctx.turnHasAnswerText || producedMedia,
-    (usageData.inputTokens ?? 0) > 0 ||
-      (usageData.outputTokens ?? 0) > 0 ||
-      upstream.costUsd !== null,
-  );
-  const nanoGptRefusal =
-    modelConfig.apiProvider === ApiProvider.NANO_GPT &&
-    finishReason === "content-filter" &&
-    upstream.nanoGptRouteFailover === undefined;
-  const meteredEmptyStop = isMeteredEmptyStop(
-    modelConfig,
-    finishReason,
-    state.p.ctx.turnHasAnswerText || producedMedia,
-    (usageData.inputTokens ?? 0) > 0 ||
-      (usageData.outputTokens ?? 0) > 0 ||
-      upstream.costUsd !== null,
-    upstream.costUsd,
-  );
-  const aggregateProviderJobId = recordBilledProviderRequestIds(
-    state.p.provider,
-    withActiveProviderReceiptId(
-      responseMeta,
-      providerMeta,
-      finishReason === "error" ||
-        meteredRefusal ||
-        nanoGptRefusal ||
-        meteredEmptyStop
-        ? modelConfig.apiProvider
-        : undefined,
-    ),
-    // Once step accounting has run, the aggregate response can name an
-    // empty final step. Its id cannot establish a customer debit.
-    state.p.ctx.tokenStepCount === 0 &&
-      state.p.ctx.emptyModelSteps === 0 &&
-      state.p.ctx.providerCutSteps === 0 &&
-      finishReason !== "error" &&
-      upstream.nanoGptRouteFailover === undefined &&
-      !meteredRefusal &&
-      !nanoGptRefusal &&
-      !meteredEmptyStop
-      ? state.p.ctx.providerJobIds
-      : undefined,
-    true,
-  );
+  // Every step was booked when it finished (steps.ts onStepFinish): what the
+  // last one was and which request ended it is read here, never decided again.
+  const { lastStep } = state.p.ctx;
 
   // For reasoning tokens we still read from the SDK's aggregate (output-only, not re-sent).
   const reasoningTokens = usageData.outputTokenDetails?.reasoningTokens ?? 0;
 
-  const {
-    cachedInputTokens,
-    cacheWriteTokens: providerCacheWriteTokens,
-    hourWriteTokens,
-  } = readCacheUsage(
-    usageData,
-    providerMeta,
-    modelConfig.providerModel.startsWith("anthropic/") ||
-      modelConfig.apiProvider === ApiProvider.CLAUDE_CODE ||
-      modelConfig.apiProvider === ApiProvider.NATIVE_AGENT,
-  );
-  // A single-request turn a NanoGPT failover served reports the next
-  // route's usage: those tokens are on the failover charge row.
-  const aggregateFailedOver = upstream.nanoGptRouteFailover !== undefined;
-  const sdkTotals = aggregateFailedOver
+  const { cachedInputTokens, cacheWriteTokens: providerCacheWriteTokens } =
+    readCacheUsage(
+      usageData,
+      providerMeta,
+      modelConfig.providerModel.startsWith("anthropic/") ||
+        modelConfig.apiProvider === ApiProvider.CLAUDE_CODE ||
+        modelConfig.apiProvider === ApiProvider.NATIVE_AGENT,
+    );
+  // Shown for a turn in which no step was billed. A step the model's next
+  // route served reports that route's usage: those tokens are on the failover
+  // charge row.
+  const sdkTotals = lastStep?.failedOver
     ? {
         inputTokens: 0,
         outputTokens: 0,
@@ -753,96 +690,10 @@ export async function complete(
           producedImageFile(generatedFiles),
         ),
       };
-  // Models without tools never register onStepFinish, so their single step's
-  // real upstream cost is read from the aggregate provider metadata here.
-  // A turn whose steps were tracked but all delivered nothing (empty steps
-  // are kept out of the counters) must not fall back to that aggregate.
-  const stepTracked =
-    state.p.ctx.tokenStepCount > 0 ||
-    state.p.ctx.emptyModelSteps > 0 ||
-    state.p.ctx.providerCutSteps > 0;
   // Nothing delivered at all (empty stream, reasoning-only, provider error,
-  // no tool call, no media): the turn is free. Step-tracked turns bill only
-  // the steps that delivered something (onStepFinish drops the others).
-  const turnProducedOutput = stepTracked
-    ? state.p.ctx.tokenStepCount > 0
-    : state.p.ctx.turnHasAnswerText || producedMedia;
-  // For a single-request turn, record aborted or metered empty work as
-  // absorbed provider cost. onStepFinish handles those requests in a tool loop.
-  const absorbedTurn =
-    !stepTracked &&
-    (finishReason === "error" ||
-      meteredRefusal ||
-      nanoGptRefusal ||
-      meteredEmptyStop) &&
-    !state.p.nativeMeter;
-  if (absorbedTurn && !aggregateFailedOver) {
-    absorbProviderCutStep(
-      modelConfig,
-      {
-        cause:
-          meteredRefusal || nanoGptRefusal
-            ? "content-filter"
-            : meteredEmptyStop
-              ? "empty-stop"
-              : "finish-error",
-        inputTokens: usageData.inputTokens ?? 0,
-        outputTokens: usageData.outputTokens ?? 0,
-        reportedCostUsd:
-          modelConfig.apiProvider === ApiProvider.UNCENSORED_AI
-            ? reportedUncensoredCost(upstream)
-            : upstream.costUsd,
-        reportedCostProvider: upstream.metadataProvider,
-        ...(meteredRefusal || nanoGptRefusal
-          ? {
-              cachedInputTokens,
-              cacheWriteTokens: providerCacheWriteTokens,
-              hourWriteTokens,
-            }
-          : {}),
-        streamedOutputChars: Math.max(
-          state.p.ctx.stepStreamedOutputChars,
-          state.p.ctx.currentAssistantContent.length,
-        ),
-        promptTokensEstimate: state.p.ctx.lastStepInputTokens,
-        providerRequestId:
-          aggregateProviderJobId ?? state.p.ctx.activeProviderRequestId,
-        startedAt: state.p.ctx.stepPricingStartedAt,
-        threadId,
-        messageId:
-          state.p.ctx.currentAssistantMessageId ??
-          state.p.ctx.lastAssistantMessageId,
-      },
-      logger,
-    );
-  }
-  const billsTurnOutput = turnProducedOutput && !absorbedTurn;
-  if (!stepTracked && billsTurnOutput) {
-    TokenAccumulator.recordUpstreamCost(
-      state.p.ctx,
-      modelConfig,
-      {
-        ...sdkTotals,
-        requestStartedAt: state.p.ctx.stepPricingStartedAt,
-        promptCountKnown: (usageData.inputTokens ?? 0) > 0,
-        cacheWriteTokens: providerCacheWriteTokens,
-        hourWriteTokens,
-      },
-      upstream,
-      logger,
-      {
-        finishReason: finishReason ?? null,
-        providerRequestId:
-          aggregateProviderJobId &&
-          /^[a-z0-9_.:-]{1,128}$/i.test(aggregateProviderJobId)
-            ? aggregateProviderJobId
-            : null,
-        deliveredText: state.p.ctx.turnHasAnswerText,
-        deliveredToolCalls: 0,
-        deliveredFiles: generatedFiles.length,
-      },
-    );
-  }
+  // no tool call, no media): the turn is free. Only the steps that delivered
+  // something are in the counters.
+  const turnProducedOutput = state.p.ctx.tokenStepCount > 0;
   const {
     inputTokens: finalInputTokens,
     outputTokens: finalOutputTokens,
@@ -853,7 +704,7 @@ export async function complete(
   } = TokenAccumulator.finalize(
     state.p.ctx,
     sdkTotals,
-    aggregateFailedOver ? 0 : providerCacheWriteTokens,
+    lastStep?.failedOver ? 0 : providerCacheWriteTokens,
   );
   const finalTotalTokens =
     finalUncachedInputTokens + finalCachedInputTokens + finalOutputTokens;
@@ -866,8 +717,7 @@ export async function complete(
   const wireCharge = (await state.takeWireCharge?.()) ?? null;
   // A refusal failover moved the turn to another route after finished
   // steps: those steps are the earlier route's own rows.
-  const servedSplit =
-    wireCharge || !stepTracked ? null : splitServedRoutes(state);
+  const servedSplit = wireCharge ? null : splitServedRoutes(state);
   const failoverRequests = await routeFailoverCharges(state, wireCharge);
   const routeCharges: RouteChargeRow[] = [
     ...(servedSplit?.charges ?? []),
@@ -877,7 +727,7 @@ export async function complete(
     wireCharge ??
     (servedSplit
       ? remainderCharge(state, servedSplit)
-      : billsTurnOutput
+      : turnProducedOutput
         ? TokenAccumulator.resolveCharge(state.p.ctx, modelConfig, {
             inputTokens: finalUncachedInputTokens + finalCachedInputTokens,
             outputTokens: finalOutputTokens,
@@ -1049,7 +899,7 @@ export async function complete(
   // response can then refer to the earlier step that produced the tool call.
   const terminalRequestId = emptyStepAfterTools
     ? emptyStepAfterTools.providerRequestId
-    : (aggregateProviderJobId ?? activeProviderRequestId);
+    : (lastStep?.requestId ?? activeProviderRequestId);
   const providerStepEvidence = {
     requestIds: state.p.ctx.providerJobIds.filter((id) =>
       /^[a-z0-9_.:-]{1,128}$/i.test(id),
@@ -1130,7 +980,7 @@ export async function complete(
         : Promise.resolve(streamResult.finalStep).catch(() => null),
     ]);
     const filterUsage = filterStep?.usage;
-    const filterRequestId = aggregateProviderJobId ?? activeProviderRequestId;
+    const filterRequestId = lastStep?.requestId ?? activeProviderRequestId;
     const servingProvider =
       filterStep?.providerMetadata?.[modelConfig.apiProvider]?.provider;
     const emptyStream = !(
@@ -1151,11 +1001,8 @@ export async function complete(
       state.p.ctx.tokenStepCount === 0 &&
       finalInputTokens === 0 &&
       finalOutputTokens === 0 &&
-      (!nanoGptRefusal ||
-        ((usageData.inputTokens ?? 0) === 0 &&
-          (usageData.outputTokens ?? 0) === 0 &&
-          upstream.costUsd === null &&
-          !filterStep?.content.some((part) => part.type === "tool-call"))) &&
+      !lastStep?.metered &&
+      !lastStep?.toolCallCount &&
       reasoningTokens === 0;
     const nativeFinishReason =
       filterRawFinishReason &&
@@ -1183,7 +1030,9 @@ export async function complete(
             filterRequestId && /^[a-z0-9_.:-]{1,128}$/i.test(filterRequestId)
               ? filterRequestId
               : null,
-          ...(nanoGptRefusal ? { customerBillable: false } : {}),
+          ...(lastStep?.outcome.kind === "absorbed"
+            ? { customerBillable: false }
+            : {}),
           resultPartTypes: filterStep
             ? [...new Set(filterStep.content.map((part) => part.type))]
             : null,

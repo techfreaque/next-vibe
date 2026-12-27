@@ -25,6 +25,7 @@ import * as stream from "../core/stream";
 import { TurnTiming } from "../core/turn-timing";
 import { ledgerTurnTimingSchema } from "../core/turn-timing-schema";
 import { complete } from "./finalize";
+import { bookReplayedStep } from "./finished-step.fixture";
 import { StreamLoop } from "./loop";
 
 afterEach(() => mock.restore());
@@ -137,6 +138,7 @@ it("an incognito turn stores its route and first-output timing on the ledger row
   const result = streamText({
     model: providerModel,
     prompt: PROMPT,
+    onStepEnd: (step): void => bookReplayedStep(loop, step),
     onEnd: (event): void => {
       completion = event;
     },

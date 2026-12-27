@@ -20,6 +20,7 @@ import { type AiStreamTranslationKey, scopedTranslation } from "../../stream/i18
 import { StreamErrorType } from "../core/constants";
 import * as stream from "../core/stream";
 import { complete } from "./finalize";
+import { bookReplayedStep } from "./finished-step.fixture";
 import { StreamLoop } from "./loop";
 
 afterEach(() => mock.restore());
@@ -295,6 +296,8 @@ it.each(completionCases)(
     const result = streamText({
       model: providerModel,
       prompt: "fixture",
+      onStepEnd: (step): void =>
+        bookReplayedStep(loop, step, errorFinish ? "error" : undefined),
       onEnd: (event): void => {
         completion = event;
       },

@@ -52,28 +52,6 @@ export function recordsOwnAttempts(apiProvider: ApiProvider): boolean {
   return RECORDS_OWN_ATTEMPTS.has(apiProvider);
 }
 
-/**
- * A content-filter refusal that delivered nothing billable but was metered,
- * on a provider whose attempts nobody else records: its cost is absorbed
- * here or it is lost to the margin reconcile. One rule for every such
- * provider (07f523a310 covered AI/ML API alone; freedomgpt, uncensored-ai
- * and compute-cheap had no path). Providers that record their own attempts
- * already carry the cost on that row. Charging is not decided here.
- */
-export function isUnrecordedMeteredRefusal(
-  apiProvider: ApiProvider,
-  finishReason: string | undefined,
-  billedOutput: boolean,
-  metered: boolean,
-): boolean {
-  return (
-    finishReason === "content-filter" &&
-    !billedOutput &&
-    metered &&
-    !recordsOwnAttempts(apiProvider)
-  );
-}
-
 export interface ProviderCutStep {
   /** How the provider cut it (log evidence and the row's end). */
   cause:
@@ -103,23 +81,6 @@ export interface ProviderCutStep {
   startedAt: number | undefined;
   threadId?: string;
   messageId: string | null;
-}
-
-export function isMeteredEmptyStop(
-  model: Pick<ChatModelOption, "apiProvider" | "creditCost">,
-  finishReason: string | null | undefined,
-  deliveredOutput: boolean,
-  providerAccepted: boolean,
-  reportedCostUsd: number | null,
-): boolean {
-  return (
-    finishReason === "stop" &&
-    !deliveredOutput &&
-    ((model.apiProvider === ApiProvider.UNCENSORED_AI &&
-      typeof model.creditCost === "number" &&
-      providerAccepted) ||
-      (model.apiProvider === ApiProvider.VENICE_AI && reportedCostUsd !== null))
-  );
 }
 
 export function reportedUncensoredCost(
