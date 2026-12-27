@@ -169,6 +169,26 @@ describe("planMounts native prefix optimization", () => {
       ]);
       expect(plan.notLoaded).toEqual(["/documents/project/other.json"]);
 
+      const literalFolder = await planMounts({
+        user,
+        locale: defaultLocale,
+        code: 'os.listdir("/documents/project")',
+        requested: [],
+        incognito: false,
+        logger,
+      });
+      const folderFiles = [
+        "/documents/project/other.json",
+        "/documents/project/state.json",
+      ];
+      expect(literalFolder.files.map((file) => file.path).toSorted()).toEqual(
+        folderFiles,
+      );
+      expect(literalFolder.mounted.map((file) => file.path).toSorted()).toEqual(
+        folderFiles,
+      );
+      expect(literalFolder.notLoaded).toEqual([]);
+
       const many = Array.from({ length: RUN_CODE_LIMITS.inputFiles + 3 }).map(
         (_, index) => stored(`/documents/many/part-${index}.json`),
       );

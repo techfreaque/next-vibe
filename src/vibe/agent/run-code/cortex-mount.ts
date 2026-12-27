@@ -315,6 +315,8 @@ async function mountNativePrefix(
     return;
   }
 
+  const reportMount = named || nodes.some((node) => node.path !== path);
+
   // Text files within AUTO_TEXT_BUDGET_BYTES are already mounted.
   const pending = nodes.filter((node) => !builder.has(node.path));
   if (pending.length === 0) {
@@ -337,7 +339,7 @@ async function mountNativePrefix(
     for (const node of textNodes) {
       const size = node.size ?? 0;
       if (projectedBytes + size > RUN_CODE_LIMITS.inputTotalBytes) {
-        builder.refuse(node.path, "too-large", named);
+        builder.refuse(node.path, "too-large", reportMount);
         continue;
       }
       projectedBytes += size;
@@ -360,14 +362,14 @@ async function mountNativePrefix(
       for (const targetPath of textPathsToLoad) {
         const content = contentByPath.get(targetPath);
         if (content === undefined) {
-          builder.refuse(targetPath, "not-found", named);
+          builder.refuse(targetPath, "not-found", reportMount);
           continue;
         }
         builder.add(
           targetPath,
           targetPath,
           Buffer.from(content, "utf8"),
-          named,
+          reportMount,
         );
       }
     }
@@ -381,7 +383,7 @@ async function mountNativePrefix(
       RUN_CODE_LIMITS.inputTotalBytes - builder.totalBytes;
     if (remainingBudget <= 0) {
       for (const node of chunk) {
-        builder.refuse(node.path, "too-large", named);
+        builder.refuse(node.path, "too-large", reportMount);
       }
       continue;
     }
@@ -410,15 +412,15 @@ async function mountNativePrefix(
     );
     for (const node of chunk) {
       if (oversized.has(node.path)) {
-        builder.refuse(node.path, "too-large", named);
+        builder.refuse(node.path, "too-large", reportMount);
         continue;
       }
       const file = loadedByPath.get(node.path);
       if (!file) {
-        builder.refuse(node.path, "not-found", named);
+        builder.refuse(node.path, "not-found", reportMount);
         continue;
       }
-      builder.add(node.path, node.path, file.bytes, named);
+      builder.add(node.path, node.path, file.bytes, reportMount);
     }
   }
 }
