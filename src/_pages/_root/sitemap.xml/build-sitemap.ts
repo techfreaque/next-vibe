@@ -165,23 +165,25 @@ export function collectSitemapEntries(
  * Sitemap locales of one model page (/models/<slug>). Every edition stays
  * served, indexable and linked from the model hubs and hreflang tags; the
  * sitemap lists only the editions with a reason to crawl them:
- * - the x-default locale for every current model (one canonical URL per
- *   model, new models included from day one);
+ * - the x-default locale for current models, except individual speech
+ *   voices without observed search demand (the speech studio stays listed);
  * - every SEO locale whose edition had search impressions in the
  *   MODEL_PAGE_DEMAND snapshot (legacy models too, while they are searched).
- * A locale/model combination with no impressions in 90 days and no backlink
- * is left out: listing all 12 editions of ~750 models (mostly TTS voices)
+ * Listing all 12 editions of ~750 models (mostly TTS voices)
  * made 9k of 14.4k sitemap URLs, while Google left 10.4k URLs "discovered,
  * currently not indexed", canonical guides included (2026-12-18).
  */
 export function modelPageSitemapLocales(
   slug: string,
   isLegacy: boolean,
+  isVoice = false,
 ): readonly CountryLanguage[] {
   const demand = MODEL_PAGE_DEMAND[slug] ?? [];
+  const includeDefault = !isLegacy && (!isVoice || demand.length > 0);
   return sitemapLocales().filter(
     (locale) =>
-      demand.includes(locale) || (!isLegacy && locale === SEO_DEFAULT_LOCALE),
+      demand.includes(locale) ||
+      (includeDefault && locale === SEO_DEFAULT_LOCALE),
   );
 }
 
@@ -234,7 +236,11 @@ function modelSitemapEntries(availability: AgentEnvAvailability): {
   const seenPairs = new Set<string>();
   const byId = new Map(models.map((model) => [model.id, model]));
   for (const facts of [...models, ...listMediaFacts(availability)]) {
-    const locales = modelPageSitemapLocales(facts.slug, facts.isLegacy);
+    const locales = modelPageSitemapLocales(
+      facts.slug,
+      facts.isLegacy,
+      "type" in facts && facts.type === "tts",
+    );
     if (locales.length > 0) {
       entries.push({ path: `/models/${facts.slug}`, lastmod: null, locales });
     }

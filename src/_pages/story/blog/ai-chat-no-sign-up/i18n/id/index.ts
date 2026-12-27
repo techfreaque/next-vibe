@@ -165,7 +165,7 @@ export const translations: typeof enTranslations = {
       q: "Apa yang terjadi kalau kredit gratis saya habis?",
       a: "Tunggu jatah bulan depan, atau buat akun gratis dan verifikasi email Anda untuk hingga {{freeCredits}} kredit per bulan. Kredit yang sudah Anda pakai sebagai tamu di bulan itu dihitung ke total tersebut.",
     },
-    chatLink: "Model AI tanpa sensor di browser Anda, dengan harga per pesan",
+    chatLink: "Coba chat AI tanpa sensor langsung di browser",
     abliteratedLink: "Model abliterated online: coba di browser Anda",
     apiLink: "API AI tanpa sensor: kompatibel dengan OpenAI dan Anthropic",
     imageLink: "Generator gambar AI tanpa sensor: model dan harga terkini",

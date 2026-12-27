@@ -4,12 +4,12 @@
  * (Search Console, Performance > Pages, URL contains /<locale>/models/, last
  * 3 months; non-indexed locales folded into their canonical locale, e.g.
  * en-US into en-GLOBAL). No model page had an external backlink at snapshot
- * time (Search Console, Links > Top linked pages).
+ * time (Search Console, Links > Top linked pages). Speech voice demand also
+ * includes the two 28-day periods ending December 25 and November 27.
  *
  * Data only: the listing rule lives in build-sitemap.ts
  * (modelPageSitemapLocales). Refresh with a new export when the model catalog
- * or the search data moves; a stale snapshot only under-lists non-English
- * editions, every current model stays listed in the x-default locale.
+ * or the search data moves, especially for new speech voices.
  */
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -63,6 +63,7 @@ export const MODEL_PAGE_DEMAND: Readonly<
   "deepseek-v4-flash": ["fr-FR", "en-GLOBAL"],
   "deepseek-v4-pro": ["de-DE", "es-ES", "en-GLOBAL"],
   "drummer-artemis-31b": ["de-DE", "fr-FR", "en-GLOBAL", "en-GB"],
+  "elevenlabs-adam": ["en-GLOBAL"],
   "elevenlabs-alice": ["en-GB"],
   "elevenlabs-bella": ["en-GLOBAL"],
   "elevenlabs-bella-v3": ["en-GB"],
@@ -73,19 +74,21 @@ export const MODEL_PAGE_DEMAND: Readonly<
   "elevenlabs-chris": ["en-GB", "id-ID"],
   "elevenlabs-daniel": ["en-GLOBAL"],
   "elevenlabs-eric-v3": ["es-ES"],
+  "elevenlabs-george": ["en-GLOBAL"],
   "elevenlabs-george-v3": ["en-GB", "id-ID"],
-  "elevenlabs-harry": ["en-GB"],
-  "elevenlabs-jessica": ["en-GB", "en-IN"],
+  "elevenlabs-harry": ["en-GB", "en-GLOBAL"],
+  "elevenlabs-jessica": ["en-GB", "en-IN", "en-GLOBAL"],
   "elevenlabs-jessica-turbo": ["en-IN"],
   "elevenlabs-laura": ["en-GLOBAL", "pt-BR"],
   "elevenlabs-laura-turbo": ["en-GLOBAL"],
   "elevenlabs-liam": ["de-DE"],
   "elevenlabs-matilda": ["en-GLOBAL", "en-GB"],
+  "elevenlabs-matilda-turbo": ["en-GLOBAL"],
   "elevenlabs-matilda-v3": ["en-GLOBAL"],
   "elevenlabs-river-v3": ["en-GB"],
   "elevenlabs-sarah-turbo": ["en-GLOBAL"],
   "elevenlabs-sarah-v3": ["pl-PL", "es-ES"],
-  "elevenlabs-will": ["en-GB"],
+  "elevenlabs-will": ["en-GB", "en-GLOBAL"],
   "flux-2-max": ["fr-FR", "en-GLOBAL"],
   "flux-2-pro": ["es-ES", "en-IN"],
   "flux-3-image": ["en-GLOBAL"],
@@ -116,9 +119,9 @@ export const MODEL_PAGE_DEMAND: Readonly<
   "gemini-4-argon": ["de-DE", "pl-PL", "en-GLOBAL"],
   "gemini-4-carbon": ["pl-PL", "fr-FR", "en-GLOBAL"],
   "gemini-4-hydrogen": ["fr-FR", "it-IT", "en-GLOBAL"],
-  "gemini-algenib": ["en-IN"],
+  "gemini-algenib": ["en-IN", "en-GLOBAL"],
   "gemini-aoede": ["en-GB"],
-  "gemini-charon": ["es-ES", "en-GLOBAL"],
+  "gemini-charon": ["es-ES", "en-GLOBAL", "pt-BR"],
   "gemini-enceladus": ["en-GB"],
   "gemini-erinome": ["en-GLOBAL", "en-GB"],
   "gemini-fenrir": ["en-GB"],
@@ -126,7 +129,7 @@ export const MODEL_PAGE_DEMAND: Readonly<
   "gemini-leda": ["en-IN"],
   "gemini-nano-banana-2-1": ["it-IT", "en-GLOBAL"],
   "gemini-omni-1-2-flash": ["fr-FR", "en-GB"],
-  "gemini-orus": ["en-GB"],
+  "gemini-orus": ["en-GB", "en-GLOBAL"],
   "gemini-puck": ["it-IT", "en-GLOBAL"],
   "gemini-rasalgethi": ["en-GB"],
   "gemini-sadachbia": ["es-ES", "en-GB", "en-IN"],
@@ -231,18 +234,19 @@ export const MODEL_PAGE_DEMAND: Readonly<
   "kokoro-es-santa": ["es-ES"],
   "kokoro-fable": ["en-GB"],
   "kokoro-george": ["en-GLOBAL"],
-  "kokoro-heart": ["it-IT"],
+  "kokoro-heart": ["it-IT", "en-GLOBAL"],
+  "kokoro-hi-alpha": ["en-GLOBAL"],
   "kokoro-hi-omega": ["en-IN"],
   "kokoro-hi-psi": ["en-GLOBAL", "en-GB", "pt-BR"],
   "kokoro-isabella": ["it-IT", "en-GLOBAL"],
-  "kokoro-it-sara": ["en-IN"],
+  "kokoro-it-sara": ["en-IN", "it-IT"],
   "kokoro-jessica": ["de-DE"],
   "kokoro-kore": ["en-GLOBAL"],
   "kokoro-lewis": ["es-ES"],
   "kokoro-michael": ["de-DE", "en-GLOBAL", "en-IN"],
   "kokoro-nicole": ["es-ES", "en-GLOBAL"],
   "kokoro-nova": ["pl-PL", "fr-FR"],
-  "kokoro-pt-br-alex": ["en-GB"],
+  "kokoro-pt-br-alex": ["en-GB", "en-GLOBAL"],
   "kokoro-puck": ["pt-BR"],
   "kokoro-river": ["en-GLOBAL"],
   "kokoro-santa": ["sk-SK"],
@@ -268,6 +272,8 @@ export const MODEL_PAGE_DEMAND: Readonly<
   "mai-nl-nl-harper": ["en-GB"],
   "mai-nl-nl-sander": ["en-GLOBAL", "en-IN"],
   "mai-pt-br-caio": ["en-GB", "en-IN"],
+  "mai-pt-br-luana": ["pt-BR"],
+  "mai-ro-ro-andrei": ["en-GLOBAL"],
   "mai-ro-ro-ioana": ["de-DE"],
   "mai-tr-tr-grant": ["en-GLOBAL"],
   "mai-zh-cn-mei": ["es-ES"],
@@ -283,7 +289,9 @@ export const MODEL_PAGE_DEMAND: Readonly<
   "minimax-m3": ["it-IT", "en-GLOBAL"],
   "minimax-speech-aussie-bloke": ["en-GB"],
   "minimax-speech-calm-woman": ["de-DE"],
+  "minimax-speech-deep-voiced-gentleman": ["en-GB"],
   "minimax-speech-kind-hearted-girl": ["en-GLOBAL", "en-IN"],
+  "minimax-speech-steady-mentor": ["en-GB"],
   "minimax-speech-upbeat-woman": ["en-IN"],
   "mistral-large-4": ["de-DE", "pl-PL", "en-GLOBAL"],
   "mistral-medium-3-5": ["en-GLOBAL", "en-GB"],
@@ -360,7 +368,7 @@ export const MODEL_PAGE_DEMAND: Readonly<
   "wan-2-7-t2v": ["en-GLOBAL"],
   "wan-3-0": ["es-ES", "en-GLOBAL"],
   "whisper-large-v3": ["de-DE", "pl-PL", "fr-FR", "sk-SK", "en-IN"],
-  "xai-ara": ["pl-PL", "en-GB"],
+  "xai-ara": ["pl-PL", "en-GB", "en-GLOBAL"],
   "xai-leo": ["en-GB"],
   "z-image-base": ["en-GLOBAL"],
   "z-image-turbo": ["de-DE", "en-GLOBAL", "en-GB"],

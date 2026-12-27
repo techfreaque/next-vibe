@@ -165,8 +165,7 @@ export const translations: typeof enTranslations = {
       q: "¿Qué pasa cuando se acaban mis créditos gratis?",
       a: "Espera al cupo del mes siguiente, o crea una cuenta gratuita y verifica tu email para tener hasta {{freeCredits}} créditos al mes. Los créditos que ya gastaste como invitado ese mes cuentan para ese total.",
     },
-    chatLink:
-      "Modelos de IA sin censura en tu navegador, con precio por mensaje",
+    chatLink: "Prueba el chat de IA sin censura en tu navegador",
     abliteratedLink: "Modelos abliterados online: pruébalos en tu navegador",
     apiLink: "API de IA sin censura: compatible con OpenAI y Anthropic",
     imageLink: "Generador de imágenes IA sin censura: modelos y precios",

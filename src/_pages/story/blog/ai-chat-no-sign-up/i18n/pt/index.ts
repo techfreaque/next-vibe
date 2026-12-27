@@ -165,7 +165,7 @@ export const translations: typeof enTranslations = {
       q: "O que acontece quando meus créditos grátis acabam?",
       a: "Espere o saldo do próximo mês, ou crie uma conta grátis e verifique seu e-mail para ter até {{freeCredits}} créditos por mês. Os créditos que você já gastou como visitante naquele mês contam para esse total.",
     },
-    chatLink: "Modelos de IA sem censura no navegador, com preço por mensagem",
+    chatLink: "Experimente conversar com IA sem censura no navegador",
     abliteratedLink: "Modelos abliterados online: teste no navegador",
     apiLink: "API de IA sem censura: compatível com OpenAI e Anthropic",
     imageLink:

@@ -164,7 +164,7 @@ export const translations: typeof enTranslations = {
       q: "Co się dzieje, gdy skończą mi się darmowe kredyty?",
       a: "Poczekaj na pulę z kolejnego miesiąca albo załóż darmowe konto i potwierdź mail, a dostaniesz do {{freeCredits}} kredytów miesięcznie. Kredyty wydane w tym miesiącu jako gość wliczają się do tej sumy.",
     },
-    chatLink: "Modele AI bez cenzury w przeglądarce, z ceną za wiadomość",
+    chatLink: "Wypróbuj czat AI bez cenzury w przeglądarce",
     abliteratedLink: "Abliterowane modele online: przetestuj je w przeglądarce",
     apiLink: "API AI bez cenzury: zgodne z OpenAI i Anthropic",
     imageLink: "Generator obrazów AI bez cenzury: modele i ceny",

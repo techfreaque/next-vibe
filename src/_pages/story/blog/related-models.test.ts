@@ -13,6 +13,8 @@ const ALL: AgentEnvAvailability = {
   voice: true,
   braveSearch: true,
   kagiSearch: true,
+  mojeekSearch: true,
+  yepSearch: true,
   anySearch: true,
   uncensoredAI: true,
   freedomGPT: true,

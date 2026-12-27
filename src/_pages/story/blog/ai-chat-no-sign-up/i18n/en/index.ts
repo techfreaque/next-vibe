@@ -161,7 +161,7 @@ export const translations = {
       q: "What happens when my free credits run out?",
       a: "Wait for next month's allowance, or create a free account and verify your email for up to {{freeCredits}} credits a month. Credits you already spent as a guest that month count toward that total.",
     },
-    chatLink: "Uncensored AI models in your browser, with price per message",
+    chatLink: "Try uncensored AI chat in your browser",
     abliteratedLink: "Abliterated models online: try them in your browser",
     apiLink: "Uncensored AI API: OpenAI and Anthropic compatible",
     imageLink: "Uncensored AI image generator: live models and prices",

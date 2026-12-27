@@ -115,7 +115,12 @@ describe("sitemap.xml", () => {
     expect(modelPages.length).toBe(
       [...chat, ...media].reduce(
         (sum, facts) =>
-          sum + modelPageSitemapLocales(facts.slug, facts.isLegacy).length,
+          sum +
+          modelPageSitemapLocales(
+            facts.slug,
+            facts.isLegacy,
+            "type" in facts && facts.type === "tts",
+          ).length,
         0,
       ),
     );
@@ -145,10 +150,11 @@ describe("sitemap.xml", () => {
       }
     }
     for (const facts of [...chat, ...media]) {
-      // Every current model keeps its x-default edition.
+      const isVoice = "type" in facts && facts.type === "tts";
+      const hasDemand = (MODEL_PAGE_DEMAND[facts.slug]?.length ?? 0) > 0;
       expect(urls.includes(`${BASE}/en-GLOBAL/models/${facts.slug}`)).toBe(
-        !facts.isLegacy ||
-          modelPageSitemapLocales(facts.slug, true).includes("en-GLOBAL"),
+        (!facts.isLegacy && (!isVoice || hasDemand)) ||
+          (MODEL_PAGE_DEMAND[facts.slug]?.includes("en-GLOBAL") ?? false),
       );
     }
     const faqEntry = collectSitemapEntries(ALL).find(
@@ -272,6 +278,8 @@ describe("sitemap.xml", () => {
         (locale) => demand.includes(locale) || locale === "en-GLOBAL",
       ),
     );
+    expect(modelPageSitemapLocales("no-such-voice", false, true)).toEqual([]);
+    expect(modelPageSitemapLocales(slug, false, true)).toContain("en-GLOBAL");
     // Snapshot holds SEO locales only (en-US folded into en-GLOBAL).
     for (const locales of Object.values(MODEL_PAGE_DEMAND)) {
       for (const locale of locales) {
@@ -368,14 +376,16 @@ describe("sitemap.xml", () => {
     expect(firstModel).toBeDefined();
     // Same object: the quadratic comparison scan did not run again.
     expect(secondModel).toBe(firstModel);
-    expect(second.some(({ path }) => path === "/skill/some-community-skill")).toBe(
-      true,
-    );
+    expect(
+      second.some(({ path }) => path === "/skill/some-community-skill"),
+    ).toBe(true);
     const none = Object.fromEntries(
       Object.keys(ALL).map((key) => [key, false]),
     );
     const without = collectSitemapEntries({ ...ALL, ...none });
-    expect(without.find(({ path }) => path === firstModel?.path)).toBeUndefined();
+    expect(
+      without.find(({ path }) => path === firstModel?.path),
+    ).toBeUndefined();
   });
 
   test("includes the comparison targets linked from model detail and comparison pages", () => {
@@ -468,7 +478,11 @@ describe("sitemap.xml", () => {
         localeFreePath.slice("/models/".length),
       );
       const editionLocales = modelPage
-        ? modelPageSitemapLocales(modelPage.slug, modelPage.isLegacy)
+        ? modelPageSitemapLocales(
+            modelPage.slug,
+            modelPage.isLegacy,
+            "type" in modelPage && modelPage.type === "tts",
+          )
         : localeFreePath.startsWith("/models/compare/")
           ? comparePairSitemapLocales(localeFreePath)
           : pendingTranslation

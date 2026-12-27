@@ -166,7 +166,7 @@ export const translations: typeof enTranslations = {
       q: "Čo sa stane, keď miniem bezplatné kredity?",
       a: "Počkáš na prídel v ďalšom mesiaci alebo si vytvoríš bezplatný účet a overíš e-mail. Tak získaš až {{freeCredits}} kred. mesačne. Kredity, ktoré si už v danom mesiaci minul bez účtu, sa rátajú do tohto limitu.",
     },
-    chatLink: "Modely AI bez cenzúry v prehliadači, s cenou za správu",
+    chatLink: "Vyskúšajte AI čet bez cenzúry v prehliadači",
     abliteratedLink: "Abliterované modely online: vyskúšaj ich v prehliadači",
     apiLink: "AI API bez cenzúry: kompatibilné s OpenAI a Anthropic",
     imageLink: "Generátor obrázkov AI bez cenzúry: modely a ceny",

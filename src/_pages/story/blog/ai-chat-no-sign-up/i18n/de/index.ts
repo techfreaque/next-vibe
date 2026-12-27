@@ -165,7 +165,7 @@ export const translations: typeof enTranslations = {
       q: "Was passiert, wenn meine Gratis-Credits aufgebraucht sind?",
       a: "Warte auf das Kontingent des nächsten Monats, oder leg ein kostenloses Konto an und bestätige deine E-Mail für bis zu {{freeCredits}} Credits im Monat. Was du in diesem Monat als Gast schon verbraucht hast, wird darauf angerechnet.",
     },
-    chatLink: "Unzensierte KI-Modelle im Browser, mit Preis pro Nachricht",
+    chatLink: "Unzensierten KI-Chat im Browser ausprobieren",
     abliteratedLink: "Abliterierte Modelle online: direkt im Browser testen",
     apiLink: "Unzensierte KI-API: OpenAI- und Anthropic-kompatibel",
     imageLink: "Unzensierter KI-Bildgenerator: Live-Modelle und Preise",
