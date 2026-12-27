@@ -1,7 +1,7 @@
 import { healthRevisionSchema } from "next-vibe/platforms/web/health/constants";
 import { z } from "zod";
 
-import { rollbackNodeSchema } from "../../image-push/rollback";
+import { rollNodeSchema } from "../../image-push/pair-roll";
 
 export const runningNodeSchema = z.object({
   revision: healthRevisionSchema,
@@ -34,8 +34,8 @@ export const rollbackRecordSchema = z.object({
   revision: healthRevisionSchema,
   startedAt: z.string().datetime(),
   nodes: z.object({
-    s1: rollbackNodeSchema.optional(),
-    s2: rollbackNodeSchema.optional(),
+    s1: rollNodeSchema.optional(),
+    s2: rollNodeSchema.optional(),
   }),
   /** Applied migrations the release does not know. Null = unknown. */
   migrations: z.array(z.string()).nullable(),

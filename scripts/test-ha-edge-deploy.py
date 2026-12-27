@@ -437,6 +437,8 @@ def verify_rollback_inspection(node, recorded):
         fallback = "fixture/app:rollback" if node == "s1" else "fixture/app:standby-rollback"
         (root / "drain").mkdir()
         (root / "drain" / node).touch()
+        (root / "zones").mkdir()
+        (root / "zones" / "drain.s2").touch()
         # Any other Docker call, including one naming another container, fails.
         write(root / "docker", """
 case "$*" in
@@ -457,14 +459,14 @@ esac
                 "PATH": str(root) + ":" + os.environ["PATH"], "HA_NODE_ENV": "/dev/null", "HA_NODE": node,
                 "HA_APP_DIR": str(root), "HA_APP_CONTAINER": "fixture-app", "HA_LOCAL_PG": "fixture-pg",
                 "HA_COMPOSE_PROJECT": "fixture-project", "HA_CADDY_DRAIN_DIR": str(root / "drain"),
-                "TAG": tag, "FALLBACK": fallback, "RECORDED": recorded,
+                "HA_ZONE_DIR": str(root / "zones"), "TAG": tag, "FALLBACK": fallback, "RECORDED": recorded,
             }, cwd=root, capture_output=True, text=True, timeout=10,
         )
         assert proc.returncode == 0, proc.stderr
         assert proc.stdout.splitlines() == [
             "running\tsha256:bad\tbadrevision\trunning",
             "rollback\tsha256:good\tgoodrevision" if recorded == "yes" else "rollback\t-\t-",
-            "drained\tyes", 'applied\t[{"hash": "h", "createdAt": 1700}]',
+            "drained\tyes", "zoneDrains\ts2", 'applied\t[{"hash": "h", "createdAt": 1700}]',
         ], proc.stdout
         assert sorted(str(path) for path in root.rglob("*")) == before
 

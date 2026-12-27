@@ -207,6 +207,13 @@ A coordinated handoff pauses while the next origin is shed. The preflight and th
 - Commands typed on a host (`ha-node-drain.sh`, `ha-failover`) do not take the lock, so failover never waits for a rollout.
 - Test: `bun test src/vibe/tooling/image-push/rollout-lock.test.ts`.
 
+**Resuming a release.** A roll, its resume and a rollback use the same order of steps (`src/vibe/tooling/image-push/pair-roll.ts`). Before every step it reads both nodes with `ha-rollback-app.sh --inspect`: running image, Caddy drain and the DNS drains each box holds.
+
+- `vibe ops-deploy --mode=resume` leaves a node that runs the release and serves alone. It finishes a drained node first and takes it back into rotation, whatever step the earlier run stopped at. If both nodes run the release, it only lifts the drains that are left.
+- A release starts with S2 if S2 is out of rotation while S1 still runs the old image. S2's deploy script refuses an image with pending migrations and keeps the running app. In that case take S2 back with `edge-off s2` on both boxes and resume, so S1 goes first and migrates.
+- If S2 fails after S1 took the release, S2 stays drained so the pair never serves two builds.
+- Tests: `bun test src/vibe/tooling/image-push/pair-roll.test.ts`.
+
 **Pair rollback.** `vibe ops-deploy --mode=rollback` on the workstation returns the pair to the image recorded at the last roll (S1 `:rollback`, S2 `:<secondary tag>-rollback`). Use it instead of recreating a container by hand.
 
 - It first reads both nodes with `ha-rollback-app.sh --inspect`, which changes nothing. It refuses when a node is unreadable, has no rollback image, or already runs it, and when the nodes share no release to return to. `--commit=<revision>` names the release explicitly.

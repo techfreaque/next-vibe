@@ -42,6 +42,13 @@ if [ "${1:-}" = --inspect ]; then
     printf 'rollback\t-\t-\n'
   fi
   if [ -f "${HA_CADDY_DRAIN_DIR:?}/$HA_NODE" ]; then echo $'drained\tyes'; else echo $'drained\tno'; fi
+  # Nodes this box keeps out of its DNS zone: a stopped rollout can leave the
+  # two boxes with different ones.
+  zone_drains=()
+  for node in s1 s2; do
+    if [ -f "${HA_ZONE_DIR:-/srv/ha-edge/zones}/drain.$node" ]; then zone_drains+=("$node"); fi
+  done
+  printf 'zoneDrains\t%s\n' "${zone_drains[*]:-}"
   # Applied migrations as one JSON line, from this node's PostgreSQL (writer or standby).
   applied=$(docker exec "${HA_LOCAL_PG:?}" psql -U postgres -d "${HA_DRAIN_PG_DB:-postgres}" -Atc \
     "select coalesce(jsonb_agg(jsonb_build_object('hash', hash, 'createdAt', coalesce(created_at, 0)) order by id), '[]') from public.__drizzle_migrations__" 2>/dev/null) || applied=-

@@ -35,13 +35,9 @@ import {
   loadHaDeployConfig,
 } from "../../image-push/ha-config";
 import { scopedTranslation as imagePushTranslation } from "../../image-push/i18n";
+import { HA_NODES, rollStillApplies } from "../../image-push/pair-roll";
 import { ImagePushRepository } from "../../image-push/repository";
-import {
-  HA_NODES,
-  migrationsSince,
-  planRollback,
-  rollbackStillApplies,
-} from "../../image-push/rollback";
+import { migrationsSince, planRollback } from "../../image-push/rollback";
 import { tools as imagePushTools } from "../../image-push/route";
 import { scopedTranslation } from "../i18n";
 import { execOpsCommand } from "../source-reader";
@@ -165,7 +161,7 @@ export async function runRelease(
         unfinished &&
         (request.mode === "resume" ||
           ((!requested || requested === unfinished.revision) &&
-            rollbackStillApplies(unfinished.revision, unfinished.nodes, pair)))
+            rollStillApplies(unfinished.revision, unfinished.nodes, pair)))
           ? unfinished
           : null;
       if (!record) {

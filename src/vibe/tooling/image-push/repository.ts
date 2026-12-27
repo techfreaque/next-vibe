@@ -16,11 +16,13 @@ import {
   createReadStream,
   existsSync,
   mkdirSync,
+  mkdtempSync,
   readFileSync,
   renameSync,
+  rmSync,
   writeFileSync,
 } from "node:fs";
-import { homedir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Readable } from "node:stream";
 import { createGzip } from "node:zlib";
@@ -66,16 +68,21 @@ import {
 } from "./ha-config";
 import type { ImagePushT } from "./i18n";
 import {
+  type HaNode,
+  type PairInspection,
+  type PairRollSteps,
+  planRelease,
+  type RollNodes,
+  runPairRoll,
+} from "./pair-roll";
+import {
   ImagePushRemoteRetention,
   type RetentionBox,
 } from "./remote-retention";
 import {
-  type HaNode,
-  type PairInspection,
   parseNodeInspection,
+  ROLLBACK_FAILURES,
   type RollbackFailure,
-  type RollbackNodes,
-  runRollback,
 } from "./rollback";
 import { type RemoteSpawn, RolloutLock } from "./rollout-lock";
 import {
@@ -515,7 +522,7 @@ export class ImagePushRepository {
     config: HaDeployConfig,
     scriptsDir: string,
     revision: string,
-    nodes: RollbackNodes,
+    nodes: RollNodes,
     logger: EndpointLogger,
     t: ImagePushT,
   ): Promise<RollbackFailure | null> {
@@ -560,41 +567,21 @@ export class ImagePushRepository {
         return "rollbackFailed";
       }
     }
-    let staged = false;
-    return await runRollback(revision, nodes, {
-      read: () => ImagePushRepository.inspectPair(config, scriptsDir),
-      drain: async (node, alreadyDrained) => {
-        if (!passed(await ImagePushRepository.drainPreflight(plan, node, t))) {
-          return false;
-        }
-        // Both edges must hold the target's assets before either serves it.
+    const failure = await runPairRoll(revision, nodes, {
+      ...ImagePushRepository.trafficSteps(
+        plan,
         // Each box resolves its own copy of the image.
-        for (const box of staged ? [] : [plan.s1, plan.s2]) {
-          const step = nodes[box.node];
-          const stage = await ImagePushRepository.drainStep(
-            box,
-            step
-              ? `stage-assets ${shellQuote(step.toImage)}`
-              : "stage-running-assets",
-            t,
-          );
-          if (!passed(stage)) {
-            return false;
-          }
-        }
-        staged = true;
-        return passed(
-          await ImagePushRepository.drainNode(
-            plan,
-            node,
-            logger,
-            t,
-            alreadyDrained,
-          ),
-        );
-      },
-      swap: async (from) =>
-        passed(await ImagePushRepository.drainSwap(plan, logger, t, from)),
+        (node) => {
+          const step = nodes[node];
+          return step
+            ? `stage-assets ${shellQuote(step.toImage)}`
+            : "stage-running-assets";
+        },
+        passed,
+        logger,
+        t,
+      ),
+      read: () => ImagePushRepository.inspectPair(config, scriptsDir),
       restore: async (node, step) =>
         passed(
           await ImagePushRepository.drainStep(
@@ -604,16 +591,60 @@ export class ImagePushRepository {
             "HA_HANDOFF_WAIT=1",
           ),
         ),
+    });
+    return failure && ROLLBACK_FAILURES[failure];
+  }
+
+  /** How a pair roll moves traffic, the same for a release and a rollback. */
+  private static trafficSteps(
+    plan: DrainPlan,
+    stageVerb: (node: HaNode) => string | null,
+    passed: (step: ResponseType<void>) => boolean,
+    logger: EndpointLogger,
+    t: ImagePushT,
+  ): Omit<PairRollSteps, "read" | "restore"> {
+    let staged = false;
+    // Both edges must hold the target's assets before either serves it.
+    const stage = async (): Promise<boolean> => {
+      for (const box of staged ? [] : [plan.s1, plan.s2]) {
+        const verb = stageVerb(box.node);
+        if (
+          verb &&
+          !passed(await ImagePushRepository.drainStep(box, verb, t))
+        ) {
+          return false;
+        }
+      }
+      staged = true;
+      return true;
+    };
+    return {
+      drain: async (node, alreadyDrained) =>
+        passed(await ImagePushRepository.drainPreflight(plan, node, t)) &&
+        (await stage()) &&
+        passed(
+          await ImagePushRepository.drainNode(
+            plan,
+            node,
+            logger,
+            t,
+            alreadyDrained,
+          ),
+        ),
+      swap: async (from) =>
+        (await stage()) &&
+        passed(await ImagePushRepository.drainSwap(plan, logger, t, from)),
       recover: async (node) => {
         if (
           passed(await ImagePushRepository.undrainNode(plan, plan[node], t))
         ) {
           await ImagePushRepository.drainStep(plan[node], "soft-undrain", t);
+          logger.warn(t("post.repository.messages.drainUndrained", { node }));
         }
       },
       undrain: async (node) =>
         passed(await ImagePushRepository.undrainNode(plan, plan[node], t)),
-    });
+    };
   }
 
   static async execute(
@@ -1165,7 +1196,6 @@ export class ImagePushRepository {
               secondaryTransfer,
               contextDir,
               shortSha,
-              refs[0] ?? "",
               { stall: data.drainStall, maxWait: data.drainMaxWait },
               ha,
               logger,
@@ -1209,42 +1239,64 @@ export class ImagePushRepository {
         }
       }
 
-      const deployResult = await ImagePushRepository.runDeployScript(
-        transferTarget,
-        contextDir,
-        shortSha,
-        logger,
-        t,
-        {
-          node: "s1",
-          settings: ha?.s1,
-          script: imagePushEnv.SSH_DEPLOY_SCRIPT,
-          password: imagePushEnv.SSH_SERVER_PWD,
-          envPrefix: [
-            "NO_GIT_RESET=1",
-            `HA_NEW_IMAGE_REF=${shellQuote(refs[0] ?? "")}`,
-            !data.sshTarget && imagePushEnv.SSH_SERVER2
-              ? "HA_EDGE_CANARY_REQUIRED=1"
-              : "",
-            drainPlan ? ImagePushRepository.drainEnv(drainPlan) : "",
-          ]
-            .filter(Boolean)
-            .join(" "),
-        },
-      );
-      if (!deployResult.success) {
-        return drainPlan
-          ? await ImagePushRepository.afterFailedNodeDeploy(
-              drainPlan,
-              drainPlan.s1,
-              deployResult,
-              logger,
-              t,
-            )
-          : deployResult;
-      }
-      if (journalPath) {
-        recordReleaseStep(journalPath, "s1Deployed");
+      const deployPrimary = (
+        waitEnv: string,
+      ): ReturnType<typeof ImagePushRepository.runDeployScript> =>
+        ImagePushRepository.runDeployScript(
+          transferTarget,
+          contextDir,
+          shortSha,
+          logger,
+          t,
+          {
+            node: "s1",
+            settings: ha?.s1,
+            script: imagePushEnv.SSH_DEPLOY_SCRIPT,
+            password: imagePushEnv.SSH_SERVER_PWD,
+            envPrefix: [
+              "NO_GIT_RESET=1",
+              `HA_NEW_IMAGE_REF=${shellQuote(refs[0] ?? "")}`,
+              !data.sshTarget && imagePushEnv.SSH_SERVER2
+                ? "HA_EDGE_CANARY_REQUIRED=1"
+                : "",
+              waitEnv,
+            ]
+              .filter(Boolean)
+              .join(" "),
+          },
+        );
+      const deployed = (node: HaNode): void => {
+        if (journalPath) {
+          recordReleaseStep(
+            journalPath,
+            node === "s1" ? "s1Deployed" : "s2Deployed",
+          );
+        }
+      };
+      if (drainPlan && ha) {
+        const rolled = await ImagePushRepository.rollPair(
+          {
+            plan: drainPlan,
+            config: ha,
+            ref: refs[0] ?? "",
+            sha,
+            shortSha,
+            contextDir,
+            deployPrimary,
+            deployed,
+          },
+          logger,
+          t,
+        );
+        if (!rolled.success) {
+          return rolled;
+        }
+      } else {
+        const deployResult = await deployPrimary("");
+        if (!deployResult.success) {
+          return deployResult;
+        }
+        deployed("s1");
       }
       // A standalone box records readiness here. HA records the revision
       // after its browser checks and any required rejoin.
@@ -1269,23 +1321,22 @@ export class ImagePushRepository {
       };
 
       if (secondaryTarget && secondaryTransfer) {
-        const secondaryResult = await ImagePushRepository.rollSecondary(
-          transferTarget,
-          secondaryTarget,
-          secondaryTransfer,
-          refs[0] ?? "",
-          contextDir,
-          shortSha,
-          logger,
-          t,
-          ha?.s2,
-          drainPlan,
-        );
-        if (!secondaryResult.success) {
-          return secondaryResult;
-        }
-        if (journalPath) {
-          recordReleaseStep(journalPath, "s2Deployed");
+        if (!drainPlan) {
+          const secondaryResult = await ImagePushRepository.rollSecondary(
+            transferTarget,
+            secondaryTarget,
+            secondaryTransfer,
+            refs[0] ?? "",
+            contextDir,
+            shortSha,
+            logger,
+            t,
+            ha?.s2,
+          );
+          if (!secondaryResult.success) {
+            return secondaryResult;
+          }
+          deployed("s2");
         }
         if (prior.length > 0) {
           const verified = await ImagePushRepository.verifyHaBrowsers(
@@ -1962,7 +2013,6 @@ export class ImagePushRepository {
     logger: EndpointLogger,
     t: ImagePushT,
     settings: string | undefined,
-    drainPlan?: DrainPlan,
   ): Promise<ResponseType<void>> {
     const secondaryFailed = (cause: ResponseType<void>): ResponseType<void> =>
       fail({
@@ -1989,40 +2039,66 @@ export class ImagePushRepository {
       }),
     );
 
+    const prepared = await ImagePushRepository.prepareSecondary(
+      primaryTarget,
+      secondaryTarget,
+      contextDir,
+      t,
+    );
+    if (!prepared.success) {
+      return secondaryFailed(prepared);
+    }
+    const deployResult = await ImagePushRepository.deploySecondary(
+      secondaryTarget,
+      shaRef,
+      contextDir,
+      shortSha,
+      settings,
+      "",
+      logger,
+      t,
+    );
+    return deployResult.success ? deployResult : secondaryFailed(deployResult);
+  }
+
+  /** Files and environment Server 2 needs before its app is recreated. */
+  private static async prepareSecondary(
+    primaryTarget: string | undefined,
+    secondaryTarget: string,
+    contextDir: string,
+    t: ImagePushT,
+  ): Promise<ResponseType<void>> {
     const script = imagePushEnv.SSH_SERVER2_DEPLOY_SCRIPT;
-    if (script) {
-      const filesResult = await ImagePushRepository.syncSecondaryHaFiles(
-        secondaryTarget,
-        script,
-        contextDir,
-        t,
-      );
-      if (!filesResult.success) {
-        return secondaryFailed(filesResult);
-      }
+    if (!script) {
+      return success(undefined);
     }
-    if (script && primaryTarget) {
-      const envResult = await ImagePushRepository.copyPrimaryEnv(
-        primaryTarget,
-        secondaryTarget,
-        script,
-        t,
-      );
-      if (!envResult.success) {
-        return secondaryFailed(envResult);
-      }
-    }
+    const files = await ImagePushRepository.syncSecondaryHaFiles(
+      secondaryTarget,
+      script,
+      contextDir,
+      t,
+    );
+    return files.success && primaryTarget
+      ? await ImagePushRepository.copyPrimaryEnv(
+          primaryTarget,
+          secondaryTarget,
+          script,
+          t,
+        )
+      : files;
+  }
 
-    // Server 1 (new image) takes all traffic back while Server 2 (old image)
-    // leaves rotation, in one step: the boxes never serve mixed builds.
-    if (drainPlan) {
-      const swap = await ImagePushRepository.drainSwap(drainPlan, logger, t);
-      if (!swap.success) {
-        return swap;
-      }
-    }
-
-    const deployResult = await ImagePushRepository.runDeployScript(
+  private static deploySecondary(
+    secondaryTarget: string,
+    shaRef: string,
+    contextDir: string,
+    shortSha: string,
+    settings: string | undefined,
+    waitEnv: string,
+    logger: EndpointLogger,
+    t: ImagePushT,
+  ): Promise<ResponseType<void>> {
+    return ImagePushRepository.runDeployScript(
       secondaryTarget,
       contextDir,
       shortSha,
@@ -2031,24 +2107,164 @@ export class ImagePushRepository {
       {
         node: "s2",
         settings,
-        script,
+        script: imagePushEnv.SSH_SERVER2_DEPLOY_SCRIPT,
         password: imagePushEnv.SSH_SERVER2_PWD,
-        envPrefix: `NO_GIT_RESET=1 HA_IMAGE_TAG=${shellQuote(imagePushEnv.SSH_SERVER2_IMAGE_TAG)} HA_NEW_IMAGE_REF=${shellQuote(shaRef)}${drainPlan ? ` ${ImagePushRepository.drainEnv(drainPlan)}` : ""}`,
+        envPrefix:
+          `NO_GIT_RESET=1 HA_IMAGE_TAG=${shellQuote(imagePushEnv.SSH_SERVER2_IMAGE_TAG)} HA_NEW_IMAGE_REF=${shellQuote(shaRef)} ${waitEnv}`.trimEnd(),
       },
     );
-    if (!drainPlan) {
-      return deployResult.success
-        ? deployResult
-        : secondaryFailed(deployResult);
-    }
-    if (!deployResult.success) {
-      // A rolled-back Server 2 runs the OLD build: keep it out of rotation
-      // (Server 1 serves everything) instead of mixing builds.
-      return secondaryFailed(
-        ImagePushRepository.leftDrained(drainPlan.s2, deployResult, t),
+  }
+
+  /**
+   * Rolls a release across the pair. pair-roll.ts reads both nodes before
+   * every step, so a resumed release leaves a node on this image alone and
+   * finishes the other one, whatever step the earlier run stopped at.
+   */
+  private static async rollPair(
+    release: {
+      plan: DrainPlan;
+      config: HaDeployConfig;
+      ref: string;
+      sha: string;
+      shortSha: string;
+      contextDir: string;
+      deployPrimary: (waitEnv: string) => Promise<ResponseType<void>>;
+      deployed: (node: HaNode) => void;
+    },
+    logger: EndpointLogger,
+    t: ImagePushT,
+  ): Promise<ResponseType<void>> {
+    const { plan, config, ref, sha, shortSha, contextDir } = release;
+    const refused = (error: string): ErrorResponseType =>
+      fail({
+        message: t("post.repository.messages.drainPreflightFailed", {
+          target: "HA",
+          error,
+        }),
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      });
+    // The checkout's inspection, not the release's: an older commit may be
+    // resumed by a newer tool.
+    const scripts = mkdtempSync(join(tmpdir(), "ha-scripts-"));
+    try {
+      if (!ImagePushRepository.exportHaScripts("HEAD", scripts)) {
+        return refused(ROLLBACK_SCRIPT);
+      }
+      const read = (): Promise<PairInspection> =>
+        ImagePushRepository.inspectPair(config, scripts);
+      const [pair, s1, s2] = await Promise.all([
+        read(),
+        ImagePushRepository.loadedImage(plan.s1, ref),
+        ImagePushRepository.loadedImage(plan.s2, ref),
+      ]);
+      const nodes = planRelease(pair, { s1, s2 });
+      if (!nodes || !s1 || !s2) {
+        return refused("nodeUnavailable");
+      }
+
+      let failure: ErrorResponseType | undefined;
+      const passed = (step: ResponseType<void>): boolean => {
+        if (!step.success) {
+          failure ??= step;
+          logger.error("Release step failed", { error: step.message });
+        }
+        return step.success;
+      };
+      let prepared = false;
+      const prepare = async (node: HaNode): Promise<boolean> => {
+        if (node === "s2" && !prepared) {
+          prepared = passed(
+            await ImagePushRepository.prepareSecondary(
+              plan.s1.target,
+              plan.s2.target,
+              contextDir,
+              t,
+            ),
+          );
+          return prepared;
+        }
+        return true;
+      };
+      const traffic = ImagePushRepository.trafficSteps(
+        plan,
+        () =>
+          existsSync(join(contextDir, STAGE_ASSETS_SCRIPT))
+            ? `stage-assets ${shellQuote(ref)}`
+            : null,
+        passed,
+        logger,
+        t,
       );
+      let undeployed: HaNode | undefined;
+      const outcome = await runPairRoll(sha, nodes, {
+        ...traffic,
+        read,
+        drain: async (node, alreadyDrained) =>
+          (await prepare(node)) && (await traffic.drain(node, alreadyDrained)),
+        swap: async (from, to) =>
+          (await prepare(to)) && (await traffic.swap(from, to)),
+        restore: async (node) => {
+          if (!(await prepare(node))) {
+            return false;
+          }
+          const waitEnv = ImagePushRepository.drainEnv(plan);
+          const done = passed(
+            node === "s1"
+              ? await release.deployPrimary(waitEnv)
+              : await ImagePushRepository.deploySecondary(
+                  plan.s2.target,
+                  ref,
+                  contextDir,
+                  shortSha,
+                  config.s2,
+                  waitEnv,
+                  logger,
+                  t,
+                ),
+          );
+          if (done) {
+            release.deployed(node);
+          } else {
+            undeployed = node;
+          }
+          return done;
+        },
+        recover: async (node) => {
+          undeployed = undefined;
+          await traffic.recover(node);
+        },
+      });
+      if (!outcome) {
+        return success(undefined);
+      }
+      if (!failure) {
+        return refused(outcome);
+      }
+      return undeployed
+        ? ImagePushRepository.leftDrained(plan[undeployed], failure, t)
+        : failure;
+    } finally {
+      rmSync(scripts, { recursive: true, force: true });
     }
-    return await ImagePushRepository.undrainNode(drainPlan, drainPlan.s2, t);
+  }
+
+  /** The image ID behind `ref` on a box. IDs differ between the two hosts. */
+  private static async loadedImage(
+    box: DrainBox,
+    ref: string,
+  ): Promise<string> {
+    const result = await ImagePushRepository.runRemote(
+      box.target,
+      haScriptCommand(
+        box.node,
+        box.settings,
+        `docker image inspect -f '{{.Id}}' ${shellQuote(ref)}`,
+      ),
+      undefined,
+      box.password,
+      true,
+    );
+    return result.exitCode === 0 && !result.error ? result.stdout.trim() : "";
   }
 
   /**
@@ -2204,10 +2420,9 @@ export class ImagePushRepository {
   // ==========================================================================
 
   /**
-   * Checks the pair, ships scripts/ha-node-drain.sh to both boxes and takes
-   * Server 1 out of rotation. Returns undefined (deploy without drain) when
+   * Ships scripts/ha-node-drain.sh to both boxes for rollPair. Returns undefined (deploy without drain) when
    * the commit predates the drain script or the boxes lack their deploy
-   * scripts; fails (nothing changed) when a box refuses the pre-check.
+   * scripts.
    */
   private static async prepareDrain(
     primaryTarget: string,
@@ -2215,7 +2430,6 @@ export class ImagePushRepository {
     secondaryTransfer: ResponseType<void> | undefined,
     contextDir: string,
     shortSha: string,
-    candidateImage: string,
     limits: Pick<DrainPlan, "stall" | "maxWait">,
     ha: HaDeployConfig | undefined,
     logger: EndpointLogger,
@@ -2267,24 +2481,7 @@ export class ImagePushRepository {
         return synced;
       }
     }
-    const pre = await ImagePushRepository.drainPreflight(plan, "s1", t);
-    if (!pre.success) {
-      return pre;
-    }
-    if (existsSync(join(contextDir, STAGE_ASSETS_SCRIPT))) {
-      for (const box of [plan.s1, plan.s2]) {
-        const staged = await ImagePushRepository.drainStep(
-          box,
-          `stage-assets ${shellQuote(candidateImage)}`,
-          t,
-        );
-        if (!staged.success) {
-          return staged;
-        }
-      }
-    }
-    const drained = await ImagePushRepository.drainNode(plan, "s1", logger, t);
-    return drained.success ? success(plan) : drained;
+    return success(plan);
   }
 
   /** Both boxes confirm that `node` may leave rotation (nothing changes). */
@@ -2482,31 +2679,6 @@ export class ImagePushRepository {
       return toSide;
     }
     return success(undefined);
-  }
-
-  /**
-   * A node's deploy script failed. If its app answers the DB-backed probe
-   * (the script rolled back to the previous image, the same build the peer
-   * runs) it rejoins; otherwise it stays out of rotation.
-   */
-  private static async afterFailedNodeDeploy(
-    plan: DrainPlan,
-    box: DrainBox,
-    cause: ErrorResponseType,
-    logger: EndpointLogger,
-    t: ImagePushT,
-  ): Promise<ErrorResponseType> {
-    const healthy = await ImagePushRepository.drainStep(box, "local-probe", t);
-    if (!healthy.success) {
-      return ImagePushRepository.leftDrained(box, cause, t);
-    }
-    const back = await ImagePushRepository.undrainNode(plan, box, t);
-    if (back.success) {
-      logger.warn(
-        t("post.repository.messages.drainUndrained", { node: box.node }),
-      );
-    }
-    return cause;
   }
 
   /** Put `box` back into rotation on both boxes (local probe first). */

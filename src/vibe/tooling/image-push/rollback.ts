@@ -1,8 +1,7 @@
 /**
  * Pair rollback for `vibe ops-deploy --mode=rollback`: which nodes go back to
- * which recorded image, and in what order traffic moves. Every step re-reads
- * the pair, so an interrupted rollback continues from what the nodes run now.
- * repository.ts supplies the ha-node-drain.sh steps.
+ * which recorded image. pair-roll.ts moves the traffic, exactly as it does for
+ * a release.
  */
 
 import {
@@ -13,32 +12,16 @@ import {
 import { healthRevisionSchema } from "next-vibe/platforms/web/health/constants";
 import { z } from "zod";
 
-export type HaNode = "s1" | "s2";
-export const HA_NODES: readonly HaNode[] = ["s1", "s2"];
-
-export interface NodeInspection {
-  running: { id: string; revision: string; state: string };
-  /** The recorded rollback image. Null when missing or without a revision. */
-  rollback: { id: string; revision: string } | null;
-  /** This node's own Caddy hands its traffic to the peer (deploy drain). */
-  drained: boolean;
-  /** Every migration this node's database has applied. Null when unreadable. */
-  applied: AppliedMigrationRow[] | null;
-}
-
-export type PairInspection = Record<HaNode, NodeInspection | null>;
-
-const imageIdSchema = z.string().regex(/^sha256:[a-f0-9]{64}$/u);
-
-export const rollbackNodeSchema = z.object({
-  fromImage: imageIdSchema,
-  fromRevision: healthRevisionSchema,
-  toImage: imageIdSchema,
-});
-
-export type RollbackNodes = Partial<
-  Record<HaNode, z.infer<typeof rollbackNodeSchema>>
->;
+import {
+  HA_NODES,
+  type HaNode,
+  imageIdSchema,
+  isStopped,
+  type NodeInspection,
+  type PairInspection,
+  type PairRollFailure,
+  type RollNodes,
+} from "./pair-roll";
 
 export type RollbackRefusal =
   | "nodeUnavailable"
@@ -51,15 +34,24 @@ export type RollbackFailure =
   | "rollbackChanged"
   | "rollbackFailed";
 
+/** The pair roll's outcome in the words of a rollback report. */
+export const ROLLBACK_FAILURES: Record<PairRollFailure, RollbackFailure> = {
+  nodeUnavailable: "nodeUnavailable",
+  changed: "rollbackChanged",
+  stepFailed: "rollbackFailed",
+};
+
 export type RollbackPlan =
-  | { ok: true; revision: string; nodes: RollbackNodes }
+  | { ok: true; revision: string; nodes: RollNodes }
   | { ok: false; reason: RollbackRefusal };
 
 const appliedRowsSchema = z.array(
   z.object({ hash: z.string(), createdAt: z.number() }),
 );
 
-function parseAppliedRows(json: string | undefined): AppliedMigrationRow[] | null {
+function parseAppliedRows(
+  json: string | undefined,
+): AppliedMigrationRow[] | null {
   try {
     return appliedRowsSchema.parse(JSON.parse(json ?? ""));
   } catch {
@@ -82,6 +74,7 @@ export function parseNodeInspection(stdout: string): NodeInspection | null {
   const [rollbackId, rollbackRevision] = rows.get("rollback") ?? [];
   const [drained] = rows.get("drained") ?? [];
   const [applied] = rows.get("applied") ?? [];
+  const [zoneDrains = ""] = rows.get("zoneDrains") ?? [];
   if (
     !state ||
     !rollbackId ||
@@ -100,6 +93,9 @@ export function parseNodeInspection(stdout: string): NodeInspection | null {
         ? { id: rollbackId, revision: rollbackRevision }
         : null,
     drained: drained === "yes",
+    zoneDrains: HA_NODES.filter((node): node is HaNode =>
+      zoneDrains.split(" ").includes(node),
+    ),
     applied: parseAppliedRows(applied),
   };
 }
@@ -145,7 +141,7 @@ export function planRollback(
     revision = s1ToPeer ? s2.running.revision : s1.running.revision;
   }
 
-  const nodes: RollbackNodes = {};
+  const nodes: RollNodes = {};
   for (const node of HA_NODES) {
     const { running, rollback } = node === "s1" ? s1 : s2;
     const from = { fromImage: running.id, fromRevision: running.revision };
@@ -167,28 +163,6 @@ export function planRollback(
   return nodes.s1 || nodes.s2
     ? { ok: true, revision, nodes }
     : { ok: false, reason: "rollbackIsRunning" };
-}
-
-function isStopped(state: string): boolean {
-  return state === "exited" || state === "dead";
-}
-
-/** True while every node runs an image this rollback started from or ends on. */
-export function rollbackStillApplies(
-  revision: string,
-  nodes: RollbackNodes,
-  pair: PairInspection,
-): boolean {
-  return HA_NODES.every((node) => {
-    const running = pair[node]?.running;
-    const step = nodes[node];
-    if (!running) {
-      return false;
-    }
-    return step
-      ? running.id === step.fromImage || running.id === step.toImage
-      : running.revision === revision;
-  });
 }
 
 /**
@@ -221,94 +195,4 @@ export function migrationsSince(
     ...tags,
     ...unknown.map(({ createdAt }) => new Date(createdAt).toISOString()),
   ];
-}
-
-/** One node step per call. False = the step failed and logged why. */
-export interface RollbackSteps {
-  read: () => Promise<PairInspection>;
-  /** Take a serving node out of rotation while its peer serves. */
-  drain: (node: HaNode, alreadyDrained: boolean) => Promise<boolean>;
-  /** Restored node takes the traffic, the other one leaves rotation. */
-  swap: (from: HaNode, to: HaNode) => Promise<boolean>;
-  restore: (
-    node: HaNode,
-    step: z.infer<typeof rollbackNodeSchema>,
-  ) => Promise<boolean>;
-  /** Put a node that failed before its recreate back into rotation. */
-  recover: (node: HaNode) => Promise<void>;
-  undrain: (node: HaNode) => Promise<boolean>;
-}
-
-/** Null = every planned node runs the target and is back in rotation. */
-export async function runRollback(
-  revision: string,
-  nodes: RollbackNodes,
-  steps: RollbackSteps,
-): Promise<RollbackFailure | null> {
-  const attempted = new Set<HaNode>();
-  for (;;) {
-    const pair = await steps.read();
-    if (!pair.s1 || !pair.s2) {
-      return "nodeUnavailable";
-    }
-    if (!rollbackStillApplies(revision, nodes, pair)) {
-      return "rollbackChanged";
-    }
-    const state = { s1: pair.s1, s2: pair.s2 };
-    const onTarget = (node: HaNode): boolean =>
-      !isStopped(state[node].running.state) &&
-      state[node].running.id ===
-        (nodes[node]?.toImage ?? state[node].running.id);
-    const pending = HA_NODES.filter((node) => !onTarget(node));
-    // A node that serves nobody goes first: the other one keeps the traffic.
-    const next =
-      pending.find((node) => isStopped(state[node].running.state)) ??
-      pending.find((node) => state[node].drained) ??
-      pending[0];
-    if (!next) {
-      break;
-    }
-    const step = nodes[next];
-    if (!step) {
-      // The healthy peer stopped after the plan was made.
-      return "rollbackChanged";
-    }
-    if (attempted.has(next)) {
-      return "rollbackFailed";
-    }
-    attempted.add(next);
-
-    const peer = next === "s1" ? "s2" : "s1";
-    // Only a peer this rollback restored may be put back by it. Any other
-    // drained peer makes the drain preflight refuse.
-    const restoredPeerWaits =
-      nodes[peer] !== undefined && onTarget(peer) && state[peer].drained;
-    if (isStopped(state[next].running.state)) {
-      if (restoredPeerWaits && !(await steps.undrain(peer))) {
-        return "rollbackFailed";
-      }
-    } else {
-      const moved =
-        restoredPeerWaits && !state[next].drained
-          ? await steps.swap(peer, next)
-          : await steps.drain(next, state[next].drained);
-      if (!moved) {
-        return "rollbackFailed";
-      }
-    }
-    if (!(await steps.restore(next, step))) {
-      // With the peer already on the target, this node stays out of rotation
-      // so the pair never serves two builds.
-      if (!onTarget(peer) && !state[next].drained) {
-        await steps.recover(next);
-      }
-      return "rollbackFailed";
-    }
-  }
-  for (const node of HA_NODES) {
-    if (nodes[node] && !(await steps.undrain(node))) {
-      return "rollbackFailed";
-    }
-  }
-  return null;
 }
