@@ -7,9 +7,13 @@
  * referrer, no user input.
  */
 
+import { coreClientEnv as envClient } from "next-vibe/core/env-client";
 import { rootHasClass } from "next-vibe/ui/lib/css-vars";
 import { getVisibilityState } from "next-vibe/ui/lib/dom";
-import { getCurrentPathname } from "next-vibe/ui/lib/location";
+import {
+  getCurrentHostname,
+  getCurrentPathname,
+} from "next-vibe/ui/lib/location";
 import { getUserAgent, isOnline } from "next-vibe/ui/lib/media";
 import { getViewportLabel } from "next-vibe/ui/lib/screen";
 
@@ -43,6 +47,21 @@ export function getClientRoute(): string | null {
 }
 
 /**
+ * Host of a page of ours that runs somewhere else: a web proxy or a copy.
+ * Without cookies its requests are refused, and the row alone could not say
+ * whose page it was (prod LKUFuQwa0Supf-qA, 2026-12-22). Null on our own host.
+ */
+export function foreignPageHost(
+  hostname: string,
+  appUrl: string,
+): string | null {
+  const own = URL.parse(appUrl)?.hostname.replace(/^www\./, "");
+  return !hostname || !own || hostname.replace(/^www\./, "") === own
+    ? null
+    : hostname.slice(0, 253);
+}
+
+/**
  * Context fields every client report carries. Values are primitives so they
  * pass the client-log endpoint's metadata schema untouched.
  */
@@ -58,6 +77,10 @@ export function getClientReportContext(): Record<
   return {
     platform,
     route: getClientRoute(),
+    foreignHost: foreignPageHost(
+      getCurrentHostname(),
+      envClient.NEXT_PUBLIC_APP_URL,
+    ),
     userAgent: userAgent.slice(0, 300),
     browserAutomation: identifyBrowserAutomation(userAgent),
     viewport: getViewportLabel(),

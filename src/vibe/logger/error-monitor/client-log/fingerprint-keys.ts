@@ -137,6 +137,7 @@ export const CLIENT_LOG_FINGERPRINT_IGNORE_KEYS: ReadonlySet<string> = new Set([
   "online",
   "visibility",
   "pageTranslated",
+  "foreignHost",
   "userId",
   "leadId",
   "userRoles",
