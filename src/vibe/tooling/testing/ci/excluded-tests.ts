@@ -144,10 +144,7 @@ export const EXCLUDED_TESTS: readonly ExcludedTests[] = [
       "src/api-keys/provider-policies.test.ts",
       "src/api-keys/review/repository.test.ts",
       "src/api-keys/spend.test.ts",
-      "src/api-keys/unlock/consent.test.ts",
-      "src/api-keys/unlock/person-review.test.ts",
       "src/api-keys/unlock/remote-inference.test.ts",
-      "src/api-keys/unlock/unlock.test.ts",
       "src/chart-of-accounts/reports/aging-as-of.test.ts",
       "src/chart-of-accounts/reports/general-ledger/general-ledger.test.ts",
       "src/companies/attention/attention.test.ts",
@@ -366,7 +363,6 @@ export const EXCLUDED_TESTS: readonly ExcludedTests[] = [
       "src/vibe/realtime/server/connector.test.ts",
       "src/vibe/tasks/execute/repository.test.ts",
       "src/vibe/tasks/watchdog/watchdog.test.ts",
-      "src/vibe/ui/web/components/popover-hint.browser.test.ts",
     ],
   },
 ];

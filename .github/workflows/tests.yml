@@ -22,6 +22,8 @@ jobs:
     name: Tests ${{ matrix.shard }}/4
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      WS_PUBSUB_TYPE: local
     strategy:
       fail-fast: false
       matrix:
@@ -44,6 +46,9 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends ffmpeg libxml2-utils
+
+      - name: Install Chromium for standalone browser tests
+        run: bunx --no-install playwright install --only-shell chromium
 
       - name: Start disposable PostgreSQL
         run: |
@@ -68,6 +73,12 @@ jobs:
         env:
           VIBE_ADMIN_USER_EMAIL: ci-admin@example.com
           VIBE_ADMIN_USER_PASSWORD: ci-admin-local-only
+          # Tests send through the built-in mail sink. Seed a dummy account
+          # so repository calls can select a sender without a real SMTP server.
+          EMAIL_HOST: 127.0.0.1
+          EMAIL_USER: ci-system
+          EMAIL_PASS: ci-only
+          EMAIL_FROM_EMAIL: ci-mail@example.com
         run: |
           bun src/vibe/tooling/testing/ci/setup-database.ts
           {
