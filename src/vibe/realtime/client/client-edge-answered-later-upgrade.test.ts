@@ -11,6 +11,7 @@ import {
   type RealtimeCloseEvent,
   type RealtimeMessageEvent,
   type RealtimeSocket,
+  type StreamSendEvidence,
   TRANSPORT_RACE_CLOSE_REASON,
 } from "./event-stream-socket";
 import { askHub } from "./line-check";
@@ -25,6 +26,7 @@ class FakeSocket implements RealtimeSocket {
   static readonly sockets: FakeSocket[] = [];
 
   readyState = 0;
+  sendEvidence?: () => StreamSendEvidence;
   closeRequest: { code: number; reason: string } | null = null;
   readonly sent: string[] = [];
   private readonly listeners = new Map<string, Set<(event: FixtureEvent) => void>>();
@@ -345,6 +347,36 @@ it("races only a current edge-proven upgrade and elects one replay owner", async
         level: "error",
         message: "[WS Client] Event stream race candidate failed before opening",
         evidence: expect.objectContaining({ reason: "event-stream-no-open" }),
+      }),
+    );
+    ack(pollAfterEof ?? openingStream, 8);
+
+    const beforeStall = restoreWebSocket();
+    ack(beforeStall, 8);
+    reconnect(beforeStall);
+    const stalledStream = race();
+    stalledStream.sendEvidence = () => ({
+      pendingPostMs: 15_000,
+      queuedFrames: 1,
+      answeredPosts: 0,
+      lastPostStatus: null,
+      repeatedPosts: 1,
+    });
+    stalledStream.open();
+    jest.advanceTimersByTime(679);
+    publishProof();
+    jest.advanceTimersByTime(19_320);
+    expect(stalledStream.closeRequest).toBeNull();
+    jest.advanceTimersByTime(1);
+    expect(stalledStream.closeRequest?.reason).toBe("subscriptions-unrestored");
+    expect(events).toContainEqual(
+      expect.objectContaining({
+        level: "error",
+        message: "[WS Client] Reconnected socket did not restore subscriptions",
+        evidence: expect.objectContaining({
+          edgeAnsweredHttpAfterReopenMs: 679,
+          newSocketLastFrameAgeMs: null,
+        }),
       }),
     );
   } finally {

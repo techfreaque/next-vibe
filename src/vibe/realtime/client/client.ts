@@ -2031,6 +2031,14 @@ function reportUnrestoredSubscriptions(recovery: SubscriptionRecovery): void {
   pageLifecycle().checkDeviceSleep();
   const wokeAt = pageLifecycle().lastWakeAt();
   const http = browserHttpPathSince(recovery.startedAt);
+  const streamSend = sharedWs?.sendEvidence?.();
+  const stalledFramePosts =
+    streamSend !== undefined &&
+    streamSend.pendingPostMs !== null &&
+    streamSend.answeredPosts === 0 &&
+    streamSend.repeatedPosts > 0 &&
+    http.edgeAnswered &&
+    http.lastFailure === null;
   recovery.logger.error(
     "[WS Client] Reconnected socket did not restore subscriptions",
     {
@@ -2043,7 +2051,7 @@ function reportUnrestoredSubscriptions(recovery: SubscriptionRecovery): void {
         recovery.visibleWaitMs +
         (recovery.visibleSince === null ? 0 : now - recovery.visibleSince),
       subscriptionHiddenWaitMs: recovery.hiddenWaitMs,
-      streamSend: sharedWs?.sendEvidence?.() ?? null,
+      streamSend: streamSend ?? null,
       // The drop evidence above describes the old socket; these the new one.
       newSocketLastFrameAgeMs: lastFrameAt === null ? null : now - lastFrameAt,
       newSocketHeartbeatAgeMs:
@@ -2057,14 +2065,12 @@ function reportUnrestoredSubscriptions(recovery: SubscriptionRecovery): void {
     },
   );
   clearSubscriptionRecovery();
-  // Replace a wedged half-open socket right away once the server has already
-  // spoken on this socket (proving it speaks acks and downstream froze, instead
-  // of sitting silent until the 75 s idle timeout; prod qaTnZ_kQ_hOiOdeF
-  // 12-20 22:56Z: server sent 359-event replay + ack, client downstream froze
-  // for 48 s more).
+  // Replace a socket that spoke and then stalled, or an HTTP stream whose
+  // startup frame POST and renewal both went unanswered while the edge kept
+  // answering other requests. Reopening resubscribes from each channel cursor.
   if (
     sharedWs?.readyState === WS_OPEN &&
-    lastFrameAt !== null &&
+    (lastFrameAt !== null || stalledFramePosts) &&
     isTabVisible() &&
     isOnline() &&
     !pageUnloading
