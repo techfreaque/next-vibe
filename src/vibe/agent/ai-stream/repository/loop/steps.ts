@@ -6,14 +6,8 @@
 
 import "server-only";
 
-import {
-  type JSONValue,
-  type ModelMessage,
-  modelMessageSchema,
-  type ProviderMetadata,
-} from "ai";
+import type { JSONValue, ModelMessage, ProviderMetadata } from "ai";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
-import { z } from "zod";
 
 import { ThreadStreamingState } from "../../../chat/enum";
 import { ApiProvider, calculateCreditCost } from "../../../models/models";
@@ -57,6 +51,10 @@ import {
 import { recordBilledProviderRequestIds } from "./provider-request-ids";
 import type { StreamLoopState } from "./state";
 import {
+  type MessageNormalizationPhase,
+  sanitizeStepMessages,
+} from "./step-message-normalization";
+import {
   producedImageFile,
   readCacheUsage,
   readImageOutputTokens,
@@ -64,6 +62,8 @@ import {
   TokenAccumulator,
   withoutFailoverTokens,
 } from "./token-accumulator";
+
+export { sanitizeStepMessages } from "./step-message-normalization";
 
 /**
  * Process finish-step event and handle tool confirmation checks.
@@ -468,24 +468,6 @@ export async function prepareStep(
     ),
     ...finalStepGuard,
   };
-}
-
-type MessageNormalizationPhase =
-  | "messageJsonEncoding"
-  | "messageJsonValidation";
-
-/** Normalize Drizzle dates and SDK tool output before sending model messages. */
-export function sanitizeStepMessages(
-  messages: ModelMessage[],
-  startPhase: (phase: MessageNormalizationPhase) => (() => void) | undefined,
-): ModelMessage[] {
-  const endEncoding = startPhase("messageJsonEncoding");
-  const encoded = JSON.stringify(messages);
-  endEncoding?.();
-  const endValidation = startPhase("messageJsonValidation");
-  const parsed = z.array(modelMessageSchema).safeParse(JSON.parse(encoded));
-  endValidation?.();
-  return parsed.data ?? messages;
 }
 
 async function performMidStreamCompacting(
