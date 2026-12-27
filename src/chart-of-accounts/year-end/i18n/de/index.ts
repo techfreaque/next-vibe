@@ -1,6 +1,30 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  checklist: {
+    title: "Checkliste zum Jahresabschluss",
+    next: "Nächster Schritt",
+    steps: {
+      calendar: "Das Ende des Geschäftsjahres abwarten",
+      periods: "Perioden des Geschäftsjahres prüfen",
+      opening: "Das nächste Geschäftsjahr vorbereiten",
+      ledger: "Buchungen prüfen",
+      setup: "Buchhaltungseinstellungen prüfen",
+      posting: "Abschluss prüfen und buchen",
+    },
+    status: {
+      done: "Erledigt",
+      todo: "Offen",
+      blocked: "Blockiert",
+      later: "Später",
+    },
+    actions: {
+      periods: "Perioden öffnen",
+      journal: "Buchungsjournal öffnen",
+      balance: "Saldenliste öffnen",
+      accounts: "Kontenplan öffnen",
+    },
+  },
   title: "Jahresabschluss",
   description:
     "Stimmen Sie das Geschäftsjahr ab und prüfen Sie die Buchungen für Abschluss und Eröffnung.",

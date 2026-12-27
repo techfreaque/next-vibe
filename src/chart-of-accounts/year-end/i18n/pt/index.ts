@@ -1,6 +1,30 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  checklist: {
+    title: "Lista de verificação do encerramento",
+    next: "Próximo passo",
+    steps: {
+      calendar: "Aguarde o fim do exercício",
+      periods: "Confira os períodos do exercício",
+      opening: "Prepare o próximo exercício",
+      ledger: "Confira os livros contábeis",
+      setup: "Confira a configuração contábil",
+      posting: "Revise e contabilize o encerramento",
+    },
+    status: {
+      done: "Concluído",
+      todo: "A fazer",
+      blocked: "Bloqueado",
+      later: "Mais tarde",
+    },
+    actions: {
+      periods: "Abrir períodos",
+      journal: "Abrir diário",
+      balance: "Abrir balancete",
+      accounts: "Abrir plano de contas",
+    },
+  },
   title: "Encerramento do exercício",
   description:
     "Concilie o exercício e revise os lançamentos de encerramento e abertura.",

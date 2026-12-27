@@ -9,6 +9,31 @@ export const matchReasonSchema = z.enum([
   "reference",
 ]);
 
+export const autoMatchItemSchema = z.object({
+  lineId: z.uuid(),
+  transactionId: z.string(),
+  bookedDate: z.iso.date(),
+  amount: z.string(),
+  currency: z.string(),
+  targetType: z.enum(["journal_line", "invoice", "bill"]),
+  targetId: z.uuid(),
+  targetLabel: z.string(),
+  matchKind: z.enum(["exact", "fee", "fx"]),
+  basis: z.enum(["reference", "iban", "amount_date", "fx_tolerance"]),
+  fee: z.number(),
+  fx: z.number(),
+  applied: z.boolean(),
+});
+
+export const selectedBankSuggestionSchema = autoMatchItemSchema.pick({
+  lineId: true,
+  targetType: true,
+  targetId: true,
+  amount: true,
+  currency: true,
+  bookedDate: true,
+});
+
 export const bankLineSchema = z.object({
   id: z.uuid(),
   accountId: z.uuid().optional(),
@@ -17,6 +42,7 @@ export const bankLineSchema = z.object({
   bookedDate: z.iso.date(),
   accountName: z.string().optional(),
   isMatched: z.boolean().optional(),
+  suggestion: autoMatchItemSchema.extend({ canAccept: z.boolean() }).optional(),
   amount: z.string(),
   currency: z.string(),
   statementId: z.uuid().nullable().optional(),

@@ -56,6 +56,7 @@ import {
   formatUnits,
   planBankMatch,
 } from "./reconciliation-plan";
+import type { selectedBankSuggestionSchema } from "./schemas";
 
 export type AutoMatchTargetType = "journal_line" | "invoice" | "bill";
 export type AutoMatchBasis =
@@ -283,6 +284,15 @@ export function scoreDocumentMatch(params: {
   return { score, basis, plan };
 }
 
+type SelectedSuggestion = z.infer<typeof selectedBankSuggestionSchema>;
+
+export function canAcceptBankSuggestion(
+  matchKind: AutoMatchItem["matchKind"],
+  basis: AutoMatchBasis,
+): boolean {
+  return matchKind === "exact" && (basis === "reference" || basis === "iban");
+}
+
 export async function runBankAutoMatch(
   tx: LedgerTransaction,
   scope: {
@@ -290,6 +300,8 @@ export async function runBankAutoMatch(
     accountId: string;
     userId: string;
     transactionIds?: string[];
+    previewLineIds?: string[];
+    selected?: SelectedSuggestion[];
     dryRun: boolean;
     adjustmentDescription: (reference: string) => string;
     logger: EndpointLogger;
@@ -314,7 +326,13 @@ export async function runBankAutoMatch(
 
   const windowDays = settings?.maxDateDistanceDays ?? 7;
 
-  const openLines = await tx
+  const selected = scope.selected
+    ? new Map(
+        scope.selected.map((suggestion) => [suggestion.lineId, suggestion]),
+      )
+    : undefined;
+  const lineIds = selected ? [...selected.keys()] : scope.previewLineIds;
+  const openLineQuery = tx
     .select()
     .from(bankStatementLines)
     .where(
@@ -323,13 +341,16 @@ export async function runBankAutoMatch(
         eq(bankStatementLines.accountId, scope.accountId),
         isNull(bankStatementLines.matchedJournalLineId),
         isNull(bankStatementLines.matchedAt),
+        lineIds ? inArray(bankStatementLines.id, lineIds) : undefined,
         scope.transactionIds && scope.transactionIds.length > 0
           ? inArray(bankStatementLines.transactionId, scope.transactionIds)
           : undefined,
       ),
     )
-    .orderBy(asc(bankStatementLines.bookedDate), asc(bankStatementLines.id))
-    .for("update");
+    .orderBy(asc(bankStatementLines.bookedDate), asc(bankStatementLines.id));
+  const openLines = scope.dryRun
+    ? await openLineQuery
+    : await openLineQuery.for("update");
 
   const items: AutoMatchItem[] = [];
   let invoiceMatches = 0;
@@ -393,6 +414,25 @@ export async function runBankAutoMatch(
     .orderBy(asc(paymentBills.billDate), asc(paymentBills.id));
 
   for (const line of openLines) {
+    const expected = selected?.get(line.id);
+    if (
+      expected &&
+      (expected.amount !== line.amount ||
+        expected.currency !== line.currency ||
+        expected.bookedDate !== line.bookedDate)
+    ) {
+      continue;
+    }
+    const matchesSelection = (
+      type: AutoMatchTargetType,
+      id: string,
+      plan: BankMatchPlan,
+      basis: AutoMatchBasis,
+    ): boolean =>
+      !expected ||
+      (expected.targetType === type &&
+        expected.targetId === id &&
+        canAcceptBankSuggestion(plan.kind, basis));
     const bookedUnits = bankUnits(line.amount);
     if (!bookedUnits || bookedUnits === BigInt(0)) {
       continue;
@@ -517,6 +557,16 @@ export async function runBankAutoMatch(
       const best = scoredJournals[0];
       const second = scoredJournals[1];
       if (!second || best.score > second.score) {
+        if (
+          !matchesSelection(
+            "journal_line",
+            best.candidate.id,
+            best.plan,
+            best.basis,
+          )
+        ) {
+          continue;
+        }
         let applied = false;
         if (!scope.dryRun) {
           let adjustmentJournalEntryId: string | null = null;
@@ -632,6 +682,11 @@ export async function runBankAutoMatch(
         const best = scoredInvoices[0];
         const second = scoredInvoices[1];
         if (!second || best.score > second.score) {
+          if (
+            !matchesSelection("invoice", best.invoice.id, best.plan, best.basis)
+          ) {
+            continue;
+          }
           let applied = false;
           if (!scope.dryRun) {
             const settled = await settleInvoiceFromBankLine(tx, {
@@ -727,6 +782,9 @@ export async function runBankAutoMatch(
         const best = scoredBills[0];
         const second = scoredBills[1];
         if (!second || best.score > second.score) {
+          if (!matchesSelection("bill", best.bill.id, best.plan, best.basis)) {
+            continue;
+          }
           let applied = false;
           if (!scope.dryRun) {
             const settled = await settleBillFromBankLine(tx, {

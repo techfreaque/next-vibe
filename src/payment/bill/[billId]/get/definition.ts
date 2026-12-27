@@ -96,6 +96,14 @@ const { GET } = createEndpoint({
         hidden: true,
         schema: z.boolean(),
       }),
+      original: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.titleShort",
+        hidden: true,
+        schema: z
+          .object({ id: z.uuid(), filename: z.string(), mimeType: z.string() })
+          .optional(),
+      }),
       automaticReverseCharge: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "widget.reverseCharge",

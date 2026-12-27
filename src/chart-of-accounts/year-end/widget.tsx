@@ -9,6 +9,7 @@ import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { Span } from "next-vibe/ui/components/span";
+import { StatusPill } from "next-vibe/ui/components/status-pill";
 import {
   Table,
   TableBody,
@@ -42,6 +43,7 @@ import { type JSX, useEffect, useMemo, useRef } from "react";
 
 import { useToolCompanyId } from "@/companies/_shared/workspace-company-context";
 
+import { JournalEntryStatus } from "../enum";
 import { formatJournalUnits } from "../shared/journal-validation";
 import definition, {
   type YearEndPreviewResponse,
@@ -125,6 +127,190 @@ function Receipt({ receipt }: { receipt: YearEndReceipt }): JSX.Element {
   );
 }
 
+function CloseChecklist({
+  data,
+}: {
+  data: YearEndPreviewResponse;
+}): JSX.Element {
+  const locale = useWidgetLocale();
+  const navigation = useWidgetNavigation();
+  const user = useWidgetUser();
+  const platform = useWidgetPlatform();
+  const interactive = useWidgetIsInteractive();
+  const responseOnly = useWidgetResponseOnly();
+  const { t } = scopedTranslation.scopedT(locale);
+  const scope = { companyId: data.companyScope };
+  const actionFor = (
+    step: YearEndPreviewResponse["checklist"][number],
+  ): { label: string; run: () => void } | undefined => {
+    if (!interactive || responseOnly || step.status !== "blocked") {
+      return undefined;
+    }
+    if (step.step === "periods" || step.step === "opening") {
+      return {
+        label: t("checklist.actions.periods"),
+        run: () => {
+          void import("../period/list/definition").then(
+            ({ default: endpoint }) => {
+              if (
+                permissionsRegistry.validateEndpointAccess(
+                  endpoint.GET,
+                  user,
+                  platform,
+                ).allowed
+              ) {
+                navigation.push(endpoint.GET, { data: scope });
+              }
+              return undefined;
+            },
+          );
+        },
+      };
+    }
+    if (step.step === "ledger") {
+      const [reason] = step.reasons;
+      return {
+        label:
+          reason === "drafts" || reason === "empty"
+            ? t("checklist.actions.journal")
+            : t("checklist.actions.balance"),
+        run: () => {
+          if (reason === "drafts" || reason === "empty") {
+            void import("../journal/list/definition").then(
+              ({ default: endpoint }) => {
+                if (
+                  permissionsRegistry.validateEndpointAccess(
+                    endpoint.GET,
+                    user,
+                    platform,
+                  ).allowed
+                ) {
+                  navigation.push(endpoint.GET, {
+                    data: {
+                      ...scope,
+                      dateFrom: data.summary.from,
+                      dateTo: data.summary.through,
+                      status:
+                        reason === "drafts"
+                          ? JournalEntryStatus.DRAFT
+                          : undefined,
+                    },
+                  });
+                }
+                return undefined;
+              },
+            );
+            return;
+          }
+          void import("../reports/trial-balance/definition").then(
+            ({ default: endpoint }) => {
+              if (
+                permissionsRegistry.validateEndpointAccess(
+                  endpoint.GET,
+                  user,
+                  platform,
+                ).allowed
+              ) {
+                navigation.push(endpoint.GET, {
+                  data: { ...scope, asOfDate: new Date(data.summary.through) },
+                });
+              }
+              return undefined;
+            },
+          );
+        },
+      };
+    }
+    if (step.step === "setup") {
+      return {
+        label: t("checklist.actions.accounts"),
+        run: () => {
+          void import("../account/list/definition").then(
+            ({ default: endpoint }) => {
+              if (
+                permissionsRegistry.validateEndpointAccess(
+                  endpoint.GET,
+                  user,
+                  platform,
+                ).allowed
+              ) {
+                navigation.push(endpoint.GET, { data: scope });
+              }
+              return undefined;
+            },
+          );
+        },
+      };
+    }
+    return undefined;
+  };
+
+  return (
+    <SectionGroup title={t("checklist.title")}>
+      <Div className="flex flex-col divide-y">
+        {data.checklist.map((step) => {
+          const action = actionFor(step);
+          return (
+            <Div
+              key={step.step}
+              className={
+                step.next ? "rounded-sm bg-primary/5 p-3" : "px-3 py-2.5"
+              }
+            >
+              <Div className="flex flex-wrap items-start justify-between gap-2">
+                <Div className="flex min-w-0 flex-col gap-1">
+                  {step.next && (
+                    <Span className="text-xs font-medium text-primary">
+                      {t("checklist.next")}
+                    </Span>
+                  )}
+                  <Span className="text-sm font-medium">
+                    {t(`checklist.steps.${step.step}`)}
+                  </Span>
+                  {step.reasons.map((code) => (
+                    <Span key={code} className="text-sm text-muted-foreground">
+                      {t(`blockers.${code}`)}
+                    </Span>
+                  ))}
+                  {step.step === "setup" && data.missingAccounts.length > 0 && (
+                    <Span className="text-sm text-muted-foreground">
+                      {t("missingAccountsList", {
+                        codes: data.missingAccounts.join(", "),
+                      })}
+                    </Span>
+                  )}
+                </Div>
+                <StatusPill
+                  status={step.status}
+                  label={t(`checklist.status.${step.status}`)}
+                  variant={
+                    step.status === "done"
+                      ? "success"
+                      : step.status === "blocked"
+                        ? "warning"
+                        : "muted"
+                  }
+                />
+              </Div>
+              {action && (
+                <Button
+                  type="button"
+                  className="mt-2"
+                  size="sm"
+                  variant="outline"
+                  onClick={action.run}
+                >
+                  {action.label}
+                </Button>
+              )}
+            </Div>
+          );
+        })}
+      </Div>
+    </SectionGroup>
+  );
+}
+
 function PreviewDetails({
   data,
 }: {
@@ -132,7 +318,7 @@ function PreviewDetails({
 }): JSX.Element {
   const locale = useWidgetLocale();
   const { t } = scopedTranslation.scopedT(locale);
-  const { summary, blockers, plan, accounts, receipt, missingAccounts } = data;
+  const { summary, plan, accounts, receipt } = data;
   const formatter = new Intl.NumberFormat(toIntlLocale(locale), {
     minimumFractionDigits: 2,
     maximumFractionDigits: 4,
@@ -154,20 +340,7 @@ function PreviewDetails({
         />
       )}
       {receipt && <Receipt receipt={receipt} />}
-      {blockers.length > 0 && (
-        <SectionGroup title={t("blocked")}>
-          {blockers.map((code) => (
-            <Span key={code}>{t(`blockers.${code}`)}</Span>
-          ))}
-          {missingAccounts.length > 0 && (
-            <Span>
-              {t("missingAccountsList", {
-                codes: missingAccounts.join(", "),
-              })}
-            </Span>
-          )}
-        </SectionGroup>
-      )}
+      <CloseChecklist data={data} />
       <SectionGroup title={t("summary")}>
         <DetailGrid>
           <DetailField

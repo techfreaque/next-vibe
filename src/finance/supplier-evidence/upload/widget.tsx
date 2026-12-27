@@ -2,6 +2,7 @@
 
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
+import { Iframe } from "next-vibe/ui/components/iframe";
 import { Input } from "next-vibe/ui/components/input";
 import { Label } from "next-vibe/ui/components/label";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
@@ -10,11 +11,15 @@ import { StatusPill } from "next-vibe/ui/components/status-pill";
 import { P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
-import { supportsTextFileDownload } from "next-vibe/ui/lib/download";
+import {
+  downloadFromUrl,
+  supportsTextFileDownload,
+} from "next-vibe/ui/lib/download";
 import {
   useWidgetForm,
   useWidgetIsInteractive,
   useWidgetIsSubmitting,
+  useWidgetLocale,
   useWidgetNavigation,
   useWidgetOnSubmit,
   useWidgetResponseOnly,
@@ -27,6 +32,7 @@ import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-f
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { type JSX, useEffect, useRef, useState } from "react";
 
+import { scopedTranslation as archiveTranslation } from "@/finance/document-archive/i18n";
 import { MAX_ORIGINAL_BYTES } from "@/finance/document-archive/limits";
 
 import type definitions from "./definition";
@@ -43,7 +49,9 @@ export function SupplierInvoiceUploadWidget({
 }): JSX.Element {
   const t = useWidgetTranslation<Endpoint>();
   const form = useWidgetForm<Endpoint>();
-  const result = useWidgetValue<Endpoint>();
+  const response = useWidgetValue<Endpoint>();
+  const locale = useWidgetLocale();
+  const { t: archiveT } = archiveTranslation.scopedT(locale);
   const navigation = useWidgetNavigation();
   const onSubmit = useWidgetOnSubmit();
   const submitting = useWidgetIsSubmitting() === true;
@@ -57,6 +65,24 @@ export function SupplierInvoiceUploadWidget({
   const reader = useRef<FileReader | null>(null);
   const [pending, setPending] = useState(false);
   const [fileError, setFileError] = useState(false);
+  const [pickedPdf, setPickedPdf] = useState<File>();
+  const [hasPickedFile, setHasPickedFile] = useState(false);
+  const [submittedFile, setSubmittedFile] = useState<File>();
+  const result =
+    !interactive || !hasPickedFile || (pickedPdf && submittedFile === pickedPdf)
+      ? response
+      : undefined;
+  const [pdfUrl, setPdfUrl] = useState<string>();
+  const previewUrl = useRef<string | undefined>(undefined);
+  useEffect(
+    () => (): void => {
+      reader.current?.abort();
+      if (previewUrl.current) {
+        URL.revokeObjectURL(previewUrl.current);
+      }
+    },
+    [],
+  );
   const saved =
     result?.outcome === UploadOutcome.CREATED ||
     result?.outcome === UploadOutcome.LINKED ||
@@ -89,8 +115,20 @@ export function SupplierInvoiceUploadWidget({
   }, [extracted, form]);
 
   const pick = (file: File | undefined): void => {
-    reader.current?.abort();
+    if (submitting) {
+      return;
+    }
+    setHasPickedFile(true);
+    setSubmittedFile(undefined);
+    const previousReader = reader.current;
     reader.current = null;
+    previousReader?.abort();
+    setPickedPdf(undefined);
+    if (previewUrl.current) {
+      URL.revokeObjectURL(previewUrl.current);
+      previewUrl.current = undefined;
+    }
+    setPdfUrl(undefined);
     form.setValue("file", "", { shouldDirty: true });
     form.setValue("filename", undefined, { shouldDirty: true });
     for (const name of [
@@ -128,9 +166,17 @@ export function SupplierInvoiceUploadWidget({
           ? nextReader.result.split(",")[1]
           : undefined;
       setPending(false);
-      if (!contents) {
+      if (!contents || !atob(contents.slice(0, 8)).startsWith("%PDF-")) {
         setFileError(true);
         return;
+      }
+      setPickedPdf(file);
+      if (supportsTextFileDownload) {
+        const url = URL.createObjectURL(
+          new Blob([file], { type: "application/pdf" }),
+        );
+        previewUrl.current = url;
+        setPdfUrl(url);
       }
       form.setValue("file", contents, { shouldDirty: true });
       form.setValue("filename", file.name, { shouldDirty: true });
@@ -139,6 +185,7 @@ export function SupplierInvoiceUploadWidget({
   };
 
   const run = (dryRun: boolean): void => {
+    setSubmittedFile(pickedPdf);
     form.setValue("dryRun", dryRun, { shouldDirty: true });
     onSubmit?.();
   };
@@ -188,7 +235,18 @@ export function SupplierInvoiceUploadWidget({
             />
           )}
           {supportsTextFileDownload ? (
-            <Div className="flex flex-col gap-1.5">
+            <Div
+              className="flex flex-col gap-1.5 rounded-md border border-dashed p-4"
+              onDragOver={(event) => {
+                if (event.dataTransfer.types.includes("Files")) {
+                  event.preventDefault();
+                }
+              }}
+              onDrop={(event) => {
+                event.preventDefault();
+                pick(event.dataTransfer.files[0]);
+              }}
+            >
               <Label htmlFor="supplier-invoice-file">
                 {t("fields.file.label")}
               </Label>
@@ -196,6 +254,7 @@ export function SupplierInvoiceUploadWidget({
                 id="supplier-invoice-file"
                 type="file"
                 accept=".pdf,application/pdf"
+                disabled={submitting}
                 onChange={(event) => pick(event.target.files?.[0])}
               />
               <Span className="text-xs text-muted-foreground">
@@ -249,31 +308,58 @@ export function SupplierInvoiceUploadWidget({
       )}
 
       {interactive && result && !saved && (
-        <Div className="flex flex-col gap-3">
-          <Span className="text-sm font-medium">{t("widget.readTitle")}</Span>
-          <Div className="grid gap-3 sm:grid-cols-2">
-            <TextFieldWidget
-              fieldName="reference"
-              field={field.children.reference}
-            />
-            <TextFieldWidget fieldName="date" field={field.children.date} />
-            <CurrencySelectFieldWidget
-              fieldName="currency"
-              field={field.children.currency}
-            />
-            <TextFieldWidget
-              fieldName="grossAmount"
-              field={field.children.grossAmount}
-            />
-            <TextFieldWidget
-              fieldName="taxAmount"
-              field={field.children.taxAmount}
-            />
-            <EntityPickerFieldWidget
-              fieldName="debitAccountId"
-              field={field.children.debitAccountId}
-              listData={{ companyId, postableOnly: true }}
-            />
+        <Div className="grid items-start gap-4 lg:grid-cols-2">
+          {pdfUrl && filename && (
+            <Div className="flex min-w-0 flex-col gap-2">
+              <Div className="flex flex-wrap items-center justify-between gap-2">
+                <Span className="break-all text-sm font-medium">
+                  {filename}
+                </Span>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => downloadFromUrl(filename, pdfUrl)}
+                >
+                  {archiveT("actions.download")}
+                </Button>
+              </Div>
+              <Iframe
+                title={filename}
+                src={pdfUrl}
+                sandbox={null}
+                width="100%"
+                height="560"
+                className="rounded-md border bg-card"
+              />
+            </Div>
+          )}
+          <Div className="flex min-w-0 flex-col gap-3">
+            <Span className="text-sm font-medium">{t("widget.readTitle")}</Span>
+            <Div className="grid gap-3 sm:grid-cols-2">
+              <TextFieldWidget
+                fieldName="reference"
+                field={field.children.reference}
+              />
+              <TextFieldWidget fieldName="date" field={field.children.date} />
+              <CurrencySelectFieldWidget
+                fieldName="currency"
+                field={field.children.currency}
+              />
+              <TextFieldWidget
+                fieldName="grossAmount"
+                field={field.children.grossAmount}
+              />
+              <TextFieldWidget
+                fieldName="taxAmount"
+                field={field.children.taxAmount}
+              />
+              <EntityPickerFieldWidget
+                fieldName="debitAccountId"
+                field={field.children.debitAccountId}
+                listData={{ companyId, postableOnly: true }}
+              />
+            </Div>
           </Div>
         </Div>
       )}

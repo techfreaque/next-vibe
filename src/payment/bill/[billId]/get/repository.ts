@@ -5,7 +5,7 @@
 
 import "server-only";
 
-import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
@@ -31,6 +31,7 @@ import {
   hasSupplierBillCandidate,
   readBankBillOrigin,
 } from "@/finance/bank/followup/bill-provenance";
+import { accountingOriginals } from "@/finance/document-archive/db";
 import { getBillPaymentsSubquery } from "@/finance/document-balance";
 import {
   canManageCompanyDocuments,
@@ -395,6 +396,23 @@ export class BillGetRepository {
         })
         .safeParse(bill.metadata);
       const canManage = canManageCompanyDocuments(authResult.data.role);
+      const archivedOriginals = canManage
+        ? await db
+            .select({
+              id: accountingOriginals.id,
+              filename: accountingOriginals.filename,
+              mimeType: accountingOriginals.mimeType,
+            })
+            .from(accountingOriginals)
+            .where(
+              and(
+                eq(accountingOriginals.companyId, bill.companyId),
+                eq(accountingOriginals.billId, bill.id),
+              ),
+            )
+            .orderBy(desc(accountingOriginals.sequence))
+            .limit(1)
+        : [];
       const duplicates = canManage
         ? await readBillDuplicates(db, {
             companyId: bill.companyId,
@@ -457,6 +475,7 @@ export class BillGetRepository {
         !billLinesMatchHeader(bill, lines);
       return success({
         id: bill.id,
+        original: archivedOriginals[0],
         taxPending: Boolean(pendingTax),
         existingBooking,
         lineReviewRequired: reviewLineTotals,

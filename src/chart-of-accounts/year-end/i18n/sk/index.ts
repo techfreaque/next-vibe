@@ -1,6 +1,30 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  checklist: {
+    title: "Kontrolný zoznam k uzávierke",
+    next: "Ďalší krok",
+    steps: {
+      calendar: "Počkajte na koniec účtovného roka",
+      periods: "Skontrolujte obdobia tohto roka",
+      opening: "Pripravte ďalší rok",
+      ledger: "Skontrolujte účtovné knihy",
+      setup: "Skontrolujte nastavenia účtovníctva",
+      posting: "Skontrolujte a zaúčtujte uzávierku",
+    },
+    status: {
+      done: "Hotovo",
+      todo: "Na vybavenie",
+      blocked: "Zablokované",
+      later: "Neskôr",
+    },
+    actions: {
+      periods: "Otvoriť obdobia",
+      journal: "Otvoriť účtovný denník",
+      balance: "Otvoriť predvahu",
+      accounts: "Otvoriť účtový rozvrh",
+    },
+  },
   title: "Ročná uzávierka",
   description:
     "Odsúhlaste účtovné obdobie a skontrolujte zápisy na uzavretie a otvorenie účtovných kníh.",

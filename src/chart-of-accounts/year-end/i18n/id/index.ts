@@ -1,6 +1,30 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  checklist: {
+    title: "Daftar periksa tutup buku",
+    next: "Langkah berikutnya",
+    steps: {
+      calendar: "Tunggu sampai tahun buku berakhir",
+      periods: "Periksa periode tahun buku ini",
+      opening: "Siapkan tahun buku berikutnya",
+      ledger: "Periksa pembukuan",
+      setup: "Periksa pengaturan akuntansi",
+      posting: "Tinjau dan catat penutupan buku",
+    },
+    status: {
+      done: "Selesai",
+      todo: "Perlu dikerjakan",
+      blocked: "Terhambat",
+      later: "Nanti",
+    },
+    actions: {
+      periods: "Buka periode",
+      journal: "Buka jurnal",
+      balance: "Buka neraca saldo",
+      accounts: "Buka bagan akun",
+    },
+  },
   title: "Tutup buku tahunan",
   description:
     "Rekonsiliasikan tahun buku dan periksa jurnal penutupan serta pembukaan.",

@@ -182,6 +182,17 @@ export class BillListRepository {
       weekEnd.setUTCDate(weekEnd.getUTCDate() + 7);
       const dueFrom = today.toISOString().slice(0, 10);
       const dueToExclusive = weekEnd.toISOString().slice(0, 10);
+      const payable = inArray(paymentBills.status, [
+        BillStatus.RECEIVED,
+        BillStatus.APPROVED,
+      ]);
+      const dueThisWeek = sql`${paymentBills.dueDate} >= ${dueFrom}::date and ${paymentBills.dueDate} < ${dueToExclusive}::date`;
+      const priority = sql`case
+        when ${payable} and ${paymentBills.dueDate} < ${dueFrom}::date then 0
+        when ${payable} and ${dueThisWeek} then 1
+        when ${paymentBills.status} = ${BillStatus.DRAFT} then 2
+        else 3
+      end`;
       const where = and(
         inArray(paymentBills.companyId, [...companyNames.keys()]),
         data.status ? eq(paymentBills.status, data.status) : undefined,
@@ -197,15 +208,7 @@ export class BillListRepository {
         data.dateTo
           ? lt(paymentBills.billDate, nextAccountingDay(new Date(data.dateTo)))
           : undefined,
-        data.dueInSevenDays
-          ? and(
-              inArray(paymentBills.status, [
-                BillStatus.RECEIVED,
-                BillStatus.APPROVED,
-              ]),
-              sql`${paymentBills.dueDate} >= ${dueFrom}::date and ${paymentBills.dueDate} < ${dueToExclusive}::date`,
-            )
-          : undefined,
+        data.dueInSevenDays ? and(payable, dueThisWeek) : undefined,
         pattern
           ? or(
               ilike(paymentBills.billNumber, pattern),
@@ -246,7 +249,7 @@ export class BillListRepository {
         ? sort?.direction === "asc"
           ? sql`${column} asc nulls last`
           : sql`${column} desc nulls last`
-        : desc(paymentBills.billDate);
+        : sql`${priority}, (case when ${priority} < 2 then ${paymentBills.dueDate} end) asc nulls last, ${desc(paymentBills.billDate)}`;
       // oxlint-disable-next-line typescript/explicit-function-return-type -- inferred Drizzle selection preserves the projected column types
       const billRows = () =>
         db

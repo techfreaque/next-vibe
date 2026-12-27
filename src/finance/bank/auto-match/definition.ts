@@ -15,28 +15,13 @@ import { z } from "zod";
 
 import { bankErrorTypes } from "../endpoint-errors";
 import { scopedTranslation } from "../i18n";
+import { autoMatchItemSchema, selectedBankSuggestionSchema } from "../schemas";
 
 const BankAutoMatchWidgetLazy = lazyWidget(() =>
   import("./widget").then((module) => ({
     default: module.BankAutoMatchWidget,
   })),
 );
-
-const autoMatchItemSchema = z.object({
-  lineId: z.uuid(),
-  transactionId: z.string(),
-  bookedDate: z.iso.date(),
-  amount: z.string(),
-  currency: z.string(),
-  targetType: z.enum(["journal_line", "invoice", "bill"]),
-  targetId: z.uuid(),
-  targetLabel: z.string(),
-  matchKind: z.enum(["exact", "fee", "fx"]),
-  basis: z.enum(["reference", "iban", "amount_date", "fx_tolerance"]),
-  fee: z.number(),
-  fx: z.number(),
-  applied: z.boolean(),
-});
 
 const { POST } = createEndpoint({
   scopedTranslation,
@@ -96,6 +81,13 @@ const { POST } = createEndpoint({
         fieldType: FieldDataType.BOOLEAN,
         label: "autoMatch.dryRun",
         schema: z.boolean().default(true),
+      }),
+      selected: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.JSON,
+        label: "autoMatch.items",
+        hidden: true,
+        schema: z.array(selectedBankSuggestionSchema).min(1).max(25).optional(),
       }),
       preview: responseField(scopedTranslation, {
         type: WidgetType.TEXT,

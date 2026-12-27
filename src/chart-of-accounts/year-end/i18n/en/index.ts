@@ -1,4 +1,28 @@
 export const translations = {
+  checklist: {
+    title: "Closing checklist",
+    next: "Next step",
+    steps: {
+      calendar: "Wait for the year to end",
+      periods: "Check this year’s periods",
+      opening: "Prepare the next year",
+      ledger: "Check the books",
+      setup: "Check accounting setup",
+      posting: "Review and post the close",
+    },
+    status: {
+      done: "Done",
+      todo: "To do",
+      blocked: "Blocked",
+      later: "Later",
+    },
+    actions: {
+      periods: "Open periods",
+      journal: "Open journal",
+      balance: "Open trial balance",
+      accounts: "Open chart of accounts",
+    },
+  },
   title: "Year-end close",
   description:
     "Reconcile the fiscal year and review the journals that close it and open the next year.",

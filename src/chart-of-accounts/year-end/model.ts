@@ -55,6 +55,69 @@ export const blockerCodes = [
 ] as const;
 export type BlockerCode = (typeof blockerCodes)[number];
 
+const checklistGroups = {
+  calendar: ["future"],
+  periods: ["periods", "priorPeriods", "amended"],
+  opening: ["openingPeriod", "openingActivity"],
+  ledger: [
+    "drafts",
+    "empty",
+    "valuations",
+    "integrity",
+    "unbalanced",
+    "existingClose",
+    "priorNominal",
+    "priorResult",
+    "foreignOpening",
+    "precision",
+  ],
+  setup: ["profile", "currency", "mapping", "taxPosting"],
+  posting: [],
+} satisfies Record<string, readonly BlockerCode[]>;
+
+export const closeStepSchema = z.object({
+  step: z.enum([
+    "calendar",
+    "periods",
+    "opening",
+    "ledger",
+    "setup",
+    "posting",
+  ]),
+  status: z.enum(["done", "todo", "blocked", "later"]),
+  reasons: z.array(z.enum(blockerCodes)),
+  next: z.boolean(),
+});
+
+export function makeCloseChecklist(
+  blockers: ReadonlySet<BlockerCode>,
+  posted: boolean,
+): z.infer<typeof closeStepSchema>[] {
+  const keys = closeStepSchema.shape.step.options;
+  const steps = keys.map((step): z.infer<typeof closeStepSchema> => {
+    const reasons = checklistGroups[step].filter((code) => blockers.has(code));
+    const status = posted
+      ? "done"
+      : step === "posting"
+        ? blockers.size
+          ? "later"
+          : "todo"
+        : reasons.length === 0
+          ? "done"
+          : step === "calendar"
+            ? "later"
+            : "blocked";
+    return { step, status, reasons, next: false };
+  });
+  const next = steps.find(
+    ({ status }) => status === "blocked" || status === "todo",
+  );
+  if (next) {
+    next.next = true;
+  }
+  return steps;
+}
+
 /**
  * Year-end profiles whose account mapping waits for an accountant's review.
  * The widget shows a notice for these, so nobody takes the output for

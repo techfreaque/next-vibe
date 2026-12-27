@@ -23,7 +23,13 @@ import {
   summaryField,
 } from "./fields";
 import { scopedTranslation } from "./i18n";
-import { blockerCodes, evidenceReference, taxAmount } from "./model";
+import {
+  blockerCodes,
+  closeStepSchema,
+  evidenceReference,
+  makeCloseChecklist,
+  taxAmount,
+} from "./model";
 
 const PreviewWidget = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.YearEndPreviewWidget })),
@@ -185,6 +191,17 @@ const { GET } = createEndpoint({
           schema: z.enum(blockerCodes),
         }),
       }),
+      checklist: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "blocked",
+        schema: z.array(closeStepSchema),
+      }),
+      openingPeriodId: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "nextFrom",
+        schema: z.uuid().optional(),
+        hidden: true,
+      }),
       missingAccounts: responseArrayField(scopedTranslation, {
         type: WidgetType.CONTAINER,
         child: responseField(scopedTranslation, {
@@ -225,6 +242,7 @@ const { GET } = createEndpoint({
           retainedLoss: null,
         },
         blockers: ["profile", "empty"],
+        checklist: makeCloseChecklist(new Set(["profile", "empty"]), false),
         missingAccounts: [],
         accounts: [],
         plan: [],

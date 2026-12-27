@@ -1,6 +1,30 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  checklist: {
+    title: "साल के समापन की जाँच सूची",
+    next: "अगला कदम",
+    steps: {
+      calendar: "वित्त वर्ष खत्म होने तक इंतज़ार करें",
+      periods: "इस साल की लेखा अवधियाँ जाँचें",
+      opening: "अगले वित्त वर्ष की तैयारी करें",
+      ledger: "बहीखाते जाँचें",
+      setup: "लेखा सेटिंग जाँचें",
+      posting: "समापन की जाँच करके उसे दर्ज करें",
+    },
+    status: {
+      done: "पूरा",
+      todo: "करना है",
+      blocked: "रुका हुआ",
+      later: "बाद में",
+    },
+    actions: {
+      periods: "लेखा अवधियाँ खोलें",
+      journal: "जर्नल खोलें",
+      balance: "तलपट खोलें",
+      accounts: "खातों की सूची खोलें",
+    },
+  },
   title: "वर्षांत लेखा समापन",
   description:
     "वित्त वर्ष के खातों का मिलान करें और समापन व अगले वर्ष की शुरुआती प्रविष्टियाँ जाँचें।",

@@ -1,6 +1,30 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  checklist: {
+    title: "Lista kontrolna zamknięcia roku",
+    next: "Następny krok",
+    steps: {
+      calendar: "Poczekaj na koniec roku obrotowego",
+      periods: "Sprawdź okresy tego roku",
+      opening: "Przygotuj następny rok",
+      ledger: "Sprawdź księgi",
+      setup: "Sprawdź ustawienia księgowości",
+      posting: "Sprawdź i zaksięguj zamknięcie",
+    },
+    status: {
+      done: "Gotowe",
+      todo: "Do zrobienia",
+      blocked: "Zablokowane",
+      later: "Później",
+    },
+    actions: {
+      periods: "Otwórz okresy",
+      journal: "Otwórz dziennik",
+      balance: "Otwórz zestawienie obrotów i sald",
+      accounts: "Otwórz plan kont",
+    },
+  },
   title: "Zamknięcie roku",
   description:
     "Uzgodnij rok obrotowy i sprawdź zapisy zamknięcia oraz otwarcia ksiąg.",

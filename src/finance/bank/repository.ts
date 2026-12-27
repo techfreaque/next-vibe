@@ -67,6 +67,7 @@ import type {
   BankAutoMatchResponse,
 } from "./auto-match/definition";
 import {
+  canAcceptBankSuggestion,
   dateDistanceDays,
   getCompanyBankAccountStatuses,
   runBankAutoMatch,
@@ -752,6 +753,7 @@ export class BankReconciliationRepository {
           accountId: data.accountId,
           userId,
           dryRun: data.dryRun,
+          selected: data.selected,
           adjustmentDescription: (reference) =>
             t("adjustment.description", { reference }),
           logger,
@@ -937,6 +939,35 @@ export class BankReconciliationRepository {
         and(accountScope, dateCondition, statusCondition, searchCondition),
         data.page,
       );
+      const openLineIds = page.lines
+        .filter((line) => !line.isMatched)
+        .map((line) => line.id);
+      const suggestions =
+        canManage && openLineIds.length
+          ? await db.transaction(
+              (tx) =>
+                runBankAutoMatch(tx, {
+                  companyId,
+                  accountId,
+                  userId,
+                  previewLineIds: openLineIds,
+                  dryRun: true,
+                  adjustmentDescription: (reference) =>
+                    t("adjustment.description", { reference }),
+                  logger,
+                }),
+              { isolationLevel: "repeatable read", accessMode: "read only" },
+            )
+          : undefined;
+      const suggestionsByLine = new Map(
+        suggestions?.items.map((item) => [
+          item.lineId,
+          {
+            ...item,
+            canAccept: canAcceptBankSuggestion(item.matchKind, item.basis),
+          },
+        ]),
+      );
       const [settings] = canManage
         ? await db
             .select({
@@ -985,6 +1016,10 @@ export class BankReconciliationRepository {
         : undefined;
       return success({
         ...page,
+        lines: page.lines.map((line) => ({
+          ...line,
+          suggestion: suggestionsByLine.get(line.id),
+        })),
         bookingRange,
         appliedSearch: search,
         selectedCompanyId: companyId,
