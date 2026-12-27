@@ -2469,7 +2469,7 @@ describe("Scrappey proxy failures", () => {
     {
       statusCode: 401,
       verified: true,
-      detail: "Use a public link to the content",
+      detail: "Repeating the request will not help",
     },
     { statusCode: 403, verified: true, detail: "The site denied access" },
     {
