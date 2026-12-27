@@ -137,6 +137,33 @@ describe("E2E: a refused change in the sidebar", () => {
     await refusalShown(page);
     await inSidebar(chat);
 
+    // Pin the folder
+    await openMenu(page, folder, folderMenu);
+    await page
+      .getByRole("menuitem", {
+        name: tFolders("widget.folderList.pin"),
+        exact: true,
+      })
+      .click();
+    await refusalShown(page);
+    await openMenu(page, folder, folderMenu);
+    await page
+      .getByRole("menuitem", {
+        name: tFolders("widget.folderList.pin"),
+        exact: true,
+      })
+      .waitFor();
+
+    // Move the folder into another one
+    await page
+      .getByRole("menuitem", {
+        name: tFolders("widget.folderList.moveToFolder"),
+      })
+      .press("ArrowRight");
+    await page.getByRole("menuitem", { name: target, exact: true }).click();
+    await refusalShown(page);
+    await inSidebar(folder);
+
     // Delete the folder
     await openMenu(page, folder, folderMenu);
     await page
@@ -149,6 +176,13 @@ describe("E2E: a refused change in the sidebar", () => {
     await refusalShown(page);
     await inSidebar(folder);
 
-    expect(refused).toEqual(["PATCH", "PATCH", "DELETE", "DELETE"]);
+    expect(refused).toEqual([
+      "PATCH",
+      "PATCH",
+      "DELETE",
+      "PATCH",
+      "PATCH",
+      "DELETE",
+    ]);
   });
 });
