@@ -123,7 +123,7 @@ const REASONING_BUDGET_EXHAUSTED_PATTERN =
  * may be provided in one request" (prod 2026-12-27).
  */
 const IMAGE_INPUT_LIMIT_PATTERN =
-  /\bimage_input_limit_exceeded\b|\b(?:maximum of|at most) \d+ image(?:\(s\)|s)?(?: inputs?)?(?!\w)|\btoo many (?:images|image inputs)\b/i;
+  /\bimage_input_limit_exceeded\b|\b(?:maximum of|at most) [1-9]\d* image(?:\(s\)|s)?(?: inputs?)?(?!\w)|\btoo many (?:images|image inputs)\b/i;
 
 /**
  * The provider ended the request at its own maximum request duration

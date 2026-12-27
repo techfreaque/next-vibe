@@ -271,6 +271,14 @@ describe("providerErrorTranslationKey", () => {
     ).toBeNull();
   });
 
+  it("names the picture limit in the wording Venice uses", () => {
+    expect(
+      providerErrorTranslationKey(
+        'Bad Request HTTP 400 {"error":"At most 10 image(s) may be provided in one request."}',
+      ),
+    ).toBe("errors.tooManyImages");
+  });
+
   it("offers another model when the provider has no route for the attachment", () => {
     expect(
       providerErrorTranslationKey(
