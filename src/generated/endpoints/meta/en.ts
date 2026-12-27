@@ -60028,7 +60028,8 @@ const chunk6: EndpointMeta[] = [
     aliases: [],
     title: "Update Error Log",
     titleShort: "Update Log",
-    description: "Resolve or reopen an error log by fingerprint",
+    description:
+      "Resolve or reopen error groups, or save a handover note on an open group.",
     icon: "alert-triangle",
     category: "devTools",
     subCategory: "tasksMonitoring",
@@ -60040,6 +60041,11 @@ const chunk6: EndpointMeta[] = [
           resolved: true,
           resolutionNote:
             "Root cause: the retry ignored Retry-After. Fixed in 1b0311f52e.",
+        },
+        handover: {
+          similarTo: "abc123",
+          handoverNote:
+            "Reproduced on a test account. Check the request trace next.",
         },
         bulk: { fingerprints: ["abc123", "def456"], resolved: true },
       },

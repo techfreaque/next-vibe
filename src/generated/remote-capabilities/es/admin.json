@@ -1128966,7 +1128966,7 @@
     "toolName": "update-error-log",
     "title": "Actualizar el registro de errores",
     "titleShort": "Actualización",
-    "description": "Resolver o reabrir un registro de error por huella dactilar",
+    "description": "Resuelve o reabre grupos de errores, o guarda una nota de traspaso en un grupo abierto.",
     "fields": {
       "usage": {
         "request": "data",
@@ -1129379,9 +1129379,38 @@
           "description": "Es verdad para resolver, falso para reabrir",
           "schema": {
             "def": {
-              "type": "boolean"
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
             },
-            "type": "boolean"
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "handoverNote": {
+          "type": "form_field",
+          "fieldType": "textarea",
+          "label": "Nota de traspaso",
+          "description": "Guarda una nota sobre los errores abiertos. Deja el campo de estado sin definir.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "request": "data"

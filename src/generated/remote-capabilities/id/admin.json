@@ -1128933,7 +1128933,7 @@
     "toolName": "update-error-log",
     "title": "Perbarui log kesalahan",
     "titleShort": "Perbarui log",
-    "description": "Tandai log kesalahan selesai atau buka kembali berdasarkan fingerprint",
+    "description": "Tandai grup galat selesai, buka kembali, atau simpan catatan serah terima pada grup yang masih terbuka.",
     "fields": {
       "usage": {
         "request": "data",
@@ -1129346,9 +1129346,38 @@
           "description": "Isi true untuk menandai selesai atau false untuk membuka kembali",
           "schema": {
             "def": {
-              "type": "boolean"
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
             },
-            "type": "boolean"
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "handoverNote": {
+          "type": "form_field",
+          "fieldType": "textarea",
+          "label": "Catatan serah terima",
+          "description": "Simpan catatan pada galat yang masih terbuka. Biarkan kolom status kosong.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "request": "data"

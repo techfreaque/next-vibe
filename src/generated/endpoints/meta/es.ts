@@ -60176,7 +60176,8 @@ const chunk6: EndpointMeta[] = [
     aliases: [],
     title: "Actualizar el registro de errores",
     titleShort: "Actualización",
-    description: "Resolver o reabrir un registro de error por huella dactilar",
+    description:
+      "Resuelve o reabre grupos de errores, o guarda una nota de traspaso en un grupo abierto.",
     icon: "alert-triangle",
     category: "devTools",
     subCategory: "tasksMonitoring",
@@ -60188,6 +60189,11 @@ const chunk6: EndpointMeta[] = [
           resolved: true,
           resolutionNote:
             "Root cause: the retry ignored Retry-After. Fixed in 1b0311f52e.",
+        },
+        handover: {
+          similarTo: "abc123",
+          handoverNote:
+            "Reproduced on a test account. Check the request trace next.",
         },
         bulk: { fingerprints: ["abc123", "def456"], resolved: true },
       },

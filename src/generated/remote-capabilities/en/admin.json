@@ -1128921,7 +1128921,7 @@
     "toolName": "update-error-log",
     "title": "Update Error Log",
     "titleShort": "Update Log",
-    "description": "Resolve or reopen an error log by fingerprint",
+    "description": "Resolve or reopen error groups, or save a handover note on an open group.",
     "fields": {
       "usage": {
         "request": "data",
@@ -1129334,9 +1129334,38 @@
           "description": "Set to true to resolve, false to reopen",
           "schema": {
             "def": {
-              "type": "boolean"
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
             },
-            "type": "boolean"
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "handoverNote": {
+          "type": "form_field",
+          "fieldType": "textarea",
+          "label": "Handover note",
+          "description": "Save a note on open errors. Leave the status field unset.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "request": "data"

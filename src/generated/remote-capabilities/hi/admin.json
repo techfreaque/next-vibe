@@ -1128912,7 +1128912,7 @@
     "toolName": "update-error-log",
     "title": "एरर लॉग अपडेट करें",
     "titleShort": "लॉग अपडेट करें",
-    "description": "fingerprint से किसी एरर लॉग को सुलझाएँ या दोबारा खोलें",
+    "description": "त्रुटि समूहों को सुलझाएँ, दोबारा खोलें या किसी खुले समूह पर हस्तांतरण का नोट सहेजें।",
     "fields": {
       "usage": {
         "request": "data",
@@ -1129325,9 +1129325,38 @@
           "description": "सुलझाने के लिए true, दोबारा खोलने के लिए false",
           "schema": {
             "def": {
-              "type": "boolean"
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
             },
-            "type": "boolean"
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "handoverNote": {
+          "type": "form_field",
+          "fieldType": "textarea",
+          "label": "कार्य हस्तांतरण का नोट",
+          "description": "खुली त्रुटियों पर नोट सहेजें। स्थिति का फ़ील्ड खाली छोड़ें।",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "request": "data"

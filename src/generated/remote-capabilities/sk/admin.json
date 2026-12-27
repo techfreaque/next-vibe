@@ -1128915,7 +1128915,7 @@
     "toolName": "update-error-log",
     "title": "Aktualizovať záznam o chybe",
     "titleShort": "Aktualizovať záznam",
-    "description": "Označiť chybu ako vyriešenú alebo ju znova otvoriť podľa odtlačku",
+    "description": "Označte skupiny chýb ako vyriešené, znova ich otvorte alebo uložte poznámku k odovzdaniu otvorenej skupiny.",
     "fields": {
       "usage": {
         "request": "data",
@@ -1129328,9 +1129328,38 @@
           "description": "Hodnota true označí chybu ako vyriešenú. Hodnota false ju znova otvorí.",
           "schema": {
             "def": {
-              "type": "boolean"
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
             },
-            "type": "boolean"
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "handoverNote": {
+          "type": "form_field",
+          "fieldType": "textarea",
+          "label": "Poznámka k odovzdaniu",
+          "description": "Uložte poznámku k otvoreným chybám. Pole stavu nechajte prázdne.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "request": "data"

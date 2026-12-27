@@ -1128956,7 +1128956,7 @@
     "toolName": "update-error-log",
     "title": "Aggiorna il registro degli errori",
     "titleShort": "Aggiorna il log",
-    "description": "Risolvere o riaprire un registro di errore con le impronte digitali",
+    "description": "Risolvi o riapri gruppi di errori oppure salva una nota di passaggio di consegne su un gruppo aperto.",
     "fields": {
       "usage": {
         "request": "data",
@@ -1129369,9 +1129369,38 @@
           "description": "Impostare a vero per risolvere, falso da riaprire",
           "schema": {
             "def": {
-              "type": "boolean"
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
             },
-            "type": "boolean"
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "handoverNote": {
+          "type": "form_field",
+          "fieldType": "textarea",
+          "label": "Nota di passaggio di consegne",
+          "description": "Salva una nota sugli errori aperti. Lascia vuoto il campo dello stato.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "request": "data"

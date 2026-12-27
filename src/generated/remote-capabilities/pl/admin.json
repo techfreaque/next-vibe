@@ -1128956,7 +1128956,7 @@
     "toolName": "update-error-log",
     "title": "Aktualizuj log błędu",
     "titleShort": "Aktualizuj log",
-    "description": "Rozwiąż lub otwórz ponownie log błędu według odcisku palca",
+    "description": "Oznacz grupy błędów jako rozwiązane, otwórz je ponownie lub zapisz notatkę do przekazania otwartej sprawy.",
     "fields": {
       "usage": {
         "request": "data",
@@ -1129369,9 +1129369,38 @@
           "description": "Ustaw na prawda aby rozwiązać, fałsz aby otworzyć ponownie",
           "schema": {
             "def": {
-              "type": "boolean"
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
             },
-            "type": "boolean"
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "handoverNote": {
+          "type": "form_field",
+          "fieldType": "textarea",
+          "label": "Notatka do przekazania sprawy",
+          "description": "Zapisz notatkę do otwartych błędów. Pozostaw pole stanu puste.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "request": "data"

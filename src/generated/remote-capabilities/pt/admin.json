@@ -1128951,7 +1128951,7 @@
     "toolName": "update-error-log",
     "title": "Atualizar registro de erro",
     "titleShort": "Atualizar registro",
-    "description": "Resolva ou reabra um registro de erro pelo fingerprint",
+    "description": "Resolva ou reabra grupos de erros, ou salve uma nota de passagem de turno em um grupo aberto.",
     "fields": {
       "usage": {
         "request": "data",
@@ -1129364,9 +1129364,38 @@
           "description": "Use true para resolver e false para reabrir",
           "schema": {
             "def": {
-              "type": "boolean"
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
             },
-            "type": "boolean"
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "handoverNote": {
+          "type": "form_field",
+          "fieldType": "textarea",
+          "label": "Nota de passagem de turno",
+          "description": "Salve uma nota nos erros em aberto. Deixe o campo de status em branco.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "request": "data"

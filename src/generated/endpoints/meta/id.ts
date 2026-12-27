@@ -60086,7 +60086,7 @@ const chunk6: EndpointMeta[] = [
     title: "Perbarui log kesalahan",
     titleShort: "Perbarui log",
     description:
-      "Tandai log kesalahan selesai atau buka kembali berdasarkan fingerprint",
+      "Tandai grup galat selesai, buka kembali, atau simpan catatan serah terima pada grup yang masih terbuka.",
     icon: "alert-triangle",
     category: "devTools",
     subCategory: "tasksMonitoring",
@@ -60098,6 +60098,11 @@ const chunk6: EndpointMeta[] = [
           resolved: true,
           resolutionNote:
             "Root cause: the retry ignored Retry-After. Fixed in 1b0311f52e.",
+        },
+        handover: {
+          similarTo: "abc123",
+          handoverNote:
+            "Reproduced on a test account. Check the request trace next.",
         },
         bulk: { fingerprints: ["abc123", "def456"], resolved: true },
       },

@@ -60235,7 +60235,8 @@ const chunk6: EndpointMeta[] = [
     aliases: [],
     title: "Mettre à jour un journal d'erreurs",
     titleShort: "Mettre à jour le journal",
-    description: "Résoudre ou rouvrir un journal d'erreurs par empreinte",
+    description:
+      "Résolvez ou rouvrez des groupes d’erreurs, ou enregistrez une note de passation sur un groupe ouvert.",
     icon: "alert-triangle",
     category: "devTools",
     subCategory: "tasksMonitoring",
@@ -60247,6 +60248,11 @@ const chunk6: EndpointMeta[] = [
           resolved: true,
           resolutionNote:
             "Root cause: the retry ignored Retry-After. Fixed in 1b0311f52e.",
+        },
+        handover: {
+          similarTo: "abc123",
+          handoverNote:
+            "Reproduced on a test account. Check the request trace next.",
         },
         bulk: { fingerprints: ["abc123", "def456"], resolved: true },
       },

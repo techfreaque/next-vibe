@@ -60193,7 +60193,7 @@ const chunk6: EndpointMeta[] = [
     title: "Aggiorna il registro degli errori",
     titleShort: "Aggiorna il log",
     description:
-      "Risolvere o riaprire un registro di errore con le impronte digitali",
+      "Risolvi o riapri gruppi di errori oppure salva una nota di passaggio di consegne su un gruppo aperto.",
     icon: "alert-triangle",
     category: "devTools",
     subCategory: "tasksMonitoring",
@@ -60205,6 +60205,11 @@ const chunk6: EndpointMeta[] = [
           resolved: true,
           resolutionNote:
             "Root cause: the retry ignored Retry-After. Fixed in 1b0311f52e.",
+        },
+        handover: {
+          similarTo: "abc123",
+          handoverNote:
+            "Reproduced on a test account. Check the request trace next.",
         },
         bulk: { fingerprints: ["abc123", "def456"], resolved: true },
       },

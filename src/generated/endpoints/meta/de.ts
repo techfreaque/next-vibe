@@ -60131,7 +60131,7 @@ const chunk6: EndpointMeta[] = [
     title: "Fehlerprotokoll aktualisieren",
     titleShort: "Protokoll aktualisieren",
     description:
-      "Ein Fehlerprotokoll nach Fingerprint lösen oder wieder öffnen",
+      "Fehlergruppen als behoben markieren, erneut öffnen oder eine Übergabenotiz zu einer offenen Gruppe speichern.",
     icon: "alert-triangle",
     category: "devTools",
     subCategory: "tasksMonitoring",
@@ -60143,6 +60143,11 @@ const chunk6: EndpointMeta[] = [
           resolved: true,
           resolutionNote:
             "Root cause: the retry ignored Retry-After. Fixed in 1b0311f52e.",
+        },
+        handover: {
+          similarTo: "abc123",
+          handoverNote:
+            "Reproduced on a test account. Check the request trace next.",
         },
         bulk: { fingerprints: ["abc123", "def456"], resolved: true },
       },

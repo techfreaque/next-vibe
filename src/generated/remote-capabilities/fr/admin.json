@@ -1128962,7 +1128962,7 @@
     "toolName": "update-error-log",
     "title": "Mettre à jour un journal d'erreurs",
     "titleShort": "Mettre à jour le journal",
-    "description": "Résoudre ou rouvrir un journal d'erreurs par empreinte",
+    "description": "Résolvez ou rouvrez des groupes d’erreurs, ou enregistrez une note de passation sur un groupe ouvert.",
     "fields": {
       "usage": {
         "request": "data",
@@ -1129375,9 +1129375,38 @@
           "description": "true pour résoudre, false pour rouvrir",
           "schema": {
             "def": {
-              "type": "boolean"
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
             },
-            "type": "boolean"
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "handoverNote": {
+          "type": "form_field",
+          "fieldType": "textarea",
+          "label": "Note de passation",
+          "description": "Enregistre une note sur les erreurs ouvertes. Laissez le champ de statut vide.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "request": "data"

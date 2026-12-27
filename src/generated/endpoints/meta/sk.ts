@@ -60078,7 +60078,7 @@ const chunk6: EndpointMeta[] = [
     title: "Aktualizovať záznam o chybe",
     titleShort: "Aktualizovať záznam",
     description:
-      "Označiť chybu ako vyriešenú alebo ju znova otvoriť podľa odtlačku",
+      "Označte skupiny chýb ako vyriešené, znova ich otvorte alebo uložte poznámku k odovzdaniu otvorenej skupiny.",
     icon: "alert-triangle",
     category: "devTools",
     subCategory: "tasksMonitoring",
@@ -60090,6 +60090,11 @@ const chunk6: EndpointMeta[] = [
           resolved: true,
           resolutionNote:
             "Root cause: the retry ignored Retry-After. Fixed in 1b0311f52e.",
+        },
+        handover: {
+          similarTo: "abc123",
+          handoverNote:
+            "Reproduced on a test account. Check the request trace next.",
         },
         bulk: { fingerprints: ["abc123", "def456"], resolved: true },
       },

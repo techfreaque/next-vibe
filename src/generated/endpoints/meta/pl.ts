@@ -60063,7 +60063,8 @@ const chunk6: EndpointMeta[] = [
     aliases: [],
     title: "Aktualizuj log błędu",
     titleShort: "Aktualizuj log",
-    description: "Rozwiąż lub otwórz ponownie log błędu według odcisku palca",
+    description:
+      "Oznacz grupy błędów jako rozwiązane, otwórz je ponownie lub zapisz notatkę do przekazania otwartej sprawy.",
     icon: "alert-triangle",
     category: "devTools",
     subCategory: "tasksMonitoring",
@@ -60075,6 +60076,11 @@ const chunk6: EndpointMeta[] = [
           resolved: true,
           resolutionNote:
             "Root cause: the retry ignored Retry-After. Fixed in 1b0311f52e.",
+        },
+        handover: {
+          similarTo: "abc123",
+          handoverNote:
+            "Reproduced on a test account. Check the request trace next.",
         },
         bulk: { fingerprints: ["abc123", "def456"], resolved: true },
       },

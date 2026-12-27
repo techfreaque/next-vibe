@@ -60019,7 +60019,8 @@ const chunk6: EndpointMeta[] = [
     aliases: [],
     title: "एरर लॉग अपडेट करें",
     titleShort: "लॉग अपडेट करें",
-    description: "fingerprint से किसी एरर लॉग को सुलझाएँ या दोबारा खोलें",
+    description:
+      "त्रुटि समूहों को सुलझाएँ, दोबारा खोलें या किसी खुले समूह पर हस्तांतरण का नोट सहेजें।",
     icon: "alert-triangle",
     category: "devTools",
     subCategory: "tasksMonitoring",
@@ -60031,6 +60032,11 @@ const chunk6: EndpointMeta[] = [
           resolved: true,
           resolutionNote:
             "Root cause: the retry ignored Retry-After. Fixed in 1b0311f52e.",
+        },
+        handover: {
+          similarTo: "abc123",
+          handoverNote:
+            "Reproduced on a test account. Check the request trace next.",
         },
         bulk: { fingerprints: ["abc123", "def456"], resolved: true },
       },

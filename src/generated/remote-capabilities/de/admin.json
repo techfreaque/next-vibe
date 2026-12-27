@@ -1128933,7 +1128933,7 @@
     "toolName": "update-error-log",
     "title": "Fehlerprotokoll aktualisieren",
     "titleShort": "Protokoll aktualisieren",
-    "description": "Ein Fehlerprotokoll nach Fingerprint lösen oder wieder öffnen",
+    "description": "Fehlergruppen als behoben markieren, erneut öffnen oder eine Übergabenotiz zu einer offenen Gruppe speichern.",
     "fields": {
       "usage": {
         "request": "data",
@@ -1129346,9 +1129346,38 @@
           "description": "Auf wahr setzen zum Lösen, falsch zum Wieder-Öffnen",
           "schema": {
             "def": {
-              "type": "boolean"
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
             },
-            "type": "boolean"
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "handoverNote": {
+          "type": "form_field",
+          "fieldType": "textarea",
+          "label": "Übergabenotiz",
+          "description": "Speichert eine Notiz zu offenen Fehlern. Das Statusfeld leer lassen.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "request": "data"
