@@ -56,6 +56,7 @@ const SAFE_REF = new RegExp(
 );
 
 const INVENTORY_RELEASE = "VIBE_RELEASE";
+const DANGLING_IMAGE_FILTER = "--filter dangling=true";
 export const RELEASE_INSPECT_FORMAT = `${INVENTORY_RELEASE}|{{.Id}}|{{index .Config.Labels "org.opencontainers.image.source"}}|{{index .Config.Labels "org.opencontainers.image.revision"}}|{{index .Config.Labels "${RELEASE_REFS_LABEL}"}}|{{index .Config.Labels "${RELEASE_SCOPE_LABEL}"}}`;
 
 /** Image-push records the refs it owns. Earlier builds only prove their SHA tag. */
@@ -86,6 +87,14 @@ export function markManagedImageTags(
         release.refs.includes(ref) ||
         (/^[0-9a-f]{7,40}$/.test(entry.tag) &&
           release.revision.startsWith(entry.tag));
+    } else if (
+      release &&
+      entry.repository === "<none>" &&
+      entry.tag === "<none>"
+    ) {
+      entry.managed = release.refs.some((recordedRef) =>
+        SAFE_REF.test(recordedRef),
+      );
     }
   }
 }
@@ -327,7 +336,8 @@ const DOCKER_FREE_KIB_SCRIPT = `df -Pk "$root" | awk 'NR==2{print $4}'`;
 
 /**
  * Shell script that prints, in one SSH round trip: free KB on the docker
- * root, every local image of `repository`, and the image ID, configured ref
+ * root, every local image of `repository`, its untagged release candidates,
+ * and the image ID, configured ref
  * and state of every container. The end marker is printed only when every
  * listing succeeded, so a partial answer is never acted on.
  * `repository` must be CLEANUP_IMAGE_REPO (no shell metacharacters).
@@ -340,8 +350,9 @@ export function remoteInventoryScript(repository: string): string {
     DOCKER_ROOT_SCRIPT,
     `echo "${INVENTORY_FREE} $(${DOCKER_FREE_KIB_SCRIPT})"`,
     `images=$(docker images --no-trunc --format '${INVENTORY_IMAGE}|{{.Repository}}|{{.Tag}}|{{.ID}}|{{.CreatedAt}}' ${repository}) || exit 3`,
-    `printf '%s\\n' "$images"`,
-    `image_ids=$(printf '%s\\n' "$images" | cut -d '|' -f 4 | sort -u)`,
+    `dangling=$(docker images --no-trunc ${DANGLING_IMAGE_FILTER} --filter 'label=org.opencontainers.image.source=${RELEASE_SOURCE_URL}' --format '${INVENTORY_IMAGE}|{{.Repository}}|{{.Tag}}|{{.ID}}|{{.CreatedAt}}') || exit 3`,
+    `printf '%s\\n' "$images" "$dangling"`,
+    `image_ids=$(printf '%s\\n' "$images" "$dangling" | cut -d '|' -f 4 | sort -u)`,
     `if [ -n "$image_ids" ]; then docker image inspect -f '${RELEASE_INSPECT_FORMAT}' $image_ids || exit 3; fi`,
     `ids=$(docker ps -aq --no-trunc) || exit 4`,
     `if [ -n "$ids" ]; then docker container inspect -f '${INVENTORY_CONTAINER}|{{.Image}}|{{.Config.Image}}|{{.State.Status}}' $ids || exit 4; fi`,
@@ -400,6 +411,28 @@ export function parseRemoteInventory(
   }
   markManagedImageTags(entries, stdout, scope);
   return { freeGb, entries, containerImageIds, runningContainers };
+}
+
+/** A release with an operational alias is handled by tag retention. */
+export function selectRemoteDanglingReleaseIds(
+  inventory: RemoteInventory,
+): string[] {
+  const protectedIds = new Set(inventory.containerImageIds);
+  for (const entry of inventory.entries) {
+    if (entry.repository !== "<none>" || entry.tag !== "<none>") {
+      protectedIds.add(entry.id);
+    }
+  }
+  return inventory.entries
+    .filter(
+      ({ managed, repository, tag, id }) =>
+        managed &&
+        repository === "<none>" &&
+        tag === "<none>" &&
+        IMAGE_ID.test(id) &&
+        !protectedIds.has(id),
+    )
+    .map(({ id }) => id);
 }
 
 /** After a healthy roll, select stale owned tags once the running release is verified. */
@@ -468,7 +501,7 @@ export function selectRemoteDeployedImageRefsToRemove(params: {
     }
   }
 
-  return owned
+  const staleTags = owned
     .filter(
       ({ id }) =>
         id !== activeId &&
@@ -476,6 +509,7 @@ export function selectRemoteDeployedImageRefsToRemove(params: {
         !inventory.containerImageIds.includes(id),
     )
     .map(({ repository, tag }) => `${repository}:${tag}`);
+  return [...staleTags, ...selectRemoteDanglingReleaseIds(inventory)];
 }
 
 /** Result line prefixes of remoteRetentionScript. */
@@ -484,8 +518,8 @@ export const RETENTION_FAIL = "VIBE_RMI_FAIL";
 export const RETENTION_DISK = "VIBE_RMI_DISK";
 
 /**
- * Revalidate each ref against the inventory and remove only that tag. Docker
- * skips untagged parent cleanup and refuses to force an image removal.
+ * Revalidate each tag or untagged image before removal. Docker skips parent
+ * cleanup and refuses an unforced image removal while a container uses it.
  */
 export function remoteRetentionScript(
   refs: readonly string[],
@@ -496,13 +530,25 @@ export function remoteRetentionScript(
       .filter(({ managed }) => managed)
       .map(({ repository, tag, id }) => [`${repository}:${tag}`, id]),
   );
+  const danglingIds = new Set(
+    entries
+      .filter(
+        ({ managed, repository, tag }) =>
+          managed && repository === "<none>" && tag === "<none>",
+      )
+      .map(({ id }) => id),
+  );
   const removals = refs.flatMap((ref) => {
     const id = imageIds.get(ref) ?? "";
-    if (!SAFE_REF.test(ref) || !IMAGE_ID.test(id)) {
+    const dangling = IMAGE_ID.test(ref) && danglingIds.has(ref);
+    if (!dangling && (!SAFE_REF.test(ref) || !IMAGE_ID.test(id))) {
       return [];
     }
+    const changed = dangling
+      ? `[ "$(docker image inspect -f '{{.Id}}|{{len .RepoTags}}|{{len .RepoDigests}}' '${ref}' 2>/dev/null)" != '${ref}|0|0' ]`
+      : `[ "$(docker image inspect -f '{{.Id}}' '${ref}' 2>/dev/null)" != '${id}' ]`;
     return [
-      `if [ "$(docker image inspect -f '{{.Id}}' '${ref}' 2>/dev/null)" != '${id}' ]; then echo '${RETENTION_FAIL} ${ref} image reference changed'; ` +
+      `if ${changed}; then echo '${RETENTION_FAIL} ${ref} image reference changed'; ` +
         `elif err=$(docker image rm --no-prune '${ref}' 2>&1 >/dev/null); then echo '${RETENTION_OK} ${ref}'; else echo "${RETENTION_FAIL} ${ref} $(printf '%s' "$err" | head -1)"; fi`,
     ];
   });

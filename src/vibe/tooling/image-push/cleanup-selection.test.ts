@@ -415,12 +415,15 @@ describe("parseRemoteInventory", () => {
     ).toBeUndefined();
   });
 
-  it("only lists the app repository", () => {
+  it("lists app tags and untagged images with the app source label", () => {
     expect(remoteInventoryScript(REPO)).toContain(
       `--format 'VIBE_IMG|{{.Repository}}|{{.Tag}}|{{.ID}}|{{.CreatedAt}}' ${REPO}`,
     );
     expect(remoteInventoryScript(REPO)).toContain(
       "docker container inspect -f 'VIBE_CTR|{{.Image}}|{{.Config.Image}}|{{.State.Status}}'",
+    );
+    expect(remoteInventoryScript(REPO)).toContain(
+      `--filter dangling=true --filter 'label=org.opencontainers.image.source=${RELEASE_SOURCE_URL}'`,
     );
     expect(remoteInventoryScript("ghcr.io/x/y; rm -rf /")).toBe("exit 2");
   });
@@ -467,6 +470,40 @@ describe("remoteRetentionScript", () => {
     expect(result.stdout.toString().trim()).toBe(
       `VIBE_RMI_FAIL ${ref} image reference changed\nVIBE_RMI_DISK 20 20`,
     );
+  });
+
+  it("removes an owned untagged release but preserves one that acquired a tag or digest", () => {
+    const refs = [id(6), id(7), id(8)];
+    const entries = refs.map((id) => ({
+      repository: "<none>",
+      tag: "<none>",
+      id,
+      managed: true,
+      createdAt: "",
+    }));
+    const script = remoteRetentionScript(refs, entries);
+    const result = Bun.spawnSync([
+      "bash",
+      "-c",
+      `docker() {
+        case "$1 $2 $5" in
+          'image inspect ${id(6)}') echo '${id(6)}|0|0';;
+          'image inspect ${id(7)}') echo '${id(7)}|1|0';;
+          'image inspect ${id(8)}') echo '${id(8)}|0|1';;
+          'image rm ') [ "$3" = --no-prune ] && [ "$4" = '${id(6)}' ] || exit 1;;
+          'info -f ') echo /fixture/docker;;
+        esac
+      }
+      df() { printf '%s\\n' header 'disk 100 80 20 80% /'; }
+      ${script}`,
+    ]);
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout.toString().trim().split("\n")).toEqual([
+      `VIBE_RMI_OK ${id(6)}`,
+      `VIBE_RMI_FAIL ${id(7)} image reference changed`,
+      `VIBE_RMI_FAIL ${id(8)} image reference changed`,
+      "VIBE_RMI_DISK 20 20",
+    ]);
   });
 });
 
@@ -532,6 +569,27 @@ function selectRemote(
 }
 
 describe("selectRemoteDeployedImageRefsToRemove", () => {
+  it("reclaims only untagged releases owned by the current HA deployment and unused by containers", () => {
+    const untagged = (n: number, scope = SCOPE, repository = REPO) => [
+      `VIBE_IMG|<none>|<none>|${id(n)}|2026-11-16 12:23:14 +0000 UTC`,
+      `VIBE_RELEASE|${id(n)}|${RELEASE_SOURCE_URL}|${String(n).padStart(40, "0")}|${repository}:release|${scope}`,
+    ];
+    const rows = [
+      ...deployedImage(9, ["current"], [SCOPE]),
+      ...deployedImage(8, ["rollback-build"], [`${SCOPE}-rollback`]),
+      ...untagged(6),
+      ...untagged(5, "other-edge"),
+      ...untagged(4, SCOPE, "example.com/other-app"),
+      ...untagged(3),
+      ...untagged(2),
+      img("manual-alias", 2, "2026-11-16 12:23:14"),
+      container(9, SCOPE),
+      container(3, "previous", "exited"),
+    ];
+    expect(selectRemote("s2", rows)).toEqual([id(6)]);
+    expect(selectRemote("s2", rows, ["ambiguous"])).toBeUndefined();
+  });
+
   it("keeps the active and canonical rollback builds on the primary", () => {
     const rows = [
       ...deployedImage(9, ["current"], ["latest"]),

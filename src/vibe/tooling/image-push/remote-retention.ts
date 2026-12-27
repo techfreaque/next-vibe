@@ -25,6 +25,7 @@ import {
   RETENTION_FAIL,
   RETENTION_OK,
   selectImageRefsToRemove,
+  selectRemoteDanglingReleaseIds,
   selectRemoteDeployedImageRefsToRemove,
 } from "./cleanup-selection";
 import type { ImagePushT } from "./i18n";
@@ -92,13 +93,16 @@ export class ImagePushRemoteRetention {
         min: REMOTE_MIN_FREE_GB,
       }),
     );
-    const refs = selectImageRefsToRemove({
-      repository: CLEANUP_IMAGE_REPO,
-      entries: inventory.entries,
-      keepBuilds: KEEP_BUILDS,
-      keepTags: remotePinnedTags(box.node, params.secondaryTag),
-      containerImageIds: inventory.containerImageIds,
-    });
+    const refs = [
+      ...selectImageRefsToRemove({
+        repository: CLEANUP_IMAGE_REPO,
+        entries: inventory.entries,
+        keepBuilds: KEEP_BUILDS,
+        keepTags: remotePinnedTags(box.node, params.secondaryTag),
+        containerImageIds: inventory.containerImageIds,
+      }),
+      ...selectRemoteDanglingReleaseIds(inventory),
+    ];
     await ImagePushRemoteRetention.retain(box, inventory, refs, logger, t);
     const after = await ImagePushRemoteRetention.inventory(
       box,
@@ -233,19 +237,31 @@ export class ImagePushRemoteRetention {
         freeAfterKiB = after && /^\d+$/.test(after) ? Number(after) : undefined;
       }
     }
-    logger.info(
-      t("post.repository.messages.remoteRetained", {
+    const disk = { node: box.node, freeBeforeKiB, freeAfterKiB };
+    const attemptedImageCount = refs.filter((ref) =>
+      ref.startsWith("sha256:"),
+    ).length;
+    const attemptedTagCount = refs.length - attemptedImageCount;
+    if (attemptedTagCount > 0) {
+      const tags = removed.filter((ref) => !ref.startsWith("sha256:"));
+      logger.info(
+        t("post.repository.messages.remoteRetained", {
+          target: box.target,
+          count: tags.length,
+          tags: tags.join(", "),
+        }),
+        { ...disk, attemptedTagCount, removedTagCount: tags.length },
+      );
+    }
+    if (attemptedImageCount > 0) {
+      const imageIds = removed.filter((ref) => ref.startsWith("sha256:"));
+      logger.info("Remote retention of untagged app releases", {
+        ...disk,
         target: box.target,
-        count: removed.length,
-        tags: removed.join(", "),
-      }),
-      {
-        node: box.node,
-        attemptedTagCount: refs.length,
-        removedTagCount: removed.length,
-        freeBeforeKiB,
-        freeAfterKiB,
-      },
-    );
+        attemptedImageCount,
+        removedImageCount: imageIds.length,
+        imageIds,
+      });
+    }
   }
 }
