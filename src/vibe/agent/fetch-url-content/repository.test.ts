@@ -34,6 +34,11 @@ beforeEach(() => {
   agentEnv.SCRAPPEY_API_KEY = "scraper-test-key";
   agentEnv.SCRAPINGBEE_API_KEY = undefined;
   FetchUrlContentRepository.getFetchUrlService().clearScrappeyAccountHold();
+  Object.defineProperty(
+    FetchUrlContentRepository.getFetchUrlService(),
+    "EARLY_DIRECT_PROBE",
+    { value: false, configurable: true },
+  );
 });
 
 afterEach(() => {

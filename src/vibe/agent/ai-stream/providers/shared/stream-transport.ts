@@ -555,6 +555,34 @@ export function bindProviderRequestBody(
 
 const parseWireJson: (body: string) => JSONValue = JSON.parse;
 
+/**
+ * Pictures a chat request carries (OpenAI-style `image_url` parts and
+ * `image` parts of every message). A count only, never content: with the
+ * attempt's byte size it lets a provider's failure rate be read by size.
+ */
+export function countRequestImages(body: JsonRecord | undefined): number {
+  const messages = body?.["messages"];
+  if (!Array.isArray(messages)) {
+    return 0;
+  }
+  let images = 0;
+  for (const message of messages) {
+    const content = isJsonRecord(message) ? message["content"] : undefined;
+    if (!Array.isArray(content)) {
+      continue;
+    }
+    for (const part of content) {
+      if (
+        isJsonRecord(part) &&
+        (part["type"] === "image_url" || part["type"] === "image")
+      ) {
+        images += 1;
+      }
+    }
+  }
+  return images;
+}
+
 export function readProviderRequestBody(
   init: ParsedStreamRequestInit | undefined,
 ): JsonRecord | undefined {
@@ -610,6 +638,7 @@ export function waitForProviderStream(
         gateWaitMs: init[PROVIDER_GATE_WAIT_MS],
         gateRelease: init[PROVIDER_GATE_RELEASE],
         requestBytes: Buffer.byteLength(init.body),
+        requestImages: countRequestImages(parsed),
       });
       if (!attempt) {
         return fetchImpl(input, timedInit);

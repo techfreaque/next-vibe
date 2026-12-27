@@ -305,6 +305,13 @@ export const turnTimingSchema = z.object({
             .nonnegative()
             .optional()
             .catch(undefined),
+          /** Pictures in the request (count only), to rate failures by size. */
+          requestImages: z
+            .number()
+            .int()
+            .nonnegative()
+            .optional()
+            .catch(undefined),
           /** Our event loop was blocked this long before the first output. */
           ownStallMs: tolerantMs,
           headersAtMs: optionalMs,
@@ -386,6 +393,8 @@ export const ledgerTurnTimingSchema = z.object({
       providerGateWaitMs: optionalMs,
       /** Size of the request body we uploaded. */
       requestBytes: z.number().int().nonnegative().optional().catch(undefined),
+      /** Pictures in the request (count only). */
+      requestImages: z.number().int().nonnegative().optional().catch(undefined),
       /** Our event loop was blocked this long before the first output (ours). */
       ownStallMs: tolerantMs,
       /** The provider's reason for a refused request, without request text. */

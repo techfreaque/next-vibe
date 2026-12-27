@@ -1711,3 +1711,23 @@ it("waitForProviderStream reuses the decoded body only for the same wire request
     parseSpy.mockRestore();
   }
 });
+
+it("counts the pictures of a chat request without reading their content", async () => {
+  const { countRequestImages } = await import("./stream-transport");
+  expect(countRequestImages(undefined)).toBe(0);
+  expect(
+    countRequestImages({
+      messages: [
+        { role: "system", content: "plain text" },
+        {
+          role: "user",
+          content: [
+            { type: "text", text: "look" },
+            { type: "image_url", image_url: { url: "data:image/jpeg;base64,AAAA" } },
+            { type: "image_url", image_url: { url: "https://example.test/a.png" } },
+          ],
+        },
+      ],
+    }),
+  ).toBe(2);
+});

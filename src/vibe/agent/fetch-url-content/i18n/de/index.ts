@@ -159,11 +159,11 @@ export const translations: typeof enTranslations = {
         badRequest:
           "Die Website hat die Anfrage abgelehnt (HTTP 400). Prüfe den Link und seine Parameter.",
         browserVerification:
-          "Die Website verlangt eine Überprüfung im Browser. Nutze eine andere öffentliche Quelle oder hänge eine Kopie an, die du teilen darfst.",
+          "Die Website sperrt automatische Leser mit einer Überprüfung, deshalb lässt sich diese Seite nicht lesen. Eine Wiederholung hilft nicht. Nutze stattdessen ein Suchergebnis oder eine andere öffentliche Quelle.",
         authenticationRequired:
-          "Die Website verlangt eine Anmeldung (HTTP 401). Verwende einen öffentlich zugänglichen Link zum Inhalt.",
+          "Die Website verlangt eine Anmeldung (HTTP 401). Eine Wiederholung hilft nicht. Nutze stattdessen einen öffentlichen Link, ein Suchergebnis oder eine andere Quelle.",
         accessDenied:
-          "Die Website verweigert den Zugriff (HTTP 403). Versuche es mit einem öffentlichen Link oder einer anderen Quelle.",
+          "Die Website verweigert den Zugriff (HTTP 403). Eine Wiederholung hilft nicht. Nutze stattdessen ein Suchergebnis oder eine andere öffentliche Quelle.",
         notFound:
           "Die Website findet diese Seite nicht (HTTP 404). Prüfe den Link oder verwende die aktuelle Seitenadresse.",
         methodNotAllowed:

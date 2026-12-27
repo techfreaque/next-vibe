@@ -163,11 +163,11 @@ export const translations: typeof enTranslations = {
         badRequest:
           "Il sito ha rifiutato la richiesta (HTTP 400). Controlla il link e i suoi parametri.",
         browserVerification:
-          "Il sito richiede una verifica nel browser. Usa un’altra fonte pubblica o allega una copia che hai il permesso di condividere.",
+          "Il sito blocca i lettori automatici con una verifica, quindi questa pagina non si può leggere. Ripetere la richiesta non serve. Usa invece un risultato di ricerca o un’altra fonte pubblica.",
         authenticationRequired:
-          "Il sito richiede l'accesso (HTTP 401). Usa un link pubblico al contenuto.",
+          "Il sito richiede l’accesso (HTTP 401). Ripetere la richiesta non serve. Usa invece un link pubblico, un risultato di ricerca o un’altra fonte.",
         accessDenied:
-          "Il sito ha negato l’accesso (HTTP 403). Prova con un link pubblico o un’altra fonte.",
+          "Il sito ha negato l’accesso (HTTP 403). Ripetere la richiesta non serve. Usa invece un risultato di ricerca o un’altra fonte pubblica.",
         notFound:
           "Il sito non trova questa pagina (HTTP 404). Controlla il link o usa l'indirizzo attuale.",
         methodNotAllowed:

@@ -160,11 +160,11 @@ export const translations: typeof enTranslations = {
         badRequest:
           "Web odmietol požiadavku (HTTP 400). Skontrolujte odkaz a jeho parametre.",
         browserVerification:
-          "Web vyžaduje overenie v prehliadači. Použi iný verejný zdroj alebo prilož kópiu, ktorú smieš zdieľať.",
+          "Web blokuje automatické čítače overením, preto sa táto stránka nedá prečítať. Opakovanie požiadavky nepomôže. Použi radšej výsledok vyhľadávania alebo iný verejný zdroj.",
         authenticationRequired:
-          "Web vyžaduje prihlásenie (HTTP 401). Použite verejný odkaz na obsah.",
+          "Web vyžaduje prihlásenie (HTTP 401). Opakovanie požiadavky nepomôže. Použi radšej verejný odkaz, výsledok vyhľadávania alebo iný zdroj.",
         accessDenied:
-          "Web odmietol prístup (HTTP 403). Skúste verejný odkaz alebo iný zdroj.",
+          "Web odmietol prístup (HTTP 403). Opakovanie požiadavky nepomôže. Použi radšej výsledok vyhľadávania alebo iný verejný zdroj.",
         notFound:
           "Web túto stránku nenašiel (HTTP 404). Skontrolujte odkaz alebo použite aktuálnu adresu.",
         methodNotAllowed:

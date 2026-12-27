@@ -927,6 +927,8 @@ export class TurnTiming {
       gateRelease?: ProviderGateRelease;
       /** Size of the request body we upload. */
       requestBytes?: number;
+      /** Pictures in the request body (count only). */
+      requestImages?: number;
     },
   ):
     | {
@@ -968,6 +970,9 @@ export class TurnTiming {
         }),
       ...(route?.requestBytes !== undefined && {
         requestBytes: route.requestBytes,
+      }),
+      ...(route?.requestImages !== undefined && {
+        requestImages: route.requestImages,
       }),
     };
     if (route?.gateRelease) {
@@ -1709,6 +1714,7 @@ export class TurnTiming {
           endReason: attempt.endReason,
           providerGateWaitMs: attempt.providerGateWaitMs,
           requestBytes: attempt.requestBytes,
+          requestImages: attempt.requestImages,
           ownStallMs: attempt.ownStallMs,
           failure: this.providerFailures.get(attempt),
         })),
@@ -3100,6 +3106,7 @@ export class TurnTiming {
             ? null
             : waitedAttempt.firstOutputAtMs - waitedAttempt.sentAtMs),
         requestBytes: waitedAttempt?.requestBytes ?? null,
+        requestImages: waitedAttempt?.requestImages ?? null,
         ownStallMs: waitedAttempt ? (waitedAttempt.ownStallMs ?? 0) : null,
         gateWaitMs: waitedAttempt?.providerGateWaitMs ?? null,
         gateReleaseReason: gateRelease?.reason,

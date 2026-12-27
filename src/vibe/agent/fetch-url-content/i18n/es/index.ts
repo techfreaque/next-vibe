@@ -162,11 +162,11 @@ export const translations: typeof enTranslations = {
         badRequest:
           "El sitio rechazó la solicitud (HTTP 400). Comprueba el enlace y sus parámetros.",
         browserVerification:
-          "El sitio pide una verificación en el navegador. Usa otra fuente pública o adjunta una copia que tengas permiso para compartir.",
+          "El sitio bloquea a los lectores automáticos con una verificación, así que esta página no se puede leer. Repetir la petición no ayudará. Usa en su lugar un resultado de búsqueda u otra fuente pública.",
         authenticationRequired:
-          "El sitio requiere iniciar sesión (HTTP 401). Usa un enlace público al contenido.",
+          "El sitio requiere iniciar sesión (HTTP 401). Repetir la petición no ayudará. Usa en su lugar un enlace público, un resultado de búsqueda u otra fuente.",
         accessDenied:
-          "El sitio denegó el acceso (HTTP 403). Prueba con un enlace público o con otra fuente.",
+          "El sitio denegó el acceso (HTTP 403). Repetir la petición no ayudará. Usa en su lugar un resultado de búsqueda u otra fuente pública.",
         notFound:
           "El sitio no encontró esta página (HTTP 404). Comprueba el enlace o usa su dirección actual.",
         methodNotAllowed:

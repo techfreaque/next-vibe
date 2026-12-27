@@ -160,11 +160,11 @@ export const translations: typeof enTranslations = {
         badRequest:
           "Situs menolak permintaan (HTTP 400). Periksa tautan dan parameternya.",
         browserVerification:
-          "Situs ini meminta verifikasi di browser. Gunakan sumber publik lain atau lampirkan salinan yang boleh Anda bagikan.",
+          "Situs memblokir pembaca otomatis dengan pemeriksaan verifikasi, jadi halaman ini tidak bisa dibaca. Mengulang permintaan tidak akan membantu. Gunakan hasil pencarian atau sumber publik lain.",
         authenticationRequired:
-          "Situs meminta Anda masuk (HTTP 401). Gunakan tautan publik untuk konten tersebut.",
+          "Situs meminta masuk (HTTP 401). Mengulang permintaan tidak akan membantu. Gunakan tautan publik, hasil pencarian, atau sumber lain.",
         accessDenied:
-          "Situs menolak akses (HTTP 403). Coba tautan publik atau sumber lain.",
+          "Situs menolak akses (HTTP 403). Mengulang permintaan tidak akan membantu. Gunakan hasil pencarian atau sumber publik lain.",
         notFound:
           "Situs tidak menemukan halaman ini (HTTP 404). Periksa tautan atau gunakan alamat terbarunya.",
         methodNotAllowed:

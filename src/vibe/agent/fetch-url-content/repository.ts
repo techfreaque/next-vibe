@@ -83,6 +83,7 @@ import {
   isDirectBlock,
   isHostWideDirectBlock,
 } from "./direct-first";
+import { directPageHasContent } from "./direct-early";
 import type { FetchWorkerEvidence } from "./fetch-worker";
 import { hostedFetchBlock, isHostedFetch } from "./hosted-policy";
 import { convertHtmlInWorker } from "./html-conversion";
@@ -803,6 +804,13 @@ export function challengeWallBeatScrapers(
   );
 }
 
+/** A lane that never wins the race: it ends with the race, nothing waits on it. */
+function neverSettles<T>(): Promise<T> {
+  return new Promise<T>((): void => {
+    // Intentionally never resolves.
+  });
+}
+
 class FetchUrlService {
   /**
    * Scrappey solves anti-bot pages in a real browser; ordinary pages (Google
@@ -833,6 +841,12 @@ class FetchUrlService {
    * skip the hedge on the same URL while the browser route still works.
    */
   readonly BROWSER_QUIET_HEDGE_MS = 12_000;
+  /**
+   * Start our own plain fetch with the first scraper lane (see
+   * hedgedScrappeyAttempts). Lane-sequencing tests switch it off so their
+   * scripted fetch answers reach the lane under test.
+   */
+  readonly EARLY_DIRECT_PROBE = true;
   /**
    * Hosts where the request lane just beat a quiet browser. Their other pages
    * start both lanes at once: prod 2026-12-07 (kHcXkg) one turn fetched four
@@ -1512,21 +1526,28 @@ class FetchUrlService {
         }
       }
       // Same budget as the direct lane after both scraper lanes failed.
+      // One plain fetch per call: the early probe beside the browser lane,
+      // the hedge stand-in and the fallback after both lanes failed all
+      // read the same answer instead of fetching the page again.
+      let directStandInRun: Promise<DirectLaneResult> | undefined;
       const directStandIn = (): Promise<DirectLaneResult> => {
-        const budgetMs = Math.min(
-          this.REQUEST_MODE_DEADLINE_MS,
-          Math.round(this.TIMEOUT - (performance.now() - scraperStartedAt)),
-        );
-        return budgetMs > 0
-          ? fetchDirect(url, fetchImpl, budgetMs)
-          : Promise.resolve({
-              ok: false,
-              evidence: {
-                outcome: "no-budget",
-                deadlineMs: budgetMs,
-                elapsedMs: 0,
-              },
-            });
+        directStandInRun ??= (async (): Promise<DirectLaneResult> => {
+          const budgetMs = Math.min(
+            this.REQUEST_MODE_DEADLINE_MS,
+            Math.round(this.TIMEOUT - (performance.now() - scraperStartedAt)),
+          );
+          return budgetMs > 0
+            ? fetchDirect(url, fetchImpl, budgetMs)
+            : {
+                ok: false,
+                evidence: {
+                  outcome: "no-budget",
+                  deadlineMs: budgetMs,
+                  elapsedMs: 0,
+                },
+              };
+        })();
+        return directStandInRun;
       };
       scrappeyResult = tryScrappey
         ? await this.fetchFromScrappey(
@@ -2194,8 +2215,40 @@ class FetchUrlService {
         quietBrowserHost ? 0 : this.BROWSER_QUIET_HEDGE_MS,
       );
     });
-    const early = await Promise.race([browserRun, quiet]);
+    // Our own plain fetch starts with the browser. Ordinary pages answer it in
+    // well under a second, while the browser lane needs 10 to 30 s on a first
+    // visit (prod 01WZYSiY_a6BbeGc / aBqiM7oj: every ordinary page of a host
+    // not yet learned direct-first waited for the scraper). Only a page with
+    // real text counts; a refusal, a challenge or an empty script shell leaves
+    // the scraper lanes in charge exactly as before.
+    const earlyDirect =
+      directStandIn !== undefined &&
+      this.EARLY_DIRECT_PROBE &&
+      this.recentHostRefusal(url) === undefined
+        ? directStandIn()
+        : undefined;
+    const directWin: Promise<{ lane: "direct"; standIn: DirectLaneResult }> =
+      earlyDirect === undefined
+        ? neverSettles()
+        : earlyDirect.then((standIn) =>
+            standIn.ok && directPageHasContent(standIn)
+              ? { lane: "direct" as const, standIn }
+              : neverSettles(),
+          );
+    const directWon = async (
+      standIn: DirectLaneResult,
+    ): Promise<FetchResult<ScrappeyResponse>> => {
+      browserCancel.abort();
+      const browser = await browserRun;
+      return browser.ok
+        ? { ...browser, scraperAttempts: ordered() }
+        : { ...browser, scraperAttempts: ordered(), directStandIn: standIn };
+    };
+    const early = await Promise.race([browserRun, quiet, directWin]);
     clearTimeout(quietTimer);
+    if (typeof early === "object" && "lane" in early) {
+      return directWon(early.standIn);
+    }
     if (early !== "quiet") {
       if (early.ok || !shouldRetryScrapeMode(early)) {
         return { ...early, scraperAttempts: ordered() };
@@ -2226,7 +2279,12 @@ class FetchUrlService {
     const first = await Promise.race([
       browserRun.then((result) => ({ lane: "browser" as const, result })),
       requestRun.then((result) => ({ lane: "request" as const, result })),
+      directWin,
     ]);
+    if (first.lane === "direct") {
+      requestCancel.abort();
+      return directWon(first.standIn);
+    }
     if (
       first.result.ok ||
       first.result.blockedByPolicy ||

@@ -34,6 +34,11 @@ beforeEach(() => {
   agentEnv.SCRAPPEY_API_KEY = "scraper-test-key";
   agentEnv.SCRAPINGBEE_API_KEY = undefined;
   FetchUrlContentRepository.getFetchUrlService().clearScrappeyAccountHold();
+  Object.defineProperty(
+    FetchUrlContentRepository.getFetchUrlService(),
+    "EARLY_DIRECT_PROBE",
+    { value: false, configurable: true },
+  );
   // Lane memory is per host: one test's quiet or status-less browser host
   // (example.test) must not steer the next test's lanes.
   FetchUrlContentRepository.getFetchUrlService().clearLaneMemoryForTest();
@@ -2848,7 +2853,7 @@ describe("Scrappey proxy failures", () => {
         success: true,
         isErrorResponse: true,
         data: {
-          message: expect.stringContaining("The site denied access"),
+          message: expect.stringContaining("The site denied access (HTTP 403). Repeating the request will not help."),
           statusCode: 403,
         },
       });
@@ -6209,4 +6214,81 @@ it("names a site's expired certificate as the answer when the scraper lanes fail
     list.mockRestore();
     agentEnv.SCRAPPEY_API_KEY = apiKey;
   }
+});
+
+describe("Early direct probe", () => {
+  const enable = (on: boolean): void => {
+    Object.defineProperty(
+      FetchUrlContentRepository.getFetchUrlService(),
+      "EARLY_DIRECT_PROBE",
+      { value: on, configurable: true },
+    );
+  };
+  const directPage = (body: string) => (target: URL) =>
+    Promise.resolve(
+      target.pathname === "/robots.txt"
+        ? new Response("User-agent: *\nAllow: /\n", {
+            headers: { "content-type": "text/plain" },
+          })
+        : new Response(body, {
+            headers: { "content-type": "text/html; charset=utf-8" },
+          }),
+    );
+
+  it("answers an ordinary page from our own fetch at once and cancels the quiet browser", async () => {
+    enable(true);
+    const list = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue([]);
+    const seen: ScrapeAttempt["mode"][] = [];
+    const browserAborted = Promise.withResolvers<void>();
+    const text = "An ordinary article sentence about something. ".repeat(20);
+    try {
+      const result = await FetchUrlContentRepository.getFetchUrlService().fetchUrl(
+        `https://early-${crypto.randomUUID()}.test/article`,
+        laneFetch(
+          () => Promise.reject(new Error("request lane must not start")),
+          (signal) => {
+            signal?.addEventListener("abort", () => browserAborted.resolve(), {
+              once: true,
+            });
+            return hanging(signal);
+          },
+          seen,
+          directPage(`<main><p>${text}</p></main>`),
+        ),
+      );
+      expect(result).toMatchObject({
+        ok: true,
+        directLane: { outcome: "recovered", status: 200 },
+        scraperAttempts: [{ mode: "browser", ok: false, cancelledByHedge: true }],
+      });
+      expect(seen).toEqual(["browser"]);
+      await browserAborted.promise;
+    } finally {
+      enable(false);
+      list.mockRestore();
+    }
+  });
+
+  it("leaves a script shell with almost no text to the browser lane", async () => {
+    enable(true);
+    const list = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue([]);
+    const seen: ScrapeAttempt["mode"][] = [];
+    try {
+      const result = await FetchUrlContentRepository.getFetchUrlService().fetchUrl(
+        `https://early-shell-${crypto.randomUUID()}.test/app`,
+        laneFetch(
+          () => Promise.reject(new Error("request lane must not start")),
+          () => browserAfterHedge("Rendered by the browser"),
+          seen,
+          directPage('<html><body><div id="root"></div><script src="/app.js"></script></body></html>'),
+        ),
+      );
+      expect(result.ok && result.data.content).toContain("Rendered by the browser");
+      expect(result).not.toMatchObject({ directLane: { outcome: "recovered" } });
+      expect(seen).toEqual(["browser"]);
+    } finally {
+      enable(false);
+      list.mockRestore();
+    }
+  });
 });

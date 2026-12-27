@@ -158,11 +158,11 @@ export const translations = {
         badRequest:
           "The site rejected the request (HTTP 400). Check the link and its parameters.",
         browserVerification:
-          "The site requires browser verification. Use another public source or attach a copy you’re allowed to share.",
+          "The site blocks automated readers with a verification check, so this page cannot be read. Repeating the request will not help. Use a search result or another public source instead.",
         authenticationRequired:
-          "The site requires sign-in (HTTP 401). Use a public link to the content.",
+          "The site requires sign-in (HTTP 401). Repeating the request will not help. Use a public link, a search result or another source instead.",
         accessDenied:
-          "The site denied access (HTTP 403). Try a public link or another source.",
+          "The site denied access (HTTP 403). Repeating the request will not help. Use a search result or another public source instead.",
         notFound:
           "The site could not find this page (HTTP 404). Check the link or use its current address.",
         methodNotAllowed:

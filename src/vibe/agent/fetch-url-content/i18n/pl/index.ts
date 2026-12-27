@@ -158,11 +158,11 @@ export const translations: typeof enTranslations = {
         badRequest:
           "Witryna odrzuciła żądanie (HTTP 400). Sprawdź link i jego parametry.",
         browserVerification:
-          "Witryna wymaga weryfikacji w przeglądarce. Użyj innego publicznego źródła lub załącz kopię, którą możesz udostępnić.",
+          "Witryna blokuje automatyczne czytniki weryfikacją, więc tej strony nie da się odczytać. Ponowienie żądania nic nie zmieni. Użyj zamiast tego wyniku wyszukiwania lub innego publicznego źródła.",
         authenticationRequired:
-          "Witryna wymaga zalogowania (HTTP 401). Użyj publicznego linku do treści.",
+          "Witryna wymaga zalogowania (HTTP 401). Ponowienie żądania nic nie zmieni. Użyj zamiast tego publicznego linku, wyniku wyszukiwania lub innego źródła.",
         accessDenied:
-          "Witryna odmówiła dostępu (HTTP 403). Spróbuj użyć publicznego linku lub innego źródła.",
+          "Witryna odmówiła dostępu (HTTP 403). Ponowienie żądania nic nie zmieni. Użyj zamiast tego wyniku wyszukiwania lub innego publicznego źródła.",
         notFound:
           "Witryna nie znalazła tej strony (HTTP 404). Sprawdź link lub użyj aktualnego adresu.",
         methodNotAllowed:
