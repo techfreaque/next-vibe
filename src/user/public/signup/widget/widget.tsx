@@ -31,7 +31,10 @@ import { Info } from "next-vibe/ui/components/icons/Info";
 import { Lock } from "next-vibe/ui/components/icons/Lock";
 import { Label } from "next-vibe/ui/components/label";
 import { Link } from "next-vibe/ui/components/link";
-import { RadioGroup, RadioGroupItem } from "next-vibe/ui/components/radio-group";
+import {
+  RadioGroup,
+  RadioGroupItem,
+} from "next-vibe/ui/components/radio-group";
 import { Span } from "next-vibe/ui/components/span";
 import {
   Tooltip,
@@ -64,9 +67,15 @@ import { useWatch } from "react-hook-form";
 
 import { scopedTranslation as newsletterTranslation } from "@/newsletter/_components/i18n";
 import { useNewsletterPromo } from "@/newsletter/hooks";
-import { FREE_CREDIT_ALLOWANCE, FREE_CREDIT_MAX_TOTAL } from "@/products/constants";
+import {
+  FREE_CREDIT_ALLOWANCE,
+  FREE_CREDIT_MAX_TOTAL,
+} from "@/products/constants";
 import { getReferralRateParams } from "@/referral/config";
-import { authPageHref, CALLBACK_URL_PARAM } from "@/user/public/login/callback-url";
+import {
+  authPageHref,
+  CALLBACK_URL_PARAM,
+} from "@/user/public/login/callback-url";
 
 import type definition from "../definition";
 import { suggestSignupEmail } from "../email-suggestion";
@@ -95,7 +104,9 @@ interface CustomWidgetProps {
  * Custom container widget for signup form
  * Renders all fields with password strength indicator inline
  */
-export function SignupFormContainer({ field }: CustomWidgetProps): React.JSX.Element {
+export function SignupFormContainer({
+  field,
+}: CustomWidgetProps): React.JSX.Element {
   const platform = useWidgetPlatform();
   const data = useWidgetValue<typeof definition.POST>();
   const submit = useWidgetOnSubmit();
@@ -123,7 +134,12 @@ export function SignupFormContainer({ field }: CustomWidgetProps): React.JSX.Ele
       );
     }
   } else if (pendingId || magicLink) {
-    return <SignupConfirmationStep pendingId={pendingId ?? undefined} magicLink={magicLink} />;
+    return (
+      <SignupConfirmationStep
+        pendingId={pendingId ?? undefined}
+        magicLink={magicLink}
+      />
+    );
   }
   return (
     <Form onSubmit={submit}>
@@ -143,14 +159,21 @@ function SignupFields({ field }: CustomWidgetProps): React.JSX.Element {
   const { t: tNewsletter } = newsletterTranslation.scopedT(locale);
   const data = useWidgetValue<typeof definition.POST>();
   const email = useWatch({ control: form.control, name: "email" });
-  const suggested = typeof email === "string" ? suggestSignupEmail(email) : null;
+  const suggested =
+    typeof email === "string" ? suggestSignupEmail(email) : null;
   // Keep the return path: a partner sent here from "Get your partner link"
   // who already has an account must still land on the referral dashboard.
   const searchParams = useSearchParams();
-  const loginHref = authPageHref(locale, "login", searchParams.get(CALLBACK_URL_PARAM));
+  const loginHref = authPageHref(
+    locale,
+    "login",
+    searchParams.get(CALLBACK_URL_PARAM),
+  );
 
   // UUID skills from localStorage for creator-support selector
-  const [uuidSkills, setUuidSkills] = useState<Array<{ skillId: string; name: string | null }>>([]);
+  const [uuidSkills, setUuidSkills] = useState<
+    Array<{ skillId: string; name: string | null }>
+  >([]);
   const hasUuidSkills = uuidSkills.length > 0;
 
   // Load UUID skills on mount, then async-resolve names for any missing ones
@@ -168,7 +191,10 @@ function SignupFields({ field }: CustomWidgetProps): React.JSX.Element {
       if (supportedSkillId && !form.getFieldState("supportedSkillId").isDirty) {
         form.setValue("supportedSkillId", supportedSkillId);
       }
-      const initial = await ChatFavoritesRepositoryClient.getLocalUuidSkillsForAttribution(logger);
+      const initial =
+        await ChatFavoritesRepositoryClient.getLocalUuidSkillsForAttribution(
+          logger,
+        );
       setUuidSkills(initial);
 
       const missing = initial.filter((s) => !s.name);
@@ -212,14 +238,19 @@ function SignupFields({ field }: CustomWidgetProps): React.JSX.Element {
         }
       }
       if (goneSkillIds.size > 0) {
-        await ChatFavoritesRepositoryClient.pruneUnavailableLocalSkills(goneSkillIds, logger);
+        await ChatFavoritesRepositoryClient.pruneUnavailableLocalSkills(
+          goneSkillIds,
+          logger,
+        );
       }
       if (updates.size > 0 || goneSkillIds.size > 0) {
         setUuidSkills((prev) =>
           prev
             .filter((s) => !goneSkillIds.has(s.skillId))
             .map((s) =>
-              updates.has(s.skillId) ? { ...s, name: updates.get(s.skillId) ?? null } : s,
+              updates.has(s.skillId)
+                ? { ...s, name: updates.get(s.skillId) ?? null }
+                : s,
             ),
         );
       }
@@ -231,7 +262,9 @@ function SignupFields({ field }: CustomWidgetProps): React.JSX.Element {
   return (
     <Card className="rounded-xl shadow-sm">
       <CardHeader className="gap-1.5 p-6 pb-2 text-center sm:p-8 sm:pb-2">
-        <CardTitle className="text-2xl tracking-tight">{t("form.title")}</CardTitle>
+        <CardTitle className="text-2xl tracking-tight">
+          {t("form.title")}
+        </CardTitle>
         <CardDescription>{t("form.description")}</CardDescription>
         <P
           data-testid="signup-privacy-line"
@@ -244,7 +277,10 @@ function SignupFields({ field }: CustomWidgetProps): React.JSX.Element {
       <CardContent className="flex flex-col gap-5 p-6 pt-4 sm:p-8 sm:pt-4">
         {/* Names stack — the auth card is phone-width on every screen */}
         <Div className="flex flex-col gap-5">
-          <TextFieldWidget fieldName="privateName" field={children.privateName} />
+          <TextFieldWidget
+            fieldName="privateName"
+            field={children.privateName}
+          />
           <TextFieldWidget fieldName="publicName" field={children.publicName} />
         </Div>
 
@@ -318,7 +354,9 @@ function SignupFields({ field }: CustomWidgetProps): React.JSX.Element {
                   className="flex flex-col gap-2"
                   value={formField.value ?? NO_SUPPORTED_SKILL}
                   onValueChange={(value) =>
-                    formField.onChange(value === NO_SUPPORTED_SKILL ? undefined : value)
+                    formField.onChange(
+                      value === NO_SUPPORTED_SKILL ? undefined : value,
+                    )
                   }
                 >
                   {uuidSkills.map(({ skillId, name }) => (
@@ -334,7 +372,9 @@ function SignupFields({ field }: CustomWidgetProps): React.JSX.Element {
                       <FormControl>
                         <RadioGroupItem value={skillId} />
                       </FormControl>
-                      <Span className="text-sm">{name ?? `${skillId.slice(0, 8)}…`}</Span>
+                      <Span className="text-sm">
+                        {name ?? `${skillId.slice(0, 8)}…`}
+                      </Span>
                     </Div>
                   ))}
                   <Div
@@ -384,7 +424,10 @@ function SignupFields({ field }: CustomWidgetProps): React.JSX.Element {
                         htmlFor={formField.name}
                         className="cursor-pointer text-sm font-medium leading-snug"
                       >
-                        {t("fields.subscribeToNewsletter.checkboxLabel", newsletterCredits)}
+                        {t(
+                          "fields.subscribeToNewsletter.checkboxLabel",
+                          newsletterCredits,
+                        )}
                       </Label>
                       <TooltipProvider delayDuration={300}>
                         <Tooltip>
@@ -403,7 +446,10 @@ function SignupFields({ field }: CustomWidgetProps): React.JSX.Element {
                           </TooltipTrigger>
                           <TooltipContent className="max-w-[260px]">
                             <Span className="text-sm">
-                              {t("fields.subscribeToNewsletter.tooltip", newsletterCredits)}
+                              {t(
+                                "fields.subscribeToNewsletter.tooltip",
+                                newsletterCredits,
+                              )}
                             </Span>
                           </TooltipContent>
                         </Tooltip>
@@ -413,7 +459,8 @@ function SignupFields({ field }: CustomWidgetProps): React.JSX.Element {
                       htmlFor={formField.name}
                       className="cursor-pointer text-xs font-normal leading-snug text-muted-foreground"
                     >
-                      {t("fields.subscribeToNewsletter.hint")} {tNewsletter("parentalConsent")}
+                      {t("fields.subscribeToNewsletter.hint")}{" "}
+                      {tNewsletter("parentalConsent")}
                     </Label>
                   </Div>
                 </Div>
@@ -496,7 +543,9 @@ function SignupFields({ field }: CustomWidgetProps): React.JSX.Element {
         )}
 
         {/* Submit Button */}
-        <SubmitButtonWidget<typeof definition.POST> field={children.submitButton} />
+        <SubmitButtonWidget<typeof definition.POST>
+          field={children.submitButton}
+        />
 
         {/* Footer Link */}
         <Div className="flex justify-center border-t pt-4 text-sm">

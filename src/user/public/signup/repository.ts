@@ -12,13 +12,20 @@ import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { describeRequestForLog } from "next-vibe/core/route/next-response";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
-import { ErrorResponseTypes, fail, success } from "next-vibe/core/route/response.schema";
+import {
+  ErrorResponseTypes,
+  fail,
+  success,
+} from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
 import { hashPassword, verifyPassword } from "next-vibe/identity/auth/password";
 import { AuthRepository } from "next-vibe/identity/auth/repository";
-import type { JwtPayloadType, JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
+import type {
+  JwtPayloadType,
+  JwtPrivatePayloadType,
+} from "next-vibe/identity/auth/types";
 import { userLeadLinks } from "next-vibe/identity/lead/db";
 import { scopedTranslation as leadsScopedTranslation } from "next-vibe/identity/lead/i18n";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
@@ -30,7 +37,10 @@ import {
   refusalOccurrenceEvidence,
 } from "next-vibe/logger/http-refusal";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
-import { PAGE_BUILD_HEADER_NAME, readPageBuildId } from "next-vibe/logger/page-build-header";
+import {
+  PAGE_BUILD_HEADER_NAME,
+  readPageBuildId,
+} from "next-vibe/logger/page-build-header";
 import {
   hasReportedHttpRefusal,
   httpCallerForLogger,
@@ -57,7 +67,10 @@ import type {
   SignupPostRequestOutput,
   SignupPostResponseOutput,
 } from "./definition";
-import { signupDomainStatus, type UndeliverableDomainReason } from "./disposable-mx";
+import {
+  signupDomainStatus,
+  type UndeliverableDomainReason,
+} from "./disposable-mx";
 import { caseFoldedEmailSql, findUserByEmail } from "./email-guard";
 import { emailDomain, isDisposableEmail } from "./email-identity";
 import { SignupEventType } from "./event-type";
@@ -85,7 +98,13 @@ export class SignupRepository {
     signupForm: boolean;
     referrer: URL | null;
     formEvidence: {
-      referrerKind: "signup" | "login" | "origin-only" | "other" | "foreign" | "missing";
+      referrerKind:
+        | "signup"
+        | "login"
+        | "origin-only"
+        | "other"
+        | "foreign"
+        | "missing";
       hasPageBuild: boolean;
       methodMatches: boolean;
       sameOriginFetch: boolean;
@@ -99,18 +118,23 @@ export class SignupRepository {
       referrer !== null &&
       (referrer.origin === requestUrl?.origin || referrer.origin === appOrigin);
     const signupPage =
-      sameOrigin && /^\/[a-z]{2}(?:-[a-zA-Z]+)?\/user\/signup\/?$/.test(referrer.pathname);
+      sameOrigin &&
+      /^\/[a-z]{2}(?:-[a-zA-Z]+)?\/user\/signup\/?$/.test(referrer.pathname);
     // Safari's tracking protection trims even a same-origin Referer to the
     // origin (prod gpHKGrjL + tLQ-szkw 2026-12-11 08:44: a mistyped code from
     // the signup form arrived with referer "/" and was logged twice as an
     // unhandled refusal). Only our pages send the build header, and the signup
     // page holds the only form that posts this endpoint.
     const hasPageBuild =
-      readPageBuildId(request?.headers.get(PAGE_BUILD_HEADER_NAME) ?? null) !== null;
-    const originOnlyOwnPage = sameOrigin && referrer.pathname === "/" && hasPageBuild;
+      readPageBuildId(request?.headers.get(PAGE_BUILD_HEADER_NAME) ?? null) !==
+      null;
+    const originOnlyOwnPage =
+      sameOrigin && referrer.pathname === "/" && hasPageBuild;
     const methodMatches = request?.method === method;
-    const sameOriginFetch = request?.headers.get("sec-fetch-site") === "same-origin";
-    const acceptsJson = request?.headers.get("accept")?.includes("application/json") === true;
+    const sameOriginFetch =
+      request?.headers.get("sec-fetch-site") === "same-origin";
+    const acceptsJson =
+      request?.headers.get("accept")?.includes("application/json") === true;
     const signupForm =
       platform === Platform.NEXT_API &&
       (signupPage || originOnlyOwnPage) &&
@@ -127,7 +151,9 @@ export class SignupRepository {
         referrerKind = "signup";
       } else if (referrer.pathname === "/") {
         referrerKind = "origin-only";
-      } else if (/^\/[a-z]{2}(?:-[a-zA-Z]+)?\/user\/login\/?$/.test(referrer.pathname)) {
+      } else if (
+        /^\/[a-z]{2}(?:-[a-zA-Z]+)?\/user\/login\/?$/.test(referrer.pathname)
+      ) {
         referrerKind = "login";
       } else {
         referrerKind = "other";
@@ -245,7 +271,8 @@ export class SignupRepository {
       const trimmedReferralCode = referralCode?.trim();
       if (trimmedReferralCode) {
         stage = "validateReferral";
-        const { ReferralRepository } = await import("../../../referral/repository");
+        const { ReferralRepository } =
+          await import("../../../referral/repository");
         const codeCheck = await ReferralRepository.validateReferralCode(
           trimmedReferralCode,
           logger,
@@ -253,21 +280,30 @@ export class SignupRepository {
         );
         if (
           !codeCheck.success &&
-          codeCheck.errorType.errorCode !== ErrorResponseTypes.INTERNAL_ERROR.errorCode
+          codeCheck.errorType.errorCode !==
+            ErrorResponseTypes.INTERNAL_ERROR.errorCode
         ) {
           const urlCode =
-            signupPage && referrer ? referrer.searchParams.get("ref")?.trim() : undefined;
+            signupPage && referrer
+              ? referrer.searchParams.get("ref")?.trim()
+              : undefined;
           const signupReferralContext = {
             lookupErrorKey: codeCheck.errorType.errorKey,
             requestPresent: request !== undefined,
             referrerPresent: referrer !== null,
             referrerRelationship:
-              referrer === null ? "missing" : sameOrigin ? "same-origin" : "cross-origin",
+              referrer === null
+                ? "missing"
+                : sameOrigin
+                  ? "same-origin"
+                  : "cross-origin",
             signupPage,
             submittedLength: trimmedReferralCode.length,
             trimmedInput: trimmedReferralCode !== referralCode,
             urlCodePresent: Boolean(urlCode),
-            urlCodeMatchesSubmission: urlCode ? urlCode === trimmedReferralCode : null,
+            urlCodeMatchesSubmission: urlCode
+              ? urlCode === trimmedReferralCode
+              : null,
           };
           const response = withRouteFailureSource(
             fail({
@@ -297,7 +333,8 @@ export class SignupRepository {
 
       // Growth funnel: which page / flow this signup started from
       stage = "recordSignupPage";
-      const { GrowthJourneyRepository } = await import("@/leads/growth/repository");
+      const { GrowthJourneyRepository } =
+        await import("@/leads/growth/repository");
       await GrowthJourneyRepository.recordSignupAttempt(
         user.leadId,
         {
@@ -390,7 +427,9 @@ export class SignupRepository {
       });
     } catch (error) {
       logger.error("Pending signup failed", {
-        ...databaseFailureDiagnostics(error instanceof Error ? error : parseError(error)),
+        ...databaseFailureDiagnostics(
+          error instanceof Error ? error : parseError(error),
+        ),
         stage,
         elapsedMs: Math.round(performance.now() - startedAt),
       });
@@ -407,7 +446,9 @@ export class SignupRepository {
     logger: EndpointLogger,
     t: SignupT,
     request: NextRequest | undefined,
-    form: ReturnType<typeof SignupRepository.parseSignupFormRequest>["formEvidence"] & {
+    form: ReturnType<
+      typeof SignupRepository.parseSignupFormRequest
+    >["formEvidence"] & {
       platform: Platform;
       signupForm: boolean;
     },
@@ -435,11 +476,12 @@ export class SignupRepository {
     // One address, one account. An alias of an existing inbox (gmail dots,
     // +tags) may sign up: it shares that account's free-credit pool
     // (credits/anti-farming/related-pool.ts) instead of being refused.
-    const emailCheckResponse = await SignupRepository.checkEmailAvailabilityInternal(
-      email,
-      locale,
-      logger,
-    );
+    const emailCheckResponse =
+      await SignupRepository.checkEmailAvailabilityInternal(
+        email,
+        locale,
+        logger,
+      );
     if (!emailCheckResponse.success) {
       return emailCheckResponse;
     }
@@ -467,7 +509,8 @@ export class SignupRepository {
         "handler-result",
         "signup-address-undeliverable",
         {
-          deliveryReason: deliveryReason ?? (domain ? "unreported" : "invalid-domain"),
+          deliveryReason:
+            deliveryReason ?? (domain ? "unreported" : "invalid-domain"),
         },
       );
     }
@@ -486,23 +529,27 @@ export class SignupRepository {
     checkDomain = signupDomainStatus,
   ): Promise<ResponseType<SignupPatchResponseOutput>> {
     try {
-      const { signupForm, formEvidence } = SignupRepository.parseSignupFormRequest(
-        platform,
-        request,
-        "PATCH",
-      );
+      const { signupForm, formEvidence } =
+        SignupRepository.parseSignupFormRequest(platform, request, "PATCH");
       if (data.token || data.code) {
-        const claim = await consumeSignupChallenge(data, user.leadId, t, logger, {
-          signupForm,
-          callerPlatform: platform,
-          requestDetail: request ? describeRequestForLog(request) : null,
-        });
+        const claim = await consumeSignupChallenge(
+          data,
+          user.leadId,
+          t,
+          logger,
+          {
+            signupForm,
+            callerPlatform: platform,
+            requestDetail: request ? describeRequestForLog(request) : null,
+          },
+        );
         if (!claim.success) {
           // Invalid proofs are logged with their reason at the decision
           // point; this covers the rest (subnet limit, taken email).
           if (
             !hasReportedHttpRefusal(claim) &&
-            claim.errorType.errorKey !== ErrorResponseTypes.INVALID_TOKEN_ERROR.errorKey
+            claim.errorType.errorKey !==
+              ErrorResponseTypes.INVALID_TOKEN_ERROR.errorKey
           ) {
             logger.warn("Signup confirmation refused", {
               challengeType: data.token ? "link" : "code",
@@ -558,7 +605,9 @@ export class SignupRepository {
         );
       }
       if (!data.pendingId) {
-        const scriptedOutcome = foreignScriptRejectionOutcome(httpCallerForLogger(logger));
+        const scriptedOutcome = foreignScriptRejectionOutcome(
+          httpCallerForLogger(logger),
+        );
         const evidence = {
           resend: Boolean(data.resend),
           changeEmail: Boolean(data.newEmail),
@@ -575,12 +624,18 @@ export class SignupRepository {
             includeConfirmedStatus: data.includeConfirmedStatus,
           },
           refusalDetail: {
-            leadFingerprint: createHash("sha256").update(user.leadId).digest("hex").slice(0, 16),
+            leadFingerprint: createHash("sha256")
+              .update(user.leadId)
+              .digest("hex")
+              .slice(0, 16),
             request: request ? describeRequestForLog(request) : null,
           },
         };
         if (scriptedOutcome === null) {
-          logger.warn("Signup confirmation requested without a pending signup id", evidence);
+          logger.warn(
+            "Signup confirmation requested without a pending signup id",
+            evidence,
+          );
         } else {
           logger.info(scriptedOutcome, {
             endpoint: "user/public/signup",
@@ -599,7 +654,12 @@ export class SignupRepository {
       const [row] = await db
         .select()
         .from(pendingSignups)
-        .where(and(eq(pendingSignups.id, data.pendingId), eq(pendingSignups.leadId, user.leadId)));
+        .where(
+          and(
+            eq(pendingSignups.id, data.pendingId),
+            eq(pendingSignups.leadId, user.leadId),
+          ),
+        );
       if (!row) {
         // Check only existence so diagnostics distinguish a stale signup from
         // a browser whose lead changed. Preserve the same public response.
@@ -609,13 +669,18 @@ export class SignupRepository {
           .where(eq(pendingSignups.id, data.pendingId))
           .limit(1)
           .catch((error: Error) => {
-            logger.warn("Signup confirmation could not check pending row existence", {
-              pendingId: data.pendingId,
-              ...databaseFailureDiagnostics(error),
-            });
+            logger.warn(
+              "Signup confirmation could not check pending row existence",
+              {
+                pendingId: data.pendingId,
+                ...databaseFailureDiagnostics(error),
+              },
+            );
             return null;
           });
-        let lastPendingEvent: (typeof signupEvents.$inferSelect)["type"] | null = null;
+        let lastPendingEvent:
+          | (typeof signupEvents.$inferSelect)["type"]
+          | null = null;
         let pendingEventLookupFailed = false;
         let lastPendingEventAgeMs: number | null = null;
         if (existing?.length === 0) {
@@ -628,19 +693,27 @@ export class SignupRepository {
             })
             .from(signupEvents)
             .where(
-              and(eq(signupEvents.leadId, user.leadId), eq(signupEvents.pendingId, data.pendingId)),
+              and(
+                eq(signupEvents.leadId, user.leadId),
+                eq(signupEvents.pendingId, data.pendingId),
+              ),
             )
             .orderBy(desc(signupEvents.occurredAt))
             .limit(1)
             .catch((error: Error) => {
-              logger.warn("Signup confirmation could not read the latest signup event", {
-                pendingId: data.pendingId,
-                ...databaseFailureDiagnostics(error),
-              });
+              logger.warn(
+                "Signup confirmation could not read the latest signup event",
+                {
+                  pendingId: data.pendingId,
+                  ...databaseFailureDiagnostics(error),
+                },
+              );
               return null;
             });
           lastPendingEvent = events?.[0]?.type ?? null;
-          lastPendingEventAgeMs = events?.[0] ? Date.now() - events[0].occurredAt.getTime() : null;
+          lastPendingEventAgeMs = events?.[0]
+            ? Date.now() - events[0].occurredAt.getTime()
+            : null;
           pendingEventLookupFailed = events === null;
         }
         const alreadyConfirmed = lastPendingEvent === SignupEventType.CONFIRMED;
@@ -653,10 +726,13 @@ export class SignupRepository {
         // Another tab or device finished this signup. The status reader
         // can go directly to sign-in from this successful response.
         if (reportsConfirmedStatus) {
-          logger.info("Signup status reports confirmation completed elsewhere", {
-            lastPendingEvent,
-            lastPendingEventAgeMs,
-          });
+          logger.info(
+            "Signup status reports confirmation completed elsewhere",
+            {
+              lastPendingEvent,
+              lastPendingEventAgeMs,
+            },
+          );
           return success({
             address: "",
             message: t("confirmation.alreadyConfirmed"),
@@ -676,30 +752,34 @@ export class SignupRepository {
           !data.resend &&
           !data.newEmail &&
           !pendingEventLookupFailed &&
-          (pendingLookup === "different-lead" || pendingLookup === "missing-pending-row");
+          (pendingLookup === "different-lead" ||
+            pendingLookup === "missing-pending-row");
         if (!isHandledStatusPoll) {
           const caller = httpCallerForLogger(logger);
-          logger.warn("Signup confirmation has no pending signup for this lead", {
-            resend: Boolean(data.resend),
-            changeEmail: Boolean(data.newEmail),
-            statusCheck: Boolean(data.includeConfirmedStatus),
-            callerPlatform: platform,
-            signupForm,
-            lastPendingEvent,
-            lastPendingEventAgeMs,
-            pendingEventLookupFailed,
-            pendingLookup,
-            // Per-occurrence caller signals for the row's evidence ring
-            // (prod fkSdQUFOT_W-E52R 2026-12-23: resend on another lead's
-            // pendingId arrived right after 2NL3GX-c80HlvIxf with an empty
-            // recent_evidence ring).
-            ...(caller !== undefined && {
-              occurrenceEvidence: refusalOccurrenceEvidence(caller),
-            }),
-            refusalDetail: {
-              request: request ? describeRequestForLog(request) : null,
+          logger.warn(
+            "Signup confirmation has no pending signup for this lead",
+            {
+              resend: Boolean(data.resend),
+              changeEmail: Boolean(data.newEmail),
+              statusCheck: Boolean(data.includeConfirmedStatus),
+              callerPlatform: platform,
+              signupForm,
+              lastPendingEvent,
+              lastPendingEventAgeMs,
+              pendingEventLookupFailed,
+              pendingLookup,
+              // Per-occurrence caller signals for the row's evidence ring
+              // (prod fkSdQUFOT_W-E52R 2026-12-23: resend on another lead's
+              // pendingId arrived right after 2NL3GX-c80HlvIxf with an empty
+              // recent_evidence ring).
+              ...(caller !== undefined && {
+                occurrenceEvidence: refusalOccurrenceEvidence(caller),
+              }),
+              refusalDetail: {
+                request: request ? describeRequestForLog(request) : null,
+              },
             },
-          });
+          );
         }
         if (alreadyConfirmed) {
           return withRouteFailureSource(
@@ -736,7 +816,14 @@ export class SignupRepository {
         return response;
       }
       if (!data.newEmail && isSignupVerificationDeferred(row.email)) {
-        return await SignupRepository.finishDeferredSignup(row, user, request, logger, platform, t);
+        return await SignupRepository.finishDeferredSignup(
+          row,
+          user,
+          request,
+          logger,
+          platform,
+          t,
+        );
       }
       if (!data.newEmail || data.newEmail === row.email) {
         const suppressed = await hasRecipientDeliveryFailure(row.email);
@@ -813,9 +900,15 @@ export class SignupRepository {
     platform: Platform,
     t: SignupT,
   ): Promise<ResponseType<SignupPatchResponseOutput>> {
-    const claim = await consumeSignupChallenge({ pendingId: row.id }, user.leadId, t, logger, {
-      deferredTokenHash: row.tokenHash,
-    });
+    const claim = await consumeSignupChallenge(
+      { pendingId: row.id },
+      user.leadId,
+      t,
+      logger,
+      {
+        deferredTokenHash: row.tokenHash,
+      },
+    );
     return claim.success
       ? await SignupRepository.finishSignup(
           claim.data.pending,
@@ -849,8 +942,15 @@ export class SignupRepository {
       subscribeToNewsletter,
       referralCode: trimmedReferralCode,
     } = data;
-    await SignupRepository.handleLeadConversion(email, leadId, userId, locale, logger);
-    const { LeadAuthRepository } = await import("next-vibe/identity/lead/device-auth");
+    await SignupRepository.handleLeadConversion(
+      email,
+      leadId,
+      userId,
+      locale,
+      logger,
+    );
+    const { LeadAuthRepository } =
+      await import("next-vibe/identity/lead/device-auth");
 
     const { GuestHandoverRepository } =
       await import("next-vibe/agent/chat/guest-handover/repository");
@@ -859,27 +959,40 @@ export class SignupRepository {
     // A guest who already confirmed the uncensored-model consent keeps it.
     const { UncensoredConsentRepository } =
       await import("next-vibe/agent/models/uncensored-consent/repository");
-    await UncensoredConsentRepository.carryLeadConsentToUser(leadId, userId, logger);
+    await UncensoredConsentRepository.carryLeadConsentToUser(
+      leadId,
+      userId,
+      logger,
+    );
 
     // Growth funnel: the user inherits the lead's first/last-touch attribution
-    const { GrowthJourneyRepository } = await import("@/leads/growth/repository");
+    const { GrowthJourneyRepository } =
+      await import("@/leads/growth/repository");
     // A separate lead (the browser's lead already belongs to another account)
     // inherits the browser lead's attribution; the country comes from the
     // signup IP when the visit never recorded one.
     const { geoCountryForIp } = await import("@/leads/geo/lookup");
     await GrowthJourneyRepository.attachUser(leadId, userId, logger, {
       inheritFromLeadId: visitorLeadId,
-      geoCountry: await geoCountryForIp(data.signupIp, logger).catch(() => null),
+      geoCountry: await geoCountryForIp(data.signupIp, logger).catch(
+        () => null,
+      ),
     });
 
     // Log-only farming signals (random plus-tag, name + browser cluster)
-    const { recordSignupSignals } = await import("@/credits/anti-farming/signup-signals");
+    const { recordSignupSignals } =
+      await import("@/credits/anti-farming/signup-signals");
     await recordSignupSignals({ userId, email }, logger);
     if (data.signupIp) {
       void import("@/credits/anti-farming/related-pool")
-        .then(({ resolveRelatedFreePool }) => resolveRelatedFreePool(`user:${userId}`, logger))
+        .then(({ resolveRelatedFreePool }) =>
+          resolveRelatedFreePool(`user:${userId}`, logger),
+        )
         .catch((error: Error) => {
-          logger.warn("Could not resolve free-credit sharing at signup", parseError(error));
+          logger.warn(
+            "Could not resolve free-credit sharing at signup",
+            parseError(error),
+          );
         });
     }
 
@@ -983,14 +1096,23 @@ export class SignupRepository {
     );
 
     // Fetch user roles from DB to include in JWT
-    const rolesResult = await UserRolesRepository.getUserRoles(userId, logger, locale);
+    const rolesResult = await UserRolesRepository.getUserRoles(
+      userId,
+      logger,
+      locale,
+    );
     // Default to CUSTOMER role if roles fetch fails
-    const roles = rolesResult.success ? rolesResult.data : [UserPermissionRole.CUSTOMER];
+    const roles = rolesResult.success
+      ? rolesResult.data
+      : [UserPermissionRole.CUSTOMER];
 
     if (!rolesResult.success) {
-      logger.warn("Failed to fetch user roles for JWT after signup, using default CUSTOMER role", {
-        userId: userId,
-      });
+      logger.warn(
+        "Failed to fetch user roles for JWT after signup, using default CUSTOMER role",
+        {
+          userId: userId,
+        },
+      );
     }
 
     if (subscribeToNewsletter) {
@@ -1046,9 +1168,13 @@ export class SignupRepository {
     }
 
     // Apply chosen skill attribution with overwrite (last wins before signup)
-    if (data.supportedSkillId && /^[0-9a-f-]{36}$/i.test(data.supportedSkillId)) {
+    if (
+      data.supportedSkillId &&
+      /^[0-9a-f-]{36}$/i.test(data.supportedSkillId)
+    ) {
       try {
-        const { LeadsRepository } = await import("next-vibe/identity/lead/repository");
+        const { LeadsRepository } =
+          await import("next-vibe/identity/lead/repository");
         await LeadsRepository.updateLeadSkillId(
           leadIdResult.leadId,
           data.supportedSkillId,
@@ -1077,7 +1203,9 @@ export class SignupRepository {
     }
 
     return success({
-      message: t(deferVerification ? "confirmation.doneDeferred" : "confirmation.done"),
+      message: t(
+        deferVerification ? "confirmation.doneDeferred" : "confirmation.done",
+      ),
       address: email,
       redirectTo: safeCallbackPath(data.callbackUrl) ?? `/${locale}`,
       ...(request &&
@@ -1118,7 +1246,11 @@ export class SignupRepository {
       roles,
     };
 
-    const tokenResponse = await AuthRepository.signJwt(tokenPayload, logger, locale);
+    const tokenResponse = await AuthRepository.signJwt(
+      tokenPayload,
+      logger,
+      locale,
+    );
     if (!tokenResponse.success) {
       // The account exists but the user is NOT signed in. Reporting success
       // would leave the client believing it is logged in — say so instead.
@@ -1133,7 +1265,9 @@ export class SignupRepository {
       });
     }
 
-    const expiresAt = new Date(Date.now() + AUTH_TOKEN_COOKIE_MAX_AGE_SECONDS * 1000);
+    const expiresAt = new Date(
+      Date.now() + AUTH_TOKEN_COOKIE_MAX_AGE_SECONDS * 1000,
+    );
     const sessionResult = await SessionRepository.create(
       {
         userId,
@@ -1221,7 +1355,8 @@ export class SignupRepository {
       .limit(1);
     if (
       !existing ||
-      Date.now() - existing.createdAt.getTime() > SignupRepository.LOST_SIGNUP_RECOVERY_WINDOW_MS
+      Date.now() - existing.createdAt.getTime() >
+        SignupRepository.LOST_SIGNUP_RECOVERY_WINDOW_MS
     ) {
       return null;
     }
@@ -1239,20 +1374,30 @@ export class SignupRepository {
     if (!signupLink || !existing.passwordHash) {
       return null;
     }
-    const passwordMatches = await verifyPassword(password, existing.passwordHash);
+    const passwordMatches = await verifyPassword(
+      password,
+      existing.passwordHash,
+    );
     if (!passwordMatches) {
       return null;
     }
 
-    const { LeadAuthRepository } = await import("next-vibe/identity/lead/device-auth");
+    const { LeadAuthRepository } =
+      await import("next-vibe/identity/lead/device-auth");
     const leadIdResult = await LeadAuthRepository.getAuthenticatedUserLeadId(
       existing.id,
       leadId,
       locale,
       logger,
     );
-    const rolesResult = await UserRolesRepository.getUserRoles(existing.id, logger, locale);
-    const roles = rolesResult.success ? rolesResult.data : [UserPermissionRole.CUSTOMER];
+    const rolesResult = await UserRolesRepository.getUserRoles(
+      existing.id,
+      logger,
+      locale,
+    );
+    const roles = rolesResult.success
+      ? rolesResult.data
+      : [UserPermissionRole.CUSTOMER];
     const sessionResponse = await SignupRepository.issueSignupSession({
       userId: existing.id,
       leadId: leadIdResult.leadId,
@@ -1267,7 +1412,11 @@ export class SignupRepository {
     }
     return success({
       pendingId: existing.id,
-      message: t(existing.emailVerified ? "confirmation.done" : "confirmation.doneDeferred"),
+      message: t(
+        existing.emailVerified
+          ? "confirmation.done"
+          : "confirmation.doneDeferred",
+      ),
       address: existing.email,
       redirectTo: safeCallbackPath(callbackUrl) ?? `/${locale}`,
       ...(keepBrowserChats && { incognitoAccountId: existing.id }),
@@ -1288,7 +1437,8 @@ export class SignupRepository {
     deferVerification = false,
   ): Promise<void> {
     try {
-      const { NewsletterSubscribeRepository } = await import("@/newsletter/subscribe/repository");
+      const { NewsletterSubscribeRepository } =
+        await import("@/newsletter/subscribe/repository");
       const { scopedTranslation: subscribeScopedTranslation } =
         await import("@/newsletter/subscribe/i18n");
       const { t: subscribeT } = subscribeScopedTranslation.scopedT(locale);
@@ -1321,7 +1471,8 @@ export class SignupRepository {
       // The subscription is live now, but its bonus credits wait for the
       // confirmation click in the welcome email: auto-confirming it here
       // handed every farmed account the newsletter tier (2026-11-27).
-      const { sendNewsletterWelcomeMail } = await import("@/newsletter/subscribe/welcome-mail");
+      const { sendNewsletterWelcomeMail } =
+        await import("@/newsletter/subscribe/welcome-mail");
       await sendNewsletterWelcomeMail(
         {
           email,
@@ -1354,7 +1505,9 @@ export class SignupRepository {
     );
   }
 
-  private static requestSubnet(request: NextRequest | undefined): string | null {
+  private static requestSubnet(
+    request: NextRequest | undefined,
+  ): string | null {
     return ipSubnetKey(SignupRepository.requestIp(request));
   }
 
@@ -1411,7 +1564,8 @@ export class SignupRepository {
 
       // Convert lead with both email (for anonymous leads) and userId (for user relationship)
       const { t: leadsT } = leadsScopedTranslation.scopedT(locale);
-      const { LeadsRepository } = await import("next-vibe/identity/lead/repository");
+      const { LeadsRepository } =
+        await import("next-vibe/identity/lead/repository");
       const convertResult = await LeadsRepository.convertLead(
         leadId,
         { email, userId, completeSignup: true },

@@ -115,9 +115,9 @@ async function visible(ids: readonly string[]): Promise<string[]> {
     const thread = await storage.getIncognitoThread(id, logger);
     const messages = await storage.getMessagesForThread(id, logger);
     expect(messages.length > 0).toBe(thread !== null);
-    expect(Object.values(state.messages).some((message) => message.threadId === id)).toBe(
-      thread !== null,
-    );
+    expect(
+      Object.values(state.messages).some((message) => message.threadId === id),
+    ).toBe(thread !== null);
   }
   return listed;
 }
@@ -138,10 +138,16 @@ it("hides an account's chats after sign-out and brings them back", async () => {
   // A chat made now is a guest's again; another account sees only those.
   const later = await chat("later guest chat", null);
   identity.setIncognitoAccount(ben);
-  expect(await visible([...all, later])).toEqual(["guest chat", "later guest chat"]);
+  expect(await visible([...all, later])).toEqual([
+    "guest chat",
+    "later guest chat",
+  ]);
 
   identity.setIncognitoAccount(anna);
-  expect(await visible([...all, later])).toEqual([...everything, "later guest chat"]);
+  expect(await visible([...all, later])).toEqual([
+    ...everything,
+    "later guest chat",
+  ]);
 });
 
 it("asks the server for no media of a hidden chat", async () => {
@@ -176,7 +182,9 @@ it("claims guest chats at signup without handing them to an existing account", a
   expect(await visible([guestChat, existing])).toEqual([]);
   expect(await storage.getIncognitoFolder(guestFolder, logger)).toBeNull();
   identity.setIncognitoAccount(ben);
-  expect(await visible([guestChat, existing])).toEqual(["existing account chat"]);
+  expect(await visible([guestChat, existing])).toEqual([
+    "existing account chat",
+  ]);
   let requests = 0;
   await storage.openStoredChat(guestChat, ben.leadId, logger, async () => {
     requests++;
@@ -184,8 +192,13 @@ it("claims guest chats at signup without handing them to an existing account", a
   });
   expect(requests).toBe(0);
   identity.setIncognitoAccount(anna);
-  expect(await visible([guestChat, existing])).toEqual(["guest chat", "guest folder"]);
-  expect((await storage.getIncognitoThread(guestChat, logger))?.folderId).toBe(guestFolder);
+  expect(await visible([guestChat, existing])).toEqual([
+    "guest chat",
+    "guest folder",
+  ]);
+  expect((await storage.getIncognitoThread(guestChat, logger))?.folderId).toBe(
+    guestFolder,
+  );
 });
 
 it("keeps a guest's chat in reach and an account's chat alive across folders", async () => {
@@ -195,7 +208,11 @@ it("keeps a guest's chat in reach and an account's chat alive across folders", a
   identity.setIncognitoAccount(anna);
   const annaFolder = await folder("anna folder", guestFolder);
   const annaChat = await chat("anna chat", guestFolder);
-  await storage.updateIncognitoThread(guestChat, { folderId: annaFolder }, logger);
+  await storage.updateIncognitoThread(
+    guestChat,
+    { folderId: annaFolder },
+    logger,
+  );
 
   // Moved into a folder that is now hidden: listed at the root.
   identity.setIncognitoAccount(guest);
@@ -203,9 +220,15 @@ it("keeps a guest's chat in reach and an account's chat alive across folders", a
   expect(atRoot.map((thread) => thread.id)).toEqual([guestChat]);
 
   // A guest deleting their folder does not delete what they cannot see.
-  expect(await storage.deleteFolder(guestFolder, logger)).toEqual([guestFolder]);
+  expect(await storage.deleteFolder(guestFolder, logger)).toEqual([
+    guestFolder,
+  ]);
   identity.setIncognitoAccount(anna);
-  expect(await visible([annaChat, guestChat])).toEqual(["anna chat", "anna folder", "guest chat"]);
+  expect(await visible([annaChat, guestChat])).toEqual([
+    "anna chat",
+    "anna folder",
+    "guest chat",
+  ]);
 });
 
 it("does not let a late request restore a signed-out account", async () => {
