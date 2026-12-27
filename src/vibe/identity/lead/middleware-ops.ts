@@ -21,11 +21,8 @@ import {
 } from "./database-deadline";
 import { leadLeadLinks, leads, userLeadLinks } from "./db";
 import { LeadSource, LeadStatus } from "./enum";
-import {
-  GUEST_IP_POOL_WINDOW_HOURS,
-  IP_LINK_EXEMPT_METADATA_KEY,
-  ipPoolKey,
-} from "./ip-key";
+import { GUEST_IP_POOL_WINDOW_HOURS, ipPoolKey } from "./ip-key";
+import { mayLinkByIp } from "./ip-link-eligibility";
 import { parseLeadUserAgent } from "./user-agent";
 
 const pendingLeadLookups = new Map<
@@ -336,7 +333,8 @@ const GUEST_IP_LINK_FANOUT_LIMIT = 2;
  * devices through strong signals (login, same lead cookie).
  * Never linked: server-side IPs (see isServerSideIp) and leads flagged
  * `metadata.ipLinkExempt` (the HA health probe's lead, set by an admin: a
- * request header or user agent would let anyone opt out of guest pooling).
+ * request header or user agent would let anyone opt out of guest pooling), and
+ * visitors whose old id was refused (see ip-link-eligibility.ts).
  */
 async function linkLeadsByIp(
   newLeadId: string,
@@ -373,7 +371,7 @@ async function linkLeadsByIp(
       isNull(leads.convertedUserId),
       ipMatch,
       sql`${seenAt} >= ${since}`,
-      sql`COALESCE(${leads.metadata}->>${IP_LINK_EXEMPT_METADATA_KEY}, 'false') <> 'true'`,
+      mayLinkByIp(sql`${leads.metadata}`),
       sql`NOT EXISTS (SELECT 1 FROM ${userLeadLinks} ull WHERE ull.lead_id = ${leads.id})`,
     );
   const peers = union(
@@ -408,6 +406,9 @@ async function linkLeadsByIp(
       createdAt: sql<Date>`now()`,
     })
     .from(matched)
+    .where(
+      sql`EXISTS (SELECT 1 FROM ${leads} own WHERE own.id = ${newLeadId}::uuid AND ${mayLinkByIp(sql`own.metadata`)})`,
+    )
     .orderBy(matched.id);
 
   try {

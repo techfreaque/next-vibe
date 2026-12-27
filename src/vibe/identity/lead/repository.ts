@@ -83,7 +83,7 @@ import {
 } from "./enum";
 import type { LeadsT } from "./i18n";
 import { scopedTranslation } from "./i18n";
-import { IP_LINK_EXEMPT_METADATA_KEY } from "./ip-key";
+import { mayLinkByIp } from "./ip-link-eligibility";
 import { isServerSideIp } from "./middleware-ops";
 import type {
   LeadDetailResponse,
@@ -2623,7 +2623,7 @@ export class LeadsRepository {
               AND l.email IS NULL
               AND l.converted_user_id IS NULL
               AND l.created_at > ${windowStart}
-              AND COALESCE(l.metadata->>${IP_LINK_EXEMPT_METADATA_KEY}, 'false') <> 'true'
+              AND ${mayLinkByIp(sql`l.metadata`)}
               AND NOT EXISTS (
                 SELECT 1 FROM user_lead_links ull
                 WHERE ull.lead_id = l.id
@@ -2693,8 +2693,8 @@ export class LeadsRepository {
           AND l2.email IS NULL
           AND l1.converted_user_id IS NULL
           AND l2.converted_user_id IS NULL
-          AND COALESCE(l1.metadata->>${IP_LINK_EXEMPT_METADATA_KEY}, 'false') <> 'true'
-          AND COALESCE(l2.metadata->>${IP_LINK_EXEMPT_METADATA_KEY}, 'false') <> 'true'
+          AND ${mayLinkByIp(sql`l1.metadata`)}
+          AND ${mayLinkByIp(sql`l2.metadata`)}
           AND NOT EXISTS (
             SELECT 1 FROM ${userLeadLinks} ull
             WHERE ull.lead_id = l1.id OR ull.lead_id = l2.id

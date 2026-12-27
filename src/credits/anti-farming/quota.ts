@@ -20,6 +20,7 @@ import { db } from "next-vibe/database";
 import { Environment } from "next-vibe/env/env-util";
 import { leads, userLeadLinks } from "next-vibe/identity/lead/db";
 import { ipPoolKey, ipSubnetKey } from "next-vibe/identity/lead/ip-key";
+import { isRefusedVisitor } from "next-vibe/identity/lead/ip-link-eligibility";
 import { users } from "next-vibe/identity/user/db";
 import { canUseAccountWithEmail } from "next-vibe/identity/user/email-access";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -400,11 +401,12 @@ export async function claimGuestPool(
       ip: leadIp,
       isBot: leads.isBot,
       hadAccount: sql<boolean>`coalesce(${leads.metadata} @> '{"hadAccount":true}'::jsonb, false)`,
+      refusedId: isRefusedVisitor(sql`${leads.metadata}`),
     })
     .from(leads)
     .where(eq(leads.id, leadId))
     .limit(1);
-  if (lead?.isBot) {
+  if (lead?.isBot || lead?.refusedId) {
     return false;
   }
   if (production && !ipSubnetKey(lead?.ip)) {
