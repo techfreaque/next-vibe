@@ -31,7 +31,10 @@
 
 import "server-only";
 
-import type { ToolExecutionContext } from "next-vibe/core/execution-context";
+import type {
+  EnclosingCall,
+  ToolExecutionContext,
+} from "next-vibe/core/execution-context";
 
 import { snapshotMediaToolTiming } from "../../agent/shared/media-tool-timing";
 import type { ResponseType } from "../../core/route/response.schema";
@@ -131,6 +134,8 @@ export class LocalControl {
     execPromise: Promise<ResponseType<WidgetData>>;
     perCallAbort: AbortController;
     releaseFromStream: () => void;
+    /** The call the running handler holds; it gets the task id on conversion. */
+    enclosingCall: EnclosingCall;
     ctx: RouteExecuteContext;
     input: RouteExecuteRequestOutput["input"];
     controlCallId: string | undefined;
@@ -140,6 +145,7 @@ export class LocalControl {
       execPromise,
       perCallAbort,
       releaseFromStream,
+      enclosingCall,
       ctx,
       input,
       controlCallId,
@@ -197,6 +203,7 @@ export class LocalControl {
         input,
         execPromise,
         callAbort: perCallAbort,
+        enclosingCall,
         callId: controlCallId,
       });
     }

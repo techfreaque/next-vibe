@@ -9,7 +9,10 @@
 import "server-only";
 
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
-import type { ToolExecutionContext } from "next-vibe/core/execution-context";
+import {
+  isEnclosingTask,
+  type ToolExecutionContext,
+} from "next-vibe/core/execution-context";
 
 import { chatMessages } from "../../agent/chat/db";
 import { defaultLocale } from "../../core/i18n/core/config";
@@ -79,6 +82,16 @@ export class AwaitTaskRepository {
         errorType: ErrorResponseTypes.FORBIDDEN,
       });
     };
+
+    // The task a run works in ends when the run gives its answer. Waiting for it
+    // from inside blocks both until the watchdog stops the task (prod 2026-12-24:
+    // a sub-agent read its own task id in the parent chat and waited 10 min).
+    if (isEnclosingTask(toolExecutionContext, taskId)) {
+      return fail({
+        message: t("post.errors.ownRun.title"),
+        errorType: ErrorResponseTypes.CONFLICT,
+      });
+    }
 
     try {
       // ── Remote pending call (no DB task row — remote dispatch via execute-tool) ──

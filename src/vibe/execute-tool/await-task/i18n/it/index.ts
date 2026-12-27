@@ -60,6 +60,10 @@ export const translations: typeof enTranslations = {
         title: "Errore interno",
         description: "Non è riuscito a registrare cameriere sul compito",
       },
+      ownRun: {
+        title:
+          "Questa attività è l'esecuzione in cui stai lavorando. Finisce quando dai la risposta finale, quindi non c'è nulla da attendere. Completa il lavoro e rispondi.",
+      },
       notOwner: {
         title:
           "Questa attività appartiene a un altro utente o a un'altra esecuzione. Puoi attendere solo le tue attività.",

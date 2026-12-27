@@ -64,6 +64,7 @@ describe("LocalControl.settle cancel", () => {
       execPromise,
       perCallAbort,
       releaseFromStream: () => undefined,
+      enclosingCall: {},
       ctx: {
         toolName: "ai-run",
         user: { id: "u", leadId: "u", isPublic: false, roles: [] },

@@ -60,6 +60,10 @@ export const translations: typeof enTranslations = {
         title: "Erro interno",
         description: "Não foi possível registrar a espera pela tarefa",
       },
+      ownRun: {
+        title:
+          "Esta tarefa é a execução em que você está trabalhando. Ela termina quando você dá a resposta final, então não há o que esperar. Conclua o trabalho e responda.",
+      },
       notOwner: {
         title:
           "Esta tarefa pertence a outro usuário ou execução. Você só pode aguardar suas próprias tarefas.",

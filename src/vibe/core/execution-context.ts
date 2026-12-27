@@ -75,6 +75,32 @@ export enum DefaultFolderId {
  * Replaces the old single `rootFolderId` parameter with a structured object
  * so handlers know which thread/message/model they're operating in.
  */
+/**
+ * One running tool call, linked to the call it runs inside. The call learns its
+ * task id when it becomes a background task, which can happen while it already
+ * runs, so everything below it holds this object and not a copied id.
+ */
+export interface EnclosingCall {
+  taskId?: string;
+  outer?: EnclosingCall;
+}
+
+/** True when `taskId` is the task this context runs inside, at any depth. */
+export function isEnclosingTask(
+  context: ToolExecutionContext,
+  taskId: string,
+): boolean {
+  if (context.cronTaskId === taskId) {
+    return true;
+  }
+  for (let call = context.enclosingCall; call; call = call.outer) {
+    if (call.taskId === taskId) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export interface ToolExecutionContext {
   /** The CLI selected this tool directly and will save its private file fields. */
   privateCliFileViewer?: true;
@@ -337,6 +363,8 @@ export interface ToolExecutionContext {
    * budget guard and watchdog key spend / turn / tool-call counts on it.
    */
   cronTaskId?: string;
+  /** The tool call this execution runs inside; see `isEnclosingTask`. */
+  enclosingCall?: EnclosingCall;
   /**
    * HTTP correlation id of the request that started this execution (web
    * transport only). Audit rows (e.g. admin credit grants) record it so a

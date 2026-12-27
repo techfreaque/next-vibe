@@ -47,7 +47,10 @@ import {
   runWithChatCreditUsage,
 } from "@/credits/usage-channel-context";
 
-import type { ToolExecutionContext } from "../../../core/execution-context";
+import type {
+  EnclosingCall,
+  ToolExecutionContext,
+} from "../../../core/execution-context";
 import {
   DefaultFolderId,
   makeHeadlessContext,
@@ -297,6 +300,8 @@ export interface CreateAiStreamParams {
    * and the per-run budget cap / turn ceilings can stop it.
    */
   cronTaskId?: string;
+  /** The ai-run call this stream answers (ToolExecutionContext.enclosingCall). */
+  enclosingCall?: EnclosingCall;
   /**
    * Per-tool confirmation requirements injected by the relay target
    * (ws-provider) — the remote loop has no favorite of its own, so these
@@ -1010,6 +1015,7 @@ export class AiStreamRepository {
         parentThreadId: toolExecutionContext.threadId,
         fixtureScopeId: toolExecutionContext.fixtureScopeId,
         cronTaskId: toolExecutionContext.cronTaskId,
+        enclosingCall: toolExecutionContext.enclosingCall,
       });
 
       if (!streamResult.success) {
@@ -1202,6 +1208,7 @@ export class AiStreamRepository {
       parentThreadId,
       fixtureScopeId,
       cronTaskId,
+      enclosingCall,
       skipUncensoredConsentGate,
       onConfirmationAccepted,
       backgroundOccurrence,
@@ -1727,6 +1734,7 @@ export class AiStreamRepository {
       parentThreadId,
       fixtureScopeId,
       cronTaskId,
+      enclosingCall,
       resolvedRelayContext,
       onCreditRefusal: (evidence) => {
         creditRefusal = evidence;

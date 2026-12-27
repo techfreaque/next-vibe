@@ -60,6 +60,10 @@ export const translations: typeof enTranslations = {
         title: "Interner Fehler",
         description: "Waiter konnte nicht registriert werden",
       },
+      ownRun: {
+        title:
+          "Diese Aufgabe ist der Lauf, in dem du gerade arbeitest. Sie endet mit deiner Antwort, es gibt also nichts abzuwarten. Mach deine Arbeit fertig und antworte.",
+      },
       notOwner: {
         title:
           "Diese Aufgabe gehört einem anderen Nutzer oder Lauf. Du kannst nur auf deine eigenen Aufgaben warten.",

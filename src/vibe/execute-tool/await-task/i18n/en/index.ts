@@ -57,6 +57,10 @@ export const translations = {
         title: "Internal Error",
         description: "Failed to register waiter on the task",
       },
+      ownRun: {
+        title:
+          "This task is the run you are working in. It ends when you give your final answer, so there is nothing to wait for. Finish your work and answer.",
+      },
       notOwner: {
         title:
           "This task belongs to another user or run. You can only await your own tasks.",

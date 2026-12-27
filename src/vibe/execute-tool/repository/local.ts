@@ -18,7 +18,10 @@
 
 import "server-only";
 
-import type { ToolExecutionContext } from "next-vibe/core/execution-context";
+import type {
+  EnclosingCall,
+  ToolExecutionContext,
+} from "next-vibe/core/execution-context";
 
 import { getPreferredName } from "../../core/core-utils/path";
 import type { ResponseType } from "../../core/route/response.schema";
@@ -72,8 +75,12 @@ export class LocalExecution {
       toolExecutionContext,
       perCallAbort,
     );
+    const enclosingCall: EnclosingCall = {
+      outer: toolExecutionContext.enclosingCall,
+    };
     const exectoolExecutionContext: ToolExecutionContext = {
       ...toolExecutionContext,
+      enclosingCall,
       abortSignal: handlerAbort.signal,
     };
 
@@ -97,6 +104,7 @@ export class LocalExecution {
       execPromise,
       perCallAbort,
       releaseFromStream: handlerAbort.releaseFromStream,
+      enclosingCall,
       ctx,
       input,
       controlCallId,

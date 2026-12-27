@@ -60,6 +60,10 @@ export const translations: typeof enTranslations = {
         title: "Error interno",
         description: "No se registró al camarero en la tarea",
       },
+      ownRun: {
+        title:
+          "Esta tarea es la ejecución en la que estás trabajando. Termina cuando das tu respuesta final, así que no hay nada que esperar. Acaba tu trabajo y responde.",
+      },
       notOwner: {
         title:
           "Esta tarea pertenece a otro usuario u otra ejecución. Solo puedes esperar tus propias tareas.",

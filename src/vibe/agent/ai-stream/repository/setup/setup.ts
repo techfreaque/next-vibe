@@ -36,6 +36,7 @@ import { formatCreditAmount } from "@/products/credit-money";
 
 import {
   DefaultFolderId,
+  type EnclosingCall,
   makeHeadlessContext,
   type ToolExecutionContext,
 } from "../../../../core/execution-context";
@@ -687,6 +688,7 @@ interface AiStreamSetupParams {
   fixtureScopeId?: string;
   /** Scheduled task running this stream: keys the spend ledger + budget guard. */
   cronTaskId?: string;
+  enclosingCall?: EnclosingCall;
   resolvedRelayContext?: ResolvedRelayContext;
   onCreditRefusal: (evidence: SetupCreditRefusal) => void;
   onThreadEnsured?: () => void;
@@ -1574,6 +1576,7 @@ async function prepareAiStream(
     // and checked against its per-run budget cap and turn ceilings
     // (db-writer/credits.ts guardTaskStep). Without it the guard never ran.
     cronTaskId: params.cronTaskId,
+    enclosingCall: params.enclosingCall,
     // Voice mode on/off rides the context so a revival keeps speaking; the
     // voice itself resolves from the favorite/skill, not from here.
     voiceEnabled: data.voiceMode?.enabled ?? false,

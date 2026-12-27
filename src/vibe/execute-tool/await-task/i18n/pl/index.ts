@@ -59,6 +59,10 @@ export const translations: typeof enTranslations = {
         title: "Błąd wewnętrzny",
         description: "Nie udało się zarejestrować oczekiwania",
       },
+      ownRun: {
+        title:
+          "To zadanie to przebieg, w którym właśnie pracujesz. Kończy się wraz z twoją odpowiedzią, więc nie ma na co czekać. Dokończ pracę i odpowiedz.",
+      },
       notOwner: {
         title:
           "To zadanie należy do innego użytkownika lub przebiegu. Możesz czekać tylko na własne zadania.",

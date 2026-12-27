@@ -60,6 +60,10 @@ export const translations: typeof enTranslations = {
         title: "Interná chyba",
         description: "Nepodarilo sa zaregistrovať čakanie na dokončenie úlohy",
       },
+      ownRun: {
+        title:
+          "Táto úloha je beh, v ktorom práve pracuješ. Skončí sa tvojou odpoveďou, takže nie je na čo čakať. Dokonči prácu a odpovedz.",
+      },
       notOwner: {
         title:
           "Táto úloha patrí inému používateľovi alebo behu. Čakať môžeš len na vlastné úlohy.",

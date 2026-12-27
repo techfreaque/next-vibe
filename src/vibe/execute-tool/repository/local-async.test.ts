@@ -5,12 +5,17 @@ import { drizzle } from "drizzle-orm/pglite";
 
 import { TOOL_CALL_FAILED } from "../../agent/ai-stream/repository/core/tool-failure-log";
 import { scopedTranslation as aiStreamTranslation } from "../../agent/ai-stream/stream/i18n";
-import { makeHeadlessContext } from "../../core/execution-context";
+import {
+  type EnclosingCall,
+  makeHeadlessContext,
+} from "../../core/execution-context";
 import {
   ErrorResponseTypes,
   fail,
+  type ResponseType,
   success,
 } from "../../core/route/response.schema";
+import type { WidgetData } from "../../core/utils/json";
 import type { JwtPayloadType } from "../../identity/auth/types";
 import { UserPermissionRole } from "../../identity/roles/enum";
 import type { EndpointLogger } from "../../logger/types";
@@ -235,6 +240,96 @@ it.each([CallbackMode.DETACH, CallbackMode.WAKE_UP])(
     }
   },
 );
+
+it("refuses to wait for the task the caller itself runs in (prod 2026-12-24)", async () => {
+  const { AwaitTaskRepository } = await import("../await-task/repository");
+  const { TaskCompletion } = await import("./completion");
+  const { LocalControl } = await import("./local-control");
+  const { t } = scopedTranslation.scopedT("en-US");
+  const { t: awaitT } = awaitTaskTranslation.scopedT("en-US");
+  const logger: EndpointLogger = {
+    isDebugEnabled: false,
+    error: mock<EndpointLogger["error"]>(),
+    debug: () => undefined,
+    info: () => undefined,
+    warn: () => undefined,
+    vibe: () => undefined,
+  };
+  const user: JwtPayloadType = {
+    isPublic: false,
+    id: crypto.randomUUID(),
+    leadId: crypto.randomUUID(),
+    roles: [UserPermissionRole.CUSTOMER],
+  };
+  const parent = makeHeadlessContext(undefined, undefined, "UTC");
+  const taskId = `local-wu-fixture-${crypto.randomUUID()}`;
+  parent.remoteDispatchCallId = taskId;
+  const parked = spyOn(
+    TaskCompletion,
+    "enableAndFireParkedResumeTask",
+  ).mockResolvedValue(true);
+  const run = Promise.withResolvers<ResponseType<WidgetData>>();
+  const finished = PendingCalls.waitForTaskCompletion(taskId, 5_000);
+  // The sub-agent already runs when its call becomes a background task.
+  const enclosingCall: EnclosingCall = {};
+  const subAgentTool = makeHeadlessContext(
+    AbortSignal.timeout(1_500),
+    undefined,
+    "UTC",
+  );
+  subAgentTool.enclosingCall = { outer: enclosingCall };
+  const awaitTask = (
+    context: typeof subAgentTool,
+  ): ReturnType<typeof AwaitTaskRepository.awaitTask> =>
+    AwaitTaskRepository.awaitTask(
+      { taskId },
+      user,
+      logger,
+      awaitT,
+      context,
+      Platform.AI,
+    );
+  try {
+    const converted = await LocalControl.settle({
+      control: { signal: Promise.resolve("wakeUp"), cancel: () => undefined },
+      execPromise: run.promise,
+      perCallAbort: new AbortController(),
+      releaseFromStream: () => undefined,
+      enclosingCall,
+      ctx: {
+        toolName: "ai-run",
+        logger,
+        t,
+        locale: "en-US",
+        user,
+        toolExecutionContext: parent,
+        platform: Platform.AI,
+      },
+      input: {},
+      controlCallId: undefined,
+    });
+    expect(converted?.success).toBe(true);
+    expect(await awaitTask(subAgentTool)).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.CONFLICT,
+      message: awaitT("post.errors.ownRun.title"),
+    });
+
+    // Anyone outside the run still gets its result.
+    const outside = awaitTask(
+      makeHeadlessContext(AbortSignal.timeout(5_000), undefined, "UTC"),
+    );
+    run.resolve(success({ answer: "done" }));
+    await finished;
+    expect(await outside).toMatchObject({
+      success: true,
+      data: { status: CronTaskStatus.COMPLETED, waiting: false },
+    });
+  } finally {
+    run.resolve(success({ answer: "done" }));
+    parked.mockRestore();
+  }
+});
 
 it("reports a detached provider failure through await-task, including older task rows", async () => {
   const { AwaitTaskRepository } = await import("../await-task/repository");

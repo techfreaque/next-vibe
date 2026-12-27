@@ -31,6 +31,7 @@ import {
   StreamAbortError,
 } from "../../agent/ai-stream/repository/core/constants";
 import { getPreferredName } from "../../core/core-utils/path";
+import type { EnclosingCall } from "../../core/execution-context";
 import type { ResponseType } from "../../core/route/response.schema";
 import {
   ErrorResponseTypes,
@@ -247,6 +248,7 @@ export class LocalExecutionAsync {
         abortSignal: goroutineAbortController.signal,
         // Budget guard + watchdog attribute every billed step to this task.
         cronTaskId: taskId,
+        enclosingCall: { taskId, outer: toolExecutionContext.enclosingCall },
         escalateToTask: wrappedEscalateToTask,
         // Per-dispatch identity/hook — must NOT leak into tools this goroutine
         // itself dispatches (a nested async dispatch would reuse the callId as
@@ -493,6 +495,8 @@ export class LocalExecutionAsync {
     execPromise: Promise<ResponseType<WidgetData>>;
     /** Aborts the in-flight work: the task watchdog / an admin cancel. */
     callAbort?: AbortController;
+    /** Held by the running handler, which learns its new task id here. */
+    enclosingCall?: EnclosingCall;
     callId: string | undefined;
   }): Promise<ResponseType<RouteExecuteResponseOutput>> {
     const { ctx, mode, input, execPromise, callAbort } = params;
@@ -505,6 +509,12 @@ export class LocalExecutionAsync {
         toolCallId: toolExecutionContext.callerToolCallId,
         toolExecutionContext,
       });
+
+    // Before the row exists: the running work can read the id from the parent
+    // chat and must already know that it is its own.
+    if (params.enclosingCall) {
+      params.enclosingCall.taskId = taskId;
+    }
 
     const effectiveThreadId = toolExecutionContext.threadId;
     const pendingEntry = toolExecutionContext.callerToolCallId

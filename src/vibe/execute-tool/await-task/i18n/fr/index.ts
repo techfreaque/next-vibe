@@ -59,6 +59,10 @@ export const translations: typeof enTranslations = {
         title: "Erreur interne",
         description: "Impossible d'enregistrer l'attente sur la tâche",
       },
+      ownRun: {
+        title:
+          "Cette tâche est l'exécution dans laquelle tu travailles. Elle se termine quand tu donnes ta réponse finale : il n'y a rien à attendre. Finis ton travail et réponds.",
+      },
       notOwner: {
         title:
           "Cette tâche appartient à un autre utilisateur ou à une autre exécution. Tu ne peux attendre que tes propres tâches.",

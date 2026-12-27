@@ -60,6 +60,10 @@ export const translations: typeof enTranslations = {
         title: "Kesalahan internal",
         description: "Gagal mendaftarkan pemantau penyelesaian tugas",
       },
+      ownRun: {
+        title:
+          "Tugas ini adalah proses yang sedang kamu kerjakan. Tugas selesai saat kamu memberi jawaban akhir, jadi tidak ada yang perlu ditunggu. Selesaikan pekerjaanmu lalu jawab.",
+      },
       notOwner: {
         title:
           "Tugas ini milik pengguna atau proses lain. Kamu hanya bisa menunggu tugasmu sendiri.",
