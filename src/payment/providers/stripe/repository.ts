@@ -44,6 +44,10 @@ import type {
 } from "../types";
 import { scopedTranslation } from "./i18n";
 
+/** The issuer reported a charge as likely fraud, before any dispute. */
+export const STRIPE_EARLY_FRAUD_WARNING_EVENT =
+  "radar.early_fraud_warning.created";
+
 /**
  * Payment methods offered in Stripe Checkout (a filter over what the Stripe
  * account has enabled). Wallets (Apple Pay, Google Pay) ride on "card".
@@ -698,6 +702,14 @@ export class StripeProvider implements PaymentProvider {
       }
       if ("reason" in eventData && typeof eventData.reason === "string") {
         webhookData.reason = eventData.reason;
+      }
+      if (eventData.object === "radar.early_fraud_warning") {
+        webhookData.reason = eventData.fraud_type;
+        // Not actionable: already fully refunded, or a dispute took over.
+        webhookData.issuerAlert = {
+          type: "early_fraud_warning",
+          autoRefunded: !eventData.actionable,
+        };
       }
       if (
         "parent" in eventData &&

@@ -688,11 +688,23 @@ async function inspectStripePayment(
     };
   }
   if (charge.disputed) {
-    return {
-      state: "unsupported",
-      subscriptionId,
-      diagnostic: { reason: "payment_disputed" },
-    };
+    // An inquiry moved no money and a full refund closes it; Stripe says per
+    // dispute whether that is still possible.
+    const disputes = await stripe.disputes.list({
+      charge: charge.id,
+      limit: 100,
+    });
+    if (
+      disputes.has_more ||
+      !disputes.data.length ||
+      disputes.data.some((dispute) => !dispute.is_charge_refundable)
+    ) {
+      return {
+        state: "unsupported",
+        subscriptionId,
+        diagnostic: { reason: "payment_disputed" },
+      };
+    }
   }
   if (
     amountMinor > payable.amountMinor ||

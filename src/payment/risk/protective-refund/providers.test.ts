@@ -124,6 +124,70 @@ test("Stripe refunds the remaining captured charge with the stable request key a
   }
 });
 
+test("Stripe refunds a charge under inquiry only while every dispute still allows it", async () => {
+  let refundable = [true];
+  const stripe = new Stripe("sk_test_protective_refund_fixture", {
+    httpClient: {
+      getClientName: (): string => "protective-refund-fixture",
+      async makeRequest(...[, , path]): Promise<Stripe.HttpClientResponse> {
+        const response = path.startsWith("/v1/payment_intents/")
+          ? { id: "pi_fixture", latest_charge: "ch_fixture" }
+          : path.startsWith("/v1/charges/")
+            ? {
+                id: "ch_fixture",
+                paid: true,
+                captured: true,
+                disputed: true,
+                amount: 2000,
+                amount_captured: 2000,
+                amount_refunded: 0,
+                currency: "usd",
+              }
+            : {
+                object: "list",
+                data: path.startsWith("/v1/disputes")
+                  ? refundable.map((allowed, index) => ({
+                      id: `dp_${index}`,
+                      is_charge_refundable: allowed,
+                    }))
+                  : [],
+                has_more: false,
+                url: path,
+              };
+        return {
+          getStatusCode: (): number => 200,
+          getHeaders: (): Record<string, string> => ({}),
+          getRawResponse: (): typeof response => response,
+          toJSON: async (): Promise<typeof response> => response,
+          toStream: (): null => null,
+        };
+      },
+    },
+  });
+  const spy = spyOn(StripeProvider, "getStripe").mockReturnValue(stripe);
+  const inspect = async (): Promise<string> =>
+    (
+      await protectiveRefundProvider.inspectPayment({
+        id: "fixture",
+        provider: PaymentProvider.STRIPE,
+        providerPaymentIntentId: "pi_fixture",
+        providerSessionId: null,
+        providerInvoiceId: null,
+        mode: CheckoutMode.PAYMENT,
+        metadata: null,
+      })
+    ).state;
+  try {
+    expect(await inspect()).toBe("ready");
+    for (const states of [[false], [true, false], []]) {
+      refundable = states;
+      expect(await inspect()).toBe("unsupported");
+    }
+  } finally {
+    spy.mockRestore();
+  }
+});
+
 test("Whop issues a full refund by payment ID and reconciles the actual refund ID and presentment", async () => {
   let refunded = false;
   const credentials = spyOn(whopConfig, "getWhopCredentials").mockReturnValue({

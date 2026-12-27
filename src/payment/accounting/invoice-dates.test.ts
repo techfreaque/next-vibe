@@ -32,8 +32,13 @@ import {
   accountingPeriods,
   accountNodes,
   journalEntries,
+  journalEntryLines,
 } from "@/chart-of-accounts/db";
-import { AccountSubtype, AccountType } from "@/chart-of-accounts/enum";
+import {
+  AccountSubtype,
+  AccountType,
+  LineType,
+} from "@/chart-of-accounts/enum";
 import { companies, companyMembers } from "@/companies/db";
 import { CompanyMemberRole, CompanyType } from "@/companies/enum";
 import { catalogProducts } from "@/products/db";
@@ -369,13 +374,14 @@ describe("invoice dates, numbers and checkout drafts", () => {
     ).toEqual({ status: "missingMapping" });
     expect(warn).toHaveBeenCalledWith(
       "Sale posting needs an active exact merchant offer mapping",
-      {
+      // The provider lookup of the unknown offer adds its own answer.
+      expect.objectContaining({
         provider: PaymentProvider.WHOP,
         offerId: whopOffer,
         currency: "EUR",
         exactMappingInactive: false,
         activeCurrencies: ["USD"],
-      },
+      }),
     );
     expect(
       await db
@@ -936,5 +942,98 @@ describe("invoice dates, numbers and checkout drafts", () => {
         paymentRefundId: refund.id,
       },
     });
+  }, 60_000);
+
+  it("books a lost dispute against the small business revenue, once", async () => {
+    const [offer] = await db
+      .select()
+      .from(paymentAccountingOffers)
+      .where(
+        and(
+          eq(paymentAccountingOffers.companyId, companyId),
+          eq(paymentAccountingOffers.provider, PaymentProvider.STRIPE),
+        ),
+      );
+    const [fees] = await db
+      .insert(accountNodes)
+      .values({
+        companyId,
+        name: "Processor fees",
+        code: "7700",
+        type: AccountType.EXPENSE,
+        subtype: AccountSubtype.FINANCIAL_EXPENSE,
+      })
+      .returning({ id: accountNodes.id });
+    const whopMerchant = `whop:biz_${key}`;
+    const whopOffer = `plan_dispute_${key}`;
+    const paymentId = `pay_dispute_${key}`;
+    await db.insert(paymentAccountingOffers).values({
+      ...offer,
+      id: undefined,
+      provider: PaymentProvider.WHOP,
+      merchantId: whopMerchant,
+      offerId: whopOffer,
+      expenseAccountId: fees.id,
+      allowUnstatedZeroTax: true,
+    });
+    await addTransaction({
+      provider: PaymentProvider.WHOP,
+      providerPaymentIntentId: paymentId,
+      status: PaymentStatus.REFUNDED,
+    });
+    const evidence = {
+      provider: PaymentProvider.WHOP,
+      merchantId: whopMerchant,
+      paymentIntentId: paymentId,
+      currency: "EUR",
+    };
+    const [sale, loss] = await db
+      .insert(paymentAccountingEvidence)
+      .values([
+        {
+          ...evidence,
+          sourceKind: "sale",
+          externalId: paymentId,
+          offerId: whopOffer,
+          grossMinor: 800,
+          sourceDate: new Date(Date.now() - 20 * DAY),
+        },
+        {
+          // The bank pulled a little less than the sale (exchange rate).
+          ...evidence,
+          sourceKind: "chargeback",
+          externalId: `dspt_${key}`,
+          grossMinor: 790,
+          sourceDate: new Date(Date.now() - DAY),
+        },
+      ])
+      .returning({ id: paymentAccountingEvidence.id });
+    expect((await post(sale.id)).status).toBe("posted");
+    const booked = await post(loss.id);
+    expect(booked.status).toBe("posted");
+    if (booked.status !== "posted") {
+      return;
+    }
+    const lines = await db
+      .select({
+        code: accountNodes.code,
+        type: journalEntryLines.type,
+        amount: journalEntryLines.amount,
+      })
+      .from(journalEntryLines)
+      .innerJoin(
+        accountNodes,
+        eq(accountNodes.id, journalEntryLines.accountId),
+      )
+      .where(eq(journalEntryLines.journalEntryId, booked.journalEntryId));
+    expect(
+      lines
+        .map(({ code, type, amount }) => [code, type, Number(amount)])
+        .toSorted(),
+    ).toEqual([
+      ["1360", LineType.CREDIT, 7.9],
+      ["4185", LineType.DEBIT, 7.9],
+    ]);
+    expect((await post(loss.id)).status).toBe("alreadyPosted");
   }, 60_000);
 });

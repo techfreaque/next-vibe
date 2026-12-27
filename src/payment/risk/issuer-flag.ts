@@ -1,6 +1,17 @@
 import "server-only";
 
-import { and, eq, inArray, isNull, ne, notExists, or, sql } from "drizzle-orm";
+import {
+  and,
+  eq,
+  exists,
+  inArray,
+  isNull,
+  ne,
+  notExists,
+  notInArray,
+  or,
+  sql,
+} from "drizzle-orm";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -18,11 +29,6 @@ import {
   resolveRelatedCardPaymentAnchors,
 } from "./card-identity/resolver";
 import { protectiveRefundPayments } from "./protective-refund/db";
-import {
-  type CardPaymentEvidence,
-  loadStripeEvidence,
-  loadWhopEvidence,
-} from "./provider-evidence";
 import { sendRiskReviewAlert } from "./review-alert";
 
 /** What the card issuer, the customer or the provider reported about a payment. */
@@ -67,84 +73,42 @@ export function flaggedPaymentAction(
     : "unknown";
 }
 
-type Evidence = Pick<
-  CardPaymentEvidence,
-  "providerAccount" | "threeDsVerified"
->;
-
 export interface IssuerFlagCandidate {
   id: string;
   userId: string;
-  provider: typeof PaymentProviderValue;
   amount: string;
   currency: string;
-  evidence: Evidence | undefined;
+  /** It had a dispute of its own that is over and left the money with us. */
+  closedDispute: boolean;
 }
 
 /**
- * Which captured payments to give back after the card issuer flagged one, for
- * whatever reason: every payment of the same buyer profile on the same account
- * without 3D Secure, and the flagged payment itself where nobody else returns
- * its money. A person decides on the rest: linked accounts (also with the same
- * card), verified payments and payments without evidence. Stripe refuses a
- * refund while its inquiry is open, so that flagged payment goes there too.
+ * Which captured payments to give back after one was flagged, for whatever
+ * reason: every other payment of the same account (Max 2026-12-26), also with
+ * 3D Secure, another buyer profile or no card evidence, and the flagged
+ * payment itself where nobody else returns its money. A person decides on the
+ * rest: linked accounts, where a wrong match would hit a stranger, a flagged
+ * payment that may already be refunded, and payments whose own dispute we won
+ * or that was withdrawn, which the refund engine does not touch.
  */
 export function decideIssuerFlag(
   flagged: {
     id: string;
     userId: string;
     action: ReturnType<typeof flaggedPaymentAction>;
-    evidence?: Evidence;
   },
   candidates: readonly IssuerFlagCandidate[],
 ): { refund: IssuerFlagCandidate[]; review: IssuerFlagCandidate[] } {
   const refund: IssuerFlagCandidate[] = [];
   const review: IssuerFlagCandidate[] = [];
-  const profile = flagged.evidence?.providerAccount;
   for (const candidate of candidates) {
     const clear =
       candidate.id === flagged.id
-        ? flagged.action === "refund" &&
-          candidate.provider === PaymentProvider.WHOP
-        : candidate.userId === flagged.userId &&
-          Boolean(profile) &&
-          candidate.evidence?.providerAccount === profile &&
-          candidate.evidence?.threeDsVerified === false;
+        ? flagged.action === "refund"
+        : candidate.userId === flagged.userId && !candidate.closedDispute;
     (clear ? refund : review).push(candidate);
   }
   return { refund, review };
-}
-
-type OpenPayment = Pick<
-  typeof paymentTransactions.$inferSelect,
-  | "id"
-  | "userId"
-  | "provider"
-  | "providerPaymentIntentId"
-  | "amount"
-  | "currency"
->;
-
-async function loadEvidence(
-  payments: readonly OpenPayment[],
-): Promise<Map<string, Evidence>> {
-  const whop = await loadWhopEvidence(
-    payments.flatMap(({ provider, providerPaymentIntentId: intent }) =>
-      provider === PaymentProvider.WHOP && intent ? [intent] : [],
-    ),
-  );
-  const evidence = new Map<string, Evidence>();
-  for (const { id, provider, providerPaymentIntentId: intent } of payments) {
-    const found = !intent
-      ? undefined
-      : provider === PaymentProvider.STRIPE
-        ? await loadStripeEvidence(intent)
-        : whop.get(intent);
-    if (found) {
-      evidence.set(id, found);
-    }
-  }
-  return evidence;
 }
 
 export interface IssuerFlagDeps {
@@ -247,9 +211,9 @@ async function resumeAlertedPayment(
  * The card issuer flagged a payment (fraud alert, early fraud warning or
  * dispute): review every captured card payment of the buyer and of accounts
  * linked by the same card or device, before each one costs its own alert fee.
- * Payments already refunded, with a dispute of their own or in a protective
- * case are left out, and so is the flagged payment once its money is on the
- * way back. The refund engine re-reads each payment at the provider right
+ * Payments already refunded, with an open or lost dispute of their own or in a
+ * protective case are left out, and so is the flagged payment once its money
+ * is on the way back. The refund engine re-reads each payment at the provider right
  * before it refunds, so nothing is paid back twice. Never throws.
  */
 export async function reviewIssuerFlag(
@@ -265,8 +229,6 @@ export async function reviewIssuerFlag(
     const columns = {
       id: paymentTransactions.id,
       userId: paymentTransactions.userId,
-      provider: paymentTransactions.provider,
-      providerPaymentIntentId: paymentTransactions.providerPaymentIntentId,
       amount: paymentTransactions.amount,
       currency: paymentTransactions.currency,
     };
@@ -284,8 +246,15 @@ export async function reviewIssuerFlag(
     );
     await hydrateAccountCardIdentities(userId);
     const linked = await resolveRelatedCardPaymentAnchors(userId, logger);
+    const ownDispute = db
+      .select({ id: paymentDisputes.id })
+      .from(paymentDisputes)
+      .where(eq(paymentDisputes.transactionId, paymentTransactions.id));
     const open = await db
-      .select(columns)
+      .select({
+        ...columns,
+        closedDispute: sql<boolean>`${exists(ownDispute)}`,
+      })
       .from(paymentTransactions)
       .leftJoin(
         protectiveRefundPayments,
@@ -311,7 +280,13 @@ export async function reviewIssuerFlag(
                 .select({ id: paymentDisputes.id })
                 .from(paymentDisputes)
                 .where(
-                  eq(paymentDisputes.transactionId, paymentTransactions.id),
+                  and(
+                    eq(paymentDisputes.transactionId, paymentTransactions.id),
+                    notInArray(paymentDisputes.status, [
+                      DisputeStatus.WON,
+                      DisputeStatus.WARNING_CLOSED,
+                    ]),
+                  ),
                 ),
             ),
           ),
@@ -320,13 +295,11 @@ export async function reviewIssuerFlag(
     if (!open.length) {
       return { refund: [], review: [] };
     }
-    const evidence = await loadEvidence([flagged, ...open]);
     const decision = decideIssuerFlag(
       {
         id: flagged.id,
         userId,
         action,
-        evidence: evidence.get(flagged.id),
       },
       open.flatMap((payment) =>
         payment.userId
@@ -334,10 +307,9 @@ export async function reviewIssuerFlag(
               {
                 id: payment.id,
                 userId: payment.userId,
-                provider: payment.provider,
                 amount: payment.amount,
                 currency: payment.currency,
-                evidence: evidence.get(payment.id),
+                closedDispute: payment.closedDispute,
               },
             ]
           : [],
@@ -367,8 +339,8 @@ export async function reviewIssuerFlag(
           ...(decision.refund.length
             ? [
                 started
-                  ? "Same buyer. Protective refund started, each confirmed refund sends its own mail:"
-                  : "Same buyer, but the protective refund could not start. Refund by hand:",
+                  ? "Same account. Protective refund started, each confirmed refund sends its own mail:"
+                  : "Same account, but the protective refund could not start. Refund by hand:",
                 ...decision.refund.map(describe),
               ]
             : []),
@@ -393,9 +365,10 @@ export async function reviewIssuerFlag(
   }
 }
 
-/** Whop's own alert event also covers warnings it does not refund itself. */
-export async function reviewWhopIssuerAlert(
+/** A warning that is no dispute (yet): Whop alerts and cases, Stripe early fraud warnings. */
+export async function reviewIssuerAlert(
   input: {
+    provider: typeof PaymentProviderValue;
     providerPaymentId: string;
     reason: string | null;
     event: IssuerEvent;
@@ -407,7 +380,7 @@ export async function reviewWhopIssuerAlert(
     .from(paymentTransactions)
     .where(
       and(
-        eq(paymentTransactions.provider, PaymentProvider.WHOP),
+        eq(paymentTransactions.provider, input.provider),
         eq(
           paymentTransactions.providerPaymentIntentId,
           input.providerPaymentId,
@@ -417,6 +390,7 @@ export async function reviewWhopIssuerAlert(
     .limit(1);
   if (!payment) {
     logger.error("Issuer alert could not be matched to a payment", {
+      provider: input.provider,
       providerPaymentId: input.providerPaymentId,
     });
     return;

@@ -99,7 +99,10 @@ import type {
   PaymentPortalResponseOutput,
 } from "./portal/definition";
 import { stripeAdminTools } from "./providers/stripe/admin";
-import { StripeProvider } from "./providers/stripe/repository";
+import {
+  STRIPE_EARLY_FRAUD_WARNING_EVENT,
+  StripeProvider,
+} from "./providers/stripe/repository";
 import type {
   CreditPackCheckoutSession,
   WebhookData,
@@ -918,12 +921,13 @@ export class PaymentRepository {
           }
           break;
         }
+        case STRIPE_EARLY_FRAUD_WARNING_EVENT:
         case WHOP_ISSUER_ALERT_EVENT: {
           if (eventData.payment_intent) {
-            const { reviewWhopIssuerAlert } =
-              await import("./risk/issuer-flag");
-            await reviewWhopIssuerAlert(
+            const { reviewIssuerAlert } = await import("./risk/issuer-flag");
+            await reviewIssuerAlert(
               {
+                provider,
                 providerPaymentId: eventData.payment_intent,
                 reason: eventData.reason ?? null,
                 event: {
@@ -934,6 +938,11 @@ export class PaymentRepository {
               },
               logger,
             );
+          } else {
+            logger.error("Issuer alert names no payment", {
+              provider,
+              alertId: eventData.id,
+            });
           }
           break;
         }

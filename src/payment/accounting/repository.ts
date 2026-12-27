@@ -1018,12 +1018,21 @@ export class SalesAccountingRepository {
           if (!feeAccounts?.expense) {
             return { status: "invalidAccounts" };
           }
-          if (
+          // Cash revenue the bank took back lowers that revenue, exactly like a
+          // refund; it is no processor cost. The owner's own test purchase
+          // never was revenue.
+          const cashRevenueLoss =
             chargeback &&
-            feeAccounts.consideration.code === germanSmallBusinessRevenueCode
+            feeAccounts.consideration.code === germanSmallBusinessRevenueCode;
+          if (
+            cashRevenueLoss &&
+            (await isCompanyOwnerUser(tx, companyId, transaction.userId))
           ) {
             return { status: "unverifiedRefundAllocation" };
           }
+          const lossAccount = cashRevenueLoss
+            ? feeAccounts.consideration
+            : feeAccounts.expense;
           if (!(await findOpenPeriod(tx, companyId, evidence.sourceDate))) {
             return { status: "periodClosed" };
           }
@@ -1041,8 +1050,8 @@ export class SalesAccountingRepository {
           const lines = translateProcessorLines(
             [
               {
-                accountNodeId: feeAccounts.expense.id,
-                subtype: feeAccounts.expense.subtype,
+                accountNodeId: lossAccount.id,
+                subtype: lossAccount.subtype,
                 type: LineType.DEBIT,
                 amount: feeMinor / 100,
                 currency: evidence.currency,

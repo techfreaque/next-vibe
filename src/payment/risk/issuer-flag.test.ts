@@ -44,22 +44,19 @@ import { WHOP_PAYMENT_PREFIX } from "./provider-evidence";
 import { dossierUrl } from "./review-alert";
 
 const logger = createEndpointLogger(false, "en-US");
-const buyer = { providerAccount: "buyer-1", threeDsVerified: false };
 const flagged = {
   id: "flagged",
   userId: "u1",
   action: "settled" as const,
-  evidence: buyer,
 };
 const candidate = (
   id: string,
   userId: string,
-  evidence: IssuerFlagCandidate["evidence"],
+  closedDispute = false,
 ): IssuerFlagCandidate => ({
   id,
   userId,
-  evidence,
-  provider: PaymentProvider.WHOP,
+  closedDispute,
   amount: "20.00",
   currency: "USD",
 });
@@ -76,53 +73,33 @@ function split(
 }
 
 describe("decideIssuerFlag", () => {
-  const mine = candidate("mine", "u1", buyer);
+  const mine = candidate("mine", "u1");
   const refunded = { refund: ["mine"], review: [] };
   const reviewed = (id: string): { refund: string[]; review: string[] } => ({
     refund: [],
     review: [id],
   });
 
-  it("refunds the same buyer on the same account without 3D Secure", () => {
+  it("refunds every other payment of the same account", () => {
     for (const action of ["refund", "settled", "unknown"] as const) {
       expect(split({ ...flagged, action }, [mine])).toEqual(refunded);
     }
   });
 
-  it("never refunds a linked account, also with the same buyer and card", () => {
-    expect(split(flagged, [candidate("linked", "u2", buyer)])).toEqual(
+  it("never refunds a linked account, also with the same card", () => {
+    expect(split(flagged, [candidate("linked", "u2")])).toEqual(
       reviewed("linked"),
     );
   });
 
-  it("never refunds a payment with 3D Secure or an unknown result", () => {
-    for (const threeDsVerified of [true, null, undefined]) {
-      expect(
-        split(flagged, [candidate("p", "u1", { ...buyer, threeDsVerified })]),
-      ).toEqual(reviewed("p"));
-    }
-  });
-
-  it("never refunds another or an unknown buyer profile", () => {
-    expect(
-      split(flagged, [
-        candidate("p", "u1", { ...buyer, providerAccount: "buyer-2" }),
-      ]),
-    ).toEqual(reviewed("p"));
-    expect(split(flagged, [candidate("p", "u1", undefined)])).toEqual(
+  it("asks a person about a payment whose own dispute is over", () => {
+    expect(split(flagged, [candidate("p", "u1", true)])).toEqual(
       reviewed("p"),
     );
-    const unknown = { threeDsVerified: false };
-    expect(
-      split({ ...flagged, evidence: unknown }, [
-        candidate("p", "u1", unknown),
-      ]),
-    ).toEqual(reviewed("p"));
   });
 
   it("refunds the flagged payment itself only where nobody else does", () => {
-    // Its own 3D Secure result does not matter: the warning is about it.
-    const self = candidate("flagged", "u1", { ...buyer, threeDsVerified: true });
+    const self = candidate("flagged", "u1");
     expect(split({ ...flagged, action: "refund" }, [self])).toEqual({
       refund: ["flagged"],
       review: [],
@@ -130,11 +107,6 @@ describe("decideIssuerFlag", () => {
     expect(split({ ...flagged, action: "unknown" }, [self])).toEqual(
       reviewed("flagged"),
     );
-    expect(
-      split({ ...flagged, action: "refund" }, [
-        { ...self, provider: PaymentProvider.STRIPE },
-      ]),
-    ).toEqual(reviewed("flagged"));
   });
 });
 
@@ -290,10 +262,15 @@ it("refunds the buyer's open payments once, never a disputed or refunded one", a
   const intents: string[] = [];
   const pay = async (
     status: (typeof PaymentStatus)[keyof typeof PaymentStatus],
+    provider: (typeof PaymentProvider)[keyof typeof PaymentProvider] = PaymentProvider.WHOP,
+    threeDsVerified = false,
+    profile = `user_${userId}`,
   ): Promise<string> => {
     const intent = `pay_${crypto.randomUUID().replaceAll("-", "")}`;
     intents.push(intent);
-    await db.insert(paymentWebhooks).values({
+    // A Stripe payment stays without card evidence.
+    if (provider === PaymentProvider.WHOP) {
+      await db.insert(paymentWebhooks).values({
       providerEventId: `${WHOP_PAYMENT_PREFIX}${intent}`,
       eventType: "checkout.session.completed",
       processed: true,
@@ -301,8 +278,8 @@ it("refunds the buyer's open payments once, never a disputed or refunded one", a
         data: {
           id: intent,
           payment_method_type: "card",
-          three_ds_verified: false,
-          user: { id: `user_${userId}` },
+          three_ds_verified: threeDsVerified,
+          user: { id: profile },
           payment_instrument: {
             card: {
               brand: "visa",
@@ -314,7 +291,8 @@ it("refunds the buyer's open payments once, never a disputed or refunded one", a
           },
         },
       }),
-    });
+      });
+    }
     const [row] = await db
       .insert(paymentTransactions)
       .values({
@@ -323,7 +301,7 @@ it("refunds the buyer's open payments once, never a disputed or refunded one", a
         providerPaymentIntentId: intent,
         amount: "20.00",
         currency: "USD",
-        provider: PaymentProvider.WHOP,
+        provider,
         mode: CheckoutMode.PAYMENT,
         status,
       })
@@ -402,6 +380,37 @@ it("refunds the buyer's open payments once, never a disputed or refunded one", a
       issuerFlag: { paymentId: flaggedId, reason: "product_not_received" },
     });
 
+    // 3D Secure, another buyer profile and missing card evidence change
+    // nothing; a payment whose own dispute we won goes to a person.
+    const more = [
+      await pay(PaymentStatus.SUCCEEDED, PaymentProvider.WHOP, true),
+      await pay(
+        PaymentStatus.SUCCEEDED,
+        PaymentProvider.WHOP,
+        false,
+        `other_${userId}`,
+      ),
+      await pay(PaymentStatus.SUCCEEDED, PaymentProvider.STRIPE),
+    ];
+    const won = await pay(PaymentStatus.SUCCEEDED);
+    await db.insert(paymentDisputes).values({
+      userId,
+      transactionId: won,
+      providerDisputeId: `dp_${won}`,
+      amount: "20.00",
+      currency: "USD",
+      status: DisputeStatus.WON,
+      reason: "fraudulent",
+    });
+    const wide = await reviewIssuerFlag(input, logger, deps);
+    expect(wide.refund.toSorted()).toEqual([open, ...more].toSorted());
+    expect(wide.review).toEqual([won]);
+    await db
+      .update(paymentTransactions)
+      .set({ status: PaymentStatus.REFUNDED })
+      .where(inArray(paymentTransactions.id, [...more, won]));
+
+    alerts.length = 1;
     starts = false;
     await reviewIssuerFlag(input, logger, deps);
     expect(alerts[1]).toContain("could not start");
