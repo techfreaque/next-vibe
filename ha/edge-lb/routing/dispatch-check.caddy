@@ -4,8 +4,8 @@
 # the other origin can still take the request. /_ha/admit during selection is a
 # different path: on 2026-12-26 23:28 it answered 200 while the dispatch path
 # of S1 refused writes for 20 s, and S2's ready app was never asked.
-# Sets edge_dispatch_state: open, refused or unsupported (an origin without
-# this route, or no answer in time: its own admission decides, as before).
+# A transport failure returned by the peer edge is still a failure of this
+# bodyless check. Only an older origin without the route needs compatibility.
 reverse_proxy {args[0]} {
 	method GET
 	rewrite /_ha/dispatch?
@@ -32,7 +32,13 @@ reverse_proxy {args[0]} {
 		vars edge_dispatch_readiness {rp.header.X-Ha-Readiness}
 		vars edge_dispatch_detail {rp.header.X-Ha-Readiness-Detail}
 	}
-	handle_response {
+	@legacy status 404
+	handle_response @legacy {
 		vars edge_dispatch_state unsupported
+	}
+	handle_response {
+		vars edge_dispatch_state refused
+		vars edge_dispatch_readiness v1-dispatch-check-unavailable
+		vars edge_dispatch_detail origin-status-{rp.status_code}
 	}
 }

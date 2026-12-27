@@ -79,6 +79,11 @@ class App(BaseHTTPRequestHandler):
             # Only the peer lane ends at this fixture directly: answer like the
             # peer's edge and origin (dispatch-check.caddy).
             server.dispatch_checks += 1
+            if server.dispatch_status is not None:
+                self.send_response(server.dispatch_status)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
             refused = server.dispatch_refused or not (server.ready or server.reason == "v1-renderer-cpu-steal")
             self.send_response(503 if refused else 200)
             if refused:
@@ -145,6 +150,8 @@ class App(BaseHTTPRequestHandler):
         self.send_header("X-HA-Upstream", server.name)
         if probe and server.shedding:
             self.send_header("X-HA-Shed", "host-cpu-steal")
+        elif self.path == "/_ha/admit" and server.prefers_other:
+            self.send_header("X-HA-Shed", "prefer-peer")
         if status == 503 and self.path == "/api/en-GLOBAL/analytics/web-vitals":
             self.send_header("X-HA-Lead-Failure", "lookup:checkout")
         if not probe and status == 503 and server.pre_dispatch:
@@ -181,10 +188,12 @@ def backend(name):
     server.probe_delay = 0
     server.steal_check_ready = False
     server.shedding = False
+    server.prefers_other = False
     server.page_status = 200
     server.page_failures = 0
     server.pre_dispatch = False
     server.dispatch_refused = False
+    server.dispatch_status = None
     server.dispatch_checks = 0
     server.admit_budget = None
     server.capacity_retry_after = None
@@ -286,6 +295,13 @@ def run(caddy, work):
         s = s.replace("127.0.0.1:19381", address(origin)).replace("127.0.0.1:19382", address(peer_lane))
         if source.name == "origin.caddy":
             s = s.replace("{args[3]}:3000", address(warm.server_port)).replace("{args[3]}:3099", address(warm.server_port))
+        if source.name == "origin-handlers.caddy":
+            # Keep background health checks out of the fake per-request budget.
+            s = s.replace(
+                "rewrite /_ha/ready?\n\t\theader_up -*",
+                "rewrite /_ha/ready?\n\t\theader_up -*\n"
+                "\t\theader_up X-HA-Admission-Health {http.request.header.X-HA-Admission-Health}",
+            )
         s = s.replace("/data/ha-public", str(work / "public"))
         (work / source.name).write_text(s)
         if source.name == "ingress.caddy":
@@ -527,15 +543,29 @@ https://:{h2_ingress} {{
             own.calls.clear()
             peer.calls.clear()
             response, body = request("/api/en-US/checkout?peer-first", "POST", "signed-once", port=s1_ingress)
-            assert response.status == 200 and response.getheader("X-HA-Upstream") == local_app
+            assert response.status == 200 and response.getheader("X-HA-Upstream") == "peer"
             assert json.loads(body)[2] == "signed-once"
-            assert not peer.calls and own.calls == [("POST", "/api/en-US/checkout?peer-first")]
+            assert not own.calls and peer.calls == [("POST", "/api/en-US/checkout?peer-first")]
+            relay_headers = {"X-HA-Relay": "1", "Proxy-Authorization": "Bearer fixture"}
+            response, _ = request("/_ha/admit", port=peer_ingress, headers={
+                **relay_headers, "X-HA-Admission-Selection": "1",
+            })
+            assert response.status == 200 and response.getheader("X-HA-Shed") == "prefer-peer"
+            response, _ = request("/_ha/ready", port=peer_ingress, headers=relay_headers)
+            assert response.status == 200 and response.getheader("X-HA-Shed") is None
+            peer.calls.clear()
             own.page_status = 503
             response, body = request("/v1/chat/completions", "POST", "signed-once")
             own.page_status = 200
             assert response.status == 200 and json.loads(body)[2] == "signed-once"
             assert peer.calls == [("POST", "/v1/chat/completions")]
-            assert own.calls == [("POST", "/api/en-US/checkout?peer-first")]
+            assert not own.calls
+            peer.prefers_other = True
+            peer.calls.clear()
+            response, body = request("/v1/chat/completions", "POST", "move-off-writer")
+            peer.prefers_other = False
+            assert response.status == 200 and json.loads(body)[2] == "move-off-writer"
+            assert not peer.calls and own.calls == [("POST", "/v1/chat/completions")]
             # A write the other edge admitted a moment before this drain marker
             # appeared is served, not answered with a 503 (prod 2026-12-15 01:39).
             drained_marker = work / "s1"
@@ -842,6 +872,13 @@ https://:{h2_ingress} {{
             assert moved and all(
                 event["status"] == 200 and event["edge_dispatch_readiness"] == "v1-db-unavailable" for event in moved
             ), moved
+            peer.dispatch_status = 502
+            own.calls.clear()
+            peer.calls.clear()
+            response, body = request("/api/en-US/dispatch-relay-failed", "POST", "untouched")
+            peer.dispatch_status = None
+            assert response.status == 200 and json.loads(body)[2] == "untouched"
+            assert not peer.calls and own.calls == [("POST", "/api/en-US/dispatch-relay-failed")]
             # Both refuse: nobody runs it, the browser may retry, the reason is named.
             time.sleep(2.2)
             own.calls.clear()
@@ -849,6 +886,7 @@ https://:{h2_ingress} {{
             own.admit_budget = 1
             peer.dispatch_refused = True
             response, _ = request("/api/en-US/moved-write", "POST", "never-sent", port=s1_ingress)
+            assert own.admit_budget == -1, (own.admit_budget, response.status, response.getheaders())
             own.admit_budget = None
             peer.dispatch_refused = False
             assert response.status == 503 and response.getheader("X-HA-Request-Outcome") == "pre-dispatch"

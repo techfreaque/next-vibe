@@ -29,12 +29,18 @@ route @non_replayable {
 		vars edge_dispatch_pending 0
 		@other_open vars edge_dispatch_state open
 		request_header @other_open X-HA-Dispatch-Checked 1
-		# Refused twice: the first origin answers below, with its reason.
+		# Only send the original body to a lane that can still take it.
 		@other_takes not vars edge_dispatch_state refused
 		reverse_proxy @other_takes {args[1]} {
 			header_up X-Vibe-Edge-Last-Lane 1
 			stream_close_delay 10m
 		}
+		# Both bodyless checks refused. Return the first receipt directly;
+		# forwarding the upload now risks losing it during a stall or drain.
+		header X-HA-Request-Outcome pre-dispatch
+		header X-HA-Readiness {http.vars.edge_dispatch_first_readiness}
+		header X-HA-Readiness-Detail {http.vars.edge_dispatch_first_detail}
+		import /data/ha-routing/unavailable.caddy
 	}
 }
 reverse_proxy {args[0]} {
