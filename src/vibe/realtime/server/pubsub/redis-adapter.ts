@@ -220,7 +220,7 @@ export function buildPublishBatchArgs(
   limits: ReplayBufferLimits,
 ): { numKeys: number; args: (string | number)[] } {
   const channelIndex = new Map<string, number>();
-  const keys: string[] = [SEQ_KEY, EPOCH_KEY];
+  const keys: (string | number)[] = [SEQ_KEY, EPOCH_KEY];
   const argv: (string | number)[] = [
     limits.windowMs,
     limits.maxEvents,
@@ -240,7 +240,9 @@ export function buildPublishBatchArgs(
     }
     argv.push(idx, entry.channel, entry.body);
   }
-  return { numKeys: keys.length, args: [...keys, ...argv] };
+  // concat copies both complete arrays without iterating their elements in JS.
+  // oxlint-disable-next-line unicorn/prefer-spread -- this packer runs on the publish hot path.
+  return { numKeys: keys.length, args: keys.concat(argv) };
 }
 
 /**
@@ -263,33 +265,46 @@ export class RedisPublishBatcher<TReply> {
     if (!this.getClient()) {
       return;
     }
-    if (this.pending.length >= MAX_REDIS_PUBLISH_BATCH) {
-      this.flush();
+    if (this.pending.length === MAX_REDIS_PUBLISH_BATCH) {
+      this.flushBatch();
       return;
     }
-    if (!this.flushScheduled) {
-      this.flushScheduled = true;
-      setImmediate(() => {
-        this.flushScheduled = false;
-        this.flush();
-      });
+    this.scheduleFlush();
+  }
+
+  scheduleFlush(): void {
+    if (this.flushScheduled || this.pending.length === 0) {
+      return;
     }
+    this.flushScheduled = true;
+    setImmediate(() => {
+      this.flushScheduled = false;
+      if (this.flushBatch()) {
+        this.scheduleFlush();
+      }
+    });
   }
 
   flush(): void {
+    // Replay reads need all earlier publishes enqueued to preserve ordering.
+    while (this.flushBatch()) {
+      // The scheduled drain yields between batches.
+    }
+  }
+
+  private flushBatch(): boolean {
     const client = this.getClient();
     if (!client || this.pending.length === 0) {
-      return;
+      return false;
     }
-    while (this.pending.length > 0) {
-      const batch = this.pending.splice(0, MAX_REDIS_PUBLISH_BATCH);
-      const { numKeys, args } = buildPublishBatchArgs(batch, this.limits);
-      const enqueueStartedAt = performance.now();
-      runReplayScript(client, PUBLISH_BATCH, numKeys, args).catch(
-        () => undefined,
-      ); // never rejects; a failure is Redis unreachable
-      this.onEnqueueMs(performance.now() - enqueueStartedAt);
-    }
+    const enqueueStartedAt = performance.now();
+    const batch = this.pending.splice(0, MAX_REDIS_PUBLISH_BATCH);
+    const { numKeys, args } = buildPublishBatchArgs(batch, this.limits);
+    runReplayScript(client, PUBLISH_BATCH, numKeys, args).catch(
+      () => undefined,
+    ); // never rejects; a failure is Redis unreachable
+    this.onEnqueueMs(performance.now() - enqueueStartedAt);
+    return this.pending.length > 0;
   }
 }
 
@@ -549,9 +564,9 @@ export class RedisPubSubAdapter implements PubSubAdapter {
     );
     this.publishBatcher.enqueue({ channel, body });
     if (!this.publisher) {
-      // Queue the connection setup, then flush everything buffered so far.
+      // Connection recovery can leave more than one batch buffered.
       void this.ensureConnected().then(() => {
-        this.publishBatcher.flush();
+        this.publishBatcher.scheduleFlush();
         return undefined;
       });
     }

@@ -153,6 +153,32 @@ describe("RedisPublishBatcher", () => {
     expect(enqueueSamples).toHaveLength(1);
   });
 
+  it("yields between batches when a Redis connection recovers", async () => {
+    const { client, calls } = fakeClient(true);
+    let connected = false;
+    const batcher = new RedisPublishBatcher(
+      () => connected ? client : null,
+      limits,
+      () => undefined,
+    );
+    for (let i = 0; i < MAX_REDIS_PUBLISH_BATCH * 2 + 1; i++) {
+      batcher.enqueue({ channel: "ch-recover", body: `"i":${String(i)}}` });
+    }
+    connected = true;
+    batcher.scheduleFlush();
+    batcher.scheduleFlush();
+    await new Promise<void>((resolve) => {
+      setImmediate(resolve);
+    });
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toContain('"i":0}');
+    expect(calls[0]).toContain('"i":63}');
+    batcher.flush();
+    expect(calls).toHaveLength(3);
+    expect(calls[1]).toContain('"i":64}');
+    expect(calls[2]).toContain('"i":128}');
+  });
+
   it("flushes immediately at MAX_REDIS_PUBLISH_BATCH and drains remainder on flush()", () => {
     const { client, calls } = fakeClient(true);
     const batcher = new RedisPublishBatcher(
