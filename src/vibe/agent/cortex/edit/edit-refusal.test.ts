@@ -277,6 +277,41 @@ it("helps recover from a Cortex edit refusal without recording path or text", as
       denialCode: "cortex-edit-range-out-of-bounds",
       evidence: { startLine: 2, endLine: 1, lineCount: 1 },
     });
+    const sameFile = {
+      user,
+      userId: user.id,
+      path,
+      locale: defaultLocale,
+      logger,
+      t,
+      toolExecutionContext: makeHeadlessContext(undefined, undefined, "UTC"),
+      platform: Platform.AI,
+      find: "document fixture",
+    };
+    const firstEdit = await CortexEditRepository.editFile({
+      ...sameFile,
+      replace: "revised fixture",
+    });
+    expect(firstEdit).toMatchObject({ success: true });
+
+    const staleEdit = await CortexEditRepository.editFile({
+      ...sameFile,
+      replace: "different fixture",
+    });
+    expect(staleEdit).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.NOT_FOUND,
+    });
+    if (!staleEdit.success) {
+      expect(staleEdit.message).toContain("Read the file with cortex-read");
+      expect(staleEdit.message).not.toContain("startLine");
+      expect(httpFailureSource(staleEdit)?.evidence).toMatchObject({
+        previousVersionMatched: true,
+      });
+    }
+    expect((await cortexRepository.getNode(user.id, path))?.content).toBe(
+      "revised fixture",
+    );
   } finally {
     byName.mockRestore();
     await deleteTestUser(user.id);

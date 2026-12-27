@@ -28,7 +28,10 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
-import { withRouteFailureSource } from "next-vibe/logger/security-event";
+import {
+  httpFailureSource,
+  withRouteFailureSource,
+} from "next-vibe/logger/security-event";
 import type { EndpointLogger, LoggerMetadata } from "next-vibe/logger/types";
 import { Platform } from "next-vibe/platforms/platforms";
 import { createEndpointEmitter } from "next-vibe/realtime/core/emitter";
@@ -66,7 +69,10 @@ import {
   parentPath,
   parseFrontmatter,
 } from "../repository";
-import { buildCortexDiff } from "../revert/revisions";
+import {
+  buildCortexDiff,
+  previousVersionContainedText,
+} from "../revert/revisions";
 import { CortexRevisionOperation } from "../revisions/enum";
 import {
   commitCortex,
@@ -142,11 +148,12 @@ export class CortexEditRepository {
     content: string,
     find: string,
     path: string,
+    previousVersionMatched = false,
   ): ErrorResponseType {
     const snippet = `${find.slice(0, 120)}${find.length > 120 ? "…" : ""}`;
     const closest = closestLines(content, find);
     return CortexEditRepository.notFound(
-      closest
+      closest && !previousVersionMatched
         ? t("patch.errors.findNotFoundClosest", {
             snippet,
             path,
@@ -159,6 +166,7 @@ export class CortexEditRepository {
       {
         ...diagnoseFindMiss(content, find),
         hasClosestMatch: closest !== null,
+        ...(previousVersionMatched && { previousVersionMatched }),
       },
     );
   }
@@ -435,6 +443,7 @@ export class CortexEditRepository {
     // step (prod 2026-12-19 AYqn: 7 cortex-edits on one file within 200 ms)
     // each apply to the content their predecessor wrote.
     let replacements = 0;
+    let unmatchedText: string | undefined;
     const committed = await commitCortex(caller, (store) =>
       store.put(path, CortexRevisionOperation.EDIT, (existing) => {
         if (existing === null) {
@@ -460,6 +469,12 @@ export class CortexEditRepository {
           t,
         });
         if (!applied.ok) {
+          if (
+            httpFailureSource(applied.failure)?.denialCode ===
+            "cortex-edit-text-not-found"
+          ) {
+            unmatchedText = current;
+          }
           return applied.failure;
         }
         replacements = applied.replacements;
@@ -483,6 +498,33 @@ export class CortexEditRepository {
       });
     });
     if (!committed.success) {
+      if (
+        unmatchedText !== undefined &&
+        find &&
+        "id" in node &&
+        typeof node.id === "string" &&
+        unmatchedText === (node.content ?? "") &&
+        (await previousVersionContainedText(
+          userId,
+          node.id,
+          unmatchedText,
+          find,
+        ).catch((error: Error) => {
+          logger.error(
+            "Cortex edit previous revision lookup failed",
+            databaseFailureDiagnostics(error),
+          );
+          return false;
+        }))
+      ) {
+        return CortexEditRepository.findMissed(
+          t,
+          unmatchedText,
+          find,
+          path,
+          true,
+        );
+      }
       return committed;
     }
     const { id, content, size, frontmatter, updatedAt, revisionId } =

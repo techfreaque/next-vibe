@@ -23,12 +23,12 @@ import {
   type CortexDiff,
   type CortexDiffHunk,
 } from "../_shared/content-diff";
+import { DOCUMENTS_PREFIX, MEMORIES_PREFIX } from "../_shared/roots";
 import {
   type CortexNodeRevision,
   cortexNodeRevisions,
   cortexNodes,
 } from "../db";
-import { DOCUMENTS_PREFIX, MEMORIES_PREFIX } from "../_shared/roots";
 import { CortexNodeType } from "../enum";
 import { getMountPrefix, getNode, isVirtualWritable } from "../repository";
 import { CORTEX_REVISION_LIMITS_PER_FILE } from "../revisions/constants";
@@ -151,6 +151,30 @@ export async function getCortexRevision(
     )
     .limit(1);
   return rows[0] ?? null;
+}
+
+/** Whether the current version directly replaced the text the caller sought. */
+export async function previousVersionContainedText(
+  userId: string,
+  nodeId: string,
+  current: string,
+  find: string,
+): Promise<boolean> {
+  const { afterContent, beforeContent, createdAt, id } = cortexNodeRevisions;
+  const [revision] = await db
+    .select({
+      matches: sql<boolean>`${afterContent} = ${current} AND strpos(${beforeContent}, ${find}) > 0`,
+    })
+    .from(cortexNodeRevisions)
+    .where(
+      and(
+        eq(cortexNodeRevisions.userId, userId),
+        eq(cortexNodeRevisions.nodeId, nodeId),
+      ),
+    )
+    .orderBy(desc(createdAt), desc(id))
+    .limit(1);
+  return revision?.matches ?? false;
 }
 
 /**
