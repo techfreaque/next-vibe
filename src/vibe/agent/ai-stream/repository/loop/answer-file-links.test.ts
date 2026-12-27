@@ -29,8 +29,8 @@ const PROMPT: ModelMessage[] = [
       {
         type: "tool-call",
         toolCallId: "call-1",
-        toolName: "rename-thread",
-        input: {},
+        toolName: "execute-tool",
+        input: { toolName: "rename-thread", input: {} },
       },
     ],
   },
@@ -40,7 +40,7 @@ const PROMPT: ModelMessage[] = [
       {
         type: "tool-result",
         toolCallId: "call-1",
-        toolName: "rename-thread",
+        toolName: "execute-tool",
         output: { type: "json", value: {} },
       },
     ],
@@ -95,8 +95,24 @@ it("names model and tools when an answer links to a file nobody stored", async (
     threadId: THREAD,
     isIncognito: true,
     linkUsesThisThread: true,
+    linkFailure: "file-not-found",
+    filenameShownInAnotherNamespace: false,
     storedLinksShown: 1,
-    turnTools: [{ tool: "rename-thread", result: "json" }],
+    turnTools: [{ tool: "execute-tool", target: "rename-thread", result: "json" }],
+  });
+});
+
+it("reports a copied filename in the wrong namespace", async () => {
+  const copied = buildStorageFilePath(
+    "44444444-4444-4444-8444-444444444444",
+    "22222222-2222-4222-8222-222222222222.png",
+  );
+  const error = await report(`![image](${SHOWN}) ![copied](${copied})`, null);
+  expect(error).toHaveBeenCalledTimes(1);
+  expect(error.mock.calls[0]?.[1]).toMatchObject({
+    linkUsesThisThread: false,
+    linkFailure: "file-not-found",
+    filenameShownInAnotherNamespace: true,
   });
 });
 

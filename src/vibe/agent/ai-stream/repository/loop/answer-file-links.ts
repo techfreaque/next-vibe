@@ -14,7 +14,9 @@ import "server-only";
 
 import type { ModelMessage } from "ai";
 import { parseError } from "next-vibe/core/utils/parse-error";
+import { EXECUTE_TOOL_ALIAS } from "next-vibe/execute-tool/constants";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { z } from "zod";
 
 import { getStorageAdapter, type StorageAdapter } from "../../../chat/storage";
 import {
@@ -26,34 +28,47 @@ import type { ChatModelOption } from "../../models";
 
 /** Longer strings in a prompt are inline media, never a link. */
 const LONGEST_LINK_TEXT = 200_000;
+const wrappedTarget = z.object({
+  toolName: z.string().regex(/^[A-Za-z0-9_-]{1,128}$/),
+});
 
 /** Tool calls since the last user message, with what came back for each. */
 function turnToolOutcomes(
   messages: readonly ModelMessage[],
-): { tool: string; result: string }[] {
+): { tool: string; target?: string; result: string }[] {
   const start = messages.findLastIndex((message) => message.role === "user");
   const results = new Map<string, string>();
-  const calls: { id: string; tool: string }[] = [];
+  const calls: { id: string; tool: string; target?: string }[] = [];
   for (const message of messages.slice(start + 1)) {
     if (typeof message.content === "string") {
       continue;
     }
     for (const part of message.content) {
       if (part.type === "tool-call") {
-        calls.push({ id: part.toolCallId, tool: part.toolName });
+        const target =
+          part.toolName === EXECUTE_TOOL_ALIAS
+            ? wrappedTarget.safeParse(part.input).data?.toolName
+            : undefined;
+        calls.push({
+          id: part.toolCallId,
+          tool: part.toolName,
+          ...(target && { target }),
+        });
       } else if (part.type === "tool-result") {
         results.set(part.toolCallId, part.output.type);
       }
     }
   }
-  return calls.map(({ id, tool }) => ({
-    tool,
+  return calls.map(({ id, ...call }) => ({
+    ...call,
     result: results.get(id) ?? "none",
   }));
 }
 
-/** Every stored-file link the model was shown, by file name. */
-function shownFileNames(messages: readonly ModelMessage[]): Set<string> {
+/** Every stored-file link the model was shown, by namespace and file name. */
+function shownFileLinks(
+  messages: readonly ModelMessage[],
+): Map<string, Set<string>> {
   const text = JSON.stringify(messages, (key, value) =>
     key === "data" && typeof value !== "string"
       ? undefined
@@ -61,11 +76,17 @@ function shownFileNames(messages: readonly ModelMessage[]): Set<string> {
         ? undefined
         : value,
   );
-  return new Set(
-    findStorageUrls(text).flatMap(
-      (url) => parseStorageFileRef(url)?.filename.toLowerCase() ?? [],
-    ),
-  );
+  const shown = new Map<string, Set<string>>();
+  for (const link of findStorageUrls(text)) {
+    const file = parseStorageFileRef(link);
+    if (file) {
+      const name = file.filename.toLowerCase();
+      const namespaces = shown.get(name) ?? new Set<string>();
+      namespaces.add(file.threadId.toLowerCase());
+      shown.set(name, namespaces);
+    }
+  }
+  return shown;
 }
 
 export async function reportMissingFileLinks(params: {
@@ -83,17 +104,23 @@ export async function reportMissingFileLinks(params: {
   }
   const { promptMessages, threadId, isIncognito, modelConfig, logger } = params;
   try {
-    const shown = shownFileNames(promptMessages);
+    const shown = shownFileLinks(promptMessages);
     const storage = params.storage ?? getStorageAdapter();
     const checked = new Set<string>();
     for (const link of links) {
       const file = parseStorageFileRef(link);
-      const name = file?.filename.toLowerCase();
-      if (!file || !name || shown.has(name) || checked.has(name)) {
+      if (!file) {
         continue;
       }
-      checked.add(name);
-      if (isStorageThreadUuid(file.threadId)) {
+      const name = file.filename.toLowerCase();
+      const namespace = file.threadId.toLowerCase();
+      const key = `${namespace}/${name}`;
+      if (shown.get(name)?.has(namespace) || checked.has(key)) {
+        continue;
+      }
+      checked.add(key);
+      const validNamespace = isStorageThreadUuid(file.threadId);
+      if (validNamespace) {
         const fileId = name.split(".")[0] ?? "";
         // A link from before a summary is real although this prompt lacks it.
         if (
@@ -108,8 +135,9 @@ export async function reportMissingFileLinks(params: {
         providerModel: modelConfig.providerModel,
         threadId,
         isIncognito,
-        linkUsesThisThread:
-          file.threadId.toLowerCase() === threadId.toLowerCase(),
+        linkUsesThisThread: namespace === threadId.toLowerCase(),
+        linkFailure: validNamespace ? "file-not-found" : "invalid-namespace",
+        filenameShownInAnotherNamespace: shown.has(name),
         // 0: the model had no stored link to copy or imitate.
         storedLinksShown: shown.size,
         turnTools: turnToolOutcomes(promptMessages),
