@@ -158,7 +158,16 @@ describe("E2E: a job that ends unheard still shows as done", () => {
         "--disable-features=LocalNetworkAccessChecks",
       ],
     });
-  }, 60_000);
+    // The hub's first subscribe loads its authorization modules, which took
+    // 56 s on a busy machine. The cases below time the client, not that.
+    const { page } = await openJobPage(async () => undefined);
+    await page.click("body");
+    while ((await page.getAttribute("body", "data-check")) !== "answered") {
+      await page.waitForTimeout(500);
+      await page.click("body");
+    }
+    await page.context().close();
+  }, 180_000);
 
   afterAll(async () => {
     await browser?.close();
@@ -274,6 +283,7 @@ describe("E2E: a job that ends unheard still shows as done", () => {
   it("when the connection drops while the job ends", async () => {
     let down = false;
     const { page, job } = await openJobPage(async (target) => {
+      await target.route(/\/ws\/events\?/, (route) => route.abort());
       await target.route(/\/(job|other)$/, (route) =>
         down ? route.abort("internetdisconnected") : route.fallback(),
       );
@@ -312,6 +322,9 @@ describe("E2E: a job that ends unheard still shows as done", () => {
     const frames: string[] = [];
     let sockets = 0;
     const { page, job } = await openJobPage(async (target) => {
+      // An HTTP answer during the upgrade starts an event stream next to it,
+      // and either can win. These cases are about a WebSocket.
+      await target.route(/\/ws\/events\?/, (route) => route.abort());
       target.on("websocket", (socket) => {
         sockets++;
         socket.on("framesent", ({ payload }) => frames.push(`> ${payload}`));
@@ -353,4 +366,31 @@ describe("E2E: a job that ends unheard still shows as done", () => {
     expect(pageErrors).toEqual([]);
     await page.context().close();
   }, 60_000);
+
+  it("when the open socket goes silent during an answer and the user only reads", async () => {
+    let sockets = 0;
+    const { page, job } = await openJobPage(async (target) => {
+      // An HTTP answer during the upgrade starts an event stream next to it,
+      // and either can win. These cases are about a WebSocket.
+      await target.route(/\/ws\/events\?/, (route) => route.abort());
+      target.on("websocket", () => {
+        sockets++;
+      });
+    });
+    await page.waitForSelector('body[data-transport="websocket"]');
+    await page.keyboard.press("a");
+    await page.waitForSelector('body[data-awaiting="yes"]');
+    line?.freeze();
+    complete(job);
+    const silentAt = Date.now();
+    await page.waitForSelector('body[data-status="completed"]', {
+      timeout: 60_000,
+    });
+    // One overdue heartbeat and one unanswered question, not three heartbeats.
+    expect(Date.now() - silentAt).toBeLessThan(45_000);
+    expect(sockets).toBe(2);
+    expect(job.reads).toBe(1);
+    expect(pageErrors).toEqual([]);
+    await page.context().close();
+  }, 90_000);
 });
