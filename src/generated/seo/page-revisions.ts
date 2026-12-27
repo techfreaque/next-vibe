@@ -12,7 +12,7 @@ export const PAGE_CONTENT_REVISIONS: Readonly<Record<string, string>> = {
   "/create": "5115caec",
   "/create/[kind]": "49d02dd7",
   "/creator/[userId]": "65216af8",
-  "/docs/api": "2becb76b",
+  "/docs/api": "21323691",
   "/help": "6ec45f3c",
   "/models": "8ed5d1ae",
   "/models/[modelId]": "c24866ab",
