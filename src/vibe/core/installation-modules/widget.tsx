@@ -46,55 +46,62 @@ export function ModuleRows({
   onChange: (id: InstallationModuleId, enable: boolean) => void;
 }): JSX.Element {
   return (
-    <Div className="flex flex-col divide-y rounded-lg border">
-      {installationModuleIds.map((id) => {
-        const name = t(`modules.${id}.name`);
-        const requirements = moduleRequirements(id);
-        const dependents = installationModuleIds.filter((candidate) =>
-          moduleRequirements(candidate).includes(id),
-        );
-        const entry = installationModules[id];
-        return (
-          <Div key={id} className="flex items-start gap-3 p-4">
-            <Icon icon={entry.icon} className="mt-1 size-4 shrink-0" />
-            <Div className="flex min-w-0 flex-1 flex-col gap-1">
-              <Span className="font-medium">{name}</Span>
-              <P className="text-sm text-muted-foreground">
-                {t(`modules.${id}.description`)}
-              </P>
-              {requirements.length > 0 && (
-                <P className="text-sm text-muted-foreground">
-                  {t("requires", {
-                    names: requirements
-                      .map((item) => t(`modules.${item}.name`))
-                      .join(", "),
-                  })}
+    <Div className="flex flex-col gap-3">
+      <P className="text-sm leading-snug text-muted-foreground">
+        {t("background")}
+      </P>
+      <Div className="flex flex-col divide-y rounded-lg border">
+        {installationModuleIds.map((id) => {
+          const name = t(`modules.${id}.name`);
+          const requirements = moduleRequirements(id);
+          const dependents = installationModuleIds.filter((candidate) =>
+            moduleRequirements(candidate).includes(id),
+          );
+          const entry = installationModules[id];
+          return (
+            <Div
+              key={id}
+              className="flex items-start gap-3 px-3 py-2.5 sm:px-4"
+            >
+              <Icon icon={entry.icon} className="mt-1 size-4 shrink-0" />
+              <Div className="flex min-w-0 flex-1 flex-col gap-1">
+                <Span className="font-medium">{name}</Span>
+                <P className="text-sm leading-snug text-muted-foreground">
+                  {t(`modules.${id}.description`)}
                 </P>
-              )}
-              {dependents.length > 0 && (
-                <P className="text-sm text-muted-foreground">
-                  {t("requiredBy", {
-                    names: dependents
-                      .map((item) => t(`modules.${item}.name`))
-                      .join(", "),
-                  })}
-                </P>
-              )}
-              {"continuesInBackground" in entry && (
-                <P className="text-sm text-muted-foreground">
-                  {t("background")}
-                </P>
-              )}
+                {(requirements.length > 0 || dependents.length > 0) && (
+                  <Div className="flex flex-wrap gap-1">
+                    {requirements.length > 0 && (
+                      <Span className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
+                        {t("requires", {
+                          names: requirements
+                            .map((item) => t(`modules.${item}.name`))
+                            .join(", "),
+                        })}
+                      </Span>
+                    )}
+                    {dependents.length > 0 && (
+                      <Span className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
+                        {t("requiredBy", {
+                          names: dependents
+                            .map((item) => t(`modules.${item}.name`))
+                            .join(", "),
+                        })}
+                      </Span>
+                    )}
+                  </Div>
+                )}
+              </Div>
+              <Switch
+                aria-label={name}
+                checked={enabled.includes(id)}
+                disabled={busy}
+                onCheckedChange={(enable) => onChange(id, enable)}
+              />
             </Div>
-            <Switch
-              aria-label={name}
-              checked={enabled.includes(id)}
-              disabled={busy}
-              onCheckedChange={(enable) => onChange(id, enable)}
-            />
-          </Div>
-        );
-      })}
+          );
+        })}
+      </Div>
     </Div>
   );
 }

@@ -8,10 +8,10 @@ export const translations: typeof enTranslations = {
   enabled: "Activado",
   disabled: "Desactivado",
   locked: "Todos los módulos están disponibles en esta instalación.",
-  requiredBy: "Lo utilizan {{names}}.",
-  requires: "Necesita {{names}}.",
+  requiredBy: "Lo utiliza {{names}}",
+  requires: "Necesita {{names}}",
   background:
-    "Los pagos, los asientos automáticos y las tareas obligatorias siguen funcionando en segundo plano.",
+    "Los pagos, los asientos automáticos y las tareas esenciales siguen funcionando aunque desactives módulos.",
   changeOn: "Al activarlo, también se activarán {{names}}.",
   changeOff: "Al desactivarlo, también se desactivarán {{names}}.",
   apply: "Aplicar cambio",
@@ -27,27 +27,23 @@ export const translations: typeof enTranslations = {
     invoicing: {
       name: "Clientes y facturas",
       description:
-        "Gestiona tus clientes, envía facturas y controla los importes pendientes.",
+        "La facturación recurrente y los avisos de pago siguen activos.",
     },
     purchasing: {
       name: "Compras y gastos",
-      description:
-        "Crea pedidos de compra, registra facturas de proveedores y controla tus gastos.",
+      description: "Registra compras, facturas de proveedores y gastos.",
     },
     accounting: {
       name: "Contabilidad e impuestos",
-      description:
-        "Lleva los libros, consulta los estados financieros y prepara tus declaraciones de impuestos.",
+      description: "Lleva la contabilidad y prepara tus impuestos.",
     },
     bank: {
       name: "Banco",
-      description:
-        "Importa movimientos, concilia cuentas bancarias y controla la caja.",
+      description: "Importa y concilia movimientos bancarios.",
     },
     stock: {
       name: "Inventario y productos",
-      description:
-        "Organiza tus productos, controla las existencias y registra sus movimientos.",
+      description: "Gestiona productos y existencias.",
     },
     pointOfSale: {
       name: "Punto de venta",
@@ -55,33 +51,27 @@ export const translations: typeof enTranslations = {
     },
     projects: {
       name: "Proyectos",
-      description:
-        "Planifica proyectos, asigna tareas y registra el tiempo dedicado.",
+      description: "Planifica proyectos y registra horas.",
     },
     people: {
       name: "Personal",
-      description:
-        "Gestiona fichas del personal, ausencias y horarios de trabajo.",
+      description: "Gestiona el personal, las ausencias y los horarios.",
     },
     assets: {
       name: "Activos",
-      description:
-        "Mantén tu registro de activos y lleva el control de su depreciación.",
+      description: "Lleva el registro de activos y amortizaciones.",
     },
     sales: {
       name: "Ventas y contratos",
-      description:
-        "Gestiona oportunidades de venta, contratos con clientes y comisiones.",
+      description: "Sigue las oportunidades de venta y los contratos.",
     },
     marketing: {
       name: "Boletines y contactos comerciales",
-      description:
-        "Gestiona listas de correo, envía boletines y haz seguimiento de posibles clientes.",
+      description: "Envía boletines y haz seguimiento de tus contactos.",
     },
     support: {
       name: "Soporte y correo",
-      description:
-        "Responde solicitudes de soporte y gestiona buzones compartidos.",
+      description: "Atiende solicitudes y gestiona buzones compartidos.",
     },
     documents: {
       name: "Documentos",
@@ -89,13 +79,11 @@ export const translations: typeof enTranslations = {
     },
     ai: {
       name: "Chat con IA",
-      description:
-        "Conversa con IA, configura asistentes y crea contenido multimedia.",
+      description: "Chatea con IA y crea contenido multimedia.",
     },
     reports: {
       name: "Informes",
-      description:
-        "Consulta los resultados de la empresa, los presupuestos y las tendencias financieras.",
+      description: "Revisa los presupuestos y los resultados del negocio.",
     },
   },
 };

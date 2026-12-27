@@ -9,10 +9,10 @@ export const translations: typeof enTranslations = {
   enabled: "An",
   disabled: "Aus",
   locked: "In dieser Installation stehen alle Module zur Verfügung.",
-  requiredBy: "Wird von {{names}} verwendet.",
-  requires: "Benötigt {{names}}.",
+  requiredBy: "Wird von {{names}} genutzt",
+  requires: "Benötigt {{names}}",
   background:
-    "Zahlungsabwicklung, automatische Buchungen und erforderliche Aufgaben laufen im Hintergrund weiter.",
+    "Zahlungen, automatische Buchungen und wichtige Aufgaben laufen weiter, auch wenn Module ausgeschaltet sind.",
   changeOn: "Damit werden auch {{names}} eingeschaltet.",
   changeOff: "Damit werden auch {{names}} ausgeschaltet.",
   apply: "Änderung übernehmen",
@@ -28,78 +28,63 @@ export const translations: typeof enTranslations = {
   modules: {
     invoicing: {
       name: "Kunden und Rechnungen",
-      description:
-        "Verwalten Sie Kundendaten, versenden Sie Rechnungen und behalten Sie offene Beträge im Blick.",
+      description: "Serienrechnungen und Zahlungserinnerungen laufen weiter.",
     },
     purchasing: {
       name: "Einkauf und Ausgaben",
-      description:
-        "Erstellen Sie Bestellungen, erfassen Sie Lieferantenrechnungen und verwalten Sie Ausgaben.",
+      description: "Einkäufe, Lieferantenrechnungen und Ausgaben erfassen.",
     },
     accounting: {
       name: "Buchhaltung und Steuern",
-      description:
-        "Führen Sie Ihre Bücher, prüfen Sie Abschlüsse und bereiten Sie Steuererklärungen vor.",
+      description: "Buch führen und Steuererklärungen vorbereiten.",
     },
     bank: {
       name: "Bank",
-      description:
-        "Importieren Sie Kontobewegungen, gleichen Sie Bankkonten ab und führen Sie Ihr Kassenbuch.",
+      description: "Bankumsätze importieren und abgleichen.",
     },
     stock: {
       name: "Lager und Produkte",
-      description:
-        "Pflegen Sie Produkte, kontrollieren Sie Bestände und erfassen Sie Lagerbewegungen.",
+      description: "Produkte und Lagerbestände verwalten.",
     },
     pointOfSale: {
       name: "Kasse",
-      description:
-        "Nehmen Sie Zahlungen an und erfassen Sie Verkäufe an der Kasse.",
+      description: "An der Kasse Zahlungen annehmen und Verkäufe erfassen.",
     },
     projects: {
       name: "Projekte",
-      description:
-        "Planen Sie Projekte, verteilen Sie Aufgaben und erfassen Sie Arbeitszeiten.",
+      description: "Projekte planen und Arbeitszeit erfassen.",
     },
     people: {
       name: "Personal",
-      description:
-        "Verwalten Sie Personalakten, Abwesenheiten und Arbeitszeitpläne.",
+      description: "Personal, Abwesenheiten und Dienstpläne verwalten.",
     },
     assets: {
       name: "Anlagevermögen",
-      description:
-        "Führen Sie ein Anlagenverzeichnis und verfolgen Sie Abschreibungen.",
+      description: "Anlagen und Abschreibungen erfassen.",
     },
     sales: {
       name: "Vertrieb und Verträge",
-      description:
-        "Verwalten Sie Verkaufschancen, Kundenverträge und Provisionen.",
+      description: "Verkaufschancen und Verträge verfolgen.",
     },
     marketing: {
       name: "Newsletter und Interessenten",
-      description:
-        "Pflegen Sie Verteiler, verschicken Sie Newsletter und bleiben Sie mit Interessenten in Kontakt.",
+      description: "Newsletter versenden und bei Interessenten nachfassen.",
     },
     support: {
       name: "Support und E-Mail",
-      description:
-        "Beantworten Sie Supportanfragen und verwalten Sie gemeinsame Postfächer.",
+      description: "Supportanfragen und gemeinsame Postfächer bearbeiten.",
     },
     documents: {
       name: "Dokumente",
-      description:
-        "Legen Sie Geschäftsdokumente ab und finden Sie sie schnell wieder.",
+      description: "Geschäftsdokumente ablegen und wiederfinden.",
     },
     ai: {
       name: "KI-Chat",
-      description:
-        "Chatten Sie mit KI, richten Sie Assistenten ein und erstellen Sie Medien.",
+      description: "Mit KI chatten und Medien erstellen.",
     },
     reports: {
       name: "Berichte",
-      description:
-        "Behalten Sie Geschäftsentwicklung, Budgets und Finanzkennzahlen im Blick.",
+      description: "Budgets und Geschäftszahlen prüfen.",
     },
   },
 };

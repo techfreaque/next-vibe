@@ -8,10 +8,10 @@ export const translations: typeof enTranslations = {
   enabled: "Activé",
   disabled: "Désactivé",
   locked: "Tous les modules sont disponibles dans cette installation.",
-  requiredBy: "Utilisé par {{names}}.",
-  requires: "Nécessite {{names}}.",
+  requiredBy: "Utilisé par {{names}}",
+  requires: "Nécessite {{names}}",
   background:
-    "Les paiements, les écritures automatiques et les tâches obligatoires se poursuivent en arrière-plan.",
+    "Les paiements, les écritures automatiques et les tâches essentielles continuent même si vous désactivez des modules.",
   changeOn: "Cette action active aussi les modules suivants : {{names}}.",
   changeOff: "Cette action désactive aussi les modules suivants : {{names}}.",
   apply: "Appliquer la modification",
@@ -26,76 +26,63 @@ export const translations: typeof enTranslations = {
     invoicing: {
       name: "Clients et factures",
       description:
-        "Gérez les fiches clients, envoyez vos factures et suivez les impayés.",
+        "La facturation récurrente et les relances de paiement continuent.",
     },
     purchasing: {
       name: "Achats et dépenses",
-      description:
-        "Créez des bons de commande, saisissez les factures fournisseurs et suivez les dépenses.",
+      description: "Suivez vos achats, factures fournisseurs et dépenses.",
     },
     accounting: {
       name: "Comptabilité et fiscalité",
-      description:
-        "Tenez vos comptes, examinez les états financiers et préparez vos déclarations fiscales.",
+      description: "Tenez vos comptes et préparez vos déclarations fiscales.",
     },
     bank: {
       name: "Banque",
-      description:
-        "Importez des opérations, rapprochez vos comptes bancaires et tenez la caisse.",
+      description: "Importez et rapprochez vos opérations bancaires.",
     },
     stock: {
       name: "Stocks et produits",
-      description:
-        "Organisez les produits, surveillez les stocks et enregistrez leurs mouvements.",
+      description: "Gérez vos produits et suivez vos stocks.",
     },
     pointOfSale: {
       name: "Point de vente",
-      description:
-        "Encaissez les paiements et enregistrez les ventes en caisse.",
+      description: "Encaissez et enregistrez les ventes en caisse.",
     },
     projects: {
       name: "Projets",
-      description:
-        "Planifiez vos projets, attribuez les tâches et suivez le temps passé.",
+      description: "Planifiez vos projets et suivez le temps passé.",
     },
     people: {
       name: "Personnel",
-      description:
-        "Gérez les dossiers du personnel, les absences et les horaires.",
+      description: "Gérez le personnel, les absences et les horaires.",
     },
     assets: {
       name: "Immobilisations",
-      description:
-        "Tenez votre registre des immobilisations et suivez les amortissements.",
+      description: "Suivez vos immobilisations et leurs amortissements.",
     },
     sales: {
       name: "Ventes et contrats",
-      description:
-        "Suivez les opportunités commerciales, les contrats clients et les commissions.",
+      description: "Suivez vos opportunités de vente et vos contrats.",
     },
     marketing: {
       name: "Infolettres et prospects",
-      description:
-        "Gérez vos listes de diffusion, envoyez des infolettres et relancez vos prospects.",
+      description: "Envoyez des newsletters et relancez vos prospects.",
     },
     support: {
       name: "Assistance et messagerie",
-      description:
-        "Répondez aux demandes d’assistance et gérez les boîtes de réception partagées.",
+      description: "Traitez les demandes d’assistance et le courrier partagé.",
     },
     documents: {
       name: "Documents",
-      description: "Classez et retrouvez les documents de l’entreprise.",
+      description: "Classez et retrouvez vos documents professionnels.",
     },
     ai: {
       name: "Chat IA",
-      description:
-        "Discutez avec l’IA, configurez des assistants et créez des contenus multimédias.",
+      description: "Discutez avec l’IA et créez des médias.",
     },
     reports: {
       name: "Rapports",
-      description:
-        "Consultez les résultats, les budgets et les tendances financières.",
+      description: "Suivez vos budgets et les résultats de l’entreprise.",
     },
   },
 };

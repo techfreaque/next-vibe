@@ -6,10 +6,10 @@ export const translations = {
   enabled: "On",
   disabled: "Off",
   locked: "All modules are available on this installation.",
-  requiredBy: "Used by {{names}}.",
-  requires: "Requires {{names}}.",
+  requiredBy: "Used by {{names}}",
+  requires: "Requires {{names}}",
   background:
-    "Payment processing, automatic bookkeeping and required jobs continue in the background.",
+    "Payments, automatic bookkeeping and essential tasks keep running when modules are off.",
   changeOn: "Turning this on also turns on {{names}}.",
   changeOff: "Turning this off also turns off {{names}}.",
   apply: "Apply change",
@@ -23,70 +23,63 @@ export const translations = {
   modules: {
     invoicing: {
       name: "Customers and invoices",
-      description:
-        "Manage customer records, send invoices and track outstanding balances.",
+      description: "Recurring billing and payment reminders continue.",
     },
     purchasing: {
       name: "Purchasing and expenses",
-      description:
-        "Create purchase orders, record supplier bills and manage expenses.",
+      description: "Track purchases, supplier bills and expenses.",
     },
     accounting: {
       name: "Accounting and tax",
-      description:
-        "Keep your books, review financial statements and prepare tax returns.",
+      description: "Keep books and prepare tax returns.",
     },
     bank: {
       name: "Bank",
-      description:
-        "Import transactions, reconcile bank accounts and manage cash.",
+      description: "Import and reconcile bank transactions.",
     },
     stock: {
       name: "Stock and products",
-      description:
-        "Organize products, track stock levels and record stock movements.",
+      description: "Manage products and track stock.",
     },
     pointOfSale: {
       name: "Point of sale",
-      description: "Take payments and record sales at the counter.",
+      description: "Take payments and record counter sales.",
     },
     projects: {
       name: "Projects",
-      description: "Plan projects, assign tasks and track time.",
+      description: "Plan projects and track time.",
     },
     people: {
       name: "Employees",
-      description: "Manage employee records, time off and work schedules.",
+      description: "Manage staff, time off and schedules.",
     },
     assets: {
       name: "Assets",
-      description: "Keep an asset register and track depreciation.",
+      description: "Track assets and depreciation.",
     },
     sales: {
       name: "Sales and contracts",
-      description:
-        "Track sales opportunities, customer contracts and commissions.",
+      description: "Track sales leads and contracts.",
     },
     marketing: {
       name: "Newsletter and leads",
-      description:
-        "Manage mailing lists, send newsletters and follow up with leads.",
+      description: "Send newsletters and follow up with leads.",
     },
     support: {
       name: "Support and mail",
-      description: "Reply to support tickets and manage shared inboxes.",
+      description: "Handle support tickets and shared mail.",
     },
     documents: {
       name: "Documents",
-      description: "Store and find business documents.",
+      description: "Store and find business files.",
     },
     ai: {
       name: "AI chat",
-      description: "Chat with AI, configure assistants and create media.",
+      description: "Chat with AI and create media.",
     },
     reports: {
       name: "Reports",
-      description: "Review business performance, budgets and financial trends.",
+      description: "Review budgets and business performance.",
     },
   },
 };

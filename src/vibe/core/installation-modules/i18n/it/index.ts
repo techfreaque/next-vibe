@@ -9,10 +9,10 @@ export const translations: typeof enTranslations = {
   enabled: "Attivo",
   disabled: "Disattivato",
   locked: "Tutti i moduli sono disponibili in questa installazione.",
-  requiredBy: "Usato da {{names}}.",
-  requires: "Richiede {{names}}.",
+  requiredBy: "Usato da {{names}}",
+  requires: "Richiede {{names}}",
   background:
-    "Pagamenti, registrazioni contabili automatiche e operazioni obbligatorie proseguono in background.",
+    "Pagamenti, registrazioni contabili automatiche e attività essenziali proseguono anche se disattivi i moduli.",
   changeOn: "Verranno attivati anche {{names}}.",
   changeOff: "Verranno disattivati anche {{names}}.",
   apply: "Applica modifica",
@@ -27,60 +27,51 @@ export const translations: typeof enTranslations = {
     invoicing: {
       name: "Clienti e fatture",
       description:
-        "Gestisci le anagrafiche dei clienti, invia fatture e controlla gli importi in sospeso.",
+        "La fatturazione ricorrente e i solleciti di pagamento proseguono.",
     },
     purchasing: {
       name: "Acquisti e spese",
-      description:
-        "Crea ordini di acquisto, registra le fatture dei fornitori e gestisci le spese.",
+      description: "Registra acquisti, fatture dei fornitori e spese.",
     },
     accounting: {
       name: "Contabilità e imposte",
-      description:
-        "Tieni la contabilità, consulta i bilanci e prepara le dichiarazioni fiscali.",
+      description: "Tieni la contabilità e prepara le dichiarazioni fiscali.",
     },
     bank: {
       name: "Banca",
-      description:
-        "Importa i movimenti, riconcilia i conti bancari e gestisci la cassa.",
+      description: "Importa e riconcilia i movimenti bancari.",
     },
     stock: {
       name: "Magazzino e prodotti",
-      description:
-        "Organizza i prodotti, controlla le scorte e registra i movimenti di magazzino.",
+      description: "Gestisci i prodotti e controlla le scorte.",
     },
     pointOfSale: {
       name: "Punto vendita",
-      description: "Incassa i pagamenti e registra le vendite alla cassa.",
+      description: "Incassa e registra le vendite alla cassa.",
     },
     projects: {
       name: "Progetti",
-      description:
-        "Pianifica i progetti, assegna le attività e registra il tempo lavorato.",
+      description: "Pianifica i progetti e registra le ore lavorate.",
     },
     people: {
       name: "Personale",
-      description:
-        "Gestisci le schede del personale, le assenze e gli orari di lavoro.",
+      description: "Gestisci personale, assenze e turni.",
     },
     assets: {
       name: "Cespiti",
-      description: "Tieni il registro dei cespiti e verifica gli ammortamenti.",
+      description: "Tieni traccia dei cespiti e degli ammortamenti.",
     },
     sales: {
       name: "Vendite e contratti",
-      description:
-        "Segui le opportunità di vendita, i contratti con i clienti e le provvigioni.",
+      description: "Segui le opportunità di vendita e i contratti.",
     },
     marketing: {
       name: "Newsletter e contatti commerciali",
-      description:
-        "Gestisci le liste di distribuzione, invia newsletter e ricontatta i clienti potenziali.",
+      description: "Invia newsletter e ricontatta i potenziali clienti.",
     },
     support: {
       name: "Assistenza e posta",
-      description:
-        "Rispondi alle richieste di assistenza e gestisci le caselle condivise.",
+      description: "Gestisci le richieste di assistenza e la posta condivisa.",
     },
     documents: {
       name: "Documenti",
@@ -88,13 +79,11 @@ export const translations: typeof enTranslations = {
     },
     ai: {
       name: "Chat con IA",
-      description:
-        "Chatta con l’IA, configura gli assistenti e crea contenuti multimediali.",
+      description: "Chatta con l’IA e crea contenuti multimediali.",
     },
     reports: {
       name: "Report",
-      description:
-        "Consulta i risultati aziendali, i budget e l’andamento finanziario.",
+      description: "Controlla i budget e i risultati aziendali.",
     },
   },
 };

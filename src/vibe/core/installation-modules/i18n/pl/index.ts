@@ -8,10 +8,10 @@ export const translations: typeof enTranslations = {
   enabled: "Wł.",
   disabled: "Wył.",
   locked: "W tej instalacji są dostępne wszystkie moduły.",
-  requiredBy: "Korzystają z niego {{names}}.",
-  requires: "Wymaga modułów {{names}}.",
+  requiredBy: "Korzysta: {{names}}",
+  requires: "Wymaga: {{names}}",
   background:
-    "Płatności, automatyczne księgowanie i obowiązkowe zadania nadal działają w tle.",
+    "Wyłączenie modułów nie przerywa płatności, automatycznego księgowania ani niezbędnych zadań.",
   changeOn: "Włączenie uruchomi też moduły {{names}}.",
   changeOff: "Wyłączenie zatrzyma też moduły {{names}}.",
   apply: "Zastosuj zmianę",
@@ -26,27 +26,23 @@ export const translations: typeof enTranslations = {
     invoicing: {
       name: "Klienci i faktury",
       description:
-        "Prowadź kartotekę klientów, wysyłaj faktury i sprawdzaj zaległe należności.",
+        "Fakturowanie cykliczne i przypomnienia o płatnościach działają dalej.",
     },
     purchasing: {
       name: "Zakupy i wydatki",
-      description:
-        "Twórz zamówienia zakupu, rejestruj faktury od dostawców i kontroluj wydatki.",
+      description: "Rejestruj zakupy, faktury od dostawców i wydatki.",
     },
     accounting: {
       name: "Księgowość i podatki",
-      description:
-        "Prowadź księgi, przeglądaj sprawozdania finansowe i przygotowuj rozliczenia podatkowe.",
+      description: "Prowadź księgi i przygotowuj deklaracje podatkowe.",
     },
     bank: {
       name: "Bank",
-      description:
-        "Importuj transakcje, uzgadniaj rachunki bankowe i prowadź kasę.",
+      description: "Importuj i uzgadniaj transakcje bankowe.",
     },
     stock: {
       name: "Magazyn i produkty",
-      description:
-        "Porządkuj produkty, sprawdzaj stany i rejestruj ruchy magazynowe.",
+      description: "Zarządzaj produktami i stanami magazynowymi.",
     },
     pointOfSale: {
       name: "Punkt sprzedaży",
@@ -54,31 +50,28 @@ export const translations: typeof enTranslations = {
     },
     projects: {
       name: "Projekty",
-      description:
-        "Planuj projekty, przydzielaj zadania i ewidencjonuj czas pracy.",
+      description: "Planuj projekty i rejestruj czas pracy.",
     },
     people: {
       name: "Pracownicy",
-      description: "Prowadź ewidencję pracowników, urlopów i grafików.",
+      description: "Zarządzaj kadrami, urlopami i grafikami.",
     },
     assets: {
       name: "Majątek",
-      description:
-        "Prowadź ewidencję środków trwałych i kontroluj amortyzację.",
+      description: "Prowadź ewidencję majątku i amortyzacji.",
     },
     sales: {
       name: "Sprzedaż i umowy",
-      description: "Śledź szanse sprzedaży, umowy z klientami i prowizje.",
+      description: "Śledź szanse sprzedaży i umowy.",
     },
     marketing: {
       name: "Newsletter i potencjalni klienci",
       description:
-        "Prowadź listy mailingowe, wysyłaj newsletter i kontaktuj się z potencjalnymi klientami.",
+        "Wysyłaj newslettery i kontaktuj się z potencjalnymi klientami.",
     },
     support: {
       name: "Wsparcie i poczta",
-      description:
-        "Odpowiadaj na zgłoszenia i obsługuj wspólne skrzynki pocztowe.",
+      description: "Obsługuj zgłoszenia i wspólne skrzynki.",
     },
     documents: {
       name: "Dokumenty",
@@ -86,11 +79,11 @@ export const translations: typeof enTranslations = {
     },
     ai: {
       name: "Czat AI",
-      description: "Rozmawiaj z AI, konfiguruj asystentów i twórz multimedia.",
+      description: "Rozmawiaj z AI i twórz multimedia.",
     },
     reports: {
       name: "Raporty",
-      description: "Sprawdzaj wyniki firmy, budżety i trendy finansowe.",
+      description: "Sprawdzaj budżety i wyniki firmy.",
     },
   },
 };

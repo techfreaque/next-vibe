@@ -8,10 +8,10 @@ export const translations: typeof enTranslations = {
   enabled: "Ativado",
   disabled: "Desativado",
   locked: "Todos os módulos estão disponíveis nesta instalação.",
-  requiredBy: "Usado por {{names}}.",
-  requires: "Requer {{names}}.",
+  requiredBy: "Usado por {{names}}",
+  requires: "Requer {{names}}",
   background:
-    "O processamento de pagamentos, os lançamentos automáticos e as tarefas obrigatórias continuam em segundo plano.",
+    "Pagamentos, lançamentos automáticos e tarefas essenciais continuam mesmo com os módulos desativados.",
   changeOn: "Esta ação também ativa {{names}}.",
   changeOff: "Esta ação também desativa {{names}}.",
   apply: "Aplicar alteração",
@@ -26,27 +26,23 @@ export const translations: typeof enTranslations = {
     invoicing: {
       name: "Clientes e faturas",
       description:
-        "Gerencie os cadastros de clientes, envie faturas e acompanhe valores em aberto.",
+        "A emissão recorrente de faturas e os lembretes de pagamento continuam.",
     },
     purchasing: {
       name: "Compras e despesas",
-      description:
-        "Crie pedidos de compra, registre contas de fornecedores e controle as despesas.",
+      description: "Registre compras, faturas de fornecedores e despesas.",
     },
     accounting: {
       name: "Contabilidade e tributos",
-      description:
-        "Mantenha a escrituração, confira as demonstrações financeiras e prepare as declarações fiscais.",
+      description: "Cuide da contabilidade e prepare declarações fiscais.",
     },
     bank: {
       name: "Banco",
-      description:
-        "Importe transações, faça a conciliação bancária e gerencie o caixa.",
+      description: "Importe e concilie transações bancárias.",
     },
     stock: {
       name: "Estoque e produtos",
-      description:
-        "Organize os produtos, acompanhe os saldos e registre as movimentações de estoque.",
+      description: "Gerencie produtos e acompanhe o estoque.",
     },
     pointOfSale: {
       name: "Ponto de venda",
@@ -54,46 +50,41 @@ export const translations: typeof enTranslations = {
     },
     projects: {
       name: "Projetos",
-      description:
-        "Planeje projetos, atribua tarefas e acompanhe o tempo de trabalho.",
+      description: "Planeje projetos e registre horas de trabalho.",
     },
     people: {
       name: "Equipe",
-      description:
-        "Gerencie cadastros de funcionários, ausências e escalas de trabalho.",
+      description: "Gerencie funcionários, folgas e escalas.",
     },
     assets: {
       name: "Ativos",
-      description: "Mantenha o cadastro de bens e acompanhe a depreciação.",
+      description: "Acompanhe ativos e depreciação.",
     },
     sales: {
       name: "Vendas e contratos",
-      description:
-        "Acompanhe oportunidades de venda, contratos de clientes e comissões.",
+      description: "Acompanhe oportunidades de venda e contratos.",
     },
     marketing: {
       name: "Informativos e potenciais clientes",
       description:
-        "Gerencie listas de e-mail, envie informativos e acompanhe potenciais clientes.",
+        "Envie newsletters e mantenha contato com potenciais clientes.",
     },
     support: {
       name: "Suporte e e-mail",
       description:
-        "Responda a chamados de suporte e gerencie caixas de entrada compartilhadas.",
+        "Atenda chamados e gerencie caixas de entrada compartilhadas.",
     },
     documents: {
       name: "Documentos",
-      description: "Guarde e encontre os documentos da empresa.",
+      description: "Guarde e encontre documentos da empresa.",
     },
     ai: {
       name: "Chat com IA",
-      description:
-        "Converse com a IA, configure assistentes e crie conteúdo multimídia.",
+      description: "Converse com a IA e crie conteúdo multimídia.",
     },
     reports: {
       name: "Relatórios",
-      description:
-        "Consulte o desempenho da empresa, os orçamentos e as tendências financeiras.",
+      description: "Acompanhe orçamentos e resultados do negócio.",
     },
   },
 };

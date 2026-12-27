@@ -8,10 +8,10 @@ export const translations: typeof enTranslations = {
   enabled: "Zapnutý",
   disabled: "Vypnutý",
   locked: "V tejto inštalácii sú dostupné všetky moduly.",
-  requiredBy: "Používajú ho moduly {{names}}.",
-  requires: "Vyžaduje moduly {{names}}.",
+  requiredBy: "Používa ho {{names}}",
+  requires: "Vyžaduje {{names}}",
   background:
-    "Spracovanie platieb, automatické účtovanie a povinné úlohy pokračujú na pozadí.",
+    "Platby, automatické účtovanie a nevyhnutné úlohy fungujú aj po vypnutí modulov.",
   changeOn: "Zapnú sa aj moduly {{names}}.",
   changeOff: "Vypnú sa aj moduly {{names}}.",
   apply: "Použiť zmenu",
@@ -25,28 +25,23 @@ export const translations: typeof enTranslations = {
   modules: {
     invoicing: {
       name: "Zákazníci a faktúry",
-      description:
-        "Spravujte údaje o zákazníkoch, posielajte faktúry a sledujte neuhradené sumy.",
+      description: "Opakovaná fakturácia a pripomienky platieb fungujú ďalej.",
     },
     purchasing: {
       name: "Nákup a výdavky",
-      description:
-        "Vytvárajte objednávky, evidujte faktúry od dodávateľov a spravujte výdavky.",
+      description: "Evidujte nákupy, dodávateľské faktúry a výdavky.",
     },
     accounting: {
       name: "Účtovníctvo a dane",
-      description:
-        "Veďte účtovníctvo, kontrolujte finančné výkazy a pripravujte daňové priznania.",
+      description: "Veďte účtovníctvo a pripravujte daňové priznania.",
     },
     bank: {
       name: "Banka",
-      description:
-        "Importujte pohyby, párujte bankové transakcie a spravujte pokladňu.",
+      description: "Importujte a párujte bankové transakcie.",
     },
     stock: {
       name: "Sklad a produkty",
-      description:
-        "Spravujte produkty, sledujte zásoby a evidujte skladové pohyby.",
+      description: "Spravujte produkty a sledujte stav zásob.",
     },
     pointOfSale: {
       name: "Predajné miesto",
@@ -54,32 +49,27 @@ export const translations: typeof enTranslations = {
     },
     projects: {
       name: "Projekty",
-      description:
-        "Plánujte projekty, prideľujte úlohy a evidujte odpracovaný čas.",
+      description: "Plánujte projekty a evidujte odpracovaný čas.",
     },
     people: {
       name: "Zamestnanci",
-      description:
-        "Spravujte údaje zamestnancov, neprítomnosť a pracovné rozvrhy.",
+      description: "Spravujte zamestnancov, dovolenky a zmeny.",
     },
     assets: {
       name: "Majetok",
-      description: "Veďte evidenciu majetku a sledujte odpisy.",
+      description: "Evidujte majetok a odpisy.",
     },
     sales: {
       name: "Predaj a zmluvy",
-      description:
-        "Sledujte obchodné príležitosti, zmluvy so zákazníkmi a provízie.",
+      description: "Sledujte obchodné príležitosti a zmluvy.",
     },
     marketing: {
       name: "Newsletter a záujemcovia",
-      description:
-        "Spravujte zoznamy adresátov, posielajte newsletter a kontaktujte záujemcov.",
+      description: "Posielajte newslettery a oslovujte záujemcov.",
     },
     support: {
       name: "Podpora a pošta",
-      description:
-        "Odpovedajte na požiadavky o pomoc a spravujte spoločné schránky.",
+      description: "Riešte žiadosti o podporu a spravujte zdieľanú poštu.",
     },
     documents: {
       name: "Dokumenty",
@@ -87,12 +77,11 @@ export const translations: typeof enTranslations = {
     },
     ai: {
       name: "Chat s AI",
-      description:
-        "Rozprávajte sa s AI, nastavujte asistentov a tvorte multimédiá.",
+      description: "Četujte s AI a tvorte multimédiá.",
     },
     reports: {
       name: "Prehľady",
-      description: "Sledujte výsledky firmy, rozpočty a vývoj financií.",
+      description: "Sledujte rozpočty a výsledky firmy.",
     },
   },
 };

@@ -5,7 +5,6 @@ interface ModuleDefinition {
   pathPrefixes: readonly string[];
   requires: readonly string[];
   enabledAtSetup?: boolean;
-  continuesInBackground?: boolean;
 }
 
 /**
@@ -27,7 +26,6 @@ export const installationModules = {
     ],
     requires: [],
     enabledAtSetup: true,
-    continuesInBackground: true,
   },
   purchasing: {
     icon: "shopping-bag",
@@ -40,7 +38,6 @@ export const installationModules = {
     ],
     requires: [],
     enabledAtSetup: true,
-    continuesInBackground: true,
   },
   accounting: {
     icon: "book-open",
@@ -56,7 +53,6 @@ export const installationModules = {
       "finance/document-archive",
     ],
     requires: [],
-    continuesInBackground: true,
   },
   bank: {
     icon: "wallet",
@@ -70,7 +66,6 @@ export const installationModules = {
     ],
     requires: [],
     enabledAtSetup: true,
-    continuesInBackground: true,
   },
   stock: {
     icon: "package",
@@ -81,7 +76,6 @@ export const installationModules = {
     icon: "shopping-cart",
     pathPrefixes: ["pos"],
     requires: ["stock"],
-    continuesInBackground: true,
   },
   projects: {
     icon: "briefcase",

@@ -8,10 +8,10 @@ export const translations: typeof enTranslations = {
   enabled: "Aktif",
   disabled: "Nonaktif",
   locked: "Semua modul tersedia di instalasi ini.",
-  requiredBy: "Digunakan oleh {{names}}.",
-  requires: "Memerlukan {{names}}.",
+  requiredBy: "Dipakai oleh {{names}}",
+  requires: "Perlu {{names}}",
   background:
-    "Pemrosesan pembayaran, pembukuan otomatis, dan tugas wajib tetap berjalan di latar belakang.",
+    "Pembayaran, pencatatan otomatis, dan tugas penting tetap berjalan meski modul dinonaktifkan.",
   changeOn: "Mengaktifkan modul ini juga akan mengaktifkan {{names}}.",
   changeOff: "Menonaktifkan modul ini juga akan menonaktifkan {{names}}.",
   apply: "Terapkan perubahan",
@@ -25,26 +25,23 @@ export const translations: typeof enTranslations = {
   modules: {
     invoicing: {
       name: "Pelanggan dan faktur",
-      description:
-        "Kelola data pelanggan, kirim faktur, dan pantau tagihan yang belum lunas.",
+      description: "Penagihan rutin dan pengingat pembayaran tetap berjalan.",
     },
     purchasing: {
       name: "Pembelian dan pengeluaran",
-      description:
-        "Buat pesanan pembelian, catat tagihan pemasok, dan kelola pengeluaran.",
+      description: "Catat pembelian, tagihan pemasok, dan pengeluaran.",
     },
     accounting: {
       name: "Pembukuan dan pajak",
-      description:
-        "Pelihara pembukuan, tinjau laporan keuangan, dan siapkan pelaporan pajak.",
+      description: "Kelola pembukuan dan siapkan laporan pajak.",
     },
     bank: {
       name: "Bank",
-      description: "Impor transaksi, cocokkan mutasi rekening, dan kelola kas.",
+      description: "Impor dan cocokkan transaksi bank.",
     },
     stock: {
       name: "Stok dan produk",
-      description: "Atur produk, pantau persediaan, dan catat pergerakan stok.",
+      description: "Kelola produk dan pantau stok.",
     },
     pointOfSale: {
       name: "Kasir",
@@ -52,41 +49,39 @@ export const translations: typeof enTranslations = {
     },
     projects: {
       name: "Proyek",
-      description: "Rencanakan proyek, bagikan tugas, dan catat waktu kerja.",
+      description: "Rencanakan proyek dan catat waktu kerja.",
     },
     people: {
       name: "Karyawan",
-      description: "Kelola data karyawan, cuti, dan jadwal kerja.",
+      description: "Kelola karyawan, cuti, dan jadwal kerja.",
     },
     assets: {
       name: "Aset",
-      description: "Kelola daftar aset dan pantau penyusutannya.",
+      description: "Catat aset dan penyusutannya.",
     },
     sales: {
       name: "Penjualan dan kontrak",
-      description: "Pantau peluang penjualan, kontrak pelanggan, dan komisi.",
+      description: "Pantau peluang penjualan dan kontrak.",
     },
     marketing: {
       name: "Buletin dan calon pelanggan",
-      description:
-        "Kelola daftar email, kirim buletin, dan tindak lanjuti calon pelanggan.",
+      description: "Kirim buletin dan tindak lanjuti calon pelanggan.",
     },
     support: {
       name: "Dukungan dan email",
-      description:
-        "Tanggapi permintaan bantuan dan kelola kotak masuk bersama.",
+      description: "Tangani tiket bantuan dan kotak masuk bersama.",
     },
     documents: {
       name: "Dokumen",
-      description: "Simpan dan temukan dokumen perusahaan.",
+      description: "Simpan dan cari dokumen bisnis.",
     },
     ai: {
       name: "Chat AI",
-      description: "Mengobrol dengan AI, siapkan asisten, dan buat media.",
+      description: "Chat dengan AI dan buat konten multimedia.",
     },
     reports: {
       name: "Laporan",
-      description: "Tinjau kinerja usaha, anggaran, dan tren keuangan.",
+      description: "Tinjau anggaran dan kinerja bisnis.",
     },
   },
 };
