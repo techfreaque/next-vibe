@@ -17,6 +17,7 @@ import {
   count,
   desc,
   eq,
+  exists,
   gte,
   ilike,
   inArray,
@@ -851,6 +852,18 @@ export class SupportTicketRepository {
             ilike(contacts.name, pattern),
             ilike(contacts.email, pattern),
             ilike(contacts.message, pattern),
+            exists(
+              db
+                .select({ id: contactTicketMessages.id })
+                .from(contactTicketMessages)
+                .where(
+                  and(
+                    eq(contactTicketMessages.contactId, contacts.id),
+                    ne(contactTicketMessages.authorType, TicketAuthorType.NOTE),
+                    ilike(contactTicketMessages.body, pattern),
+                  ),
+                ),
+            ),
             ticketNumber === undefined
               ? undefined
               : eq(contacts.ticketNumber, ticketNumber),

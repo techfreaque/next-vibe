@@ -44,10 +44,12 @@ const { GET } = createEndpoint({
     children: {
       accountId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
+        fieldType: FieldDataType.ENTITY_PICKER,
         label: "accountId.label",
         description: "accountId.description",
-        placeholder: "accountId.placeholder",
+        listEndpoint: async () =>
+          (await import("../../accounts/list/definition")).default.GET,
+        labelField: "name",
         columns: 12,
         schema: z.string().uuid(),
       }),

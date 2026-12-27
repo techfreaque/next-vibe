@@ -94,11 +94,14 @@ function AccountRow({
         <Server className="h-4 w-4 text-primary" />
       </Div>
 
-      <Div
-        className="flex-1 min-w-0 cursor-pointer"
+      <Button
+        type="button"
+        variant="ghost"
+        size="unset"
+        className="h-auto min-w-0 flex-1 flex-col items-start gap-0.5 whitespace-normal rounded-md px-1 py-1 text-start"
         onClick={() => onEdit(account)}
       >
-        <Div className="flex items-center gap-2 flex-wrap">
+        <Span className="flex flex-wrap items-center gap-2">
           <Span className="font-semibold text-sm">{account.name}</Span>
           <Span
             className={cn(
@@ -121,8 +124,8 @@ function AccountRow({
               {t("response.account.isDefault")}
             </Span>
           )}
-        </Div>
-        <Div className="flex items-center gap-3 text-xs text-muted-foreground mt-0.5">
+        </Span>
+        <Span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
           <Span>{scopedT(account.provider)}</Span>
           {account.smtpFromEmail && (
             <Span className="truncate max-w-[160px]">
@@ -136,8 +139,8 @@ function AccountRow({
             {t("response.account.messagesSentTotal")}:{" "}
             {account.messagesSentTotal}
           </Span>
-        </Div>
-      </Div>
+        </Span>
+      </Button>
 
       {!isPickerMode && (
         <Button
@@ -160,7 +163,7 @@ function AccountRow({
 
 export function MessengerAccountsListContainer(): React.JSX.Element {
   const { endpointMutations } = useWidgetContext();
-  const { push: navigate, pop } = useWidgetNavigation();
+  const { push: navigate } = useWidgetNavigation();
   const locale = useWidgetLocale();
   const form = useWidgetForm<typeof definition.GET>();
   const t = useWidgetTranslation<typeof definition.GET>();
@@ -189,7 +192,6 @@ export function MessengerAccountsListContainer(): React.JSX.Element {
     (account: MessengerAccount): void => {
       if (isPickerMode && onPick) {
         onPick(account);
-        pop();
         return;
       }
       navigate(messengerAccountEditDefinition.PUT, {
@@ -199,7 +201,7 @@ export function MessengerAccountsListContainer(): React.JSX.Element {
         popNavigationOnSuccess: 1,
       });
     },
-    [isPickerMode, onPick, pop, navigate],
+    [isPickerMode, onPick, navigate],
   );
 
   const handleDelete = useCallback(

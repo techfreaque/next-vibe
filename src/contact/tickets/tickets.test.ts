@@ -896,13 +896,19 @@ describe("support tickets", () => {
       {
         contactId: unanswered.id,
         authorType: TicketAuthorType.NOTE,
-        body: "Internal note",
+        body: `Internal note ${stamp}`,
         createdAt: later,
       },
       {
         contactId: answered.id,
         authorType: TicketAuthorType.SUPPORT,
-        body: "Public reply",
+        body: `Public reply ${stamp}`,
+        createdAt: later,
+      },
+      {
+        contactId: answered.id,
+        authorType: TicketAuthorType.SUPPORT,
+        body: `Public reply ${stamp} with a correction`,
         createdAt: later,
       },
     ]);
@@ -933,6 +939,31 @@ describe("support tickets", () => {
     ).toEqual([unanswered.id]);
     expect(filtered.success && filtered.data.needsReplyCount).toBe(1);
     expect(filtered.success && filtered.data.paginationInfo.totalCount).toBe(1);
+
+    const byReply = await sendTestRequest({
+      endpoint: adminListDefinitions.GET,
+      data: {
+        search: `Public reply ${stamp}`,
+        paginationInfo: { page: 1, limit: 1 },
+      },
+      user: admin.user,
+      toolExecutionContext: undefined,
+    });
+    expect(byReply.success && byReply.data.tickets.map(({ id }) => id)).toEqual([
+      answered.id,
+    ]);
+    expect(byReply.success && byReply.data.paginationInfo.totalCount).toBe(1);
+
+    const byNote = await sendTestRequest({
+      endpoint: adminListDefinitions.GET,
+      data: {
+        search: `Internal note ${stamp}`,
+        paginationInfo: { page: 1, limit: 1 },
+      },
+      user: admin.user,
+      toolExecutionContext: undefined,
+    });
+    expect(byNote.success && byNote.data.paginationInfo.totalCount).toBe(0);
   });
 
   it("support assigns tickets to admins; a reply takes an unassigned ticket", async () => {
