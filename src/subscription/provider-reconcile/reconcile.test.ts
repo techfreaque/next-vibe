@@ -2,10 +2,11 @@
  * Subscription reconcile (real DB): plans that stayed active past their end
  * date are re-read from the provider (mocked API answers) and applied through
  * the webhook handlers. Covers a Stripe plan whose ending webhook never
- * arrived (prod user 6c39a9b7), Whop, dry run, plans that are not overdue and
+ * arrived, Whop, dry run, plans that are not overdue and
  * failed lookups.
  */
 
+import { setSystemTime } from "bun:test";
 import { eq } from "drizzle-orm";
 import {
   ErrorResponseTypes,
@@ -53,6 +54,7 @@ const input = { graceHours: 24, limit: 200, dryRun: false };
 const originalPause = paymentEnv.STRIPE_CHECKOUT_PAUSED;
 
 afterEach(() => {
+  setSystemTime();
   paymentEnv.STRIPE_CHECKOUT_PAUSED = originalPause;
   vi.restoreAllMocks();
 });
@@ -166,6 +168,7 @@ async function withUser(
   try {
     await run(userId, created.data.user.leadId);
   } finally {
+    await db.delete(subscriptions).where(eq(subscriptions.userId, userId));
     await deleteTestUser(userId);
   }
 }
@@ -268,6 +271,7 @@ describe("subscription reconcile", () => {
       expect(lapsed.gracePeriodEndsAt).toEqual(new Date(periodEnd.getTime() + 7 * DAY_MS));
       expect(invoiceReads.some((query) => query.includes(`subscription=${subId}`))).toBe(true);
 
+      setSystemTime(now);
       await SubscriptionRepository.handleSubscriptionUpdated(subId, logger);
       const read = await SubscriptionRepository.getSubscription(userId, logger, locale);
       expect(read.success && read.data.status).toBe(SubscriptionStatus.PAST_DUE);
