@@ -88,7 +88,7 @@ const { POST } = createEndpoint({
   examples: {
     requests: {
       default: {
-        companyId: "00000000-0000-0000-0000-000000000001",
+        companyId: "00000000-0000-4000-8000-000000000001",
         kind: PartnerKind.COMPANY,
         name: "Northwind Trading GmbH",
         code: "C-1001",
@@ -103,10 +103,10 @@ const { POST } = createEndpoint({
         iban: "DE89370400440532013000",
       },
       invoiceAddress: {
-        companyId: "00000000-0000-0000-0000-000000000001",
+        companyId: "00000000-0000-4000-8000-000000000001",
         kind: PartnerKind.COMPANY,
         name: "Northwind Accounts Payable",
-        parentId: "00000000-0000-0000-0000-000000000010",
+        parentId: "00000000-0000-4000-8000-000000000010",
         addressType: PartnerAddressType.INVOICE,
         email: "ap@example.com",
         addressLine1: "Postfach 4410",
@@ -118,8 +118,8 @@ const { POST } = createEndpoint({
     responses: {
       default: {
         partner: {
-          id: "00000000-0000-0000-0000-000000000010",
-          companyId: "00000000-0000-0000-0000-000000000001",
+          id: "00000000-0000-4000-8000-000000000010",
+          companyId: "00000000-0000-4000-8000-000000000001",
           name: "Northwind Trading GmbH",
           kind: PartnerKind.COMPANY,
           parentId: null,
@@ -133,11 +133,11 @@ const { POST } = createEndpoint({
       },
       invoiceAddress: {
         partner: {
-          id: "00000000-0000-0000-0000-000000000011",
-          companyId: "00000000-0000-0000-0000-000000000001",
+          id: "00000000-0000-4000-8000-000000000011",
+          companyId: "00000000-0000-4000-8000-000000000001",
           name: "Northwind Accounts Payable",
           kind: PartnerKind.COMPANY,
-          parentId: "00000000-0000-0000-0000-000000000010",
+          parentId: "00000000-0000-4000-8000-000000000010",
           code: null,
           email: "ap@example.com",
           isCustomer: false,

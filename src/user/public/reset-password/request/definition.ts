@@ -158,9 +158,6 @@ const { POST } = createEndpoint({
       default: {
         email: "user@example.com",
       },
-      invalidEmail: {
-        email: "invalid-email",
-      },
       rateLimited: {
         email: "user@example.com",
       },
@@ -168,9 +165,6 @@ const { POST } = createEndpoint({
     responses: {
       default: {
         message: "Password reset link sent successfully",
-      },
-      invalidEmail: {
-        message: "No account found with this email address",
       },
       rateLimited: {
         message: "Too many reset requests. Please wait before trying again.",

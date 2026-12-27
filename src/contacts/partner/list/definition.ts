@@ -463,14 +463,14 @@ const { GET } = createEndpoint({
   examples: {
     requests: {
       default: {
-        companyId: "00000000-0000-0000-0000-000000000001",
+        companyId: "00000000-0000-4000-8000-000000000001",
         role: PartnerRoleFilter.CUSTOMER,
         status: PartnerStatusFilter.ACTIVE,
         page: 1,
         pageSize: 50,
       },
       emptyFilter: {
-        companyId: "00000000-0000-0000-0000-000000000001",
+        companyId: "00000000-0000-4000-8000-000000000001",
         search: "ZZ-NO-MATCH",
         role: PartnerRoleFilter.ALL,
         status: PartnerStatusFilter.ACTIVE,
@@ -485,7 +485,7 @@ const { GET } = createEndpoint({
         pageSizeApplied: 50,
         pageCount: 1,
         roleCounts: { customer: 1, user: 0, vendor: 0, all: 1 },
-        selectedCompanyId: "00000000-0000-0000-0000-000000000001",
+        selectedCompanyId: "00000000-0000-4000-8000-000000000001",
         canCreate: true,
         customFields: [
           {
@@ -498,9 +498,9 @@ const { GET } = createEndpoint({
         ],
         partners: [
           {
-            id: "00000000-0000-0000-0000-000000000010",
-            companyId: "00000000-0000-0000-0000-000000000001",
-            partnerId: "00000000-0000-0000-0000-000000000010",
+            id: "00000000-0000-4000-8000-000000000010",
+            companyId: "00000000-0000-4000-8000-000000000001",
+            partnerId: "00000000-0000-4000-8000-000000000010",
             userId: null,
             subscription: null,
             name: "Northwind Trading GmbH",
@@ -531,7 +531,7 @@ const { GET } = createEndpoint({
         pageSizeApplied: 50,
         pageCount: 1,
         roleCounts: { customer: 0, user: 0, vendor: 0, all: 0 },
-        selectedCompanyId: "00000000-0000-0000-0000-000000000001",
+        selectedCompanyId: "00000000-0000-4000-8000-000000000001",
         canCreate: true,
         customFields: [],
         partners: [],

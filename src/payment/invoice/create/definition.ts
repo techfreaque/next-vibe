@@ -344,8 +344,8 @@ const { POST } = createEndpoint({
   examples: {
     requests: {
       default: {
-        companyId: "00000000-0000-0000-0000-000000000001",
-        customerId: "00000000-0000-0000-0000-000000000002",
+        companyId: "00000000-0000-4000-8000-000000000001",
+        customerId: "00000000-0000-4000-8000-000000000002",
         currency: "EUR",
         dueDate: "2024-02-01",
         notes: "Payment terms: 30 days",
@@ -357,8 +357,8 @@ const { POST } = createEndpoint({
         message: null,
         invoice: {
           id: "789e0123-e89b-12d3-a456-426614174000",
-          companyId: "00000000-0000-0000-0000-000000000001",
-          customerId: "00000000-0000-0000-0000-000000000002",
+          companyId: "00000000-0000-4000-8000-000000000001",
+          customerId: "00000000-0000-4000-8000-000000000002",
           invoiceSequenceNumber: 1,
           currency: "EUR",
           status: "DRAFT",

@@ -113,7 +113,7 @@ const { GET } = createEndpoint({
           {
             id: "00000000-0000-0000-0000-000000000000",
             kind: ApiVerificationKind.ID_CHECK,
-            userId: "00000000-0000-0000-0000-000000000001",
+            userId: "00000000-0000-4000-8000-000000000001",
             email: "buyer@example.com",
             accountName: "Alex Example",
             cardHolderNames: ["Alex Example"],
@@ -126,9 +126,9 @@ const { GET } = createEndpoint({
             sameDocumentAccounts: 0,
           },
           {
-            id: "00000000-0000-0000-0000-000000000002",
+            id: "00000000-0000-4000-8000-000000000002",
             kind: ApiVerificationKind.APPEAL,
-            userId: "00000000-0000-0000-0000-000000000003",
+            userId: "00000000-0000-4000-8000-000000000003",
             email: "partner@example.com",
             accountName: "Sam Example",
             cardHolderNames: [],

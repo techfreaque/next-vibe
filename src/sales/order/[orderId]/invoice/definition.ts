@@ -199,7 +199,10 @@ const { POST } = createEndpoint({
   },
 
   examples: {
-    urlPathParams: { default: { orderId: SALES_EXAMPLE_IDS.order } },
+    urlPathParams: {
+      default: { orderId: SALES_EXAMPLE_IDS.order },
+      downPayment: { orderId: SALES_EXAMPLE_IDS.order },
+    },
     requests: {
       default: { mode: "enums.invoiceMode.delivered" },
       downPayment: {

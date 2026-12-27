@@ -135,14 +135,14 @@ const { PATCH } = createEndpoint({
   },
   examples: {
     urlPathParams: {
-      default: { fieldId: "00000000-0000-0000-0000-000000000101" },
+      default: { fieldId: "00000000-0000-4000-8000-000000000101" },
     },
     requests: {
       default: { label: "Sales region", optionsText: "North\nSouth\nExport" },
     },
     responses: {
       default: {
-        id: "00000000-0000-0000-0000-000000000101",
+        id: "00000000-0000-4000-8000-000000000101",
         savedLabel: "Sales region",
       },
     },

@@ -137,7 +137,7 @@ export const { GET } = createEndpoint({
     urlPathParams: {
       default: {
         id: "00000000-0000-0000-0000-000000000000",
-        mountId: "00000000-0000-0000-0000-000000000001",
+        mountId: "00000000-0000-4000-8000-000000000001",
       },
     },
     requests: undefined,
@@ -221,7 +221,7 @@ export const { PATCH } = createEndpoint({
     urlPathParams: {
       default: {
         id: "00000000-0000-0000-0000-000000000000",
-        mountId: "00000000-0000-0000-0000-000000000001",
+        mountId: "00000000-0000-4000-8000-000000000001",
       },
     },
     requests: { default: { isDefault: true } },
@@ -301,7 +301,7 @@ export const { DELETE } = createEndpoint({
     urlPathParams: {
       default: {
         id: "00000000-0000-0000-0000-000000000000",
-        mountId: "00000000-0000-0000-0000-000000000001",
+        mountId: "00000000-0000-4000-8000-000000000001",
       },
     },
     requests: undefined,

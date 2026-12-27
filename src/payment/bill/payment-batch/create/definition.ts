@@ -327,7 +327,7 @@ const { POST } = createEndpoint({
   examples: {
     requests: {
       default: {
-        companyId: "00000000-0000-0000-0000-000000000001",
+        companyId: "00000000-0000-4000-8000-000000000001",
         requestedExecutionDate: "2026-12-10",
         debtorIban: "DE89370400440532013000",
         debtorBic: "COBADEFFXXX",

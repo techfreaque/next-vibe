@@ -232,7 +232,7 @@ const { POST } = createEndpoint({
     requests: {
       default: {
         invoiceId: "456e7890-e89b-12d3-a456-426614174000",
-        companyId: "00000000-0000-0000-0000-000000000001",
+        companyId: "00000000-0000-4000-8000-000000000001",
         reason: "Returned goods from a rejected shipment",
       },
     },
@@ -243,7 +243,7 @@ const { POST } = createEndpoint({
         creditNote: {
           id: "789e0123-e89b-12d3-a456-426614174000",
           invoiceId: "456e7890-e89b-12d3-a456-426614174000",
-          companyId: "00000000-0000-0000-0000-000000000001",
+          companyId: "00000000-0000-4000-8000-000000000001",
           currency: "EUR",
           status: "OPEN",
           amount: "-500.00",

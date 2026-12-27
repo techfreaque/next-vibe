@@ -91,7 +91,7 @@ const { PATCH } = createEndpoint({
 
   examples: {
     urlPathParams: {
-      default: { partnerId: "00000000-0000-0000-0000-000000000010" },
+      default: { partnerId: "00000000-0000-4000-8000-000000000010" },
     },
     requests: {
       default: {
@@ -102,8 +102,8 @@ const { PATCH } = createEndpoint({
     responses: {
       default: {
         partner: {
-          id: "00000000-0000-0000-0000-000000000010",
-          companyId: "00000000-0000-0000-0000-000000000001",
+          id: "00000000-0000-4000-8000-000000000010",
+          companyId: "00000000-0000-4000-8000-000000000001",
           name: "Northwind Trading GmbH",
           kind: PartnerKind.COMPANY,
           parentId: null,

@@ -1254,17 +1254,6 @@ const { POST } = createEndpoint({
           marketingConsent: true,
         },
       },
-      failed: {
-        basicInfo: {
-          privateName: "",
-          publicName: "",
-          email: "invalid-email",
-        },
-        profileInfo: {},
-        privacySettings: {
-          marketingConsent: false,
-        },
-      },
     },
     responses: {
       default: {

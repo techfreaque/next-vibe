@@ -171,7 +171,7 @@ const { POST } = createEndpoint({
   examples: {
     requests: {
       default: {
-        companyId: "00000000-0000-0000-0000-000000000001",
+        companyId: "00000000-0000-4000-8000-000000000001",
         code: "1150",
         name: "Petty Cash",
         type: AccountType.ASSET,
@@ -180,7 +180,7 @@ const { POST } = createEndpoint({
     },
     responses: {
       default: {
-        id: "00000000-0000-0000-0000-000000000002",
+        id: "00000000-0000-4000-8000-000000000002",
         code_out: "1150",
         name_out: "Petty Cash",
       },

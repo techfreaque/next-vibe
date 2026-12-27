@@ -294,7 +294,7 @@ const { GET } = createEndpoint({
   examples: {
     requests: {
       default: {
-        companyId: "00000000-0000-0000-0000-000000000001",
+        companyId: "00000000-0000-4000-8000-000000000001",
         page: 1,
         pageSize: 20,
       },
@@ -305,13 +305,13 @@ const { GET } = createEndpoint({
         currentPage: 1,
         pageSizeApplied: 20,
         pageCount: 1,
-        selectedCompanyId: "00000000-0000-0000-0000-000000000001",
+        selectedCompanyId: "00000000-0000-4000-8000-000000000001",
         selectedCompanyName: "Acme GmbH",
         canPrepare: true,
         batches: [
           {
             id: "11111111-1111-4111-8111-111111111111",
-            companyId: "00000000-0000-0000-0000-000000000001",
+            companyId: "00000000-0000-4000-8000-000000000001",
             companyName: "Acme GmbH",
             batchNumber: "PAY-2026-0001",
             status: "PENDING_APPROVAL",

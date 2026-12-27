@@ -30,11 +30,12 @@ import type { CreateApiEndpointAny } from "../definition/endpoint-base";
 import type { Methods } from "../definition/enums";
 import type { CountryLanguage } from "../i18n/core/config";
 import { scopedTranslation as sharedScopedTranslation } from "../i18n/shared";
-import { type WidgetData, WidgetDataSchema } from "../utils/json";
+import type { WidgetData } from "../utils/json";
 import { parseError } from "../utils/parse-error";
 import { repairBlankOptionalFields } from "./blank-optional-repair";
 import { repairEnumShorthands } from "./enum-shorthand-repair";
 import { ErrorResponseTypes, fail, type ResponseType } from "./response.schema";
+import { normalizeToolRequestData } from "./tool-request-normalization";
 import { validateLocale } from "./validate-locale";
 
 /**
@@ -64,85 +65,6 @@ export interface ValidatedRequestData<TRequestOutput, TUrlVariablesOutput> {
   urlPathParams: TUrlVariablesOutput;
   /** Validated locale */
   locale: CountryLanguage;
-}
-
-/** Strip optional/nullable/default wrappers to reach the field's own schema. */
-function unwrapFieldSchema(
-  schema: z.core.$ZodType | undefined,
-): z.core.$ZodType | undefined {
-  let field = schema;
-  while (
-    field instanceof z.ZodOptional ||
-    field instanceof z.ZodNullable ||
-    field instanceof z.ZodDefault ||
-    field instanceof z.ZodPrefault
-  ) {
-    field = field.unwrap();
-  }
-  return field;
-}
-
-/**
- * Recursively parse JSON strings in request data.
- * AI models sometimes send object/array fields as JSON-stringified strings.
- * This normalizes them so Zod validation succeeds. A string the field's own
- * schema already accepts (e.g. a JSON file passed to a string field via
- * `--field-file`) stays a string.
- */
-export function deepParseJsonStrings(
-  value: WidgetData,
-  schema?: z.core.$ZodType,
-): WidgetData {
-  const field = unwrapFieldSchema(schema);
-  if (typeof value === "string") {
-    const trimmed = value.trim();
-    if (
-      (trimmed.startsWith("{") && trimmed.endsWith("}")) ||
-      (trimmed.startsWith("[") && trimmed.endsWith("]"))
-    ) {
-      if (field && z.safeParse(field, value).success) {
-        return value;
-      }
-      try {
-        // Drop own `__proto__` keys like the HTTP body parser does.
-        const parsed = WidgetDataSchema.safeParse(
-          JSON.parse(trimmed, (key: string, parsedValue: WidgetData) =>
-            key === "__proto__" ? undefined : parsedValue,
-          ),
-        );
-        if (parsed.success) {
-          return parsed.data;
-        }
-      } catch {
-        // not valid JSON, return as-is
-      }
-    }
-    return value;
-  }
-  if (Array.isArray(value)) {
-    const element = field instanceof z.ZodArray ? field.element : undefined;
-    return value.map((item) => deepParseJsonStrings(item, element));
-  }
-  if (value instanceof File || value instanceof Blob) {
-    return value;
-  }
-  if (value !== null && typeof value === "object") {
-    const shape = field instanceof z.ZodObject ? field.shape : undefined;
-    const result: Record<string, WidgetData> = {};
-    for (const [k, v] of Object.entries(value)) {
-      // Tool and CLI args are JSON.parse output: an own `__proto__` key
-      // assigned here would swap the prototype that Zod then reads through.
-      if (k === "__proto__") {
-        continue;
-      }
-      result[k] = deepParseJsonStrings(
-        v,
-        shape && Object.hasOwn(shape, k) ? shape[k] : undefined,
-      );
-    }
-    return result;
-  }
-  return value;
 }
 
 /**
@@ -385,9 +307,8 @@ export function validateHandlerRequestData<
       return urlValidation;
     }
 
-    // Normalize: AI/CLI models sometimes send object fields as JSON strings — parse them.
-    // Only for agent/CLI platforms: machine-to-machine HTTP calls send properly typed
-    // data and must not have their string values auto-parsed.
+    // CLI and agent calls accept JSON strings and singleton arrays. HTTP
+    // clients continue to supply the types declared by the endpoint schema.
     const isLenientCaller =
       isAgentPlatform(platform) || isCliPlatform(platform);
     let normalizedRequestData: Parameters<TRequestSchema["parse"]>[0] =
@@ -395,7 +316,7 @@ export function validateHandlerRequestData<
     // AI/CLI callers send enum shorthands ("BRAVE" for "enums.provider.BRAVE");
     // map an unambiguous one to the real value instead of failing the call.
     if (isLenientCaller) {
-      let lenientData = deepParseJsonStrings(
+      let lenientData = normalizeToolRequestData(
         lenientRequestDataSchema.parse(context.requestData),
         endpoint.requestSchema,
       );

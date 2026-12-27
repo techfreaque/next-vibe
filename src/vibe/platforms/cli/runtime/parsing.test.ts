@@ -2,9 +2,13 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import { asSchema } from "ai";
 import { describe, expect, it } from "bun:test";
 import { Command } from "commander";
+import type { z } from "zod";
 
+import supportTickets from "@/contact/tickets/admin/list/definition";
+import { ContactStatus } from "@/contact/enum";
 import creditsHistory from "@/credits/history/definition";
 import { pathToAliasMap } from "@/generated/endpoints/alias-map-dev";
 import messengerSend from "@/messenger/send/definition";
@@ -16,8 +20,15 @@ import { ChatModelId } from "../../../agent/ai-stream/models";
 import { ModelSelectionType } from "../../../agent/skills/enum";
 import favoriteCreate from "../../../agent/skills/favorites/create/definition";
 import type { CreateApiEndpointAny } from "../../../core/definition/endpoint-base";
+import { makeHeadlessContext } from "../../../core/execution-context";
 import { defaultLocale } from "../../../core/i18n/core/config";
+import { validateHandlerRequestData } from "../../../core/route/request-validator";
+import { normalizeCallerToolInput } from "../../../execute-tool/repository/transport/wire";
+import { UserRole } from "../../../identity/roles/enum";
 import { createEndpointLogger } from "../../../logger/server";
+import stageDefinition from "../../../tooling/vibe-stage/definition";
+import { createToolFromEndpoint } from "../../ai/tools-loader";
+import { Platform } from "../../platforms";
 import { resolveInputPath } from "./input-path";
 import { CliInputParser } from "./parsing";
 
@@ -197,6 +208,109 @@ describe("CliInputParser.findUnknownNamedArgs", () => {
 });
 
 describe("CliInputParser.collectCliRequestData", () => {
+  it("preserves a flag string when the schema also accepts a list", async () => {
+    const { data } = await collect(
+      ['--paths=["src/example.ts"]'],
+      stageDefinition.POST,
+    );
+    expect(data?.paths).toBe('["src/example.ts"]');
+  });
+
+  it("accepts a singleton in AI prevalidation and sends an array over the remote wire", async () => {
+    const logger = createEndpointLogger(false, defaultLocale);
+    const tool = createToolFromEndpoint(supportTickets.GET, {
+      user: {
+        isPublic: false,
+        id: crypto.randomUUID(),
+        leadId: crypto.randomUUID(),
+        roles: [UserRole.ADMIN],
+      },
+      locale: defaultLocale,
+      logger,
+      toolExecutionContext: makeHeadlessContext(undefined, undefined, "UTC"),
+      requiresConfirmation: false,
+    });
+    const input = { status: ContactStatus.NEW };
+    expect(await asSchema(tool.inputSchema).validate?.(input)).toMatchObject({
+      success: true,
+    });
+    expect(
+      await normalizeCallerToolInput({
+        ctx: { logger, platform: Platform.CLI },
+        toolName: "support-tickets-admin",
+        input,
+      }),
+    ).toEqual({ status: [ContactStatus.NEW] });
+  });
+
+  it("accepts single, repeated and JSON status flags through the tool validator", async () => {
+    const endpoint = supportTickets.GET;
+    const requestSchema: z.ZodType = endpoint.requestSchema;
+    const requestUrlPathParamsSchema: z.ZodType =
+      endpoint.requestUrlPathParamsSchema;
+    const logger = createEndpointLogger(false, defaultLocale);
+    for (const [tokens, status] of [
+      [[`--status=${ContactStatus.NEW}`], [ContactStatus.NEW]],
+      [
+        ["--status=new", "--status", ContactStatus.CLOSED],
+        [ContactStatus.NEW, ContactStatus.CLOSED],
+      ],
+      [
+        [
+          `--status=${JSON.stringify([ContactStatus.NEW, ContactStatus.CLOSED])}`,
+        ],
+        [ContactStatus.NEW, ContactStatus.CLOSED],
+      ],
+    ] satisfies [string[], string[]][]) {
+      const { data } = await collect(tokens, endpoint);
+      expect(
+        validateHandlerRequestData(
+          {
+            requestSchema,
+            requestUrlPathParamsSchema,
+          },
+          {
+            method: endpoint.method,
+            requestData: data,
+            urlParameters: {},
+            locale: defaultLocale,
+            endpointPath: "support-tickets-admin",
+          },
+          logger,
+          Platform.CLI,
+          endpoint,
+        ),
+      ).toMatchObject({ success: true, data: { requestData: { status } } });
+    }
+
+    for (const platform of [Platform.MCP, Platform.AI, Platform.NEXT_API]) {
+      const result = validateHandlerRequestData(
+        {
+          requestSchema,
+          requestUrlPathParamsSchema,
+        },
+        {
+          method: endpoint.method,
+          requestData: { status: ContactStatus.NEW },
+          urlParameters: {},
+          locale: defaultLocale,
+          endpointPath: "support-tickets-admin",
+        },
+        logger,
+        platform,
+        endpoint,
+      );
+      if (platform === Platform.NEXT_API) {
+        expect(result.success).toBe(false);
+      } else {
+        expect(result).toMatchObject({
+          success: true,
+          data: { requestData: { status: [ContactStatus.NEW] } },
+        });
+      }
+    }
+  });
+
   it("materializes the omitted pagination group from the endpoint defaults", async () => {
     expect((await collect([])).data?.paginationInfo).toEqual({
       page: 1,

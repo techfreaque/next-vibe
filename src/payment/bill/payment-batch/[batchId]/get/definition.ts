@@ -332,7 +332,7 @@ const { GET } = createEndpoint({
     responses: {
       default: {
         id: "11111111-1111-4111-8111-111111111111",
-        companyId: "00000000-0000-0000-0000-000000000001",
+        companyId: "00000000-0000-4000-8000-000000000001",
         companyName: "Acme GmbH",
         batchNumber: "PAY-2026-0001",
         status: "PENDING_APPROVAL",

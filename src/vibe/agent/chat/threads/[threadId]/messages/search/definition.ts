@@ -223,7 +223,7 @@ const { GET } = createEndpoint({
       default: {
         results: [
           {
-            id: "msg-123",
+            id: "550e8400-e29b-41d4-a716-446655440002",
             content: "Let's discuss machine learning algorithms...",
             role: ChatMessageRole.USER,
             rank: 0.95,

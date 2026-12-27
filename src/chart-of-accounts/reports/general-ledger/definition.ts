@@ -378,7 +378,7 @@ const { GET } = createEndpoint({
         toResponse: "2026-01-31",
         accounts: [
           {
-            accountId: "00000000-0000-0000-0000-000000000020",
+            accountId: "00000000-0000-4000-8000-000000000020",
             code: "1200",
             name: "Bank",
             type: "enums.accountType.ASSET",
@@ -388,15 +388,15 @@ const { GET } = createEndpoint({
             closingBalance: 1119,
             lines: [
               {
-                lineId: "00000000-0000-0000-0000-000000000031",
-                entryId: "00000000-0000-0000-0000-000000000030",
+                lineId: "00000000-0000-4000-8000-000000000031",
+                entryId: "00000000-0000-4000-8000-000000000030",
                 date: "2026-01-15",
                 entryNumber: "JE-2026-0001",
                 sourceType: "enums.journalSourceType.AR_PAYMENT",
-                sourceId: "00000000-0000-0000-0000-000000000040",
+                sourceId: "00000000-0000-4000-8000-000000000040",
                 sourceLink: {
                   kind: "invoice",
-                  id: "00000000-0000-0000-0000-000000000040",
+                  id: "00000000-0000-4000-8000-000000000040",
                   companyId: "36578b2b-c5cb-46ba-ad7e-0c2b73828739",
                 },
                 partner: "Example Customer",

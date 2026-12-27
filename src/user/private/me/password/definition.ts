@@ -215,15 +215,6 @@ const { POST } = createEndpoint({
           confirmPassword: "newPassword456",
         },
       },
-      weakPassword: {
-        currentCredentials: {
-          currentPassword: "currentPassword123",
-        },
-        newCredentials: {
-          newPassword: "weak",
-          confirmPassword: "weak",
-        },
-      },
     },
     responses: {
       default: {
@@ -247,18 +238,6 @@ const { POST } = createEndpoint({
             "Verify your current password",
             "Use password reset if needed",
             "Contact support if issues persist",
-          ],
-        },
-      },
-      weakPassword: {
-        response: {
-          success: false,
-          message: "New password does not meet security requirements",
-          securityTip:
-            "Use a mix of uppercase, lowercase, numbers, and special characters",
-          nextSteps: [
-            "Choose a stronger password",
-            "Consider using a password manager",
           ],
         },
       },

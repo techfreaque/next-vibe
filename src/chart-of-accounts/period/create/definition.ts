@@ -145,7 +145,7 @@ const { POST } = createEndpoint({
   examples: {
     requests: {
       default: {
-        companyId: "00000000-0000-0000-0000-000000000001",
+        companyId: "00000000-0000-4000-8000-000000000001",
         name: "January 2026",
         startDate: new Date("2026-01-01"),
         endDate: new Date("2026-01-31"),
@@ -153,7 +153,7 @@ const { POST } = createEndpoint({
     },
     responses: {
       default: {
-        id: "00000000-0000-0000-0000-000000000010",
+        id: "00000000-0000-4000-8000-000000000010",
         name_out: "January 2026",
       },
     },

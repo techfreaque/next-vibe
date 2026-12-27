@@ -112,7 +112,7 @@ const { POST } = createEndpoint({
 
   examples: {
     requests: {
-      default: { accountId: "00000000-0000-0000-0000-000000000001" },
+      default: { accountId: "00000000-0000-4000-8000-000000000001" },
     },
     responses: {
       default: { deactivated: true },

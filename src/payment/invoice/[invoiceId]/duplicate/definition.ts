@@ -208,7 +208,7 @@ const { POST } = createEndpoint({
         message: null,
         invoice: {
           id: "789e0123-e89b-12d3-a456-426614174000",
-          companyId: "00000000-0000-0000-0000-000000000001",
+          companyId: "00000000-0000-4000-8000-000000000001",
           customerId: null,
           invoiceSequenceNumber: 2,
           currency: "EUR",

@@ -227,14 +227,14 @@ const { GET } = createEndpoint({
 
   examples: {
     urlPathParams: {
-      default: { periodId: "00000000-0000-0000-0000-000000000002" },
+      default: { periodId: "00000000-0000-4000-8000-000000000002" },
     },
     requests: { default: {} },
     responses: {
       default: {
         result: {
-          id: "00000000-0000-0000-0000-000000000002",
-          companyId: "00000000-0000-0000-0000-000000000001",
+          id: "00000000-0000-4000-8000-000000000002",
+          companyId: "00000000-0000-4000-8000-000000000001",
           name: "January 2024",
           startDate: new Date("2024-01-01"),
           endDate: new Date("2024-01-31"),

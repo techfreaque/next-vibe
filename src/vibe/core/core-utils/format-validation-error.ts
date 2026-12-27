@@ -13,11 +13,13 @@
 import type { ZodIssue } from "zod";
 import { z } from "zod";
 
+import { formatCliExample } from "../../platforms/cli/runtime/cli-examples";
 import { CLI_BINARY_NAME } from "../../platforms/cli/types/cli-target";
 import type { CreateApiEndpointAny } from "../definition/endpoint-base";
 import type { TranslatedKeyType } from "../i18n/core/scoped-translation";
 import type { scopedTranslation as sharedScopedTranslation } from "../i18n/shared";
 import { type WidgetData, WidgetDataSchema } from "../utils/json";
+import { getPreferredToolName } from "./path";
 
 const exampleRecordSchema = z.record(z.string(), WidgetDataSchema);
 
@@ -28,44 +30,6 @@ type SharedT = ReturnType<typeof sharedScopedTranslation.scopedT>["t"];
  */
 function camelToKebab(str: string): string {
   return str.replaceAll(/([A-Z])/g, "-$1").toLowerCase();
-}
-
-function stringifyFlagValue(value: WidgetData): string {
-  if (
-    value === null ||
-    value === undefined ||
-    typeof value === "string" ||
-    typeof value === "number" ||
-    typeof value === "boolean"
-  ) {
-    return String(value);
-  }
-  if (value instanceof Date) {
-    return value.toISOString();
-  }
-  if (Array.isArray(value)) {
-    return value.map(stringifyFlagValue).join(",");
-  }
-  return JSON.stringify(value);
-}
-
-/**
- * Serialize a single field key+value into CLI flag string(s).
- * Objects are expanded as dot-notation: --key.subkey="value"
- * Primitives: --key="value"
- */
-function serializeFlag(key: string, value: WidgetData): string {
-  const kebabKey = camelToKebab(key);
-  if (value !== null && typeof value === "object" && !Array.isArray(value)) {
-    const entries = Object.entries(value);
-    if (entries.length === 0) {
-      return `--${kebabKey}.KEY="value"`;
-    }
-    return entries
-      .map(([k, v]) => `--${kebabKey}.${k}="${stringifyFlagValue(v)}"`)
-      .join(" ");
-  }
-  return `--${kebabKey}="${stringifyFlagValue(value)}"`;
 }
 
 /**
@@ -108,22 +72,23 @@ function buildValidationData(
     };
   });
 
-  const alias = endpoint
-    ? endpoint.aliases && endpoint.aliases.length > 0
-      ? endpoint.aliases[0]
-      : endpoint.path.join("-")
-    : null;
-
-  const parsedExample =
-    endpoint?.examples?.requests &&
-    typeof endpoint.examples.requests === "object"
-      ? exampleRecordSchema.safeParse(
-          Object.values(endpoint.examples.requests)[0],
-        )
-      : null;
-  const exampleValues: Record<string, WidgetData> = parsedExample?.success
-    ? parsedExample.data
-    : {};
+  const alias = endpoint ? getPreferredToolName(endpoint) : null;
+  const requests = endpoint?.examples?.requests;
+  const urlPathParams = endpoint?.examples?.urlPathParams;
+  const name =
+    Object.keys(requests ?? {})[0] ?? Object.keys(urlPathParams ?? {})[0];
+  const request =
+    name === undefined
+      ? undefined
+      : exampleRecordSchema.safeParse(requests?.[name]);
+  const pathParams =
+    name === undefined
+      ? undefined
+      : exampleRecordSchema.safeParse(urlPathParams?.[name]);
+  const exampleValues = {
+    ...(request?.success ? request.data : {}),
+    ...(pathParams?.success ? pathParams.data : {}),
+  };
 
   return {
     count: issues.length,
@@ -173,7 +138,7 @@ export function formatValidationErrorDetails(
   const fieldLines = formatFieldLines(fields, true);
 
   let hints = "";
-  if (alias) {
+  if (alias && endpoint) {
     const invalidFields = new Set(
       issues.flatMap((issue) =>
         issue.path.length === 0 && issue.code === "unrecognized_keys"
@@ -192,24 +157,13 @@ export function formatValidationErrorDetails(
           Object.entries(input).filter(([field]) => !invalidFields.has(field)),
         );
     const merged = { ...exampleValues, ...validInput };
-    const exampleFlags =
-      Object.keys(merged).length > 0
-        ? Object.entries(merged)
-            .map(([k, v]) => serializeFlag(k, v))
-            .join(" ")
-        : "";
-
-    const existingFlags =
-      Object.keys(input).length > 0
-        ? `${Object.entries(input)
-            .filter(([, v]) => v !== undefined && v !== "")
-            .map(([k, v]) => serializeFlag(k, v))
-            .join(" ")} `
-        : "";
+    const example = endpoint.formSchema.safeParse(merged).success
+      ? merged
+      : exampleValues;
 
     hints = t("validation.cliHints", {
-      example: `${CLI_BINARY_NAME} ${alias} ${exampleFlags}`.trimEnd(),
-      interactive: `${CLI_BINARY_NAME} ${alias} ${existingFlags}--interactive`,
+      example: formatCliExample(alias, example),
+      interactive: `${formatCliExample(alias, input)} --interactive`,
       help: `${CLI_BINARY_NAME} help ${alias}`,
     });
   }

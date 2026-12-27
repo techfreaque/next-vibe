@@ -134,7 +134,7 @@ const { POST } = createEndpoint({
       default: {
         computerName: "my-laptop",
         remoteUrl: "https://unbottled.ai",
-        leadId: "00000000-0000-0000-0000-000000000001",
+        leadId: "00000000-0000-4000-8000-000000000001",
         token: "your-connection-token",
       },
     },

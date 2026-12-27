@@ -39,6 +39,7 @@ import type { JsonValue, WidgetData } from "../core/utils/json";
 import type { JwtPayloadType } from "../identity/auth/types";
 import { UserRole } from "../identity/roles/enum";
 import { scopedTranslation as cliScopedTranslation } from "../platforms/cli/i18n";
+import { formatCliExample } from "../platforms/cli/runtime/cli-examples";
 import type { CliCompatiblePlatform } from "../platforms/cli/runtime/route-executor";
 import { CLI_BINARY_NAME } from "../platforms/cli/types/cli-target";
 import { Platform } from "../platforms/platforms";
@@ -119,61 +120,6 @@ function formatCredits(credits: number | undefined): string {
     return "";
   }
   return `${credits}cr`;
-}
-
-// ── Shared example serialization ─────────────────────────────────────────
-
-/**
- * Flatten a nested value into dot-notation flag strings.
- * Skips undefined and null values. Arrays are JSON-encoded.
- * e.g. { intelligenceRange: { min: "quick", max: "smart" } }
- *   → ['--key.intelligenceRange.min="quick"', '--key.intelligenceRange.max="smart"']
- */
-function flattenValue(
-  keyPath: string,
-  value: WidgetData,
-  prefix: string,
-  isMcp = false,
-): string[] {
-  if (value === undefined || value === null) {
-    return [];
-  }
-  if (Array.isArray(value)) {
-    return [`${prefix}${keyPath}=${JSON.stringify(value)}`];
-  }
-  if (typeof value === "object" && !(value instanceof Date)) {
-    const results: string[] = [];
-    for (const [sk, sv] of Object.entries(value)) {
-      results.push(...flattenValue(`${keyPath}.${sk}`, sv, prefix, isMcp));
-    }
-    return results;
-  }
-  // Strip i18n enum prefix for CLI readability: "enums.category.coding" → "coding"
-  // MCP keeps full key so AI can pass exact values
-  const display =
-    typeof value === "string" && value.startsWith("enums.")
-      ? formatSchemaChoice(value, isMcp)
-      : value;
-  const formatted =
-    typeof display === "string" ? `"${display}"` : String(display);
-  return [`${prefix}${keyPath}=${formatted}`];
-}
-
-/**
- * Serialize one example entry into dot-notation flags.
- * Objects expand recursively as --key.sub.subkey="value".
- * Undefined and null values are omitted.
- */
-function serializeExampleArgs(
-  exData: Record<string, WidgetData>,
-  prefix = "--",
-  isMcp = false,
-): string {
-  const flags: string[] = [];
-  for (const [k, v] of Object.entries(exData)) {
-    flags.push(...flattenValue(k, v, prefix, isMcp));
-  }
-  return flags.join(" ");
 }
 
 // ── Parameter schema helpers ──────────────────────────────────────────────
@@ -422,18 +368,6 @@ function collectParamRows(
   return rows;
 }
 
-/**
- * Wrap a long example command into multiple lines with \ continuation.
- * Each flag goes on its own indented line for readability.
- */
-function wrapExampleCli(cmd: string, flags: string[]): string {
-  if (flags.length === 0) {
-    return cmd;
-  }
-  const indent = "    ";
-  return [cmd, ...flags.map((f) => `${indent}${f}`)].join(" \\\n");
-}
-
 // ── Detail Mode (single tool) ────────────────────────────────────────────
 
 /**
@@ -519,7 +453,7 @@ function renderDetailCli(tool: HelpToolItem): string {
     }
   }
 
-  // Examples - one flag per line for readability
+  // Examples
   if (tool.examples?.inputs) {
     const exampleEntries = Object.entries(tool.examples.inputs);
     if (exampleEntries.length > 0) {
@@ -534,15 +468,8 @@ function renderDetailCli(tool: HelpToolItem): string {
         ) {
           continue;
         }
-        const flags: string[] = [];
-        for (const [k, v] of Object.entries(exData)) {
-          for (const flag of flattenValue(k, v, "--", false)) {
-            flags.push(flag);
-          }
-        }
-        const cmd = `${CLI_BINARY_NAME} ${tool.name}`;
         lines.push(chalk.dim(`  ${exName}:`));
-        lines.push(`  ${wrapExampleCli(cmd, flags)}`);
+        lines.push(`  ${formatCliExample(tool.name, exData)}`);
         lines.push("");
       }
     }
@@ -634,8 +561,7 @@ function renderDetailMcp(tool: HelpToolItem): string {
         ) {
           continue;
         }
-        const args = serializeExampleArgs(exData, "--", true);
-        lines.push(`  ${exName}: ${CLI_BINARY_NAME} ${tool.name} ${args}`);
+        lines.push(`  ${exName}: ${formatCliExample(tool.name, exData)}`);
       }
     }
   }

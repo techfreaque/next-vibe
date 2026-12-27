@@ -186,18 +186,6 @@ const { POST } = createEndpoint({
           file: new File([""], "avatar.jpg", { type: "image/jpeg" }),
         },
       },
-      fileTooLarge: {
-        fileUpload: {
-          file: new File([new ArrayBuffer(10 * 1024 * 1024)], "large.jpg", {
-            type: "image/jpeg",
-          }),
-        },
-      },
-      invalidFormat: {
-        fileUpload: {
-          file: new File([""], "document.pdf", { type: "application/pdf" }),
-        },
-      },
     },
     responses: {
       default: {
@@ -209,29 +197,6 @@ const { POST } = createEndpoint({
           nextSteps: [
             "Your new avatar will appear across the platform",
             "It may take a few minutes to update everywhere",
-          ],
-        },
-      },
-      fileTooLarge: {
-        response: {
-          success: false,
-          message:
-            "File size exceeds 5MB limit. Please choose a smaller image.",
-          nextSteps: [
-            "Compress your image using online tools",
-            "Try a different image with smaller file size",
-            "Crop the image to reduce file size",
-          ],
-        },
-      },
-      invalidFormat: {
-        response: {
-          success: false,
-          message:
-            "Unsupported file format. Please use JPEG, PNG, WebP, or GIF.",
-          nextSteps: [
-            "Convert your image to a supported format",
-            "Use image editing software to save in the correct format",
           ],
         },
       },

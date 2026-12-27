@@ -175,13 +175,13 @@ const { GET } = createEndpoint({
 
   examples: {
     urlPathParams: {
-      default: { accountId: "00000000-0000-0000-0000-000000000001" },
+      default: { accountId: "00000000-0000-4000-8000-000000000001" },
     },
     responses: {
       default: {
         result: {
-          id: "00000000-0000-0000-0000-000000000001",
-          companyId: "00000000-0000-0000-0000-000000000001",
+          id: "00000000-0000-4000-8000-000000000001",
+          companyId: "00000000-0000-4000-8000-000000000001",
           code: "1000",
           name: "Cash",
           type: "ASSET",

@@ -15,6 +15,7 @@ import {
   FieldDataType,
   Methods,
 } from "../../../core/definition/enums";
+import { unwrapToolInputField } from "../../../core/route/tool-request-normalization";
 import type { WidgetData } from "../../../core/utils/json";
 import { WidgetDataSchema } from "../../../core/utils/json";
 import { parseError } from "../../../core/utils/parse-error";
@@ -56,6 +57,17 @@ function readZodObject(
 }
 
 export class CliInputParser {
+  static parseJsonData(value: string): Record<string, WidgetData> {
+    try {
+      const parsed = z
+        .record(z.string(), WidgetDataSchema)
+        .safeParse(JSON.parse(value));
+      return parsed.success ? parsed.data : {};
+    } catch {
+      return {};
+    }
+  }
+
   static resolveCommandFromPath(
     input: string,
     aliases: Readonly<Record<string, string>>,
@@ -311,16 +323,40 @@ export class CliInputParser {
    */
   private static parseTokens(
     tokens: string[],
-    booleanFields: Set<string> = new Set(),
-    endpointFields: Set<string> = new Set(),
-    stringFields: Set<string> = new Set(),
+    endpoint?: CreateApiEndpointAny | null,
   ): {
     positionalArgs: string[];
     namedArgs: Record<string, WidgetData>;
   } {
     const positionalArgs: string[] = [];
     const namedArgs: Record<string, WidgetData> = {};
+    Object.setPrototypeOf(namedArgs, null);
     const fileValueKeys = new Set<string>();
+    const booleanFields = this.buildBooleanFieldNames(endpoint ?? null);
+    const endpointFields = this.buildEndpointFieldNames(endpoint ?? null);
+    const stringFields = this.buildFieldNamesOfType(endpoint ?? null, "string");
+    const shortcuts = this.buildSingleLetterShortcuts(endpoint ?? null);
+    const setFlagValue = (key: string, rawValue: string): void => {
+      const field = unwrapToolInputField(
+        this.resolveNamedField(
+          endpoint?.requestSchema,
+          shortcuts.get(key) ?? key,
+        ),
+      );
+      const storeRepeated = !endpoint || field instanceof z.ZodArray;
+      const value =
+        field instanceof z.ZodArray &&
+        z.safeParse(field.element, rawValue).success
+          ? rawValue
+          : this.convertCliValue(rawValue, key, stringFields);
+      const previous = namedArgs[key];
+      namedArgs[key] =
+        storeRepeated && previous !== undefined
+          ? Array.isArray(previous)
+            ? [...previous, value]
+            : [previous, value]
+          : value;
+    };
     let i = 0;
 
     while (i < tokens.length) {
@@ -403,12 +439,7 @@ export class CliInputParser {
             // oxlint-disable-next-line restricted/no-throw -- reported by the CLI action handler's catch
             throw new Error(`Cannot provide both --${key} and --${key}-file`);
           }
-          const value = this.convertCliValue(
-            sliced.slice(eqIndex + 1),
-            key,
-            stringFields,
-          );
-          namedArgs[key] = value;
+          setFlagValue(key, sliced.slice(eqIndex + 1));
           i++;
         } else {
           // --key - lookahead only when not a known boolean field
@@ -421,11 +452,7 @@ export class CliInputParser {
           if (!isBoolean) {
             const peeked = this.peekValue(tokens, i + 1);
             if (peeked) {
-              namedArgs[key] = this.convertCliValue(
-                peeked.value,
-                key,
-                stringFields,
-              );
+              setFlagValue(key, peeked.value);
               i = peeked.nextIndex;
               continue;
             }
@@ -445,7 +472,7 @@ export class CliInputParser {
       }
     }
 
-    return { positionalArgs, namedArgs };
+    return { positionalArgs, namedArgs: { ...namedArgs } };
   }
 
   /**
@@ -460,12 +487,7 @@ export class CliInputParser {
     positionalArgs: string[];
     namedArgs: Record<string, WidgetData>;
   } {
-    return this.parseTokens(
-      args,
-      this.buildBooleanFieldNames(endpoint ?? null),
-      this.buildEndpointFieldNames(endpoint ?? null),
-      this.buildFieldNamesOfType(endpoint ?? null, "string"),
-    );
+    return this.parseTokens(args, endpoint);
   }
 
   /**
@@ -510,12 +532,7 @@ export class CliInputParser {
     const relevantArgs =
       commandIndex >= 0 ? rawArgs.slice(commandIndex + 1) : [];
 
-    return this.parseTokens(
-      relevantArgs,
-      this.buildBooleanFieldNames(endpoint ?? null),
-      this.buildEndpointFieldNames(endpoint ?? null),
-      this.buildFieldNamesOfType(endpoint ?? null, "string"),
-    );
+    return this.parseTokens(relevantArgs, endpoint);
   }
 
   /**
@@ -801,6 +818,7 @@ export class CliInputParser {
     shortcuts: Map<string, string>,
   ): Record<string, WidgetData> {
     const expanded: Record<string, WidgetData> = {};
+    Object.setPrototypeOf(expanded, null);
 
     for (const [key, value] of Object.entries(namedArgs)) {
       const expandedKey =
@@ -837,6 +855,24 @@ export class CliInputParser {
     value: WidgetData,
     field: z.core.$ZodType | undefined,
   ): WidgetData {
+    const unwrapped = unwrapToolInputField(field);
+    if (unwrapped instanceof z.ZodArray) {
+      if (Array.isArray(value)) {
+        return value.map((item) =>
+          typeof item === "string" &&
+          z.safeParse(unwrapped.element, item).success
+            ? item
+            : this.normalizeNamedValue(item, unwrapped.element),
+        );
+      }
+      if (
+        typeof value === "string" &&
+        z.safeParse(unwrapped.element, value).success &&
+        !value.trimStart().startsWith("[")
+      ) {
+        return value;
+      }
+    }
     if (
       typeof value !== "string" ||
       !(
@@ -860,14 +896,7 @@ export class CliInputParser {
   ): z.core.$ZodType | undefined {
     let field: z.core.$ZodType | undefined = schema;
     for (const key of path.split(".")) {
-      while (
-        field instanceof z.ZodOptional ||
-        field instanceof z.ZodNullable ||
-        field instanceof z.ZodDefault ||
-        field instanceof z.ZodPrefault
-      ) {
-        field = field.unwrap();
-      }
+      field = unwrapToolInputField(field);
       if (field instanceof z.ZodObject) {
         const shape: Record<string, z.core.$ZodType> = field._zod.def.shape;
         field = Object.hasOwn(shape, key) ? shape[key] : undefined;
@@ -914,7 +943,7 @@ export class CliInputParser {
     const shape = schema instanceof z.ZodObject ? schema.shape : undefined;
 
     for (const [key, value] of Object.entries(expandedNamedArgs)) {
-      if (CLI_LEVEL_OPTIONS.has(key)) {
+      if (key === "__proto__" || CLI_LEVEL_OPTIONS.has(key)) {
         continue;
       }
 

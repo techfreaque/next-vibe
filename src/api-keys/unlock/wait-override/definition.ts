@@ -103,7 +103,7 @@ const { GET } = createEndpoint({
   },
   examples: {
     requests: {
-      default: { userId: "00000000-0000-0000-0000-000000000001" },
+      default: { userId: "00000000-0000-4000-8000-000000000001" },
     },
     responses: { default: exampleState },
   },
@@ -172,8 +172,8 @@ const { POST } = createEndpoint({
   },
   examples: {
     requests: {
-      default: { userId: "00000000-0000-0000-0000-000000000001", days: 7 },
-      clear: { userId: "00000000-0000-0000-0000-000000000001", clear: true },
+      default: { userId: "00000000-0000-4000-8000-000000000001", days: 7 },
+      clear: { userId: "00000000-0000-4000-8000-000000000001", clear: true },
     },
     responses: { default: exampleState },
   },

@@ -5,6 +5,7 @@
 import "server-only";
 
 import { repairEnumShorthands } from "../../../core/route/enum-shorthand-repair";
+import { normalizeToolRequestData } from "../../../core/route/tool-request-normalization";
 import type { WidgetData } from "../../../core/utils/json";
 import { filterUserPermissionRoles } from "../../../identity/roles/enum";
 import { isAgentPlatform, isCliPlatform } from "../../../platforms/platforms";
@@ -55,7 +56,10 @@ export async function resolveCallerRequestDefaults(params: {
   const merged = { ...params.input, ...patch } as Record<string, WidgetData>;
   ctx.logger.debug(
     "[RouteExecute] Pre-resolved caller request defaults for remote dispatch",
-    { toolName, fields: Object.keys(patch) },
+    {
+      toolName,
+      fields: Object.keys(patch),
+    },
   );
   return merged;
 }
@@ -107,7 +111,10 @@ export async function resolveCallerFieldDefaults(params: {
       input = { ...input, [field]: value };
       ctx.logger.debug(
         "[RouteExecute] Pre-resolved caller field default for remote dispatch",
-        { toolName, field },
+        {
+          toolName,
+          field,
+        },
       );
     }
   }
@@ -115,15 +122,11 @@ export async function resolveCallerFieldDefaults(params: {
 }
 
 /**
- * Repair enum shorthands ("active" for "statusFilter.active") against the
- * target tool's schemas with the CALLER's platform, BEFORE dispatch. Locally
- * the request validator does this for lenient (CLI/agent) callers; the peer
- * receives the call over HTTP as a machine caller and validates strictly, so
- * without this the same CLI/AI call succeeds locally and 400s remotely.
- * Same repair, same leniency rule, either way.
+ * Apply the caller's tool input normalization before crossing the wire.
+ * The peer can receive the call as a strict machine-to-machine HTTP request.
  */
-export async function repairCallerEnumShorthands(params: {
-  ctx: RouteExecuteContext;
+export async function normalizeCallerToolInput(params: {
+  ctx: Pick<RouteExecuteContext, "logger" | "platform">;
   toolName: string;
   input: Record<string, WidgetData> | null;
 }): Promise<Record<string, WidgetData> | null> {
@@ -139,7 +142,8 @@ export async function repairCallerEnumShorthands(params: {
   if (!endpoint) {
     return input;
   }
-  let current: Record<string, WidgetData> = input;
+  const normalized = normalizeToolRequestData(input, endpoint.requestSchema);
+  let current = isWireRecord(normalized) ? normalized : input;
   const repairedFields: string[] = [];
   for (const schema of [
     endpoint.requestSchema,
@@ -154,7 +158,10 @@ export async function repairCallerEnumShorthands(params: {
   if (repairedFields.length > 0) {
     ctx.logger.debug(
       "[RouteExecute] Repaired enum shorthand for remote dispatch",
-      { toolName, fields: repairedFields.join(", ") },
+      {
+        toolName,
+        fields: repairedFields.join(", "),
+      },
     );
   }
   return current;

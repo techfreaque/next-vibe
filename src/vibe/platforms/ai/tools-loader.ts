@@ -125,6 +125,7 @@ import {
 import { permissionsRegistry } from "../../core/permissions/registry";
 import { ErrorResponseTypes, fail } from "../../core/route/response.schema";
 import type { ServerDefaultContext } from "../../core/route/server-default";
+import { normalizeToolRequestData } from "../../core/route/tool-request-normalization";
 import { type WidgetData, WidgetDataSchema } from "../../core/utils/json";
 import { parseError } from "../../core/utils/parse-error";
 import { AWAIT_TASK_ALIAS } from "../../execute-tool/await-task/constants";
@@ -430,13 +431,16 @@ export function createToolFromEndpoint(
     if (toolName === EXECUTE_TOOL_ALIAS) {
       return normalizeExecuteToolArgs(args);
     }
-    const unwrapped = matchEnumKeyValues(
-      schemaObj.properties,
-      renameToolFieldAliases(
-        toolName,
-        ownFields,
-        unwrapSelfToolEnvelope(toolName, ownFields, args),
+    const unwrapped = normalizeToolRequestData(
+      matchEnumKeyValues(
+        schemaObj.properties,
+        renameToolFieldAliases(
+          toolName,
+          ownFields,
+          unwrapSelfToolEnvelope(toolName, ownFields, args),
+        ),
       ),
+      zodSchemaWithTransforms,
     );
     // Native local tools run synchronously when callbackMode is omitted;
     // accept explicit callbackMode="wait" as the same synchronous default.
@@ -1822,6 +1826,7 @@ export async function modelTargetIssues(
       ),
     );
   }
+  modelInput = normalizeToolRequestData(modelInput, schema);
   const historyTool = endpoint.aliases?.find(
     (alias) =>
       alias === THREAD_MESSAGES_ALIAS ||

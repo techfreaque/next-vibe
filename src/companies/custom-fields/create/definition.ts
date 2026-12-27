@@ -33,7 +33,7 @@ const CustomFieldCreateWidget = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.CustomFieldCreateWidget })),
 );
 
-const EXAMPLE_COMPANY_ID = "00000000-0000-0000-0000-000000000001";
+const EXAMPLE_COMPANY_ID = "00000000-0000-4000-8000-000000000001";
 
 const { POST } = createEndpoint({
   scopedTranslation,
@@ -161,7 +161,7 @@ const { POST } = createEndpoint({
     },
     responses: {
       default: {
-        id: "00000000-0000-0000-0000-000000000101",
+        id: "00000000-0000-4000-8000-000000000101",
         key: "region",
         savedLabel: "Region",
       },

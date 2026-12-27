@@ -93,7 +93,7 @@ export const { GET } = createEndpoint({
   examples: {
     responses: {
       default: {
-        key: "a3f8c2e1d4b9071e6a5f3c2d8b4e7a091c6d3f2e5b8a4c7d1e0f3b6a9c2d5e8f1",
+        key: "a3f8c2e1d4b9071e6a5f3c2d8b4e7a091c6d3f2e5b8a4c7d1e0f3b6a9c2d5e8f",
       },
     },
   },

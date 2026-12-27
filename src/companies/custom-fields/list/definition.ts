@@ -42,7 +42,7 @@ const CustomFieldListWidget = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.CustomFieldListWidget })),
 );
 
-const EXAMPLE_COMPANY_ID = "00000000-0000-0000-0000-000000000001";
+const EXAMPLE_COMPANY_ID = "00000000-0000-4000-8000-000000000001";
 
 const fields = customWidgetObject({
   usage: { request: "data", response: true },
@@ -253,7 +253,7 @@ const { GET } = createEndpoint({
         total: 1,
         fields: [
           {
-            id: "00000000-0000-0000-0000-000000000101",
+            id: "00000000-0000-4000-8000-000000000101",
             label: "Region",
             entity: CustomFieldEntity.CONTACT_PARTNER,
             fieldType: CustomFieldType.CHOICE,

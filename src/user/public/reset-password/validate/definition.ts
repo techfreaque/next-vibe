@@ -162,7 +162,7 @@ const { GET } = createEndpoint({
       },
       invalidToken: {
         tokenInput: {
-          token: "",
+          token: "invalid-token",
         },
       },
       expiredToken: {

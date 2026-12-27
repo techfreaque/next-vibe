@@ -12,7 +12,6 @@
 import "./cli-bootstrap";
 
 import { Command } from "commander";
-import { z } from "zod";
 
 import { pathToAliasMap } from "@/generated/endpoints/alias-map-dev";
 
@@ -26,7 +25,7 @@ import {
   DefinitionsRegistry,
   type IDefinitionsRegistry,
 } from "../../../core/route/definitions-registry";
-import { type WidgetData, WidgetDataSchema } from "../../../core/utils/json";
+import type { WidgetData } from "../../../core/utils/json";
 import { parseError } from "../../../core/utils/parse-error";
 import type { JwtPayloadType } from "../../../identity/auth/types";
 import { enableMcpSilentMode } from "../../../logger/debug";
@@ -328,14 +327,7 @@ export function runCli({
 
           performanceMonitor.mark("parseStart");
           if (options.data) {
-            try {
-              const parsed = z
-                .record(z.string(), WidgetDataSchema)
-                .safeParse(JSON.parse(options.data.trim()));
-              baseRouteOptions.data = parsed.success ? parsed.data : {};
-            } catch {
-              baseRouteOptions.data = {};
-            }
+            baseRouteOptions.data = CliInputParser.parseJsonData(options.data);
           }
           performanceMonitor.mark("parseEnd");
 

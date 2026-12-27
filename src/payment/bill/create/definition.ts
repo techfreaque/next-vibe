@@ -297,7 +297,7 @@ const { POST } = createEndpoint({
   examples: {
     requests: {
       default: {
-        companyId: "00000000-0000-0000-0000-000000000001",
+        companyId: "00000000-0000-4000-8000-000000000001",
         supplierName: "Acme GmbH",
         supplierVatNumber: "DE123456789",
         billNumber: "INV-2024-001",
@@ -318,7 +318,7 @@ const { POST } = createEndpoint({
     responses: {
       default: {
         id: "456e7890-e89b-12d3-a456-426614174000",
-        companyIdResponse: "00000000-0000-0000-0000-000000000001",
+        companyIdResponse: "00000000-0000-4000-8000-000000000001",
         supplierNameResponse: "Acme GmbH",
         billNumberResponse: "INV-2024-001",
         status: BillStatus.DRAFT,

@@ -260,15 +260,15 @@ const { GET } = createEndpoint({
 
   examples: {
     urlPathParams: {
-      default: { entryId: "00000000-0000-0000-0000-000000000003" },
+      default: { entryId: "00000000-0000-4000-8000-000000000003" },
     },
     requests: undefined,
     responses: {
       default: {
         result: {
-          id: "00000000-0000-0000-0000-000000000003",
-          companyId: "00000000-0000-0000-0000-000000000001",
-          periodId: "00000000-0000-0000-0000-000000000002",
+          id: "00000000-0000-4000-8000-000000000003",
+          companyId: "00000000-0000-4000-8000-000000000001",
+          periodId: "00000000-0000-4000-8000-000000000002",
           entryNumber: "JE-2024-0001",
           date: new Date("2024-01-15"),
           description: "Monthly rent payment",

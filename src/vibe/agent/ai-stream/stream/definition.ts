@@ -808,7 +808,7 @@ const { POST: postEndpoint } = createEndpoint({
         rootFolderId: DefaultFolderId.PRIVATE,
         subFolderId: null,
         threadId: "550e8400-e29b-41d4-a716-446655440000",
-        userMessageId: "msg-1234567890-abc",
+        userMessageId: "aa0e8400-e29b-41d4-a716-446655440000",
         parentMessageId: "660e8400-e29b-41d4-a716-446655440001",
         content: "Can you try that again with more detail?",
         role: ChatMessageRole.USER,

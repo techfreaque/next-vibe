@@ -392,7 +392,7 @@ const { POST } = createEndpoint({
           skippedDuplicates: 0,
         },
         isChunkedProcessing: true,
-        jobId: "job_123e4567-e89b-12d3-a456-426614174000",
+        jobId: "123e4567-e89b-12d3-a456-426614174001",
       },
       minimal: {
         batchId: "123e4567-e89b-12d3-a456-426614174000",

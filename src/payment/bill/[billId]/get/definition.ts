@@ -459,7 +459,7 @@ const { GET } = createEndpoint({
         id: "456e7890-e89b-12d3-a456-426614174000",
         companyName: "Harbour Ledger & Supply",
         canManage: true,
-        companyId: "00000000-0000-0000-0000-000000000001",
+        companyId: "00000000-0000-4000-8000-000000000001",
         supplierName: "North Harbour Paper & Office Supplies",
         supplierVatNumber: "DE123456789",
         billNumber: "BILL-2042",

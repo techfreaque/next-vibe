@@ -136,7 +136,7 @@ const { POST } = createEndpoint({
   examples: {
     requests: {
       default: {
-        accountId: "00000000-0000-0000-0000-000000000001",
+        accountId: "00000000-0000-4000-8000-000000000001",
         uid: 123,
         fromFolder: "INBOX",
         toFolder: "Archive",

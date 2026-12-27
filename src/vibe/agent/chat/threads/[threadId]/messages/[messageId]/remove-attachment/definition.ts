@@ -27,6 +27,11 @@ import { scopedTranslation } from "../../i18n";
 
 const RemoveAttachmentWidget = lazyWidget(() => import("./widget"));
 
+const exampleMessagePath = {
+  threadId: "550e8400-e29b-41d4-a716-446655440000",
+  messageId: "660e8400-e29b-41d4-a716-446655440000",
+};
+
 const { POST } = createEndpoint({
   scopedTranslation,
   method: Methods.POST,
@@ -163,13 +168,11 @@ const { POST } = createEndpoint({
   },
   examples: {
     urlPathParams: {
-      default: {
-        threadId: "550e8400-e29b-41d4-a716-446655440000",
-        messageId: "660e8400-e29b-41d4-a716-446655440000",
-      },
+      default: exampleMessagePath,
+      one: exampleMessagePath,
     },
     requests: {
-      all: { reason: AttachmentRemovalReason.PRIVACY },
+      default: { reason: AttachmentRemovalReason.PRIVACY },
       one: {
         attachmentId: "770e8400-e29b-41d4-a716-446655440000",
         reason: AttachmentRemovalReason.PRIVACY,

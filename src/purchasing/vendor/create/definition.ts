@@ -325,7 +325,7 @@ const { POST } = createEndpoint({
   examples: {
     requests: {
       default: {
-        companyId: "00000000-0000-0000-0000-000000000001",
+        companyId: "00000000-0000-4000-8000-000000000001",
         name: "Acme GmbH",
         code: "ACM-001",
         email: "orders@acme.com",
@@ -351,7 +351,7 @@ const { POST } = createEndpoint({
         codeResponse: "ACM-001",
         emailResponse: "orders@acme.com",
         isActive: true,
-        partnerIdResponse: "00000000-0000-0000-0000-000000000010",
+        partnerIdResponse: "00000000-0000-4000-8000-000000000010",
         createdAt: new Date("2024-01-15T00:00:00.000Z"),
       },
     },

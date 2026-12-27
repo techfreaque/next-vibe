@@ -11,8 +11,8 @@ export const customFieldInputSchema = customColumnSchema.extend({
 });
 export type CustomFieldInput = z.infer<typeof customFieldInputSchema>;
 
-export const EXAMPLE_COMPANY_ID = "00000000-0000-0000-0000-000000000001";
-export const EXAMPLE_RECORD_ID = "00000000-0000-0000-0000-000000000010";
+export const EXAMPLE_COMPANY_ID = "00000000-0000-4000-8000-000000000001";
+export const EXAMPLE_RECORD_ID = "00000000-0000-4000-8000-000000000010";
 
 export const EXAMPLE_FIELDS: CustomFieldInput[] = [
   {

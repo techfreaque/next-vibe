@@ -223,6 +223,8 @@ const { GET } = createEndpoint({
   },
 });
 
+const exampleInstancePath = { instanceId: "my-instance" };
+
 const { PATCH } = createEndpoint({
   scopedTranslation,
   method: Methods.PATCH,
@@ -443,7 +445,15 @@ const { PATCH } = createEndpoint({
   },
 
   examples: {
-    urlPathParams: { default: { instanceId: "hermes" } },
+    urlPathParams: {
+      rename: exampleInstancePath,
+      reauth: exampleInstancePath,
+      inferenceProvider: exampleInstancePath,
+      forceSystem: exampleInstancePath,
+      syncScope: exampleInstancePath,
+      reconnectNow: exampleInstancePath,
+      transportMode: exampleInstancePath,
+    },
     requests: {
       rename: {
         newInstanceId: "hermes-work",

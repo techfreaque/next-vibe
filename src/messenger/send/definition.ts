@@ -234,7 +234,7 @@ const { POST } = createEndpoint({
   examples: {
     requests: {
       email: {
-        accountId: "00000000-0000-0000-0000-000000000001",
+        accountId: "00000000-0000-4000-8000-000000000001",
         to: "user@example.com",
         toName: "Jane Smith",
         subject: "Welcome!",
@@ -242,10 +242,10 @@ const { POST } = createEndpoint({
         html: "<p>Hello Jane, welcome to <b>Unbottled</b>.</p>",
         senderName: "Unbottled",
         replyTo: "support@unbottled.ai",
-        leadId: "00000000-0000-0000-0000-000000000002",
+        leadId: "00000000-0000-4000-8000-000000000002",
       },
       sms: {
-        accountId: "00000000-0000-0000-0000-000000000003",
+        accountId: "00000000-0000-4000-8000-000000000003",
         to: "+12025551234",
         text: "Your verification code is 123456",
       },

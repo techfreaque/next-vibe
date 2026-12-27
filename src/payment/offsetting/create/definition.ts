@@ -351,7 +351,7 @@ const { POST } = createEndpoint({
   examples: {
     requests: {
       default: {
-        companyId: "00000000-0000-0000-0000-000000000001",
+        companyId: "00000000-0000-4000-8000-000000000001",
         counterpartyName: "Danube Partner s.r.o.",
         counterpartyTaxId: "SK2020123456",
         currency: "EUR",

@@ -172,6 +172,9 @@ const { POST } = createEndpoint({
       default: {
         id: "123e4567-e89b-12d3-a456-426614174000",
       },
+      customer: {
+        id: "123e4567-e89b-12d3-a456-426614174000",
+      },
     },
     requests: {
       default: {
@@ -183,7 +186,7 @@ const { POST } = createEndpoint({
     },
     responses: {
       default: {
-        roleId: "role-assignment-uuid",
+        roleId: "550e8400-e29b-41d4-a716-446655440001",
         userId: "123e4567-e89b-12d3-a456-426614174000",
         assignedRole: UserPermissionRole.ADMIN,
       },

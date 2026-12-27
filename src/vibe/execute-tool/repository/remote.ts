@@ -56,7 +56,7 @@ import { emitToolRequest } from "./transport/events";
 import { reviveRemoteResultDates } from "./transport/result";
 import {
   marshalFilesForWire,
-  repairCallerEnumShorthands,
+  normalizeCallerToolInput,
   resolveCallerFieldDefaults,
   resolveCallerRequestDefaults,
 } from "./transport/wire";
@@ -162,9 +162,7 @@ export class RemoteDispatch {
     // stale AI example values) then fieldDefaults (only fills absent fields).
     // Both run with CALLER context so the peer gets the resolved values.
     const preferredName = getPreferredName(ctx.toolName);
-    // Enum shorthands ("active") are repaired locally for CLI/agent callers;
-    // the peer validates strictly, so repair them here with caller context.
-    strippedInput = await repairCallerEnumShorthands({
+    strippedInput = await normalizeCallerToolInput({
       ctx,
       toolName: preferredName,
       input: strippedInput,

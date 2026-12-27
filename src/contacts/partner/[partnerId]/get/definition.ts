@@ -402,12 +402,12 @@ const { GET } = createEndpoint({
 
   examples: {
     urlPathParams: {
-      default: { partnerId: "00000000-0000-0000-0000-000000000010" },
+      default: { partnerId: "00000000-0000-4000-8000-000000000010" },
     },
     responses: {
       default: {
-        id: "00000000-0000-0000-0000-000000000010",
-        companyId: "00000000-0000-0000-0000-000000000001",
+        id: "00000000-0000-4000-8000-000000000010",
+        companyId: "00000000-0000-4000-8000-000000000001",
         companyName: "Harbour Ledger & Supply",
         kind: PartnerKind.COMPANY,
         addressType: PartnerAddressType.CONTACT,
@@ -455,7 +455,7 @@ const { GET } = createEndpoint({
         canEdit: true,
         children: [
           {
-            id: "00000000-0000-0000-0000-000000000011",
+            id: "00000000-0000-4000-8000-000000000011",
             kind: PartnerKind.COMPANY,
             addressType: PartnerAddressType.INVOICE,
             name: "Northwind Accounts Payable",

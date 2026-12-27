@@ -476,17 +476,17 @@ const { GET } = createEndpoint({
   examples: {
     requests: {
       default: {
-        companyId: "00000000-0000-0000-0000-000000000001",
+        companyId: "00000000-0000-4000-8000-000000000001",
         page: 1,
         pageSize: 20,
       },
       secondPage: {
-        companyId: "00000000-0000-0000-0000-000000000001",
+        companyId: "00000000-0000-4000-8000-000000000001",
         page: 2,
         pageSize: 1,
       },
       emptyFilter: {
-        companyId: "00000000-0000-0000-0000-000000000001",
+        companyId: "00000000-0000-4000-8000-000000000001",
         search: "ZZ-NO-MATCH",
         page: 1,
         pageSize: 20,
@@ -499,12 +499,12 @@ const { GET } = createEndpoint({
         currentPage: 1,
         pageSizeApplied: 20,
         pageCount: 1,
-        selectedCompanyId: "00000000-0000-0000-0000-000000000001",
+        selectedCompanyId: "00000000-0000-4000-8000-000000000001",
         selectedCompanyName: "Harbour Ledger & Supply",
         bills: [
           {
             id: "456e7890-e89b-12d3-a456-426614174000",
-            companyId: "00000000-0000-0000-0000-000000000001",
+            companyId: "00000000-0000-4000-8000-000000000001",
             companyName: "Harbour Ledger & Supply",
             supplierName: "North Harbour Paper & Office Supplies",
             billNumber: "BILL-2042",
@@ -525,12 +525,12 @@ const { GET } = createEndpoint({
         currentPage: 2,
         pageSizeApplied: 1,
         pageCount: 2,
-        selectedCompanyId: "00000000-0000-0000-0000-000000000001",
+        selectedCompanyId: "00000000-0000-4000-8000-000000000001",
         selectedCompanyName: "Harbour Ledger & Supply",
         bills: [
           {
             id: "456e7890-e89b-12d3-a456-426614174000",
-            companyId: "00000000-0000-0000-0000-000000000001",
+            companyId: "00000000-0000-4000-8000-000000000001",
             companyName: "Harbour Ledger & Supply",
             supplierName: "North Harbour Paper & Office Supplies",
             billNumber: "BILL-2042",
@@ -551,7 +551,7 @@ const { GET } = createEndpoint({
         currentPage: 1,
         pageSizeApplied: 20,
         pageCount: 1,
-        selectedCompanyId: "00000000-0000-0000-0000-000000000001",
+        selectedCompanyId: "00000000-0000-4000-8000-000000000001",
         selectedCompanyName: "Harbour Ledger & Supply",
         bills: [],
       },

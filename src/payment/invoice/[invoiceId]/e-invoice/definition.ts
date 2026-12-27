@@ -29,6 +29,10 @@ const InvoiceEInvoiceWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.InvoiceEInvoiceWidget })),
 );
 
+const exampleInvoicePath = {
+  invoiceId: "456e7890-e89b-12d3-a456-426614174000",
+};
+
 const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
@@ -213,7 +217,9 @@ const { GET } = createEndpoint({
       training: { sandbox: true },
     },
     urlPathParams: {
-      default: { invoiceId: "456e7890-e89b-12d3-a456-426614174000" },
+      default: exampleInvoicePath,
+      withBuyerReference: exampleInvoicePath,
+      training: exampleInvoicePath,
     },
     responses: {
       default: {

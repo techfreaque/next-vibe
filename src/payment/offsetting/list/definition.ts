@@ -503,7 +503,7 @@ const { GET } = createEndpoint({
   examples: {
     requests: {
       default: {
-        companyId: "00000000-0000-0000-0000-000000000001",
+        companyId: "00000000-0000-4000-8000-000000000001",
         page: 1,
         pageSize: 20,
       },
@@ -514,7 +514,7 @@ const { GET } = createEndpoint({
         currentPage: 1,
         pageSizeApplied: 20,
         pageCount: 1,
-        selectedCompanyId: "00000000-0000-0000-0000-000000000001",
+        selectedCompanyId: "00000000-0000-4000-8000-000000000001",
         selectedCompanyName: "Acme GmbH",
         canManage: true,
         eligibleCounterparties: [
@@ -549,7 +549,7 @@ const { GET } = createEndpoint({
         offsets: [
           {
             id: "33333333-3333-4333-8333-333333333333",
-            companyId: "00000000-0000-0000-0000-000000000001",
+            companyId: "00000000-0000-4000-8000-000000000001",
             companyName: "Acme GmbH",
             offsetNumber: "OFF-2026-0001",
             counterpartyName: "Danube Partner s.r.o.",

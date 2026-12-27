@@ -13,14 +13,23 @@ function headerOf(input: Record<string, string | string[]>): string {
   if (result.success) {
     return "";
   }
-  return formatValidationErrorDetails(t, result.error.issues, null).split("\n")[0] ?? "";
+  return (
+    formatValidationErrorDetails(t, result.error.issues, null).split("\n")[0] ??
+    ""
+  );
 }
 
 it("calls only absent values missing, not an invalid present value", () => {
-  expect(headerOf({ ids: ["a"] })).toBe(t("validation.missingFields", { count: 1 }));
+  expect(headerOf({ ids: ["a"] })).toBe(
+    t("validation.missingFields", { count: 1 }),
+  );
   // 2026-12-20: a list over its limit was announced as "Missing required fields".
-  expect(headerOf({ ids: ["a", "b", "c"], name: "x" })).toBe(t("validation.failedOne"));
-  expect(headerOf({ ids: ["a", "b", "c"] })).toBe(t("validation.failedMany", { count: 2 }));
+  expect(headerOf({ ids: ["a", "b", "c"], name: "x" })).toBe(
+    t("validation.failedOne"),
+  );
+  expect(headerOf({ ids: ["a", "b", "c"] })).toBe(
+    t("validation.failedMany", { count: 2 }),
+  );
 });
 
 it("keeps a rejected value out of the copyable command and lets interactive users edit it", () => {
@@ -35,10 +44,21 @@ it("keeps a rejected value out of the copyable command and lets interactive user
     return;
   }
 
-  const details = formatValidationErrorDetails(t, result.error.issues, endpoint, input);
-  const example = details.split("\n").find((line) => line.trim().startsWith("vibe concat_image"));
-  const interactive = details.split("\n").find((line) => line.endsWith("--interactive"));
-  expect(example).toContain('--image-urls="https://example.test/a.png,https://example.test/b.png"');
-  expect(example).not.toContain("--background");
-  expect(interactive).toContain('--background="red"');
+  const details = formatValidationErrorDetails(
+    t,
+    result.error.issues,
+    endpoint,
+    input,
+  );
+  const example = details
+    .split("\n")
+    .find((line) => line.endsWith(" concat_image"));
+  const interactive = details
+    .split("\n")
+    .find((line) => line.endsWith("--interactive"));
+  expect(example).toContain(
+    '"imageUrls":["https://example.test/a.png","https://example.test/b.png"]',
+  );
+  expect(example).not.toContain('"background":"red"');
+  expect(interactive).toContain('"background":"red"');
 });
