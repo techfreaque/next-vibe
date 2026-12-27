@@ -74,6 +74,9 @@ DIRECT_URLS="${DIRECT_URLS:-}"
 DIRECT_SCOPE="${DIRECT_SCOPE:-off}"
 DIRECT_TIMEOUT="${DIRECT_TIMEOUT:-$PROBE_TIMEOUT}"
 SELF_IP="${SELF_IP:-}"
+ZONE_DIR="$(dirname "$ZONE_FILE")"
+newline='
+'
 
 log(){ printf '%s ha-dns-health: %s\n' "$(date -u +%H:%M:%S)" "$*"; }
 
@@ -86,10 +89,11 @@ kv_get(){ # kv_get "<name=val list>" <name> → val (empty if absent)
   for kv in $1; do [ "${kv%%=*}" = "$2" ] && { echo "${kv#*=}"; return; }; done
 }
 node_ip(){ kv_get "$NODES" "$1"; }
+nodes="$(node_names)"
 
 SELF_NODE="${SELF_NODE:-}"
 if [ -z "$SELF_NODE" ] && [ -n "$SELF_IP" ]; then
-  for n in $(node_names); do [ "$(node_ip "$n")" = "$SELF_IP" ] && SELF_NODE="$n"; done
+  for n in $nodes; do [ "$(node_ip "$n")" = "$SELF_IP" ] && SELF_NODE="$n"; done
 fi
 
 # Why the last probe failed (for the log); set by probe().
@@ -126,7 +130,7 @@ curl_probe(){
   probe_output="$(curl -s -w '\n%{http_code} %{time_connect} %{time_appconnect} %{time_starttransfer}' \
     -D "$probe_headers" "$@" "$probe_url" 2>/dev/null)" || curl_exit=$?
   read -r code connected tls_ready first_byte <<EOF
-$(printf '%s' "$probe_output" | tail -n1)
+${probe_output##*"$newline"}
 EOF
   case "$code" in [0-9][0-9][0-9]) ;; *) code=none ;; esac
   if [ "$curl_exit" != 0 ]; then
@@ -157,13 +161,13 @@ EOF
     return 1
   fi
   [ -z "${HEALTH_EXPECT:-}" ] && return 0
-  printf '%s' "$probe_output" | sed '$d' | grep -qF "$HEALTH_EXPECT" && return 0
+  printf '%s\n' "${probe_output%"$newline"*}" | grep -qF "$HEALTH_EXPECT" && return 0
   REASON="$probe_label body lacks expected marker"; return 1
 }
 
-probe(){ # probe <node> → 0 if healthy; REASON set on failure
+probe(){ # probe <node> <ip> → 0 if healthy; REASON set on failure
   pnode="$1"; REASON=""
-  public_probe "$pnode" "$(node_ip "$pnode")" || return 1
+  public_probe "$pnode" "$2" || return 1
   case "$DIRECT_SCOPE" in
     all) ;;
     self) [ -n "$SELF_NODE" ] && [ "$pnode" = "$SELF_NODE" ] || return 0 ;;
@@ -221,10 +225,14 @@ public_probe(){ # public_probe <node> <ip> → 0 if 200 (+ expect, + own upstrea
 # the set when no other node is passing, so a shed never darkens the zone.
 note_shed(){ # note_shed <node> <header dump>
   sv="$(response_header "$SHED_HEADER" "$2")"
-  if [ -n "$sv" ]; then printf '%s' "$sv" > "$STATE_DIR/$1.shed"; else rm -f "$STATE_DIR/$1.shed"; fi
+  if [ -n "$sv" ]; then
+    printf '%s' "$sv" > "$STATE_DIR/$1.shed"
+  elif [ -f "$STATE_DIR/$1.shed" ]; then
+    rm -f "$STATE_DIR/$1.shed"
+  fi
 }
 
-getc(){ cat "$STATE_DIR/$1.$2" 2>/dev/null || echo 0; }
+getc(){ { read -r counter < "$STATE_DIR/$1.$2"; } 2>/dev/null || counter=0; }
 setc(){ echo "$2" > "$STATE_DIR/$1.$3"; }
 member(){ [ -f "$STATE_DIR/$1.in" ]; }
 join(){ : > "$STATE_DIR/$1.in"; }
@@ -252,16 +260,17 @@ render(){ # render the healthy A set into the zone; bump serial + rewrite only o
   published_set="$oldset"
   if [ -z "$ips" ]; then
     origin_states=""
-    for n in $(node_names); do
-      if [ -f "$(dirname "$ZONE_FILE")/drain.$n" ]; then
+    for n in $nodes; do
+      if [ -f "$ZONE_DIR/drain.$n" ]; then
         origin_state=drained
       else
         ips="$ips $(node_ip "$n")"
-        passes="$(getc "$n" pass)"
-        if [ "$passes" -gt 0 ]; then
-          origin_state="awaiting-rise($passes/$RISE_THRESHOLD)"
+        getc "$n" pass
+        if [ "$counter" -gt 0 ]; then
+          origin_state="awaiting-rise($counter/$RISE_THRESHOLD)"
         else
-          origin_state="probe-failed($(getc "$n" fail) consecutive)"
+          getc "$n" fail
+          origin_state="probe-failed($counter consecutive)"
         fi
       fi
       origin_states="$origin_states $n=$origin_state"
@@ -282,7 +291,7 @@ render(){ # render the healthy A set into the zone; bump serial + rewrite only o
 
   # Build the apex + www A blocks (PowerDNS BIND parser accepts "name TTL IN A ip").
   apex=""; www=""
-  for ip in $(echo "$newset"); do
+  for ip in $newset; do
     apex="${apex}@\t${APEX_TTL}\tIN A\t${ip}\n"
     www="${www}www\t${APEX_TTL}\tIN A\t${ip}\n"
   done
@@ -292,7 +301,7 @@ render(){ # render the healthy A set into the zone; bump serial + rewrite only o
   # reloads on mtime via bind-check-interval.)
   serial="$(( $(date -u +%s) - 1700000000 ))"
   # Same mount: the path unit sees a complete zone in a single rename.
-  tmp="$(mktemp "$(dirname "$ZONE_FILE")/.unbottled-zone.XXXXXX")"
+  tmp="$(mktemp "$ZONE_DIR/.unbottled-zone.XXXXXX")"
   sed -e "s/@@SERIAL@@/${serial}/" "$ZONE_TMPL" \
     | awk -v apex="$apex" -v www="$www" '/^;;APEX_A_RECORDS;;$/ { printf apex; next } /^;;WWW_A_RECORDS;;$/ { printf www; next } { print }' > "$tmp"
   chmod 644 "$tmp"              # mktemp is 0600; pdns (setuid=pdns) must read it
@@ -303,34 +312,39 @@ render(){ # render the healthy A set into the zone; bump serial + rewrite only o
 
 sweep(){ # one probe round over all nodes + render
   healthy=""
-  for n in $(node_names); do
-    ip="$(node_ip "$n")"
+  for node_pair in $NODES; do
+    n="${node_pair%%=*}"; ip="${node_pair#*=}"
     # Manual drain: `touch /srv/ha-edge/zones/drain.<node>` on a box makes
     # that box's daemon treat <node> as failed (e.g. while the two boxes run
     # different builds). Do it on BOTH boxes; rm the files to undrain.
-    if [ -f "$(dirname "$ZONE_FILE")/drain.$n" ]; then
+    if [ -f "$ZONE_DIR/drain.$n" ]; then
       setc "$n" "$FAIL_THRESHOLD" fail; setc "$n" 0 pass
       : > "$STATE_DIR/$n.drained"
       if member "$n"; then leave "$n"; log "node $n ($ip) DRAINED (manual drain file)"; fi
-    elif probe "$n"; then
+    elif probe "$n" "$ip"; then
       note_pass "$n"
-      setc "$n" "$(( $(getc "$n" pass) + 1 ))" pass; setc "$n" 0 fail
+      getc "$n" pass
+      passes="$((counter + 1))"
+      setc "$n" "$passes" pass; setc "$n" 0 fail
+      member "$n" && continue
       # On a manual deploy swap (this node was manually drained, every other
       # node is now manually drained), restore on the first passing probe so
       # the zone switches cleanly without a false "no passing origin" fallback.
       other_undrained=0
-      for o in $(node_names); do
-        [ "$o" = "$n" ] || [ -f "$(dirname "$ZONE_FILE")/drain.$o" ] || other_undrained=1
+      for o in $nodes; do
+        [ "$o" = "$n" ] || [ -f "$ZONE_DIR/drain.$o" ] || other_undrained=1
       done
-      if ! member "$n" && { [ "$(getc "$n" pass)" -ge "$RISE_THRESHOLD" ] || { [ -f "$STATE_DIR/$n.drained" ] && [ "$other_undrained" = 0 ]; }; }; then
+      if [ "$passes" -ge "$RISE_THRESHOLD" ] || { [ -f "$STATE_DIR/$n.drained" ] && [ "$other_undrained" = 0 ]; }; then
         rm -f "$STATE_DIR/$n.drained"
         join "$n"; log "node $n ($ip) RESTORED to rotation"
       fi
     else
       note_fail "$n" "$REASON"
       rm -f "$STATE_DIR/$n.drained"
-      setc "$n" "$(( $(getc "$n" fail) + 1 ))" fail; setc "$n" 0 pass
-      if member "$n" && [ "$(getc "$n" fail)" -ge "$FAIL_THRESHOLD" ]; then
+      getc "$n" fail
+      failures="$((counter + 1))"
+      setc "$n" "$failures" fail; setc "$n" 0 pass
+      if member "$n" && [ "$failures" -ge "$FAIL_THRESHOLD" ]; then
         # The last origin that is not manually drained leaves the passing set
         # but render() keeps its address (administratively eligible), so the
         # zone does not change and "removed" would be false. Prod 2026-12-15
@@ -340,11 +354,11 @@ sweep(){ # one probe round over all nodes + render
         # records that nothing passed.
         leave "$n"
         others_open=0
-        for o in $(node_names); do
-          [ "$o" = "$n" ] || [ -f "$(dirname "$ZONE_FILE")/drain.$o" ] || others_open=1
+        for o in $nodes; do
+          [ "$o" = "$n" ] || [ -f "$ZONE_DIR/drain.$o" ] || others_open=1
         done
-        if [ "$others_open" = 0 ] && [ "$(getc "$n" fail)" -eq "$FAIL_THRESHOLD" ]; then
-          log "node $n ($ip) failed $(getc "$n" fail) probes; every other node is drained, so the zone keeps its address"
+        if [ "$others_open" = 0 ] && [ "$failures" -eq "$FAIL_THRESHOLD" ]; then
+          log "node $n ($ip) failed $failures probes; every other node is drained, so the zone keeps its address"
         fi
       fi
     fi
@@ -352,39 +366,41 @@ sweep(){ # one probe round over all nodes + render
   # Members that asked to be shed leave the set only while another member
   # without a shed request stays in it.
   serving=0
-  for n in $(node_names); do
+  for n in $nodes; do
     member "$n" && [ ! -f "$STATE_DIR/$n.shed" ] && serving=1
   done
-  for n in $(node_names); do
+  for node_pair in $NODES; do
+    n="${node_pair%%=*}"; ip="${node_pair#*=}"
     member "$n" || { rm -f "$STATE_DIR/$n.shedding"; continue; }
     if [ -f "$STATE_DIR/$n.shed" ] && [ "$serving" = 1 ]; then
       if [ ! -f "$STATE_DIR/$n.shedding" ]; then
         : > "$STATE_DIR/$n.shedding"
-        log "node $n ($(node_ip "$n")) SHED from rotation at its edge's request ($(cat "$STATE_DIR/$n.shed")); other nodes serve"
+        log "node $n ($ip) SHED from rotation at its edge's request ($(cat "$STATE_DIR/$n.shed")); other nodes serve"
       fi
       continue
     fi
     if [ -f "$STATE_DIR/$n.shedding" ]; then
       rm -f "$STATE_DIR/$n.shedding"
       if [ -f "$STATE_DIR/$n.shed" ]; then
-        log "node $n ($(node_ip "$n")) kept in rotation despite its shed request: no other node is serving"
+        log "node $n ($ip) kept in rotation despite its shed request: no other node is serving"
       else
-        log "node $n ($(node_ip "$n")) shed ended; back in rotation"
+        log "node $n ($ip) shed ended; back in rotation"
       fi
     fi
-    healthy="$healthy $(node_ip "$n")"
+    healthy="$healthy $ip"
   done
   render $healthy || return 1
   # Leaving the probe's passing set does not always remove a published
   # address. With both probes failing the fallback can keep both addresses.
   # Report a removal when the zone first drops a failed, undrained origin.
-  for n in $(node_names); do
+  for node_pair in $NODES; do
+    n="${node_pair%%=*}"; ip="${node_pair#*=}"
     member "$n" && continue
-    [ ! -f "$(dirname "$ZONE_FILE")/drain.$n" ] && [ -s "$STATE_DIR/$n.why" ] || continue
-    ip="$(node_ip "$n")"
+    [ ! -f "$ZONE_DIR/drain.$n" ] && [ -s "$STATE_DIR/$n.why" ] || continue
     case " $oldset" in *" $ip "*) ;; *) continue ;; esac
     case " $published_set" in *" $ip "*) continue ;; esac
-    log "node $n ($ip) REMOVED from rotation (failed $(getc "$n" fail) probes); last probe: $(cat "$STATE_DIR/$n.why")"
+    getc "$n" fail
+    log "node $n ($ip) REMOVED from rotation (failed $counter probes); last probe: $(cat "$STATE_DIR/$n.why")"
   done
 }
 
@@ -392,7 +408,7 @@ sweep(){ # one probe round over all nodes + render
 [ "${HA_DNS_HEALTH_LIB:-0}" = "1" ] && return 0 2>/dev/null
 
 # Start optimistic: everyone in rotation.
-for n in $(node_names); do join "$n"; done
+for n in $nodes; do join "$n"; done
 
 log "starting — nodes=[$NODES] host=$HEALTH_HOST path=$HEALTH_PATH interval=${CHECK_INTERVAL}s fail=${FAIL_THRESHOLD} rise=${RISE_THRESHOLD} apex-ttl=${APEX_TTL} self=${SELF_NODE:-?} served-by=[${SERVED_BY}] direct=${DIRECT_SCOPE}:[${DIRECT_URLS}]"
 [ -n "$SERVED_BY" ] || log "WARN SERVED_BY empty: a node whose app is dead but whose Caddy falls back to the peer still passes"
