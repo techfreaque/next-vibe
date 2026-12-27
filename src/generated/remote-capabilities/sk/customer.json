@@ -443411,7 +443411,7 @@
     "toolName": "skill-update",
     "title": "Upraviť zručnosť",
     "titleShort": "Upraviť zručnosť",
-    "description": "Upraviť existujúcu vlastnú zručnosť",
+    "description": "Uprav zručnosť pomocou presného skillId zo skills alebo id zo skill-create. Pošli polia, ktoré chceš zmeniť. Pri úprave variantov pošli celý zoznam variants.",
     "fields": {
       "usage": {
         "request": "data&urlPathParams",
@@ -443425,7 +443425,8 @@
           "hidden": true,
           "schema": {
             "def": {
-              "type": "string"
+              "type": "string",
+              "checks": [{}]
             },
             "type": "string"
           },
@@ -443450,10 +443451,16 @@
         "name": {
           "schema": {
             "def": {
-              "type": "string",
-              "checks": [{}, {}]
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
             },
-            "type": "string"
+            "type": "optional"
           },
           "type": "form_field",
           "fieldType": "text",
@@ -443473,10 +443480,16 @@
         "tagline": {
           "schema": {
             "def": {
-              "type": "string",
-              "checks": [{}, {}]
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
             },
-            "type": "string"
+            "type": "optional"
           },
           "type": "form_field",
           "fieldType": "text",
@@ -443496,9 +443509,15 @@
         "icon": {
           "schema": {
             "def": {
-              "type": "string"
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
             },
-            "type": "string"
+            "type": "optional"
           },
           "type": "form_field",
           "fieldType": "icon",
@@ -443517,15 +443536,21 @@
         "description": {
           "schema": {
             "def": {
-              "type": "string",
-              "checks": [{}, {}]
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
             },
-            "type": "string"
+            "type": "optional"
           },
           "type": "form_field",
           "fieldType": "text",
           "label": "Opis zručnosti",
-          "description": "Opíš, akú úlohu má zručnosť plniť a s čím pomáha. Uveď konkrétne príklady alebo podrobnosti.",
+          "description": "Stručný opis na karte zručnosti. Pokyny pre AI zapíš do systemPrompt.",
           "placeholder": "Opíš účel zručnosti a čo dokáže",
           "columns": 6,
           "order": 3,
@@ -443540,45 +443565,51 @@
         "category": {
           "schema": {
             "def": {
-              "type": "enum",
-              "entries": {
-                "COMPANION": "enums.category.companion",
-                "ASSISTANT": "enums.category.assistant",
-                "CODING": "enums.category.coding",
-                "CREATIVE": "enums.category.creative",
-                "WRITING": "enums.category.writing",
-                "ANALYSIS": "enums.category.analysis",
-                "ROLEPLAY": "enums.category.roleplay",
-                "EDUCATION": "enums.category.education",
-                "CONTROVERSIAL": "enums.category.controversial",
-                "BACKGROUND": "enums.category.background"
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "enums.category.companion": "enums.category.companion",
+                    "enums.category.assistant": "enums.category.assistant",
+                    "enums.category.coding": "enums.category.coding",
+                    "enums.category.creative": "enums.category.creative",
+                    "enums.category.writing": "enums.category.writing",
+                    "enums.category.analysis": "enums.category.analysis",
+                    "enums.category.roleplay": "enums.category.roleplay",
+                    "enums.category.education": "enums.category.education",
+                    "enums.category.controversial": "enums.category.controversial",
+                    "enums.category.background": "enums.category.background"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "enums.category.companion": "enums.category.companion",
+                  "enums.category.assistant": "enums.category.assistant",
+                  "enums.category.coding": "enums.category.coding",
+                  "enums.category.creative": "enums.category.creative",
+                  "enums.category.writing": "enums.category.writing",
+                  "enums.category.analysis": "enums.category.analysis",
+                  "enums.category.roleplay": "enums.category.roleplay",
+                  "enums.category.education": "enums.category.education",
+                  "enums.category.controversial": "enums.category.controversial",
+                  "enums.category.background": "enums.category.background"
+                },
+                "options": [
+                  "enums.category.companion",
+                  "enums.category.assistant",
+                  "enums.category.coding",
+                  "enums.category.creative",
+                  "enums.category.writing",
+                  "enums.category.analysis",
+                  "enums.category.roleplay",
+                  "enums.category.education",
+                  "enums.category.controversial",
+                  "enums.category.background"
+                ]
               }
             },
-            "type": "enum",
-            "enum": {
-              "COMPANION": "enums.category.companion",
-              "ASSISTANT": "enums.category.assistant",
-              "CODING": "enums.category.coding",
-              "CREATIVE": "enums.category.creative",
-              "WRITING": "enums.category.writing",
-              "ANALYSIS": "enums.category.analysis",
-              "ROLEPLAY": "enums.category.roleplay",
-              "EDUCATION": "enums.category.education",
-              "CONTROVERSIAL": "enums.category.controversial",
-              "BACKGROUND": "enums.category.background"
-            },
-            "options": [
-              "enums.category.companion",
-              "enums.category.assistant",
-              "enums.category.coding",
-              "enums.category.creative",
-              "enums.category.writing",
-              "enums.category.analysis",
-              "enums.category.roleplay",
-              "enums.category.education",
-              "enums.category.controversial",
-              "enums.category.background"
-            ]
+            "type": "optional"
           },
           "type": "form_field",
           "fieldType": "select",
@@ -443649,9 +443680,15 @@
         "isPublic": {
           "schema": {
             "def": {
-              "type": "boolean"
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
             },
-            "type": "boolean"
+            "type": "optional"
           },
           "type": "form_field",
           "fieldType": "boolean",
@@ -443670,20 +443707,26 @@
         "systemPrompt": {
           "schema": {
             "def": {
-              "type": "nullable",
+              "type": "optional",
               "innerType": {
                 "def": {
-                  "type": "string"
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
                 },
-                "type": "string"
+                "type": "nullable"
               }
             },
-            "type": "nullable"
+            "type": "optional"
           },
           "type": "form_field",
           "fieldType": "textarea",
           "label": "Systémové zadanie",
-          "description": "Urči, ako sa má zručnosť správať, akú má mať osobnosť a v čom sa má vyznať. Toto zadanie určuje, ako AI odpovedá. Spresni tón, oblasti odbornosti a štýl rozhovoru.",
+          "description": "Pokyny, ktorými sa AI riadi v rozhovore. Pole vynechaj, ak chceš pokyny ponechať. Hodnotou null ich vymažeš.",
           "placeholder": "Si asistent so zameraním na…",
           "columns": 12,
           "order": 7,
@@ -443699,7 +443742,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Varianty",
-          "description": "Pomenované varianty s vlastným výberom modelu. Každý variant potrebuje id (jedinečný reťazec), modelSelection (povinný výber modelu) a isDefault (presne jeden variant musí mať hodnotu true). Voliteľné sú displayName a vlastné modely pre hlas, analýzu vstupov a tvorbu médií.",
+          "description": "Pošli pole variantov vo formáte JSON. Každý variant potrebuje jedinečné id písané malými písmenami a modelSelection. Pre filtre nastav selectionType na enums.selectionType.filters. Pre konkrétny model použi enums.selectionType.manual a presné manualModelId. Nastav isDefault na true presne pri jednom variante. Zoznam ponecháš vynechaním variants a vymažeš hodnotou [].",
           "hidden": true,
           "schema": {
             "def": {
@@ -481654,7 +481697,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Povolené nástroje",
-          "description": "Zoznam povolených nástrojov. Každá položka potrebuje toolId. Dostupné identifikátory získate z system_help_GET. Ak má používateľ vykonanie najprv potvrdiť, nastavte requiresConfirmation: true. Hodnota null prevezme globálne nastavenia.",
+          "description": "Pošli pole objektov JSON s toolId z nástroja tool-help a voliteľným requiresConfirmation (predvolene false). Použi [] pre zákaz všetkých nástrojov alebo null na prevzatie nastavení.",
           "schema": {
             "def": {
               "type": "optional",
@@ -481670,7 +481713,8 @@
                           "shape": {
                             "toolId": {
                               "def": {
-                                "type": "string"
+                                "type": "string",
+                                "checks": [{}]
                               },
                               "type": "string"
                             },
@@ -481698,7 +481742,8 @@
                         "shape": {
                           "toolId": {
                             "def": {
-                              "type": "string"
+                              "type": "string",
+                              "checks": [{}]
                             },
                             "type": "string"
                           },
@@ -481734,7 +481779,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Pripnuté nástroje",
-          "description": "Nástroje pripnuté na paneli pre rýchly prístup pri používaní zručnosti. Vyberte ich z availableTools. Hodnota null použije predvolené pripnuté nástroje.",
+          "description": "Pošli pole objektov JSON s toolId a voliteľným requiresConfirmation (predvolene false). Použi [] bez pripnutých nástrojov alebo null na prevzatie nastavení.",
           "schema": {
             "def": {
               "type": "optional",
@@ -481750,7 +481795,8 @@
                           "shape": {
                             "toolId": {
                               "def": {
-                                "type": "string"
+                                "type": "string",
+                                "checks": [{}]
                               },
                               "type": "string"
                             },
@@ -481778,7 +481824,8 @@
                         "shape": {
                           "toolId": {
                             "def": {
-                              "type": "string"
+                              "type": "string",
+                              "checks": [{}]
                             },
                             "type": "string"
                           },
@@ -483576,7 +483623,7 @@
     "toolName": "skill-create",
     "title": "Vytvoriť zručnosť",
     "titleShort": "Vytvoriť zručnosť",
-    "description": "Vytvoriť novú vlastnú zručnosť",
+    "description": "Vytvor zručnosť s názvom, sloganom a opisom. Zostane súkromná, kým nenastavíš isPublic na true. Pokyny pre AI zapíš do systemPrompt. Bez category sa použije kategória Asistent.",
     "fields": {
       "usage": {
         "request": "data",
@@ -483680,7 +483727,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Opis zručnosti",
-          "description": "Stručné zhrnutie, čo táto zručnosť robí a s čím pomáha (10 až 500 znakov).",
+          "description": "Stručný opis na karte zručnosti. Pokyny pre AI zapíš do systemPrompt.",
           "placeholder": "Opíš účel zručnosti a čo dokáže",
           "columns": 6,
           "order": 3,
@@ -500043,20 +500090,26 @@
         "systemPrompt": {
           "schema": {
             "def": {
-              "type": "nullable",
+              "type": "default",
               "innerType": {
                 "def": {
-                  "type": "string"
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
                 },
-                "type": "string"
+                "type": "nullable"
               }
             },
-            "type": "nullable"
+            "type": "default"
           },
           "type": "form_field",
           "fieldType": "textarea",
           "label": "Systémové zadanie",
-          "description": "Urči, ako sa má zručnosť správať, akú má mať osobnosť a v čom sa má vyznať. Toto zadanie určuje, ako AI odpovedá. Spresni tón, oblasti odbornosti a štýl rozhovoru.",
+          "description": "Pokyny, ktorými sa AI riadi v rozhovore. Ak nepotrebuješ vlastné pokyny, pole vynechaj alebo zadaj null.",
           "placeholder": "Si asistent so zameraním na…",
           "columns": 12,
           "order": 7,
@@ -500072,7 +500125,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Varianty",
-          "description": "Pomenované varianty s vlastným výberom modelu. Každý variant potrebuje id (jedinečný reťazec), modelSelection (povinný výber modelu) a isDefault (presne jeden variant musí mať hodnotu true). Voliteľné sú displayName a vlastné modely pre hlas, analýzu vstupov a tvorbu médií.",
+          "description": "Pošli pole variantov vo formáte JSON. Každý variant potrebuje jedinečné id písané malými písmenami a modelSelection. Pre filtre nastav selectionType na enums.selectionType.filters. Pre konkrétny model použi enums.selectionType.manual a presné manualModelId. Ak pole vynecháš, použije sa bežný výber modelu. Ak neurčíš predvolený variant, použije sa prvý.",
           "hidden": true,
           "schema": {
             "def": {
@@ -537983,7 +538036,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Povolené nástroje",
-          "description": "Zoznam povolených nástrojov. Každá položka potrebuje toolId. Dostupné identifikátory získate z system_help_GET. Ak má používateľ vykonanie najprv potvrdiť, nastavte requiresConfirmation: true. Hodnota null prevezme globálne nastavenia.",
+          "description": "Pošli pole objektov JSON s toolId z nástroja tool-help a voliteľným requiresConfirmation (predvolene false). Použi [] pre zákaz všetkých nástrojov alebo null na prevzatie nastavení.",
           "schema": {
             "def": {
               "type": "optional",
@@ -537999,7 +538052,8 @@
                           "shape": {
                             "toolId": {
                               "def": {
-                                "type": "string"
+                                "type": "string",
+                                "checks": [{}]
                               },
                               "type": "string"
                             },
@@ -538027,7 +538081,8 @@
                         "shape": {
                           "toolId": {
                             "def": {
-                              "type": "string"
+                              "type": "string",
+                              "checks": [{}]
                             },
                             "type": "string"
                           },
@@ -538063,7 +538118,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Pripnuté nástroje",
-          "description": "Nástroje pripnuté na paneli pre rýchly prístup pri používaní zručnosti. Vyberte ich z availableTools. Hodnota null použije predvolené pripnuté nástroje.",
+          "description": "Pošli pole objektov JSON s toolId a voliteľným requiresConfirmation (predvolene false). Použi [] bez pripnutých nástrojov alebo null na prevzatie nastavení.",
           "schema": {
             "def": {
               "type": "optional",
@@ -538079,7 +538134,8 @@
                           "shape": {
                             "toolId": {
                               "def": {
-                                "type": "string"
+                                "type": "string",
+                                "checks": [{}]
                               },
                               "type": "string"
                             },
@@ -538107,7 +538163,8 @@
                         "shape": {
                           "toolId": {
                             "def": {
-                              "type": "string"
+                              "type": "string",
+                              "checks": [{}]
                             },
                             "type": "string"
                           },

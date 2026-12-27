@@ -56208,31 +56208,31 @@ const chunk5: EndpointMeta[] = [
     aliases: [],
     title: "Update skill",
     titleShort: "Update Skill",
-    description: "Modify an existing custom skill",
+    description:
+      "Update a skill using its exact skillId from skills, or the id from skill-create. Send the fields you want to change. To edit variants, send the complete variants list.",
     icon: "sparkles",
     category: "ai",
     subCategory: "skillsManagement",
     tags: ["skills"],
     examples: {
       inputs: {
-        update: {
-          name: "Updated Code Reviewer",
-          description: "Updated description",
-          icon: "technologist",
-          systemPrompt: "Updated system prompt",
-          category: "enums.category.coding",
-          tagline: "Updated tagline",
-          isPublic: true,
-          availableTools: [
-            { toolId: "execute-tool", requiresConfirmation: false },
+        update: { tagline: "Find bugs before they ship", id: "code-reviewer" },
+        replaceVariants: {
+          variants: [
+            {
+              id: "conversation",
+              displayName: "Conversation practice",
+              isDefault: true,
+              modelSelection: { selectionType: "enums.selectionType.filters" },
+            },
           ],
-          pinnedTools: [
-            { toolId: "execute-tool", requiresConfirmation: false },
-          ],
-          id: "code-reviewer",
+          id: "language-tutor",
         },
       },
-      responses: { update: { success: "patch.success.title" } },
+      responses: {
+        update: { success: "patch.success.title" },
+        replaceVariants: { success: "patch.success.title" },
+      },
     },
   },
   {
@@ -56382,13 +56382,23 @@ const chunk5: EndpointMeta[] = [
     aliases: [],
     title: "Create Skill",
     titleShort: "Create Skill",
-    description: "Create a new custom skill",
+    description:
+      "Create a skill with name, tagline and description. It stays private unless isPublic is true. Put behavior instructions in systemPrompt. Omit category to use Assistant.",
     icon: "sparkle",
     category: "ai",
     subCategory: "skillsManagement",
     tags: ["Skills"],
     examples: {
       inputs: {
+        createCookingHelper: {
+          name: "Cooking Helper",
+          tagline: "Dinner with what you have",
+          description: "Suggests meals using the ingredients you already have.",
+          systemPrompt:
+            "Ask about ingredients and dietary needs before suggesting a recipe.",
+          availableTools: [],
+          pinnedTools: [],
+        },
         createManual: {
           name: "Code Reviewer",
           tagline: "Expert code review and suggestions",
@@ -56447,8 +56457,12 @@ const chunk5: EndpointMeta[] = [
         },
       },
       responses: {
+        createCookingHelper: {
+          success: "post.success.title",
+          id: "cooking-helper",
+        },
         createManual: { success: "post.success.title", id: "code-reviewer" },
-        createFilters: { success: "post.success.title", id: "research-agent" },
+        createFilters: { success: "post.success.title", id: "creative-writer" },
       },
     },
   },

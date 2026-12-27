@@ -817537,7 +817537,7 @@
     "toolName": "skill-update",
     "title": "Perbarui skill",
     "titleShort": "Perbarui skill",
-    "description": "Ubah skill kustom yang sudah ada",
+    "description": "Perbarui skill dengan skillId persis dari skills atau id dari skill-create. Kirim kolom yang ingin diubah. Untuk mengubah varian, kirim daftar variants lengkap.",
     "fields": {
       "usage": {
         "request": "data&urlPathParams",
@@ -817551,7 +817551,8 @@
           "hidden": true,
           "schema": {
             "def": {
-              "type": "string"
+              "type": "string",
+              "checks": [{}]
             },
             "type": "string"
           },
@@ -817576,10 +817577,16 @@
         "name": {
           "schema": {
             "def": {
-              "type": "string",
-              "checks": [{}, {}]
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
             },
-            "type": "string"
+            "type": "optional"
           },
           "type": "form_field",
           "fieldType": "text",
@@ -817599,10 +817606,16 @@
         "tagline": {
           "schema": {
             "def": {
-              "type": "string",
-              "checks": [{}, {}]
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
             },
-            "type": "string"
+            "type": "optional"
           },
           "type": "form_field",
           "fieldType": "text",
@@ -817622,9 +817635,15 @@
         "icon": {
           "schema": {
             "def": {
-              "type": "string"
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
             },
-            "type": "string"
+            "type": "optional"
           },
           "type": "form_field",
           "fieldType": "icon",
@@ -817643,15 +817662,21 @@
         "description": {
           "schema": {
             "def": {
-              "type": "string",
-              "checks": [{}, {}]
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
             },
-            "type": "string"
+            "type": "optional"
           },
           "type": "form_field",
           "fieldType": "text",
           "label": "Deskripsi skill",
-          "description": "Jelaskan apa yang membuat skill ini berbeda. Apa perannya? Apa yang bisa dibantunya? Sertakan detail yang konkret.",
+          "description": "Ringkasan yang tampil di kartu skill. Tulis petunjuk percakapan di systemPrompt.",
           "placeholder": "Jelaskan tujuan dan kemampuan skill",
           "columns": 6,
           "order": 3,
@@ -817666,45 +817691,51 @@
         "category": {
           "schema": {
             "def": {
-              "type": "enum",
-              "entries": {
-                "COMPANION": "enums.category.companion",
-                "ASSISTANT": "enums.category.assistant",
-                "CODING": "enums.category.coding",
-                "CREATIVE": "enums.category.creative",
-                "WRITING": "enums.category.writing",
-                "ANALYSIS": "enums.category.analysis",
-                "ROLEPLAY": "enums.category.roleplay",
-                "EDUCATION": "enums.category.education",
-                "CONTROVERSIAL": "enums.category.controversial",
-                "BACKGROUND": "enums.category.background"
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "enums.category.companion": "enums.category.companion",
+                    "enums.category.assistant": "enums.category.assistant",
+                    "enums.category.coding": "enums.category.coding",
+                    "enums.category.creative": "enums.category.creative",
+                    "enums.category.writing": "enums.category.writing",
+                    "enums.category.analysis": "enums.category.analysis",
+                    "enums.category.roleplay": "enums.category.roleplay",
+                    "enums.category.education": "enums.category.education",
+                    "enums.category.controversial": "enums.category.controversial",
+                    "enums.category.background": "enums.category.background"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "enums.category.companion": "enums.category.companion",
+                  "enums.category.assistant": "enums.category.assistant",
+                  "enums.category.coding": "enums.category.coding",
+                  "enums.category.creative": "enums.category.creative",
+                  "enums.category.writing": "enums.category.writing",
+                  "enums.category.analysis": "enums.category.analysis",
+                  "enums.category.roleplay": "enums.category.roleplay",
+                  "enums.category.education": "enums.category.education",
+                  "enums.category.controversial": "enums.category.controversial",
+                  "enums.category.background": "enums.category.background"
+                },
+                "options": [
+                  "enums.category.companion",
+                  "enums.category.assistant",
+                  "enums.category.coding",
+                  "enums.category.creative",
+                  "enums.category.writing",
+                  "enums.category.analysis",
+                  "enums.category.roleplay",
+                  "enums.category.education",
+                  "enums.category.controversial",
+                  "enums.category.background"
+                ]
               }
             },
-            "type": "enum",
-            "enum": {
-              "COMPANION": "enums.category.companion",
-              "ASSISTANT": "enums.category.assistant",
-              "CODING": "enums.category.coding",
-              "CREATIVE": "enums.category.creative",
-              "WRITING": "enums.category.writing",
-              "ANALYSIS": "enums.category.analysis",
-              "ROLEPLAY": "enums.category.roleplay",
-              "EDUCATION": "enums.category.education",
-              "CONTROVERSIAL": "enums.category.controversial",
-              "BACKGROUND": "enums.category.background"
-            },
-            "options": [
-              "enums.category.companion",
-              "enums.category.assistant",
-              "enums.category.coding",
-              "enums.category.creative",
-              "enums.category.writing",
-              "enums.category.analysis",
-              "enums.category.roleplay",
-              "enums.category.education",
-              "enums.category.controversial",
-              "enums.category.background"
-            ]
+            "type": "optional"
           },
           "type": "form_field",
           "fieldType": "select",
@@ -817775,9 +817806,15 @@
         "isPublic": {
           "schema": {
             "def": {
-              "type": "boolean"
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
             },
-            "type": "boolean"
+            "type": "optional"
           },
           "type": "form_field",
           "fieldType": "boolean",
@@ -817796,20 +817833,26 @@
         "systemPrompt": {
           "schema": {
             "def": {
-              "type": "nullable",
+              "type": "optional",
               "innerType": {
                 "def": {
-                  "type": "string"
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
                 },
-                "type": "string"
+                "type": "nullable"
               }
             },
-            "type": "nullable"
+            "type": "optional"
           },
           "type": "form_field",
           "fieldType": "textarea",
           "label": "Prompt sistem",
-          "description": "Tentukan perilaku, kepribadian, dan keahlian skill ini. Instruksi utama ini mengarahkan cara AI merespons. Rinci nada, bidang keahlian, dan gaya percakapannya.",
+          "description": "Petunjuk yang diikuti AI saat mengobrol. Lewati kolom ini untuk menyimpan petunjuk yang ada. Gunakan null untuk menghapusnya.",
           "placeholder": "Anda adalah asisten yang siap membantu dan ahli dalam...",
           "columns": 12,
           "order": 7,
@@ -817825,7 +817868,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Varian",
-          "description": "Varian bernama dengan pilihan model masing-masing. Setiap varian memerlukan id (string unik), modelSelection (wajib), dan isDefault (tepat satu varian harus bernilai true). Opsional: displayName dan penggantian model suara, analisis, atau pembuatan media.",
+          "description": "Kirim array JSON berisi varian. Setiap varian perlu id unik dengan huruf kecil dan modelSelection. Untuk filter, isi selectionType dengan enums.selectionType.filters. Untuk model tertentu, gunakan enums.selectionType.manual dan manualModelId yang persis. Tetapkan isDefault ke true pada satu varian saja. Lewati variants untuk mempertahankan daftar, atau gunakan [] untuk mengosongkannya.",
           "hidden": true,
           "schema": {
             "def": {
@@ -855780,7 +855823,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Alat yang diizinkan",
-          "description": "Daftar alat yang bisa digunakan skill ini. Setiap entri memerlukan toolId (gunakan system_help_GET untuk melihat ID alat yang tersedia). Tetapkan requiresConfirmation: true untuk meminta konfirmasi sebelum menjalankan alat. Gunakan null untuk mewarisi pengaturan global.",
+          "description": "Kirim array JSON berisi objek dengan toolId dari tool-help dan requiresConfirmation jika perlu (bawaan false). Gunakan [] jika tidak mengizinkan alat apa pun, atau null untuk mengikuti pengaturan.",
           "schema": {
             "def": {
               "type": "optional",
@@ -855796,7 +855839,8 @@
                           "shape": {
                             "toolId": {
                               "def": {
-                                "type": "string"
+                                "type": "string",
+                                "checks": [{}]
                               },
                               "type": "string"
                             },
@@ -855824,7 +855868,8 @@
                         "shape": {
                           "toolId": {
                             "def": {
-                              "type": "string"
+                              "type": "string",
+                              "checks": [{}]
                             },
                             "type": "string"
                           },
@@ -855860,7 +855905,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Alat yang disematkan",
-          "description": "Alat yang disematkan di bilah alat agar mudah diakses saat memakai skill ini. Hanya alat dalam availableTools yang bisa disematkan. Gunakan null untuk memakai daftar sematan default.",
+          "description": "Kirim array JSON berisi objek dengan toolId dan requiresConfirmation jika perlu (bawaan false). Gunakan [] jika tidak ingin menyematkan alat, atau null untuk mengikuti pengaturan.",
           "schema": {
             "def": {
               "type": "optional",
@@ -855876,7 +855921,8 @@
                           "shape": {
                             "toolId": {
                               "def": {
-                                "type": "string"
+                                "type": "string",
+                                "checks": [{}]
                               },
                               "type": "string"
                             },
@@ -855904,7 +855950,8 @@
                         "shape": {
                           "toolId": {
                             "def": {
-                              "type": "string"
+                              "type": "string",
+                              "checks": [{}]
                             },
                             "type": "string"
                           },
@@ -857702,7 +857749,7 @@
     "toolName": "skill-create",
     "title": "Buat skill",
     "titleShort": "Buat skill",
-    "description": "Buat skill kustom baru",
+    "description": "Buat skill dengan nama, slogan, dan deskripsi. Skill tetap privat jika isPublic tidak diatur ke true. Tulis petunjuk percakapan di systemPrompt. Jika category dikosongkan, skill masuk kategori Asisten.",
     "fields": {
       "usage": {
         "request": "data",
@@ -857806,7 +857853,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Deskripsi skill",
-          "description": "Ringkasan singkat tentang peran skill ini dan cara kerjanya (10 sampai 500 karakter).",
+          "description": "Ringkasan yang tampil di kartu skill. Tulis petunjuk percakapan di systemPrompt.",
           "placeholder": "Jelaskan tujuan dan kemampuan skill",
           "columns": 6,
           "order": 3,
@@ -874169,20 +874216,26 @@
         "systemPrompt": {
           "schema": {
             "def": {
-              "type": "nullable",
+              "type": "default",
               "innerType": {
                 "def": {
-                  "type": "string"
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
                 },
-                "type": "string"
+                "type": "nullable"
               }
             },
-            "type": "nullable"
+            "type": "default"
           },
           "type": "form_field",
           "fieldType": "textarea",
           "label": "Prompt sistem",
-          "description": "Tentukan perilaku, kepribadian, dan keahlian skill ini. Instruksi ini mengarahkan cara AI menjawab. Jelaskan nada, bidang pengetahuan, dan gaya percakapannya.",
+          "description": "Petunjuk yang diikuti AI saat mengobrol. Lewati kolom ini atau gunakan null jika tidak perlu petunjuk khusus.",
           "placeholder": "Anda adalah asisten yang ahli dalam...",
           "columns": 12,
           "order": 7,
@@ -874198,7 +874251,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Varian",
-          "description": "Beri nama dan pilih model untuk tiap varian. Tiap varian wajib punya id (string unik) dan modelSelection. Tepat satu varian harus punya isDefault bernilai true. Anda juga bisa mengisi displayName dan mengganti model suara, analisis media, atau pembuatan media.",
+          "description": "Kirim array JSON berisi varian. Setiap varian perlu id unik dengan huruf kecil dan modelSelection. Untuk filter, isi selectionType dengan enums.selectionType.filters. Untuk model tertentu, gunakan enums.selectionType.manual dan manualModelId yang persis. Lewati kolom ini untuk memakai pemilihan model chat seperti biasa. Jika tidak ada varian bawaan, varian pertama yang dipakai.",
           "hidden": true,
           "schema": {
             "def": {
@@ -912109,7 +912162,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Alat yang diizinkan",
-          "description": "Daftar alat yang boleh dipakai skill ini. Setiap entri harus punya toolId (gunakan system_help_GET untuk melihat ID alat yang tersedia). Atur requiresConfirmation: true untuk meminta konfirmasi sebelum alat dijalankan. Isi null untuk mengikuti pengaturan global.",
+          "description": "Kirim array JSON berisi objek dengan toolId dari tool-help dan requiresConfirmation jika perlu (bawaan false). Gunakan [] jika tidak mengizinkan alat apa pun, atau null untuk mengikuti pengaturan.",
           "schema": {
             "def": {
               "type": "optional",
@@ -912125,7 +912178,8 @@
                           "shape": {
                             "toolId": {
                               "def": {
-                                "type": "string"
+                                "type": "string",
+                                "checks": [{}]
                               },
                               "type": "string"
                             },
@@ -912153,7 +912207,8 @@
                         "shape": {
                           "toolId": {
                             "def": {
-                              "type": "string"
+                              "type": "string",
+                              "checks": [{}]
                             },
                             "type": "string"
                           },
@@ -912189,7 +912244,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Alat yang disematkan",
-          "description": "Sematkan alat ke bilah alat agar mudah diakses saat memakai skill ini. Pilih dari availableTools. Isi null untuk memakai daftar sematan bawaan.",
+          "description": "Kirim array JSON berisi objek dengan toolId dan requiresConfirmation jika perlu (bawaan false). Gunakan [] jika tidak ingin menyematkan alat, atau null untuk mengikuti pengaturan.",
           "schema": {
             "def": {
               "type": "optional",
@@ -912205,7 +912260,8 @@
                           "shape": {
                             "toolId": {
                               "def": {
-                                "type": "string"
+                                "type": "string",
+                                "checks": [{}]
                               },
                               "type": "string"
                             },
@@ -912233,7 +912289,8 @@
                         "shape": {
                           "toolId": {
                             "def": {
-                              "type": "string"
+                              "type": "string",
+                              "checks": [{}]
                             },
                             "type": "string"
                           },

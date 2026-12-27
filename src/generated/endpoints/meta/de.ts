@@ -56300,31 +56300,31 @@ const chunk5: EndpointMeta[] = [
     aliases: [],
     title: "Skill aktualisieren",
     titleShort: "Skill bearbeiten",
-    description: "Eine vorhandene benutzerdefinierte Skill ändern",
+    description:
+      "Bearbeite einen Skill mit der exakten skillId aus skills oder der id aus skill-create. Sende die Felder, die du ändern möchtest. Wenn du Varianten änderst, sende die vollständige Liste unter variants.",
     icon: "sparkles",
     category: "ai",
     subCategory: "skillsManagement",
     tags: ["Skills"],
     examples: {
       inputs: {
-        update: {
-          name: "Updated Code Reviewer",
-          description: "Updated description",
-          icon: "technologist",
-          systemPrompt: "Updated system prompt",
-          category: "enums.category.coding",
-          tagline: "Updated tagline",
-          isPublic: true,
-          availableTools: [
-            { toolId: "execute-tool", requiresConfirmation: false },
+        update: { tagline: "Find bugs before they ship", id: "code-reviewer" },
+        replaceVariants: {
+          variants: [
+            {
+              id: "conversation",
+              displayName: "Conversation practice",
+              isDefault: true,
+              modelSelection: { selectionType: "enums.selectionType.filters" },
+            },
           ],
-          pinnedTools: [
-            { toolId: "execute-tool", requiresConfirmation: false },
-          ],
-          id: "code-reviewer",
+          id: "language-tutor",
         },
       },
-      responses: { update: { success: "patch.success.title" } },
+      responses: {
+        update: { success: "patch.success.title" },
+        replaceVariants: { success: "patch.success.title" },
+      },
     },
   },
   {
@@ -56474,13 +56474,23 @@ const chunk5: EndpointMeta[] = [
     aliases: [],
     title: "Skill erstellen",
     titleShort: "Skill erstellen",
-    description: "Einen neuen benutzerdefinierten Skill erstellen",
+    description:
+      "Erstelle einen Skill mit Name, Kurzzeile und Beschreibung. Wenn isPublic nicht auf true steht, bleibt er privat. Schreibe Anweisungen für den Chat in systemPrompt. Ohne category wird der Skill als Assistent eingeordnet.",
     icon: "sparkle",
     category: "ai",
     subCategory: "skillsManagement",
     tags: ["Skills"],
     examples: {
       inputs: {
+        createCookingHelper: {
+          name: "Cooking Helper",
+          tagline: "Dinner with what you have",
+          description: "Suggests meals using the ingredients you already have.",
+          systemPrompt:
+            "Ask about ingredients and dietary needs before suggesting a recipe.",
+          availableTools: [],
+          pinnedTools: [],
+        },
         createManual: {
           name: "Code Reviewer",
           tagline: "Expert code review and suggestions",
@@ -56539,8 +56549,12 @@ const chunk5: EndpointMeta[] = [
         },
       },
       responses: {
+        createCookingHelper: {
+          success: "post.success.title",
+          id: "cooking-helper",
+        },
         createManual: { success: "post.success.title", id: "code-reviewer" },
-        createFilters: { success: "post.success.title", id: "research-agent" },
+        createFilters: { success: "post.success.title", id: "creative-writer" },
       },
     },
   },

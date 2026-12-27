@@ -56398,31 +56398,31 @@ const chunk5: EndpointMeta[] = [
     aliases: [],
     title: "Mettre à jour la compétence",
     titleShort: "Mettre à jour",
-    description: "Modifier une compétence personnalisée existante",
+    description:
+      "Modifiez une compétence avec le skillId exact fourni par skills ou l’id renvoyé par skill-create. Envoyez les champs à modifier. Pour changer les variantes, envoyez la liste variants complète.",
     icon: "sparkles",
     category: "ai",
     subCategory: "skillsManagement",
     tags: ["skills"],
     examples: {
       inputs: {
-        update: {
-          name: "Updated Code Reviewer",
-          description: "Updated description",
-          icon: "technologist",
-          systemPrompt: "Updated system prompt",
-          category: "enums.category.coding",
-          tagline: "Updated tagline",
-          isPublic: true,
-          availableTools: [
-            { toolId: "execute-tool", requiresConfirmation: false },
+        update: { tagline: "Find bugs before they ship", id: "code-reviewer" },
+        replaceVariants: {
+          variants: [
+            {
+              id: "conversation",
+              displayName: "Conversation practice",
+              isDefault: true,
+              modelSelection: { selectionType: "enums.selectionType.filters" },
+            },
           ],
-          pinnedTools: [
-            { toolId: "execute-tool", requiresConfirmation: false },
-          ],
-          id: "code-reviewer",
+          id: "language-tutor",
         },
       },
-      responses: { update: { success: "patch.success.title" } },
+      responses: {
+        update: { success: "patch.success.title" },
+        replaceVariants: { success: "patch.success.title" },
+      },
     },
   },
   {
@@ -56572,13 +56572,23 @@ const chunk5: EndpointMeta[] = [
     aliases: [],
     title: "Créer une compétence",
     titleShort: "Créer une compétence",
-    description: "Créer une nouvelle compétence personnalisée",
+    description:
+      "Créez une compétence avec un nom, une accroche et une description. Elle restera privée sauf si isPublic vaut true. Placez les consignes dans systemPrompt. Si vous omettez category, la catégorie Assistant sera utilisée.",
     icon: "sparkle",
     category: "ai",
     subCategory: "skillsManagement",
     tags: ["Skills"],
     examples: {
       inputs: {
+        createCookingHelper: {
+          name: "Cooking Helper",
+          tagline: "Dinner with what you have",
+          description: "Suggests meals using the ingredients you already have.",
+          systemPrompt:
+            "Ask about ingredients and dietary needs before suggesting a recipe.",
+          availableTools: [],
+          pinnedTools: [],
+        },
         createManual: {
           name: "Code Reviewer",
           tagline: "Expert code review and suggestions",
@@ -56637,8 +56647,12 @@ const chunk5: EndpointMeta[] = [
         },
       },
       responses: {
+        createCookingHelper: {
+          success: "post.success.title",
+          id: "cooking-helper",
+        },
         createManual: { success: "post.success.title", id: "code-reviewer" },
-        createFilters: { success: "post.success.title", id: "research-agent" },
+        createFilters: { success: "post.success.title", id: "creative-writer" },
       },
     },
   },

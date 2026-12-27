@@ -56256,31 +56256,31 @@ const chunk5: EndpointMeta[] = [
     aliases: [],
     title: "Perbarui skill",
     titleShort: "Perbarui skill",
-    description: "Ubah skill kustom yang sudah ada",
+    description:
+      "Perbarui skill dengan skillId persis dari skills atau id dari skill-create. Kirim kolom yang ingin diubah. Untuk mengubah varian, kirim daftar variants lengkap.",
     icon: "sparkles",
     category: "ai",
     subCategory: "skillsManagement",
     tags: ["skill"],
     examples: {
       inputs: {
-        update: {
-          name: "Updated Code Reviewer",
-          description: "Updated description",
-          icon: "technologist",
-          systemPrompt: "Updated system prompt",
-          category: "enums.category.coding",
-          tagline: "Updated tagline",
-          isPublic: true,
-          availableTools: [
-            { toolId: "execute-tool", requiresConfirmation: false },
+        update: { tagline: "Find bugs before they ship", id: "code-reviewer" },
+        replaceVariants: {
+          variants: [
+            {
+              id: "conversation",
+              displayName: "Conversation practice",
+              isDefault: true,
+              modelSelection: { selectionType: "enums.selectionType.filters" },
+            },
           ],
-          pinnedTools: [
-            { toolId: "execute-tool", requiresConfirmation: false },
-          ],
-          id: "code-reviewer",
+          id: "language-tutor",
         },
       },
-      responses: { update: { success: "patch.success.title" } },
+      responses: {
+        update: { success: "patch.success.title" },
+        replaceVariants: { success: "patch.success.title" },
+      },
     },
   },
   {
@@ -56430,13 +56430,23 @@ const chunk5: EndpointMeta[] = [
     aliases: [],
     title: "Buat skill",
     titleShort: "Buat skill",
-    description: "Buat skill kustom baru",
+    description:
+      "Buat skill dengan nama, slogan, dan deskripsi. Skill tetap privat jika isPublic tidak diatur ke true. Tulis petunjuk percakapan di systemPrompt. Jika category dikosongkan, skill masuk kategori Asisten.",
     icon: "sparkle",
     category: "ai",
     subCategory: "skillsManagement",
     tags: ["Skill"],
     examples: {
       inputs: {
+        createCookingHelper: {
+          name: "Cooking Helper",
+          tagline: "Dinner with what you have",
+          description: "Suggests meals using the ingredients you already have.",
+          systemPrompt:
+            "Ask about ingredients and dietary needs before suggesting a recipe.",
+          availableTools: [],
+          pinnedTools: [],
+        },
         createManual: {
           name: "Code Reviewer",
           tagline: "Expert code review and suggestions",
@@ -56495,8 +56505,12 @@ const chunk5: EndpointMeta[] = [
         },
       },
       responses: {
+        createCookingHelper: {
+          success: "post.success.title",
+          id: "cooking-helper",
+        },
         createManual: { success: "post.success.title", id: "code-reviewer" },
-        createFilters: { success: "post.success.title", id: "research-agent" },
+        createFilters: { success: "post.success.title", id: "creative-writer" },
       },
     },
   },

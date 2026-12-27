@@ -443452,7 +443452,7 @@
     "toolName": "skill-update",
     "title": "Mettre à jour la compétence",
     "titleShort": "Mettre à jour",
-    "description": "Modifier une compétence personnalisée existante",
+    "description": "Modifiez une compétence avec le skillId exact fourni par skills ou l’id renvoyé par skill-create. Envoyez les champs à modifier. Pour changer les variantes, envoyez la liste variants complète.",
     "fields": {
       "usage": {
         "request": "data&urlPathParams",
@@ -443466,7 +443466,8 @@
           "hidden": true,
           "schema": {
             "def": {
-              "type": "string"
+              "type": "string",
+              "checks": [{}]
             },
             "type": "string"
           },
@@ -443491,10 +443492,16 @@
         "name": {
           "schema": {
             "def": {
-              "type": "string",
-              "checks": [{}, {}]
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
             },
-            "type": "string"
+            "type": "optional"
           },
           "type": "form_field",
           "fieldType": "text",
@@ -443514,10 +443521,16 @@
         "tagline": {
           "schema": {
             "def": {
-              "type": "string",
-              "checks": [{}, {}]
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
             },
-            "type": "string"
+            "type": "optional"
           },
           "type": "form_field",
           "fieldType": "text",
@@ -443537,9 +443550,15 @@
         "icon": {
           "schema": {
             "def": {
-              "type": "string"
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
             },
-            "type": "string"
+            "type": "optional"
           },
           "type": "form_field",
           "fieldType": "icon",
@@ -443558,15 +443577,21 @@
         "description": {
           "schema": {
             "def": {
-              "type": "string",
-              "checks": [{}, {}]
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
             },
-            "type": "string"
+            "type": "optional"
           },
           "type": "form_field",
           "fieldType": "text",
           "label": "Description de la compétence",
-          "description": "Décrivez ce qui rend cette compétence unique. Quel est son rôle ? En quoi peut-elle aider ? Soyez précis et détaillé.",
+          "description": "Résumé affiché sur la fiche de la compétence. Placez les consignes dans systemPrompt.",
           "placeholder": "Décrivez l'objectif et les capacités de votre compétence",
           "columns": 6,
           "order": 3,
@@ -443581,45 +443606,51 @@
         "category": {
           "schema": {
             "def": {
-              "type": "enum",
-              "entries": {
-                "COMPANION": "enums.category.companion",
-                "ASSISTANT": "enums.category.assistant",
-                "CODING": "enums.category.coding",
-                "CREATIVE": "enums.category.creative",
-                "WRITING": "enums.category.writing",
-                "ANALYSIS": "enums.category.analysis",
-                "ROLEPLAY": "enums.category.roleplay",
-                "EDUCATION": "enums.category.education",
-                "CONTROVERSIAL": "enums.category.controversial",
-                "BACKGROUND": "enums.category.background"
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "enums.category.companion": "enums.category.companion",
+                    "enums.category.assistant": "enums.category.assistant",
+                    "enums.category.coding": "enums.category.coding",
+                    "enums.category.creative": "enums.category.creative",
+                    "enums.category.writing": "enums.category.writing",
+                    "enums.category.analysis": "enums.category.analysis",
+                    "enums.category.roleplay": "enums.category.roleplay",
+                    "enums.category.education": "enums.category.education",
+                    "enums.category.controversial": "enums.category.controversial",
+                    "enums.category.background": "enums.category.background"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "enums.category.companion": "enums.category.companion",
+                  "enums.category.assistant": "enums.category.assistant",
+                  "enums.category.coding": "enums.category.coding",
+                  "enums.category.creative": "enums.category.creative",
+                  "enums.category.writing": "enums.category.writing",
+                  "enums.category.analysis": "enums.category.analysis",
+                  "enums.category.roleplay": "enums.category.roleplay",
+                  "enums.category.education": "enums.category.education",
+                  "enums.category.controversial": "enums.category.controversial",
+                  "enums.category.background": "enums.category.background"
+                },
+                "options": [
+                  "enums.category.companion",
+                  "enums.category.assistant",
+                  "enums.category.coding",
+                  "enums.category.creative",
+                  "enums.category.writing",
+                  "enums.category.analysis",
+                  "enums.category.roleplay",
+                  "enums.category.education",
+                  "enums.category.controversial",
+                  "enums.category.background"
+                ]
               }
             },
-            "type": "enum",
-            "enum": {
-              "COMPANION": "enums.category.companion",
-              "ASSISTANT": "enums.category.assistant",
-              "CODING": "enums.category.coding",
-              "CREATIVE": "enums.category.creative",
-              "WRITING": "enums.category.writing",
-              "ANALYSIS": "enums.category.analysis",
-              "ROLEPLAY": "enums.category.roleplay",
-              "EDUCATION": "enums.category.education",
-              "CONTROVERSIAL": "enums.category.controversial",
-              "BACKGROUND": "enums.category.background"
-            },
-            "options": [
-              "enums.category.companion",
-              "enums.category.assistant",
-              "enums.category.coding",
-              "enums.category.creative",
-              "enums.category.writing",
-              "enums.category.analysis",
-              "enums.category.roleplay",
-              "enums.category.education",
-              "enums.category.controversial",
-              "enums.category.background"
-            ]
+            "type": "optional"
           },
           "type": "form_field",
           "fieldType": "select",
@@ -443690,9 +443721,15 @@
         "isPublic": {
           "schema": {
             "def": {
-              "type": "boolean"
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
             },
-            "type": "boolean"
+            "type": "optional"
           },
           "type": "form_field",
           "fieldType": "boolean",
@@ -443711,20 +443748,26 @@
         "systemPrompt": {
           "schema": {
             "def": {
-              "type": "nullable",
+              "type": "optional",
               "innerType": {
                 "def": {
-                  "type": "string"
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
                 },
-                "type": "string"
+                "type": "nullable"
               }
             },
-            "type": "nullable"
+            "type": "optional"
           },
           "type": "form_field",
           "fieldType": "textarea",
           "label": "Prompt système",
-          "description": "Définissez le comportement, la personnalité et l'expertise de votre compétence. C'est l'instruction centrale qui façonne les réponses de l'IA. Détaillez le ton, les domaines de connaissance et le style de conversation.",
+          "description": "Consignes que suit l’IA dans la conversation. Omettez ce champ pour garder les consignes ou utilisez null pour les effacer.",
           "placeholder": "Vous êtes un assistant serviable spécialisé dans...",
           "columns": 12,
           "order": 7,
@@ -443740,7 +443783,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Variantes",
-          "description": "Variantes nommées avec leur propre sélection de modèle. Chaque variante a besoin de : id (chaîne unique), modelSelection (obligatoire), isDefault (exactement une doit être true). Facultatif : displayName, remplacements des modèles de voix, de vision et de génération.",
+          "description": "Envoyez un tableau JSON de variantes, chacune avec un id unique en minuscules et un modelSelection. Pour les filtres, utilisez enums.selectionType.filters dans selectionType. Pour un modèle précis, utilisez enums.selectionType.manual avec le manualModelId exact. Définissez isDefault sur true pour une seule variante. Omettez variants pour conserver la liste, ou utilisez [] pour la vider.",
           "hidden": true,
           "schema": {
             "def": {
@@ -481695,7 +481738,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Outils autorisés",
-          "description": "Liste des outils que cette compétence peut utiliser. Chaque entrée a besoin d'un toolId (utilisez system_help_GET pour découvrir les ID d'outils disponibles). Mettez requiresConfirmation: true pour demander confirmation avant l'exécution. Passez null pour hériter des réglages globaux.",
+          "description": "Envoyez un tableau JSON d’objets avec un toolId issu de tool-help et, au besoin, requiresConfirmation (false par défaut). Utilisez [] pour n’autoriser aucun outil ou null pour hériter des réglages.",
           "schema": {
             "def": {
               "type": "optional",
@@ -481711,7 +481754,8 @@
                           "shape": {
                             "toolId": {
                               "def": {
-                                "type": "string"
+                                "type": "string",
+                                "checks": [{}]
                               },
                               "type": "string"
                             },
@@ -481739,7 +481783,8 @@
                         "shape": {
                           "toolId": {
                             "def": {
-                              "type": "string"
+                              "type": "string",
+                              "checks": [{}]
                             },
                             "type": "string"
                           },
@@ -481775,7 +481820,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Outils épinglés",
-          "description": "Outils épinglés dans la barre d'outils pour un accès rapide avec cette compétence. Sous-ensemble de availableTools. Passez null pour utiliser les outils épinglés par défaut.",
+          "description": "Envoyez un tableau JSON d’objets avec toolId et, au besoin, requiresConfirmation (false par défaut). Utilisez [] pour ne rien épingler ou null pour hériter des réglages.",
           "schema": {
             "def": {
               "type": "optional",
@@ -481791,7 +481836,8 @@
                           "shape": {
                             "toolId": {
                               "def": {
-                                "type": "string"
+                                "type": "string",
+                                "checks": [{}]
                               },
                               "type": "string"
                             },
@@ -481819,7 +481865,8 @@
                         "shape": {
                           "toolId": {
                             "def": {
-                              "type": "string"
+                              "type": "string",
+                              "checks": [{}]
                             },
                             "type": "string"
                           },
@@ -483617,7 +483664,7 @@
     "toolName": "skill-create",
     "title": "Créer une compétence",
     "titleShort": "Créer une compétence",
-    "description": "Créer une nouvelle compétence personnalisée",
+    "description": "Créez une compétence avec un nom, une accroche et une description. Elle restera privée sauf si isPublic vaut true. Placez les consignes dans systemPrompt. Si vous omettez category, la catégorie Assistant sera utilisée.",
     "fields": {
       "usage": {
         "request": "data",
@@ -483721,7 +483768,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Description de la compétence",
-          "description": "Résumé court de ce que fait cette compétence et de son utilité (10 à 500 caractères).",
+          "description": "Résumé affiché sur la fiche de la compétence. Placez les consignes dans systemPrompt.",
           "placeholder": "Décrivez l'objectif et les capacités de votre compétence",
           "columns": 6,
           "order": 3,
@@ -500084,20 +500131,26 @@
         "systemPrompt": {
           "schema": {
             "def": {
-              "type": "nullable",
+              "type": "default",
               "innerType": {
                 "def": {
-                  "type": "string"
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
                 },
-                "type": "string"
+                "type": "nullable"
               }
             },
-            "type": "nullable"
+            "type": "default"
           },
           "type": "form_field",
           "fieldType": "textarea",
           "label": "Prompt système",
-          "description": "Définissez le comportement, la personnalité et l'expertise de votre compétence. C'est l'instruction centrale qui façonne les réponses de l'IA. Détaillez le ton, les domaines de connaissance et le style de conversation.",
+          "description": "Consignes que suit l’IA dans la conversation. Omettez ce champ ou utilisez null si vous ne souhaitez pas ajouter de consignes.",
           "placeholder": "Vous êtes un assistant serviable spécialisé dans...",
           "columns": 12,
           "order": 7,
@@ -500113,7 +500166,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Variantes",
-          "description": "Variantes nommées avec leur propre sélection de modèle. Chaque variante a besoin de : id (chaîne unique), modelSelection (obligatoire), isDefault (exactement une doit être true). Facultatif : displayName, remplacements des modèles de voix, de vision et de génération.",
+          "description": "Envoyez un tableau JSON de variantes, chacune avec un id unique en minuscules et un modelSelection. Pour les filtres, utilisez enums.selectionType.filters dans selectionType. Pour un modèle précis, utilisez enums.selectionType.manual avec le manualModelId exact. Omettez ce champ pour utiliser la sélection habituelle de modèles. Si aucune variante n’est définie par défaut, la première sera utilisée.",
           "hidden": true,
           "schema": {
             "def": {
@@ -538024,7 +538077,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Outils autorisés",
-          "description": "Liste des outils que cette compétence peut utiliser. Chaque entrée a besoin d'un toolId (utilisez system_help_GET pour découvrir les ID d'outils disponibles). Mettez requiresConfirmation: true pour demander confirmation avant l'exécution. Passez null pour hériter des réglages globaux.",
+          "description": "Envoyez un tableau JSON d’objets avec un toolId issu de tool-help et, au besoin, requiresConfirmation (false par défaut). Utilisez [] pour n’autoriser aucun outil ou null pour hériter des réglages.",
           "schema": {
             "def": {
               "type": "optional",
@@ -538040,7 +538093,8 @@
                           "shape": {
                             "toolId": {
                               "def": {
-                                "type": "string"
+                                "type": "string",
+                                "checks": [{}]
                               },
                               "type": "string"
                             },
@@ -538068,7 +538122,8 @@
                         "shape": {
                           "toolId": {
                             "def": {
-                              "type": "string"
+                              "type": "string",
+                              "checks": [{}]
                             },
                             "type": "string"
                           },
@@ -538104,7 +538159,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Outils épinglés",
-          "description": "Outils épinglés dans la barre d'outils pour un accès rapide avec cette compétence. Sous-ensemble de availableTools. Passez null pour utiliser les outils épinglés par défaut.",
+          "description": "Envoyez un tableau JSON d’objets avec toolId et, au besoin, requiresConfirmation (false par défaut). Utilisez [] pour ne rien épingler ou null pour hériter des réglages.",
           "schema": {
             "def": {
               "type": "optional",
@@ -538120,7 +538175,8 @@
                           "shape": {
                             "toolId": {
                               "def": {
-                                "type": "string"
+                                "type": "string",
+                                "checks": [{}]
                               },
                               "type": "string"
                             },
@@ -538148,7 +538204,8 @@
                         "shape": {
                           "toolId": {
                             "def": {
-                              "type": "string"
+                              "type": "string",
+                              "checks": [{}]
                             },
                             "type": "string"
                           },

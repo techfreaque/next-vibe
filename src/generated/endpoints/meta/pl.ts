@@ -56233,31 +56233,31 @@ const chunk5: EndpointMeta[] = [
     aliases: [],
     title: "Aktualizuj skill",
     titleShort: "Edytuj skill",
-    description: "Modyfikuj istniejącą niestandardowy skill",
+    description:
+      "Zaktualizuj umiejętność, podając dokładny skillId z skills lub id z skill-create. Prześlij pola, które chcesz zmienić. Przy zmianie wariantów prześlij całą listę variants.",
     icon: "sparkles",
     category: "ai",
     subCategory: "skillsManagement",
     tags: ["Skille"],
     examples: {
       inputs: {
-        update: {
-          name: "Updated Code Reviewer",
-          description: "Updated description",
-          icon: "technologist",
-          systemPrompt: "Updated system prompt",
-          category: "enums.category.coding",
-          tagline: "Updated tagline",
-          isPublic: true,
-          availableTools: [
-            { toolId: "execute-tool", requiresConfirmation: false },
+        update: { tagline: "Find bugs before they ship", id: "code-reviewer" },
+        replaceVariants: {
+          variants: [
+            {
+              id: "conversation",
+              displayName: "Conversation practice",
+              isDefault: true,
+              modelSelection: { selectionType: "enums.selectionType.filters" },
+            },
           ],
-          pinnedTools: [
-            { toolId: "execute-tool", requiresConfirmation: false },
-          ],
-          id: "code-reviewer",
+          id: "language-tutor",
         },
       },
-      responses: { update: { success: "patch.success.title" } },
+      responses: {
+        update: { success: "patch.success.title" },
+        replaceVariants: { success: "patch.success.title" },
+      },
     },
   },
   {
@@ -56407,13 +56407,23 @@ const chunk5: EndpointMeta[] = [
     aliases: [],
     title: "Utwórz skill",
     titleShort: "Utwórz skill",
-    description: "Utwórz nową niestandardowy skill",
+    description:
+      "Utwórz umiejętność, podając nazwę, hasło i opis. Pozostanie prywatna, jeśli nie ustawisz isPublic na true. Instrukcje działania umieść w systemPrompt. Bez category zostanie wybrana kategoria Asystent.",
     icon: "sparkle",
     category: "ai",
     subCategory: "skillsManagement",
     tags: ["Skille"],
     examples: {
       inputs: {
+        createCookingHelper: {
+          name: "Cooking Helper",
+          tagline: "Dinner with what you have",
+          description: "Suggests meals using the ingredients you already have.",
+          systemPrompt:
+            "Ask about ingredients and dietary needs before suggesting a recipe.",
+          availableTools: [],
+          pinnedTools: [],
+        },
         createManual: {
           name: "Code Reviewer",
           tagline: "Expert code review and suggestions",
@@ -56472,8 +56482,12 @@ const chunk5: EndpointMeta[] = [
         },
       },
       responses: {
+        createCookingHelper: {
+          success: "post.success.title",
+          id: "cooking-helper",
+        },
         createManual: { success: "post.success.title", id: "code-reviewer" },
-        createFilters: { success: "post.success.title", id: "research-agent" },
+        createFilters: { success: "post.success.title", id: "creative-writer" },
       },
     },
   },

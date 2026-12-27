@@ -443412,7 +443412,7 @@
     "toolName": "skill-update",
     "title": "स्किल अपडेट करें",
     "titleShort": "स्किल अपडेट करें",
-    "description": "मौजूदा कस्टम स्किल में बदलाव करें",
+    "description": "skills से मिला सटीक skillId या skill-create से मिला id देकर स्किल अपडेट करें। जिन फ़ील्ड में बदलाव चाहिए, उन्हें भेजें। वैरिएंट बदलने पर पूरी variants सूची भेजें।",
     "fields": {
       "usage": {
         "request": "data&urlPathParams",
@@ -443426,7 +443426,8 @@
           "hidden": true,
           "schema": {
             "def": {
-              "type": "string"
+              "type": "string",
+              "checks": [{}]
             },
             "type": "string"
           },
@@ -443451,10 +443452,16 @@
         "name": {
           "schema": {
             "def": {
-              "type": "string",
-              "checks": [{}, {}]
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
             },
-            "type": "string"
+            "type": "optional"
           },
           "type": "form_field",
           "fieldType": "text",
@@ -443474,10 +443481,16 @@
         "tagline": {
           "schema": {
             "def": {
-              "type": "string",
-              "checks": [{}, {}]
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
             },
-            "type": "string"
+            "type": "optional"
           },
           "type": "form_field",
           "fieldType": "text",
@@ -443497,9 +443510,15 @@
         "icon": {
           "schema": {
             "def": {
-              "type": "string"
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
             },
-            "type": "string"
+            "type": "optional"
           },
           "type": "form_field",
           "fieldType": "icon",
@@ -443518,15 +443537,21 @@
         "description": {
           "schema": {
             "def": {
-              "type": "string",
-              "checks": [{}, {}]
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
             },
-            "type": "string"
+            "type": "optional"
           },
           "type": "form_field",
           "fieldType": "text",
           "label": "स्किल का विवरण",
-          "description": "बताएँ कि इस स्किल को खास क्या बनाता है। इसकी भूमिका क्या है? यह किस काम में मदद कर सकती है? साफ़ और विस्तार से लिखें।",
+          "description": "स्किल कार्ड पर दिखने वाला संक्षिप्त विवरण। चैट के निर्देश systemPrompt में लिखें।",
           "placeholder": "अपनी स्किल का मक़सद और क्षमताएँ बताएँ",
           "columns": 6,
           "order": 3,
@@ -443541,45 +443566,51 @@
         "category": {
           "schema": {
             "def": {
-              "type": "enum",
-              "entries": {
-                "COMPANION": "enums.category.companion",
-                "ASSISTANT": "enums.category.assistant",
-                "CODING": "enums.category.coding",
-                "CREATIVE": "enums.category.creative",
-                "WRITING": "enums.category.writing",
-                "ANALYSIS": "enums.category.analysis",
-                "ROLEPLAY": "enums.category.roleplay",
-                "EDUCATION": "enums.category.education",
-                "CONTROVERSIAL": "enums.category.controversial",
-                "BACKGROUND": "enums.category.background"
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "enums.category.companion": "enums.category.companion",
+                    "enums.category.assistant": "enums.category.assistant",
+                    "enums.category.coding": "enums.category.coding",
+                    "enums.category.creative": "enums.category.creative",
+                    "enums.category.writing": "enums.category.writing",
+                    "enums.category.analysis": "enums.category.analysis",
+                    "enums.category.roleplay": "enums.category.roleplay",
+                    "enums.category.education": "enums.category.education",
+                    "enums.category.controversial": "enums.category.controversial",
+                    "enums.category.background": "enums.category.background"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "enums.category.companion": "enums.category.companion",
+                  "enums.category.assistant": "enums.category.assistant",
+                  "enums.category.coding": "enums.category.coding",
+                  "enums.category.creative": "enums.category.creative",
+                  "enums.category.writing": "enums.category.writing",
+                  "enums.category.analysis": "enums.category.analysis",
+                  "enums.category.roleplay": "enums.category.roleplay",
+                  "enums.category.education": "enums.category.education",
+                  "enums.category.controversial": "enums.category.controversial",
+                  "enums.category.background": "enums.category.background"
+                },
+                "options": [
+                  "enums.category.companion",
+                  "enums.category.assistant",
+                  "enums.category.coding",
+                  "enums.category.creative",
+                  "enums.category.writing",
+                  "enums.category.analysis",
+                  "enums.category.roleplay",
+                  "enums.category.education",
+                  "enums.category.controversial",
+                  "enums.category.background"
+                ]
               }
             },
-            "type": "enum",
-            "enum": {
-              "COMPANION": "enums.category.companion",
-              "ASSISTANT": "enums.category.assistant",
-              "CODING": "enums.category.coding",
-              "CREATIVE": "enums.category.creative",
-              "WRITING": "enums.category.writing",
-              "ANALYSIS": "enums.category.analysis",
-              "ROLEPLAY": "enums.category.roleplay",
-              "EDUCATION": "enums.category.education",
-              "CONTROVERSIAL": "enums.category.controversial",
-              "BACKGROUND": "enums.category.background"
-            },
-            "options": [
-              "enums.category.companion",
-              "enums.category.assistant",
-              "enums.category.coding",
-              "enums.category.creative",
-              "enums.category.writing",
-              "enums.category.analysis",
-              "enums.category.roleplay",
-              "enums.category.education",
-              "enums.category.controversial",
-              "enums.category.background"
-            ]
+            "type": "optional"
           },
           "type": "form_field",
           "fieldType": "select",
@@ -443650,9 +443681,15 @@
         "isPublic": {
           "schema": {
             "def": {
-              "type": "boolean"
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
             },
-            "type": "boolean"
+            "type": "optional"
           },
           "type": "form_field",
           "fieldType": "boolean",
@@ -443671,20 +443708,26 @@
         "systemPrompt": {
           "schema": {
             "def": {
-              "type": "nullable",
+              "type": "optional",
               "innerType": {
                 "def": {
-                  "type": "string"
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
                 },
-                "type": "string"
+                "type": "nullable"
               }
             },
-            "type": "nullable"
+            "type": "optional"
           },
           "type": "form_field",
           "fieldType": "textarea",
           "label": "सिस्टम प्रॉम्प्ट",
-          "description": "अपनी स्किल का व्यवहार, पर्सनैलिटी और विशेषज्ञता तय करें। यही वह मूल निर्देश है जो AI के जवाब गढ़ता है। लहजे, ज्ञान के क्षेत्र और बातचीत के अंदाज़ के बारे में विस्तार से लिखें।",
+          "description": "वे निर्देश जिनका AI चैट में पालन करता है। निर्देश रखने के लिए फ़ील्ड छोड़ें। उन्हें हटाने के लिए null दें।",
           "placeholder": "आप एक मददगार असिस्टेंट हैं जो खास तौर पर... में माहिर है",
           "columns": 12,
           "order": 7,
@@ -443700,7 +443743,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "वैरिएंट",
-          "description": "नाम वाले वैरिएंट, हर वैरिएंट के अपने मॉडल चुनाव के साथ। हर वैरिएंट में चाहिए: id (यूनिक स्ट्रिंग), modelSelection (ज़रूरी), isDefault (ठीक एक true होना चाहिए)। वैकल्पिक: displayName, voice/vision/gen मॉडल ओवरराइड।",
+          "description": "वैरिएंट का JSON ऐरे भेजें। हर वैरिएंट में छोटे अक्षरों वाला अलग id और modelSelection दें। फ़िल्टर चुनने के लिए selectionType में enums.selectionType.filters दें। किसी खास मॉडल के लिए enums.selectionType.manual और उसका सटीक manualModelId दें। सिर्फ़ एक वैरिएंट में isDefault को true रखें। मौजूदा सूची रखने के लिए variants छोड़ें। सूची खाली करने के लिए [] दें।",
           "hidden": true,
           "schema": {
             "def": {
@@ -481655,7 +481698,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "अनुमत टूल",
-          "description": "वे टूल जो यह स्किल इस्तेमाल कर सकती है। हर एंट्री में toolId चाहिए (उपलब्ध टूल ID जानने के लिए system_help_GET इस्तेमाल करें)। चलाने से पहले पूछने के लिए requiresConfirmation: true सेट करें। ग्लोबल सेटिंग्स से लेने के लिए null दें।",
+          "description": "JSON ऐरे में ऑब्जेक्ट भेजें। हर ऑब्जेक्ट में tool-help से मिला toolId दें। requiresConfirmation वैकल्पिक है और उसका डिफ़ॉल्ट false है। कोई टूल अनुमति न देने के लिए [] और मौजूदा सेटिंग अपनाने के लिए null दें।",
           "schema": {
             "def": {
               "type": "optional",
@@ -481671,7 +481714,8 @@
                           "shape": {
                             "toolId": {
                               "def": {
-                                "type": "string"
+                                "type": "string",
+                                "checks": [{}]
                               },
                               "type": "string"
                             },
@@ -481699,7 +481743,8 @@
                         "shape": {
                           "toolId": {
                             "def": {
-                              "type": "string"
+                              "type": "string",
+                              "checks": [{}]
                             },
                             "type": "string"
                           },
@@ -481735,7 +481780,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "पिन किए टूल",
-          "description": "इस स्किल के इस्तेमाल में जल्दी पहुँच के लिए टूलबार में पिन किए टूल। availableTools का सबसेट। डिफ़ॉल्ट पिन किए टूल इस्तेमाल करने के लिए null दें।",
+          "description": "JSON ऐरे में ऑब्जेक्ट भेजें। हर ऑब्जेक्ट में toolId दें। requiresConfirmation वैकल्पिक है और उसका डिफ़ॉल्ट false है। कोई टूल पिन न करने के लिए [] और मौजूदा सेटिंग अपनाने के लिए null दें।",
           "schema": {
             "def": {
               "type": "optional",
@@ -481751,7 +481796,8 @@
                           "shape": {
                             "toolId": {
                               "def": {
-                                "type": "string"
+                                "type": "string",
+                                "checks": [{}]
                               },
                               "type": "string"
                             },
@@ -481779,7 +481825,8 @@
                         "shape": {
                           "toolId": {
                             "def": {
-                              "type": "string"
+                              "type": "string",
+                              "checks": [{}]
                             },
                             "type": "string"
                           },
@@ -483577,7 +483624,7 @@
     "toolName": "skill-create",
     "title": "स्किल बनाएँ",
     "titleShort": "स्किल बनाएँ",
-    "description": "नई कस्टम स्किल बनाएँ",
+    "description": "नाम, छोटी पहचान-पंक्ति और विवरण देकर स्किल बनाएँ। isPublic को true न करने पर स्किल निजी रहेगी। चैट के निर्देश systemPrompt में लिखें। category छोड़ने पर सहायक श्रेणी चुनी जाएगी।",
     "fields": {
       "usage": {
         "request": "data",
@@ -483681,7 +483728,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "स्किल का विवरण",
-          "description": "इस स्किल की भूमिका और यह किस काम में मदद करती है, इसका संक्षिप्त विवरण (10 से 500 अक्षर)।",
+          "description": "स्किल कार्ड पर दिखने वाला संक्षिप्त विवरण। चैट के निर्देश systemPrompt में लिखें।",
           "placeholder": "अपनी स्किल का मक़सद और क्षमताएँ बताएँ",
           "columns": 6,
           "order": 3,
@@ -500044,20 +500091,26 @@
         "systemPrompt": {
           "schema": {
             "def": {
-              "type": "nullable",
+              "type": "default",
               "innerType": {
                 "def": {
-                  "type": "string"
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
                 },
-                "type": "string"
+                "type": "nullable"
               }
             },
-            "type": "nullable"
+            "type": "default"
           },
           "type": "form_field",
           "fieldType": "textarea",
           "label": "सिस्टम प्रॉम्प्ट",
-          "description": "अपनी स्किल का व्यवहार, पर्सनैलिटी और विशेषज्ञता तय करें। यही वह मूल निर्देश है जो AI के जवाब गढ़ता है। लहजे, ज्ञान के क्षेत्र और बातचीत के अंदाज़ के बारे में विस्तार से लिखें।",
+          "description": "वे निर्देश जिनका AI चैट में पालन करता है। अपने निर्देश नहीं जोड़ने हैं तो फ़ील्ड छोड़ें या null दें।",
           "placeholder": "आप एक मददगार असिस्टेंट हैं जो खास तौर पर... में माहिर है",
           "columns": 12,
           "order": 7,
@@ -500073,7 +500126,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "वैरिएंट",
-          "description": "नाम वाले वैरिएंट, हर वैरिएंट के अपने मॉडल चुनाव के साथ। हर वैरिएंट में चाहिए: id (यूनिक स्ट्रिंग), modelSelection (ज़रूरी), isDefault (ठीक एक true होना चाहिए)। वैकल्पिक: displayName, voice/vision/gen मॉडल ओवरराइड।",
+          "description": "वैरिएंट का JSON ऐरे भेजें। हर वैरिएंट में छोटे अक्षरों वाला अलग id और modelSelection दें। फ़िल्टर चुनने के लिए selectionType में enums.selectionType.filters दें। किसी खास मॉडल के लिए enums.selectionType.manual और उसका सटीक manualModelId दें। फ़ील्ड छोड़ने पर चैट का सामान्य मॉडल चयन लागू होगा। डिफ़ॉल्ट वैरिएंट तय न करने पर पहला वैरिएंट इस्तेमाल होगा।",
           "hidden": true,
           "schema": {
             "def": {
@@ -537984,7 +538037,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "अनुमत टूल",
-          "description": "वे टूल जो यह स्किल इस्तेमाल कर सकती है। हर एंट्री में toolId चाहिए (उपलब्ध टूल ID जानने के लिए system_help_GET इस्तेमाल करें)। चलाने से पहले पूछने के लिए requiresConfirmation: true सेट करें। ग्लोबल सेटिंग्स से लेने के लिए null दें।",
+          "description": "JSON ऐरे में ऑब्जेक्ट भेजें। हर ऑब्जेक्ट में tool-help से मिला toolId दें। requiresConfirmation वैकल्पिक है और उसका डिफ़ॉल्ट false है। कोई टूल अनुमति न देने के लिए [] और मौजूदा सेटिंग अपनाने के लिए null दें।",
           "schema": {
             "def": {
               "type": "optional",
@@ -538000,7 +538053,8 @@
                           "shape": {
                             "toolId": {
                               "def": {
-                                "type": "string"
+                                "type": "string",
+                                "checks": [{}]
                               },
                               "type": "string"
                             },
@@ -538028,7 +538082,8 @@
                         "shape": {
                           "toolId": {
                             "def": {
-                              "type": "string"
+                              "type": "string",
+                              "checks": [{}]
                             },
                             "type": "string"
                           },
@@ -538064,7 +538119,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "पिन किए टूल",
-          "description": "इस स्किल के इस्तेमाल में जल्दी पहुँच के लिए टूलबार में पिन किए टूल। availableTools का सबसेट। डिफ़ॉल्ट पिन किए टूल इस्तेमाल करने के लिए null दें।",
+          "description": "JSON ऐरे में ऑब्जेक्ट भेजें। हर ऑब्जेक्ट में toolId दें। requiresConfirmation वैकल्पिक है और उसका डिफ़ॉल्ट false है। कोई टूल पिन न करने के लिए [] और मौजूदा सेटिंग अपनाने के लिए null दें।",
           "schema": {
             "def": {
               "type": "optional",
@@ -538080,7 +538135,8 @@
                           "shape": {
                             "toolId": {
                               "def": {
-                                "type": "string"
+                                "type": "string",
+                                "checks": [{}]
                               },
                               "type": "string"
                             },
@@ -538108,7 +538164,8 @@
                         "shape": {
                           "toolId": {
                             "def": {
-                              "type": "string"
+                              "type": "string",
+                              "checks": [{}]
                             },
                             "type": "string"
                           },

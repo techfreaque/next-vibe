@@ -817560,7 +817560,7 @@
     "toolName": "skill-update",
     "title": "Aktualizuj skill",
     "titleShort": "Edytuj skill",
-    "description": "Modyfikuj istniejącą niestandardowy skill",
+    "description": "Zaktualizuj umiejętność, podając dokładny skillId z skills lub id z skill-create. Prześlij pola, które chcesz zmienić. Przy zmianie wariantów prześlij całą listę variants.",
     "fields": {
       "usage": {
         "request": "data&urlPathParams",
@@ -817574,7 +817574,8 @@
           "hidden": true,
           "schema": {
             "def": {
-              "type": "string"
+              "type": "string",
+              "checks": [{}]
             },
             "type": "string"
           },
@@ -817599,10 +817600,16 @@
         "name": {
           "schema": {
             "def": {
-              "type": "string",
-              "checks": [{}, {}]
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
             },
-            "type": "string"
+            "type": "optional"
           },
           "type": "form_field",
           "fieldType": "text",
@@ -817622,10 +817629,16 @@
         "tagline": {
           "schema": {
             "def": {
-              "type": "string",
-              "checks": [{}, {}]
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
             },
-            "type": "string"
+            "type": "optional"
           },
           "type": "form_field",
           "fieldType": "text",
@@ -817645,9 +817658,15 @@
         "icon": {
           "schema": {
             "def": {
-              "type": "string"
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
             },
-            "type": "string"
+            "type": "optional"
           },
           "type": "form_field",
           "fieldType": "icon",
@@ -817666,15 +817685,21 @@
         "description": {
           "schema": {
             "def": {
-              "type": "string",
-              "checks": [{}, {}]
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
             },
-            "type": "string"
+            "type": "optional"
           },
           "type": "form_field",
           "fieldType": "text",
           "label": "Opis",
-          "description": "Krótki opis skilla",
+          "description": "Krótki opis na karcie umiejętności. Instrukcje działania wpisz w systemPrompt.",
           "placeholder": "Opisz cel i możliwości skilla",
           "columns": 6,
           "order": 3,
@@ -817689,45 +817714,51 @@
         "category": {
           "schema": {
             "def": {
-              "type": "enum",
-              "entries": {
-                "COMPANION": "enums.category.companion",
-                "ASSISTANT": "enums.category.assistant",
-                "CODING": "enums.category.coding",
-                "CREATIVE": "enums.category.creative",
-                "WRITING": "enums.category.writing",
-                "ANALYSIS": "enums.category.analysis",
-                "ROLEPLAY": "enums.category.roleplay",
-                "EDUCATION": "enums.category.education",
-                "CONTROVERSIAL": "enums.category.controversial",
-                "BACKGROUND": "enums.category.background"
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "enums.category.companion": "enums.category.companion",
+                    "enums.category.assistant": "enums.category.assistant",
+                    "enums.category.coding": "enums.category.coding",
+                    "enums.category.creative": "enums.category.creative",
+                    "enums.category.writing": "enums.category.writing",
+                    "enums.category.analysis": "enums.category.analysis",
+                    "enums.category.roleplay": "enums.category.roleplay",
+                    "enums.category.education": "enums.category.education",
+                    "enums.category.controversial": "enums.category.controversial",
+                    "enums.category.background": "enums.category.background"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "enums.category.companion": "enums.category.companion",
+                  "enums.category.assistant": "enums.category.assistant",
+                  "enums.category.coding": "enums.category.coding",
+                  "enums.category.creative": "enums.category.creative",
+                  "enums.category.writing": "enums.category.writing",
+                  "enums.category.analysis": "enums.category.analysis",
+                  "enums.category.roleplay": "enums.category.roleplay",
+                  "enums.category.education": "enums.category.education",
+                  "enums.category.controversial": "enums.category.controversial",
+                  "enums.category.background": "enums.category.background"
+                },
+                "options": [
+                  "enums.category.companion",
+                  "enums.category.assistant",
+                  "enums.category.coding",
+                  "enums.category.creative",
+                  "enums.category.writing",
+                  "enums.category.analysis",
+                  "enums.category.roleplay",
+                  "enums.category.education",
+                  "enums.category.controversial",
+                  "enums.category.background"
+                ]
               }
             },
-            "type": "enum",
-            "enum": {
-              "COMPANION": "enums.category.companion",
-              "ASSISTANT": "enums.category.assistant",
-              "CODING": "enums.category.coding",
-              "CREATIVE": "enums.category.creative",
-              "WRITING": "enums.category.writing",
-              "ANALYSIS": "enums.category.analysis",
-              "ROLEPLAY": "enums.category.roleplay",
-              "EDUCATION": "enums.category.education",
-              "CONTROVERSIAL": "enums.category.controversial",
-              "BACKGROUND": "enums.category.background"
-            },
-            "options": [
-              "enums.category.companion",
-              "enums.category.assistant",
-              "enums.category.coding",
-              "enums.category.creative",
-              "enums.category.writing",
-              "enums.category.analysis",
-              "enums.category.roleplay",
-              "enums.category.education",
-              "enums.category.controversial",
-              "enums.category.background"
-            ]
+            "type": "optional"
           },
           "type": "form_field",
           "fieldType": "select",
@@ -817798,9 +817829,15 @@
         "isPublic": {
           "schema": {
             "def": {
-              "type": "boolean"
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
             },
-            "type": "boolean"
+            "type": "optional"
           },
           "type": "form_field",
           "fieldType": "boolean",
@@ -817819,20 +817856,26 @@
         "systemPrompt": {
           "schema": {
             "def": {
-              "type": "nullable",
+              "type": "optional",
               "innerType": {
                 "def": {
-                  "type": "string"
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
                 },
-                "type": "string"
+                "type": "nullable"
               }
             },
-            "type": "nullable"
+            "type": "optional"
           },
           "type": "form_field",
           "fieldType": "textarea",
           "label": "Prompt systemowy",
-          "description": "Prompt systemowy definiujący zachowanie skilla",
+          "description": "Instrukcje dla AI podczas rozmowy. Pomiń pole, aby zachować instrukcje, lub podaj null, aby je usunąć.",
           "placeholder": "Wprowadź prompt systemowy",
           "columns": 12,
           "order": 7,
@@ -817848,7 +817891,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Warianty",
-          "description": "Nazwane warianty z własnymi ustawieniami modelu. Każdy wariant wymaga: id, modelSelection (wymagane), isDefault (dokładnie jeden true).",
+          "description": "Prześlij tablicę JSON z wariantami. Każdy musi mieć unikatowy identyfikator id zapisany małymi literami oraz modelSelection. Dla filtrów ustaw selectionType na enums.selectionType.filters. Aby wskazać konkretny model, użyj enums.selectionType.manual i jego dokładnego manualModelId. Ustaw isDefault na true w dokładnie jednym wariancie. Pomiń variants, aby zachować listę, lub podaj [], aby ją wyczyścić.",
           "hidden": true,
           "schema": {
             "def": {
@@ -855803,7 +855846,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Dozwolone narzędzia",
-          "description": "Narzędzia dla tego skilla. Każdy wpis wymaga toolId. Null = ustawienia globalne.",
+          "description": "Prześlij tablicę JSON obiektów z toolId z tool-help i opcjonalnym requiresConfirmation (domyślnie false). Wartość [] blokuje wszystkie narzędzia, a null przywraca ustawienie domyślne.",
           "schema": {
             "def": {
               "type": "optional",
@@ -855819,7 +855862,8 @@
                           "shape": {
                             "toolId": {
                               "def": {
-                                "type": "string"
+                                "type": "string",
+                                "checks": [{}]
                               },
                               "type": "string"
                             },
@@ -855847,7 +855891,8 @@
                         "shape": {
                           "toolId": {
                             "def": {
-                              "type": "string"
+                              "type": "string",
+                              "checks": [{}]
                             },
                             "type": "string"
                           },
@@ -855883,7 +855928,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Przypięte narzędzia",
-          "description": "Przypięte narzędzia paska narzędzi dla tego skilla. Null = ustawienia globalne.",
+          "description": "Prześlij tablicę JSON obiektów z toolId i opcjonalnym requiresConfirmation (domyślnie false). Wartość [] usuwa przypięcia, a null przywraca ustawienie domyślne.",
           "schema": {
             "def": {
               "type": "optional",
@@ -855899,7 +855944,8 @@
                           "shape": {
                             "toolId": {
                               "def": {
-                                "type": "string"
+                                "type": "string",
+                                "checks": [{}]
                               },
                               "type": "string"
                             },
@@ -855927,7 +855973,8 @@
                         "shape": {
                           "toolId": {
                             "def": {
-                              "type": "string"
+                              "type": "string",
+                              "checks": [{}]
                             },
                             "type": "string"
                           },
@@ -857725,7 +857772,7 @@
     "toolName": "skill-create",
     "title": "Utwórz skill",
     "titleShort": "Utwórz skill",
-    "description": "Utwórz nową niestandardowy skill",
+    "description": "Utwórz umiejętność, podając nazwę, hasło i opis. Pozostanie prywatna, jeśli nie ustawisz isPublic na true. Instrukcje działania umieść w systemPrompt. Bez category zostanie wybrana kategoria Asystent.",
     "fields": {
       "usage": {
         "request": "data",
@@ -857829,7 +857876,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Opis",
-          "description": "Krótki opis skilla (od 10 do 500 znaków).",
+          "description": "Krótki opis na karcie umiejętności. Instrukcje działania wpisz w systemPrompt.",
           "placeholder": "Opisz cel i możliwości skilla",
           "columns": 6,
           "order": 3,
@@ -874192,20 +874239,26 @@
         "systemPrompt": {
           "schema": {
             "def": {
-              "type": "nullable",
+              "type": "default",
               "innerType": {
                 "def": {
-                  "type": "string"
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
                 },
-                "type": "string"
+                "type": "nullable"
               }
             },
-            "type": "nullable"
+            "type": "default"
           },
           "type": "form_field",
           "fieldType": "textarea",
           "label": "Prompt systemowy",
-          "description": "Prompt systemowy definiujący zachowanie skilla",
+          "description": "Instrukcje dla AI podczas rozmowy. Pomiń pole lub podaj null, jeśli nie chcesz dodawać własnych instrukcji.",
           "placeholder": "Jesteś pomocnym asystentem, który specjalizuje się w...",
           "columns": 12,
           "order": 7,
@@ -874221,7 +874274,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Warianty",
-          "description": "Nazwane warianty z własnymi ustawieniami modelu. Każdy wariant wymaga: id (unikalny string), modelSelection (wymagane), isDefault (dokładnie jeden musi być true).",
+          "description": "Prześlij tablicę JSON z wariantami. Każdy musi mieć unikatowy identyfikator id zapisany małymi literami oraz modelSelection. Dla filtrów ustaw selectionType na enums.selectionType.filters. Aby wskazać konkretny model, użyj enums.selectionType.manual i jego dokładnego manualModelId. Pomiń, aby użyć standardowego wyboru modelu. Jeśli żaden wariant nie jest domyślny, zostanie użyty pierwszy.",
           "hidden": true,
           "schema": {
             "def": {
@@ -912132,7 +912185,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Dozwolone narzędzia",
-          "description": "Narzędzia dla tego skilla. Każdy wpis wymaga toolId (system_help_GET dla ID). Null = ustawienia globalne.",
+          "description": "Prześlij tablicę JSON obiektów z toolId z tool-help i opcjonalnym requiresConfirmation (domyślnie false). Wartość [] blokuje wszystkie narzędzia, a null przywraca ustawienie domyślne.",
           "schema": {
             "def": {
               "type": "optional",
@@ -912148,7 +912201,8 @@
                           "shape": {
                             "toolId": {
                               "def": {
-                                "type": "string"
+                                "type": "string",
+                                "checks": [{}]
                               },
                               "type": "string"
                             },
@@ -912176,7 +912230,8 @@
                         "shape": {
                           "toolId": {
                             "def": {
-                              "type": "string"
+                              "type": "string",
+                              "checks": [{}]
                             },
                             "type": "string"
                           },
@@ -912212,7 +912267,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Przypięte narzędzia",
-          "description": "Przypięte narzędzia paska narzędzi dla tego skilla. Null = ustawienia globalne.",
+          "description": "Prześlij tablicę JSON obiektów z toolId i opcjonalnym requiresConfirmation (domyślnie false). Wartość [] usuwa przypięcia, a null przywraca ustawienie domyślne.",
           "schema": {
             "def": {
               "type": "optional",
@@ -912228,7 +912283,8 @@
                           "shape": {
                             "toolId": {
                               "def": {
-                                "type": "string"
+                                "type": "string",
+                                "checks": [{}]
                               },
                               "type": "string"
                             },
@@ -912256,7 +912312,8 @@
                         "shape": {
                           "toolId": {
                             "def": {
-                              "type": "string"
+                              "type": "string",
+                              "checks": [{}]
                             },
                             "type": "string"
                           },

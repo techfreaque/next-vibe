@@ -56195,31 +56195,31 @@ const chunk5: EndpointMeta[] = [
     aliases: [],
     title: "स्किल अपडेट करें",
     titleShort: "स्किल अपडेट करें",
-    description: "मौजूदा कस्टम स्किल में बदलाव करें",
+    description:
+      "skills से मिला सटीक skillId या skill-create से मिला id देकर स्किल अपडेट करें। जिन फ़ील्ड में बदलाव चाहिए, उन्हें भेजें। वैरिएंट बदलने पर पूरी variants सूची भेजें।",
     icon: "sparkles",
     category: "ai",
     subCategory: "skillsManagement",
     tags: ["स्किल"],
     examples: {
       inputs: {
-        update: {
-          name: "Updated Code Reviewer",
-          description: "Updated description",
-          icon: "technologist",
-          systemPrompt: "Updated system prompt",
-          category: "enums.category.coding",
-          tagline: "Updated tagline",
-          isPublic: true,
-          availableTools: [
-            { toolId: "execute-tool", requiresConfirmation: false },
+        update: { tagline: "Find bugs before they ship", id: "code-reviewer" },
+        replaceVariants: {
+          variants: [
+            {
+              id: "conversation",
+              displayName: "Conversation practice",
+              isDefault: true,
+              modelSelection: { selectionType: "enums.selectionType.filters" },
+            },
           ],
-          pinnedTools: [
-            { toolId: "execute-tool", requiresConfirmation: false },
-          ],
-          id: "code-reviewer",
+          id: "language-tutor",
         },
       },
-      responses: { update: { success: "patch.success.title" } },
+      responses: {
+        update: { success: "patch.success.title" },
+        replaceVariants: { success: "patch.success.title" },
+      },
     },
   },
   {
@@ -56369,13 +56369,23 @@ const chunk5: EndpointMeta[] = [
     aliases: [],
     title: "स्किल बनाएँ",
     titleShort: "स्किल बनाएँ",
-    description: "नई कस्टम स्किल बनाएँ",
+    description:
+      "नाम, छोटी पहचान-पंक्ति और विवरण देकर स्किल बनाएँ। isPublic को true न करने पर स्किल निजी रहेगी। चैट के निर्देश systemPrompt में लिखें। category छोड़ने पर सहायक श्रेणी चुनी जाएगी।",
     icon: "sparkle",
     category: "ai",
     subCategory: "skillsManagement",
     tags: ["स्किल"],
     examples: {
       inputs: {
+        createCookingHelper: {
+          name: "Cooking Helper",
+          tagline: "Dinner with what you have",
+          description: "Suggests meals using the ingredients you already have.",
+          systemPrompt:
+            "Ask about ingredients and dietary needs before suggesting a recipe.",
+          availableTools: [],
+          pinnedTools: [],
+        },
         createManual: {
           name: "Code Reviewer",
           tagline: "Expert code review and suggestions",
@@ -56434,8 +56444,12 @@ const chunk5: EndpointMeta[] = [
         },
       },
       responses: {
+        createCookingHelper: {
+          success: "post.success.title",
+          id: "cooking-helper",
+        },
         createManual: { success: "post.success.title", id: "code-reviewer" },
-        createFilters: { success: "post.success.title", id: "research-agent" },
+        createFilters: { success: "post.success.title", id: "creative-writer" },
       },
     },
   },
