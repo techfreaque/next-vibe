@@ -24934,7 +24934,9 @@ const chunk2: EndpointMeta[] = [
           "statusFilters.search",
           "statusFilters.status",
           "statusFilters.source",
+          "statusFilters.currentCampaignStage",
           "locationFilters.country",
+          "referrerHost",
         ],
         paging: {
           kind: "page",
