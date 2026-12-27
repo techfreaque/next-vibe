@@ -66300,6 +66300,471 @@
             "response": true
           }
         },
+        "checklist": {
+          "type": "text",
+          "label": "Pendências antes da contabilização",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "step": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "calendar": "calendar",
+                          "periods": "periods",
+                          "opening": "opening",
+                          "ledger": "ledger",
+                          "setup": "setup",
+                          "posting": "posting"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "calendar": "calendar",
+                        "periods": "periods",
+                        "opening": "opening",
+                        "ledger": "ledger",
+                        "setup": "setup",
+                        "posting": "posting"
+                      },
+                      "options": [
+                        "calendar",
+                        "periods",
+                        "opening",
+                        "ledger",
+                        "setup",
+                        "posting"
+                      ]
+                    },
+                    "status": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "done": "done",
+                          "todo": "todo",
+                          "blocked": "blocked",
+                          "later": "later"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "done": "done",
+                        "todo": "todo",
+                        "blocked": "blocked",
+                        "later": "later"
+                      },
+                      "options": ["done", "todo", "blocked", "later"]
+                    },
+                    "reasons": {
+                      "def": {
+                        "type": "array",
+                        "element": {
+                          "def": {
+                            "type": "enum",
+                            "entries": {
+                              "profile": "profile",
+                              "currency": "currency",
+                              "periods": "periods",
+                              "priorPeriods": "priorPeriods",
+                              "openingPeriod": "openingPeriod",
+                              "future": "future",
+                              "amended": "amended",
+                              "drafts": "drafts",
+                              "openingActivity": "openingActivity",
+                              "existingClose": "existingClose",
+                              "empty": "empty",
+                              "valuations": "valuations",
+                              "integrity": "integrity",
+                              "unbalanced": "unbalanced",
+                              "mapping": "mapping",
+                              "priorNominal": "priorNominal",
+                              "priorResult": "priorResult",
+                              "foreignOpening": "foreignOpening",
+                              "precision": "precision",
+                              "taxPosting": "taxPosting"
+                            }
+                          },
+                          "type": "enum",
+                          "enum": {
+                            "profile": "profile",
+                            "currency": "currency",
+                            "periods": "periods",
+                            "priorPeriods": "priorPeriods",
+                            "openingPeriod": "openingPeriod",
+                            "future": "future",
+                            "amended": "amended",
+                            "drafts": "drafts",
+                            "openingActivity": "openingActivity",
+                            "existingClose": "existingClose",
+                            "empty": "empty",
+                            "valuations": "valuations",
+                            "integrity": "integrity",
+                            "unbalanced": "unbalanced",
+                            "mapping": "mapping",
+                            "priorNominal": "priorNominal",
+                            "priorResult": "priorResult",
+                            "foreignOpening": "foreignOpening",
+                            "precision": "precision",
+                            "taxPosting": "taxPosting"
+                          },
+                          "options": [
+                            "profile",
+                            "currency",
+                            "periods",
+                            "priorPeriods",
+                            "openingPeriod",
+                            "future",
+                            "amended",
+                            "drafts",
+                            "openingActivity",
+                            "existingClose",
+                            "empty",
+                            "valuations",
+                            "integrity",
+                            "unbalanced",
+                            "mapping",
+                            "priorNominal",
+                            "priorResult",
+                            "foreignOpening",
+                            "precision",
+                            "taxPosting"
+                          ]
+                        }
+                      },
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "enum",
+                          "entries": {
+                            "profile": "profile",
+                            "currency": "currency",
+                            "periods": "periods",
+                            "priorPeriods": "priorPeriods",
+                            "openingPeriod": "openingPeriod",
+                            "future": "future",
+                            "amended": "amended",
+                            "drafts": "drafts",
+                            "openingActivity": "openingActivity",
+                            "existingClose": "existingClose",
+                            "empty": "empty",
+                            "valuations": "valuations",
+                            "integrity": "integrity",
+                            "unbalanced": "unbalanced",
+                            "mapping": "mapping",
+                            "priorNominal": "priorNominal",
+                            "priorResult": "priorResult",
+                            "foreignOpening": "foreignOpening",
+                            "precision": "precision",
+                            "taxPosting": "taxPosting"
+                          }
+                        },
+                        "type": "enum",
+                        "enum": {
+                          "profile": "profile",
+                          "currency": "currency",
+                          "periods": "periods",
+                          "priorPeriods": "priorPeriods",
+                          "openingPeriod": "openingPeriod",
+                          "future": "future",
+                          "amended": "amended",
+                          "drafts": "drafts",
+                          "openingActivity": "openingActivity",
+                          "existingClose": "existingClose",
+                          "empty": "empty",
+                          "valuations": "valuations",
+                          "integrity": "integrity",
+                          "unbalanced": "unbalanced",
+                          "mapping": "mapping",
+                          "priorNominal": "priorNominal",
+                          "priorResult": "priorResult",
+                          "foreignOpening": "foreignOpening",
+                          "precision": "precision",
+                          "taxPosting": "taxPosting"
+                        },
+                        "options": [
+                          "profile",
+                          "currency",
+                          "periods",
+                          "priorPeriods",
+                          "openingPeriod",
+                          "future",
+                          "amended",
+                          "drafts",
+                          "openingActivity",
+                          "existingClose",
+                          "empty",
+                          "valuations",
+                          "integrity",
+                          "unbalanced",
+                          "mapping",
+                          "priorNominal",
+                          "priorResult",
+                          "foreignOpening",
+                          "precision",
+                          "taxPosting"
+                        ]
+                      }
+                    },
+                    "next": {
+                      "def": {
+                        "type": "boolean"
+                      },
+                      "type": "boolean"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "object",
+                "shape": {
+                  "step": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "calendar": "calendar",
+                        "periods": "periods",
+                        "opening": "opening",
+                        "ledger": "ledger",
+                        "setup": "setup",
+                        "posting": "posting"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "calendar": "calendar",
+                      "periods": "periods",
+                      "opening": "opening",
+                      "ledger": "ledger",
+                      "setup": "setup",
+                      "posting": "posting"
+                    },
+                    "options": [
+                      "calendar",
+                      "periods",
+                      "opening",
+                      "ledger",
+                      "setup",
+                      "posting"
+                    ]
+                  },
+                  "status": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "done": "done",
+                        "todo": "todo",
+                        "blocked": "blocked",
+                        "later": "later"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "done": "done",
+                      "todo": "todo",
+                      "blocked": "blocked",
+                      "later": "later"
+                    },
+                    "options": ["done", "todo", "blocked", "later"]
+                  },
+                  "reasons": {
+                    "def": {
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "enum",
+                          "entries": {
+                            "profile": "profile",
+                            "currency": "currency",
+                            "periods": "periods",
+                            "priorPeriods": "priorPeriods",
+                            "openingPeriod": "openingPeriod",
+                            "future": "future",
+                            "amended": "amended",
+                            "drafts": "drafts",
+                            "openingActivity": "openingActivity",
+                            "existingClose": "existingClose",
+                            "empty": "empty",
+                            "valuations": "valuations",
+                            "integrity": "integrity",
+                            "unbalanced": "unbalanced",
+                            "mapping": "mapping",
+                            "priorNominal": "priorNominal",
+                            "priorResult": "priorResult",
+                            "foreignOpening": "foreignOpening",
+                            "precision": "precision",
+                            "taxPosting": "taxPosting"
+                          }
+                        },
+                        "type": "enum",
+                        "enum": {
+                          "profile": "profile",
+                          "currency": "currency",
+                          "periods": "periods",
+                          "priorPeriods": "priorPeriods",
+                          "openingPeriod": "openingPeriod",
+                          "future": "future",
+                          "amended": "amended",
+                          "drafts": "drafts",
+                          "openingActivity": "openingActivity",
+                          "existingClose": "existingClose",
+                          "empty": "empty",
+                          "valuations": "valuations",
+                          "integrity": "integrity",
+                          "unbalanced": "unbalanced",
+                          "mapping": "mapping",
+                          "priorNominal": "priorNominal",
+                          "priorResult": "priorResult",
+                          "foreignOpening": "foreignOpening",
+                          "precision": "precision",
+                          "taxPosting": "taxPosting"
+                        },
+                        "options": [
+                          "profile",
+                          "currency",
+                          "periods",
+                          "priorPeriods",
+                          "openingPeriod",
+                          "future",
+                          "amended",
+                          "drafts",
+                          "openingActivity",
+                          "existingClose",
+                          "empty",
+                          "valuations",
+                          "integrity",
+                          "unbalanced",
+                          "mapping",
+                          "priorNominal",
+                          "priorResult",
+                          "foreignOpening",
+                          "precision",
+                          "taxPosting"
+                        ]
+                      }
+                    },
+                    "type": "array",
+                    "element": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "profile": "profile",
+                          "currency": "currency",
+                          "periods": "periods",
+                          "priorPeriods": "priorPeriods",
+                          "openingPeriod": "openingPeriod",
+                          "future": "future",
+                          "amended": "amended",
+                          "drafts": "drafts",
+                          "openingActivity": "openingActivity",
+                          "existingClose": "existingClose",
+                          "empty": "empty",
+                          "valuations": "valuations",
+                          "integrity": "integrity",
+                          "unbalanced": "unbalanced",
+                          "mapping": "mapping",
+                          "priorNominal": "priorNominal",
+                          "priorResult": "priorResult",
+                          "foreignOpening": "foreignOpening",
+                          "precision": "precision",
+                          "taxPosting": "taxPosting"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "profile": "profile",
+                        "currency": "currency",
+                        "periods": "periods",
+                        "priorPeriods": "priorPeriods",
+                        "openingPeriod": "openingPeriod",
+                        "future": "future",
+                        "amended": "amended",
+                        "drafts": "drafts",
+                        "openingActivity": "openingActivity",
+                        "existingClose": "existingClose",
+                        "empty": "empty",
+                        "valuations": "valuations",
+                        "integrity": "integrity",
+                        "unbalanced": "unbalanced",
+                        "mapping": "mapping",
+                        "priorNominal": "priorNominal",
+                        "priorResult": "priorResult",
+                        "foreignOpening": "foreignOpening",
+                        "precision": "precision",
+                        "taxPosting": "taxPosting"
+                      },
+                      "options": [
+                        "profile",
+                        "currency",
+                        "periods",
+                        "priorPeriods",
+                        "openingPeriod",
+                        "future",
+                        "amended",
+                        "drafts",
+                        "openingActivity",
+                        "existingClose",
+                        "empty",
+                        "valuations",
+                        "integrity",
+                        "unbalanced",
+                        "mapping",
+                        "priorNominal",
+                        "priorResult",
+                        "foreignOpening",
+                        "precision",
+                        "taxPosting"
+                      ]
+                    }
+                  },
+                  "next": {
+                    "def": {
+                      "type": "boolean"
+                    },
+                    "type": "boolean"
+                  }
+                }
+              },
+              "type": "object"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "openingPeriodId": {
+          "type": "text",
+          "label": "Início do próximo exercício",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "hidden": true,
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "missingAccounts": {
           "type": "container",
           "child": {
@@ -138987,6 +139452,163 @@
           },
           "schemaType": "primitive"
         },
+        "selected": {
+          "type": "form_field",
+          "fieldType": "json",
+          "label": "Itens conciliados",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "object",
+                      "shape": {
+                        "lineId": {
+                          "def": {
+                            "type": "string",
+                            "format": "uuid",
+                            "check": "string_format",
+                            "abort": false,
+                            "pattern": {}
+                          },
+                          "type": "string"
+                        },
+                        "targetType": {
+                          "def": {
+                            "type": "enum",
+                            "entries": {
+                              "journal_line": "journal_line",
+                              "invoice": "invoice",
+                              "bill": "bill"
+                            }
+                          },
+                          "type": "enum",
+                          "enum": {
+                            "journal_line": "journal_line",
+                            "invoice": "invoice",
+                            "bill": "bill"
+                          },
+                          "options": ["journal_line", "invoice", "bill"]
+                        },
+                        "targetId": {
+                          "def": {
+                            "type": "string",
+                            "format": "uuid",
+                            "check": "string_format",
+                            "abort": false,
+                            "pattern": {}
+                          },
+                          "type": "string"
+                        },
+                        "amount": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        "currency": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        "bookedDate": {
+                          "def": {
+                            "type": "string",
+                            "format": "date",
+                            "check": "string_format",
+                            "pattern": {}
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "checks": []
+                    },
+                    "type": "object"
+                  },
+                  "checks": [{}, {}]
+                },
+                "type": "array",
+                "element": {
+                  "def": {
+                    "type": "object",
+                    "shape": {
+                      "lineId": {
+                        "def": {
+                          "type": "string",
+                          "format": "uuid",
+                          "check": "string_format",
+                          "abort": false,
+                          "pattern": {}
+                        },
+                        "type": "string"
+                      },
+                      "targetType": {
+                        "def": {
+                          "type": "enum",
+                          "entries": {
+                            "journal_line": "journal_line",
+                            "invoice": "invoice",
+                            "bill": "bill"
+                          }
+                        },
+                        "type": "enum",
+                        "enum": {
+                          "journal_line": "journal_line",
+                          "invoice": "invoice",
+                          "bill": "bill"
+                        },
+                        "options": ["journal_line", "invoice", "bill"]
+                      },
+                      "targetId": {
+                        "def": {
+                          "type": "string",
+                          "format": "uuid",
+                          "check": "string_format",
+                          "abort": false,
+                          "pattern": {}
+                        },
+                        "type": "string"
+                      },
+                      "amount": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      "currency": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      "bookedDate": {
+                        "def": {
+                          "type": "string",
+                          "format": "date",
+                          "check": "string_format",
+                          "pattern": {}
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "checks": []
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "preview": {
           "type": "text",
           "label": "Só visualizar",
@@ -139600,6 +140222,159 @@
                         "type": "boolean"
                       },
                       "type": "boolean"
+                    }
+                  },
+                  "type": "optional"
+                },
+                "suggestion": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "object",
+                        "shape": {
+                          "lineId": {
+                            "def": {
+                              "type": "string",
+                              "format": "uuid",
+                              "check": "string_format",
+                              "abort": false,
+                              "pattern": {}
+                            },
+                            "type": "string"
+                          },
+                          "transactionId": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          "bookedDate": {
+                            "def": {
+                              "type": "string",
+                              "format": "date",
+                              "check": "string_format",
+                              "pattern": {}
+                            },
+                            "type": "string"
+                          },
+                          "amount": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          "currency": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          "targetType": {
+                            "def": {
+                              "type": "enum",
+                              "entries": {
+                                "journal_line": "journal_line",
+                                "invoice": "invoice",
+                                "bill": "bill"
+                              }
+                            },
+                            "type": "enum",
+                            "enum": {
+                              "journal_line": "journal_line",
+                              "invoice": "invoice",
+                              "bill": "bill"
+                            },
+                            "options": ["journal_line", "invoice", "bill"]
+                          },
+                          "targetId": {
+                            "def": {
+                              "type": "string",
+                              "format": "uuid",
+                              "check": "string_format",
+                              "abort": false,
+                              "pattern": {}
+                            },
+                            "type": "string"
+                          },
+                          "targetLabel": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          "matchKind": {
+                            "def": {
+                              "type": "enum",
+                              "entries": {
+                                "exact": "exact",
+                                "fee": "fee",
+                                "fx": "fx"
+                              }
+                            },
+                            "type": "enum",
+                            "enum": {
+                              "exact": "exact",
+                              "fee": "fee",
+                              "fx": "fx"
+                            },
+                            "options": ["exact", "fee", "fx"]
+                          },
+                          "basis": {
+                            "def": {
+                              "type": "enum",
+                              "entries": {
+                                "reference": "reference",
+                                "iban": "iban",
+                                "amount_date": "amount_date",
+                                "fx_tolerance": "fx_tolerance"
+                              }
+                            },
+                            "type": "enum",
+                            "enum": {
+                              "reference": "reference",
+                              "iban": "iban",
+                              "amount_date": "amount_date",
+                              "fx_tolerance": "fx_tolerance"
+                            },
+                            "options": [
+                              "reference",
+                              "iban",
+                              "amount_date",
+                              "fx_tolerance"
+                            ]
+                          },
+                          "fee": {
+                            "def": {
+                              "type": "number",
+                              "checks": []
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          "fx": {
+                            "def": {
+                              "type": "number",
+                              "checks": []
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          "applied": {
+                            "def": {
+                              "type": "boolean"
+                            },
+                            "type": "boolean"
+                          },
+                          "canAccept": {
+                            "def": {
+                              "type": "boolean"
+                            },
+                            "type": "boolean"
+                          }
+                        }
+                      },
+                      "type": "object"
                     }
                   },
                   "type": "optional"
@@ -141950,6 +142725,159 @@
                       },
                       "type": "optional"
                     },
+                    "suggestion": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "object",
+                            "shape": {
+                              "lineId": {
+                                "def": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "check": "string_format",
+                                  "abort": false,
+                                  "pattern": {}
+                                },
+                                "type": "string"
+                              },
+                              "transactionId": {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              },
+                              "bookedDate": {
+                                "def": {
+                                  "type": "string",
+                                  "format": "date",
+                                  "check": "string_format",
+                                  "pattern": {}
+                                },
+                                "type": "string"
+                              },
+                              "amount": {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              },
+                              "currency": {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              },
+                              "targetType": {
+                                "def": {
+                                  "type": "enum",
+                                  "entries": {
+                                    "journal_line": "journal_line",
+                                    "invoice": "invoice",
+                                    "bill": "bill"
+                                  }
+                                },
+                                "type": "enum",
+                                "enum": {
+                                  "journal_line": "journal_line",
+                                  "invoice": "invoice",
+                                  "bill": "bill"
+                                },
+                                "options": ["journal_line", "invoice", "bill"]
+                              },
+                              "targetId": {
+                                "def": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "check": "string_format",
+                                  "abort": false,
+                                  "pattern": {}
+                                },
+                                "type": "string"
+                              },
+                              "targetLabel": {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              },
+                              "matchKind": {
+                                "def": {
+                                  "type": "enum",
+                                  "entries": {
+                                    "exact": "exact",
+                                    "fee": "fee",
+                                    "fx": "fx"
+                                  }
+                                },
+                                "type": "enum",
+                                "enum": {
+                                  "exact": "exact",
+                                  "fee": "fee",
+                                  "fx": "fx"
+                                },
+                                "options": ["exact", "fee", "fx"]
+                              },
+                              "basis": {
+                                "def": {
+                                  "type": "enum",
+                                  "entries": {
+                                    "reference": "reference",
+                                    "iban": "iban",
+                                    "amount_date": "amount_date",
+                                    "fx_tolerance": "fx_tolerance"
+                                  }
+                                },
+                                "type": "enum",
+                                "enum": {
+                                  "reference": "reference",
+                                  "iban": "iban",
+                                  "amount_date": "amount_date",
+                                  "fx_tolerance": "fx_tolerance"
+                                },
+                                "options": [
+                                  "reference",
+                                  "iban",
+                                  "amount_date",
+                                  "fx_tolerance"
+                                ]
+                              },
+                              "fee": {
+                                "def": {
+                                  "type": "number",
+                                  "checks": []
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              "fx": {
+                                "def": {
+                                  "type": "number",
+                                  "checks": []
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              "applied": {
+                                "def": {
+                                  "type": "boolean"
+                                },
+                                "type": "boolean"
+                              },
+                              "canAccept": {
+                                "def": {
+                                  "type": "boolean"
+                                },
+                                "type": "boolean"
+                              }
+                            }
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "optional"
+                    },
                     "amount": {
                       "def": {
                         "type": "string"
@@ -142295,6 +143223,159 @@
                           "type": "boolean"
                         },
                         "type": "boolean"
+                      }
+                    },
+                    "type": "optional"
+                  },
+                  "suggestion": {
+                    "def": {
+                      "type": "optional",
+                      "innerType": {
+                        "def": {
+                          "type": "object",
+                          "shape": {
+                            "lineId": {
+                              "def": {
+                                "type": "string",
+                                "format": "uuid",
+                                "check": "string_format",
+                                "abort": false,
+                                "pattern": {}
+                              },
+                              "type": "string"
+                            },
+                            "transactionId": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            "bookedDate": {
+                              "def": {
+                                "type": "string",
+                                "format": "date",
+                                "check": "string_format",
+                                "pattern": {}
+                              },
+                              "type": "string"
+                            },
+                            "amount": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            "currency": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            "targetType": {
+                              "def": {
+                                "type": "enum",
+                                "entries": {
+                                  "journal_line": "journal_line",
+                                  "invoice": "invoice",
+                                  "bill": "bill"
+                                }
+                              },
+                              "type": "enum",
+                              "enum": {
+                                "journal_line": "journal_line",
+                                "invoice": "invoice",
+                                "bill": "bill"
+                              },
+                              "options": ["journal_line", "invoice", "bill"]
+                            },
+                            "targetId": {
+                              "def": {
+                                "type": "string",
+                                "format": "uuid",
+                                "check": "string_format",
+                                "abort": false,
+                                "pattern": {}
+                              },
+                              "type": "string"
+                            },
+                            "targetLabel": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            "matchKind": {
+                              "def": {
+                                "type": "enum",
+                                "entries": {
+                                  "exact": "exact",
+                                  "fee": "fee",
+                                  "fx": "fx"
+                                }
+                              },
+                              "type": "enum",
+                              "enum": {
+                                "exact": "exact",
+                                "fee": "fee",
+                                "fx": "fx"
+                              },
+                              "options": ["exact", "fee", "fx"]
+                            },
+                            "basis": {
+                              "def": {
+                                "type": "enum",
+                                "entries": {
+                                  "reference": "reference",
+                                  "iban": "iban",
+                                  "amount_date": "amount_date",
+                                  "fx_tolerance": "fx_tolerance"
+                                }
+                              },
+                              "type": "enum",
+                              "enum": {
+                                "reference": "reference",
+                                "iban": "iban",
+                                "amount_date": "amount_date",
+                                "fx_tolerance": "fx_tolerance"
+                              },
+                              "options": [
+                                "reference",
+                                "iban",
+                                "amount_date",
+                                "fx_tolerance"
+                              ]
+                            },
+                            "fee": {
+                              "def": {
+                                "type": "number",
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            "fx": {
+                              "def": {
+                                "type": "number",
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            "applied": {
+                              "def": {
+                                "type": "boolean"
+                              },
+                              "type": "boolean"
+                            },
+                            "canAccept": {
+                              "def": {
+                                "type": "boolean"
+                              },
+                              "type": "boolean"
+                            }
+                          }
+                        },
+                        "type": "object"
                       }
                     },
                     "type": "optional"
@@ -204225,6 +205306,51 @@
               "type": "boolean"
             },
             "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "original": {
+          "type": "text",
+          "label": "Detalhes da conta a pagar",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "id": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "filename": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "mimeType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "response": true
