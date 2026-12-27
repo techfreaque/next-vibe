@@ -38,7 +38,7 @@ import {
   runWithCreditUsageChannel,
 } from "@/credits/usage-channel-context";
 import { MAIL_SINK_DIR } from "@/messenger/providers/email/mail-sink";
-import { paymentRefunds, paymentTransactions } from "@/payment/db";
+import { paymentRefunds, paymentTransactions, paymentWebhooks } from "@/payment/db";
 import {
   CheckoutMode,
   PaymentProvider,
@@ -93,6 +93,7 @@ import {
 } from "./rules";
 import {
   apiUnlockConfig,
+  getApiUnlockDecision,
   getApiUnlockStatus,
   getLiveSelfieCode,
   issueSelfieCode,
@@ -796,6 +797,95 @@ describe("unlock chain on the real DB", () => {
     expect(list.success).toBe(true);
     if (list.success) {
       expect(list.data.apiUnlock.unlocked).toBe(false);
+    }
+  });
+
+  it("blocks API card funding after a second material unverified pack despite a cached unlock", async () => {
+    const buyer = await createE2ECreditUser("api-unlock-repeat-pack", 0);
+    const now = new Date();
+    const windowDays = apiUnlockConfig().cardWaitDays;
+    const receipts: string[] = [];
+    async function addPack(
+      daysAgo: number,
+      threeDsVerified: boolean,
+      amount: string,
+      processing = false,
+    ): Promise<void> {
+      const at = new Date(now.getTime() - daysAgo * DAY);
+      const paymentId = `pay_${globalThis.crypto.randomUUID()}`;
+      const receiptId = `whop_payment_${paymentId}`;
+      receipts.push(receiptId);
+      const [row] = await db
+        .insert(paymentTransactions)
+        .values({
+          userId: buyer.user.id,
+          provider: PaymentProvider.WHOP,
+          providerPaymentIntentId: paymentId,
+          status: processing ? PaymentStatus.PROCESSING : PaymentStatus.SUCCEEDED,
+          amount,
+          currency: "EUR",
+          metadata: { type: "credit_pack" },
+          createdAt: at,
+          updatedAt: at,
+        })
+        .returning({ id: paymentTransactions.id });
+      if (row) {
+        paymentIds.push(row.id);
+      }
+      await db.insert(paymentWebhooks).values({
+        providerEventId: receiptId,
+        eventType: "checkout.session.completed",
+        createdAt: at,
+        data: JSON.stringify({
+          data: {
+            payment_method_type: "card",
+            three_ds_verified: threeDsVerified,
+            verification_checks: { address_line1: "FAIL", zip_code: "FAIL" },
+          },
+        }),
+      });
+    }
+
+    try {
+      await addPayment(
+        buyer.user,
+        PaymentProvider.WHOP,
+        new Date(now.getTime() - (windowDays + 5) * DAY),
+      );
+      await addPack(2, false, "110.00");
+      await addPack(1, true, "100.00");
+      await addPack(1, false, "10.00");
+      expect((await getApiUnlockDecision(buyer.user.id, false, now)).decision).toMatchObject({
+        unlocked: true,
+        source: ApiUnlockSource.WAITING_PERIOD,
+      });
+      const { key } = await createKey(buyer.user);
+      expect((await keyGate(key, buyer.user, { chargeable: false })).ok).toBe(true);
+      await addPack(0, false, "100.00", true);
+      expect((await getApiUnlockDecision(buyer.user.id, false, now)).decision).toMatchObject({
+        unlocked: false,
+        hold: ApiUnlockHold.PAYMENT_RISK,
+        allowanceRemaining: 0,
+      });
+      expect(await keyGate(key, buyer.user, { chargeable: false })).toMatchObject({
+        ok: false,
+        error: { status: 402, code: "api_unlock_required" },
+      });
+      expect(
+        (
+          await getApiUnlockDecision(
+            buyer.user.id,
+            false,
+            new Date(now.getTime() + windowDays * DAY),
+          )
+        ).decision,
+      ).toMatchObject({
+        unlocked: true,
+        source: ApiUnlockSource.WAITING_PERIOD,
+      });
+    } finally {
+      await db.delete(paymentWebhooks).where(inArray(paymentWebhooks.providerEventId, receipts));
+      await buyer.remove();
     }
   });
 
