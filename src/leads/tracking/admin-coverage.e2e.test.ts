@@ -1,4 +1,7 @@
-import { endpointMethod, readFields } from "next-vibe/tooling/testing/e2e/endpoint-form";
+import {
+  endpointMethod,
+  readFields,
+} from "next-vibe/tooling/testing/e2e/endpoint-form";
 import { and, eq } from "drizzle-orm";
 import { Countries, Languages } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
@@ -126,6 +129,8 @@ describe("E2E: lead tracking and attribution administration", () => {
         .click();
       await page
         .getByRole("heading", { name: "Studio Books", exact: true })
+        .filter({ visible: true })
+        .first()
         .waitFor();
     },
   );
@@ -277,7 +282,10 @@ describe("E2E: lead tracking and attribution administration", () => {
         page.getByTestId("endpoint-submit").filter({ visible: true }).click(),
       ]);
       expect(request.postDataJSON()).toMatchObject({ force: true });
-      await page.getByText(release.version ?? "", { exact: true }).waitFor();
+      await page
+        .getByText(release.version ?? "", { exact: true })
+        .first()
+        .waitFor();
       await saveAdminReviewScreenshots(page, "geo-ip-update", locale);
     },
   );

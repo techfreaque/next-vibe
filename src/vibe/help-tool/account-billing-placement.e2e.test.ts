@@ -1,4 +1,5 @@
 import { endpointToUrlSegment } from "next-vibe/core/core-utils/path";
+import { endpointMethod } from "next-vibe/tooling/testing/e2e/endpoint-form";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import { describe, expect } from "vitest";
@@ -79,7 +80,7 @@ describe("My account billing placement", () => {
               `/api/${locale}/subscription`,
             ].includes(url.pathname),
           async (route) => {
-            if (route.request().method() !== "GET") {
+            if (endpointMethod(route.request()) !== "GET") {
               await route.fallback();
               return;
             }
@@ -93,7 +94,9 @@ describe("My account billing placement", () => {
         );
 
         await fixture.goto("/tools?cat=accountSettings&sub=billing", locale);
-        await page.locator('#admin-tools-toolbar[data-admin-ready="true"]').waitFor();
+        await page
+          .locator('#admin-tools-toolbar[data-admin-ready="true"]')
+          .waitFor();
         const billing = accountSettings.subcategories?.billing?.label[locale];
         expect(billing).toBeDefined();
         if (!billing) return;
@@ -116,12 +119,16 @@ describe("My account billing placement", () => {
           .last();
         await subscription.waitFor();
         if (process.env["ACCOUNT_BILLING_SHOTS"] === "1") {
-          await saveAdminViewMatrix(page, "accountSettings", `account-billing-normal-${locale.slice(0, 2)}`);
+          await saveAdminViewMatrix(
+            page,
+            "accountSettings",
+            `account-billing-normal-${locale.slice(0, 2)}`,
+          );
         }
         const [subscriptionResponse] = await Promise.all([
           page.waitForResponse(
             (reply) =>
-              reply.request().method() === "GET" &&
+              endpointMethod(reply.request()) === "GET" &&
               new URL(reply.url()).pathname === `/api/${locale}/subscription`,
             { timeout: 40_000 },
           ),
@@ -129,7 +136,9 @@ describe("My account billing placement", () => {
         ]);
         expect(subscriptionResponse.status()).toBe(200);
         await page.waitForURL((url) =>
-          url.pathname.endsWith(`/tools/${endpointToUrlSegment(subscriptionDefinition.GET)}`),
+          url.pathname.endsWith(
+            `/tools/${endpointToUrlSegment(subscriptionDefinition.GET)}`,
+          ),
         );
       },
       120_000,

@@ -4,6 +4,7 @@ import { db } from "next-vibe/database";
 import { GraphResolution } from "next-vibe/dataflow/enum";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { userRoles, users } from "next-vibe/identity/user/db";
+import { endpointMethod } from "next-vibe/tooling/testing/e2e/endpoint-form";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import { AnalyticsRange } from "next-vibe/unified-ui/analytics/enum";
@@ -180,7 +181,7 @@ describe("Operating revenue audience", () => {
       await admins.waitFor();
       const changed = page.waitForResponse(
         (reply) =>
-          reply.request().method() === "GET" &&
+          endpointMethod(reply.request()) === "GET" &&
           new URL(reply.url()).pathname.endsWith(
             "/payment/analytics/revenue",
           ) &&

@@ -6,6 +6,7 @@ import { db } from "next-vibe/database";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { scopedTranslation as shellTranslation } from "next-vibe/help-tool/shell/i18n";
 import { waitForToolsShell } from "next-vibe/help-tool/shell/test-helpers";
+import { endpointMethod } from "next-vibe/tooling/testing/e2e/endpoint-form";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import type { Locator } from "playwright";
 import { describe, expect } from "vitest";
@@ -65,7 +66,8 @@ describe("Bank connection wizard", () => {
       async (f) => {
         const { page, baseUrl } = f;
         const locale = "en-US";
-        const origin = consentOrigin(new URL(baseUrl).origin) ?? "http://localhost:3000";
+        const origin =
+          consentOrigin(new URL(baseUrl).origin) ?? "http://localhost:3000";
         const { companyId, userId } = await prepareAtlasCompany(
           f,
           "unbottled.ai (test)",
@@ -335,7 +337,7 @@ describe("Bank connection wizard", () => {
           async (route) => {
             const request = route.request();
             const params = new URL(request.url()).searchParams;
-            if (request.method() === "GET") {
+            if (endpointMethod(request) === "GET") {
               const input = feeds.GET.requestSchema.parse({
                 companyId: params.get("companyId"),
                 directoryCountry: params.get("directoryCountry") ?? undefined,
@@ -447,7 +449,9 @@ describe("Bank connection wizard", () => {
           .click();
         const entry = page
           .getByRole("menuitem")
-          .filter({ has: page.locator('[data-tools-route="bank-connections"]') })
+          .filter({
+            has: page.locator('[data-tools-route="bank-connections"]'),
+          })
           .filter({ visible: true })
           .first();
         await entry.waitFor();
@@ -530,7 +534,9 @@ describe("Bank connection wizard", () => {
             .where(eq(bankStatementLines.companyId, companyId)),
         ).toHaveLength(0);
         await button("Review now (3)").click();
-        const card = page.locator("[data-review-card]").filter({ visible: true });
+        const card = page
+          .locator("[data-review-card]")
+          .filter({ visible: true });
         await card.waitFor();
         const decideCurrent = async (): Promise<string> => {
           const name = (await card.locator("p").first().textContent()) ?? "";
@@ -553,15 +559,12 @@ describe("Bank connection wizard", () => {
             .first()
             .waitFor();
           // The next card replaces this one (or the inbox is empty).
-          await page.waitForFunction(
-            (decidedName) => {
-              const current = [
-                ...document.querySelectorAll("[data-review-card]"),
-              ].find((el) => el.checkVisibility());
-              return current?.querySelector("p")?.textContent !== decidedName;
-            },
-            name,
-          );
+          await page.waitForFunction((decidedName) => {
+            const current = [
+              ...document.querySelectorAll("[data-review-card]"),
+            ].find((el) => el.checkVisibility());
+            return current?.querySelector("p")?.textContent !== decidedName;
+          }, name);
           return name;
         };
         const decided = [
@@ -572,7 +575,9 @@ describe("Bank connection wizard", () => {
         expect(decided.toSorted()).toEqual(
           [supplier, "Private groceries", "Unrecognized shop"].toSorted(),
         );
-        await page.getByText("Nothing left to review", { exact: true }).waitFor();
+        await page
+          .getByText("Nothing left to review", { exact: true })
+          .waitFor();
         await shot("12-review-done");
         if (!mapping) {
           expect(mapping).toBeDefined();

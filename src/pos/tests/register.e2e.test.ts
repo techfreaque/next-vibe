@@ -5,6 +5,7 @@ import { db } from "next-vibe/database";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { userRoles } from "next-vibe/identity/user/db";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { endpointMethod } from "next-vibe/tooling/testing/e2e/endpoint-form";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import {
   createTestUser,
@@ -34,9 +35,11 @@ const sessionResult = z.object({
   data: z.object({ result: z.object({ id: z.uuid() }) }),
 });
 
-
 /** Polls until the value matches, then asserts it (bun has no expect.poll). */
-async function eventually<T>(read: () => Promise<T>, expected: T): Promise<void> {
+async function eventually<T>(
+  read: () => Promise<T>,
+  expected: T,
+): Promise<void> {
   let value = await read();
   for (let attempt = 0; attempt < 60 && value !== expected; attempt += 1) {
     await new Promise((resolve) => setTimeout(resolve, 500));
@@ -81,7 +84,7 @@ describe("POS register on Atlas", () => {
         (target) =>
           target.origin === origin && target.pathname.startsWith("/api/"),
         async (route) => {
-          if (route.request().method() !== "GET") {
+          if (endpointMethod(route.request()) !== "GET") {
             await route.fallback();
             return;
           }
@@ -108,7 +111,9 @@ describe("POS register on Atlas", () => {
             .from(posOrders)
             .where(eq(posOrders.sessionId, session.id));
           for (const order of orders) {
-            await db.delete(posPayments).where(eq(posPayments.orderId, order.id));
+            await db
+              .delete(posPayments)
+              .where(eq(posPayments.orderId, order.id));
             await db
               .delete(posOrderItems)
               .where(eq(posOrderItems.orderId, order.id));
@@ -201,14 +206,22 @@ describe("POS register on Atlas", () => {
       const merging = posted("/add-item");
       await button(/Register flat white/u).click();
       expect((await merging).ok()).toBe(true);
-      await eventually(async () => (await linesOf(firstOrderId))[0]?.quantity, 2);
+      await eventually(
+        async () => (await linesOf(firstOrderId))[0]?.quantity,
+        2,
+      );
       await eventually(async () => total.textContent(), euro(7));
 
       // Minus lowers the quantity without dropping the line.
       const lowering = posted("/remove-item");
-      await button(t("widget.cart.decrease", { name: "Register flat white" })).click();
+      await button(
+        t("widget.cart.decrease", { name: "Register flat white" }),
+      ).click();
       expect((await lowering).ok()).toBe(true);
-      await eventually(async () => (await linesOf(firstOrderId))[0]?.quantity, 1);
+      await eventually(
+        async () => (await linesOf(firstOrderId))[0]?.quantity,
+        1,
+      );
 
       // A scanned SKU adds its product; an unknown term shows a clear empty state.
       await page.locator("#pos-register-search").fill("no-such-item");
@@ -243,19 +256,26 @@ describe("POS register on Atlas", () => {
         .getByRole("button", { name: t("widget.void.confirm") })
         .click();
       expect((await voiding).ok()).toBe(true);
-      await eventually(async () =>
+      await eventually(
+        async () =>
           (
             await db
               .select({ status: posOrders.status })
               .from(posOrders)
               .where(eq(posOrders.id, secondId))
-          )[0]?.status, PosOrderStatus.VOIDED);
-      await button(t("widget.cart.resume", { number: firstNumber ?? "" })).click();
+          )[0]?.status,
+        PosOrderStatus.VOIDED,
+      );
+      await button(
+        t("widget.cart.resume", { number: firstNumber ?? "" }),
+      ).click();
       await eventually(async () => total.textContent(), euro(15.5));
 
       // Split tender: 5.00 by card, undo it, card again, the rest in cash.
       await button(t("widget.tender.card")).click();
-      await page.getByLabel(t("widget.tender.amount"), { exact: true }).fill("5");
+      await page
+        .getByLabel(t("widget.tender.amount"), { exact: true })
+        .fill("5");
       const card = posted("/add-payment");
       await button(t("widget.tender.take", { amount: euro(5) })).click();
       expect((await card).ok()).toBe(true);
@@ -265,15 +285,20 @@ describe("POS register on Atlas", () => {
         t("widget.cart.removePayment", { method: t("widget.tender.card") }),
       ).click();
       expect((await undo).ok()).toBe(true);
-      await eventually(async () =>
+      await eventually(
+        async () =>
           (
             await db
               .select({ id: posPayments.id })
               .from(posPayments)
               .where(eq(posPayments.orderId, firstOrderId))
-          ).length, 0);
+          ).length,
+        0,
+      );
       await button(t("widget.tender.card")).click();
-      await page.getByLabel(t("widget.tender.amount"), { exact: true }).fill("5");
+      await page
+        .getByLabel(t("widget.tender.amount"), { exact: true })
+        .fill("5");
       const cardAgain = posted("/add-payment");
       await button(t("widget.tender.take", { amount: euro(5) })).click();
       expect((await cardAgain).ok()).toBe(true);
@@ -309,7 +334,10 @@ describe("POS register on Atlas", () => {
         .select()
         .from(posOrders)
         .where(
-          and(eq(posOrders.id, firstOrderId), eq(posOrders.sessionId, sessionId)),
+          and(
+            eq(posOrders.id, firstOrderId),
+            eq(posOrders.sessionId, sessionId),
+          ),
         );
       expect(done).toMatchObject({
         status: PosOrderStatus.COMPLETED,

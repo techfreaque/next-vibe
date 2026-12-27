@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { eq } from "drizzle-orm";
 import { db } from "next-vibe/database";
+import { endpointMethod } from "next-vibe/tooling/testing/e2e/endpoint-form";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { describe, expect } from "vitest";
 
@@ -152,7 +153,7 @@ describe("Fixed company on authorized ERP records", () => {
               if (
                 url.origin !== origin ||
                 url.pathname !== favoritesPath ||
-                response.request().method() !== "GET"
+                endpointMethod(response.request()) !== "GET"
               ) {
                 return false;
               }

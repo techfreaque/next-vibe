@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { db } from "next-vibe/database";
+import { endpointMethod } from "next-vibe/tooling/testing/e2e/endpoint-form";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import {
   createTestUser,
@@ -11,7 +12,7 @@ import { z } from "zod";
 
 import platformSummary from "@/analytics/business/summary/definition";
 import accountingDashboard from "@/chart-of-accounts/dashboard/definition";
-import { accountingPeriods,accountNodes } from "@/chart-of-accounts/db";
+import { accountingPeriods, accountNodes } from "@/chart-of-accounts/db";
 import {
   AccountSubtype,
   AccountType,
@@ -71,7 +72,7 @@ describe("category landing primary actions", () => {
         const catalog = catalogResponse.parse(await response.json()).data;
         const { t } = scopedTranslation.scopedT(locale);
         await page.route(/\/api\//, async (route) => {
-          if (route.request().method() === "GET") {
+          if (endpointMethod(route.request()) === "GET") {
             await route.continue();
             return;
           }

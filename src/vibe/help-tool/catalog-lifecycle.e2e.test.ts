@@ -7,6 +7,7 @@ import type { EndpointMeta } from "next-vibe/core/definition/endpoints-meta";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createTestSessionToken } from "next-vibe/tooling/testing/e2e/auth";
 import { E2E_LOCALE } from "next-vibe/tooling/testing/e2e/config";
+import { readFields } from "next-vibe/tooling/testing/e2e/endpoint-form";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import { describe, expect } from "vitest";
@@ -95,7 +96,7 @@ describe("E2E: dynamic help catalog definition lifecycle", () => {
           if (
             !browserData ||
             url.origin !== atlas.origin ||
-            url.searchParams.get("query")?.toLowerCase() !== query
+            readFields(route.request()).get("query")?.toLowerCase() !== query
           ) {
             await route.continue();
             return;
@@ -151,7 +152,7 @@ describe("E2E: dynamic help catalog definition lifecycle", () => {
           return (
             reply.ok() &&
             request.pathname.endsWith("/vibe/help-tool") &&
-            request.searchParams.get("query")?.toLowerCase() === query
+            readFields(reply.request()).get("query")?.toLowerCase() === query
           );
         });
         await search.fill(query);

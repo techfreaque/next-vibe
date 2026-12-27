@@ -21,6 +21,7 @@ import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import type { E2EFixtures } from "next-vibe/tooling/testing/e2e/harness";
+import { endpointMethod } from "next-vibe/tooling/testing/e2e/endpoint-form";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import type { Page, WebSocketRoute } from "playwright";
 import { describe, expect } from "vitest";
@@ -148,7 +149,7 @@ async function blockLiveTransports(
   let polls = 0;
   await page.route(/\/ws\/events\?/, async (route) => {
     const request = route.request();
-    if (request.method() === "GET" && !request.url().includes("lp=1")) {
+    if (endpointMethod(request) === "GET" && !request.url().includes("lp=1")) {
       return; // held: no byte ever reaches the page
     }
     polls++;
@@ -340,14 +341,14 @@ describe("E2E: finished media reaches a page that missed the event", () => {
       // The mailbox lives in the server process. Answer for it, so the test
       // decides when the job ends.
       await page.route(/\/agent\/ai-stream\/resume(\?|$)/, async (route) => {
-        if (route.request().method() === "GET" && done) {
+        if (endpointMethod(route.request()) === "GET" && done) {
           doneReads++;
         }
         await route.fulfill({
           json: {
             success: true,
             data:
-              route.request().method() === "GET"
+              endpointMethod(route.request()) === "GET"
                 ? {
                     deliveryId,
                     streamingState: done

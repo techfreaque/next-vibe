@@ -9,6 +9,7 @@ import { scopedTranslation as helpCopy } from "next-vibe/help-tool/i18n";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { userRoles } from "next-vibe/identity/user/db";
 import { E2E_LOCALE } from "next-vibe/tooling/testing/e2e/config";
+import { endpointMethod } from "next-vibe/tooling/testing/e2e/endpoint-form";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import {
   createTestUser,
@@ -80,7 +81,7 @@ describe("E2E: silent authenticated admin GET feedback", () => {
         }
         if (
           injectFailure &&
-          request.method() === "GET" &&
+          endpointMethod(request) === "GET" &&
           url.pathname.startsWith("/api/") &&
           url.pathname.endsWith(activeRoute)
         ) {
@@ -110,7 +111,7 @@ describe("E2E: silent authenticated admin GET feedback", () => {
         const requested = page.waitForRequest((request) => {
           const path = new URL(request.url()).pathname;
           return (
-            request.method() === "GET" &&
+            endpointMethod(request) === "GET" &&
             path.startsWith("/api/") &&
             path.endsWith(activeRoute)
           );

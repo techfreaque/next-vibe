@@ -1,5 +1,6 @@
 import { appendFile, mkdir, writeFile } from "node:fs/promises";
 
+import { endpointMethod } from "next-vibe/tooling/testing/e2e/endpoint-form";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import type { Locator, Page } from "playwright";
@@ -43,7 +44,7 @@ async function waitForCatalogControl(
       await Promise.all([
         page.waitForResponse(
           (response) =>
-            response.request().method() === "GET" &&
+            endpointMethod(response.request()) === "GET" &&
             new URL(response.url()).pathname.endsWith("/vibe/help-tool"),
           { timeout: 15_000 },
         ),
@@ -108,7 +109,7 @@ describe("authorized admin category landings", () => {
             .filter({ visible: true })
             .last();
           await page.route(/\/api\//, async (route) => {
-            if (route.request().method() === "GET") {
+            if (endpointMethod(route.request()) === "GET") {
               await route.continue();
               return;
             }
@@ -143,7 +144,7 @@ describe("authorized admin category landings", () => {
               theme,
               permitted: permitted.length,
               unavailable,
-            })  }\n`,
+            })}\n`,
           );
 
           for (const [index, { name }] of permitted.entries()) {
@@ -166,7 +167,7 @@ describe("authorized admin category landings", () => {
             }
             await appendFile(
               proofPath,
-              `${JSON.stringify({ category: name, started: true })  }\n`,
+              `${JSON.stringify({ category: name, started: true })}\n`,
             );
             await fixtures.goto(
               `/tools?cat=${encodeURIComponent(name)}`,
@@ -262,7 +263,7 @@ describe("authorized admin category landings", () => {
                 advanced,
                 retries,
                 returnedHome: true,
-              })  }\n`,
+              })}\n`,
             );
           }
         },

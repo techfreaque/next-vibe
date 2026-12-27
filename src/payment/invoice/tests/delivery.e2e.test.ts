@@ -6,6 +6,7 @@ import { db } from "next-vibe/database";
 import { users } from "next-vibe/identity/user/db";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { E2E_LOCALE } from "next-vibe/tooling/testing/e2e/config";
+import { endpointMethod } from "next-vibe/tooling/testing/e2e/endpoint-form";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import {
   createTestUser,
@@ -258,7 +259,7 @@ describe("Issued invoice delivery", () => {
       const shown = page.waitForResponse(
         (response) =>
           new URL(response.url()).pathname === browserPath &&
-          response.request().method() === "GET",
+          endpointMethod(response.request()) === "GET",
       );
       await page
         .getByRole("button", { name: t("delivery.share"), exact: true })

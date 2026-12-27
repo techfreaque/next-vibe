@@ -6,6 +6,7 @@ import { db } from "next-vibe/database";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { userRoles } from "next-vibe/identity/user/db";
 import { createTestSessionToken } from "next-vibe/tooling/testing/e2e/auth";
+import { readFields } from "next-vibe/tooling/testing/e2e/endpoint-form";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import {
   createTestUser,
@@ -91,7 +92,7 @@ describe("E2E: mobile invoice list recovery and navigation", () => {
           if (
             injectFailure &&
             url.pathname === listPath &&
-            url.searchParams.get("search") === reference
+            readFields(request).get("search") === reference
           ) {
             failures += 1;
             await route.fulfill({
@@ -157,7 +158,7 @@ describe("E2E: mobile invoice list recovery and navigation", () => {
           return (
             response.ok() &&
             url.pathname === listPath &&
-            url.searchParams.get("search") === reference
+            readFields(response.request()).get("search") === reference
           );
         });
         await retry.click();

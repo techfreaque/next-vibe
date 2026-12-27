@@ -9,6 +9,7 @@ import { userRoles } from "next-vibe/identity/user/db";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 import { atlasRequest } from "next-vibe/tooling/testing/e2e/atlas-request";
+import { endpointMethod } from "next-vibe/tooling/testing/e2e/endpoint-form";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 import {
@@ -364,7 +365,7 @@ describe("Account access keys in Atlas admin", () => {
 
       let failRead = true;
       await page.route(isKeyList, async (route) => {
-        if (failRead && route.request().method() === "GET") {
+        if (failRead && endpointMethod(route.request()) === "GET") {
           await route.fulfill({
             status: 503,
             json: { success: false, message: "Fixture unavailable" },
@@ -406,7 +407,10 @@ describe("Account access keys in Atlas admin", () => {
       const command = await runEndpointByName({
         ...cli,
         toolName: "api-keys_POST",
-        input: { name: "Fixture CLI integration", acceptProviderPolicies: true },
+        input: {
+          name: "Fixture CLI integration",
+          acceptProviderPolicies: true,
+        },
       });
       const identity = z
         .object({ id: z.uuid() })

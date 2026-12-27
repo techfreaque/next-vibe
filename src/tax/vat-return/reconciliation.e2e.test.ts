@@ -7,6 +7,7 @@ import {
   E2E_HYDRATION_TIMEOUT_MS,
   E2E_LOCALE,
 } from "next-vibe/tooling/testing/e2e/config";
+import { endpointMethod } from "next-vibe/tooling/testing/e2e/endpoint-form";
 import {
   useE2E,
   type E2EFixtures,
@@ -268,7 +269,7 @@ describe("A03 VAT return reconciliation", () => {
       const waitForReturn = (requestedPeriod: string) =>
         page.waitForResponse(
           (response) =>
-            response.request().method() === "GET" &&
+            endpointMethod(response.request()) === "GET" &&
             response.url() === vatUrl(companyId, requestedPeriod),
           { timeout: E2E_HYDRATION_TIMEOUT_MS },
         );

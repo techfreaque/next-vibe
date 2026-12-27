@@ -1,6 +1,7 @@
 import { endpointToUrlSegment } from "next-vibe/core/core-utils/path";
 import { ExportFormat } from "next-vibe/identity/lead/enum";
 import { E2E_LOCALE } from "next-vibe/tooling/testing/e2e/config";
+import { readFields } from "next-vibe/tooling/testing/e2e/endpoint-form";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import type { Locator } from "playwright";
@@ -80,7 +81,10 @@ describe("Accessible administration form fields", () => {
         ready: () => company.waitFor(),
       });
       await page
-        .getByRole("button", { name: t("rate.create.widget.save"), exact: true })
+        .getByRole("button", {
+          name: t("rate.create.widget.save"),
+          exact: true,
+        })
         .click();
       await company.and(page.locator('[aria-invalid="true"]')).waitFor();
       await page.waitForFunction(
@@ -115,9 +119,7 @@ describe("Accessible administration form fields", () => {
         },
       );
       await page.route("**/api/**/leads/export**", async (route) => {
-        if (
-          new URL(route.request().url()).searchParams.get("search") !== search
-        ) {
+        if (readFields(route.request()).get("search") !== search) {
           await route.abort();
           return;
         }
@@ -212,8 +214,8 @@ describe("Accessible administration form fields", () => {
         const url = new URL(reply.url());
         return (
           url.pathname.endsWith("/leads/export") &&
-          url.searchParams.get("format") === ExportFormat.XLSX &&
-          url.searchParams.get("search") === search
+          readFields(reply.request()).get("format") === ExportFormat.XLSX &&
+          readFields(reply.request()).get("search") === search
         );
       });
       await page

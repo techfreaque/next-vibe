@@ -13,6 +13,7 @@
 
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { E2E_HYDRATION_TIMEOUT_MS } from "next-vibe/tooling/testing/e2e/config";
+import { endpointMethod } from "next-vibe/tooling/testing/e2e/endpoint-form";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import {
   createTestUser,
@@ -41,7 +42,7 @@ const tiers = getSubscriptionTiers(defaultLocale);
 
 async function stripePausedWhopOn(page: Page): Promise<void> {
   await page.route(SUBSCRIPTION_READ, (route) =>
-    route.request().method() === "GET"
+    endpointMethod(route.request()) === "GET"
       ? route.fulfill({
           json: {
             success: true,

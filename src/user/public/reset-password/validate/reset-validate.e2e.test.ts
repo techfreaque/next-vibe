@@ -41,7 +41,13 @@ function validateToken(
   { page, baseUrl }: Pick<E2EFixtures, "page" | "baseUrl">,
   token: string,
 ): Promise<VisitorResponse> {
-  return visitorRequest(page, baseUrl, endpoint, { tokenInput: { token } }, "/user/reset-password");
+  return visitorRequest(
+    page,
+    baseUrl,
+    endpoint,
+    { tokenInput: { token } },
+    "/user/reset-password",
+  );
 }
 
 describe("E2E: reset password token validation", () => {
@@ -60,7 +66,7 @@ describe("E2E: reset password token validation", () => {
       t,
     );
     expect(token.success).toBe(true);
-    if (!token.success) return;
+    if (!token.success || token.data === null) return;
 
     const live = await validateToken(fixtures, token.data);
     expect(live.status, JSON.stringify(live.body)).toBe(200);
@@ -72,7 +78,8 @@ describe("E2E: reset password token validation", () => {
   e2e.it("rejects an unknown token", async (fixtures) => {
     const unknown = await validateToken(fixtures, "not-a-real-token");
     expect(unknown.status, JSON.stringify(unknown.body)).not.toBe(200);
-    expect(failedResponse.parse(unknown.body).message).toBe(
+    // A caller without our page headers also gets a pointer to the API docs.
+    expect(failedResponse.parse(unknown.body).message).toContain(
       t("errors.tokenInvalid"),
     );
   });

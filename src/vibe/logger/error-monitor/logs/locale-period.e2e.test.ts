@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { eq } from "drizzle-orm";
 import { db } from "next-vibe/database";
+import { readFields } from "next-vibe/tooling/testing/e2e/endpoint-form";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import {
@@ -81,7 +82,7 @@ describe("Error-log period grammar", () => {
               new URL(reply.url()).pathname.endsWith(
                 "/vibe/logger/error-monitor/logs",
               ) &&
-              new URL(reply.url()).searchParams.get("search") === marker,
+              readFields(reply.request()).get("search") === marker,
             { timeout: 60_000 },
           )
           .catch(() => null);

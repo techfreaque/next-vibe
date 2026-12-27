@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { endpointToUrlSegment } from "next-vibe/core/core-utils/path";
 import { db } from "next-vibe/database";
+import { readFields } from "next-vibe/tooling/testing/e2e/endpoint-form";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { describe, expect } from "vitest";
 
@@ -101,8 +102,7 @@ describe("Named admin search inputs", () => {
         const webPath =
           "**/api/" + record.locale + "/vibe/agent/web-search/brave*";
         await page.route(webPath, (route) => {
-          submitted =
-            new URL(route.request().url()).searchParams.get("query") ?? "";
+          submitted = readFields(route.request()).get("query") ?? "";
           return route.fulfill({
             json: {
               success: true,

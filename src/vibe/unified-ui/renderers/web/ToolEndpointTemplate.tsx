@@ -109,6 +109,12 @@ export function ToolEndpointTemplate({
       ? (readLegacyQueueFacts(endpoint.path, initialRequest, data) ??
         (ui.kind === "collection" ? readCollectionFacts(data) : undefined))
       : undefined;
+  // The person starts this read from a form (export, search). The form shows
+  // its progress and refusal itself; a page state would take the form away.
+  const readOnDemand =
+    endpoint.options !== undefined &&
+    "queryOptions" in endpoint.options &&
+    endpoint.options.queryOptions?.enabled === false;
   const state = resolveToolPageState({
     // The page state describes the record read. A failed action still
     // belongs to its form, so the user can see the refusal and correct it.
@@ -117,9 +123,12 @@ export function ToolEndpointTemplate({
       response?.success !== true &&
       needsEndpointArgument(endpoint, pathParams, values),
     pending:
-      read?.isFetching && (read.isLoadingFresh || response?.success !== true),
+      !readOnDemand &&
+      read?.isFetching &&
+      (read.isLoadingFresh || response?.success !== true),
     allowReadRetry:
       read !== undefined &&
+      !readOnDemand &&
       !(ui.readError === "widget" && read.response?.success === false),
     readFailed,
     hasCachedData: showCache,

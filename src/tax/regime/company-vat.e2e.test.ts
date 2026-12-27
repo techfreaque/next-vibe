@@ -13,6 +13,7 @@ import {
   E2E_LOCALE,
   resolveE2EBaseUrl,
 } from "next-vibe/tooling/testing/e2e/config";
+import { endpointMethod } from "next-vibe/tooling/testing/e2e/endpoint-form";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import {
   createTestUser,
@@ -400,7 +401,7 @@ describe("Company VAT election and first accounting documents", () => {
       const { t } = scopedTranslation.scopedT(E2E_LOCALE);
       const loaded = page.waitForResponse(
         (r) =>
-          r.request().method() === "GET" &&
+          endpointMethod(r.request()) === "GET" &&
           new URL(r.url()).pathname.endsWith("/tax/regime"),
       );
       const regimeName = page

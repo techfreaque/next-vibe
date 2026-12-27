@@ -52,10 +52,9 @@ describe("Lead spreadsheet export", () => {
           source: LeadSource.WEBSITE,
           createdAt,
         };
-        await db.insert(leads).values([
-          record,
-          { ...record, id: decoy, email: decoyEmail },
-        ]);
+        await db
+          .insert(leads)
+          .values([record, { ...record, id: decoy, email: decoyEmail }]);
         const auth = await authAtlas(fixtures, await resolveTestAdminUser());
         const http = atlasRequest(
           auth.authorization.slice("Bearer ".length),
@@ -103,9 +102,9 @@ describe("Lead spreadsheet export", () => {
         await saveAdminReviewScreenshots(page, "leads_export_GET", locale);
         expect(exports).toBe(0);
         const actionBounds = await prepare.boundingBox();
-        expect(actionBounds && actionBounds.y + actionBounds.height <= 844).toBe(
-          true,
-        );
+        expect(
+          actionBounds && actionBounds.y + actionBounds.height <= 844,
+        ).toBe(true);
         const advanced = page.getByRole("button", {
           name: t("widget.advancedFilters"),
         });
@@ -115,7 +114,9 @@ describe("Lead spreadsheet export", () => {
           .waitFor();
         await advanced.press("Enter");
         expect(await advanced.getAttribute("aria-expanded")).toBe("true");
-        await page.getByText(t("get.dateFrom.label"), { exact: true }).waitFor();
+        await page
+          .getByText(t("get.dateFrom.label"), { exact: true })
+          .waitFor();
         await advanced.press("Enter");
         expect(await advanced.getAttribute("aria-expanded")).toBe("false");
 
@@ -146,7 +147,9 @@ describe("Lead spreadsheet export", () => {
           name: t("widget.retry"),
           exact: true,
         });
-        await page.getByText(t("widget.exportFailed"), { exact: true }).waitFor();
+        await page
+          .getByText(t("widget.exportFailed"), { exact: true })
+          .waitFor();
         const [csv] = await Promise.all([
           page.waitForResponse((r) =>
             new URL(r.url()).pathname.endsWith("/leads/export"),
@@ -192,7 +195,9 @@ describe("Lead spreadsheet export", () => {
         expect(Buffer.concat(parts).toString("utf8")).toContain(
           '"Mária, K.",012345',
         );
-        expect(Buffer.concat(parts).toString("utf8")).not.toContain("192.0.2.44");
+        expect(Buffer.concat(parts).toString("utf8")).not.toContain(
+          "192.0.2.44",
+        );
         expect(Buffer.concat(parts).toString("utf8")).not.toContain(
           "E2E-Fixture-Browser",
         );

@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
+import { endpointMethod } from "next-vibe/tooling/testing/e2e/endpoint-form";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { describe, expect } from "vitest";
 import { z } from "zod";
@@ -32,9 +33,24 @@ import creditCreate from "./definition";
 describe("Operator invoice credit", () => {
   const e2e = useE2E("payment/operator-credit");
   for (const [locale, item, reason, fullReason] of [
-    ["en-US", "Catalogue page", "One page was returned", "The customer returned both catalogue pages"],
-    ["de-DE", "Katalogseite", "Eine Seite wurde zurückgegeben", "Der Kunde hat beide Katalogseiten zurückgegeben"],
-    ["sk-SK", "Strana katalógu", "Zákazník vrátil jednu stranu", "Zákazník vrátil obe strany katalógu"],
+    [
+      "en-US",
+      "Catalogue page",
+      "One page was returned",
+      "The customer returned both catalogue pages",
+    ],
+    [
+      "de-DE",
+      "Katalogseite",
+      "Eine Seite wurde zurückgegeben",
+      "Der Kunde hat beide Katalogseiten zurückgegeben",
+    ],
+    [
+      "sk-SK",
+      "Strana katalógu",
+      "Zákazník vrátil jednu stranu",
+      "Zákazník vrátil obe strany katalógu",
+    ],
   ] as const) {
     e2e.it(
       "issues a partial credit and checks the receivable in " + locale,
@@ -124,8 +140,10 @@ describe("Operator invoice credit", () => {
         const sourceReadStatuses: number[] = [];
         const sourceReadPath = `/api/${locale}/payment/invoice/${invoice.id}/get`;
         page.on("response", (response) => {
-          if (response.request().method() === "GET" &&
-              new URL(response.url()).pathname === sourceReadPath) {
+          if (
+            endpointMethod(response.request()) === "GET" &&
+            new URL(response.url()).pathname === sourceReadPath
+          ) {
             sourceReadStatuses.push(response.status());
           }
         });
@@ -152,7 +170,9 @@ describe("Operator invoice credit", () => {
           `/tools/payment-invoice-get?arg.invoiceId=${invoice.id}`,
           locale,
         );
-        await page.locator('#admin-tools-toolbar[data-admin-ready="true"]').waitFor();
+        await page
+          .locator('#admin-tools-toolbar[data-admin-ready="true"]')
+          .waitFor();
         await page
           .getByRole("button", {
             name: ti("widget.createCreditNote"),
@@ -180,10 +200,12 @@ describe("Operator invoice credit", () => {
         );
         await qty.fill("1");
         const reviewCredit = dialog.getByRole("button", {
-          name: t("post.widget.reviewCredit"), exact: true,
+          name: t("post.widget.reviewCredit"),
+          exact: true,
         });
         const backToItems = dialog.getByRole("button", {
-          name: t("post.widget.backToItems"), exact: true,
+          name: t("post.widget.backToItems"),
+          exact: true,
         });
         const reasonField = dialog.getByPlaceholder(t("reason.placeholder"));
         expect(await reasonField.count()).toBe(0);
@@ -205,10 +227,17 @@ describe("Operator invoice credit", () => {
           exact: true,
         });
         const formTitle = dialog.getByRole("heading", {
-          name: t("post.title"), exact: true, level: 1,
+          name: t("post.title"),
+          exact: true,
+          level: 1,
         });
-        const dismiss = dialog.locator("button.absolute").filter({ has: page.locator(".sr-only") });
-        const checkEditorBounds = async (input: typeof qty, label: string): Promise<void> => {
+        const dismiss = dialog
+          .locator("button.absolute")
+          .filter({ has: page.locator(".sr-only") });
+        const checkEditorBounds = async (
+          input: typeof qty,
+          label: string,
+        ): Promise<void> => {
           await input.blur();
           await input.focus();
           const source = dialog.getByText(
@@ -217,33 +246,56 @@ describe("Operator invoice credit", () => {
           );
           await source.waitFor();
           const inputs = await input.boundingBox();
-          const labelBox = await dialog.getByText(label, { exact: true }).boundingBox();
+          const labelBox = await dialog
+            .getByText(label, { exact: true })
+            .boundingBox();
           const scrollArea = await input
-            .locator('xpath=ancestor::div[contains(@class, "overflow-y-auto")][1]')
+            .locator(
+              'xpath=ancestor::div[contains(@class, "overflow-y-auto")][1]',
+            )
             .boundingBox();
           const banner = await formTitle.boundingBox();
           const sourceBox = await source.boundingBox();
-          const footer = await (await reviewCredit.isVisible() ? reviewCredit : issue).boundingBox();
+          const footer = await (
+            (await reviewCredit.isVisible()) ? reviewCredit : issue
+          ).boundingBox();
           expect(inputs).not.toBeNull();
           expect(labelBox).not.toBeNull();
           expect(scrollArea).not.toBeNull();
           expect(banner).not.toBeNull();
           expect(sourceBox).not.toBeNull();
           expect(footer).not.toBeNull();
-          if (inputs && labelBox && scrollArea && banner && sourceBox && footer) {
-            expect(scrollArea.y).toBeGreaterThanOrEqual(sourceBox.y + sourceBox.height - 1);
-            expect(scrollArea.y + scrollArea.height).toBeLessThanOrEqual(footer.y + 1);
+          if (
+            inputs &&
+            labelBox &&
+            scrollArea &&
+            banner &&
+            sourceBox &&
+            footer
+          ) {
+            expect(scrollArea.y).toBeGreaterThanOrEqual(
+              sourceBox.y + sourceBox.height - 1,
+            );
+            expect(scrollArea.y + scrollArea.height).toBeLessThanOrEqual(
+              footer.y + 1,
+            );
             expect(labelBox.y).toBeGreaterThanOrEqual(scrollArea.y + 1);
-            expect(labelBox.y + labelBox.height).toBeLessThanOrEqual(inputs.y + 1);
+            expect(labelBox.y + labelBox.height).toBeLessThanOrEqual(
+              inputs.y + 1,
+            );
             expect(inputs.y).toBeGreaterThanOrEqual(scrollArea.y + 1);
-            expect(inputs.y + inputs.height).toBeLessThanOrEqual(scrollArea.y + scrollArea.height - 1);
+            expect(inputs.y + inputs.height).toBeLessThanOrEqual(
+              scrollArea.y + scrollArea.height - 1,
+            );
           }
           await dismiss.waitFor();
           expect(await dismiss.count()).toBe(1);
           await total.waitFor();
         };
         await saveAdminViewMatrix(
-          page, "credit-note-operator", "partial-items-" + locale,
+          page,
+          "credit-note-operator",
+          "partial-items-" + locale,
           async (): Promise<void> => {
             if (page.viewportSize()?.width === 390) {
               await reviewCredit.or(backToItems).waitFor();
@@ -254,14 +306,22 @@ describe("Operator invoice credit", () => {
               expect(await issue.count()).toBe(0);
               expect(await reasonField.count()).toBe(0);
             }
-            await dialog.getByRole("button", {
-              name: draftCopy.scopedT(locale).t("post.widget.removeItem"), exact: true,
-            }).waitFor();
-            await checkEditorBounds(qty, draftCopy.scopedT(locale).t("post.widget.quantity"));
+            await dialog
+              .getByRole("button", {
+                name: draftCopy.scopedT(locale).t("post.widget.removeItem"),
+                exact: true,
+              })
+              .waitFor();
+            await checkEditorBounds(
+              qty,
+              draftCopy.scopedT(locale).t("post.widget.quantity"),
+            );
           },
         );
         await saveAdminViewMatrix(
-          page, "credit-note-operator", "partial-" + locale,
+          page,
+          "credit-note-operator",
+          "partial-" + locale,
           async (): Promise<void> => {
             if (page.viewportSize()?.width === 390) {
               await reviewCredit.or(backToItems).waitFor();
@@ -300,10 +360,14 @@ describe("Operator invoice credit", () => {
         const noteReference = note.invoiceNumber ?? "";
         expect(noteReference).not.toBe("");
         const openNote = dialog.getByRole("button", {
-          name: t("post.widget.openNamedNote", { reference: noteReference }), exact: true,
+          name: t("post.widget.openNamedNote", { reference: noteReference }),
+          exact: true,
         });
         const issuedSource = dialog.getByRole("button", {
-          name: t("post.widget.openNamedSource", { reference: originalReference }), exact: true,
+          name: t("post.widget.openNamedSource", {
+            reference: originalReference,
+          }),
+          exact: true,
         });
         await saveAdminViewMatrix(
           page,
@@ -318,23 +382,42 @@ describe("Operator invoice credit", () => {
               .waitFor();
             await openNote.waitFor();
             await issuedSource.waitFor();
-            await page.locator("h1").filter({ hasText: originalReference }).waitFor({
-              timeout: 12_000,
-            }).catch((error) => {
-              expect(sourceReadStatuses.filter((status) => status !== 200),
-                "Failed source invoice browser HTTP statuses").toEqual([]);
-              return Promise.reject(error);
-            });
-            await page.getByText(formatMoney(12, "EUR", locale), { exact: true }).filter({ visible: true }).first().waitFor();
+            await page
+              .locator("h1")
+              .filter({ hasText: originalReference })
+              .waitFor({
+                timeout: 12_000,
+              })
+              .catch((error) => {
+                expect(
+                  sourceReadStatuses.filter((status) => status !== 200),
+                  "Failed source invoice browser HTTP statuses",
+                ).toEqual([]);
+                return Promise.reject(error);
+              });
+            await page
+              .getByText(formatMoney(12, "EUR", locale), { exact: true })
+              .filter({ visible: true })
+              .first()
+              .waitFor();
             expect(sourceReadStatuses).toContain(200);
-            expect(sourceReadStatuses.filter((status) => status !== 200)).toEqual([]);
-
+            expect(
+              sourceReadStatuses.filter((status) => status !== 200),
+            ).toEqual([]);
           },
         );
         await openNote.click();
-        await page.waitForURL((location) => location.searchParams.get("arg.invoiceId") === note.id);
-        await page.getByRole("heading", { name: noteReference, exact: true }).waitFor();
-        expect(await read(note.id)).toMatchObject({ id: note.id, invoiceNumber: noteReference, amount: "-12.00" });
+        await page.waitForURL(
+          (location) => location.searchParams.get("arg.invoiceId") === note.id,
+        );
+        await page
+          .getByRole("heading", { name: noteReference, exact: true })
+          .waitFor();
+        expect(await read(note.id)).toMatchObject({
+          id: note.id,
+          invoiceNumber: noteReference,
+          amount: "-12.00",
+        });
         expect(await read()).toMatchObject({
           amount: "24.00",
           amountDue: 12,
@@ -507,11 +590,19 @@ describe("Operator invoice credit", () => {
         await page
           .getByText(t("post.widget.issued"), { exact: true })
           .waitFor();
-        await page.getByRole("button", {
-          name: t("post.widget.openNamedSource", { reference }), exact: true,
-        }).click();
-        await page.waitForURL((location) => location.searchParams.get("arg.invoiceId") === second.id);
-        await page.getByRole("heading", { name: reference, exact: true }).waitFor();
+        await page
+          .getByRole("button", {
+            name: t("post.widget.openNamedSource", { reference }),
+            exact: true,
+          })
+          .click();
+        await page.waitForURL(
+          (location) =>
+            location.searchParams.get("arg.invoiceId") === second.id,
+        );
+        await page
+          .getByRole("heading", { name: reference, exact: true })
+          .waitFor();
       },
       150000,
     );

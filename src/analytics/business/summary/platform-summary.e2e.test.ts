@@ -1,6 +1,7 @@
 import { atlasRequest } from "next-vibe/tooling/testing/e2e/atlas-request";
 import { authAtlas } from "@/chart-of-accounts/tests/atlas-workflow-fixture";
 import { E2E_LOCALE } from "next-vibe/tooling/testing/e2e/config";
+import { endpointMethod } from "next-vibe/tooling/testing/e2e/endpoint-form";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import { describe, expect } from "vitest";
@@ -109,7 +110,7 @@ describe("Platform summary", () => {
       await gotoReady("/tools/platform-summary", () => leads.first().waitFor());
       const destination = page.waitForResponse(
         (response) =>
-          response.request().method() === "GET" &&
+          endpointMethod(response.request()) === "GET" &&
           response.url().includes("/leads/analytics/acquisition"),
       );
       await leads.first().click();
@@ -173,7 +174,7 @@ describe("Platform summary", () => {
       paused = false;
       const ready = page.waitForResponse(
         (r) =>
-          r.request().method() === "GET" &&
+          endpointMethod(r.request()) === "GET" &&
           new URL(r.url()).pathname.endsWith("/analytics/business/summary") &&
           new URL(r.url()).searchParams.get("section") === "money",
       );

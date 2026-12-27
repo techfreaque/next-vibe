@@ -4,6 +4,7 @@ import { and, eq } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { E2E_LOCALE } from "next-vibe/tooling/testing/e2e/config";
+import { readFields } from "next-vibe/tooling/testing/e2e/endpoint-form";
 import {
   type E2EFixtures,
   useE2E,
@@ -296,7 +297,7 @@ describe("Owner-authorized bank feed", () => {
           const refreshed = fixtures.page.waitForResponse(
             (response) =>
               response.ok() &&
-              new URL(response.url()).searchParams.get("query") ===
+              readFields(response.request()).get("query") ===
                 "bank-preflight-fixture-refresh",
           );
           await toolbar
@@ -681,8 +682,18 @@ describe("Owner-authorized bank feed", () => {
         "E2E unlinked supplier company",
       );
       await db.insert(contactPartners).values([
-        { isVendor: true, id: supplierId, companyId, name: "Fixture Hosting Co." },
-        { isVendor: true, id: otherSupplierId, companyId, name: "Fixture Service LLC" },
+        {
+          isVendor: true,
+          id: supplierId,
+          companyId,
+          name: "Fixture Hosting Co.",
+        },
+        {
+          isVendor: true,
+          id: otherSupplierId,
+          companyId,
+          name: "Fixture Service LLC",
+        },
         {
           isVendor: true,
           id: inactiveSupplierId,
@@ -936,7 +947,12 @@ describe("Owner-authorized bank feed", () => {
           expect(currency).toBe("EUR");
           return {
             success: true,
-            data: { day: today, amount: "79.0000", currency: "EUR", type: "ITBD" },
+            data: {
+              day: today,
+              amount: "79.0000",
+              currency: "EUR",
+              type: "ITBD",
+            },
           };
         },
       };
@@ -1107,7 +1123,9 @@ describe("Owner-authorized bank feed", () => {
       const { companyId, userId, accountId, feedId, date } =
         await prepareBankFeedFixture(fixtures);
       const logger = createEndpointLogger(false, E2E_LOCALE);
-      const startDay = new Date(Date.parse(`${date}T00:00:00Z`) - 330 * 86400000)
+      const startDay = new Date(
+        Date.parse(`${date}T00:00:00Z`) - 330 * 86400000,
+      )
         .toISOString()
         .slice(0, 10);
       const common = {
@@ -1196,7 +1214,10 @@ describe("Owner-authorized bank feed", () => {
 
       failAfter = undefined;
       const rest = await sync();
-      expect(rest).toMatchObject({ success: true, data: { result: { to: date } } });
+      expect(rest).toMatchObject({
+        success: true,
+        data: { result: { to: date } },
+      });
       expect(periods.length).toBeLessThanOrEqual(5);
       for (const [index, period] of periods.entries()) {
         const previous = periods[index - 1];

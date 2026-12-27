@@ -1,82 +1,47 @@
+import { E2E_LOCALE } from "next-vibe/tooling/testing/e2e/config";
 import { readFields } from "next-vibe/tooling/testing/e2e/endpoint-form";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
+import { scopedTranslation as panelTranslation } from "next-vibe/unified-ui/templates/control-panel/i18n";
+import { scopedTranslation as stateTranslation } from "next-vibe/unified-ui/templates/states/i18n";
 import type { Request } from "playwright";
 import { describe, expect } from "vitest";
+
+import { scopedTranslation as reportTranslation } from "@/leads/analytics/acquisition/i18n";
+import { scopedTranslation } from "@/leads/list/i18n";
+
+const { t } = scopedTranslation.scopedT(E2E_LOCALE);
+const { t: stateT } = stateTranslation.scopedT(E2E_LOCALE);
+const { t: reportT } = reportTranslation.scopedT(E2E_LOCALE);
+const { t: panelT } = panelTranslation.scopedT(E2E_LOCALE);
 
 describe("Lead acquisition reports", () => {
   const e2e = useE2E("leads/growth/acquisition-report");
 
   e2e.it(
-    "renders the lead filters and applies them to the live list",
+    "searches the live lead list and opens the acquisition report",
     async ({ goto, loginAs, page }) => {
       await loginAs(await resolveTestAdminUser());
-      await goto("/tools/leads-dashboard");
-      const [initialList] = await Promise.all([
-        page.waitForResponse((result) =>
-          new URL(result.url()).pathname.endsWith("/leads/list"),
-        ),
-        page.getByRole("button", { name: /^All leads/ }).click(),
-      ]);
-      expect(initialList.ok()).toBe(true);
+      await goto("/tools/leads-list");
       await page
         .getByText("Website User", { exact: true })
         .filter({ visible: true })
         .first()
         .waitFor();
-      const referrerInput = page.getByLabel("Referrer", { exact: true });
-      const apply = page.getByRole("button", { name: "Apply", exact: true });
-      expect(await referrerInput.isVisible()).toBe(false);
-      const filters = page.getByRole("button", { name: "Filters", exact: true });
-      const moreFilters = page.getByRole("button", { name: /^More filters/ });
-      const clearFilters = page.getByRole("button", {
-        name: "Clear report filters",
-        exact: true,
-      });
-      for (const { referrer, submit } of [
-        { referrer: "no-results.example.invalid", submit: () => apply.click() },
-        {
-          referrer: "enter-no-results.example.invalid",
-          submit: () => referrerInput.press("Enter"),
-        },
-      ]) {
-        if (!(await moreFilters.isVisible())) {
-          await filters.click();
-        }
-        if (!(await referrerInput.isVisible())) {
-          await moreFilters.click();
-        }
-        const matchesReferrer = (request: Request): boolean => {
-          const url = new URL(request.url());
-          return (
-            url.pathname.endsWith("/leads/list") &&
-            readFields(request).get("referrerHost") === referrer
-          );
-        };
-        const earlyRequest = page.waitForRequest(
-          (request) => matchesReferrer(request),
-          { timeout: 1_000 },
-        );
-        await Promise.all([
-          expect(earlyRequest).rejects.toThrow(/Timeout/),
-          referrerInput.fill(referrer),
-        ]);
-        expect(await referrerInput.inputValue()).toBe(referrer);
-        expect(await apply.isVisible()).toBe(true);
-        const chip = page.getByText(referrer, { exact: true });
-        expect(await chip.isVisible()).toBe(false);
-
-        const [response] = await Promise.all([
-          page.waitForResponse((result) => matchesReferrer(result.request())),
-          submit(),
-        ]);
-        expect(response.ok()).toBe(true);
-        await chip.waitFor();
-        await page
-          .getByText("No leads match your filters", { exact: true })
-          .waitFor();
-        await clearFilters.click();
-      }
+      const search = page.getByPlaceholder(t("filters.search.placeholder"));
+      const missing = "no-results.example.invalid";
+      const searches = (request: Request): boolean =>
+        new URL(request.url()).pathname.endsWith("/leads/list") &&
+        [...readFields(request).values()].includes(missing);
+      const [response] = await Promise.all([
+        page.waitForResponse((result) => searches(result.request())),
+        search.fill(missing).then(() => search.press("Enter")),
+      ]);
+      expect(response.status(), await response.text()).toBe(200);
+      await page
+        .getByText(panelT("noRecords"), { exact: true })
+        .filter({ visible: true })
+        .waitFor();
 
       const [report] = await Promise.all([
         page.waitForResponse((result) =>
@@ -89,9 +54,12 @@ describe("Lead acquisition reports", () => {
       expect(report.ok()).toBe(true);
       await page.waitForURL("**/tools/acquisition-report");
       await page
-        .getByText("Where customers come from", { exact: true })
+        .getByText(reportT("get.titleShort"), { exact: true })
         .filter({ visible: true })
         .waitFor();
+      await page
+        .getByRole("button", { name: stateT("evidence.sourceDetails") })
+        .click();
       await page
         .getByRole("columnheader", { name: "First payments", exact: true })
         .waitFor();

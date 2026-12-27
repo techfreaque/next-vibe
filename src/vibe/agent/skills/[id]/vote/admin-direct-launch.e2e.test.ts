@@ -6,6 +6,7 @@ import { db } from "next-vibe/database";
 import { scopedTranslation as adminTranslation } from "next-vibe/help-tool/i18n";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { userRoles } from "next-vibe/identity/user/db";
+import { endpointMethod } from "next-vibe/tooling/testing/e2e/endpoint-form";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import {
@@ -191,7 +192,7 @@ describe("Admin AI tools direct launch", () => {
       await page.route(
         "**/api/**/vibe/agent/chat/settings**",
         async (route) => {
-          if (route.request().method() === "GET" && failRead) {
+          if (endpointMethod(route.request()) === "GET" && failRead) {
             deniedReads += 1;
             await route.fulfill({
               status: 503,
@@ -229,7 +230,7 @@ describe("Admin AI tools direct launch", () => {
         const recovered = page.waitForResponse(
           (reply) =>
             reply.ok() &&
-            reply.request().method() === "GET" &&
+            endpointMethod(reply.request()) === "GET" &&
             new URL(reply.url()).pathname.endsWith("/vibe/agent/chat/settings"),
         );
         await page

@@ -1,3 +1,4 @@
+import { endpointMethod } from "next-vibe/tooling/testing/e2e/endpoint-form";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { saveAdminReviewScreenshots } from "next-vibe/tooling/testing/e2e/admin-review-screenshots";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
@@ -36,7 +37,7 @@ describe("E2E: analytics report periods", () => {
                 return (
                   url.origin === new URL(baseUrl).origin &&
                   url.pathname === api &&
-                  response.request().method() === "GET" &&
+                  endpointMethod(response.request()) === "GET" &&
                   url.searchParams.get("from") === reportDay(period.from) &&
                   url.searchParams.get("to") === reportDay(period.to)
                 );
@@ -54,7 +55,10 @@ describe("E2E: analytics report periods", () => {
           const { t: businessT } = businessTranslation.scopedT(locale);
           if (report.view === "business-overview") {
             await page
-              .getByRole("heading", { name: businessT("get.title"), exact: true })
+              .getByRole("heading", {
+                name: businessT("get.title"),
+                exact: true,
+              })
               .waitFor();
             await page
               .getByRole("button", {

@@ -11,6 +11,7 @@ import { eq } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { E2E_HYDRATION_TIMEOUT_MS } from "next-vibe/tooling/testing/e2e/config";
+import { endpointMethod } from "next-vibe/tooling/testing/e2e/endpoint-form";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import {
   createTestUser,
@@ -35,7 +36,9 @@ describe("E2E: checkout retry screen", () => {
   e2e.it(
     "ties the pack method hint to the card provider selected for retry",
     async (fixtures) => {
-      const account = await createTestUser(fixtures.uniqueEmail("pack-retry-methods"));
+      const account = await createTestUser(
+        fixtures.uniqueEmail("pack-retry-methods"),
+      );
       expect(account.success).toBe(true);
       if (!account.success) {
         return;
@@ -45,10 +48,11 @@ describe("E2E: checkout retry screen", () => {
       await fixtures.loginAs(user);
 
       const { page } = fixtures;
-      let provider: typeof PaymentProvider.WHOP | typeof PaymentProvider.STRIPE =
-        PaymentProvider.WHOP;
+      let provider:
+        | typeof PaymentProvider.WHOP
+        | typeof PaymentProvider.STRIPE = PaymentProvider.WHOP;
       await page.route(/\/api\/[^/]+\/subscription(\?.*)?$/, (route) =>
-        route.request().method() === "GET"
+        endpointMethod(route.request()) === "GET"
           ? route.fulfill({
               json: {
                 success: true,
@@ -61,11 +65,17 @@ describe("E2E: checkout retry screen", () => {
       const card = retry.getByTestId("checkout-retry-card");
       const ready = (): Promise<void> =>
         card.waitFor({ timeout: E2E_HYDRATION_TIMEOUT_MS });
-      await fixtures.gotoReady(`${OVERVIEW_PAGE}?payment=success&status=failed&type=credits`, ready);
+      await fixtures.gotoReady(
+        `${OVERVIEW_PAGE}?payment=success&status=failed&type=credits`,
+        ready,
+      );
       await retry.getByText(t("retry.packMethods")).waitFor();
 
       provider = PaymentProvider.STRIPE;
-      await fixtures.gotoReady(`${OVERVIEW_PAGE}?payment=success&status=failed&type=credits&fixture=stripe`, ready);
+      await fixtures.gotoReady(
+        `${OVERVIEW_PAGE}?payment=success&status=failed&type=credits&fixture=stripe`,
+        ready,
+      );
       expect(await retry.getByText(t("retry.packMethods")).count()).toBe(0);
     },
   );

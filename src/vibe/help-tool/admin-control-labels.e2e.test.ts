@@ -13,6 +13,7 @@ import { CRON_GET_ALIAS } from "next-vibe/tasks/cron/[id]/constants";
 import { scopedTranslation as cronCopy } from "next-vibe/tasks/cron/[id]/i18n";
 import { cronTasks } from "next-vibe/tasks/cron/db";
 import { CronTaskPriority, TaskCategory } from "next-vibe/tasks/enum";
+import { endpointMethod } from "next-vibe/tooling/testing/e2e/endpoint-form";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import { describe, expect } from "vitest";
@@ -135,7 +136,7 @@ describe("E2E: accessible admin controls", () => {
         }
         if (/^\/api\/[^/]+\/vibe\/env(?:\/|$)/.test(url.pathname)) {
           if (
-            request.method() === "GET" &&
+            endpointMethod(request) === "GET" &&
             url.pathname.endsWith("/vibe/env/settings")
           ) {
             fixtureReads += 1;
@@ -143,7 +144,7 @@ describe("E2E: accessible admin controls", () => {
               json: { success: true, data: fixtureSettings },
             });
           } else {
-            if (request.method() !== "GET") blockedEnvWrites += 1;
+            if (endpointMethod(request) !== "GET") blockedEnvWrites += 1;
             await route.abort();
           }
           return;
@@ -159,7 +160,7 @@ describe("E2E: accessible admin controls", () => {
         }
         if (
           /^\/api\/[^/]+\/vibe\/tasks\/cron(?:\/|$)/.test(url.pathname) &&
-          request.method() !== "GET"
+          endpointMethod(request) !== "GET"
         ) {
           blockedTaskWrites += 1;
           await route.abort();
@@ -193,7 +194,10 @@ describe("E2E: accessible admin controls", () => {
         await first.waitFor();
         await next.waitFor();
         await page.setViewportSize({ width: 390, height: 844 });
-        const disclosure = page.getByRole("button", { name: tLeads("widget.listFilters"), exact: true });
+        const disclosure = page.getByRole("button", {
+          name: tLeads("widget.listFilters"),
+          exact: true,
+        });
         await disclosure.waitFor();
         expect(await disclosure.getAttribute("aria-expanded")).toBe("false");
         await disclosure.press("Enter");
@@ -234,29 +238,57 @@ describe("E2E: accessible admin controls", () => {
             await next.waitFor();
             expect(await next.isDisabled()).toBe(true);
             expect(await previous.isEnabled()).toBe(true);
-            const result = page.getByRole("button", { name: leadNames[1], exact: true });
-            expect(await result.evaluate((row) => !row.closest(".opacity-50, .pointer-events-none"))).toBe(true);
+            const result = page.getByRole("button", {
+              name: leadNames[1],
+              exact: true,
+            });
+            expect(
+              await result.evaluate(
+                (row) => !row.closest(".opacity-50, .pointer-events-none"),
+              ),
+            ).toBe(true);
             if (page.viewportSize()?.width === 1440) {
               const sortFields = await Promise.all(
-                (["filters.sortBy.label", "filters.sortOrder.label"] as const).map((key) =>
-                  page.getByText(tLeads(key), { exact: true }).filter({ visible: true }).first().boundingBox(),
+                (
+                  ["filters.sortBy.label", "filters.sortOrder.label"] as const
+                ).map((key) =>
+                  page
+                    .getByText(tLeads(key), { exact: true })
+                    .filter({ visible: true })
+                    .first()
+                    .boundingBox(),
                 ),
               );
               const [field, order] = sortFields;
-              expect(field && order && Math.abs(field.y - order.y) < 2).toBe(true);
+              expect(field && order && Math.abs(field.y - order.y) < 2).toBe(
+                true,
+              );
             }
             if (page.viewportSize()?.width === 390) {
-              const title = page.getByRole("heading", { name: `${tLeads("get.title")} (2)`, exact: true });
+              const title = page.getByRole("heading", {
+                name: `${tLeads("get.title")} (2)`,
+                exact: true,
+              });
               await title.waitFor();
               const titleBounds = await title.boundingBox();
-              expect(titleBounds && titleBounds.y >= 0 && titleBounds.y + titleBounds.height <= 844).toBe(true);
+              expect(
+                titleBounds &&
+                  titleBounds.y >= 0 &&
+                  titleBounds.y + titleBounds.height <= 844,
+              ).toBe(true);
               await disclosure.waitFor();
-              expect(await disclosure.getAttribute("aria-expanded")).toBe("false");
+              expect(await disclosure.getAttribute("aria-expanded")).toBe(
+                "false",
+              );
               for (const recordText of [second, visible(leadEmails[1] ?? "")]) {
                 await recordText.waitFor();
                 const bounds = await recordText.boundingBox();
-                expect(bounds && bounds.x >= 0 && bounds.x + bounds.width <= 390).toBe(true);
-                expect(bounds && bounds.y >= 0 && bounds.y + bounds.height <= 844).toBe(true);
+                expect(
+                  bounds && bounds.x >= 0 && bounds.x + bounds.width <= 390,
+                ).toBe(true);
+                expect(
+                  bounds && bounds.y >= 0 && bounds.y + bounds.height <= 844,
+                ).toBe(true);
               }
             }
           },
@@ -289,7 +321,10 @@ describe("E2E: accessible admin controls", () => {
                 json: {
                   success: false,
                   message: "Synthetic task refresh failure",
-                  errorType: { ...ErrorResponseTypes.UNKNOWN_ERROR, errorCode: 503 },
+                  errorType: {
+                    ...ErrorResponseTypes.UNKNOWN_ERROR,
+                    errorCode: 503,
+                  },
                 },
               }),
             { times: 1 },
@@ -298,7 +333,9 @@ describe("E2E: accessible admin controls", () => {
           await visible("Synthetic task refresh failure").waitFor();
           expect(await completed.isVisible()).toBe(false);
           const { t: tHelp } = helpCopy.scopedT(locale);
-          await page.getByRole("button", { name: tHelp("catalog.retry"), exact: true }).press("Enter");
+          await page
+            .getByRole("button", { name: tHelp("catalog.retry"), exact: true })
+            .press("Enter");
           await refresh.waitFor();
           expect(await completed.isVisible()).toBe(false);
         }
@@ -308,7 +345,7 @@ describe("E2E: accessible admin controls", () => {
             .waitForResponse(
               (response) =>
                 response.ok() &&
-                response.request().method() === "GET" &&
+                endpointMethod(response.request()) === "GET" &&
                 new URL(response.url()).pathname.endsWith(
                   `/vibe/tasks/cron/${taskId}`,
                 ),
@@ -328,17 +365,42 @@ describe("E2E: accessible admin controls", () => {
             await visible(taskName).waitFor();
             const date = new Date("2000-01-01T00:00:00Z");
             const schedule = tCron("widget.annualSchedule", {
-              date: new Intl.DateTimeFormat(locale, { month: "long", day: "numeric", timeZone: "UTC" }).format(date),
-              time: new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit", timeZone: "UTC" }).format(date),
+              date: new Intl.DateTimeFormat(locale, {
+                month: "long",
+                day: "numeric",
+                timeZone: "UTC",
+              }).format(date),
+              time: new Intl.DateTimeFormat(locale, {
+                hour: "numeric",
+                minute: "2-digit",
+                timeZone: "UTC",
+              }).format(date),
             });
             await visible(schedule).waitFor();
             if (page.viewportSize()?.width === 390) {
-              const totalRuns = await visible(tCron("widget.stats.totalExecutions")).boundingBox();
-              expect(totalRuns && totalRuns.x >= 0 && totalRuns.x + totalRuns.width <= 390).toBe(true);
-              expect(totalRuns && totalRuns.y >= 0 && totalRuns.y + totalRuns.height <= 844).toBe(true);
+              const totalRuns = await visible(
+                tCron("widget.stats.totalExecutions"),
+              ).boundingBox();
+              expect(
+                totalRuns &&
+                  totalRuns.x >= 0 &&
+                  totalRuns.x + totalRuns.width <= 390,
+              ).toBe(true);
+              expect(
+                totalRuns &&
+                  totalRuns.y >= 0 &&
+                  totalRuns.y + totalRuns.height <= 844,
+              ).toBe(true);
             }
-            expect(await page.getByText(taskName, { exact: true }).filter({ visible: true }).count()).toBe(1);
-            expect(await visible(tCron("widget.stats.successRate")).isVisible()).toBe(false);
+            expect(
+              await page
+                .getByText(taskName, { exact: true })
+                .filter({ visible: true })
+                .count(),
+            ).toBe(1);
+            expect(
+              await visible(tCron("widget.stats.successRate")).isVisible(),
+            ).toBe(false);
             await visible(tCron("widget.schedulePaused")).waitFor();
             await completed.waitFor();
             await refresh.waitFor();
