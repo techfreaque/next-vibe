@@ -162,7 +162,7 @@ it.each([
               if (replacedNanoGptAttempt) {
                 controller.enqueue({
                   type: "raw",
-                  rawValue: { unbottled_garbled_retry: { rule: "upstream-body-read", host: "nano-gpt" } },
+                  rawValue: { unbottled_attempt_replaced: { rule: "upstream-body-read", host: "nano-gpt" } },
                 });
                 controller.enqueue({ type: "raw", rawValue: { nano_gpt_receipt_id: "compaction-unlogged-replacement" } });
               }
@@ -735,7 +735,7 @@ it("restarts the summary when the provider wrapper replaces a reset attempt", as
             controller.enqueue({
               type: "raw",
               rawValue: {
-                unbottled_garbled_retry: {
+                unbottled_attempt_replaced: {
                   rule: "upstream-body-read",
                   host: "nano-gpt",
                 },
@@ -792,7 +792,7 @@ it("restarts the summary when the provider wrapper replaces a reset attempt", as
       logger,
     });
 
-    expect(requestHeaders?.["x-unbottled-garbled-replace"]).toBe("1");
+    expect(requestHeaders?.["x-unbottled-attempt-replace"]).toBe("1");
     expect(result).toEqual({
       status: "done",
       compactedSummary: "Retry summary.",

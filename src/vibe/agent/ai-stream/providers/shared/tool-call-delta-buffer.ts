@@ -63,12 +63,12 @@ import {
 import { isAnswerHousekeepingCall } from "../../repository/loop/helpers";
 import { parseGabLowBalanceCredits } from "../gab-credits";
 import {
-  GARBLED_RETRY_MARKER_KEY,
+  ATTEMPT_REPLACED_MARKER_KEY,
   MALFORMED_TOOL_CALL_RETRY_RULE,
   PROVIDER_BUSY_RETRY_RULE,
   ROUTE_FAILOVER_RULE,
   UPSTREAM_BODY_READ_RETRY_RULE,
-} from "../openrouter/garbled-guard";
+} from "../openrouter/replacement-attempts";
 import type { RouteStallEvidence } from "../route-stall-breaker";
 import { openCancellableStreamReader } from "./cancellable-reader";
 import {
@@ -1481,7 +1481,7 @@ async function* transformEvents(
     if (visibleForwarded && opts.retry?.replaceVisible) {
       yield sseData({
         choices: [],
-        [GARBLED_RETRY_MARKER_KEY]: {
+        [ATTEMPT_REPLACED_MARKER_KEY]: {
           rule: ROUTE_FAILOVER_RULE,
           host: droppedRoute,
         },
@@ -1951,7 +1951,7 @@ async function* transformEvents(
         if (visibleForwarded) {
           yield sseData({
             choices: [],
-            [GARBLED_RETRY_MARKER_KEY]: {
+            [ATTEMPT_REPLACED_MARKER_KEY]: {
               rule: UPSTREAM_BODY_READ_RETRY_RULE,
               host: firstFailure.host ?? opts.provider,
             },
@@ -2566,7 +2566,7 @@ async function* transformEvents(
             if (visibleForwarded) {
               yield sseData({
                 choices: [],
-                [GARBLED_RETRY_MARKER_KEY]: {
+                [ATTEMPT_REPLACED_MARKER_KEY]: {
                   rule: malformed
                     ? MALFORMED_TOOL_CALL_RETRY_RULE
                     : interrupted

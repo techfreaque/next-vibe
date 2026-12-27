@@ -7,15 +7,15 @@ import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import { streamText } from "ai";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, spyOn } from "bun:test";
 
 import { ROUTE_STALL_HOLD_MS } from "../route-stall-breaker";
 import {
   type FetchFn,
-  fetchWithGarbledGuard,
-  GARBLED_REPLACE_HEADER,
-  garbledRetryMarkerSchema,
-} from "./garbled-guard";
+  fetchWithReplacement,
+  ATTEMPT_REPLACE_HEADER,
+  attemptReplacedMarkerSchema,
+} from "./replacement-attempts";
 import {
   applyPriceRouting,
   clearOpenRouterHostStalls,
@@ -140,7 +140,7 @@ async function run(
   replaceAfterRelease: boolean,
   body = chatBody(),
 ): Promise<string> {
-  const res = await fetchWithGarbledGuard(
+  const res = await fetchWithReplacement(
     "https://openrouter.ai/api/v1/chat/completions",
     { method: "POST" },
     body,
@@ -226,7 +226,7 @@ describe("price routing", () => {
   });
 });
 
-describe("replacement guard: streaming", () => {
+describe("replacement attempts: streaming", () => {
   it("broken-looking text passes through byte for byte, one request", async () => {
     const events = [
       ...words("Wafer", CLEAN_ANSWER),
@@ -241,7 +241,7 @@ describe("replacement guard: streaming", () => {
 
 });
 
-describe("replacement guard: non-streaming (/v1 generate)", () => {
+describe("replacement attempts: non-streaming (/v1 generate)", () => {
   it("returns the answer unchanged whatever it says", async () => {
     const body = JSON.stringify({
       id: "gen-1",
@@ -256,7 +256,7 @@ describe("replacement guard: non-streaming (/v1 generate)", () => {
   });
 });
 
-describe("replacement guard through the real OpenRouter provider", () => {
+describe("replacement attempts through the real OpenRouter provider", () => {
   it("retries an interrupted HTTP 200 stream on a different host", async () => {
     const upstream = fakeFetch([
       () => interruptedSse(words("BadHost", CLEAN_ANSWER)),
@@ -302,11 +302,11 @@ describe("replacement guard through the real OpenRouter provider", () => {
       apiKey: "test",
       fetch: Object.assign(async (url: string | URL | Request, init?: RequestInit) => {
         const headers = new Headers(init?.headers);
-        const replace = headers.get(GARBLED_REPLACE_HEADER) === "1";
-        headers.delete(GARBLED_REPLACE_HEADER);
+        const replace = headers.get(ATTEMPT_REPLACE_HEADER) === "1";
+        headers.delete(ATTEMPT_REPLACE_HEADER);
         const body: JsonRecord = JSON.parse(String(init?.body));
         applyPriceRouting(body);
-        return fetchWithGarbledGuard(url, { ...init, headers }, body, {
+        return fetchWithReplacement(url, { ...init, headers }, body, {
           fetchImpl: upstream,
           logger,
           serialize: (b) => JSON.stringify(b),
@@ -318,7 +318,7 @@ describe("replacement guard through the real OpenRouter provider", () => {
       model: provider.chat("deepseek/deepseek-v4.1-flash-1214"),
       prompt: "Explain quantum computing briefly.",
       includeRawChunks: true,
-      headers: { [GARBLED_REPLACE_HEADER]: "1" },
+      headers: { [ATTEMPT_REPLACE_HEADER]: "1" },
     });
 
     let text = "";
@@ -327,7 +327,7 @@ describe("replacement guard through the real OpenRouter provider", () => {
     let errors = 0;
     for await (const part of result.fullStream) {
       if (part.type === "raw") {
-        if (garbledRetryMarkerSchema.safeParse(part.rawValue).success) {
+        if (attemptReplacedMarkerSchema.safeParse(part.rawValue).success) {
           markers++;
         }
       } else if (part.type === "text-delta") {
@@ -343,7 +343,7 @@ describe("replacement guard through the real OpenRouter provider", () => {
     expect(markers).toBe(1);
     expect(textAfterMarker).toBe("Fresh clean answer.");
     // The opt-in header never leaves the wrapper.
-    expect(upstream.headers[0]?.get(GARBLED_REPLACE_HEADER)).toBeNull();
+    expect(upstream.headers[0]?.get(ATTEMPT_REPLACE_HEADER)).toBeNull();
     expect(upstream.bodies[0]?.["provider"]).toEqual({
       sort: "price",
       allow_fallbacks: true,
@@ -395,7 +395,7 @@ describe("OpenRouter affordable max_tokens retry", () => {
           finish("GoodHost"),
         ]),
     ]);
-    const response = await fetchWithGarbledGuard(
+    const response = await fetchWithReplacement(
       "https://openrouter.ai/api/v1/chat/completions",
       { method: "POST" },
       {
@@ -435,7 +435,7 @@ describe("OpenRouter affordable max_tokens retry", () => {
           finish("GoodHost"),
         ]),
     ]);
-    const response = await fetchWithGarbledGuard(
+    const response = await fetchWithReplacement(
       "https://openrouter.ai/api/v1/chat/completions",
       { method: "POST" },
       {
@@ -471,7 +471,7 @@ describe("OpenRouter affordable max_tokens retry", () => {
           { status: 402, headers: { "content-type": "application/json" } },
         ),
     ]);
-    const response = await fetchWithGarbledGuard(
+    const response = await fetchWithReplacement(
       "https://openrouter.ai/api/v1/chat/completions",
       { method: "POST" },
       {
@@ -497,22 +497,27 @@ describe("event-loop fairness", () => {
   it("lets timers run while it works through a large buffered burst", async () => {
     // Thousands of events already buffered: without slicing, every read
     // resolves by microtask and the whole burst runs as one task
-    // (prod 5UNrcYvCAyAOhAvx). Sized past EVENT_SLICE_MS (20 ms) even with
-    // the structural chunk parser.
+    // (prod 5UNrcYvCAyAOhAvx). The clock moves one millisecond per reading,
+    // so the burst outlasts a slice on a machine of any speed.
     const events = [
       ...words("Chutes", CLEAN_ANSWER.repeat(120)),
       finish("Chutes"),
     ];
-    let timerTicks = 0;
-    const ticker = setInterval(() => {
-      timerTicks++;
-    }, 1);
+    let clock = 0;
+    const now = spyOn(performance, "now").mockImplementation(() => clock++);
+    let otherWorkRan = false;
+    let ranDuringBurst = false;
+    const otherWork = setImmediate(() => {
+      otherWorkRan = true;
+    });
     try {
       const text = await run(fakeFetch([() => sse(events)]), false);
+      ranDuringBurst = otherWorkRan;
       expect(text).toContain("[DONE]");
     } finally {
-      clearInterval(ticker);
+      clearImmediate(otherWork);
+      now.mockRestore();
     }
-    expect(timerTicks).toBeGreaterThan(0);
+    expect(ranDuringBurst).toBe(true);
   });
 });

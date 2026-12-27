@@ -24,7 +24,7 @@ import type {
   ToolSet,
 } from "ai";
 
-import { garbledRetryMarkerSchema } from "../../providers/openrouter/garbled-guard";
+import { attemptReplacedMarkerSchema } from "../../providers/openrouter/replacement-attempts";
 import type { StepRequestSettings } from "../core/turn-timing-schema";
 
 /** Size of the earlier reasoning a request sends back to the model. */
@@ -99,7 +99,7 @@ export class ReplacedAttempts {
       this.recorded.reasoning += chunk.text.length;
     } else if (
       chunk.type === "raw" &&
-      garbledRetryMarkerSchema.safeParse(chunk.rawValue).success
+      attemptReplacedMarkerSchema.safeParse(chunk.rawValue).success
     ) {
       this.dropped = { ...this.recorded };
     }

@@ -28,7 +28,7 @@ import { CreditRepository } from "@/credits/repository";
 import { ThreadStreamingState } from "../../../chat/enum";
 import { ApiProvider } from "../../../models/models";
 import { ChatModelId, chatModelOptionsPool } from "../../models";
-import { GARBLED_RETRY_MARKER_KEY } from "../../providers/openrouter/garbled-guard";
+import { ATTEMPT_REPLACED_MARKER_KEY } from "../../providers/openrouter/replacement-attempts";
 import { createOpenUncensored } from "../../providers/openuncensored";
 import { clearRouteStalls } from "../../providers/route-stall-breaker";
 import { scopedTranslation } from "../../stream/i18n";
@@ -287,7 +287,7 @@ const marker: TextStreamPart<ToolSet> = {
   type: "raw",
   rawValue: {
     choices: [],
-    [GARBLED_RETRY_MARKER_KEY]: { rule: "route-failover", host: "HostA" },
+    [ATTEMPT_REPLACED_MARKER_KEY]: { rule: "route-failover", host: "HostA" },
   },
 };
 

@@ -11,9 +11,9 @@ import { classifyRouteRefusal } from "./content-refusal-failover";
 import { createGabAI } from "./gab-ai";
 import { clearQuotaReadings, quotaReading, recordQuotaReading } from "./quota-routes";
 import {
-  GARBLED_REPLACE_HEADER,
-  garbledRetryMarkerSchema,
-} from "./openrouter/garbled-guard";
+  ATTEMPT_REPLACE_HEADER,
+  attemptReplacedMarkerSchema,
+} from "./openrouter/replacement-attempts";
 import {
   activeProviderAccountHold,
   bindRouteStallRequester,
@@ -266,11 +266,11 @@ it("passes max_tokens through unmodified on Gab frontier requests while strippin
     model: provider.chat("claude-sonnet-5-5"),
     prompt: "Fixture",
     maxOutputTokens: 128_000,
-    headers: { [GARBLED_REPLACE_HEADER]: "1" },
+    headers: { [ATTEMPT_REPLACE_HEADER]: "1" },
   });
   expect(await withExplicit.text).toBe("Full reply");
   expect(seenBodies[0]?.["max_tokens"]).toBe(128_000);
-  expect(seenHeaders[0]?.get(GARBLED_REPLACE_HEADER)).toBeNull();
+  expect(seenHeaders[0]?.get(ATTEMPT_REPLACE_HEADER)).toBeNull();
 
   const withOmitted = streamText({
     model: provider.chat("claude-sonnet-5-5"),
@@ -471,14 +471,14 @@ it("retries mid-stream Gab busy error and emits replace marker over leaked error
       model: provider.chat("gpt-6-1-terra"),
       prompt: "Fixture",
       includeRawChunks: true,
-      headers: { [GARBLED_REPLACE_HEADER]: "1" },
+      headers: { [ATTEMPT_REPLACE_HEADER]: "1" },
     });
     let sawReplaceMarker = false;
     let textAfterMarker = "";
     for await (const part of result.fullStream) {
       if (
         part.type === "raw" &&
-        garbledRetryMarkerSchema.safeParse(part.rawValue).success
+        attemptReplacedMarkerSchema.safeParse(part.rawValue).success
       ) {
         sawReplaceMarker = true;
       } else if (part.type === "text-delta" && sawReplaceMarker) {

@@ -13,7 +13,7 @@ import {
   type StreamTimeoutDetail,
 } from "../repository/core/constants";
 import { readStepUpstreamCost } from "../repository/loop/token-accumulator";
-import { GARBLED_REPLACE_HEADER } from "./openrouter/garbled-guard";
+import { ATTEMPT_REPLACE_HEADER } from "./openrouter/replacement-attempts";
 import {
   createOpenUncensored,
   takeOpenUncensoredCharge,
@@ -454,7 +454,7 @@ describe("OpenUncensored attempt settlement", () => {
     const result = streamText({
       model,
       prompt,
-      headers: { [GARBLED_REPLACE_HEADER]: "1" },
+      headers: { [ATTEMPT_REPLACE_HEADER]: "1" },
     });
     expect(await result.text).toBe("hi");
     const charge = await takeOpenUncensoredCharge(model, "chat-turn");

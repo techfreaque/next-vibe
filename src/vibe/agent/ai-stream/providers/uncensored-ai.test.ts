@@ -27,7 +27,7 @@ import {
   type TokenCounters,
   type UpstreamBilledModel,
 } from "../repository/loop/token-accumulator";
-import { GARBLED_REPLACE_HEADER } from "./openrouter/garbled-guard";
+import { ATTEMPT_REPLACE_HEADER } from "./openrouter/replacement-attempts";
 import {
   activeProviderAccountHold,
   clearRouteStalls,
@@ -1516,7 +1516,7 @@ describe("Uncensored.ai billing and usage accounting", () => {
       const result = streamText({
         model: provider.chat("uncensored-lm"),
         prompt: "Visible stream recovery",
-        headers: { [GARBLED_REPLACE_HEADER]: "1" },
+        headers: { [ATTEMPT_REPLACE_HEADER]: "1" },
       });
       expect(await result.finishReason).toBe("stop");
       const metadata = await result.providerMetadata;

@@ -29,7 +29,7 @@ import {
 } from "./stream-transport";
 import { processStreamingResponseWithToolCalls } from "./streaming-tool-call-processor";
 import { withBufferedToolCalls } from "./tool-call-delta-buffer";
-import { fetchWithGarbledGuard } from "../openrouter/garbled-guard";
+import { fetchWithReplacement } from "../openrouter/replacement-attempts";
 
 const logger = createEndpointLogger(false, defaultLocale);
 const encoder = new TextEncoder();
@@ -442,7 +442,7 @@ it("keeps the slow supplier attempt receipt out of the public timing snapshot", 
   expect(JSON.stringify(info.mock.calls)).not.toContain("private-fixture-header");
 });
 
-it("forwards OpenRouter wirePrelude and wireOutput through fetchWithGarbledGuard including reasoning_details", async () => {
+it("forwards OpenRouter wirePrelude and wireOutput through fetchWithReplacement including reasoning_details", async () => {
   let now = 0;
   const clock = spyOn(performance, "now").mockImplementation(() => now);
   try {
@@ -525,7 +525,7 @@ it("forwards OpenRouter wirePrelude and wireOutput through fetchWithGarbledGuard
       }),
       timing,
     );
-    const guarded = await fetchWithGarbledGuard(
+    const guarded = await fetchWithReplacement(
       input,
       { method: "POST" },
       { model: "moonshotai/kimi-k3", stream: true, messages: [] },

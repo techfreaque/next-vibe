@@ -57,7 +57,7 @@ import type { AbsorbedChargeRecorder } from "../provider-costs/recorder";
 import { AbortReason } from "../repository/core/constants";
 import { readCacheUsage } from "../repository/loop/token-accumulator";
 import { createNanoGPT } from "./nano-gpt";
-import { GARBLED_REPLACE_HEADER } from "./openrouter/garbled-guard";
+import { ATTEMPT_REPLACE_HEADER } from "./openrouter/replacement-attempts";
 import {
   applyClientCache,
   isJsonArray,
@@ -1964,10 +1964,10 @@ export function createOpenUncensored(
       if (init?.headers) {
         // Internal opt-in header (chat loop): never sent upstream.
         const outgoing = new Headers(init.headers);
-        if (outgoing.has(GARBLED_REPLACE_HEADER)) {
+        if (outgoing.has(ATTEMPT_REPLACE_HEADER)) {
           replaceVisibleRequested =
-            outgoing.get(GARBLED_REPLACE_HEADER) === "1";
-          outgoing.delete(GARBLED_REPLACE_HEADER);
+            outgoing.get(ATTEMPT_REPLACE_HEADER) === "1";
+          outgoing.delete(ATTEMPT_REPLACE_HEADER);
           init = { ...init, headers: outgoing };
         }
       }

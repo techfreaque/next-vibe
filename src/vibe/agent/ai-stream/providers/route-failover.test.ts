@@ -26,10 +26,10 @@ import {
   takeNanoGptRouteFailoverCharges,
 } from "./nano-gpt";
 import {
-  GARBLED_REPLACE_HEADER,
-  garbledRetryMarkerSchema,
+  ATTEMPT_REPLACE_HEADER,
+  attemptReplacedMarkerSchema,
   ROUTE_FAILOVER_RULE,
-} from "./openrouter/garbled-guard";
+} from "./openrouter/replacement-attempts";
 import { createOpenUncensored, takeOpenUncensoredCharge } from "./openuncensored";
 import type { AbsorbedChargeRecorder } from "../provider-costs/recorder";
 import { RouteFailoverAttempts } from "./route-failover";
@@ -613,7 +613,7 @@ describe("NanoGPT mid-stream route failover (malformed tool call on both attempt
       model: harness.model,
       prompt: "fixture",
       maxRetries: 0,
-      headers: { [GARBLED_REPLACE_HEADER]: "1" },
+      headers: { [ATTEMPT_REPLACE_HEADER]: "1" },
     });
 
     expect(await result.text).toBe("Full answer");
@@ -652,7 +652,7 @@ describe("NanoGPT mid-stream route failover (malformed tool call on both attempt
       model: harness.model,
       prompt: "fixture",
       maxRetries: 0,
-      headers: { [GARBLED_REPLACE_HEADER]: "1" },
+      headers: { [ATTEMPT_REPLACE_HEADER]: "1" },
     });
 
     expect(await result.text).toBe("Full answer");
@@ -674,14 +674,14 @@ describe("NanoGPT mid-stream route failover (malformed tool call on both attempt
       prompt: "fixture",
       maxRetries: 0,
       includeRawChunks: true,
-      headers: { [GARBLED_REPLACE_HEADER]: "1" },
+      headers: { [ATTEMPT_REPLACE_HEADER]: "1" },
     });
     const markers: string[] = [];
     let textAfterMarker = "";
     let errors = 0;
     for await (const part of result.fullStream) {
       if (part.type === "raw") {
-        const marker = garbledRetryMarkerSchema.safeParse(part.rawValue);
+        const marker = attemptReplacedMarkerSchema.safeParse(part.rawValue);
         if (marker.success) {
           markers.push(JSON.stringify(part.rawValue));
           textAfterMarker = "";
@@ -875,14 +875,14 @@ describe("NanoGPT mid-stream route failover (busy on both attempts)", () => {
       prompt: "fixture",
       maxRetries: 0,
       includeRawChunks: true,
-      headers: { [GARBLED_REPLACE_HEADER]: "1" },
+      headers: { [ATTEMPT_REPLACE_HEADER]: "1" },
     });
     const markers: string[] = [];
     let textAfterMarker = "";
     let errors = 0;
     for await (const part of result.fullStream) {
       if (part.type === "raw") {
-        const marker = garbledRetryMarkerSchema.safeParse(part.rawValue);
+        const marker = attemptReplacedMarkerSchema.safeParse(part.rawValue);
         if (marker.success) {
           markers.push(JSON.stringify(part.rawValue));
           textAfterMarker = "";
@@ -1007,7 +1007,7 @@ describe("NanoGPT failover to Venice Claude 5.5", () => {
           : undefined,
         maxRetries: 0,
         includeRawChunks: true,
-        headers: { [GARBLED_REPLACE_HEADER]: "1" },
+        headers: { [ATTEMPT_REPLACE_HEADER]: "1" },
       });
       expect(await result.text).toBe("Recovered answer");
       expect(await result.reasoningText).toBe("Thinking it through");

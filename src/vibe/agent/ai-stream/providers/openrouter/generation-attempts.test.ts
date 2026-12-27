@@ -22,7 +22,7 @@ import {
   recordBilledProviderRequestIds,
 } from "../../repository/loop/provider-request-ids";
 import { withBufferedToolCalls } from "../shared/tool-call-delta-buffer";
-import { fetchWithGarbledGuard } from "./garbled-guard";
+import { fetchWithReplacement } from "./replacement-attempts";
 import {
   type GenerationAttemptContext,
   type GenerationAttemptRecord,
@@ -182,13 +182,13 @@ function guardedProvider(
           serialize: (value: JsonRecord): string => JSON.stringify(value),
           replaceAfterRelease: false,
         };
-        const guarded = await fetchWithGarbledGuard(url, init, body, options);
+        const guarded = await fetchWithReplacement(url, init, body, options);
         return withBufferedToolCalls(guarded, {
           provider: "OpenRouter",
           logger,
           retry: {
             replaceVisible: false,
-            resend: () => fetchWithGarbledGuard(url, init, body, options),
+            resend: () => fetchWithReplacement(url, init, body, options),
           },
         });
       },

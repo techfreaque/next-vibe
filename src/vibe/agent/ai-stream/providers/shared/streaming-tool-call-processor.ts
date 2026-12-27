@@ -18,9 +18,9 @@ import { readProviderResponseDate } from "../../../shared/provider-job-id";
 import { isStreamAbort } from "../../repository/core/constants";
 import { providerErrorTranslationKey } from "../../repository/errors/provider-error-key";
 import {
-  GARBLED_RETRY_MARKER_KEY,
+  ATTEMPT_REPLACED_MARKER_KEY,
   UPSTREAM_BODY_READ_RETRY_RULE,
-} from "../openrouter/garbled-guard";
+} from "../openrouter/replacement-attempts";
 import {
   indexPromptTools,
   maskedMarkupShape,
@@ -896,7 +896,7 @@ export async function processStreamingResponseWithToolCalls(
     ) => void;
     /**
      * The consumer understands the in-band replace marker
-     * (GARBLED_RETRY_MARKER_KEY): an attempt that closed without a finish
+     * (ATTEMPT_REPLACED_MARKER_KEY): an attempt that closed without a finish
      * after visible text is re-sent once too, and the marker drops the cut
      * text before the replacement streams (prod lpitc5DpkV0qd6eI 2026-12-18:
      * UncensoredLM closed the connection 4 chars into the answer, 72 turns
@@ -2130,7 +2130,7 @@ export async function processStreamingResponseWithToolCalls(
                     // reasoning) before the replacement streams.
                     const marker = JSON.stringify({
                       choices: [],
-                      [GARBLED_RETRY_MARKER_KEY]: {
+                      [ATTEMPT_REPLACED_MARKER_KEY]: {
                         rule: UPSTREAM_BODY_READ_RETRY_RULE,
                         host: providerName,
                       },

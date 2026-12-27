@@ -6,7 +6,7 @@
  * controller: no await, no timer, no wrapper that forgets to link the signal.
  *
  * Runs each provider through the real ProviderFactory chat-stream chain
- * (stream transport, garbled guard, tool-call buffer, provider-specific
+ * (stream transport, replacement attempts, tool-call buffer, provider-specific
  * wrappers) against a fake upstream that streams until its signal aborts.
  */
 

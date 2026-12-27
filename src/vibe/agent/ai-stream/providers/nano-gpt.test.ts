@@ -11,7 +11,7 @@ import {
   createNanoGPT,
   NANO_GPT_TERRA_MULTIMODAL_TOOL_MAX_TOKENS,
 } from "./nano-gpt";
-import { GARBLED_REPLACE_HEADER } from "./openrouter/garbled-guard";
+import { ATTEMPT_REPLACE_HEADER } from "./openrouter/replacement-attempts";
 import {
   activeProviderAccountHold,
   clearRouteStalls,
@@ -314,7 +314,7 @@ it("uses the request header for JSON and the replacement receipt for a streamed 
   const result = streamText({
     model,
     prompt: "Stream fixture",
-    headers: { [GARBLED_REPLACE_HEADER]: "1" },
+    headers: { [ATTEMPT_REPLACE_HEADER]: "1" },
   });
   expect(await result.text).toBe("streamed");
   expect(isRouteStalled(route)).toBe(true);
@@ -398,7 +398,7 @@ it.each([false, true])(
     const result = streamText({
       model,
       prompt: "Tool receipt fixture",
-      headers: { [GARBLED_REPLACE_HEADER]: "1" },
+      headers: { [ATTEMPT_REPLACE_HEADER]: "1" },
     });
 
     expect(await result.finishReason).toBe("tool-calls");

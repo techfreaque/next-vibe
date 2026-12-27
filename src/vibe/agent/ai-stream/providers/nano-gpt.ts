@@ -43,7 +43,7 @@ import {
   parseModelFamilyRestriction,
   REPEATED_EMPTY_RESPONSE_HEADER,
 } from "./content-refusal-failover";
-import { GARBLED_REPLACE_HEADER } from "./openrouter/garbled-guard";
+import { ATTEMPT_REPLACE_HEADER } from "./openrouter/replacement-attempts";
 import {
   applyClientCache,
   isJsonArray,
@@ -1027,10 +1027,10 @@ export function createNanoGPT(
       if (init?.headers) {
         // Internal opt-in header (chat loop): never sent upstream.
         const outgoing = new Headers(init.headers);
-        if (outgoing.has(GARBLED_REPLACE_HEADER)) {
+        if (outgoing.has(ATTEMPT_REPLACE_HEADER)) {
           replaceVisibleRequested =
-            outgoing.get(GARBLED_REPLACE_HEADER) === "1";
-          outgoing.delete(GARBLED_REPLACE_HEADER);
+            outgoing.get(ATTEMPT_REPLACE_HEADER) === "1";
+          outgoing.delete(ATTEMPT_REPLACE_HEADER);
           init = { ...init, headers: outgoing };
         }
       }

@@ -40,9 +40,9 @@ import {
 } from "../../../shared/provider-job-id";
 import { ChatModelId, type ChatModelOption } from "../../models";
 import {
-  GARBLED_REPLACE_HEADER,
-  garbledRetryMarkerSchema,
-} from "../../providers/openrouter/garbled-guard";
+  ATTEMPT_REPLACE_HEADER,
+  attemptReplacedMarkerSchema,
+} from "../../providers/openrouter/replacement-attempts";
 import {
   getOpenUncensoredBudgetModel,
   type OpenUncensoredCharge,
@@ -1131,7 +1131,7 @@ export async function runCompactingLLM(params: {
     modelConfig.apiProvider === ApiProvider.GAB_AI
       ? {
           includeRawChunks: true,
-          headers: { [GARBLED_REPLACE_HEADER]: "1" },
+          headers: { [ATTEMPT_REPLACE_HEADER]: "1" },
         }
       : {};
 
@@ -1268,7 +1268,7 @@ export async function runCompactingLLM(params: {
     for await (const part of streamResult.fullStream) {
       if (part.type === "raw") {
         // The dropped attempt's text and receipt must leave the summary.
-        if (garbledRetryMarkerSchema.safeParse(part.rawValue).success) {
+        if (attemptReplacedMarkerSchema.safeParse(part.rawValue).success) {
           compactedSummary = "";
           providerTiming.providerRequestId = undefined;
           inlineThink = new InlineThinkSplitter();

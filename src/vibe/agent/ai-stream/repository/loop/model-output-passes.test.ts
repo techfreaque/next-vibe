@@ -184,7 +184,7 @@ function setup(
               })}\n\n`,
               `data: ${JSON.stringify({
                 choices: [],
-                unbottled_garbled_retry: { rule: "upstream-body-read", host: "HostA" },
+                unbottled_attempt_replaced: { rule: "upstream-body-read", host: "HostA" },
               })}\n\n`,
               `data: ${JSON.stringify({
                 id: "gen-fixture-replacement",

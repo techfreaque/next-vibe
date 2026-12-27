@@ -21,9 +21,9 @@ import {
   type StreamTimeoutDetail,
 } from "../../repository/core/constants";
 import {
-  GARBLED_REPLACE_HEADER,
-  garbledRetryMarkerSchema,
-} from "../openrouter/garbled-guard";
+  ATTEMPT_REPLACE_HEADER,
+  attemptReplacedMarkerSchema,
+} from "../openrouter/replacement-attempts";
 import { isProviderRequestFailureLogged } from "./provider-failure-receipt";
 import { repairToolArguments } from "./tool-args-repair";
 import {
@@ -570,7 +570,7 @@ function nanoModel(responses: Array<() => Response>): {
     ...[, init]: [input: RequestInfo | URL, init?: RequestInit]
   ): Promise<Response> => {
     const headers = new Headers(init?.headers);
-    const replaceVisible = headers.get(GARBLED_REPLACE_HEADER) === "1";
+    const replaceVisible = headers.get(ATTEMPT_REPLACE_HEADER) === "1";
     return withBufferedToolCalls(next(), {
       provider: "NanoGPT",
       logger,
@@ -644,7 +644,7 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
       prompt: "Save a note.",
       tools: { "execute-tool": executeTool },
       includeRawChunks: true,
-      headers: { [GARBLED_REPLACE_HEADER]: "1" },
+      headers: { [ATTEMPT_REPLACE_HEADER]: "1" },
     });
     let markers = 0;
     let errors = 0;
@@ -652,7 +652,7 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
     const inputs: string[] = [];
     for await (const part of result.fullStream) {
       if (part.type === "raw") {
-        if (garbledRetryMarkerSchema.safeParse(part.rawValue).success) {
+        if (attemptReplacedMarkerSchema.safeParse(part.rawValue).success) {
           markers++;
         }
       } else if (part.type === "text-delta" && markers > 0) {
@@ -727,14 +727,14 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
       model,
       prompt: "Hi",
       includeRawChunks: true,
-      headers: { [GARBLED_REPLACE_HEADER]: "1" },
+      headers: { [ATTEMPT_REPLACE_HEADER]: "1" },
     });
     let markers = 0;
     let errors = 0;
     let textAfterMarker = "";
     for await (const part of result.fullStream) {
       if (part.type === "raw") {
-        if (garbledRetryMarkerSchema.safeParse(part.rawValue).success) {
+        if (attemptReplacedMarkerSchema.safeParse(part.rawValue).success) {
           markers++;
         }
       } else if (part.type === "text-delta" && markers > 0) {

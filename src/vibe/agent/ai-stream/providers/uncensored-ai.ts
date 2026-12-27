@@ -30,7 +30,7 @@ import {
   type ModelOptionBase,
 } from "../../models/models";
 import { readCacheUsage } from "../repository/loop/token-accumulator";
-import { GARBLED_REPLACE_HEADER } from "./openrouter/garbled-guard";
+import { ATTEMPT_REPLACE_HEADER } from "./openrouter/replacement-attempts";
 import {
   activeProviderAccountHold,
   PROVIDER_BALANCE_REPROBE_MS,
@@ -991,8 +991,8 @@ export function createUncensoredAI(
     // attempt closed mid-answer may then be re-sent once. The header itself
     // never reaches uncensored.ai.
     const outgoingHeaders = new Headers(init?.headers);
-    const replaceVisible = outgoingHeaders.get(GARBLED_REPLACE_HEADER) === "1";
-    outgoingHeaders.delete(GARBLED_REPLACE_HEADER);
+    const replaceVisible = outgoingHeaders.get(ATTEMPT_REPLACE_HEADER) === "1";
+    outgoingHeaders.delete(ATTEMPT_REPLACE_HEADER);
 
     // Update request body
     const modifiedInit: RequestInit = {

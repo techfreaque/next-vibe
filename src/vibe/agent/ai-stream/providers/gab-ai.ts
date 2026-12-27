@@ -35,7 +35,7 @@ import {
   parseGabLowBalanceCredits,
   readGabCredits,
 } from "./gab-credits";
-import { GARBLED_REPLACE_HEADER } from "./openrouter/garbled-guard";
+import { ATTEMPT_REPLACE_HEADER } from "./openrouter/replacement-attempts";
 import {
   isGabFrontierReserveProtected,
   recordQuotaHoldRefusal,
@@ -101,11 +101,11 @@ function stripReplaceHeader(init?: RequestInit): {
     return { init, replaceVisible: false };
   }
   const outgoing = new Headers(init.headers);
-  if (!outgoing.has(GARBLED_REPLACE_HEADER)) {
+  if (!outgoing.has(ATTEMPT_REPLACE_HEADER)) {
     return { init, replaceVisible: false };
   }
-  const replaceVisible = outgoing.get(GARBLED_REPLACE_HEADER) === "1";
-  outgoing.delete(GARBLED_REPLACE_HEADER);
+  const replaceVisible = outgoing.get(ATTEMPT_REPLACE_HEADER) === "1";
+  outgoing.delete(ATTEMPT_REPLACE_HEADER);
   return { init: { ...init, headers: outgoing }, replaceVisible };
 }
 

@@ -32,9 +32,9 @@ import { createNativeAgent } from "../../providers/native-agent/provider";
 import type { NativeTurnSession } from "../../providers/native-agent/session";
 import { nativeWorkspaceRoot } from "../../providers/native-agent/workspace";
 import {
-  fetchWithGarbledGuard,
-  GARBLED_REPLACE_HEADER,
-} from "../../providers/openrouter/garbled-guard";
+  fetchWithReplacement,
+  ATTEMPT_REPLACE_HEADER,
+} from "../../providers/openrouter/replacement-attempts";
 import { OpenRouterGenerationAttempts } from "../../providers/openrouter/generation-attempts";
 import {
   applyClientCache,
@@ -321,7 +321,7 @@ export class ProviderFactory {
         ): Promise<Response> => {
           // Numbers this SDK request's HTTP attempts (2+ = resend). Keep
           // waitForProviderStream outside generationAttempts.scope so its
-          // wire-observer body flows directly into fetchWithGarbledGuard.
+          // wire-observer body flows directly into fetchWithReplacement.
           const scopedFetch = generationAttempts.scope(rawFetchImpl);
           const requestFetch =
             mode === "chat-stream"
@@ -390,8 +390,8 @@ export class ProviderFactory {
               // header; it is stripped here and never reaches OpenRouter.
               const headers = new Headers(options?.headers);
               const replaceAfterRelease =
-                headers.get(GARBLED_REPLACE_HEADER) === "1";
-              headers.delete(GARBLED_REPLACE_HEADER);
+                headers.get(ATTEMPT_REPLACE_HEADER) === "1";
+              headers.delete(ATTEMPT_REPLACE_HEADER);
               const guardOptions = {
                 fetchImpl: requestFetch,
                 logger,
@@ -404,7 +404,7 @@ export class ProviderFactory {
                 headers,
                 [PARSED_STREAM_REQUEST_BODY]: parsed,
               };
-              const guarded = await fetchWithGarbledGuard(
+              const guarded = await fetchWithReplacement(
                 url,
                 init,
                 parsed,
@@ -450,7 +450,7 @@ export class ProviderFactory {
                       ) {
                         recordOpenRouterHostStall(parsed["model"], failedHost);
                       }
-                      return fetchWithGarbledGuard(
+                      return fetchWithReplacement(
                         url,
                         init,
                         failedHost !== null && allowFallback

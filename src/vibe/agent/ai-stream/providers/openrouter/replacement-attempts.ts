@@ -9,7 +9,7 @@
  *     `provider.ignore += [host]` (the display name from the chunk's
  *     `provider` field). If text already went out and the caller consumes the
  *     marker (the chat loop, `replaceAfterRelease`), a marker chunk
- *     ({@link GARBLED_RETRY_MARKER_KEY}) precedes the new answer so the caller
+ *     ({@link ATTEMPT_REPLACED_MARKER_KEY}) precedes the new answer so the caller
  *     drops the partial one. Otherwise the failure reaches the caller.
  *   - OpenRouter states an affordable max_tokens before any output: re-sent
  *     with that limit.
@@ -45,10 +45,10 @@ import {
  * Request header a caller sets ("1") to opt in to the replace marker. The
  * OpenRouter fetch wrapper strips it before the request leaves.
  */
-export const GARBLED_REPLACE_HEADER = "x-unbottled-garbled-replace";
+export const ATTEMPT_REPLACE_HEADER = "x-unbottled-attempt-replace";
 
 /** Field of the synthetic chunk that tells the chat loop to drop the partial answer. */
-export const GARBLED_RETRY_MARKER_KEY = "unbottled_garbled_retry";
+export const ATTEMPT_REPLACED_MARKER_KEY = "unbottled_attempt_replaced";
 export const UPSTREAM_BODY_READ_RETRY_RULE = "upstream-body-read";
 /** Replace-marker rule: NanoGPT re-sent a malformed-tool-call attempt. */
 export const MALFORMED_TOOL_CALL_RETRY_RULE = "malformed-tool-call";
@@ -65,7 +65,7 @@ export type FetchFn = (
   init?: RequestInit,
 ) => Promise<Response>;
 
-export interface GarbledGuardOptions {
+export interface ReplacementOptions {
   readonly fetchImpl: FetchFn;
   readonly logger: EndpointLogger;
   /** Body → wire string (stable key order for fixtures). */
@@ -329,7 +329,7 @@ function sseData(payload: JsonRecord): string {
 function markerEvent(rule: string, host: string): string {
   return sseData({
     choices: [],
-    [GARBLED_RETRY_MARKER_KEY]: { rule, host },
+    [ATTEMPT_REPLACED_MARKER_KEY]: { rule, host },
   });
 }
 
@@ -337,8 +337,8 @@ function markerEvent(rule: string, host: string): string {
  * The synthetic replace-marker chunk, as it arrives in the AI SDK's `raw`
  * stream part (`includeRawChunks`). `safeParse(part.rawValue).success`.
  */
-export const garbledRetryMarkerSchema = z.looseObject({
-  [GARBLED_RETRY_MARKER_KEY]: z.object({ rule: z.string(), host: z.string() }),
+export const attemptReplacedMarkerSchema = z.looseObject({
+  [ATTEMPT_REPLACED_MARKER_KEY]: z.object({ rule: z.string(), host: z.string() }),
 });
 
 function linkedAbort(signal: AbortSignal | null | undefined): AbortController {
@@ -373,7 +373,7 @@ async function retryOnOtherHost(
   init: RequestInit | undefined,
   body: JsonRecord,
   host: string,
-  opts: GarbledGuardOptions,
+  opts: ReplacementOptions,
 ): Promise<Response> {
   const startedAt = performance.now();
   const response = await opts.fetchImpl(url, {
@@ -410,7 +410,7 @@ async function* retryEvents(
 }
 
 /**
- * Longest stretch of back-to-back event handling before the guard yields to
+ * Longest stretch of back-to-back event handling before the stream yields to
  * the event loop. Buffered SSE events resolve through microtasks only, so a
  * large burst ran as one task (prod 5UNrcYvCAyAOhAvx 2026-12-18 08:26: 161 ms
  * of CPU in this loop, an event-loop lag warning for every request on the
@@ -424,13 +424,13 @@ function yieldToEventLoop(): Promise<void> {
   });
 }
 
-async function* guardStream(
+async function* streamWithReplacement(
   first: ReadableStream<Uint8Array>,
   attempt: AbortController,
   url: string | Request | URL,
   init: RequestInit | undefined,
   body: JsonRecord,
-  opts: GarbledGuardOptions,
+  opts: ReplacementOptions,
   onRetryBody?: (next: ReadableStream<Uint8Array> | null) => void,
 ): AsyncGenerator<string> {
   const model = typeof body["model"] === "string" ? body["model"] : "";
@@ -548,11 +548,11 @@ async function* guardStream(
  * Fetch an OpenRouter chat completion with its replacement attempts.
  * Non-chat bodies pass straight through.
  */
-export async function fetchWithGarbledGuard(
+export async function fetchWithReplacement(
   url: string | Request | URL,
   init: RequestInit | undefined,
   body: JsonRecord,
-  opts: GarbledGuardOptions,
+  opts: ReplacementOptions,
 ): Promise<Response> {
   if (!isChatCompletionBody(body)) {
     return opts.fetchImpl(url, { ...init, body: opts.serialize(body) });
@@ -605,7 +605,7 @@ export async function fetchWithGarbledGuard(
   }
 
   let observer: ReturnType<typeof forwardWireObserver> | undefined;
-  const events = guardStream(
+  const events = streamWithReplacement(
     first.body,
     attempt,
     url,

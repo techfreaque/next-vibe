@@ -538,7 +538,7 @@ describe("connection closed mid-answer (prod lpitc5DpkV0qd6eI 2026-12-18)", () =
     const text = await out.text();
 
     expect(resend).toHaveBeenCalledTimes(1);
-    const marker = text.indexOf("unbottled_garbled_retry");
+    const marker = text.indexOf("unbottled_attempt_replaced");
     expect(marker).toBeGreaterThan(text.indexOf("Hola, mi amigo."));
     expect(text.indexOf('"content":"Full answer."')).toBeGreaterThan(marker);
     expect(text).not.toContain("upstream_incomplete_stream");
@@ -555,7 +555,7 @@ describe("connection closed mid-answer (prod lpitc5DpkV0qd6eI 2026-12-18)", () =
 
     expect(resend).not.toHaveBeenCalled();
     expect(text).toContain("upstream_incomplete_stream");
-    expect(text).not.toContain("unbottled_garbled_retry");
+    expect(text).not.toContain("unbottled_attempt_replaced");
   });
 });
 

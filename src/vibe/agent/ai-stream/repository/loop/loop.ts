@@ -77,14 +77,14 @@ import {
 } from "../../providers/nano-gpt";
 import { NativeGatewayPump } from "../../providers/native-agent/gateway-pump";
 import {
-  GARBLED_REPLACE_HEADER,
-  GARBLED_RETRY_MARKER_KEY,
-  garbledRetryMarkerSchema,
+  ATTEMPT_REPLACE_HEADER,
+  ATTEMPT_REPLACED_MARKER_KEY,
+  attemptReplacedMarkerSchema,
   MALFORMED_TOOL_CALL_RETRY_RULE,
   PROVIDER_BUSY_RETRY_RULE,
   ROUTE_FAILOVER_RULE,
   UPSTREAM_BODY_READ_RETRY_RULE,
-} from "../../providers/openrouter/garbled-guard";
+} from "../../providers/openrouter/replacement-attempts";
 import {
   getOpenUncensoredBudgetModel,
   type OpenUncensoredCharge,
@@ -365,7 +365,7 @@ function onlyRejectedRenames(step: StepResult<ToolSet>): boolean {
  * an attempt closed mid-answer is re-sent once (raw chunks also let
  * `readRawStreamResponseId` capture the SSE completion id).
  */
-function garbledGuardFor({ apiProvider }: ChatModelOption): {
+function replacementParamsFor({ apiProvider }: ChatModelOption): {
   includeRawChunks?: boolean;
   headers?: Record<string, string>;
 } {
@@ -376,7 +376,7 @@ function garbledGuardFor({ apiProvider }: ChatModelOption): {
     apiProvider === ApiProvider.UNCENSORED_AI
     ? {
         includeRawChunks: true,
-        headers: { [GARBLED_REPLACE_HEADER]: "1" },
+        headers: { [ATTEMPT_REPLACE_HEADER]: "1" },
       }
     : {};
 }
@@ -1805,7 +1805,7 @@ export class StreamLoop implements StreamLoopState {
     this.lastPromptMessages = messages;
     this.lastPromptSystem = systemPrompt;
     let nextStep: PreparedStep | null = null;
-    const garbledGuardParams = garbledGuardFor(modelConfig);
+    const replacementParams = replacementParamsFor(modelConfig);
     ctx.creditBudgetOutputTokens = initialMaxOutputTokens ?? null;
     const { nativeSession, tools: nativeTools, activeToolNames } = this.p;
     if (nativeSession && nativeTools) {
@@ -2052,7 +2052,7 @@ export class StreamLoop implements StreamLoopState {
       onEnd: (event): void => {
         completion = event;
       },
-      ...garbledGuardParams,
+      ...replacementParams,
       ...temperatureParam,
       ...(initialMaxOutputTokens !== undefined
         ? { maxOutputTokens: initialMaxOutputTokens }
@@ -2456,7 +2456,7 @@ export class StreamLoop implements StreamLoopState {
           onEnd: (event): void => {
             recoveryCompletion = event;
           },
-          ...garbledGuardFor(this.p.modelConfig),
+          ...replacementParamsFor(this.p.modelConfig),
           ...temperatureParam,
           ...(recoveryBudget.maxOutputTokens !== undefined
             ? { maxOutputTokens: recoveryBudget.maxOutputTokens }
@@ -2795,9 +2795,9 @@ export class StreamLoop implements StreamLoopState {
       ) {
         ctx.activeProviderRequestId = readRawStreamResponseId(part);
       }
-      const retry = garbledRetryMarkerSchema.safeParse(part.rawValue);
+      const retry = attemptReplacedMarkerSchema.safeParse(part.rawValue);
       if (retry.success) {
-        this.onProviderRetry(retry.data[GARBLED_RETRY_MARKER_KEY].rule);
+        this.onProviderRetry(retry.data[ATTEMPT_REPLACED_MARKER_KEY].rule);
       }
       this.stepFailoverRoute =
         readNanoGptRouteFailover(part.rawValue) ?? this.stepFailoverRoute;

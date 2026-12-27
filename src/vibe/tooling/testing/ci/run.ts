@@ -61,12 +61,18 @@ async function runTests(): Promise<number> {
   let currentFile = "";
   let pending = "";
   const decoder = new TextDecoder();
+  let recap = false;
   for await (const chunk of run.stderr) {
     process.stderr.write(chunk);
     const lines = (pending + decoder.decode(chunk, { stream: true })).split("\n");
     pending = lines.pop() ?? "";
     for (const line of lines) {
       currentFile = /^(?:::group::)?(src\/\S+\.test\.tsx?):\s*$/.exec(line)?.[1] ?? currentFile;
+      // Bun repeats every failure below "N tests failed:", without its file.
+      recap ||= /^\d+ tests? failed:/.test(line);
+      if (recap) {
+        continue;
+      }
       if (line.startsWith("(fail)") || line.startsWith("# Unhandled error")) {
         failures.set(currentFile, [
           ...(failures.get(currentFile) ?? []),
