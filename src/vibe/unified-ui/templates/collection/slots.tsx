@@ -6,6 +6,8 @@ import type { WidgetData } from "../../../core/utils/json";
 
 export interface CollectionSlotsProps {
   buttons?: ReactNode;
+  /** First action for an unfiltered empty collection, e.g. open a prerequisite. */
+  emptyAction?: ReactNode;
   /** Above the records, below the control panel (a quick-add line). */
   header?: ReactNode;
   footer?: ReactNode;

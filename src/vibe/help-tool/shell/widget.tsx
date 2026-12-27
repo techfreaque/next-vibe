@@ -150,7 +150,7 @@ function MenuButton({ menu }: { menu: ToolsShellMenu }): JSX.Element {
       <DropdownMenuContent
         align="start"
         sideOffset={0}
-        className="max-h-[70dvh] min-w-52 overflow-y-auto rounded-t-none"
+        className="max-h-[70dvh] min-w-52 overflow-y-auto rounded-t-none print:hidden"
       >
         {menu.items.map((item, index) => {
           const heading = startsGroup(menu.items, index);
@@ -230,7 +230,7 @@ export function ToolsShell({
   );
 
   return (
-    <Div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background">
+    <Div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background print:block print:overflow-visible print:bg-white print:[&_*]:text-black">
       <ExternalLink
         href={`#${contentId}`}
         onClick={() => getElementById(contentId)?.focus()}
@@ -241,7 +241,7 @@ export function ToolsShell({
       <Div
         id="admin-tools-toolbar"
         data-admin-ready={hydrated ? "true" : undefined}
-        className="relative z-30 shrink-0 border-b bg-muted/40"
+        className="relative z-30 shrink-0 border-b bg-muted/40 print:hidden"
       >
         <Nav
           aria-label={t("navigation")}
@@ -269,12 +269,17 @@ export function ToolsShell({
                 variant="ghost"
                 size="unset"
                 disabled={!hydrated}
-                className="h-12 min-w-0 shrink gap-2 rounded-none px-2 text-base font-semibold hover:bg-muted [&_svg]:size-5"
+                title={app.label}
+                className="h-12 min-w-0 shrink gap-2 rounded-none px-1 text-base font-semibold hover:bg-muted sm:px-2 [&_svg]:size-5"
                 onClick={app.onOpen}
               >
                 <Icon
                   icon={app.icon}
-                  className={cn("size-5 shrink-0", appGlyphTone(app.key))}
+                  className={cn(
+                    "size-5 shrink-0",
+                    company && "hidden sm:block",
+                    appGlyphTone(app.key),
+                  )}
                 />
                 <Span className="min-w-0 truncate">{app.label}</Span>
               </Button>
@@ -300,7 +305,7 @@ export function ToolsShell({
                     </DropdownMenuTrigger>
                     <DropdownMenuContent
                       align="start"
-                      className="max-h-[75dvh] w-72 max-w-[calc(100vw-1rem)] overflow-y-auto"
+                      className="max-h-[75dvh] w-72 max-w-[calc(100vw-1rem)] overflow-y-auto print:hidden"
                     >
                       {app.menus.map((menu, index) => (
                         <Fragment key={menu.id}>
@@ -377,7 +382,10 @@ export function ToolsShell({
             )}
             {companyChip &&
               (companyFixed ? (
-                <Span className="hidden min-w-0 max-w-48 flex-row items-center gap-1.5 px-2 text-sm sm:inline-flex">
+                <Span
+                  title={companyLabel ?? company.name}
+                  className="inline-flex min-w-0 max-w-32 flex-row items-center gap-1 px-1 text-sm sm:max-w-48 sm:gap-1.5 sm:px-2"
+                >
                   {companyChip}
                 </Span>
               ) : (
@@ -388,19 +396,20 @@ export function ToolsShell({
                       variant="ghost"
                       size="unset"
                       disabled={!hydrated}
-                      className="hidden h-9 min-w-0 max-w-52 gap-1.5 px-2 text-sm font-normal hover:bg-muted sm:inline-flex"
+                      className="h-10 min-w-0 max-w-32 gap-1 px-1 text-sm font-normal hover:bg-muted sm:h-9 sm:max-w-52 sm:gap-1.5 sm:px-2"
                       aria-label={companyLabel ?? t("company")}
+                      title={companyLabel ?? company.name}
                     >
                       {companyChip}
                       <ChevronDown
-                        className="size-3.5 shrink-0 text-muted-foreground"
+                        className="hidden size-3.5 shrink-0 text-muted-foreground sm:block"
                         aria-hidden="true"
                       />
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent
                     align="end"
-                    className="max-h-[70dvh] w-64 max-w-[calc(100vw-2rem)] overflow-y-auto"
+                    className="max-h-[70dvh] w-64 max-w-[calc(100vw-2rem)] overflow-y-auto print:hidden"
                   >
                     {youMenu}
                   </DropdownMenuContent>
@@ -425,7 +434,7 @@ export function ToolsShell({
               </DropdownMenuTrigger>
               <DropdownMenuContent
                 align="end"
-                className="max-h-[70dvh] w-64 max-w-[calc(100vw-2rem)] overflow-y-auto"
+                className="max-h-[70dvh] w-64 max-w-[calc(100vw-2rem)] overflow-y-auto print:hidden"
               >
                 <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
                   {contextCaption}
@@ -437,11 +446,16 @@ export function ToolsShell({
           </Div>
         </Nav>
       </Div>
-      <Main className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto focus:outline-none focus-visible:outline-none">
+      {company && (
+        <Div className="hidden px-3 pt-2 text-sm print:block">
+          {companyLabel ?? company.name}
+        </Div>
+      )}
+      <Main className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto focus:outline-none focus-visible:outline-none print:block print:overflow-visible">
         <Div
           id={contentId}
           tabIndex={-1}
-          className="flex min-h-full min-w-0 flex-1 flex-col focus:outline-none focus-visible:outline-none"
+          className="flex min-h-full min-w-0 flex-1 flex-col focus:outline-none focus-visible:outline-none print:block"
         >
           {children}
         </Div>

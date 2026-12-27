@@ -167,7 +167,7 @@ export function ToolsPageClient({
   );
 
   return (
-    <Div className="flex flex-col h-dvh w-full min-w-0">
+    <Div className="flex flex-col h-dvh w-full min-w-0 print:block print:h-auto">
       <WorkspaceCompanyProvider
         key={user.id}
         userId={user.id}

@@ -305,10 +305,12 @@ export function DefinitionWorkspace({
       ? writeResourceField(read.request, view.company.request, companyId)
       : read.request;
   const preference = useSenseView(viewId, { companyId, instanceId });
+  const canCreate =
+    view.create !== false && readResourceField(result, "canWrite") !== false;
   const createAction = useCollectionCreateAction(
     endpoint,
     locale,
-    !slots.buttons,
+    canCreate && !slots.buttons,
   );
   const actorScope = JSON.stringify([user.id, companyId, instanceId]);
   // Kanban columns that load themselves: which finished for the current
@@ -1620,12 +1622,13 @@ export function DefinitionWorkspace({
     );
   };
 
+  const availableCreate = canCreate ? createAction : undefined;
   const primary =
     slots.buttons ??
-    (createAction && view.create !== false ? (
+    (availableCreate ? (
       <ControlPanelNewButton
         locale={locale}
-        onClick={createAction.open}
+        onClick={availableCreate.open}
         disabled={loading}
       />
     ) : undefined);
@@ -1652,7 +1655,17 @@ export function DefinitionWorkspace({
         filtered,
         title: view.empty ? ownerT(view.empty.title) : undefined,
         hint: view.empty?.hint ? ownerT(view.empty.hint) : undefined,
-        action: primary,
+        action:
+          slots.emptyAction ??
+          slots.buttons ??
+          (availableCreate && (
+            <ControlPanelNewButton
+              locale={locale}
+              label={availableCreate.title}
+              onClick={availableCreate.open}
+              disabled={loading}
+            />
+          )),
       }}
       actions={slots.toolbarLeading}
       search={search}

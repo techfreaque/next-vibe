@@ -91,7 +91,7 @@ export function ToolPageFrame({
     <Div
       data-tool-page=""
       data-tool-page-width={width}
-      className="@container/page flex min-w-0 flex-1 flex-col"
+      className="@container/page flex min-w-0 flex-1 flex-col print:block"
     >
       <ControlPanelView
         locale={locale}
@@ -112,17 +112,20 @@ export function ToolPageFrame({
           />
         }
         below={<SlotHost onTarget={bind.below} className="empty:hidden" />}
-        className="border-b"
+        className="border-b print:[&_button]:hidden print:[&_input]:hidden"
       />
       <ToolPageFrameContext.Provider value={frame}>
         <Div
           data-tool-page-body=""
-          className={cn("flex min-w-0 flex-1 flex-col", toolPageTokens.padding)}
+          className={cn(
+            "flex min-w-0 flex-1 flex-col print:block",
+            toolPageTokens.padding,
+          )}
         >
           <Div
             data-tool-page-sheet={width}
             className={cn(
-              "flex w-full min-w-0 flex-1 flex-col",
+              "flex w-full min-w-0 flex-1 flex-col print:block",
               toolPageTokens.gap,
               width === "sheet" && toolPageTokens.sheet,
               // A record with its chatter beside the sheet needs the room.

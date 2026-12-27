@@ -203,7 +203,7 @@ function SelectBox({
   return (
     <Div
       className={cn(
-        "flex size-8 shrink-0 items-center justify-center @max-2xl/rw:size-11",
+        "flex size-8 shrink-0 items-center justify-center @max-2xl/rw:size-11 print:hidden",
         className,
       )}
       role="presentation"
@@ -290,6 +290,7 @@ export function ResourceRecordCard({
   locale,
   selected,
   onToggle,
+  showAllFields,
 }: {
   row: ResourceRowView;
   columns: readonly ResourceColumnView[];
@@ -298,19 +299,22 @@ export function ResourceRecordCard({
   locale: CountryLanguage;
   selected?: boolean;
   onToggle?: () => void;
+  showAllFields?: boolean;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const shown = columns.filter(
     ({ id }) =>
       id !== titleColumn && id !== groupColumn && !row.empty?.includes(id),
   );
-  const tags = shown.filter(({ tag }) => tag).slice(0, 4);
-  const facts = shown.filter(({ tag }) => !tag).slice(0, 3);
+  const tags = shown.filter(({ tag }) => tag);
+  const facts = shown.filter(({ tag }) => !tag);
+  const visibleTags = showAllFields ? tags : tags.slice(0, 4);
+  const visibleFacts = showAllFields ? facts : facts.slice(0, 3);
   const draggable = useContext(KanbanDragContext);
   return (
     <Div
       className={cn(
-        "flex min-w-0 flex-row items-start gap-2 rounded-md border bg-card p-3 shadow-xs transition-colors",
+        "flex min-w-0 flex-row items-start gap-2 rounded-md border bg-card p-3 shadow-xs transition-colors print:break-inside-avoid print:shadow-none",
         row.open && "cursor-pointer hover:border-primary/40",
         draggable && "active:cursor-grabbing",
         selected && "border-primary/50 bg-primary/5",
@@ -342,27 +346,35 @@ export function ResourceRecordCard({
       )}
       <Div className="flex min-w-0 flex-1 flex-col gap-1">
         <Div className="flex min-w-0 flex-row items-start justify-between gap-2">
-          <RowTitle row={row} locale={locale} className="text-sm" />
+          <RowTitle
+            row={row}
+            locale={locale}
+            className={cn(
+              "text-sm",
+              showAllFields &&
+                "overflow-visible wrap-anywhere whitespace-normal",
+            )}
+          />
           {row.badge && (
             <Div className={cn("shrink-0", cellContent)}>{row.badge}</Div>
           )}
         </Div>
-        {tags.length > 0 && (
+        {visibleTags.length > 0 && (
           <Div
             className={cn(
               "flex min-w-0 flex-row flex-wrap items-center gap-1",
               cellContent,
             )}
           >
-            {tags.map((column) => (
+            {visibleTags.map((column) => (
               <Fragment key={column.id}>{row.cells[column.id]}</Fragment>
             ))}
           </Div>
         )}
-        {facts.map((column) => (
+        {visibleFacts.map((column) => (
           <Div
             key={column.id}
-            className="flex min-w-0 flex-row gap-2 text-xs text-muted-foreground"
+            className="flex min-w-0 flex-row flex-wrap gap-x-2 gap-y-0.5 text-xs text-muted-foreground"
           >
             <Span className="shrink-0">{column.label}</Span>
             <Span
@@ -376,7 +388,7 @@ export function ResourceRecordCard({
           </Div>
         ))}
         {row.actions && row.actions.length > 0 && (
-          <Div className="-mb-1 flex min-w-0 flex-row justify-end pt-1">
+          <Div className="-mb-1 flex min-w-0 flex-row justify-end pt-1 print:hidden">
             <ResourceRowActions
               actions={row.actions}
               name={row.title}
@@ -816,7 +828,7 @@ export function ResourceWorkspace({
           type="button"
           variant="ghost"
           size="unset"
-          className="size-8 p-0 text-muted-foreground"
+          className="size-8 p-0 text-muted-foreground @max-2xl/rw:size-11"
           aria-label={t("optionalColumns")}
           title={t("optionalColumns")}
         >
@@ -906,7 +918,10 @@ export function ResourceWorkspace({
     );
   };
 
-  const groupRows = (): JSX.Element[] => {
+  const groupRows = (): {
+    group: ResourceGroupView;
+    items: ResourceRowView[];
+  }[] => {
     const byGroup = Map.groupBy(rows, (row) => row.groupKey ?? "");
     const ordered = [
       ...(groups ?? []).filter((group) => byGroup.has(group.key)),
@@ -914,48 +929,62 @@ export function ResourceWorkspace({
         .filter((key) => !(groups ?? []).some((group) => group.key === key))
         .map((key): ResourceGroupView => ({ key, label: key })),
     ];
-    return ordered.map((group) => {
-      const items = byGroup.get(group.key) ?? [];
-      const isCollapsed = collapsed.has(group.key);
-      return (
-        <Fragment key={group.key}>
-          <TableRow className="h-9 border-b bg-muted/40 hover:bg-muted/60">
-            <TableCell colSpan={visibleColumns.length + 2} className="p-0">
-              <Button
-                type="button"
-                variant="ghost"
-                size="unset"
-                aria-expanded={!isCollapsed}
-                className="h-9 w-full justify-start gap-1.5 rounded-none px-3 text-sm font-semibold"
-                onClick={() =>
-                  setCollapsed((previous) => {
-                    const next = new Set(previous);
-                    if (next.has(group.key)) {
-                      next.delete(group.key);
-                    } else {
-                      next.add(group.key);
-                    }
-                    return next;
-                  })
-                }
-              >
-                {isCollapsed ? (
-                  <ChevronRight className="size-4" aria-hidden="true" />
-                ) : (
-                  <ChevronDown className="size-4" aria-hidden="true" />
-                )}
-                {group.label}
-                <Span className="font-normal text-muted-foreground tabular-nums">
-                  ({number.format(group.count ?? items.length)})
-                </Span>
-              </Button>
-            </TableCell>
-          </TableRow>
-          {!isCollapsed && items.map(renderRow)}
-        </Fragment>
-      );
-    });
+    return ordered.map((group) => ({
+      group,
+      items: byGroup.get(group.key) ?? [],
+    }));
   };
+  const listGroups = groupedList && groups ? groupRows() : undefined;
+  const groupToggle = (
+    group: ResourceGroupView,
+    count: number,
+  ): JSX.Element => {
+    const isCollapsed = collapsed.has(group.key);
+    const Chevron = isCollapsed ? ChevronRight : ChevronDown;
+    return (
+      <Button
+        type="button"
+        variant="ghost"
+        size="unset"
+        aria-expanded={!isCollapsed}
+        className="h-9 w-full justify-start gap-1.5 rounded-none px-3 text-sm font-semibold @max-2xl/rw:h-11"
+        onClick={() =>
+          setCollapsed((previous) => {
+            const next = new Set(previous);
+            if (next.has(group.key)) {
+              next.delete(group.key);
+            } else {
+              next.add(group.key);
+            }
+            return next;
+          })
+        }
+      >
+        <Chevron className="size-4 shrink-0" aria-hidden="true" />
+        <Span className="min-w-0 truncate">{group.label}</Span>
+        <Span className="font-normal text-muted-foreground tabular-nums">
+          ({number.format(group.count ?? count)})
+        </Span>
+      </Button>
+    );
+  };
+  const renderCompactRow = (row: ResourceRowView): JSX.Element => (
+    <ResourceRecordCard
+      key={row.key}
+      row={
+        groupColumn && hidden.has(groupColumn)
+          ? { ...row, badge: undefined }
+          : row
+      }
+      columns={visibleColumns}
+      titleColumn={titleColumn}
+      groupColumn={groupColumn}
+      locale={locale}
+      selected={selected.has(row.key)}
+      onToggle={() => toggle(row.key)}
+      showAllFields
+    />
+  );
 
   const totalColumns = visibleColumns.filter(({ total }) => total);
   const footerTotals = resourceFooterTotals({
@@ -1033,7 +1062,10 @@ export function ResourceWorkspace({
 
   const list = (
     <>
-      <Div className="hidden min-w-0 @2xl/rw:block" data-resource-list="">
+      <Div
+        className="hidden min-w-0 @2xl/rw:block print:hidden"
+        data-resource-list=""
+      >
         <Table className="text-sm">
           <TableHeader className="sticky top-0 z-10 bg-background">
             <TableRow className="h-10 border-b hover:bg-transparent">
@@ -1067,34 +1099,62 @@ export function ResourceWorkspace({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {groupedList && groups ? groupRows() : rows.map(renderRow)}
+            {listGroups
+              ? listGroups.map(({ group, items }) => (
+                  <Fragment key={group.key}>
+                    <TableRow className="h-9 border-b bg-muted/40 hover:bg-muted/60">
+                      <TableCell
+                        colSpan={visibleColumns.length + 2}
+                        className="p-0"
+                      >
+                        {groupToggle(group, items.length)}
+                      </TableCell>
+                    </TableRow>
+                    {!collapsed.has(group.key) && items.map(renderRow)}
+                  </Fragment>
+                ))
+              : rows.map(renderRow)}
           </TableBody>
           {tableFooter}
         </Table>
       </Div>
       <Div
-        className="flex min-w-0 flex-col gap-2 @2xl/rw:hidden"
+        className="flex min-w-0 flex-col gap-2 @2xl/rw:hidden print:block print:space-y-2"
         data-resource-list-compact=""
       >
-        {rows.map((row) => (
-          <ResourceRecordCard
-            key={row.key}
-            row={row}
-            columns={columns}
-            titleColumn={titleColumn}
-            groupColumn={groupColumn}
-            locale={locale}
-            selected={selected.has(row.key)}
-            onToggle={() => toggle(row.key)}
-          />
-        ))}
+        {columnToggle && (
+          <Div className="flex flex-row justify-end print:hidden">
+            {columnToggle}
+          </Div>
+        )}
+        {listGroups
+          ? listGroups.map(({ group, items }) => (
+              <Div
+                key={group.key}
+                className="flex min-w-0 flex-col gap-2 print:block print:space-y-2"
+              >
+                <Div className="rounded-md border bg-muted/40">
+                  {groupToggle(group, items.length)}
+                </Div>
+                {!collapsed.has(group.key) && items.map(renderCompactRow)}
+              </Div>
+            ))
+          : rows.map(renderCompactRow)}
         {compactTotals}
       </Div>
     </>
   );
 
+  const hasIndependentColumns = mode === "group" && groups && columnBody;
+  const showEmpty =
+    !body &&
+    !loading &&
+    rows.length === 0 &&
+    (!hasIndependentColumns || groups?.every(({ count }) => count === 0));
   const content = body ? (
     <Div className="min-w-0">{body}</Div>
+  ) : showEmpty ? (
+    <EmptyState locale={locale} empty={empty} />
   ) : mode === "group" && groups && columnBody ? (
     <Kanban
       locale={locale}
@@ -1108,8 +1168,6 @@ export function ResourceWorkspace({
     />
   ) : loading && rows.length === 0 ? (
     <LoadingRows />
-  ) : rows.length === 0 ? (
-    <EmptyState locale={locale} empty={empty} />
   ) : mode === "group" && groups ? (
     <Kanban
       locale={locale}
@@ -1146,7 +1204,11 @@ export function ResourceWorkspace({
       <ControlPanel
         locale={locale}
         title={title}
-        primary={primary}
+        primary={
+          showEmpty && empty && !empty.filtered && empty.action
+            ? undefined
+            : primary
+        }
         actions={actions}
         center={center}
         end={end}
