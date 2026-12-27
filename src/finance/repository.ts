@@ -178,6 +178,7 @@ import type {
   FinanceThresholdSetRequestOutput,
   FinanceThresholdSetResponseOutput,
 } from "./thresholds/definition";
+import { walletLedgerDebitAt } from "./wallet-ledger-time";
 
 // ─── Deps (replaceable in tests) ─────────────────────────────────────────────
 
@@ -312,7 +313,7 @@ export const defaultFinanceDeps: FinanceDeps = {
         );
       return row?.calls ?? 0;
     },
-    async usageBreakdown(apiProviders, from, to) {
+    async usageBreakdown(apiProviders, from, to, basis) {
       const stampedProvider = sql<string>`nullif(${creditTransactions.metadata}->>'apiProvider', '')`;
       const legacyIds = legacyModelIdsForProviders(apiProviders);
       const upstream = sql`(${creditTransactions.metadata}->>'upstreamCostUsd')::numeric`;
@@ -323,6 +324,9 @@ export const defaultFinanceDeps: FinanceDeps = {
         (${creditTransactions.metadata}->>'uncollectedCredits')::numeric /
         nullif((${creditTransactions.metadata}->>'cost')::numeric, 0), 0)`;
       const fromBilledCredits = sql`-${creditTransactions.amount} * ${listedCreditsToProviderCostUsd(1)}::numeric`;
+      const byWalletDebit =
+        basis === "wallet-debit" && apiProviders.includes(ApiProvider.VENICE_AI);
+      const debitAt = walletLedgerDebitAt(stampedProvider);
       const where = and(
         eq(creditTransactions.type, CreditTransactionType.USAGE),
         lt(creditTransactions.amount, 0),
@@ -335,7 +339,9 @@ export const defaultFinanceDeps: FinanceDeps = {
           ),
         ),
         gte(creditTransactions.createdAt, from),
-        lt(creditTransactions.createdAt, to),
+        byWalletDebit
+          ? sql`${debitAt} >= ${from.toISOString()} and ${debitAt} < ${to.toISOString()}`
+          : lt(creditTransactions.createdAt, to),
       );
       const [totals] = await db
         .select({
@@ -1111,6 +1117,7 @@ export class FinanceRepository {
             adapter.apiProviders,
             previous.capturedAt,
             now,
+            "wallet-debit",
           );
         } catch (error) {
           logger.warn("[Finance] Provider ledger reconciliation failed", {
@@ -3183,6 +3190,7 @@ export class FinanceRepository {
         PROVIDER_ADAPTERS.find((a) => a.source === source)?.apiProviders ?? [],
         last.createdAt,
         now,
+        "wallet-debit",
       );
       if (
         !startsNewOutage({

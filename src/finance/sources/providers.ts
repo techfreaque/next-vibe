@@ -58,11 +58,12 @@ export interface UsageLedgerPort {
     modelIds: readonly ChatModelId[],
     window?: { from: Date; to: Date },
   ): Promise<number>;
-  /** Who / what was billed by these APIs in [from, to). */
+  /** Who / what was billed by these APIs in [from, to), by settlement or wallet debit. */
   usageBreakdown(
     apiProviders: readonly string[],
     from: Date,
     to: Date,
+    basis?: "wallet-debit",
   ): Promise<LedgerUsageBreakdown>;
 }
 

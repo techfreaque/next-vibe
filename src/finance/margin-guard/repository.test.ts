@@ -22,13 +22,133 @@ import { ChatModelId } from "@/vibe/agent/ai-stream/models";
 import { providerGenerationAttempts } from "@/vibe/agent/ai-stream/provider-costs/db";
 import { ApiProvider } from "@/vibe/agent/models/models";
 import { agentUsageLedger } from "@/vibe/agent/usage-meter/db";
+import { VIDEO_GEN_ALIAS } from "@/vibe/agent/video-generation/constants";
+import { VideoGenModelId } from "@/vibe/agent/video-generation/models";
 
 import { financeProviderSnapshots } from "../db";
 import { FinanceSource } from "../enum";
 import { scopedTranslation } from "../i18n";
+import { defaultFinanceDeps } from "../repository";
 import { FinanceMarginGuardRepository } from "./repository";
 
 describe("margin guard repository", () => {
+  it("matches a late video settlement to the wallet capture that contains its queue debit", async () => {
+    await pgliteReady;
+    const snapshotId = crypto.randomUUID();
+    const walletId = crypto.randomUUID();
+    const captureStart = new Date("2031-07-14T01:11:30Z");
+    const captureEnd = new Date("2031-07-14T02:11:30Z");
+    const queuedAt = new Date("2031-07-14T02:09:00Z");
+    const settledAt = new Date("2031-07-14T02:12:40Z");
+    const queuePrefix = queuedAt.getTime().toString(16).padStart(12, "0");
+    const queueId = `${queuePrefix.slice(0, 8)}-${queuePrefix.slice(8)}-7000-8000-000000000000`;
+
+    try {
+      await db.insert(financeProviderSnapshots).values({
+        id: snapshotId,
+        provider: FinanceSource.VENICE,
+        bucketAt: new Date("2031-07-14T02:00:00Z"),
+        capturedAt: captureEnd,
+        elapsedHours: 1,
+        spendUsd: 1.3,
+        spendEvidence: "balance-delta",
+      });
+      await db.insert(creditWallets).values({ id: walletId });
+      await db.insert(creditTransactions).values({
+        walletId,
+        type: CreditTransactionType.USAGE,
+        amount: -222,
+        balanceAfter: 0,
+        feature: VIDEO_GEN_ALIAS,
+        modelId: VideoGenModelId.WAN_3_0_UNCENSORED,
+        providerJobId: queueId,
+        createdAt: settledAt,
+        metadata: {
+          cost: 222,
+          apiProvider: ApiProvider.VENICE_AI,
+          upstreamCostUsd: 1.3,
+          fallbackCostUsd: 0,
+          upstreamProvider: null,
+          billingBasis: "token_price",
+        },
+      });
+      const { t } = scopedTranslation.scopedT(defaultLocale);
+      const result = await FinanceMarginGuardRepository.check(
+        { dryRun: true },
+        createEndpointLogger(false, defaultLocale),
+        t,
+        new Date("2031-07-15T00:00:00Z"),
+      );
+      expect(result.success ? result.data.reconcile : result.message).toContain(
+        "wallet $1.30 = ledger $1.30 + absorbed $0.00 + unexplained $0.00",
+      );
+      const { usageBreakdown } = defaultFinanceDeps.usageLedger;
+      const byWallet = await usageBreakdown(
+        [ApiProvider.VENICE_AI],
+        captureStart,
+        captureEnd,
+        "wallet-debit",
+      );
+      const bySettlement = await usageBreakdown(
+        [ApiProvider.VENICE_AI],
+        captureStart,
+        captureEnd,
+      );
+      expect(byWallet.upstreamCostUsd).toBe(1.3);
+      expect(bySettlement.upstreamCostUsd).toBe(0);
+    } finally {
+      await db
+        .delete(financeProviderSnapshots)
+        .where(eq(financeProviderSnapshots.id, snapshotId));
+      await db.delete(creditWallets).where(eq(creditWallets.id, walletId));
+    }
+  });
+
+  it("uses a measured dashboard counter even when the adapter falls back to ledger estimates", async () => {
+    await pgliteReady;
+    const measuredId = crypto.randomUUID();
+    const estimatedId = crypto.randomUUID();
+    try {
+      await db.insert(financeProviderSnapshots).values([
+        {
+          id: measuredId,
+          provider: FinanceSource.UNCENSORED_AI,
+          bucketAt: new Date("2031-07-14T01:00:00Z"),
+          capturedAt: new Date("2031-07-14T01:12:00Z"),
+          elapsedHours: 1,
+          spendUsd: 3,
+          spendEvidence: "counter",
+        },
+        {
+          id: estimatedId,
+          provider: FinanceSource.UNCENSORED_AI,
+          bucketAt: new Date("2031-07-14T02:00:00Z"),
+          capturedAt: new Date("2031-07-14T02:12:00Z"),
+          elapsedHours: 1,
+          spendUsd: 9,
+          spendEvidence: "usage-estimate",
+        },
+      ]);
+      const { t } = scopedTranslation.scopedT(defaultLocale);
+      const result = await FinanceMarginGuardRepository.check(
+        { dryRun: true },
+        createEndpointLogger(false, defaultLocale),
+        t,
+        new Date("2031-07-15T00:00:00Z"),
+      );
+      expect(result.success ? result.data.reconcile : result.message).toContain(
+        "Reconcile uncensored.ai (1 wallet hours): wallet $3.00",
+      );
+    } finally {
+      await db
+        .delete(financeProviderSnapshots)
+        .where(eq(financeProviderSnapshots.id, measuredId));
+      await db
+        .delete(financeProviderSnapshots)
+        .where(eq(financeProviderSnapshots.id, estimatedId));
+    }
+  });
+
   it("reconciles owner receipts only within measured wallet intervals", async () => {
     await pgliteReady;
     const snapshotId = crypto.randomUUID();

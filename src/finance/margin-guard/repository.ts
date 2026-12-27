@@ -62,6 +62,7 @@ import { startOfUtcDay } from "../logic";
 import { defaultFinanceDeps } from "../repository";
 import { type FinanceHttp, liveHttp } from "../sources/http";
 import { PROVIDER_ADAPTERS } from "../sources/providers";
+import { walletLedgerDebitAt } from "../wallet-ledger-time";
 import type {
   FinanceMarginGuardRequest,
   FinanceMarginGuardResponse,
@@ -181,6 +182,12 @@ export class FinanceMarginGuardRepository {
         end`;
     const jobKey = sql`coalesce(${creditTransactions.providerJobId}, ${creditTransactions.messageId}::text, ${creditTransactions.id}::text)`;
     const atCost = sql`${creditTransactions.metadata}->>'reason' = ${MEDIA_PROVIDER_REFUSAL_REASON}`;
+    const earliestCapture = coverage
+      ?.flatMap(({ periods }) => periods)
+      .reduce(
+        (earliest, period) => (period.from < earliest ? period.from : earliest),
+        from,
+      );
     const rows = await db
       .select({
         hour,
@@ -197,11 +204,14 @@ export class FinanceMarginGuardRepository {
       .where(
         and(
           sql`${creditTransactions.type} = ${CreditTransactionType.USAGE}`,
-          coverage
-            ? this.walletWindowCondition(
-                apiProvider,
-                sql`${creditTransactions.createdAt}`,
-                coverage,
+          coverage && earliestCapture
+            ? and(
+                gte(creditTransactions.createdAt, earliestCapture),
+                this.walletWindowCondition(
+                  apiProvider,
+                  walletLedgerDebitAt(apiProvider),
+                  coverage,
+                ),
               )
             : and(
                 gte(creditTransactions.createdAt, from),
@@ -572,9 +582,9 @@ export class FinanceMarginGuardRepository {
       const adapters = PROVIDER_ADAPTERS.flatMap((adapter) => {
         const wallet =
           dayOverrides.get(adapter.source) ?? wallets.get(adapter.source);
-        return adapter.spendBasis === "provider-api" && wallet
-          ? [{ adapter, wallet }]
-          : [];
+        // A dashboard can supply measured spend even when the adapter's
+        // fallback is a ledger estimate. walletTotals already checks evidence.
+        return wallet ? [{ adapter, wallet }] : [];
       });
       const coverage = adapters.map(({ adapter, wallet }) => ({
         apiProviders: adapter.apiProviders,
@@ -654,7 +664,7 @@ export class FinanceMarginGuardRepository {
               ...atCostLines,
               ...cutOffLines,
               "",
-              "Provider lines compare wallet debits with credits charged between the same balance readings. Top-up intervals without measured debits are excluded from both sides. Model lines compare costs and credits per model for the UTC day. Absorbed cost is provider spend that customer debits did not cover. At-cost rows (provider-billed refusals, charged at cost by decision) stay out of both margin sides.",
+              "Provider lines compare wallet debits with ledger credits attributed to the same balance intervals. Top-up intervals without measured debits are excluded from both sides. Model lines compare costs and credits per model for the UTC day. Absorbed cost is provider spend that customer debits did not cover. At-cost rows (provider-billed refusals, charged at cost by decision) stay out of both margin sides.",
               "Before repricing, rule out a provider refund or top-up inside the window and failed jobs the provider billed (error log). Price fixes go into the provider's factor in src/vibe/agent/models/models.ts, evidence into provider-margin.ts.",
             ].join("\n"),
           },
