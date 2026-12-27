@@ -2918,14 +2918,14 @@ export class TurnTiming {
       const slowStep = timing.steps.find(
         (step) => step.index === slowStepIndex,
       );
+      // The provider receipt maps are keyed by the live attempt. The timing
+      // snapshot clones attempts and cannot be used to look up those receipts.
       const waitedAttempt =
-        !slowPhase.startsWith("provider-") && slowPhase !== "held-output"
-          ? undefined
-          : slowAttemptIndex !== undefined
-            ? slowStep?.attempts[slowAttemptIndex]
-            : slowStep?.attempts.length === 1
-              ? slowStep.attempts[0]
-              : undefined;
+        slowAttemptIndex !== undefined
+          ? providerStep?.attempts[slowAttemptIndex]
+          : providerStep?.attempts.length === 1
+            ? providerStep.attempts[0]
+            : undefined;
       const bridge = slowBridgeCalls?.[0];
       const media = slowTurnTiming.mediaTool;
       const speechAttempts =

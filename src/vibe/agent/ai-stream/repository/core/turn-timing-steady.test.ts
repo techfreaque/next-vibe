@@ -3081,7 +3081,7 @@ it("does not call a tool call written as text held output while its arguments ar
   }
 });
 
-it("keeps route, request size and our own share per slow occurrence", () => {
+it("keeps provider receipts, request size and our own share per slow occurrence", () => {
   let now = 0;
   const clock = spyOn(performance, "now").mockImplementation(() => now);
   try {
@@ -3094,6 +3094,7 @@ it("keeps route, request size and our own share per slow occurrence", () => {
     });
     now = 26_000;
     attempt?.headers(200, "req_fixture");
+    attempt?.responseId("chatcmpl-fixture");
     attempt?.observeRead(64, now, "chunk");
     attempt?.wireOutput("text");
     now = 27_000;
@@ -3131,6 +3132,8 @@ it("keeps route, request size and our own share per slow occurrence", () => {
       expect.objectContaining({
         occurrenceEvidence: expect.objectContaining({
           providerModel: "vendor/model",
+          providerRequestId: "req_fixture",
+          providerResponseId: "chatcmpl-fixture",
           firstOutputMs: 26_000,
           requestBytes: 6_547_107,
           ownStallMs: 0,

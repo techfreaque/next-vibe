@@ -53,6 +53,7 @@ import {
 import {
   isProviderRequestFailureLogged,
   PROVIDER_FAILURE_LOGGED_HEADER,
+  PROVIDER_FAILURE_PENDING_HEADER,
 } from "../../providers/shared/provider-failure-receipt";
 import { createVeniceAI } from "../../providers/venice-ai";
 import { scopedTranslation as aiStreamScopedTranslation } from "../../stream/i18n";
@@ -609,6 +610,7 @@ describe("NanoGPT paused model family", () => {
   it("keeps both providers and HTTP receipts when the replacement rejects the request", async () => {
     const logger = createEndpointLogger(false, "en-US");
     const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
     const nanoRoute = route(ApiProvider.NANO_GPT);
     const gabRoute = route(ApiProvider.GAB_AI);
     providerFactory.mockReturnValue(
@@ -638,11 +640,14 @@ describe("NanoGPT paused model family", () => {
       maxRetries: 0,
     });
     await result.consumeStream();
-    const routeError = error.mock.calls.find(
-      ([message]) =>
-        message === "[Route failover] Provider overloaded on route",
+    expect(error.mock.calls.map(([message]) => message)).toEqual([
+      "[NanoGPT] API Error",
+      "[NanoGPT] API Error",
+    ]);
+    const routeOutcome = info.mock.calls.find(
+      ([message]) => message === "[Route failover] Both provider failures already recorded",
     );
-    expect(routeError?.[1]).toMatchObject({
+    expect(routeOutcome?.[1]).toMatchObject({
       apiProvider: ApiProvider.NANO_GPT,
       ending: "next-route-failed",
       providerStepEvidence: {
@@ -1298,6 +1303,68 @@ describe("next route that fails before its provider answers", () => {
 });
 
 describe("empty close after the written answer", () => {
+  it.each([PROVIDER_FAILURE_LOGGED_HEADER, PROVIDER_FAILURE_PENDING_HEADER])(
+    "links the NanoGPT 503 and AI/ML API 403 without a third error (%s)",
+    (nanoReceiptHeader) => {
+      const logger = createEndpointLogger(false, "en-US");
+      const error = spyOn(logger, "error").mockImplementation(() => undefined);
+      const info = spyOn(logger, "info").mockImplementation(() => undefined);
+      const nano = route(ApiProvider.NANO_GPT);
+      const aiml = route(ApiProvider.AIMLAPI);
+      logRouteRefusalOutcome(
+        nano,
+        {
+          kind: "upstream-overloaded",
+          recovered: false,
+          ending: "next-route-failed",
+          error: new APICallError({
+            message: "All fallback providers failed",
+            url: "https://example.test/completions",
+            requestBodyValues: {},
+            responseBody: '{"error":{"code":"all_fallbacks_failed"}}',
+            statusCode: 503,
+            responseHeaders: {
+              [nanoReceiptHeader]: "1",
+              "retry-after": "1",
+              "x-request-id": "req_outage",
+            },
+          }),
+          nextError: new APICallError({
+            message: "Usage policy restriction: access to openai models is closed for this account",
+            url: "https://example.test/completions",
+            requestBodyValues: {},
+            statusCode: 403,
+            responseHeaders: {
+              [PROVIDER_FAILURE_LOGGED_HEADER]: "1",
+              "x-request-id": "req_restricted",
+            },
+          }),
+        },
+        { logger, threadId: null, source: "chat" },
+        aiml,
+      );
+      expect(error).not.toHaveBeenCalled();
+      expect(info).toHaveBeenCalledWith(
+        nanoReceiptHeader === PROVIDER_FAILURE_PENDING_HEADER
+          ? "[Route failover] Both providers own the failure receipts"
+          : "[Route failover] Both provider failures already recorded",
+        expect.objectContaining({
+          recovered: false,
+          providerStepEvidence: expect.objectContaining({
+            refusedAttempt: expect.objectContaining({
+              providerRequestId: "req_outage",
+              status: 503,
+            }),
+            nextAttempt: expect.objectContaining({
+              providerRequestId: "req_restricted",
+              status: 403,
+            }),
+          }),
+        }),
+      );
+    },
+  );
+
   it("reports an empty response with no eligible replacement as a provider error", () => {
     const logger = createEndpointLogger(false, "en-US");
     const error = spyOn(logger, "error").mockImplementation(() => undefined);

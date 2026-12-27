@@ -338,15 +338,18 @@ export function logRouteRefusalOutcome(
   if (
     (outcome.kind === "insufficient-balance" ||
       outcome.kind === "model-unavailable" ||
+      outcome.kind === "upstream-overloaded" ||
       outcome.kind === "upstream-empty-response") &&
     outcome.ending === "next-route-failed" &&
-    refusedFailureLogged &&
+    (refusedFailureLogged || providerReceiptPending) &&
     isProviderFailureLogged(outcome.nextError)
   ) {
-    // Both provider adapters already logged an error for their own request.
-    // Keep the relationship between the two receipts without a third group.
+    // Both provider adapters own their respective failures. Keep the
+    // relationship even when NanoGPT still has to flush its retry receipt.
     context.logger.info(
-      "[Route failover] Both provider failures already recorded",
+      providerReceiptPending
+        ? "[Route failover] Both providers own the failure receipts"
+        : "[Route failover] Both provider failures already recorded",
       metadata,
     );
     return;
