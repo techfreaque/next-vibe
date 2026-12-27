@@ -290,3 +290,144 @@ it("reconciles one Gmail inbox across existing ASN pools without moving other VP
     aliases.clear();
   }
 });
+
+/** Resolve everyone in this order and return their pools. */
+async function pools(
+  group: { member: string }[],
+  now: Date,
+): Promise<(string | undefined)[]> {
+  const { resolveRelatedFreePool } = await import("./related-pool");
+  const anchors: (string | undefined)[] = [];
+  for (const { member } of group) {
+    anchors.push((await resolveRelatedFreePool(member, logger, now))?.anchor);
+  }
+  return anchors;
+}
+
+const january = new Date(2027, 0, 1, 0, 0, 0);
+const february = new Date(2027, 1, 1, 0, 0, 0);
+
+async function pay(id: string): Promise<void> {
+  const { CreditPackType } = await import("../enum");
+  const wallet = crypto.randomUUID();
+  await pg.query("INSERT INTO credit_wallets (id, user_id) VALUES ($1, $2)", [
+    wallet,
+    id,
+  ]);
+  await pg.query("INSERT INTO credit_packs (wallet_id, type) VALUES ($1, $2)", [
+    wallet,
+    CreditPackType.PERMANENT,
+  ]);
+}
+
+it("keeps accounts of one network and browser together after every refill", async () => {
+  const day = 5 * 24 * 3600;
+  const pair = [
+    await addAccount(day, "100.200.60.10", "Firefox/140.0"),
+    await addAccount(day + 60, "100.200.60.11", "Firefox/140.0"),
+  ];
+  const [first] = pair;
+  const anchor = first?.member;
+  expect(await pools(pair, afterSignup(day + 120))).toEqual([anchor, anchor]);
+  // The later account reads first, and right at the change of the month.
+  expect(await pools(pair.toReversed(), january)).toEqual([anchor, anchor]);
+  expect(await pools(pair, february)).toEqual([anchor, anchor]);
+});
+
+it("finds the group again after a month nobody used it", async () => {
+  const day = 6 * 24 * 3600;
+  const pair = [
+    await addAccount(day, "100.200.61.10", "Firefox/140.0"),
+    await addAccount(day + 60, "100.200.61.11", "Firefox/140.0"),
+  ];
+  const [anchor] = await pools(pair, afterSignup(day + 120));
+  expect(await pools(pair, new Date(2027, 3, 9))).toEqual([anchor, anchor]);
+});
+
+it("leaves payers out of the group without giving the rest their key", async () => {
+  const day = 7 * 24 * 3600;
+  const group = [
+    await addAccount(day, "100.200.62.10", "Firefox/140.0"),
+    await addAccount(day + 30, "100.200.62.11", "Firefox/140.0"),
+    await addAccount(day + 60, "100.200.62.12", "Firefox/140.0"),
+  ];
+  await pools(group, afterSignup(day + 120));
+  const [payer, second] = group;
+  await pay(payer?.id ?? "");
+  expect(await pools(group, january)).toEqual([
+    payer?.member,
+    second?.member,
+    second?.member,
+  ]);
+});
+
+it("brings the personal link back but never a shared network", async () => {
+  const day = 8 * 24 * 3600;
+  const pair = [
+    await addAccount(day, "100.200.63.10", "Firefox/140.0"),
+    await addAccount(day + 60, "100.200.63.11", "Firefox/140.0"),
+  ];
+  const [stranger] = [await addAccount(day, "100.200.64.10", "Chrome/143.0")];
+  const [anchor] = await pools(pair, afterSignup(day + 120));
+  // Both signed in through one VPN for the rest of December, like a stranger.
+  await pg.query(
+    `INSERT INTO free_pool_claims (kind, period, pool_key, subnet, granted)
+     SELECT 'related', '2026-12', key, 'asn:64500', true FROM unnest($1::text[]) key
+     ON CONFLICT (kind, period, pool_key) DO UPDATE SET subnet = excluded.subnet`,
+    [[...pair.map(({ member }) => member), stranger.member]],
+  );
+  expect(await pools([stranger, ...pair], january)).toEqual([
+    stranger.member,
+    anchor,
+    anchor,
+  ]);
+});
+
+it("fills pools of eight on one connection and never splits a larger one", async () => {
+  const day = 9 * 24 * 3600;
+  const group = [];
+  for (let i = 0; i < 20; i++) {
+    group.push(
+      await addAccount(
+        day + i * 3600,
+        "100.200.65.10",
+        `Firefox/${String(100 + i)}.0`,
+        null,
+        `Person ${String(i)}`,
+      ),
+    );
+  }
+  const sizes = (anchors: (string | undefined)[]): number[] =>
+    [...Map.groupBy(anchors, (key) => key).values()]
+      .map((pool) => pool.length)
+      .toSorted((a, b) => b - a);
+  const now = afterSignup(day + 21 * 3600);
+  const december = await pools(group, now);
+  expect(sizes(december)).toEqual([8, 8, 4]);
+  // The first person again, with the same browser: back into the full pool.
+  const again = await addAccount(
+    day + 21 * 3600,
+    "100.200.65.10",
+    "Firefox/100.0",
+    null,
+    "Person 0",
+  );
+  expect(await pools([again], now)).toEqual([december[0]]);
+  expect(sizes(await pools([...group.toReversed(), again], january))).toEqual([
+    9, 8, 4,
+  ]);
+});
+
+it("carries pools from before links were remembered separately", async () => {
+  const day = 10 * 24 * 3600 + 3600;
+  const pair = [
+    await addAccount(day, "100.200.66.10", "Firefox/140.0"),
+    await addAccount(day + 60, "100.200.66.11", "Firefox/140.0"),
+  ];
+  const [anchor] = await pools(pair, afterSignup(day + 120));
+  await pg.query(
+    "DELETE FROM free_pool_claims WHERE kind = 'personal' AND pool_key = ANY($1)",
+    [pair.map(({ member }) => member)],
+  );
+  expect(await pools(pair, january)).toEqual([anchor, anchor]);
+});

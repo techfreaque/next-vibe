@@ -8,6 +8,9 @@
  *   - newsletter: newsletter bonus per network (subnet, or "asn:<n>") per month
  *   - account_revoked: admin revoked the account's free pool (farm cleanup);
  *     the account gets no free tiers until it buys credits
+ *   - related: the pool whose allowance an account or guest shares this month
+ *   - personal: the accounts it belongs together with; carried into the next
+ *     month (personal-links.ts)
  * - anti_farming_events: blocked attempts (subnet budget hit, disposable
  *   email, per-subnet signup rate limit) and signals (an alias of another
  *   account's inbox, linked pools) for the admin report and alerts.
@@ -30,6 +33,7 @@ export const FreePoolClaimKindDB = [
   "newsletter",
   "account_revoked",
   "related",
+  "personal",
 ] as const;
 
 /** Observed, not enforced (yet) */

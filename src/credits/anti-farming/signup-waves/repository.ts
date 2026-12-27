@@ -29,17 +29,18 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import {
   accountInRealUseSql,
   describeSignupWave,
-  SIGNUP_WAVE_PREFIX,
   signupWavesSql,
 } from "@/leads/analytics/automated-signups-sql";
 
 import { antiFarmingEvents, freePoolClaims } from "../db";
 import { protectionEnv } from "../env";
 import {
-  lockRelatedFreePool,
+  linkPersonally,
   lockRelatedMembership,
   monthPeriod,
-} from "../related-pool";
+  waveClaims,
+} from "../personal-links";
+import { lockRelatedFreePool } from "../related-pool";
 import type { SignupWavesRequest, SignupWavesResponse } from "./definition";
 import type { SignupWavesT } from "./i18n";
 
@@ -55,11 +56,6 @@ interface WaveAccount {
   /** The rule already shares this account's credits, this month or before. */
   pooledBefore: boolean;
 }
-
-const waveClaims = and(
-  eq(freePoolClaims.kind, "related"),
-  like(freePoolClaims.subnet, `${SIGNUP_WAVE_PREFIX}%`),
-);
 
 const member = (userId: string): string => `user:${userId}`;
 
@@ -276,6 +272,17 @@ export class SignupWavesRepository {
             set: { subnet: sql`excluded.subnet` },
             setWhere: like(freePoolClaims.subnet, "user:%"),
           });
+        for (const [wave, accountsOfWave] of Map.groupBy(
+          joining,
+          (account) => account.wave,
+        )) {
+          await linkPersonally(
+            tx,
+            period,
+            wave,
+            accountsOfWave.map((account) => account.member),
+          );
+        }
         // One row per account: the daily report counts them per wave. A new
         // month carries a wave over without reporting it again.
         const fresh = joining.filter((account) => !account.pooledBefore);
