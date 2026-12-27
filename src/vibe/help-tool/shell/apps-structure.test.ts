@@ -2,34 +2,31 @@
  * The real /tools app structure: built from every endpoint and category.ts,
  * so a menu change that hides a task or lists a tool twice fails here.
  */
-import { expect, test } from "bun:test";
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
+import { expect, test } from "bun:test";
 import { z } from "zod";
 
 import { CATEGORY_REGISTRY } from "@/generated/categories/registry";
-import { endpointsMeta as de } from "@/generated/endpoints/meta/de";
 import { pathToAliasMap as devAliases } from "@/generated/endpoints/alias-map-dev";
 import { getEndpoint } from "@/generated/endpoints/endpoint";
 import { getEndpoint as getDevEndpoint } from "@/generated/endpoints/endpoint-dev";
+import { endpointsMeta as de } from "@/generated/endpoints/meta/de";
 import { endpointsMeta as en } from "@/generated/endpoints/meta/en";
 
 import { isToolDiscoverable } from "../../agent/chat/settings/tool-preferences";
 import type { EndpointMeta } from "../../core/definition/endpoints-meta";
 import type { CountryLanguage } from "../../core/i18n/core/config";
 import type { JwtPayloadType } from "../../identity/auth/types";
-import {
-  PlatformMarker,
-  UserPermissionRole,
-} from "../../identity/roles/enum";
+import { PlatformMarker, UserPermissionRole } from "../../identity/roles/enum";
 import { Platform } from "../../platforms/platforms";
 import { buildLibraryCatalog } from "../admin-catalog-model";
-import { canOpenToolsRoute, resolveToolsRouteName } from "../route-access";
 import { classifyAdminCatalog } from "../admin-classification";
 import { scopeToolsPageCatalog } from "../jobs";
 import type { LibraryCatalog } from "../library/schema";
 import { filterMetaForUser } from "../repository/meta-filter";
+import { canOpenToolsRoute, resolveToolsRouteName } from "../route-access";
 import { buildToolsApps, type ToolsApp } from "./apps";
 
 const admin: JwtPayloadType = {
@@ -52,9 +49,11 @@ function catalogFor(
     Platform.NEXT_PAGE,
     admin,
   );
-  const visibleTools = classifyAdminCatalog(permitted, CATEGORY_REGISTRY).filter(
-    (tool) =>
-      isToolDiscoverable(tool, categoryNavigation.get(tool.category), "web"),
+  const visibleTools = classifyAdminCatalog(
+    permitted,
+    CATEGORY_REGISTRY,
+  ).filter((tool) =>
+    isToolDiscoverable(tool, categoryNavigation.get(tool.category), "web"),
   );
   return buildLibraryCatalog({
     visibleTools,
@@ -164,6 +163,7 @@ test("everyday tasks are one to three clicks from the launcher", () => {
   const tasks = {
     "find a customer invoice": "payment-invoice-list",
     "book a bank line": "bank-statement-lines",
+    "check tax deadlines": "tax-calendar",
     "open the VAT return": "tax-vat-return",
     "who cancelled": "subscription-admin-list",
     "change a model price": "models",
@@ -181,9 +181,10 @@ test("everyday tasks are one to three clicks from the launcher", () => {
       ]),
     ),
   ).toEqual({
-    "find a customer invoice": 3,
+    "find a customer invoice": 1,
     "book a bank line": 1,
-    "open the VAT return": 1,
+    "check tax deadlines": 1,
+    "open the VAT return": 3,
     "who cancelled": 2,
     "change a model price": 1,
     "grant credits": 2,
@@ -245,7 +246,9 @@ async function refusal(
   // Nested fields travel as dotted keys (searchFilters.focus).
   const { requestSchema } = endpoint;
   const fields = new Set(
-    requestSchema instanceof z.ZodObject ? Object.keys(requestSchema.shape) : [],
+    requestSchema instanceof z.ZodObject
+      ? Object.keys(requestSchema.shape)
+      : [],
   );
   const unknownArgs = Object.keys(args).filter((key) => {
     const field = key.split(".")[0] ?? key;
@@ -308,7 +311,10 @@ test("menu links to product pages point at a page that exists", () => {
       ),
     ].filter(
       (href) =>
-        !pageExists(pages, (href.split("?")[0] ?? "").split("/").filter(Boolean)),
+        !pageExists(
+          pages,
+          (href.split("?")[0] ?? "").split("/").filter(Boolean),
+        ),
     ),
   );
   expect(missing).toEqual([]);

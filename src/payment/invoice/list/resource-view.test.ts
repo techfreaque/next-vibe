@@ -37,17 +37,16 @@ const targets = [
   leaderboardModel.GET,
 ];
 const findEndpoint: FindResourceViewEndpoint = (ref) =>
-  targets.find(
-    (target) =>
-      target.method === ref.method &&
-      target.path.join("/") === ref.path.join("/"),
-  );
+  targets.find((target) => {
+    const method: string = target.method;
+    return method === ref.method && target.path.join("/") === ref.path.join("/");
+  });
 
 const invoiceId = "456e7890-e89b-42d3-a456-426614174000";
 const customerId = "456e7890-e89b-42d3-a456-426614174001";
 const companyId = "456e7890-e89b-42d3-a456-426614174002";
 const dueDate = new Date("2026-11-18T00:00:00Z");
-const invoices = Array.from({ length: 5 }, (_, index) => ({
+const invoices = Array.from(Array<void>(5).keys(), (index) => ({
   id: index === 0 ? invoiceId : `456e7890-e89b-42d3-a456-42661417401${index}`,
   companyId,
   companyName: "Pilot Ledger",
@@ -105,7 +104,10 @@ test("invoice view uses its field order, applied page, UTC due date and existing
   expect(plan.view.totals).toBe("collectionTotals");
   expect(plan.view.filters).toContain("status");
   expect(plan.view.savable).toEqual(["status"]);
-  expect(plan.view.presets?.[0]?.request).toEqual({ status: "overdue" });
+  expect(plan.view.presets).toEqual([
+    { id: "unpaid", title: "unpaid", request: { status: InvoiceStatus.OPEN } },
+    { id: "overdue", title: "widget.overdue", request: { status: "overdue" } },
+  ]);
 
   const changed = resolveResourceView(
     GET,

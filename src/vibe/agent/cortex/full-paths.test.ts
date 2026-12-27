@@ -33,8 +33,8 @@ import { ChatModelId, getChatModelById } from "../ai-stream/models";
 import { ToolsSetupHandler } from "../ai-stream/repository/core/tools-setup-handler";
 import { buildSystemPrompt } from "../ai-stream/system-prompt/builder";
 import { cortexNodes } from "./db";
-import { CortexNodeType } from "./enum";
 import editEndpoint from "./edit/definition";
+import { CortexNodeType } from "./enum";
 import readEndpoint from "./read/definition";
 import { cortexFragment, cortexGuideFragment } from "./system-prompt";
 
@@ -178,7 +178,9 @@ describe("Cortex full paths", () => {
     TEST_TIMEOUT,
   );
 
-  async function read(path: string): ReturnType<typeof sendTestRequest> {
+  async function read(
+    path: string,
+  ): ReturnType<typeof sendTestRequest<typeof readEndpoint.GET>> {
     return sendTestRequest({
       toolExecutionContext: undefined,
       endpoint: readEndpoint.GET,
@@ -473,13 +475,15 @@ describe("Cortex full paths", () => {
       if (!before.success) {
         return;
       }
-      const firstLine = before.data.content.split("\n")[0] ?? "";
-      expect(firstLine.length).toBeGreaterThan(0);
-      const res = await edit(
-        "/memories/projects.md",
-        firstLine,
-        `${firstLine} (zq edited)`,
-      );
+      const bodyLine = before.data.content
+        .split("\n")
+        .find((line) => line.startsWith("<!--"));
+      expect(bodyLine).toBeDefined();
+      if (bodyLine === undefined) {
+        return;
+      }
+      const replacement = `${bodyLine} (zq edited)`;
+      const res = await edit("/memories/projects.md", bodyLine, replacement);
       expect(res.success, res.success ? "" : res.message).toBe(true);
       if (res.success) {
         expect(res.data.responsePath).toBe("/memories/context/projects.md");
@@ -487,7 +491,9 @@ describe("Cortex full paths", () => {
       const after = await read("/memories/context/projects.md");
       expect(after.success).toBe(true);
       if (after.success) {
-        expect(after.data.content).toContain("(zq edited)");
+        expect(after.data.content).toBe(
+          before.data.content.replace(bodyLine, replacement),
+        );
       }
     },
     TEST_TIMEOUT,
