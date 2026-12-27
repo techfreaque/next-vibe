@@ -260,10 +260,10 @@ describe("useApiQuery read lost offline", () => {
       await act(async () => {
         dom.window.dispatchEvent(new dom.window.Event("online"));
       });
-      // callApi retries a lost read (with backoff when the drop looks
-      // concurrent): wait until that read has settled as lost.
-      for (let i = 0; i < 100 && queryClient.isFetching() > 0; i++) {
-        await settle();
+      // The query cache can finish before React renders the failed read.
+      // Wait for that render before letting another request succeed.
+      for (let i = 0; i < 100 && latestSuccess === undefined; i++) {
+        await act(settle);
       }
       const afterReconnect = fetchedUrls.length;
       expect(afterReconnect).toBeGreaterThan(1);
