@@ -188,27 +188,18 @@ export async function validateWsSession(
   logger: EndpointLogger,
 ): Promise<{ user: JwtPrivatePayloadType; sessionId: string } | null> {
   try {
-    const [userRow] = await db
-      .select({
-        id: users.id,
-        isBanned: users.isBanned,
-        isActive: users.isActive,
-      })
-      .from(users)
-      .where(eq(users.id, userId))
-      .limit(1);
-
-    if (!userRow) {
-      logger.debug("User ID not found in database", { userId });
-      return null;
-    }
-    if (userRow.isBanned || !userRow.isActive) {
-      logger.debug("Session of a suspended account", { userId });
-      return null;
-    }
-
-    const [sessionRow] = await db
-      .select({ id: sessions.id })
+    // Account, session and canonical lead are small indexed lookups. Keep
+    // them on one checkout so reconnects do not repeatedly join the request
+    // pool queue, and read the account and session in the same snapshot.
+    const accountLead = db
+      .select({ leadId: userLeadLinks.leadId, userId: userLeadLinks.userId })
+      .from(userLeadLinks)
+      .where(eq(userLeadLinks.userId, userId))
+      .orderBy(...accountLeadOrder)
+      .limit(1)
+      .as("account_lead");
+    const liveSession = db
+      .select({ id: sessions.id, userId: sessions.userId })
       .from(sessions)
       .where(
         and(
@@ -217,33 +208,35 @@ export async function validateWsSession(
           gt(sessions.expiresAt, new Date()),
         ),
       )
-      .limit(1);
-
-    if (!sessionRow) {
-      logger.debug("Session token not found in database", {
-        userId,
-        tokenExists: false,
-      });
-      return null;
-    }
-
-    const [userLeadLink] = await retryPgliteOperation(
+      .limit(1)
+      .as("live_session");
+    const rows = await retryPgliteOperation(
       () =>
         db
-          .select({ leadId: userLeadLinks.leadId })
-          .from(userLeadLinks)
-          .where(eq(userLeadLinks.userId, userId))
-          .orderBy(...accountLeadOrder)
-          .limit(1),
+          .select({
+            sessionId: liveSession.id,
+            leadId: accountLead.leadId,
+            role: userRoles.role,
+          })
+          .from(liveSession)
+          .innerJoin(users, eq(users.id, liveSession.userId))
+          .leftJoin(accountLead, eq(accountLead.userId, users.id))
+          .leftJoin(userRoles, eq(userRoles.userId, users.id))
+          .where(and(eq(users.isActive, true), eq(users.isBanned, false))),
       (error) => {
         logger.error(
-          "Error getting lead ID for user. Retrying.",
+          "Error looking up WebSocket session. Retrying.",
           databaseFailureDiagnostics(error),
         );
       },
     );
+    const session = rows[0];
+    if (!session) {
+      logger.debug("No live session for an active account", { userId });
+      return null;
+    }
 
-    if (!userLeadLink) {
+    if (!session.leadId) {
       // Rare fallback: account has no linked lead yet; delegate provisioning.
       const { AuthRepository } = await import("./repository");
       const user = await AuthRepository.validateSession(
@@ -252,28 +245,17 @@ export async function validateWsSession(
         locale,
         logger,
       );
-      return user ? { user, sessionId: sessionRow.id } : null;
+      return user ? { user, sessionId: session.sessionId } : null;
     }
-
-    const dbRoleRows = await retryPgliteOperation(
-      () =>
-        db
-          .select({ role: userRoles.role })
-          .from(userRoles)
-          .where(eq(userRoles.userId, userId)),
-      (error) => {
-        logger.error(
-          "Error getting user roles. Retrying.",
-          databaseFailureDiagnostics(error),
-        );
-      },
-    );
 
     const allowedRoles: readonly UserRoleValue[] = UserRoleDB;
     const roles: UserRoleValue[] = [UserRole.CUSTOMER];
-    for (const row of dbRoleRows) {
-      const candidate: UserRoleValue = row.role;
-      if (allowedRoles.includes(candidate) && !roles.includes(candidate)) {
+    for (const { role: candidate } of rows) {
+      if (
+        candidate &&
+        allowedRoles.includes(candidate) &&
+        !roles.includes(candidate)
+      ) {
         roles.push(candidate);
       }
     }
@@ -282,13 +264,18 @@ export async function validateWsSession(
       user: {
         isPublic: false,
         id: userId,
-        leadId: userLeadLink.leadId,
+        leadId: session.leadId,
         roles: filterUserPermissionRoles(roles),
       },
-      sessionId: sessionRow.id,
+      sessionId: session.sessionId,
     };
   } catch (error) {
-    logger.error("Error validating user session", parseError(error));
+    logger.error(
+      "Error validating user session",
+      databaseFailureDiagnostics(
+        error instanceof Error ? error : parseError(error),
+      ),
+    );
     return null;
   }
 }

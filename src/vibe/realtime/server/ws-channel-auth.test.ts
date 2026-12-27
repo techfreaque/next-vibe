@@ -467,7 +467,11 @@ describe("WebSocket browser session authorization", () => {
       },
     });
 
+    const queries = spyOn(pg, "query");
     const roleless = await authenticateWsRequest(request, logger);
+    const authenticationQueryCount = queries.mock.calls.length;
+    queries.mockRestore();
+    expect(authenticationQueryCount).toBe(1);
     expect(roleless).toEqual({
       user: loggedIn,
       source: "browser-session",
