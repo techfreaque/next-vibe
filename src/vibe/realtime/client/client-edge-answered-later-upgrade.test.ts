@@ -272,12 +272,17 @@ it("races only a current edge-proven upgrade and elects one replay owner", async
 
     unsubscribe();
     unsubscribe = subscribe();
-    const dualFailureStream = race();
-    dualFailureStream.drop(1006, "event-stream-network:TypeError");
+    const failedNetworkStream = race();
+    jest.advanceTimersByTime(355);
+    failedNetworkStream.drop(1006, "event-stream-network:TypeError");
+    const pollCandidate = streamSockets.at(-1);
+    expect(pollCandidate).not.toBe(failedNetworkStream);
+    expect(pollCandidate?.url).toContain("&lp=1");
     latestIdentity.drop(1006, "fixture upgrade failure");
-    const openedCount = FakeSocket.sockets.length;
-    jest.advanceTimersByTime(4_000);
-    expect(FakeSocket.sockets.length).toBe(openedCount + 1);
+    pollCandidate?.open();
+    expect(pollCandidate?.sent).toHaveLength(1);
+    ack(pollCandidate ?? failedNetworkStream, 8);
+    expect(client.describeRealtimeTransport().transport).toBe("event-stream");
     expect(events.filter(({ level, message }) =>
       level === "error" && message === "[WS Client] Event stream race candidate failed before opening",
     )).toHaveLength(2);

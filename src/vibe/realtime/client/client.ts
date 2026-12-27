@@ -69,7 +69,10 @@ import {
   FRAME_SOCKET_PARAM,
   isFramePath,
 } from "../../platforms/vibe-frame/frame-identity";
-import { EVENT_STREAM_PATH } from "../core/event-stream";
+import {
+  EVENT_STREAM_LONG_POLL_PARAM,
+  EVENT_STREAM_PATH,
+} from "../core/event-stream";
 import type { WsHandshakeRefusal } from "../core/handshake-refusal";
 import { parseWsHandshakeRefusal } from "../core/handshake-refusal";
 import type {
@@ -514,6 +517,7 @@ interface EventStreamRace {
   logger: EndpointLogger;
   primaryErrorObserved: boolean;
   eventStreamErrorObserved: boolean;
+  longPoll: boolean;
   /** Our edge answered another request since the race started. */
   edgeAnswered: boolean;
   upgradeFailure?: {
@@ -568,7 +572,7 @@ function clearEventStreamRace(winner: "websocket" | null = null): void {
   }
 }
 
-function raceEventStream(proof: EdgeResponse): void {
+function raceEventStream(proof: EdgeResponse, forcePoll = false): void {
   const primary = sharedWs;
   const handshake = pendingHandshake;
   const factory = eventStreamFactory;
@@ -594,12 +598,16 @@ function raceEventStream(proof: EdgeResponse): void {
   const startedAt = Date.now();
   const requestId = mintRequestId();
   const firstDropRequestId = pendingDrop?.requestId ?? handshake.requestId;
-  const raceUrl = socketUrl(
+  const streamUrl = socketUrl(
     "event-stream",
     requestId,
     null,
     firstDropRequestId,
   );
+  const longPoll = forcePoll || describeEventStreamMode() === "long-poll";
+  const raceUrl = longPoll
+    ? `${streamUrl}&${EVENT_STREAM_LONG_POLL_PARAM}=1`
+    : streamUrl;
   const startedAtMonotonic = performance.now();
   let socket: RealtimeSocket;
   try {
@@ -626,6 +634,7 @@ function raceEventStream(proof: EdgeResponse): void {
     logger,
     primaryErrorObserved: handshake.errorObserved,
     eventStreamErrorObserved: false,
+    longPoll,
     edgeAnswered: false,
   };
   eventStreamRace = race;
@@ -680,6 +689,15 @@ function raceEventStream(proof: EdgeResponse): void {
           })?.reason ?? null,
       },
     );
+    if (
+      !race.longPoll &&
+      /^event-stream-network:(?:TypeError|NetworkError)$/.test(event.reason)
+    ) {
+      // The edge already answered a complete request. Try a complete poll
+      // while the upgrade is still pending, once per transport race.
+      handshake.racedEventStream = false;
+      raceEventStream(proof, true);
+    }
   });
 }
 
@@ -696,6 +714,7 @@ function noteHeldRaceStream(proof: EdgeResponse): void {
   if (
     race === null ||
     race.edgeAnswered ||
+    race.longPoll ||
     proof.requestId === race.requestId ||
     proof.at < race.startedAt ||
     describeEventStreamMode() !== "stream"
@@ -3329,7 +3348,9 @@ function openSocket(
   const transport: RealtimeTransport =
     eventStream !== null || race ? "event-stream" : "websocket";
   const streamingBody =
-    transport === "event-stream" && describeEventStreamMode() === "stream";
+    transport === "event-stream" &&
+    !race?.longPoll &&
+    describeEventStreamMode() === "stream";
   const requestId = race?.requestId ?? mintRequestId();
   const url = socketUrl(transport, requestId, ticket);
   const ws: RealtimeSocket =

@@ -774,8 +774,9 @@ export class LongPollEventStreamSocket implements RealtimeSocket {
   }
 }
 
-/** Streams by default; polls once this page saw a stream held back. */
+/** Streams by default, with polling for a held stream or an explicit candidate. */
 export const createEventStreamSocket: EventStreamSocketFactory = (url) =>
-  bufferedEventStreamSeen
+  bufferedEventStreamSeen ||
+  new URL(url).searchParams.get(EVENT_STREAM_LONG_POLL_PARAM) === "1"
     ? new LongPollEventStreamSocket(url)
     : new EventStreamSocket(url);
