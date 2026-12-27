@@ -667,6 +667,33 @@ it("keeps uncertain summary details and repairs a verified replacement across ob
     sharedParent.removeChild(goneText);
     expect(keptText.isConnected).toBe(true);
 
+    // Microsoft Translator puts a plain <font> beside the text and keeps the
+    // text in another one outside the page, in either order (prod
+    // u3ixuWBsVRaPP5ts).
+    for (const insertsFirst of [true, false]) {
+      const summary = document.createElement("summary");
+      const original = document.createTextNode("Details");
+      summary.append(original);
+      document.body.append(summary);
+      await Promise.resolve();
+      const shown = document.createElement("font");
+      shown.textContent = "Detalles";
+      const kept = document.createElement("font");
+      if (insertsFirst) {
+        summary.insertBefore(shown, original);
+        kept.append(original);
+      } else {
+        kept.append(original);
+        summary.append(shown);
+      }
+      await Promise.resolve();
+      const icon = document.createElement("b");
+      summary.insertBefore(icon, original);
+      expect([...summary.childNodes]).toEqual([icon, shown]);
+      summary.removeChild(original);
+      expect([...summary.childNodes]).toEqual([icon]);
+    }
+
     const batch = document.createElement("li");
     const originalFirst = document.createTextNode("First");
     const originalSecond = document.createTextNode("Second");

@@ -62,13 +62,16 @@ const EXTENSION_MARKERS: readonly (readonly [string, string])[] = [
   ["nordpass", "nordpass-portal"],
 ];
 
+/**
+ * A `<font>` React did not create. We never render one, so its style does not
+ * matter: Google and Quark mark theirs, Microsoft Translator marks the parent
+ * and leaves the `<font>` plain (prod u3ixuWBsVRaPP5ts, eBml_7qBlsnK8MgL).
+ */
 function isTranslatorFont(node: Node | undefined): node is Element {
   return (
     node instanceof HTMLElement &&
     node.localName === "font" &&
-    (node.style.verticalAlign === "inherit" ||
-      node.classList.contains("quark-translated-font") ||
-      node.classList.contains("quark-translated-inline-font"))
+    !isReactOwned(node)
   );
 }
 
