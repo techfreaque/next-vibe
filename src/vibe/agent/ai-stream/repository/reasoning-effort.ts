@@ -1,0 +1,148 @@
+import type { JSONValue } from "ai";
+
+import { ApiProvider } from "../../models/models";
+import { ChatModelId, type ChatModelOption } from "../models";
+import { claude55Effort } from "../providers/shared/claude-55-reasoning";
+
+export type ReasoningEffort = "none" | "low" | "medium" | "high";
+
+type ProviderOptions = Record<string, Record<string, JSONValue>>;
+
+/** Output caps up to this leave little room for an answer after thinking. */
+const TIGHT_OUTPUT_TOKENS = 16_384;
+
+/**
+ * Whether a Venice or AI/ML API route takes `reasoning_effort`. Both can
+ * refuse a request with a value the model does not support, so an effort goes
+ * only to routes whose vendor page names the field. Checked 2026-12-26:
+ * https://api.venice.ai/api/v1/models?type=text (supportsReasoningEffort) and
+ * https://docs.aimlapi.com/api-references/text-models-llm (one page a model).
+ */
+export const ROUTE_TAKES_EFFORT: Readonly<
+  Partial<Record<ApiProvider, Readonly<Record<string, boolean>>>>
+> = {
+  [ApiProvider.VENICE_AI]: {
+    "abliteration-abliterated-model-large-flash-v2": false,
+    "abliteration-abliterated-model-large-v2": false,
+    "amazon-ergo-1-0": false,
+    "claude-opus-5-5": true,
+    "claude-sonnet-5-5": true,
+    "deepseek-v4-1-flash-1214": true,
+    "gemini-helium": true,
+    "glm-5-3-flash-uncensored": true,
+    "minimax-m4": true,
+    "mistral-5-flash": true,
+    "mistral-5-nano": true,
+    "muse-glimmer-1-5": true,
+    "obliteratus-kimi-k3-1-pro": true,
+    "openai-gpt-63-astra": true,
+    "qwen-3-6-plus": false,
+  },
+  [ApiProvider.AIMLAPI]: {
+    "aimlapi/glm-5.4-uncensored": false,
+    "anthropic/claude-fable-5": false,
+    "anthropic/claude-fable-5.1": false,
+    "anthropic/claude-fable-5.2": true,
+    "anthropic/claude-opus-4-6": false,
+    "anthropic/claude-opus-4.5": false,
+    "anthropic/claude-opus-4.7": false,
+    "anthropic/claude-opus-4.8": false,
+    "anthropic/claude-opus-5": false,
+    "anthropic/claude-opus-5.5": false,
+    "anthropic/claude-sonnet-4.5": false,
+    "anthropic/claude-sonnet-4.6": false,
+    "anthropic/claude-sonnet-5": false,
+    "anthropic/claude-sonnet-5.5": true,
+    "google/gemini-3.1-pro-preview-customtools": true,
+    "google/gemini-4-argon": true,
+    "google/gemini-4-carbon": true,
+    "google/gemini-4-neon": true,
+    "openai/gpt-5.2-pro": true,
+    "openai/gpt-5.3-codex": false,
+    "openai/gpt-5.4-pro": true,
+    "openai/gpt-5.5-pro": false,
+    "openai/gpt-5.6-sol-pro": false,
+    "openai/gpt-5.6-terra-pro": true,
+    "openai/gpt-6-astra": true,
+    "openai/gpt-6.1-sol": true,
+    "openai/gpt-6.2-astra": true,
+    "openai/gpt-6.2-sol": true,
+    "openai/gpt-6.3-astra": false,
+  },
+};
+
+type EffortRoute = Pick<
+  ChatModelOption,
+  "id" | "apiProvider" | "providerModel"
+>;
+
+/** The effort in the field this route reads; null where it takes none. */
+export function effortForRoute(
+  route: EffortRoute,
+  effort: ReasoningEffort | null,
+): { effort: ReasoningEffort; providerOptions: ProviderOptions } | null {
+  if (effort === null) {
+    return null;
+  }
+  switch (route.apiProvider) {
+    case ApiProvider.OPENROUTER:
+      return {
+        effort,
+        providerOptions: { openrouter: { reasoning: { effort } } },
+      };
+    case ApiProvider.VENICE_AI:
+    case ApiProvider.AIMLAPI:
+      if (!ROUTE_TAKES_EFFORT[route.apiProvider]?.[route.providerModel]) {
+        return null;
+      }
+      break;
+    case ApiProvider.OPENUNCENSORED:
+    case ApiProvider.NANO_GPT:
+      break;
+    default:
+      return null;
+  }
+  return {
+    effort,
+    providerOptions: { openaiCompatible: { reasoningEffort: effort } },
+  };
+}
+
+/**
+ * Effort of a chat request. It depends on the model and the output cap, never
+ * on the route: the same model must think the same way on every host.
+ */
+export function chatReasoningEffort(
+  route: EffortRoute,
+  request: { maxOutputTokens: number | undefined; interactive: boolean },
+): ReturnType<typeof effortForRoute> {
+  const { maxOutputTokens, interactive } = request;
+  const tight =
+    maxOutputTokens !== undefined && maxOutputTokens <= TIGHT_OUTPUT_TOKENS;
+  const effort = ((): ReasoningEffort | null => {
+    switch (route.id) {
+      case ChatModelId.GLM_5_3_UNCENSORED:
+        // GLM defaults to max effort. Production length finishes contained
+        // reasoning but no answer: use its balanced mode, and low when a tight
+        // credit/context cap would otherwise be spent entirely on hidden
+        // reasoning (prod 2026-12-22 5kXJAHw0mNyK7L9i).
+        return tight ? "low" : "high";
+      case ChatModelId.GLM_5_3_FLASH_UNCENSORED:
+        // Flash defaults to max effort too. High in interactive chat reduces
+        // the time it spends reasoning before it answers.
+        return interactive ? (tight ? "low" : "high") : null;
+      case ChatModelId.GEMINI_4_NEON:
+      case ChatModelId.KIMI_K3:
+        // Tight free-tier output caps were consumed entirely by hidden
+        // reasoning: finishReason "length" and 0 answer chars (prod
+        // 2026-12-22 yOGZU_Vz2yql6HBV, HKT1MFg07Ek0EjzT).
+        return tight ? "low" : null;
+      case ChatModelId.CLAUDE_OPUS_5_5:
+      case ChatModelId.CLAUDE_SONNET_5_5:
+        return claude55Effort(maxOutputTokens);
+      default:
+        return null;
+    }
+  })();
+  return effortForRoute(route, effort);
+}

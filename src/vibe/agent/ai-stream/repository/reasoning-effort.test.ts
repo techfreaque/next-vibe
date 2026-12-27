@@ -1,0 +1,91 @@
+import { describe, expect, it } from "bun:test";
+
+import { ModelUtility } from "../../models/enum";
+import { ApiProvider } from "../../models/models";
+import {
+  ChatModelId,
+  type ChatModelOption,
+  chatModelOptionsPool,
+} from "../models";
+import {
+  chatReasoningEffort,
+  type ReasoningEffort,
+  ROUTE_TAKES_EFFORT,
+} from "./reasoning-effort";
+
+/** Hosts that read the effort field we send. */
+const EFFORT_HOSTS = [
+  ApiProvider.OPENUNCENSORED,
+  ApiProvider.NANO_GPT,
+  ApiProvider.OPENROUTER,
+  ApiProvider.VENICE_AI,
+  ApiProvider.AIMLAPI,
+];
+
+function takesEffort(route: ChatModelOption): boolean {
+  return (
+    EFFORT_HOSTS.includes(route.apiProvider) &&
+    ROUTE_TAKES_EFFORT[route.apiProvider]?.[route.providerModel] !== false
+  );
+}
+
+function routesOf(id: ChatModelId): ChatModelOption[] {
+  return chatModelOptionsPool.filter((route) => route.id === id);
+}
+
+describe("reasoning effort", () => {
+  const cases: [ChatModelId, number, ReasoningEffort | null][] = [
+    [ChatModelId.GLM_5_3_UNCENSORED, 131_072, "high"],
+    [ChatModelId.GLM_5_3_UNCENSORED, 16_384, "low"],
+    [ChatModelId.GLM_5_3_FLASH_UNCENSORED, 131_072, "high"],
+    [ChatModelId.GLM_5_3_FLASH_UNCENSORED, 16_384, "low"],
+    [ChatModelId.GEMINI_4_NEON, 16_384, "low"],
+    [ChatModelId.GEMINI_4_NEON, 65_536, null],
+    [ChatModelId.KIMI_K3, 16_384, "low"],
+    [ChatModelId.CLAUDE_SONNET_5_5, 128_000, "medium"],
+    [ChatModelId.CLAUDE_SONNET_5_5, 18_950, "low"],
+  ];
+  it.each(cases)("%s with %i output tokens: %s on every route", (id, cap, effort) => {
+    const routes = routesOf(id).filter(takesEffort);
+    expect(routes.length).toBeGreaterThan(0);
+    for (const route of routes) {
+      expect({
+        host: route.apiProvider,
+        effort:
+          chatReasoningEffort(route, {
+            maxOutputTokens: cap,
+            interactive: true,
+          })?.effort ?? null,
+      }).toEqual({ host: route.apiProvider, effort });
+    }
+  });
+
+  it("knows for every Venice and AI/ML API reasoning route whether it takes an effort", () => {
+    const unknown = chatModelOptionsPool
+      .filter(
+        (route) =>
+          (route.apiProvider === ApiProvider.VENICE_AI ||
+            route.apiProvider === ApiProvider.AIMLAPI) &&
+          route.utilities.includes(ModelUtility.REASONING) &&
+          ROUTE_TAKES_EFFORT[route.apiProvider]?.[route.providerModel] ===
+            undefined,
+      )
+      .map((route) => `${route.apiProvider}:${route.providerModel}`);
+    expect(unknown).toEqual([]);
+  });
+
+  it("sends nothing to a route that does not take the field", () => {
+    const venice = routesOf(ChatModelId.GLM_5_3_UNCENSORED).find(
+      (route) => route.apiProvider === ApiProvider.VENICE_AI,
+    );
+    expect(venice).toBeDefined();
+    if (venice) {
+      expect(
+        chatReasoningEffort(venice, {
+          maxOutputTokens: 131_072,
+          interactive: true,
+        }),
+      ).toBeNull();
+    }
+  });
+});

@@ -12,10 +12,19 @@ export function isNanoGptClaude55(model: string): boolean {
 }
 
 /**
- * Keep medium effort on full-budget requests. Under a small output cap,
+ * Medium effort on full-budget requests, low under a small output cap:
  * NanoGPT Sonnet spent 18,532 of 18,950 tokens reasoning and returned no
- * answer (Dec 25 UTC). Both NanoGPT Claude 5.5 routes share this setting.
+ * answer (Dec 25 UTC). Both Claude 5.5 models share this on every route.
  */
+export function claude55Effort(
+  maxOutputTokens: number | undefined,
+): "low" | "medium" {
+  return maxOutputTokens !== undefined && maxOutputTokens <= 20_000
+    ? "low"
+    : "medium";
+}
+
+/** The same effort for requests that did not come from the chat loop. */
 export function claude55ReasoningFields(
   body: Readonly<Record<string, JSONValue | undefined>>,
 ): { reasoning_effort?: "low" | "medium" } {
@@ -25,12 +34,10 @@ export function claude55ReasoningFields(
   ) {
     return {};
   }
-  const model = body["model"];
   const maxTokens = body["max_tokens"];
-  const tightNanoGptBudget =
-    typeof model === "string" &&
-    isNanoGptClaude55(model) &&
-    typeof maxTokens === "number" &&
-    maxTokens <= 20_000;
-  return { reasoning_effort: tightNanoGptBudget ? "low" : "medium" };
+  return {
+    reasoning_effort: claude55Effort(
+      typeof maxTokens === "number" ? maxTokens : undefined,
+    ),
+  };
 }

@@ -162,6 +162,7 @@ import {
   providerErrorTranslationKey,
 } from "../errors/provider-error-key";
 import { isTransientErrorText } from "../errors/transient";
+import { chatReasoningEffort } from "../reasoning-effort";
 import {
   type ActiveLoopPhase,
   formatPendingToolLabel,
@@ -1654,45 +1655,15 @@ export class StreamLoop implements StreamLoopState {
       };
     }
 
-    const tightOutputBudget =
-      initialMaxOutputTokens !== undefined && initialMaxOutputTokens <= 16_384;
-
-    if (
-      modelConfig.apiProvider === ApiProvider.OPENUNCENSORED &&
-      modelConfig.providerModel === "glm-5.3-uncensored"
-    ) {
-      // GLM defaults to max effort. Production length finishes contained
-      // reasoning but no answer. Use its balanced effort mode on this route,
-      // and drop to low when a tight credit/context cap would otherwise be
-      // spent entirely on hidden reasoning (prod 2026-12-22 5kXJAHw0mNyK7L9i).
-      providerOptions["openaiCompatible"] = {
-        reasoningEffort: tightOutputBudget ? "low" : "high",
-      };
-    }
-
-    if (
-      tightOutputBudget &&
-      modelConfig.apiProvider === ApiProvider.NANO_GPT &&
-      modelConfig.providerModel === "google/gemini-4-neon"
-    ) {
-      // Tight free-tier output caps on Gemini 4 Neon were consumed entirely
-      // by hidden reasoning with finishReason "length" and 0 answer chars
-      // (prod 2026-12-22 yOGZU_Vz2yql6HBV).
-      providerOptions["openaiCompatible"] = { reasoningEffort: "low" };
-    }
-
-    if (
-      tightOutputBudget &&
-      modelConfig.apiProvider === ApiProvider.OPENROUTER &&
-      modelConfig.providerModel === "moonshotai/kimi-k3"
-    ) {
-      // Tight free-tier output caps on Kimi K3 were consumed entirely by
-      // hidden reasoning with finishReason "length" and 0 answer chars
-      // (prod 2026-12-22 HKT1MFg07Ek0EjzT).
-      providerOptions["openrouter"] = {
-        ...providerOptions["openrouter"],
-        reasoning: { effort: "low" },
-      };
+    const { headless, relayReceiver } = this.p.toolExecutionContext;
+    const reasoning = chatReasoningEffort(modelConfig, {
+      maxOutputTokens: initialMaxOutputTokens,
+      interactive: !headless || relayReceiver === true,
+    });
+    for (const [provider, options] of Object.entries(
+      reasoning?.providerOptions ?? {},
+    )) {
+      providerOptions[provider] = { ...providerOptions[provider], ...options };
     }
 
     // Record the time the request is sent to the model - used for true TTFT calculation
@@ -1723,19 +1694,6 @@ export class StreamLoop implements StreamLoopState {
             headers: { [GARBLED_REPLACE_HEADER]: "1" },
           }
         : {};
-    const { headless, relayReceiver } = this.p.toolExecutionContext;
-    if (
-      modelConfig.apiProvider === ApiProvider.OPENUNCENSORED &&
-      modelConfig.providerModel === "glm-5.3-flash-uncensored" &&
-      (!headless || relayReceiver === true)
-    ) {
-      // Flash defaults to max effort. Use high in interactive chat to
-      // reduce the time this route spends reasoning before answering, and
-      // low when a tight output cap leaves little room for reasoning.
-      providerOptions["openaiCompatible"] = {
-        reasoningEffort: tightOutputBudget ? "low" : "high",
-      };
-    }
     ctx.creditBudgetOutputTokens = initialMaxOutputTokens ?? null;
     const { nativeSession, tools: nativeTools, activeToolNames } = this.p;
     if (nativeSession && nativeTools) {
