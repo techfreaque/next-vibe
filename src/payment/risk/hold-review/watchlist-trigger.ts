@@ -47,8 +47,9 @@ export function whopPaymentNeedsWatch(body: string): boolean {
     return true;
   }
   const isFirstSubscription =
-    payment.data.metadata?.type === "subscription" ||
-    payment.data.billing_reason === "subscription_create";
+    payment.data.billing_reason !== "subscription_cycle" &&
+    (payment.data.metadata?.type === "subscription" ||
+      payment.data.billing_reason === "subscription_create");
   const verified =
     payment.data.three_ds_verified === true &&
     payment.data.avs_check?.toUpperCase() === "PASS";
