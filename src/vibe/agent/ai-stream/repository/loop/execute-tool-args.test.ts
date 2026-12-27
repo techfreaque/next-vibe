@@ -2565,3 +2565,62 @@ describe("normalizeExecuteToolArgs: self-targeted ai-run (prod 2026-12-24 rNimmh
     });
   });
 });
+
+describe("normalizeExecuteToolArgs: run_code text that is still JSON-escaped (prod 2026-12-20 to 12-25)", () => {
+  const code = [
+    "import os",
+    "# it's a list",
+    "names = os.listdir('/tmp')",
+    "for name in names:",
+    '    print("- " + name, end="\\n")',
+  ].join("\n");
+  const escaped = JSON.stringify({ code });
+  const run = (input: string): ReturnType<typeof normalizeExecuteToolArgs> =>
+    normalizeExecuteToolArgs({ toolName: "run_code", input });
+
+  it("reads the escapes when one real line break got into the string", () => {
+    expect(run(escaped.replace(/"\}$/, '\n"}'))).toEqual({
+      toolName: "run_code",
+      input: { code: `${code}\n` },
+    });
+    expect(run(escaped.replace("\\n    print", "\n    print"))).toEqual({
+      toolName: "run_code",
+      input: { code },
+    });
+  });
+
+  it("keeps the backslashes of a script pasted with its real line breaks", () => {
+    const pasted = [
+      "text = '''one \\n two",
+      "three \\n four'''",
+      "# split on \\n here",
+      'print("a\\n", text)',
+    ].join("\n");
+    expect(run(`{"code": "${pasted}"}`)).toEqual({
+      toolName: "run_code",
+      input: { code: pasted },
+    });
+  });
+
+  it("keeps a document that mentions the escape in its text", () => {
+    const content = 'Write \\n for a line break.\nSay "hi" here.\nDone.';
+    expect(
+      normalizeExecuteToolArgs({
+        toolName: "cortex-write",
+        input: `{"path": "/documents/a.md", "content": "${content}"}`,
+      }),
+    ).toEqual({
+      toolName: "cortex-write",
+      input: { path: "/documents/a.md", content },
+    });
+  });
+
+  it("decodes a script whose object opening was lost", () => {
+    expect(run(escaped.slice('{"code":"'.length))).toEqual({
+      toolName: "run_code",
+      input: { code },
+    });
+    const dict = 'x = {"a": "b"}';
+    expect(run(dict)).toEqual({ toolName: "run_code", input: { code: dict } });
+  });
+});

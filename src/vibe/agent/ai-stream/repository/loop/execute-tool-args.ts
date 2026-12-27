@@ -115,7 +115,10 @@ import {
   repairToolArguments,
 } from "../../providers/shared/tool-args-repair";
 import { AI_RUN_ALIAS } from "../../run/constants";
-import { reescapeLooseJsonObject } from "./loose-json-record";
+import {
+  countUnquotedEscapedBreaks,
+  reescapeLooseJsonObject,
+} from "./loose-json-record";
 
 interface ArgsRecord {
   [key: string]: WidgetData;
@@ -346,6 +349,29 @@ function plainTextCode(value: string): string | null {
     return null;
   }
   return code;
+}
+
+/**
+ * The rest of a `{"code": "..."}` object whose opening was lost: still
+ * JSON-escaped, on one line, ending in `"}`. Taken as plain text, its `\n`
+ * stayed in the script (deepseek-v4.1-flash, prod 2026-12-20 and 12-23).
+ */
+function codeWithoutObjectOpening(value: string): string | null {
+  const text = value.trim();
+  if (
+    /^["{[]/.test(text) ||
+    !/"\s*\}$/.test(text) ||
+    /[\r\n]/.test(text) ||
+    countUnquotedEscapedBreaks(text) === 0
+  ) {
+    return null;
+  }
+  const decoded = parseRecordString(`{"code":"${text}`);
+  return decoded &&
+    Object.keys(decoded).length === 1 &&
+    typeof decoded["code"] === "string"
+    ? decoded["code"]
+    : null;
 }
 
 const DISPATCH_CONTROL_LIKE =
@@ -841,7 +867,8 @@ function repairExecuteToolEnvelope(args: ArgsRecord): ArgsRecord {
       typeof encodedInput === "string" &&
       isRunCodeTarget(out["toolName"])
     ) {
-      const code = plainTextCode(encodedInput);
+      const code =
+        codeWithoutObjectOpening(encodedInput) ?? plainTextCode(encodedInput);
       if (code !== null) {
         out = { ...out, input: { code } };
       }

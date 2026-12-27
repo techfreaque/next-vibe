@@ -82,6 +82,80 @@ function escapeControl(char: string): string {
   }
 }
 
+/** Quote marks as they stand in pasted text and in JSON-escaped text. */
+const QUOTE_MARKS = ['\\"\\"\\"', '"""', "'''", '\\"', '"', "'"];
+
+/**
+ * How many `\n` sequences stand between quoted parts, where no source text
+ * holds one: there they are JSON escapes for a line break. A `#` comment ends
+ * at its first `\n`, which is not counted: a comment may mention `\n`.
+ */
+export function countUnquotedEscapedBreaks(text: string): number {
+  let count = 0;
+  let quote: string | null = null;
+  let comment = false;
+  let at = 0;
+  while (at < text.length) {
+    const char = text[at] ?? "";
+    if (char === "\n") {
+      comment = false;
+      // Only a triple quote goes on over a line break.
+      if (quote !== null && !/^(?:\\?["']){3}$/.test(quote)) {
+        quote = null;
+      }
+      at += 1;
+      continue;
+    }
+    const mark: string | undefined = comment
+      ? undefined
+      : quote === null
+        ? QUOTE_MARKS.find((candidate) => text.startsWith(candidate, at))
+        : text.startsWith(quote, at)
+          ? quote
+          : undefined;
+    if (mark !== undefined) {
+      quote = quote === null ? mark : null;
+      at += mark.length;
+      continue;
+    }
+    if (char === "\\") {
+      if (text[at + 1] === "n" && quote === null) {
+        count += comment ? 0 : 1;
+        comment = false;
+      }
+      at += 2;
+      continue;
+    }
+    if (char === "#" && quote === null) {
+      comment = true;
+    }
+    at += 1;
+  }
+  return count;
+}
+
+/**
+ * Whether a value with raw line breaks is still JSON-escaped text that only
+ * missed some escapes. glm-5.3 wrote a script as `import a\nimport b\n...`
+ * with one real line break in it; read as pasted text, every `\n` stayed in
+ * the code and Python saw one long line (prod 2026-12-20 to 12-25, 6 runs).
+ * One such `\n` settles it for `code`. Prose may mention `\n`, so any other
+ * value needs more of them than it has real line breaks.
+ */
+function isEscapedText(body: string, key: string | null): boolean {
+  const escapedBreaks = countUnquotedEscapedBreaks(body);
+  return key === "code"
+    ? escapedBreaks > 0
+    : escapedBreaks > body.split("\n").length - 1;
+}
+
+interface ScannedString {
+  body: string;
+  /** Index after the closing quote. */
+  end: number;
+  hasRawLineBreak: boolean;
+}
+
 /**
  * One string starting after its opening quote at `from`: its JSON-escaped
  * body and the index after its closing quote, or null when it never closes.
@@ -96,7 +170,7 @@ function scanString(
   isKey: boolean,
   container: "{" | "[" | undefined,
   raw: boolean,
-): { body: string; end: number; hasRawLineBreak: boolean } | null {
+): ScannedString | null {
   let body = "";
   let hasRawLineBreak = false;
   let at = from;
@@ -157,6 +231,7 @@ export function reescapeLooseJsonObject(raw: string): string | null {
   const stack: Array<"{" | "["> = [];
   // Inside an object: is the next string a key (true) or a value (false)?
   const expectKey: boolean[] = [];
+  let lastKey: string | null = null;
   let out = "";
   let at = 0;
   while (at < text.length) {
@@ -166,15 +241,20 @@ export function reescapeLooseJsonObject(raw: string): string | null {
       const isKey = container === "{" && expectKey.at(-1) === true;
       // A value with raw line breaks was pasted unescaped: read it raw so
       // its own backslash sequences stay text. Else keep JSON escapes.
-      const pasted = isKey
+      // Escaped text with a stray line break in it is not pasted text.
+      const pasted: ScannedString | null = isKey
         ? null
         : scanString(text, at + 1, false, container, true);
-      const scanned =
-        pasted?.hasRawLineBreak === true
+      const scanned: ScannedString | null =
+        pasted?.hasRawLineBreak === true &&
+        !isEscapedText(text.slice(at + 1, pasted.end - 1), lastKey)
           ? pasted
           : scanString(text, at + 1, isKey, container, false);
       if (!scanned) {
         return null;
+      }
+      if (isKey) {
+        lastKey = scanned.body;
       }
       out += `"${scanned.body}"`;
       at = scanned.end;
