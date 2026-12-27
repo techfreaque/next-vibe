@@ -26,9 +26,10 @@ import {
   createTestUser,
   deleteTestUser,
 } from "next-vibe/tooling/testing/testing-suite/test-users";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { FREE_CREDIT_ALLOWANCE } from "@/products/constants";
+import * as models from "@/vibe/agent/models/models";
 
 import { creditTransactions, creditWallets } from "../db";
 import { FreeCreditsStatus } from "../enum";
@@ -45,6 +46,10 @@ const { t } = scopedTranslation.scopedT(defaultLocale);
 const { guest } = FREE_CREDIT_ALLOWANCE;
 const accountBase =
   FREE_CREDIT_ALLOWANCE.guest + FREE_CREDIT_ALLOWANCE.signedIn;
+// These cases count whole credits; free credits keeping the price from before
+// the paid price ramp has its own test (free-tier-ramp.test.ts).
+const listedPrice = vi.spyOn(models, "getFreeTierCreditRatio").mockReturnValue(1);
+afterAll(() => listedPrice.mockRestore());
 // Some scenarios create several accounts in a single test.
 const TIMEOUT_MS = 60_000;
 

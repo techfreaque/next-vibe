@@ -209,7 +209,9 @@ afterAll(async () => {
       .where(inArray(leadLeadLinks.leadId1, createdLeadIds));
     await db.delete(leads).where(inArray(leads.id, createdLeadIds));
   }
-});
+  // One account after the other for the whole file: longer than the 5 s hook
+  // default. A cut-off cleanup leaves the accounts behind.
+}, POOL_TEST_TIMEOUT_MS);
 
 describe("free allowance math", () => {
   it("tiers: guest, guest+newsletter, user, user+newsletter", () => {
