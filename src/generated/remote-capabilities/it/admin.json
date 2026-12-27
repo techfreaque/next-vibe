@@ -242483,6 +242483,10 @@
               "label": "enums.metric.refunds"
             },
             {
+              "value": "enums.metric.customerRefundRate",
+              "label": "enums.metric.customerRefundRate"
+            },
+            {
               "value": "enums.metric.protectiveRefunds",
               "label": "enums.metric.protectiveRefunds"
             },
@@ -242574,6 +242578,7 @@
                     "NOWPAYMENTS_REVENUE": "enums.metric.nowpaymentsRevenue",
                     "NET_REVENUE": "enums.metric.netRevenue",
                     "REFUNDS": "enums.metric.refunds",
+                    "CUSTOMER_REFUND_RATE": "enums.metric.customerRefundRate",
                     "PROTECTIVE_REFUNDS": "enums.metric.protectiveRefunds",
                     "UPSTREAM_COST": "enums.metric.upstreamCost",
                     "INTERNAL_BILLED": "enums.metric.internalBilled",
@@ -242602,6 +242607,7 @@
                   "NOWPAYMENTS_REVENUE": "enums.metric.nowpaymentsRevenue",
                   "NET_REVENUE": "enums.metric.netRevenue",
                   "REFUNDS": "enums.metric.refunds",
+                  "CUSTOMER_REFUND_RATE": "enums.metric.customerRefundRate",
                   "PROTECTIVE_REFUNDS": "enums.metric.protectiveRefunds",
                   "UPSTREAM_COST": "enums.metric.upstreamCost",
                   "INTERNAL_BILLED": "enums.metric.internalBilled",
@@ -242628,6 +242634,7 @@
                   "enums.metric.nowpaymentsRevenue",
                   "enums.metric.netRevenue",
                   "enums.metric.refunds",
+                  "enums.metric.customerRefundRate",
                   "enums.metric.protectiveRefunds",
                   "enums.metric.upstreamCost",
                   "enums.metric.internalBilled",
@@ -324563,6 +324570,42 @@
                   },
                   "type": "object"
                 },
+                "visitSignups": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "object",
+                        "shape": {
+                          "value": {
+                            "def": {
+                              "type": "number",
+                              "checks": []
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          "previous": {
+                            "def": {
+                              "type": "nullable",
+                              "innerType": {
+                                "def": {
+                                  "type": "number",
+                                  "checks": []
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            },
+                            "type": "nullable"
+                          }
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "type": "optional"
+                },
                 "firstChats": {
                   "def": {
                     "type": "object",
@@ -325326,6 +325369,32 @@
                     "def": {
                       "type": "object",
                       "shape": {
+                        "visitSignups": {
+                          "def": {
+                            "type": "optional",
+                            "innerType": {
+                              "def": {
+                                "type": "number",
+                                "checks": [
+                                  {
+                                    "def": {
+                                      "type": "number",
+                                      "check": "number_format",
+                                      "abort": false,
+                                      "format": "safeint"
+                                    },
+                                    "type": "number",
+                                    "isFinite": true
+                                  },
+                                  {}
+                                ]
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          },
+                          "type": "optional"
+                        },
                         "key": {
                           "def": {
                             "type": "nullable",
@@ -325462,6 +325531,32 @@
                   "def": {
                     "type": "object",
                     "shape": {
+                      "visitSignups": {
+                        "def": {
+                          "type": "optional",
+                          "innerType": {
+                            "def": {
+                              "type": "number",
+                              "checks": [
+                                {
+                                  "def": {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                },
+                                {}
+                              ]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        },
+                        "type": "optional"
+                      },
                       "key": {
                         "def": {
                           "type": "nullable",
@@ -453931,38 +454026,6 @@
                       "type": "number",
                       "isFinite": true
                     },
-                    "newMrrUsd": {
-                      "def": {
-                        "type": "number",
-                        "checks": []
-                      },
-                      "type": "number",
-                      "isFinite": true
-                    },
-                    "expansionMrrUsd": {
-                      "def": {
-                        "type": "number",
-                        "checks": []
-                      },
-                      "type": "number",
-                      "isFinite": true
-                    },
-                    "contractionMrrUsd": {
-                      "def": {
-                        "type": "number",
-                        "checks": []
-                      },
-                      "type": "number",
-                      "isFinite": true
-                    },
-                    "churnedMrrUsd": {
-                      "def": {
-                        "type": "number",
-                        "checks": []
-                      },
-                      "type": "number",
-                      "isFinite": true
-                    },
                     "closingMrrUsd": {
                       "def": {
                         "type": "number",
@@ -453971,82 +454034,596 @@
                       "type": "number",
                       "isFinite": true
                     },
-                    "newCount": {
+                    "lines": {
                       "def": {
-                        "type": "number",
-                        "checks": [
-                          {
+                        "type": "array",
+                        "element": {
+                          "def": {
+                            "type": "object",
+                            "shape": {
+                              "id": {
+                                "def": {
+                                  "type": "enum",
+                                  "entries": {
+                                    "opening": "opening",
+                                    "new": "new",
+                                    "reactivated": "reactivated",
+                                    "expansion": "expansion",
+                                    "contraction": "contraction",
+                                    "left": "left",
+                                    "paymentFailed": "paymentFailed",
+                                    "protective": "protective",
+                                    "moved": "moved",
+                                    "transferIn": "transferIn",
+                                    "transferOut": "transferOut",
+                                    "closing": "closing",
+                                    "scheduled": "scheduled",
+                                    "staying": "staying"
+                                  }
+                                },
+                                "type": "enum",
+                                "enum": {
+                                  "opening": "opening",
+                                  "new": "new",
+                                  "reactivated": "reactivated",
+                                  "expansion": "expansion",
+                                  "contraction": "contraction",
+                                  "left": "left",
+                                  "paymentFailed": "paymentFailed",
+                                  "protective": "protective",
+                                  "moved": "moved",
+                                  "transferIn": "transferIn",
+                                  "transferOut": "transferOut",
+                                  "closing": "closing",
+                                  "scheduled": "scheduled",
+                                  "staying": "staying"
+                                },
+                                "options": [
+                                  "opening",
+                                  "new",
+                                  "reactivated",
+                                  "expansion",
+                                  "contraction",
+                                  "left",
+                                  "paymentFailed",
+                                  "protective",
+                                  "moved",
+                                  "transferIn",
+                                  "transferOut",
+                                  "closing",
+                                  "scheduled",
+                                  "staying"
+                                ]
+                              },
+                              "amountUsd": {
+                                "def": {
+                                  "type": "number",
+                                  "checks": []
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              "subscriptions": {
+                                "def": {
+                                  "type": "array",
+                                  "element": {
+                                    "def": {
+                                      "type": "object",
+                                      "shape": {
+                                        "subscriptionId": {
+                                          "def": {
+                                            "type": "string"
+                                          },
+                                          "type": "string"
+                                        },
+                                        "at": {
+                                          "def": {
+                                            "type": "string"
+                                          },
+                                          "type": "string"
+                                        },
+                                        "provider": {
+                                          "def": {
+                                            "type": "string"
+                                          },
+                                          "type": "string"
+                                        },
+                                        "plan": {
+                                          "def": {
+                                            "type": "string"
+                                          },
+                                          "type": "string"
+                                        },
+                                        "reason": {
+                                          "def": {
+                                            "type": "string"
+                                          },
+                                          "type": "string"
+                                        },
+                                        "amountUsd": {
+                                          "def": {
+                                            "type": "number",
+                                            "checks": []
+                                          },
+                                          "type": "number",
+                                          "isFinite": true
+                                        }
+                                      }
+                                    },
+                                    "type": "object"
+                                  }
+                                },
+                                "type": "array",
+                                "element": {
+                                  "def": {
+                                    "type": "object",
+                                    "shape": {
+                                      "subscriptionId": {
+                                        "def": {
+                                          "type": "string"
+                                        },
+                                        "type": "string"
+                                      },
+                                      "at": {
+                                        "def": {
+                                          "type": "string"
+                                        },
+                                        "type": "string"
+                                      },
+                                      "provider": {
+                                        "def": {
+                                          "type": "string"
+                                        },
+                                        "type": "string"
+                                      },
+                                      "plan": {
+                                        "def": {
+                                          "type": "string"
+                                        },
+                                        "type": "string"
+                                      },
+                                      "reason": {
+                                        "def": {
+                                          "type": "string"
+                                        },
+                                        "type": "string"
+                                      },
+                                      "amountUsd": {
+                                        "def": {
+                                          "type": "number",
+                                          "checks": []
+                                        },
+                                        "type": "number",
+                                        "isFinite": true
+                                      }
+                                    }
+                                  },
+                                  "type": "object"
+                                }
+                              }
+                            }
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "object",
+                          "shape": {
+                            "id": {
+                              "def": {
+                                "type": "enum",
+                                "entries": {
+                                  "opening": "opening",
+                                  "new": "new",
+                                  "reactivated": "reactivated",
+                                  "expansion": "expansion",
+                                  "contraction": "contraction",
+                                  "left": "left",
+                                  "paymentFailed": "paymentFailed",
+                                  "protective": "protective",
+                                  "moved": "moved",
+                                  "transferIn": "transferIn",
+                                  "transferOut": "transferOut",
+                                  "closing": "closing",
+                                  "scheduled": "scheduled",
+                                  "staying": "staying"
+                                }
+                              },
+                              "type": "enum",
+                              "enum": {
+                                "opening": "opening",
+                                "new": "new",
+                                "reactivated": "reactivated",
+                                "expansion": "expansion",
+                                "contraction": "contraction",
+                                "left": "left",
+                                "paymentFailed": "paymentFailed",
+                                "protective": "protective",
+                                "moved": "moved",
+                                "transferIn": "transferIn",
+                                "transferOut": "transferOut",
+                                "closing": "closing",
+                                "scheduled": "scheduled",
+                                "staying": "staying"
+                              },
+                              "options": [
+                                "opening",
+                                "new",
+                                "reactivated",
+                                "expansion",
+                                "contraction",
+                                "left",
+                                "paymentFailed",
+                                "protective",
+                                "moved",
+                                "transferIn",
+                                "transferOut",
+                                "closing",
+                                "scheduled",
+                                "staying"
+                              ]
+                            },
+                            "amountUsd": {
+                              "def": {
+                                "type": "number",
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            "subscriptions": {
+                              "def": {
+                                "type": "array",
+                                "element": {
+                                  "def": {
+                                    "type": "object",
+                                    "shape": {
+                                      "subscriptionId": {
+                                        "def": {
+                                          "type": "string"
+                                        },
+                                        "type": "string"
+                                      },
+                                      "at": {
+                                        "def": {
+                                          "type": "string"
+                                        },
+                                        "type": "string"
+                                      },
+                                      "provider": {
+                                        "def": {
+                                          "type": "string"
+                                        },
+                                        "type": "string"
+                                      },
+                                      "plan": {
+                                        "def": {
+                                          "type": "string"
+                                        },
+                                        "type": "string"
+                                      },
+                                      "reason": {
+                                        "def": {
+                                          "type": "string"
+                                        },
+                                        "type": "string"
+                                      },
+                                      "amountUsd": {
+                                        "def": {
+                                          "type": "number",
+                                          "checks": []
+                                        },
+                                        "type": "number",
+                                        "isFinite": true
+                                      }
+                                    }
+                                  },
+                                  "type": "object"
+                                }
+                              },
+                              "type": "array",
+                              "element": {
+                                "def": {
+                                  "type": "object",
+                                  "shape": {
+                                    "subscriptionId": {
+                                      "def": {
+                                        "type": "string"
+                                      },
+                                      "type": "string"
+                                    },
+                                    "at": {
+                                      "def": {
+                                        "type": "string"
+                                      },
+                                      "type": "string"
+                                    },
+                                    "provider": {
+                                      "def": {
+                                        "type": "string"
+                                      },
+                                      "type": "string"
+                                    },
+                                    "plan": {
+                                      "def": {
+                                        "type": "string"
+                                      },
+                                      "type": "string"
+                                    },
+                                    "reason": {
+                                      "def": {
+                                        "type": "string"
+                                      },
+                                      "type": "string"
+                                    },
+                                    "amountUsd": {
+                                      "def": {
+                                        "type": "number",
+                                        "checks": []
+                                      },
+                                      "type": "number",
+                                      "isFinite": true
+                                    }
+                                  }
+                                },
+                                "type": "object"
+                              }
+                            }
+                          }
+                        },
+                        "type": "object"
+                      }
+                    },
+                    "lastScheduledEnd": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "churn": {
+                      "def": {
+                        "type": "object",
+                        "shape": {
+                          "base": {
                             "def": {
                               "type": "number",
-                              "check": "number_format",
-                              "abort": false,
-                              "format": "safeint"
+                              "checks": []
                             },
                             "type": "number",
                             "isFinite": true
                           },
-                          {}
-                        ]
+                          "left": {
+                            "def": {
+                              "type": "number",
+                              "checks": []
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          "includingScheduled": {
+                            "def": {
+                              "type": "number",
+                              "checks": []
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "churnSamples": {
+                      "def": {
+                        "type": "array",
+                        "element": {
+                          "def": {
+                            "type": "number",
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      },
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "number",
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    },
+                    "cohorts": {
+                      "def": {
+                        "type": "array",
+                        "element": {
+                          "def": {
+                            "type": "object",
+                            "shape": {
+                              "week": {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              },
+                              "joined": {
+                                "def": {
+                                  "type": "number",
+                                  "checks": []
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              "retained": {
+                                "def": {
+                                  "type": "nullable",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "number",
+                                      "checks": []
+                                    },
+                                    "type": "number",
+                                    "isFinite": true
+                                  }
+                                },
+                                "type": "nullable"
+                              }
+                            }
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "object",
+                          "shape": {
+                            "week": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            "joined": {
+                              "def": {
+                                "type": "number",
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            "retained": {
+                              "def": {
+                                "type": "nullable",
+                                "innerType": {
+                                  "def": {
+                                    "type": "number",
+                                    "checks": []
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              },
+                              "type": "nullable"
+                            }
+                          }
+                        },
+                        "type": "object"
+                      }
+                    },
+                    "renewals": {
+                      "def": {
+                        "type": "array",
+                        "element": {
+                          "def": {
+                            "type": "object",
+                            "shape": {
+                              "days": {
+                                "def": {
+                                  "type": "number",
+                                  "checks": []
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              "due": {
+                                "def": {
+                                  "type": "number",
+                                  "checks": []
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              "scheduled": {
+                                "def": {
+                                  "type": "number",
+                                  "checks": []
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            }
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "object",
+                          "shape": {
+                            "days": {
+                              "def": {
+                                "type": "number",
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            "due": {
+                              "def": {
+                                "type": "number",
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            "scheduled": {
+                              "def": {
+                                "type": "number",
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          }
+                        },
+                        "type": "object"
+                      }
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "refundCohort": {
+          "type": "text",
+          "label": "Rimborsi",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "paid": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
                       },
                       "type": "number",
                       "isFinite": true
                     },
-                    "expansionCount": {
+                    "refunded": {
                       "def": {
                         "type": "number",
-                        "checks": [
-                          {
-                            "def": {
-                              "type": "number",
-                              "check": "number_format",
-                              "abort": false,
-                              "format": "safeint"
-                            },
-                            "type": "number",
-                            "isFinite": true
-                          },
-                          {}
-                        ]
-                      },
-                      "type": "number",
-                      "isFinite": true
-                    },
-                    "contractionCount": {
-                      "def": {
-                        "type": "number",
-                        "checks": [
-                          {
-                            "def": {
-                              "type": "number",
-                              "check": "number_format",
-                              "abort": false,
-                              "format": "safeint"
-                            },
-                            "type": "number",
-                            "isFinite": true
-                          },
-                          {}
-                        ]
-                      },
-                      "type": "number",
-                      "isFinite": true
-                    },
-                    "churnedCount": {
-                      "def": {
-                        "type": "number",
-                        "checks": [
-                          {
-                            "def": {
-                              "type": "number",
-                              "check": "number_format",
-                              "abort": false,
-                              "format": "safeint"
-                            },
-                            "type": "number",
-                            "isFinite": true
-                          },
-                          {}
-                        ]
+                        "checks": []
                       },
                       "type": "number",
                       "isFinite": true
