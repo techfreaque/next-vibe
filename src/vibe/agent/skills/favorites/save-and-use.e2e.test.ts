@@ -113,7 +113,8 @@ async function openSettings(
 ): Promise<string> {
   const { t } = favoritesT.scopedT(locale);
   const open = page.locator(`${picker}:enabled`).first();
-  await gotoReady("/threads/private/new", 
+  await gotoReady(
+    "/threads/private/new",
     async () => {
       // The sidebar chatReady() waits for is not mounted on phones.
       await page.locator("[data-hydrated]").first().waitFor({
@@ -126,19 +127,22 @@ async function openSettings(
   );
   await open.click();
   const row = page.locator(`[data-favorite-row="${SLUG}"]`);
-  await row.hover();
-  await row.getByRole("button", { name: t("get.actions.menu") }).click();
-  // The form renders with defaults first; the stored values replace them.
-  const loaded = page.waitForResponse(
-    (response) =>
-      response.request().method() !== "PATCH" &&
-      new URL(response.url()).pathname.endsWith(`/skills/favorites/${SLUG}`),
-  );
-  await page.getByRole("menuitem", { name: t("get.actions.edit") }).click();
-  await (await loaded).finished();
+  // Other agents' edits reload modules on Atlas and can drop the click
+  for (let attempt = 0; attempt < 3; attempt++) {
+    await row.hover();
+    await row.getByRole("button", { name: t("get.actions.menu") }).click();
+    await page.getByRole("menuitem", { name: t("get.actions.edit") }).click();
+    const left = await row
+      .waitFor({ state: "hidden", timeout: READY_TIMEOUT_MS / 2 })
+      .then(() => true)
+      .catch(() => false);
+    if (left) {
+      break;
+    }
+  }
+  // The form comes with the stored values, never with defaults first
   const slider = page.getByRole("slider").first();
   await slider.waitFor({ state: "visible", timeout: READY_TIMEOUT_MS });
-  await page.waitForTimeout(500);
   return (await slider.getAttribute("aria-valuenow")) ?? "";
 }
 
@@ -206,7 +210,7 @@ describe("E2E: Save & Use", () => {
         const { page } = fixtures;
         await page.setViewportSize({ width, height });
         const userId = await setup(fixtures);
-                const before = await openSettings(fixtures, locale);
+        const before = await openSettings(fixtures, locale);
         const budget = await lowerBudget(page, before);
         const writes = recordWrites(page);
         const isSave = (url: URL): boolean =>
@@ -249,4 +253,113 @@ describe("E2E: Save & Use", () => {
       TEST_TIMEOUT_MS,
     );
   }
+
+  e2e.it(
+    "shows the settings only once they are loaded, and offers a retry",
+    async (fixtures) => {
+      const { page } = fixtures;
+      const userId = await setup(fixtures);
+      const stored = 20_000;
+      await db
+        .update(chatFavorites)
+        .set({ compactTrigger: stored })
+        .where(
+          and(eq(chatFavorites.userId, userId), eq(chatFavorites.slug, SLUG)),
+        );
+      // Every value the budget slider ever shows
+      await page.addInitScript(() => {
+        const seen: string[] = [];
+        new MutationObserver(() => {
+          const slider = document.querySelector('[role="slider"]');
+          const value = slider?.getAttribute("aria-valuenow");
+          if (
+            slider &&
+            value &&
+            seen.at(-1) !== value &&
+            getComputedStyle(slider).visibility === "visible"
+          ) {
+            seen.push(value);
+            document.body.dataset.seenBudgets = seen.join(",");
+          }
+        }).observe(document, {
+          attributes: true,
+          childList: true,
+          subtree: true,
+        });
+      });
+      const { t: tFavorites } = favoritesT.scopedT("en-US");
+      const menu = tFavorites("get.actions.menu");
+      const edit = tFavorites("get.actions.edit");
+      let reads = 0;
+      await page.route(
+        (url) => url.pathname.endsWith(`/skills/favorites/${SLUG}`),
+        async (route) => {
+          reads += 1;
+          if (reads > 1) {
+            await route.continue();
+            return;
+          }
+          await new Promise<void>((resolve) => {
+            setTimeout(resolve, 1_500);
+          });
+          await route.fulfill({
+            status: 500,
+            json: {
+              success: false,
+              message: "Test: read refused",
+              errorType: {
+                errorKey: "errorTypes.internal_error",
+                errorCode: 500,
+              },
+            },
+          });
+        },
+      );
+      const opened = openSettings(fixtures, "en-US");
+      await page.getByText("Test: read refused").first().waitFor();
+      expect(await page.getByRole("slider").count()).toBe(0);
+      // The unseen form already has its place: nothing jumps when it appears
+      const sliderTop = async (): Promise<number> =>
+        Math.round(
+          (await page.locator('[role="slider"]').first().boundingBox())?.y ?? 0,
+        );
+      const topBefore = await sliderTop();
+      await page.getByRole("button", { name: "Try again" }).click();
+      expect(await opened).toBe(String(stored));
+      expect(await sliderTop()).toBe(topBefore);
+      expect(
+        await page.evaluate(() => document.body.dataset.seenBudgets ?? ""),
+      ).toBe(String(stored));
+
+      // Opened again the values are in the cache: no loading notice in between
+      await page.evaluate(() => {
+        new MutationObserver(() => {
+          for (const notice of document.querySelectorAll("output")) {
+            if (notice.textContent === "Loading") {
+              document.body.dataset.seenLoading = "yes";
+            }
+          }
+        }).observe(document, { childList: true, subtree: true });
+      });
+      await page
+        .getByText(favoriteT.scopedT("en-US").t("patch.container.title"), {
+          exact: true,
+        })
+        .locator("..")
+        .getByRole("button")
+        .first()
+        .click();
+      const row = page.locator(`[data-favorite-row="${SLUG}"]`);
+      await row.hover();
+      await row.getByRole("button", { name: menu }).click();
+      await page.getByRole("menuitem", { name: edit }).click();
+      const slider = page.getByRole("slider").first();
+      await slider.waitFor({ state: "visible", timeout: READY_TIMEOUT_MS });
+      expect(await slider.getAttribute("aria-valuenow")).toBe(String(stored));
+      expect(
+        await page.evaluate(() => document.body.dataset.seenLoading ?? ""),
+      ).toBe("");
+    },
+    TEST_TIMEOUT_MS,
+  );
 });

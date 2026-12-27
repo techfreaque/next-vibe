@@ -506,9 +506,12 @@ export function useApiQuery<TEndpoint extends CreateApiEndpointAny>({
     // isLoadingFresh = true when: genuinely loading (no cache hit), OR showing placeholder
     // data from a previous query key (keepPreviousData active during key change).
     // Widgets use isLoadingFresh to decide whether to show a spinner vs. stale data.
+    // Offline a first read waits for the connection ("paused"): still no data.
     const isLoadingFresh = hideClientData
       ? enabled
-      : query.isLoading || query.isPlaceholderData;
+      : query.isLoading ||
+        query.isPlaceholderData ||
+        (query.isPaused && query.isPending);
     const isCachedData =
       !hideClientData &&
       !!query.data &&
@@ -558,6 +561,8 @@ export function useApiQuery<TEndpoint extends CreateApiEndpointAny>({
     query.status,
     query.isLoading,
     query.isFetching,
+    query.isPaused,
+    query.isPending,
     query.isPlaceholderData,
     query.isError,
     query.isSuccess,

@@ -12,6 +12,8 @@ import {
   DialogTitle,
 } from "next-vibe/ui/components/dialog";
 import { Div } from "next-vibe/ui/components/div";
+import { EmptyBlock } from "next-vibe/ui/components/empty-block";
+import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import {
   Select,
   SelectContent,
@@ -25,6 +27,7 @@ import {
   type ReactElement,
   type ReactNode,
   useContext,
+  useEffect,
   useMemo,
   useState,
 } from "react";
@@ -74,6 +77,8 @@ import {
   NavigationStackProvider,
   useNavigationStack,
 } from "../../hooks/use-navigation-stack";
+import { scopedTranslation as collectionTranslation } from "../../templates/collection/i18n";
+import { scopedTranslation as statesTranslation } from "../../templates/states/i18n";
 import {
   readResourceField,
   readResourceRecord,
@@ -326,6 +331,41 @@ type EndpointsPagePropsInternal<
   endpointOptions?: UseEndpointOptionsBase<T>;
   endpointInstance?: ReturnType<typeof useEndpoint>;
 };
+
+/** Over an edit form whose record is not there yet: loading, or why not. */
+function RecordPending({
+  locale,
+  failure,
+  onRetry,
+  onBack,
+}: {
+  locale: CountryLanguage;
+  failure: ErrorResponseType | undefined;
+  onRetry: () => void;
+  /** The form's own back button is unseen with the form. */
+  onBack: (() => void) | undefined;
+}): ReactElement {
+  const { t } = statesTranslation.scopedT(locale);
+  const { t: tCollection } = collectionTranslation.scopedT(locale);
+  return (
+    <Div className="absolute inset-x-0">
+      {failure ? (
+        <Div role="alert">
+          <EmptyBlock
+            title={t("failed")}
+            message={failure.message}
+            action={{ label: t("retry"), onClick: onRetry }}
+            secondaryAction={
+              onBack && { label: tCollection("bulkCancel"), onClick: onBack }
+            }
+          />
+        </Div>
+      ) : (
+        <LoadingBlock announce message={t("loading")} />
+      )}
+    </Div>
+  );
+}
 
 function EndpointsPageInternal<
   T extends {
@@ -990,8 +1030,7 @@ function EndpointsPageBody<
             submit: async (
               data: Record<string, WidgetData>,
             ): Promise<boolean> => {
-              const saved =
-                (await endpointState.update?.submit(data)) ?? false;
+              const saved = (await endpointState.update?.submit(data)) ?? false;
               if (saved && endpointState.read) {
                 await endpointState.read.refetch();
               }
@@ -1033,6 +1072,46 @@ function EndpointsPageBody<
       endpointState.read,
     ],
   );
+
+  // An edit form of a saved record waits for that record. Shown earlier it holds
+  // the definition's defaults, and saving would write those over the record.
+  // Until then it keeps its place unseen and unusable, so nothing jumps.
+  // Values the caller hands over (a name, an icon) are only part of the record.
+  // Once shown it stays: a later refetch must not take the person's edits away.
+  const recordRead =
+    !disabled &&
+    ((activeEndpoint?.method === Methods.PATCH && endpointState.update) ||
+      (activeEndpoint?.method === Methods.PUT && endpointState.create))
+      ? endpointState.read
+      : undefined;
+  const recordKey = JSON.stringify(
+    (finalEndpointOptions.update ?? finalEndpointOptions.create)
+      ?.urlPathParams ?? null,
+  );
+  const recordLoaded =
+    recordRead?.response?.success === true && !recordRead.isLoadingFresh;
+  const [shownRecordKey, setShownRecordKey] = useState(
+    recordLoaded ? recordKey : null,
+  );
+  useEffect(() => {
+    if (recordLoaded) {
+      // Only after the form took the record's values over: fields that fill
+      // themselves when they appear would otherwise start from the defaults
+      // oxlint-disable-next-line react/set-state-in-effect -- has to follow the form's own reset effect, a render cannot see that
+      setShownRecordKey(recordKey);
+    }
+  }, [recordLoaded, recordKey]);
+  const recordFailure =
+    recordRead?.response?.success === false && !recordRead.isFetching
+      ? recordRead.response
+      : undefined;
+  const awaitsRecord =
+    recordRead !== undefined &&
+    shownRecordKey !== recordKey &&
+    (recordLoaded ||
+      recordRead.isFetching ||
+      recordRead.isLoadingFresh ||
+      recordFailure !== undefined);
 
   // Modal state tracking
   const [modalOpenState, setModalOpenState] = useState<Record<number, boolean>>(
@@ -1131,7 +1210,13 @@ function EndpointsPageBody<
   return (
     <>
       {/* Base endpoint layer - mounted once shown, kept to preserve state */}
-      <Div className={cn(className, !isBaseVisible && "hidden")}>
+      <Div
+        className={cn(
+          className,
+          !isBaseVisible && "hidden",
+          awaitsRecord && "relative",
+        )}
+      >
         {description && (
           <Div className="mb-6">
             <P className="text-gray-600 dark:text-gray-400">{description}</P>
@@ -1190,35 +1275,60 @@ function EndpointsPageBody<
                 navigationOverride={finalNavigation}
               />
             )}
+            {awaitsRecord && (
+              <RecordPending
+                locale={locale}
+                failure={recordFailure}
+                onRetry={(): void => {
+                  void recordRead?.refetch();
+                }}
+                onBack={
+                  finalNavigation.canGoBack
+                    ? (): void => {
+                        finalNavigation.pop();
+                      }
+                    : undefined
+                }
+              />
+            )}
             {!disabled &&
               isMutationEndpoint &&
               (endpointState.create || endpointState.update) && (
-                <EndpointRenderer
-                  endpoint={activeEndpoint}
-                  widget={widget}
-                  form={
-                    endpointState.update?.form ?? endpointState.create?.form
-                  }
-                  onSubmit={(): void | Promise<boolean> =>
-                    endpointState.update
-                      ? endpointState.update.submit(
-                          endpointState.update.form.getValues(),
-                        )
-                      : endpointState.create?.onSubmit()
-                  }
-                  locale={locale}
-                  isSubmitting={endpointState.update?.isSubmitting ?? isLoading}
-                  data={responseData}
-                  className={className}
-                  submitButton={submitButton}
-                  response={response}
-                  endpointMutations={endpointMutations}
-                  logger={logger}
-                  user={user}
-                  responseOnly={responseOnly}
-                  platform={platform}
-                  navigationOverride={finalNavigation}
-                />
+                // Shown as a new instance: a widget that fills the form or its
+                // own state from the record on mount must not run before it.
+                <Div
+                  key={awaitsRecord ? "pending" : "shown"}
+                  className={awaitsRecord ? "invisible contents" : "contents"}
+                >
+                  <EndpointRenderer
+                    endpoint={activeEndpoint}
+                    widget={widget}
+                    form={
+                      endpointState.update?.form ?? endpointState.create?.form
+                    }
+                    onSubmit={(): void | Promise<boolean> =>
+                      endpointState.update
+                        ? endpointState.update.submit(
+                            endpointState.update.form.getValues(),
+                          )
+                        : endpointState.create?.onSubmit()
+                    }
+                    locale={locale}
+                    isSubmitting={
+                      endpointState.update?.isSubmitting ?? isLoading
+                    }
+                    data={responseData}
+                    className={className}
+                    submitButton={submitButton}
+                    response={response}
+                    endpointMutations={endpointMutations}
+                    logger={logger}
+                    user={user}
+                    responseOnly={responseOnly}
+                    platform={platform}
+                    navigationOverride={finalNavigation}
+                  />
+                </Div>
               )}
             {!disabled && isDeleteEndpoint && endpointState.delete && (
               <EndpointRenderer
