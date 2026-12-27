@@ -40,12 +40,12 @@ import {
   STORAGE_PURGE_PAUSE_MS,
 } from "./constants";
 import { type StoragePurgeJob, storagePurgeJobs } from "./db";
-import { isSingleFileReason } from "./enqueue";
-import { findFileUses } from "./file-references";
 import type {
   StoragePurgePostRequestOutput,
   StoragePurgePostResponseOutput,
 } from "./definition";
+import { isSingleFileReason } from "./enqueue";
+import { findFileUses } from "./file-references";
 import { scopedTranslation } from "./i18n";
 import {
   buildPurgeIndex,
@@ -57,8 +57,8 @@ import {
 interface JobProgress {
   /** Single-file jobs: the files still to delete. */
   remaining?: Set<string>;
-  /** Single-file jobs: `deletedFileMark` of every file that is gone. */
-  deletedMarks?: Set<string>;
+  /** Receipts for successful deletes, including files removed by an earlier attempt. */
+  deletedMarks: Set<string>;
   filesDeleted: number;
   bytesDeleted: number;
   failed: number;
@@ -219,7 +219,13 @@ export class StoragePurgeRepository {
       progress: new Map(
         jobs.map((job) => [
           job.id,
-          { filesDeleted: 0, bytesDeleted: 0, failed: 0, lastError: null },
+          {
+            deletedMarks: new Set(job.threadIds.filter(isDeletedFileMark)),
+            filesDeleted: 0,
+            bytesDeleted: 0,
+            failed: 0,
+            lastError: null,
+          },
         ]),
       ),
       matched: 0,
@@ -234,7 +240,7 @@ export class StoragePurgeRepository {
         jobId: job.id,
         userId: job.userId,
         leadIds: job.leadIds,
-        threadIds: job.threadIds,
+        threadIds: job.threadIds.filter((key) => !isDeletedFileMark(key)),
       })),
     );
     const adapter = getStorageAdapter();
@@ -330,16 +336,12 @@ export class StoragePurgeRepository {
       }
       const keys = job.threadIds.filter((key) => !isDeletedFileMark(key));
       const remaining = new Set(keys);
-      // An earlier run may have deleted some of the files already.
-      const deletedMarks = new Set(job.threadIds.filter(isDeletedFileMark));
       progress.remaining = remaining;
-      progress.deletedMarks = deletedMarks;
       return keys.map((key) => ({
         job,
         key,
         progress,
         remaining,
-        deletedMarks,
       }));
     });
     for (let i = 0; i < queued.length; i += STORAGE_PURGE_FILE_BATCH) {
@@ -412,7 +414,6 @@ export class StoragePurgeRepository {
         );
         if (progress.failed === failedBefore) {
           remaining.delete(key);
-          entry.deletedMarks.add(deletedFileMark(file.threadId, file.filename));
         }
       }
     }
@@ -587,10 +588,9 @@ export class StoragePurgeRepository {
       abortSignal,
     );
     if (deleteError === null) {
+      progress.deletedMarks.add(deletedFileMark(file.threadId, file.filename));
       progress.filesDeleted++;
-      progress.bytesDeleted += Number.isSafeInteger(file.size)
-        ? file.size
-        : 0;
+      progress.bytesDeleted += Number.isSafeInteger(file.size) ? file.size : 0;
     } else {
       progress.failed++;
       progress.lastError = deleteError.message;
@@ -678,13 +678,14 @@ export class StoragePurgeRepository {
               // Done: drop the owner ids and names, keep the counts and marks.
               userId: null,
               leadIds: [],
-              threadIds: [...(progress.deletedMarks ?? [])],
+              threadIds: [...progress.deletedMarks],
             }
-          : progress.remaining
+          : progress.remaining || progress.deletedMarks.size > 0
             ? {
                 threadIds: [
-                  ...progress.remaining,
-                  ...(progress.deletedMarks ?? []),
+                  ...(progress.remaining ??
+                    job.threadIds.filter((key) => !isDeletedFileMark(key))),
+                  ...progress.deletedMarks,
                 ],
               }
             : {}),

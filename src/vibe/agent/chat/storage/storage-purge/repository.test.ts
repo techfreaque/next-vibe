@@ -221,6 +221,9 @@ test("a failed delete keeps the job pending with its owners", async () => {
   expect(row?.status).toBe("pending");
   expect(row?.userId).toBe(user);
   expect(row?.leadIds).toEqual([lead]);
+  const { wasFileDeleted } = await import("./file-deletion");
+  expect(await wasFileDeleted(appDb, leadFile)).toBe(true);
+  expect(await wasFileDeleted(appDb, flaky)).toBe(false);
   expect(row?.attempts).toBe(1);
   expect(row?.lastError).toContain("fixture storage unavailable");
   expect(deleteFailures).toHaveBeenLastCalledWith(
@@ -245,11 +248,17 @@ test("the next routine run completes an indexed owner purge after retry", async 
     status: "completed",
     userId: null,
     leadIds: [],
-    threadIds: [],
     filesDeleted: 4,
     bytesDeleted: 400,
     completedAt: expect.any(Date),
   });
+  const { wasFileDeleted } = await import("./file-deletion");
+  for (const file of [inOwnThread, uploadedElsewhere, leadFile, flaky]) {
+    expect(await wasFileDeleted(appDb, file)).toBe(true);
+  }
+  for (const file of strangers) {
+    expect(await wasFileDeleted(appDb, file)).toBe(false);
+  }
 });
 
 test("routine runs drain the legacy audit backlog through the index", async () => {

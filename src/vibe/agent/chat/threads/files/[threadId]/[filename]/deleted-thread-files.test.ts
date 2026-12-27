@@ -24,7 +24,9 @@ import {
   deletedThreadNamespaces,
   storagePurgeJobs,
 } from "../../../../storage/storage-purge/db";
-import { recordFileDeletion } from "../../../../storage/storage-purge/file-deletion";
+import { enqueueStoragePurge } from "../../../../storage/storage-purge/enqueue";
+import { recordFileDeletion, wasFileDeleted } from "../../../../storage/storage-purge/file-deletion";
+import { StoragePurgeRepository } from "../../../../storage/storage-purge/repository";
 import {
   createE2EUser,
   deleteE2EUser,
@@ -186,6 +188,72 @@ describe("deleted thread media", () => {
         .where(eq(storagePurgeJobs.id, jobId ?? crypto.randomUUID()));
     }
     expect(await open()).toEqual({ direct: true, signed: true });
+  });
+
+  it("recognizes incognito media removed by an account purge", async () => {
+    const account = await createE2EUser(
+      `e2e-purge-attachment-${crypto.randomUUID()}@example.invalid`,
+    );
+    const storage = getStorageAdapter();
+    const namespace = crypto.randomUUID();
+    let jobId: string | null = null;
+    let fileId: string | undefined;
+    try {
+      const { leadId } = account.user;
+      if (!leadId) {
+        expect.unreachable("no test lead");
+      }
+      const file = await storage.uploadFile(IMAGE.bytes, {
+        threadId: namespace,
+        leadId,
+        filename: IMAGE.name,
+        mimeType: IMAGE.mimeType,
+      });
+      fileId = file.fileId;
+      const params = { threadId: namespace, filename: file.metadata.filename };
+      expect(await ChatFileRepository.getFileSource(
+        params, account.user, logger, defaultLocale,
+      )).not.toBeNull();
+      jobId = await enqueueStoragePurge(db, {
+        reason: "accountDeletion",
+        userId: account.user.id,
+        leadIds: [leadId],
+        threadIds: [],
+      });
+      if (!jobId) {
+        expect.unreachable("no purge job");
+      }
+      await StoragePurgeRepository.runJobsNow([jobId], logger);
+      expect(await storage.getFileMetadata(file.fileId, namespace)).toBeNull();
+      expect(await wasFileDeleted(db, params)).toBe(true);
+      const response = await ChatFileRepository.getFileResponse(
+        params,
+        account.user,
+        logger,
+        scopedTranslation.scopedT(defaultLocale).t,
+        defaultLocale,
+        new Request(new URL(file.url, "http://localhost:3000"), {
+          headers: {
+            "sec-fetch-mode": "navigate",
+            "sec-fetch-dest": "document",
+            "sec-fetch-site": "same-origin",
+          },
+        }),
+      );
+      if (!("isStreamingResponse" in response)) {
+        expect.unreachable("expected the attachment 404 page");
+      }
+      expect(response.response.status).toBe(404);
+      await response.response.body?.cancel();
+    } finally {
+      if (jobId) {
+        await db.delete(storagePurgeJobs).where(eq(storagePurgeJobs.id, jobId));
+      }
+      if (fileId) {
+        await storage.deleteFile(fileId, namespace);
+      }
+      await deleteE2EUser(account);
+    }
   });
 
   it("refuses old account files of a thread deleted before tombstones existed", async () => {
