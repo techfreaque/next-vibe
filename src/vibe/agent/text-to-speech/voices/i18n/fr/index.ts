@@ -213,7 +213,8 @@ export const translations: typeof enTranslations = {
     consentRequiredWithLink:
       "Confirme d'abord le consentement au clonage de voix sur {{url}} avant de cloner une voix depuis la CLI ou MCP.",
     fileMissing: "Choisis un extrait audio.",
-    fileNotFound: "Le fichier audio est introuvable ou inaccessible.",
+    fileNotFound:
+      "Le fichier audio est introuvable ou vous n'y avez pas accès. Utilisez un fichier de votre chat ou un de vos chemins Cortex (/uploads/..., /gens/..., /documents/...). Les liens vers d'autres sites ne marchent pas ici.",
     fileTooLarge: "L'extrait dépasse 10 Mo.",
     fileTooSmall: "Le fichier est trop petit pour contenir une voix.",
     unsupportedType:

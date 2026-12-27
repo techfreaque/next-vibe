@@ -10,6 +10,7 @@ import "server-only";
 
 import { eq } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { toTranslatedKey } from "next-vibe/core/i18n/core/scoped-translation";
 import {
   ErrorResponseTypes,
   fail,
@@ -84,7 +85,7 @@ describe("UserProfileRepository.deleteAccount", () => {
       .spyOn(SubscriptionRepository, "cancelSubscription")
       .mockResolvedValue(
         fail({
-          message: "subscription.errors.cancel_failed",
+          message: toTranslatedKey("subscription.errors.cancel_failed"),
           errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
         }),
       );

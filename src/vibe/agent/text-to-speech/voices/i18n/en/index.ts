@@ -209,7 +209,8 @@ export const translations = {
     consentRequiredWithLink:
       "Confirm the voice cloning consent once at {{url}} before cloning a voice from CLI or MCP.",
     fileMissing: "Choose an audio clip.",
-    fileNotFound: "The audio file could not be found or is not accessible.",
+    fileNotFound:
+      "The audio file was not found or you have no access to it. Use a file from your chat or your own Cortex path (/uploads/..., /gens/..., /documents/...). Links to other sites do not work here.",
     fileTooLarge: "The clip is larger than 10 MB.",
     fileTooSmall: "The clip is too small to hold a voice.",
     unsupportedType:

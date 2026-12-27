@@ -53,6 +53,8 @@ export const translations = {
         title: "Validation Error",
         description: "Invalid request parameters",
       },
+      guest:
+        "Nobody is signed in: this is a guest, and guests have no profile. There is one after logging in or signing up.",
       unauthorized: {
         title: "Unauthorized",
         description: "Authentication required",

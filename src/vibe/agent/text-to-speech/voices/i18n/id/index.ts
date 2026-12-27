@@ -211,7 +211,8 @@ export const translations: typeof enTranslations = {
     consentRequiredWithLink:
       "Konfirmasi persetujuan kloning suara sekali di {{url}} sebelum mengkloning suara dari CLI atau MCP.",
     fileMissing: "Pilih klip audio.",
-    fileNotFound: "File audio tidak ditemukan atau tidak dapat diakses.",
+    fileNotFound:
+      "File audio tidak ditemukan atau Anda tidak punya akses. Gunakan file dari chat Anda atau path Cortex milik Anda (/uploads/..., /gens/..., /documents/...). Tautan ke situs lain tidak bisa dipakai di sini.",
     fileTooLarge: "Klip lebih dari 10 MB.",
     fileTooSmall: "Klip terlalu kecil untuk memuat suara.",
     unsupportedType:

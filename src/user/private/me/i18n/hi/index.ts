@@ -54,6 +54,8 @@ export const translations: typeof enTranslations = {
         title: "वैलिडेशन एरर",
         description: "रिक्वेस्ट के पैरामीटर ग़लत हैं",
       },
+      guest:
+        "कोई साइन इन नहीं है: यह एक गेस्ट है और गेस्ट की कोई प्रोफ़ाइल नहीं होती। लॉग इन या साइन अप करने पर प्रोफ़ाइल मिलती है।",
       unauthorized: {
         title: "अनधिकृत",
         description: "ऑथेंटिकेशन ज़रूरी है",

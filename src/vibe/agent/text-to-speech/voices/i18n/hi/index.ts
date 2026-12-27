@@ -210,7 +210,8 @@ export const translations: typeof enTranslations = {
     consentRequiredWithLink:
       "CLI या MCP से आवाज़ क्लोन करने से पहले {{url}} पर एक बार वॉइस क्लोनिंग की सहमति की पुष्टि करें।",
     fileMissing: "कोई ऑडियो क्लिप चुनें।",
-    fileNotFound: "ऑडियो फ़ाइल नहीं मिली या उस तक पहुँच नहीं है।",
+    fileNotFound:
+      "ऑडियो फ़ाइल नहीं मिली या आपके पास उसकी पहुँच नहीं है। अपनी चैट की फ़ाइल या अपना Cortex पाथ (/uploads/..., /gens/..., /documents/...) इस्तेमाल करें। दूसरी साइटों के लिंक यहाँ नहीं चलते।",
     fileTooLarge: "क्लिप 10 MB से बड़ी है।",
     fileTooSmall: "क्लिप इतनी छोटी है कि उसमें आवाज़ नहीं आ सकती।",
     unsupportedType:

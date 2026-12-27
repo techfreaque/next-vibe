@@ -213,7 +213,7 @@ export const translations: typeof enTranslations = {
       "Confirme uma vez o consentimento de clonagem de voz em {{url}} antes de clonar uma voz via CLI ou MCP.",
     fileMissing: "Escolha um clipe de áudio.",
     fileNotFound:
-      "O arquivo de áudio não foi encontrado ou não está acessível.",
+      "O arquivo de áudio não foi encontrado ou você não tem acesso a ele. Use um arquivo do seu chat ou um caminho seu do Cortex (/uploads/..., /gens/..., /documents/...). Links para outros sites não funcionam aqui.",
     fileTooLarge: "O clipe passa de 10 MB.",
     fileTooSmall: "O clipe é pequeno demais para conter uma voz.",
     unsupportedType:

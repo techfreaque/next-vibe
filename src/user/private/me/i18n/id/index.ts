@@ -55,6 +55,8 @@ export const translations: typeof enTranslations = {
         title: "Kesalahan validasi",
         description: "Parameter permintaan tidak valid",
       },
+      guest:
+        "Belum ada yang masuk: ini tamu, dan tamu tidak punya profil. Profil tersedia setelah masuk atau mendaftar.",
       unauthorized: {
         title: "Perlu masuk",
         description: "Autentikasi diperlukan",

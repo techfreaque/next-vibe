@@ -55,6 +55,8 @@ export const translations: typeof enTranslations = {
         title: "Error de validación",
         description: "Parámetros de solicitud no válidos",
       },
+      guest:
+        "No hay ninguna sesión iniciada: es un invitado y los invitados no tienen perfil. Lo tendrá al iniciar sesión o registrarse.",
       unauthorized: {
         title: "Se requiere autenticación",
         description: "Inicia sesión para continuar",

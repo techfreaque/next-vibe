@@ -257,7 +257,7 @@ export class UserProfileRepository {
         // logs at debug - a logged-IN user reaching this branch would be a real
         // auth drop, which still surfaces because `user.isPublic` would be false.
         return fail({
-          message: t("get.errors.unauthorized.title"),
+          message: t("get.errors.guest"),
           errorType: ErrorResponseTypes.UNAUTHORIZED,
           expected: true,
         });

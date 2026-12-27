@@ -214,7 +214,7 @@ export const translations: typeof enTranslations = {
       "Bestätige die Einwilligung zum Stimmenklonen einmalig unter {{url}}, bevor du eine Stimme über CLI oder MCP klonst.",
     fileMissing: "Wähle einen Audioclip aus.",
     fileNotFound:
-      "Die Audiodatei wurde nicht gefunden oder ist nicht zugänglich.",
+      "Die Audiodatei wurde nicht gefunden oder du hast keinen Zugriff darauf. Möglich sind eine Datei aus deinem Chat oder ein eigener Cortex-Pfad (/uploads/..., /gens/..., /documents/...). Links zu anderen Websites gehen nicht.",
     fileTooLarge: "Der Clip ist größer als 10 MB.",
     fileTooSmall: "Der Clip ist zu klein für eine Stimme.",
     unsupportedType:

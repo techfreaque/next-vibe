@@ -212,7 +212,8 @@ export const translations: typeof enTranslations = {
     consentRequiredWithLink:
       "Pred klonovaním hlasu cez CLI alebo MCP potvrď raz súhlas s klonovaním hlasu na {{url}}.",
     fileMissing: "Vyber zvukovú nahrávku.",
-    fileNotFound: "Zvukový súbor sa nenašiel alebo nie je dostupný.",
+    fileNotFound:
+      "Zvukový súbor sa nenašiel alebo k nemu nemáš prístup. Použi súbor zo svojho chatu alebo vlastnú cestu v Cortexe (/uploads/..., /gens/..., /documents/...). Odkazy na iné stránky tu nefungujú.",
     fileTooLarge: "Nahrávka má viac ako 10 MB.",
     fileTooSmall: "Súbor je príliš malý na to, aby obsahoval hlas.",
     unsupportedType:

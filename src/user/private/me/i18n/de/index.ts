@@ -55,6 +55,8 @@ export const translations: typeof enTranslations = {
         title: "Validierungsfehler",
         description: "Ungültige Anfrageparameter",
       },
+      guest:
+        "Niemand ist angemeldet: Das ist ein Gast, und Gäste haben kein Profil. Eines gibt es nach dem Anmelden oder Registrieren.",
       unauthorized: {
         title: "Nicht autorisiert",
         description: "Authentifizierung erforderlich",

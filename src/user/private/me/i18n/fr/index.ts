@@ -56,6 +56,8 @@ export const translations: typeof enTranslations = {
         title: "Erreur de validation",
         description: "Paramètres de requête invalides",
       },
+      guest:
+        "Personne n'est connecté : c'est un invité, et un invité n'a pas de profil. Il en aura un après connexion ou inscription.",
       unauthorized: {
         title: "Non autorisé",
         description: "Authentification requise",

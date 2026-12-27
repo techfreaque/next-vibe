@@ -212,7 +212,8 @@ export const translations: typeof enTranslations = {
     consentRequiredWithLink:
       "Potwierdź raz zgodę na klonowanie głosu pod adresem {{url}}, zanim sklonujesz głos przez CLI lub MCP.",
     fileMissing: "Wybierz nagranie.",
-    fileNotFound: "Nie znaleziono pliku audio lub nie masz do niego dostępu.",
+    fileNotFound:
+      "Nie znaleziono pliku audio albo nie masz do niego dostępu. Użyj pliku ze swojego czatu lub własnej ścieżki Cortex (/uploads/..., /gens/..., /documents/...). Linki do innych stron tu nie działają.",
     fileTooLarge: "Nagranie ma więcej niż 10 MB.",
     fileTooSmall: "Nagranie jest za małe, żeby zawierać głos.",
     unsupportedType:

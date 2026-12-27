@@ -38,6 +38,7 @@ import {
   normalizeToCanonicalPath,
 } from "../../cortex/repository";
 import { probeMediaBytes } from "../../shared/ffmpeg";
+import { collectMediaFailure } from "../../shared/media-generation";
 import { loadOwnMediaFile } from "../../shared/own-media-file";
 import { STT_AUTO_LANGUAGE } from "../../shared/speech-language";
 import { ModelSelectionType } from "../../skills/enum";
@@ -125,6 +126,7 @@ export class VoicesRepository {
       });
     }
 
+    const missing = collectMediaFailure();
     let targetUrl: string | null = rawUrl;
     if (rawUrl.startsWith("/gens/")) {
       const gen = await resolveGenMedia(user.id, rawUrl);
@@ -145,25 +147,27 @@ export class VoicesRepository {
     }
 
     if (!targetUrl) {
-      return fail({
-        message: t("errors.fileNotFound"),
-        errorType: ErrorResponseTypes.NOT_FOUND,
-      });
+      missing.onFailure("cortex-file-missing");
     }
-
-    const loaded = await loadOwnMediaFile({
-      url: targetUrl,
-      position: 1,
-      user,
-      locale,
-      logger,
-      logTag: VOICE_LOG_TAG,
-    });
-    if (!loaded) {
-      return fail({
-        message: t("errors.fileNotFound"),
-        errorType: ErrorResponseTypes.NOT_FOUND,
-      });
+    const loaded = targetUrl
+      ? await loadOwnMediaFile({
+          url: targetUrl,
+          position: 1,
+          user,
+          locale,
+          logger,
+          logTag: VOICE_LOG_TAG,
+          onFailure: missing.onFailure,
+        })
+      : null;
+    if (!targetUrl || !loaded) {
+      return missing.refusal(
+        fail({
+          message: missing.withHint(t("errors.fileNotFound"), locale),
+          errorType: ErrorResponseTypes.NOT_FOUND,
+        }),
+        "voice-clip-source-unavailable",
+      );
     }
 
     const rawMime =

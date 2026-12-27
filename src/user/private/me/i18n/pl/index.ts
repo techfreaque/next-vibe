@@ -55,6 +55,8 @@ export const translations: typeof enTranslations = {
         title: "Błąd walidacji",
         description: "Nieprawidłowe parametry żądania",
       },
+      guest:
+        "Nikt nie jest zalogowany: to gość, a goście nie mają profilu. Pojawi się po zalogowaniu lub rejestracji.",
       unauthorized: {
         title: "Brak autoryzacji",
         description: "Wymagana autoryzacja",

@@ -50,7 +50,7 @@ describe("GET /user/private/me", () => {
     expect(new Date(res.data.createdAt).getTime()).toBeGreaterThan(0);
   });
 
-  it("rejects unauthenticated request with AUTH_ERROR or FORBIDDEN", async () => {
+  it("tells a guest that there is no profile without signing in", async () => {
     const res = await sendTestRequest({
       toolExecutionContext: undefined,
       endpoint: meEndpoints.GET,
@@ -61,17 +61,14 @@ describe("GET /user/private/me", () => {
       },
     });
 
-    // GET /me allows PUBLIC role and returns a public profile (not a rejection)
-    // Just verify it returns a valid response either way
-    if (res.success) {
-      expect(res.data).toBeDefined();
-    } else {
-      const code = res.errorType?.errorCode;
-      expect([
-        ErrorResponseTypes.AUTH_ERROR.errorCode,
-        ErrorResponseTypes.FORBIDDEN.errorCode,
+    // PUBLIC passes the role gate, then the handler says what a guest lacks
+    // (prod s4rJV7XBImSU3kzr: the model only read "Unauthorized").
+    expect(res.success).toBe(false);
+    if (!res.success) {
+      expect(res.errorType.errorCode).toBe(
         ErrorResponseTypes.UNAUTHORIZED.errorCode,
-      ]).toContain(code);
+      );
+      expect(res.message).toContain("guests have no profile");
     }
   });
 });

@@ -55,6 +55,8 @@ export const translations: typeof enTranslations = {
         title: "Errore di convalida",
         description: "Parametri della richiesta non validi",
       },
+      guest:
+        "Nessuno ha effettuato l'accesso: è un ospite e gli ospiti non hanno un profilo. Lo avrà dopo l'accesso o la registrazione.",
       unauthorized: {
         title: "Autenticazione richiesta",
         description: "Accedi per continuare",

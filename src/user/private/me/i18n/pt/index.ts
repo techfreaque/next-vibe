@@ -55,6 +55,8 @@ export const translations: typeof enTranslations = {
         title: "Erro de validação",
         description: "Parâmetros de solicitação inválidos",
       },
+      guest:
+        "Ninguém entrou na conta: é um visitante, e visitantes não têm perfil. Ele passa a existir ao entrar ou criar uma conta.",
       unauthorized: {
         title: "Acesso restrito",
         description: "Entre na sua conta para continuar",

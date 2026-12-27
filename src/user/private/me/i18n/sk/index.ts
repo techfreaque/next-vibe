@@ -55,6 +55,8 @@ export const translations: typeof enTranslations = {
         title: "Chyba overenia",
         description: "Neplatné parametre požiadavky",
       },
+      guest:
+        "Nikto nie je prihlásený: je to hosť a hostia nemajú profil. Získa ho po prihlásení alebo registrácii.",
       unauthorized: {
         title: "Vyžaduje sa prihlásenie",
         description: "Vyžaduje sa prihlásenie",

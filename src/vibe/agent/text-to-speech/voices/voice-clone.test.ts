@@ -13,11 +13,24 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, spyOn } from "bun:test";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  spyOn,
+} from "bun:test";
 import { and, eq, gte, inArray, or } from "drizzle-orm";
 import { makeHeadlessContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
-import { ErrorResponseTypes, fail, success } from "next-vibe/core/route/response.schema";
+import {
+  ErrorResponseTypes,
+  fail,
+  success,
+} from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import { userLeadLinks } from "next-vibe/identity/lead/db";
 import { createEndpointLogger } from "next-vibe/logger/server";
@@ -25,6 +38,7 @@ import { Platform } from "next-vibe/platforms/platforms";
 import { NextRequest } from "next-vibe/ui/lib/request";
 
 import { creditTransactions, creditWallets } from "@/credits/db";
+import { freeCreditCost } from "@/credits/spendable";
 
 import {
   createE2ECreditUser,
@@ -36,6 +50,7 @@ import { fixtures } from "../../ai-stream/testing/fixtures.db";
 import { getStorageAdapter } from "../../chat/storage/index";
 import { parseStorageFileRef } from "../../chat/storage/storage-url";
 import { agentEnv } from "../../env";
+import { ApiProvider } from "../../models/models";
 import { toolNeedsVoiceConsent } from "../../chat/threads/[threadId]/messages/widget/tool-consent";
 import { DEFAULT_STT_MODEL_ID } from "../../speech-to-text/constants";
 import { scopedTranslation as sttScopedTranslation } from "../../speech-to-text/i18n";
@@ -43,10 +58,7 @@ import { SpeechToTextRepository } from "../../speech-to-text/repository";
 import { scopedTranslation as ttsScopedTranslation } from "../i18n";
 import { TtsModelId } from "../models";
 import { TextToSpeechRepository } from "../repository";
-import {
-  calculateVoiceCloneCredits,
-  VoiceCloneModelId,
-} from "./clone-models";
+import { calculateVoiceCloneCredits, VoiceCloneModelId } from "./clone-models";
 import { VOICE_CONSENT_VERSION } from "./constants";
 import { customVoices, voiceCloneConsents } from "./db";
 import { scopedTranslation } from "./i18n";
@@ -68,7 +80,11 @@ function stubTranscription() {
   return spyOn(SpeechToTextRepository, "transcribeAudio").mockResolvedValue(
     success({
       creditCost: 0.1,
-      response: { success: true, text: `  ${SAMPLE_TRANSCRIPT}  `, provider: "test" },
+      response: {
+        success: true,
+        text: `  ${SAMPLE_TRANSCRIPT}  `,
+        provider: "test",
+      },
     }),
   );
 }
@@ -92,7 +108,8 @@ function makeSilentWav(seconds: number): Buffer {
   const sampleRate = 16000;
   const numChannels = 1;
   const bitsPerSample = 16;
-  const dataSize = Math.round(seconds * sampleRate) * numChannels * (bitsPerSample / 8);
+  const dataSize =
+    Math.round(seconds * sampleRate) * numChannels * (bitsPerSample / 8);
   const buffer = Buffer.alloc(44 + dataSize);
   buffer.write("RIFF", 0);
   buffer.writeUInt32LE(36 + dataSize, 4);
@@ -300,11 +317,18 @@ describe("My voices: voice cloning (recorded)", () => {
       }
       const id = saved.data.id;
       try {
-        const [row] = await db.select().from(customVoices).where(eq(customVoices.id, id));
+        const [row] = await db
+          .select()
+          .from(customVoices)
+          .where(eq(customVoices.id, id));
         expect(row?.transcript).toBeNull();
         expect(errorLog).toHaveBeenCalledWith(
           "Voice sample transcription failed",
-          expect.objectContaining({ voiceId: id, errorType: failure.errorType, error: failure.message }),
+          expect.objectContaining({
+            voiceId: id,
+            errorType: failure.errorType,
+            error: failure.message,
+          }),
         );
       } finally {
         await VoicesRepository.delete({ id }, owner.user, logger, t);
@@ -346,7 +370,11 @@ describe("My voices: voice cloning (recorded)", () => {
     const expected = calculateVoiceCloneCredits(SENTENCE.length);
     expect(result.data.creditCost).toBe(expected);
     const debits = await usageSince(owner.user.id, since);
-    expect(debits.reduce((sum, row) => sum - row.amount, 0)).toBe(expected);
+    // The test account pays with free credits, which keep the older price.
+    expect(debits.reduce((sum, row) => sum - row.amount, 0)).toBeCloseTo(
+      freeCreditCost(expected, ApiProvider.OPENROUTER),
+      6,
+    );
     expect(debits.map((row) => row.modelId)).toContain(
       VoiceCloneModelId.FISH_AUDIO_S2_1_PRO_CLONE,
     );
@@ -356,7 +384,10 @@ describe("My voices: voice cloning (recorded)", () => {
       f.endsWith("-req.json"),
     );
     expect(requestFile).toBeDefined();
-    const body = readFileSync(join(cacheDir(PREFIX), requestFile ?? ""), "utf8");
+    const body = readFileSync(
+      join(cacheDir(PREFIX), requestFile ?? ""),
+      "utf8",
+    );
     expect(body).toContain("input_references");
     expect(body).toContain("fish-audio/s2.1-pro");
   }, 300_000);
@@ -521,6 +552,34 @@ describe("My voices: clone from chat attachment + human-only consent", () => {
     expect(tooLong.success).toBe(false);
     if (!tooLong.success) {
       expect(tooLong.message).toBe(t("errors.tooLong", { seconds: 90 }));
+    }
+  });
+
+  it("names the stored files of the chat when the clip link has a wrong file id", async () => {
+    // Prod OlqrpjNiJ6cfVkQ1: "could not be found" gave the next call nothing.
+    if (!owner) {
+      expect.unreachable("owner not created");
+    }
+    const ref = parseStorageFileRef(shortAttachmentUrl);
+    const result = await VoicesRepository.upload(
+      {
+        name: "Wrong id",
+        fileUrl: shortAttachmentUrl.replace(
+          ref?.filename ?? "missing",
+          "00000000-0000-4000-8000-000000000000.wav",
+        ),
+      },
+      owner.user,
+      defaultLocale,
+      undefined,
+      logger,
+      t,
+      Platform.AI,
+    );
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.message).toStartWith(t("errors.fileNotFound"));
+      expect(result.message).toContain(ref?.filename ?? "missing");
     }
   });
 
