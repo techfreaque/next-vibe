@@ -239,6 +239,45 @@ describe("content-policy failover", () => {
     expect(await isContentPolicyRefusal(new Error("socket closed"))).toBe(false);
   });
 
+  it("fails over a generic 400 only, never one that names a reason (prod rxEobi8NxqYVlhSC)", () => {
+    const generic = JSON.stringify({
+      error: {
+        message: "Invalid request parameters. Please check your input and try again.",
+        type: "invalid_request_error",
+      },
+    });
+    expect(classifyRouteRefusal(apiError(400, generic))).toBe("request-rejected");
+    for (const named of [
+      { code: "context_length_exceeded" },
+      { param: "tools" },
+    ]) {
+      expect(
+        classifyRouteRefusal(
+          apiError(
+            400,
+            JSON.stringify({
+              error: {
+                message: "Invalid request parameters.",
+                type: "invalid_request_error",
+                ...named,
+              },
+            }),
+          ),
+        ),
+      ).toBeNull();
+    }
+    expect(
+      classifyRouteRefusal(
+        apiError(
+          400,
+          JSON.stringify({
+            error: { message: "Bad tool schema", type: "invalid_request_error" },
+          }),
+        ),
+      ),
+    ).toBeNull();
+  });
+
   it("fails over NanoGPT's region refusal (prod 12-19 SiMJVEVPSL3Cv6Hj)", () => {
     const region = JSON.stringify({
       error: {

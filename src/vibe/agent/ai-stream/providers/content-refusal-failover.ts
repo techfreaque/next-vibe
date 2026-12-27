@@ -67,6 +67,20 @@ const serviceUnavailableErrorSchema = z.object({
   }),
 });
 
+/**
+ * A 400 that names nothing about our request. A 400 that names a parameter,
+ * a code (context length, tool schema, unsupported input) is the request
+ * itself being invalid for every host and stays a final answer.
+ */
+const genericInvalidRequestErrorSchema = z.object({
+  error: z.object({
+    message: z.string().regex(/^invalid request parameters\b/i),
+    type: z.literal("invalid_request_error"),
+    code: z.null().optional(),
+    param: z.null().optional(),
+  }),
+});
+
 const regionRestrictedErrorSchema = z.object({
   error: z.object({ code: z.literal("restricted_jurisdiction") }),
 });
@@ -96,6 +110,10 @@ export type RouteRefusalKind =
   // HTTP 403 `restricted_jurisdiction`: the provider's upstream for this
   // route refused our region for this request.
   | "region-restricted"
+  // HTTP 400 `invalid_request_error` without a named reason (no code, no
+  // param, only the host's generic "Invalid request parameters"): this host
+  // refused something another host of the same model may accept.
+  | "request-rejected"
   // No answer at all, or a provider-side 5xx (AI/ML API: by status).
   | "provider-unreachable";
 
@@ -281,9 +299,21 @@ export function classifyRouteRefusal(
   if (isUnsupportedModelRoute(error.statusCode, error.responseBody)) {
     return "model-unavailable";
   }
-  return parseContentPolicyRefusal(error.statusCode, error.responseBody)
-    ? "content-policy"
-    : null;
+  if (parseContentPolicyRefusal(error.statusCode, error.responseBody)) {
+    return "content-policy";
+  }
+  if (error.statusCode === 400) {
+    try {
+      return genericInvalidRequestErrorSchema.safeParse(
+        JSON.parse(error.responseBody),
+      ).success
+        ? "request-rejected"
+        : null;
+    } catch {
+      return null;
+    }
+  }
+  return null;
 }
 
 /** The error object of an in-stream error part (OpenAI-compatible chunk). */

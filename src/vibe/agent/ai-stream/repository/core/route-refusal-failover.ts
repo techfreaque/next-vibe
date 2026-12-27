@@ -352,6 +352,7 @@ export function logRouteRefusalOutcome(
   if (
     (outcome.kind === "insufficient-balance" ||
       outcome.kind === "model-unavailable" ||
+      outcome.kind === "request-rejected" ||
       outcome.kind === "upstream-overloaded" ||
       outcome.kind === "upstream-empty-response") &&
     outcome.ending === "next-route-failed" &&
@@ -474,6 +475,13 @@ export function logRouteRefusalOutcome(
   if (outcome.kind === "insufficient-balance") {
     context.logger.error(
       "[Route failover] Provider account balance too low",
+      metadata,
+    );
+    return;
+  }
+  if (outcome.kind === "request-rejected") {
+    context.logger.error(
+      "[Route failover] Provider rejected the request on route",
       metadata,
     );
     return;
