@@ -197,6 +197,8 @@ export const translations: typeof enTranslations = {
         "O modelo não retornou uma imagem. Isso costuma acontecer quando ele recusa o prompt (por exemplo, sobre armas, pessoas reais ou personagens protegidos por direitos autorais) ou não aceita o pedido. Reformule o prompt ou escolha outro modelo. Modelos que geram imagens só a partir de texto, como este, não usam imagens de referência. Nenhum crédito foi cobrado nesta tentativa.",
       blankImage:
         "O modelo retornou uma imagem totalmente preta, então ela foi descartada. Nenhum crédito foi cobrado. Tente de novo ou escolha outro modelo de imagem.",
+      blankImageEdit:
+        "{{model}} retornou uma imagem totalmente preta, então ela foi descartada. Nenhum crédito foi cobrado. Repetir a mesma edição pode dar uma imagem preta de novo. Estes modelos editam imagens por outro provedor: {{models}}. Escolha um deles ou mude a instrução.",
       creditsFailed:
         "Não foi possível descontar os créditos da geração de imagem",
       apiKeyNotConfigured: "Chave de API não configurada",

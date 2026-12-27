@@ -196,6 +196,8 @@ export const translations: typeof enTranslations = {
         "Das Modell hat kein Bild zurückgegeben. Meist wurde der Prompt abgelehnt (zum Beispiel Waffen, reale Personen oder geschützte Figuren) oder die Anfrage wird von diesem Modell nicht unterstützt. Formuliere den Prompt um oder wähle ein anderes Bildmodell. Hinweis: Referenzbilder werden von Text-zu-Bild-Modellen wie diesem nicht verwendet. Für diesen Versuch wurden dir keine Credits berechnet.",
       blankImage:
         "Das Modell hat ein komplett schwarzes Bild geliefert, es wurde verworfen. Dir wurde nichts berechnet. Versuch es erneut oder wähle ein anderes Bildmodell.",
+      blankImageEdit:
+        "{{model}} hat ein komplett schwarzes Bild geliefert, es wurde verworfen. Dir wurde nichts berechnet. Dieselbe Bearbeitung kann beim nächsten Versuch wieder schwarz werden. Diese Modelle bearbeiten Bilder über einen anderen Anbieter: {{models}}. Nimm eines davon oder ändere die Anweisung.",
       creditsFailed:
         "Credits für Bildgenerierung konnten nicht abgezogen werden",
       apiKeyNotConfigured: "API-Schlüssel nicht konfiguriert",

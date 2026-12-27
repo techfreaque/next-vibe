@@ -199,6 +199,8 @@ export const translations: typeof enTranslations = {
         "Il modello non ha restituito alcuna immagine. Ciò significa che il prompt è stato rifiutato (per esempio armi, persone reali o personaggi protetti da copyright) o la richiesta non è supportata da questo modello. Prova a rifrasare il prompt, o scegliere un modello di immagine diverso. Nota: le immagini di riferimento non vengono utilizzate da modelli di testo-immagine come questo. Non sei stato accusato di questo tentativo.",
       blankImage:
         "Il modello ha restituito un'immagine completamente nera, quindi l'abbiamo scartata. Non ti è stato addebitato nulla. Riprova o scegli un altro modello di immagine.",
+      blankImageEdit:
+        "{{model}} ha restituito un'immagine completamente nera, quindi l'abbiamo scartata. Non ti è stato addebitato nulla. Ripetendo la stessa modifica, l'immagine può tornare di nuovo nera. Questi modelli modificano le immagini tramite un altro fornitore: {{models}}. Scegline uno o cambia l'istruzione.",
       creditsFailed:
         "Non è riuscito a dedurre i crediti per la generazione di immagini",
       apiKeyNotConfigured: "La chiave API non configurata",

@@ -195,6 +195,8 @@ export const translations: typeof enTranslations = {
         "Model nevrátil obrázok. Mohol odmietnuť zadanie, napríklad pre zbrane, skutočné osoby alebo postavy chránené autorským právom, alebo daný typ požiadavky nepodporuje. Skús zadanie preformulovať alebo vyber iný model. Tento model tvorí obrázky len z textu a obrázkové predlohy nevyužíva. Kredity sa ti neodpočítali.",
       blankImage:
         "Model vrátil úplne čierny obrázok, preto sme ho zahodili. Nič sme ti neúčtovali. Skús to znova alebo vyber iný model.",
+      blankImageEdit:
+        "{{model}} vrátil úplne čierny obrázok, preto sme ho zahodili. Nič sme ti neúčtovali. Keď zopakuješ rovnakú úpravu, obrázok môže byť znova čierny. Tieto modely upravujú obrázky cez iného poskytovateľa: {{models}}. Vyber si jeden z nich alebo zmeň pokyn.",
       creditsFailed: "Kredity za vytvorenie obrázka sa nepodarilo odpočítať.",
       apiKeyNotConfigured: "Nie je nastavený kľúč API.",
       externalServiceError: "Chyba externej služby: {{message}}",

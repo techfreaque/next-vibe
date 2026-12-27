@@ -546,11 +546,13 @@ it.each([
   "edit web page link",
   "black policy frame",
   "unclassified black frame",
+  "black edit frame",
 ])(
   "classifies a Venice %s response and settles only billed refusals",
   async (scenario) => {
     const pageLink = scenario === "edit web page link";
     const edit = scenario === "edit 422" || pageLink;
+    const blackEdit = scenario === "black edit frame";
     const policyFrame = scenario === "black policy frame";
     const locale = "de-DE";
     const { t } = scopedTranslation.scopedT(locale);
@@ -558,7 +560,7 @@ it.each([
     const log = spyOn(logger, "info").mockImplementation(() => undefined);
     spyOn(UncensoredConsentRepository, "gate").mockResolvedValue(success());
     spyOn(availability, "getEnvAvailability").mockResolvedValue({
-      openRouter: false,
+      openRouter: blackEdit,
       claudeCode: false,
       voice: false,
       braveSearch: false,
@@ -627,6 +629,12 @@ it.each([
             { status: 422 },
           );
         }
+        if (blackEdit && url.protocol !== "data:") {
+          expect(url.pathname).toBe("/api/v1/image/edit");
+          return new Response(Uint8Array.from(black), {
+            headers: { "content-type": "image/webp" },
+          });
+        }
         if (url.protocol === "data:") {
           return new Response(Uint8Array.from(black));
         }
@@ -649,10 +657,13 @@ it.each([
     const response = await ImageGenerationRepository.submit(
       {
         prompt: "local fixture",
-        model: edit ? ImageGenModelId.QWEN_EDIT : ImageGenModelId.CHROMA,
+        model:
+          edit || blackEdit
+            ? ImageGenModelId.QWEN_EDIT
+            : ImageGenModelId.CHROMA,
         size: ImageSize.SQUARE_1024,
         quality: ImageQuality.STANDARD,
-        ...(edit
+        ...(edit || blackEdit
           ? { inputMediaUrl: pageLink ? pageUrl : "data:image/png;base64,AAAA" }
           : {}),
       },
@@ -725,6 +736,16 @@ it.each([
                 height: 32,
               },
         ),
+      );
+    } else if (blackEdit) {
+      // Another host's edit models are named, never the host that failed.
+      const message = response.success ? "" : response.message;
+      expect(message).toContain("Diese Modelle bearbeiten Bilder");
+      expect(message).toContain("FLUX.2");
+      expect(message).not.toContain("FireRed");
+      expect(errors).toHaveBeenCalledWith(
+        "[ImageGen] Provider returned an all-black image - not billed",
+        expect.objectContaining({ operation: "edit" }),
       );
     } else {
       expect(response).toMatchObject({

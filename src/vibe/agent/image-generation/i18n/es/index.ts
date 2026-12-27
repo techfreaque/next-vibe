@@ -197,6 +197,8 @@ export const translations: typeof enTranslations = {
         "El modelo no devolvió ninguna imagen. Esto generalmente significa que el aviso fue rechazado (por ejemplo armas, personas reales o caracteres con derechos de autor) o la solicitud no está respaldada por este modelo. Pruebe reformular el impulso, o elija un modelo de imagen diferente. Nota: las imágenes de referencia no son utilizadas por modelos de texto a imagen como éste. No te acusaron por este intento.",
       blankImage:
         "El modelo devolvió una imagen totalmente negra y la descartamos. No se te cobró nada. Vuelve a intentarlo o elige otro modelo de imagen.",
+      blankImageEdit:
+        "{{model}} devolvió una imagen totalmente negra y la descartamos. No se te cobró nada. Si repites la misma edición, puede volver a salir negra. Estos modelos editan imágenes con otro proveedor: {{models}}. Elige uno de ellos o cambia la instrucción.",
       creditsFailed:
         "Fallado para deducir créditos para la generación de imágenes",
       apiKeyNotConfigured: "La tecla API no está configurada",

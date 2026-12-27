@@ -56,6 +56,7 @@ import {
   type StudioProgress,
 } from "../media-studio/repository";
 import { toStudioSettings } from "../media-studio/settings";
+import { ModelUtility } from "../models/enum";
 import { scopedTranslation as modelsScopedTranslation } from "../models/i18n";
 import {
   formatMediaRefusalCredits,
@@ -285,6 +286,40 @@ function formatContentPolicyRefusal(
         models: alternatives,
       })
     : t("post.errors.modelRefused", { model: model.name });
+}
+
+function takesAdult(candidate: ImageGenModelOption): number {
+  return candidate.utilities.includes(ModelUtility.ADULT_EXPLICIT) ? 1 : 0;
+}
+
+/**
+ * What a black edit frame tells the user. The provider's answer (HTTP 200, no
+ * policy flag) names no reason, and square, tall and wide references edit
+ * fine too, so nothing tells such an edit apart before the call.
+ * Two edit models of the same host returned it for the same picture (prod
+ * 2026-12-22), so the message names models of other hosts, those that take
+ * adult requests first, instead of asking for a repeat.
+ */
+function formatBlackEditMessage(
+  model: { id: string; name: string },
+  failedProvider: ApiProvider,
+  user: JwtPayloadType,
+  environment: Awaited<ReturnType<typeof getEnvAvailability>>,
+  t: ImageGenerationT,
+): ReturnType<ImageGenerationT> {
+  const models = lessFilteredModelNames(
+    filterImageGenModels(null, user, environment)
+      .filter(
+        (candidate) =>
+          candidate.inputs.includes("image") &&
+          candidate.apiProvider !== failedProvider,
+      )
+      .toSorted((a, b) => takesAdult(b) - takesAdult(a)),
+    { id: model.id, content: ContentLevel.MAINSTREAM },
+  );
+  return models
+    ? t("post.errors.blankImageEdit", { model: model.name, models })
+    : t("post.errors.blankImage");
 }
 
 /**
@@ -1527,7 +1562,15 @@ export class ImageGenerationRepository {
           },
         );
         return fail({
-          message: t("post.errors.blankImage"),
+          message: data.inputMediaUrl
+            ? formatBlackEditMessage(
+                modelConfig,
+                imageRoute.apiProvider,
+                user,
+                environment,
+                t,
+              )
+            : t("post.errors.blankImage"),
           errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
         });
       }

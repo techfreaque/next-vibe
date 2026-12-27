@@ -195,6 +195,8 @@ export const translations: typeof enTranslations = {
         "Model tidak menghasilkan gambar. Ini biasanya terjadi jika model menolak prompt, misalnya tentang senjata, orang sungguhan, atau karakter berhak cipta, atau jika model tidak mendukung permintaan. Ubah prompt atau pilih model pembuat gambar lain. Model teks ke gambar seperti ini tidak menggunakan gambar acuan. Kredit untuk percobaan ini tidak dipotong.",
       blankImage:
         "Model menghasilkan gambar yang seluruhnya hitam, jadi gambar itu dibuang. Kredit tidak dipotong. Coba lagi atau pilih model pembuat gambar lain.",
+      blankImageEdit:
+        "{{model}} menghasilkan gambar yang seluruhnya hitam, jadi gambar itu dibuang. Kredit tidak dipotong. Mengulang edit yang sama bisa kembali menghasilkan gambar hitam. Model berikut mengedit gambar lewat penyedia lain: {{models}}. Pilih salah satunya atau ubah instruksinya.",
       creditsFailed: "Gagal memotong kredit untuk pembuatan gambar",
       apiKeyNotConfigured: "Kunci API belum diatur",
       externalServiceError: "Kesalahan layanan eksternal: {{message}}",

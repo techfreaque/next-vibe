@@ -198,6 +198,8 @@ export const translations: typeof enTranslations = {
         "Le modèle n'a renvoyé aucune image. En général, le prompt a été refusé (par exemple armes, personnes réelles ou personnages protégés par le droit d'auteur) ou la requête n'est pas prise en charge par ce modèle. Reformulez le prompt ou choisissez un autre modèle d'image. Remarque : les modèles texte vers image comme celui-ci n'utilisent pas les images de référence. Cette tentative ne vous a pas été facturée.",
       blankImage:
         "Le modèle a renvoyé une image entièrement noire, elle a été écartée. Rien ne vous a été facturé. Réessayez ou choisissez un autre modèle d'image.",
+      blankImageEdit:
+        "{{model}} a renvoyé une image entièrement noire, elle a été écartée. Rien ne vous a été facturé. Relancer la même retouche peut donner à nouveau une image noire. Ces modèles retouchent les images chez un autre fournisseur : {{models}}. Choisissez-en un ou modifiez la consigne.",
       creditsFailed:
         "Impossible de déduire les crédits de la génération d'image",
       apiKeyNotConfigured: "Clé API non configurée",

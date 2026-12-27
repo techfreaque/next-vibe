@@ -194,6 +194,8 @@ export const translations = {
         "The model returned no image. This usually means the prompt was refused (for example weapons, real people, or copyrighted characters) or the request is not supported by this model. Try rephrasing the prompt, or pick a different image model. Note: reference images are not used by text-to-image models like this one. You were not charged for this attempt.",
       blankImage:
         "The model returned an all-black image, so it was discarded. You were not charged. Try again, or pick a different image model.",
+      blankImageEdit:
+        "{{model}} returned an all-black image, so it was discarded. You were not charged. Repeating the same edit can come back black again. These models edit pictures through another provider: {{models}}. Pick one of them or change the instruction.",
       creditsFailed: "Failed to deduct credits for image generation",
       apiKeyNotConfigured: "API key not configured",
       externalServiceError: "External service error: {{message}}",

@@ -196,6 +196,8 @@ export const translations: typeof enTranslations = {
         "Model nie zwrócił żadnego obrazu. Zwykle oznacza to, że prompt został odrzucony (na przykład broń, prawdziwe osoby lub chronione postacie) albo żądanie nie jest obsługiwane przez ten model. Przeformułuj prompt lub wybierz inny model graficzny. Uwaga: modele text-to-image, takie jak ten, nie korzystają z obrazów referencyjnych. Za tę próbę nie pobrano kredytów.",
       blankImage:
         "Model zwrócił całkowicie czarny obraz, więc go odrzuciliśmy. Nie pobraliśmy za to kredytów. Spróbuj ponownie albo wybierz inny model graficzny.",
+      blankImageEdit:
+        "{{model}} zwrócił całkowicie czarny obraz, więc go odrzuciliśmy. Nie pobraliśmy za to kredytów. Powtórzenie tej samej edycji może znowu dać czarny obraz. Te modele edytują obrazy u innego dostawcy: {{models}}. Wybierz jeden z nich albo zmień polecenie.",
       creditsFailed: "Nie udało się odjąć kredytów za generowanie obrazu",
       apiKeyNotConfigured: "Klucz API nie jest skonfigurowany",
       externalServiceError: "Błąd zewnętrznej usługi: {{message}}",
