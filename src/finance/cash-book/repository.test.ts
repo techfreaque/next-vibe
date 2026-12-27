@@ -49,6 +49,7 @@ import { translations as pl } from "./i18n/pl";
 import { translations as pt } from "./i18n/pt";
 import { translations as sk } from "./i18n/sk";
 import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-ddl";
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 
 const pg = new PGlite();
 const db = drizzle(pg);
@@ -95,15 +96,7 @@ beforeAll(async () => {
       functional_amount numeric(14,4), functional_currency text, exchange_rate numeric(16,8),
       currency text, description text, sort_order int, created_at timestamp DEFAULT now()
     );
-    CREATE TABLE payment_invoices (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid, company_id uuid,
-      provider_invoice_id text, invoice_number text, invoice_sequence_number int,
-      amount numeric(10,2), currency text, status text, invoice_url text, invoice_pdf text,
-      due_date timestamp, paid_at timestamp, callback_token text, notes text,
-      journal_entry_id uuid, metadata jsonb, created_at timestamp DEFAULT now(), updated_at timestamp DEFAULT now(),
-      partner_id uuid,
-      payment_terms_id uuid
-    );
+    ${looseTable(paymentInvoices)}
     CREATE TABLE payment_invoice_receipts (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), invoice_id uuid NOT NULL REFERENCES payment_invoices(id),
       scope_id uuid NOT NULL, is_company_scope boolean NOT NULL, receipt_key text NOT NULL,

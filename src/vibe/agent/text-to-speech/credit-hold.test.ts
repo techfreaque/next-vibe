@@ -23,6 +23,7 @@ import {
   createE2ECreditUser,
   type E2ECreditUser,
 } from "../ai-stream/testing/e2e-credit-user";
+import * as providerAvailability from "../env-availability";
 import { scopedTranslation as ttsScopedTranslation } from "./i18n";
 import { TtsModelId } from "./models";
 import { TextToSpeechRepository } from "./repository";
@@ -74,24 +75,34 @@ describe("text to speech credit hold", () => {
     }
     holds.push(held.data.holdId);
 
-    const synthesis = spyOn(TtsSynthesis, "run");
-    const result = await TextToSpeechRepository.convertTextToSpeech(
-      { text: "Hello there.", voiceId: TtsModelId.OPENAI_NOVA },
-      buyer.user,
-      defaultLocale,
-      logger,
-      ttsT,
-      makeHeadlessContext(undefined, crypto.randomUUID(), "UTC"),
+    const availability = await providerAvailability.getEnvAvailability();
+    const routes = spyOn(providerAvailability, "getEnvAvailability").mockResolvedValue({
+      ...availability,
+      openAiTts: true,
+    });
+    const synthesis = spyOn(TtsSynthesis, "run").mockRejectedValue(
+      new Error("The credit hold must prevent synthesis"),
     );
-    expect(synthesis).not.toHaveBeenCalled();
-    synthesis.mockRestore();
+    try {
+      const result = await TextToSpeechRepository.convertTextToSpeech(
+        { text: "Hello there.", voiceId: TtsModelId.OPENAI_NOVA },
+        buyer.user,
+        defaultLocale,
+        logger,
+        ttsT,
+        makeHeadlessContext(undefined, crypto.randomUUID(), "UTC"),
+      );
+      expect(synthesis).not.toHaveBeenCalled();
 
-    expect(result.success).toBe(false);
-    if (result.success) {
-      return;
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(result.errorType.errorKey).toBe(
+          ErrorResponseTypes.PAYMENT_REQUIRED.errorKey,
+        );
+      }
+    } finally {
+      synthesis.mockRestore();
+      routes.mockRestore();
     }
-    expect(result.errorType.errorKey).toBe(
-      ErrorResponseTypes.PAYMENT_REQUIRED.errorKey,
-    );
   });
 });

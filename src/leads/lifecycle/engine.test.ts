@@ -692,7 +692,8 @@ describe("lifecycle engine", () => {
     expect(sent[0].unsubscribeUrl).toBeNull();
     expect(sent[0].text).toContain("billing notice");
     expect(sent[0].html).not.toContain("/newsletter/unsubscribe");
-    expect(sent[0].subject).toContain("Your payment failed");
+    const { t } = scopedTranslation.scopedT(defaultLocale);
+    expect(sent[0].subject).toBe(t("emails.paymentFailed.subject"));
     // Retries of the same failed invoice: nothing new.
     const again = await sendPaymentFailedNotices({
       now: NOW,
@@ -972,7 +973,7 @@ describe("Unpaid signup series", () => {
     expect(mailer.sent).toHaveLength(3);
   });
 
-  it("excludes unconfirmed, paid, Microsoft and do-not-contact addresses, then stops on payment", async () => {
+  it("includes confirmed Microsoft addresses, excludes suppressed signups, and stops on payment", async () => {
     const userId = await seedSignup(EXTRA.signupPays);
     await seedSignup(EXTRA.signupUnverified, false);
     await makeNewsletter(EXTRA.signupUnverified, NewsletterSubscriptionStatus.SUBSCRIBED, true);
@@ -987,13 +988,16 @@ describe("Unpaid signup series", () => {
     });
 
     await run(day(1));
-    expect(mailer.sent.map((mail) => mail.to)).toEqual([EXTRA.signupPays]);
+    expect(mailer.sent.map((mail) => mail.to).toSorted()).toEqual(
+      [EXTRA.signupPays, EXTRA.signupMicrosoft].toSorted(),
+    );
     await db.insert(paymentTransactions).values({
       userId, amount: "5.00", currency: "EUR", status: PaymentStatus.REFUNDED,
     });
     await run(day(3));
     await run(day(7));
-    expect(mailer.sent).toHaveLength(1);
+    expect(mailer.sent.filter((mail) => mail.to === EXTRA.signupPays)).toHaveLength(1);
+    expect(mailer.sent.filter((mail) => mail.to === EXTRA.signupMicrosoft)).toHaveLength(3);
     expect((await enrollmentFor(EXTRA.signupPays))?.exitReason).toBe(LifecycleExitReason.GOAL_MET);
   });
 

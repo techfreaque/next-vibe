@@ -7,7 +7,17 @@
  * the model id and a billed credit cost.
  */
 
-import { afterAll, beforeAll, describe, expect, it, mock, spyOn } from "bun:test";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  mock,
+  spyOn,
+} from "bun:test";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
@@ -36,6 +46,8 @@ import {
 import { seedFixtureThread } from "../ai-stream/testing/fixture-seed";
 import { fixtures } from "../ai-stream/testing/fixtures.db";
 import { getStorageAdapter } from "../chat/storage/index";
+import { agentEnv } from "../env";
+import * as providerAvailability from "../env-availability";
 import {
   AudioVisionModelId,
   audioVisionModelOptions,
@@ -52,6 +64,7 @@ describe("describe_audio (AI tool path, fixture replay)", () => {
   let stranger: E2ECreditUser | undefined;
   const scopes: string[] = [];
   const stored: Array<{ fileId: string; threadId: string }> = [];
+  const savedProviderKey = agentEnv.OPENROUTER_API_KEY;
   let audioUrl = "";
 
   async function fixtureContext(prefix: string): Promise<ToolExecutionContext> {
@@ -77,6 +90,20 @@ describe("describe_audio (AI tool path, fixture replay)", () => {
     audioUrl = upload.url;
     stored.push({ fileId: upload.fileId, threadId });
   }, 60_000);
+
+  beforeEach(async () => {
+    const availability = await providerAvailability.getEnvAvailability();
+    agentEnv.OPENROUTER_API_KEY = "fixture";
+    spyOn(providerAvailability, "getEnvAvailability").mockResolvedValue({
+      ...availability,
+      openRouter: true,
+    });
+  });
+
+  afterEach(() => {
+    agentEnv.OPENROUTER_API_KEY = savedProviderKey;
+    spyOn(providerAvailability, "getEnvAvailability").mockRestore();
+  });
 
   afterAll(async () => {
     if (scopes.length > 0) {

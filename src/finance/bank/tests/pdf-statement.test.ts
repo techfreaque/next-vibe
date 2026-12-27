@@ -26,6 +26,10 @@ import {
   parsePdfStatementBase64,
   parsePdfStatementPages,
 } from "../pdf-statement";
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
+import { paymentInvoices } from "@/payment/db";
+import { bankPrivacySettings } from "@/finance/bank-connections/privacy/db";
+import { bankFeedMappings } from "@/finance/bank-connections/db";
 
 /**
  * Minimal deterministic PDF 1.4 generator for synthetic test fixtures.
@@ -492,29 +496,7 @@ beforeAll(async () => {
       tax_rate_id uuid,
       created_at timestamp DEFAULT now()
     );
-    CREATE TABLE payment_invoices (
-      id uuid PRIMARY KEY,
-      user_id uuid NOT NULL,
-      company_id uuid,
-      provider_invoice_id text NOT NULL,
-      invoice_number text,
-      invoice_sequence_number int,
-      amount numeric(10,2) NOT NULL,
-      currency text NOT NULL,
-      status text NOT NULL,
-      invoice_url text,
-      invoice_pdf text,
-      due_date timestamp,
-      paid_at timestamp,
-      callback_token text,
-      notes text,
-      journal_entry_id uuid,
-      metadata jsonb,
-      created_at timestamp DEFAULT now() NOT NULL,
-      updated_at timestamp DEFAULT now() NOT NULL,
-      partner_id uuid,
-      payment_terms_id uuid
-    );
+    ${looseTable(paymentInvoices)}
     CREATE TABLE payment_bills (
       id uuid PRIMARY KEY,
       company_id uuid NOT NULL,
@@ -579,12 +561,8 @@ beforeAll(async () => {
       created_at timestamp DEFAULT now() NOT NULL,
       updated_at timestamp DEFAULT now() NOT NULL
     );
-    CREATE TABLE finance_bank_feed_mappings (
-      consent_account_id uuid,
-      actor_id uuid,
-      company_id uuid,
-      account_id uuid
-    );
+    ${looseTable(bankFeedMappings)}
+    ${looseTable(bankPrivacySettings)}
     CREATE TABLE bank_statement_lines (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
       company_id uuid NOT NULL,

@@ -18,7 +18,16 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { afterAll, afterEach, beforeAll, describe, expect, it, spyOn } from "bun:test";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  spyOn,
+} from "bun:test";
 import { eq } from "drizzle-orm";
 import { makeHeadlessContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
@@ -41,6 +50,7 @@ import {
 } from "../../ai-stream/testing/e2e-credit-user";
 import { getStorageAdapter } from "../../chat/storage/index";
 import { parseStorageFileRef } from "../../chat/storage/storage-url";
+import * as providerAvailability from "../../env-availability";
 import { resolveTestAdminUser } from "../../../tooling/testing/testing-suite/resolve-test-user";
 import { ModelSelectionType } from "../../skills/enum";
 import { SpeechToTextRepository } from "../../speech-to-text/repository";
@@ -151,10 +161,19 @@ describe("cloned voices are owner-only", () => {
     sampleUrl = row?.url ?? "";
   }, 60_000);
 
+  beforeEach(async () => {
+    const availability = await providerAvailability.getEnvAvailability();
+    spyOn(providerAvailability, "getEnvAvailability").mockResolvedValue({
+      ...availability,
+      openAiTts: true,
+    });
+  });
+
   afterEach(() => {
     // Restores the synthesis spies of each test.
     spyOn(TtsSynthesis, "run").mockRestore();
     spyOn(TtsSynthesis, "runClone").mockRestore();
+    spyOn(providerAvailability, "getEnvAvailability").mockRestore();
   });
 
   afterAll(async () => {

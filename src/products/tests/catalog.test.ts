@@ -19,6 +19,10 @@ import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
+import {
+  createTestUser,
+  deleteTestUser,
+} from "next-vibe/tooling/testing/testing-suite/test-users";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { companies, companyMembers } from "../../companies/db";
@@ -34,6 +38,7 @@ const TEST_TIMEOUT = 60_000;
 
 describe("Catalog Product Ownership Auth", () => {
   let adminUser: JwtPrivatePayloadType;
+  let nonOwnerUser: JwtPrivatePayloadType | undefined;
   let testCompanyId: string;
   let personalProductId: string;
   let companyProductId: string;
@@ -108,9 +113,21 @@ describe("Catalog Product Ownership Auth", () => {
       throw new Error("Failed to create company product");
     }
     companyProductId = companyProduct.id;
+
+    const nonOwner = await createTestUser(
+      `catalog-outsider-${crypto.randomUUID()}@example.com`,
+    );
+    if (!nonOwner.success) {
+      // oxlint-disable-next-line restricted-syntax
+      throw new Error(`Failed to create catalog test account: ${nonOwner.message}`);
+    }
+    nonOwnerUser = nonOwner.data.user;
   }, TEST_TIMEOUT);
 
   afterAll(async () => {
+    if (nonOwnerUser) {
+      await deleteTestUser(nonOwnerUser.id);
+    }
     // Clean up products first, then company (FK constraint)
     if (personalProductId) {
       await db
@@ -155,11 +172,10 @@ describe("Catalog Product Ownership Auth", () => {
   it(
     "CP2: non-owner cannot update personal product (NOT_FOUND)",
     async () => {
-      // Same roles as admin but different id — passes endpoint auth, fails product ownership check
-      const nonOwnerUser: JwtPrivatePayloadType = {
-        ...adminUser,
-        id: "00000000-0000-0000-0000-000000000011",
-      };
+      if (!nonOwnerUser) {
+        // oxlint-disable-next-line restricted-syntax
+        throw new Error("Missing catalog test account");
+      }
       const result = await sendTestRequest({
         toolExecutionContext: undefined,
         endpoint: updateEndpoints.PATCH,

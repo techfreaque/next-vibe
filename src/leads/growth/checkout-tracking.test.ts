@@ -36,6 +36,7 @@ import { CreditPurchaseRepository } from "@/credits/purchase/repository";
 import { scopedTranslation as checkoutScopedTranslation } from "@/payment/checkout/i18n";
 import { SubscriptionCheckoutRepository } from "@/payment/checkout/repository";
 import { PaymentProvider, type PaymentProviderValue } from "@/payment/enum";
+import { paymentEnv } from "@/payment/env";
 import type {
   CheckoutSessionParams,
   CheckoutSessionResult,
@@ -68,6 +69,12 @@ let availableProviders: (typeof PaymentProviderValue)[] = [
 ];
 let refuseStripeCharge = false;
 let sessionSeq = 0;
+const savedWhopConfig = {
+  WHOP_ENVIRONMENT: paymentEnv.WHOP_ENVIRONMENT,
+  WHOP_SANDBOX_API_KEY: paymentEnv.WHOP_SANDBOX_API_KEY,
+  WHOP_SANDBOX_WEBHOOK_SECRET: paymentEnv.WHOP_SANDBOX_WEBHOOK_SECRET,
+  WHOP_CHECKOUT_PAUSED: paymentEnv.WHOP_CHECKOUT_PAUSED,
+};
 
 vi.mock("@/payment/providers", () => ({
   getPaymentProvider: (
@@ -180,6 +187,10 @@ describe("checkout conversion tracking across all providers and flows", () => {
   };
 
   beforeAll(async () => {
+    paymentEnv.WHOP_ENVIRONMENT = "sandbox";
+    paymentEnv.WHOP_SANDBOX_API_KEY = "fixture";
+    paymentEnv.WHOP_SANDBOX_WEBHOOK_SECRET = "fixture";
+    paymentEnv.WHOP_CHECKOUT_PAUSED = "false";
     const created = await createTestUser(
       `checkout-track-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example-test.invalid`,
     );
@@ -206,6 +217,7 @@ describe("checkout conversion tracking across all providers and flows", () => {
   });
 
   afterAll(async () => {
+    Object.assign(paymentEnv, savedWhopConfig);
     await db
       .delete(subscriptionProviderSwitches)
       .where(eq(subscriptionProviderSwitches.userId, userId));

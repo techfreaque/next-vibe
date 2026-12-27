@@ -16,6 +16,8 @@ import { CompanyMemberRole, CompanyType } from "@/companies/enum";
 
 import { proposeOpeningMonth } from "./first-period";
 import { CompanyOnboardRepository } from "./repository";
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
+import { taxRates } from "@/tax/db";
 
 const pg = new PGlite();
 mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
@@ -61,13 +63,8 @@ beforeAll(async () => {
       description text, sort_order int DEFAULT 0, created_at timestamp DEFAULT now(),
       updated_at timestamp DEFAULT now(), UNIQUE (company_id, code)
     );
-    CREATE TABLE tax_rates (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid NOT NULL REFERENCES companies(id),
-      name text NOT NULL, code text NOT NULL, type text NOT NULL, rate numeric NOT NULL,
-      country text, region text, tax_payable_account_id uuid, tax_receivable_account_id uuid,
-      is_default boolean, is_active boolean, is_compound boolean, created_at timestamp,
-      updated_at timestamp, UNIQUE (company_id, code)
-    );
+    ${looseTable(taxRates)}
+    ALTER TABLE tax_rates ADD UNIQUE (company_id, code);
   `);
 
   for (const country of ["DE", "XX"]) {
@@ -234,7 +231,7 @@ test("rolls chart changes back when tax seeding fails and safely retries", async
 });
 
 test("generic chart setup reuses installed accounts and adds no country tax presets", async () => {
-  const companyId = await createCompany(" sk ", "Slovak company");
+  const companyId = await createCompany(" ca ", "Generic company");
   const denied = await CompanyOnboardRepository.onboardCompany(
     crypto.randomUUID(),
     { companyId },

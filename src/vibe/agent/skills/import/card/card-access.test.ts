@@ -11,6 +11,7 @@ import type {
   JwtPrivatePayloadType,
 } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { userRoles } from "next-vibe/identity/user/db";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 import { createTestSessionToken } from "next-vibe/tooling/testing/e2e/auth";
@@ -44,6 +45,21 @@ const guest: JWTPublicPayloadType = {
 };
 
 const disposableUsers: string[] = [];
+
+async function createReader(admin = false): Promise<JwtPrivatePayloadType> {
+  const reader = await createTestUser(`card-reader-${randomUUID()}@example.invalid`);
+  if (!reader.success) {
+    expect.unreachable(reader.message);
+  }
+  const { user } = reader.data;
+  disposableUsers.push(user.id);
+  if (admin) {
+    await db.insert(userRoles).values({ userId: user.id, role: UserPermissionRole.ADMIN });
+    return { ...user, roles: [...user.roles, UserPermissionRole.ADMIN] };
+  }
+  return user;
+}
+
 afterAll(async () => {
   for (const userId of disposableUsers) {
     await deleteTestUser(userId);
@@ -101,20 +117,13 @@ describe("portable skill access", () => {
       repeated.success && repeated.data.alreadyImported && repeated.data.id,
     ).toBe(imported.data.id);
 
-    const other: JwtPrivatePayloadType = {
-      ...user,
-      id: randomUUID(),
-      leadId: randomUUID(),
-    };
+    const other = await createReader();
     const exportInput = {
       endpoint: exportDefinition.GET,
       urlPathParams: { id: imported.data.id },
       toolExecutionContext: context,
     };
-    const admin: JwtPrivatePayloadType = {
-      ...other,
-      roles: [UserPermissionRole.ADMIN],
-    };
+    const admin = await createReader(true);
     for (const reader of [guest, other, admin]) {
       const denied = await sendTestRequest({ ...exportInput, user: reader });
       expect(denied.success).toBe(false);
@@ -183,12 +192,7 @@ describe("portable skill access", () => {
   });
 
   it("rejects an admin-only built-in even for admins and allows public built-ins", async () => {
-    const admin: JwtPrivatePayloadType = {
-      id: randomUUID(),
-      isPublic: false,
-      leadId: randomUUID(),
-      roles: [UserPermissionRole.ADMIN],
-    };
+    const admin = await createReader(true);
     const request = {
       endpoint: exportDefinition.GET,
       toolExecutionContext: context,

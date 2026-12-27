@@ -45,7 +45,7 @@ void mock.module("next-vibe/agent/env", () => ({
   ...agentConfig,
   agentPublicFlags: {
     ...agentConfig.agentPublicFlags,
-    NEXT_PUBLIC_AGENT_OPEN_ROUTER: true,
+    NEXT_PUBLIC_AGENT_NANO_GPT: true,
   },
 }));
 

@@ -27,15 +27,11 @@ import definition, { type DepreciationScope } from "./definition";
 const pg = new PGlite();
 const db = drizzle(pg);
 mock.module("next-vibe/database", () => ({ db }));
-const { AssetDepreciationRepository } = await import("./repository");
-const { CoaJournalReverseRepository } =
-  await import("@/chart-of-accounts/journal/[entryId]/reverse/repository");
-const { BalanceSheetRepository } =
-  await import("@/chart-of-accounts/reports/balance-sheet/repository");
-const { ProfitLossRepository } =
-  await import("@/chart-of-accounts/reports/profit-loss/repository");
-const { StatutoryStatementsRepository } =
-  await import("@/chart-of-accounts/reports/statutory-statements/repository");
+let AssetDepreciationRepository: typeof import("./repository").AssetDepreciationRepository;
+let CoaJournalReverseRepository: typeof import("@/chart-of-accounts/journal/[entryId]/reverse/repository").CoaJournalReverseRepository;
+let BalanceSheetRepository: typeof import("@/chart-of-accounts/reports/balance-sheet/repository").BalanceSheetRepository;
+let ProfitLossRepository: typeof import("@/chart-of-accounts/reports/profit-loss/repository").ProfitLossRepository;
+let StatutoryStatementsRepository: typeof import("@/chart-of-accounts/reports/statutory-statements/repository").StatutoryStatementsRepository;
 
 const logger = createEndpointLogger(false, defaultLocale);
 const user: JwtPrivatePayloadType = {
@@ -52,6 +48,19 @@ const conflict = { success: false, errorType: ErrorResponseTypes.CONFLICT };
 const forbidden = { success: false, errorType: ErrorResponseTypes.FORBIDDEN };
 
 beforeAll(async () => {
+  ({ AssetDepreciationRepository } = await import("./repository"));
+  ({ CoaJournalReverseRepository } = await import(
+    "@/chart-of-accounts/journal/[entryId]/reverse/repository"
+  ));
+  ({ BalanceSheetRepository } = await import(
+    "@/chart-of-accounts/reports/balance-sheet/repository"
+  ));
+  ({ ProfitLossRepository } = await import(
+    "@/chart-of-accounts/reports/profit-loss/repository"
+  ));
+  ({ StatutoryStatementsRepository } = await import(
+    "@/chart-of-accounts/reports/statutory-statements/repository"
+  ));
   await pg.exec(`
     CREATE TABLE companies (
       id uuid PRIMARY KEY, name text NOT NULL DEFAULT 'Fixture', country text, currency text,
@@ -757,7 +766,7 @@ test("confirmation is available to signed-in operators but excluded from AI and 
     permissionsRegistry.validateEndpointAccess(
       definition.POST,
       user,
-      Platform.WEB,
+      Platform.NEXT_API,
     ).allowed,
   ).toBe(true);
   expect(

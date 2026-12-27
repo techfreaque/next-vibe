@@ -38,6 +38,7 @@ import {
   roundLedgerUnitsToCents,
 } from "./model";
 import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-ddl";
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 
 const pg = new PGlite();
 const db = drizzle(pg);
@@ -189,29 +190,7 @@ beforeAll(async () => {
       sort_order integer DEFAULT 0,
       created_at timestamp DEFAULT now() NOT NULL
     );
-    CREATE TABLE payment_invoices (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-      user_id uuid,
-      company_id uuid,
-      provider_invoice_id text NOT NULL,
-      invoice_number text,
-      invoice_sequence_number integer,
-      amount numeric(10, 2) NOT NULL,
-      currency text NOT NULL,
-      status text NOT NULL DEFAULT '${InvoiceStatus.DRAFT}',
-      invoice_url text,
-      invoice_pdf text,
-      due_date timestamp,
-      paid_at timestamp,
-      callback_token text,
-      notes text,
-      journal_entry_id uuid,
-      metadata jsonb,
-      created_at timestamp DEFAULT now() NOT NULL,
-      updated_at timestamp DEFAULT now() NOT NULL,
-      partner_id uuid,
-      payment_terms_id uuid
-    );
+    ${looseTable(paymentInvoices)}
     CREATE TABLE payment_bills (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
       company_id uuid NOT NULL,

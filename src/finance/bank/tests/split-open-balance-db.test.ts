@@ -15,6 +15,8 @@ import {
 } from "@/chart-of-accounts/enum";
 import { journalEntries, journalEntryLines } from "@/chart-of-accounts/db";
 import { CompanyMemberRole } from "@/companies/enum";
+import { bankFeedMappings } from "@/finance/bank-connections/db";
+import { bankPrivacySettings } from "@/finance/bank-connections/privacy/db";
 import { paymentBills, paymentInvoices } from "@/payment/db";
 import { BillStatus, InvoiceStatus } from "@/payment/enum";
 
@@ -22,6 +24,7 @@ import { bankStatementLines, bankStatementLineSplits, bankStatements } from "../
 import { BANK_STATEMENT_HEADER } from "../csv";
 import type { BankSplitRequest } from "../split/definition";
 import { BANK_SPLIT_LEDGER_TEST_DDL } from "./split-ledger-ddl";
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 
 const pg = new PGlite();
 const testDb = drizzle(pg);
@@ -128,29 +131,7 @@ beforeAll(async () => {
       tax_rate_id uuid,
       created_at timestamp DEFAULT now()
     );
-    CREATE TABLE payment_invoices (
-      id uuid PRIMARY KEY,
-      user_id uuid NOT NULL,
-      company_id uuid,
-      provider_invoice_id text NOT NULL,
-      invoice_number text,
-      invoice_sequence_number int,
-      amount numeric(10,2) NOT NULL,
-      currency text NOT NULL,
-      status text NOT NULL,
-      invoice_url text,
-      invoice_pdf text,
-      due_date timestamp,
-      paid_at timestamp,
-      callback_token text,
-      notes text,
-      journal_entry_id uuid,
-      metadata jsonb,
-      created_at timestamp DEFAULT now() NOT NULL,
-      updated_at timestamp DEFAULT now() NOT NULL,
-      partner_id uuid,
-      payment_terms_id uuid
-    );
+    ${looseTable(paymentInvoices)}
     CREATE TABLE payment_bills (
       id uuid PRIMARY KEY,
       company_id uuid NOT NULL,
@@ -274,12 +255,8 @@ beforeAll(async () => {
       configured_by_user_id uuid NOT NULL,
       updated_at timestamp DEFAULT now() NOT NULL
     );
-    CREATE TABLE finance_bank_feed_mappings (
-      consent_account_id uuid,
-      actor_id uuid,
-      company_id uuid,
-      account_id uuid
-    );
+    ${looseTable(bankFeedMappings)}
+    ${looseTable(bankPrivacySettings)}
 
     INSERT INTO users VALUES ('${userId}'), ('${viewerId}'), ('${inactiveAccountantId}');
     INSERT INTO companies (id, is_active, currency, name)

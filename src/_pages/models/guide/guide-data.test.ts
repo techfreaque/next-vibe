@@ -1,7 +1,14 @@
+import { mockV1Providers } from "@/v1/test-providers";
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { buildModelGuideData } from "./guide-data";
+
+let restoreProviders: () => void;
+beforeEach(() => {
+  restoreProviders = mockV1Providers({ openRouter: false, uncensoredAI: true, nanoGPT: true, falAi: true, modelsLab: true });
+});
+afterEach(() => restoreProviders());
 
 describe("buildModelGuideData", () => {
   it("builds catalog-backed task recommendations including animatePhoto and uncensoredWriting", async () => {

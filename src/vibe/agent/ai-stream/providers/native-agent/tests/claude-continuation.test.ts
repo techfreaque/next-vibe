@@ -1,7 +1,8 @@
-import { afterAll, afterEach, expect, it } from "bun:test";
+import { afterAll, afterEach, expect, it, spyOn } from "bun:test";
 import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
+import { pathToFileURL } from "node:url";
 import { and, eq, isNull } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
@@ -13,6 +14,7 @@ import { chatMessages, chatThreads } from "../../../../chat/db";
 import { ChatMessageRole } from "../../../../chat/enum";
 import { NO_SKILL_ID } from "../../../../skills/constants";
 import { agentEnv } from "../../../../env";
+import { resolveClaudeExecutable } from "../../../../coding-agent/providers/claude-code/repository";
 import { createNativeTestAdmin, isolateNativeIndexing,
   isolateNativeQuota } from "./replay-user";
 import { ChatModelId } from "../../../models";
@@ -21,6 +23,7 @@ import { scopedTranslation } from "../../../stream/i18n";
 
 import { seedFixtureThread } from "../../../testing/fixture-seed";
 import { fixtures } from "../../../testing/fixtures.db";
+import * as partsFixture from "../../../testing/claude-code-fixture-store";
 import { nativeAgentSessions } from "../db";
 import { nativeReplayPrefix, type NativeReplayName } from "./replay-samples";
 import { trackNativeTestWorkers } from "./worker-lifetime.fixture";
@@ -143,22 +146,31 @@ it.skipIf(process.env["VIBE_FIXTURE_REPLAY_ONLY"] === "1")(
     const fake = join(import.meta.dir, "fake-claude-native.fixture.mjs");
     const bin = join(dir, "claude");
     const output = join(dir, "call.json");
-    writeFileSync(bin, `#!/bin/sh\nexec node "${fake}" "$@"\n`);
+    writeFileSync(
+      bin,
+      [
+        "#!/usr/bin/env node",
+        `process.env.FAKE_CLAUDE_ARGS_OUT = ${JSON.stringify(output)};`,
+        'process.env.FAKE_CLAUDE_RECORD_SESSION = "1";',
+        `import(${JSON.stringify(pathToFileURL(fake).href)});`,
+        "",
+      ].join("\n"),
+    );
     chmodSync(bin, 0o700);
     const previousEnv = {
       PATH: process.env["PATH"],
       CLAUDE_CONFIG_DIR: process.env["CLAUDE_CONFIG_DIR"],
-      FAKE_CLAUDE_ARGS_OUT: process.env["FAKE_CLAUDE_ARGS_OUT"],
-      FAKE_CLAUDE_RECORD_SESSION: process.env["FAKE_CLAUDE_RECORD_SESSION"],
     };
     process.env["PATH"] = `${dir}:${previousEnv.PATH ?? ""}`;
     process.env["CLAUDE_CONFIG_DIR"] = dir;
-    process.env["FAKE_CLAUDE_ARGS_OUT"] = output;
-    process.env["FAKE_CLAUDE_RECORD_SESSION"] = "1";
     agentEnv.NATIVE_AGENT_WORKSPACE_ROOT = dir;
     const seen = () =>
       callSchema.parse(JSON.parse(readFileSync(output, "utf8")));
+    const replay = spyOn(partsFixture, "withPartsFixture").mockImplementation(
+      (_context, _model, produce) => produce(),
+    );
     try {
+      expect(resolveClaudeExecutable()).toBe(bin);
       const thread = await createThread();
       const first = await thread.send(
         "First user input",
@@ -229,6 +241,7 @@ it.skipIf(process.env["VIBE_FIXTURE_REPLAY_ONLY"] === "1")(
         "Second user input",
       );
     } finally {
+      replay.mockRestore();
       agentEnv.NATIVE_AGENT_WORKSPACE_ROOT = previousWorkspace;
       for (const [key, value] of Object.entries(previousEnv)) {
         if (value === undefined) {

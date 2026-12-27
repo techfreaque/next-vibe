@@ -22,6 +22,7 @@ import { ChatModelId } from "../../agent/ai-stream/models";
 import { argumentKeyPaths } from "../../agent/ai-stream/providers/shared/tool-call-delta-buffer";
 import { normalizeExecuteToolArgs } from "../../agent/ai-stream/repository/loop/execute-tool-args";
 import { THREAD_RENAME_ALIAS } from "../../agent/chat/threads/rename/constants";
+import * as providerAvailability from "../../agent/env-availability";
 import { FETCH_URL_ALIAS } from "../../agent/fetch-url-content/constants";
 import {
   DEFAULT_IMAGE_GEN_MODEL_SELECTION,
@@ -962,6 +963,12 @@ describe("model tool arguments", () => {
       inferenceState,
       "getInstanceInferenceState",
     ).mockResolvedValue({ hasSystem: false, forceSystem: false });
+    const availability = await providerAvailability.getEnvAvailability();
+    const mediaProviders = spyOn(providerAvailability, "getEnvAvailability").mockResolvedValue({
+      ...availability,
+      aimlApi: true,
+      veniceAI: true,
+    });
     const [guestTools, accountTools, privateTools, nativeVideoTools, imageOnlyVideoTools] = await Promise.all([
       loadTools({ ...options, user: guest }),
       loadTools({ ...options, user: account }),
@@ -989,7 +996,10 @@ describe("model tool arguments", () => {
           },
         },
       }),
-    ]).finally(() => readInferenceState.mockRestore());
+    ]).finally(() => {
+      mediaProviders.mockRestore();
+      readInferenceState.mockRestore();
+    });
 
     expect(guestTools.systemPrompt).toContain("Omit callbackMode.");
     expect(guestTools.systemPrompt).not.toContain("callbackMode?");
