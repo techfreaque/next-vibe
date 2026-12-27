@@ -761,6 +761,25 @@ it("keeps uncertain summary details and repairs a verified replacement across ob
       summary: true,
       appendAnchorEvidence: expect.stringContaining("detached-reference/"),
     });
+
+    // A translated list retained a foreign child after removing a React
+    // element. The warning should record the removal even in the same tick.
+    const list = document.createElement("li");
+    const removedLink = Object.assign(document.createElement("a"), {
+      __reactFiber$fixture: true,
+    });
+    const translatorFont = document.createElement("font");
+    list.append(removedLink);
+    document.body.append(list);
+    list.replaceChild(translatorFont, removedLink);
+    list.removeChild(removedLink);
+    jest.advanceTimersByTime(30_000);
+    expect([...list.children]).toEqual([translatorFont]);
+    expect(events.at(-1)).toMatchObject({
+      operations: "removeChild:alreadyDetached=1",
+      uncertainCount: 1,
+      domGuardStructure: expect.stringContaining("observer-1removed-1added-1fonts"),
+    });
   } finally {
     stop();
     dom.window.close();

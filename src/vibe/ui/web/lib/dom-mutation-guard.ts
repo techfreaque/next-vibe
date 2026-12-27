@@ -205,7 +205,9 @@ function observeTextReplacements(): TextReplacementObserver {
       let removalShape: string | undefined;
       for (const removed of mutation.removedNodes) {
         replacements.delete(removed);
-        if (removed.nodeType === Node.TEXT_NODE) {
+        // Account for a missing React element as well as replaced text.
+        // Recording the removal does not identify a safe replacement.
+        if (removed.nodeType === Node.TEXT_NODE || isReactOwned(removed)) {
           removalShape ??= `observer-${mutation.removedNodes.length}removed-${mutation.addedNodes.length}added-${[...mutation.addedNodes].filter(isTranslatorFont).length}fonts`;
           removals.set(removed, { parent: target, shape: removalShape });
         }
@@ -303,11 +305,15 @@ function observeTextReplacements(): TextReplacementObserver {
 
   return {
     observeShadowRoot,
-    describeRemoval: (parent, text) => {
-      if (text.nodeType !== Node.TEXT_NODE || text.isConnected) {
+    describeRemoval: (parent, node) => {
+      if (
+        node.isConnected ||
+        (node.nodeType !== Node.TEXT_NODE && !isReactOwned(node))
+      ) {
         return null;
       }
-      const removal = removals.get(text);
+      recordReplacements(observer.takeRecords());
+      const removal = removals.get(node);
       if (!removal) {
         return "observer-no-removal";
       }
