@@ -53500,7 +53500,7 @@ const chunk5: EndpointMeta[] = [
     title: "Upraviť súbor",
     titleShort: "Upraviť súbor",
     description:
-      "Uprav časť existujúceho súboru. Vždy zadaj path. Pri výmene textu zadaj find a replace spolu. Ak nahrádzaš rozsah riadkov, zadaj startLine, endLine a newContent. Na vytvorenie alebo úplné prepísanie súboru použi cortex-write.",
+      "Zmení časť existujúceho súboru: find je text, ktorý tam je teraz, replace je text, ktorý ho nahradí. Na vytvorenie alebo úplné prepísanie súboru použi cortex-write.",
     icon: "pencil",
     category: "cortex",
     subCategory: "",
@@ -53513,11 +53513,11 @@ const chunk5: EndpointMeta[] = [
           find: "TODO",
           replace: "DONE",
         },
-        lineReplace: {
+        replaceAll: {
           path: "/documents/tasks/fix-auth.md",
-          startLine: 3,
-          endLine: 3,
-          newContent: "status: done",
+          find: "login page",
+          replace: "sign-in page",
+          replaceAll: true,
         },
       },
       responses: {

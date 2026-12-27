@@ -382114,7 +382114,7 @@
     "toolName": "cortex-edit",
     "title": "Upraviť súbor",
     "titleShort": "Upraviť súbor",
-    "description": "Uprav časť existujúceho súboru. Vždy zadaj path. Pri výmene textu zadaj find a replace spolu. Ak nahrádzaš rozsah riadkov, zadaj startLine, endLine a newContent. Na vytvorenie alebo úplné prepísanie súboru použi cortex-write.",
+    "description": "Zmení časť existujúceho súboru: find je text, ktorý tam je teraz, replace je text, ktorý ho nahradí. Na vytvorenie alebo úplné prepísanie súboru použi cortex-write.",
     "fields": {
       "usage": {
         "request": "data",
@@ -382143,19 +382143,14 @@
           "type": "form_field",
           "fieldType": "textarea",
           "label": "Nájsť",
-          "description": "Presný text z tohto súboru, skopírovaný tak, ako ho ukazuje cortex-read. Náhľady súborov v tvojich pokynoch sú skrátené a spojené znakom ·, takže sa nikdy nezhodujú. Nahradí sa každý výskyt (replace_all netreba)",
+          "description": "Presný text z tohto súboru, skopírovaný tak, ako ho ukazuje cortex-read, a taký dlhý, aby sedel len na jednom mieste. Náhľady súborov v tvojich pokynoch sú skrátené a spojené znakom ·, takže sa nikdy nezhodujú",
           "columns": 12,
           "schema": {
             "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "string"
-                },
-                "type": "string"
-              }
+              "type": "string",
+              "checks": [{}]
             },
-            "type": "optional"
+            "type": "string"
           },
           "usage": {
             "request": "data"
@@ -382166,163 +382161,33 @@
           "type": "form_field",
           "fieldType": "textarea",
           "label": "Nahradiť",
-          "description": "Nový text, ktorý nahradí pôvodný",
+          "description": "Text, ktorý tam bude potom. Prázdny text úsek vymaže. Ak chceš niečo vložiť, zopakuj text z find a pridaj k nemu nový",
           "columns": 12,
           "schema": {
             "def": {
-              "type": "pipe",
-              "in": {
-                "def": {
-                  "type": "optional",
-                  "innerType": {
-                    "def": {
-                      "type": "nullable",
-                      "innerType": {
-                        "def": {
-                          "type": "string"
-                        },
-                        "type": "string"
-                      }
-                    },
-                    "type": "nullable"
-                  }
-                },
-                "type": "optional"
-              },
-              "out": {
-                "def": {
-                  "type": "transform"
-                },
-                "type": "transform"
-              }
+              "type": "string"
             },
-            "type": "pipe",
-            "in": {
-              "def": {
-                "type": "optional",
-                "innerType": {
-                  "def": {
-                    "type": "nullable",
-                    "innerType": {
-                      "def": {
-                        "type": "string"
-                      },
-                      "type": "string"
-                    }
-                  },
-                  "type": "nullable"
-                }
-              },
-              "type": "optional"
-            },
-            "out": {
-              "def": {
-                "type": "transform"
-              },
-              "type": "transform"
-            }
+            "type": "string"
           },
           "usage": {
             "request": "data"
           },
           "schemaType": "primitive"
         },
-        "startLine": {
+        "replaceAll": {
           "type": "form_field",
-          "fieldType": "number",
-          "label": "Od riadka",
-          "description": "Prvý riadok na nahradenie. Vždy pošlite aj endLine; rovnaké číslo nahradí jeden riadok.",
+          "fieldType": "boolean",
+          "label": "Zmeniť všade",
+          "description": "Len keď sa má text zmeniť všade, napríklad meno. Inak sa text, ktorý je v súbore viackrát, odmietne a ukážu sa jeho miesta",
           "columns": 6,
           "schema": {
             "def": {
               "type": "optional",
               "innerType": {
                 "def": {
-                  "type": "nullable",
-                  "innerType": {
-                    "def": {
-                      "type": "number",
-                      "coerce": true,
-                      "checks": [
-                        {
-                          "def": {
-                            "type": "number",
-                            "check": "number_format",
-                            "abort": false,
-                            "format": "safeint"
-                          },
-                          "type": "number",
-                          "isFinite": true
-                        },
-                        {}
-                      ]
-                    },
-                    "type": "number",
-                    "isFinite": true
-                  }
+                  "type": "boolean"
                 },
-                "type": "nullable"
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "endLine": {
-          "type": "form_field",
-          "fieldType": "number",
-          "label": "Po riadok",
-          "description": "Posledný riadok na nahradenie, vrátane. Povinný so startLine; rovnaké číslo ako startLine nahradí jeden riadok.",
-          "columns": 6,
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "number",
-                  "coerce": true,
-                  "checks": [
-                    {
-                      "def": {
-                        "type": "number",
-                        "check": "number_format",
-                        "abort": false,
-                        "format": "safeint"
-                      },
-                      "type": "number",
-                      "isFinite": true
-                    },
-                    {}
-                  ]
-                },
-                "type": "number",
-                "isFinite": true
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "newContent": {
-          "type": "form_field",
-          "fieldType": "textarea",
-          "label": "Nový obsah",
-          "description": "Text, ktorý nahradí vybraté riadky. Spolu s newContent zadaj startLine a endLine. Na prepísanie celého súboru použi cortex-write.",
-          "columns": 12,
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "string"
-                },
-                "type": "string"
+                "type": "boolean"
               }
             },
             "type": "optional"

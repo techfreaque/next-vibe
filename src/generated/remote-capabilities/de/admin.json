@@ -746638,7 +746638,7 @@
     "toolName": "cortex-edit",
     "title": "Datei bearbeiten",
     "titleShort": "Datei bearbeiten",
-    "description": "Bearbeite einen Teil einer vorhandenen Datei. Gib immer path an. Zum Ersetzen von Text gib find und replace gemeinsam an. Für einen Zeilenbereich brauchst du startLine, endLine und newContent. Mit cortex-write legst du Dateien an oder ersetzt ihren gesamten Inhalt.",
+    "description": "Ändert einen Teil einer vorhandenen Datei: find nennt den Text, der jetzt dort steht, replace den Text, der an seine Stelle kommt. Mit cortex-write legst du Dateien an oder ersetzt ihren gesamten Inhalt.",
     "fields": {
       "usage": {
         "request": "data",
@@ -746667,19 +746667,14 @@
           "type": "form_field",
           "fieldType": "textarea",
           "label": "Suchen",
-          "description": "Exakter Text aus genau dieser Datei, so wie cortex-read ihn zeigt. Die Dateivorschauen in deinen Anweisungen sind gekürzt und mit · verbunden, sie passen nie. Jeder Treffer wird ersetzt (kein replace_all nötig)",
+          "description": "Exakter Text aus genau dieser Datei, so wie cortex-read ihn zeigt, und so lang, dass er nur an einer Stelle passt. Die Dateivorschauen in deinen Anweisungen sind gekürzt und mit · verbunden, sie passen nie",
           "columns": 12,
           "schema": {
             "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "string"
-                },
-                "type": "string"
-              }
+              "type": "string",
+              "checks": [{}]
             },
-            "type": "optional"
+            "type": "string"
           },
           "usage": {
             "request": "data"
@@ -746690,163 +746685,33 @@
           "type": "form_field",
           "fieldType": "textarea",
           "label": "Ersetzen",
-          "description": "Damit ersetzen",
+          "description": "Was danach dort steht. Leer löscht den Text. Zum Einfügen wiederholst du den Text aus find und ergänzt den neuen",
           "columns": 12,
           "schema": {
             "def": {
-              "type": "pipe",
-              "in": {
-                "def": {
-                  "type": "optional",
-                  "innerType": {
-                    "def": {
-                      "type": "nullable",
-                      "innerType": {
-                        "def": {
-                          "type": "string"
-                        },
-                        "type": "string"
-                      }
-                    },
-                    "type": "nullable"
-                  }
-                },
-                "type": "optional"
-              },
-              "out": {
-                "def": {
-                  "type": "transform"
-                },
-                "type": "transform"
-              }
+              "type": "string"
             },
-            "type": "pipe",
-            "in": {
-              "def": {
-                "type": "optional",
-                "innerType": {
-                  "def": {
-                    "type": "nullable",
-                    "innerType": {
-                      "def": {
-                        "type": "string"
-                      },
-                      "type": "string"
-                    }
-                  },
-                  "type": "nullable"
-                }
-              },
-              "type": "optional"
-            },
-            "out": {
-              "def": {
-                "type": "transform"
-              },
-              "type": "transform"
-            }
+            "type": "string"
           },
           "usage": {
             "request": "data"
           },
           "schemaType": "primitive"
         },
-        "startLine": {
+        "replaceAll": {
           "type": "form_field",
-          "fieldType": "number",
-          "label": "Ab Zeile",
-          "description": "Erste Zeile, die ersetzt wird. Immer zusammen mit endLine senden; dieselbe Nummer ersetzt genau eine Zeile.",
+          "fieldType": "boolean",
+          "label": "Alle Stellen ändern",
+          "description": "Nur wenn sich jede Stelle mit diesem Text ändern soll, zum Beispiel ein Name. Sonst wird ein Text, der mehrmals vorkommt, mit den Fundstellen abgelehnt",
           "columns": 6,
           "schema": {
             "def": {
               "type": "optional",
               "innerType": {
                 "def": {
-                  "type": "nullable",
-                  "innerType": {
-                    "def": {
-                      "type": "number",
-                      "coerce": true,
-                      "checks": [
-                        {
-                          "def": {
-                            "type": "number",
-                            "check": "number_format",
-                            "abort": false,
-                            "format": "safeint"
-                          },
-                          "type": "number",
-                          "isFinite": true
-                        },
-                        {}
-                      ]
-                    },
-                    "type": "number",
-                    "isFinite": true
-                  }
+                  "type": "boolean"
                 },
-                "type": "nullable"
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "endLine": {
-          "type": "form_field",
-          "fieldType": "number",
-          "label": "Bis Zeile",
-          "description": "Letzte Zeile, die ersetzt wird, einschließlich. Pflicht zusammen mit startLine; dieselbe Nummer wie startLine ersetzt eine Zeile.",
-          "columns": 6,
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "number",
-                  "coerce": true,
-                  "checks": [
-                    {
-                      "def": {
-                        "type": "number",
-                        "check": "number_format",
-                        "abort": false,
-                        "format": "safeint"
-                      },
-                      "type": "number",
-                      "isFinite": true
-                    },
-                    {}
-                  ]
-                },
-                "type": "number",
-                "isFinite": true
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "newContent": {
-          "type": "form_field",
-          "fieldType": "textarea",
-          "label": "Neuer Inhalt",
-          "description": "Neuer Text für einen Zeilenbereich. Gib neben newContent auch startLine und endLine an. Nutze cortex-write für die gesamte Datei.",
-          "columns": 12,
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "string"
-                },
-                "type": "string"
+                "type": "boolean"
               }
             },
             "type": "optional"

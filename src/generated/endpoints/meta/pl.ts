@@ -53481,7 +53481,7 @@ const chunk5: EndpointMeta[] = [
     title: "Edytuj plik",
     titleShort: "Edytuj plik",
     description:
-      "Zmień fragment istniejącego pliku. Zawsze podaj path. Aby zamienić tekst, podaj razem find i replace. Aby zastąpić zakres wierszy, podaj startLine, endLine i newContent. Do utworzenia pliku lub zastąpienia całej jego zawartości użyj cortex-write.",
+      "Zmienia fragment istniejącego pliku: find to tekst, który jest tam teraz, replace to tekst, który go zastąpi. Do utworzenia pliku lub zastąpienia całej jego zawartości użyj cortex-write.",
     icon: "pencil",
     category: "cortex",
     subCategory: "",
@@ -53494,11 +53494,11 @@ const chunk5: EndpointMeta[] = [
           find: "TODO",
           replace: "DONE",
         },
-        lineReplace: {
+        replaceAll: {
           path: "/documents/tasks/fix-auth.md",
-          startLine: 3,
-          endLine: 3,
-          newContent: "status: done",
+          find: "login page",
+          replace: "sign-in page",
+          replaceAll: true,
         },
       },
       responses: {

@@ -382155,7 +382155,7 @@
     "toolName": "cortex-edit",
     "title": "Modifica file",
     "titleShort": "Modifica file",
-    "description": "Modifica una parte di un file esistente. Indica sempre path. Per sostituire del testo, specifica find e replace insieme. Per sostituire un intervallo di righe, indica startLine, endLine e newContent. Usa cortex-write per creare o sostituire un intero file.",
+    "description": "Modifica una parte di un file esistente: find è il testo che c'è ora, replace quello che prende il suo posto. Usa cortex-write per creare o sostituire un intero file.",
     "fields": {
       "usage": {
         "request": "data",
@@ -382184,19 +382184,14 @@
           "type": "form_field",
           "fieldType": "textarea",
           "label": "Trova",
-          "description": "Testo esatto di questo file, copiato come lo mostra cortex-read. Le anteprime dei file nelle tue istruzioni sono accorciate e unite con ·, quindi non corrispondono mai. Ogni occorrenza viene sostituita (non serve replace_all)",
+          "description": "Testo esatto di questo file, copiato come lo mostra cortex-read e abbastanza lungo da trovarsi in un solo punto. Le anteprime dei file nelle tue istruzioni sono accorciate e unite con ·, quindi non corrispondono mai",
           "columns": 12,
           "schema": {
             "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "string"
-                },
-                "type": "string"
-              }
+              "type": "string",
+              "checks": [{}]
             },
-            "type": "optional"
+            "type": "string"
           },
           "usage": {
             "request": "data"
@@ -382207,163 +382202,33 @@
           "type": "form_field",
           "fieldType": "textarea",
           "label": "Sostituire",
-          "description": "Sostituiscilo con questo",
+          "description": "Il testo che prende il suo posto. Vuoto elimina il testo. Per inserire qualcosa, ripeti il testo di find e aggiungi quello nuovo",
           "columns": 12,
           "schema": {
             "def": {
-              "type": "pipe",
-              "in": {
-                "def": {
-                  "type": "optional",
-                  "innerType": {
-                    "def": {
-                      "type": "nullable",
-                      "innerType": {
-                        "def": {
-                          "type": "string"
-                        },
-                        "type": "string"
-                      }
-                    },
-                    "type": "nullable"
-                  }
-                },
-                "type": "optional"
-              },
-              "out": {
-                "def": {
-                  "type": "transform"
-                },
-                "type": "transform"
-              }
+              "type": "string"
             },
-            "type": "pipe",
-            "in": {
-              "def": {
-                "type": "optional",
-                "innerType": {
-                  "def": {
-                    "type": "nullable",
-                    "innerType": {
-                      "def": {
-                        "type": "string"
-                      },
-                      "type": "string"
-                    }
-                  },
-                  "type": "nullable"
-                }
-              },
-              "type": "optional"
-            },
-            "out": {
-              "def": {
-                "type": "transform"
-              },
-              "type": "transform"
-            }
+            "type": "string"
           },
           "usage": {
             "request": "data"
           },
           "schemaType": "primitive"
         },
-        "startLine": {
+        "replaceAll": {
           "type": "form_field",
-          "fieldType": "number",
-          "label": "Dalla linea",
-          "description": "Prima linea da sostituire. Invia sempre endLine insieme; lo stesso numero sostituisce una sola linea.",
+          "fieldType": "boolean",
+          "label": "Modifica ovunque",
+          "description": "Solo se il testo deve cambiare ovunque compare, per esempio un nome. Altrimenti un testo presente più volte viene rifiutato e i punti vengono mostrati",
           "columns": 6,
           "schema": {
             "def": {
               "type": "optional",
               "innerType": {
                 "def": {
-                  "type": "nullable",
-                  "innerType": {
-                    "def": {
-                      "type": "number",
-                      "coerce": true,
-                      "checks": [
-                        {
-                          "def": {
-                            "type": "number",
-                            "check": "number_format",
-                            "abort": false,
-                            "format": "safeint"
-                          },
-                          "type": "number",
-                          "isFinite": true
-                        },
-                        {}
-                      ]
-                    },
-                    "type": "number",
-                    "isFinite": true
-                  }
+                  "type": "boolean"
                 },
-                "type": "nullable"
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "endLine": {
-          "type": "form_field",
-          "fieldType": "number",
-          "label": "Per la linea",
-          "description": "Ultima linea da sostituire, inclusa. Obbligatoria con startLine; lo stesso numero di startLine sostituisce una linea.",
-          "columns": 6,
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "number",
-                  "coerce": true,
-                  "checks": [
-                    {
-                      "def": {
-                        "type": "number",
-                        "check": "number_format",
-                        "abort": false,
-                        "format": "safeint"
-                      },
-                      "type": "number",
-                      "isFinite": true
-                    },
-                    {}
-                  ]
-                },
-                "type": "number",
-                "isFinite": true
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "newContent": {
-          "type": "form_field",
-          "fieldType": "textarea",
-          "label": "Nuovi contenuti",
-          "description": "Testo che sostituisce le righe selezionate. Invia startLine ed endLine insieme a newContent. Per sostituire tutto il file, usa cortex-write.",
-          "columns": 12,
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "string"
-                },
-                "type": "string"
+                "type": "boolean"
               }
             },
             "type": "optional"

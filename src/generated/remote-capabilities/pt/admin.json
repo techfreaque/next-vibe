@@ -746656,7 +746656,7 @@
     "toolName": "cortex-edit",
     "title": "Editar arquivo",
     "titleShort": "Editar arquivo",
-    "description": "Edite parte de um arquivo existente. Informe sempre path. Para substituir um trecho, envie find e replace juntos. Para substituir um intervalo de linhas, envie startLine, endLine e newContent. Use cortex-write para criar um arquivo ou substituir todo o seu conteúdo.",
+    "description": "Altera parte de um arquivo existente: find é o texto que está lá agora, replace é o que entra no lugar. Use cortex-write para criar um arquivo ou substituir todo o seu conteúdo.",
     "fields": {
       "usage": {
         "request": "data",
@@ -746685,19 +746685,14 @@
           "type": "form_field",
           "fieldType": "textarea",
           "label": "Buscar",
-          "description": "Texto exato deste arquivo, copiado como o cortex-read mostra. As prévias de arquivos nas suas instruções são encurtadas e unidas com ·, então nunca coincidem. A edição substitui todas as ocorrências sem precisar de replace_all.",
+          "description": "Texto exato deste arquivo, copiado como o cortex-read mostra e longo o bastante para estar em um só lugar. As prévias de arquivos nas suas instruções são encurtadas e unidas com ·, então nunca coincidem",
           "columns": 12,
           "schema": {
             "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "string"
-                },
-                "type": "string"
-              }
+              "type": "string",
+              "checks": [{}]
             },
-            "type": "optional"
+            "type": "string"
           },
           "usage": {
             "request": "data"
@@ -746708,163 +746703,33 @@
           "type": "form_field",
           "fieldType": "textarea",
           "label": "Substituir",
-          "description": "Texto que entra no lugar do trecho encontrado",
+          "description": "O texto que entra no lugar. Vazio apaga o trecho. Para inserir algo, repita o texto de find e acrescente o novo",
           "columns": 12,
           "schema": {
             "def": {
-              "type": "pipe",
-              "in": {
-                "def": {
-                  "type": "optional",
-                  "innerType": {
-                    "def": {
-                      "type": "nullable",
-                      "innerType": {
-                        "def": {
-                          "type": "string"
-                        },
-                        "type": "string"
-                      }
-                    },
-                    "type": "nullable"
-                  }
-                },
-                "type": "optional"
-              },
-              "out": {
-                "def": {
-                  "type": "transform"
-                },
-                "type": "transform"
-              }
+              "type": "string"
             },
-            "type": "pipe",
-            "in": {
-              "def": {
-                "type": "optional",
-                "innerType": {
-                  "def": {
-                    "type": "nullable",
-                    "innerType": {
-                      "def": {
-                        "type": "string"
-                      },
-                      "type": "string"
-                    }
-                  },
-                  "type": "nullable"
-                }
-              },
-              "type": "optional"
-            },
-            "out": {
-              "def": {
-                "type": "transform"
-              },
-              "type": "transform"
-            }
+            "type": "string"
           },
           "usage": {
             "request": "data"
           },
           "schemaType": "primitive"
         },
-        "startLine": {
+        "replaceAll": {
           "type": "form_field",
-          "fieldType": "number",
-          "label": "Linha inicial",
-          "description": "Primeira linha a substituir. Envie sempre endLine junto; o mesmo número substitui uma única linha.",
+          "fieldType": "boolean",
+          "label": "Alterar em todos os lugares",
+          "description": "Só quando o texto deve mudar em todos os lugares, por exemplo um nome. Caso contrário, um texto que aparece mais de uma vez é recusado e os lugares são mostrados",
           "columns": 6,
           "schema": {
             "def": {
               "type": "optional",
               "innerType": {
                 "def": {
-                  "type": "nullable",
-                  "innerType": {
-                    "def": {
-                      "type": "number",
-                      "coerce": true,
-                      "checks": [
-                        {
-                          "def": {
-                            "type": "number",
-                            "check": "number_format",
-                            "abort": false,
-                            "format": "safeint"
-                          },
-                          "type": "number",
-                          "isFinite": true
-                        },
-                        {}
-                      ]
-                    },
-                    "type": "number",
-                    "isFinite": true
-                  }
+                  "type": "boolean"
                 },
-                "type": "nullable"
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "endLine": {
-          "type": "form_field",
-          "fieldType": "number",
-          "label": "Linha final",
-          "description": "Última linha a substituir, inclusive. Obrigatória com startLine; o mesmo número de startLine substitui uma linha.",
-          "columns": 6,
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "number",
-                  "coerce": true,
-                  "checks": [
-                    {
-                      "def": {
-                        "type": "number",
-                        "check": "number_format",
-                        "abort": false,
-                        "format": "safeint"
-                      },
-                      "type": "number",
-                      "isFinite": true
-                    },
-                    {}
-                  ]
-                },
-                "type": "number",
-                "isFinite": true
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "newContent": {
-          "type": "form_field",
-          "fieldType": "textarea",
-          "label": "Novo conteúdo",
-          "description": "Texto que substituirá as linhas selecionadas. Envie startLine e endLine junto com newContent. Para substituir o arquivo inteiro, use cortex-write.",
-          "columns": 12,
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "string"
-                },
-                "type": "string"
+                "type": "boolean"
               }
             },
             "type": "optional"

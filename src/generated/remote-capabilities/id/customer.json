@@ -382132,7 +382132,7 @@
     "toolName": "cortex-edit",
     "title": "Edit berkas",
     "titleShort": "Edit berkas",
-    "description": "Edit sebagian berkas yang sudah ada. Selalu sertakan path. Untuk mengganti teks, kirim find dan replace bersama-sama. Untuk mengganti rentang baris, kirim startLine, endLine, dan newContent. Gunakan cortex-write untuk membuat berkas atau mengganti seluruh isinya.",
+    "description": "Mengubah sebagian berkas yang sudah ada: find adalah teks yang ada sekarang, replace adalah teks penggantinya. Gunakan cortex-write untuk membuat berkas atau mengganti seluruh isinya.",
     "fields": {
       "usage": {
         "request": "data",
@@ -382161,19 +382161,14 @@
           "type": "form_field",
           "fieldType": "textarea",
           "label": "Cari",
-          "description": "Teks persis dari file ini, disalin seperti yang ditampilkan cortex-read. Pratinjau file di instruksimu dipendekkan dan digabung dengan ·, jadi tidak pernah cocok. Semua kecocokan diganti secara otomatis tanpa flag replace_all.",
+          "description": "Teks persis dari file ini, disalin seperti yang ditampilkan cortex-read, dan cukup panjang sehingga hanya cocok di satu tempat. Pratinjau file di instruksi Anda dipendekkan dan digabung dengan ·, jadi tidak pernah cocok",
           "columns": 12,
           "schema": {
             "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "string"
-                },
-                "type": "string"
-              }
+              "type": "string",
+              "checks": [{}]
             },
-            "type": "optional"
+            "type": "string"
           },
           "usage": {
             "request": "data"
@@ -382184,163 +382179,33 @@
           "type": "form_field",
           "fieldType": "textarea",
           "label": "Ganti",
-          "description": "Teks pengganti",
+          "description": "Teks yang akan ada di sana. Kosong berarti teks dihapus. Untuk menyisipkan, ulangi teks dari find lalu tambahkan teks barunya",
           "columns": 12,
           "schema": {
             "def": {
-              "type": "pipe",
-              "in": {
-                "def": {
-                  "type": "optional",
-                  "innerType": {
-                    "def": {
-                      "type": "nullable",
-                      "innerType": {
-                        "def": {
-                          "type": "string"
-                        },
-                        "type": "string"
-                      }
-                    },
-                    "type": "nullable"
-                  }
-                },
-                "type": "optional"
-              },
-              "out": {
-                "def": {
-                  "type": "transform"
-                },
-                "type": "transform"
-              }
+              "type": "string"
             },
-            "type": "pipe",
-            "in": {
-              "def": {
-                "type": "optional",
-                "innerType": {
-                  "def": {
-                    "type": "nullable",
-                    "innerType": {
-                      "def": {
-                        "type": "string"
-                      },
-                      "type": "string"
-                    }
-                  },
-                  "type": "nullable"
-                }
-              },
-              "type": "optional"
-            },
-            "out": {
-              "def": {
-                "type": "transform"
-              },
-              "type": "transform"
-            }
+            "type": "string"
           },
           "usage": {
             "request": "data"
           },
           "schemaType": "primitive"
         },
-        "startLine": {
+        "replaceAll": {
           "type": "form_field",
-          "fieldType": "number",
-          "label": "Baris awal",
-          "description": "Baris pertama yang diganti. Selalu kirim endLine bersamanya; nomor yang sama mengganti satu baris.",
+          "fieldType": "boolean",
+          "label": "Ubah semua tempat",
+          "description": "Hanya jika teks ini harus berubah di semua tempat, misalnya sebuah nama. Jika tidak, teks yang muncul lebih dari sekali ditolak dan tempatnya ditampilkan",
           "columns": 6,
           "schema": {
             "def": {
               "type": "optional",
               "innerType": {
                 "def": {
-                  "type": "nullable",
-                  "innerType": {
-                    "def": {
-                      "type": "number",
-                      "coerce": true,
-                      "checks": [
-                        {
-                          "def": {
-                            "type": "number",
-                            "check": "number_format",
-                            "abort": false,
-                            "format": "safeint"
-                          },
-                          "type": "number",
-                          "isFinite": true
-                        },
-                        {}
-                      ]
-                    },
-                    "type": "number",
-                    "isFinite": true
-                  }
+                  "type": "boolean"
                 },
-                "type": "nullable"
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "endLine": {
-          "type": "form_field",
-          "fieldType": "number",
-          "label": "Baris akhir",
-          "description": "Baris terakhir yang diganti, termasuk. Wajib bersama startLine; nomor yang sama dengan startLine mengganti satu baris.",
-          "columns": 6,
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "number",
-                  "coerce": true,
-                  "checks": [
-                    {
-                      "def": {
-                        "type": "number",
-                        "check": "number_format",
-                        "abort": false,
-                        "format": "safeint"
-                      },
-                      "type": "number",
-                      "isFinite": true
-                    },
-                    {}
-                  ]
-                },
-                "type": "number",
-                "isFinite": true
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "newContent": {
-          "type": "form_field",
-          "fieldType": "textarea",
-          "label": "Konten baru",
-          "description": "Teks pengganti untuk rentang baris. Sertakan startLine dan endLine bersama newContent. Untuk mengganti seluruh berkas, gunakan cortex-write.",
-          "columns": 12,
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "string"
-                },
-                "type": "string"
+                "type": "boolean"
               }
             },
             "type": "optional"

@@ -53502,7 +53502,7 @@ const chunk5: EndpointMeta[] = [
     title: "Edit berkas",
     titleShort: "Edit berkas",
     description:
-      "Edit sebagian berkas yang sudah ada. Selalu sertakan path. Untuk mengganti teks, kirim find dan replace bersama-sama. Untuk mengganti rentang baris, kirim startLine, endLine, dan newContent. Gunakan cortex-write untuk membuat berkas atau mengganti seluruh isinya.",
+      "Mengubah sebagian berkas yang sudah ada: find adalah teks yang ada sekarang, replace adalah teks penggantinya. Gunakan cortex-write untuk membuat berkas atau mengganti seluruh isinya.",
     icon: "pencil",
     category: "cortex",
     subCategory: "",
@@ -53515,11 +53515,11 @@ const chunk5: EndpointMeta[] = [
           find: "TODO",
           replace: "DONE",
         },
-        lineReplace: {
+        replaceAll: {
           path: "/documents/tasks/fix-auth.md",
-          startLine: 3,
-          endLine: 3,
-          newContent: "status: done",
+          find: "login page",
+          replace: "sign-in page",
+          replaceAll: true,
         },
       },
       responses: {

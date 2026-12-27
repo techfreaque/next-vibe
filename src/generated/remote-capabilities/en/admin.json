@@ -746626,7 +746626,7 @@
     "toolName": "cortex-edit",
     "title": "Edit File",
     "titleShort": "Edit File",
-    "description": "Edit part of an existing file. Always give its path. Send find and replace together for a text change, or startLine, endLine, and newContent together for a line range. Use cortex-write to create a file or replace the whole file.",
+    "description": "Change part of an existing file: find names the text that is there now, replace the text that takes its place. Use cortex-write to create a file or replace the whole file.",
     "fields": {
       "usage": {
         "request": "data",
@@ -746655,19 +746655,14 @@
           "type": "form_field",
           "fieldType": "textarea",
           "label": "Find",
-          "description": "Exact text copied from the file as cortex-read shows it, in this file. File previews in your instructions are shortened and joined with ·, so they never match. Every match is replaced (no replace_all flag needed)",
+          "description": "Exact text copied from this file as cortex-read shows it, long enough to fit only one place. File previews in your instructions are shortened and joined with ·, so they never match",
           "columns": 12,
           "schema": {
             "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "string"
-                },
-                "type": "string"
-              }
+              "type": "string",
+              "checks": [{}]
             },
-            "type": "optional"
+            "type": "string"
           },
           "usage": {
             "request": "data"
@@ -746678,163 +746673,33 @@
           "type": "form_field",
           "fieldType": "textarea",
           "label": "Replace",
-          "description": "Replace it with this",
+          "description": "What stands there afterwards. Empty deletes the text. To insert something, repeat the text from find and add the new text to it",
           "columns": 12,
           "schema": {
             "def": {
-              "type": "pipe",
-              "in": {
-                "def": {
-                  "type": "optional",
-                  "innerType": {
-                    "def": {
-                      "type": "nullable",
-                      "innerType": {
-                        "def": {
-                          "type": "string"
-                        },
-                        "type": "string"
-                      }
-                    },
-                    "type": "nullable"
-                  }
-                },
-                "type": "optional"
-              },
-              "out": {
-                "def": {
-                  "type": "transform"
-                },
-                "type": "transform"
-              }
+              "type": "string"
             },
-            "type": "pipe",
-            "in": {
-              "def": {
-                "type": "optional",
-                "innerType": {
-                  "def": {
-                    "type": "nullable",
-                    "innerType": {
-                      "def": {
-                        "type": "string"
-                      },
-                      "type": "string"
-                    }
-                  },
-                  "type": "nullable"
-                }
-              },
-              "type": "optional"
-            },
-            "out": {
-              "def": {
-                "type": "transform"
-              },
-              "type": "transform"
-            }
+            "type": "string"
           },
           "usage": {
             "request": "data"
           },
           "schemaType": "primitive"
         },
-        "startLine": {
+        "replaceAll": {
           "type": "form_field",
-          "fieldType": "number",
-          "label": "From Line",
-          "description": "First line to replace. Always send endLine with it; use the same number to replace one line.",
+          "fieldType": "boolean",
+          "label": "Change all places",
+          "description": "Only when every place with this text shall change, for example a name. Otherwise a text that is there more than once is refused with the places",
           "columns": 6,
           "schema": {
             "def": {
               "type": "optional",
               "innerType": {
                 "def": {
-                  "type": "nullable",
-                  "innerType": {
-                    "def": {
-                      "type": "number",
-                      "coerce": true,
-                      "checks": [
-                        {
-                          "def": {
-                            "type": "number",
-                            "check": "number_format",
-                            "abort": false,
-                            "format": "safeint"
-                          },
-                          "type": "number",
-                          "isFinite": true
-                        },
-                        {}
-                      ]
-                    },
-                    "type": "number",
-                    "isFinite": true
-                  }
+                  "type": "boolean"
                 },
-                "type": "nullable"
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "endLine": {
-          "type": "form_field",
-          "fieldType": "number",
-          "label": "To Line",
-          "description": "Last line to replace, inclusive. Required with startLine; use the same number as startLine for one line.",
-          "columns": 6,
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "number",
-                  "coerce": true,
-                  "checks": [
-                    {
-                      "def": {
-                        "type": "number",
-                        "check": "number_format",
-                        "abort": false,
-                        "format": "safeint"
-                      },
-                      "type": "number",
-                      "isFinite": true
-                    },
-                    {}
-                  ]
-                },
-                "type": "number",
-                "isFinite": true
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "newContent": {
-          "type": "form_field",
-          "fieldType": "textarea",
-          "label": "New Content",
-          "description": "Replacement text for a line range. Provide startLine and endLine with newContent. For a whole file, use cortex-write.",
-          "columns": 12,
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "string"
-                },
-                "type": "string"
+                "type": "boolean"
               }
             },
             "type": "optional"
