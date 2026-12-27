@@ -187,6 +187,15 @@ function isAppFrame(frame: SamplingProfileStackFrame): boolean {
 }
 
 function dependencyFamily(sourceURL = ""): string | undefined {
+  // A builtin with no source URL is a frame to show, but it does not
+  // identify the calling application. Keep walking past it and its SDK.
+  if (
+    !sourceURL ||
+    sourceURL.startsWith("node:") ||
+    sourceURL.startsWith("internal:")
+  ) {
+    return "native";
+  }
   const marker = "/node_modules/";
   const start = sourceURL.lastIndexOf(marker);
   if (start >= 0) {

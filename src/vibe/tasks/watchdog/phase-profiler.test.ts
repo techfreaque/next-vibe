@@ -56,6 +56,38 @@ it("locates a busy frame after idle time using the sampler's monotonic clock", (
   ).toBe(0);
 });
 
+it("keeps the application caller beyond native and dependency frames", () => {
+  const native: SamplingProfileStackFrame = {
+    sourceID: 0,
+    name: "stringify",
+    location: "",
+    line: 1,
+    column: 1,
+    category: "Baseline",
+    flags: 0,
+  };
+  const dependency = {
+    ...native,
+    name: "buildQueryFromSourceParams",
+    sourceURL: "/app/node_modules/drizzle-orm/sql/sql.js",
+  };
+  const caller = {
+    ...native,
+    name: "touchLastSynced",
+    sourceURL: "/app/src/vibe/remote-connection/repository.ts",
+  };
+  const summary = summarizeTimerStall(
+    [{
+      timestamp: 100,
+      frames: [native, dependency, dependency, dependency, dependency, dependency, caller],
+    }],
+    1_000,
+    1_010,
+    { startedAt: 1_000, endedAt: 1_010 },
+  );
+  expect(summary.hotStacks).toContain("touchLastSynced");
+});
+
 function fixtureSampler(streakMs: number, intervalMs = 1): {
   completeAtWindowEnd: () => Promise<void>;
   restore: () => void;
