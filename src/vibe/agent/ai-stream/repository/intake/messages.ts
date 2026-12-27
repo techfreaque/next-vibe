@@ -516,6 +516,7 @@ export async function createUserMessageWithAttachments(params: {
         operation,
         sizeBytes: unsupported.size,
         declaredTypePresent: unsupported.type.length > 0,
+        attachmentIndex: normalizedAttachments?.indexOf(unsupported),
         fileExtension,
       },
     });

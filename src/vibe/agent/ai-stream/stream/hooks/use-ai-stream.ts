@@ -51,6 +51,7 @@ import { creditPolicyReason } from "@/credits/anti-farming/reason";
 
 import { DefaultFolderId } from "../../../../core/execution-context";
 import { nearbyBrowserTransportFailure } from "../../../../logger/browser-transport-evidence";
+import { isAllowedFileType } from "../../../chat/incognito/file-utils";
 import threadDefinitions from "../../../chat/threads/[threadId]/definition";
 import { messagesUseResourceChannel } from "../../../chat/threads/[threadId]/messages/constants";
 import messagesDefinitions from "../../../chat/threads/[threadId]/messages/definition";
@@ -693,11 +694,11 @@ export function useAIStream(): UseAIStreamReturn {
       const model = getChatModelById(data.model);
       const isContinuation =
         !!data.toolConfirmations && data.toolConfirmations.length > 0;
-      if (
-        !isContinuation &&
-        isUncensoredContent(model?.content) &&
-        getCachedUncensoredConsent(logger) === false
-      ) {
+      const consentAtSend =
+        !isContinuation && isUncensoredContent(model?.content)
+          ? getCachedUncensoredConsent(logger)
+          : null;
+      if (consentAtSend === false) {
         onFailure?.({ stage: "consent" });
         holdForConsent(data, model?.name ?? data.model);
         return false;
@@ -1104,6 +1105,26 @@ export function useAIStream(): UseAIStreamReturn {
                     performance.now() - requestStartedAt,
                   ),
                   chatErrorCached: errorMessageId !== null,
+                },
+              }
+            : {}),
+          ...(isConsentRefusal
+            ? {
+                refusalDetail: { consentAtSend, isContinuation },
+              }
+            : {}),
+          ...(errorType.errorKey ===
+            ErrorResponseTypes.VALIDATION_ERROR.errorKey &&
+          requestData.attachments?.length
+            ? {
+                refusalDetail: {
+                  attachmentCount: requestData.attachments.length,
+                  attachmentsWithDeclaredType: requestData.attachments.filter(
+                    ({ type }) => type !== "",
+                  ).length,
+                  attachmentsWithAllowedType: requestData.attachments.filter(
+                    ({ type }) => isAllowedFileType(type),
+                  ).length,
                 },
               }
             : {}),
