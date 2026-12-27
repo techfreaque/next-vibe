@@ -326,6 +326,34 @@ describe("logToolCallFailure", () => {
     },
   );
 
+  it("keeps a catalog miss tag without retaining the unknown tool name", () => {
+    const { logger, error } = recordingLogger();
+    const refusal = withRouteFailureSource(
+      fail({
+        message: t("errors.toolExecutionError"),
+        errorType: ErrorResponseTypes.INVALID_REQUEST_ERROR,
+      }),
+      "handler-result",
+      "tool-route-not-in-local-catalog",
+      { requestedToolTag: "0123456789abcdef" },
+    );
+    logToolCallFailure({
+      ...base,
+      logger,
+      toolName: "fixture-unknown-tool",
+      targetToolName: undefined,
+      toolCallId: `call-${crypto.randomUUID()}`,
+      error: refusal,
+    });
+    const report = error.mock.calls[0]?.[1];
+    expect(takeOccurrenceEvidence(report === undefined ? [] : [report]).evidence)
+      .toMatchObject({
+        toolName: "[unrecognized]",
+        requestedToolTag: "0123456789abcdef",
+      });
+    expect(JSON.stringify(report)).not.toContain("fixture-unknown-tool");
+  });
+
   it("classifies a typed media content denial as a provider decision", () => {
     const { logger, error } = recordingLogger();
     const refusal = withRouteFailureSource(

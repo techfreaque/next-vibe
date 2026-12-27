@@ -29,6 +29,7 @@ import {
   checkPublicHttpUrl,
   UNKNOWN_HOST_REFUSAL,
 } from "next-vibe/core/utils/ssrf-guard";
+import { TOOL_HELP_ALIAS } from "next-vibe/help-tool/constants";
 import { isAgentAccessSuspended } from "next-vibe/identity/auth/account-access";
 import { scopedTranslation as authTranslation } from "next-vibe/identity/auth/i18n";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
@@ -3114,8 +3115,61 @@ export class FetchUrlContentRepository {
     if (refusal) {
       return refusal;
     }
+    const ownRouteRefusal = this.refuseOwnAppRoute(params.url, params.t);
+    if (ownRouteRefusal) {
+      return ownRouteRefusal;
+    }
     const { FetchUrlSaveRepository } = await import("./save-file");
     return FetchUrlSaveRepository.saveToFile(params);
+  }
+
+  private static refuseOwnAppRoute(
+    url: string,
+    t: FetchUrlContentT,
+  ): ErrorResponseType | null {
+    const target = URL.parse(url, coreEnv.NEXT_PUBLIC_APP_URL);
+    if (!isOwnInstanceUrl(url, coreEnv.NEXT_PUBLIC_APP_URL)) {
+      return null;
+    }
+    if (
+      target &&
+      /^\/(?:[a-z-]+\/)?threads\/private(?:\/|$)/i.test(target.pathname)
+    ) {
+      return withRouteFailureSource(
+        fail({
+          message: t("get.errors.privateThread", {
+            tool: THREAD_MESSAGES_ALIAS,
+          }),
+          errorType: ErrorResponseTypes.FORBIDDEN,
+        }),
+        "handler-result",
+        "fetch-target-private-thread",
+      );
+    }
+    if (isOwnPublicPage(url, coreEnv.NEXT_PUBLIC_APP_URL)) {
+      return null;
+    }
+
+    const pathCategory = ownInstancePathCategory(
+      url,
+      coreEnv.NEXT_PUBLIC_APP_URL,
+    );
+    return withRouteFailureSource(
+      fail({
+        message:
+          pathCategory === "api"
+            ? t("get.errors.ownApiUrl", { tool: TOOL_HELP_ALIAS })
+            : t("get.errors.ownInstanceUrl"),
+        errorType: ErrorResponseTypes.FORBIDDEN,
+      }),
+      "handler-result",
+      "fetch-target-own-instance-url",
+      {
+        pathCategory,
+        hasQuery: Boolean(target?.search),
+        pathDepth: target?.pathname.split("/").filter(Boolean).length,
+      },
+    );
   }
 
   private static async refusePrivateFileUrl(
@@ -3377,44 +3431,9 @@ export class FetchUrlContentRepository {
         errorType: ErrorResponseTypes.UNAUTHORIZED,
       });
     }
-    const target = URL.parse(url);
-    if (
-      target &&
-      target.origin === URL.parse(coreEnv.NEXT_PUBLIC_APP_URL)?.origin &&
-      /^\/(?:[a-z-]+\/)?threads\/private(?:\/|$)/i.test(target.pathname)
-    ) {
-      return withRouteFailureSource(
-        fail({
-          message: t("get.errors.privateThread", {
-            tool: THREAD_MESSAGES_ALIAS,
-          }),
-          errorType: ErrorResponseTypes.FORBIDDEN,
-        }),
-        "handler-result",
-        "fetch-target-private-thread",
-      );
-    }
-    if (
-      isOwnInstanceUrl(url, coreEnv.NEXT_PUBLIC_APP_URL) &&
-      !isOwnPublicPage(url, coreEnv.NEXT_PUBLIC_APP_URL)
-    ) {
-      const ownTarget = target ?? URL.parse(url, coreEnv.NEXT_PUBLIC_APP_URL);
-      return withRouteFailureSource(
-        fail({
-          message: t("get.errors.ownInstanceUrl"),
-          errorType: ErrorResponseTypes.FORBIDDEN,
-        }),
-        "handler-result",
-        "fetch-target-own-instance-url",
-        {
-          pathCategory: ownInstancePathCategory(
-            url,
-            coreEnv.NEXT_PUBLIC_APP_URL,
-          ),
-          hasQuery: Boolean(ownTarget?.search),
-          pathDepth: ownTarget?.pathname.split("/").filter(Boolean).length,
-        },
-      );
+    const ownRouteRefusal = this.refuseOwnAppRoute(url, t);
+    if (ownRouteRefusal) {
+      return ownRouteRefusal;
     }
 
     if (!url || typeof url !== "string" || url.trim() === "") {
@@ -3424,6 +3443,7 @@ export class FetchUrlContentRepository {
       });
     }
 
+    const target = URL.parse(url);
     const fetchService = FetchUrlContentRepository.getFetchUrlService();
     const startedAt = Date.now();
     const blockedMessage = (): ResponseType<FetchUrlContentGetResponseOutput> =>

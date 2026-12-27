@@ -46,6 +46,7 @@ import type { WidgetData } from "../../core/utils/json";
 import { parseError } from "../../core/utils/parse-error";
 import type { JwtPayloadType } from "../../identity/auth/types";
 import {
+  copyHttpFailureSource,
   httpValidationEvidence,
   logRejectedAuthorityKeys,
   withRouteFailureSource,
@@ -366,14 +367,18 @@ export class RouteExecutionExecutor {
         const expectedKeys = keyAudit.expectedKeys.join(", ");
         const rejected =
           isEveryKeyUnknown(keyAudit) && params.platform !== Platform.CRON
-            ? fail({
-                message: tExecuteTool("errors.unknownInputKeys.noneReached", {
-                  toolName: effectiveToolName,
-                  unknownKeys,
-                  expectedKeys,
+            ? withRouteFailureSource(
+                fail({
+                  message: tExecuteTool("errors.unknownInputKeys.noneReached", {
+                    toolName: effectiveToolName,
+                    unknownKeys,
+                    expectedKeys,
+                  }),
+                  errorType: ErrorResponseTypes.VALIDATION_ERROR,
                 }),
-                errorType: ErrorResponseTypes.VALIDATION_ERROR,
-              })
+                "request-validation",
+                "tool-input-all-keys-unrecognized",
+              )
             : null;
         if (
           rejected &&
@@ -492,7 +497,7 @@ export class RouteExecutionExecutor {
         result.errorType.errorKey ===
           ErrorResponseTypes.VALIDATION_ERROR.errorKey
       ) {
-        return fail({
+        const refusal = fail({
           message: tExecuteTool("errors.unknownInputKeys.dropped", {
             error: result.message,
             unknownKeys: keyAudit.unknownKeys.join(", "),
@@ -501,6 +506,8 @@ export class RouteExecutionExecutor {
           errorType: result.errorType,
           cause: result,
         });
+        copyHttpFailureSource(result, refusal);
+        return refusal;
       }
 
       // Return the original error from the handler

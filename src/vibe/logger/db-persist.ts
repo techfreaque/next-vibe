@@ -18,8 +18,13 @@ import {
   RECENT_EVIDENCE_LIMIT,
 } from "./error-monitor/db";
 import { openErrorSpool, type PendingLog } from "./error-spool";
-import { fingerprintFromEvidence } from "./fingerprint-evidence";
+import {
+  fingerprintFromEvidence,
+  INVALID_MODEL_TOOL_ARGS,
+  TOOL_CALL_FAILED,
+} from "./fingerprint-evidence";
 import { fingerprintFromSource } from "./fingerprint-identity";
+import { hostBoxLabel } from "./host-box";
 import {
   formatHostCpuStealWarningMessage,
   isHostCpuStealVendorWarning,
@@ -734,6 +739,14 @@ function buildRow(
     options.occurrences > 0
       ? options.occurrences
       : 1;
+
+  if (
+    evidence &&
+    (message === INVALID_MODEL_TOOL_ARGS || message === TOOL_CALL_FAILED)
+  ) {
+    // Match the machine label used by host diagnostics during mixed releases.
+    evidence["hostBox"] = truncate(sanitizeLogText(hostBoxLabel()), 120);
+  }
 
   return {
     message: truncatedMessage,

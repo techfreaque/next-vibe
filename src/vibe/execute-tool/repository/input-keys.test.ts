@@ -27,6 +27,7 @@ import { UserPermissionRole } from "../../identity/roles/enum";
 import {
   httpFailureSource,
   setHttpSecurityContext,
+  withRouteFailureSource,
 } from "../../logger/security-event";
 import { createEndpointLogger } from "../../logger/server";
 import type { EndpointLogger } from "../../logger/types";
@@ -344,6 +345,10 @@ describe("executeGenericHandler unknown keys", () => {
       expect(result.errorType.errorKey).toBe(
         ErrorResponseTypes.VALIDATION_ERROR.errorKey,
       );
+      expect(httpFailureSource(result)).toMatchObject({
+        stage: "request-validation",
+        denialCode: "tool-input-all-keys-unrecognized",
+      });
       expect(result.message).toContain("credits, email");
       expect(result.message).toContain("targetUserId");
       expect(result.message).not.toContain("secret@example.com");
@@ -403,15 +408,23 @@ describe("executeGenericHandler unknown keys", () => {
       data: { targetUserId: "u", credits: 5 },
       platform: Platform.CLI,
       handler: async () =>
-        fail({
-          message: targetMessage,
-          errorType: ErrorResponseTypes.VALIDATION_ERROR,
-        }),
+        withRouteFailureSource(
+          fail({
+            message: targetMessage,
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          }),
+          "handler-result",
+          "fixture-invalid-input",
+        ),
     });
     expect(result.success).toBe(false);
     if (!result.success) {
       expect(result.message).toContain("credits");
       expect(result.cause?.message).toBe(targetMessage);
+      expect(httpFailureSource(result)).toMatchObject({
+        stage: "handler-result",
+        denialCode: "fixture-invalid-input",
+      });
     }
   });
 });

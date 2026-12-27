@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
       url: {
         title: "URL",
         description:
-          "URL lengkap yang diawali http:// atau https://. Tautan file di chat ini diawali /api/: salin persis seperti yang tampil dan jangan tambahkan domain. Alamat privat dan lokal (seperti localhost atau IP LAN) tidak bisa diakses.",
+          "URL lengkap yang diawali http:// atau https://. Tautan file di chat ini diawali /api/: salin persis seperti yang tampil dan jangan tambahkan domain. Alamat privat dan lokal (seperti localhost atau IP LAN) tidak bisa diakses. Untuk melakukan tindakan di aplikasi ini, cari alat yang sesuai dengan tool-help.",
         placeholder: "https://example.com",
       },
       query: {
@@ -103,6 +103,8 @@ export const translations: typeof enTranslations = {
         failed: "File gagal diunduh. Periksa tautan atau coba lagi nanti.",
         storeFailed: "File berhasil diunduh tetapi gagal disimpan. Coba lagi.",
       },
+      ownApiUrl:
+        "URL ini adalah endpoint API aplikasi ini. Gunakan {{tool}} untuk mencari alat yang sesuai dengan tindakan yang diinginkan, lalu panggil alat itu dengan parameter yang tercantum.",
       ownInstanceUrl:
         "Halaman ini milik aplikasi dan menampilkan data akun, jadi tidak bisa diambil seperti halaman web. Pakai alat yang sesuai (cortex-read untuk file). Halaman publik aplikasi, seperti bantuan, dokumentasi, harga, dan blog, bisa dibaca lewat URL-nya tanpa parameter.",
       privateCortexFile:

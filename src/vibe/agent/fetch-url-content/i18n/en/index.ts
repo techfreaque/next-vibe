@@ -13,7 +13,7 @@ export const translations = {
       url: {
         title: "URL",
         description:
-          "The complete URL to read, starting with http:// or https://. A file stored in this chat has a link that starts with /api/: copy it exactly as shown and add no domain to it. Private and local addresses (such as localhost or LAN IPs) are unavailable.",
+          "The complete URL to read, starting with http:// or https://. A file stored in this chat has a link that starts with /api/: copy it exactly as shown and add no domain to it. Private and local addresses (such as localhost or LAN IPs) are unavailable. For an action in this app, find the tool with tool-help.",
         placeholder: "https://example.com",
       },
       query: {
@@ -101,6 +101,8 @@ export const translations = {
         storeFailed:
           "The file was downloaded but could not be stored. Try again.",
       },
+      ownApiUrl:
+        "This URL is an API endpoint of this app. Use {{tool}} to find the tool for the action you want and call it with its listed parameters.",
       ownInstanceUrl:
         "This page belongs to this app and shows account data, so it cannot be fetched like a web page. Use the matching tool instead (cortex-read for files). Public pages of this app, such as help, docs, pricing and blog, can be fetched by their URL without parameters.",
       privateCortexFile:

@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
       url: {
         title: "URL",
         description:
-          "La URL completa, que empieza por http:// o https://. El enlace de un archivo de este chat empieza por /api/: cópialo tal cual y no le añadas ningún dominio. Las direcciones privadas y locales (como localhost o IP de red local) no están disponibles.",
+          "La URL completa, que empieza por http:// o https://. El enlace de un archivo de este chat empieza por /api/: cópialo tal cual y no le añadas ningún dominio. Las direcciones privadas y locales (como localhost o IP de red local) no están disponibles. Para realizar una acción en esta aplicación, busca la herramienta con tool-help.",
         placeholder: "https://example.com",
       },
       query: {
@@ -105,6 +105,8 @@ export const translations: typeof enTranslations = {
         storeFailed:
           "El archivo se descargó, pero no se pudo guardar. Inténtalo de nuevo.",
       },
+      ownApiUrl:
+        "Esta URL corresponde a un endpoint de la API de esta aplicación. Usa {{tool}} para encontrar la herramienta adecuada y llámala con los parámetros indicados.",
       ownInstanceUrl:
         "Esta página es de la propia app y muestra datos de la cuenta, así que no se puede obtener como una página web. Usa la herramienta adecuada (cortex-read para archivos). Las páginas públicas de la app, como ayuda, documentación, precios y blog, sí se pueden leer con su URL sin parámetros.",
       privateCortexFile:

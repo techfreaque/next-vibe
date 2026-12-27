@@ -29,6 +29,7 @@ import { type WidgetData, WidgetDataSchema } from "next-vibe/core/utils/json";
 import { TOOL_CALL_FAILED } from "next-vibe/logger/fingerprint-evidence";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import {
+  catalogMissOccurrenceEvidence,
   copyHttpFailureSource,
   hasReportedHttpRefusal,
   httpFailureSource,
@@ -361,6 +362,7 @@ export function logToolCallFailure(params: {
         messageDigest: evidence.messageDigest,
         routeStage: source?.stage,
         dispatchStage,
+        ...catalogMissOccurrenceEvidence(source),
       },
     });
   }

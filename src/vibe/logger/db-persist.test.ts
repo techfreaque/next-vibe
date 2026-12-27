@@ -20,7 +20,12 @@ import {
   CLIENT_LOG_FINGERPRINT_IGNORE_KEYS,
   FOREIGN_SOURCE_FINGERPRINT_IGNORE_KEYS,
 } from "./error-monitor/client-log/fingerprint-keys";
-import { fingerprintFromEvidence } from "./fingerprint-evidence";
+import {
+  fingerprintFromEvidence,
+  INVALID_MODEL_TOOL_ARGS,
+  TOOL_CALL_FAILED,
+} from "./fingerprint-evidence";
+import { hostBoxLabel } from "./host-box";
 import { HOST_CPU_STEAL_VENDOR_WARNING } from "./host-cpu-steal";
 import { describeHttpCaller, httpRefusalMetadata } from "./http-refusal";
 import {
@@ -290,6 +295,24 @@ describe("persistErrorLog", () => {
         .flatMap((row) => row.recentEvidence ?? [])
         .map((evidence) => evidence["userAgentFamily"]),
     ).toEqual(["chrome", "safari"]);
+  });
+
+  it("keeps the emitting machine in model tool failure occurrence evidence", async () => {
+    for (const message of [INVALID_MODEL_TOOL_ARGS, TOOL_CALL_FAILED]) {
+      persistErrorLog("error", message, undefined, [
+        { toolName: "rename-thread", occurrenceEvidence: { model: "fixture" } },
+      ], "en-US");
+    }
+
+    await settle(1300);
+
+    for (const message of [INVALID_MODEL_TOOL_ARGS, TOOL_CALL_FAILED]) {
+      const row = upserts.findLast((entry) => entry.message === message);
+      expect(row?.recentEvidence).toContainEqual(
+        expect.objectContaining({ hostBox: hostBoxLabel(), model: "fixture" }),
+      );
+      expect(JSON.stringify(row?.metadata)).not.toContain("hostBox");
+    }
   });
 
   it("coalesces a storm of one fingerprint into few upserts without losing counts", async () => {

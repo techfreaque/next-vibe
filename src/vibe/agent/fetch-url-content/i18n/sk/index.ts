@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
       url: {
         title: "URL",
         description:
-          "Úplná adresa URL, ktorá sa začína na http:// alebo https://. Odkaz na súbor z tohto chatu sa začína na /api/: skopíruj ho presne tak a nepridávaj doménu. Súkromné a lokálne adresy (napr. localhost alebo IP v sieti LAN) nie sú dostupné.",
+          "Úplná adresa URL, ktorá sa začína na http:// alebo https://. Odkaz na súbor z tohto chatu sa začína na /api/: skopíruj ho presne tak a nepridávaj doménu. Súkromné a lokálne adresy (napr. localhost alebo IP v sieti LAN) nie sú dostupné. Ak chcete v tejto aplikácii vykonať akciu, vyhľadajte príslušný nástroj pomocou tool-help.",
         placeholder: "https://example.com",
       },
       query: {
@@ -103,6 +103,8 @@ export const translations: typeof enTranslations = {
         storeFailed:
           "Súbor sa stiahol, ale nepodarilo sa ho uložiť. Skús to znova.",
       },
+      ownApiUrl:
+        "Táto adresa URL vedie na koncový bod API tejto aplikácie. Pomocou {{tool}} nájdite nástroj na požadovanú akciu a zavolajte ho s uvedenými parametrami.",
       ownInstanceUrl:
         "Táto stránka patrí aplikácii a zobrazuje údaje účtu, preto sa nedá načítať ako webová stránka. Použi vhodný nástroj (cortex-read pre súbory). Verejné stránky aplikácie, ako pomoc, dokumentácia, cenník a blog, sa dajú načítať cez ich URL bez parametrov.",
       privateCortexFile:

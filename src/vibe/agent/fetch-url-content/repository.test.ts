@@ -8,6 +8,7 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { VibeMode } from "next-vibe/env/env-util";
+import { TOOL_HELP_ALIAS } from "next-vibe/help-tool/constants";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { httpFailureSource } from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
@@ -21,6 +22,7 @@ import { selectFetchUrlContent } from "./content-preview";
 import { scopedTranslation } from "./i18n";
 import { publicFetchUrlSchema } from "./public-url";
 import { FetchUrlContentRepository } from "./repository";
+import { FetchUrlSaveRepository } from "./save-file";
 import { takeFetchUrlTurnTiming } from "./turn-timing-evidence";
 
 const originalMode = coreEnv.NEXT_PUBLIC_VIBE_MODE;
@@ -236,6 +238,63 @@ it("reads an own Cortex download link in-process for its owner and never calls t
   } finally {
     read.mockRestore();
     service.mockRestore();
+  }
+});
+
+it("directs own API links to tool discovery in read and download modes", async () => {
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  const target = new URL(
+    "/api/en-US/vibe/agent/example/items/fixture/list?filter=fixture-private-value",
+    coreEnv.NEXT_PUBLIC_APP_URL,
+  );
+  const logger = createEndpointLogger(false, defaultLocale);
+  const toolExecutionContext = rootlessToolExecutionContext();
+  const service = spyOn(FetchUrlContentRepository.getFetchUrlService(), "fetchUrl");
+  const download = spyOn(FetchUrlSaveRepository, "saveToFile");
+  try {
+    const results = [
+      await FetchUrlContentRepository.fetchUrl(
+        target.href,
+        undefined,
+        logger,
+        t,
+        toolExecutionContext,
+      ),
+      await FetchUrlContentRepository.saveToFile({
+        url: target.href,
+        saveTo: "/documents/copy.json",
+        user: {
+          id: crypto.randomUUID(),
+          leadId: crypto.randomUUID(),
+          isPublic: false,
+          roles: [UserPermissionRole.CUSTOMER],
+        },
+        locale: defaultLocale,
+        logger,
+        t,
+        toolExecutionContext,
+        platform: Platform.AI,
+      }),
+    ];
+    for (const result of results) {
+      expect(result).toMatchObject({
+        success: false,
+        errorType: ErrorResponseTypes.FORBIDDEN,
+        message: t("get.errors.ownApiUrl", { tool: TOOL_HELP_ALIAS }),
+      });
+      const source = httpFailureSource(result);
+      expect(source).toMatchObject({
+        stage: "handler-result",
+        denialCode: "fetch-target-own-instance-url",
+        evidence: { pathCategory: "api", hasQuery: true, pathDepth: 8 },
+      });
+      expect(JSON.stringify(source)).not.toContain("fixture-private-value");
+    }
+    expect(service).not.toHaveBeenCalled();
+    expect(download).not.toHaveBeenCalled();
+  } finally {
+    service.mockRestore();
+    download.mockRestore();
   }
 });
 

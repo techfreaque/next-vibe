@@ -101,6 +101,7 @@ interface HttpFailureSource {
     | "authentication"
     | "endpoint-access"
     | "credit-precheck"
+    | "request-validation"
     | "handler-result"
     | "handler-deadline"
     | "handler-exception"
@@ -269,12 +270,6 @@ export function httpRefusalOccurrenceForLogger(
     "workspaceLink" in evidence
       ? evidence.workspaceLink
       : undefined;
-  const requestedToolTag =
-    failure.source?.denialCode === "tool-route-not-in-local-catalog" &&
-    evidence &&
-    "requestedToolTag" in evidence
-      ? evidence["requestedToolTag"]
-      : undefined;
   return {
     ...refusalOccurrenceEvidence(caller, headers ?? context?.headers),
     stage: failure.stage,
@@ -286,8 +281,7 @@ export function httpRefusalOccurrenceForLogger(
     ...((workspaceLink === "matches" ||
       workspaceLink === "differs" ||
       workspaceLink === "absent") && { workspaceLink }),
-    ...(typeof requestedToolTag === "string" &&
-      /^[0-9a-f]{16}$/u.test(requestedToolTag) && { requestedToolTag }),
+    ...catalogMissOccurrenceEvidence(failure.source),
     ...(body && {
       bodyType: body.contentTypeFamily,
       bodyShape: body.parsedShape,
@@ -296,6 +290,25 @@ export function httpRefusalOccurrenceForLogger(
       receivedBodyBytes: body.receivedBytes,
     }),
   };
+}
+
+/** Match repeated catalog misses without retaining an unrecognized tool name. */
+export function catalogMissOccurrenceEvidence(
+  source: HttpFailureSource | undefined,
+): { requestedToolTag?: string } {
+  const evidence = source?.evidence;
+  if (
+    source?.denialCode !== "tool-route-not-in-local-catalog" ||
+    evidence === null ||
+    typeof evidence !== "object" ||
+    !("requestedToolTag" in evidence)
+  ) {
+    return {};
+  }
+  const tag = evidence.requestedToolTag;
+  return typeof tag === "string" && /^[0-9a-f]{16}$/u.test(tag)
+    ? { requestedToolTag: tag }
+    : {};
 }
 
 export function httpRefusalForLogger(
