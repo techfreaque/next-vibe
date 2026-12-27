@@ -16,6 +16,7 @@ import type { CountryLanguage } from "../../../core/i18n/core/config";
 import { toIntlLocale } from "../../../core/i18n/core/language-utils";
 import { cn } from "../../_shared/cn";
 import { ControlPanel } from "../control-panel";
+import { toolPageTokens, useToolPageFrame } from "../control-panel/context";
 import { useDeclaredRecordStatusbar } from "./declared-status-context";
 
 /**
@@ -42,7 +43,7 @@ export function RecordFormView({
   primary?: ReactNode;
   /** Record menu next to the breadcrumbs (copy id, delete). */
   menu?: ReactNode;
-  /** Action buttons left of the status bar. */
+  /** Secondary actions grouped with the record menu. */
   buttons?: ReactNode;
   statusbar?: ReactNode;
   chatter?: ReactNode;
@@ -50,7 +51,14 @@ export function RecordFormView({
 }): JSX.Element {
   const declared = useDeclaredRecordStatusbar();
   const status = statusbar ?? declared;
-  const hasRow = Boolean(buttons || status);
+  const actions = buttons ? (
+    <Div className="flex min-w-0 flex-wrap items-center gap-2">
+      {buttons}
+      {menu}
+    </Div>
+  ) : (
+    menu
+  );
   return (
     <Div
       data-record-form=""
@@ -60,19 +68,8 @@ export function RecordFormView({
         locale={locale}
         title={title}
         primary={primary}
-        actions={menu}
-        below={
-          hasRow ? (
-            <Div className="flex min-w-0 flex-col gap-2 @2xl/page:flex-row @2xl/page:items-center">
-              {buttons && (
-                <Div className="flex min-w-0 shrink-0 flex-row flex-wrap items-center gap-1.5">
-                  {buttons}
-                </Div>
-              )}
-              {status}
-            </Div>
-          ) : undefined
-        }
+        actions={actions}
+        below={status}
       />
       <Div
         data-record-chatter={chatter ? "" : undefined}
@@ -103,8 +100,8 @@ export function RecordSheet({
   return (
     <Div
       className={cn(
-        // toolPageTokens.sheetCard, the same card as action forms.
-        "flex w-full min-w-0 flex-col gap-5 rounded-xl border bg-card p-4 @3xl/page:p-6",
+        "flex w-full min-w-0 flex-col gap-5",
+        toolPageTokens.sheetCard,
         className,
       )}
     >
@@ -124,14 +121,20 @@ export function RecordSheetTitle({
   subtitle?: ReactNode;
   badges?: ReactNode;
   smartButtons?: ReactNode;
-}): JSX.Element {
+}): JSX.Element | null {
+  const repeatsPageTitle = useToolPageFrame()?.title === title;
+  if (repeatsPageTitle && !subtitle && !badges && !smartButtons) {
+    return null;
+  }
   return (
     <Div className="flex min-w-0 flex-col-reverse gap-4 @4xl/rf:flex-row @4xl/rf:items-start @4xl/rf:justify-between">
       <Div className="flex min-w-0 flex-col gap-1">
         <Div className="flex min-w-0 flex-row flex-wrap items-center gap-2">
-          <H2 className="min-w-0 border-0 pb-0 text-2xl leading-tight font-semibold tracking-tight [overflow-wrap:anywhere] lg:text-3xl">
-            {title}
-          </H2>
+          {!repeatsPageTitle && (
+            <H2 className="min-w-0 border-0 pb-0 text-2xl leading-tight font-semibold tracking-tight [overflow-wrap:anywhere] lg:text-3xl">
+              {title}
+            </H2>
+          )}
           {badges}
         </Div>
         {subtitle && (

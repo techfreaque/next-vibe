@@ -186,6 +186,7 @@ export function NumberFieldWidget<
                   }
                   value={formField.value}
                   onChange={formField.onChange}
+                  onClear={() => formField.onChange(undefined)}
                   onBlur={formField.onBlur}
                   disabled={isDisabled || field.disabled || field.readonly}
                   className={cn(styleClassName.inputClassName, "tabular-nums")}

@@ -1064,11 +1064,11 @@ export function ResourceWorkspace({
   const list = (
     <>
       <Div
-        className="hidden min-w-0 @2xl/rw:block print:hidden"
+        className="hidden min-w-0 overflow-hidden rounded-xl border bg-card @2xl/rw:block print:hidden"
         data-resource-list=""
       >
         <Table className="text-sm">
-          <TableHeader className="sticky top-0 z-10 bg-background">
+          <TableHeader className="sticky top-0 z-10 bg-muted/50">
             <TableRow className="h-10 border-b hover:bg-transparent">
               <TableHead className="w-10 px-2">
                 <SelectBox

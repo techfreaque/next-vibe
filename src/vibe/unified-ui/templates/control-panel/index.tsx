@@ -56,10 +56,12 @@ export function ControlPanelBreadcrumbs({
   locale,
   current,
   className,
+  page = false,
 }: {
   locale: CountryLanguage;
   current: string;
   className?: string;
+  page?: boolean;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const trail = useToolTrail();
@@ -70,7 +72,12 @@ export function ControlPanelBreadcrumbs({
       className={cn("min-w-0", className)}
       data-control-panel-breadcrumbs=""
     >
-      <Ol className="flex min-w-0 flex-row flex-wrap items-center gap-x-1 text-base leading-6 @max-lg/cp:text-sm">
+      <Ol
+        className={cn(
+          "flex min-w-0 flex-wrap items-center gap-x-1",
+          page ? "text-sm" : "text-base leading-6 @max-lg/cp:text-sm",
+        )}
+      >
         {items.map((item) => (
           <Fragment key={item.id}>
             <Li className="min-w-0 max-w-[14rem] truncate @max-lg/cp:hidden">
@@ -112,7 +119,14 @@ export function ControlPanelBreadcrumbs({
         )}
         <Li aria-current="page" className="min-w-0 flex-1">
           {/* The page title: the only h1 on a tool page. */}
-          <H1 className="truncate text-base leading-6 font-medium tracking-normal text-foreground lg:text-base @max-lg/cp:text-sm">
+          <H1
+            className={cn(
+              "m-0 min-w-0 font-semibold text-foreground",
+              page
+                ? "text-xl leading-tight tracking-tight [overflow-wrap:anywhere] @3xl/cp:text-2xl"
+                : "truncate text-base leading-6 tracking-normal lg:text-base @max-lg/cp:text-sm",
+            )}
+          >
             {current}
           </H1>
         </Li>
@@ -437,8 +451,70 @@ export function ControlPanelView({
   caption,
   below,
   className,
-}: ControlPanelProps): JSX.Element {
+  page = false,
+}: ControlPanelProps & { page?: boolean }): JSX.Element {
   const hostActions = useToolTrail()?.actions;
+  const showWhenFilled = "[&:not(:has(>:not([data-slot-host]:empty)))]:hidden";
+  if (page) {
+    return (
+      <Div
+        data-control-panel=""
+        className={cn(
+          "@container/cp flex min-w-0 flex-col gap-3 bg-background px-3 py-3 @3xl/cp:px-4",
+          className,
+        )}
+      >
+        <Div className="flex min-w-0 flex-wrap items-start justify-between gap-x-4 gap-y-2 @3xl/cp:items-center">
+          <ControlPanelBreadcrumbs
+            locale={locale}
+            current={title}
+            page
+            className="min-w-[min(100%,14rem)] flex-1"
+          />
+          <Div
+            className={cn(
+              "flex min-w-0 flex-wrap items-center gap-2",
+              showWhenFilled,
+            )}
+          >
+            {actions}
+            {hostActions}
+            {primary}
+          </Div>
+        </Div>
+        {caption && (
+          <Div
+            className={cn(
+              "min-w-0 text-sm text-muted-foreground",
+              showWhenFilled,
+            )}
+          >
+            {caption}
+          </Div>
+        )}
+        <Div className="flex min-w-0 flex-col gap-2 empty:hidden [&:not(:has(>div>:not([data-slot-host]:empty)))]:hidden @3xl/cp:flex-row @3xl/cp:items-center">
+          {center && (
+            <Div
+              className={cn("w-full min-w-0 @3xl/cp:max-w-xl", showWhenFilled)}
+            >
+              {center}
+            </Div>
+          )}
+          {end && (
+            <Div
+              className={cn(
+                "flex min-w-0 flex-wrap @3xl/cp:ms-auto",
+                showWhenFilled,
+              )}
+            >
+              {end}
+            </Div>
+          )}
+        </Div>
+        {below}
+      </Div>
+    );
+  }
   return (
     <Div
       data-control-panel=""

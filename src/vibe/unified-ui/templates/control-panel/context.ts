@@ -54,6 +54,7 @@ export interface ToolPageSlots {
  */
 export interface ToolPageFrame {
   width: ToolPageWidth;
+  title: string;
   /** Record pages name the record; everything else keeps the tool title. */
   record: boolean;
   slots: ToolPageSlots;

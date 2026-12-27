@@ -1650,25 +1650,39 @@ export function DefinitionWorkspace({
   // "Nothing yet" unless the user narrowed the list: a search, or a filter
   // or preset value other than the request's default. Default values and
   // the company scope are where every list starts, not a user's filter.
-  const defaultPreset = activePresets.find((preset) => preset.default);
-  const counts = Object.values(groupCounts ?? {});
-  const emptyDefault =
-    counts.length > 0 && counts.every((count) => count === 0);
-  const filtered =
-    filterKeys.some((key) => {
-      // Sorting orders the list; it never hides a record.
-      if (
-        !(view.filters ?? []).includes(key) ||
-        (emptyDefault &&
-          (key === group?.filter ||
-            (defaultPreset && Object.hasOwn(defaultPreset.request, key))))
-      ) {
-        return false;
-      }
-      const value = readResourceField(read.request, key);
-      return hasValue(value) && !isDefaultRequestValue(endpoint, key, value);
-    }) ||
-    (typeof requestSearch === "string" && requestSearch.trim() !== "");
+  const defaultPreset = presets.find((preset) => preset.default);
+  const narrowedKeys = filterKeys.filter((key) => {
+    // Sorting never hides a row. A preset applied on first visit is the
+    // initial list scope, including for a company with no rows yet.
+    if (!(view.filters ?? []).includes(key)) {
+      return false;
+    }
+    const value = readResourceField(read.request, key);
+    if (!hasValue(value)) {
+      return false;
+    }
+    if (defaultPreset && Object.hasOwn(defaultPreset.request, key)) {
+      return (
+        JSON.stringify(value) !== JSON.stringify(defaultPreset.request[key])
+      );
+    }
+    return !isDefaultRequestValue(endpoint, key, value);
+  });
+  const hasSearch =
+    typeof requestSearch === "string" && requestSearch.trim() !== "";
+  const hasCustomFilters = Object.keys(appliedCustom).length > 0;
+  const filtered = narrowedKeys.length > 0 || hasSearch || hasCustomFilters;
+  const clearFilters = (): void => {
+    setDraft(undefined);
+    setCustomDraft(undefined);
+    apply({
+      ...Object.fromEntries(
+        narrowedKeys.map((key) => [key, defaultPreset?.request[key]]),
+      ),
+      ...(searchKey && { [searchKey]: undefined }),
+      ...(customFilterKey && { [customFilterKey]: [] }),
+    });
+  };
 
   return (
     <ResourceWorkspace
@@ -1677,6 +1691,7 @@ export function DefinitionWorkspace({
       primary={primary}
       empty={{
         filtered,
+        clearFilters: filtered ? clearFilters : undefined,
         title: view.empty ? ownerT(view.empty.title) : undefined,
         hint:
           (canCreateRecord || slots.emptyAction) && view.empty?.hint

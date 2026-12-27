@@ -1,7 +1,10 @@
 "use client";
 
+import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
-import { P } from "next-vibe/ui/components/typography";
+import { FolderOpen } from "next-vibe/ui/components/icons/FolderOpen";
+import { Search } from "next-vibe/ui/components/icons/Search";
+import { H2, P } from "next-vibe/ui/components/typography";
 import type { JSX, ReactNode } from "react";
 
 import type { CountryLanguage } from "../../../core/i18n/core/config";
@@ -15,6 +18,7 @@ export interface ResourceEmptyView {
   hint?: string;
   /** The create action, shown under the text when nothing exists yet. */
   action?: ReactNode;
+  clearFilters?: () => void;
 }
 
 /** "Nothing yet" with the create action, or "nothing matches" when filtered. */
@@ -26,21 +30,35 @@ export function EmptyState({
   empty?: ResourceEmptyView;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
-  const fresh = empty !== undefined && !empty.filtered;
-  const title = fresh ? (empty.title ?? t("nothingYet")) : t("noRecords");
+  const fresh = !empty?.filtered;
+  const title = fresh ? (empty?.title ?? t("nothingYet")) : t("noRecords");
   const hint = fresh
-    ? (empty.hint ?? (empty.action ? undefined : t("nothingYetReadOnly")))
+    ? (empty?.hint ?? (empty?.action ? undefined : t("nothingYetReadOnly")))
     : t("noRecordsHint");
+  const Icon = fresh ? FolderOpen : Search;
   return (
     <Div
-      className="flex min-h-64 flex-col items-center justify-center gap-1 px-6 py-16 text-center"
+      className="flex min-h-64 flex-col items-center justify-center gap-2 rounded-xl border border-dashed bg-card px-6 py-12 text-center"
       data-resource-empty={fresh ? "fresh" : "filtered"}
     >
-      <P className="text-base font-medium">{title}</P>
+      <Div className="mb-1 rounded-full bg-muted p-3 text-muted-foreground">
+        <Icon className="size-5" aria-hidden="true" />
+      </Div>
+      <H2 className="text-base font-semibold">{title}</H2>
       {hint && <P className="max-w-sm text-sm text-muted-foreground">{hint}</P>}
-      {fresh && empty.action && (
+      {!fresh && empty?.clearFilters && (
+        <Button
+          type="button"
+          variant="outline"
+          className="mt-2"
+          onClick={empty.clearFilters}
+        >
+          {t("clearAll")}
+        </Button>
+      )}
+      {fresh && empty?.action && (
         <Div className="mt-3 flex flex-row flex-wrap justify-center gap-2">
-          {empty.action}
+          {empty?.action}
         </Div>
       )}
     </Div>

@@ -236,6 +236,73 @@ function toAppEntry(
   return { route, title: label ?? title, kind, scope };
 }
 
+// These pages need a chosen record, belong to setup, or answer a specialist
+// question. Their routes and search entries remain available in the catalog.
+const searchOnlyRoutes = new Set([
+  "invoice-reminder-policy",
+  "company-payment-settings",
+  "mail-bill-reviews",
+  "bank-balance-check",
+  "client-overview",
+  "assets-depreciation-review",
+  "intercompany-links",
+  "coa-equity-changes",
+  "coa-statements-prepare",
+  "coa-statement-notes",
+  "nonprofit-statements",
+  "coa-posting-review",
+  "coa-journal-export",
+  "coa-dimensions-report",
+  "intercompany-elimination",
+  "assets-tax-plan-list",
+  "assets-lifecycle-list",
+  "accounting-import-review",
+  "tax/report/GET",
+  "coa-tax-report",
+  "tax-compliance",
+  "company-tax-regime-view",
+  "finance-status",
+  "finance-monthly-profit",
+  "finance-absorbed-costs",
+  "finance-credit-liabilities",
+  "processor-accounting",
+  "supplier-evidence",
+  "contracts-price-check",
+  "pos-fiscal-settings",
+  "users-admin-summary",
+  "users-stats",
+  "subscription-admin-stats",
+  "subscription-admin-purchases",
+  "verify-credit-grant",
+  "credits-public-cap",
+  "referral-code-report",
+  "subscription-admin-referrals",
+  "leads-import-status",
+  "leads-stats",
+  "lead-magnet/config/GET",
+  "growth-campaign-links",
+  "growth-channel-spend-list",
+  "leads/campaigns/campaign-starter/GET",
+  "leads/campaigns/bounce-processor/GET",
+  "newsletter-credit-bonus",
+  "newsletter-admin-remove",
+  "email-stats",
+  "agent-search-threads",
+  "agent-search-messages",
+  "voices",
+  "studio-defaults",
+  "model-catalog-scan",
+  "uncensored-consent",
+  "task-budget-caps",
+  "cron-stats",
+  "cron-queue",
+  "pulse-status",
+  "vibe/remote-connection/sync/providers/GET",
+  "ssh/linux/users/list/GET",
+  "user-export",
+  "installer-status",
+]);
+
 /**
  * Menus an app declares in its category.ts, in their order. `entries` is
  * every tool the viewer may open: a menu may list tools other apps own.
@@ -322,7 +389,9 @@ function derivedSections(
   // search only.
   const places = entries.filter(
     ({ kind, developerTool, picker }) =>
-      kind !== "action" && !developerTool && picker === undefined,
+      (kind === "collection" || kind === "dashboard" || kind === "report") &&
+      !developerTool &&
+      picker === undefined,
   );
   const rawSections = [
     ...Map.groupBy(places, (entry) => entry.subCategory ?? ""),
@@ -392,7 +461,7 @@ export function buildToolsApps(
   );
   const hidden = new Set(catalog.hiddenMenuRoutes);
   const availableMenuEntries = libraryEntries.filter(
-    ({ route }) => !hidden.has(route),
+    ({ route }) => !hidden.has(route) && !searchOnlyRoutes.has(route),
   );
   // Menu claims: the first app (registry order) that lists a tool owns it.
   const claims = new Map<string, string>();
@@ -417,7 +486,9 @@ export function buildToolsApps(
       ? (localizedLabel(category.labels, locale) ?? category.label)
       : (entries[0]?.categoryLabel ?? key);
     const declared = category !== undefined && hasDeclaredMenus(category);
-    const availableEntries = entries.filter(({ route }) => !hidden.has(route));
+    const availableEntries = entries.filter(
+      ({ route }) => !hidden.has(route) && !searchOnlyRoutes.has(route),
+    );
     const sections = declared
       ? declaredSections(category, availableMenuEntries, locale)
       : derivedSections(

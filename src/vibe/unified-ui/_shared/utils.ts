@@ -316,9 +316,8 @@ function extractSchemaDefaultsInternal(
       }
     }
 
-    // For form initialization, return appropriate empty defaults for primitives
-    // This ensures form fields start with valid values instead of undefined,
-    // which prevents "expected string, received undefined" validation errors
+    // Initialize controls that need a concrete empty value. Required number
+    // fields have no neutral value. Keep them absent until the user enters one.
     if (forFormInit) {
       // Use both instanceof and def.type for Zod v4 compatibility
       if (
@@ -334,13 +333,6 @@ function extractSchemaDefaultsInternal(
         defType === "string"
       ) {
         return "";
-      }
-      if (
-        schema instanceof z.ZodNumber ||
-        typeName === "ZodNumber" ||
-        defType === "number"
-      ) {
-        return 0;
       }
       if (
         schema instanceof z.ZodBoolean ||

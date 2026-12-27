@@ -75,6 +75,42 @@ test("keeps a company-hidden menu route available through search and deep links"
   expect(app?.routes.has(digital)).toBe(true);
 });
 
+test("keeps bank balance checks searchable after removing the menu item", () => {
+  const transactions = "bank-statement-lines";
+  const balanceCheck = "bank-balance-check";
+  const catalog = makeCatalog([
+    entry({ route: transactions, title: "Transactions", category: "bank" }),
+    entry({
+      route: balanceCheck,
+      title: "Bank balance check",
+      category: "bank",
+      kind: "report",
+    }),
+  ]);
+  const [app] = buildToolsApps(
+    catalog,
+    [
+      category({
+        key: "bank",
+        label: "Bank",
+        subcategories: {
+          bank: {
+            label: "Bank",
+            labels: {},
+            icon: "home",
+            order: 0,
+            items: [transactions, balanceCheck],
+          },
+        },
+      }),
+    ],
+    "en-US",
+  );
+  expect(app?.menuRoutes.has(balanceCheck)).toBe(false);
+  expect(app?.routes.has(balanceCheck)).toBe(true);
+  expect(catalog.entries.some(({ route }) => route === balanceCheck)).toBe(true);
+});
+
 test("keeps a menu named like its app so the app home stays one click away", () => {
   const catalog = makeCatalog([
     entry({
@@ -179,7 +215,7 @@ test("declared menus list exactly their items, also from merged categories", () 
       kind: "record",
     }),
     entry({
-      route: "tax/report/GET",
+      route: "tax-by-region",
       title: "Tax by rate",
       category: "tax",
       kind: "report",
@@ -208,7 +244,7 @@ test("declared menus list exactly their items, also from merged categories", () 
           labels: {},
           icon: "scale",
           order: 2,
-          items: ["tax_report_GET"],
+          items: ["tax-by-region"],
         },
         settings: {
           label: "Settings",
@@ -448,12 +484,22 @@ test("a tool listed by several apps stays in the app the user came from", () => 
     entry({ route: "orders", title: "Orders", category: "sales" }),
     entry({ route: "tills", title: "Tills", category: "pos" }),
   ]);
-  const menu = (items: string[]): CategoryDefinitionSerialized["subcategories"] => ({
+  const menu = (
+    items: string[],
+  ): CategoryDefinitionSerialized["subcategories"] => ({
     main: { label: "Main", labels: {}, icon: "home", order: 0, items },
   });
   const registry = [
-    category({ key: "sales", label: "Sales", subcategories: menu(["orders", "products"]) }),
-    category({ key: "pos", label: "POS", subcategories: menu(["tills", "products"]) }),
+    category({
+      key: "sales",
+      label: "Sales",
+      subcategories: menu(["orders", "products"]),
+    }),
+    category({
+      key: "pos",
+      label: "POS",
+      subcategories: menu(["tills", "products"]),
+    }),
     category({ key: "products", label: "Products", mergeInto: "sales" }),
   ];
   const apps = buildToolsApps(catalog, registry, "en-US");

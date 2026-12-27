@@ -18,6 +18,7 @@ interface DecimalInputProps {
   locale: CountryLanguage;
   presentation: DecimalPresentation;
   onChange: (value: number) => void;
+  onClear?: () => void;
   onBlur?: () => void;
   suffix?: string;
   currency?: string | null;
@@ -36,6 +37,7 @@ export function DecimalInput({
   locale,
   presentation,
   onChange,
+  onClear,
   onBlur,
   suffix,
   currency,
@@ -93,6 +95,10 @@ export function DecimalInput({
         }}
         onChangeText={(text) => {
           setDraft(text);
+          if (onClear && text.trim() === "") {
+            onClear();
+            return;
+          }
           onChange(parseDecimalInput(text, locale, presentation));
         }}
       />

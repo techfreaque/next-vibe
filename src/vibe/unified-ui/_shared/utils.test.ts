@@ -312,7 +312,10 @@ describe("extractSchemaDefaults", () => {
         "",
         true,
       );
-      expect(numberResult).toBe(0);
+      expect(numberResult).toBeUndefined();
+      expect(
+        extractSchemaDefaults(z.number().default(0), noopLogger, "", true),
+      ).toBe(0);
 
       const booleanResult = extractSchemaDefaults<boolean>(
         z.boolean(),

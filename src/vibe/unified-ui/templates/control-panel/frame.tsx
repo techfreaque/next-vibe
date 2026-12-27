@@ -81,11 +81,12 @@ export function ToolPageFrame({
   const frame = useMemo(
     (): ToolPageFrameValue => ({
       width,
+      title: override ?? title,
       record,
       slots,
       setTitle: setOverride,
     }),
-    [width, record, slots],
+    [width, override, title, record, slots],
   );
   return (
     <Div
@@ -95,7 +96,8 @@ export function ToolPageFrame({
     >
       <ControlPanelView
         locale={locale}
-        title={override ?? title}
+        page
+        title={frame.title}
         primary={<SlotHost onTarget={bind.primary} className="contents" />}
         actions={<SlotHost onTarget={bind.actions} className="contents" />}
         center={<SlotHost onTarget={bind.center} className="min-w-0" />}

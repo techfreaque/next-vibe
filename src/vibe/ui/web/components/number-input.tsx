@@ -108,6 +108,12 @@ export function NumberInput(props: NumberInputProps): JSX.Element {
       onClear();
       return;
     }
+    // Form fields validate bounds on submit. Clamping each keystroke makes
+    // values like years impossible to type one digit at a time.
+    if (onClear) {
+      onChange?.(inputValue);
+      return;
+    }
     if (inputValue === 0 || !inputValue) {
       onChange?.(min ?? 0);
       return;

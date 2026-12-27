@@ -186,7 +186,7 @@ test("everyday tasks are one to three clicks from the launcher", () => {
     "open the VAT return": 1,
     "who cancelled": 2,
     "change a model price": 1,
-    "grant credits": 3,
+    "grant credits": 2,
     "pay a supplier bill": 1,
     "profit and loss": 3,
     "answer a support ticket": 1,
