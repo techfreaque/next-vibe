@@ -110,7 +110,7 @@ export interface ResolvedReadOperation {
   isFetching: boolean;
   isCachedData: boolean;
   cacheKey?: string;
-  submitForm: () => Promise<void>;
+  submitForm: () => Promise<boolean>;
   refetch: () => Promise<ResponseType<WidgetData>>;
   remove: () => void;
 }
@@ -119,14 +119,14 @@ interface ResolvedCreateOperation {
   form: UseFormReturn;
   response: ResponseType<WidgetData> | undefined;
   isSubmitting: boolean;
-  onSubmit: () => Promise<void>;
+  onSubmit: () => Promise<boolean>;
 }
 
 interface ResolvedUpdateOperation {
   form: UseFormReturn;
   response: ResponseType<WidgetData> | undefined;
   isSubmitting: boolean;
-  submit: (data: FieldValues) => Promise<void>;
+  submit: (data: FieldValues) => Promise<boolean>;
 }
 
 interface ResolvedDeleteOperation {
@@ -980,19 +980,22 @@ function EndpointsPageBody<
     () => ({
       create: endpointState.create
         ? {
-            submit: async (): Promise<void> => {
-              await endpointState.create?.onSubmit();
-            },
+            submit: async (): Promise<boolean> =>
+              (await endpointState.create?.onSubmit()) ?? false,
             isSubmitting: endpointState.create.isSubmitting,
           }
         : undefined,
       update: endpointState.update
         ? {
-            submit: async (data: Record<string, WidgetData>): Promise<void> => {
-              await endpointState.update?.submit(data);
-              if (endpointState.read) {
+            submit: async (
+              data: Record<string, WidgetData>,
+            ): Promise<boolean> => {
+              const saved =
+                (await endpointState.update?.submit(data)) ?? false;
+              if (saved && endpointState.read) {
                 await endpointState.read.refetch();
               }
+              return saved;
             },
             isSubmitting: endpointState.update.isSubmitting,
           }
@@ -1168,12 +1171,10 @@ function EndpointsPageBody<
                   resourceCanvas
                     ? (): void => resourceRead.apply()
                     : endpointState.create
-                      ? (): void => {
-                          void endpointState.create?.onSubmit();
-                        }
-                      : (): void => {
-                          void endpointState.read?.submitForm();
-                        }
+                      ? (): void | Promise<boolean> =>
+                          endpointState.create?.onSubmit()
+                      : (): void | Promise<boolean> =>
+                          endpointState.read?.submitForm()
                 }
                 locale={locale}
                 isSubmitting={endpointState.create?.isSubmitting ?? isLoading}
@@ -1198,15 +1199,13 @@ function EndpointsPageBody<
                   form={
                     endpointState.update?.form ?? endpointState.create?.form
                   }
-                  onSubmit={(): void => {
-                    if (endpointState.update) {
-                      void endpointState.update.submit(
-                        endpointState.update.form.getValues(),
-                      );
-                    } else {
-                      void endpointState.create?.onSubmit();
-                    }
-                  }}
+                  onSubmit={(): void | Promise<boolean> =>
+                    endpointState.update
+                      ? endpointState.update.submit(
+                          endpointState.update.form.getValues(),
+                        )
+                      : endpointState.create?.onSubmit()
+                  }
                   locale={locale}
                   isSubmitting={endpointState.update?.isSubmitting ?? isLoading}
                   data={responseData}

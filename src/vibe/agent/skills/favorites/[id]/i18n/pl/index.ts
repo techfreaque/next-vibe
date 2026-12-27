@@ -191,6 +191,8 @@ export const translations: typeof enTranslations = {
     saveAndUseButton: {
       label: "Zapisz i Użyj",
       loadingText: "Zapisywanie i aktywacja...",
+      notSaved:
+        "Nie udało się zapisać, więc ten tryb nie jest jeszcze włączony. Twoje zmiany nadal tu są. Spróbuj ponownie.",
     },
     id: {
       label: "ID ulubionego",

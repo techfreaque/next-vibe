@@ -311,7 +311,7 @@ export type EndpointReturn<T> = Prettify<{
           key: K,
           value: PrimaryMutationRequest<T>[K],
         ) => void;
-        onSubmit: () => Promise<void>;
+        onSubmit: () => Promise<boolean>;
         reset: () => void;
         isSubmitting: boolean;
         isDirty: boolean;
@@ -348,7 +348,7 @@ export type EndpointReturn<T> = Prettify<{
             key: K,
             value: PrimaryMutationRequest<T>[K],
           ) => void;
-          onSubmit: () => Promise<void>;
+          onSubmit: () => Promise<boolean>;
           reset: () => void;
           isSubmitting: boolean;
           isDirty: boolean;
@@ -385,7 +385,7 @@ export type EndpointReturn<T> = Prettify<{
               key: K,
               value: PrimaryMutationRequest<T>[K],
             ) => void;
-            onSubmit: () => Promise<void>;
+            onSubmit: () => Promise<boolean>;
             reset: () => void;
             isSubmitting: boolean;
             isDirty: boolean;
@@ -422,7 +422,7 @@ export type EndpointReturn<T> = Prettify<{
                 key: K,
                 value: PrimaryMutationRequest<T>[K],
               ) => void;
-              onSubmit: () => Promise<void>;
+              onSubmit: () => Promise<boolean>;
               reset: () => void;
               isSubmitting: boolean;
               isDirty: boolean;
@@ -457,7 +457,7 @@ export type EndpointReturn<T> = Prettify<{
           key: K,
           value: PatchRequest<T>[K],
         ) => void;
-        submit: (data: PatchRequest<T>) => Promise<void>;
+        submit: (data: PatchRequest<T>) => Promise<boolean>;
         reset: () => void;
         isSubmitting: boolean;
         isDirty: boolean;

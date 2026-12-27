@@ -129,12 +129,13 @@ export interface BaseWidgetContext<TEndpoint extends CreateApiEndpointAny> {
    * This enables definition-driven interactions without custom handlers
    */
   endpointMutations?: {
+    /** `submit` resolves to whether the server accepted the call. */
     create?: {
-      submit: (data: TEndpoint["types"]["RequestOutput"]) => Promise<void>;
+      submit: (data: TEndpoint["types"]["RequestOutput"]) => Promise<boolean>;
       isSubmitting?: boolean;
     };
     update?: {
-      submit: (data: TEndpoint["types"]["RequestOutput"]) => Promise<void>;
+      submit: (data: TEndpoint["types"]["RequestOutput"]) => Promise<boolean>;
       isSubmitting?: boolean;
     };
     delete?: {

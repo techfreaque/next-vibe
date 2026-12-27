@@ -411,6 +411,19 @@ navigate(voidDefinitions.POST, {
 
 The action widget is then just a plain form — no navigation logic.
 
+### Save, then a second step (`useSubmitThen`)
+
+For every "Save and ..." button. The second step runs only after the server accepted the form; a failed save keeps the form open with its message, and a double click saves once.
+
+```typescript
+import { useSubmitThen } from "next-vibe/unified-ui/hooks/use-submit-then";
+
+const { submitThen, isRunning } = useSubmitThen();
+const saved = await submitThen(() => activate(id)); // true, false, or undefined while one is running
+```
+
+Never write `form.handleSubmit(callback)` for this: it validates and runs the callback, but sends nothing. With your own `useEndpoint`, `submitForm()` resolves to `true` only when the call succeeded, so check it before the second step: `if (await save.submitForm()) { ... }`.
+
 ### Edit form with prefill from GET (`prefillFromGet`)
 
 To open an edit form pre-filled with data from a GET endpoint:

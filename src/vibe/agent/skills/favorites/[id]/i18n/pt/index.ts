@@ -191,6 +191,8 @@ export const translations: typeof enTranslations = {
     saveAndUseButton: {
       label: "Salvar e usar",
       loadingText: "Salvando e ativando...",
+      notSaved:
+        "Não foi salvo, então este modo ainda não está em uso. Suas alterações continuam aqui. Tente de novo.",
     },
     id: {
       label: "ID do favorito",

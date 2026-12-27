@@ -31,6 +31,11 @@ export type ReactWidgetContext<TEndpoint extends CreateApiEndpointAny> =
   BaseWidgetContext<TEndpoint> & {
     form: UseFormReturn<EndpointFormValues<TEndpoint>>;
     onSubmit?: () => void;
+    /**
+     * Same submit as `onSubmit`, resolving when the call is finished: `true`
+     * only if the server accepted it. Use it through `useSubmitThen`.
+     */
+    submitAndWait?: () => Promise<boolean>;
     onCancel?: () => void;
     isSubmitting?: boolean;
     submitButton?: SubmitButtonConfig<

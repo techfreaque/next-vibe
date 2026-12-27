@@ -149,7 +149,10 @@ interface EndpointRendererProps<TEndpoint extends CreateApiEndpointAny> {
   /** React Hook Form instance */
   form?: UseFormReturn<EndpointFormValues<TEndpoint>>;
   /** Form submit handler - receives form data */
-  onSubmit?: (data: EndpointFormValues<TEndpoint>) => void | Promise<void>;
+  /** May resolve to whether the server accepted the call (`useSubmitThen`). */
+  onSubmit?: (
+    data: EndpointFormValues<TEndpoint>,
+  ) => void | Promise<void | boolean>;
   /** Cancel handler - when provided, shows Cancel button alongside Submit */
   onCancel?: () => void;
   /** Data to populate fields with (can be object for multiple fields or any WidgetData for single field) */
@@ -483,7 +486,7 @@ export function EndpointRenderer<TEndpoint extends CreateApiEndpointAny>({
   const [pendingConfirmation, setPendingConfirmation] = useState<{
     endpoint: CreateApiEndpointAny;
     navigationTime: number | undefined;
-    submit: () => void | Promise<void>;
+    submit: () => void | Promise<void | boolean>;
   }>();
   const confirmationFocus = useRef<HTMLElement | null>(null);
   const pendingAction =
@@ -496,9 +499,11 @@ export function EndpointRenderer<TEndpoint extends CreateApiEndpointAny>({
     setPendingConfirmation(undefined);
   }
 
-  // Wrap onSubmit for widgets - widgets trigger submission without data parameter
-  const handleWidgetSubmit = useCallback(
-    (submittedForm?: Element): void => {
+  // Wrap onSubmit for widgets - widgets trigger submission without data parameter.
+  // Resolves to true only when the call went out and the server accepted it.
+  const submitWidgetForm = useCallback(
+    (submittedForm?: Element): Promise<boolean> => {
+      const sent: { call?: void | Promise<void | boolean> } = {};
       if (
         onSubmit &&
         !(confirmGeneratedSubmit && (pendingAction || isSubmitting))
@@ -514,7 +519,8 @@ export function EndpointRenderer<TEndpoint extends CreateApiEndpointAny>({
           typeof focused.type === "string"
             ? `${focused.localName}:${focused.type}`
             : (focused?.localName ?? null);
-        void form.handleSubmit(
+        return form
+          .handleSubmit(
           (values) => {
             blockedSubmitState.current = {
               endpointKey: "",
@@ -522,7 +528,10 @@ export function EndpointRenderer<TEndpoint extends CreateApiEndpointAny>({
               count: 0,
             };
             if (!confirmGeneratedSubmit) {
-              return onSubmit(values);
+              // Not returned: react-hook-form would hold isSubmitting on this
+              // outer pass, and the endpoint form runs its own.
+              sent.call = onSubmit(values);
+              return undefined;
             }
             confirmationFocus.current =
               focused instanceof HTMLElement && activeForm?.contains(focused)
@@ -537,7 +546,8 @@ export function EndpointRenderer<TEndpoint extends CreateApiEndpointAny>({
                 : {
                     endpoint,
                     navigationTime,
-                    submit: (): void | Promise<void> => onSubmit(values),
+                    submit: (): void | Promise<void | boolean> =>
+                      onSubmit(values),
                   },
             );
             return undefined;
@@ -784,8 +794,11 @@ export function EndpointRenderer<TEndpoint extends CreateApiEndpointAny>({
               }
             }, 50);
           },
-        )();
+        )()
+          .then(() => sent.call)
+          .then((accepted) => accepted === true);
       }
+      return Promise.resolve(false);
     },
     [
       form,
@@ -799,6 +812,17 @@ export function EndpointRenderer<TEndpoint extends CreateApiEndpointAny>({
       isSubmitting,
       navigationTime,
     ],
+  );
+
+  const handleWidgetSubmit = useCallback(
+    (submittedForm?: Element): void => {
+      void submitWidgetForm(submittedForm);
+    },
+    [submitWidgetForm],
+  );
+  const submitAndWait = useCallback(
+    (): Promise<boolean> => submitWidgetForm(),
+    [submitWidgetForm],
   );
 
   const handleWidgetSubmitOrUndefined = onSubmit
@@ -825,6 +849,7 @@ export function EndpointRenderer<TEndpoint extends CreateApiEndpointAny>({
       endpoint,
       form,
       onSubmit: handleWidgetSubmitOrUndefined,
+      submitAndWait: onSubmit ? submitAndWait : undefined,
       onCancel,
       isSubmitting,
       submitButton,
@@ -840,6 +865,8 @@ export function EndpointRenderer<TEndpoint extends CreateApiEndpointAny>({
       endpoint,
       form,
       handleWidgetSubmitOrUndefined,
+      onSubmit,
+      submitAndWait,
       onCancel,
       isSubmitting,
       submitButton,

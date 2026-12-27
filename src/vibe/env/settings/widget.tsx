@@ -398,6 +398,7 @@ export function SystemSettingsWidget(): JSX.Element {
   const isLoading = endpointMutations?.read?.isLoading ?? value === undefined;
   const [edits, setEdits] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [pendingRestart, setPendingRestart] = useState(false);
   const [applying, setApplying] = useState(false);
   const [showExport, setShowExport] = useState(false);
@@ -446,6 +447,7 @@ export function SystemSettingsWidget(): JSX.Element {
       return;
     }
     setSaving(true);
+    setSaveError(null);
     try {
       const filtered: Record<string, string> = {};
       for (const [key, val] of Object.entries(edits)) {
@@ -455,7 +457,7 @@ export function SystemSettingsWidget(): JSX.Element {
       }
       const { apiClient } = await import("../../unified-ui/hooks/store");
       const endpointsDef = await import("./definition");
-      await apiClient.mutate(
+      const result = await apiClient.mutate(
         endpointsDef.PATCH,
         logger,
         user,
@@ -463,6 +465,10 @@ export function SystemSettingsWidget(): JSX.Element {
         undefined,
         locale,
       );
+      if (!result.success) {
+        setSaveError(result.message);
+        return;
+      }
       setEdits({});
       setPendingRestart(true);
       void endpointMutations?.read?.refetch?.();
@@ -640,12 +646,20 @@ export function SystemSettingsWidget(): JSX.Element {
 
           {/* Save bar - always visible when writable */}
           {isWritable && (
-            <Div className="sticky bottom-0 flex items-center justify-end gap-2 px-4 py-3 bg-background border-t">
+            <Div className="sticky bottom-0 flex flex-wrap items-center justify-end gap-2 px-4 py-3 bg-background border-t">
+              {saveError && (
+                <Span className="min-w-0 flex-1 text-sm text-destructive">
+                  {saveError}
+                </Span>
+              )}
               {hasEdits && (
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={(): void => setEdits({})}
+                  onClick={(): void => {
+                    setEdits({});
+                    setSaveError(null);
+                  }}
                 >
                   {t("widget.cancel")}
                 </Button>

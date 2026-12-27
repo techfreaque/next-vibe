@@ -62,6 +62,7 @@ export function ThreadShareDialog({
   const isPublic = overridePublic !== null ? overridePublic : isInSharedFolder;
 
   const [isToggling, setIsToggling] = useState(false);
+  const [toggleError, setToggleError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [emailInput, setEmailInput] = useState("");
 
@@ -105,12 +106,16 @@ export function ThreadShareDialog({
   }, [emailInput, threadTitle, threadUrl, logger]);
 
   const handleTogglePublic = useCallback(async (): Promise<void> => {
+    if (isToggling) {
+      return;
+    }
     const targetPublic = !isPublic;
     const targetFolderId = targetPublic
       ? DefaultFolderId.SHARED
       : DefaultFolderId.PRIVATE;
 
     setIsToggling(true);
+    setToggleError(null);
     try {
       // Optimistic: update threads sidebar cache
       const threadsDefModule = await import("../../definition");
@@ -158,7 +163,7 @@ export function ThreadShareDialog({
 
       // Persist
       const threadDef = await import("../definition");
-      await apiClient.mutate(
+      const result = await apiClient.mutate(
         threadDef.default.PATCH,
         logger,
         user,
@@ -167,6 +172,28 @@ export function ThreadShareDialog({
         locale,
       );
 
+      if (!result.success) {
+        // Never show "private" for a chat the server still has as public.
+        setToggleError(result.message);
+        await Promise.all([
+          apiClient.refetchEndpoint(threadsDefModule.default.GET, logger, {
+            requestData: {
+              rootFolderId: currentRootFolderId,
+              subFolderId: null,
+            },
+          }),
+          apiClient.refetchEndpoint(
+            folderContentsDefModule.default.GET,
+            logger,
+            {
+              urlPathParams: { rootFolderId: currentRootFolderId },
+              requestData: { subFolderId: null, threadIds: null },
+            },
+          ),
+        ]);
+        return;
+      }
+
       setOverridePublic(targetPublic);
       onThreadMoved?.();
     } finally {
@@ -174,6 +201,7 @@ export function ThreadShareDialog({
     }
   }, [
     isPublic,
+    isToggling,
     threadId,
     currentRootFolderId,
     logger,
@@ -255,6 +283,10 @@ export function ThreadShareDialog({
                   : t("widget.visibility.makePublic")}
             </Button>
           </Div>
+
+          {toggleError && (
+            <Span className="text-sm text-destructive">{toggleError}</Span>
+          )}
 
           {isPublic && (
             <>

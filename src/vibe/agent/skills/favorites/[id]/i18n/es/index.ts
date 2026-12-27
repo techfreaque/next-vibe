@@ -191,6 +191,8 @@ export const translations: typeof enTranslations = {
     saveAndUseButton: {
       label: "Guardar y usar",
       loadingText: "Guardando y activando...",
+      notSaved:
+        "No se ha guardado, así que este modo aún no está en uso. Tus cambios siguen aquí. Inténtalo de nuevo.",
     },
     id: {
       label: "ID favorito",

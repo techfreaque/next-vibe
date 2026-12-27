@@ -533,9 +533,15 @@ export function useEndpoint<
         data: typeof updateOperation.form extends UseFormReturn<infer TValues>
           ? TValues
           : never,
-      ): Promise<void> => {
-        updateOperation.form.reset(data);
-        await updateOperation.submitForm();
+      ): Promise<boolean> => {
+        // Until the server accepted them the values stay unsaved changes: a
+        // failed save must keep the form dirty, or its save button disappears.
+        updateOperation.form.reset(data, { keepDefaultValues: true });
+        const saved = await updateOperation.submitForm();
+        if (saved) {
+          updateOperation.form.reset(data, { keepValues: true });
+        }
+        return saved;
       },
       reset: (): void => updateOperation.form.reset(resetData || {}),
       isSubmitting: updateOperation.isSubmitting,

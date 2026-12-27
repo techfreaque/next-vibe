@@ -191,6 +191,8 @@ export const translations: typeof enTranslations = {
     saveAndUseButton: {
       label: "सेव करें और इस्तेमाल करें",
       loadingText: "सेव और चालू हो रहा है...",
+      notSaved:
+        "सेव नहीं हुआ, इसलिए यह मोड अभी चालू नहीं है। आपके बदलाव यहीं हैं। फिर से कोशिश करें।",
     },
     id: {
       label: "पसंदीदा ID",

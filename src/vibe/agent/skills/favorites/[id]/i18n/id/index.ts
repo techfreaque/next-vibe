@@ -191,6 +191,8 @@ export const translations: typeof enTranslations = {
     saveAndUseButton: {
       label: "Simpan dan gunakan",
       loadingText: "Menyimpan dan mengaktifkan...",
+      notSaved:
+        "Belum tersimpan, jadi mode ini belum dipakai. Perubahan Anda masih ada di sini. Coba lagi.",
     },
     id: {
       label: "ID favorit",

@@ -269,8 +269,9 @@ export function VendorGetWidget({
       return;
     }
     void (async (): Promise<void> => {
-      await deactivate.submitForm();
-      await read?.refetch();
+      if (await deactivate.submitForm()) {
+        await read?.refetch();
+      }
     })();
   };
   const createOrder = (): void => {

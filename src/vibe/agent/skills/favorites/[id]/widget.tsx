@@ -24,6 +24,7 @@ import { X } from "next-vibe/ui/components/icons/X";
 import { Zap } from "next-vibe/ui/components/icons/Zap";
 import { Input } from "next-vibe/ui/components/input";
 import { Label } from "next-vibe/ui/components/label";
+import { P } from "next-vibe/ui/components/typography";
 import { Skeleton } from "next-vibe/ui/components/skeleton";
 import { Span } from "next-vibe/ui/components/span";
 import { Textarea } from "next-vibe/ui/components/textarea";
@@ -34,11 +35,13 @@ import {
   useWidgetLocale,
   useWidgetLogger,
   useWidgetNavigation,
+  useWidgetResponse,
   useWidgetTranslation,
   useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
+import { useSubmitThen } from "next-vibe/unified-ui/hooks/use-submit-then";
 import { AlertWidget } from "next-vibe/unified-ui/widgets/display-only/alert/widget";
 import { IconFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/icon-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
@@ -158,6 +161,8 @@ export function FavoriteEditContainer({
 
   const availability = useProviderAvailability();
   const navigation = useWidgetNavigation();
+  const response = useWidgetResponse();
+  const [saveAndUseFailed, setSaveAndUseFailed] = useState(false);
   const isSubmitting = useWidgetIsSubmitting();
   const [showSignupPrompt, setShowSignupPrompt] = useState(false);
   const skillId = form.watch("skillId");
@@ -609,10 +614,21 @@ export function FavoriteEditContainer({
                 availability={availability}
                 isSubmitting={isSubmitting}
                 formFavoriteId={favoriteId}
+                onSaveFailedChange={setSaveAndUseFailed}
                 t={t}
               />
             )}
           </>
+        )}
+      </Div>
+
+      {/* Outside the scroll area: a failed save must be seen from any field */}
+      <Div className="px-4">
+        <FormAlertWidget field={emptyField} />
+        {saveAndUseFailed && response?.success === false && (
+          <P className="mb-4 text-sm text-destructive">
+            {t("patch.saveAndUseButton.notSaved")}
+          </P>
         )}
       </Div>
 
@@ -951,8 +967,6 @@ export function FavoriteEditContainer({
           />
         ) : (
           <>
-            <FormAlertWidget field={emptyField} />
-
             <AlertWidget
               fieldName="success"
               field={withValue(children.success, editResult?.success, null)}
@@ -1512,6 +1526,7 @@ function SaveAndUseButton({
   availability,
   isSubmitting,
   formFavoriteId,
+  onSaveFailedChange,
   t,
 }: {
   form: ReturnType<typeof useWidgetForm<typeof definitionPatch.PATCH>>;
@@ -1523,90 +1538,57 @@ function SaveAndUseButton({
   isSubmitting: boolean | undefined;
   /** The id the edit form was loaded with (fallback for inline renders). */
   formFavoriteId: string | undefined;
+  onSaveFailedChange: (failed: boolean) => void;
   t: ReturnType<typeof useWidgetTranslation<typeof definitionPatch.PATCH>>;
 }): JSX.Element {
-  const [isActivating, setIsActivating] = useState(false);
+  const { submitThen, isRunning } = useSubmitThen();
 
   const handleSaveAndUse = async (): Promise<void> => {
-    if (!form) {
+    // Same fallback as "Use this": an inline render (EndpointsPage,
+    // chat-side panel) has no navigation entry carrying the id.
+    const parsedNavFavId = z
+      .string()
+      .safeParse(navigation.current?.params?.urlPathParams?.id);
+    const favoriteId =
+      (parsedNavFavId.success ? parsedNavFavId.data : undefined) ||
+      formFavoriteId;
+    if (!favoriteId) {
+      logger.error("Cannot save and activate favorite - missing favorite ID", {
+        hasNavigationEntry: navigation.current !== null,
+        formHasId: Boolean(formFavoriteId),
+      });
       return;
     }
 
-    // Trigger form validation
-    const isValid = await form.trigger();
-    if (!isValid) {
-      return;
+    // Read before the save: it closes this form.
+    const { modelSelection, skillId } = form.getValues();
+    let modelId: ChatModelId | null = null;
+    if (modelSelection) {
+      const bestModel = getBestChatModelForFavorite(
+        modelSelection,
+        undefined,
+        user,
+        availability,
+      );
+      const parsed = chatManualModelSelectionSchema.safeParse({
+        selectionType: ModelSelectionType.MANUAL,
+        manualModelId: bestModel?.id,
+      });
+      modelId = parsed.success ? parsed.data.manualModelId : null;
     }
 
-    // Submit the form
-    await form.handleSubmit(async () => {
-      // After successful save, activate the favorite
-      setIsActivating(true);
-      try {
-        // Same fallback as "Use this": an inline render (EndpointsPage,
-        // chat-side panel) has no navigation entry carrying the id.
-        const parsedNavFavId = z
-          .string()
-          .safeParse(navigation?.current?.params?.urlPathParams?.id);
-        const favoriteId =
-          (parsedNavFavId.success ? parsedNavFavId.data : undefined) ||
-          formFavoriteId;
-        if (!favoriteId) {
-          logger.error(
-            "Cannot save and activate favorite - missing favorite ID",
-            {
-              hasNavigationEntry: navigation?.current !== null,
-              formHasId: Boolean(formFavoriteId),
-            },
-          );
-          return;
-        }
-
-        // Get the saved favorite data
-        const favoriteData = form.getValues();
-        if (!favoriteData) {
-          return;
-        }
-
-        // Determine the model to use
-        let modelId: ChatModelId | null = null;
-        if (favoriteData.modelSelection) {
-          const bestModel = getBestChatModelForFavorite(
-            favoriteData.modelSelection,
-            undefined,
-            user,
-            availability,
-          );
-          const parsed = chatManualModelSelectionSchema.safeParse({
-            selectionType: ModelSelectionType.MANUAL,
-            manualModelId: bestModel?.id,
-          });
-          modelId = parsed.success ? parsed.data.manualModelId : null;
-        }
-
-        // Activate this favorite
-        await ChatSettingsRepositoryClient.selectFavorite({
-          favoriteId,
-          modelId,
-          skillId: favoriteData.skillId || null,
-          logger,
-          locale,
-          user,
-        });
-
-        // Pop navigation like the regular save button does
-        const popCount = navigation?.current?.popNavigationOnSuccess ?? 0;
-        for (let i = 0; i < popCount; i++) {
-          navigation.pop();
-        }
-      } catch (error) {
-        logger.error("Failed to activate favorite", {
-          error: error instanceof Error ? error.message : String(error),
-        });
-      } finally {
-        setIsActivating(false);
-      }
-    })();
+    onSaveFailedChange(false);
+    const saved = await submitThen(() =>
+      ChatSettingsRepositoryClient.selectFavorite({
+        favoriteId,
+        modelId,
+        skillId: skillId || null,
+        logger,
+        locale,
+        user,
+      }),
+    );
+    onSaveFailedChange(saved === false);
   };
 
   return (
@@ -1616,9 +1598,9 @@ function SaveAndUseButton({
       size="default"
       className="gap-2 bg-primary text-primary-foreground hover:bg-primary/90"
       onClick={handleSaveAndUse}
-      disabled={isSubmitting || isActivating}
+      disabled={isSubmitting || isRunning}
     >
-      {isSubmitting || isActivating ? (
+      {isSubmitting || isRunning ? (
         <>
           <Loader2 className="h-4 w-4 animate-spin" />
           {t("patch.saveAndUseButton.loadingText")}

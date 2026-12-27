@@ -224,7 +224,9 @@ export function CustomFieldValuesWidget(): JSX.Element | null {
     save.setValue("entity", request.entity);
     save.setValue("recordId", request.recordId);
     save.setValue("values", values);
-    await save.submitForm();
+    if (!(await save.submitForm())) {
+      return;
+    }
     setDraft(undefined);
     await read?.refetch();
   };

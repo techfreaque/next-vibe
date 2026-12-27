@@ -229,9 +229,14 @@ export interface ApiFormReturn<
   setErrorType: (error: ErrorResponseType | null) => void;
 }
 
+/**
+ * Validates and sends the form. Resolves when the call is finished: `true` once
+ * the server accepted it, `false` when validation or the call failed (the form
+ * then carries the error). Do a second step only after `true`.
+ */
 export type SubmitFormFunction<TRequest, TResponse, TUrlVariables> = (
   options?: SubmitFormFunctionOptions<TRequest, TResponse, TUrlVariables>,
-) => Promise<void> | void;
+) => Promise<boolean>;
 
 export interface SubmitFormFunctionOptions<TRequest, TResponse, TUrlVariables> {
   urlParamVariables?: TUrlVariables;

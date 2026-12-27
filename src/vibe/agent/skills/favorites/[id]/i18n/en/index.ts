@@ -189,6 +189,8 @@ export const translations = {
     saveAndUseButton: {
       label: "Save & Use",
       loadingText: "Saving & Activating...",
+      notSaved:
+        "Not saved, so this mode is not in use yet. Your changes are still here. Try again.",
     },
     id: {
       label: "Favorite ID",

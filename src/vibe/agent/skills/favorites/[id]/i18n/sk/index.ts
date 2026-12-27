@@ -191,6 +191,8 @@ export const translations: typeof enTranslations = {
     saveAndUseButton: {
       label: "Uložiť a použiť",
       loadingText: "Ukladá sa a aktivuje…",
+      notSaved:
+        "Nepodarilo sa uložiť, preto sa tento režim zatiaľ nepoužíva. Tvoje zmeny tu zostali. Skús to znova.",
     },
     id: {
       label: "ID obľúbenej konfigurácie",

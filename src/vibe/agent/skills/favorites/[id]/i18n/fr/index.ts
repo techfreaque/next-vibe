@@ -192,6 +192,8 @@ export const translations: typeof enTranslations = {
     saveAndUseButton: {
       label: "Enregistrer et utiliser",
       loadingText: "Enregistrement et activation...",
+      notSaved:
+        "Rien n’a été enregistré, ce mode n’est donc pas encore actif. Vos modifications sont toujours là. Réessayez.",
     },
     id: {
       label: "ID du favori",

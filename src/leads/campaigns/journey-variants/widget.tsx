@@ -24,6 +24,7 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import React, { useCallback, useState } from "react";
 
 import type definition from "./definition";
@@ -94,10 +95,15 @@ export function JourneyVariantsWidget(): React.JSX.Element {
       return;
     }
     setIsSaving(true);
+    // Only what the server accepted stops being an open edit.
+    const open = new Map(edits);
     for (const [id, changes] of edits) {
-      await updateMutation.submit({ id, ...changes });
+      if (!(await updateMutation.submit({ id, ...changes }))) {
+        break;
+      }
+      open.delete(id);
     }
-    setEdits(new Map());
+    setEdits(open);
     setIsSaving(false);
   }, [edits, updateMutation]);
 
@@ -131,6 +137,8 @@ export function JourneyVariantsWidget(): React.JSX.Element {
           </Button>
         }
       />
+
+      <FormAlertWidget field={{}} />
 
       {/* Empty state */}
       {items.length === 0 && (

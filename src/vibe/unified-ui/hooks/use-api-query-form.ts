@@ -761,13 +761,14 @@ export function useApiQueryForm<TEndpoint extends CreateApiEndpointAny>({
     TEndpoint["types"]["ResponseOutput"],
     TEndpoint["types"]["UrlVariablesOutput"]
   > = useCallback(
-    (
+    async (
       inputOptions?: SubmitFormFunctionOptions<
         TEndpoint["types"]["RequestOutput"],
         TEndpoint["types"]["ResponseOutput"],
         TEndpoint["types"]["UrlVariablesOutput"]
       >,
-    ): void => {
+    ): Promise<boolean> => {
+      const outcome = { loaded: false };
       // Create a properly typed options object with urlParamVariables
       const options: SubmitFormFunctionOptions<
         TEndpoint["types"]["RequestOutput"],
@@ -836,6 +837,8 @@ export function useApiQueryForm<TEndpoint extends CreateApiEndpointAny>({
               ? response
               : success(response);
 
+          outcome.loaded = result.success;
+
           // Call the onSuccess callback if provided and the result is successful
           if (result.success && options.onSuccess) {
             logger.debug("Calling onSuccess callback", {
@@ -893,7 +896,7 @@ export function useApiQueryForm<TEndpoint extends CreateApiEndpointAny>({
       };
 
       // Use the form's handleSubmit method to validate before submitting
-      void formMethods.handleSubmit(
+      await formMethods.handleSubmit(
         // Success handler - form is valid
         _submitForm,
         // Error handler - form is invalid
@@ -925,6 +928,7 @@ export function useApiQueryForm<TEndpoint extends CreateApiEndpointAny>({
           }
         },
       )();
+      return outcome.loaded;
     },
     [
       formMethods,

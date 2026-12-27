@@ -142,8 +142,9 @@ export function PartnerGetWidget({
     }
     void (async (): Promise<void> => {
       archive.setValue("restore", !isActive);
-      await archive.submitForm();
-      await read?.refetch();
+      if (await archive.submitForm()) {
+        await read?.refetch();
+      }
     })();
   };
   const openInvoices = (): void => {

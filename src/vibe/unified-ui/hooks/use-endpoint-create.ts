@@ -217,11 +217,9 @@ export function useEndpointCreate<TEndpoint extends CreateApiEndpointAny>(
 
   // Stable wrapped submit that reads urlPathParams from ref at call time.
   // useRef + useCallback pattern avoids recreating the function when urlPathParams changes.
-  const wrappedSubmitFormRef = useRef<(() => Promise<void> | void) | null>(
-    null,
-  );
+  const wrappedSubmitFormRef = useRef<(() => Promise<boolean>) | null>(null);
   if (formResult && !wrappedSubmitFormRef.current) {
-    wrappedSubmitFormRef.current = (): Promise<void> | void => {
+    wrappedSubmitFormRef.current = (): Promise<boolean> => {
       return formResult.submitForm({
         urlParamVariables: urlPathParamsRef.current,
       });
@@ -236,7 +234,7 @@ export function useEndpointCreate<TEndpoint extends CreateApiEndpointAny>(
       return formResult;
     }
     // Update the submit function reference to point at the latest formResult.submitForm
-    wrappedSubmitFormRef.current = (): Promise<void> | void => {
+    wrappedSubmitFormRef.current = (): Promise<boolean> => {
       return formResult.submitForm({
         urlParamVariables: urlPathParamsRef.current,
       });

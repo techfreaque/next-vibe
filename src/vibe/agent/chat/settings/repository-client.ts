@@ -581,9 +581,11 @@ export class ChatSettingsRepositoryClient {
       },
     );
 
-    // Call the mutation to persist on server (or localStorage)
+    // Call the mutation to persist on server (or localStorage). A refused save
+    // comes back as a value, it does not throw.
+    let failure: string | undefined;
     try {
-      await apiClient.mutate(
+      const result = await apiClient.mutate(
         settingsDefinition.default.POST,
         logger,
         user,
@@ -595,9 +597,13 @@ export class ChatSettingsRepositoryClient {
         undefined,
         locale,
       );
+      failure = result.success ? undefined : result.message;
     } catch (error) {
+      failure = error instanceof Error ? error.message : String(error);
+    }
+    if (failure !== undefined) {
       logger.error("Failed to update active favorite", {
-        errorMessage: error instanceof Error ? error.message : String(error),
+        errorMessage: failure,
       });
       // Revert optimistic updates on error
       await apiClient.refetchEndpoint(settingsDefinition.default.GET, logger);

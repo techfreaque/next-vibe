@@ -369,13 +369,14 @@ export function useApiForm<TEndpoint extends CreateApiEndpointAny>(
 
   // Create a submit handler that validates and submits the form
   const submitForm = useCallback(
-    (
+    async (
       submitOptions?: SubmitFormFunctionOptions<
         TEndpoint["types"]["RequestOutput"],
         TEndpoint["types"]["ResponseOutput"],
         TEndpoint["types"]["UrlVariablesOutput"]
       >,
-    ): void => {
+    ): Promise<boolean> => {
+      const outcome = { saved: false };
       const _submitForm = async (
         validatedValues: TEndpoint["types"]["FormValues"],
       ): Promise<void> => {
@@ -551,12 +552,14 @@ export function useApiForm<TEndpoint extends CreateApiEndpointAny>(
               requestData: validatedData,
               pathParams: urlPathParams,
             });
+            return;
           }
+          outcome.saved = true;
         } catch (error) {
           handleFailure(isErrorResponseType(error) ? error : parseError(error));
         }
       };
-      void formMethods.handleSubmit(_submitForm, (errors) => {
+      await formMethods.handleSubmit(_submitForm, (errors) => {
         // Field path + rule + message only: refs are circular DOM/fiber
         // objects (JSON.stringify threw here) and values may be secrets.
         logger.error("Form validation errors", {
@@ -587,6 +590,7 @@ export function useApiForm<TEndpoint extends CreateApiEndpointAny>(
             submitOptions?.urlParamVariables ?? failSplit.urlPathParams,
         });
       })();
+      return outcome.saved;
     },
     [
       clearFormError,

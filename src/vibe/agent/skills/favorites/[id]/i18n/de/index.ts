@@ -195,6 +195,8 @@ export const translations: typeof enTranslations = {
     saveAndUseButton: {
       label: "Speichern & Verwenden",
       loadingText: "Wird gespeichert & aktiviert...",
+      notSaved:
+        "Nicht gespeichert, deshalb ist dieser Modus noch nicht aktiv. Ihre Änderungen sind noch da. Versuchen Sie es noch einmal.",
     },
     id: {
       label: "Favoriten-ID",
