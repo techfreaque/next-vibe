@@ -70,11 +70,12 @@ export function resourceActionMode(
   method: string,
   ask: readonly string[] | undefined,
   openForm?: true,
+  confirm?: true,
 ): ResourceActionMode {
   if (ask?.length) {
     return "ask";
   }
-  if (method === "DELETE") {
+  if (method === "DELETE" || confirm) {
     return "confirm";
   }
   if (openForm) {

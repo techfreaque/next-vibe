@@ -40,6 +40,7 @@ import {
 import { documentStatusVariant } from "@/finance/document-status";
 
 import { InvoiceStatus, InvoiceStatusDB } from "../../enum";
+import { scopedTranslation as reminderTranslation } from "../reminders/i18n";
 import type definition from "./definition";
 import {
   deriveInvoiceDisplayStatus,
@@ -206,9 +207,11 @@ export function InvoiceCollectionControls({
   const data = useWidgetValue<typeof definition.GET>();
   const form = useWidgetForm<typeof definition.GET>();
   const onSubmit = useWidgetOnSubmit();
+  const { push } = useWidgetNavigation();
   const t = useWidgetTranslation<typeof definition.GET>();
   const tDocument = useDocumentListCopy();
   const locale = useWidgetLocale();
+  const { t: reminderT } = reminderTranslation.scopedT(locale);
   const status = form.watch("status");
   const quickFilters = [
     { value: InvoiceStatus.OPEN, label: t("unpaid") },
@@ -251,6 +254,36 @@ export function InvoiceCollectionControls({
   );
   return (
     <CollectionSlots
+      selectionActions={(keys) => {
+        const companyId = data?.selectedCompanyId;
+        if (
+          !companyId ||
+          !data.canCreateInvoice ||
+          !keys.length ||
+          !keys.every((key) => {
+            const invoice = invoices.get(key);
+            return invoice?.isOverdue && invoice.status === InvoiceStatus.OPEN;
+          })
+        ) {
+          return [];
+        }
+        return [
+          {
+            id: "invoice-reminders",
+            label: reminderT("run.titleShort"),
+            run: (): void => {
+              void import("../reminders/run/definition").then(
+                ({ default: reminders }) => {
+                  push(reminders.POST, {
+                    data: { companyId, invoiceIds: [...keys], dryRun: true },
+                  });
+                  return undefined;
+                },
+              );
+            },
+          },
+        ];
+      }}
       buttons={
         data?.canCreateInvoice ? (
           <InvoiceCreateButton

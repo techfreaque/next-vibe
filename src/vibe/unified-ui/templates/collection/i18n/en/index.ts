@@ -1,4 +1,9 @@
 export const translations = {
+  saveInline: "Save change",
+  cancelInline: "Cancel edit",
+  previewRecord: "Preview {{name}}",
+  closePreview: "Close preview",
+  compactDensity: "Compact rows",
   workspaceRowKeys:
     "On a row, press J or K to move, Space to preview, or Enter to open.",
   layout: "Layout",

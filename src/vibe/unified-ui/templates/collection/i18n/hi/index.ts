@@ -1,6 +1,11 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  saveInline: "बदलाव सहेजें",
+  cancelInline: "बदलाव रद्द करें",
+  previewRecord: "{{name}} की झलक",
+  closePreview: "झलक बंद करें",
+  compactDensity: "छोटी पंक्तियाँ",
   workspaceRowKeys:
     "सूची में J या K से पंक्ति बदलें, स्पेस से झलक देखें और Enter से रिकॉर्ड खोलें।",
   layout: "लेआउट",

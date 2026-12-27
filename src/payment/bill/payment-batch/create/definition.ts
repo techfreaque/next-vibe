@@ -115,6 +115,13 @@ const { POST } = createEndpoint({
         placeholder: "create.fields.debtorBic.placeholder" as const,
         schema: z.string().trim().max(11).optional(),
       }),
+      selectedBillIds: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.JSON,
+        label: "create.titleShort",
+        hidden: true,
+        schema: z.array(z.uuid()).min(1).max(100).optional(),
+      }),
       billIds: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.JSON,

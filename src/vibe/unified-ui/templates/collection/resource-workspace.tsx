@@ -13,6 +13,14 @@ import {
 import { ChevronDown } from "next-vibe/ui/components/icons/ChevronDown";
 import { ChevronRight } from "next-vibe/ui/components/icons/ChevronRight";
 import { Columns3 } from "next-vibe/ui/components/icons/Columns3";
+import { Eye } from "next-vibe/ui/components/icons/Eye";
+import { X } from "next-vibe/ui/components/icons/X";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetTitle,
+} from "next-vibe/ui/components/sheet";
 import { Skeleton } from "next-vibe/ui/components/skeleton";
 import { Span } from "next-vibe/ui/components/span";
 import {
@@ -25,12 +33,15 @@ import {
   TableRow,
 } from "next-vibe/ui/components/table";
 import { P } from "next-vibe/ui/components/typography";
+import { getElementById } from "next-vibe/ui/lib/dom";
 import {
   createContext,
   Fragment,
   type JSX,
   type ReactNode,
   useContext,
+  useId,
+  useRef,
   useState,
 } from "react";
 import { z } from "zod";
@@ -86,6 +97,7 @@ export interface ResourceRowLink {
 export interface ResourceRowView {
   key: string;
   title: string;
+  summary?: string;
   /** The record has no name of its own: the title is a muted placeholder. */
   untitled?: boolean;
   /** Stable key of the row's group value; the kanban column it belongs to. */
@@ -164,6 +176,9 @@ export interface ResourceWorkspaceProps {
   /** Downloads the given rows with the given (visible) columns. */
   onExport?: (keys: readonly string[], columns: readonly string[]) => void;
   /** A bulk run ended; reload the list. */
+  selectionActions?: (
+    keys: readonly string[],
+  ) => readonly ControlPanelSelectionAction[];
   onBulkSettled?: () => void;
   /**
    * Mass edit of a selection (view.bulkEdit): the menu label and the dialog
@@ -291,6 +306,7 @@ export function ResourceRecordCard({
   selected,
   onToggle,
   showAllFields,
+  preview,
 }: {
   row: ResourceRowView;
   columns: readonly ResourceColumnView[];
@@ -300,6 +316,7 @@ export function ResourceRecordCard({
   selected?: boolean;
   onToggle?: () => void;
   showAllFields?: boolean;
+  preview?: ReactNode;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const shown = columns.filter(
@@ -355,10 +372,14 @@ export function ResourceRecordCard({
                 "overflow-visible wrap-anywhere whitespace-normal",
             )}
           />
+          {preview}
           {row.badge && (
             <Div className={cn("shrink-0", cellContent)}>{row.badge}</Div>
           )}
         </Div>
+        {row.summary && (
+          <P className="text-xs text-muted-foreground">{row.summary}</P>
+        )}
         {visibleTags.length > 0 && (
           <Div
             className={cn(
@@ -679,6 +700,7 @@ export function ResourceWorkspace({
   completeTotals,
   onExport,
   onBulkSettled,
+  selectionActions: customSelectionActions,
   bulkEdit,
   empty,
   dialog,
@@ -693,6 +715,15 @@ export function ResourceWorkspace({
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(
     () => new Set(),
   );
+  const [previewState, setPreviewState] = useState<{
+    key: string;
+    sheet: boolean;
+  }>();
+  const previewId = useId();
+  const previewTrigger = useRef<string | undefined>(undefined);
+  const previewRow =
+    mode === "list" && rows.find(({ key }) => key === previewState?.key);
+  const [compact, setCompact] = useState(true);
   const rowKeys = rows.map(({ key }) => key);
   const selectedRows = rows.filter(({ key }) => selected.has(key));
   const allSelected =
@@ -718,7 +749,7 @@ export function ResourceWorkspace({
   }>();
   const [bulkEditKeys, setBulkEditKeys] = useState<readonly string[]>();
   const single = selectedRows.length === 1 ? selectedRows[0] : undefined;
-  const selectionActions: ControlPanelSelectionAction[] = single
+  const singleActions: ControlPanelSelectionAction[] = single
     ? [
         ...(single.open
           ? [
@@ -776,6 +807,13 @@ export function ResourceWorkspace({
         setBulkRun({ action, selectedCount: selectedRows.length }),
     })),
   ];
+  const selectionActions = [
+    ...(customSelectionActions?.(selectedRows.map(({ key }) => key)) ?? []),
+    ...singleActions,
+    ...(single
+      ? []
+      : bulkActions.filter(({ id }) => id.startsWith("bulk:")).slice(0, 1)),
+  ];
   const center =
     selectedRows.length > 0 ? (
       <ControlPanelSelection
@@ -783,7 +821,9 @@ export function ResourceWorkspace({
         count={selectedRows.length}
         onClear={() => setSelected(new Set())}
         actions={selectionActions}
-        bulk={bulkActions}
+        bulk={bulkActions.filter(
+          ({ id }) => !selectionActions.some((shown) => shown.id === id),
+        )}
         bulkLabel={collectionT("bulkActions")}
         selectAll={
           allSelected
@@ -814,6 +854,12 @@ export function ResourceWorkspace({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-52">
+        <DropdownMenuCheckboxItem
+          checked={compact}
+          onCheckedChange={setCompact}
+        >
+          {collectionT("compactDensity")}
+        </DropdownMenuCheckboxItem>
         <DropdownMenuLabel>{t("optionalColumns")}</DropdownMenuLabel>
         {columns
           .filter(({ id }) => id !== titleColumn)
@@ -842,7 +888,7 @@ export function ResourceWorkspace({
 
   const end = (
     <>
-      {pager && (
+      {pager && mode !== "list" && (
         <ControlPanelPager
           locale={locale}
           from={pager.from}
@@ -863,6 +909,68 @@ export function ResourceWorkspace({
     </>
   );
 
+  const previewButton = (row: ResourceRowView, sheet: boolean): ReactNode =>
+    row.open && (
+      <Button
+        type="button"
+        variant="ghost"
+        size="unset"
+        className="size-9 shrink-0 text-muted-foreground hover:text-primary print:hidden"
+        id={`${previewId}-${row.key}-${sheet}`}
+        aria-label={collectionT("previewRecord", { name: row.title })}
+        aria-expanded={previewRow === row}
+        onClick={(event) => {
+          event.stopPropagation();
+          previewTrigger.current = `${previewId}-${row.key}-${sheet}`;
+          setPreviewState((previous) =>
+            previous?.key === row.key ? undefined : { key: row.key, sheet },
+          );
+        }}
+      >
+        <Eye className="size-4" aria-hidden="true" />
+      </Button>
+    );
+
+  const previewBody = (row: ResourceRowView): ReactNode => (
+    <Div className="flex min-w-0 flex-col gap-3 p-4">
+      {row.summary && (
+        <P className="text-sm text-muted-foreground">{row.summary}</P>
+      )}
+      {visibleColumns
+        .filter(({ id }) => id !== titleColumn && !row.empty?.includes(id))
+        .slice(0, 8)
+        .map((column) => (
+          <Div
+            key={column.id}
+            className="flex min-w-0 items-start justify-between gap-3 border-b pb-2 text-sm"
+          >
+            <Span className="min-w-0 text-muted-foreground">
+              {column.label}
+            </Span>
+            <Div className="min-w-0 break-words text-end">
+              {row.cells[column.id]}
+            </Div>
+          </Div>
+        ))}
+      {row.actions && (
+        <ResourceRowActions
+          actions={row.actions}
+          name={row.title}
+          locale={locale}
+          compact
+        />
+      )}
+      {row.open && (
+        <Button onClick={row.open}>{t("open", { name: row.title })}</Button>
+      )}
+      {row.links.map((link) => (
+        <Button key={link.id} variant="outline" onClick={link.run}>
+          {link.label}
+        </Button>
+      ))}
+    </Div>
+  );
+
   const renderRow = (row: ResourceRowView): JSX.Element => {
     const isSelected = selected.has(row.key);
     return (
@@ -871,8 +979,10 @@ export function ResourceWorkspace({
         tabIndex={-1}
         onClick={row.open}
         className={cn(
-          "h-10 border-b border-border/70 hover:bg-muted/60",
-          isSelected && "bg-primary/5 hover:bg-primary/10",
+          "border-b border-border/70 hover:bg-muted/60",
+          compact ? "h-10" : "h-14",
+          (isSelected || previewRow === row) &&
+            "bg-primary/5 hover:bg-primary/10",
         )}
       >
         <TableCell className="w-10 px-2 py-0">
@@ -892,7 +1002,14 @@ export function ResourceWorkspace({
             )}
           >
             {column.id === titleColumn ? (
-              <RowTitle row={row} locale={locale} />
+              <Div className="min-w-0">
+                <RowTitle row={row} locale={locale} className="font-semibold" />
+                {row.summary && (
+                  <Span className="block truncate text-xs text-muted-foreground">
+                    {row.summary}
+                  </Span>
+                )}
+              </Div>
             ) : (
               <Div
                 title={row.cellText?.[column.id]}
@@ -907,6 +1024,7 @@ export function ResourceWorkspace({
           </TableCell>
         ))}
         <TableCell className="w-10 px-1 py-0 text-end whitespace-nowrap">
+          {previewButton(row, false)}
           {row.actions && (
             <ResourceRowActions
               actions={row.actions}
@@ -984,6 +1102,7 @@ export function ResourceWorkspace({
       selected={selected.has(row.key)}
       onToggle={() => toggle(row.key)}
       showAllFields
+      preview={previewButton(row, true)}
     />
   );
 
@@ -1222,7 +1341,80 @@ export function ResourceWorkspace({
         {...{ "aria-busy": loading === true }}
       >
         {header}
-        {content}
+        <Div
+          className={cn(
+            "min-w-0",
+            previewRow &&
+              !previewState?.sheet &&
+              "grid items-start gap-4 @4xl/rw:grid-cols-[minmax(0,1fr)_19rem]",
+          )}
+        >
+          {content}
+          {previewRow && !previewState?.sheet && (
+            <Div
+              className="min-w-0 overflow-hidden rounded-xl border bg-card @4xl/rw:sticky @4xl/rw:top-2"
+              data-resource-preview=""
+            >
+              <Div className="flex items-center justify-between gap-2 border-b px-4 py-2">
+                <P className="min-w-0 break-words font-semibold">
+                  {previewRow.title}
+                </P>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={collectionT("closePreview")}
+                  onClick={() => {
+                    setPreviewState(undefined);
+                    if (previewTrigger.current) {
+                      getElementById(previewTrigger.current)?.focus();
+                    }
+                  }}
+                >
+                  <X className="size-4" />
+                </Button>
+              </Div>
+              {previewBody(previewRow)}
+            </Div>
+          )}
+        </Div>
+        {mode === "list" && pager && (
+          <Div className="flex justify-end border-t py-2">
+            <ControlPanelPager locale={locale} {...pager} disabled={disabled} />
+          </Div>
+        )}
+        {previewRow && previewState?.sheet && (
+          <Sheet
+            open
+            onOpenChange={(open) => {
+              if (!open) {
+                setPreviewState(undefined);
+              }
+            }}
+          >
+            <SheetContent
+              side="bottom"
+              className="max-h-[85dvh] overflow-y-auto rounded-t-xl p-0"
+              onCloseAutoFocus={(event) => {
+                event.preventDefault();
+                if (previewTrigger.current) {
+                  getElementById(previewTrigger.current)?.focus();
+                }
+              }}
+            >
+              <SheetTitle>
+                <Span className="block px-4 pt-4 pe-12">
+                  {previewRow.title}
+                </Span>
+              </SheetTitle>
+              <SheetDescription>
+                <Span className="sr-only">
+                  {collectionT("previewRecord", { name: previewRow.title })}
+                </Span>
+              </SheetDescription>
+              {previewBody(previewRow)}
+            </SheetContent>
+          </Sheet>
+        )}
       </Div>
       {footer}
       {dialog}

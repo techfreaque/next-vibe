@@ -32,6 +32,7 @@ import {
 import { z } from "zod";
 
 import { BillStatus, BillStatusDB, BillStatusOptions } from "../../enum";
+import billApprove from "../[billId]/approve/definition";
 import billDetail from "../[billId]/get/definition";
 import {
   billDuplicateReportSchema,
@@ -132,6 +133,15 @@ const fields = customWidgetObject({
       fieldType: FieldDataType.BOOLEAN,
       label: "collection.dueWeek",
       schema: z.boolean().optional(),
+    }),
+
+    billIds: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.JSON,
+      label: "get.titleShort",
+      hidden: true,
+      includeInCacheKey: true,
+      schema: z.array(z.uuid()).min(1).max(100).optional(),
     }),
 
     duplicateReview: requestField(scopedTranslation, {
@@ -278,6 +288,11 @@ const fields = customWidgetObject({
             label: "get.response.currency" as const,
             schema: z.string(),
           }),
+          approvalIntent: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            hidden: true,
+            schema: z.literal(BillStatus.RECEIVED).nullable().optional(),
+          }),
           billTotal: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
             label: "get.response.billTotal" as const,
@@ -419,6 +434,21 @@ const { GET } = createEndpoint({
       open: resourceViewRef(fields, "bills", billDetail.GET, {
         urlPathParams: { billId: "id" },
       }),
+      actions: [
+        resourceViewRef(
+          fields,
+          "bills",
+          billApprove.POST,
+          {
+            urlPathParams: { billId: "id" },
+            data: { expectedStatus: { row: "approvalIntent" } },
+          },
+          {
+            confirm: true,
+            when: { field: "approvalIntent", in: [BillStatus.RECEIVED] },
+          },
+        ),
+      ],
       controls: BillCollectionControls,
     },
   },

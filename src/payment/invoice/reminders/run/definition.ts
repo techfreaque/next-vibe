@@ -141,6 +141,13 @@ const { POST } = createEndpoint({
           (await import("@/companies/list/definition")).default.GET,
         labelField: "name",
       }),
+      invoiceIds: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        hidden: true,
+        label: "run.title",
+        schema: z.array(z.uuid()).min(1).max(500).optional(),
+      }),
       asOfDate: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXT,

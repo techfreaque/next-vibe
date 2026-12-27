@@ -67,6 +67,7 @@ export function PaymentBatchCreateWidget({
 
   const companyId = form.watch("companyId");
   const executionDate = form.watch("requestedExecutionDate");
+  const scopedBillIds = form.watch("selectedBillIds");
   const [drafts, setDrafts] = useState<Record<string, BillSelectionDraft>>({});
 
   useEffect(() => {
@@ -81,6 +82,7 @@ export function PaymentBatchCreateWidget({
         initialState: {
           companyId: companyId ?? undefined,
           status: BillStatus.APPROVED,
+          billIds: scopedBillIds,
           page: 1,
           pageSize: 100,
         },
@@ -89,7 +91,7 @@ export function PaymentBatchCreateWidget({
         },
       },
     }),
-    [companyId, data?.id, interactive],
+    [companyId, data?.id, interactive, scopedBillIds],
   );
 
   const billsRead = useEndpoint(
@@ -111,7 +113,10 @@ export function PaymentBatchCreateWidget({
     nextDrafts: Record<string, BillSelectionDraft>,
   ): void => {
     const selectedItems = approvedBills
-      .filter((bill) => nextDrafts[bill.id]?.selected)
+      .filter(
+        (bill) =>
+          nextDrafts[bill.id]?.selected ?? scopedBillIds?.includes(bill.id),
+      )
       .map((bill) => {
         const entry = nextDrafts[bill.id];
         return {
@@ -131,7 +136,7 @@ export function PaymentBatchCreateWidget({
   ): void => {
     setDrafts((prev) => {
       const current = prev[billId] ?? {
-        selected: false,
+        selected: scopedBillIds?.includes(billId) ?? false,
         creditorIban: "",
         creditorBic: "",
         remittanceInfo: billNumber ? `Bill ${billNumber}` : "",
@@ -143,13 +148,24 @@ export function PaymentBatchCreateWidget({
   };
 
   const selectedBills = approvedBills.filter(
-    (bill) => drafts[bill.id]?.selected,
+    (bill) => drafts[bill.id]?.selected ?? scopedBillIds?.includes(bill.id),
   );
-  const selectedTotal = selectedBills.reduce(
-    (sum, bill) => sum + bill.billTotal,
-    0,
-  );
-  const batchCurrency = selectedBills[0]?.currency ?? "EUR";
+  const currencyTotals = Map.groupBy(selectedBills, (bill) => bill.currency);
+  useEffect(() => {
+    if (
+      !interactive ||
+      !scopedBillIds?.length ||
+      form.getValues("items") !== undefined ||
+      !approvedBills.length
+    ) {
+      return;
+    }
+    form.setValue(
+      "items",
+      approvedBills.map((bill) => ({ billId: bill.id })),
+      { shouldDirty: false },
+    );
+  }, [approvedBills, form, interactive, scopedBillIds]);
 
   const openBatchDetail = (batchId: string): void => {
     void (async (): Promise<void> => {
@@ -287,7 +303,7 @@ export function PaymentBatchCreateWidget({
           <Div className="flex flex-col gap-3">
             {approvedBills.map((bill) => {
               const entry = drafts[bill.id] ?? {
-                selected: false,
+                selected: scopedBillIds?.includes(bill.id) ?? false,
                 creditorIban: "",
                 creditorBic: "",
                 remittanceInfo: bill.billNumber
@@ -377,9 +393,18 @@ export function PaymentBatchCreateWidget({
             <Span>
               {`${t("create.widget.selectedCount")}: ${selectedBills.length}`}
             </Span>
-            <Span className="font-semibold">
-              {`${t("create.widget.controlSum")}: ${formatMoney(selectedTotal, batchCurrency, locale)}`}
-            </Span>
+            {[...currencyTotals].map(([currency, group]) => (
+              <Span key={currency} className="font-semibold">
+                {`${t("create.widget.controlSum")}: ${formatMoney(
+                  group.reduce(
+                    (sum, bill) => sum + (bill.openAmount ?? bill.billTotal),
+                    0,
+                  ),
+                  currency,
+                  locale,
+                )}`}
+              </Span>
+            ))}
           </Div>
         </SectionGroup>
       )}

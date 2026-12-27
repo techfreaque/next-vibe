@@ -1,6 +1,11 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  saveInline: "Simpan perubahan",
+  cancelInline: "Batal mengedit",
+  previewRecord: "Pratinjau {{name}}",
+  closePreview: "Tutup pratinjau",
+  compactDensity: "Baris ringkas",
   workspaceRowKeys:
     "Di daftar, tekan J atau K untuk berpindah baris, Spasi untuk melihat pratinjau, atau Enter untuk membuka data.",
   layout: "Tata letak",

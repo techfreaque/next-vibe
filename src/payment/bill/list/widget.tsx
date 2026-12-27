@@ -61,8 +61,9 @@ import {
 import { documentStatusVariant } from "@/finance/document-status";
 import { scopedTranslation as uploadTranslation } from "@/finance/supplier-evidence/upload/i18n";
 
-import { BillStatusDB } from "../../enum";
+import { BillStatus, BillStatusDB } from "../../enum";
 import { BillDuplicateEvidence } from "../duplicate-evidence";
+import { scopedTranslation as paymentBatchTranslation } from "../payment-batch/i18n";
 import {
   billCollectionDestination,
   billCollectionRow,
@@ -857,6 +858,7 @@ export function BillCollectionControls({
   const t = useWidgetTranslation<typeof definition.GET>();
   const tDocument = useDocumentListCopy();
   const locale = useWidgetLocale();
+  const { t: batchT } = paymentBatchTranslation.scopedT(locale);
   const user = useWidgetUser();
   const duplicateReview = form.watch("duplicateReview");
   if (duplicateReview || data?.duplicateReport) {
@@ -902,6 +904,42 @@ export function BillCollectionControls({
     !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN);
   return (
     <CollectionSlots
+      selectionActions={(keys) => {
+        if (!companyId || !data?.canReviewDuplicates || !keys.length) {
+          return [];
+        }
+        const first = bills.get(keys[0] ?? "");
+        if (
+          !first ||
+          !keys.every((key) => {
+            const bill = bills.get(key);
+            return (
+              bill?.companyId === companyId &&
+              bill.currency === first.currency &&
+              bill.status === BillStatus.APPROVED &&
+              (bill.openAmount ?? 0) > 0
+            );
+          })
+        ) {
+          return [];
+        }
+        return [
+          {
+            id: "prepare-payment-batch",
+            label: batchT("create.titleShort"),
+            run: (): void => {
+              void import("../payment-batch/create/definition").then(
+                ({ default: batch }) => {
+                  push(batch.POST, {
+                    data: { companyId, selectedBillIds: [...keys] },
+                  });
+                  return undefined;
+                },
+              );
+            },
+          },
+        ];
+      }}
       buttons={<BillEntryActions companyId={companyId} onCreate={createBill} />}
       toolbarLeading={
         <ControlPanelActionsMenu

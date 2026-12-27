@@ -2,7 +2,12 @@
 
 import { createContext, type JSX, type ReactNode, useContext } from "react";
 
+import type {
+  CustomColumn,
+  CustomColumnValue,
+} from "../../../core/definition/custom-columns";
 import type { WidgetData } from "../../../core/utils/json";
+import type { ControlPanelSelectionAction } from "../control-panel";
 
 export interface CollectionSlotsProps {
   buttons?: ReactNode;
@@ -23,6 +28,13 @@ export interface CollectionSlotsProps {
   groupLabel?: (value: WidgetData) => string | undefined;
   rowTitle?: (row: Record<string, WidgetData>) => string | undefined;
   rowDetail?: (row: Record<string, WidgetData>) => string | undefined;
+  customEdit?: (
+    row: Record<string, WidgetData>,
+    column: CustomColumn,
+  ) => ((value: CustomColumnValue) => Promise<string | undefined>) | undefined;
+  selectionActions?: (
+    keys: readonly string[],
+  ) => readonly ControlPanelSelectionAction[];
   rowActions?: (row: Record<string, WidgetData>) => ReactNode;
 }
 

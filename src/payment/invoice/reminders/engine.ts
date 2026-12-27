@@ -684,6 +684,7 @@ async function claimDeliveryUnderLock(params: {
 }
 
 export async function runDueInvoiceReminders(params: {
+  invoiceIds?: readonly string[];
   companyId?: string;
   asOfDate?: string;
   dryRun: boolean;
@@ -817,6 +818,9 @@ export async function runDueInvoiceReminders(params: {
       .where(
         and(
           eq(paymentInvoices.companyId, companyId),
+          params.invoiceIds
+            ? inArray(paymentInvoices.id, params.invoiceIds)
+            : undefined,
           sql`${paymentInvoices.amount} > 0`,
           trackedInvoiceIds.length > 0
             ? sql`(${paymentInvoices.status} = ${InvoiceStatus.OPEN} OR ${inArray(paymentInvoices.id, trackedInvoiceIds)})`

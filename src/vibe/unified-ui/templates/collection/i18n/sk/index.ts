@@ -1,6 +1,11 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  saveInline: "Uložiť zmenu",
+  cancelInline: "Zrušiť úpravu",
+  previewRecord: "Náhľad záznamu {{name}}",
+  closePreview: "Zavrieť náhľad",
+  compactDensity: "Kompaktné riadky",
   workspaceRowKeys:
     "V zozname sa pohybujte klávesmi J a K, náhľad zobrazíte medzerníkom a záznam otvoríte klávesom Enter.",
   layout: "Rozloženie",

@@ -52,15 +52,16 @@ export function InvoiceRemindersRunWidget({
   const interactive = useWidgetIsInteractive() && !responseOnly;
   const toolCompanyId = useToolCompanyId();
   const companyId = form?.watch("companyId") ?? toolCompanyId;
+  const invoiceIds = form?.watch("invoiceIds");
 
   useEffect(() => {
-    if (!interactive || !form || !toolCompanyId) {
+    if (!interactive || !form || !toolCompanyId || invoiceIds?.length) {
       return;
     }
     if (form.getValues("companyId") !== toolCompanyId) {
       form.setValue("companyId", toolCompanyId, { shouldDirty: false });
     }
-  }, [form, interactive, toolCompanyId]);
+  }, [form, interactive, invoiceIds, toolCompanyId]);
 
   const trigger = (dryRun: boolean): void => {
     form.setValue("dryRun", dryRun, { shouldDirty: true });
@@ -123,7 +124,11 @@ export function InvoiceRemindersRunWidget({
       <Button
         type="button"
         size="sm"
-        disabled={isSubmitting}
+        disabled={
+          isSubmitting ||
+          (Boolean(invoiceIds?.length) &&
+            (!data?.preview || data.previewCount === 0))
+        }
         onClick={() => trigger(false)}
       >
         {t("run.applyRun")}
@@ -155,7 +160,7 @@ export function InvoiceRemindersRunWidget({
 
       {interactive && (
         <Div className="flex flex-wrap items-end gap-3 rounded-lg border bg-card p-3">
-          {!toolCompanyId && (
+          {!toolCompanyId && !invoiceIds?.length && (
             <DocumentScopePicker
               kind="company"
               value={companyId}

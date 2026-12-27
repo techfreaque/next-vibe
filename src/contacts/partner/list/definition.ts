@@ -61,6 +61,10 @@ const PartnerListWidget = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.PartnerListWidget })),
 );
 
+const PartnerCollectionControls = lazyWidget(() =>
+  import("./widget").then((m) => ({ default: m.PartnerCollectionControls })),
+);
+
 const fields = customWidgetObject({
   usage: { request: "data", response: true },
   render: PartnerListWidget,
@@ -194,6 +198,11 @@ const fields = customWidgetObject({
       type: WidgetType.TEXT,
       hidden: true,
       schema: z.boolean(),
+    }),
+    canEditCustomFields: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      hidden: true,
+      schema: z.boolean().optional(),
     }),
     customFields: responseField(scopedTranslation, {
       type: WidgetType.TEXT,
@@ -441,6 +450,7 @@ const { GET } = createEndpoint({
         fields: PARTNER_BULK_FIELDS,
         results: "results",
       }),
+      controls: PartnerCollectionControls,
       custom: {
         fields: "customFields",
         values: "custom",

@@ -1,6 +1,11 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  saveInline: "Änderung speichern",
+  cancelInline: "Bearbeitung abbrechen",
+  previewRecord: "Vorschau für {{name}}",
+  closePreview: "Vorschau schließen",
+  compactDensity: "Kompakte Zeilen",
   workspaceRowKeys:
     "In der Liste mit J oder K wechseln, mit der Leertaste die Vorschau oder mit Enter den Eintrag öffnen.",
   layout: "Darstellung",

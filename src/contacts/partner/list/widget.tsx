@@ -16,12 +16,19 @@ import { usePickerCallback } from "next-vibe/unified-ui/_shared/picker-context";
 import {
   useWidgetForm,
   useWidgetIsInteractive,
+  useWidgetLocale,
+  useWidgetLogger,
   useWidgetNavigation,
   useWidgetTranslation,
+  useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { apiClient } from "next-vibe/unified-ui/hooks/store";
+import { CollectionSlots } from "next-vibe/unified-ui/templates/collection/slots";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
-import type { JSX } from "react";
+import type { JSX, ReactNode } from "react";
+
+import { CustomFieldEntity } from "@/companies/custom-fields/enum";
 
 import {
   PartnerRoleFilter,
@@ -32,6 +39,62 @@ import {
 } from "../../enum";
 import type definition from "./definition";
 import type { PartnerListResponseOutput } from "./definition";
+
+export function PartnerCollectionControls({
+  children,
+}: {
+  children: ReactNode;
+}): JSX.Element {
+  const data = useWidgetValue<typeof definition.GET>();
+  const logger = useWidgetLogger();
+  const locale = useWidgetLocale();
+  const user = useWidgetUser();
+  return (
+    <CollectionSlots
+      customEdit={(row, column) => {
+        const companyId = data?.selectedCompanyId;
+        const recordId =
+          typeof row.partnerId === "string" ? row.partnerId : undefined;
+        if (
+          !data?.canEditCustomFields ||
+          !companyId ||
+          !recordId ||
+          row.companyId !== companyId
+        ) {
+          return undefined;
+        }
+        return async (value) => {
+          const [save, list] = await Promise.all([
+            import("@/companies/custom-fields/values/save/definition"),
+            import("./definition"),
+          ]);
+          const endpoint = save.default.PUT;
+          const response = await apiClient.mutate(
+            endpoint,
+            logger,
+            user,
+            {
+              companyId,
+              recordId,
+              entity: CustomFieldEntity.CONTACT_PARTNER,
+              values: { [column.key]: value },
+            },
+            undefined,
+            locale,
+            endpoint.options?.mutationOptions,
+          );
+          if (!response.success) {
+            return response.message;
+          }
+          await apiClient.refetchEndpointVariants(list.default.GET, logger);
+          return undefined;
+        };
+      }}
+    >
+      {children}
+    </CollectionSlots>
+  );
+}
 
 type Partner = PartnerListResponseOutput["partners"][number];
 

@@ -1024,6 +1024,7 @@ export function DefinitionWorkspace({
     return {
       key: id,
       title: name ?? panelT("untitled"),
+      summary: slots.rowDetail?.(row),
       untitled: name === undefined,
       groupKey: group ? JSON.stringify(groupValue) : undefined,
       badge: group ? renderValue(group.field, groupField, row) : undefined,
@@ -1043,6 +1044,7 @@ export function DefinitionWorkspace({
                     value={readCustomValue(customSpec, row, column.key)}
                     locale={locale}
                     emptyLabel={panelT("empty")}
+                    save={slots.customEdit?.(row, column)}
                   />,
                 ],
               ]
@@ -1079,6 +1081,7 @@ export function DefinitionWorkspace({
             ref.method,
             ref.ask,
             ref.openForm,
+            ref.confirm,
           );
           const record = name ?? panelT("untitled");
           return [
@@ -1111,6 +1114,7 @@ export function DefinitionWorkspace({
           ref.method,
           ref.ask,
           ref.openForm,
+          ref.confirm,
         );
         if (
           (actionMode !== "run" && actionMode !== "confirm") ||
@@ -1755,6 +1759,7 @@ export function DefinitionWorkspace({
           page.total === records.length)
       }
       onExport={exportRows}
+      selectionActions={slots.selectionActions}
       onBulkSettled={() => {
         void apiClient.refetchEndpointVariants(endpoint, logger);
       }}

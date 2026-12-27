@@ -196,6 +196,7 @@ export class BillListRepository {
       const where = and(
         inArray(paymentBills.companyId, [...companyNames.keys()]),
         data.status ? eq(paymentBills.status, data.status) : undefined,
+        data.billIds ? inArray(paymentBills.id, data.billIds) : undefined,
         data.needsReview
           ? inArray(paymentBills.status, [
               BillStatus.DRAFT,
@@ -349,6 +350,10 @@ export class BillListRepository {
         selectedCompanyName,
         bills: rows.map(({ totalExact, ...row }) => ({
           ...row,
+          approvalIntent:
+            canReviewDuplicates && row.status === BillStatus.RECEIVED
+              ? BillStatus.RECEIVED
+              : null,
           billTotal: Number(totalExact),
           openAmount:
             row.status === BillStatus.APPROVED || row.status === BillStatus.PAID

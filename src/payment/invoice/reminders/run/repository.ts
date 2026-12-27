@@ -64,6 +64,7 @@ export class InvoiceRemindersRunRepository {
       const summary = await runDueInvoiceReminders({
         companyId: params.data.companyId,
         asOfDate: params.data.asOfDate,
+        invoiceIds: params.data.invoiceIds,
         dryRun: params.data.dryRun,
         logger: params.logger,
         locale: params.locale,

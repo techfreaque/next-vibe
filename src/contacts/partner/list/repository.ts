@@ -37,8 +37,10 @@ import { z } from "zod";
 
 import { CustomFieldEntity } from "@/companies/custom-fields/enum";
 import {
+  CUSTOM_FIELD_EDIT_ROLE,
   customColumnsForList,
   customFieldFilterCondition,
+  hasCustomFieldRole,
 } from "@/companies/custom-fields/repository";
 import { companies, companyMembers } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
@@ -379,6 +381,15 @@ export class PartnerListRepository {
           : memberships.some((row) =>
               writerRoles.some((writer) => writer === row.role),
             ),
+        canEditCustomFields: selectedCompanyId
+          ? await hasCustomFieldRole(
+              userId,
+              selectedCompanyId,
+              CUSTOM_FIELD_EDIT_ROLE,
+              logger,
+              locale,
+            )
+          : false,
         customFields: custom.columns,
         partners: rows.map((row) => ({
           id: row.id,
