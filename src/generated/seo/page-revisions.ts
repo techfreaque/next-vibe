@@ -4,7 +4,7 @@
  *
  * command: vibe gen
  * source: src/_pages/** (page.tsx, helpers and i18n files)
- * routes: 156
+ * routes: 157
  */
 
 /** Deterministic 8-char SHA-256 content hashes per public route (all locales). */
@@ -22,6 +22,7 @@ export const PAGE_CONTENT_REVISIONS: Readonly<Record<string, string>> = {
   "/models/guide": "bb76fd9c",
   "/ops/finance": "2f00004c",
   "/ops/free-allowance": "fe68fea5",
+  "/ops/model-catalog": "13c501bb",
   "/ops/payment-risk/[userId]": "8e701818",
   "/quote/[estimateId]": "59090f93",
   "/skill/[skillId]": "d39148f1",
@@ -34,7 +35,7 @@ export const PAGE_CONTENT_REVISIONS: Readonly<Record<string, string>> = {
   "/story/blog/abliterated-model-gguf-guide": "2bf88ac9",
   "/story/blog/abliterated-vs-uncensored-models": "b7a53227",
   "/story/blog/ai-agent-runs-a-startup": "0323f0e6",
-  "/story/blog/ai-chat-no-sign-up": "2e3613c5",
+  "/story/blog/ai-chat-no-sign-up": "80c00598",
   "/story/blog/ai-fanfiction-writing-workflow": "4b7fd666",
   "/story/blog/ai-music-and-voice-generators": "6d318507",
   "/story/blog/ai-ops-agent-tudo-sobre-ia": "69eee17e",
