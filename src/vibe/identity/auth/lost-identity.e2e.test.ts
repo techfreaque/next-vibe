@@ -19,6 +19,7 @@ import {
   LEAD_ID_COOKIE_NAME,
 } from "@/env/constants";
 
+import { until } from "../../agent/ai-stream/testing/e2e-chat";
 import {
   chatReady,
   createE2EUser,
@@ -219,8 +220,8 @@ describe("E2E: cookies lost while a page is open", () => {
     await opened;
     await page.locator("textarea").first().waitFor();
     expect(await document.headerValue("set-cookie")).toBeNull();
-    expect(
+    await until("the Studio guest cookie to arrive", async () =>
       (await context.cookies()).some(({ name }) => name === LEAD_ID_COOKIE_NAME),
-    ).toBe(true);
+    );
   });
 });
