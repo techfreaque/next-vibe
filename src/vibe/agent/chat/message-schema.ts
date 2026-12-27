@@ -106,6 +106,7 @@ const attachmentSchema = z.object({
   size: z.number(),
   audioMode: tolerant(audioAttachmentModeSchema),
   data: z.string().optional(),
+  unavailable: tolerant(z.boolean()),
 });
 
 const generatedMediaSchema = z.object({

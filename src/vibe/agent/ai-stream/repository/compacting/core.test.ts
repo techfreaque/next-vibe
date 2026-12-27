@@ -907,13 +907,12 @@ it("keeps and bills a summary that repeats itself as the model wrote it", async 
   }
 });
 
-it("logs a summarizer that is still running without stopping it", async () => {
-  // Support report 2026-12-19: a summary ran 20+ minutes on prod with nothing
-  // in the logs. The progress line names what the provider sent so far.
+it("keeps a slow NanoGPT summary streaming until the caller stops and does not debit it", async () => {
   const locale = "en-US";
   const logger = createEndpointLogger(false, locale);
   const warnSpy = spyOn(logger, "warn");
   const infoSpy = spyOn(logger, "info");
+  const debit = spyOn(CreditRepository, "deductCreditsForModelUsage");
   const ctx = new ToolExecutionContextImpl({
     sequenceId: crypto.randomUUID(),
     initialParentId: null,
@@ -933,26 +932,35 @@ it("logs a summarizer that is still running without stopping it", async () => {
   });
   const modelConfig = chatModelOptionsPool.find(
     (option) =>
-      option.id === ChatModelId.KIMI_K3 &&
-      option.apiProvider === ApiProvider.OPENROUTER,
+      option.id === ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED &&
+      option.apiProvider === ApiProvider.NANO_GPT,
   );
   if (!modelConfig) {
-    expect.unreachable("OpenRouter Kimi K3 route is required by the fixture");
+    expect.unreachable("NanoGPT DeepSeek Flash route is required by the fixture");
   }
   const run = new AbortController();
   let requestAborted = false;
+  const chunks = ["This thread started with a question. ", "It continued with an example."];
   const providerModel = new MockLanguageModelV4({
     doStream: async (options): Promise<LanguageModelV4StreamResult> => ({
       stream: new ReadableStream<LanguageModelV4StreamPart>({
         start(controller): void {
           controller.enqueue({ type: "stream-start", warnings: [] });
-          controller.enqueue({ type: "reasoning-start", id: "r1" });
+          controller.enqueue({ type: "text-start", id: "summary" });
           controller.enqueue({
-            type: "reasoning-delta",
-            id: "r1",
-            delta: "Thinking about the thread.",
+            type: "text-delta",
+            id: "summary",
+            delta: chunks[0] ?? "",
           });
+          const next = setTimeout(() => {
+            controller.enqueue({
+              type: "text-delta",
+              id: "summary",
+              delta: chunks[1] ?? "",
+            });
+          }, 10);
           options.abortSignal?.addEventListener("abort", () => {
+            clearTimeout(next);
             requestAborted = true;
             controller.error(options.abortSignal?.reason);
           });
@@ -995,10 +1003,11 @@ it("logs a summarizer that is still running without stopping it", async () => {
         summaryKind: "turn",
         isIncognito: true,
         stage: null,
-        summaryCharsPerSecond: null,
+        apiProvider: ApiProvider.NANO_GPT,
+        summaryCharsPerSecond: expect.any(Number),
         sdkRequestCount: 1,
-        reasoningChars: "Thinking about the thread.".length,
-        summaryChars: 0,
+        summaryChars: chunks.join("").length,
+        summaryRetries: 0,
       }),
     );
     expect(requestAborted).toBe(false);
@@ -1007,6 +1016,7 @@ it("logs a summarizer that is still running without stopping it", async () => {
     const result = await pending;
     expect(result.status).toBe("no-finish");
     expect(requestAborted).toBe(true);
+    expect(debit).not.toHaveBeenCalled();
     // The slow row gets its ending: how long it ran and why it stopped.
     expect(infoSpy).toHaveBeenCalledWith(
       "[Compacting] Slow summary ended",
@@ -1016,10 +1026,12 @@ it("logs a summarizer that is still running without stopping it", async () => {
         finishReason: null,
         aborted: true,
         summaryFinishMs: null,
-        summaryChars: 0,
+        summaryChars: chunks.join("").length,
       }),
     );
   } finally {
+    run.abort();
+    debit.mockRestore();
     warnSpy.mockRestore();
     infoSpy.mockRestore();
   }

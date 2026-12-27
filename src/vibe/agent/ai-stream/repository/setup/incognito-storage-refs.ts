@@ -85,6 +85,41 @@ type SyncPrunedToolMessages = (
   logger: EndpointLogger,
 ) => Promise<void> | void;
 
+type HistoryAttachment = NonNullable<
+  NonNullable<ChatMessage["metadata"]>["attachments"]
+>[number];
+type MissingAttachmentPatch = {
+  id: string;
+  attachments: HistoryAttachment[];
+};
+type SyncMissingAttachments = (
+  threadId: string,
+  patches: readonly MissingAttachmentPatch[],
+  user: JwtPayloadType,
+  logger: EndpointLogger,
+) => Promise<void> | void;
+
+async function emitMissingIncognitoAttachments(
+  threadId: string,
+  patches: readonly MissingAttachmentPatch[],
+  user: JwtPayloadType,
+  logger: EndpointLogger,
+): Promise<void> {
+  const { createMessagesGetEmitter } =
+    await import("next-vibe/agent/chat/threads/[threadId]/messages/emitter");
+  createMessagesGetEmitter(logger, user, {
+    threadId,
+    rootFolderId: DefaultFolderId.INCOGNITO,
+  })("incognito-attachments-unavailable", {
+    responseData: {
+      messages: patches.map(({ id, attachments }) => ({
+        id,
+        metadata: { attachments },
+      })),
+    },
+  });
+}
+
 async function emitPrunedIncognitoToolMessages(
   threadId: string,
   patches: readonly PrunedToolPatch[],
@@ -268,6 +303,7 @@ export async function restrictIncognitoHistoryStorage(
     checkStorageFileAccess(ref, caller, { strict: true }),
   syncPrunedToolMessages: SyncPrunedToolMessages = emitPrunedIncognitoToolMessages,
   explainMissing: ExplainMissing = explainMissingFile,
+  syncMissingAttachments: SyncMissingAttachments = emitMissingIncognitoAttachments,
 ): Promise<ChatMessage[]> {
   const verdicts = new Map<string, Promise<AccessVerdict>>();
   // Per refused reference: why (file gone vs owned by someone else) and where.
@@ -331,6 +367,10 @@ export async function restrictIncognitoHistoryStorage(
   const affectedToolNames = new Set<string>();
   let oldestMissingCreatedAtMs: number | undefined;
   const prunedToolMessagesByThread = new Map<string, PrunedToolPatch[]>();
+  const missingAttachmentsByThread = new Map<
+    string,
+    MissingAttachmentPatch[]
+  >();
   const noteMissingMessageAge = (
     createdAt: Date | string | undefined,
   ): void => {
@@ -358,10 +398,14 @@ export async function restrictIncognitoHistoryStorage(
     }
 
     let messageHasMissingRef = false;
+    const confirmedMissing: MissingAttachmentPatch["attachments"] = [];
     const attachments = metadata.attachments
       ? (
           await Promise.all(
             metadata.attachments.map(async (attachment) => {
+              if (attachment.unavailable) {
+                return null;
+              }
               const ref = attachment.url
                 ? parseStorageUrl(attachment.url)
                 : null;
@@ -372,12 +416,22 @@ export async function restrictIncognitoHistoryStorage(
               if (verdict === "storage-metadata-missing") {
                 messageHasMissingRef = true;
                 noteMissingFile(attachment.url, message);
+                if (attachment.data) {
+                  removed += 1;
+                  return { ...attachment, url: "" };
+                }
+                confirmedMissing.push({ ...attachment, unavailable: true });
               }
               return verdict === "allowed" ? attachment : null;
             }),
           )
         ).filter((attachment) => attachment !== null)
       : undefined;
+    if (confirmedMissing.length && message.id && message.threadId) {
+      const patches = missingAttachmentsByThread.get(message.threadId) ?? [];
+      patches.push({ id: message.id, attachments: confirmedMissing });
+      missingAttachmentsByThread.set(message.threadId, patches);
+    }
     let keepMedia = true;
     const generatedMediaRef = metadata.generatedMedia?.url
       ? parseStorageUrl(metadata.generatedMedia.url)
@@ -450,6 +504,7 @@ export async function restrictIncognitoHistoryStorage(
     removed += droppedAttachments + (keepMedia ? 0 : 1);
     if (
       droppedAttachments === 0 &&
+      !messageHasMissingRef &&
       keepMedia &&
       toolCall === metadata.toolCall
     ) {
@@ -467,7 +522,7 @@ export async function restrictIncognitoHistoryStorage(
     });
   }
 
-  if (removed > 0) {
+  if (refusals.size > 0) {
     const refused = [...refusals.values()];
     const filesOf = (verdict: Exclude<AccessVerdict, "allowed">): number =>
       refused.filter((refusal) => refusal.verdict === verdict).length;
@@ -495,6 +550,15 @@ export async function restrictIncognitoHistoryStorage(
     for (const [threadId, patches] of prunedToolMessagesByThread) {
       await syncPrunedToolMessages(threadId, patches, user, logger);
       syncedClientToolResults += patches.length;
+    }
+    for (const [threadId, patches] of missingAttachmentsByThread) {
+      try {
+        await syncMissingAttachments(threadId, patches, user, logger);
+      } catch {
+        logger.error("[Setup] Could not sync missing incognito attachments", {
+          affectedMessages: patches.length,
+        });
+      }
     }
     // Deleted by the person, looked up in the wrong chat, or really lost: the
     // row of 2026-12-23 (YWPFvbbzywVREyNx: a file gone minutes after the send)

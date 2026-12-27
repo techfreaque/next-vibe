@@ -519,6 +519,64 @@ describe("restrictIncognitoHistoryStorage", () => {
     }
   });
 
+  it("persists one unavailable incognito attachment without disturbing its siblings", async () => {
+    const history = message({
+      attachments: [
+        { id: "missing", url: ownUrl, filename: "gone.png", mimeType: "image/png", size: 1 },
+        { id: "inline", url: ownUrl, filename: "kept.png", mimeType: "image/png", size: 1, data: "AAAA" },
+        { id: "healthy", url: foreignUrl, filename: "healthy.png", mimeType: "image/png", size: 1 },
+      ],
+    });
+    const access = spyOn({ check: canRead }, "check").mockImplementation(async (file) =>
+      file.fileId === ownFile ? "storage-metadata-missing" : "allowed",
+    );
+    const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+    let clientHistory = history;
+    try {
+      const [filtered] = await restrictIncognitoHistoryStorage(
+        [history],
+        user,
+        logger,
+        access,
+        undefined,
+        async () => "unknown",
+        (threadId, patches) => {
+          expect(threadId).toBe(ownThread);
+          expect(patches).toEqual([
+            { id: history.id, attachments: [expect.objectContaining({ id: "missing", unavailable: true })] },
+          ]);
+          clientHistory = chatMessageTolerantSchema.parse(
+            applyPartialToCache(clientHistory, {
+              metadata: { attachments: patches[0]?.attachments },
+            }),
+          );
+        },
+      );
+      expect(filtered?.metadata?.attachments).toMatchObject([
+        { id: "inline", url: "", data: "AAAA" },
+        { id: "healthy", url: foreignUrl },
+      ]);
+      expect(clientHistory.metadata?.attachments).toMatchObject([
+        { id: "missing", unavailable: true },
+        { id: "inline", url: ownUrl },
+        { id: "healthy", url: foreignUrl },
+      ]);
+
+      const [next] = await restrictIncognitoHistoryStorage(
+        [{ ...clientHistory, metadata: { attachments: clientHistory.metadata?.attachments?.filter(({ id }) => id !== "inline") } }],
+        user,
+        logger,
+        access,
+      );
+      expect(access).toHaveBeenCalledTimes(3);
+      expect(next?.metadata?.attachments?.map(({ id }) => id)).toEqual(["healthy"]);
+      expect(warn).toHaveBeenCalledTimes(1);
+    } finally {
+      access.mockRestore();
+      warn.mockRestore();
+    }
+  });
+
   it("keeps a history with only owned files unchanged", async () => {
     const history = [
       message({

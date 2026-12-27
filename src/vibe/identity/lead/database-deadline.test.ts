@@ -298,6 +298,80 @@ describe("guest lead database deadline (local Postgres)", () => {
     }
   });
 
+  it("uses a socket returned after a mostly in-budget freeze during guest checkout", async () => {
+    const pool = new Pool({ connectionString, max: 4 });
+    const held = await pool.connect();
+    const resumeDriver = Promise.withResolvers<void>();
+    const connect = pool.connect.bind(pool);
+    const checkout = spyOn(pool, "connect");
+    for (let attempt = 0; attempt < 3; attempt++) {
+      checkout.mockImplementationOnce(async () => {
+        await resumeDriver.promise;
+        return connect();
+      });
+    }
+    let heldReleased = false;
+    try {
+      const deadline = performance.now() + GUEST_LEAD_DB_BUDGET_MS;
+      const pending = Array.from({ length: 3 }, () =>
+        withLeadLookupDeadline(pool, deadline, async (db) => {
+          await db.select({ one: sql`1` }).from(sql`${relation}`);
+          return "served";
+        }),
+      );
+      const settled = Promise.allSettled(pending);
+      expect(checkout).toHaveBeenCalledTimes(3);
+      expect(pool.idleCount).toBe(0);
+      await Bun.sleep(200);
+      // The timer is only about 50 ms late when the process runs again,
+      // although most of the guest's checkout budget was spent frozen.
+      Bun.sleepSync(Math.max(0, deadline - performance.now()) + 50);
+      await Bun.sleep(0);
+      held.release();
+      heldReleased = true;
+      expect(await settled).toEqual(
+        Array.from({ length: 3 }, () => ({
+          status: "fulfilled",
+          value: "served",
+        })),
+      );
+    } finally {
+      if (!heldReleased) {
+        held.release();
+      }
+      resumeDriver.resolve();
+      await Promise.allSettled(checkout.mock.results.flatMap((result) =>
+        result.type === "return" ? [result.value] : [],
+      ));
+      checkout.mockRestore();
+      await pool.end();
+    }
+  });
+
+  it("allows the first lookup reply after checkout consumed the nominal budget during a freeze", async () => {
+    const pool = new Pool({ connectionString, max: 1 });
+    const held = await pool.connect();
+    let heldReleased = false;
+    try {
+      const deadline = performance.now() + GUEST_LEAD_DB_BUDGET_MS;
+      const lookup = withLeadLookupDeadline(pool, deadline, async (db) => {
+        await db.select({ one: sql`1` }).from(sql`(SELECT pg_sleep(0.12)) AS fixture`);
+        return "served";
+      });
+      const settled = lookup.catch((error: Error) => error);
+      await Bun.sleep(200);
+      Bun.sleepSync(Math.max(0, deadline - performance.now() - 20));
+      held.release();
+      heldReleased = true;
+      expect(await settled).toBe("served");
+    } finally {
+      if (!heldReleased) {
+        held.release();
+      }
+      await pool.end();
+    }
+  });
+
   it("still expires when the process freezes again after the given-back time", async () => {
     const pool = new Pool({ connectionString, max: 1 });
     try {

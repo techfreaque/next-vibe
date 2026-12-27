@@ -299,6 +299,13 @@ const { GET } = createEndpoint({
       onEvent: onEventPersistMessage(),
     },
 
+    "incognito-attachments-unavailable": {
+      responseFields: { messages: ["id", "metadata"] } as const,
+      urlPathParamsFields: ["threadId"] as const,
+      operation: "merge" as const,
+      onEvent: onEventPersistMessage(),
+    },
+
     // ── error ────────────────────────────────────────────────────────────────
     // Framework merges the error message (emitter sends full messages partial).
     // onEvent: clear ?message= URL param so the active branch resets to latest.

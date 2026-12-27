@@ -44,6 +44,7 @@ interface FileAttachment {
   mimeType: string;
   size: number;
   data?: string; // base64 for incognito mode
+  unavailable?: boolean;
 }
 
 interface FileAttachmentsProps {
@@ -152,6 +153,7 @@ function FileAttachmentItem({
 }: {
   attachment: FileAttachment;
 }): JSX.Element {
+  const locale = useWidgetLocale();
   const logger = useWidgetLogger();
   const safeUrl = safeAttachmentUrl(attachment.url, { allowBlob: true });
   // Inline bytes become a blob: URL on our own origin. Their declared type is
@@ -171,6 +173,14 @@ function FileAttachmentItem({
   });
   const displayUrl = safeUrl ?? blobDisplayUrl;
 
+  if (attachment.unavailable) {
+    return (
+      <Div className="rounded-xl overflow-hidden bg-muted/20 border border-border/50">
+        <DeletedMediaPlaceholder locale={locale} unavailable />
+        <FileFooter attachment={attachment} displayUrl={null} />
+      </Div>
+    );
+  }
   if (isTrimmedIncognitoAttachment(attachment)) {
     return <TrimmedAttachment attachment={attachment} />;
   }

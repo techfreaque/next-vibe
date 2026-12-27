@@ -22,6 +22,7 @@ import { type ChildProcess, execFile, spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { delimiter, join } from "node:path";
 import { clearTimeout, setImmediate, setTimeout } from "node:timers";
+import { setImmediate as yieldToEventLoop } from "node:timers/promises";
 
 import { combineAbortSignals } from "next-vibe/core/utils/combine-abort-signals";
 import { type JsonValue, parseJsonData } from "next-vibe/core/utils/json";
@@ -872,6 +873,9 @@ function executeOnce(
           if (!ok) {
             return;
           }
+          // A writable pipe can settle immediately. Let timers and sockets
+          // run before encoding the next chunk even without backpressure.
+          await yieldToEventLoop();
           if (end >= file.bytes.byteLength) {
             break;
           }

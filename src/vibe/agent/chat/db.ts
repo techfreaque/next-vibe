@@ -355,6 +355,7 @@ export type MessageMetadata = {
     size: number;
     audioMode?: AudioAttachmentMode;
     data?: string; // base64 data for incognito mode
+    unavailable?: boolean;
   }[];
 
   // Chunk boundary flags (set server-side, cleared when adjacent chunk is loaded)
