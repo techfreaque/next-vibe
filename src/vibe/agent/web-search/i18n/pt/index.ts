@@ -81,6 +81,9 @@ export const translations: typeof enTranslations = {
       output: {
         title: "Resposta da IA",
         description: "Resumo gerado por IA (só no Kagi)",
+        merged: "Resultados reunidos de {{engines}}.",
+        notWaitedFor:
+          "{{engines}} ainda não respondeu, por isso faltam aqui os seus resultados.",
       },
       results: {
         title: "Resultados",

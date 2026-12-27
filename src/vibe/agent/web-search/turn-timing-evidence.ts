@@ -6,7 +6,8 @@ export type SearchAttemptTiming = {
   admissionMs: number;
   adapterMs?: number;
   supplierStatus?: number;
-  outcome: "admission-refused" | "served" | "empty" | "failed";
+  /** "open": the answer went out before this engine had answered. */
+  outcome: "admission-refused" | "open" | "served" | "empty" | "failed";
 };
 
 export type WebSearchTurnTiming = {

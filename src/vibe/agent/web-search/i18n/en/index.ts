@@ -77,6 +77,9 @@ export const translations = {
       output: {
         title: "AI Answer",
         description: "AI-generated summary (Kagi only)",
+        merged: "Merged results from {{engines}}.",
+        notWaitedFor:
+          "No answer yet from {{engines}}, so its results are missing here.",
       },
       results: {
         title: "Results",

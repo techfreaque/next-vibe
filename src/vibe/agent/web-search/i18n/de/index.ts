@@ -80,6 +80,9 @@ export const translations: typeof enTranslations = {
       output: {
         title: "KI-Antwort",
         description: "KI-generierte Zusammenfassung (nur Kagi)",
+        merged: "Treffer aus {{engines}} zusammengeführt.",
+        notWaitedFor:
+          "{{engines}} hat noch nicht geantwortet, die Treffer von dort fehlen hier.",
       },
       results: {
         title: "Ergebnisse",

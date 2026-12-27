@@ -79,6 +79,9 @@ export const translations: typeof enTranslations = {
       output: {
         title: "AI का जवाब",
         description: "AI से बनी समरी (सिर्फ़ Kagi)",
+        merged: "{{engines}} के नतीजे एक साथ।",
+        notWaitedFor:
+          "{{engines}} से अभी जवाब नहीं आया, इसलिए उसके नतीजे यहाँ नहीं हैं।",
       },
       results: {
         title: "नतीजे",

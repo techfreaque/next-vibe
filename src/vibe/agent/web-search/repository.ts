@@ -36,6 +36,7 @@ import { FEATURE_COSTS } from "@/products/repository-client";
 import { chatSettings } from "../chat/settings/db";
 import { WEB_SEARCH_ALIAS } from "./constants";
 import type { WebSearchGetRequestOutput } from "./definition";
+import { enginePatienceMs, recordEngineAnswer } from "./engine-patience";
 import { mergeDiverseResults, selectSearchEngine } from "./engine-selection";
 import { SearchProvider, type SearchProviderValue } from "./enum";
 import { scopedTranslation, type WebSearchT } from "./i18n";
@@ -316,7 +317,9 @@ export class WebSearchRepository {
 
   /**
    * Two independent indexes in parallel (Brave + Mojeek, Yep as stand-in),
-   * merged, deduped by URL and interleaved. Returns null when fewer than two
+   * merged, deduped by URL and interleaved. The stand-in takes the seat of an
+   * engine that failed, or that is silent for longer than it usually needs
+   * while the other one has delivered. Returns null when fewer than two
    * independent engines are configured (the normal chain then runs).
    */
   private static async searchDiverse(
@@ -357,28 +360,90 @@ export class WebSearchRepository {
         index === 0 ? FEATURE_COSTS.BRAVE_SEARCH : 0,
         false,
       );
-    const runs = await Promise.all(
-      independent.slice(0, 2).map((config, index) => run(config, index)),
-    );
-    // A failed or empty engine is replaced by the next independent one.
-    for (const spare of independent.slice(2)) {
-      const failedIndex = runs.findIndex(
-        ({ response }) =>
-          !response.success || response.data.results.length === 0,
-      );
-      if (failedIndex < 0) {
+    const seats: Array<SearchRun | undefined> = [undefined, undefined];
+    const spares = independent.slice(seats.length);
+    const open: OpenSearch[] = [];
+    const ask = (config: SearchProviderConfig, seat: number): void => {
+      open.push(openSearch(config, seat, run(config, seat)));
+    };
+    for (const seat of seats.keys()) {
+      ask(independent[seat], seat);
+    }
+    for (;;) {
+      const delivered = seats.some((seat) => seat !== undefined);
+      // Once one engine delivered, a silent one no longer holds the answer.
+      const silent = (search: OpenSearch): boolean =>
+        delivered && search.overdue;
+      for (const [seat, filled] of seats.entries()) {
+        if (
+          !filled &&
+          open.filter((search) => search.seat === seat).every(silent)
+        ) {
+          const spare = spares.shift();
+          if (spare) {
+            ask(spare, seat);
+          }
+        }
+      }
+      const awaited = open.filter((search) => !seats[search.seat]);
+      if (awaited.every(silent)) {
         break;
       }
-      runs[failedIndex] = await run(spare, failedIndex);
+      await Promise.race([
+        ...open.map((search) => search.settled),
+        ...(delivered
+          ? awaited
+              .filter((search) => !search.overdue)
+              .map((search) => search.becameOverdue)
+          : []),
+      ]);
+      for (const search of open.filter(({ run: finished }) => finished)) {
+        open.splice(open.indexOf(search), 1);
+        const finished = search.run;
+        if (
+          finished?.response.success &&
+          finished.response.data.results.length > 0
+        ) {
+          if (seats[search.seat]) {
+            await this.releaseRun(finished, logger);
+          } else {
+            seats[search.seat] = finished;
+          }
+        }
+      }
     }
-    const served = runs.flatMap((r) =>
-      r.response.success && r.response.data.results.length > 0
-        ? [{ run: r, data: r.response.data }]
-        : [],
+    for (const search of open) {
+      // It keeps running: its answer updates the engine's measured times.
+      search.settled
+        .then(() => search.run && this.releaseRun(search.run, logger))
+        .catch((error) =>
+          logger.error(
+            "Web search engine failed after the answer was sent",
+            parseError(error),
+            { provider: search.config.id },
+          ),
+        );
+    }
+    const served = seats.flatMap((seat) =>
+      seat?.response.success ? [{ run: seat, data: seat.response.data }] : [],
     );
     if (served.length === 0) {
       return null;
     }
+    const notWaitedFor = open.map((search) => search.config);
+    const { t } = scopedTranslation.scopedT(locale);
+    const summary = [
+      t("get.response.output.merged", {
+        engines: engineNames(served.map((s) => s.run.config)),
+      }),
+      ...(notWaitedFor.length > 0
+        ? [
+            t("get.response.output.notWaitedFor", {
+              engines: engineNames(notWaitedFor),
+            }),
+          ]
+        : []),
+    ].join(" ");
     const merged = mergeDiverseResults(
       served.map((s) => s.data.results),
       (data.maxResults ?? 5) * served.length,
@@ -395,7 +460,7 @@ export class WebSearchRepository {
     );
     return success({
       usedProvider: served[0].run.config.id,
-      output: `Diverse mode: merged results from ${served.map((s) => s.run.config.creditAttribution.label).join(" and ")}.`,
+      output: summary,
       results: merged,
     });
   }
@@ -509,6 +574,7 @@ export class WebSearchRepository {
       }
       const adapterStart = performance.now();
       attempt.admissionMs = Math.round(adapterStart - start);
+      attempt.outcome = "open";
       const response = await config
         .search(
           query,
@@ -542,6 +608,10 @@ export class WebSearchRepository {
         (response.data.results.length > 0 ||
           (acceptAnswer && Boolean(response.data.output?.trim())));
       attempt.adapterMs = Math.round(performance.now() - adapterStart);
+      recordEngineAnswer(
+        config.id,
+        response.success ? attempt.adapterMs : null,
+      );
       attempt.outcome = served
         ? "served"
         : response.success
@@ -598,10 +668,8 @@ export class WebSearchRepository {
     locale: CountryLanguage,
   ): Promise<void> {
     const tCredits = creditsScopedTranslation.scopedT(locale).t;
-    for (const [
-      index,
-      { config, holdId, capReservationId, keepAlive },
-    ] of served.entries()) {
+    for (const [index, run] of served.entries()) {
+      const { config, holdId, capReservationId } = run;
       try {
         const billedCredits = this.additionalCharge(
           config,
@@ -631,19 +699,70 @@ export class WebSearchRepository {
           });
         }
       } finally {
-        clearInterval(keepAlive);
-        if (holdId) {
-          await CreditRepository.releaseCreditHolds([holdId], logger);
-        }
-        if (capReservationId) {
-          await PublicCapRepository.releaseUnusedReservation(
-            capReservationId,
-            logger,
-          );
-        }
+        await this.releaseRun(run, logger);
       }
     }
   }
+
+  /** Give back what a run reserved and did not spend. */
+  private static async releaseRun(
+    { holdId, capReservationId, keepAlive }: SearchRun,
+    logger: EndpointLogger,
+  ): Promise<void> {
+    clearInterval(keepAlive);
+    if (holdId) {
+      await CreditRepository.releaseCreditHolds([holdId], logger);
+    }
+    if (capReservationId) {
+      await PublicCapRepository.releaseUnusedReservation(
+        capReservationId,
+        logger,
+      );
+    }
+  }
+}
+
+function engineNames(configs: SearchProviderConfig[]): string {
+  return configs.map((config) => config.creditAttribution.label).join(", ");
+}
+
+/** One engine asked in diverse mode, with what is known about it so far. */
+interface OpenSearch {
+  config: SearchProviderConfig;
+  seat: number;
+  run?: SearchRun;
+  overdue: boolean;
+  settled: Promise<void>;
+  becameOverdue: Promise<void>;
+}
+
+function openSearch(
+  config: SearchProviderConfig,
+  seat: number,
+  run: Promise<SearchRun>,
+): OpenSearch {
+  const patienceMs = enginePatienceMs(config.id);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const search: OpenSearch = {
+    config,
+    seat,
+    overdue: patienceMs === 0,
+    settled: run
+      .then((finished) => {
+        search.run = finished;
+        return undefined;
+      })
+      .finally(() => clearTimeout(timer)),
+    becameOverdue: new Promise((resolve) => {
+      if (patienceMs) {
+        timer = setTimeout(() => {
+          search.overdue = true;
+          resolve();
+        }, patienceMs);
+      }
+    }),
+  };
+  return search;
 }
 
 interface SearchRun {

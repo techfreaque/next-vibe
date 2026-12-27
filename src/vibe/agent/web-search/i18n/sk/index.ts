@@ -78,6 +78,9 @@ export const translations: typeof enTranslations = {
       output: {
         title: "Odpoveď AI",
         description: "Súhrn vytvorený AI (iba Kagi)",
+        merged: "Spojené výsledky z {{engines}}.",
+        notWaitedFor:
+          "{{engines}} zatiaľ neodpovedá, preto tu jeho výsledky chýbajú.",
       },
       results: {
         title: "Výsledky",

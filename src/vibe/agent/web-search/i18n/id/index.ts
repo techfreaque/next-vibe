@@ -81,6 +81,9 @@ export const translations: typeof enTranslations = {
       output: {
         title: "Jawaban AI",
         description: "Ringkasan dari AI (khusus Kagi)",
+        merged: "Hasil gabungan dari {{engines}}.",
+        notWaitedFor:
+          "{{engines}} belum menjawab, jadi hasilnya tidak ada di sini.",
       },
       results: {
         title: "Hasil",

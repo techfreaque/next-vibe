@@ -18,6 +18,7 @@ import { TOOL_COST_PROVIDERS } from "@/credits/tool-cost-providers";
 import { FEATURE_COSTS } from "@/products/repository-client";
 
 import definitions from "./definition";
+import { forgetEngineAnswers, recordEngineAnswer } from "./engine-patience";
 import { SearchProvider, type SearchProviderValue } from "./enum";
 import { scopedTranslation } from "./i18n";
 import {
@@ -44,6 +45,7 @@ const hit = (url: string): { title: string; url: string; snippet: string } => ({
 
 const restores: Array<() => void> = [];
 beforeEach(() => {
+  forgetEngineAnswers();
   const reserve = spyOn(CreditRepository, "reserveModelRequest")
     .mockImplementation(async ({ desired }) =>
       success({
@@ -410,6 +412,129 @@ describe("web search settlement", () => {
         },
       },
     );
+  });
+
+  // Prod DOwQSB1EY0dApPxM (2026-12-26): every search with two sources waited
+  // 10 s for Mojeek although Brave had answered.
+  const neverAnswers = (id: SearchProviderValue): void => {
+    stubEngine(id, []);
+    const config = SEARCH_PROVIDER_REGISTRY[id];
+    if (config) {
+      spyOn(config, "search").mockImplementation(() => new Promise(() => {}));
+    }
+  };
+  const allowCharges = (): void => {
+    const deduct = spyOn(
+      CreditRepository,
+      "deductCreditsForFeature",
+    ).mockResolvedValue(success({}));
+    restores.push(() => deduct.mockRestore());
+  };
+
+  it("lets the stand-in take the seat of an engine that stays silent longer than usual", async () => {
+    stubEngine(SearchProvider.BRAVE, [hit("https://a.com/")]);
+    neverAnswers(SearchProvider.MOJEEK);
+    stubEngine(SearchProvider.YEP, [hit("https://b.com/")]);
+    disableEngine(SearchProvider.KAGI);
+    allowCharges();
+    recordEngineAnswer(SearchProvider.MOJEEK, 20);
+
+    const result = await run({ diverse: true }, Platform.AI, "silent-engine");
+
+    expect(result).toMatchObject({
+      success: true,
+      data: {
+        results: [hit("https://a.com/"), hit("https://b.com/")],
+        output: `${t("get.response.output.merged", { engines: "Brave Search, Yep" })} ${t("get.response.output.notWaitedFor", { engines: "Mojeek" })}`,
+      },
+    });
+    expect(takeWebSearchTurnTiming("silent-engine")?.attempts).toMatchObject([
+      { provider: SearchProvider.BRAVE, outcome: "served" },
+      { provider: SearchProvider.MOJEEK, outcome: "open" },
+      { provider: SearchProvider.YEP, outcome: "served" },
+    ]);
+  });
+
+  it("answers with one engine when the other left its last request unanswered and nothing can stand in", async () => {
+    stubEngine(SearchProvider.BRAVE, [hit("https://a.com/")]);
+    neverAnswers(SearchProvider.MOJEEK);
+    disableEngine(SearchProvider.YEP);
+    disableEngine(SearchProvider.KAGI);
+    recordEngineAnswer(SearchProvider.MOJEEK, 20);
+    recordEngineAnswer(SearchProvider.MOJEEK, null);
+
+    const result = await run({ diverse: true }, Platform.AI);
+
+    expect(result).toMatchObject({
+      success: true,
+      data: {
+        results: [hit("https://a.com/")],
+        output: `${t("get.response.output.merged", { engines: "Brave Search" })} ${t("get.response.output.notWaitedFor", { engines: "Mojeek" })}`,
+      },
+    });
+  });
+
+  it("waits for a slower engine that is within its usual time and asks no stand-in", async () => {
+    stubEngine(SearchProvider.BRAVE, [hit("https://a.com/")]);
+    stubEngine(SearchProvider.MOJEEK, []);
+    const mojeek = SEARCH_PROVIDER_REGISTRY[SearchProvider.MOJEEK];
+    if (mojeek) {
+      spyOn(mojeek, "search").mockImplementation(async () => {
+        await Bun.sleep(20);
+        return success({
+          usedProvider: SearchProvider.MOJEEK,
+          results: [hit("https://b.com/")],
+        });
+      });
+    }
+    stubEngine(SearchProvider.YEP, [hit("https://c.com/")]);
+    disableEngine(SearchProvider.KAGI);
+    allowCharges();
+    recordEngineAnswer(SearchProvider.MOJEEK, 5000);
+
+    expect(await run({ diverse: true }, Platform.AI)).toMatchObject({
+      success: true,
+      data: { results: [hit("https://a.com/"), hit("https://b.com/")] },
+    });
+    expect(
+      SEARCH_PROVIDER_REGISTRY[SearchProvider.YEP]?.search,
+    ).not.toHaveBeenCalled();
+  });
+
+  it("releases what a late engine reserved without charging for it", async () => {
+    stubEngine(SearchProvider.BRAVE, [hit("https://a.com/")]);
+    stubEngine(SearchProvider.MOJEEK, []);
+    let answer: (value: ResponseType<WebSearchResponse>) => void = () => {};
+    const mojeek = SEARCH_PROVIDER_REGISTRY[SearchProvider.MOJEEK];
+    if (mojeek) {
+      spyOn(mojeek, "search").mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            answer = resolve;
+          }),
+      );
+    }
+    disableEngine(SearchProvider.YEP);
+    disableEngine(SearchProvider.KAGI);
+    const deduct = spyOn(CreditRepository, "deductCreditsForFeature");
+    restores.push(() => deduct.mockRestore());
+    recordEngineAnswer(SearchProvider.MOJEEK, null);
+
+    await run({ diverse: true }, Platform.AI);
+    expect(CreditRepository.releaseCreditHolds).not.toHaveBeenCalled();
+    answer(
+      success({
+        usedProvider: SearchProvider.MOJEEK,
+        results: [hit("https://b.com/")],
+      }),
+    );
+    await Bun.sleep(5);
+
+    expect(CreditRepository.releaseCreditHolds).toHaveBeenCalledWith(
+      ["search-hold"],
+      logger,
+    );
+    expect(deduct).not.toHaveBeenCalled();
   });
 
   it("settles a fallback answer without search links", async () => {
