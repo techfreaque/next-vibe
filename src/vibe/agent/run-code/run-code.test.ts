@@ -148,6 +148,43 @@ print(checks)
     }
   }, 60_000);
 
+  it("answers a server socket and a shell command instead of losing the run (prod EOJb9jB9, gI7tmy3M)", async () => {
+    const outcome = await runInSandbox(
+      {
+        code: `
+import os, socket, subprocess
+from http.server import BaseHTTPRequestHandler, HTTPServer
+print("kept")
+s = socket.socket()
+s.bind(("127.0.0.1", 8000))
+for name, call in {
+    "listen": lambda: s.listen(1),
+    "http": lambda: HTTPServer(("", 8001), BaseHTTPRequestHandler),
+    "subprocess": lambda: subprocess.run(["ls"]),
+}.items():
+    try:
+        call()
+        print(name, "OPEN")
+    except OSError:
+        print(name, "refused")
+print("system", os.waitstatus_to_exitcode(os.system("ls")))
+`,
+        cwd: "/work",
+        files: [],
+        writableRoots: ["/documents"],
+      },
+      logger,
+    );
+    expect(outcome.ok).toBe(true);
+    if (outcome.ok) {
+      expect(outcome.result.error).toBeNull();
+      expect(outcome.result.stdout).toBe(
+        "kept\nlisten refused\nhttp refused\nsubprocess refused\nsystem 127",
+      );
+      expect(outcome.result.stderr).toContain("has no shell");
+    }
+  }, 60_000);
+
   it("returns a Python error as a result, not a failure", async () => {
     const outcome = await runInSandbox(
       { code: "1/0", cwd: "/work", files: [], writableRoots: ["/documents"] },

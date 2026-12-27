@@ -23,6 +23,7 @@
  * and killing it; this file never needs to cooperate for that.
  */
 
+import childProcess from "node:child_process";
 import { createHash } from "node:crypto";
 import { constants as fsConstants, readFileSync } from "node:fs";
 import { createInterface } from "node:readline";
@@ -117,10 +118,12 @@ interface PyodideFs {
   isDir: (mode: number) => boolean;
   isFile: (mode: number) => boolean;
   chdir: (path: string) => void;
+  ErrnoError: new (errno: number) => Error;
 }
 
 interface PyodideRuntime {
   FS: PyodideFs;
+  _module: { SOCKFS: { websocket_sock_ops: { listen: () => never } } };
   globals: { set: (name: string, value: string) => void };
   loadPackage: (
     names: string[],
@@ -351,6 +354,35 @@ type RunnerPhase = "boot" | "files" | "packages" | "code" | "collect";
 let runnerPhase: RunnerPhase = "boot";
 let rejectEscapedProgramExit: ((error: Error) => void) | undefined;
 
+/** Emscripten's EOPNOTSUPP: Python raises OSError "Not supported". */
+const ERRNO_NOT_SUPPORTED = 138;
+/** What a POSIX shell returns for a command it cannot find. */
+const COMMAND_NOT_FOUND = 127;
+
+/**
+ * Listening sockets and shell commands do not exist here, but Pyodide reaches
+ * for `ws` and child_process anyway. The permission model then threw a raw JS
+ * error inside the interpreter, which ended the whole process and lost the
+ * run's output (prod EOJb9jB9, gI7tmy3M). Answer the way an operating system
+ * without them does, so the program sees it and can go on. The permission
+ * model stays the boundary; this only decides what Python reads.
+ */
+function refuseUnsupportedCalls(
+  runtime: PyodideRuntime,
+  onShell: (line: string) => void,
+): void {
+  runtime._module.SOCKFS.websocket_sock_ops.listen = (): never => {
+    // oxlint-disable-next-line restricted-syntax -- Emscripten syscalls report errors by throwing ErrnoError
+    throw new runtime.FS.ErrnoError(ERRNO_NOT_SUPPORTED);
+  };
+  Object.defineProperty(childProcess, "spawnSync", {
+    value: (): { status: number; signal: null } => {
+      onShell("sh: run_code has no shell and no programs; use Python instead");
+      return { status: COMMAND_NOT_FOUND, signal: null };
+    },
+  });
+}
+
 async function run(
   runtime: PyodideRuntime,
   request: RunRequest,
@@ -369,6 +401,7 @@ async function run(
   runtime.setStdin({ stdin: () => null });
   runtime.setStdout({ batched: (line) => stdout.push(line) });
   runtime.setStderr({ batched: (line) => stderr.push(line) });
+  refuseUnsupportedCalls(runtime, (line) => stderr.push(line));
 
   for (const file of request.files) {
     // A Buffer is a Uint8Array: no second copy before the FS copies it in.
