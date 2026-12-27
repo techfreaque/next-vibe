@@ -5,6 +5,7 @@ import { useQueryPrefill } from "next-vibe/agent/ai-stream/stream/hooks/use-quer
 import { ChatBootProvider } from "next-vibe/agent/chat/hooks/chat-boot-provider";
 import { ChatNavigationProvider } from "next-vibe/agent/chat/hooks/chat-navigation-provider";
 import { setIncognitoAccount } from "next-vibe/agent/chat/incognito/account";
+import { useCollectChatPasses } from "next-vibe/agent/chat/incognito/use-collect-chat-passes";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { useLogger } from "next-vibe/ui/hooks/use-logger";
 import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
@@ -35,6 +36,7 @@ export function ThreadsPageClient({
   const logger = useLogger();
   // Before any child reads the browser's incognito chats.
   setIncognitoAccount(user);
+  useCollectChatPasses(user, logger);
   // ?q=<text>&model=<id> pre-fill the composer / pick the model once
   // (model pages, shared prompt links)
   useQueryPrefill({

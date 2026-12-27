@@ -236,6 +236,85 @@ describe("chat kept in the browser", () => {
     expect(await opens(file, stranger.user)).toBe(true);
   });
 
+  it("opens many chats at once, each only with its own pass", async () => {
+    const before = await newGuest();
+    const other = await newGuest();
+    const own = await Promise.all([1, 2, 3].map(() => storeGuestFile(before)));
+    const foreign = await storeGuestFile(other);
+    const empty = crypto.randomUUID();
+    const collect = async (
+      user: JwtPayloadType,
+      kept: ReadonlyMap<string, string[]>,
+    ): Promise<Map<string, string[]>> => {
+      const result = await SignedChatFileUrlsRepository.sign(
+        {
+          paths: [],
+          openIncognitoChats: [
+            ...own.map((file) => file.threadId),
+            foreign.threadId,
+            empty,
+          ].map((threadId) => ({ threadId, passes: kept.get(threadId) ?? [] })),
+        },
+        user,
+        logger,
+        defaultLocale,
+        undefined,
+      );
+      return new Map(
+        (result.success ? (result.data.openedIncognitoChats ?? []) : []).map(
+          ({ threadId, passes }) => [threadId, passes],
+        ),
+      );
+    };
+    const kept = await collect(before, new Map());
+    expect([...kept.values()].map((passes) => passes.length)).toEqual([
+      1, 1, 1, 1, 1,
+    ]);
+    // A pass of the wrong chat opens nothing.
+    const [first, second] = own;
+    if (!first || !second) {
+      return;
+    }
+    const mixed = new Map(kept);
+    mixed.set(second.threadId, kept.get(first.threadId) ?? []);
+    const after = await newGuest();
+    await collect(after, mixed);
+    expect(await opens(first, after)).toBe(true);
+    expect(await opens(second, after)).toBe(false);
+
+    await collect(after, kept);
+    for (const file of own) {
+      expect(await opens(file, after)).toBe(true);
+    }
+    expect(await opens(foreign, after)).toBe(false);
+  });
+
+  it("takes an unproven earlier guest id only as the named chat's pass", async () => {
+    const before = await newGuest();
+    const file = await storeGuestFile(before);
+    const unrelated = await storeGuestFile(await newGuest());
+    const after = await newGuest();
+    const previousLeadId = before.leadId;
+    // Naming a chat without files under that id opens nothing.
+    for (const threadId of [unrelated.threadId, crypto.randomUUID()]) {
+      expect(
+        await openIncognitoChat(threadId, [], after, { previousLeadId }),
+      ).toEqual([chatPass(threadId, after.leadId ?? "")]);
+    }
+    expect(await opens(unrelated, after)).toBe(false);
+    expect(await opens(file, after)).toBe(false);
+
+    expect(
+      await openIncognitoChat(file.threadId, [], after, { previousLeadId }),
+    ).toEqual([ownPass(file, before), ownPass(file, after)]);
+    expect(await opens(file, after)).toBe(true);
+    const metadata = await getStorageAdapter().getFileMetadata(
+      file.fileId,
+      file.threadId,
+    );
+    expect(metadata && isStorageFileOwner(metadata, after)).toBe(false);
+  });
+
   it("records no person, and nothing once the chat has no stored file", async () => {
     const before = await newGuest();
     const file = await storeGuestFile(before);

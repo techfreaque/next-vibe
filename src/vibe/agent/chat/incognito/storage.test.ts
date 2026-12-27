@@ -472,3 +472,63 @@ it("keeps no pass for a chat this browser does not hold", async () => {
   await storage.deleteThread(chat, logger);
   expect(stored.get("incognito_chat_passes")).toBe("{}");
 });
+
+it("collects the passes of all chats in batches and goes on after an interruption", async () => {
+  const chats: string[] = [];
+  for (let i = 0; i < 120; i++) {
+    chats.push(await newChat());
+  }
+  const first = crypto.randomUUID();
+  const sizes: number[] = [];
+  const asked: string[] = [];
+  const collect = (
+    leadId: string,
+    answers: number,
+    passes: (threadId: string) => string[],
+  ): Promise<void> =>
+    storage.collectChatPasses(
+      leadId,
+      logger,
+      async (batch) => {
+        if (answers-- <= 0) {
+          return null;
+        }
+        sizes.push(batch.length);
+        asked.push(...batch.map(({ threadId }) => threadId));
+        return batch.map(({ threadId }) => ({
+          threadId,
+          passes: passes(threadId),
+        }));
+      },
+      async () => true,
+    );
+  // The connection drops after the first batch; the next load does the rest.
+  await collect(first, 1, () => [PASS_A]);
+  await collect(first, 99, () => [PASS_A]);
+  expect(sizes).toEqual([50, 50, 20]);
+  expect(asked.toSorted()).toEqual(chats.toSorted());
+  // Once per chat and guest id.
+  await collect(first, 99, () => [PASS_A]);
+  expect(sizes).toHaveLength(3);
+  // A new guest id presents them all again without opening a chat.
+  await collect(crypto.randomUUID(), 99, () => [PASS_B]);
+  expect(sizes).toEqual([50, 50, 20, 50, 50, 20]);
+  expect(await openChat(chats[7] ?? "", crypto.randomUUID(), null)).toEqual([
+    [PASS_A, PASS_B],
+  ]);
+});
+
+it("ends the run when a chat gets no answer", async () => {
+  await newChat();
+  let requests = 0;
+  await storage.collectChatPasses(
+    crypto.randomUUID(),
+    logger,
+    async () => {
+      requests++;
+      return [];
+    },
+    async () => true,
+  );
+  expect(requests).toBe(1);
+});

@@ -23,7 +23,10 @@ import {
   ThreadStatus,
   ThreadStreamingState,
 } from "../enum";
-import { MAX_CHAT_PASSES } from "../storage/chat-pass/constants";
+import {
+  MAX_CHAT_PASSES,
+  MAX_CHATS_PER_REQUEST,
+} from "../storage/chat-pass/constants";
 import { incognitoAccount } from "./account";
 
 const threadsMapSchema = z.record(
@@ -910,6 +913,84 @@ async function identityTag(leadId: string | undefined): Promise<string | null> {
     .join("");
 }
 
+/**
+ * Keep what the server issued for these chats. A chat it did not answer for
+ * stays unopened and is asked for again.
+ */
+function keepChatPasses(
+  opened: ReadonlyArray<{ threadId: string; passes: readonly string[] }>,
+  tag: string | null,
+  logger: EndpointLogger,
+): Promise<void> {
+  return updateChatPasses(logger, (stored) => {
+    for (const { threadId, passes } of opened) {
+      stored[threadId] = {
+        passes: [
+          ...new Set([...(stored[threadId]?.passes ?? []), ...passes]),
+        ].slice(-MAX_CHAT_PASSES),
+        openedAs: tag,
+      };
+    }
+    return opened.length > 0;
+  });
+}
+
+/**
+ * Collect the passes of every chat this browser keeps, not only of those that
+ * get opened, so the media outlives the guest id. Each chat is asked for once
+ * per guest id. Progress is kept after every batch: an interrupted run goes on
+ * with the next page load. `request` returns null when it failed, which ends
+ * this run.
+ */
+export async function collectChatPasses(
+  leadId: string | undefined,
+  logger: EndpointLogger,
+  request: (
+    chats: Array<{ threadId: string; passes: string[] }>,
+  ) => Promise<Array<{ threadId: string; passes: string[] }> | null>,
+  pause: () => Promise<boolean>,
+): Promise<void> {
+  const tag = await identityTag(leadId);
+  // Every answer ends a chat's turn in this run, so the loop always ends.
+  const asked = new Set<string>();
+  for (;;) {
+    // Read again per batch: another tab or an opened chat may have been first.
+    const [threads, records] = await Promise.all([
+      readVisibleThreads(logger),
+      getItem(STORAGE_KEYS.CHAT_PASSES, chatPassesSchema, {}, logger),
+    ]);
+    const batch = Object.keys(threads)
+      .filter((threadId) => {
+        const held = records[threadId];
+        return (
+          !asked.has(threadId) &&
+          z.uuid().safeParse(threadId).success &&
+          (held === undefined || held.openedAs !== tag)
+        );
+      })
+      .slice(0, MAX_CHATS_PER_REQUEST);
+    if (batch.length === 0) {
+      return;
+    }
+    const opened = await request(
+      batch.map((threadId) => ({
+        threadId,
+        passes: records[threadId]?.passes ?? [],
+      })),
+    );
+    if (!opened) {
+      return;
+    }
+    await keepChatPasses(opened, tag, logger);
+    for (const threadId of batch) {
+      asked.add(threadId);
+    }
+    if (!(await pause())) {
+      return;
+    }
+  }
+}
+
 const openingChats = new Map<string, Promise<void>>();
 
 /**
@@ -941,16 +1022,7 @@ export async function openStoredChat(
     opening = request(held?.passes ?? [])
       .then(async (issued) => {
         if (issued) {
-          await updateChatPasses(logger, (stored) => {
-            const known = stored[threadId]?.passes ?? [];
-            stored[threadId] = {
-              passes: [...new Set([...known, ...issued])].slice(
-                -MAX_CHAT_PASSES,
-              ),
-              openedAs: tag,
-            };
-            return true;
-          });
+          await keepChatPasses([{ threadId, passes: issued }], tag, logger);
         }
         return undefined;
       })

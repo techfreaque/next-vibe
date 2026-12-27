@@ -54,10 +54,9 @@ export async function seedIncognitoChats(
   const threads: StoreEntry = {};
   const messages: StoreEntry = {};
   const owners: StoreEntry = {};
-  const chats: SeededIncognitoChat[] = [];
-  for (const seed of seeds) {
-    chats.push(await seedOne(seed, { threads, messages, owners }));
-  }
+  const chats = await Promise.all(
+    seeds.map((seed) => seedOne(seed, { threads, messages, owners })),
+  );
   // A bare same-origin page: no app code runs before the chats are in place.
   const blank = await context.newPage();
   await blank.goto(`${baseUrl}/robots.txt`);

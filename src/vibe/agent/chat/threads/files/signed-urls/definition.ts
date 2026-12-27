@@ -24,7 +24,10 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
-import { MAX_CHAT_PASSES } from "../../../storage/chat-pass/constants";
+import {
+  MAX_CHAT_PASSES,
+  MAX_CHATS_PER_REQUEST,
+} from "../../../storage/chat-pass/constants";
 import { scopedTranslation } from "./i18n";
 
 /** Most links one request may ask for (one page of chat media). */
@@ -48,6 +51,11 @@ const chatPassSchema = z.string().regex(/^[0-9a-f]{64}$/);
 const openIncognitoChatSchema = z.object({
   threadId: z.uuid(),
   passes: z.array(chatPassSchema).max(MAX_CHAT_PASSES),
+});
+
+const openedIncognitoChatSchema = z.object({
+  threadId: z.uuid(),
+  passes: z.array(chatPassSchema),
 });
 
 const recoveredVideoSchema = z.object({
@@ -109,6 +117,16 @@ const { POST } = createEndpoint({
         fieldType: FieldDataType.TEXT,
         schema: openIncognitoChatSchema.optional(),
       }),
+      /** All chats a browser keeps, collected in the background. */
+      openIncognitoChats: requestField(scopedTranslation, {
+        hidden: true,
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        schema: z
+          .array(openIncognitoChatSchema)
+          .max(MAX_CHATS_PER_REQUEST)
+          .optional(),
+      }),
       urls: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "post.response.urls",
@@ -123,6 +141,11 @@ const { POST } = createEndpoint({
         hidden: true,
         type: WidgetType.TEXT,
         schema: z.array(chatPassSchema).optional(),
+      }),
+      openedIncognitoChats: responseField(scopedTranslation, {
+        hidden: true,
+        type: WidgetType.TEXT,
+        schema: z.array(openedIncognitoChatSchema).optional(),
       }),
       missingReasons: responseField(scopedTranslation, {
         hidden: true,

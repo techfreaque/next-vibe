@@ -19,7 +19,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { incognitoVideoFilePrefix } from "../../../../video-generation/incognito-video-file";
 import { type FileMetadata, getStorageAdapter } from "../../../storage";
-import { openIncognitoChat } from "../../../storage/chat-pass";
+import { openIncognitoChats } from "../../../storage/chat-pass";
 import { signChatFileUrl } from "../../../storage/signed-file-url";
 import {
   buildStorageFilePath,
@@ -64,12 +64,16 @@ export class SignedChatFileUrlsRepository {
   ): Promise<ResponseType<SignedChatFileUrlsResponseOutput>> {
     const urls: SignedChatFileUrlsResponseOutput["urls"] = [];
     const missingReasons: Record<string, number> = {};
-    let chatPasses: string[] | undefined;
-    // Opens the chat first, so every file check in and after this request agrees.
-    if (data.openIncognitoChat) {
-      const { threadId, passes } = data.openIncognitoChat;
+    const { openIncognitoChat: opening, openIncognitoChats: collecting } = data;
+    let opened: Awaited<ReturnType<typeof openIncognitoChats>> = [];
+    // Opens the chats first, so every file check in and after this request
+    // agrees.
+    if (opening || collecting) {
       try {
-        chatPasses = await openIncognitoChat(threadId, passes, user);
+        opened = await openIncognitoChats(
+          [...(collecting ?? []), ...(opening ? [opening] : [])],
+          user,
+        );
       } catch (error) {
         logger.error("Incognito chat could not be opened", parseError(error));
         const { t } = scopedTranslation.scopedT(locale);
@@ -79,6 +83,17 @@ export class SignedChatFileUrlsRepository {
         });
       }
     }
+    const openedChats = {
+      ...(opening
+        ? {
+            chatPasses:
+              opened.find(
+                ({ threadId }) => threadId === opening.threadId.toLowerCase(),
+              )?.passes ?? [],
+          }
+        : {}),
+      ...(collecting ? { openedIncognitoChats: opened } : {}),
+    };
     for (const path of new Set(data.paths)) {
       const ref = parseStorageFileRef(path);
       if (!ref || !isStorageThreadUuid(ref.threadId)) {
@@ -111,7 +126,7 @@ export class SignedChatFileUrlsRepository {
     if (!recovery) {
       return success({
         urls,
-        ...(chatPasses ? { chatPasses } : {}),
+        ...openedChats,
         ...(hasMissingReasons ? { missingReasons } : {}),
       });
     }
@@ -153,7 +168,7 @@ export class SignedChatFileUrlsRepository {
     return success({
       urls,
       recoveredVideos,
-      ...(chatPasses ? { chatPasses } : {}),
+      ...openedChats,
       ...(hasMissingReasons ? { missingReasons } : {}),
     });
   }
