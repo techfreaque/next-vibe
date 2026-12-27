@@ -70,7 +70,9 @@ export class EmailHandlingRepository {
                     fail({
                       message: smtpT(
                         "emailHandling.email.errors.rendering_failed",
-                        { error: resolved.message },
+                        {
+                          error: resolved.message,
+                        },
                       ),
                       errorType: ErrorResponseTypes.EMAIL_ERROR,
                     }),
@@ -98,6 +100,7 @@ export class EmailHandlingRepository {
                 senderName,
                 leadId,
                 unsubscribeUrl,
+                mailLocale = data.locale,
               } = resolved.data;
 
               // A template can render successfully but still resolve no
@@ -121,7 +124,7 @@ export class EmailHandlingRepository {
                   templateId: emailData.template.meta.id,
                   toEmail,
                   toName,
-                  locale: data.locale,
+                  locale: mailLocale,
                   senderName,
                   emailJourneyVariant: null,
                   emailCampaignStage: null,
@@ -131,7 +134,7 @@ export class EmailHandlingRepository {
                   leadId,
                 },
                 logger,
-                data.locale,
+                mailLocale,
               );
 
               if (emailSendResult.success && emailSendResult.data) {
@@ -228,7 +231,9 @@ export class EmailHandlingRepository {
                 fail({
                   message: smtpT(
                     "emailHandling.email.errors.rendering_failed",
-                    { error: parsedError.message },
+                    {
+                      error: parsedError.message,
+                    },
                   ),
                   errorType: ErrorResponseTypes.EMAIL_ERROR,
                 }),

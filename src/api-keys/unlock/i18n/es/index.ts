@@ -1,6 +1,32 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  lockedOpsMail: {
+    refundSubject: "API bloqueada tras un reembolso o una disputa",
+    capSubject: "Una cuenta bloqueada alcanzó el límite de la API",
+    insufficientSubject:
+      "La solicitud superó el cupo restante de una cuenta bloqueada",
+    refundIntro:
+      "Se rechazó una solicitud /v1 porque se reembolsó o impugnó el pago con tarjeta de esta cuenta.",
+    capIntro:
+      "Una cuenta financiada con tarjeta agotó el cupo de /v1 durante el periodo de espera.",
+    insufficientIntro:
+      "Esta solicitud /v1 requería más créditos de los que quedaban en la cuenta bloqueada.",
+    lockedSince: "Bloqueada desde",
+    user: "Usuario",
+    unlockCondition:
+      "Un nuevo pago con tarjeta inicia otro periodo de espera. Aprobar la verificación de identidad también desbloquea la API. Se envía un aviso por cada bloqueo.",
+    review:
+      "Revisa los pagos y el uso de la cuenta. Verificaciones de identidad y recursos pendientes: {{command}}",
+    allowance: "Cupo restante",
+    window: "Cupo durante el periodo de espera",
+    unlockAt: "Desbloqueo automático",
+    rejected:
+      "Tras rechazarse la verificación de identidad, solo un recurso aprobado desbloquea la API.",
+    waiting:
+      "Tras un reembolso o una disputa, el siguiente pago con tarjeta inicia otro periodo de espera.",
+    unknown: "fecha desconocida",
+  },
   tag: "Acceso a la API",
   enums: {
     unlockSource: {

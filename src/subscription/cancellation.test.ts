@@ -133,7 +133,10 @@ const whopCancelEnvelope = {
 describe("parsing", () => {
   it("maps a Whop membership.updated cancel to reason, comment and trigger", () => {
     const envelope = whopEnvelopeSchema.parse(whopCancelEnvelope);
-    const mapped = mapWhopWebhook(envelope, { membership: null, payment: null });
+    const mapped = mapWhopWebhook(envelope, {
+      membership: null,
+      payment: null,
+    });
     expect(mapped.kind).toBe("event");
     if (mapped.kind !== "event") {
       return;
@@ -157,7 +160,10 @@ describe("parsing", () => {
         feedback_option: { label: "Moving to a local model" },
       },
     });
-    const mapped = mapWhopWebhook(envelope, { membership: null, payment: null });
+    const mapped = mapWhopWebhook(envelope, {
+      membership: null,
+      payment: null,
+    });
     expect(mapped.kind === "event" && mapped.event.data.cancellation).toEqual({
       reason: "cancellation_requested",
       feedback: "switching",
@@ -199,15 +205,20 @@ describe("parsing", () => {
       trigger: CancellationTrigger.PAYMENT_FAILED,
     });
     expect(
-      stripeCancellationDetails({ comment: null, feedback: null, reason: null }),
+      stripeCancellationDetails({
+        comment: null,
+        feedback: null,
+        reason: null,
+      }),
     ).toBeUndefined();
   });
 });
 
 function stubMail() {
   vi.spyOn(cancellationAlertConfig, "mailEnabled").mockReturnValue(true);
-  return vi.spyOn(EmailSendingRepository, "sendEmail").mockImplementation(
-    async () =>
+  return vi
+    .spyOn(EmailSendingRepository, "sendEmail")
+    .mockImplementation(async () =>
       success({
         result: {
           messageId: "stub",
@@ -218,16 +229,10 @@ function stubMail() {
           response: "",
         },
       }),
-  );
+    );
 }
 
-type Json =
-  | string
-  | number
-  | boolean
-  | null
-  | Json[]
-  | { [key: string]: Json };
+type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
 
 /** items.data[0] carries the period on current Stripe API versions. */
 function periodItems(): { [key: string]: Json } {
@@ -249,7 +254,9 @@ function recordingStripe(
   calls: { method: string; path: string; body: string }[],
   subscription: { [key: string]: Json },
 ): Stripe {
-  type StripeHttpRequest = InstanceType<typeof Stripe.HttpClient>["makeRequest"];
+  type StripeHttpRequest = InstanceType<
+    typeof Stripe.HttpClient
+  >["makeRequest"];
   return new Stripe("sk_test_cancellation_fixture", {
     maxNetworkRetries: 0,
     httpClient: {
@@ -272,7 +279,11 @@ function recordingStripe(
 
 async function withSubscriber(
   provider: typeof PaymentProviderValue,
-  run: (row: { id: string; userId: string; providerId: string }) => Promise<void>,
+  run: (row: {
+    id: string;
+    userId: string;
+    providerId: string;
+  }) => Promise<void>,
 ): Promise<void> {
   await pgliteReady;
   const created = await createTestUser(
@@ -332,32 +343,33 @@ describe("persist + alert", () => {
       .spyOn(WhopProvider.prototype, "cancelSubscription")
       .mockResolvedValue(success());
 
-    await withSubscriber(PaymentProvider.WHOP, async ({ id, userId, providerId }) => {
-      const before = await rowOf(id);
-      const result = await SubscriptionRepository.cancelSubscription(
-        { cancelAtPeriodEnd: true },
-        userId,
-        logger,
-        "en-US",
-      );
-      expect(result.success).toBe(true);
-      expect(cancel).toHaveBeenCalledWith(
-        providerId,
-        logger,
-        "en-US",
-        true,
-        { stripeFeedback: undefined, comment: undefined, note: undefined },
-      );
-      const row = await rowOf(id);
-      expect(row.status).toBe(SubscriptionStatus.ACTIVE);
-      expect(row.cancelAtPeriodEnd).toBe(true);
-      expect(row.cancelAt).toEqual(before.currentPeriodEnd);
-      expect(row.currentPeriodEnd).toEqual(before.currentPeriodEnd);
-      expect(row.endedAt).toBeNull();
-      expect(row.cancellationSource).toBe(CancellationSource.IN_APP);
-      expect(row.cancellationReason).toBeNull();
-      expect(row.cancellationComment).toBeNull();
-    });
+    await withSubscriber(
+      PaymentProvider.WHOP,
+      async ({ id, userId, providerId }) => {
+        const before = await rowOf(id);
+        const result = await SubscriptionRepository.cancelSubscription(
+          { cancelAtPeriodEnd: true },
+          userId,
+          logger,
+          "en-US",
+        );
+        expect(result.success).toBe(true);
+        expect(cancel).toHaveBeenCalledWith(providerId, logger, "en-US", true, {
+          stripeFeedback: undefined,
+          comment: undefined,
+          note: undefined,
+        });
+        const row = await rowOf(id);
+        expect(row.status).toBe(SubscriptionStatus.ACTIVE);
+        expect(row.cancelAtPeriodEnd).toBe(true);
+        expect(row.cancelAt).toEqual(before.currentPeriodEnd);
+        expect(row.currentPeriodEnd).toEqual(before.currentPeriodEnd);
+        expect(row.endedAt).toBeNull();
+        expect(row.cancellationSource).toBe(CancellationSource.IN_APP);
+        expect(row.cancellationReason).toBeNull();
+        expect(row.cancellationComment).toBeNull();
+      },
+    );
   });
 
   it("Whop: scheduled cancel stores the reason and alerts once, the end adds no second alert", async () => {
@@ -391,7 +403,9 @@ describe("persist + alert", () => {
       expect(row.cancellationComment).toBe(
         "Missing a fully automatic mode like Codex",
       );
-      expect(row.cancellationTrigger).toBe(CancellationTrigger.CUSTOMER_REQUEST);
+      expect(row.cancellationTrigger).toBe(
+        CancellationTrigger.CUSTOMER_REQUEST,
+      );
       expect(row.cancellationSource).toBe(CancellationSource.PROVIDER);
       expect(row.cancellationAlertedAt).not.toBeNull();
       // Ops alert to each inbox + one cancellation mail to the customer.
@@ -441,7 +455,10 @@ describe("persist + alert", () => {
         {
           ...base,
           cancel_at_period_end: true,
-          cancellation: { reason: "cancellation_requested", feedback: "unused" },
+          cancellation: {
+            reason: "cancellation_requested",
+            feedback: "unused",
+          },
         },
         logger,
         "en-US",
@@ -487,8 +504,14 @@ describe("persist + alert", () => {
           items: periodItems(),
         }),
       );
-      await SubscriptionRepository.handleSubscriptionUpdated(providerId, logger);
-      await SubscriptionRepository.handleSubscriptionUpdated(providerId, logger);
+      await SubscriptionRepository.handleSubscriptionUpdated(
+        providerId,
+        logger,
+      );
+      await SubscriptionRepository.handleSubscriptionUpdated(
+        providerId,
+        logger,
+      );
       const row = await rowOf(id);
       expect(row.cancelAt?.getTime()).toBe(stripePortalCancel.cancel_at * 1000);
       expect(row.canceledAt?.getTime()).toBe(
@@ -537,54 +560,66 @@ describe("persist + alert", () => {
 
   it("in-app: reason + comment go to Stripe, are stored as in-app and alert once despite the webhook", async () => {
     const mail = stubMail();
-    await withSubscriber(PaymentProvider.STRIPE, async ({ id, userId, providerId }) => {
-      const calls: { method: string; path: string; body: string }[] = [];
-      const echoed = {
-        ...stripePortalCancel,
-        id: providerId,
-        cancel_at: null,
-        cancel_at_period_end: true,
-        cancellation_details: {
-          comment: "Prefer a flat price",
-          feedback: "too_expensive",
-          feedback_option: null,
-          reason: "cancellation_requested",
-        },
-        items: periodItems(),
-      };
-      vi.spyOn(StripeProvider, "getStripe").mockReturnValue(
-        recordingStripe(calls, echoed),
-      );
-      const result = await SubscriptionRepository.cancelSubscription(
-        {
-          cancelAtPeriodEnd: true,
-          reason: CancellationReason.TOO_EXPENSIVE,
-          comment: "  Prefer a flat price  ",
-        },
-        userId,
-        logger,
-        "en-US",
-      );
-      expect(result.success).toBe(true);
-      const params = new URLSearchParams(calls[0]?.body);
-      expect(calls[0]?.method).toBe("POST");
-      expect(params.get("cancel_at_period_end")).toBe("true");
-      expect(params.get("cancellation_details[feedback]")).toBe("too_expensive");
-      expect(params.get("cancellation_details[comment]")).toBe(
-        "Prefer a flat price",
-      );
+    await withSubscriber(
+      PaymentProvider.STRIPE,
+      async ({ id, userId, providerId }) => {
+        const calls: { method: string; path: string; body: string }[] = [];
+        const echoed = {
+          ...stripePortalCancel,
+          id: providerId,
+          cancel_at: null,
+          cancel_at_period_end: true,
+          cancellation_details: {
+            comment: "Prefer a flat price",
+            feedback: "too_expensive",
+            feedback_option: null,
+            reason: "cancellation_requested",
+          },
+          items: periodItems(),
+        };
+        vi.spyOn(StripeProvider, "getStripe").mockReturnValue(
+          recordingStripe(calls, echoed),
+        );
+        const result = await SubscriptionRepository.cancelSubscription(
+          {
+            cancelAtPeriodEnd: true,
+            reason: CancellationReason.TOO_EXPENSIVE,
+            comment: "  Prefer a flat price  ",
+          },
+          userId,
+          logger,
+          "en-US",
+        );
+        expect(result.success).toBe(true);
+        const params = new URLSearchParams(calls[0]?.body);
+        expect(calls[0]?.method).toBe("POST");
+        expect(params.get("cancel_at_period_end")).toBe("true");
+        expect(params.get("cancellation_details[feedback]")).toBe(
+          "too_expensive",
+        );
+        expect(params.get("cancellation_details[comment]")).toBe(
+          "Prefer a flat price",
+        );
 
-      // The webhook Stripe sends for our own update.
-      await SubscriptionRepository.handleSubscriptionUpdated(providerId, logger);
+        // The webhook Stripe sends for our own update.
+        await SubscriptionRepository.handleSubscriptionUpdated(
+          providerId,
+          logger,
+        );
 
-      const row = await rowOf(id);
-      expect(row.cancelAtPeriodEnd).toBe(true);
-      expect(row.cancellationReason).toBe(CancellationReason.TOO_EXPENSIVE);
-      expect(row.cancellationComment).toBe("Prefer a flat price");
-      expect(row.cancellationSource).toBe(CancellationSource.IN_APP);
-      expect(row.cancellationTrigger).toBe(CancellationTrigger.CUSTOMER_REQUEST);
-      expect(mail).toHaveBeenCalledTimes(CANCELLATION_ALERT_RECIPIENTS.length);
-    });
+        const row = await rowOf(id);
+        expect(row.cancelAtPeriodEnd).toBe(true);
+        expect(row.cancellationReason).toBe(CancellationReason.TOO_EXPENSIVE);
+        expect(row.cancellationComment).toBe("Prefer a flat price");
+        expect(row.cancellationSource).toBe(CancellationSource.IN_APP);
+        expect(row.cancellationTrigger).toBe(
+          CancellationTrigger.CUSTOMER_REQUEST,
+        );
+        expect(mail).toHaveBeenCalledTimes(
+          CANCELLATION_ALERT_RECIPIENTS.length,
+        );
+      },
+    );
   });
 
   it("never mails outside production, but still claims the alert", async () => {
@@ -603,14 +638,13 @@ describe("persist + alert", () => {
 
   it("releases the alert claim when no inbox accepted the mail", async () => {
     vi.spyOn(cancellationAlertConfig, "mailEnabled").mockReturnValue(true);
-    vi.spyOn(EmailSendingRepository, "sendEmail").mockImplementation(
-      async () =>
-        fail({
-          message: scopedTranslation
-            .scopedT("en-US")
-            .t("errors.cancel_failed", { error: "smtp down" }),
-          errorType: ErrorResponseTypes.EMAIL_ERROR,
-        }),
+    vi.spyOn(EmailSendingRepository, "sendEmail").mockImplementation(async () =>
+      fail({
+        message: scopedTranslation
+          .scopedT("en-US")
+          .t("errors.cancel_failed", { error: "smtp down" }),
+        errorType: ErrorResponseTypes.EMAIL_ERROR,
+      }),
     );
     await withSubscriber(PaymentProvider.STRIPE, async ({ id, providerId }) => {
       await SubscriptionRepository.handleSubscriptionCanceled(
@@ -667,10 +701,10 @@ it("composes a subject without the customer's email", () => {
     "[unbottled churn] Pro yearly (Whop) cancels at period end: Not Using It Enough",
   );
   expect(alert.body).toContain("(30 days)");
-  expect(alert.body).toContain("Gross paid:    100.00 USD");
-  expect(alert.body).toContain("Refunded:      0.00 USD");
-  expect(alert.body).toContain("Net revenue:   100.00 USD");
-  expect(alert.body).toContain("Access ends:   2026-12-29T12:00:00.000Z");
+  expect(alert.body).toContain("Gross paid: USD\u00a0100.00");
+  expect(alert.body).toContain("Refunded: USD\u00a00.00");
+  expect(alert.body).toContain("Net revenue: USD\u00a0100.00");
+  expect(alert.body).toContain("Access ends: Dec 29, 2026, 12:00 PM UTC");
 });
 
 it("names an issuer-alert refund in subject and body, never as a normal churn", () => {
@@ -719,17 +753,21 @@ it("names an issuer-alert refund in subject and body, never as a normal churn", 
     },
   );
   expect(alert.subject).toBe(
-    "[unbottled churn] Plus monthly (Whop) canceled: Refunded after card issuer dispute alert (20.00 USD, rf_fixture)",
+    "[unbottled churn] Plus monthly (Whop) canceled: Refunded after card issuer dispute alert (USD\u00a020.00, rf_fixture)",
   );
   expect(alert.subject).not.toContain("no reason given");
-  expect(alert.body).toContain("NOT A NORMAL CHURN");
   expect(alert.body).toContain(
-    "Trigger:       Refunded after card issuer dispute alert",
+    "The card issuer flagged or disputed the payment",
   );
-  expect(alert.body).toContain("Gross paid:    20.00 USD");
-  expect(alert.body).toContain("Refunded:      20.00 USD");
-  expect(alert.body).toContain("Net revenue:   0.00 USD");
-  expect(alert.body).toContain("Refund:        20.00 USD (rf_fixture)");
+  expect(alert.body).toContain(
+    "Trigger: Refunded after card issuer dispute alert",
+  );
+  expect(alert.body).toContain("Gross paid: USD\u00a020.00");
+  expect(alert.body).toContain("Refunded: USD\u00a020.00");
+  expect(alert.body).toContain("Net revenue: USD\u00a00.00");
+  expect(alert.body).toContain(
+    "Issuer dispute refund: USD\u00a020.00 (rf_fixture)",
+  );
   expect(alert.body).not.toContain("\u2014");
 });
 
@@ -785,18 +823,22 @@ it("labels protective-refund cancellations as non-churn with trigger, case id an
     },
   );
   expect(adminAlert.subject).toBe(
-    `[unbottled protective refund] Plus monthly (Whop) canceled: protective refund (card fraud protection), by admin (case ${caseId})`,
+    `[unbottled protective refund] Plus monthly (Whop) canceled: protective refund (card fraud protection), by admin (Case ID: ${caseId})`,
   );
   expect(adminAlert.subject).not.toContain("[unbottled churn]");
-  expect(adminAlert.body).toContain("NOT A CHURN");
-  expect(adminAlert.body).toContain("Gross paid:    10.00 EUR + 20.00 USD");
-  expect(adminAlert.body).toContain("Refunded:      0.00 EUR + 20.00 USD");
-  expect(adminAlert.body).toContain("Net revenue:   10.00 EUR + 0.00 USD");
+  expect(adminAlert.body).toContain("Exclude it from churn");
   expect(adminAlert.body).toContain(
-    "Trigger:       protective refund (card fraud protection), by admin",
+    "Gross paid: EUR\u00a010.00 + USD\u00a020.00",
   );
-  expect(adminAlert.body).toContain("Reported via:  Admin");
-  expect(adminAlert.body).toContain(`Case id:       ${caseId}`);
+  expect(adminAlert.body).toContain("Refunded: EUR\u00a00.00 + USD\u00a020.00");
+  expect(adminAlert.body).toContain(
+    "Net revenue: EUR\u00a010.00 + USD\u00a00.00",
+  );
+  expect(adminAlert.body).toContain(
+    "Trigger: protective refund (card fraud protection), by admin",
+  );
+  expect(adminAlert.body).toContain("Reported via: Admin");
+  expect(adminAlert.body).toContain(`Case ID: ${caseId}`);
 
   const autoAlert = composeCancellationAlert(
     { ...base, cancellationSource: CancellationSource.SYSTEM },
@@ -811,7 +853,7 @@ it("labels protective-refund cancellations as non-churn with trigger, case id an
     },
   );
   expect(autoAlert.subject).toContain("automatic blocked card");
-  expect(autoAlert.body).toContain("Reported via:  System");
+  expect(autoAlert.body).toContain("Reported via: System");
 });
 
 it("keeps a dispute or protective-refund trigger when the provider's cancel webhook comes later", () => {
@@ -846,105 +888,112 @@ it("keeps a dispute or protective-refund trigger when the provider's cancel webh
 
 it("keeps refund cancellations separate from renewal and customer cancellation mail", async () => {
   const mail = stubMail();
-  await withSubscriber(PaymentProvider.WHOP, async ({ id, userId, providerId }) => {
-    const caseId = crypto.randomUUID();
-    try {
-      const [refundedTx] = await db
-        .insert(paymentTransactions)
-        .values({
+  await withSubscriber(
+    PaymentProvider.WHOP,
+    async ({ id, userId, providerId }) => {
+      const caseId = crypto.randomUUID();
+      try {
+        const [refundedTx] = await db
+          .insert(paymentTransactions)
+          .values({
+            userId,
+            amount: "20.00",
+            currency: "USD",
+            status: PaymentStatus.REFUNDED,
+            provider: PaymentProvider.WHOP,
+          })
+          .returning({ id: paymentTransactions.id });
+        const [partialTx] = await db
+          .insert(paymentTransactions)
+          .values({
+            userId,
+            amount: "15.00",
+            currency: "EUR",
+            status: PaymentStatus.SUCCEEDED,
+            provider: PaymentProvider.WHOP,
+          })
+          .returning({ id: paymentTransactions.id });
+        if (!refundedTx || !partialTx) {
+          throw new Error("missing fixture transactions");
+        }
+        await db.insert(paymentRefunds).values([
+          {
+            userId,
+            transactionId: refundedTx.id,
+            providerRefundId: `rf_full_${crypto.randomUUID()}`,
+            amount: "20.00",
+            currency: "USD",
+            status: RefundStatus.SUCCEEDED,
+            metadata: { source: "protective" },
+          },
+          {
+            userId,
+            transactionId: partialTx.id,
+            providerRefundId: `rf_part_${crypto.randomUUID()}`,
+            amount: "5.00",
+            currency: "EUR",
+            status: RefundStatus.SUCCEEDED,
+          },
+        ]);
+
+        expect(await revenueToDate(userId)).toEqual([
+          { currency: "EUR", gross: "15.00", refunded: "5.00", net: "10.00" },
+          { currency: "USD", gross: "20.00", refunded: "20.00", net: "0.00" },
+        ]);
+
+        await db.insert(protectiveRefundCases).values({
+          id: caseId,
           userId,
-          amount: "20.00",
-          currency: "USD",
-          status: PaymentStatus.REFUNDED,
-          provider: PaymentProvider.WHOP,
-        })
-        .returning({ id: paymentTransactions.id });
-      const [partialTx] = await db
-        .insert(paymentTransactions)
-        .values({
+          actorUserId: null,
+          scope: "user",
+          trigger: "manual",
+        });
+        await db.insert(protectiveRefundMemberships).values({
+          caseId,
           userId,
-          amount: "15.00",
-          currency: "EUR",
-          status: PaymentStatus.SUCCEEDED,
           provider: PaymentProvider.WHOP,
-        })
-        .returning({ id: paymentTransactions.id });
-      if (!refundedTx || !partialTx) {
-        throw new Error("missing fixture transactions");
+          providerSubscriptionId: providerId,
+          localSubscriptionId: id,
+          membershipKey: `${PaymentProvider.WHOP}:${providerId}`,
+        });
+
+        // The provider cancel webhook arrives without a reason. Keep the
+        // protective cause without sending another notice for the same refund.
+        await SubscriptionRepository.handleProviderSubscriptionState(
+          {
+            id: providerId,
+            status: "canceled",
+            cancel_at_period_end: false,
+            current_period_start: Math.floor(Date.now() / 1000) - 86_400,
+            current_period_end: Math.floor(Date.now() / 1000),
+          },
+          logger,
+          "en-US",
+        );
+
+        const row = await rowOf(id);
+        expect(row.cancellationTrigger).toBe(
+          CancellationTrigger.PROTECTIVE_REFUND,
+        );
+        expect(row.cancellationSource).toBe(CancellationSource.ADMIN);
+        // The confirmed refund owns its ops and customer notices.
+        expect(mail).not.toHaveBeenCalled();
+      } finally {
+        await db
+          .delete(protectiveRefundMemberships)
+          .where(eq(protectiveRefundMemberships.caseId, caseId));
+        await db
+          .delete(protectiveRefundCases)
+          .where(eq(protectiveRefundCases.id, caseId));
+        await db
+          .delete(paymentRefunds)
+          .where(eq(paymentRefunds.userId, userId));
+        await db
+          .delete(paymentTransactions)
+          .where(eq(paymentTransactions.userId, userId));
       }
-      await db.insert(paymentRefunds).values([
-        {
-          userId,
-          transactionId: refundedTx.id,
-          providerRefundId: `rf_full_${crypto.randomUUID()}`,
-          amount: "20.00",
-          currency: "USD",
-          status: RefundStatus.SUCCEEDED,
-          metadata: { source: "protective" },
-        },
-        {
-          userId,
-          transactionId: partialTx.id,
-          providerRefundId: `rf_part_${crypto.randomUUID()}`,
-          amount: "5.00",
-          currency: "EUR",
-          status: RefundStatus.SUCCEEDED,
-        },
-      ]);
-
-      expect(await revenueToDate(userId)).toEqual([
-        { currency: "EUR", gross: "15.00", refunded: "5.00", net: "10.00" },
-        { currency: "USD", gross: "20.00", refunded: "20.00", net: "0.00" },
-      ]);
-
-      await db.insert(protectiveRefundCases).values({
-        id: caseId,
-        userId,
-        actorUserId: null,
-        scope: "user",
-        trigger: "manual",
-      });
-      await db.insert(protectiveRefundMemberships).values({
-        caseId,
-        userId,
-        provider: PaymentProvider.WHOP,
-        providerSubscriptionId: providerId,
-        localSubscriptionId: id,
-        membershipKey: `${PaymentProvider.WHOP}:${providerId}`,
-      });
-
-      // The provider cancel webhook arrives without a reason. Keep the
-      // protective cause without sending another notice for the same refund.
-      await SubscriptionRepository.handleProviderSubscriptionState(
-        {
-          id: providerId,
-          status: "canceled",
-          cancel_at_period_end: false,
-          current_period_start: Math.floor(Date.now() / 1000) - 86_400,
-          current_period_end: Math.floor(Date.now() / 1000),
-        },
-        logger,
-        "en-US",
-      );
-
-      const row = await rowOf(id);
-      expect(row.cancellationTrigger).toBe(CancellationTrigger.PROTECTIVE_REFUND);
-      expect(row.cancellationSource).toBe(CancellationSource.ADMIN);
-      // The confirmed refund owns its ops and customer notices.
-      expect(mail).not.toHaveBeenCalled();
-    } finally {
-      await db
-        .delete(protectiveRefundMemberships)
-        .where(eq(protectiveRefundMemberships.caseId, caseId));
-      await db
-        .delete(protectiveRefundCases)
-        .where(eq(protectiveRefundCases.id, caseId));
-      await db.delete(paymentRefunds).where(eq(paymentRefunds.userId, userId));
-      await db
-        .delete(paymentTransactions)
-        .where(eq(paymentTransactions.userId, userId));
-    }
-  });
+    },
+  );
 }, 30_000);
 
 describe("churn enrichment: what this user experienced", () => {
@@ -1120,7 +1169,9 @@ describe("churn enrichment: what this user experienced", () => {
         expect(text).toContain("Likely pain points");
         expect(text).toContain("2 failed video generation(s) (0 succeeded)");
         expect(text).toContain("2 chat turns ended in TIMEOUT_ERROR");
-        expect(text).toContain("1 turn(s) stopped by a provider content filter");
+        expect(text).toContain(
+          "1 turn(s) stopped by a provider content filter",
+        );
         expect(text).toContain("ran out of credits");
         expect(text).toContain("support ticket T-");
         expect(text).toContain(
@@ -1143,7 +1194,9 @@ describe("churn enrichment: what this user experienced", () => {
       } finally {
         await db
           .delete(errorLogs)
-          .where(inArray(errorLogs.fingerprint, [fingerprint, fixedFingerprint]));
+          .where(
+            inArray(errorLogs.fingerprint, [fingerprint, fixedFingerprint]),
+          );
         await db.delete(contacts).where(eq(contacts.userId, userId));
         await db
           .delete(studioGenerations)
@@ -1234,27 +1287,30 @@ it("derives and renders pain points purely from signals", () => {
     "2 failed web-search tool call(s)",
     "barely used the plan: 2 turn(s) since subscribing",
   ]);
-  const lines = renderChurnExperience({
-    userId: "u",
-    tenureDays: 30,
-    account: null,
-    credits: null,
-    usage: null,
-    incognito: {
-      threads: 2,
-      messages: 5,
-      messagesWithoutThread: 1,
-      messagesPerThread: 2,
-      threadSizes: [{ messages: 2, threads: 2 }],
-      models: [],
-      lastUsedAt: null,
+  const lines = renderChurnExperience(
+    {
+      userId: "u",
+      tenureDays: 30,
+      account: null,
+      credits: null,
+      usage: null,
+      incognito: {
+        threads: 2,
+        messages: 5,
+        messagesWithoutThread: 1,
+        messagesPerThread: 2,
+        threadSizes: [{ messages: 2, threads: 2 }],
+        models: [],
+        lastUsedAt: null,
+      },
+      media: null,
+      friction,
+      painPoints: points,
+      alreadyFixed: [],
+      unavailable: [],
     },
-    media: null,
-    friction,
-    painPoints: points,
-    alreadyFixed: [],
-    unavailable: [],
-  }, defaultLocale);
+    defaultLocale,
+  );
   expect(lines[0]).toBe("WHAT THIS USER EXPERIENCED");
   expect(lines.join("\n")).toContain("no chat content was read");
   expect(lines.join("\n")).toContain("Messages (charged turns): 5");

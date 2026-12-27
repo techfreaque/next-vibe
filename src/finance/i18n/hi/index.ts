@@ -1,6 +1,41 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  dailyDigest: {
+    unverified: "इस माह की आय की पुष्टि नहीं हुई ({{sources}} की प्रतीक्षा है)।",
+    net: "इस माह की शुद्ध आय: {{amount}}",
+    awaiting: "{{provider}}: {{source}} की प्रतीक्षा है, अभी शामिल नहीं किया गया",
+    fallback:
+      "{{provider}}: अपने भुगतान रिकॉर्ड इस्तेमाल किए गए हैं, जिनमें कुछ भुगतान छूट सकते हैं। API के लिए {{key}} चाहिए।",
+    cost: "इस माह प्रदाताओं पर लागत: {{amount}}",
+    zeroCost: "इस माह प्रदाताओं पर लागत: {{amount}}। खर्च अभी मापा नहीं गया है।",
+    fees: "इस माह भुगतान प्रोसेसिंग के शुल्क: {{amount}}",
+    refunds:
+      "इस माह लौटाई गई राशि: ग्राहकों को {{customer}}, सुरक्षा के लिए {{protective}}",
+    margin: "AI मार्जिन उपयोग पर आधारित है और वित्त चार्ट में दिखता है।",
+    spend: "पिछले 24 घंटों में प्रदाताओं पर खर्च: {{amount}}",
+    missingSpend:
+      "पिछले 24 घंटों में प्रदाताओं पर खर्च अभी मापा नहीं गया है। हर प्रदाता के शेष के दो माप चाहिए।",
+    balance: "{{provider}}: {{amount}} शेष",
+    flat: "{{provider}}: {{amount}} प्रति माह की तय दर लागत में शामिल है। योजना के {{credits}} क्रेडिट शेष हैं।",
+    calls:
+      "{{provider}}: API नहीं है। उपयोग रिकॉर्ड में दर्ज {{count}} भुगतान वाले कॉल से खर्च का अनुमान लगाया गया।",
+    native: "{{provider}}: {{count}} {{unit}} शेष",
+    noBalance: "{{provider}}: शेष उपलब्ध नहीं ({{reason}})",
+    neverRun: "अब तक नहीं चला",
+    cap: "आज की मुफ़्त सीमा: {{used}} / {{limit}} क्रेडिट ({{percent}})",
+    liability:
+      "क्रेडिट देनदारी: {{holders}} उपयोगकर्ता वॉलेट में {{amount}} के {{credits}} क्रेडिट",
+    pool: "मुफ़्त खाते में तय सीमा के भीतर {{credits}} क्रेडिट शेष",
+    active:
+      "पिछले 24 घंटे: {{users}} साइन इन किए हुए उपयोगकर्ता, {{wallets}} वॉलेट, {{credits}} खर्च किए गए क्रेडिट",
+    noBreaches: "पिछले 24 घंटों में कोई सीमा नहीं लाँघी गई",
+    breaches: "पिछले 24 घंटों में सीमा लाँघने के मामले: {{count}}",
+    critical: "गंभीर",
+    warning: "चेतावनी",
+    credentials: "API की लॉगिन जानकारी",
+    ledger: "Whop का भुगतान रिकॉर्ड",
+  },
   profit: {
     periodInvalid: "शुरुआती तारीख़ के दिन या उसके बाद की अंतिम तारीख़ चुनें।",
     periodFrom: "से",

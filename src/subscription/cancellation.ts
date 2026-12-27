@@ -28,11 +28,14 @@ import {
   sql,
 } from "drizzle-orm";
 import { coreEnv } from "next-vibe/core/env";
-import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { Environment } from "next-vibe/env/env-util";
 import type { EndpointLogger } from "next-vibe/logger/types";
+
+import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 
 import { paymentRefunds, paymentTransactions } from "../payment/db";
 import { PaymentStatus, RefundStatus } from "../payment/enum";
@@ -392,16 +395,7 @@ export interface CancellationAlert {
   body: string;
 }
 
-function formatRevenueLines(
-  lines: RevenueLine[],
-  pick: (line: RevenueLine) => string,
-): string {
-  return lines.length
-    ? lines.map((line) => `${pick(line)} ${line.currency}`).join(" + ")
-    : "0";
-}
-
-/** Pure: subject + plain-text body (internal ops mail, English). */
+/** Subject and plain-text body for the operator's cancellation notice. */
 export function composeCancellationAlert(
   subscription: Subscription,
   revenue: RevenueLine[],
@@ -409,10 +403,30 @@ export function composeCancellationAlert(
   issuerRefund: IssuerAlertRefund | null = null,
   protectiveRefund: ProtectiveRefundCancellation | null = null,
   experience: ChurnExperience | null = null,
+  locale: CountryLanguage = getInternalMailLocale(),
 ): CancellationAlert {
-  const { t } = scopedTranslation.scopedT(defaultLocale);
+  const { t } = scopedTranslation.scopedT(locale);
+  const intlLocale = stableIntlLocale(locale);
+  const number = new Intl.NumberFormat(intlLocale);
+  const time = new Intl.DateTimeFormat(intlLocale, {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "UTC",
+  });
+  const date = (value: Date): string => `${time.format(value)} UTC`;
+  const money = (value: string, currency: string): string =>
+    new Intl.NumberFormat(intlLocale, {
+      style: "currency",
+      currency,
+      currencyDisplay: "code",
+    }).format(Number(value));
+  const revenueText = (key: "gross" | "refunded" | "net"): string =>
+    revenue.map((line) => money(line[key], line.currency)).join(" + ") ||
+    number.format(0);
   const label = (value: SubscriptionTranslationKey | null): string =>
     value ? t(value) : "-";
+  const row = (key: SubscriptionTranslationKey, value: string): string =>
+    `${t(key)}: ${value}`;
   const ended =
     subscription.status === SubscriptionStatus.CANCELED ||
     (!subscription.cancelAtPeriodEnd && !subscription.cancelAt);
@@ -423,7 +437,7 @@ export function composeCancellationAlert(
     0,
     Math.round((now.getTime() - subscription.createdAt.getTime()) / DAY_MS),
   );
-  const plan = `${label(subscription.planId)} ${label(subscription.billingInterval).toLowerCase()}`;
+  const plan = `${label(subscription.planId)} ${label(subscription.billingInterval).toLocaleLowerCase(intlLocale)}`;
   const provider = label(subscription.provider);
   const protective =
     protectiveRefund !== null ||
@@ -433,74 +447,81 @@ export function composeCancellationAlert(
   const protectiveActor =
     protectiveRefund && !protectiveRefund.actorUserId
       ? protectiveRefund.trigger === "blocked_card"
-        ? "automatic blocked card"
+        ? t("churnMail.actorCard")
         : protectiveRefund.trigger === "risk_rule"
-          ? "automatic risk rule (credit pack on an unused new plan)"
-          : "by admin"
-      : "by admin";
-  const protectiveTriggerText = `protective refund (card fraud protection), ${protectiveActor}`;
-  const refundText = issuerRefund
-    ? `${issuerRefund.amount} ${issuerRefund.currency}, ${issuerRefund.providerRefundId}`
+          ? t("churnMail.actorRule")
+          : t("churnMail.actorAdmin")
+      : t("churnMail.actorAdmin");
+  const protectiveTriggerText = `${t("churnMail.protective")}, ${protectiveActor}`;
+  const refundMoney = issuerRefund
+    ? money(issuerRefund.amount, issuerRefund.currency)
     : null;
-  // The issuer's dispute or protective refund is the cause; a reason the
-  // customer picked earlier (cancel at period end, then a dispute) comes second.
+  const refundText = issuerRefund
+    ? `${refundMoney}, ${issuerRefund.providerRefundId}`
+    : null;
   const why = protective
-    ? `${protectiveTriggerText}${protectiveRefund ? ` (case ${protectiveRefund.caseId})` : ""}`
+    ? `${protectiveTriggerText}${protectiveRefund ? ` (${row("churnMail.case", protectiveRefund.caseId)})` : ""}`
     : disputed
       ? `${label(subscription.cancellationTrigger)}${refundText ? ` (${refundText})` : ""}`
-      : subscription.cancellationReason
-        ? label(subscription.cancellationReason)
-        : subscription.cancellationTrigger
-          ? label(subscription.cancellationTrigger)
-          : "no reason given";
-  const subject = protective
-    ? `[unbottled protective refund] ${plan} (${provider}) canceled: ${why}`
-    : `[unbottled churn] ${plan} (${provider}) ${ended ? "canceled" : "cancels at period end"}: ${why}`;
-  const grossText = formatRevenueLines(revenue, (line) => line.gross);
-  const refundedText = formatRevenueLines(revenue, (line) => line.refunded);
-  const netText = formatRevenueLines(revenue, (line) => line.net);
+      : subscription.cancellationReason || subscription.cancellationTrigger
+        ? label(
+            subscription.cancellationReason ?? subscription.cancellationTrigger,
+          )
+        : t("churnMail.unknown");
+  const status = t(
+    ended || protective ? "churnMail.canceled" : "churnMail.scheduled",
+  );
+  const subject = `[unbottled ${protective ? "protective refund" : "churn"}] ${plan} (${provider}) ${status}: ${why}`;
   const body = [
     protective
-      ? "A subscription was canceled by a protective refund (not a customer churn)."
-      : `A subscription was ${ended ? "canceled" : "set to cancel at period end"}.`,
-    ...(protective
-      ? [
-          "",
-          "NOT A CHURN: canceled by card fraud protection (protective refund). Do not count as churn or send a feedback or win-back mail.",
-        ]
+      ? t("churnMail.protectiveIntro")
       : disputed
-        ? [
-            "",
-            "NOT A NORMAL CHURN: the card issuer flagged or disputed the payment, the money went back and the plan ended. Do not send a feedback or win-back mail. If an earlier churn alert for this subscription said no reason given, this one replaces it.",
-          ]
-        : []),
+        ? t("churnMail.disputedIntro")
+        : `${plan}: ${status}.`,
     "",
-    `Plan:          ${plan}`,
-    `Provider:      ${provider} (${subscription.providerSubscriptionId ?? "-"})`,
-    `Status:        ${label(subscription.status)}${ended ? "" : " until access ends"}`,
-    `Access ends:   ${accessEnds ? accessEnds.toISOString() : "-"}`,
-    `Subscribed:    ${subscription.createdAt.toISOString()} (${String(tenureDays)} days)`,
-    `Gross paid:    ${grossText}`,
-    `Refunded:      ${refundedText}`,
-    `Net revenue:   ${netText}`,
+    row("churnMail.plan", plan),
+    row(
+      "churnMail.provider",
+      `${provider} (${subscription.providerSubscriptionId ?? "-"})`,
+    ),
+    row(
+      "churnMail.status",
+      `${label(subscription.status)}${ended ? "" : ` (${t("churnMail.active")})`}`,
+    ),
+    row("churnMail.accessEnds", accessEnds ? date(accessEnds) : "-"),
+    row(
+      "churnMail.subscribed",
+      `${date(subscription.createdAt)} (${t("churnMail.days", { count: number.format(tenureDays) })})`,
+    ),
+    row("churnMail.gross", revenueText("gross")),
+    row("churnMail.refunded", revenueText("refunded")),
+    row("churnMail.net", revenueText("net")),
     "",
-    `Trigger:       ${protective ? protectiveTriggerText : label(subscription.cancellationTrigger)}`,
-    `Reason:        ${label(subscription.cancellationReason)}`,
-    `Feedback:      ${subscription.cancellationFeedback ?? "-"}`,
-    `Comment:       ${subscription.cancellationComment ?? "-"}`,
-    `Reported via:  ${label(subscription.cancellationSource)}`,
-    ...(protectiveRefund ? [`Case id:       ${protectiveRefund.caseId}`] : []),
+    row(
+      "churnMail.trigger",
+      protective
+        ? protectiveTriggerText
+        : label(subscription.cancellationTrigger),
+    ),
+    row("churnMail.reason", label(subscription.cancellationReason)),
+    row("churnMail.feedback", subscription.cancellationFeedback ?? "-"),
+    row("churnMail.comment", subscription.cancellationComment ?? "-"),
+    row("churnMail.source", label(subscription.cancellationSource)),
+    ...(protectiveRefund
+      ? [row("churnMail.case", protectiveRefund.caseId)]
+      : []),
     ...(issuerRefund
       ? [
-          `Refund:        ${issuerRefund.amount} ${issuerRefund.currency} (${issuerRefund.providerRefundId}) on ${issuerRefund.refundedAt.toISOString()}, card issuer dispute alert`,
+          row(
+            "churnMail.refund",
+            `${refundMoney} (${issuerRefund.providerRefundId}) · ${date(issuerRefund.refundedAt)}`,
+          ),
         ]
       : []),
-    ...(experience
-      ? ["", ...renderChurnExperience(experience, defaultLocale)]
-      : []),
+    ...(experience ? ["", ...renderChurnExperience(experience, locale)] : []),
     "",
-    `User id:         ${subscription.userId}`,
-    `Subscription id: ${subscription.id}`,
+    row("churnMail.user", subscription.userId ?? "-"),
+    row("churnMail.subscription", subscription.id),
   ].join("\n");
   return { subject, body };
 }
@@ -587,6 +608,7 @@ export async function sendCancellationAlertOnce(
     }
     // Built after the claim: a failure logs and the base alert still goes out.
     const experience = await tryBuildChurnExperience(claimed, logger, now);
+    const locale = getInternalMailLocale();
     const alert = composeCancellationAlert(
       claimed,
       await revenueToDate(firstClaim.userId),
@@ -594,6 +616,7 @@ export async function sendCancellationAlertOnce(
       protectiveRefund ? null : issuerRefund,
       protectiveRefund,
       experience,
+      locale,
     );
     if (!cancellationAlertConfig.mailEnabled()) {
       logger.info("Cancellation alert (mail only on production)", {
@@ -612,17 +635,17 @@ export async function sendCancellationAlertOnce(
     for (const to of CANCELLATION_ALERT_RECIPIENTS) {
       const result = await EmailSendingRepository.sendEmail(
         {
-          jsx: CancellationAlertMail(alert),
+          jsx: CancellationAlertMail({ ...alert, locale }),
           subject: alert.subject,
           text: alert.body,
           toEmail: to,
           toName: to,
-          locale: defaultLocale,
+          locale,
           campaignType: CampaignType.SYSTEM,
           skipRateLimitCheck: true,
         },
         logger,
-        defaultLocale,
+        locale,
       );
       if (result.success) {
         sent = true;

@@ -110,9 +110,7 @@ async function walletBalance(userId: string): Promise<number> {
 describe("Payment dispute notice", () => {
   beforeAll(async () => {
     mods = await loadModules();
-    const created = await createTestUser(
-      `dispute-notice-${stamp}@example.com`,
-    );
+    const created = await createTestUser(`dispute-notice-${stamp}@example.com`);
     expect(created.success).toBe(true);
     if (created.success) {
       customer = created.data;
@@ -247,8 +245,11 @@ describe("Payment dispute notice", () => {
     );
     expect(ended?.cancellationAlertedAt).not.toBeNull();
 
-    const { sendReversalOpsMail, reversalOpsMailConfig } = await import("../ops-mail");
-    const enabled = spyOn(reversalOpsMailConfig, "enabled").mockReturnValue(true);
+    const { sendReversalOpsMail, reversalOpsMailConfig } =
+      await import("../ops-mail");
+    const enabled = spyOn(reversalOpsMailConfig, "enabled").mockReturnValue(
+      true,
+    );
     const receipt = {
       kind: "refund" as const,
       transactionId: transaction.id,
@@ -258,10 +259,12 @@ describe("Payment dispute notice", () => {
     await db.insert(paymentWebhooks).values({
       providerEventId: webhookId,
       eventType: "checkout.session.completed",
-      data: { data: {
-        total: { amount: "18.45", currency: "eur" },
-        amount_after_fees: { amount: "17.45", currency: "eur" },
-      } },
+      data: {
+        data: {
+          total: { amount: "18.45", currency: "eur" },
+          amount_after_fees: { amount: "17.45", currency: "eur" },
+        },
+      },
     });
     try {
       await Promise.all([
@@ -270,10 +273,14 @@ describe("Payment dispute notice", () => {
       ]);
     } finally {
       enabled.mockRestore();
-      await db.delete(paymentWebhooks).where(eq(paymentWebhooks.providerEventId, webhookId));
+      await db
+        .delete(paymentWebhooks)
+        .where(eq(paymentWebhooks.providerEventId, webhookId));
     }
 
-    const alerts = sent.filter((m) => m.subject.startsWith("[unbottled refund]"));
+    const alerts = sent.filter((m) =>
+      m.subject.startsWith("[unbottled refund]"),
+    );
     expect(alerts).toHaveLength(1);
     const [support, copy] = conversionMailRecipients();
     for (const alert of alerts) {
@@ -281,7 +288,9 @@ describe("Payment dispute notice", () => {
       expect(alert.ccEmail).toBe(copy);
       expect(alert.subject).toContain(`rf_test_alert_${stamp}`);
       expect(alert.text).toContain("automatic issuer alert refund");
-      expect(alert.text).toContain("Original processing fees retained: 1.00 EUR");
+      expect(alert.text).toContain(
+        "Original processing fees retained: EUR\u00a01.00",
+      );
       expect(alert.text).toContain("Customer mail: sent");
     }
 

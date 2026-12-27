@@ -1,6 +1,31 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  lockedOpsMail: {
+    refundSubject: "Dostęp do API zablokowany po zwrocie lub sporze",
+    capSubject: "Zablokowane konto osiągnęło limit API",
+    insufficientSubject:
+      "Żądanie API przekroczyło pozostały limit zablokowanego konta",
+    refundIntro:
+      "Odrzucono żądanie /v1, ponieważ płatność kartą z tego konta zwrócono lub zakwestionowano.",
+    capIntro: "Konto zasilone kartą wyczerpało limit /v1 na okres oczekiwania.",
+    insufficientIntro:
+      "To żądanie /v1 wymagało więcej kredytów niż pozostało na zablokowanym koncie.",
+    lockedSince: "Blokada od",
+    user: "Użytkownik",
+    unlockCondition:
+      "Nowa płatność kartą rozpoczyna nowy okres oczekiwania. Pozytywna weryfikacja tożsamości również odblokowuje API. Alert jest wysyłany raz na blokadę.",
+    review:
+      "Sprawdź płatności i użycie konta. Oczekujące weryfikacje tożsamości i odwołania: {{command}}",
+    allowance: "Pozostały limit",
+    window: "Limit na okres oczekiwania",
+    unlockAt: "Automatyczne odblokowanie",
+    rejected:
+      "Po odrzuceniu weryfikacji tożsamości tylko uznane odwołanie odblokowuje API.",
+    waiting:
+      "Po zwrocie lub sporze następna płatność kartą rozpoczyna nowy okres oczekiwania.",
+    unknown: "nieznana data",
+  },
   tag: "Dostęp do API",
   enums: {
     unlockSource: {

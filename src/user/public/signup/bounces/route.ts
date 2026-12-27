@@ -9,6 +9,6 @@ import { syncSignupBounces } from "./repository";
 export const { POST, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.POST]: {
-    handler: ({ logger, locale, t }) => syncSignupBounces(logger, locale, t),
+    handler: ({ logger, t }) => syncSignupBounces(logger, t),
   },
 });

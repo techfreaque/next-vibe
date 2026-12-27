@@ -9,6 +9,12 @@
 
 /* eslint-disable i18next/no-literal-string */
 
+import {
+  type CountryLanguage,
+  defaultLocale,
+} from "next-vibe/core/i18n/core/config";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+
 import { CreditTransactionType } from "@/credits/enum";
 import { notSignupCarryoverRaw } from "@/credits/usage-filter";
 import { CREDIT_VALUE_USD } from "@/products/constants";
@@ -20,6 +26,8 @@ import {
   RevenueSources,
   SourceRunStatus,
 } from "./enum";
+
+import { scopedTranslation } from "./i18n";
 
 export type DigestRow = Record<string, string | number | null>;
 
@@ -39,7 +47,6 @@ const FALLBACK_KEYS: Readonly<Record<string, string>> = {
 const REVENUE_KEY: Readonly<Record<string, string>> = {
   [FinanceSource.STRIPE]: "STRIPE_SECRET_KEY",
   [FinanceSource.NOWPAYMENTS]: "NOWPAYMENTS_API_KEY",
-  [FinanceSource.WHOP]: "Whop payment ledger",
 };
 
 const LABELS: Readonly<Record<string, string>> = {
@@ -84,10 +91,6 @@ export function usd(value: number): string {
   })}`;
 }
 
-function whole(value: number): string {
-  return Math.round(value).toLocaleString("en-US");
-}
-
 function label(source: string): string {
   return LABELS[source] ?? source;
 }
@@ -103,7 +106,23 @@ export async function collectFinanceDigestLines(
   run: DigestQueryRunner,
   now: Date,
   since: Date,
+  locale: CountryLanguage = defaultLocale,
 ): Promise<string[]> {
+  const { t } = scopedTranslation.scopedT(locale);
+  const intlLocale = stableIntlLocale(locale);
+  const currency = new Intl.NumberFormat(intlLocale, {
+    currency: "USD",
+    style: "currency",
+  });
+  const money = (value: number): string => currency.format(value);
+  const whole = (value: number): string =>
+    Math.round(value).toLocaleString(intlLocale);
+  const fractional = (value: number): string =>
+    value.toLocaleString(intlLocale, { maximumFractionDigits: 1 });
+  const need = (source: string): string =>
+    source === FinanceSource.WHOP
+      ? t("dailyDigest.ledger")
+      : (REVENUE_KEY[source] ?? source);
   const lines: string[] = [];
   const month = monthStartIso(now);
 
@@ -125,13 +144,15 @@ export async function collectFinanceDigestLines(
   const fees = num(mtd, "fees") ?? 0;
   if (revenueBlocked.length === RevenueSources.length) {
     lines.push(
-      `Revenue MTD: UNVERIFIED (awaiting ${revenueBlocked.map((s) => REVENUE_KEY[s] ?? s).join(" + ")}). Any figure shown would be fake.`,
+      t("dailyDigest.unverified", {
+        sources: revenueBlocked.map(need).join(" + "),
+      }),
     );
   } else {
-    lines.push(`Revenue MTD (net): ${usd(net)}`);
+    lines.push(t("dailyDigest.net", { amount: money(net) }));
     for (const source of revenueBlocked) {
       lines.push(
-        `  ${label(source)}: awaiting ${REVENUE_KEY[source] ?? source}, not counted`,
+        `  ${t("dailyDigest.awaiting", { provider: label(source), source: need(source) })}`,
       );
     }
     for (const row of sourceRows) {
@@ -142,18 +163,18 @@ export async function collectFinanceDigestLines(
         (fallback === "true" || fallback === "t")
       ) {
         lines.push(
-          `  ${label(source)}: FALLBACK, counted from our own payment records, not the ${label(source)} API (can miss payments). Real API needs ${FALLBACK_KEYS[source] ?? "API credentials"}.`,
+          `  ${t("dailyDigest.fallback", { provider: label(source), key: FALLBACK_KEYS[source] ?? t("dailyDigest.credentials") })}`,
         );
       }
     }
   }
   lines.push(
-    cost > 0
-      ? `Provider cost MTD: ${usd(cost)}`
-      : "Provider cost MTD: $0.00 (no spend measured yet, not proof of zero cost)",
+    t(cost > 0 ? "dailyDigest.cost" : "dailyDigest.zeroCost", {
+      amount: money(cost),
+    }),
   );
   if (fees > 0) {
-    lines.push(`Processor fees MTD: ${usd(fees)}`);
+    lines.push(t("dailyDigest.fees", { amount: money(fees) }));
   }
   if (await run.tableExists("finance_revenue_events")) {
     const [refundsMtd] = await run.rows(
@@ -164,7 +185,10 @@ export async function collectFinanceDigestLines(
     const protectiveRefunds = num(refundsMtd, "protective") ?? 0;
     if (customerRefunds > 0 || protectiveRefunds > 0) {
       lines.push(
-        `Refunds MTD: ${usd(customerRefunds)} customer, ${usd(protectiveRefunds)} protective`,
+        t("dailyDigest.refunds", {
+          customer: money(customerRefunds),
+          protective: money(protectiveRefunds),
+        }),
       );
     }
   }
@@ -172,9 +196,7 @@ export async function collectFinanceDigestLines(
   // per call, so cash in minus provider cost is not a margin. The AI margin
   // (credits consumed at their paid price minus provider cost) is in the
   // Finance graph.
-  lines.push(
-    "Margin: see AI margin in the Finance graph (consumption-based; cash and provider cost are never netted)",
-  );
+  lines.push(t("dailyDigest.margin"));
 
   // Provider spend (last window) + latest balances.
   const [spend] = await run.rows(
@@ -184,8 +206,8 @@ export async function collectFinanceDigestLines(
   const spent = num(spend, "spent");
   lines.push(
     spent === null
-      ? "Provider spend 24h: not measured yet (needs two balance readings per provider)"
-      : `Provider spend 24h: ${usd(spent)}`,
+      ? t("dailyDigest.missingSpend")
+      : t("dailyDigest.spend", { amount: money(spent) }),
   );
   const balances = await run.rows(
     `SELECT DISTINCT ON (provider) provider, balance_usd, balance_native, unit, captured_at FROM finance_provider_snapshots ORDER BY provider, captured_at DESC`,
@@ -197,18 +219,20 @@ export async function collectFinanceDigestLines(
     const native = num(row, "balance_native");
     const unit = text(row, "unit");
     if (balanceUsd !== null) {
-      lines.push(`  ${label(provider)}: ${usd(balanceUsd)} left`);
+      lines.push(
+        `  ${t("dailyDigest.balance", { provider: label(provider), amount: money(balanceUsd) })}`,
+      );
     } else if (provider === FinanceSource.GAB && native !== null) {
       lines.push(
-        `  ${label(provider)}: flat-rate plan ${usd(FINANCE_CONFIG.fixedMonthlyCostUsd.gab)}/month (counted in cost), ${native.toLocaleString("en-US", { maximumFractionDigits: 1 })} plan credits left`,
+        `  ${t("dailyDigest.flat", { provider: label(provider), amount: money(FINANCE_CONFIG.fixedMonthlyCostUsd.gab), credits: fractional(native) })}`,
       );
     } else if (unit === "calls" && native !== null) {
       lines.push(
-        `  ${label(provider)}: no API, spend estimated from ${whole(native)} billed calls in our usage log`,
+        `  ${t("dailyDigest.calls", { provider: label(provider), count: whole(native) })}`,
       );
     } else if (native !== null) {
       lines.push(
-        `  ${label(provider)}: ${native.toLocaleString("en-US", { maximumFractionDigits: 1 })} ${unit} left`,
+        `  ${t("dailyDigest.native", { provider: label(provider), count: fractional(native), unit })}`,
       );
     }
   }
@@ -221,7 +245,7 @@ export async function collectFinanceDigestLines(
       !balances.some((b) => text(b, "provider") === source)
     ) {
       lines.push(
-        `  ${label(source)}: no balance feed - ${text(row, "last_reason").slice(0, 80) || "never ran"}`,
+        `  ${t("dailyDigest.noBalance", { provider: label(source), reason: text(row, "last_reason").slice(0, 80) || t("dailyDigest.neverRun") })}`,
       );
     }
   }
@@ -236,7 +260,13 @@ export async function collectFinanceDigestLines(
     const limit = num(cap, "cap_amount");
     if (used !== null && limit !== null && limit > 0) {
       lines.push(
-        `Free-tier cap today: ${whole(used)} / ${whole(limit)} credits (${((used / limit) * 100).toFixed(0)}%)`,
+        t("dailyDigest.cap", {
+          used: whole(used),
+          limit: whole(limit),
+          percent: (used / limit).toLocaleString(intlLocale, {
+            style: "percent",
+          }),
+        }),
       );
     }
   }
@@ -249,10 +279,14 @@ export async function collectFinanceDigestLines(
     );
     const owed = num(wallets, "owed") ?? 0;
     lines.push(
-      `Credit liability: ${whole(owed)} credits = ${usd(owed * CREDIT_VALUE_USD)} owed to ${whole(num(wallets, "holders") ?? 0)} user wallets`,
+      t("dailyDigest.liability", {
+        credits: whole(owed),
+        amount: money(owed * CREDIT_VALUE_USD),
+        holders: whole(num(wallets, "holders") ?? 0),
+      }),
     );
     lines.push(
-      `Free pool outstanding: ${whole(num(wallets, "free_pool") ?? 0)} credits (capped, not a liability)`,
+      t("dailyDigest.pool", { credits: whole(num(wallets, "free_pool") ?? 0) }),
     );
   }
 
@@ -266,7 +300,11 @@ export async function collectFinanceDigestLines(
       since,
     );
     lines.push(
-      `Active 24h: ${whole(num(active, "users") ?? 0)} signed-in users, ${whole(num(active, "wallets") ?? 0)} wallets, ${whole(num(active, "spent") ?? 0)} credits spent`,
+      t("dailyDigest.active", {
+        users: whole(num(active, "users") ?? 0),
+        wallets: whole(num(active, "wallets") ?? 0),
+        credits: whole(num(active, "spent") ?? 0),
+      }),
     );
   }
 
@@ -276,13 +314,13 @@ export async function collectFinanceDigestLines(
     since,
   );
   if (alerts.length === 0) {
-    lines.push("Threshold breaches 24h: none");
+    lines.push(t("dailyDigest.noBreaches"));
   } else {
-    lines.push(`Threshold breaches 24h: ${alerts.length}`);
+    lines.push(t("dailyDigest.breaches", { count: whole(alerts.length) }));
     for (const alert of alerts) {
       const critical = text(alert, "severity").endsWith("critical");
       lines.push(
-        `  ${critical ? "CRITICAL" : "WARNING"}: ${text(alert, "message").slice(0, 140)}`,
+        `  ${t(critical ? "dailyDigest.critical" : "dailyDigest.warning")}: ${text(alert, "message").slice(0, 140)}`,
       );
     }
   }

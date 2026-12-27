@@ -1,6 +1,41 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  providerOpsMail: {
+    creditAmount: "{{amount}} kreditov",
+    capHit: "Kľúč {{provider}} dosiahol denný limit",
+    lowBalance: "Zostatok u {{provider}} nestačil na požiadavku",
+    reached: "Kľúč {{provider}} využil {{percent}} denného limitu {{cap}}",
+    statusCap:
+      "O {{date}} požiadavka narazila na limit poskytovateľa (429, api_key_usd_limit).",
+    statusPayment:
+      "O {{date}} poskytovateľ odmietol rezervovať kredity pre požiadavku (402, insufficient_balance).",
+    spent: "Dnešné evidované výdavky u {{provider}}: {{amount}}.",
+    recorded: "Dnešné evidované využitie kvóty Gab: {{credits}}.",
+    gab: "Gab /v1/credits v čase upozornenia: spolu {{total}} ({{plan}} mesačných + {{purchased}} zakúpených).",
+    gabUnknown: "Gab /v1/credits v čase upozornenia nebol dostupný.",
+    reported:
+      "Hlásený zostatok u {{provider}}: dostupné {{available}}{{required}}.",
+    required: " (požiadavka potrebovala až {{amount}})",
+    unavailable: "nedostupné",
+    consequence:
+      "Po dosiahnutí limitu poskytovateľ vracia 429 až do 00:00 UTC. Požiadavky /v1 vracajú 503 model_overloaded a čety s dotknutými modelmi zlyhajú.",
+    unexpected:
+      "Pre tento kľúč nie je v PROVIDER_DAILY_CAPS stanovený denný limit. Odstráňte limit v paneli poskytovateľa.",
+    raiseCap:
+      "Zvýšte limit v paneli poskytovateľa a aktualizujte PROVIDER_DAILY_CAPS (teraz {{cap}} denne) v {{file}}.",
+    compare:
+      "Porovnajte rezerváciu požiadavky so zostatkom. Overte použiteľné kredity a prebiehajúce rezervácie.",
+    retry:
+      "Nové požiadavky krátko vynechajú {{provider}} a potom ho znova vyskúšajú. Modely s inou trasou ju využijú. Ostatné dotknuté požiadavky zlyhajú bez poplatku.",
+    topup:
+      "Zvýšte hranicu a sumu automatického dobitia nad najvyššiu rezerváciu alebo dobite účet teraz.",
+    checked: "Skontrolované o {{date}}.",
+    usage:
+      "Dnešné evidované výdavky u {{provider}}: {{spent}} z {{cap}} ({{percent}}).",
+    ledger:
+      "Evidencia použije cenu poskytovateľa alebo, ak chýba, katalógovú cenu bez prirážky. Počítadlo poskytovateľa môže byť v predstihu.",
+  },
   category: "API",
   tags: {
     api: "API",

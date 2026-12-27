@@ -1,6 +1,32 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  lockedOpsMail: {
+    refundSubject: "API nach Erstattung oder Zahlungsanfechtung gesperrt",
+    capSubject: "Gesperrtes Konto hat das API-Limit erreicht",
+    insufficientSubject:
+      "API-Anfrage überschreitet das verbleibende Kontingent eines gesperrten Kontos",
+    refundIntro:
+      "Eine /v1-Anfrage wurde abgelehnt, weil eine Kartenzahlung dieses Kontos erstattet oder angefochten wurde.",
+    capIntro:
+      "Ein per Karte finanziertes Konto hat das /v1-Kontingent für die Wartezeit ausgeschöpft.",
+    insufficientIntro:
+      "Diese /v1-Anfrage benötigte mehr Credits als dem gesperrten Konto noch zur Verfügung standen.",
+    lockedSince: "Gesperrt seit",
+    user: "Nutzer",
+    unlockCondition:
+      "Eine neue Kartenzahlung startet eine neue Wartezeit. Eine bestätigte Identitätsprüfung entsperrt die API ebenfalls. Diese Meldung wird einmal pro Sperre gesendet.",
+    review:
+      "Zahlungen und Nutzung des Kontos prüfen. Offene Identitätsprüfungen und Einsprüche: {{command}}",
+    allowance: "Verbleibendes Kontingent",
+    window: "Kontingent in der Wartezeit",
+    unlockAt: "Automatische Entsperrung",
+    rejected:
+      "Nach einer abgelehnten Identitätsprüfung entsperrt nur ein bewilligter Einspruch die API.",
+    waiting:
+      "Nach einer Erstattung oder Zahlungsanfechtung startet die nächste Kartenzahlung eine neue Wartezeit.",
+    unknown: "unbekannt",
+  },
   tag: "API-Zugang",
   enums: {
     unlockSource: {

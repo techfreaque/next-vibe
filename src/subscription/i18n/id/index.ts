@@ -1,6 +1,39 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  churnMail: {
+    canceled: "dibatalkan",
+    scheduled: "berakhir pada akhir periode",
+    protectiveIntro:
+      "Perlindungan dari penipuan kartu mengakhiri langganan ini. Kecualikan dari statistik pelanggan yang berhenti dan lewati email untuk meminta masukan atau mengajak pelanggan kembali.",
+    disputedIntro:
+      "Penerbit kartu melaporkan atau menyengketakan pembayaran. Dana dikembalikan dan paket berakhir. Lewati email untuk meminta masukan atau mengajak pelanggan kembali. Pemberitahuan ini menggantikan pemberitahuan sebelumnya yang tidak mencantumkan alasan.",
+    plan: "Paket",
+    provider: "Penyedia",
+    status: "Status",
+    accessEnds: "Akses berakhir",
+    subscribed: "Mulai berlangganan",
+    gross: "Pembayaran bruto",
+    refunded: "Dana dikembalikan",
+    net: "Pendapatan bersih",
+    trigger: "Pemicu",
+    reason: "Alasan",
+    feedback: "Masukan",
+    comment: "Komentar",
+    source: "Saluran pelaporan",
+    case: "ID kasus",
+    refund: "Pengembalian dana karena sengketa penerbit",
+    user: "ID pengguna",
+    subscription: "ID langganan",
+    unknown: "alasan tidak disebutkan",
+    days: "{{count}} hari",
+    active: "sampai akses berakhir",
+    protective: "pengembalian dana untuk perlindungan dari penipuan kartu",
+    actorAdmin: "oleh admin",
+    actorCard: "otomatis karena kartu diblokir",
+    actorRule:
+      "otomatis sesuai aturan risiko untuk paket kredit pada langganan baru yang belum digunakan",
+  },
   // Import checkout translations
   checkout: {
     // Main checkout titles and descriptions

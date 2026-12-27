@@ -1,4 +1,36 @@
 export const translations = {
+  churnMail: {
+    canceled: "canceled",
+    scheduled: "cancels at period end",
+    protectiveIntro:
+      "Card fraud protection ended this subscription. Exclude it from churn and skip feedback or win-back mail.",
+    disputedIntro:
+      "The card issuer flagged or disputed the payment. The money was returned and the plan ended. Skip feedback and win-back mail. This alert replaces any earlier alert that omitted the reason.",
+    plan: "Plan",
+    provider: "Provider",
+    status: "Status",
+    accessEnds: "Access ends",
+    subscribed: "Subscribed",
+    gross: "Gross paid",
+    refunded: "Refunded",
+    net: "Net revenue",
+    trigger: "Trigger",
+    reason: "Reason",
+    feedback: "Feedback",
+    comment: "Comment",
+    source: "Reported via",
+    case: "Case ID",
+    refund: "Issuer dispute refund",
+    user: "User ID",
+    subscription: "Subscription ID",
+    unknown: "no reason given",
+    days: "{{count}} days",
+    active: "until access ends",
+    protective: "protective refund (card fraud protection)",
+    actorAdmin: "by admin",
+    actorCard: "automatic blocked card",
+    actorRule: "automatic risk rule (credit pack on an unused new plan)",
+  },
   // Import checkout translations
   checkout: {
     // Main checkout titles and descriptions

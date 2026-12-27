@@ -13,12 +13,15 @@
 import "server-only";
 
 import { and, count, desc, eq, gte, inArray, sql } from "drizzle-orm";
-import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
+
+import { scopedTranslation } from "../i18n";
 import {
   BURST_ALERT_COOLDOWN_HOURS,
   BURST_ALERT_THRESHOLD,
@@ -171,32 +174,54 @@ export async function maybeSendBurstAlert(
       .orderBy(desc(count()))
       .limit(CRAWLER_COHORT_LINES);
 
-    const subject = `[unbottled anti-farming] ${String(eventsInWindow)} free-credit signals in ${String(BURST_ALERT_WINDOW_MINUTES)} min`;
+    const locale = getInternalMailLocale();
+    const { t } = scopedTranslation.scopedT(locale);
+    const intlLocale = stableIntlLocale(locale);
+    const numbers = new Intl.NumberFormat(intlLocale);
+    const time = new Intl.DateTimeFormat(intlLocale, {
+      dateStyle: "medium",
+      timeStyle: "short",
+      timeZone: "UTC",
+    });
+    const eventCount = numbers.format(eventsInWindow);
+    const subject = `[unbottled anti-farming] ${t("burstOpsMail.subject", {
+      count: eventCount,
+      minutes: numbers.format(BURST_ALERT_WINDOW_MINUTES),
+    })}`;
     const lines = rows.map(
-      (r) =>
-        `${String(r.events).padStart(4)}  ${r.kind.padEnd(22)} ${r.subnet ?? "-"}`,
+      (row) =>
+        `${numbers.format(row.events).padStart(4)}  ${row.kind.padEnd(22)} ${row.subnet ?? "-"}`,
     );
     const crawlerLines = crawlerRows.map(
-      (r) => `${String(r.events).padStart(4)}  ${r.subnet ?? "-"}`,
+      (row) =>
+        `${numbers.format(row.events).padStart(4)}  ${row.subnet ?? "-"}`,
     );
     const body = [
-      `${String(eventsInWindow)} free-credit signals since ${windowStart.toISOString()} (threshold ${String(BURST_ALERT_THRESHOLD)}).`,
-      "Scoring: each enforced limit counts once, related_pool_link counts once per network.",
-      "Related signups and visits share free credits. Accounts can sign up, use the product and buy credits.",
+      t("burstOpsMail.summary", {
+        count: eventCount,
+        date: `${time.format(windowStart)} UTC`,
+        threshold: numbers.format(BURST_ALERT_THRESHOLD),
+      }),
+      t("burstOpsMail.scoring"),
+      t("burstOpsMail.sharing"),
       "",
-      "count  kind                   network",
+      t("burstOpsMail.heading"),
       ...lines,
       ...(crawlerLines.length > 0
         ? [
             "",
-            "Crawler user agents linked into hosting pools (not scored):",
-            "count  network",
+            t("burstOpsMail.crawler"),
+            t("burstOpsMail.crawlerHeading"),
             ...crawlerLines,
           ]
         : []),
       "",
-      "Admin report: vibe --hermes --thea anti-farming-report",
-      `Next alert at the earliest in ${String(BURST_ALERT_COOLDOWN_HOURS)} h.`,
+      t("burstOpsMail.report", {
+        command: "vibe --hermes --thea anti-farming-report",
+      }),
+      t("burstOpsMail.next", {
+        hours: numbers.format(BURST_ALERT_COOLDOWN_HOURS),
+      }),
     ].join("\n");
 
     const { EmailSendingRepository } =
@@ -214,12 +239,12 @@ export async function maybeSendBurstAlert(
           text: body,
           toEmail: to,
           toName: to,
-          locale: defaultLocale,
+          locale,
           campaignType: CampaignType.SYSTEM,
           skipRateLimitCheck: true,
         },
         logger,
-        defaultLocale,
+        locale,
       );
       if (result.success) {
         sentCount++;

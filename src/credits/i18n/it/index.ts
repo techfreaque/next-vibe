@@ -5,6 +5,20 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  burstOpsMail: {
+    subject: "{{count}} segnali sui crediti gratuiti in {{minutes}} min",
+    summary:
+      "{{count}} segnali sui crediti gratuiti da {{date}} (soglia {{threshold}}).",
+    scoring:
+      "Ogni limite applicato conta una volta. I collegamenti alle riserve condivise contano una volta per rete.",
+    sharing:
+      "Le registrazioni e le visite collegate condividono i crediti gratuiti. È possibile registrarsi, usare il servizio e comprare crediti.",
+    heading: "Numero / tipo / rete",
+    crawler: "Crawler collegati alle riserve di hosting (esclusi dal calcolo)",
+    crawlerHeading: "Numero / rete",
+    report: "Rapporto amministratore: {{command}}",
+    next: "Prossimo avviso tra almeno {{hours}} ore.",
+  },
   category: "Crediti",
   tags: {
     credits: "crediti",

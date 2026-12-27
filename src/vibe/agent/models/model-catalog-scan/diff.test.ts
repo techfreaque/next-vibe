@@ -382,7 +382,7 @@ describe("catalog + report text", () => {
       },
       new Date("2026-11-13T06:40:00Z"),
     );
-    expect(text.subject).toContain("2026-11-13");
+    expect(text.subject).toContain("Nov 13, 2026");
     expect(text.subject).toContain("0 new");
     expect(text.body).not.toContain("—");
   });
@@ -477,7 +477,9 @@ describe("findObservedCostGaps", () => {
       },
     });
     const samples = [
-      ...Array.from({ length: 12 }, () => turn("ours-relay/model", 3, { apiProvider: ApiProvider.UNBOTTLED })),
+      ...Array.from({ length: 12 }, () =>
+        turn("ours-relay/model", 3, { apiProvider: ApiProvider.UNBOTTLED }),
+      ),
       ...Array.from({ length: 12 }, () => turn("ours-flat/model", 3)),
     ];
     expect(findObservedCostGaps(samples, [relay, flat])).toEqual([]);
@@ -527,9 +529,9 @@ describe("under-priced markers", () => {
       },
       new Date("2026-11-25T06:40:00Z"),
     );
-    expect(text.subject).toContain("2 UNDER-PRICED");
-    expect(text.body).toContain("[UNDER-PRICED, listed below live] m");
-    expect(text.body).toContain("LISTED BELOW OBSERVED COST (1");
-    expect(text.body).toContain("2.4x the listed price");
+    expect(text.subject).toContain("2 underpriced");
+    expect(text.body).toContain("[Listed below the live price] m");
+    expect(text.body).toContain("Listed below observed cost (1");
+    expect(text.body).toContain("2.4× the listed price");
   });
 });

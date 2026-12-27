@@ -1,6 +1,39 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  churnMail: {
+    canceled: "résilié",
+    scheduled: "se termine en fin de période",
+    protectiveIntro:
+      "La protection contre la fraude à la carte a mis fin à cet abonnement. Excluez-le des résiliations et évitez tout e-mail de satisfaction ou de reconquête.",
+    disputedIntro:
+      "L’émetteur de la carte a signalé ou contesté le paiement. Le montant a été remboursé et l’abonnement a pris fin. Évitez les e-mails de satisfaction ou de reconquête. Cette alerte remplace toute alerte précédente qui ne mentionnait pas le motif.",
+    plan: "Formule",
+    provider: "Prestataire",
+    status: "Statut",
+    accessEnds: "Fin de l’accès",
+    subscribed: "Abonnement souscrit le",
+    gross: "Montant brut payé",
+    refunded: "Montant remboursé",
+    net: "Revenu net",
+    trigger: "Déclencheur",
+    reason: "Motif",
+    feedback: "Avis",
+    comment: "Commentaire",
+    source: "Canal de signalement",
+    case: "Identifiant du dossier",
+    refund: "Remboursement après contestation",
+    user: "Identifiant du compte",
+    subscription: "Identifiant de l’abonnement",
+    unknown: "aucun motif indiqué",
+    days: "{{count}} jours",
+    active: "jusqu’à la fin de l’accès",
+    protective: "remboursement préventif lié à la fraude à la carte",
+    actorAdmin: "par l’administration",
+    actorCard: "automatique à cause d’une carte bloquée",
+    actorRule:
+      "automatique selon la règle de risque liée à un pack de crédits sur un nouvel abonnement inutilisé",
+  },
   // Import checkout translations
   checkout: {
     // Main checkout titles and descriptions

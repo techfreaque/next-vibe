@@ -1,6 +1,39 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  churnMail: {
+    canceled: "zrušené",
+    scheduled: "skončí na konci obdobia",
+    protectiveIntro:
+      "Ochrana pred kartovým podvodom ukončila toto predplatné. Vylúčte ho zo štatistiky odchodov a vynechajte e-maily so žiadosťou o spätnú väzbu alebo návrat.",
+    disputedIntro:
+      "Vydavateľ karty nahlásil alebo spochybnil platbu. Suma bola vrátená a plán skončil. Vynechajte e-maily so žiadosťou o spätnú väzbu alebo návrat. Toto upozornenie nahrádza staršie upozornenie bez uvedeného dôvodu.",
+    plan: "Plán",
+    provider: "Poskytovateľ",
+    status: "Stav",
+    accessEnds: "Koniec prístupu",
+    subscribed: "Začiatok predplatného",
+    gross: "Zaplatené v hrubom",
+    refunded: "Vrátená suma",
+    net: "Čistý príjem",
+    trigger: "Spúšťač",
+    reason: "Dôvod",
+    feedback: "Spätná väzba",
+    comment: "Komentár",
+    source: "Kanál nahlásenia",
+    case: "ID prípadu",
+    refund: "Vrátenie platby po spore s vydavateľom karty",
+    user: "ID používateľa",
+    subscription: "ID predplatného",
+    unknown: "bez uvedeného dôvodu",
+    days: "Počet dní: {{count}}",
+    active: "do skončenia prístupu",
+    protective: "ochranné vrátenie platby pri kartovom podvode",
+    actorAdmin: "správcom",
+    actorCard: "automaticky pre zablokovanú kartu",
+    actorRule:
+      "automaticky podľa pravidla pre balík kreditov v novom, nepoužitom pláne",
+  },
   // Import checkout translations
   checkout: {
     // Main checkout titles and descriptions

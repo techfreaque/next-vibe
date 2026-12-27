@@ -2,13 +2,14 @@ import "server-only";
 
 import { and, eq, sql } from "drizzle-orm";
 import { coreEnv } from "next-vibe/core/env";
-import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import { conversionMailRecipients } from "@/leads/growth/conversion-mail/recipients";
+import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import {
   isProductionMailer,
   sendViaPlatformMailer,
@@ -33,6 +34,7 @@ import {
 import { WHOP_PAYMENT_PREFIX } from "../risk/provider-evidence";
 import { webhookPayload } from "../risk/provider-payload";
 import { dossierUrl } from "../risk/review-alert";
+import { scopedTranslation, type PaymentRefundTranslationKey } from "./i18n";
 import { readRefundMetadata } from "./record";
 
 type Payment = typeof paymentTransactions.$inferSelect;
@@ -80,28 +82,26 @@ type RefundDetails = {
 };
 
 const protectiveTriggers = {
-  manual: "admin protective refund",
-  blocked_card: "automatic refund after a match to a blocked card account",
-  risk_rule: "automatic protective risk rule",
-};
+  manual: "opsMail.manual",
+  blocked_card: "opsMail.blockedCard",
+  risk_rule: "opsMail.riskRule",
+} satisfies Record<string, PaymentRefundTranslationKey>;
 
 function providerRefundTrigger(
   meta: ReturnType<typeof readRefundMetadata>,
   admin: boolean,
   cardSwitchDuplicate: boolean,
-): string {
+): PaymentRefundTranslationKey {
   if (meta.issuerAlert) {
-    return "automatic issuer alert refund";
+    return "opsMail.issuerAlert";
   }
   if (meta.providerAutomatic) {
-    return "automatic provider refund";
+    return "opsMail.automatic";
   }
   if (admin) {
-    return "admin refund";
+    return "opsMail.admin";
   }
-  return cardSwitchDuplicate
-    ? "automatic refund of a duplicate card-switch payment"
-    : "provider refund";
+  return cardSwitchDuplicate ? "opsMail.duplicate" : "opsMail.standard";
 }
 
 async function stripeRefundDetails(chargeId: string): Promise<RefundDetails[]> {
@@ -221,6 +221,26 @@ export async function sendReversalOpsMail(
   if (!reversalOpsMailConfig.enabled()) {
     return;
   }
+  const locale = getInternalMailLocale();
+  const { t } = scopedTranslation.scopedT(locale);
+  const number = new Intl.NumberFormat(stableIntlLocale(locale));
+  const money = (amount: string, currency: string): string =>
+    new Intl.NumberFormat(stableIntlLocale(locale), {
+      style: "currency",
+      currency,
+      currencyDisplay: "code",
+    }).format(Number(amount));
+  const label = (key: PaymentRefundTranslationKey, value: string): string =>
+    `${t(key)}: ${value}`;
+  const unavailable = t("opsMail.unavailable");
+  const none = t("opsMail.none");
+  const noticeKeys = {
+    sent: "opsMail.sent",
+    pending: "opsMail.pending",
+    unconfirmed: "opsMail.unconfirmed",
+    "provider delivery unknown": "opsMail.providerUnknown",
+    "not sent": "opsMail.notSent",
+  } satisfies Record<ReversalCustomerNotice, PaymentRefundTranslationKey>;
   try {
     const table = target.kind === "dispute" ? paymentDisputes : paymentRefunds;
     const reference =
@@ -356,7 +376,9 @@ export async function sendReversalOpsMail(
       if (entries.length === 0) {
         logger.error(
           "Stripe confirmed refund details unavailable for ops mail",
-          { chargeId: row.reference },
+          {
+            chargeId: row.reference,
+          },
         );
         continue;
       }
@@ -366,42 +388,62 @@ export async function sendReversalOpsMail(
           ? await whopPostSaleFee(row.payment)
           : null;
       for (const entry of entries) {
+        const flag = paymentMetadata?.issuerFlag;
         const trigger =
           kind === "dispute"
-            ? "card issuer dispute"
+            ? t("opsMail.issuerDispute")
             : row.trigger
-              ? row.trigger === "risk_rule" && paymentMetadata?.issuerFlag
-                ? `automatic refund: the card issuer or the customer (Resolution Center) flagged ${paymentMetadata.issuerFlag.paymentId === row.payment.id ? "this payment" : `payment ${paymentMetadata.issuerFlag.paymentId} of the same buyer`} (${paymentMetadata.issuerFlag.reason ?? "no reason given"})`
-                : protectiveTriggers[row.trigger]
-              : providerRefundTrigger(
-                  meta,
-                  entry.admin,
-                  paymentMetadata?.cardSwitchDuplicate === true,
+              ? row.trigger === "risk_rule" && flag
+                ? t("opsMail.flagged", {
+                    payment:
+                      flag.paymentId === row.payment.id
+                        ? t("opsMail.thisPayment")
+                        : t("opsMail.otherPayment", { id: flag.paymentId }),
+                    reason: flag.reason ?? unavailable,
+                  })
+                : t(protectiveTriggers[row.trigger])
+              : t(
+                  providerRefundTrigger(
+                    meta,
+                    entry.admin,
+                    paymentMetadata?.cardSwitchDuplicate === true,
+                  ),
                 );
-        const subject = `[unbottled ${row.caseId ? "protective refund" : kind}] ${entry.amount} ${entry.currency} · ${entry.reference}`;
+        const amount = money(entry.amount, entry.currency);
+        const subject = `[unbottled ${row.caseId ? "protective refund" : kind}] ${amount} · ${entry.reference}`;
         const signals = row.assessment?.signals
-          ?.map(({ code, points }) => `${code} (${points})`)
+          ?.map(({ code, points }) => `${code} (${number.format(points)})`)
           .join(", ");
+        const feeLabel = (minor: number | null): string =>
+          minor === null
+            ? unavailable
+            : money(minorToDecimal(minor), row.payment.currency);
         const body = [
-          `Trigger: ${trigger}`,
-          `Provider: ${row.payment.provider.split(".").at(-1)}`,
-          `Amount: ${entry.amount} ${entry.currency}`,
-          `Original processing fees retained: ${fee === null ? "unavailable" : `${minorToDecimal(fee)} ${row.payment.currency}`}`,
+          label("opsMail.trigger", trigger),
+          label(
+            "opsMail.provider",
+            row.payment.provider.split(".").at(-1) ?? row.payment.provider,
+          ),
+          label("opsMail.amount", amount),
+          label("opsMail.fees", feeLabel(fee)),
           ...(meta.issuerAlert || target.kind === "dispute"
-            ? [
-                `Issuer alert and dispute fees: ${postSaleFee === null ? "unavailable" : `${minorToDecimal(postSaleFee)} ${row.payment.currency}`}`,
-              ]
+            ? [label("opsMail.disputeFees", feeLabel(postSaleFee))]
             : []),
-          `Provider reason: ${entry.reason ?? "unavailable"}`,
-          `Risk: ${row.assessment ? `v${row.assessment.version} ${row.assessment.level} ${row.assessment.score}` : "unavailable"}`,
-          `Signals: ${signals || "none recorded"}`,
-          `Hold decision reason: ${row.holdReason ?? "none recorded"}`,
-          `Customer mail: ${notice}`,
-          `Reference: ${entry.reference}`,
-          `Payment: ${row.payment.id}`,
-          ...(row.caseId ? [`Case: ${row.caseId}`] : []),
+          label("opsMail.providerReason", entry.reason ?? unavailable),
+          label(
+            "opsMail.risk",
+            row.assessment
+              ? `v${row.assessment.version} ${row.assessment.level} ${number.format(row.assessment.score)}`
+              : unavailable,
+          ),
+          label("opsMail.signals", signals || none),
+          label("opsMail.hold", row.holdReason ?? none),
+          label("opsMail.customerMail", t(noticeKeys[notice])),
+          label("opsMail.reference", entry.reference),
+          label("opsMail.payment", row.payment.id),
+          ...(row.caseId ? [label("opsMail.case", row.caseId)] : []),
           ...(row.payment.userId
-            ? [`Dossier: ${dossierUrl(row.payment.userId)}`]
+            ? [label("opsMail.dossier", dossierUrl(row.payment.userId))]
             : []),
         ].join("\n");
         const suffix = stripeCumulative ? `:${entry.reference}` : "";
@@ -424,7 +466,7 @@ export async function sendReversalOpsMail(
         const sent = await sendViaPlatformMailer(
           { to, ccEmail, subject, text: body },
           logger,
-          defaultLocale,
+          locale,
         );
         if (!sent.ok) {
           // A provider can accept mail before the SMTP reply is lost. Keep the

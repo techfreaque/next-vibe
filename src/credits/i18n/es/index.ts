@@ -5,6 +5,21 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  burstOpsMail: {
+    subject: "{{count}} señales de créditos gratuitos en {{minutes}} min",
+    summary:
+      "{{count}} señales de créditos gratuitos desde {{date}} (umbral {{threshold}}).",
+    scoring:
+      "Cada límite aplicado cuenta una vez. Los vínculos a fondos compartidos cuentan una vez por red.",
+    sharing:
+      "Los registros y las visitas relacionados comparten créditos gratuitos. Las cuentas pueden registrarse, usar el servicio y comprar créditos.",
+    heading: "Cantidad / tipo / red",
+    crawler:
+      "Rastreadores asociados a fondos de alojamiento (excluidos del cálculo)",
+    crawlerHeading: "Cantidad / red",
+    report: "Informe de administración: {{command}}",
+    next: "Próximo aviso en {{hours}} h como mínimo.",
+  },
   category: "Créditos",
   tags: {
     credits: "Créditos",

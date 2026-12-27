@@ -1,6 +1,42 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  providerOpsMail: {
+    creditAmount: "{{amount}} créditos",
+    capHit: "A chave de {{provider}} atingiu o limite diário",
+    lowBalance: "O saldo de {{provider}} não cobriu um pedido",
+    reached:
+      "A chave de {{provider}} já usou {{percent}} do limite diário de {{cap}}",
+    statusCap:
+      "Às {{date}}, um pedido atingiu o limite de despesa do prestador (429, api_key_usd_limit).",
+    statusPayment:
+      "Às {{date}}, o prestador recusou a reserva de créditos para um pedido (402, insufficient_balance).",
+    spent: "Despesa registada hoje em {{provider}}: {{amount}}.",
+    recorded: "Quota Gab utilizada hoje segundo o registo: {{credits}}.",
+    gab: "Gab /v1/credits no momento do aviso: {{total}} no total ({{plan}} mensais + {{purchased}} comprados).",
+    gabUnknown: "Gab /v1/credits indisponível no momento do aviso.",
+    reported:
+      "Saldo comunicado por {{provider}}: {{available}} disponíveis{{required}}.",
+    required: " (o pedido exigia até {{amount}})",
+    unavailable: "indisponível",
+    consequence:
+      "Ao atingir o limite, o prestador devolve 429 até às 00:00 UTC. Os pedidos /v1 devolvem 503 model_overloaded e os pedidos de conversa com os modelos afetados falham.",
+    unexpected:
+      "Não há limite diário definido para esta chave em PROVIDER_DAILY_CAPS. Retire o limite no painel do prestador.",
+    raiseCap:
+      "Aumente o limite no painel do prestador e depois atualize PROVIDER_DAILY_CAPS (atualmente {{cap}} por dia) em {{file}}.",
+    compare:
+      "Compare a reserva do pedido com o saldo. Confirme se os créditos estão disponíveis e se há reservas em curso.",
+    retry:
+      "Os novos pedidos evitam {{provider}} por breves instantes e voltam a testá-lo. Os modelos com outro percurso passam a usá-lo. Os restantes pedidos afetados falham sem custos.",
+    topup:
+      "Aumente o limiar e o montante do carregamento automático acima da maior reserva ou carregue a conta agora.",
+    checked: "Verificado às {{date}}.",
+    usage:
+      "Despesa registada hoje em {{provider}}: {{spent}} de {{cap}} ({{percent}}).",
+    ledger:
+      "O registo usa o custo do prestador, ou o preço de catálogo sem acréscimo quando esse custo não está disponível. O contador do prestador pode estar adiantado.",
+  },
   category: "API",
   tags: {
     api: "API",

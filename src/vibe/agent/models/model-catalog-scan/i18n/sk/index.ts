@@ -90,6 +90,22 @@ export const translations: typeof enTranslations = {
     nothing: "Nič tu nie je.",
   },
 
+  reportEmail: {
+    subject:
+      "Kontrola katalógu modelov z {{date}}: {{new}} nových, {{changes}} zmien cien{{underPriced}}, {{gone}} vyradených",
+    since:
+      "Nové modely u poskytovateľov od {{date}}. Kontrola nevykonala žiadne automatické zmeny.",
+    underPriced: "{{count}} s príliš nízkou cenou",
+    belowLive: "Cena v katalógu je nižšia než aktuálna cena",
+    observed: "Cena v katalógu je nižšia než zistené náklady",
+    observedRow:
+      "Požiadavky stoja {{ratio}}-násobok ceny v katalógu ({{samples}} požiadaviek, katalógová cena {{listed}}, zistené náklady {{observed}})",
+    additional: "Ďalších {{count}} položiek je v uloženom prehľade",
+    fullReport: "Úplný prehľad: {{command}}",
+    input: "vstup",
+    output: "výstup",
+  },
+
   task: {
     name: "Vzor katalógu Scan",
     description:

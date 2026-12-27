@@ -1,6 +1,30 @@
 import { translations as analyticsTranslations } from "next-vibe/unified-ui/analytics/i18n/en";
 
 export const translations = {
+  monitorOpsMail: {
+    subject: "Error log above {{threshold}}: {{count}} unresolved",
+    summary:
+      "{{count}} unresolved error logs account for {{total}} occurrences.",
+    groups: "Top groups by occurrences",
+    report: "Admin report: {{command}}",
+    recovery: "Recovery volume above baseline",
+    starting: "UTC hour beginning {{date}}",
+    mean: "{{name}}  {{current}} (previous {{hours}}-hour mean {{average}})",
+    billing: "AI stream upstream billing",
+    setup: "AI stream setup",
+    lag: "Server event loop lag",
+    idle: "Idle WebSocket closed",
+    noConnection: "Client WebSocket connection lost",
+    upstream: "Upstream HTTP failure",
+    render: "Server render error",
+    clientStream: "Client stream failed",
+    clientError: "Uncaught client error",
+    validation: "Form validation blocked submit",
+    submission: "Form submission error",
+    checkout: "Checkout canceled",
+    client: "Client log",
+    server: "Server log",
+  },
   ...analyticsTranslations,
   category: "System",
 

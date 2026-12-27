@@ -16,6 +16,7 @@ import {
   apiProviderDisplayNames,
 } from "next-vibe/agent/models/models";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import {
   ErrorResponseTypes,
   fail,
@@ -32,6 +33,7 @@ import { isTheaQuotaAlertEnabled } from "@/credits/public-cap/alert/environment"
 import { notSignupCarryover } from "@/credits/usage-filter";
 import { listedCreditsToProviderCostUsd } from "@/finance/cost-providers";
 import { financeEnv } from "@/finance/env";
+import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import {
   PLATFORM_SENDER,
   sendViaPlatformMailer,
@@ -48,12 +50,29 @@ import {
 import { providerCapAlertState } from "./db";
 import type { ProviderCapAlertResponse } from "./definition";
 
-const OPS_LOCALE: CountryLanguage = "en-GLOBAL";
 const OPS_CC = "thea@unbottled.ai";
-const usd = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
-});
+function mailFormatting(locale: CountryLanguage): {
+  intlLocale: string;
+  usd: Intl.NumberFormat;
+  decimal: Intl.NumberFormat;
+  timestamp: Intl.DateTimeFormat;
+} {
+  const intlLocale = stableIntlLocale(locale);
+  const usd = new Intl.NumberFormat(intlLocale, {
+    currency: "USD",
+    style: "currency",
+  });
+  const decimal = new Intl.NumberFormat(intlLocale, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  const timestamp = new Intl.DateTimeFormat(intlLocale, {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "UTC",
+  });
+  return { intlLocale, usd, decimal, timestamp };
+}
 
 const apiProviderByValue = new Map<string, ApiProvider>(
   Object.values(ApiProvider).map((provider) => [provider, provider]),
@@ -147,6 +166,7 @@ export class ProviderCapAlertRepository {
     subject: string,
     lines: string[],
     logger: EndpointLogger,
+    locale: CountryLanguage,
     extraRecipients: readonly string[] = [],
   ): Promise<boolean> {
     let allSent = true;
@@ -159,7 +179,7 @@ export class ProviderCapAlertRepository {
           text: lines.join("\n"),
         },
         logger,
-        OPS_LOCALE,
+        locale,
       );
       if (!sent.ok) {
         logger.error("Provider cap alert mail failed", {
@@ -172,13 +192,21 @@ export class ProviderCapAlertRepository {
     return allSent;
   }
 
-  private static consequenceLines(cap: number | undefined): string[] {
+  private static consequenceLines(
+    cap: number | undefined,
+    locale: CountryLanguage,
+  ): string[] {
+    const { t } = scopedTranslation.scopedT(locale);
+    const { usd } = mailFormatting(locale);
     return [
       "",
-      "At the cap the provider answers 429 until 00:00 UTC: /v1 callers get 503 model_overloaded and chat turns on models routed through this provider fail.",
+      t("providerOpsMail.consequence"),
       cap === undefined
-        ? "No daily cap is expected on this key (PROVIDER_DAILY_CAPS lists none): remove it on the provider dashboard."
-        : `Raise the cap on the provider dashboard, then update PROVIDER_DAILY_CAPS (now ${usd.format(cap)}/day) in src/analytics/api-reliability/provider-cap-alert/config.ts.`,
+        ? t("providerOpsMail.unexpected")
+        : t("providerOpsMail.raiseCap", {
+            cap: usd.format(cap),
+            file: "src/analytics/api-reliability/provider-cap-alert/config.ts",
+          }),
     ];
   }
 
@@ -229,43 +257,67 @@ export class ProviderCapAlertRepository {
         gabBalanceAlert ? this.gabCreditsToday(now) : null,
         gabBalanceAlert ? null : this.spentTodayUsd(apiProvider, now),
       ]);
+      const locale = getInternalMailLocale();
+      const { t } = scopedTranslation.scopedT(locale);
+      const { usd, decimal, timestamp } = mailFormatting(locale);
+      const date = `${timestamp.format(now)} UTC`;
+      const unavailable = t("providerOpsMail.unavailable");
       const spendLine =
         spent === null
-          ? `Recorded Gab quota use today: ${gabSpent === null ? "unavailable" : `${gabSpent.toFixed(2)} credits`}.`
-          : `Ledger spend through ${label} today: ${usd.format(spent)}.`;
+          ? t("providerOpsMail.recorded", {
+              credits:
+                gabSpent === null
+                  ? unavailable
+                  : t("providerOpsMail.creditAmount", {
+                      amount: decimal.format(gabSpent),
+                    }),
+            })
+          : t("providerOpsMail.spent", {
+              provider: label,
+              amount: usd.format(spent),
+            });
       const gabBalanceLine = gabBalance
-        ? `Gab /v1/credits at alert time: ${gabBalance.total.toFixed(2)} total (${gabBalance.plan.toFixed(2)} monthly + ${gabBalance.purchased.toFixed(2)} purchased).`
-        : "Gab /v1/credits at alert time: unavailable.";
+        ? t("providerOpsMail.gab", {
+            total: decimal.format(gabBalance.total),
+            plan: decimal.format(gabBalance.plan),
+            purchased: decimal.format(gabBalance.purchased),
+          })
+        : t("providerOpsMail.gabUnknown");
       const reportedBalanceLine =
         balanceDetail?.availableBalance || balanceDetail?.requiredBalance
-          ? `Reported ${label} balance: ${balanceDetail.availableBalance ?? "unknown"} available${balanceDetail.requiredBalance ? ` (request required up to ${balanceDetail.requiredBalance})` : ""}.`
+          ? t("providerOpsMail.reported", {
+              provider: label,
+              available: balanceDetail.availableBalance ?? unavailable,
+              required: balanceDetail.requiredBalance
+                ? t("providerOpsMail.required", {
+                    amount: balanceDetail.requiredBalance,
+                  })
+                : "",
+            })
           : null;
       await this.send(
-        reason === "spend-cap"
-          ? `[unbottled] ${label} key hit its daily cap`
-          : `[unbottled] ${label} balance could not cover a request`,
+        `[unbottled] ${t(reason === "spend-cap" ? "providerOpsMail.capHit" : "providerOpsMail.lowBalance", { provider: label })}`,
         reason === "spend-cap"
           ? [
-              `Seen at ${now.toISOString()} (UTC): a request got the provider's own spend-cap 429 (api_key_usd_limit).`,
+              t("providerOpsMail.statusCap", { date }),
               spendLine,
-              ...this.consequenceLines(cap),
+              ...this.consequenceLines(cap, locale),
             ]
           : [
-              `Seen at ${now.toISOString()} (UTC): the provider refused one request's credit authorization (402 insufficient_balance).`,
+              t("providerOpsMail.statusPayment", { date }),
               ...(reportedBalanceLine ? [reportedBalanceLine] : []),
               ...(gabBalanceAlert ? [gabBalanceLine] : []),
               spendLine,
               "",
               ...(gabBalanceAlert
-                ? [
-                    "Compare the request authorization with the account balance to investigate credit eligibility or in-flight reservations.",
-                  ]
+                ? [t("providerOpsMail.compare")]
                 : [
-                    `New requests skip ${label} for a few minutes, then re-probe: models with another route fail over, models served only here answer "temporarily unavailable" unbilled.`,
-                    "Raise the auto top-up threshold and amount above the largest single reservation, or top up now.",
+                    t("providerOpsMail.retry", { provider: label }),
+                    t("providerOpsMail.topup"),
                   ]),
             ],
         logger,
+        locale,
         // Low-balance warnings also reach the owner (LOW_BALANCE_ALERT_EXTRA_TO).
         reason === "insufficient-balance"
           ? financeEnv.LOW_BALANCE_ALERT_EXTRA_TO.split(",")
@@ -309,15 +361,36 @@ export class ProviderCapAlertRepository {
           continue;
         }
         const label = apiProviderDisplayNames[cap.apiProvider];
+        const mailLocale = getInternalMailLocale();
+        const { t } = scopedTranslation.scopedT(mailLocale);
+        const { intlLocale, usd, timestamp } = mailFormatting(mailLocale);
+        const formatPercent = (value: number, precision: number): string =>
+          (value / 100).toLocaleString(intlLocale, {
+            style: "percent",
+            maximumFractionDigits: precision,
+          });
+        const capAmount = usd.format(cap.capUsd);
         const ok = await this.send(
-          `[unbottled] ${label} key at ${Math.floor(percent)}% of its ${usd.format(cap.capUsd)} daily cap`,
+          `[unbottled] ${t("providerOpsMail.reached", {
+            provider: label,
+            percent: formatPercent(Math.floor(percent), 0),
+            cap: capAmount,
+          })}`,
           [
-            `Checked at ${now.toISOString()} (UTC).`,
-            `Ledger spend through ${label} today: ${usd.format(spent)} of ${usd.format(cap.capUsd)} (${percent.toFixed(1)}%).`,
-            "Ledger spend uses the recorded provider cost, else our listed price before markup. The provider's own counter can run slightly ahead.",
-            ...this.consequenceLines(cap.capUsd),
+            t("providerOpsMail.checked", {
+              date: `${timestamp.format(now)} UTC`,
+            }),
+            t("providerOpsMail.usage", {
+              provider: label,
+              spent: usd.format(spent),
+              cap: capAmount,
+              percent: formatPercent(percent, 1),
+            }),
+            t("providerOpsMail.ledger"),
+            ...this.consequenceLines(cap.capUsd, mailLocale),
           ],
           logger,
+          mailLocale,
         );
         if (ok) {
           alertsSent++;

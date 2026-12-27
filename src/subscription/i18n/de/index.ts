@@ -1,6 +1,39 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  churnMail: {
+    canceled: "gekündigt",
+    scheduled: "endet zum Ablauf des Abrechnungszeitraums",
+    protectiveIntro:
+      "Der Schutz vor Kartenbetrug hat das Abo beendet. Diesen Fall bei der Kündigungsstatistik ausschließen und keine Feedback- oder Rückgewinnungsmail senden.",
+    disputedIntro:
+      "Der Kartenanbieter hat die Zahlung gemeldet oder angefochten. Der Betrag wurde erstattet und das Abo beendet. Keine Feedback- oder Rückgewinnungsmail senden. Diese Meldung ersetzt frühere Meldungen ohne Kündigungsgrund.",
+    plan: "Tarif",
+    provider: "Anbieter",
+    status: "Status",
+    accessEnds: "Zugriff endet",
+    subscribed: "Abonniert am",
+    gross: "Brutto bezahlt",
+    refunded: "Erstattet",
+    net: "Nettoerlös",
+    trigger: "Auslöser",
+    reason: "Grund",
+    feedback: "Feedback",
+    comment: "Kommentar",
+    source: "Gemeldet über",
+    case: "Fall-ID",
+    refund: "Erstattung wegen Zahlungsanfechtung",
+    user: "Nutzer-ID",
+    subscription: "Abo-ID",
+    unknown: "kein Grund angegeben",
+    days: "{{count}} Tage",
+    active: "bis zum Ende des Zugriffs",
+    protective: "Schutzrückerstattung wegen Kartenbetrugs",
+    actorAdmin: "durch die Verwaltung",
+    actorCard: "automatisch wegen gesperrter Karte",
+    actorRule:
+      "automatisch nach der Risikoregel für ein Guthabenpaket in einem neuen, ungenutzten Abo",
+  },
   // Import checkout translations
   checkout: {
     // Main checkout titles and descriptions

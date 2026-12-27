@@ -1,6 +1,43 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  providerOpsMail: {
+    creditAmount: "{{amount}} Credits",
+    capHit: "Der Schlüssel für {{provider}} hat sein Tageslimit erreicht",
+    lowBalance:
+      "Das Guthaben bei {{provider}} reichte für eine Anfrage nicht aus",
+    reached:
+      "Der Schlüssel für {{provider}} hat {{percent}} seines Tageslimits von {{cap}} erreicht",
+    statusCap:
+      "Um {{date}} meldete der Anbieter bei einer Anfrage sein Ausgabenlimit (429, api_key_usd_limit).",
+    statusPayment:
+      "Um {{date}} verweigerte der Anbieter die Reservierung für eine Anfrage (402, insufficient_balance).",
+    spent: "Heute verbuchte Ausgaben bei {{provider}}: {{amount}}.",
+    recorded: "Heute erfasster Verbrauch des Gab-Kontingents: {{credits}}.",
+    gab: "Gab /v1/credits zum Meldezeitpunkt: {{total}} insgesamt ({{plan}} monatlich + {{purchased}} gekauft).",
+    gabUnknown: "Gab /v1/credits zum Meldezeitpunkt nicht verfügbar.",
+    reported:
+      "Gemeldetes Guthaben bei {{provider}}: {{available}} verfügbar{{required}}.",
+    required: " (Anfrage benötigte bis zu {{amount}})",
+    unavailable: "nicht verfügbar",
+    consequence:
+      "Beim Erreichen des Limits antwortet der Anbieter bis 00:00 UTC mit 429. /v1-Anfragen erhalten 503 model_overloaded und Chat-Anfragen an betroffene Modelle schlagen fehl.",
+    unexpected:
+      "Für diesen Schlüssel ist in PROVIDER_DAILY_CAPS kein Tageslimit vorgesehen. Entferne das Limit im Anbieter-Dashboard.",
+    raiseCap:
+      "Erhöhe das Limit im Anbieter-Dashboard. Aktualisiere anschließend PROVIDER_DAILY_CAPS (derzeit {{cap}} pro Tag) in {{file}}.",
+    compare:
+      "Vergleiche die Reservierung für die Anfrage mit dem Kontostand. Prüfe, welche Credits dafür verfügbar sind und ob bereits andere Reservierungen laufen.",
+    retry:
+      "Neue Anfragen überspringen {{provider}} kurzzeitig und prüfen den Anbieter danach erneut. Modelle mit einer anderen Route wechseln dorthin. Andere betroffene Anfragen schlagen ohne Abbuchung fehl.",
+    topup:
+      "Erhöhe den Schwellwert und Betrag für die automatische Aufladung über die größte Reservierung, oder lade das Konto jetzt auf.",
+    checked: "Geprüft um {{date}}.",
+    usage:
+      "Heute verbuchte Ausgaben bei {{provider}}: {{spent}} von {{cap}} ({{percent}}).",
+    ledger:
+      "Das Journal verwendet erfasste Anbieterkosten und sonst den Listenpreis vor Aufschlag. Der Zähler des Anbieters kann bereits höher sein.",
+  },
   category: "API",
   tags: {
     api: "API",

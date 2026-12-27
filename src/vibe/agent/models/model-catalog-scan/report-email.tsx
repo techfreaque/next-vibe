@@ -10,19 +10,22 @@ import { Head } from "@react-email/head";
 import { Html } from "@react-email/html";
 import { Preview } from "@react-email/preview";
 import { Text } from "@react-email/text";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { CSSProperties, JSX } from "react";
 
 export interface ModelCatalogScanEmailProps {
+  locale: CountryLanguage;
   subject: string;
   body: string;
 }
 
 export function ModelCatalogScanEmail({
+  locale,
   subject,
   body,
 }: ModelCatalogScanEmailProps): JSX.Element {
   return (
-    <Html>
+    <Html lang={locale.split("-")[0]}>
       <Head />
       <Preview>{subject}</Preview>
       <Body style={bodyStyle}>

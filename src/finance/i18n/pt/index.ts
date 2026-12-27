@@ -1,6 +1,43 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  dailyDigest: {
+    unverified: "Receita mensal por confirmar (a aguardar {{sources}}).",
+    net: "Receita líquida do mês: {{amount}}",
+    awaiting: "{{provider}}: a aguardar {{source}}, excluído da contagem",
+    fallback:
+      "{{provider}}: os dados alternativos do registo interno podem omitir pagamentos. A API precisa de {{key}}.",
+    cost: "Custos dos prestadores no mês: {{amount}}",
+    zeroCost:
+      "Custos dos prestadores no mês: {{amount}}. A despesa ainda não foi medida.",
+    fees: "Taxas de processamento no mês: {{amount}}",
+    refunds:
+      "Reembolsos do mês: {{customer}} a clientes, {{protective}} preventivos",
+    margin:
+      "A margem de IA é calculada com base no consumo e aparece no gráfico financeiro.",
+    spend: "Despesas dos prestadores em 24 h: {{amount}}",
+    missingSpend:
+      "Despesas dos prestadores em 24 h ainda por medir. São necessárias duas leituras do saldo por prestador.",
+    balance: "{{provider}}: restam {{amount}}",
+    flat: "{{provider}}: tarifa fixa de {{amount}} por mês incluída nos custos. Restam {{credits}} créditos do plano.",
+    calls:
+      "{{provider}}: sem API. Estimativa baseada em {{count}} chamadas faturadas no registo de utilização.",
+    native: "{{provider}}: restam {{count}} {{unit}}",
+    noBalance: "{{provider}}: saldo indisponível ({{reason}})",
+    neverRun: "sem execuções anteriores",
+    cap: "Limite gratuito de hoje: {{used}} / {{limit}} créditos ({{percent}})",
+    liability:
+      "Créditos por liquidar: {{credits}} créditos equivalentes a {{amount}} em {{holders}} carteiras de utilizador",
+    pool: "Reserva gratuita: restam {{credits}} créditos dentro do limite",
+    active:
+      "Atividade em 24 h: {{users}} utilizadores com sessão iniciada, {{wallets}} carteiras e {{credits}} créditos gastos",
+    noBreaches: "Nenhum limite ultrapassado em 24 h",
+    breaches: "Limites ultrapassados em 24 h: {{count}}",
+    critical: "CRÍTICO",
+    warning: "AVISO",
+    credentials: "credenciais da API",
+    ledger: "registo de pagamentos da Whop",
+  },
   profit: {
     periodInvalid: "Escolha uma data final igual ou posterior à inicial.",
     periodFrom: "De",

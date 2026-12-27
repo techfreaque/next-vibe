@@ -90,6 +90,22 @@ export const translations: typeof enTranslations = {
     nothing: "Nada por aqui.",
   },
 
+  reportEmail: {
+    subject:
+      "Verificação do catálogo de modelos em {{date}}: {{new}} novos, {{changes}} alterações de preço{{underPriced}}, {{gone}} retirados",
+    since:
+      "Novos modelos dos fornecedores desde {{date}}. A verificação não fez alterações automáticas.",
+    underPriced: "{{count}} com preço abaixo do devido",
+    belowLive: "Preço no catálogo inferior ao preço atual",
+    observed: "Preço no catálogo inferior ao custo observado",
+    observedRow:
+      "Os pedidos custam {{ratio}} vezes o preço no catálogo ({{samples}} pedidos, preço no catálogo {{listed}}, custo observado {{observed}})",
+    additional: "Mais {{count}} entradas no relatório guardado",
+    fullReport: "Relatório completo: {{command}}",
+    input: "entrada",
+    output: "saída",
+  },
+
   task: {
     name: "Verificação do catálogo de modelos",
     description:

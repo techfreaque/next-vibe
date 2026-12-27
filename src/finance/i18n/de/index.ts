@@ -1,6 +1,43 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  dailyDigest: {
+    unverified: "Monatsumsatz noch nicht bestätigt (ausstehend: {{sources}}).",
+    net: "Nettoerlös im laufenden Monat: {{amount}}",
+    awaiting: "{{provider}}: {{source}} fehlt, nicht eingerechnet",
+    fallback:
+      "{{provider}}: Ersatzdaten aus eigenen Zahlungsaufzeichnungen können Zahlungen auslassen. Für die API fehlt {{key}}.",
+    cost: "Anbieterkosten im laufenden Monat: {{amount}}",
+    zeroCost:
+      "Anbieterkosten im laufenden Monat: {{amount}}. Ausgaben wurden bisher nicht gemessen.",
+    fees: "Gebühren der Zahlungsanbieter im laufenden Monat: {{amount}}",
+    refunds:
+      "Erstattungen im laufenden Monat: {{customer}} regulär, {{protective}} zum Schutz vor Betrug",
+    margin:
+      "Die KI-Marge steht im Finanzdiagramm. Sie basiert auf dem Verbrauch.",
+    spend: "Ausgaben bei Anbietern in den letzten 24 Std.: {{amount}}",
+    missingSpend:
+      "Ausgaben bei Anbietern in den letzten 24 Std. noch nicht gemessen. Je Anbieter sind zwei Kontostände nötig.",
+    balance: "{{provider}}: {{amount}} verfügbar",
+    flat: "{{provider}}: Pauschaltarif {{amount}} pro Monat, in den Kosten enthalten. Noch {{credits}} Tarif-Credits.",
+    calls:
+      "{{provider}}: keine API. Schätzung auf Basis von {{count}} berechneten Aufrufen im Nutzungsprotokoll.",
+    native: "{{provider}}: {{count}} {{unit}} verfügbar",
+    noBalance: "{{provider}}: keine Kontostandsdaten ({{reason}})",
+    neverRun: "noch nie gelaufen",
+    cap: "Heutiges Gratislimit: {{used}} / {{limit}} Credits ({{percent}})",
+    liability:
+      "Verbindlichkeiten aus Credits: {{credits}} Credits im Wert von {{amount}} in {{holders}} Nutzer-Wallets",
+    pool: "Gratispool: {{credits}} ausstehende Credits mit Obergrenze",
+    active:
+      "Aktivität in den letzten 24 Std.: {{users}} angemeldete Nutzer, {{wallets}} Wallets, {{credits}} verbrauchte Credits",
+    noBreaches: "Keine Grenzwertüberschreitungen in den letzten 24 Std.",
+    breaches: "Grenzwertüberschreitungen in den letzten 24 Std.: {{count}}",
+    critical: "KRITISCH",
+    warning: "WARNUNG",
+    credentials: "API-Zugangsdaten",
+    ledger: "Whop-Zahlungsjournal",
+  },
   profit: {
     periodInvalid: "Wählen Sie ein Enddatum ab dem Startdatum.",
     periodFrom: "Von",

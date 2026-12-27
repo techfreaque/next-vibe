@@ -1,6 +1,32 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  lockedOpsMail: {
+    refundSubject: "API bloccata dopo un rimborso o una contestazione",
+    capSubject: "Un conto bloccato ha raggiunto il limite API",
+    insufficientSubject:
+      "La richiesta ha superato la quota residua di un conto bloccato",
+    refundIntro:
+      "Una richiesta /v1 è stata rifiutata perché il pagamento con carta di questo conto è stato rimborsato o contestato.",
+    capIntro:
+      "Un conto finanziato con carta ha esaurito la quota /v1 del periodo di attesa.",
+    insufficientIntro:
+      "Questa richiesta /v1 richiedeva più crediti di quelli rimasti sul conto bloccato.",
+    lockedSince: "Bloccato dal",
+    user: "Utente",
+    unlockCondition:
+      "Un nuovo pagamento con carta avvia un nuovo periodo di attesa. Anche una verifica d’identità approvata sblocca l’API. L’avviso viene inviato una volta per blocco.",
+    review:
+      "Controlla i pagamenti e l’utilizzo del conto. Verifiche d’identità e ricorsi in attesa: {{command}}",
+    allowance: "Quota residua",
+    window: "Quota nel periodo di attesa",
+    unlockAt: "Sblocco automatico",
+    rejected:
+      "Dopo il rifiuto della verifica d’identità, solo un ricorso accolto sblocca l’API.",
+    waiting:
+      "Dopo un rimborso o una contestazione, il prossimo pagamento con carta avvia un nuovo periodo di attesa.",
+    unknown: "data sconosciuta",
+  },
   tag: "Accesso API",
   enums: {
     unlockSource: {

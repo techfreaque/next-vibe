@@ -90,6 +90,22 @@ export const translations: typeof enTranslations = {
     nothing: "यहाँ कुछ नहीं है।",
   },
 
+  reportEmail: {
+    subject:
+      "{{date}} की मॉडल सूची की जाँच: {{new}} नए मॉडल, {{changes}} कीमतों में बदलाव{{underPriced}}, {{gone}} हटाए गए",
+    since:
+      "{{date}} से प्रदाताओं के नए मॉडल। जाँच के दौरान कोई बदलाव अपने आप नहीं किया गया।",
+    underPriced: "{{count}} की कीमत कम दर्ज है",
+    belowLive: "सूची में दर्ज कीमत मौजूदा कीमत से कम है",
+    observed: "सूची में दर्ज कीमत वास्तविक खर्च से कम है",
+    observedRow:
+      "अनुरोधों का खर्च सूची में दर्ज कीमत का {{ratio}} गुना है ({{samples}} अनुरोध, दर्ज कीमत {{listed}}, वास्तविक खर्च {{observed}})",
+    additional: "सहेजी गई रिपोर्ट में {{count}} और प्रविष्टियाँ हैं",
+    fullReport: "पूरी रिपोर्ट: {{command}}",
+    input: "इनपुट",
+    output: "आउटपुट",
+  },
+
   task: {
     name: "मॉडल कैटलॉग स्कैन",
     description:

@@ -48,7 +48,9 @@ const platformImap = {
   username: "platform@example.test",
   password: "platform-fixture-password",
 };
-const platformRaw = Buffer.from("Message-ID: <platform@example.test>\r\n\r\nBody");
+const platformRaw = Buffer.from(
+  "Message-ID: <platform@example.test>\r\n\r\nBody",
+);
 
 describe("describeImapFailure", () => {
   it("keeps inbox connection codes without server text or mailbox addresses", () => {
@@ -280,7 +282,12 @@ describe("SystemMailboxRepository.send", () => {
   it("sends, records and files the message in Sent", async () => {
     const calls: Calls = { sent: [], appended: 0, recorded: 0 };
     SystemMailboxRepository.deps = makeDeps({ sentLastHour: 0 }, calls);
-    const result = await SystemMailboxRepository.send(input, undefined, logger, t);
+    const result = await SystemMailboxRepository.send(
+      input,
+      undefined,
+      logger,
+      t,
+    );
     expect(result.success).toBe(true);
     if (result.success) {
       expect(result.data.storedInSent).toBe(true);
@@ -296,8 +303,16 @@ describe("SystemMailboxRepository.send", () => {
 
   it("files the production copy in the IMAP account selected for platform SMTP", async () => {
     const calls: Calls = { platform: [], sent: [], appended: 0, recorded: 0 };
-    SystemMailboxRepository.deps = makeDeps({ sentLastHour: 0, production: true }, calls);
-    const result = await SystemMailboxRepository.send(input, undefined, logger, t);
+    SystemMailboxRepository.deps = makeDeps(
+      { sentLastHour: 0, production: true },
+      calls,
+    );
+    const result = await SystemMailboxRepository.send(
+      input,
+      undefined,
+      logger,
+      t,
+    );
     expect(result.success).toBe(true);
     if (result.success) {
       expect(result.data.from).toBe(PLATFORM_SENDER);
@@ -345,7 +360,12 @@ describe("SystemMailboxRepository.send", () => {
       { sentLastHour: 0, production: true, smtpFails: true },
       calls,
     );
-    const result = await SystemMailboxRepository.send(input, undefined, logger, t);
+    const result = await SystemMailboxRepository.send(
+      input,
+      undefined,
+      logger,
+      t,
+    );
     expect(result.success).toBe(false);
     expect(calls.appended).toBe(0);
   });
@@ -379,7 +399,12 @@ describe("SystemMailboxRepository.send", () => {
     SystemMailboxRepository.deps = makeDeps({ sentLastHour: 3 }, calls);
     const info = vi.spyOn(logger, "info");
     const warn = vi.spyOn(logger, "warn");
-    const result = await SystemMailboxRepository.send(input, undefined, logger, t);
+    const result = await SystemMailboxRepository.send(
+      input,
+      undefined,
+      logger,
+      t,
+    );
     expect(result.success).toBe(false);
     expect(calls).toEqual({ sent: [], appended: 0, recorded: 0 });
     if (!result.success) {
@@ -397,8 +422,16 @@ describe("SystemMailboxRepository.send", () => {
 
   it("still succeeds when only the Sent append fails", async () => {
     const calls: Calls = { sent: [], appended: 0, recorded: 0 };
-    SystemMailboxRepository.deps = makeDeps({ sentLastHour: 0, appendFails: true }, calls);
-    const result = await SystemMailboxRepository.send(input, undefined, logger, t);
+    SystemMailboxRepository.deps = makeDeps(
+      { sentLastHour: 0, appendFails: true },
+      calls,
+    );
+    const result = await SystemMailboxRepository.send(
+      input,
+      undefined,
+      logger,
+      t,
+    );
     expect(result.success).toBe(true);
     if (result.success) {
       expect(result.data.storedInSent).toBe(false);
@@ -409,8 +442,16 @@ describe("SystemMailboxRepository.send", () => {
 
   it("fails and records nothing when SMTP rejects", async () => {
     const calls: Calls = { sent: [], appended: 0, recorded: 0 };
-    SystemMailboxRepository.deps = makeDeps({ sentLastHour: 0, smtpFails: true }, calls);
-    const result = await SystemMailboxRepository.send(input, undefined, logger, t);
+    SystemMailboxRepository.deps = makeDeps(
+      { sentLastHour: 0, smtpFails: true },
+      calls,
+    );
+    const result = await SystemMailboxRepository.send(
+      input,
+      undefined,
+      logger,
+      t,
+    );
     expect(result.success).toBe(false);
     expect(calls.recorded).toBe(0);
     expect(calls.appended).toBe(0);
@@ -430,7 +471,10 @@ describe("SystemMailboxRepository.send", () => {
   });
 });
 
-function runner(rows: Record<string, ReportRow[]>, missing: string[]): ReportQueryRunner {
+function runner(
+  rows: Record<string, ReportRow[]>,
+  missing: string[],
+): ReportQueryRunner {
   return {
     tableExists: (table) => Promise.resolve(!missing.includes(table)),
     rows: (query) => {
@@ -450,7 +494,9 @@ describe("daily report composer", () => {
       runner(
         {
           "FROM users": [{ new_users: "4", total_users: "120" }],
-          "FROM credit_transactions": [{ spent: 12.5, bought: 40, usage_events: 9 }],
+          "FROM credit_transactions": [
+            { spent: 12.5, bought: 40, usage_events: 9 },
+          ],
           "FROM error_logs": [{ distinct_errors: 2, occurrences: 7 }],
         },
         ["task_incidents", "growth_journeys"],
@@ -462,7 +508,7 @@ describe("daily report composer", () => {
       },
     );
     const report = composeReport(data);
-    expect(report.subject).toBe("[unbottled] Daily status 2026-11-07");
+    expect(report.subject).toBe("[unbottled] Daily status Nov 7, 2026");
     expect(report.body).toContain("SIGNUPS");
     expect(report.body).toContain("New users: 4");
     expect(report.body).not.toContain("Automated sign-ups");
@@ -480,7 +526,10 @@ describe("daily report composer", () => {
         {
           automated_signups: [{ automated: "3" }],
           signup_wave_pool: [
-            { wave: "wave:2026-11-06:windows-chrome-141-2204ee", accounts: "3" },
+            {
+              wave: "wave:2026-11-06:windows-chrome-141-2204ee",
+              accounts: "3",
+            },
           ],
           "FROM users": [{ new_users: "4", total_users: "120" }],
         },
@@ -610,7 +659,9 @@ describe("never-contact list", () => {
     messengerEnv.MAIL_NEVER_CONTACT = digest;
     try {
       expect(hasNeverContactRecipient(blocked)).toBe(true);
-      expect(hasNeverContactRecipient("x@example.com", `A <${blocked}>`)).toBe(true);
+      expect(hasNeverContactRecipient("x@example.com", `A <${blocked}>`)).toBe(
+        true,
+      );
       expect(hasNeverContactRecipient("x@example.com")).toBe(false);
     } finally {
       messengerEnv.MAIL_NEVER_CONTACT = undefined;

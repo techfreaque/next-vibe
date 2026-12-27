@@ -1,6 +1,43 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  dailyDigest: {
+    unverified: "Ingresos del mes sin confirmar (pendiente de {{sources}}).",
+    net: "Ingresos netos del mes: {{amount}}",
+    awaiting: "{{provider}}: pendiente de {{source}}, sin contabilizar",
+    fallback:
+      "{{provider}}: datos de respaldo del registro propio, que puede omitir pagos. La API requiere {{key}}.",
+    cost: "Coste de proveedores este mes: {{amount}}",
+    zeroCost:
+      "Coste de proveedores este mes: {{amount}}. Todavía no se ha medido el gasto.",
+    fees: "Comisiones de procesamiento este mes: {{amount}}",
+    refunds:
+      "Reembolsos del mes: {{customer}} a clientes, {{protective}} preventivos",
+    margin:
+      "El margen de IA se calcula a partir del consumo y aparece en el gráfico financiero.",
+    spend: "Gasto de proveedores en 24 h: {{amount}}",
+    missingSpend:
+      "Gasto de proveedores en 24 h aún sin medir. Se necesitan dos lecturas de saldo por proveedor.",
+    balance: "{{provider}}: quedan {{amount}}",
+    flat: "{{provider}}: tarifa plana de {{amount}} al mes incluida en los costes. Quedan {{credits}} créditos del plan.",
+    calls:
+      "{{provider}}: sin API. Gasto estimado a partir de {{count}} llamadas facturadas en el registro de uso.",
+    native: "{{provider}}: quedan {{count}} {{unit}}",
+    noBalance: "{{provider}}: saldo no disponible ({{reason}})",
+    neverRun: "sin ejecuciones previas",
+    cap: "Límite gratuito de hoy: {{used}} / {{limit}} créditos ({{percent}})",
+    liability:
+      "Saldo de créditos pendiente: {{credits}} créditos, equivalentes a {{amount}}, en {{holders}} carteras de usuarios",
+    pool: "Fondo gratuito: quedan {{credits}} créditos dentro del límite",
+    active:
+      "Actividad en 24 h: {{users}} usuarios con sesión, {{wallets}} carteras y {{credits}} créditos gastados",
+    noBreaches: "Ningún umbral superado en 24 h",
+    breaches: "Umbrales superados en 24 h: {{count}}",
+    critical: "CRÍTICO",
+    warning: "AVISO",
+    credentials: "credenciales de la API",
+    ledger: "registro de pagos de Whop",
+  },
   profit: {
     periodInvalid:
       "Elige una fecha de fin igual o posterior a la fecha de inicio.",

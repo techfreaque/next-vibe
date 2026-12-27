@@ -1,6 +1,32 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  lockedOpsMail: {
+    refundSubject: "API bloquée après un remboursement ou une contestation",
+    capSubject: "Un compte bloqué a atteint le plafond API",
+    insufficientSubject:
+      "Requête API au-delà du quota restant d’un compte bloqué",
+    refundIntro:
+      "Une requête /v1 a été refusée parce que le paiement par carte de ce compte a fait l’objet d’un remboursement ou d’une contestation.",
+    capIntro:
+      "Un compte alimenté par carte a épuisé son quota /v1 pendant le délai d’attente.",
+    insufficientIntro:
+      "Cette requête /v1 exigeait plus de crédits que le compte bloqué n’en avait encore.",
+    lockedSince: "Bloqué depuis",
+    user: "Compte",
+    unlockCondition:
+      "Un nouveau paiement par carte ouvre un nouveau délai d’attente. Une vérification d’identité approuvée débloque également l’API. Cette alerte est envoyée une fois par blocage.",
+    review:
+      "Consultez les paiements et l’utilisation du compte. Vérifications d’identité et recours en attente : {{command}}",
+    allowance: "Quota restant",
+    window: "Quota pendant le délai d’attente",
+    unlockAt: "Déblocage automatique",
+    rejected:
+      "Après un refus de vérification d’identité, seul un recours accepté débloque l’API.",
+    waiting:
+      "Après un remboursement ou une contestation, le prochain paiement par carte ouvre un nouveau délai d’attente.",
+    unknown: "inconnue",
+  },
   tag: "Accès API",
   enums: {
     unlockSource: {

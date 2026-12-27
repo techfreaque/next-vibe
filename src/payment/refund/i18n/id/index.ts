@@ -1,6 +1,45 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  opsMail: {
+    trigger: "Pemicu",
+    provider: "Penyedia",
+    amount: "Jumlah",
+    fees: "Biaya pemrosesan awal yang tetap dipotong",
+    disputeFees: "Biaya peringatan penerbit kartu dan sengketa",
+    providerReason: "Alasan dari penyedia",
+    risk: "Risiko",
+    signals: "Sinyal",
+    hold: "Alasan keputusan penangguhan",
+    customerMail: "Email untuk pelanggan",
+    reference: "Referensi",
+    payment: "Pembayaran",
+    case: "Kasus",
+    dossier: "Berkas kasus",
+    unavailable: "tidak tersedia",
+    none: "tidak ada catatan",
+    issuerDispute: "sengketa dari penerbit kartu",
+    manual: "pengembalian dana untuk perlindungan oleh admin",
+    blockedCard:
+      "pengembalian dana otomatis setelah cocok dengan akun yang kartunya diblokir",
+    riskRule: "pengembalian dana otomatis menurut aturan risiko",
+    issuerAlert:
+      "pengembalian dana otomatis setelah peringatan dari penerbit kartu",
+    automatic: "pengembalian dana otomatis oleh penyedia",
+    admin: "pengembalian dana oleh admin",
+    duplicate:
+      "pengembalian dana otomatis atas pembayaran ganda setelah pergantian kartu",
+    standard: "pengembalian dana oleh penyedia",
+    flagged:
+      "Pengembalian dana otomatis: penerbit kartu atau pelanggan melaporkan {{payment}} di pusat penyelesaian sengketa ({{reason}})",
+    thisPayment: "pembayaran ini",
+    otherPayment: "pembayaran {{id}} dari pelanggan yang sama",
+    sent: "terkirim",
+    pending: "tertunda",
+    unconfirmed: "belum terkonfirmasi",
+    providerUnknown: "status pengiriman penyedia tidak diketahui",
+    notSent: "tidak dikirim",
+  },
   title: "Tinjau pengembalian dana Stripe",
   titleShort: "Pengembalian dana",
   description:

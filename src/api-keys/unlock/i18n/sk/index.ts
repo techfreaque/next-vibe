@@ -1,6 +1,31 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  lockedOpsMail: {
+    refundSubject: "API zablokované po vrátení platby alebo spore",
+    capSubject: "Zablokovaný účet dosiahol limit API",
+    insufficientSubject:
+      "Požiadavka prekročila zvyšný limit zablokovaného účtu",
+    refundIntro:
+      "Požiadavka /v1 bola odmietnutá, pretože platba kartou na tomto účte bola vrátená alebo spochybnená.",
+    capIntro: "Účet financovaný kartou vyčerpal limit /v1 počas čakania.",
+    insufficientIntro:
+      "Táto požiadavka /v1 potrebovala viac kreditov, než zostalo na zablokovanom účte.",
+    lockedSince: "Zablokované od",
+    user: "Používateľ",
+    unlockCondition:
+      "Nová platba kartou spustí nové obdobie čakania. Schválené overenie totožnosti tiež odblokuje API. Upozornenie sa odošle raz na každé zablokovanie.",
+    review:
+      "Skontrolujte platby a používanie účtu. Čakajúce overenia totožnosti a odvolania: {{command}}",
+    allowance: "Zvyšný limit",
+    window: "Limit počas čakania",
+    unlockAt: "Automatické odblokovanie",
+    rejected:
+      "Po zamietnutí overenia totožnosti odblokuje API len schválené odvolanie.",
+    waiting:
+      "Po vrátení platby alebo spore začne ďalšou platbou kartou nové obdobie čakania.",
+    unknown: "neznámy dátum",
+  },
   tag: "Prístup k API",
   enums: {
     unlockSource: {

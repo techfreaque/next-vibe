@@ -1,6 +1,39 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  churnMail: {
+    canceled: "anulowana",
+    scheduled: "wygaśnie na koniec okresu rozliczeniowego",
+    protectiveIntro:
+      "Ochrona przed oszustwami kartowymi zakończyła subskrypcję. Pomiń ją w statystykach rezygnacji i nie wysyłaj próśb o opinię ani wiadomości zachęcających do powrotu.",
+    disputedIntro:
+      "Wystawca karty zgłosił lub zakwestionował płatność. Kwotę zwrócono, a plan zakończono. Pomiń prośby o opinię i wiadomości zachęcające do powrotu. Ten alert zastępuje wcześniejszy alert bez podanego powodu.",
+    plan: "Plan",
+    provider: "Dostawca",
+    status: "Status",
+    accessEnds: "Koniec dostępu",
+    subscribed: "Data rozpoczęcia subskrypcji",
+    gross: "Zapłacono brutto",
+    refunded: "Zwrócono",
+    net: "Przychód netto",
+    trigger: "Przyczyna zmiany",
+    reason: "Powód",
+    feedback: "Opinia",
+    comment: "Komentarz",
+    source: "Kanał zgłoszenia",
+    case: "Identyfikator sprawy",
+    refund: "Zwrot po sporze z wystawcą karty",
+    user: "Identyfikator użytkownika",
+    subscription: "Identyfikator subskrypcji",
+    unknown: "nie podano powodu",
+    days: "Liczba dni: {{count}}",
+    active: "do zakończenia dostępu",
+    protective: "zwrot ochronny z powodu oszustwa kartowego",
+    actorAdmin: "przez administratora",
+    actorCard: "automatycznie z powodu zablokowanej karty",
+    actorRule:
+      "automatycznie zgodnie z regułą ryzyka dotyczącą pakietu kredytów w nowym, nieużywanym planie",
+  },
   // Import checkout translations
   checkout: {
     // Main checkout titles and descriptions

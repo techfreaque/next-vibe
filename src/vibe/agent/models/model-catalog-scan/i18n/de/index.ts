@@ -90,6 +90,22 @@ export const translations: typeof enTranslations = {
     nothing: "Nichts vorhanden.",
   },
 
+  reportEmail: {
+    subject:
+      "Modellkatalog geprüft am {{date}}: {{new}} neue Modelle, {{changes}} Preisänderungen{{underPriced}}, {{gone}} entfallen",
+    since:
+      "Neue Modelle bei den Anbietern seit {{date}}. Bei der Prüfung wurden keine Änderungen vorgenommen.",
+    underPriced: "{{count}} zu niedrig bepreist",
+    belowLive: "Katalogpreis liegt unter dem aktuellen Preis",
+    observed: "Katalogpreis liegt unter den gemessenen Kosten",
+    observedRow:
+      "Die Anfragen kosten das {{ratio}}-Fache des Katalogpreises ({{samples}} Anfragen, angegeben {{listed}}, gemessen {{observed}})",
+    additional: "Weitere {{count}} im gespeicherten Bericht",
+    fullReport: "Vollständiger Bericht: {{command}}",
+    input: "Eingabe",
+    output: "Ausgabe",
+  },
+
   task: {
     name: "Modellkatalog-Scan",
     description:

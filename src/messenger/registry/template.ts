@@ -104,6 +104,7 @@ export interface TemplateMetadata<TKey extends string> {
  * The render function builds the JSX and all routing metadata.
  */
 export interface EmailResolvedData {
+  mailLocale?: CountryLanguage;
   toEmail: string;
   toName: string;
   subject: string;

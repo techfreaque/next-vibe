@@ -1,6 +1,44 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  opsMail: {
+    trigger: "Déclencheur",
+    provider: "Prestataire",
+    amount: "Montant",
+    fees: "Frais de traitement initiaux conservés",
+    disputeFees: "Frais d’alerte de l’émetteur et de contestation",
+    providerReason: "Motif indiqué par le prestataire",
+    risk: "Risque",
+    signals: "Signaux",
+    hold: "Motif de la décision de mise en attente",
+    customerMail: "E-mail au client",
+    reference: "Référence",
+    payment: "Paiement",
+    case: "Dossier",
+    dossier: "Fiche détaillée",
+    unavailable: "indisponible",
+    none: "aucun enregistré",
+    issuerDispute: "contestation par l’émetteur de la carte",
+    manual: "remboursement préventif par l’administration",
+    blockedCard:
+      "remboursement automatique après correspondance avec un compte associé à une carte bloquée",
+    riskRule: "remboursement automatique selon la règle de gestion des risques",
+    issuerAlert: "remboursement automatique après une alerte de l’émetteur",
+    automatic: "remboursement automatique par le prestataire",
+    admin: "remboursement par l’administration",
+    duplicate:
+      "remboursement automatique d’un paiement en double après un changement de carte",
+    standard: "remboursement par le prestataire",
+    flagged:
+      "Remboursement automatique : l’émetteur ou le client a signalé {{payment}} dans le centre de résolution ({{reason}})",
+    thisPayment: "ce paiement",
+    otherPayment: "le paiement {{id}} du même client",
+    sent: "envoyé",
+    pending: "en attente",
+    unconfirmed: "non confirmé",
+    providerUnknown: "livraison par le prestataire inconnue",
+    notSent: "non envoyé",
+  },
   title: "Vérifier un remboursement Stripe",
   titleShort: "Remboursement",
   description:

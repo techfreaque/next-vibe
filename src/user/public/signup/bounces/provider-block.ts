@@ -1,7 +1,6 @@
 import "server-only";
 
 import { and, eq, gte, inArray, lt, sql } from "drizzle-orm";
-import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
 import { errorLogAlertState } from "next-vibe/logger/error-monitor/alert/db";
@@ -9,11 +8,12 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { renderBurstAlertEmailHtml } from "@/credits/anti-farming/burst-alert-mail-html";
 import { MessageChannel } from "@/messenger/accounts/enum";
+import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import { emails } from "@/messenger/messages/db";
 import { MessageStatus } from "@/messenger/messages/enum";
 import { EmailSendingRepository } from "@/messenger/providers/email/smtp-client/email-sending/repository";
 
-import type { SignupT } from "../i18n";
+import { scopedTranslation } from "../i18n";
 import { isMicrosoftConsumerMail } from "../microsoft-mail";
 import type { FailedRecipient } from "./delivery-report";
 
@@ -109,8 +109,6 @@ export async function alertOnDeliveryBlock(
   policy: DeliveryPolicy,
   recipients: { platform: string; ops: string | undefined },
   receipt: { receivedAt: Date; templateId: string | null },
-  locale: CountryLanguage,
-  t: SignupT,
   logger: EndpointLogger,
 ): Promise<void> {
   const now = new Date();
@@ -177,6 +175,8 @@ export async function alertOnDeliveryBlock(
     triggeringTemplateId: receipt.templateId,
     reportAgeMs: Math.max(0, now.getTime() - receipt.receivedAt.getTime()),
   });
+  const locale = getInternalMailLocale();
+  const { t } = scopedTranslation.scopedT(locale);
   const reason = t(
     policy.block ? "bounceSync.alertBlocklisted" : "bounceSync.alertPolicy",
     {

@@ -24,7 +24,10 @@ import type { EndpointLogger } from "../../types";
 import { errorLogs, operationalOutcomeHourly } from "../db";
 import { recordOperationalOutcome } from "../operational-outcome-counter";
 import { errorLogAlertState } from "./db";
-import type { checkErrorLogAlert as CheckErrorLogAlert, checkOperationalOutcomeAlert as CheckOperationalOutcomeAlert } from "./repository";
+import type {
+  checkErrorLogAlert as CheckErrorLogAlert,
+  checkOperationalOutcomeAlert as CheckOperationalOutcomeAlert,
+} from "./repository";
 
 const pg = new PGlite();
 const db = drizzle(pg);
@@ -60,7 +63,8 @@ const startedAt = new Date("2026-11-29T09:00:00Z");
 const oneDay = 24 * 60 * 60 * 1000;
 
 beforeAll(async () => {
-  ({ checkErrorLogAlert, checkOperationalOutcomeAlert } = await import("./repository"));
+  ({ checkErrorLogAlert, checkOperationalOutcomeAlert } =
+    await import("./repository"));
   await pg.exec(`
     CREATE TABLE error_logs (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -143,7 +147,7 @@ it("sends one system message to each recipient when concurrent checks cross the 
   ]);
   expect(sendEmail.mock.calls[1]?.[0].text).toBe(mail?.text);
   expect(mail?.toName).toBe("");
-  expect(mail?.text).toContain("5151 occurrences");
+  expect(mail?.text).toContain("5,151 occurrences");
   const groups = mail?.text
     ?.split("\n")
     .filter((line) => line.includes("group-"));
@@ -175,7 +179,7 @@ it("ranks groups by summed occurrences and omits private message content", async
   await checkErrorLogAlert(100, logger, startedAt);
   const mail = sendEmail.mock.calls[0]?.[0];
   expect(mail?.subject).toBe("Error log above 100: 103 unresolved");
-  expect(mail?.text).toContain("5271 occurrences");
+  expect(mail?.text).toContain("5,271 occurrences");
   expect(mail?.text?.split("\n")[3]).toBe(
     "120  Upstream HTTP failure  [proxy-1]",
   );
@@ -286,7 +290,11 @@ it("counts completed recoveries across concurrent writes and alerts for one clos
     recordOperationalOutcome(outcome, 98, thisHour + 1),
   ]);
   const rows = await db.select().from(operationalOutcomeHourly);
-  expect(rows).toContainEqual({ hour: new Date(thisHour - hour), outcome, occurrences: 21 });
+  expect(rows).toContainEqual({
+    hour: new Date(thisHour - hour),
+    outcome,
+    occurrences: 21,
+  });
   expect(await db.select().from(errorLogs)).toEqual([]);
 
   await Promise.all([
@@ -294,8 +302,12 @@ it("counts completed recoveries across concurrent writes and alerts for one clos
     checkOperationalOutcomeAlert(logger, startedAt),
   ]);
   expect(sendEmail).toHaveBeenCalledTimes(2);
-  expect(sendEmail.mock.calls[0]?.[0].subject).toBe("Recovery volume above baseline");
-  expect(sendEmail.mock.calls[0]?.[0].text).toContain(`${outcome}  21 (previous 24-hour mean 1.0)`);
+  expect(sendEmail.mock.calls[0]?.[0].subject).toBe(
+    "Recovery volume above baseline",
+  );
+  expect(sendEmail.mock.calls[0]?.[0].text).toContain(
+    `${outcome}  21 (previous 24-hour mean 1.0)`,
+  );
   await checkErrorLogAlert(1, logger, startedAt);
   expect(sendEmail).toHaveBeenCalledTimes(2);
 });
@@ -303,13 +315,16 @@ it("counts completed recoveries across concurrent writes and alerts for one clos
 it("does not alert for a typical completed hour or a spike in the in-progress hour", async () => {
   const hour = 60 * 60 * 1_000;
   const outcome = OperationalOutcome.FETCH_REQUEST;
-  await recordOperationalOutcome(outcome, 24 * 10, startedAt.getTime() - 3 * hour);
+  await recordOperationalOutcome(
+    outcome,
+    24 * 10,
+    startedAt.getTime() - 3 * hour,
+  );
   await recordOperationalOutcome(outcome, 25, startedAt.getTime() - hour);
   await recordOperationalOutcome(outcome, 50, startedAt.getTime() + 1);
   await checkOperationalOutcomeAlert(logger, startedAt);
   expect(sendEmail).not.toHaveBeenCalled();
 });
-
 
 it("records host contention by UTC hour and emits one daily warning outside the error inventory", async () => {
   const { reportDailyHostCpuSteal } = await import("./repository");
@@ -390,9 +405,27 @@ it("writes one error row for a full day on which a search source never answered"
         dayUtc: "2026-11-28",
         silent: ["mojeek"],
         sources: [
-          { source: "brave", delivered: 12, noResults: 0, failed: 0, leftBehind: 0 },
-          { source: "mojeek", delivered: 0, noResults: 0, failed: 2, leftBehind: 9 },
-          { source: "yep", delivered: 0, noResults: 1, failed: 0, leftBehind: 0 },
+          {
+            source: "brave",
+            delivered: 12,
+            noResults: 0,
+            failed: 0,
+            leftBehind: 0,
+          },
+          {
+            source: "mojeek",
+            delivered: 0,
+            noResults: 0,
+            failed: 2,
+            leftBehind: 9,
+          },
+          {
+            source: "yep",
+            delivered: 0,
+            noResults: 1,
+            failed: 0,
+            leftBehind: 0,
+          },
         ],
       },
     ],

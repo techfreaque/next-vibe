@@ -1,6 +1,42 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  dailyDigest: {
+    unverified: "Príjmy za mesiac nie sú potvrdené (čaká sa na {{sources}}).",
+    net: "Čisté príjmy za mesiac: {{amount}}",
+    awaiting: "{{provider}}: čaká sa na {{source}}, nezapočítané",
+    fallback:
+      "{{provider}}: náhradné údaje z vlastných platobných záznamov môžu byť neúplné. API vyžaduje {{key}}.",
+    cost: "Náklady na poskytovateľov za mesiac: {{amount}}",
+    zeroCost:
+      "Náklady na poskytovateľov za mesiac: {{amount}}. Výdavky zatiaľ neboli merané.",
+    fees: "Poplatky spracovateľom platieb za mesiac: {{amount}}",
+    refunds:
+      "Vrátené platby za mesiac: {{customer}} zákaznícke, {{protective}} ochranné",
+    margin: "Marža AI vychádza zo spotreby a je zobrazená vo finančnom grafe.",
+    spend: "Výdavky na poskytovateľov za 24 h: {{amount}}",
+    missingSpend:
+      "Výdavky na poskytovateľov za 24 h ešte neboli merané. Treba dve merania zostatku na poskytovateľa.",
+    balance: "{{provider}}: zostáva {{amount}}",
+    flat: "{{provider}}: mesačný paušál {{amount}} je započítaný do nákladov. Zostáva {{credits}} kreditov plánu.",
+    calls:
+      "{{provider}}: bez API. Odhad podľa evidovaného počtu účtovaných volaní: {{count}}.",
+    native: "{{provider}}: zostáva {{count}} {{unit}}",
+    noBalance: "{{provider}}: zostatok nie je dostupný ({{reason}})",
+    neverRun: "nikdy nespustené",
+    cap: "Dnešný bezplatný limit: {{used}} / {{limit}} kreditov ({{percent}})",
+    liability:
+      "Záväzok z kreditov: {{credits}} kreditov v hodnote {{amount}} v používateľských peňaženkách ({{holders}})",
+    pool: "Bezplatný fond: zostáva {{credits}} kreditov v rámci limitu",
+    active:
+      "Aktivita za 24 h: prihlásení používatelia {{users}}, peňaženky {{wallets}}, minuté kredity {{credits}}",
+    noBreaches: "Žiadne prekročenie prahov za 24 h",
+    breaches: "Prekročenia prahov za 24 h: {{count}}",
+    critical: "KRITICKÉ",
+    warning: "UPOZORNENIE",
+    credentials: "prístupové údaje k API",
+    ledger: "evidencia platieb Whop",
+  },
   profit: {
     periodInvalid:
       "Dátum konca musí byť rovnaký alebo neskorší ako dátum začiatku.",

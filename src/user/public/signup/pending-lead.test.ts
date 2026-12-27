@@ -652,11 +652,20 @@ it("limits signup code sends across leads and Gmail spellings until delivery fee
       subscribeToNewsletter: false,
       locale: defaultLocale,
     },
-    null, null, logger, t, deliver,
+    null,
+    null,
+    logger,
+    t,
+    deliver,
   );
-  expect(result).toMatchObject({ success: false, message: t("confirmation.cooldown") });
+  expect(result).toMatchObject({
+    success: false,
+    message: t("confirmation.cooldown"),
+  });
   expect(deliver).not.toHaveBeenCalled();
-  await pg.query("DELETE FROM signup_mail_attempts WHERE scope = 'email:windowtest@gmail.com'");
+  await pg.query(
+    "DELETE FROM signup_mail_attempts WHERE scope = 'email:windowtest@gmail.com'",
+  );
 });
 
 it("counts a browser resend inside the cooldown after an accepted mail", async () => {
@@ -721,10 +730,16 @@ it("counts a browser resend inside the cooldown after an accepted mail", async (
   expect(warn).not.toHaveBeenCalled();
 
   const otherAddress = browserLogger();
-  const otherAddressWarn = spyOn(otherAddress, "warn").mockImplementation(() => undefined);
+  const otherAddressWarn = spyOn(otherAddress, "warn").mockImplementation(
+    () => undefined,
+  );
   const otherAddressCooldown = await issueSignupChallenge(
     input,
-    { ...first.data, email: "other-recipient@example.test", messageId: "accepted-fixture" },
+    {
+      ...first.data,
+      email: "other-recipient@example.test",
+      messageId: "accepted-fixture",
+    },
     null,
     otherAddress,
     t,
@@ -742,10 +757,10 @@ it("counts a browser resend inside the cooldown after an accepted mail", async (
   // messageId, not a fault.
   const otherLeadId = randomUUID();
   await pg.query("INSERT INTO leads (id) VALUES ($1)", [otherLeadId]);
-  await pg.query(
-    "UPDATE pending_signups SET message_id = $1 WHERE id = $2",
-    ["accepted-fixture", first.data.id],
-  );
+  await pg.query("UPDATE pending_signups SET message_id = $1 WHERE id = $2", [
+    "accepted-fixture",
+    first.data.id,
+  ]);
   const freshLeadLogger = browserLogger();
   const freshLeadInfo = spyOn(freshLeadLogger, "info").mockImplementation(
     () => undefined,
@@ -1238,46 +1253,78 @@ it("defers a due reminder without charging the budget and sends once when it cle
 });
 
 it("replaces one undelivered confirmation mail once, whatever its age", async () => {
-  const { SignupReminderRepository } = await import("../../signup-reminder/repository");
-  const { scopedTranslation: reminderTranslation } = await import("../../signup-reminder/i18n");
+  const { SignupReminderRepository } =
+    await import("../../signup-reminder/repository");
+  const { scopedTranslation: reminderTranslation } =
+    await import("../../signup-reminder/i18n");
   const { issueSignupChallenge } = await import("./pending");
   const logger = createEndpointLogger(false, defaultLocale);
   const leadId = randomUUID();
   await pg.query("INSERT INTO leads (id) VALUES ($1)", [leadId]);
   const issued = await issueSignupChallenge(
-    { leadId, email: "undelivered@example.invalid", passwordHash: "fixture", privateName: "Fixture", publicName: "Fixture", subscribeToNewsletter: false, locale: defaultLocale },
-    null, null, logger, scopedTranslation.scopedT(defaultLocale).t, async () => "undelivered-fixture",
+    {
+      leadId,
+      email: "undelivered@example.invalid",
+      passwordHash: "fixture",
+      privateName: "Fixture",
+      publicName: "Fixture",
+      subscribeToNewsletter: false,
+      locale: defaultLocale,
+    },
+    null,
+    null,
+    logger,
+    scopedTranslation.scopedT(defaultLocale).t,
+    async () => "undelivered-fixture",
   );
   if (!issued.success) {
     return expect.unreachable(issued.message);
   }
   const pendingId = issued.data.id;
-  const age = (failed: boolean) => pg.query(
-    "UPDATE pending_signups SET sent_at = now() - interval '44 hours', delivery_failed = $2 WHERE id = $1",
-    [pendingId, failed],
-  );
+  const age = (failed: boolean) =>
+    pg.query(
+      "UPDATE pending_signups SET sent_at = now() - interval '44 hours', delivery_failed = $2 WHERE id = $1",
+      [pendingId, failed],
+    );
   await pg.query("DELETE FROM signup_mail_attempts");
-  const run = () => SignupReminderRepository.sendDueReminders(
-    { batchSize: 50, dryRun: false, pendingId }, logger, reminderTranslation.scopedT(defaultLocale).t, async () => "reachable",
-  );
+  const run = () =>
+    SignupReminderRepository.sendDueReminders(
+      { batchSize: 50, dryRun: false, pendingId },
+      logger,
+      reminderTranslation.scopedT(defaultLocale).t,
+      async () => "reachable",
+    );
   sendSignupReminder.mockClear();
 
   await age(false);
-  expect(await run()).toMatchObject({ success: true, data: { candidates: 0, sent: 0 } });
+  expect(await run()).toMatchObject({
+    success: true,
+    data: { candidates: 0, sent: 0 },
+  });
   await age(true);
-  expect(await run()).toMatchObject({ success: true, data: { candidates: 1, sent: 1 } });
+  expect(await run()).toMatchObject({
+    success: true,
+    data: { candidates: 1, sent: 1 },
+  });
   await age(true);
-  expect(await run()).toMatchObject({ success: true, data: { candidates: 0, sent: 0 } });
+  expect(await run()).toMatchObject({
+    success: true,
+    data: { candidates: 0, sent: 0 },
+  });
   expect(sendSignupReminder).toHaveBeenCalledTimes(1);
   await pg.query("DELETE FROM pending_signups WHERE id = $1", [pendingId]);
 });
 
 it("skips reminders for a prior delivery report or unreachable MX and still issues a requested code", async () => {
   const { MessageChannel } = await import("@/messenger/accounts/enum");
-  const { isSmtpRecipientFailure } = await import("@/messenger/messages/recipient-delivery");
-  const { SignupReminderRepository } = await import("../../signup-reminder/repository");
-  const { scopedTranslation: reminderTranslation } = await import("../../signup-reminder/i18n");
-  const { recordOutgoingDeliveryFailures } = await import("./bounces/repository");
+  const { isSmtpRecipientFailure } =
+    await import("@/messenger/messages/recipient-delivery");
+  const { SignupReminderRepository } =
+    await import("../../signup-reminder/repository");
+  const { scopedTranslation: reminderTranslation } =
+    await import("../../signup-reminder/i18n");
+  const { recordOutgoingDeliveryFailures } =
+    await import("./bounces/repository");
   const { issueSignupChallenge } = await import("./pending");
   const logger = createEndpointLogger(false, defaultLocale);
   const { t } = scopedTranslation.scopedT(defaultLocale);
@@ -1289,47 +1336,82 @@ it("skips reminders for a prior delivery report or unreachable MX and still issu
   const sentAt = new Date(Date.now() - 55 * 60_000);
   await pg.query(
     "INSERT INTO emails (recipient_email, sender_email, message_id, channel, sent_at) VALUES ($1, $2, $3, $4, $5)",
-    [delayedAddress.toUpperCase(), mailbox.toUpperCase(), delayedId, MessageChannel.EMAIL, sentAt],
+    [
+      delayedAddress.toUpperCase(),
+      mailbox.toUpperCase(),
+      delayedId,
+      MessageChannel.EMAIL,
+      sentAt,
+    ],
   );
 
   for (const email of [delayedAddress, unreachableAddress]) {
     const leadId = randomUUID();
     await pg.query("INSERT INTO leads (id) VALUES ($1)", [leadId]);
     const issued = await issueSignupChallenge(
-      { leadId, email: email.toUpperCase(), passwordHash: "fixture", privateName: "Fixture", publicName: "Fixture", subscribeToNewsletter: false, locale: defaultLocale },
-      null, null, logger, t, sendCode,
+      {
+        leadId,
+        email: email.toUpperCase(),
+        passwordHash: "fixture",
+        privateName: "Fixture",
+        publicName: "Fixture",
+        subscribeToNewsletter: false,
+        locale: defaultLocale,
+      },
+      null,
+      null,
+      logger,
+      t,
+      sendCode,
     );
     expect(issued.success).toBe(true);
     if (!issued.success) {
       return;
     }
-    await pg.query("UPDATE pending_signups SET sent_at = $1 WHERE id = $2", [sentAt, issued.data.id]);
+    await pg.query("UPDATE pending_signups SET sent_at = $1 WHERE id = $2", [
+      sentAt,
+      issued.data.id,
+    ]);
   }
-  expect(await recordOutgoingDeliveryFailures(
-    {
-      envelopeMessageId: delayedId,
-      failures: [
-        { recipient: "unknown@example.com", reason: SignupBounceReason.MAILBOX_FULL, temporary: true, delayed: true },
-        { recipient: delayedAddress.toUpperCase(), reason: SignupBounceReason.MAILBOX_FULL, temporary: true, delayed: true },
-      ],
-    },
-    new Date(),
-    mailbox,
-    null,
-    defaultLocale,
-    t,
-    logger,
-  )).toBe(1);
-  expect((await pg.query("SELECT email FROM recipient_delivery_failures")).rows).toEqual([
-    { email: delayedAddress },
-  ]);
+  expect(
+    await recordOutgoingDeliveryFailures(
+      {
+        envelopeMessageId: delayedId,
+        failures: [
+          {
+            recipient: "unknown@example.com",
+            reason: SignupBounceReason.MAILBOX_FULL,
+            temporary: true,
+            delayed: true,
+          },
+          {
+            recipient: delayedAddress.toUpperCase(),
+            reason: SignupBounceReason.MAILBOX_FULL,
+            temporary: true,
+            delayed: true,
+          },
+        ],
+      },
+      new Date(),
+      mailbox,
+      null,
+      logger,
+    ),
+  ).toBe(1);
+  expect(
+    (await pg.query("SELECT email FROM recipient_delivery_failures")).rows,
+  ).toEqual([{ email: delayedAddress }]);
 
   expect(sendCode).toHaveBeenCalledTimes(2);
   sendSignupReminder.mockClear();
   const checkDomain = mock(async (): Promise<"unreachable"> => "unreachable");
-  const run = (dryRun: boolean) => SignupReminderRepository.sendDueReminders(
-    { batchSize: 50, dryRun }, logger, reminderTranslation.scopedT(defaultLocale).t, checkDomain,
-  );
+  const run = (dryRun: boolean) =>
+    SignupReminderRepository.sendDueReminders(
+      { batchSize: 50, dryRun },
+      logger,
+      reminderTranslation.scopedT(defaultLocale).t,
+      checkDomain,
+    );
   for (const dryRun of [true, false]) {
     expect(await run(dryRun)).toMatchObject({
       success: true,
@@ -1339,7 +1421,10 @@ it("skips reminders for a prior delivery report or unreachable MX and still issu
   expect(checkDomain.mock.calls).toHaveLength(2);
   expect(checkDomain).toHaveBeenCalledWith(unreachableAddress.toUpperCase());
   expect(sendSignupReminder).not.toHaveBeenCalled();
-  await pg.query("DELETE FROM pending_signups WHERE lower(email) IN ($1, $2)", [delayedAddress, unreachableAddress]);
+  await pg.query("DELETE FROM pending_signups WHERE lower(email) IN ($1, $2)", [
+    delayedAddress,
+    unreachableAddress,
+  ]);
 
   for (const [command, responseCode, response, expected] of [
     ["RCPT TO", 452, "452 4.2.2 Mailbox full", true],
@@ -1348,13 +1433,18 @@ it("skips reminders for a prior delivery report or unreachable MX and still issu
     ["RCPT TO", 451, "451 4.3.0 Try again later", false],
     ["AUTH", 454, "454 Temporary authentication failure", false],
   ] as const) {
-    expect(isSmtpRecipientFailure(Object.assign(new Error(response), { command, responseCode, response }))).toBe(expected);
+    expect(
+      isSmtpRecipientFailure(
+        Object.assign(new Error(response), { command, responseCode, response }),
+      ),
+    ).toBe(expected);
   }
 });
 
 it("preserves outbound delivery and suppression state when a report names two messages", async () => {
   const { MessageChannel } = await import("@/messenger/accounts/enum");
-  const { recordOutgoingDeliveryFailures } = await import("./bounces/repository");
+  const { recordOutgoingDeliveryFailures } =
+    await import("./bounces/repository");
   const recipient = "conflicting-report@example.com";
   const mailbox = "sender@example.com";
   const first = "<conflicting-first@example.com>";
@@ -1367,27 +1457,46 @@ it("preserves outbound delivery and suppression state when a report names two me
   );
   const logger = createEndpointLogger(false, defaultLocale);
   const { t } = scopedTranslation.scopedT(defaultLocale);
-  expect(await recordOutgoingDeliveryFailures(
-    {
-      envelopeMessageId: first,
-      messageId: second,
-      failures: [{ recipient, reason: SignupBounceReason.OTHER }],
-    },
-    receivedAt, mailbox, null, defaultLocale, t, logger,
-  )).toBe(0);
-  expect((await pg.query(
-    "SELECT count(*)::int AS count FROM recipient_delivery_failures WHERE email = $1", [recipient],
-  )).rows).toEqual([{ count: 0 }]);
-  expect((await pg.query(
-    "SELECT status, error FROM emails WHERE recipient_email = $1", [recipient],
-  )).rows).toEqual([{ status: null, error: null }, { status: null, error: null }]);
+  expect(
+    await recordOutgoingDeliveryFailures(
+      {
+        envelopeMessageId: first,
+        messageId: second,
+        failures: [{ recipient, reason: SignupBounceReason.OTHER }],
+      },
+      receivedAt,
+      mailbox,
+      null,
+      logger,
+    ),
+  ).toBe(0);
+  expect(
+    (
+      await pg.query(
+        "SELECT count(*)::int AS count FROM recipient_delivery_failures WHERE email = $1",
+        [recipient],
+      )
+    ).rows,
+  ).toEqual([{ count: 0 }]);
+  expect(
+    (
+      await pg.query(
+        "SELECT status, error FROM emails WHERE recipient_email = $1",
+        [recipient],
+      )
+    ).rows,
+  ).toEqual([
+    { status: null, error: null },
+    { status: null, error: null },
+  ]);
 });
 
 it("keeps relay delay separate from final queue expiry on the same dispatch", async () => {
   const { MessageChannel } = await import("@/messenger/accounts/enum");
   const { MessageStatus } = await import("@/messenger/messages/enum");
   const { parseDeliveryReport } = await import("./bounces/delivery-report");
-  const { recordOutgoingDeliveryFailures } = await import("./bounces/repository");
+  const { recordOutgoingDeliveryFailures } =
+    await import("./bounces/repository");
   const recipient = "queue-expiry@example.com";
   const mailbox = "sender@example.com";
   const messageId = "delivery-queue-expiry@example.com";
@@ -1395,12 +1504,22 @@ it("keeps relay delay separate from final queue expiry on the same dispatch", as
   await pg.query(
     `INSERT INTO emails (recipient_email, sender_email, message_id, channel, sent_at, status, metadata)
      VALUES ($1, $2, $3, $4, $5, $6, '{"campaignType":"system"}')`,
-    [recipient, mailbox, `<${messageId}>`, MessageChannel.EMAIL, receivedAt, MessageStatus.SENT],
+    [
+      recipient,
+      mailbox,
+      `<${messageId}>`,
+      MessageChannel.EMAIL,
+      receivedAt,
+      MessageStatus.SENT,
+    ],
   );
   const logger = createEndpointLogger(false, defaultLocale);
   const errors = spyOn(logger, "error");
   const { t } = scopedTranslation.scopedT(defaultLocale);
-  const apply = async (action: "delayed" | "failed", status: string): Promise<number> => {
+  const apply = async (
+    action: "delayed" | "failed",
+    status: string,
+  ): Promise<number> => {
     const report = await parseDeliveryReport(
       Buffer.from(
         [
@@ -1433,8 +1552,6 @@ it("keeps relay delay separate from final queue expiry on the same dispatch", as
       receivedAt,
       mailbox,
       null,
-      defaultLocale,
-      t,
       logger,
     );
   };
@@ -1484,15 +1601,20 @@ it("keeps relay delay separate from final queue expiry on the same dispatch", as
     expect.objectContaining({ temporaryCause: true, deliveryStatus: "5.4.7" }),
   );
   expect(
-    (await pg.query("SELECT email FROM recipient_delivery_failures WHERE email = $1", [recipient]))
-      .rows,
+    (
+      await pg.query(
+        "SELECT email FROM recipient_delivery_failures WHERE email = $1",
+        [recipient],
+      )
+    ).rows,
   ).toEqual([]);
 });
 
 it("keeps an explicit sender block on the dispatch without adding recipient suppression", async () => {
   const { MessageChannel } = await import("@/messenger/accounts/enum");
   const { MessageStatus } = await import("@/messenger/messages/enum");
-  const { readDeliveryPolicyReceipt } = await import("./bounces/provider-block");
+  const { readDeliveryPolicyReceipt } =
+    await import("./bounces/provider-block");
   const { recordOutgoingDeliveryFailures, recordSignupDeliveryReport } =
     await import("./bounces/repository");
   const recipient = "sender-block-example@example.com";
@@ -1513,30 +1635,59 @@ it("keeps an explicit sender block on the dispatch without adding recipient supp
   const { t } = scopedTranslation.scopedT(defaultLocale);
   const report: import("./bounces/delivery-report").DeliveryReport = {
     messageId,
-    failures: [{
-      recipient,
-      reason: SignupBounceReason.POLICY,
-      policy: { status: "5.7.1", block: "sender-blocklisted" },
-    }],
+    failures: [
+      {
+        recipient,
+        reason: SignupBounceReason.POLICY,
+        policy: { status: "5.7.1", block: "sender-blocklisted" },
+      },
+    ],
   };
   expect(await recordSignupDeliveryReport(report, receivedAt, mailbox)).toBe(1);
-  expect((await pg.query(
-    "SELECT bounced, delivery_failed FROM pending_signups WHERE email = $1",
-    [recipient],
-  )).rows).toEqual([{ bounced: false, delivery_failed: true }]);
-  expect(await recordOutgoingDeliveryFailures(
-    report,
-    receivedAt, mailbox, null, defaultLocale, t, logger,
-  )).toBe(1);
-  expect(await readDeliveryPolicyReceipt(recipient, messageId, crypto.randomUUID(), logger)).toEqual({
-    provider: "example.com", smtpStatus: "5.7.1", block: "sender-blocklisted",
+  expect(
+    (
+      await pg.query(
+        "SELECT bounced, delivery_failed FROM pending_signups WHERE email = $1",
+        [recipient],
+      )
+    ).rows,
+  ).toEqual([{ bounced: false, delivery_failed: true }]);
+  expect(
+    await recordOutgoingDeliveryFailures(
+      report,
+      receivedAt,
+      mailbox,
+      null,
+      logger,
+    ),
+  ).toBe(1);
+  expect(
+    await readDeliveryPolicyReceipt(
+      recipient,
+      messageId,
+      crypto.randomUUID(),
+      logger,
+    ),
+  ).toEqual({
+    provider: "example.com",
+    smtpStatus: "5.7.1",
+    block: "sender-blocklisted",
   });
-  expect((await pg.query(
-    "SELECT status FROM emails WHERE recipient_email = $1", [recipient],
-  )).rows).toEqual([{ status: MessageStatus.BOUNCED }]);
-  expect((await pg.query(
-    "SELECT count(*)::int AS count FROM recipient_delivery_failures WHERE email = $1", [recipient],
-  )).rows).toEqual([{ count: 0 }]);
+  expect(
+    (
+      await pg.query("SELECT status FROM emails WHERE recipient_email = $1", [
+        recipient,
+      ])
+    ).rows,
+  ).toEqual([{ status: MessageStatus.BOUNCED }]);
+  expect(
+    (
+      await pg.query(
+        "SELECT count(*)::int AS count FROM recipient_delivery_failures WHERE email = $1",
+        [recipient],
+      )
+    ).rows,
+  ).toEqual([{ count: 0 }]);
 });
 
 it("logs a provider that refuses us in its greeting at the first delay and again when the mail is given up", async () => {
@@ -1544,9 +1695,11 @@ it("logs a provider that refuses us in its greeting at the first delay and again
     "CREATE TABLE IF NOT EXISTS error_log_alert_state (id text PRIMARY KEY, last_attempt_at timestamp NOT NULL)",
   );
   const { MessageChannel } = await import("@/messenger/accounts/enum");
-  const { EmailSendingRepository } = await import("@/messenger/providers/email/smtp-client/email-sending/repository");
+  const { EmailSendingRepository } =
+    await import("@/messenger/providers/email/smtp-client/email-sending/repository");
   const { parseDeliveryReport } = await import("./bounces/delivery-report");
-  const { recordOutgoingDeliveryFailures } = await import("./bounces/repository");
+  const { recordOutgoingDeliveryFailures } =
+    await import("./bounces/repository");
   const recipient = "greeting-refused@t-online.de";
   const mailbox = "sender@example.com";
   const messageId = "<greeting-refused@example.com>";
@@ -1556,45 +1709,66 @@ it("logs a provider that refuses us in its greeting at the first delay and again
      VALUES ($1, $2, $3, $4, 'enums.status.sent', $5)`,
     [recipient, mailbox, messageId, MessageChannel.EMAIL, receivedAt],
   );
-  const fixture = await Bun.file(new URL("./bounces/fixtures/office365-policy.eml", import.meta.url)).text();
+  const fixture = await Bun.file(
+    new URL("./bounces/fixtures/office365-policy.eml", import.meta.url),
+  ).text();
   const logger = createEndpointLogger(false, defaultLocale);
-  const error = spyOn(logger, "error").mockImplementation((): void => undefined);
-  const sendEmail = spyOn(EmailSendingRepository, "sendEmail").mockResolvedValue({
+  const error = spyOn(logger, "error").mockImplementation(
+    (): void => undefined,
+  );
+  const sendEmail = spyOn(
+    EmailSendingRepository,
+    "sendEmail",
+  ).mockResolvedValue({
     success: false,
-    message: scopedTranslation.scopedT(defaultLocale).t("bounceSync.mailboxUnavailable"),
+    message: scopedTranslation
+      .scopedT(defaultLocale)
+      .t("bounceSync.mailboxUnavailable"),
     errorType: ErrorResponseTypes.EMAIL_ERROR,
   });
   const receive = async (action: "delayed" | "failed"): Promise<void> => {
-    const report = await parseDeliveryReport(Buffer.from(
-      fixture
-        .replaceAll("student@live.cvesd.org", recipient)
-        .replace("Action: failed", `Action: ${action}`)
-        .replace("Status: 5.7.1", "Status: 4.0.0")
-        .replace(
-          /Diagnostic-Code: smtp;[^\n]*\n [^\n]*/,
-          "Diagnostic-Code: X-Postfix; host mx00.t-online.de[203.0.113.9] refused to talk to me:\n 554 IP=203.0.113.8 - None/bad reputation. Ask your postmaster for help. (NOWL)",
-        ),
-    ));
+    const report = await parseDeliveryReport(
+      Buffer.from(
+        fixture
+          .replaceAll("student@live.cvesd.org", recipient)
+          .replace("Action: failed", `Action: ${action}`)
+          .replace("Status: 5.7.1", "Status: 4.0.0")
+          .replace(
+            /Diagnostic-Code: smtp;[^\n]*\n [^\n]*/,
+            "Diagnostic-Code: X-Postfix; host mx00.t-online.de[203.0.113.9] refused to talk to me:\n 554 IP=203.0.113.8 - None/bad reputation. Ask your postmaster for help. (NOWL)",
+          ),
+      ),
+    );
     expect(report).not.toBeNull();
     if (report) {
-      expect(await recordOutgoingDeliveryFailures(
-        { failures: report.failures, messageId }, receivedAt, mailbox,
-        { platform: mailbox, ops: undefined }, defaultLocale,
-        scopedTranslation.scopedT(defaultLocale).t, logger,
-      )).toBe(1);
+      expect(
+        await recordOutgoingDeliveryFailures(
+          { failures: report.failures, messageId },
+          receivedAt,
+          mailbox,
+          { platform: mailbox, ops: undefined },
+          logger,
+        ),
+      ).toBe(1);
     }
   };
   try {
     await receive("delayed");
     expect(error).toHaveBeenCalledWith(
       "Email delivery blocked by t-online.de",
-      expect.objectContaining({ smtpPolicyBlock: "sender-blocklisted", reason: "4.0.0 sender-blocklisted" }),
+      expect.objectContaining({
+        smtpPolicyBlock: "sender-blocklisted",
+        reason: "4.0.0 sender-blocklisted",
+      }),
     );
     expect(sendEmail).toHaveBeenCalledTimes(1);
     await receive("failed");
     expect(error).toHaveBeenCalledWith(
       "SMTP delivery failed after relay acceptance",
-      expect.objectContaining({ recipientDomain: "t-online.de", smtpPolicyBlock: "sender-blocklisted" }),
+      expect.objectContaining({
+        recipientDomain: "t-online.de",
+        smtpPolicyBlock: "sender-blocklisted",
+      }),
     );
     expect(sendEmail).toHaveBeenCalledTimes(1);
   } finally {
@@ -1629,7 +1803,12 @@ it("learns a still-retrying signup delivery from its delay report without an out
   await pg.query("INSERT INTO leads (id) VALUES ($1)", [leadId]);
   const sendCode = mock(async () => `<${messageId}>`);
   const issued = await issueSignupChallenge(
-    input, null, null, logger, t, sendCode,
+    input,
+    null,
+    null,
+    logger,
+    t,
+    sendCode,
   );
   expect(issued.success).toBe(true);
   if (!issued.success) {
@@ -1639,51 +1818,73 @@ it("learns a still-retrying signup delivery from its delay report without an out
     sentAt,
     issued.data.id,
   ]);
-  await pg.query("UPDATE signup_mail_attempts SET sent_at = $1 WHERE scope = $2", [
-    sentAt,
-    `email:${email}`,
-  ]);
-  const report = await parseDeliveryReport(Buffer.from([
-    "From: Mail Delivery System <mailer-daemon@example.com>",
-    'Content-Type: multipart/report; report-type=delivery-status; boundary="dsn"',
-    "",
-    "--dsn",
-    "Content-Type: text/plain",
-    "",
-    "Delivery continues to be retried.",
-    "--dsn",
-    "Content-Type: message/delivery-status",
-    "",
-    "Reporting-MTA: dns; example.com",
-    `Original-Envelope-Id: ${messageId}`,
-    "",
-    "Final-Recipient: rfc822; unrelated@example.com",
-    "Action: delayed",
-    "Status: 4.2.2",
-    "Diagnostic-Code: smtp; 452 4.2.2 Mailbox full",
-    "",
-    `Final-Recipient: rfc822; ${email.toUpperCase()}`,
-    "Action: delayed",
-    "Status: 4.2.2",
-    "Diagnostic-Code: smtp; 452 4.2.2 Mailbox full",
-    "--dsn--",
-    "",
-  ].join("\r\n")));
+  await pg.query(
+    "UPDATE signup_mail_attempts SET sent_at = $1 WHERE scope = $2",
+    [sentAt, `email:${email}`],
+  );
+  const report = await parseDeliveryReport(
+    Buffer.from(
+      [
+        "From: Mail Delivery System <mailer-daemon@example.com>",
+        'Content-Type: multipart/report; report-type=delivery-status; boundary="dsn"',
+        "",
+        "--dsn",
+        "Content-Type: text/plain",
+        "",
+        "Delivery continues to be retried.",
+        "--dsn",
+        "Content-Type: message/delivery-status",
+        "",
+        "Reporting-MTA: dns; example.com",
+        `Original-Envelope-Id: ${messageId}`,
+        "",
+        "Final-Recipient: rfc822; unrelated@example.com",
+        "Action: delayed",
+        "Status: 4.2.2",
+        "Diagnostic-Code: smtp; 452 4.2.2 Mailbox full",
+        "",
+        `Final-Recipient: rfc822; ${email.toUpperCase()}`,
+        "Action: delayed",
+        "Status: 4.2.2",
+        "Diagnostic-Code: smtp; 452 4.2.2 Mailbox full",
+        "--dsn--",
+        "",
+      ].join("\r\n"),
+    ),
+  );
   expect(report).not.toBeNull();
   if (!report) {
     return;
   }
   expect(await recordSignupDeliveryReport(report, receivedAt, mailbox)).toBe(0);
-  expect(await recordOutgoingDeliveryFailures(
-    report, receivedAt, mailbox, null, defaultLocale, t, logger,
-  )).toBe(1);
-  expect(await loadAutomatedMailSuppression([email, "unrelated@example.com"]))
-    .toEqual(new Set([email]));
-  expect((await pg.query(
-    "SELECT bounced, delivery_failed FROM pending_signups WHERE id = $1",
-    [issued.data.id],
-  )).rows).toEqual([{ bounced: false, delivery_failed: false }]);
-  const denied = await issueSignupChallenge(input, null, null, logger, t, sendCode);
+  expect(
+    await recordOutgoingDeliveryFailures(
+      report,
+      receivedAt,
+      mailbox,
+      null,
+      logger,
+    ),
+  ).toBe(1);
+  expect(
+    await loadAutomatedMailSuppression([email, "unrelated@example.com"]),
+  ).toEqual(new Set([email]));
+  expect(
+    (
+      await pg.query(
+        "SELECT bounced, delivery_failed FROM pending_signups WHERE id = $1",
+        [issued.data.id],
+      )
+    ).rows,
+  ).toEqual([{ bounced: false, delivery_failed: false }]);
+  const denied = await issueSignupChallenge(
+    input,
+    null,
+    null,
+    logger,
+    t,
+    sendCode,
+  );
   expect(denied).toMatchObject({
     success: false,
     message: t("confirmation.bounce", { email }),
@@ -1692,11 +1893,13 @@ it("learns a still-retrying signup delivery from its delay report without an out
   expect(sendCode).toHaveBeenCalledTimes(1);
 
   const { resolveSignupWelcomeEmail } = await import("./email");
-  expect(await resolveSignupWelcomeEmail(
-    { address: email, redirectTo: `/${defaultLocale}` },
-    defaultLocale,
-    logger,
-  )).toMatchObject({ success: true, data: { skip: true } });
+  expect(
+    await resolveSignupWelcomeEmail(
+      { address: email, redirectTo: `/${defaultLocale}` },
+      defaultLocale,
+      logger,
+    ),
+  ).toMatchObject({ success: true, data: { skip: true } });
 
   const corrected = await issueSignupChallenge(
     { ...input, email: "corrected@example.com" },
@@ -1991,7 +2194,9 @@ it("skips signup welcome and newsletter welcome mails on deferred delivery domai
   const account = {
     id: randomUUID(),
     leadId: randomUUID(),
-    roles: [UserPermissionRole.CUSTOMER] as [typeof UserPermissionRole.CUSTOMER],
+    roles: [UserPermissionRole.CUSTOMER] as [
+      typeof UserPermissionRole.CUSTOMER,
+    ],
   };
   const subscribeSpy = spyOn(
     NewsletterSubscribeRepository,

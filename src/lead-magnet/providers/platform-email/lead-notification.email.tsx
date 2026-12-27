@@ -10,6 +10,8 @@ import { Text } from "@react-email/text";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JSX } from "react";
 
+import { InternalMailRequesterLocale } from "@/messenger/providers/email/smtp-client/components/internal-mail-requester-locale.email";
+
 import { scopedTranslation } from "./i18n";
 
 export interface LeadNotificationEmailProps {
@@ -19,6 +21,7 @@ export interface LeadNotificationEmailProps {
   toName: string;
   capturedAt: string;
   locale: CountryLanguage;
+  requesterLocale?: CountryLanguage;
 }
 
 export function LeadNotificationEmail({
@@ -28,11 +31,12 @@ export function LeadNotificationEmail({
   toName,
   capturedAt,
   locale,
+  requesterLocale,
 }: LeadNotificationEmailProps): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
 
   return (
-    <Html>
+    <Html lang={requesterLocale ? locale.split("-")[0] : undefined}>
       <Head />
       <Preview>
         {t("previewPrefix")} {firstName} {t("previewSuffix")}
@@ -56,6 +60,12 @@ export function LeadNotificationEmail({
             <Hr style={dividerStyle} />
             <Text style={labelStyle}>{t("labelCapturedAt")}</Text>
             <Text style={valueStyle}>{capturedAt}</Text>
+            {requesterLocale && (
+              <InternalMailRequesterLocale
+                requesterLocale={requesterLocale}
+                locale={locale}
+              />
+            )}
           </Section>
           <Text style={footerStyle}>{t("footer")}</Text>
         </Container>

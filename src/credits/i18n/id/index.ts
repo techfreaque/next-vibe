@@ -5,6 +5,21 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  burstOpsMail: {
+    subject: "{{count}} sinyal kredit gratis dalam {{minutes}} menit",
+    summary:
+      "{{count}} sinyal kredit gratis sejak {{date}} (ambang {{threshold}}).",
+    scoring:
+      "Setiap batas yang diterapkan dihitung sekali. Tautan ke persediaan bersama dihitung sekali per jaringan.",
+    sharing:
+      "Pendaftaran dan kunjungan terkait berbagi kredit gratis. Akun tetap dapat mendaftar, memakai produk, dan membeli kredit.",
+    heading: "Jumlah / jenis / jaringan",
+    crawler:
+      "Perayap yang terhubung ke persediaan hosting (tidak masuk penilaian)",
+    crawlerHeading: "Jumlah / jaringan",
+    report: "Laporan admin: {{command}}",
+    next: "Peringatan berikutnya paling cepat dalam {{hours}} jam.",
+  },
   category: "Kredit",
   tags: {
     credits: "kredit",

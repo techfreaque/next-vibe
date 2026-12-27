@@ -6,10 +6,7 @@
 import "server-only";
 
 import { and, desc, eq, isNull, lte, ne, or, sql } from "drizzle-orm";
-import {
-  type CountryLanguage,
-  defaultLocale,
-} from "next-vibe/core/i18n/core/config";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { formatSimpleDate } from "next-vibe/core/i18n/core/localization-utils";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
@@ -1838,8 +1835,11 @@ export class SubscriptionRepository {
       const sendOpsMail = async (creditsDeferred = false): Promise<void> => {
         const { scopedTranslation: paymentScopedTranslation } =
           await import("../payment/i18n");
-        const { t: opsT } = scopedTranslation.scopedT(defaultLocale);
-        const { t: paymentT } = paymentScopedTranslation.scopedT(defaultLocale);
+        const { getInternalMailLocale } =
+          await import("@/messenger/internal-mail-locale");
+        const mailLocale = getInternalMailLocale();
+        const { t: opsT } = scopedTranslation.scopedT(mailLocale);
+        const { t: paymentT } = paymentScopedTranslation.scopedT(mailLocale);
         const { sendConversionAdminMail } =
           await import("@/leads/growth/conversion-mail/send");
         await sendConversionAdminMail(
@@ -3214,7 +3214,10 @@ export class SubscriptionRepository {
       }
 
       if (changedTier) {
-        const { t: opsT } = scopedTranslation.scopedT(defaultLocale);
+        const { getInternalMailLocale } =
+          await import("@/messenger/internal-mail-locale");
+        const mailLocale = getInternalMailLocale();
+        const { t: opsT } = scopedTranslation.scopedT(mailLocale);
         const { ConversionKind } =
           await import("@/leads/growth/conversion-mail/conversion.email");
         const { sendConversionAdminMail } =
@@ -3225,7 +3228,7 @@ export class SubscriptionRepository {
             userId: subscription.userId,
             offer: `${opsT(getPlanForTierProduct(changedTier.productId))} (${opsT(changedTier.billingInterval).toLowerCase()})`,
             provider: (await import("../payment/i18n")).scopedTranslation
-              .scopedT(defaultLocale)
+              .scopedT(mailLocale)
               .t(PaymentProvider.STRIPE),
             previous: opsT(subscription.planId),
           },

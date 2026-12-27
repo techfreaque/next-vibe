@@ -2,12 +2,12 @@ import "server-only";
 
 import { coreEnv } from "next-vibe/core/env";
 import type { DefaultFolderId } from "next-vibe/core/execution-context";
-import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { Environment } from "next-vibe/env/env-util";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { renderBurstAlertEmailHtml } from "@/credits/anti-farming/burst-alert-mail-html";
+import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import { CampaignType } from "@/messenger/accounts/enum";
 import type { EmailSendingRepository } from "@/messenger/providers/email/smtp-client/email-sending/repository";
 
@@ -24,9 +24,10 @@ export function buildSevereReportEmail(
   { reportId, rootFolderId, threadId, messageId }: SevereReportAlert,
   appUrl: string,
 ): Parameters<typeof EmailSendingRepository.sendEmail>[0] {
-  const { t } = scopedTranslation.scopedT(defaultLocale);
+  const locale = getInternalMailLocale();
+  const { t } = scopedTranslation.scopedT(locale);
   const link = new URL(
-    `/${defaultLocale}/threads/${rootFolderId}/${threadId}`,
+    `/${locale}/threads/${rootFolderId}/${threadId}`,
     appUrl,
   );
   if (messageId) {
@@ -37,7 +38,7 @@ export function buildSevereReportEmail(
   return {
     toEmail: "thea@unbottled.ai",
     toName: "",
-    locale: defaultLocale,
+    locale,
     campaignType: CampaignType.SYSTEM,
     skipRateLimitCheck: true,
     singleAttempt: { fromEmail: "hi@unbottled.ai" },
@@ -57,11 +58,8 @@ export async function dispatchSevereReportAlert(
   try {
     const { EmailSendingRepository: mail } =
       await import("@/messenger/providers/email/smtp-client/email-sending/repository");
-    const result = await mail.sendEmail(
-      buildSevereReportEmail(params, coreEnv.NEXT_PUBLIC_APP_URL),
-      logger,
-      defaultLocale,
-    );
+    const message = buildSevereReportEmail(params, coreEnv.NEXT_PUBLIC_APP_URL);
+    const result = await mail.sendEmail(message, logger, message.locale);
     if (!result.success) {
       logger.error("Severe chat report email failed", {
         reportId,

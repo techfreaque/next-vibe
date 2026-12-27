@@ -3,6 +3,30 @@ import { translations as analyticsTranslations } from "next-vibe/unified-ui/anal
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  monitorOpsMail: {
+    subject: "Fehlerprotokoll über der Schwelle {{threshold}}: {{count}} offen",
+    summary:
+      "{{count}} offene Fehlereinträge mit insgesamt {{total}} Vorkommnissen.",
+    groups: "Häufigste Fehlergruppen",
+    report: "Admin-Bericht: {{command}}",
+    recovery: "Mehr Wiederherstellungen als üblich",
+    starting: "UTC-Stunde ab {{date}}",
+    mean: "{{name}}: {{current}} (Durchschnitt der vorherigen {{hours}} Std.: {{average}})",
+    billing: "Abrechnung des KI-Anbieters",
+    setup: "Einrichtung des KI-Streams",
+    lag: "Verzögerung in der Ereignisschleife des Servers",
+    idle: "Inaktiver WebSocket geschlossen",
+    noConnection: "WebSocket-Verbindung zum Client verloren",
+    upstream: "HTTP-Fehler beim Anbieter",
+    render: "Fehler bei der Darstellung auf dem Server",
+    clientStream: "Client-Stream fehlgeschlagen",
+    clientError: "Nicht abgefangener Clientfehler",
+    validation: "Formularprüfung hat das Absenden verhindert",
+    submission: "Fehler beim Absenden des Formulars",
+    checkout: "Kaufvorgang abgebrochen",
+    client: "Clientprotokoll",
+    server: "Serverprotokoll",
+  },
   ...analyticsTranslations,
   category: "System",
 

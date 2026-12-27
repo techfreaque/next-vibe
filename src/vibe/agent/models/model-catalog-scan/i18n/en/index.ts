@@ -88,6 +88,22 @@ export const translations = {
     nothing: "Nothing here.",
   },
 
+  reportEmail: {
+    subject:
+      "Model catalog scan {{date}}: {{new}} new, {{changes}} price changes{{underPriced}}, {{gone}} gone",
+    since:
+      "New upstream models since {{date}}. The scan made no automatic changes.",
+    underPriced: "{{count}} underpriced",
+    belowLive: "Listed below the live price",
+    observed: "Listed below observed cost",
+    observedRow:
+      "Turns cost {{ratio}}× the listed price ({{samples}} turns, listed {{listed}}, observed {{observed}})",
+    additional: "{{count}} more in the stored report",
+    fullReport: "Full report: {{command}}",
+    input: "input",
+    output: "output",
+  },
+
   task: {
     name: "Model Catalog Scan",
     description:

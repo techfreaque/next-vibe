@@ -5,6 +5,19 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  burstOpsMail: {
+    subject: "{{minutes}} मिनट में मुफ़्त क्रेडिट के {{count}} संकेत",
+    summary: "{{date}} से मुफ़्त क्रेडिट के {{count}} संकेत (सीमा {{threshold}})।",
+    scoring:
+      "हर लागू सीमा एक बार गिनी जाती है। साझा समूह से जुड़ाव हर नेटवर्क के लिए एक बार गिना जाता है।",
+    sharing:
+      "संबंधित पंजीकरण और विज़िट मुफ़्त क्रेडिट साझा करते हैं। खाते बना सकते हैं, सेवा इस्तेमाल कर सकते हैं और क्रेडिट खरीद सकते हैं।",
+    heading: "संख्या / प्रकार / नेटवर्क",
+    crawler: "होस्टिंग समूहों से जुड़े क्रॉलर (गणना में शामिल नहीं)",
+    crawlerHeading: "संख्या / नेटवर्क",
+    report: "प्रशासन की रिपोर्ट: {{command}}",
+    next: "अगली सूचना कम से कम {{hours}} घंटे बाद।",
+  },
   category: "क्रेडिट",
   tags: {
     credits: "क्रेडिट",

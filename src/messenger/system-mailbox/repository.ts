@@ -10,7 +10,10 @@
 import "server-only";
 
 import { and, count, eq, gte } from "drizzle-orm";
-import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import {
+  type CountryLanguage,
+  defaultLocale,
+} from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
   ErrorResponseTypes,
@@ -157,7 +160,12 @@ export interface SystemMailboxDeps {
   /** Production platform-generated mail uses the platform mailer (hi@). */
   isProduction: () => boolean;
   sendPlatform: (
-    input: { to: string; subject: string; text: string },
+    input: {
+      to: string;
+      subject: string;
+      text: string;
+      locale?: CountryLanguage;
+    },
     logger: EndpointLogger,
   ) => Promise<PlatformMailResult>;
 }
@@ -308,11 +316,11 @@ export const defaultSystemMailboxDeps: SystemMailboxDeps = {
   },
   now: () => new Date(),
   isProduction: isProductionMailer,
-  sendPlatform: (input, logger) =>
+  sendPlatform: ({ locale, ...input }, logger) =>
     sendViaPlatformMailer(
       { ...input, captureSentCopy: true },
       logger,
-      defaultLocale,
+      locale ?? defaultLocale,
     ),
 };
 
@@ -321,6 +329,7 @@ export interface SystemMailboxSendInput {
   subject: string;
   text: string;
   html?: string | undefined;
+  locale?: CountryLanguage;
 }
 
 export interface SystemMailboxSendResult {
@@ -413,7 +422,12 @@ export class SystemMailboxRepository {
       // The legacy platform tool and reports keep the platform sender in production.
       if (deps.isProduction()) {
         const sent = await deps.sendPlatform(
-          { to: input.to, subject: input.subject, text: input.text },
+          {
+            to: input.to,
+            subject: input.subject,
+            text: input.text,
+            ...(input.locale ? { locale: input.locale } : {}),
+          },
           logger,
         );
         if (!sent.ok) {

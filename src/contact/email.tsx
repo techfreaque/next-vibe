@@ -2,12 +2,14 @@ import { Link } from "@react-email/link";
 import { Section } from "@react-email/section";
 import { Text } from "@react-email/text";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { formatLocaleDisplayName } from "next-vibe/core/i18n/core/display-names";
 import { success } from "next-vibe/core/route/response.schema";
 import { isValidEnumValue } from "next-vibe/unified-ui/_shared/enum";
 import type { ReactElement, ReactNode } from "react";
 import { z } from "zod";
 
+import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import { configScopedTranslation } from "@/env/i18n";
 import { EmailTemplate } from "@/messenger/providers/email/smtp-client/components/template.email";
 import {
@@ -24,7 +26,11 @@ import { type ContactT, scopedTranslation } from "./i18n";
 import { contactClientRepository } from "./repository-client";
 import { SUPPORT_THREAD_ALIAS } from "./thread-attachment/constants";
 import type { ContactThreadAttachmentSummary } from "./thread-attachment/repository";
-import { formatTicketRef, formatTicketSubjectTag } from "./tickets/constants";
+import {
+  formatTicketRef,
+  formatTicketSubjectTag,
+  parseTicketRef,
+} from "./tickets/constants";
 import { ticketPageUrl } from "./tickets/email";
 
 const contactFormPropsSchema = z.object({
@@ -409,6 +415,24 @@ export const contactFormEmailTemplate: EmailTemplateDefinition<
   },
 };
 
+function adminContactSubject(
+  props: Pick<AdminContactProps, "name" | "subject" | "ticketRef">,
+  t: ContactT,
+): string {
+  const subject = t("email.admin_notification.subject", {
+    name: props.name,
+    subject: isValidEnumValue(ContactSubject, props.subject)
+      ? t(props.subject)
+      : props.subject,
+  });
+  const ticketNumber = props.ticketRef
+    ? parseTicketRef(props.ticketRef)
+    : undefined;
+  return ticketNumber === undefined
+    ? subject
+    : `${formatTicketSubjectTag(ticketNumber)} ${subject}`;
+}
+
 export const adminContactFormEmailTemplate: EmailTemplateDefinition<
   AdminContactProps,
   typeof scopedTranslation,
@@ -470,6 +494,7 @@ export const adminContactFormEmailTemplate: EmailTemplateDefinition<
     },
   },
   schema: adminContactPropsSchema,
+  subject: ({ props, t }) => adminContactSubject(props, t),
   component: AdminContactEmail,
   exampleProps: {
     name: "Max Mustermann",
@@ -481,24 +506,30 @@ export const adminContactFormEmailTemplate: EmailTemplateDefinition<
     userId: "example-user-id-123",
     leadId: "example-lead-id-456",
     locale: "en-US",
+    ticketRef: "T-42",
     page: "/en-US/help",
   },
   render: (params) => {
-    const { requestData, locale, user } = params;
-    const t: typeof params.t = (key, values) => params.t(key, values);
+    const { requestData, locale: requesterLocale, user } = params;
+    const locale = getInternalMailLocale();
+    const { t } = scopedTranslation.scopedT(locale);
     const toEmail = CONTACT_NOTIFICATION_RECIPIENTS[0];
     const { t: configT } = configScopedTranslation.scopedT(locale);
     return success({
+      mailLocale: locale,
       toEmail,
       toName: configT("appName"),
-      subject: `${
-        requestData.ticketNumber === undefined
-          ? ""
-          : `${formatTicketSubjectTag(requestData.ticketNumber)} `
-      }${t("email.admin_notification.subject", {
-        name: requestData.name,
-        subject: t(requestData.subject),
-      })}`,
+      subject: adminContactSubject(
+        {
+          name: requestData.name,
+          subject: requestData.subject,
+          ticketRef:
+            requestData.ticketNumber === undefined
+              ? undefined
+              : formatTicketRef(requestData.ticketNumber),
+        },
+        t,
+      ),
       replyToEmail: requestData.email || undefined,
       leadId: user.leadId,
       jsx: AdminContactEmail({
@@ -511,7 +542,7 @@ export const adminContactFormEmailTemplate: EmailTemplateDefinition<
           email: requestData.email || undefined,
           userId: user.id,
           leadId: user.leadId,
-          locale,
+          locale: requesterLocale,
           contactId: requestData.contactId,
           ticketRef:
             requestData.ticketNumber === undefined
@@ -525,9 +556,11 @@ export const adminContactFormEmailTemplate: EmailTemplateDefinition<
           threadTitle: requestData.threadAttachment?.title,
           threadMessageCount: requestData.threadAttachment?.messageCount,
           threadAttachmentId: requestData.threadAttachment?.attachmentId,
-          threadExpiresAt: requestData.threadAttachment?.expiresAt
-            .toISOString()
-            .slice(0, 10),
+          threadExpiresAt:
+            requestData.threadAttachment?.expiresAt.toLocaleDateString(
+              stableIntlLocale(locale),
+              { timeZone: "UTC" },
+            ),
         },
         t,
         locale,

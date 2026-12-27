@@ -14,9 +14,14 @@ import { success } from "next-vibe/core/route/response.schema";
 import type { ReactElement } from "react";
 import { z } from "zod";
 
+import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import { configScopedTranslation } from "@/env/i18n";
+import { InternalMailRequesterLocale } from "@/messenger/providers/email/smtp-client/components/internal-mail-requester-locale.email";
 import { EmailTemplate } from "@/messenger/providers/email/smtp-client/components/template.email";
-import type { TrackingContext } from "@/messenger/providers/email/smtp-client/components/tracking_context.email";
+import {
+  createTrackingContext,
+  type TrackingContext,
+} from "@/messenger/providers/email/smtp-client/components/tracking_context.email";
 import type { EmailTemplateDefinition } from "@/messenger/registry/template";
 
 import { CONTACT_NOTIFICATION_RECIPIENTS } from "../constants";
@@ -68,6 +73,7 @@ const ticketMailPropsSchema = z.object({
   title: z.string(),
   body: z.string(),
   ticketUrl: z.string(),
+  requesterLocale: z.string().optional(),
 });
 type TicketMailProps = z.infer<typeof ticketMailPropsSchema>;
 
@@ -191,6 +197,12 @@ function TicketUserMessageEmail({
         })}
       </Text>
       <MessageBlock body={props.body} />
+      {props.requesterLocale && (
+        <InternalMailRequesterLocale
+          requesterLocale={props.requesterLocale}
+          locale={locale}
+        />
+      )}
       <TicketButton href={props.ticketUrl} label={t("email.userMessage.cta")} />
     </EmailTemplate>
   );
@@ -309,12 +321,21 @@ export const ticketUserMessageEmailTemplate: EmailTemplateDefinition<
   subject: ({ props, t }) => userMessageSubject(props, t),
   exampleProps,
   render: (params) => {
-    const { requestData, locale, user, tracking } = params;
-    const t: typeof params.t = (key, values) => params.t(key, values);
-    const props = toProps(requestData);
+    const { requestData, user } = params;
+    const locale = getInternalMailLocale();
+    const { t } = scopedTranslation.scopedT(locale);
+    const props = {
+      ...toProps({
+        ...requestData,
+        linkLocale: locale,
+        accessToken: undefined,
+      }),
+      requesterLocale: requestData.linkLocale,
+    };
     const toEmail = CONTACT_NOTIFICATION_RECIPIENTS[0];
     const { t: configT } = configScopedTranslation.scopedT(locale);
     return success({
+      mailLocale: locale,
       toEmail,
       toName: configT("appName"),
       subject: userMessageSubject(props, t),
@@ -325,7 +346,7 @@ export const ticketUserMessageEmailTemplate: EmailTemplateDefinition<
         t,
         locale,
         recipientEmail: toEmail,
-        tracking,
+        tracking: createTrackingContext(locale),
       }),
     });
   },

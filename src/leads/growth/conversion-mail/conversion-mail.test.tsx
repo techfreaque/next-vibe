@@ -150,11 +150,7 @@ describe("subject", () => {
       ),
     ).toBe("New signup: Chat | Direct -> /story | Global");
     expect(
-      composeConversionSubject(
-        { ...czechSignup, country: "XX" },
-        deT,
-        "de-DE",
-      ),
+      composeConversionSubject({ ...czechSignup, country: "XX" }, deT, "de-DE"),
     ).toBe("Neue Registrierung: Chat | Direct -> /story | XX");
   });
 
@@ -403,7 +399,9 @@ describe("context formatting", () => {
         },
         t,
       ),
-    ).toBe("first visit 2026-11-29 13:00 UTC · signup +42m · payment +18m");
+    ).toBe(
+      "first visit Nov 29, 2026, 1:00 PM UTC · signup +42m · payment +18m",
+    );
     expect(
       formatTimeline(
         {
@@ -413,7 +411,7 @@ describe("context formatting", () => {
         },
         t,
       ),
-    ).toBe("signup 2026-11-29 13:42 UTC");
+    ).toBe("signup Nov 29, 2026, 1:42 PM UTC");
   });
 });
 
@@ -452,40 +450,69 @@ it("renders attempt names, masked card details and status only for the two ops i
     highPaymentRisk: true,
     maskedEmail: "ka***@example.test",
     cardholderAttempts: [
-      { time: "2026-01-03 12:12 UTC", name: "Kawin Silarom", last4: "6842", country: "TH", status: "failed" },
-      { time: "2026-01-03 12:15 UTC", name: "กวิน ศิลารมย์", last4: "6842", country: "TH", status: "paid" },
+      {
+        time: "2026-01-03 12:12 UTC",
+        name: "Kawin Silarom",
+        last4: "6842",
+        country: "TH",
+        status: "failed",
+      },
+      {
+        time: "2026-01-03 12:15 UTC",
+        name: "กวิน ศิลารมย์",
+        last4: "6842",
+        country: "TH",
+        status: "paid",
+      },
     ],
   };
   expect(composeConversionSubject(riskMail, t)).toStartWith("[risk] New sub:");
   for (const to of ["hi@unbottled.ai", "thea@unbottled.ai"]) {
     const body = await html(riskMail, defaultLocale, to);
-    for (const content of ["Cardholder attempts", "12:12 UTC", "Kawin Silarom", "กวิน ศิลารมย์", "6842", "Thailand", "Declined", "Paid", "ka***@example.test"]) {
+    for (const content of [
+      "Cardholder attempts",
+      "12:12 UTC",
+      "Kawin Silarom",
+      "กวิน ศิลารมย์",
+      "6842",
+      "Thailand",
+      "Declined",
+      "Paid",
+      "ka***@example.test",
+    ]) {
       expect(body).toContain(content);
     }
     preview("subscription-cardholder-risk", body);
   }
-  expect(await html(riskMail, defaultLocale, "support@example.test")).not.toContain("Kawin Silarom");
-  expect(await html({ ...riskMail, kind: ConversionKind.SIGNUP })).not.toContain("Kawin Silarom");
+  expect(
+    await html(riskMail, defaultLocale, "support@example.test"),
+  ).not.toContain("Kawin Silarom");
+  expect(
+    await html({ ...riskMail, kind: ConversionKind.SIGNUP }),
+  ).not.toContain("Kawin Silarom");
 });
-
 
 it("puts the purchase cluster counts in the conversion alert subject", () => {
-  expect(composeConversionSubject({
-    ...conversionMailExample,
-    attemptActivity: {
-      processorBlockedAttempts: 0,
-      hardFraudDeclines: 0,
-      softDeclines: 0,
-      cardProblemDeclines: 0,
-      otherDeclines: 0,
-      recentCardCount: 0,
-      recentWhopAccountCount: 0,
-      differentCardholderNames: true,
-      purchaseCluster: { payments: 4, names: 3 },
-    },
-  }, t)).toStartWith("[risk] Possible fraud cluster: 4 payments, 3 names");
+  expect(
+    composeConversionSubject(
+      {
+        ...conversionMailExample,
+        attemptActivity: {
+          processorBlockedAttempts: 0,
+          hardFraudDeclines: 0,
+          softDeclines: 0,
+          cardProblemDeclines: 0,
+          otherDeclines: 0,
+          recentCardCount: 0,
+          recentWhopAccountCount: 0,
+          differentCardholderNames: true,
+          purchaseCluster: { payments: 4, names: 3 },
+        },
+      },
+      t,
+    ),
+  ).toStartWith("[risk] Possible fraud cluster: 4 payments, 3 names");
 });
-
 
 it("renders the retry amount and rapid card signals in the conversion alert", async () => {
   const body = await html({
@@ -504,7 +531,9 @@ it("renders the retry amount and rapid card signals in the conversion alert", as
       rapidCardCount: 3,
     },
   });
-  expect(body).toContain("Paid same amount after insufficient funds: lowers risk");
+  expect(body).toContain(
+    "Paid same amount after insufficient funds: lowers risk",
+  );
   expect(body).toContain("Lower amount after insufficient funds: raises risk");
   expect(body).toContain("Several different cards used in a short time");
 });

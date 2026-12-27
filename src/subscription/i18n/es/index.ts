@@ -1,6 +1,39 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  churnMail: {
+    canceled: "cancelada",
+    scheduled: "termina al final del periodo",
+    protectiveIntro:
+      "La protección contra el fraude con tarjetas puso fin a esta suscripción. Exclúyela de las estadísticas de bajas y omite los correos de opinión o recuperación.",
+    disputedIntro:
+      "El emisor de la tarjeta señaló o impugnó el pago. El importe se devolvió y el plan terminó. Omite los correos de opinión o recuperación. Este aviso sustituye a cualquier aviso anterior que omitiera el motivo.",
+    plan: "Plan",
+    provider: "Proveedor",
+    status: "Estado",
+    accessEnds: "Fin del acceso",
+    subscribed: "Fecha de suscripción",
+    gross: "Importe bruto pagado",
+    refunded: "Importe reembolsado",
+    net: "Ingresos netos",
+    trigger: "Desencadenante",
+    reason: "Motivo",
+    feedback: "Opinión",
+    comment: "Comentario",
+    source: "Canal de notificación",
+    case: "ID del caso",
+    refund: "Reembolso por impugnación del emisor",
+    user: "ID de usuario",
+    subscription: "ID de suscripción",
+    unknown: "sin motivo indicado",
+    days: "{{count}} días",
+    active: "hasta que termine el acceso",
+    protective: "reembolso preventivo por fraude con tarjeta",
+    actorAdmin: "por administración",
+    actorCard: "automático por tarjeta bloqueada",
+    actorRule:
+      "automático según la regla de riesgo por un paquete de créditos en un plan nuevo sin usar",
+  },
   // Import checkout translations
   checkout: {
     // Main checkout titles and descriptions

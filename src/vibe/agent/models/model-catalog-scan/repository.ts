@@ -20,6 +20,7 @@ import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
+import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import { CampaignType } from "@/messenger/accounts/enum";
 import { EmailSendingRepository } from "@/messenger/providers/email/smtp-client/email-sending/repository";
 
@@ -369,9 +370,11 @@ export class ModelCatalogScanRepository {
         });
       }
 
-      const text = composeReportText(report, inserted.createdAt);
+      const text = composeReportText(report, inserted.createdAt, locale);
       let row = inserted;
       if (data.sendEmail) {
+        const mailLocale = getInternalMailLocale();
+        const mail = composeReportText(report, inserted.createdAt, mailLocale);
         const emailedTo: string[] = [];
         const errors: string[] = [];
         for (const to of MODEL_CATALOG_REPORT_RECIPIENTS) {
@@ -379,18 +382,19 @@ export class ModelCatalogScanRepository {
           const sent = await EmailSendingRepository.sendEmail(
             {
               jsx: ModelCatalogScanEmail({
-                subject: text.subject,
-                body: text.body,
+                locale: mailLocale,
+                subject: mail.subject,
+                body: mail.body,
               }),
-              subject: text.subject,
+              subject: mail.subject,
               toEmail: to,
               toName: to,
-              locale,
+              locale: mailLocale,
               campaignType: CampaignType.SYSTEM,
               skipRateLimitCheck: true,
             },
             logger,
-            locale,
+            mailLocale,
           );
           if (sent.success) {
             emailedTo.push(to);

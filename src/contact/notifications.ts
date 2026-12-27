@@ -47,13 +47,13 @@ export async function sendContactNotifications(
       return;
     }
 
-    const { jsx, subject, replyToEmail } = rendered.data;
+    const { jsx, subject, replyToEmail, mailLocale } = rendered.data;
     const deliveries = await Promise.allSettled(
       CONTACT_NOTIFICATION_RECIPIENTS.map((to) =>
         sendViaPlatformMailer(
           { to, jsx, subject, replyToEmail, skipRateLimitCheck: false },
           logger,
-          locale,
+          mailLocale ?? locale,
         ),
       ),
     );

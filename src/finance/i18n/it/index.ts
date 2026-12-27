@@ -1,6 +1,43 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  dailyDigest: {
+    unverified: "Ricavi del mese non confermati (in attesa di {{sources}}).",
+    net: "Ricavi netti del mese: {{amount}}",
+    awaiting: "{{provider}}: in attesa di {{source}}, non conteggiato",
+    fallback:
+      "{{provider}}: dati di riserva dal registro interno, che può omettere pagamenti. L’API richiede {{key}}.",
+    cost: "Costi dei fornitori nel mese: {{amount}}",
+    zeroCost:
+      "Costi dei fornitori nel mese: {{amount}}. La spesa non è ancora stata misurata.",
+    fees: "Commissioni di elaborazione nel mese: {{amount}}",
+    refunds:
+      "Rimborsi del mese: {{customer}} ai clienti, {{protective}} cautelativi",
+    margin:
+      "Il margine AI è calcolato sui consumi ed è visibile nel grafico finanziario.",
+    spend: "Spesa dei fornitori in 24 ore: {{amount}}",
+    missingSpend:
+      "Spesa dei fornitori in 24 ore non ancora misurata. Servono due letture del saldo per fornitore.",
+    balance: "{{provider}}: restano {{amount}}",
+    flat: "{{provider}}: tariffa fissa di {{amount}} al mese inclusa nei costi. Restano {{credits}} crediti del piano.",
+    calls:
+      "{{provider}}: API non disponibile. Stima basata su {{count}} chiamate fatturate nel registro di utilizzo.",
+    native: "{{provider}}: restano {{count}} {{unit}}",
+    noBalance: "{{provider}}: saldo non disponibile ({{reason}})",
+    neverRun: "mai eseguito",
+    cap: "Limite gratuito di oggi: {{used}} / {{limit}} crediti ({{percent}})",
+    liability:
+      "Passività per crediti: {{credits}} crediti, pari a {{amount}}, in {{holders}} portafogli utenti",
+    pool: "Riserva gratuita: restano {{credits}} crediti entro il limite",
+    active:
+      "Attività in 24 ore: {{users}} utenti con accesso effettuato, {{wallets}} portafogli e {{credits}} crediti spesi",
+    noBreaches: "Nessuna soglia superata in 24 ore",
+    breaches: "Soglie superate in 24 ore: {{count}}",
+    critical: "CRITICO",
+    warning: "AVVISO",
+    credentials: "credenziali API",
+    ledger: "registro pagamenti Whop",
+  },
   profit: {
     periodInvalid:
       "Scegli una data di fine uguale o successiva alla data di inizio.",

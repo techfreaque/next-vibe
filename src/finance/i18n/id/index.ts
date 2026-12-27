@@ -1,6 +1,44 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  dailyDigest: {
+    unverified:
+      "Pendapatan bulan berjalan belum terverifikasi (menunggu {{sources}}).",
+    net: "Pendapatan bersih bulan berjalan: {{amount}}",
+    awaiting: "{{provider}}: menunggu {{source}}, belum dihitung",
+    fallback:
+      "{{provider}}: data cadangan dari riwayat pembayaran sendiri mungkin tidak lengkap. API membutuhkan {{key}}.",
+    cost: "Biaya penyedia bulan berjalan: {{amount}}",
+    zeroCost:
+      "Biaya penyedia bulan berjalan: {{amount}}. Pengeluaran belum terukur.",
+    fees: "Biaya pemrosesan pembayaran bulan berjalan: {{amount}}",
+    refunds:
+      "Pengembalian dana bulan berjalan: {{customer}} untuk pelanggan, {{protective}} untuk perlindungan",
+    margin:
+      "Margin AI dihitung berdasarkan pemakaian dan ditampilkan dalam grafik keuangan.",
+    spend: "Pengeluaran penyedia selama 24 jam: {{amount}}",
+    missingSpend:
+      "Pengeluaran penyedia selama 24 jam belum terukur. Diperlukan dua pembacaan saldo per penyedia.",
+    balance: "{{provider}}: sisa {{amount}}",
+    flat: "{{provider}}: tarif tetap {{amount}} per bulan sudah termasuk biaya. Sisa {{credits}} kredit paket.",
+    calls:
+      "{{provider}}: tanpa API. Pengeluaran ditaksir dari {{count}} panggilan berbayar dalam catatan penggunaan.",
+    native: "{{provider}}: sisa {{count}} {{unit}}",
+    noBalance: "{{provider}}: saldo tidak tersedia ({{reason}})",
+    neverRun: "belum pernah dijalankan",
+    cap: "Batas gratis hari ini: {{used}} / {{limit}} kredit ({{percent}})",
+    liability:
+      "Kewajiban kredit: {{credits}} kredit senilai {{amount}} dalam {{holders}} dompet pengguna",
+    pool: "Sisa persediaan gratis: {{credits}} kredit dalam batas yang ditetapkan",
+    active:
+      "Aktivitas selama 24 jam: {{users}} pengguna yang masuk, {{wallets}} dompet, {{credits}} kredit terpakai",
+    noBreaches: "Tidak ada ambang batas terlampaui dalam 24 jam",
+    breaches: "Ambang batas terlampaui selama 24 jam: {{count}}",
+    critical: "KRITIS",
+    warning: "PERINGATAN",
+    credentials: "kredensial API",
+    ledger: "catatan pembayaran Whop",
+  },
   profit: {
     periodInvalid:
       "Pilih tanggal akhir yang sama dengan atau setelah tanggal mulai.",

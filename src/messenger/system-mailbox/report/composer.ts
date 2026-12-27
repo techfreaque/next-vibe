@@ -5,6 +5,12 @@
  * the report. Composition is pure and unit-tested.
  */
 
+import {
+  type CountryLanguage,
+  defaultLocale,
+} from "next-vibe/core/i18n/core/config";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+
 import { CreditTransactionType } from "@/credits/enum";
 import { notSignupCarryoverRaw } from "@/credits/usage-filter";
 import { collectFinanceDigestLines } from "@/finance/digest";
@@ -13,6 +19,8 @@ import {
   describeSignupWave,
 } from "@/leads/analytics/automated-signups-sql";
 import { SubscriptionStatus } from "@/subscription/enum";
+
+import { scopedTranslation, type SystemMailboxT } from "../i18n";
 
 export type ReportRow = Record<string, string | number | null>;
 
@@ -36,6 +44,7 @@ export interface ReportSkip {
 
 export interface ReportData {
   generatedAt: Date;
+  locale: CountryLanguage;
   windowHours: number;
   instance: string;
   sections: ReportSection[];
@@ -66,33 +75,35 @@ function str(row: ReportRow | undefined, key: string): string {
   return value === null || value === undefined ? "" : String(value);
 }
 
-function fmt(value: number): string {
-  return Number.isInteger(value) ? String(value) : value.toFixed(1);
-}
-
 interface SectionSpec {
   key: string;
-  title: string;
+  title: Parameters<SystemMailboxT>[0];
   tables: string[];
   collect: (
     run: ReportQueryRunner,
     since: Date,
-    now: Date,
+    context: {
+      now: Date;
+      t: SystemMailboxT;
+      fmt: (value: number) => string;
+      locale: CountryLanguage;
+    },
   ) => Promise<string[]>;
 }
 
 const SECTION_SPECS: SectionSpec[] = [
   {
     key: "finance",
-    title: "Finance",
+    title: "dailyMail.finance",
     tables: ["finance_source_status", "finance_daily_rollups"],
-    collect: (run, since, now) => collectFinanceDigestLines(run, now, since),
+    collect: (run, since, { now, locale }) =>
+      collectFinanceDigestLines(run, now, since, locale),
   },
   {
     key: "signups",
-    title: "Signups",
+    title: "dailyMail.signups",
     tables: ["users", "user_lead_links", "leads", "anti_farming_events"],
-    collect: async (run, since, now) => {
+    collect: async (run, since, { now, t, fmt }) => {
       const [row] = await run.rows(
         `SELECT count(*) FILTER (WHERE created_at >= '{{since}}') AS new_users, count(*) AS total_users FROM users`,
         since,
@@ -109,69 +120,79 @@ const SECTION_SPECS: SectionSpec[] = [
         since,
       );
       return [
-        `New users: ${fmt(num(row, "new_users"))}`,
-        `Total users: ${fmt(num(row, "total_users"))}`,
+        `${t("dailyMail.newUsers")}: ${fmt(num(row, "new_users"))}`,
+        `${t("dailyMail.totalUsers")}: ${fmt(num(row, "total_users"))}`,
         ...(num(waves, "automated") > 0
-          ? [
-              `Automated sign-ups: ${fmt(num(waves, "automated"))} (counted in new users)`,
-            ]
+          ? [t("dailyMail.automated", { count: fmt(num(waves, "automated")) })]
           : []),
-        ...pooled.map(
-          (wave) =>
-            `Free credits now shared by a sign-up wave: ${fmt(num(wave, "accounts"))} accounts, ${describeSignupWave(str(wave, "wave"))}. Undo: vibe signup-waves --undo=${str(wave, "wave")} --dryRun=false`,
+        ...pooled.map((wave) =>
+          t("dailyMail.wave", {
+            count: fmt(num(wave, "accounts")),
+            wave: describeSignupWave(str(wave, "wave")),
+            command: `vibe signup-waves --undo=${str(wave, "wave")} --dryRun=false`,
+          }),
         ),
       ];
     },
   },
   {
     key: "subscriptions",
-    title: "Subscriptions",
+    title: "dailyMail.subscriptions",
     tables: ["subscriptions"],
-    collect: async (run, since) => {
+    collect: async (run, since, { t, fmt }) => {
       const [row] = await run.rows(
         `SELECT count(*) FILTER (WHERE status IN ('${SubscriptionStatus.ACTIVE}','${SubscriptionStatus.TRIALING}')) AS active_subs, count(*) FILTER (WHERE created_at >= '{{since}}') AS new_subs, count(*) FILTER (WHERE canceled_at >= '{{since}}') AS canceled FROM subscriptions`,
         since,
       );
       return [
-        `Active subscriptions: ${fmt(num(row, "active_subs"))}`,
-        `New: ${fmt(num(row, "new_subs"))}, canceled: ${fmt(num(row, "canceled"))}`,
+        `${t("dailyMail.activeSubs")}: ${fmt(num(row, "active_subs"))}`,
+        `${t("dailyMail.newSubs")}: ${fmt(num(row, "new_subs"))}, ${t("dailyMail.canceled")}: ${fmt(num(row, "canceled"))}`,
       ];
     },
   },
   {
     key: "credits",
-    title: "Credits",
+    title: "dailyMail.credits",
     tables: ["credit_transactions"],
-    collect: async (run, since) => {
+    collect: async (run, since, { t, fmt }) => {
       const [row] = await run.rows(
         `SELECT coalesce(-sum(amount) FILTER (WHERE type = '${CreditTransactionType.USAGE}' AND ${notSignupCarryoverRaw()}), 0) AS spent, coalesce(sum(amount) FILTER (WHERE type = '${CreditTransactionType.PURCHASE}'), 0) AS bought, count(*) FILTER (WHERE type = '${CreditTransactionType.USAGE}' AND ${notSignupCarryoverRaw()}) AS usage_events FROM credit_transactions WHERE created_at >= '{{since}}'`,
         since,
       );
       return [
-        `Credits spent: ${fmt(num(row, "spent"))} (${fmt(num(row, "usage_events"))} usage events)`,
-        `Credits purchased: ${fmt(num(row, "bought"))}`,
+        t("dailyMail.spent", {
+          credits: fmt(num(row, "spent")),
+          events: fmt(num(row, "usage_events")),
+        }),
+        `${t("dailyMail.purchased")}: ${fmt(num(row, "bought"))}`,
       ];
     },
   },
   {
     key: "funnel",
-    title: "Funnel",
+    title: "dailyMail.funnel",
     tables: ["growth_journeys"],
-    collect: async (run, since) => {
+    collect: async (run, since, { t, fmt }) => {
       const [row] = await run.rows(
         `SELECT count(*) FILTER (WHERE first_touch_at >= '{{since}}') AS visits, count(*) FILTER (WHERE first_chat_at >= '{{since}}') AS chats, count(*) FILTER (WHERE signed_up_at >= '{{since}}') AS signups, count(*) FILTER (WHERE first_paid_at >= '{{since}}') AS paid, count(*) FILTER (WHERE retained_at >= '{{since}}') AS retained FROM growth_journeys`,
         since,
       );
       return [
-        `Visits ${fmt(num(row, "visits"))} > chat ${fmt(num(row, "chats"))} > signup ${fmt(num(row, "signups"))} > paid ${fmt(num(row, "paid"))} > retained ${fmt(num(row, "retained"))}`,
+        [
+          `${t("dailyMail.visits")} ${fmt(num(row, "visits"))}`,
+          `${t("dailyMail.chats")} ${fmt(num(row, "chats"))}`,
+          `${t("dailyMail.signup")} ${fmt(num(row, "signups"))}`,
+          `${t("dailyMail.paid")} ${fmt(num(row, "paid"))}`,
+          `${t("dailyMail.retained")} ${fmt(num(row, "retained"))}`,
+        ].join(" > "),
       ];
     },
   },
   {
     key: "incidents",
-    title: "Task incidents",
+    title: "dailyMail.incidents",
     tables: ["task_incidents"],
-    collect: async (run, since) => {
+    collect: async (run, since, { t, fmt }) => {
       const [counts] = await run.rows(
         `SELECT count(*) FILTER (WHERE created_at >= '{{since}}') AS opened, count(*) FILTER (WHERE resolved_at IS NULL) AS open_now FROM task_incidents`,
         since,
@@ -181,7 +202,7 @@ const SECTION_SPECS: SectionSpec[] = [
         since,
       );
       const lines = [
-        `Opened in window: ${fmt(num(counts, "opened"))}, open now: ${fmt(num(counts, "open_now"))}`,
+        `${t("dailyMail.opened")}: ${fmt(num(counts, "opened"))}, ${t("dailyMail.open")}: ${fmt(num(counts, "open_now"))}`,
       ];
       for (const item of open) {
         lines.push(
@@ -193,23 +214,23 @@ const SECTION_SPECS: SectionSpec[] = [
   },
   {
     key: "tasks",
-    title: "Cron runs",
+    title: "dailyMail.tasks",
     tables: ["cron_task_executions"],
-    collect: async (run, since) => {
+    collect: async (run, since, { t, fmt }) => {
       const [row] = await run.rows(
         `SELECT count(*) AS runs, count(*) FILTER (WHERE status IN ('status.failed','status.timeout')) AS failed FROM cron_task_executions WHERE started_at >= '{{since}}'`,
         since,
       );
       return [
-        `Runs: ${fmt(num(row, "runs"))}, failed or timed out: ${fmt(num(row, "failed"))}`,
+        `${t("dailyMail.runs")}: ${fmt(num(row, "runs"))}, ${t("dailyMail.failedRuns")}: ${fmt(num(row, "failed"))}`,
       ];
     },
   },
   {
     key: "errors",
-    title: "Production errors",
+    title: "dailyMail.errors",
     tables: ["error_logs"],
-    collect: async (run, since) => {
+    collect: async (run, since, { t, fmt }) => {
       const [row] = await run.rows(
         `SELECT count(*) AS distinct_errors, coalesce(sum(occurrences), 0) AS occurrences FROM error_logs WHERE level = 'error' AND created_at >= '{{since}}'`,
         since,
@@ -218,12 +239,15 @@ const SECTION_SPECS: SectionSpec[] = [
         `SELECT message, occurrences FROM error_logs WHERE level = 'error' AND created_at >= '{{since}}' ORDER BY occurrences DESC LIMIT 3`,
         since,
       );
-      const lines = [
-        `Distinct errors: ${fmt(num(row, "distinct_errors"))} (${fmt(num(row, "occurrences"))} occurrences)`,
+      const lines: string[] = [
+        t("dailyMail.distinct", {
+          count: fmt(num(row, "distinct_errors")),
+          total: fmt(num(row, "occurrences")),
+        }),
       ];
       for (const item of top) {
         lines.push(
-          `- ${fmt(num(item, "occurrences"))}x ${str(item, "message").slice(0, 120)}`,
+          `- ${t("dailyMail.occurrences", { count: fmt(num(item, "occurrences")) })}: ${str(item, "message").slice(0, 120)}`,
         );
       }
       return lines;
@@ -233,8 +257,19 @@ const SECTION_SPECS: SectionSpec[] = [
 
 export async function collectReportData(
   run: ReportQueryRunner,
-  options: { now: Date; windowHours: number; instance: string },
+  options: {
+    now: Date;
+    windowHours: number;
+    instance: string;
+    locale?: CountryLanguage;
+  },
 ): Promise<ReportData> {
+  const locale = options.locale ?? defaultLocale;
+  const { t } = scopedTranslation.scopedT(locale);
+  const numbers = new Intl.NumberFormat(stableIntlLocale(locale), {
+    maximumFractionDigits: 1,
+  });
+  const fmt = (value: number): string => numbers.format(value);
   const since = new Date(options.now.getTime() - options.windowHours * 3600000);
   const sections: ReportSection[] = [];
   const skipped: ReportSkip[] = [];
@@ -249,21 +284,33 @@ export async function collectReportData(
         }
       }
       if (missing) {
-        skipped.push({ key: spec.key, reason: `table ${missing} missing` });
+        skipped.push({
+          key: spec.key,
+          reason: t("dailyMail.missing", { table: missing }),
+        });
         continue;
       }
-      const lines = await spec.collect(run, since, options.now);
-      sections.push({ key: spec.key, title: spec.title, lines });
+      const lines = await spec.collect(run, since, {
+        now: options.now,
+        t,
+        fmt,
+        locale,
+      });
+      sections.push({ key: spec.key, title: t(spec.title), lines });
     } catch (error) {
       skipped.push({
         key: spec.key,
-        reason: error instanceof Error ? error.message.slice(0, 120) : "failed",
+        reason:
+          error instanceof Error
+            ? error.message.slice(0, 120)
+            : t("dailyMail.failed"),
       });
     }
   }
 
   return {
     generatedAt: options.now,
+    locale,
     windowHours: options.windowHours,
     instance: options.instance,
     sections,
@@ -273,22 +320,35 @@ export async function collectReportData(
 
 /** Pure: report data in, subject + plain-text body out. */
 export function composeReport(data: ReportData): ComposedReport {
-  const day = data.generatedAt.toISOString().slice(0, 10);
-  const subject = `[${data.instance}] Daily status ${day}`;
+  const { locale, generatedAt } = data;
+  const { t } = scopedTranslation.scopedT(locale);
+  const intlLocale = stableIntlLocale(locale);
+  const day = new Intl.DateTimeFormat(intlLocale, {
+    dateStyle: "medium",
+    timeZone: "UTC",
+  });
+  const timestamp = new Intl.DateTimeFormat(intlLocale, {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "UTC",
+  });
+  const subject = `[${data.instance}] ${t("dailyMail.subject")} ${day.format(generatedAt)}`;
   const out: string[] = [
-    `Platform status - last ${data.windowHours}h`,
-    `Generated ${data.generatedAt.toISOString()}`,
+    t("dailyMail.window", {
+      hours: data.windowHours.toLocaleString(intlLocale),
+    }),
+    `${t("dailyMail.generated")}: ${timestamp.format(generatedAt)} UTC`,
     "",
   ];
   for (const section of data.sections) {
-    out.push(section.title.toUpperCase());
+    out.push(section.title.toLocaleUpperCase(intlLocale));
     for (const line of section.lines) {
       out.push(`  ${line}`);
     }
     out.push("");
   }
   if (data.skipped.length > 0) {
-    out.push("SKIPPED");
+    out.push(t("dailyMail.skipped").toLocaleUpperCase(intlLocale));
     for (const item of data.skipped) {
       out.push(`  ${item.key}: ${item.reason}`);
     }

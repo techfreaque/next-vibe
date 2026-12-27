@@ -6,10 +6,6 @@
  */
 
 import { eq } from "drizzle-orm";
-import {
-  type CountryLanguage,
-  defaultLocale,
-} from "next-vibe/core/i18n/core/config";
 import type {
   ErrorResponseType,
   SuccessResponseType,
@@ -24,6 +20,7 @@ import type { UserRole } from "next-vibe/identity/roles/enum";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import { createTrackingContext } from "@/messenger/providers/email/smtp-client/components/tracking_context.email";
 import type {
   EmailRenderSkip,
@@ -103,11 +100,11 @@ async function renderForUser(
   kind: ConversionKindValue,
   userId: string | undefined,
   logger: EndpointLogger,
-  locale: CountryLanguage,
   recipient = 0,
 ): Promise<
   SuccessResponseType<EmailResolvedData | EmailRenderSkip> | ErrorResponseType
 > {
+  const locale = getInternalMailLocale();
   const { t } = scopedTranslation.scopedT(locale);
   const toEmail = conversionMailRecipients()[recipient];
   if (!toEmail) {
@@ -125,6 +122,7 @@ async function renderForUser(
     });
   }
   return success({
+    mailLocale: locale,
     toEmail,
     toName: toEmail,
     subject: composeConversionSubject(props, t, locale),
@@ -222,7 +220,6 @@ export const signupOpsEmailTemplate: EmailTemplateDefinition<
           ConversionKind.SIGNUP,
           await userIdByEmail(responseData.address),
           logger,
-          defaultLocale,
         )
       : success({ skip: true as const, reason: "Pending signup" }),
 };
@@ -247,7 +244,6 @@ export const signupOpsCopyEmailTemplate: EmailTemplateDefinition<
           ConversionKind.SIGNUP,
           await userIdByEmail(responseData.address),
           logger,
-          defaultLocale,
           1,
         )
       : success({ skip: true as const, reason: "Pending signup" }),
@@ -272,13 +268,8 @@ export const subscriptionOpsEmailTemplate: EmailTemplateDefinition<
   component: ConversionAdminMail,
   subject: ({ props, t, locale }) => composeConversionSubject(props, t, locale),
   exampleProps: conversionMailExample,
-  render: ({ requestData, logger, locale }) =>
-    renderForUser(
-      ConversionKind.SUBSCRIPTION_NEW,
-      requestData.userId,
-      logger,
-      locale,
-    ),
+  render: ({ requestData, logger }) =>
+    renderForUser(ConversionKind.SUBSCRIPTION_NEW, requestData.userId, logger),
 };
 
 export const creditPackOpsEmailTemplate: EmailTemplateDefinition<
@@ -308,8 +299,8 @@ export const creditPackOpsEmailTemplate: EmailTemplateDefinition<
     revenue: "$18.00",
     balance: "5,640",
   },
-  render: ({ requestData, logger, locale }) =>
-    renderForUser(ConversionKind.PACK, requestData.userId, logger, locale),
+  render: ({ requestData, logger }) =>
+    renderForUser(ConversionKind.PACK, requestData.userId, logger),
 };
 
 /** Admin-created account: same ops mail as a signup (support inbox). */
@@ -331,6 +322,5 @@ export const userCreateOpsEmailTemplate: EmailTemplateDefinition<
       ConversionKind.SIGNUP,
       await userIdByEmail(requestData.basicInfo.email),
       logger,
-      defaultLocale,
     ),
 };

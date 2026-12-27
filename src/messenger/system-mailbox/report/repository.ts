@@ -17,6 +17,8 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
+
 import { isValidRecipient } from "../compose";
 import type { SystemMailboxT } from "../i18n";
 import { SystemMailboxRepository } from "../repository";
@@ -79,6 +81,7 @@ export class SystemMailReportRepository {
           now: new Date(),
           windowHours: REPORT_WINDOW_HOURS,
           instance: REPORT_INSTANCE,
+          locale: getInternalMailLocale(),
         },
       );
       const report = composeReport(reportData);
@@ -109,7 +112,12 @@ export class SystemMailReportRepository {
       }
 
       const sendResult = await SystemMailboxRepository.send(
-        { to: recipient, subject: report.subject, text: report.body },
+        {
+          to: recipient,
+          subject: report.subject,
+          text: report.body,
+          locale: reportData.locale,
+        },
         userId,
         logger,
         t,

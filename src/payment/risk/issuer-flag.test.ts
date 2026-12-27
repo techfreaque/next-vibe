@@ -24,7 +24,10 @@ import {
   PaymentStatus,
   RefundStatus,
 } from "../enum";
-import { mapWhopWebhook, WHOP_ISSUER_ALERT_EVENT } from "../providers/whop/events";
+import {
+  mapWhopWebhook,
+  WHOP_ISSUER_ALERT_EVENT,
+} from "../providers/whop/events";
 import { disputeStatusFromProvider } from "../refund/dispute-record";
 import { reversalOpsMailConfig, sendReversalOpsMail } from "../refund/ops-mail";
 import {
@@ -93,9 +96,7 @@ describe("decideIssuerFlag", () => {
   });
 
   it("asks a person about a payment whose own dispute is over", () => {
-    expect(split(flagged, [candidate("p", "u1", true)])).toEqual(
-      reviewed("p"),
-    );
+    expect(split(flagged, [candidate("p", "u1", true)])).toEqual(reviewed("p"));
   });
 
   it("refunds the flagged payment itself only where nobody else does", () => {
@@ -271,26 +272,26 @@ it("refunds the buyer's open payments once, never a disputed or refunded one", a
     // A Stripe payment stays without card evidence.
     if (provider === PaymentProvider.WHOP) {
       await db.insert(paymentWebhooks).values({
-      providerEventId: `${WHOP_PAYMENT_PREFIX}${intent}`,
-      eventType: "checkout.session.completed",
-      processed: true,
-      data: JSON.stringify({
-        data: {
-          id: intent,
-          payment_method_type: "card",
-          three_ds_verified: threeDsVerified,
-          user: { id: profile },
-          payment_instrument: {
-            card: {
-              brand: "visa",
-              issuer_identification_number: "42424242",
-              last4: "4242",
-              exp_month: 1,
-              exp_year: 2030,
+        providerEventId: `${WHOP_PAYMENT_PREFIX}${intent}`,
+        eventType: "checkout.session.completed",
+        processed: true,
+        data: JSON.stringify({
+          data: {
+            id: intent,
+            payment_method_type: "card",
+            three_ds_verified: threeDsVerified,
+            user: { id: profile },
+            payment_instrument: {
+              card: {
+                brand: "visa",
+                issuer_identification_number: "42424242",
+                last4: "4242",
+                exp_month: 1,
+                exp_year: 2030,
+              },
             },
           },
-        },
-      }),
+        }),
       });
     }
     const [row] = await db
@@ -421,17 +422,26 @@ it("refunds the buyer's open payments once, never a disputed or refunded one", a
     const own = { transactionId: open, reason: "fraud" };
     expect(
       await reviewIssuerFlag({ ...own, event: settled }, logger, deps),
-    ).toEqual({ refund: [], review: [] });
+    ).toEqual({
+      refund: [],
+      review: [],
+    });
     expect(
       await reviewIssuerFlag({ ...own, event: warning }, logger, deps),
-    ).toEqual({ refund: [open], review: [] });
+    ).toEqual({
+      refund: [open],
+      review: [],
+    });
     // An inquiry has a dispute row of its own and is still ours to refund.
     expect(
       await reviewIssuerFlag(
         {
           transactionId: disputed,
           reason: null,
-          event: { kind: "dispute", status: DisputeStatus.WARNING_NEEDS_RESPONSE },
+          event: {
+            kind: "dispute",
+            status: DisputeStatus.WARNING_NEEDS_RESPONSE,
+          },
         },
         logger,
         deps,
@@ -504,7 +514,10 @@ it("refunds the buyer's open payments once, never a disputed or refunded one", a
       true,
     );
     const send = spyOn(platformSend, "sendViaPlatformMailer").mockResolvedValue(
-      { ok: true, detail: "sent" },
+      {
+        ok: true,
+        detail: "sent",
+      },
     );
     try {
       await sendReversalOpsMail({ kind: "protective", caseId }, "sent", logger);
@@ -514,9 +527,9 @@ it("refunds the buyer's open payments once, never a disputed or refunded one", a
       const [to, ccEmail] = conversionMailRecipients();
       expect(mail?.to).toBe(to);
       expect(mail?.ccEmail).toBe(ccEmail);
-      expect(mail?.text).toContain("Amount: 20.00 USD");
+      expect(mail?.text).toContain("Amount: USD\u00a020.00");
       expect(mail?.text).toContain(
-        `the card issuer or the customer (Resolution Center) flagged payment ${flaggedId} of the same buyer (product_not_received)`,
+        `the issuer or the customer in the Resolution Center flagged payment ${flaggedId} from the same buyer (product_not_received)`,
       );
       expect(mail?.text).toContain(`Dossier: ${dossierUrl(userId)}`);
     } finally {
@@ -524,15 +537,17 @@ it("refunds the buyer's open payments once, never a disputed or refunded one", a
       send.mockRestore();
     }
   } finally {
-    await db.delete(protectiveRefundPayments).where(
-      inArray(
-        protectiveRefundPayments.caseId,
-        db
-          .select({ id: protectiveRefundCases.id })
-          .from(protectiveRefundCases)
-          .where(eq(protectiveRefundCases.userId, userId)),
-      ),
-    );
+    await db
+      .delete(protectiveRefundPayments)
+      .where(
+        inArray(
+          protectiveRefundPayments.caseId,
+          db
+            .select({ id: protectiveRefundCases.id })
+            .from(protectiveRefundCases)
+            .where(eq(protectiveRefundCases.userId, userId)),
+        ),
+      );
     await db
       .delete(protectiveRefundCases)
       .where(eq(protectiveRefundCases.userId, userId));

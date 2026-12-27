@@ -1,6 +1,22 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  burstOpsMail: {
+    subject:
+      "Sygnały dotyczące darmowych kredytów w ciągu {{minutes}} min: {{count}}",
+    summary:
+      "Sygnały dotyczące darmowych kredytów od {{date}}: {{count}} (próg {{threshold}}).",
+    scoring:
+      "Każdy zastosowany limit liczy się raz. Powiązania ze wspólną pulą liczą się raz na sieć.",
+    sharing:
+      "Powiązane rejestracje i wizyty dzielą darmowe kredyty. Można nadal utworzyć konto, korzystać z produktu i kupować kredyty.",
+    heading: "Liczba / typ / sieć",
+    crawler:
+      "Roboty indeksujące powiązane z pulami hostingowymi (bez wpływu na ocenę)",
+    crawlerHeading: "Liczba / sieć",
+    report: "Raport administracyjny: {{command}}",
+    next: "Następny alert najwcześniej za {{hours}} godz.",
+  },
   category: "Kredyty",
   tags: {
     credits: "kredyty",

@@ -1,6 +1,43 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  dailyDigest: {
+    unverified: "Revenus du mois non confirmés (en attente de {{sources}}).",
+    net: "Revenus nets du mois : {{amount}}",
+    awaiting: "{{provider}} : non comptabilisé, en attente de {{source}}",
+    fallback:
+      "{{provider}} : données de secours tirées de notre registre de paiements, qui peut être incomplet. L’API exige {{key}}.",
+    cost: "Coût des prestataires ce mois-ci : {{amount}}",
+    zeroCost:
+      "Coût des prestataires ce mois-ci : {{amount}}. Dépenses encore non mesurées.",
+    fees: "Frais de traitement des paiements ce mois-ci : {{amount}}",
+    refunds:
+      "Remboursements du mois : {{customer}} aux clients, {{protective}} préventifs",
+    margin:
+      "La marge IA figure dans le graphique financier. Elle repose sur la consommation.",
+    spend: "Dépenses des prestataires sur 24 h : {{amount}}",
+    missingSpend:
+      "Dépenses des prestataires sur 24 h non mesurées. Deux relevés par prestataire sont nécessaires.",
+    balance: "{{provider}} : {{amount}} disponibles",
+    flat: "{{provider}} : forfait de {{amount}} par mois, inclus dans les coûts. Il reste {{credits}} crédits.",
+    calls:
+      "{{provider}} : sans API. Estimation d’après {{count}} appels facturés dans le journal d’utilisation.",
+    native: "{{provider}} : il reste {{count}} {{unit}}",
+    noBalance: "{{provider}} : solde indisponible ({{reason}})",
+    neverRun: "jamais exécuté",
+    cap: "Plafond gratuit aujourd’hui : {{used}} / {{limit}} crédits ({{percent}})",
+    liability:
+      "Engagement au titre des crédits : {{credits}} crédits, soit {{amount}} dans {{holders}} portefeuilles clients",
+    pool: "Crédits gratuits restants : {{credits}}, dans la limite du plafond",
+    active:
+      "Activité sur 24 h : {{users}} utilisateurs connectés, {{wallets}} portefeuilles et {{credits}} crédits dépensés",
+    noBreaches: "Aucun dépassement de seuil sur 24 h",
+    breaches: "Dépassements de seuil sur 24 h : {{count}}",
+    critical: "CRITIQUE",
+    warning: "AVERTISSEMENT",
+    credentials: "identifiants de l’API",
+    ledger: "registre des paiements Whop",
+  },
   profit: {
     periodInvalid: "Choisissez une date de fin à partir de la date de début.",
     periodFrom: "Du",

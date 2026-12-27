@@ -7588,19 +7588,22 @@ export class CreditRepository {
               .limit(1);
             const { scopedTranslation: paymentScopedTranslation } =
               await import("@/payment/i18n");
-            const { defaultLocale } =
-              await import("next-vibe/core/i18n/core/config");
+            const { getInternalMailLocale } =
+              await import("@/messenger/internal-mail-locale");
+            const { stableIntlLocale } =
+              await import("next-vibe/core/i18n/core/language-utils");
+            const mailLocale = getInternalMailLocale();
             const { ConversionKind } =
               await import("@/leads/growth/conversion-mail/conversion.email");
             const { sendConversionAdminMail } =
               await import("@/leads/growth/conversion-mail/send");
-            const opsT = creditsScopedTranslation.scopedT(defaultLocale).t;
+            const opsT = creditsScopedTranslation.scopedT(mailLocale).t;
             await sendConversionAdminMail(
               {
                 kind: ConversionKind.PACK,
                 userId,
                 offer: opsT("email.creditPack.admin.offer", {
-                  credits: totalCredits.toLocaleString("en"),
+                  credits: totalCredits.toLocaleString(stableIntlLocale(mailLocale)),
                 }),
                 amountMinor:
                   session.paid?.amountMinor ??
@@ -7609,7 +7612,7 @@ export class CreditRepository {
                   session.paid?.currency ?? transaction?.currency ?? null,
                 provider: transaction
                   ? paymentScopedTranslation
-                      .scopedT(defaultLocale)
+                      .scopedT(mailLocale)
                       .t(transaction.provider)
                   : undefined,
                 providerSessionId: session.id,

@@ -1,6 +1,31 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  lockedOpsMail: {
+    refundSubject: "API dikunci setelah pengembalian dana atau sengketa",
+    capSubject: "Akun yang dikunci mencapai batas API",
+    insufficientSubject: "Permintaan API melebihi sisa kuota akun yang dikunci",
+    refundIntro:
+      "Permintaan /v1 ditolak karena pembayaran kartu pada akun ini dikembalikan atau disengketakan.",
+    capIntro:
+      "Akun yang didanai dengan kartu telah menghabiskan kuota /v1 selama masa tunggu.",
+    insufficientIntro:
+      "Permintaan /v1 ini membutuhkan lebih banyak kredit daripada sisa kredit akun yang dikunci.",
+    lockedSince: "Dikunci sejak",
+    user: "Pengguna",
+    unlockCondition:
+      "Pembayaran kartu baru memulai masa tunggu baru. Verifikasi identitas yang disetujui juga membuka akses API. Pemberitahuan dikirim sekali setiap akun dikunci.",
+    review:
+      "Periksa pembayaran dan penggunaan akun. Pemeriksaan identitas dan banding yang tertunda: {{command}}",
+    allowance: "Sisa kuota",
+    window: "Kuota selama masa tunggu",
+    unlockAt: "Pembukaan otomatis",
+    rejected:
+      "Setelah pemeriksaan identitas ditolak, akses API hanya bisa dibuka lewat banding yang disetujui.",
+    waiting:
+      "Setelah pengembalian dana atau sengketa, pembayaran kartu berikutnya memulai masa tunggu baru.",
+    unknown: "tanggal tidak diketahui",
+  },
   tag: "Akses API",
   enums: {
     unlockSource: {

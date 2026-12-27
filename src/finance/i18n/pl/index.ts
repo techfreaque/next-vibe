@@ -1,6 +1,44 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  dailyDigest: {
+    unverified:
+      "Przychód od początku miesiąca niepotwierdzony (oczekuje na: {{sources}}).",
+    net: "Przychód netto od początku miesiąca: {{amount}}",
+    awaiting: "{{provider}}: oczekuje na {{source}}, nie uwzględniono",
+    fallback:
+      "{{provider}}: użyto własnego rejestru płatności, w którym może brakować danych. API wymaga {{key}}.",
+    cost: "Koszt dostawców od początku miesiąca: {{amount}}",
+    zeroCost:
+      "Koszt dostawców od początku miesiąca: {{amount}}. Brak pomiaru wydatków.",
+    fees: "Opłaty operatorów płatności od początku miesiąca: {{amount}}",
+    refunds:
+      "Zwroty od początku miesiąca: {{customer}} dla klientów, {{protective}} ochronne",
+    margin:
+      "Marża AI jest widoczna na wykresie finansowym i wynika ze zużycia.",
+    spend: "Wydatki u dostawców w ostatnich 24 godz.: {{amount}}",
+    missingSpend:
+      "Brak pomiaru wydatków u dostawców w ostatnich 24 godz. Potrzebne są dwa odczyty salda na dostawcę.",
+    balance: "{{provider}}: pozostało {{amount}}",
+    flat: "{{provider}}: ryczałt {{amount}} miesięcznie ujęty w kosztach. Pozostałe kredyty planu: {{credits}}.",
+    calls:
+      "{{provider}}: brak API. Szacunek na podstawie liczby rozliczonych wywołań w rejestrze: {{count}}.",
+    native: "{{provider}}: pozostało {{count}} {{unit}}",
+    noBalance: "{{provider}}: brak danych o saldzie ({{reason}})",
+    neverRun: "brak wcześniejszych uruchomień",
+    cap: "Dzisiejszy limit bezpłatny: {{used}} / {{limit}} kredytów ({{percent}})",
+    liability:
+      "Zobowiązanie z kredytów: {{credits}} kredytów o wartości {{amount}} w portfelach użytkowników ({{holders}})",
+    pool: "Darmowa pula: pozostało {{credits}} kredytów w ramach limitu",
+    active:
+      "Aktywność przez ostatnie 24 godz.: zalogowani użytkownicy {{users}}, portfele {{wallets}}, zużyte kredyty {{credits}}",
+    noBreaches: "Brak przekroczeń progów przez ostatnie 24 godz.",
+    breaches: "Przekroczenia progów przez ostatnie 24 godz.: {{count}}",
+    critical: "KRYTYCZNE",
+    warning: "OSTRZEŻENIE",
+    credentials: "dane dostępowe do API",
+    ledger: "rejestr płatności Whop",
+  },
   profit: {
     periodInvalid:
       "Wybierz datę końcową przypadającą w dniu rozpoczęcia lub później.",

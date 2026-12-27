@@ -1,6 +1,39 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  churnMail: {
+    canceled: "annullato",
+    scheduled: "termina alla fine del periodo",
+    protectiveIntro:
+      "La protezione dalle frodi con carta ha terminato l’abbonamento. Escludilo dalle statistiche sulle disdette ed evita le email per chiedere un parere o far tornare il cliente.",
+    disputedIntro:
+      "L’emittente della carta ha segnalato o contestato il pagamento. L’importo è stato rimborsato e il piano è terminato. Evita le email per chiedere un parere o far tornare il cliente. Questo avviso sostituisce quelli precedenti senza motivazione.",
+    plan: "Piano",
+    provider: "Fornitore",
+    status: "Stato",
+    accessEnds: "Fine dell’accesso",
+    subscribed: "Data di sottoscrizione",
+    gross: "Importo lordo pagato",
+    refunded: "Importo rimborsato",
+    net: "Ricavo netto",
+    trigger: "Causa",
+    reason: "Motivo",
+    feedback: "Parere",
+    comment: "Commento",
+    source: "Canale di segnalazione",
+    case: "ID del caso",
+    refund: "Rimborso dopo la contestazione dell’emittente",
+    user: "ID utente",
+    subscription: "ID abbonamento",
+    unknown: "motivo non indicato",
+    days: "{{count}} giorni",
+    active: "fino alla fine dell’accesso",
+    protective: "rimborso cautelativo per frode con carta",
+    actorAdmin: "dall’amministrazione",
+    actorCard: "automatico per carta bloccata",
+    actorRule:
+      "automatico secondo la regola di rischio per un pacchetto di crediti su un piano nuovo e inutilizzato",
+  },
   // Import checkout translations
   checkout: {
     // Main checkout titles and descriptions

@@ -3,6 +3,29 @@ import { translations as analyticsTranslations } from "next-vibe/unified-ui/anal
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  monitorOpsMail: {
+    subject: "त्रुटि लॉग ने {{threshold}} की सीमा पार की: {{count}} अनसुलझे",
+    summary: "{{count}} अनसुलझी त्रुटि प्रविष्टियाँ कुल {{total}} बार आईं।",
+    groups: "सबसे ज़्यादा बार आने वाले त्रुटि समूह",
+    report: "प्रशासन की रिपोर्ट: {{command}}",
+    recovery: "सामान्य से अधिक बहाली",
+    starting: "{{date}} से शुरू UTC घंटा",
+    mean: "{{name}}: {{current}} (पिछले {{hours}} घंटों का औसत: {{average}})",
+    billing: "प्रदाता की AI स्ट्रीम बिलिंग",
+    setup: "AI स्ट्रीम की शुरुआत",
+    lag: "सर्वर इवेंट लूप में देरी",
+    idle: "निष्क्रिय WebSocket बंद हुआ",
+    noConnection: "क्लाइंट का WebSocket कनेक्शन टूट गया",
+    upstream: "प्रदाता की HTTP त्रुटि",
+    render: "सर्वर रेंडरिंग में त्रुटि",
+    clientStream: "क्लाइंट स्ट्रीम विफल",
+    clientError: "क्लाइंट की अनियंत्रित त्रुटि",
+    validation: "फ़ॉर्म की जाँच ने उसे भेजने से रोका",
+    submission: "फ़ॉर्म भेजने में त्रुटि",
+    checkout: "खरीद रद्द हुई",
+    client: "क्लाइंट लॉग",
+    server: "सर्वर लॉग",
+  },
   ...analyticsTranslations,
   category: "सिस्टम",
 

@@ -7,10 +7,10 @@
 
 import "server-only";
 
-import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import { CampaignType } from "@/messenger/accounts/enum";
 import { createTrackingContext } from "@/messenger/providers/email/smtp-client/components/tracking_context.email";
 
@@ -30,11 +30,12 @@ export async function sendConversionAdminMail(
   logger: EndpointLogger,
 ): Promise<void> {
   try {
+    const locale = getInternalMailLocale();
     const recipients = conversionMailRecipients();
     const props = await loadConversionContext(
       input,
       logger,
-      defaultLocale,
+      locale,
       recipients.some(canReceiveCardholderAttempts),
     );
     if (!props) {
@@ -44,8 +45,8 @@ export async function sendConversionAdminMail(
       });
       return;
     }
-    const { t } = scopedTranslation.scopedT(defaultLocale);
-    const subject = composeConversionSubject(props, t, defaultLocale);
+    const { t } = scopedTranslation.scopedT(locale);
+    const subject = composeConversionSubject(props, t, locale);
     const { EmailSendingRepository } =
       await import("@/messenger/providers/email/smtp-client/email-sending/repository");
     for (const to of recipients) {
@@ -54,19 +55,19 @@ export async function sendConversionAdminMail(
           jsx: ConversionAdminMail({
             props,
             t,
-            locale: defaultLocale,
+            locale,
             recipientEmail: to,
-            tracking: createTrackingContext(defaultLocale),
+            tracking: createTrackingContext(locale),
           }),
           subject,
           toEmail: to,
           toName: to,
-          locale: defaultLocale,
+          locale,
           campaignType: CampaignType.SYSTEM,
           skipRateLimitCheck: true,
         },
         logger,
-        defaultLocale,
+        locale,
       );
       if (!result.success) {
         logger.error("Conversion mail failed", {

@@ -2,11 +2,11 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 
-import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import { normalizeRecipientAddress } from "@/messenger/messages/recipient-delivery";
 import { createTrackingContext } from "@/messenger/providers/email/smtp-client/components/tracking_context.email";
 import { PLATFORM_SENDER } from "@/messenger/system-mailbox/platform-send";
@@ -28,7 +28,7 @@ export async function enqueueStaffNotifications(
   user: JwtPayloadType,
   logger: EndpointLogger,
 ): Promise<void> {
-  const locale = contact.locale ?? defaultLocale;
+  const locale = getInternalMailLocale();
   const { t } = scopedTranslation.scopedT(locale);
   const rendered = await ticketUserMessageEmailTemplate.render({
     requestData: {
@@ -37,7 +37,7 @@ export async function enqueueStaffNotifications(
       name: contact.name,
       email: contact.email,
       body,
-      linkLocale: locale,
+      linkLocale: contact.locale ?? locale,
       leadId: contact.leadId,
     },
     responseData: undefined,

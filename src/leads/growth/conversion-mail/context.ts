@@ -16,6 +16,7 @@ import {
   type CountryLanguage,
   defaultLocale,
 } from "next-vibe/core/i18n/core/config";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { leads, userLeadLinks } from "next-vibe/identity/lead/db";
@@ -235,18 +236,28 @@ export function formatDuration(ms: number): string {
 }
 
 /** "2026-11-29 14:05 UTC" */
-export function formatUtc(date: Date): string {
-  return `${date.toISOString().slice(0, 16).replace("T", " ")} UTC`;
+export function formatUtc(date: Date, locale: CountryLanguage): string {
+  const format = new Intl.DateTimeFormat(stableIntlLocale(locale), {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "UTC",
+  });
+  return `${format.format(date)} UTC`;
 }
 
-export function formatMoney(amount: number, currency: string): string {
+export function formatMoney(
+  amount: number,
+  currency: string,
+  locale: CountryLanguage = defaultLocale,
+): string {
+  const intlLocale = stableIntlLocale(locale);
   try {
-    return new Intl.NumberFormat("en", {
+    return new Intl.NumberFormat(intlLocale, {
       style: "currency",
       currency: currency.toUpperCase(),
     }).format(amount);
   } catch {
-    return `${amount.toFixed(2)} ${currency.toUpperCase()}`;
+    return `${amount.toLocaleString(intlLocale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency.toUpperCase()}`;
   }
 }
 
@@ -289,11 +300,12 @@ export function landingUrlOf(
 export function formatTimeline(
   times: { firstVisitAt: Date | null; signedUpAt: Date; paidAt: Date | null },
   t: ConversionMailT,
+  locale: CountryLanguage = defaultLocale,
 ): string {
   const parts: string[] = [];
   if (times.firstVisitAt) {
     parts.push(
-      t("value.firstVisit", { date: formatUtc(times.firstVisitAt) }),
+      t("value.firstVisit", { date: formatUtc(times.firstVisitAt, locale) }),
       t("value.signup", {
         duration: formatDuration(
           times.signedUpAt.getTime() - times.firstVisitAt.getTime(),
@@ -301,7 +313,9 @@ export function formatTimeline(
       }),
     );
   } else {
-    parts.push(t("value.signupAt", { date: formatUtc(times.signedUpAt) }));
+    parts.push(
+      t("value.signupAt", { date: formatUtc(times.signedUpAt, locale) }),
+    );
   }
   if (times.paidAt) {
     parts.push(
@@ -475,8 +489,9 @@ export function adminUserUrl(
   userId: string,
   appUrl: string,
   tab?: "billing",
+  locale: CountryLanguage = defaultLocale,
 ): string {
-  const url = `${appUrl}/${defaultLocale}/tools/${USERS_VIEW_ALIAS}?arg.userId=${userId}`;
+  const url = `${appUrl}/${locale}/tools/${USERS_VIEW_ALIAS}?arg.userId=${userId}`;
   return tab ? `${url}&arg.tab=${tab}` : url;
 }
 
@@ -710,13 +725,13 @@ export async function loadConversionContext(
     journey &&
     journey.lastChannel !== journey.firstChannel &&
     journey.lastTouchAt.getTime() > journey.firstTouchAt.getTime()
-      ? `${journey.lastChannel}${journey.lastLandingPath ? ` -> ${journey.lastLandingPath}` : ""} (${formatUtc(journey.lastTouchAt)})`
+      ? `${journey.lastChannel}${journey.lastLandingPath ? ` -> ${journey.lastLandingPath}` : ""} (${formatUtc(journey.lastTouchAt, locale)})`
       : "";
 
   const revenue = payments
     ? [...payments.revenue.entries()]
         .map(([currency, amountMinor]) =>
-          formatMoney(amountMinor / 100, currency),
+          formatMoney(amountMinor / 100, currency, locale),
         )
         .join(" + ")
     : "";
@@ -728,7 +743,7 @@ export async function loadConversionContext(
     offer: input.offer ?? "",
     amount:
       input.amountMinor && input.currency
-        ? formatMoney(input.amountMinor / 100, input.currency)
+        ? formatMoney(input.amountMinor / 100, input.currency, locale)
         : "",
     provider: input.provider ?? "",
     previous: input.previous ?? "",
@@ -758,12 +773,16 @@ export async function loadConversionContext(
         paidAt,
       },
       t,
+      locale,
     ),
     purchases: payments
       ? t("value.purchases", { count: payments.priorCount })
       : "",
     revenue,
-    balance: balance === null ? "" : Math.round(balance).toLocaleString("en"),
+    balance:
+      balance === null
+        ? ""
+        : Math.round(balance).toLocaleString(stableIntlLocale(locale)),
     balanceAfterPurchase: Boolean(providerSessionId) && !input.creditsDeferred,
     // Chatted before first models were recorded: unknown, not "none".
     firstModel:
@@ -771,7 +790,9 @@ export async function loadConversionContext(
     topModel: topModel
       ? t("value.topModel", {
           model: topModel.modelId,
-          credits: Math.round(topModel.credits).toLocaleString("en"),
+          credits: Math.round(topModel.credits).toLocaleString(
+            stableIntlLocale(locale),
+          ),
         })
       : "",
     abuse: abuse.join("; "),
@@ -781,7 +802,7 @@ export async function loadConversionContext(
     cardholderAttempts: showCardholderAttempts
       ? activity?.cardholderAttempts?.map(
           ({ attemptedAt, name, last4, country, status }) => ({
-            time: formatUtc(attemptedAt),
+            time: formatUtc(attemptedAt, locale),
             name: name?.includes("@") ? maskEmail(name) : name?.trim() || "",
             last4: last4 ?? "",
             country: knownCountry(country) ?? "",
@@ -791,7 +812,9 @@ export async function loadConversionContext(
       : undefined,
     highPaymentRisk:
       strongSignalCount(paymentRisk, purchasesRisk, attemptActivity) >= 2,
-    adminUserUrl: adminUserUrl(input.userId, appUrl),
-    adminBillingUrl: paid ? adminUserUrl(input.userId, appUrl, "billing") : "",
+    adminUserUrl: adminUserUrl(input.userId, appUrl, undefined, locale),
+    adminBillingUrl: paid
+      ? adminUserUrl(input.userId, appUrl, "billing", locale)
+      : "",
   };
 }

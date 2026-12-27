@@ -4,6 +4,12 @@
  * returns the report. Unit-tested in diff.test.ts.
  */
 
+import {
+  type CountryLanguage,
+  defaultLocale,
+} from "next-vibe/core/i18n/core/config";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+
 import { chatModelDefinitions } from "../../ai-stream/models";
 import { imageGenModelDefinitions } from "../../image-generation/models";
 import { musicGenModelDefinitions } from "../../music-generation/models";
@@ -31,6 +37,7 @@ import {
   PRICE_CHANGE_SUSPECT_PERCENT,
   PRICE_CHANGE_THRESHOLD_PERCENT,
 } from "./constants";
+import { scopedTranslation } from "./i18n";
 import type {
   CatalogDeprecation,
   CatalogMissingModel,
@@ -566,82 +573,123 @@ export function isUnderPriced(change: CatalogPriceChange): boolean {
   return change.field !== "contextWindow" && change.newValue > change.oldValue;
 }
 
-function formatPrice(value: number | null): string {
-  return value === null ? "?" : `$${value}`;
-}
-
-function capped<T>(items: readonly T[], render: (item: T) => string): string[] {
-  const lines = items.slice(0, EMAIL_SECTION_LIMIT).map(render);
-  if (items.length > EMAIL_SECTION_LIMIT) {
-    lines.push(
-      `  ... ${items.length - EMAIL_SECTION_LIMIT} more in the stored report`,
-    );
-  }
-  return lines;
-}
-
-/**
- * Plain-text report. Internal ops mail, English only, so a coding session
- * can paste it straight into a brief.
- */
+/** Localized report for the catalog tool and operator mail. */
 export function composeReportText(
   report: CatalogReport,
   scannedAt: Date,
+  locale: CountryLanguage = defaultLocale,
 ): { subject: string; body: string } {
-  const day = scannedAt.toISOString().slice(0, 10);
-  const uncensored = report.newModels.filter((m) => m.uncensored);
-  const failedSources = report.sources.filter((s) => !s.ok);
+  const { t } = scopedTranslation.scopedT(locale);
+  const intlLocale = stableIntlLocale(locale);
+  const numbers = new Intl.NumberFormat(intlLocale, {
+    maximumFractionDigits: 4,
+  });
+  const usd = new Intl.NumberFormat(intlLocale, {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 6,
+  });
+  const days = new Intl.DateTimeFormat(intlLocale, {
+    dateStyle: "medium",
+    timeZone: "UTC",
+  });
+  const time = new Intl.DateTimeFormat(intlLocale, {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "UTC",
+  });
+  const number = (value: number): string => numbers.format(value);
+  const price = (value: number | null): string =>
+    value === null ? "?" : usd.format(value);
+  const date = (value: string): string => {
+    const parsed = new Date(value);
+    return Number.isNaN(parsed.getTime()) ? value : days.format(parsed);
+  };
+  const capped = <T>(
+    items: readonly T[],
+    row: (item: T) => string,
+  ): string[] => {
+    const lines = items.slice(0, EMAIL_SECTION_LIMIT).map(row);
+    if (items.length > EMAIL_SECTION_LIMIT) {
+      lines.push(
+        `  … ${t("reportEmail.additional", {
+          count: number(items.length - EMAIL_SECTION_LIMIT),
+        })}`,
+      );
+    }
+    return lines;
+  };
+  const uncensored = report.newModels.filter((model) => model.uncensored);
+  const failedSources = report.sources.filter((source) => !source.ok);
   const costGaps = report.observedCostGaps ?? [];
   const underPriced =
     report.priceChanges.filter(isUnderPriced).length + costGaps.length;
-  const subject = `[unbottled] Model catalog scan ${day}: ${report.newModels.length} new, ${report.priceChanges.length} price changes${underPriced > 0 ? ` (${underPriced} UNDER-PRICED)` : ""}, ${report.missingUpstream.length} gone`;
+  const subject = `[unbottled] ${t("reportEmail.subject", {
+    date: days.format(scannedAt),
+    new: number(report.newModels.length),
+    changes: number(report.priceChanges.length),
+    underPriced:
+      underPriced > 0
+        ? ` (${t("reportEmail.underPriced", { count: number(underPriced) })})`
+        : "",
+    gone: number(report.missingUpstream.length),
+  })}`;
 
-  const lines: string[] = [
-    `Model catalog scan ${scannedAt.toISOString()}`,
-    `New upstream models since ${report.newSince}. Nothing was changed automatically: a coding session reviews this and updates the definitions.`,
+  const lines = [
+    `${t("get.title")} · ${time.format(scannedAt)} UTC`,
+    t("reportEmail.since", { date: date(report.newSince) }),
     "",
-    `NEW MODELS (${report.newModels.length}, ${uncensored.length} look uncensored/roleplay)`,
+    `${t("widget.sections.newModels")} (${number(report.newModels.length)}, ${number(uncensored.length)} ${t("widget.metrics.uncensored")})`,
     ...capped(
       report.newModels,
-      (m) =>
-        `  ${m.uncensored ? "[U] " : ""}${m.kind.padEnd(5)} ${m.apiProvider}: ${m.providerModel} (${m.name}) in ${formatPrice(m.inputUsdPer1M)} out ${formatPrice(m.outputUsdPer1M)} /1M, ctx ${m.contextWindow ?? "?"}, created ${m.createdAt?.slice(0, 10) ?? "?"}`,
+      (model) =>
+        `  ${model.uncensored ? "[U] " : ""}${model.kind} ${model.apiProvider}: ${model.providerModel} (${model.name}) ${t("reportEmail.input")} ${price(model.inputUsdPer1M)} ${t("reportEmail.output")} ${price(model.outputUsdPer1M)} ${t("widget.perMillion")}, ${t("widget.context")} ${model.contextWindow === null ? "?" : number(model.contextWindow)}, ${model.createdAt ? date(model.createdAt) : "?"}`,
     ),
     "",
-    `PRICE / CONTEXT CHANGES (${report.priceChanges.length}, threshold ${PRICE_CHANGE_THRESHOLD_PERCENT}%)`,
-    ...capped(
-      report.priceChanges,
-      (c) =>
-        `  ${c.suspect ? "[suspect, check fetcher] " : ""}${isUnderPriced(c) ? "[UNDER-PRICED, listed below live] " : ""}${c.modelId} ${c.apiProvider} ${c.providerModel} ${c.field}: ${c.oldValue} -> ${c.newValue} (${c.changePercent > 0 ? "+" : ""}${c.changePercent}%)`,
-    ),
+    `${t("widget.sections.priceChanges")} (${number(report.priceChanges.length)}, ≥ ${number(PRICE_CHANGE_THRESHOLD_PERCENT)}%)`,
+    ...capped(report.priceChanges, (change) => {
+      const format = change.field === "contextWindow" ? number : price;
+      return `  ${change.suspect ? `[${t("widget.suspect")}] ` : ""}${isUnderPriced(change) ? `[${t("reportEmail.belowLive")}] ` : ""}${change.modelId} ${change.apiProvider} ${change.providerModel} ${change.field}: ${format(change.oldValue)} → ${format(change.newValue)} (${change.changePercent > 0 ? "+" : ""}${number(change.changePercent)}%)`;
+    }),
     "",
-    `LISTED BELOW OBSERVED COST (${costGaps.length}, median of single-step turns >= ${OBSERVED_COST_GAP_RATIO}x listed)`,
+    `${t("reportEmail.observed")} (${number(costGaps.length)}, ≥ ${number(OBSERVED_COST_GAP_RATIO)}×)`,
     ...capped(
       costGaps,
-      (g) =>
-        `  [UNDER-PRICED] ${g.modelId} ${g.apiProvider} ${g.providerModel}: turns cost ${g.medianRatio}x the listed price (${g.samples} turns, listed $${g.listedUsd}, observed $${g.observedUsd})`,
+      (gap) =>
+        `  ${gap.modelId} ${gap.apiProvider} ${gap.providerModel}: ${t(
+          "reportEmail.observedRow",
+          {
+            ratio: number(gap.medianRatio),
+            samples: number(gap.samples),
+            listed: price(gap.listedUsd),
+            observed: price(gap.observedUsd),
+          },
+        )}`,
     ),
     "",
-    `GONE UPSTREAM (${report.missingUpstream.length})`,
+    `${t("widget.sections.missing")} (${number(report.missingUpstream.length)})`,
     ...capped(
       report.missingUpstream,
-      (m) =>
-        `  ${m.legacy ? "[legacy] " : ""}${m.modelId} ${m.apiProvider} ${m.providerModel}`,
+      (model) =>
+        `  ${model.legacy ? `[${t("widget.legacy")}] ` : ""}${model.modelId} ${model.apiProvider} ${model.providerModel}`,
     ),
     "",
-    `SHUTDOWN DATES ANNOUNCED (${report.deprecations.length})`,
+    `${t("widget.sections.deprecations")} (${number(report.deprecations.length)})`,
     ...capped(
       report.deprecations,
-      (d) =>
-        `  ${d.expiresAt} ${d.legacy ? "[legacy] " : ""}${d.modelId} ${d.apiProvider} ${d.providerModel}`,
+      (model) =>
+        `  ${date(model.expiresAt)} ${model.legacy ? `[${t("widget.legacy")}] ` : ""}${model.modelId} ${model.apiProvider} ${model.providerModel}`,
     ),
     "",
-    `SOURCES (${report.sources.length - failedSources.length}/${report.sources.length} ok)`,
+    `${t("widget.sections.sources")} (${number(report.sources.length - failedSources.length)}/${number(report.sources.length)} ${t("widget.ok")})`,
     ...report.sources.map(
-      (s) =>
-        `  ${s.ok ? "ok  " : "FAIL"} ${s.source} ${s.ok ? `${s.modelCount} models` : (s.error ?? "")}`,
+      (source) =>
+        `  ${source.ok ? t("widget.ok") : t("widget.failed")} ${source.source} ${source.ok ? `${number(source.modelCount)} ${t("widget.models")}` : (source.error ?? "")}`,
     ),
     "",
-    "Full report: vibe --hermes --thea model-catalog-scan (or /admin tools, model catalog scan).",
+    t("reportEmail.fullReport", {
+      command: "vibe --hermes --thea model-catalog-scan",
+    }),
   ];
   return { subject, body: lines.join("\n") };
 }

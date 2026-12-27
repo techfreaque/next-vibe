@@ -2,11 +2,13 @@ import "server-only";
 
 import { and, desc, eq, gte, inArray, lt, lte, sql } from "drizzle-orm";
 
+import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import { renderBurstAlertEmailHtml } from "@/credits/anti-farming/burst-alert-mail-html";
 import { CampaignType } from "@/messenger/accounts/enum";
 import { EmailSendingRepository } from "@/messenger/providers/email/smtp-client/email-sending/repository";
 
-import { defaultLocale } from "../../../core/i18n/core/config";
+import type { CountryLanguage } from "../../../core/i18n/core/config";
+import { stableIntlLocale } from "../../../core/i18n/core/language-utils";
 import { ErrorResponseTypes } from "../../../core/route/response.schema";
 import { parseError } from "../../../core/utils/parse-error";
 import { db } from "../../../database";
@@ -23,6 +25,7 @@ import {
 import type { EndpointLogger } from "../../types";
 import { errorLogs, operationalOutcomeHourly } from "../db";
 import { OUTCOME_HOUR_MS } from "../operational-outcome-counter";
+import { scopedTranslation, type ErrorLogsT } from "../logs/i18n";
 import { errorLogAlertState } from "./db";
 
 const ALERT_ID = "error-log-backlog";
@@ -32,33 +35,36 @@ const TOP_GROUPS_LIMIT = 10;
 const ALERT_SENDER = "hi@unbottled.ai";
 const ALERT_RECIPIENTS = [ALERT_SENDER, "thea@unbottled.ai"];
 
-const GROUP_LABELS: [string, string][] = [
-  ["[AI Stream] Upstream cost missing", "AI stream upstream billing"],
+const GROUP_LABELS: [string, Parameters<ErrorLogsT>[0]][] = [
+  ["[AI Stream] Upstream cost missing", "monitorOpsMail.billing"],
   [
     "[AI Stream] OpenUncensored host tariff unavailable",
-    "AI stream upstream billing",
+    "monitorOpsMail.billing",
   ],
   [
     "[AI Stream] OpenUncensored token usage incomplete",
-    "AI stream upstream billing",
+    "monitorOpsMail.billing",
   ],
-  ["[AiStream] Setup failed", "AI stream setup"],
-  ["[EventLoop] Elevated lag", "Server event loop lag"],
-  ["[WS] Closed idle socket", "Idle WebSocket closed"],
-  ["[client] [WS Client] Connection lost", "Client WebSocket connection lost"],
-  ["[Proxy] Upstream returned an HTTP failure", "Upstream HTTP failure"],
-  ["[Next] Server render error", "Server render error"],
-  ["[client] Stream failed", "Client stream failed"],
-  ["[client] Uncaught error", "Uncaught client error"],
-  ["[client] Form validation blocked submit", "Form validation blocked submit"],
-  ["[client] Error in submitForm", "Form submission error"],
-  ["[client] Checkout returned canceled", "Checkout canceled"],
+  ["[AiStream] Setup failed", "monitorOpsMail.setup"],
+  ["[EventLoop] Elevated lag", "monitorOpsMail.lag"],
+  ["[WS] Closed idle socket", "monitorOpsMail.idle"],
+  ["[client] [WS Client] Connection lost", "monitorOpsMail.noConnection"],
+  ["[Proxy] Upstream returned an HTTP failure", "monitorOpsMail.upstream"],
+  ["[Next] Server render error", "monitorOpsMail.render"],
+  ["[client] Stream failed", "monitorOpsMail.clientStream"],
+  ["[client] Uncaught error", "monitorOpsMail.clientError"],
+  ["[client] Form validation blocked submit", "monitorOpsMail.validation"],
+  ["[client] Error in submitForm", "monitorOpsMail.submission"],
+  ["[client] Checkout returned canceled", "monitorOpsMail.checkout"],
 ];
 
-function errorGroupLabel(message: string): string {
+function errorGroupLabel(message: string, t: ErrorLogsT): string {
   const match = GROUP_LABELS.find(([prefix]) => message.startsWith(prefix));
-  return (
-    match?.[1] ?? (message.startsWith("[client]") ? "Client log" : "Server log")
+  return t(
+    match?.[1] ??
+      (message.startsWith("[client]")
+        ? "monitorOpsMail.client"
+        : "monitorOpsMail.server"),
   );
 }
 
@@ -138,20 +144,32 @@ export async function checkErrorLogAlert(
       return;
     }
 
-    const subject = `Error log above ${threshold}: ${totals.unresolved} unresolved`;
+    const locale = getInternalMailLocale();
+    const { t } = scopedTranslation.scopedT(locale);
+    const numbers = new Intl.NumberFormat(stableIntlLocale(locale));
+    const count = numbers.format(totals.unresolved);
+    const subject = t("monitorOpsMail.subject", {
+      threshold: numbers.format(threshold),
+      count,
+    });
     const body = [
-      `${totals.unresolved} unresolved error logs account for ${totals.totalOccurrences} occurrences.`,
+      t("monitorOpsMail.summary", {
+        count,
+        total: numbers.format(totals.totalOccurrences),
+      }),
       "",
-      "Top groups by occurrences",
+      t("monitorOpsMail.groups"),
       ...groups.map(
         (group) =>
-          `${group.occurrences}  ${errorGroupLabel(group.message)}  [${group.fingerprint}]`,
+          `${numbers.format(group.occurrences)}  ${errorGroupLabel(group.message, t)}  [${group.fingerprint}]`,
       ),
       "",
-      "Admin report: vibe --hermes --thea error-logs",
+      t("monitorOpsMail.report", {
+        command: "vibe --hermes --thea error-logs",
+      }),
     ].join("\n");
 
-    await sendOperationalAlert(ALERT_ID, now, subject, body, logger);
+    await sendOperationalAlert(ALERT_ID, now, subject, body, logger, locale);
   } catch (error) {
     logger.error("Error log alert check failed", parseError(error));
   }
@@ -163,6 +181,7 @@ async function sendOperationalAlert(
   subject: string,
   body: string,
   logger: EndpointLogger,
+  locale: CountryLanguage,
 ): Promise<void> {
   const html = renderBurstAlertEmailHtml({ subject, body });
   let missingAccounts = 0;
@@ -174,13 +193,13 @@ async function sendOperationalAlert(
         text: body,
         toEmail,
         toName: "",
-        locale: defaultLocale,
+        locale,
         campaignType: CampaignType.SYSTEM,
         skipRateLimitCheck: true,
         singleAttempt: { fromEmail: ALERT_SENDER },
       },
       logger,
-      defaultLocale,
+      locale,
     );
     if (!result.success) {
       logger.error("Error log alert mail failed", {
@@ -271,19 +290,37 @@ export async function checkOperationalOutcomeAlert(
     if (!claimed) {
       return;
     }
+    const locale = getInternalMailLocale();
+    const { t } = scopedTranslation.scopedT(locale);
+    const intlLocale = stableIntlLocale(locale);
+    const numbers = new Intl.NumberFormat(intlLocale);
+    const averages = new Intl.NumberFormat(intlLocale, {
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1,
+    });
+    const time = new Intl.DateTimeFormat(intlLocale, {
+      dateStyle: "medium",
+      timeStyle: "short",
+      timeZone: "UTC",
+    });
     await sendOperationalAlert(
       OUTCOME_ALERT_ID,
       now,
-      "Recovery volume above baseline",
+      t("monitorOpsMail.recovery"),
       [
-        `UTC hour beginning ${closedHour.toISOString()}`,
+        t("monitorOpsMail.starting", { date: time.format(closedHour) }),
         "",
-        ...spikes.map(
-          ({ outcome: name, latest, baseline }) =>
-            `${name}  ${latest} (previous 24-hour mean ${(baseline / BASELINE_HOURS).toFixed(1)})`,
+        ...spikes.map(({ outcome: name, latest, baseline }) =>
+          t("monitorOpsMail.mean", {
+            name,
+            current: numbers.format(latest),
+            hours: numbers.format(BASELINE_HOURS),
+            average: averages.format(baseline / BASELINE_HOURS),
+          }),
         ),
       ].join("\n"),
       logger,
+      locale,
     );
   } catch (error) {
     logger.error("Operational outcome alert check failed", parseError(error));
@@ -393,7 +430,8 @@ export async function reportSilentSearchSources(
       )
       .groupBy(outcome);
     const total = (source: string, result: SearchSourceResult): number =>
-      rows.find((row) => row.outcome === searchSourceKey(source, result))?.total ?? 0;
+      rows.find((row) => row.outcome === searchSourceKey(source, result))
+        ?.total ?? 0;
     const sources = SEARCH_SOURCES.map((source) => ({
       source,
       delivered: total(source, "delivered"),

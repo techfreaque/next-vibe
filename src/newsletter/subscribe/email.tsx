@@ -17,6 +17,8 @@ import {
 import type { ReactElement } from "react";
 import { z } from "zod";
 
+import { InternalMailRequesterLocale } from "@/messenger/providers/email/smtp-client/components/internal-mail-requester-locale.email";
+import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import { contactClientRepository } from "@/contact/repository-client";
 import { configScopedTranslation } from "@/env/i18n";
 import type {
@@ -368,11 +370,13 @@ export const newsletterWelcomeEmailTemplate: EmailTemplateDefinition<
 
 function AdminNotificationEmailContent({
   requestData,
+  requesterLocale,
   t,
   locale,
   recipientEmail,
 }: {
   requestData: NewsletterSubscriptionType;
+  requesterLocale?: string;
   t: ModuleT;
   locale: CountryLanguage;
   recipientEmail: string;
@@ -462,12 +466,18 @@ function AdminNotificationEmailContent({
         </>
       )}
 
+      {requesterLocale && (
+        <InternalMailRequesterLocale
+          requesterLocale={requesterLocale}
+          locale={locale}
+        />
+      )}
       <Hr style={{ borderColor: "#e5e7eb", margin: "16px 0" }} />
 
       {/* View in admin panel button */}
       <Section style={{ textAlign: "center", marginTop: "24px" }}>
         <Button
-          href={`${coreEnv.NEXT_PUBLIC_APP_URL}/admin/newsletter`}
+          href={`${coreEnv.NEXT_PUBLIC_APP_URL}/${locale}/admin/newsletter`}
           style={{
             backgroundColor: "#2563eb",
             borderRadius: "6px",
@@ -490,6 +500,7 @@ function AdminNotificationEmailContent({
 
 const adminNewsletterSubscribePropsSchema = z.object({
   subscriberEmail: z.email(),
+  requesterLocale: z.string().optional(),
   subscriberName: z.string().optional(),
 });
 
@@ -531,30 +542,38 @@ export const adminNewsletterSubscribeEmailTemplate: EmailTemplateDefinition<
   schema: adminNewsletterSubscribePropsSchema,
   component: ({ props, t, locale, recipientEmail }) =>
     AdminNotificationEmailContent({
+      requesterLocale: props.requesterLocale,
       requestData: { email: props.subscriberEmail, name: props.subscriberName },
       t,
       locale,
       recipientEmail,
     }),
   exampleProps: {
+    requesterLocale: "pl-PL",
     subscriberEmail: "subscriber@example.com",
     subscriberName: "Max Mustermann",
   },
   render: (params) => {
-    const { requestData, locale, user } = params;
-    const t: typeof params.t = (key, values) => params.t(key, values);
+    const { requestData, user } = params;
+    const locale = getInternalMailLocale();
+    const recipientEmail = contactClientRepository.getSupportEmail(
+      params.locale,
+    );
+    const { t } = scopedTranslation.scopedT(locale);
     const { t: globalT } = configScopedTranslation.scopedT(locale);
     try {
       return success({
-        toEmail: contactClientRepository.getSupportEmail(locale),
+        mailLocale: locale,
+        toEmail: recipientEmail,
         toName: globalT("appName"),
         subject: t("emailTemplate.admin_notification.subject"),
         leadId: user.leadId,
         jsx: AdminNotificationEmailContent({
+          requesterLocale: params.locale,
           requestData,
           t,
           locale,
-          recipientEmail: contactClientRepository.getSupportEmail(locale),
+          recipientEmail,
         }),
       });
     } catch {

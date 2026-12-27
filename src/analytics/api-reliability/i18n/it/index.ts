@@ -1,6 +1,42 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  providerOpsMail: {
+    creditAmount: "{{amount}} crediti",
+    capHit: "La chiave di {{provider}} ha raggiunto il limite giornaliero",
+    lowBalance: "Il saldo di {{provider}} non ha coperto una richiesta",
+    reached:
+      "La chiave di {{provider}} ha usato il {{percent}} del limite giornaliero di {{cap}}",
+    statusCap:
+      "Alle {{date}}, una richiesta ha raggiunto il limite di spesa del fornitore (429, api_key_usd_limit).",
+    statusPayment:
+      "Alle {{date}}, il fornitore ha rifiutato la prenotazione dei crediti per una richiesta (402, insufficient_balance).",
+    spent: "Spesa odierna registrata presso {{provider}}: {{amount}}.",
+    recorded: "Quota Gab utilizzata oggi secondo il registro: {{credits}}.",
+    gab: "Gab /v1/credits al momento dell’avviso: {{total}} in totale ({{plan}} mensili + {{purchased}} acquistati).",
+    gabUnknown: "Gab /v1/credits non disponibile al momento dell’avviso.",
+    reported:
+      "Saldo indicato da {{provider}}: {{available}} disponibili{{required}}.",
+    required: " (la richiesta richiedeva fino a {{amount}})",
+    unavailable: "non disponibile",
+    consequence:
+      "Al raggiungimento del limite, il fornitore restituisce 429 fino alle 00:00 UTC. Le richieste /v1 restituiscono 503 model_overloaded e le richieste di chat ai modelli interessati non riescono.",
+    unexpected:
+      "PROVIDER_DAILY_CAPS non prevede limiti giornalieri per questa chiave. Rimuovi il limite nel pannello del fornitore.",
+    raiseCap:
+      "Aumenta il limite nel pannello del fornitore, poi aggiorna PROVIDER_DAILY_CAPS (ora {{cap}} al giorno) in {{file}}.",
+    compare:
+      "Confronta la prenotazione della richiesta con il saldo. Verifica quali crediti possono essere usati e se ci sono prenotazioni in corso.",
+    retry:
+      "Le nuove richieste evitano brevemente {{provider}}, poi riprovano. I modelli che hanno un altro percorso lo usano. Le altre richieste interessate falliscono senza addebiti.",
+    topup:
+      "Alza la soglia e l’importo della ricarica automatica oltre la prenotazione più alta, oppure ricarica adesso.",
+    checked: "Controllato alle {{date}}.",
+    usage:
+      "Spesa odierna registrata presso {{provider}}: {{spent}} di {{cap}} ({{percent}}).",
+    ledger:
+      "Il registro usa il costo del fornitore oppure, quando non è disponibile, il prezzo di listino senza ricarico. Il contatore del fornitore può mostrare un totale più alto.",
+  },
   category: "API",
   tags: {
     api: "API",

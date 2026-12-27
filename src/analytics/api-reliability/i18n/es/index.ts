@@ -1,6 +1,42 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  providerOpsMail: {
+    creditAmount: "{{amount}} créditos",
+    capHit: "La clave de {{provider}} alcanzó su límite diario",
+    lowBalance: "El saldo de {{provider}} no cubrió una solicitud",
+    reached:
+      "La clave de {{provider}} ha usado el {{percent}} de su límite diario de {{cap}}",
+    statusCap:
+      "A las {{date}}, una solicitud alcanzó el límite de gasto del proveedor (429, api_key_usd_limit).",
+    statusPayment:
+      "A las {{date}}, el proveedor rechazó la reserva de créditos para una solicitud (402, insufficient_balance).",
+    spent: "Gasto registrado hoy en {{provider}}: {{amount}}.",
+    recorded: "Uso registrado hoy de la cuota de Gab: {{credits}}.",
+    gab: "Gab /v1/credits al emitir el aviso: {{total}} en total ({{plan}} mensuales + {{purchased}} comprados).",
+    gabUnknown: "Gab /v1/credits no estaba disponible al emitir el aviso.",
+    reported:
+      "Saldo comunicado por {{provider}}: {{available}} disponibles{{required}}.",
+    required: " (la solicitud requería hasta {{amount}})",
+    unavailable: "no disponible",
+    consequence:
+      "Al alcanzar el límite, el proveedor devuelve 429 hasta las 00:00 UTC. Las solicitudes /v1 devuelven 503 model_overloaded y fallan los turnos de chat con los modelos afectados.",
+    unexpected:
+      "PROVIDER_DAILY_CAPS no define un límite diario para esta clave. Elimínalo en el panel del proveedor.",
+    raiseCap:
+      "Aumenta el límite en el panel del proveedor y actualiza PROVIDER_DAILY_CAPS (ahora {{cap}} al día) en {{file}}.",
+    compare:
+      "Compara la reserva de la solicitud con el saldo. Comprueba qué créditos se pueden usar y si hay reservas en curso.",
+    retry:
+      "Las solicitudes nuevas omiten brevemente {{provider}} y vuelven a probarlo. Los modelos con otra ruta la usan. Las demás solicitudes afectadas fallan sin cargo.",
+    topup:
+      "Sube el umbral y el importe de la recarga automática por encima de la mayor reserva o recarga ahora.",
+    checked: "Comprobado a las {{date}}.",
+    usage:
+      "Gasto registrado hoy en {{provider}}: {{spent}} de {{cap}} ({{percent}}).",
+    ledger:
+      "El registro usa el coste del proveedor o, si no está disponible, el precio de catálogo sin recargo. El contador del proveedor puede ir por delante.",
+  },
   category: "API",
   tags: {
     api: "API",

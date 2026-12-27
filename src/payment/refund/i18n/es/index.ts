@@ -1,6 +1,44 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  opsMail: {
+    trigger: "Motivo del aviso",
+    provider: "Proveedor",
+    amount: "Importe",
+    fees: "Comisiones de procesamiento originales retenidas",
+    disputeFees: "Comisiones por alerta del emisor y disputa",
+    providerReason: "Motivo indicado por el proveedor",
+    risk: "Riesgo",
+    signals: "Señales",
+    hold: "Motivo de la decisión sobre la retención",
+    customerMail: "Correo al cliente",
+    reference: "Referencia",
+    payment: "Pago",
+    case: "Caso",
+    dossier: "Expediente",
+    unavailable: "no disponible",
+    none: "sin registros",
+    issuerDispute: "disputa del emisor de la tarjeta",
+    manual: "reembolso preventivo por administración",
+    blockedCard:
+      "reembolso automático tras detectar una cuenta vinculada a una tarjeta bloqueada",
+    riskRule: "reembolso automático por una regla de riesgo",
+    issuerAlert: "reembolso automático tras una alerta del emisor",
+    automatic: "reembolso automático del proveedor",
+    admin: "reembolso por administración",
+    duplicate:
+      "reembolso automático de un pago duplicado al cambiar de tarjeta",
+    standard: "reembolso del proveedor",
+    flagged:
+      "Reembolso automático: el emisor o el cliente señaló {{payment}} en el centro de resoluciones ({{reason}})",
+    thisPayment: "este pago",
+    otherPayment: "el pago {{id}} del mismo cliente",
+    sent: "enviado",
+    pending: "pendiente",
+    unconfirmed: "sin confirmar",
+    providerUnknown: "entrega del proveedor desconocida",
+    notSent: "no enviado",
+  },
   title: "Revisar un reembolso de Stripe",
   titleShort: "Reembolso",
   description:

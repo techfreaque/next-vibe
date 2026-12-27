@@ -1,4 +1,41 @@
 export const translations = {
+  dailyDigest: {
+    unverified:
+      "Revenue MTD: UNVERIFIED (awaiting {{sources}}). Any figure shown would be fake.",
+    net: "Revenue MTD (net): {{amount}}",
+    awaiting: "{{provider}}: awaiting {{source}}, not counted",
+    fallback:
+      "{{provider}}: FALLBACK, counted from our own payment records, not the {{provider}} API (can miss payments). Real API needs {{key}}.",
+    cost: "Provider cost MTD: {{amount}}",
+    zeroCost:
+      "Provider cost MTD: {{amount}} (no spend measured yet, not proof of zero cost)",
+    fees: "Processor fees MTD: {{amount}}",
+    refunds: "Refunds MTD: {{customer}} customer, {{protective}} protective",
+    margin:
+      "Margin: see AI margin in the Finance graph (consumption-based; cash and provider cost are never netted)",
+    spend: "Provider spend 24h: {{amount}}",
+    missingSpend:
+      "Provider spend 24h: not measured yet (needs two balance readings per provider)",
+    balance: "{{provider}}: {{amount}} left",
+    flat: "{{provider}}: flat-rate plan {{amount}}/month (counted in cost), {{credits}} plan credits left",
+    calls:
+      "{{provider}}: no API, spend estimated from {{count}} billed calls in our usage log",
+    native: "{{provider}}: {{count}} {{unit}} left",
+    noBalance: "{{provider}}: no balance feed - {{reason}}",
+    neverRun: "never ran",
+    cap: "Free-tier cap today: {{used}} / {{limit}} credits ({{percent}})",
+    liability:
+      "Credit liability: {{credits}} credits = {{amount}} owed to {{holders}} user wallets",
+    pool: "Free pool outstanding: {{credits}} credits (capped, not a liability)",
+    active:
+      "Active 24h: {{users}} signed-in users, {{wallets}} wallets, {{credits}} credits spent",
+    noBreaches: "Threshold breaches 24h: none",
+    breaches: "Threshold breaches 24h: {{count}}",
+    critical: "CRITICAL",
+    warning: "WARNING",
+    credentials: "API credentials",
+    ledger: "Whop payment ledger",
+  },
   profit: {
     periodInvalid: "Choose an end date on or after the start date.",
     periodFrom: "From",

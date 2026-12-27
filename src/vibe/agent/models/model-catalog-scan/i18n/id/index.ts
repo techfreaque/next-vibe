@@ -90,6 +90,22 @@ export const translations: typeof enTranslations = {
     nothing: "Belum ada data di sini.",
   },
 
+  reportEmail: {
+    subject:
+      "Pemindaian katalog model pada {{date}}: {{new}} model baru, {{changes}} perubahan harga{{underPriced}}, {{gone}} model dihapus",
+    since:
+      "Model baru dari penyedia sejak {{date}}. Pemindaian ini tidak mengubah apa pun secara otomatis.",
+    underPriced: "{{count}} harga terlalu rendah",
+    belowLive: "Harga katalog lebih rendah dari harga saat ini",
+    observed: "Harga katalog lebih rendah dari biaya terukur",
+    observedRow:
+      "Biaya permintaan {{ratio}} kali harga katalog ({{samples}} permintaan, harga katalog {{listed}}, biaya terukur {{observed}})",
+    additional: "{{count}} entri lain dalam laporan tersimpan",
+    fullReport: "Laporan lengkap: {{command}}",
+    input: "masukan",
+    output: "keluaran",
+  },
+
   task: {
     name: "Pemindaian katalog model",
     description:

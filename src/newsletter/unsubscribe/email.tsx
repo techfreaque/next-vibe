@@ -18,8 +18,10 @@ import {
 import type { ReactElement } from "react";
 import { z } from "zod";
 
+import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import { contactClientRepository } from "@/contact/repository-client";
 import { configScopedTranslation } from "@/env/i18n";
+import { InternalMailRequesterLocale } from "@/messenger/providers/email/smtp-client/components/internal-mail-requester-locale.email";
 import type { EmailTemplateDefinition } from "@/messenger/registry/template";
 
 import { EmailTemplate } from "../../messenger/providers/email/smtp-client/components/template.email";
@@ -123,7 +125,7 @@ export const newsletterUnsubscribeEmailTemplate: EmailTemplateDefinition<
   typeof scopedTranslation,
   NewsletterUnsubscribeType,
   NewsletterUnsubscribeResponseType,
-  never,
+  undefined,
   typeof definition.POST.allowedRoles
 > = {
   meta: {
@@ -182,12 +184,14 @@ export const newsletterUnsubscribeEmailTemplate: EmailTemplateDefinition<
 
 function AdminUnsubscribeNotificationEmailContent({
   requestData,
+  requesterLocale,
   t,
   locale,
   recipientEmail,
   unsubscribedAt,
 }: {
   requestData: NewsletterUnsubscribeType;
+  requesterLocale?: string;
   t: ModuleT;
   locale: CountryLanguage;
   recipientEmail: string;
@@ -246,11 +250,17 @@ function AdminUnsubscribeNotificationEmailContent({
         {unsubscribedAt}
       </div>
 
+      {requesterLocale && (
+        <InternalMailRequesterLocale
+          requesterLocale={requesterLocale}
+          locale={locale}
+        />
+      )}
       <Hr style={{ borderColor: "#e5e7eb", margin: "16px 0" }} />
 
       <Section style={{ textAlign: "center", marginTop: "24px" }}>
         <Button
-          href={`${coreEnv.NEXT_PUBLIC_APP_URL}/admin/newsletter`}
+          href={`${coreEnv.NEXT_PUBLIC_APP_URL}/${locale}/admin/newsletter`}
           style={{
             backgroundColor: "#2563eb",
             borderRadius: "6px",
@@ -274,6 +284,7 @@ function AdminUnsubscribeNotificationEmailContent({
 
 const adminNewsletterUnsubscribePropsSchema = z.object({
   unsubscribedEmail: z.email(),
+  requesterLocale: z.string().optional(),
 });
 
 type AdminNewsletterUnsubscribeProps = z.infer<
@@ -285,7 +296,7 @@ export const adminNewsletterUnsubscribeEmailTemplate: EmailTemplateDefinition<
   typeof scopedTranslation,
   NewsletterUnsubscribeType,
   NewsletterUnsubscribeResponseType,
-  never,
+  undefined,
   typeof definition.POST.allowedRoles
 > = {
   meta: {
@@ -309,6 +320,7 @@ export const adminNewsletterUnsubscribeEmailTemplate: EmailTemplateDefinition<
   schema: adminNewsletterUnsubscribePropsSchema,
   component: ({ props, t, locale, recipientEmail }) =>
     AdminUnsubscribeNotificationEmailContent({
+      requesterLocale: props.requesterLocale,
       requestData: { email: props.unsubscribedEmail },
       t,
       locale,
@@ -316,23 +328,30 @@ export const adminNewsletterUnsubscribeEmailTemplate: EmailTemplateDefinition<
       unsubscribedAt: new Date().toLocaleDateString(stableIntlLocale(locale)),
     }),
   exampleProps: {
+    requesterLocale: "pl-PL",
     unsubscribedEmail: "unsubscribed@example.com",
   },
   render: (params) => {
-    const { requestData, locale, user } = params;
-    const t: typeof params.t = (key, values) => params.t(key, values);
+    const { requestData, user } = params;
+    const locale = getInternalMailLocale();
+    const recipientEmail = contactClientRepository.getSupportEmail(
+      params.locale,
+    );
+    const { t } = scopedTranslation.scopedT(locale);
     const { t: configT } = configScopedTranslation.scopedT(locale);
     try {
       return success({
-        toEmail: contactClientRepository.getSupportEmail(locale),
+        mailLocale: locale,
+        toEmail: recipientEmail,
         toName: configT("appName"),
         subject: t("email.unsubscribe.admin_unsubscribe_notification.subject"),
         leadId: user.leadId,
         jsx: AdminUnsubscribeNotificationEmailContent({
+          requesterLocale: params.locale,
           requestData,
           t,
           locale,
-          recipientEmail: contactClientRepository.getSupportEmail(locale),
+          recipientEmail,
           unsubscribedAt: new Date().toLocaleDateString(
             stableIntlLocale(locale),
           ),

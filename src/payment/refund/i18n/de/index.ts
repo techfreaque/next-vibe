@@ -1,6 +1,44 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  opsMail: {
+    trigger: "Auslöser",
+    provider: "Anbieter",
+    amount: "Betrag",
+    fees: "Einbehaltene ursprüngliche Bearbeitungsgebühren",
+    disputeFees: "Gebühren für Kartenwarnung und Zahlungsanfechtung",
+    providerReason: "Grund laut Anbieter",
+    risk: "Risiko",
+    signals: "Signale",
+    hold: "Grund für die Entscheidung zur Zahlungssperre",
+    customerMail: "Kundenmail",
+    reference: "Referenz",
+    payment: "Zahlung",
+    case: "Fall",
+    dossier: "Fallakte",
+    unavailable: "nicht verfügbar",
+    none: "keine erfasst",
+    issuerDispute: "Zahlungsanfechtung durch den Kartenanbieter",
+    manual: "Schutzrückerstattung durch die Verwaltung",
+    blockedCard:
+      "automatische Rückerstattung nach Zuordnung zu einem Konto mit gesperrter Karte",
+    riskRule: "automatische Rückerstattung nach der Risikoregel",
+    issuerAlert: "automatische Rückerstattung nach einer Kartenwarnung",
+    automatic: "automatische Rückerstattung durch den Zahlungsanbieter",
+    admin: "Rückerstattung durch die Verwaltung",
+    duplicate:
+      "automatische Rückerstattung einer doppelten Zahlung nach Kartenwechsel",
+    standard: "Rückerstattung durch den Zahlungsanbieter",
+    flagged:
+      "Automatische Rückerstattung: Der Kartenanbieter oder die Kundschaft im Konfliktlösungscenter hat {{payment}} gemeldet ({{reason}})",
+    thisPayment: "diese Zahlung",
+    otherPayment: "die Zahlung {{id}} desselben Kundenkontos",
+    sent: "gesendet",
+    pending: "ausstehend",
+    unconfirmed: "nicht bestätigt",
+    providerUnknown: "Zustellung durch Anbieter unbekannt",
+    notSent: "nicht gesendet",
+  },
   title: "Stripe-Erstattung prüfen",
   titleShort: "Erstattung",
   description:

@@ -1,6 +1,42 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  providerOpsMail: {
+    creditAmount: "{{amount}} kredit",
+    capHit: "Kunci {{provider}} mencapai batas harian",
+    lowBalance: "Saldo {{provider}} tidak cukup untuk satu permintaan",
+    reached:
+      "Kunci {{provider}} telah memakai {{percent}} dari batas harian {{cap}}",
+    statusCap:
+      "Pada {{date}}, satu permintaan mencapai batas pengeluaran penyedia (429, api_key_usd_limit).",
+    statusPayment:
+      "Pada {{date}}, penyedia menolak reservasi kredit untuk satu permintaan (402, insufficient_balance).",
+    spent: "Pengeluaran hari ini di {{provider}} menurut catatan: {{amount}}.",
+    recorded: "Penggunaan kuota Gab yang tercatat hari ini: {{credits}}.",
+    gab: "Gab /v1/credits saat peringatan: total {{total}} ({{plan}} bulanan + {{purchased}} dibeli).",
+    gabUnknown: "Gab /v1/credits tidak tersedia saat peringatan.",
+    reported:
+      "Saldo yang dilaporkan {{provider}}: tersedia {{available}}{{required}}.",
+    required: " (permintaan memerlukan hingga {{amount}})",
+    unavailable: "tidak tersedia",
+    consequence:
+      "Saat batas tercapai, penyedia mengembalikan 429 hingga 00:00 UTC. Permintaan /v1 mengembalikan 503 model_overloaded, dan percakapan pada model terdampak gagal.",
+    unexpected:
+      "Tidak ada batas harian untuk kunci ini dalam PROVIDER_DAILY_CAPS. Hapus batas di dasbor penyedia.",
+    raiseCap:
+      "Naikkan batas di dasbor penyedia, lalu perbarui PROVIDER_DAILY_CAPS (saat ini {{cap}} per hari) di {{file}}.",
+    compare:
+      "Bandingkan reservasi permintaan dengan saldo akun. Periksa kredit yang memenuhi syarat dan reservasi lain yang masih berlangsung.",
+    retry:
+      "Permintaan baru melewati {{provider}} untuk sementara, lalu mencobanya kembali. Model dengan jalur lain beralih, sedangkan permintaan terdampak lainnya gagal tanpa biaya.",
+    topup:
+      "Naikkan ambang dan jumlah isi ulang otomatis di atas reservasi terbesar, atau isi ulang sekarang.",
+    checked: "Diperiksa pada {{date}}.",
+    usage:
+      "Pengeluaran hari ini di {{provider}} menurut catatan: {{spent}} dari {{cap}} ({{percent}}).",
+    ledger:
+      "Catatan memakai biaya penyedia atau harga katalog tanpa tambahan bila biaya tersebut belum tersedia. Penghitung penyedia mungkin menunjukkan angka lebih tinggi.",
+  },
   category: "API",
   tags: {
     api: "API",

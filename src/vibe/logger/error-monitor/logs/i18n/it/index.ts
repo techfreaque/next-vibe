@@ -3,6 +3,31 @@ import { translations as analyticsTranslations } from "next-vibe/unified-ui/anal
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  monitorOpsMail: {
+    subject:
+      "Il registro degli errori supera la soglia {{threshold}}: {{count}} aperti",
+    summary:
+      "{{count}} voci di errore aperte con {{total}} occorrenze complessive.",
+    groups: "Gruppi di errori più frequenti",
+    report: "Rapporto amministratore: {{command}}",
+    recovery: "Più operazioni di ripristino del solito",
+    starting: "Ora UTC iniziata alle {{date}}",
+    mean: "{{name}}: {{current}} (media delle {{hours}} ore precedenti: {{average}})",
+    billing: "Fatturazione del flusso AI da parte del fornitore",
+    setup: "Avvio del flusso AI",
+    lag: "Ritardo del ciclo degli eventi sul server",
+    idle: "WebSocket inattivo chiuso",
+    noConnection: "Connessione WebSocket del client persa",
+    upstream: "Errore HTTP del fornitore",
+    render: "Errore di rendering sul server",
+    clientStream: "Errore nel flusso del client",
+    clientError: "Errore del client non gestito",
+    validation: "La validazione ha impedito l’invio del modulo",
+    submission: "Errore durante l’invio del modulo",
+    checkout: "Acquisto annullato",
+    client: "Registro del client",
+    server: "Registro del server",
+  },
   ...analyticsTranslations,
   category: "Sistema",
 

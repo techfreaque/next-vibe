@@ -1,4 +1,29 @@
 export const translations = {
+  lockedOpsMail: {
+    refundSubject: "API locked after a refund or dispute",
+    capSubject: "API cap reached by a locked account",
+    insufficientSubject:
+      "API request exceeded a locked account’s remaining allowance",
+    refundIntro:
+      "A /v1 request was refused because this account’s card payment was refunded or disputed.",
+    capIntro: "A card-funded account used up its /v1 waiting-period allowance.",
+    insufficientIntro:
+      "This /v1 request needed more credits than the locked account had left.",
+    lockedSince: "Locked since",
+    user: "User",
+    unlockCondition:
+      "A new card payment starts a new waiting period. An approved ID check also unlocks the API. This alert is sent once per lock.",
+    review:
+      "Review the account’s payments and usage. Pending identity checks and appeals: {{command}}",
+    allowance: "Allowance remaining",
+    window: "Waiting-period allowance",
+    unlockAt: "Automatic unlock",
+    rejected:
+      "Only an approved appeal unlocks the API after a rejected ID check.",
+    waiting:
+      "A new card payment starts a new waiting period after a refund or dispute.",
+    unknown: "unknown",
+  },
   tag: "API access",
   enums: {
     unlockSource: {

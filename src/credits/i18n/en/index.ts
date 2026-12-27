@@ -3,6 +3,21 @@
  */
 
 export const translations = {
+  burstOpsMail: {
+    subject: "{{count}} free-credit signals in {{minutes}} min",
+    summary:
+      "{{count}} free-credit signals since {{date}} (threshold {{threshold}}).",
+    scoring:
+      "Each enforced limit counts once. Related pool links count once per network.",
+    sharing:
+      "Related signups and visits share free credits. Accounts can sign up, use the product and buy credits.",
+    heading: "Count / type / network",
+    crawler:
+      "Crawler user agents linked into hosting pools (excluded from scoring)",
+    crawlerHeading: "Count / network",
+    report: "Admin report: {{command}}",
+    next: "Next alert in {{hours}} h at the earliest.",
+  },
   category: "Credits",
   tags: {
     credits: "credits",

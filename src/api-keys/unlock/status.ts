@@ -20,7 +20,7 @@ import {
   or,
   sql,
 } from "drizzle-orm";
-import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
@@ -30,6 +30,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { remoteConnections } from "next-vibe/remote-connection/db";
 import { createElement } from "react";
 
+import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import { creditTransactions, creditWallets } from "@/credits/db";
 import { CreditTransactionType } from "@/credits/enum";
 import { spendableCryptoCredits } from "@/credits/funding";
@@ -54,6 +55,7 @@ import {
   API_UNLOCK_CODE_PREFIX,
   API_UNLOCK_CODE_TTL_HOURS,
 } from "./constants";
+import { scopedTranslation } from "./i18n";
 import {
   apiUnlockAlertClaims,
   apiUnlockCodes,
@@ -666,24 +668,60 @@ export async function reportLockedCapReached(
     allowanceRemaining: decision.allowanceRemaining,
   };
   const allowanceExhausted = decision.allowanceRemaining <= 0;
-  const lines = refundLock
-    ? [
-        "A /v1 request was refused: this account's API is locked because its card payment was refunded or disputed.",
-        `Locked since: ${lockedSince ?? "unknown"}`,
-        `User: ${user.id}`,
-        "It stays locked until a new card payment starts a new waiting period or an ID check is approved. This alert is sent once per lock, not per refused request.",
-        "Check the account's payments and usage. Pending ID checks and appeals: vibe --hermes --thea api-unlock-review",
-      ]
-    : [
-        allowanceExhausted
-          ? "A card-funded account used up its /v1 waiting-period allowance."
-          : "This /v1 request needed more credits than the locked account had left.",
-        `Allowance remaining: ${Math.round(decision.allowanceRemaining * 100) / 100} credits`,
-        `User: ${user.id}`,
-        `Waiting-period allowance: ${config.windowCredits} credits`,
-        `Unlocks on its own: ${details.unlocksAt ?? (decision.hold === ApiUnlockHold.REJECTED_CHECK ? "no (rejected ID check; only an approved appeal unlocks it)" : "not yet (refund or dispute; the next card payment starts a new waiting period)")}`,
-        "Check the account's payments and usage. Pending ID checks and appeals: vibe --hermes --thea api-unlock-review",
-      ];
+  const locale = getInternalMailLocale();
+  const { t } = scopedTranslation.scopedT(locale);
+  const intlLocale = stableIntlLocale(locale);
+  const number = new Intl.NumberFormat(intlLocale, {
+    maximumFractionDigits: 2,
+  });
+  const timestamp = new Intl.DateTimeFormat(intlLocale, {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "UTC",
+  });
+  const date = (value: string | Date): string => {
+    const parsed = new Date(value);
+    return Number.isNaN(parsed.getTime())
+      ? value.toString()
+      : `${timestamp.format(parsed)} UTC`;
+  };
+  const subject = t(
+    refundLock
+      ? "lockedOpsMail.refundSubject"
+      : allowanceExhausted
+        ? "lockedOpsMail.capSubject"
+        : "lockedOpsMail.insufficientSubject",
+  );
+  const lines = [
+    ...(refundLock
+      ? [
+          t("lockedOpsMail.refundIntro"),
+          `${t("lockedOpsMail.lockedSince")}: ${lockedSince ? date(lockedSince) : t("lockedOpsMail.unknown")}`,
+          t("lockedOpsMail.unlockCondition"),
+        ]
+      : [
+          t(
+            allowanceExhausted
+              ? "lockedOpsMail.capIntro"
+              : "lockedOpsMail.insufficientIntro",
+          ),
+          `${t("lockedOpsMail.allowance")}: ${number.format(decision.allowanceRemaining)}`,
+          `${t("lockedOpsMail.window")}: ${number.format(config.windowCredits)}`,
+          `${t("lockedOpsMail.unlockAt")}: ${
+            decision.unlocksAt
+              ? date(decision.unlocksAt)
+              : t(
+                  decision.hold === ApiUnlockHold.REJECTED_CHECK
+                    ? "lockedOpsMail.rejected"
+                    : "lockedOpsMail.waiting",
+                )
+          }`,
+        ]),
+    `${t("lockedOpsMail.user")}: ${user.id}`,
+    t("lockedOpsMail.review", {
+      command: "vibe --hermes --thea api-unlock-review",
+    }),
+  ];
   try {
     // Commit the claim before SMTP: a second node or a restart must not
     // repeat a delivery whose outcome may be ambiguous.
@@ -711,19 +749,15 @@ export async function reportLockedCapReached(
             ),
           ),
           text: lines.join("\n\n"),
-          subject: refundLock
-            ? `API locked after a refund or dispute (${user.id.slice(0, 8)})`
-            : allowanceExhausted
-              ? `API cap reached by a locked account (${user.id.slice(0, 8)})`
-              : `API request exceeded a locked account's remaining allowance (${user.id.slice(0, 8)})`,
+          subject: `${subject} (${user.id.slice(0, 8)})`,
           toEmail: to,
           toName: to,
-          locale: defaultLocale,
+          locale,
           campaignType: CampaignType.SYSTEM,
           skipRateLimitCheck: true,
         },
         logger,
-        defaultLocale,
+        locale,
       );
       if (sent.success && sent.data.result.accepted.includes(to)) {
         acceptedRecipients++;

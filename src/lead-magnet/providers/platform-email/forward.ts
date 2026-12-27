@@ -22,7 +22,31 @@ export const forwardLead: ForwardLeadFn = async (
     return success(undefined);
   }
 
-  const capturedAt = new Date().toISOString();
+  const { identityEnv } = await import("next-vibe/identity/env");
+  const { CONTACT_NOTIFICATION_RECIPIENTS } =
+    await import("@/contact/constants");
+  const { contactClientRepository } =
+    await import("@/contact/repository-client");
+  const internal = [
+    ...CONTACT_NOTIFICATION_RECIPIENTS,
+    identityEnv.VIBE_ADMIN_USER_EMAIL,
+    contactClientRepository.getSupportEmail(locale),
+  ].some(
+    (address) => address.toLowerCase() === notifyEmail.trim().toLowerCase(),
+  );
+  const { getInternalMailLocale } =
+    await import("@/messenger/internal-mail-locale");
+  const mailLocale = internal ? getInternalMailLocale() : locale;
+  const { stableIntlLocale } =
+    await import("next-vibe/core/i18n/core/language-utils");
+  const now = new Date();
+  const capturedAt = internal
+    ? now.toLocaleString(stableIntlLocale(mailLocale), {
+        dateStyle: "medium",
+        timeStyle: "short",
+        timeZone: "UTC",
+      }) + " UTC"
+    : now.toISOString();
   const skillId = lead.listId ?? "unknown";
 
   const { EmailSendingRepository } =
@@ -30,7 +54,7 @@ export const forwardLead: ForwardLeadFn = async (
   const { LeadNotificationEmail } = await import("./lead-notification.email");
   const { CampaignType } = await import("@/messenger/accounts/enum");
 
-  const { t: emailT } = scopedTranslation.scopedT(locale);
+  const { t: emailT } = scopedTranslation.scopedT(mailLocale);
 
   const props: LeadNotificationEmailProps = {
     firstName,
@@ -38,7 +62,8 @@ export const forwardLead: ForwardLeadFn = async (
     skillId,
     toName: notifyEmailName ?? "Creator",
     capturedAt,
-    locale,
+    locale: mailLocale,
+    requesterLocale: internal ? locale : undefined,
   };
 
   const jsx = React.createElement(LeadNotificationEmail, props);
@@ -52,12 +77,12 @@ export const forwardLead: ForwardLeadFn = async (
       subject: `${emailT("previewPrefix")} ${firstName} ${emailT("previewSuffix")}`,
       toEmail: notifyEmail,
       toName: notifyEmailName ?? "Creator",
-      locale,
+      locale: mailLocale,
       campaignType: CampaignType.TRANSACTIONAL,
       skipRateLimitCheck: true,
     },
     logger,
-    locale,
+    mailLocale,
   );
 
   if (!result.success) {

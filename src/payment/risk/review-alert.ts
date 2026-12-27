@@ -2,10 +2,10 @@ import "server-only";
 
 import { and, eq, sql } from "drizzle-orm";
 import { coreEnv } from "next-vibe/core/env";
-import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import { conversionMailRecipients } from "@/leads/growth/conversion-mail/recipients";
 import {
   isProductionMailer,
@@ -26,7 +26,7 @@ const claimKeys: Record<RiskReviewReason, string> = {
 /** The account's card attempts, scores, blocks and linked accounts. */
 export function dossierUrl(userId: string): string {
   const base = coreEnv.NEXT_PUBLIC_APP_URL.replace(/\/+$/, "");
-  return `${base}/${defaultLocale}/tools/${PAYMENT_ATTEMPT_DOSSIER_ALIAS}?arg.userId=${userId}`;
+  return `${base}/${getInternalMailLocale()}/tools/${PAYMENT_ATTEMPT_DOSSIER_ALIAS}?arg.userId=${userId}`;
 }
 
 /**
@@ -68,13 +68,18 @@ export async function sendRiskReviewAlert(
     return false;
   }
   const sent = await sendViaPlatformMailer(
-    { to, ccEmail, subject: input.subject, text: [
+    {
+      to,
+      ccEmail,
+      subject: input.subject,
+      text: [
         ...input.lines,
         `Account: ${input.userId}`,
         `Dossier: ${dossierUrl(input.userId)}`,
-      ].join("\n") },
+      ].join("\n"),
+    },
     logger,
-    defaultLocale,
+    getInternalMailLocale(),
   );
   if (sent.deferred) {
     await db

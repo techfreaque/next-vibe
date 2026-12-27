@@ -7,6 +7,7 @@ import { Hr } from "@react-email/hr";
 import { Section } from "@react-email/section";
 import { Text as Span } from "@react-email/text";
 import { eq } from "drizzle-orm";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -19,6 +20,8 @@ import { users } from "next-vibe/identity/user/db";
 import type { ReactElement } from "react";
 import { z } from "zod";
 
+import { InternalMailRequesterLocale } from "@/messenger/providers/email/smtp-client/components/internal-mail-requester-locale.email";
+import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import { contactClientRepository } from "@/contact/repository-client";
 import { configScopedTranslation } from "@/env/i18n";
 import { EmailTemplate } from "@/messenger/providers/email/smtp-client/components/template.email";
@@ -298,6 +301,7 @@ const payoutAdminEmailPropsSchema = z.object({
   currency: z.string(),
   walletAddress: z.string().optional().nullable(),
   userEmail: z.email().optional(),
+  requesterLocale: z.string().optional(),
 });
 
 type PayoutAdminEmailProps = z.infer<typeof payoutAdminEmailPropsSchema>;
@@ -345,6 +349,7 @@ export const payoutAdminEmailTemplate: EmailTemplateDefinition<
     },
   },
   schema: payoutAdminEmailPropsSchema,
+  subject: ({ props, locale, t }) => adminPayoutSubject(props, locale, t),
   component: ({ props, t, locale, recipientEmail }) =>
     renderAdminPayoutEmailContent(
       t,
@@ -354,17 +359,20 @@ export const payoutAdminEmailTemplate: EmailTemplateDefinition<
       props.currency,
       props.walletAddress,
       props.userEmail,
+      props.requesterLocale,
     ),
   exampleProps: {
     amountCents: 5000,
     currency: "CREDITS",
     walletAddress: "",
     userEmail: "user@example.com",
+    requesterLocale: "pl-PL",
   },
-  render: async ({ requestData, locale, user, logger }) => {
+  render: async ({ requestData, user, logger, locale: requesterLocale }) => {
+    const locale = getInternalMailLocale();
     const { t } = scopedTranslation.scopedT(locale);
     const { t: configT } = configScopedTranslation.scopedT(locale);
-    const adminEmail = contactClientRepository.getSupportEmail(locale);
+    const adminEmail = contactClientRepository.getSupportEmail(requesterLocale);
     try {
       let userEmail: string | undefined;
       if (user.id) {
@@ -375,9 +383,10 @@ export const payoutAdminEmailTemplate: EmailTemplateDefinition<
         userEmail = userRow?.email;
       }
       return success({
+        mailLocale: locale,
         toEmail: adminEmail,
         toName: configT("appName"),
-        subject: `[${configT("appName")}] ${t("payout.email.admin.subject")} - ${requestData.amountCents} ${t("payout.email.admin.credits")} via ${requestData.currency}`,
+        subject: adminPayoutSubject(requestData, locale, t),
         replyToEmail: userEmail,
         replyToName: userEmail,
         leadId: user.leadId,
@@ -389,6 +398,7 @@ export const payoutAdminEmailTemplate: EmailTemplateDefinition<
           requestData.currency,
           requestData.walletAddress,
           userEmail,
+          requesterLocale,
         ),
       });
     } catch (err) {
@@ -401,6 +411,16 @@ export const payoutAdminEmailTemplate: EmailTemplateDefinition<
   },
 };
 
+function adminPayoutSubject(
+  props: Pick<PayoutAdminEmailProps, "amountCents" | "currency">,
+  locale: CountryLanguage,
+  t: ReferralT,
+): string {
+  const { t: configT } = configScopedTranslation.scopedT(locale);
+  const amount = props.amountCents.toLocaleString(stableIntlLocale(locale));
+  return `[${configT("appName")}] ${t("payout.email.admin.subject")} · ${amount} ${t("payout.email.admin.credits")} (${props.currency})`;
+}
+
 function renderAdminPayoutEmailContent(
   t: ReferralT,
   locale: CountryLanguage,
@@ -409,6 +429,7 @@ function renderAdminPayoutEmailContent(
   currency: string,
   walletAddress: string | null | undefined,
   userEmail: string | undefined,
+  requesterLocale?: string,
 ): ReactElement {
   const { t: configT } = configScopedTranslation.scopedT(locale);
   return (
@@ -468,7 +489,8 @@ function renderAdminPayoutEmailContent(
                 {t("payout.email.admin.labelAmount")}:
               </td>
               <td style={{ paddingBottom: "8px" }}>
-                {amountCents.toLocaleString()} {t("payout.email.admin.credits")}
+                {amountCents.toLocaleString(stableIntlLocale(locale))}{" "}
+                {t("payout.email.admin.credits")}
               </td>
             </tr>
             <tr>
@@ -504,6 +526,12 @@ function renderAdminPayoutEmailContent(
           </tbody>
         </table>
       </Section>
+      {requesterLocale && (
+        <InternalMailRequesterLocale
+          requesterLocale={requesterLocale}
+          locale={locale}
+        />
+      )}
       <Span style={{ fontSize: "14px", color: "#6b7280" }}>
         {t("payout.email.admin.footer")}
       </Span>

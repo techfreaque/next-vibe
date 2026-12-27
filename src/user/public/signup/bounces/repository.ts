@@ -504,8 +504,6 @@ export async function recordOutgoingDeliveryFailures(
   receivedAt: Date,
   mailboxAddress: string,
   alerts: { platform: string; ops: string | undefined } | null,
-  locale: CountryLanguage,
-  t: SignupT,
   logger: EndpointLogger,
 ): Promise<number> {
   const { messageId, envelopeMessageId, sentAt, subject, sender } = report;
@@ -646,8 +644,6 @@ export async function recordOutgoingDeliveryFailures(
           policy,
           alerts,
           { receivedAt, templateId: outbound.templateId },
-          locale,
-          t,
           logger,
         );
       }
@@ -707,8 +703,6 @@ export async function recordOutgoingDeliveryFailures(
         policy,
         alerts,
         { receivedAt, templateId: receipt.templateId },
-        locale,
-        t,
         logger,
       );
     }
@@ -719,7 +713,6 @@ export async function recordOutgoingDeliveryFailures(
 
 export async function syncSignupBounces(
   logger: EndpointLogger,
-  locale: CountryLanguage,
   t: SignupT,
 ): Promise<ResponseType<SignupBounceSyncResponse>> {
   if (!isSignupBounceProductionInstance) {
@@ -789,8 +782,6 @@ export async function syncSignupBounces(
               receivedAt,
               mailbox.address,
               alerts,
-              locale,
-              t,
               logger,
             );
             const lifecycle = await recordLifecycleDeliveryReport(
