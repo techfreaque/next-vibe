@@ -1,4 +1,7 @@
 import { describe, expect, it } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { NextRequest } from "next-vibe/ui/lib/request";
 
 import { answerNativeForm } from "./native-form";
@@ -124,4 +127,24 @@ it("leaves the objection to visit measurement to the middleware", () => {
     });
   expect(post("?visit-measurement=stop")).toBeNull();
   expect(post("")?.status).toBe(400);
+});
+
+it("knows every form that is sent without the page's own code", async () => {
+  // A form with an address of its own is answered by the server. A new one
+  // needs its answer in the middleware, an exception in native-form.ts and a
+  // browser test without scripts, like the objection's.
+  const src = join(import.meta.dir, "../../../../..", "src");
+  const found: string[] = [];
+  for await (const file of new Bun.Glob("**/*.tsx").scan({ cwd: src })) {
+    if (file.startsWith("generated/") || file.includes(".test.")) {
+      continue;
+    }
+    const code = readFileSync(join(src, file), "utf8");
+    for (const [tag] of code.matchAll(/<(?:FormElement|Form|form)\s[^>]*/g)) {
+      if (/\saction=/.test(tag)) {
+        found.push(file);
+      }
+    }
+  }
+  expect(found).toEqual(["_pages/story/privacy-policy/page.tsx"]);
 });
