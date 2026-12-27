@@ -45,6 +45,9 @@ describe("chat media names", () => {
         viewer,
         logger,
         "en-GLOBAL",
+        // No request; the refusal receipt names this code path.
+        undefined,
+        "chat-history-media",
       );
       const result = await resolveChatMedia(
         tool,
