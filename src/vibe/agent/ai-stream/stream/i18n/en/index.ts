@@ -654,6 +654,8 @@ export const translations = {
       "{{host}} runs {{model}} and refused this request under its own content rules. We filter nothing ourselves. Retry, rephrase it, or pick another model.",
     contextTooLong:
       "Too long for this model's context window. Shorten your message, start a new chat, or pick a model with a larger context window.",
+    providerRequestTextFirewall:
+      "Request text refused by the supplier’s firewall.",
     providerRequestTooLarge:
       "The request is too large for this provider. Shorten the conversation, remove large attachments, or switch models.",
     providerInvalidImage:

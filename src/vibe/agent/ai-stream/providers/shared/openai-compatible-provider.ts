@@ -109,6 +109,8 @@ export interface PromptEngineeredProviderConfig {
   metadataExtractor?: MetadataExtractor;
   /** A local refusal backed by a previous provider response. */
   heldResponse?: (model: string) => Response | undefined;
+  /** This supplier uses Cloudflare to inspect chat request text. */
+  requestTextFirewall?: boolean;
   observeHttpError?: (model: string, response: Response, body: string) => void;
   /**
    * Set when the provider reports the real cost of each call (Venice
@@ -407,6 +409,7 @@ export function createPromptEngineeredProvider(
         response.status,
         response.headers,
         errorBody,
+        config.requestTextFirewall,
       );
       const imageParts = modifiedMessages.flatMap((message) =>
         Array.isArray(message.content)

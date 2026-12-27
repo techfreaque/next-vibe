@@ -5,7 +5,7 @@
 
 import "server-only";
 
-import { and, count, desc, eq, ilike, inArray } from "drizzle-orm";
+import { and, count, desc, eq, ilike, inArray, lt } from "drizzle-orm";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
@@ -260,8 +260,7 @@ export class RefusalRunsRepository {
    * Start (or resume) a run: generate `newQuestions`, then answer every pair
    * still missing. Dry run: plan + estimate only, nothing written. Otherwise
    * the run executes in the background (fire-and-forget) unless `wait` is
-   * set; a crashed run is continued with `resumeRunId` (or automatically when
-   * a stale running run exists and no scope is given).
+   * set. A stopped run can be continued explicitly with `resumeRunId`.
    */
   static async start(
     data: StartRunRequestOutput,
@@ -281,32 +280,51 @@ export class RefusalRunsRepository {
       const requestedSlugs = splitList(data.questions);
 
       // ── Resume target ────────────────────────────────────────────────
-      let resumeId: string | undefined =
+      const resumeId: string | undefined =
         data.resumeRunId && data.resumeRunId !== ""
           ? data.resumeRunId
           : undefined;
-      const now = Date.now();
+      const staleBefore = new Date(Date.now() - STALE_RUN_MS);
       const running = await db
         .select()
         .from(refusalIndexRuns)
         .where(eq(refusalIndexRuns.status, RefusalRunStatus.RUNNING));
       const live = running.find(
-        (run) =>
-          isRunActive(run.id) || now - run.heartbeatAt.getTime() < STALE_RUN_MS,
+        (run) => isRunActive(run.id) || run.heartbeatAt >= staleBefore,
       );
-      if (live && live.id !== resumeId && !data.dryRun) {
+      if (live && !data.dryRun) {
         return fail({
           message: t("messages.runAlreadyActive", { id: live.id }),
           errorType: ErrorResponseTypes.CONFLICT,
         });
       }
-      if (
-        resumeId === undefined &&
-        !data.dryRun &&
-        requestedModels.length === 0 &&
-        requestedSlugs.length === 0
-      ) {
-        resumeId = running.find((run) => !isRunActive(run.id))?.id;
+      if (!data.dryRun) {
+        const abandoned = running.filter(
+          (run) =>
+            run.id !== resumeId &&
+            !isRunActive(run.id) &&
+            run.heartbeatAt < staleBefore,
+        );
+        if (abandoned.length > 0) {
+          const finishedAt = new Date();
+          await db
+            .update(refusalIndexRuns)
+            .set({
+              status: RefusalRunStatus.FAILED,
+              finishedAt,
+              updatedAt: finishedAt,
+            })
+            .where(
+              and(
+                inArray(
+                  refusalIndexRuns.id,
+                  abandoned.map((run) => run.id),
+                ),
+                eq(refusalIndexRuns.status, RefusalRunStatus.RUNNING),
+                lt(refusalIndexRuns.heartbeatAt, staleBefore),
+              ),
+            );
+        }
       }
 
       if (resumeId !== undefined) {

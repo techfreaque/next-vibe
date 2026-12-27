@@ -52,6 +52,13 @@ import {
   cortexPinnedRulesFragment,
   renderPinnedRules,
 } from "../../cortex/system-prompt";
+import type { ModelOptionBase } from "../../models/models";
+import { NO_SKILL_ID } from "../../skills/constants";
+import {
+  formattingFragment,
+  identityFragment,
+  languageFragment,
+} from "./system-prompt";
 import { promptToolFilter } from "./tool-availability";
 import type {
   MediaCapabilitiesParams,
@@ -136,6 +143,10 @@ export interface SystemPromptParams {
   subFolderId: string | null;
   callMode: boolean | null | undefined;
   extraInstructions?: string;
+  /** A tool-free, skill-free headless text turn uses the conversational base. */
+  plainHeadless?: boolean;
+  /** Authoritative prompt from a headless inference caller. */
+  systemPromptOverride?: string;
   /** The prompt goes out with a relayed request, not with a local loop. */
   sentToRelay?: boolean;
   /** Model-pipe relay receiver: the CALLER's relayed context is authoritative —
@@ -198,6 +209,19 @@ async function savedChatRecoveryPrompt(
   return options.length > 0
     ? `To recover details from this saved chat after compaction, look up each tool by its exact name with ${TOOL_HELP_ALIAS}. Current threadId: ${params.threadId}, rootFolderId: ${params.rootFolderId}. ${options.join(" ")}`
     : "";
+}
+
+export function usesPlainHeadlessPrompt(
+  model: Pick<ModelOptionBase, "supportsTools" | "outputs"> | null | undefined,
+  skillId: string | null | undefined,
+): boolean {
+  return (
+    !!model &&
+    !model.supportsTools &&
+    model.outputs.length === 1 &&
+    model.outputs[0] === "text" &&
+    (!skillId || skillId === NO_SKILL_ID)
+  );
 }
 
 export async function buildSystemPrompt(
@@ -268,7 +292,10 @@ export async function buildSystemPrompt(
           const activeCount = rules.filter(({ shown }) => shown !== "").length;
           params.toolExecutionContext.cortexRuleRecord = recordCarriedRules(
             rules,
-          ).then((id) => ({ id, activeCount }));
+          ).then((id) => ({
+            id,
+            activeCount,
+          }));
         }
       : undefined,
     toolExecutionContext: params.toolExecutionContext,
@@ -299,6 +326,34 @@ export async function buildSystemPrompt(
     incognitoThreadDescription: params.incognitoThreadDescription ?? null,
     streamRunId: params.streamRunId,
   };
+
+  if (params.systemPromptOverride !== undefined || params.plainHeadless) {
+    if (placement === "trailing") {
+      return { systemPrompt: "", trailingSystemMessage: "" };
+    }
+    const promptParams = {
+      ...serverParams,
+      headless: false,
+      toolsDisabled: true,
+    };
+    const base =
+      params.systemPromptOverride === undefined
+        ? await Promise.all([
+            identityFragment.build(promptParams),
+            languageFragment.build({ ...promptParams, headless: true }),
+            formattingFragment.build(promptParams),
+          ])
+        : [params.systemPromptOverride];
+    return {
+      systemPrompt: [
+        ...base,
+        params.systemPromptOverride === undefined && extraInstructions,
+      ]
+        .filter(Boolean)
+        .join("\n\n"),
+      trailingSystemMessage: "",
+    };
+  }
 
   const fragmentsStartedAt = performance.now();
   const [{ leading, trailing }, recovery] = await Promise.all([

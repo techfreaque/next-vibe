@@ -611,6 +611,8 @@ export const translations: typeof enTranslations = {
       "{{host}} obsługuje {{model}} i odrzucił tę prośbę według własnych zasad dotyczących treści. My niczego nie filtrujemy. Spróbuj ponownie, sformułuj prośbę inaczej albo wybierz inny model.",
     contextTooLong:
       "Za długie dla okna kontekstu tego modelu. Skróć wiadomość, zacznij nowy czat albo wybierz model z większym oknem kontekstu.",
+    providerRequestTextFirewall:
+      "Zapora dostawcy zablokowała treść żądania.",
     providerRequestTooLarge:
       "Żądanie jest za duże dla tego dostawcy. Skróć rozmowę, usuń duże załączniki lub zmień model.",
     providerInvalidImage:

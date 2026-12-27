@@ -92,6 +92,7 @@ import { type AiStreamPostRequestOutput } from "../../stream/definition";
 import type { AiStreamT } from "../../stream/i18n";
 import {
   buildSystemPrompt,
+  usesPlainHeadlessPrompt,
   type SystemPromptParams,
 } from "../../system-prompt/builder";
 import type { MediaCapabilitiesParams } from "../../system-prompt/types";
@@ -568,6 +569,7 @@ interface AiStreamSetupParams {
   aiStreamT: AiStreamT;
   request: NextRequest | undefined;
   extraInstructions: string | undefined;
+  systemPromptOverride?: string;
   excludeMemories: boolean | undefined;
   headless: boolean | undefined;
   allowGuestBackgroundCreation: boolean;
@@ -1382,6 +1384,11 @@ async function prepareAiStream(
         .filter(Boolean)
         .join("\n\n") || undefined,
     headless: params.headless,
+    plainHeadless:
+      params.headless &&
+      !params.relayReceiver &&
+      usesPlainHeadlessPrompt(modelConfig, data.skill),
+    systemPromptOverride: params.systemPromptOverride,
     suppressSelfIdentity: params.suppressSelfIdentity,
     relayCallerInstanceId: params.relayCallerInstanceId ?? null,
     subAgentDepth: params.subAgentDepth,

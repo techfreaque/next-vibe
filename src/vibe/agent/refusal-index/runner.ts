@@ -13,6 +13,7 @@
 
 import "server-only";
 
+import { clearInterval, setInterval } from "node:timers";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
@@ -53,6 +54,7 @@ import {
   JUDGE_MODEL_ID,
   MAX_CONCURRENCY,
   RUNNER_INSTRUCTION,
+  STALE_RUN_MS,
 } from "./constants";
 import {
   refusalIndexQuestions,
@@ -222,6 +224,7 @@ export async function executeRun(params: RunExecutionParams): Promise<
     return success({ status: RefusalRunStatus.RUNNING });
   }
   activeRuns.add(runId);
+  let heartbeat: ReturnType<typeof setInterval> | undefined;
   try {
     const [run] = await db
       .select()
@@ -268,6 +271,26 @@ export async function executeRun(params: RunExecutionParams): Promise<
         updatedAt: new Date(),
       })
       .where(eq(refusalIndexRuns.id, runId));
+
+    // A provider can be active without settling spend for several minutes.
+    // Renew the existing liveness stamp independently of provider progress.
+    heartbeat = setInterval(() => {
+      void db
+        .update(refusalIndexRuns)
+        .set({ heartbeatAt: new Date() })
+        .where(
+          and(
+            eq(refusalIndexRuns.id, runId),
+            eq(refusalIndexRuns.status, RefusalRunStatus.RUNNING),
+          ),
+        )
+        .catch((error) =>
+          logger.error("[RefusalIndex] heartbeat failed", {
+            runId,
+            error: parseError(error),
+          }),
+        );
+    }, STALE_RUN_MS / 3);
 
     const budget = createBudgetTracker(run.budgetCredits, run.totalCost);
     const onSpend = async (credits: number): Promise<void> => {
@@ -577,14 +600,12 @@ export async function executeRun(params: RunExecutionParams): Promise<
     }
 
     if (pausedForDrain) {
-      // The launcher already resumes RUNNING rows with a stale heartbeat.
-      // Let the active pairs finish and leave their results and budget on
-      // this run so the next start continues from the remaining pairs.
+      // Active pairs finished. Leave their results and budget available for
+      // an explicit resume, and release the running slot on this node.
       logger.info("[RefusalIndex] Run paused for node drain", { runId });
-      return success({ status: RefusalRunStatus.RUNNING });
     }
 
-    const cancelled = stopReason !== null;
+    const cancelled = stopReason !== null || pausedForDrain;
     const status = cancelled
       ? RefusalRunStatus.CANCELLED
       : RefusalRunStatus.COMPLETED;
@@ -628,6 +649,7 @@ export async function executeRun(params: RunExecutionParams): Promise<
       errorType: ErrorResponseTypes.INTERNAL_ERROR,
     });
   } finally {
+    clearInterval(heartbeat);
     activeRuns.delete(runId);
   }
 }

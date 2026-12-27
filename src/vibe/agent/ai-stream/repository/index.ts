@@ -262,6 +262,7 @@ export interface CreateAiStreamParams {
   relayCallerInstanceId?: string;
   t: AiStreamT;
   extraInstructions?: string;
+  systemPromptOverride?: string;
   excludeMemories?: boolean;
   favoriteIdOverride?: string;
   sequenceIdOverride?: string;
@@ -1190,6 +1191,7 @@ export class AiStreamRepository {
       suppressSelfIdentity,
       t: aiStreamT,
       extraInstructions,
+      systemPromptOverride,
       excludeMemories,
       favoriteIdOverride,
       sequenceIdOverride,
@@ -1625,6 +1627,7 @@ export class AiStreamRepository {
           favoriteIdOverride,
           availableToolsOverride,
           pinnedToolsOverride,
+          extraInstructions,
         }),
       );
       if (relayResult !== null) {
@@ -1733,6 +1736,7 @@ export class AiStreamRepository {
       suppressSelfIdentity,
       relayCallerInstanceId,
       extraInstructions,
+      systemPromptOverride,
       excludeMemories,
       favoriteIdOverride,
       mediaModelOverrides,

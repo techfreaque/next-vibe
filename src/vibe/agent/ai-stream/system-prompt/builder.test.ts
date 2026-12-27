@@ -8,12 +8,15 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { PRICE_TIER_STANDARD_MAX_CREDITS } from "../../models/models";
+import { NO_SKILL_ID } from "../../skills/constants";
 import { ChatFavoritesRepository } from "../../skills/favorites/repository";
 import { favoritesFragment } from "../../skills/favorites/system-prompt";
+import { ChatModelId, getChatModelById } from "../models";
 import {
   buildSystemPrompt,
   formatAbsoluteTimestamp,
   type SystemPromptParams,
+  usesPlainHeadlessPrompt,
 } from "./builder";
 import type { SystemPromptServerParams } from "./types";
 
@@ -66,6 +69,34 @@ it("formats successive history timestamps in the current turn's timezone", () =>
 });
 
 describe("system prompt tool availability", () => {
+  it("uses the conversational base for a plain headless Liberty turn", async () => {
+    const liberty = getChatModelById(ChatModelId.FREEDOMGPT_LIBERTY);
+    const plainHeadless = usesPlainHeadlessPrompt(liberty, NO_SKILL_ID);
+    expect(plainHeadless).toBe(true);
+    expect(usesPlainHeadlessPrompt(liberty, "explicit-skill")).toBe(false);
+
+    const result = await buildSystemPrompt({
+      ...params,
+      headless: true,
+      toolsDisabled: true,
+      plainHeadless,
+      extraInstructions: "Answer in one sentence.",
+    });
+    expect(result.systemPrompt).toContain("# Formatting Instructions");
+    expect(result.systemPrompt).toContain("Answer in one sentence.");
+    expect(result.systemPrompt).not.toContain("Automated Execution Context");
+    expect(result.systemPrompt).not.toContain("tool-help");
+    expect(result.systemPrompt.length).toBeLessThan(1500);
+    expect(result.trailingSystemMessage).toBe("");
+
+    const received = await buildSystemPrompt({
+      ...params,
+      headless: true,
+      systemPromptOverride: result.systemPrompt,
+    });
+    expect(received).toEqual(result);
+  });
+
   it("asks a tool-free image model for native output without advertising tools", async () => {
     const { systemPrompt, trailingSystemMessage } = await buildSystemPrompt({
       ...params,

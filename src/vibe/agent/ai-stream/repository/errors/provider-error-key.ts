@@ -9,6 +9,7 @@
  */
 
 import { ANTIGRAVITY_TOOL_PERMISSION_DENIED } from "../../../coding-agent/providers/antigravity/constants";
+import { REQUEST_TEXT_FIREWALL_ERROR } from "../../providers/shared/upstream-error";
 import type { AiStreamTranslationKey } from "../../stream/i18n";
 import { isContextOverflowText } from "../loop/prompt-size";
 import { UPSTREAM_INTERRUPTED_PATTERN } from "./transient";
@@ -140,6 +141,9 @@ export function providerErrorTranslationKey(
   const httpFailure = upstreamHttpFailureClass(upstreamStatus);
   if (!providerErrorText) {
     return httpFailure ? "errors.providerBusy" : null;
+  }
+  if (providerErrorText.includes(REQUEST_TEXT_FIREWALL_ERROR)) {
+    return "errors.providerRequestTextFirewall";
   }
   if (providerErrorText === ANTIGRAVITY_TOOL_PERMISSION_DENIED) {
     return "errors.antigravityToolPermissionDenied";

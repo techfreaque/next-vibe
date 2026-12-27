@@ -665,6 +665,8 @@ export const translations: typeof enTranslations = {
       "{{host}} hospeda {{model}} e recusou este pedido pelas próprias regras de conteúdo. Nós não filtramos nada. Tente de novo, reformule o pedido ou escolha outro modelo.",
     contextTooLong:
       "A mensagem não cabe na janela de contexto deste modelo. Encurte a mensagem, abra um novo chat ou escolha um modelo com uma janela maior.",
+    providerRequestTextFirewall:
+      "O firewall do fornecedor bloqueou o texto da solicitação.",
     providerRequestTooLarge:
       "A solicitação é grande demais para este provedor. Encurte a conversa, remova anexos grandes ou troque de modelo.",
     providerInvalidImage:

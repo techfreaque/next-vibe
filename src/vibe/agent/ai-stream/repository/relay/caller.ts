@@ -66,7 +66,10 @@ import {
   describeInferenceAccess,
   inferenceVerificationUrl,
 } from "../../stream/inference-access";
-import { buildSystemPrompt } from "../../system-prompt/builder";
+import {
+  buildSystemPrompt,
+  usesPlainHeadlessPrompt,
+} from "../../system-prompt/builder";
 import { withUserWords } from "../compacting/user-words";
 import { createUserMessageWithAttachments } from "../intake/messages";
 import type { HeadlessAiStreamResult } from "../setup/setup";
@@ -145,6 +148,7 @@ export interface RelayBranchParams {
   isRevival?: boolean;
   /** Saved slot the caller of a headless run names. */
   favoriteIdOverride?: string;
+  extraInstructions?: string;
   availableToolsOverride?: Array<{
     toolId: string;
     requiresConfirmation: boolean;
@@ -417,6 +421,8 @@ export async function runRelayBranch(
     pinnedToolsOverride,
   });
   const shipClientPromptAndTools = !isRemoteFolderRelay;
+  const plainHeadless =
+    headless && usesPlainHeadlessPrompt(relayModelInfo, data.skill);
   let relaySystemPrompt: string | undefined;
   let relayToolSchemas:
     | Array<{ name: string; description: string; parameters: JSONSchema7 }>
@@ -433,41 +439,50 @@ export async function runRelayBranch(
         subFolderId: data.subFolderId ?? null,
         callMode: data.voiceMode?.enabled ?? null,
         headless: headless ?? false,
+        plainHeadless,
+        extraInstructions: plainHeadless
+          ? [params.extraInstructions, agentContext.promptAppend]
+              .filter(Boolean)
+              .join("\n\n")
+          : undefined,
         subAgentDepth,
         threadId: localThreadId,
         sentToRelay: true,
       }),
-      buildRelayToolSchemas(
-        ((): string[] => {
-          // The PINNED tools are the catalog for the remote loop; the tools
-          // themselves execute back on the caller, whose permission gate
-          // (guards.ts) reads the same lists. Advertising a tool that gate
-          // refuses sends the relayed model into 403 retry loops.
-          const callable =
-            agentContext.availableTools &&
-            new Set(
-              agentContext.availableTools.map(({ toolId }) =>
-                getPreferredName(toolId),
-              ),
-            );
-          const pinned =
-            agentContext.pinnedTools?.map(({ toolId }) => toolId) ??
-            getDefaultToolIdsForUser(user);
-          return pinned.filter((id) => {
-            const name = getPreferredName(id);
-            return (
-              !agentContext.deniedToolIds.has(name) &&
-              (callable === null || callable.has(name))
-            );
-          });
-        })(),
-        user,
-        locale,
-        logger,
-      ),
+      plainHeadless
+        ? []
+        : buildRelayToolSchemas(
+            ((): string[] => {
+              // The PINNED tools are the catalog for the remote loop; the tools
+              // themselves execute back on the caller, whose permission gate
+              // (guards.ts) reads the same lists. Advertising a tool that gate
+              // refuses sends the relayed model into 403 retry loops.
+              const callable =
+                agentContext.availableTools &&
+                new Set(
+                  agentContext.availableTools.map(({ toolId }) =>
+                    getPreferredName(toolId),
+                  ),
+                );
+              const pinned =
+                agentContext.pinnedTools?.map(({ toolId }) => toolId) ??
+                getDefaultToolIdsForUser(user);
+              return pinned.filter((id) => {
+                const name = getPreferredName(id);
+                return (
+                  !agentContext.deniedToolIds.has(name) &&
+                  (callable === null || callable.has(name))
+                );
+              });
+            })(),
+            user,
+            locale,
+            logger,
+          ),
     ]);
     relaySystemPrompt = promptResult.systemPrompt;
-    relayToolSchemas = toolSchemas.length > 0 ? toolSchemas : undefined;
+    relayToolSchemas =
+      plainHeadless || toolSchemas.length > 0 ? toolSchemas : undefined;
   }
 
   const relayConfirmationOverrides:

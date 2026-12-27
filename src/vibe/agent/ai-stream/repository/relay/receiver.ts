@@ -48,6 +48,7 @@ import type {
   AiStreamPostResponseOutput,
 } from "../../stream/definition";
 import type { AiStreamT } from "../../stream/i18n";
+import { usesPlainHeadlessPrompt } from "../../system-prompt/builder";
 import { hasActiveFixtureReplay } from "../../testing/fetch-cache";
 import type { CreateAiStreamParams } from "../index";
 import { getMissingProviderKeyMessage } from "../setup/model-credit-phase";
@@ -367,7 +368,10 @@ export async function runWsProviderStream(params: {
         if (allowedToolNames !== null && !allowedToolNames.has(spec.name)) {
           logger.warn(
             "[WsProvider] Dropping tool spec not in capability snapshot",
-            { toolName: spec.name, instanceId: callerInstanceId },
+            {
+              toolName: spec.name,
+              instanceId: callerInstanceId,
+            },
           );
           continue;
         }
@@ -588,9 +592,15 @@ export async function runWsProviderStream(params: {
 
     // 6. Call createAiStream with the single execute-tool override.
     //    Tool catalog (from caller specs) is appended to extraInstructions.
-    const extraParts = [providerSystemPrompt, catalogExtra].filter(
-      (s): s is string => typeof s === "string" && s.length > 0,
-    );
+    const systemPromptOverride =
+      providerTools?.length === 0 &&
+      usesPlainHeadlessPrompt(receiverModel, data.skill)
+        ? providerSystemPrompt
+        : undefined;
+    const extraParts = [
+      systemPromptOverride === undefined ? providerSystemPrompt : undefined,
+      catalogExtra,
+    ].filter((s): s is string => typeof s === "string" && s.length > 0);
     const extraInstructions =
       extraParts.length > 0 ? extraParts.join("\n\n") : undefined;
 
@@ -633,6 +643,7 @@ export async function runWsProviderStream(params: {
       subAgentDepth: 0,
       t,
       extraInstructions,
+      systemPromptOverride,
       // No skip: the loop runs as the connection-owner (loopUser), who has a wallet
       // on THIS node, so normal validation + billing applies for BOTH modes. This is
       // what makes inference-provider bill on both sides (each hop bills its own

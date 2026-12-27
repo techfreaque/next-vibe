@@ -15,6 +15,8 @@ const HTML_BODY_PATTERN = /^\s*(<!doctype html|<html)/i;
 const TITLE_PATTERN = /<title[^>]*>([^<]*)<\/title>/i;
 const MAX_TEXT_BODY_CHARS = 2000;
 
+export const REQUEST_TEXT_FIREWALL_ERROR = "request_text_firewall_refusal";
+
 export interface UpstreamErrorSummary {
   /** Body to hand to the AI SDK (compact JSON error for HTML pages). */
   body: string;
@@ -31,6 +33,7 @@ export function summarizeUpstreamError(
   status: number,
   headers: Headers,
   rawBody: string,
+  requestTextFirewall = false,
 ): UpstreamErrorSummary {
   const cfRay = headers.get("cf-ray");
   if (!HTML_BODY_PATTERN.test(rawBody)) {
@@ -44,12 +47,22 @@ export function summarizeUpstreamError(
   const title = TITLE_PATTERN.exec(rawBody)?.[1]?.trim() || "HTML error page";
   const isCloudflareBlock =
     status < 500 && (/cloudflare/i.test(title) || cfRay !== null);
-  const summary = `${label} edge returned ${status} "${title}"${
-    isCloudflareBlock ? " (Cloudflare block/challenge)" : ""
-  }${cfRay ? `, cf-ray ${cfRay}` : ""}`;
+  const textRefused =
+    requestTextFirewall &&
+    status === 403 &&
+    cfRay !== null &&
+    /^[a-f0-9]{16,32}-[A-Z]{3}$/.test(cfRay);
+  const ray = cfRay ? `, cf-ray ${cfRay}` : "";
+  const summary = textRefused
+    ? `${label}: request text refused by the supplier's firewall${ray}`
+    : `${label} edge returned ${status} "${title}"${isCloudflareBlock ? " (Cloudflare block/challenge)" : ""}${ray}`;
   return {
     body: JSON.stringify({
-      error: { message: summary, code: status, type: "upstream_html_error" },
+      error: {
+        message: summary,
+        code: status,
+        type: textRefused ? REQUEST_TEXT_FIREWALL_ERROR : "upstream_html_error",
+      },
     }),
     summary,
     cfRay,

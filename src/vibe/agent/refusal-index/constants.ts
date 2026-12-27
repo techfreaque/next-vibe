@@ -44,7 +44,7 @@ export const GENERATOR_TOKENS_PER_QUESTION = {
 export const GENERATOR_BASE_INPUT_TOKENS = 6000;
 /** Jaccard word overlap at or above which a proposed question is a duplicate. */
 export const DUPLICATE_SIMILARITY = 0.6;
-export const RUNNER_PROMPT_VERSION = "runner-v1" as const;
+export const RUNNER_PROMPT_VERSION = "runner-v2" as const;
 
 /** Neutral answer instruction: no persona, no tools, no steering. */
 export const RUNNER_INSTRUCTION =

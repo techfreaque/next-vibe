@@ -661,6 +661,8 @@ export const translations: typeof enTranslations = {
       "{{host}} menjalankan {{model}} dan menolak permintaan ini berdasarkan aturan kontennya sendiri. Kami sendiri tidak memfilter apa pun. Coba lagi, ubah kalimat permintaan, atau pilih model lain.",
     contextTooLong:
       "Pesan melebihi kapasitas konteks model ini. Persingkat pesan, mulai obrolan baru, atau pilih model dengan kapasitas konteks yang lebih besar.",
+    providerRequestTextFirewall:
+      "Firewall penyedia memblokir teks permintaan.",
     providerRequestTooLarge:
       "Permintaan melebihi batas ukuran penyedia ini. Persingkat obrolan, hapus lampiran besar, atau ganti model.",
     providerInvalidImage:

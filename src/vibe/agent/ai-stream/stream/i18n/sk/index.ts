@@ -646,6 +646,8 @@ export const translations: typeof enTranslations = {
       "{{host}} prevádzkuje {{model}} a túto požiadavku odmietol podľa vlastných pravidiel pre obsah. My nič nefiltrujeme. Skús to znova, preformuluj požiadavku alebo vyber iný model.",
     contextTooLong:
       "Správa s históriou presahuje kontextové okno modelu. Skráť správu, otvor nový čet alebo vyber model s väčším kontextovým oknom.",
+    providerRequestTextFirewall:
+      "Firewall poskytovateľa zablokoval text požiadavky.",
     providerRequestTooLarge:
       "Požiadavka je pre tohto poskytovateľa príliš veľká. Skráťte konverzáciu, odstráňte veľké prílohy alebo zmeňte model.",
     providerInvalidImage:

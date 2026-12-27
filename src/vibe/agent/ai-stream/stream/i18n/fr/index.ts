@@ -653,6 +653,8 @@ export const translations: typeof enTranslations = {
       "{{host}} héberge {{model}} et a refusé cette demande selon ses propres règles de contenu. Nous ne filtrons rien de notre côté. Réessayez, reformulez la demande ou choisissez un autre modèle.",
     contextTooLong:
       "Trop long pour la fenêtre de contexte de ce modèle. Raccourcissez votre message, lancez un nouveau chat ou choisissez un modèle avec une fenêtre de contexte plus grande.",
+    providerRequestTextFirewall:
+      "Le pare-feu du fournisseur a bloqué le texte de la requête.",
     providerRequestTooLarge:
       "La requête est trop volumineuse pour ce fournisseur. Raccourcissez la conversation, retirez les pièces jointes volumineuses ou changez de modèle.",
     providerInvalidImage:

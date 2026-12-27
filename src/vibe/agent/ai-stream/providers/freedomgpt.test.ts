@@ -1,59 +1,73 @@
-import { afterEach, expect, it, mock, spyOn } from "bun:test";
+import { expect, it, mock, spyOn } from "bun:test";
 import { generateText } from "ai";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { ApiProvider } from "../../models/models";
+import { providerErrorTranslationKey } from "../repository/errors/provider-error-key";
 import { createFreedomGPT } from "./freedomgpt";
-import {
-  activeProviderModelHold,
-  clearProviderModelHold,
-} from "./route-stall-breaker";
+import { activeProviderModelHold } from "./route-stall-breaker";
 
-const modelId = "liberty";
-
-afterEach(() => {
-  clearProviderModelHold(ApiProvider.FREEDOMGPT, modelId);
-});
-
-it.each([
-  {
-    body: "<!doctype html><title>Cloudflare access blocked</title>",
-    held: true,
-  },
-  {
-    body: JSON.stringify({ error: { message: "Request forbidden" } }),
-    held: false,
-  },
-])("only holds a FreedomGPT route on the edge refusal (held=$held)", async ({ body, held }) => {
+it("reports a firewall refusal on its own request and sends the next request", async () => {
   const logger = createEndpointLogger(false, defaultLocale);
   const errorLog = spyOn(logger, "error").mockImplementation(() => undefined);
-  const fetchFixture = mock(async () =>
-    new Response(body, {
-      status: 403,
-      headers: { "cf-ray": "a0123456789abcde-FRA", "retry-after": "120" },
-    }),
+  const fetchFixture = mock(
+    async (_input: RequestInfo | URL, init?: RequestInit) =>
+      typeof init?.body === "string" &&
+      init.body.includes("HTML script element")
+        ? new Response(
+            "<!doctype html><title>Cloudflare access blocked</title>",
+            {
+              status: 403,
+              headers: {
+                "cf-ray": "a0123456789abcde-FRA",
+                "retry-after": "120",
+              },
+            },
+          )
+        : Response.json({
+            choices: [
+              {
+                index: 0,
+                message: { role: "assistant", content: "Hi" },
+                finish_reason: "stop",
+              },
+            ],
+          }),
   );
   const provider = createFreedomGPT(
     logger,
     Object.assign(fetchFixture, { preconnect: fetch.preconnect }),
   );
-  const run = () =>
-    generateText({ model: provider.chat(modelId), prompt: "Say hi", maxRetries: 0 });
-
-  await expect(run()).rejects.toMatchObject({ statusCode: 403 });
-  const hold = activeProviderModelHold(ApiProvider.FREEDOMGPT, modelId);
-  if (held) {
-    expect(hold?.code).toBe("edge-forbidden");
-    expect((hold?.until ?? 0) - (hold?.heldAt ?? 0)).toBe(120_000);
-    await expect(run()).rejects.toMatchObject({
-      statusCode: 403,
-      responseHeaders: { "x-vibe-provider-failure-logged": "1" },
-    });
-  } else {
-    expect(hold).toBeUndefined();
-    await expect(run()).rejects.toMatchObject({ statusCode: 403 });
-  }
-  expect(fetchFixture).toHaveBeenCalledTimes(held ? 1 : 2);
-  expect(errorLog).toHaveBeenCalledTimes(held ? 1 : 2);
+  const model = provider.chat("liberty");
+  const reject = await generateText({
+    model,
+    prompt: "What is an HTML script element?",
+    maxRetries: 0,
+  }).catch((error: Error) => error);
+  expect(reject).toMatchObject({
+    statusCode: 403,
+    responseBody: expect.stringContaining("request_text_firewall_refusal"),
+  });
+  expect(errorLog.mock.calls[0]?.[1]).toMatchObject({
+    body: expect.stringContaining(
+      "request text refused by the supplier's firewall",
+    ),
+  });
+  expect(
+    providerErrorTranslationKey(
+      '{"type":"request_text_firewall_refusal"}',
+      403,
+    ),
+  ).toBe("errors.providerRequestTextFirewall");
+  expect(
+    activeProviderModelHold(ApiProvider.FREEDOMGPT, "liberty"),
+  ).toBeUndefined();
+  expect(
+    await generateText({ model, prompt: "Say hi", maxRetries: 0 }),
+  ).toMatchObject({
+    text: "Hi",
+  });
+  expect(fetchFixture).toHaveBeenCalledTimes(2);
+  expect(errorLog).toHaveBeenCalledTimes(1);
 });

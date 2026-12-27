@@ -92,6 +92,7 @@ export async function askModel(
     extraInstructions: params.instruction,
     excludeMemories: true,
     maxToolCalls: 1,
+    toolsOverride: {},
     parentAbortSignal: params.abortSignal,
     onBudgetSettled: params.onSpend,
     fixtureScopeId: params.fixtureScopeId,

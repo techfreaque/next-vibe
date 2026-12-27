@@ -620,6 +620,8 @@ export const translations: typeof enTranslations = {
       "{{host}} betreibt {{model}} und hat diese Anfrage nach eigenen Inhaltsregeln abgelehnt. Wir selbst filtern nichts. Versuch es noch einmal, formuliere die Anfrage um oder wähle ein anderes Modell.",
     contextTooLong:
       "Zu lang für das Kontextfenster dieses Modells. Kürze deine Nachricht, starte einen neuen Chat oder wähle ein Modell mit größerem Kontextfenster.",
+    providerRequestTextFirewall:
+      "Die Firewall des Anbieters hat den Text der Anfrage blockiert.",
     providerRequestTooLarge:
       "Die Anfrage ist zu groß für diesen Anbieter. Kürze den Chat, entferne große Anhänge oder wechsle das Modell.",
     providerInvalidImage:
