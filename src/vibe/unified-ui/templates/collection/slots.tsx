@@ -19,6 +19,8 @@ export interface CollectionSlotsProps {
     value: WidgetData,
     row: Record<string, WidgetData>,
   ) => ReactNode;
+  /** Domain-specific display labels for group tabs and headings. */
+  groupLabel?: (value: WidgetData) => string | undefined;
   rowTitle?: (row: Record<string, WidgetData>) => string | undefined;
   rowDetail?: (row: Record<string, WidgetData>) => string | undefined;
   rowActions?: (row: Record<string, WidgetData>) => ReactNode;

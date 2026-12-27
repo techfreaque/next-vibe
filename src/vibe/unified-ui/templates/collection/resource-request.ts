@@ -146,7 +146,7 @@ export function isDefaultRequestValue(
 export const RESOURCE_PRESET_PARAM = "preset";
 
 export function expandResourcePreset(
-  endpoint: CreateApiEndpointAny,
+  endpoint: Pick<CreateApiEndpointAny, "requestSchema" | "ui">,
   args: Record<string, string>,
 ): Record<string, string> {
   const id = Object.hasOwn(args, RESOURCE_PRESET_PARAM)
@@ -158,9 +158,24 @@ export function expandResourcePreset(
   if (id === undefined) {
     // The default preset fills only the fields the link leaves open, so a
     // menu entry or a saved link with its own filter keeps it.
-    const fallback = endpoint.ui?.view?.presets?.find(
+    const preset = endpoint.ui?.view?.presets?.find(
       (candidate) => candidate.default,
     );
+    const savedView =
+      Object.hasOwn(args, "search") && args.search?.trim()
+        ? undefined
+        : endpoint.ui?.savedViews?.find((candidate) => candidate.default);
+    const fallback =
+      preset?.request ??
+      (savedView &&
+        Object.fromEntries(
+          savedView.filters.flatMap((filter) =>
+            filter.operator === "equals" &&
+            navigationField(endpoint.requestSchema, filter.column)
+              ? [[filter.column, filter.value]]
+              : [],
+          ),
+        ));
     if (!fallback) {
       return args;
     }
@@ -169,7 +184,7 @@ export function expandResourcePreset(
     );
     return {
       ...Object.fromEntries(
-        Object.entries(serializeNavigationData(fallback.request)).filter(
+        Object.entries(serializeNavigationData(fallback)).filter(
           ([key]) => !given.has(key.replace(/(\[\]|:bool)$/u, "")),
         ),
       ),

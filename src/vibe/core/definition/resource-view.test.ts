@@ -43,17 +43,18 @@ const errors = {
   [EndpointErrorTypes.UNSAVED_CHANGES]: message,
   [EndpointErrorTypes.CONFLICT]: message,
 };
+const category: "payments" = "payments";
+const icon: "list" = "list";
 const base = {
   title: "Records",
   titleShort: "Records",
   description: "Record view fixtures",
-  category: "fixtures",
-  icon: "list" satisfies "list",
+  category,
+  icon,
   tags: ["records"],
   allowedRoles: [UserRole.ADMIN],
   successTypes: message,
   errorTypes: errors,
-  examples: {},
 };
 const row = objectField({
   type: WidgetType.CONTAINER,
@@ -149,6 +150,13 @@ const { GET: target } = createEndpoint({
   ...base,
   method: Methods.GET,
   path: ["fixtures", "[recordId]"],
+  examples: {
+    requests: { found: { state: "open" } },
+    urlPathParams: {
+      found: { recordId: "6578470a-e66c-4f39-abe6-41f0c63cba6f" },
+    },
+    responses: { found: { found: true } },
+  },
   fields: objectField({
     type: WidgetType.CONTAINER,
     usage: { request: "data&urlPathParams", response: true },
@@ -196,6 +204,10 @@ const { GET: source } = createEndpoint({
   ...sourceConfig,
   method: Methods.GET,
   ui: { kind: "collection", view: fixtureView },
+  examples: {
+    requests: { empty: { page: 1, pageSize: 20 } },
+    responses: { empty: { applied: 1, next: null, records: [], total: 0 } },
+  },
 });
 const findEndpoint = (ref: ResourceViewRef): typeof target | undefined =>
   ref.method === target.method && ref.path.join("/") === target.path.join("/")

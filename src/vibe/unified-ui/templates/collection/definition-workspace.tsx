@@ -305,8 +305,10 @@ export function DefinitionWorkspace({
       ? writeResourceField(read.request, view.company.request, companyId)
       : read.request;
   const preference = useSenseView(viewId, { companyId, instanceId });
-  const canCreate =
-    view.create !== false && readResourceField(result, "canWrite") !== false;
+  const canCreateRecord =
+    (readResourceField(result, "canCreate") ??
+      readResourceField(result, "canWrite")) !== false;
+  const canCreate = view.create !== false && canCreateRecord;
   const createAction = useCollectionCreateAction(
     endpoint,
     locale,
@@ -368,6 +370,10 @@ export function DefinitionWorkspace({
   const group = visibleField(groupField) ? view.group : undefined;
   const groupOptions = readOptions(groupField);
   const groupLabel = (value: WidgetData): string => {
+    const labelOverride = slots.groupLabel?.(value);
+    if (labelOverride !== undefined) {
+      return labelOverride;
+    }
     if (value === undefined || value === null || value === "") {
       return t("noGroup");
     }
@@ -1147,7 +1153,7 @@ export function DefinitionWorkspace({
     ? [
         ...groupOptions.map((option) => ({
           key: JSON.stringify(option.value),
-          label: ownerT(option.label),
+          label: groupLabel(option.value),
           count: groupCount(option.value),
         })),
         ...[
@@ -1213,7 +1219,7 @@ export function DefinitionWorkspace({
             )}
             onClick={() => apply({ [tabsFilter]: option.value })}
           >
-            {ownerT(option.label)}
+            {slots.groupLabel?.(option.value) ?? ownerT(option.label)}
             {count === undefined ? null : (
               <Span className="tabular-nums text-muted-foreground">
                 {number.format(count)}
@@ -1376,7 +1382,7 @@ export function DefinitionWorkspace({
   const rowsByKey = new Map(rows.map((row) => [row.key, row]));
   const recordsByKey = new Map(records.map(({ id, row }) => [id, row]));
   const body =
-    mode === "calendar" && calendar ? (
+    mode === "calendar" && calendar && records.length > 0 ? (
       <ResourceCalendar
         rows={records.map(({ id }) => ({ key: id, cells: {} }))}
         day={(key) =>
@@ -1396,6 +1402,7 @@ export function DefinitionWorkspace({
                       row={row}
                       columns={columns}
                       titleColumn={titleField}
+                      groupColumn={group?.field}
                       locale={locale}
                     />,
                   ]
@@ -1635,10 +1642,17 @@ export function DefinitionWorkspace({
   // "Nothing yet" unless the user narrowed the list: a search, or a filter
   // or preset value other than the request's default. Default values and
   // the company scope are where every list starts, not a user's filter.
+  const defaultPreset = activePresets.find((preset) => preset.default);
+  const counts = Object.values(groupCounts ?? {});
+  const emptyDefault =
+    counts.length > 0 && counts.every((count) => count === 0);
   const filtered =
     filterKeys.some((key) => {
       // Sorting orders the list; it never hides a record.
-      if (!(view.filters ?? []).includes(key)) {
+      if (
+        !(view.filters ?? []).includes(key) ||
+        (emptyDefault && defaultPreset && Object.hasOwn(defaultPreset.request, key))
+      ) {
         return false;
       }
       const value = readResourceField(read.request, key);
@@ -1654,7 +1668,10 @@ export function DefinitionWorkspace({
       empty={{
         filtered,
         title: view.empty ? ownerT(view.empty.title) : undefined,
-        hint: view.empty?.hint ? ownerT(view.empty.hint) : undefined,
+        hint:
+          (canCreateRecord || slots.emptyAction) && view.empty?.hint
+            ? ownerT(view.empty.hint)
+            : undefined,
         action:
           slots.emptyAction ??
           slots.buttons ??

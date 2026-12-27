@@ -33,6 +33,7 @@ import processor from "@/payment/processor/definition";
 import { canStartStripeRefund } from "@/payment/refund/eligibility";
 import { userCollectionDestination } from "@/users/list/collection";
 import users from "@/users/list/definition";
+import { UsersAudience } from "@/users/list/enum";
 import { GET as userRecord } from "@/users/view/definition";
 
 import { formatCollectionAmount } from "./format-collection-amount";
@@ -284,6 +285,27 @@ describe("collection workspace", () => {
 });
 
 describe("collection deep links", () => {
+  it("applies a browsing default before the first read and preserves search and explicit audiences", () => {
+    const browseUsers = {
+      requestSchema: users.GET.requestSchema,
+      ui: {
+        ...users.GET.ui,
+        savedViews: users.GET.ui?.savedViews?.map((view) =>
+          view.id === "humans" ? { ...view, default: true as const } : view,
+        ),
+      },
+    };
+    expect(expandResourcePreset(browseUsers, {})).toEqual({
+      audience: UsersAudience.HUMANS,
+    });
+    expect(
+      expandResourcePreset(browseUsers, { audience: UsersAudience.ALL }),
+    ).toEqual({ audience: UsersAudience.ALL });
+    expect(expandResourcePreset(browseUsers, { search: "Morgan" })).toEqual({
+      search: "Morgan",
+    });
+  });
+
   it("expands ?preset=<id> into the preset's request fields", () => {
     expect(
       expandResourcePreset(invoiceList.GET, { preset: "overdue", page: "2" }),

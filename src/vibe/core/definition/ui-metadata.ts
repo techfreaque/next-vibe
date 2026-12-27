@@ -52,6 +52,8 @@ const savedViewSchema = z.strictObject({
   title: keySchema,
   filters: senseQuerySchema.shape.filters,
   sort: senseTableQuerySchema.shape.sort,
+  /** Seed the tools page with equality filters while browsing without a search. */
+  default: z.literal(true).optional(),
 });
 const attentionSchema = z.strictObject({
   count: z.strictObject({ endpoint: uiReadRefSchema, metric: metricSchema }),
