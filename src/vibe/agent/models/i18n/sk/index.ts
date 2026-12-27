@@ -69,11 +69,20 @@ export const translations: typeof enTranslations = {
     searchExtrasGroup: "Mimo aktuálnych filtrov",
   },
   kind: {
+    source: {
+      skill: "Zo zručnosti",
+      studio: "Tvoj predvolený zo Štúdia",
+      system: "Náš štandard",
+    },
     modes: {
       skill: "Predvolené",
       auto: "Najlepšia voľba",
       manual: "Vlastný výber",
       skillHint: "Drží sa voľby zručnosti, aj keď ju zručnosť zmení.",
+      studioHint:
+        "Tvoj predvolený model zo Štúdia. Zmeň ho v Štúdiu alebo si vyber iný tu.",
+      systemHint:
+        "Náš štandardný model. Ty ani zručnosť ste žiadny nenastavili.",
       autoHint:
         "Berie najlepší model podľa tvojich filtrov. Nové modely pribúdajú samy.",
       manualHint: "Vždy použije model, ktorý si vyberieš.",

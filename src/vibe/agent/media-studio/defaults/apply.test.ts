@@ -6,6 +6,7 @@ import { VideoGenModelId } from "../../video-generation/models";
 import {
   fitImageDefaults,
   fitVideoDefaults,
+  inheritedMediaModel,
   parseStudioImageDefaults,
   parseStudioVideoDefaults,
 } from "./apply";
@@ -130,5 +131,38 @@ describe("fitVideoDefaults", () => {
   it("never sends a resolution to a route without a resolution list", () => {
     expect(fitVideoDefaults(saved, {}).resolution).toBeUndefined();
     expect(fitVideoDefaults(saved, {}).duration).toBe(8);
+  });
+});
+
+describe("inheritedMediaModel", () => {
+  const all = { skill: "skill", studio: "studio", system: "system" };
+  it.each([
+    ["own skill first", { ...all, skillIsOwn: true }, "skill", "ownSkill"],
+    [
+      "Studio default before other skills",
+      { ...all, skillIsOwn: false },
+      "studio",
+      "studio",
+    ],
+    [
+      "other skill without a Studio default",
+      { ...all, studio: undefined, skillIsOwn: false },
+      "skill",
+      "skill",
+    ],
+    [
+      "own skill without a pick",
+      { ...all, skill: null, skillIsOwn: true },
+      "studio",
+      "studio",
+    ],
+    [
+      "nothing set",
+      { skill: null, system: "system", skillIsOwn: true },
+      "system",
+      "system",
+    ],
+  ] as const)("%s", (_label, picks, selection, source) => {
+    expect(inheritedMediaModel<string>(picks)).toEqual({ selection, source });
   });
 });

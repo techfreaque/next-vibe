@@ -70,11 +70,20 @@ export const translations: typeof enTranslations = {
     searchExtrasGroup: "Poza aktywnymi filtrami",
   },
   kind: {
+    source: {
+      skill: "Ze skilla",
+      studio: "Twój domyślny ze Studia",
+      system: "Nasz standardowy",
+    },
     modes: {
       skill: "Domyślny",
       auto: "Najlepszy wybór",
       manual: "Własny wybór",
       skillHint: "Trzyma się wyboru skilla, także gdy skill go zmieni.",
+      studioHint:
+        "Twój domyślny model ze Studia. Zmień go w Studiu albo wybierz inny tutaj.",
+      systemHint:
+        "Nasz standardowy model. Ani ty, ani skill nie macie ustawionego innego.",
       autoHint:
         "Bierze najlepszy model dla twoich filtrów. Nowe modele dochodzą same.",
       manualHint: "Zawsze używa modelu, który wybierzesz.",

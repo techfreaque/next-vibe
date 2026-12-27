@@ -35,6 +35,7 @@ import {
   imageGenReferenceSupport,
 } from "../../../image-generation/models";
 import { IMAGE_PROMPT_LIMITS } from "../../../image-generation/prompt-limits";
+import { StudioDefaultsRepository } from "../../../media-studio/defaults/repository";
 import { mediaRefusalQuote } from "../../../models/media-refusal";
 import { getModelPrice } from "../../../models/models";
 import {
@@ -47,6 +48,7 @@ import {
   FAVORITE_CONFIG_COLUMNS,
   type FavoriteConfig,
 } from "../../../skills/favorites/db";
+import { resolveSkillFavoriteContext } from "../../../skills/resolver";
 import {
   getBestVideoGenModel,
   videoGenModelRequiresImage,
@@ -157,9 +159,21 @@ export async function buildDebugSystemPrompt({
       getEnvAvailability(),
     ]);
 
+    const [{ skill }, studioModels] = await Promise.all([
+      resolveSkillFavoriteContext({
+        favoriteId: null,
+        skillId,
+        userId,
+        favorite,
+        restrictToVisible: true,
+      }),
+      userId ? StudioDefaultsRepository.load(userId, logger) : undefined,
+    ]);
     const bridgeContext: BridgeContext = {
-      skill: null,
-      favorite: favorite ?? null,
+      skill,
+      favorite,
+      studioImageModel: studioModels?.image.model,
+      studioVideoModel: studioModels?.video.model,
     };
     const effectiveImageGenModel = getBestImageGenModel(
       imageGenModelSelection ??
@@ -204,6 +218,17 @@ export async function buildDebugSystemPrompt({
             imageGenModelName: effectiveImageGenModel?.name ?? null,
             musicGenModelName: effectiveMusicGenModel?.name ?? null,
             videoGenModelName: effectiveVideoGenModel?.name ?? null,
+            modelSources: {
+              image: imageGenModelSelection
+                ? "favorite"
+                : ModalityResolver.resolveImageGenPick(bridgeContext).source,
+              music: musicGenModelSelection
+                ? "favorite"
+                : ModalityResolver.resolveMusicGenPick(bridgeContext).source,
+              video: videoGenModelSelection
+                ? "favorite"
+                : ModalityResolver.resolveVideoGenPick(bridgeContext).source,
+            },
             imageGenCreditCost: effectiveImageGenModel
               ? getModelPrice(effectiveImageGenModel)
               : null,

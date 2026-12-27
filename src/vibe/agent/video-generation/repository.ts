@@ -1784,36 +1784,6 @@ export class VideoGenerationRepository {
         durationSeconds: finalDurationSeconds,
       });
 
-      if (toolMessageId && !user.isPublic) {
-        const month = new Date().toISOString().slice(0, 7);
-        const slug = `${data.prompt
-          .toLowerCase()
-          .replaceAll(/[^a-z0-9]+/g, "-")
-          .replaceAll(/^-|-$/g, "")
-          .slice(0, 60)}-${toolMessageId}`;
-        void Promise.all([
-          import("../cortex/mounts/gens"),
-          import("../cortex/embeddings/sync-virtual"),
-        ])
-          .then(([{ readGenPath }, { syncVirtualNodeToEmbedding }]) => {
-            const path = `/gens/video/${month}/${slug}.md`;
-            return readGenPath(user.id, path)
-              .then(
-                (result) =>
-                  result &&
-                  syncVirtualNodeToEmbedding(
-                    user.id,
-                    path,
-                    result.content,
-                    toolExecutionContext,
-                    logger,
-                  ),
-              )
-              .catch(() => undefined);
-          })
-          .catch(() => undefined);
-      }
-
       return success({
         videoUrl,
         modelUsed: generated.modelUsed ?? videoModel.id,
@@ -1915,7 +1885,8 @@ export class VideoGenerationRepository {
         ? ctx.user.id
         : undefined;
     // The stream already resolved this (client favorite config -> favorite
-    // -> Studio default -> skill -> default) in setup and advertised it in
+    // -> own skill -> Studio default -> other skill -> default) in setup and
+    // advertised it in
     // the system prompt. Re-querying the favorite from the DB diverged
     // whenever the client's favorite was not a saved row: a different model
     // generated than the one the user picked. Only stream-less callers

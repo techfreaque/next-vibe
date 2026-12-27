@@ -87,6 +87,12 @@ import {
   type ImageGenModelSelection,
   imageGenModelSelectionSchema,
 } from "../../../image-generation/models";
+import {
+  inheritedMediaModel,
+  studioImageModelSelection,
+  studioVideoModelSelection,
+} from "../../../media-studio/defaults/apply";
+import { useStudioDefaults } from "../../../media-studio/defaults/hooks";
 import { EDITOR_SELECTOR_KIND } from "../../../models/widget/model-kind";
 import {
   ModelSlotField,
@@ -381,6 +387,53 @@ export function FavoriteEditContainer({
     });
     return parsed.success ? parsed.data : undefined;
   }, [user, availability]);
+
+  // What this favorite runs where it has no pick of its own: the same order
+  // the server uses (inheritedMediaModel).
+  const studioDefaults = useStudioDefaults(user, logger);
+  const skillIsOwn = characterData?.skillOwnership === SkillOwnershipType.USER;
+  const inheritedImageGen = inheritedMediaModel<
+    ImageGenModelSelection | undefined
+  >({
+    skill:
+      characterVariant?.imageGenModelSelection ??
+      skillDefaults?.imageGenModelSelection,
+    skillIsOwn,
+    studio: studioImageModelSelection(studioDefaults.image.model),
+    system: platformImageGenDefault,
+  });
+  const inheritedMusicGen = inheritedMediaModel<
+    MusicGenModelSelection | undefined
+  >({
+    skill:
+      characterVariant?.musicGenModelSelection ??
+      skillDefaults?.musicGenModelSelection,
+    skillIsOwn,
+    system: platformMusicGenDefault,
+  });
+  const inheritedVideoGen = inheritedMediaModel<
+    VideoGenModelSelection | undefined
+  >({
+    skill:
+      characterVariant?.videoGenModelSelection ??
+      skillDefaults?.videoGenModelSelection,
+    skillIsOwn,
+    studio: studioVideoModelSelection(studioDefaults.video.model),
+    system: platformVideoGenDefault,
+  });
+  const inheritedVoice = inheritedMediaModel<VoiceModelSelection | undefined>({
+    skill:
+      characterVariant?.voiceModelSelection ??
+      skillDefaults?.voiceModelSelection,
+    skillIsOwn,
+    system: platformTtsDefault,
+  });
+  const inheritedStt = inheritedMediaModel<SttModelSelection | undefined>({
+    skill:
+      characterVariant?.sttModelSelection ?? skillDefaults?.sttModelSelection,
+    skillIsOwn,
+    system: platformSttDefault,
+  });
 
   const watchedAllowedTools = form.watch("availableTools") ?? null;
   const watchedPinnedTools = form.watch("pinnedTools") ?? null;
@@ -687,11 +740,8 @@ export function FavoriteEditContainer({
           <ModelSelector
             allowedRoles={["tts"]}
             modelSelection={voiceModelSelection ?? undefined}
-            characterModelSelection={
-              characterVariant?.voiceModelSelection ??
-              skillDefaults?.voiceModelSelection ??
-              platformTtsDefault
-            }
+            characterModelSelection={inheritedVoice.selection}
+            inheritedFrom={inheritedVoice.source}
             onChange={(sel) => {
               const parsed = voiceModelSelectionSchema
                 .nullable()
@@ -723,11 +773,8 @@ export function FavoriteEditContainer({
           <ModelSelector
             allowedRoles={["image-gen"]}
             modelSelection={imageGenModelSelection ?? undefined}
-            characterModelSelection={
-              characterVariant?.imageGenModelSelection ??
-              skillDefaults?.imageGenModelSelection ??
-              platformImageGenDefault
-            }
+            characterModelSelection={inheritedImageGen.selection}
+            inheritedFrom={inheritedImageGen.source}
             onChange={(sel) => {
               const parsed = imageGenModelSelectionSchema
                 .nullable()
@@ -755,11 +802,8 @@ export function FavoriteEditContainer({
           <ModelSelector
             allowedRoles={["audio-gen"]}
             modelSelection={musicGenModelSelection ?? undefined}
-            characterModelSelection={
-              characterVariant?.musicGenModelSelection ??
-              skillDefaults?.musicGenModelSelection ??
-              platformMusicGenDefault
-            }
+            characterModelSelection={inheritedMusicGen.selection}
+            inheritedFrom={inheritedMusicGen.source}
             onChange={(sel) => {
               const parsed = musicGenModelSelectionSchema
                 .nullable()
@@ -787,11 +831,8 @@ export function FavoriteEditContainer({
           <ModelSelector
             allowedRoles={["video-gen"]}
             modelSelection={videoGenModelSelection ?? undefined}
-            characterModelSelection={
-              characterVariant?.videoGenModelSelection ??
-              skillDefaults?.videoGenModelSelection ??
-              platformVideoGenDefault
-            }
+            characterModelSelection={inheritedVideoGen.selection}
+            inheritedFrom={inheritedVideoGen.source}
             onChange={(sel) => {
               const parsed = videoGenModelSelectionSchema
                 .nullable()
@@ -819,11 +860,8 @@ export function FavoriteEditContainer({
           <ModelSelector
             allowedRoles={["stt"]}
             modelSelection={sttModelSelection ?? undefined}
-            characterModelSelection={
-              characterVariant?.sttModelSelection ??
-              skillDefaults?.sttModelSelection ??
-              platformSttDefault
-            }
+            characterModelSelection={inheritedStt.selection}
+            inheritedFrom={inheritedStt.source}
             onChange={(sel) => {
               const parsed = sttModelSelectionSchema.nullable().safeParse(sel);
               form.setValue(
@@ -1157,11 +1195,8 @@ export function FavoriteEditContainer({
                   <ModelSlotField kind="stt" locale={locale}>
                     <ModelSelectorTrigger
                       modelSelection={sttModelSelection ?? null}
-                      characterModelSelection={
-                        characterVariant?.sttModelSelection ??
-                        skillDefaults?.sttModelSelection ??
-                        platformSttDefault
-                      }
+                      characterModelSelection={inheritedStt.selection}
+                      inheritedFrom={inheritedStt.source}
                       allowedRoles={["stt"]}
                       defaultModelSelection={platformSttDefault}
                       placeholder={t("patch.sttModel.placeholder")}
@@ -1173,11 +1208,8 @@ export function FavoriteEditContainer({
                   <ModelSlotField kind="tts" locale={locale}>
                     <ModelSelectorTrigger
                       modelSelection={voiceModelSelection ?? null}
-                      characterModelSelection={
-                        characterVariant?.voiceModelSelection ??
-                        skillDefaults?.voiceModelSelection ??
-                        platformTtsDefault
-                      }
+                      characterModelSelection={inheritedVoice.selection}
+                      inheritedFrom={inheritedVoice.source}
                       allowedRoles={["tts"]}
                       defaultModelSelection={platformTtsDefault}
                       placeholder={t("patch.voice.placeholder")}
@@ -1221,11 +1253,8 @@ export function FavoriteEditContainer({
                   <ModelSlotField kind="imageGen" locale={locale}>
                     <ModelSelectorTrigger
                       modelSelection={imageGenModelSelection ?? null}
-                      characterModelSelection={
-                        characterVariant?.imageGenModelSelection ??
-                        skillDefaults?.imageGenModelSelection ??
-                        platformImageGenDefault
-                      }
+                      characterModelSelection={inheritedImageGen.selection}
+                      inheritedFrom={inheritedImageGen.source}
                       allowedRoles={["image-gen"]}
                       defaultModelSelection={platformImageGenDefault}
                       placeholder={t("patch.imageGenModel.placeholder")}
@@ -1237,11 +1266,8 @@ export function FavoriteEditContainer({
                   <ModelSlotField kind="musicGen" locale={locale}>
                     <ModelSelectorTrigger
                       modelSelection={musicGenModelSelection ?? null}
-                      characterModelSelection={
-                        characterVariant?.musicGenModelSelection ??
-                        skillDefaults?.musicGenModelSelection ??
-                        platformMusicGenDefault
-                      }
+                      characterModelSelection={inheritedMusicGen.selection}
+                      inheritedFrom={inheritedMusicGen.source}
                       allowedRoles={["audio-gen"]}
                       defaultModelSelection={platformMusicGenDefault}
                       placeholder={t("patch.musicGenModel.placeholder")}
@@ -1253,11 +1279,8 @@ export function FavoriteEditContainer({
                   <ModelSlotField kind="videoGen" locale={locale}>
                     <ModelSelectorTrigger
                       modelSelection={videoGenModelSelection ?? null}
-                      characterModelSelection={
-                        characterVariant?.videoGenModelSelection ??
-                        skillDefaults?.videoGenModelSelection ??
-                        platformVideoGenDefault
-                      }
+                      characterModelSelection={inheritedVideoGen.selection}
+                      inheritedFrom={inheritedVideoGen.source}
                       allowedRoles={["video-gen"]}
                       defaultModelSelection={platformVideoGenDefault}
                       placeholder={t("patch.videoGenModel.placeholder")}

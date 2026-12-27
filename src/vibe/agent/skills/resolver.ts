@@ -58,6 +58,7 @@ type CustomSkillContextRow = CustomSkillConfig &
     | "musicGenModelSelection"
     | "videoGenModelId"
     | "variants"
+    | "userId"
   >;
 
 /** customSkills where-clause for a UUID or slug identifier. */
@@ -135,6 +136,7 @@ async function fetchCustomSkillContextRow(
       musicGenModelSelection: customSkills.musicGenModelSelection,
       videoGenModelId: customSkills.videoGenModelId,
       variants: customSkills.variants,
+      userId: customSkills.userId,
     })
     .from(customSkills)
     .where(
@@ -157,6 +159,7 @@ async function fetchCustomSkillContextRow(
 function buildCustomBridgeSkill(
   row: CustomSkillContextRow,
   activeVariantId: string | null,
+  userId: string | undefined,
 ): BridgeSkill {
   const variants = row.variants;
   const activeVariant = pickSkillVariant(variants, activeVariantId);
@@ -166,6 +169,7 @@ function buildCustomBridgeSkill(
   };
 
   return {
+    ownedByUser: userId !== undefined && row.userId === userId,
     modelSelection: activeVariant?.modelSelection,
     voiceModelSelection:
       activeVariant?.voiceModelSelection ??
@@ -235,6 +239,7 @@ function buildDefaultBridgeSkill(
 async function resolveSkillInternal(
   rawSkillId: string,
   favoriteVariantId: string | null | undefined,
+  userId: string | undefined,
   visibleToUserId?: string,
 ): Promise<{
   skill: BridgeSkill | null;
@@ -258,7 +263,7 @@ async function resolveSkillInternal(
     return { skill: null, customSkillRow: null };
   }
   return {
-    skill: buildCustomBridgeSkill(row, activeVariantId),
+    skill: buildCustomBridgeSkill(row, activeVariantId, userId),
     customSkillRow: row,
   };
 }
@@ -279,7 +284,8 @@ export async function resolveSkillVariant(
   if (!rawSkillId) {
     return null;
   }
-  return (await resolveSkillInternal(rawSkillId, favoriteVariantId)).skill;
+  return (await resolveSkillInternal(rawSkillId, favoriteVariantId, undefined))
+    .skill;
 }
 
 /**
@@ -353,6 +359,7 @@ export async function resolveSkillFavoriteContext(params: {
   const { skill, customSkillRow } = await resolveSkillInternal(
     effectiveSkillId,
     favoriteVariantId,
+    params.userId,
     // No userId + restricted → "" matches no owner, so only PUBLIC resolves.
     params.restrictToVisible ? (params.userId ?? "") : undefined,
   );

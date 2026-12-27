@@ -101,6 +101,7 @@ import {
   buildSystemPrompt,
   type SystemPromptParams,
 } from "../../system-prompt/builder";
+import type { MediaCapabilitiesParams } from "../../system-prompt/types";
 import { buildMessageContext } from "../context/history";
 import {
   AbortReason,
@@ -246,6 +247,7 @@ function resolveBridgeModelSelections(params: {
   effectiveImageGenSelection: ImageGenModelSelection;
   effectiveMusicGenSelection: MusicGenModelSelection;
   effectiveVideoGenSelection: VideoGenModelSelection;
+  mediaModelSources: MediaCapabilitiesParams["modelSources"];
 } {
   const { bridgeContext, mediaModelOverrides, user, availability, logger } =
     params;
@@ -256,15 +258,27 @@ function resolveBridgeModelSelections(params: {
     ModalityResolver.resolveTtsSelection(bridgeContext);
 
   // Resolve media gen selections via cascade - actual models resolved at tool execution time
+  const imageGenPick = ModalityResolver.resolveImageGenPick(bridgeContext);
+  const musicGenPick = ModalityResolver.resolveMusicGenPick(bridgeContext);
+  const videoGenPick = ModalityResolver.resolveVideoGenPick(bridgeContext);
   const effectiveImageGenSelection: ImageGenModelSelection =
-    mediaModelOverrides?.imageGenModelSelection ??
-    ModalityResolver.resolveImageGenSelection(bridgeContext);
+    mediaModelOverrides?.imageGenModelSelection ?? imageGenPick.selection;
   const effectiveMusicGenSelection: MusicGenModelSelection =
-    mediaModelOverrides?.musicGenModelSelection ??
-    ModalityResolver.resolveMusicGenSelection(bridgeContext);
+    mediaModelOverrides?.musicGenModelSelection ?? musicGenPick.selection;
   const effectiveVideoGenSelection: VideoGenModelSelection =
-    mediaModelOverrides?.videoGenModelSelection ??
-    ModalityResolver.resolveVideoGenSelection(bridgeContext);
+    mediaModelOverrides?.videoGenModelSelection ?? videoGenPick.selection;
+  // An override is the pick of the favorite the client sent along.
+  const mediaModelSources: MediaCapabilitiesParams["modelSources"] = {
+    image: mediaModelOverrides?.imageGenModelSelection
+      ? "favorite"
+      : imageGenPick.source,
+    music: mediaModelOverrides?.musicGenModelSelection
+      ? "favorite"
+      : musicGenPick.source,
+    video: mediaModelOverrides?.videoGenModelSelection
+      ? "favorite"
+      : videoGenPick.source,
+  };
 
   // Resolve models once for system-prompt mediaCapabilities (name display only).
   const effectiveImageGenModel = getBestImageGenModel(
@@ -307,6 +321,7 @@ function resolveBridgeModelSelections(params: {
     effectiveImageGenSelection,
     effectiveMusicGenSelection,
     effectiveVideoGenSelection,
+    mediaModelSources,
   };
 }
 
@@ -1071,11 +1086,11 @@ async function prepareAiStream(
   });
   const customSkillConfig = skillFavoriteContext.customSkill;
 
-  // Resolve bridge models via cascade: favorite → saved Studio default → skill variant → system default.
+  // Resolve bridge models via cascade: favorite → own skill → saved Studio default → other skill → system default.
   // Skill comes from the shared skills-domain resolver (variant-aware, resolved
   // once above); FavoriteConfig is structurally compatible with BridgeFavorite.
-  // The account's saved Studio models rank between its favorite and the
-  // skill's pick; only looked up when the favorite leaves a modality open.
+  // The account's saved Studio models are only looked up when the favorite
+  // leaves a modality open (their rank: inheritedMediaModel).
   const studioModels =
     userId &&
     (!resolvedFavoriteConfig?.imageGenModelSelection ||
@@ -1097,6 +1112,7 @@ async function prepareAiStream(
     effectiveImageGenSelection,
     effectiveMusicGenSelection,
     effectiveVideoGenSelection,
+    mediaModelSources,
   } = resolveBridgeModelSelections({
     bridgeContext,
     mediaModelOverrides,
@@ -1447,6 +1463,7 @@ async function prepareAiStream(
       imageGenModelName: effectiveImageGenModel?.name ?? null,
       musicGenModelName: effectiveMusicGenModel?.name ?? null,
       videoGenModelName: effectiveVideoGenModel?.name ?? null,
+      modelSources: mediaModelSources,
       imageGenCreditCost: effectiveImageGenModel
         ? getModelPrice(effectiveImageGenModel)
         : null,

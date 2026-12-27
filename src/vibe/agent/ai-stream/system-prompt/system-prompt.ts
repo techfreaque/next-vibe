@@ -37,6 +37,7 @@ import { IMAGE_AUDIO_VIDEO_ALIAS } from "../../image-audio-video/constants";
 import { IMAGE_CONCAT_ALIAS } from "../../image-concat/constants";
 import { IMAGE_CROP_ALIAS } from "../../image-crop/constants";
 import { UPSCALE_IMAGE_ALIAS } from "../../image-upscale/constants";
+import type { MediaModelSource } from "../../media-studio/defaults/apply";
 import { getAvailableChatModelCount } from "../../models/all-models";
 import { PRICE_TIER_STANDARD_MAX_CREDITS } from "../../models/models";
 import { MUSIC_GEN_ALIAS } from "../../music-generation/constants";
@@ -152,6 +153,24 @@ function buildMediaLine(opts: {
   }
   const model = genModelName ?? `user default`;
   return `- \`${toolAlias}\` — ${label} via ${model}${detail}`;
+}
+
+/** Where the user set the model, so the answer to "why this model" is a fact. */
+const MEDIA_MODEL_SOURCE_DETAIL: Record<MediaModelSource, string> = {
+  favorite: "the active favorite",
+  ownSkill: "the user's own skill",
+  studio: "the default the user saved in the Studio",
+  skill: "the active skill",
+  system: "the platform default, nothing else is set",
+};
+
+function buildModelSourceDetail(
+  modelName: string | null,
+  source: MediaModelSource | undefined,
+): string {
+  return modelName && source
+    ? `Model choice comes from: ${MEDIA_MODEL_SOURCE_DETAIL[source]}. Say so when the user asks which model runs or why.`
+    : "";
 }
 
 /** The selected model's prompt length limit, so the AI condenses before calling. */
@@ -537,6 +556,10 @@ export const mediaCapabilitiesFragment: SystemPromptFragment = {
             genModelName: mc.imageGenModelName,
             isSameAsChatModel: mc.imageGenIsSameAsChatModel,
             extraDetail: [
+              buildModelSourceDetail(
+                mc.imageGenModelName,
+                mc.modelSources?.image,
+              ),
               buildImageReferenceDetail(
                 mc.imageGenModelName,
                 mc.imageGenReference,
@@ -568,6 +591,10 @@ export const mediaCapabilitiesFragment: SystemPromptFragment = {
             genModelName: mc.musicGenModelName,
             isSameAsChatModel: mc.musicGenIsSameAsChatModel,
             extraDetail: [
+              buildModelSourceDetail(
+                mc.musicGenModelName,
+                mc.modelSources?.music,
+              ),
               buildExpensiveMediaCostDetail(
                 mc.musicGenCreditCost,
                 "per clip",
@@ -587,6 +614,10 @@ export const mediaCapabilitiesFragment: SystemPromptFragment = {
             genModelName: mc.videoGenModelName,
             isSameAsChatModel: mc.videoGenIsSameAsChatModel,
             extraDetail: [
+              buildModelSourceDetail(
+                mc.videoGenModelName,
+                mc.modelSources?.video,
+              ),
               buildExpensiveMediaCostDetail(
                 mc.videoGenCreditCost,
                 "per default clip",

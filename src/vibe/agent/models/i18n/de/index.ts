@@ -72,11 +72,20 @@ export const translations: typeof enTranslations = {
     searchExtrasGroup: "Außerhalb der aktiven Filter",
   },
   kind: {
+    source: {
+      skill: "Vom Skill",
+      studio: "Dein Studio-Standard",
+      system: "Unser Standard",
+    },
     modes: {
       skill: "Standard",
       auto: "Beste Wahl",
       manual: "Selbst wählen",
       skillHint: "Folgt der Wahl des Skills, auch wenn der Skill sie ändert.",
+      studioHint:
+        "Dein gespeicherter Studio-Standard. Ändere ihn im Studio oder wähle hier ein Modell.",
+      systemHint:
+        "Unser Standardmodell. Weder du noch der Skill haben eines festgelegt.",
       autoHint:
         "Nimmt das beste Modell für deine Filter. Neue Modelle kommen von selbst dazu.",
       manualHint: "Nutzt immer genau das Modell, das du wählst.",

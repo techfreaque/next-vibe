@@ -64,11 +64,19 @@ export const translations: typeof enTranslations = {
     searchExtrasGroup: "मौजूदा फ़िल्टर से बाहर",
   },
   kind: {
+    source: {
+      skill: "स्किल से",
+      studio: "आपका Studio डिफ़ॉल्ट",
+      system: "हमारा स्टैंडर्ड",
+    },
     modes: {
       skill: "डिफ़ॉल्ट",
       auto: "सबसे सही मैच",
       manual: "खुद चुनें",
       skillHint: "स्किल की पसंद पर चलता है, स्किल उसे बदले तब भी।",
+      studioHint:
+        "Studio में सेव किया आपका डिफ़ॉल्ट। इसे Studio में बदलें या यहाँ कोई मॉडल चुनें।",
+      systemHint: "हमारा स्टैंडर्ड मॉडल। न आपने कोई चुना है, न स्किल ने।",
       autoHint:
         "आपके फ़िल्टर के हिसाब से सबसे अच्छा मॉडल लेता है। नए मॉडल अपने आप जुड़ते हैं।",
       manualHint: "हमेशा वही मॉडल चलाता है जो आप चुनें।",

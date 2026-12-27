@@ -17,6 +17,7 @@ import type {
   ToolExecutionContext,
 } from "../../../core/execution-context";
 import type { ProjectRecallCache } from "../../chat/folders/subfolders/[subFolderId]/project/recall-cache";
+import type { MediaModelSource } from "../../media-studio/defaults/apply";
 import type { MediaPromptLimit } from "../../models/prompt-limits";
 
 /** Remote instance connection info — pre-fetched once, shared by 3 fragments. */
@@ -111,6 +112,8 @@ export interface MediaCapabilitiesParams {
   imageGenModelName: string | null;
   musicGenModelName: string | null;
   videoGenModelName: string | null;
+  /** Where each configured model comes from, so the AI can tell the user where to change it. */
+  modelSources?: Record<"image" | "music" | "video", MediaModelSource>;
   /** Representative credit cost from the price catalog (with markup) for each configured media model */
   imageGenCreditCost?: number | null;
   musicGenCreditCost?: number | null;

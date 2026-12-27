@@ -9,14 +9,30 @@ import { useTranslation } from "next-vibe/core/i18n/core/client";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { useCallback, useState } from "react";
 
+import { EMPTY_STUDIO_DEFAULTS, type StudioDefaults } from "./apply";
 import type {
   StudioDefaultsResponseOutput,
   StudioDefaultsSaveRequestOutput,
 } from "./definition";
 import studioDefaultsEndpoints from "./definition";
+
+/** The account's saved Studio defaults; empty for guests and while loading. */
+export function useStudioDefaults(
+  user: JwtPayloadType,
+  logger: EndpointLogger,
+): StudioDefaults {
+  const endpoint = useEndpoint(
+    { GET: studioDefaultsEndpoints.GET },
+    { read: { queryOptions: { enabled: !user.isPublic } } },
+    logger,
+    user,
+  );
+  return endpoint.read?.data ?? EMPTY_STUDIO_DEFAULTS;
+}
 
 export interface UseStudioDefaultsSaveReturn {
   isSaving: boolean;

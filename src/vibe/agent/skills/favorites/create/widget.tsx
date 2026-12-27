@@ -65,6 +65,12 @@ import {
   type ImageGenModelSelection,
   imageGenModelSelectionSchema,
 } from "../../../image-generation/models";
+import {
+  inheritedMediaModel,
+  studioImageModelSelection,
+  studioVideoModelSelection,
+} from "../../../media-studio/defaults/apply";
+import { useStudioDefaults } from "../../../media-studio/defaults/hooks";
 import { EDITOR_SELECTOR_KIND } from "../../../models/widget/model-kind";
 import {
   ModelSlotField,
@@ -105,7 +111,7 @@ import { scopedTranslation as skillIdTranslation } from "../../[id]/i18n";
 import { ModelGroup } from "../../[id]/widget";
 import { DEFAULT_SKILLS } from "../../config";
 import { NO_SKILL_ID } from "../../constants";
-import { ModelSelectionType } from "../../enum";
+import { ModelSelectionType, SkillOwnershipType } from "../../enum";
 import { scopedTranslation as skillsScopedTranslation } from "../../i18n";
 import { pickSkillVariant } from "../../pick-variant";
 import { useIsAddMode } from "./add-mode-context";
@@ -321,6 +327,53 @@ export function FavoriteCreateContainer({
   const skillDefaults = pickSkillVariant(characterData?.variants, null);
   const characterModelSelection = characterVariant?.modelSelection;
 
+  // What this favorite runs where it has no pick of its own: the same order
+  // the server uses (inheritedMediaModel).
+  const studioDefaults = useStudioDefaults(user, logger);
+  const skillIsOwn = characterData?.skillOwnership === SkillOwnershipType.USER;
+  const inheritedImageGen = inheritedMediaModel<
+    ImageGenModelSelection | undefined
+  >({
+    skill:
+      characterVariant?.imageGenModelSelection ??
+      skillDefaults?.imageGenModelSelection,
+    skillIsOwn,
+    studio: studioImageModelSelection(studioDefaults.image.model),
+    system: platformImageGenDefault,
+  });
+  const inheritedMusicGen = inheritedMediaModel<
+    MusicGenModelSelection | undefined
+  >({
+    skill:
+      characterVariant?.musicGenModelSelection ??
+      skillDefaults?.musicGenModelSelection,
+    skillIsOwn,
+    system: platformMusicGenDefault,
+  });
+  const inheritedVideoGen = inheritedMediaModel<
+    VideoGenModelSelection | undefined
+  >({
+    skill:
+      characterVariant?.videoGenModelSelection ??
+      skillDefaults?.videoGenModelSelection,
+    skillIsOwn,
+    studio: studioVideoModelSelection(studioDefaults.video.model),
+    system: platformVideoGenDefault,
+  });
+  const inheritedVoice = inheritedMediaModel<VoiceModelSelection | undefined>({
+    skill:
+      characterVariant?.voiceModelSelection ??
+      skillDefaults?.voiceModelSelection,
+    skillIsOwn,
+    system: platformTtsDefault,
+  });
+  const inheritedStt = inheritedMediaModel<SttModelSelection | undefined>({
+    skill:
+      characterVariant?.sttModelSelection ?? skillDefaults?.sttModelSelection,
+    skillIsOwn,
+    system: platformSttDefault,
+  });
+
   const { updateSettings } = useChatSettings(user, logger);
 
   const handleUseWithoutSaving = async (): Promise<void> => {
@@ -461,11 +514,8 @@ export function FavoriteCreateContainer({
           <ModelSelector
             allowedRoles={["tts"]}
             modelSelection={voiceModelSelection ?? undefined}
-            characterModelSelection={
-              characterVariant?.voiceModelSelection ??
-              skillDefaults?.voiceModelSelection ??
-              platformTtsDefault
-            }
+            characterModelSelection={inheritedVoice.selection}
+            inheritedFrom={inheritedVoice.source}
             onChange={(sel) => {
               const parsed = voiceModelSelectionSchema
                 .nullable()
@@ -494,11 +544,8 @@ export function FavoriteCreateContainer({
           <ModelSelector
             allowedRoles={["image-gen"]}
             modelSelection={imageGenModelSelection ?? undefined}
-            characterModelSelection={
-              characterVariant?.imageGenModelSelection ??
-              skillDefaults?.imageGenModelSelection ??
-              platformImageGenDefault
-            }
+            characterModelSelection={inheritedImageGen.selection}
+            inheritedFrom={inheritedImageGen.source}
             onChange={(sel) => {
               const parsed = imageGenModelSelectionSchema
                 .nullable()
@@ -523,11 +570,8 @@ export function FavoriteCreateContainer({
           <ModelSelector
             allowedRoles={["audio-gen"]}
             modelSelection={musicGenModelSelection ?? undefined}
-            characterModelSelection={
-              characterVariant?.musicGenModelSelection ??
-              skillDefaults?.musicGenModelSelection ??
-              platformMusicGenDefault
-            }
+            characterModelSelection={inheritedMusicGen.selection}
+            inheritedFrom={inheritedMusicGen.source}
             onChange={(sel) => {
               const parsed = musicGenModelSelectionSchema
                 .nullable()
@@ -552,11 +596,8 @@ export function FavoriteCreateContainer({
           <ModelSelector
             allowedRoles={["video-gen"]}
             modelSelection={videoGenModelSelection ?? undefined}
-            characterModelSelection={
-              characterVariant?.videoGenModelSelection ??
-              skillDefaults?.videoGenModelSelection ??
-              platformVideoGenDefault
-            }
+            characterModelSelection={inheritedVideoGen.selection}
+            inheritedFrom={inheritedVideoGen.source}
             onChange={(sel) => {
               const parsed = videoGenModelSelectionSchema
                 .nullable()
@@ -581,11 +622,8 @@ export function FavoriteCreateContainer({
           <ModelSelector
             allowedRoles={["stt"]}
             modelSelection={sttModelSelection ?? undefined}
-            characterModelSelection={
-              characterVariant?.sttModelSelection ??
-              skillDefaults?.sttModelSelection ??
-              platformSttDefault
-            }
+            characterModelSelection={inheritedStt.selection}
+            inheritedFrom={inheritedStt.source}
             onChange={(sel) => {
               const parsed = sttModelSelectionSchema.nullable().safeParse(sel);
               form.setValue(
@@ -864,11 +902,8 @@ export function FavoriteCreateContainer({
                   <ModelSlotField kind="stt" locale={locale}>
                     <ModelSelectorTrigger
                       modelSelection={sttModelSelection ?? null}
-                      characterModelSelection={
-                        characterVariant?.sttModelSelection ??
-                        skillDefaults?.sttModelSelection ??
-                        platformSttDefault
-                      }
+                      characterModelSelection={inheritedStt.selection}
+                      inheritedFrom={inheritedStt.source}
                       allowedRoles={["stt"]}
                       defaultModelSelection={platformSttDefault}
                       placeholder={t("post.sttModel.placeholder")}
@@ -880,11 +915,8 @@ export function FavoriteCreateContainer({
                   <ModelSlotField kind="tts" locale={locale}>
                     <ModelSelectorTrigger
                       modelSelection={voiceModelSelection ?? null}
-                      characterModelSelection={
-                        characterVariant?.voiceModelSelection ??
-                        skillDefaults?.voiceModelSelection ??
-                        platformTtsDefault
-                      }
+                      characterModelSelection={inheritedVoice.selection}
+                      inheritedFrom={inheritedVoice.source}
                       allowedRoles={["tts"]}
                       defaultModelSelection={platformTtsDefault}
                       placeholder={t("post.voice.placeholder")}
@@ -926,11 +958,8 @@ export function FavoriteCreateContainer({
                   <ModelSlotField kind="imageGen" locale={locale}>
                     <ModelSelectorTrigger
                       modelSelection={imageGenModelSelection ?? null}
-                      characterModelSelection={
-                        characterVariant?.imageGenModelSelection ??
-                        skillDefaults?.imageGenModelSelection ??
-                        platformImageGenDefault
-                      }
+                      characterModelSelection={inheritedImageGen.selection}
+                      inheritedFrom={inheritedImageGen.source}
                       allowedRoles={["image-gen"]}
                       defaultModelSelection={platformImageGenDefault}
                       placeholder={t("post.imageGenModel.placeholder")}
@@ -942,11 +971,8 @@ export function FavoriteCreateContainer({
                   <ModelSlotField kind="musicGen" locale={locale}>
                     <ModelSelectorTrigger
                       modelSelection={musicGenModelSelection ?? null}
-                      characterModelSelection={
-                        characterVariant?.musicGenModelSelection ??
-                        skillDefaults?.musicGenModelSelection ??
-                        platformMusicGenDefault
-                      }
+                      characterModelSelection={inheritedMusicGen.selection}
+                      inheritedFrom={inheritedMusicGen.source}
                       allowedRoles={["audio-gen"]}
                       defaultModelSelection={platformMusicGenDefault}
                       placeholder={t("post.musicGenModel.placeholder")}
@@ -958,11 +984,8 @@ export function FavoriteCreateContainer({
                   <ModelSlotField kind="videoGen" locale={locale}>
                     <ModelSelectorTrigger
                       modelSelection={videoGenModelSelection ?? null}
-                      characterModelSelection={
-                        characterVariant?.videoGenModelSelection ??
-                        skillDefaults?.videoGenModelSelection ??
-                        platformVideoGenDefault
-                      }
+                      characterModelSelection={inheritedVideoGen.selection}
+                      inheritedFrom={inheritedVideoGen.source}
                       allowedRoles={["video-gen"]}
                       defaultModelSelection={platformVideoGenDefault}
                       placeholder={t("post.videoGenModel.placeholder")}

@@ -28,6 +28,8 @@ import { DEFAULT_IMAGE_GEN_MODEL_SELECTION } from "../../../image-generation/con
 import type { ImageGenModelSelection } from "../../../image-generation/models";
 import {
   type StudioImageDefaults,
+  inheritedMediaModel,
+  type MediaModelSource,
   studioImageModelSelection,
   type StudioVideoDefaults,
   studioVideoModelSelection,
@@ -122,7 +124,10 @@ export type BridgeSkill = Partial<Pick<SkillVariant, "modelSelection">> &
     | "imageGenModelSelection"
     | "musicGenModelSelection"
     | "videoGenModelSelection"
-  >;
+  > & {
+    /** The skill belongs to the account that runs it (not built-in, not someone else's). */
+    ownedByUser?: boolean;
+  };
 
 /** Fields read from favorite DB row for bridge model resolution (DB uses ModelSelectionSimple JSONB) */
 export type BridgeFavorite = Pick<
@@ -138,12 +143,19 @@ export type BridgeFavorite = Pick<
   | "videoGenModelSelection"
 >;
 
+/** A media model selection and where it comes from. */
+export interface MediaModelPick<T> {
+  selection: T;
+  source: MediaModelSource;
+}
+
 export interface BridgeContext {
   skill: BridgeSkill | null;
   favorite: BridgeFavorite | null;
   /**
    * The account's saved Studio default models. They rank after the user's own
-   * favorite and before the skill author's pick (media-studio/defaults).
+   * favorite and own skill, and before the pick of a built-in or shared skill
+   * (inheritedMediaModel in media-studio/defaults).
    */
   studioImageModel?: StudioImageDefaults["model"];
   studioVideoModel?: StudioVideoDefaults["model"];
@@ -1026,32 +1038,69 @@ export class ModalityResolver {
     );
   }
 
-  /** Resolve image gen selection via cascade without resolving to a model (favorite → Studio default → skill → default). */
+  /** The image model pick and where it comes from: favorite → own skill → Studio default → other skill → system. */
+  static resolveImageGenPick(
+    ctx: BridgeContext,
+  ): MediaModelPick<ImageGenModelSelection> {
+    return this.mediaModelPick<ImageGenModelSelection>(ctx, {
+      favorite: ctx.favorite?.imageGenModelSelection,
+      skill: ctx.skill?.imageGenModelSelection,
+      studio: studioImageModelSelection(ctx.studioImageModel),
+      system: DEFAULT_IMAGE_GEN_MODEL_SELECTION,
+    });
+  }
+
+  /** The music model pick and where it comes from. The Studio saves no music default. */
+  static resolveMusicGenPick(
+    ctx: BridgeContext,
+  ): MediaModelPick<MusicGenModelSelection> {
+    return this.mediaModelPick<MusicGenModelSelection>(ctx, {
+      favorite: ctx.favorite?.musicGenModelSelection,
+      skill: ctx.skill?.musicGenModelSelection,
+      system: DEFAULT_MUSIC_GEN_MODEL_SELECTION,
+    });
+  }
+
+  /** The video model pick and where it comes from: same order as images. */
+  static resolveVideoGenPick(
+    ctx: BridgeContext,
+  ): MediaModelPick<VideoGenModelSelection> {
+    return this.mediaModelPick<VideoGenModelSelection>(ctx, {
+      favorite: ctx.favorite?.videoGenModelSelection,
+      skill: ctx.skill?.videoGenModelSelection,
+      studio: studioVideoModelSelection(ctx.studioVideoModel),
+      system: DEFAULT_VIDEO_GEN_MODEL_SELECTION,
+    });
+  }
+
+  private static mediaModelPick<T>(
+    ctx: BridgeContext,
+    picks: {
+      favorite: T | null | undefined;
+      skill: T | null | undefined;
+      studio?: T | undefined;
+      system: T;
+    },
+  ): MediaModelPick<T> {
+    return picks.favorite
+      ? { selection: picks.favorite, source: "favorite" }
+      : inheritedMediaModel<T>({
+          skill: picks.skill,
+          skillIsOwn: ctx.skill?.ownedByUser === true,
+          studio: picks.studio,
+          system: picks.system,
+        });
+  }
+
   static resolveImageGenSelection(ctx: BridgeContext): ImageGenModelSelection {
-    return (
-      ctx.favorite?.imageGenModelSelection ??
-      studioImageModelSelection(ctx.studioImageModel) ??
-      ctx.skill?.imageGenModelSelection ??
-      DEFAULT_IMAGE_GEN_MODEL_SELECTION
-    );
+    return this.resolveImageGenPick(ctx).selection;
   }
 
-  /** Resolve music gen selection via cascade without resolving to a model (favorite → skill → default). */
   static resolveMusicGenSelection(ctx: BridgeContext): MusicGenModelSelection {
-    return (
-      ctx.favorite?.musicGenModelSelection ??
-      ctx.skill?.musicGenModelSelection ??
-      DEFAULT_MUSIC_GEN_MODEL_SELECTION
-    );
+    return this.resolveMusicGenPick(ctx).selection;
   }
 
-  /** Resolve video gen selection via cascade without resolving to a model (favorite → Studio default → skill → default). */
   static resolveVideoGenSelection(ctx: BridgeContext): VideoGenModelSelection {
-    return (
-      ctx.favorite?.videoGenModelSelection ??
-      studioVideoModelSelection(ctx.studioVideoModel) ??
-      ctx.skill?.videoGenModelSelection ??
-      DEFAULT_VIDEO_GEN_MODEL_SELECTION
-    );
+    return this.resolveVideoGenPick(ctx).selection;
   }
 }

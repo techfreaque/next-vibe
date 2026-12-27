@@ -70,11 +70,19 @@ export const translations: typeof enTranslations = {
     searchExtrasGroup: "Di luar filter saat ini",
   },
   kind: {
+    source: {
+      skill: "Dari skill",
+      studio: "Bawaan Studio kamu",
+      system: "Standar kami",
+    },
     modes: {
       skill: "Bawaan",
       auto: "Pilihan terbaik",
       manual: "Pilih sendiri",
       skillHint: "Mengikuti pilihan skill, juga saat skill mengubahnya.",
+      studioHint:
+        "Model bawaan yang kamu simpan di Studio. Ubah di Studio, atau pilih model di sini.",
+      systemHint: "Model standar kami. Kamu dan skill belum menentukan model.",
       autoHint:
         "Memakai model terbaik sesuai filtermu. Model baru masuk sendiri.",
       manualHint: "Selalu memakai model yang kamu pilih.",

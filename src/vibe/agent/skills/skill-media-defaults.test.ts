@@ -229,6 +229,57 @@ describe("skill media defaults", () => {
     });
   });
 
+  it("ranks the user's own skill before the Studio default and other skills after it (T-38)", async () => {
+    const created = await sendTestRequest({
+      endpoint: createSkill.POST,
+      user,
+      toolExecutionContext: undefined,
+      data: { ...skill, variants: [{ ...defaultVariant, ...media }] },
+    });
+    expect(created).toMatchObject({ success: true });
+    if (!created.success) {
+      return;
+    }
+    const skillId = created.data.id;
+    const contextFor = async (
+      userId: string,
+    ): Promise<Parameters<typeof ModalityResolver.resolveVideoGenPick>[0]> => ({
+      ...(await resolveSkillFavoriteContext({
+        favoriteId: null,
+        skillId,
+        userId,
+      })),
+      studioImageModel: ImageGenModelId.CHROMA,
+      studioVideoModel: VideoGenModelId.VEO_3_1,
+    });
+
+    const own = await contextFor(user.id);
+    expect(ModalityResolver.resolveVideoGenPick(own)).toEqual({
+      selection: grok,
+      source: "ownSkill",
+    });
+    expect(ModalityResolver.resolveImageGenPick(own)).toEqual({
+      selection: media.imageGenModelSelection,
+      source: "ownSkill",
+    });
+
+    // The same skill used by someone else: their Studio default wins.
+    const shared = await contextFor(crypto.randomUUID());
+    expect(ModalityResolver.resolveVideoGenPick(shared)).toMatchObject({
+      selection: veo,
+      source: "studio",
+    });
+    expect(ModalityResolver.resolveImageGenPick(shared)).toMatchObject({
+      selection: { manualModelId: ImageGenModelId.CHROMA },
+      source: "studio",
+    });
+    // The Studio saves no music model, so the skill's pick stays.
+    expect(ModalityResolver.resolveMusicGenPick(shared)).toEqual({
+      selection: media.musicGenModelSelection,
+      source: "skill",
+    });
+  });
+
   it("reads legacy columns and preserves top-level video filters on create", async () => {
     const slug = `test-skill-legacy-media-${user.id}`;
     const { videoGenModelSelection, ...legacyMedia } = media;

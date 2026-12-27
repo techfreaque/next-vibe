@@ -79,6 +79,7 @@ import {
   MusicGenModelId,
   musicGenModelOptions,
 } from "../../music-generation/models";
+import type { MediaModelSource } from "../../media-studio/defaults/apply";
 import { baseSpeechLanguage } from "../../shared/speech-language";
 import {
   CONTENT_DISPLAY,
@@ -872,6 +873,9 @@ export interface ModelSelectorProps {
    */
   characterModelSelection?: AnyRoleSelection | undefined;
 
+  /** Where `characterModelSelection` comes from; the skill when left out. */
+  inheritedFrom?: Exclude<MediaModelSource, "favorite">;
+
   /**
    * Read-only mode - disables all interactions
    */
@@ -1004,11 +1008,26 @@ function getSetupRequiredMessage(
   }
 }
 
+const INHERITED_HINT_KEYS = {
+  ownSkill: "kind.modes.skillHint",
+  skill: "kind.modes.skillHint",
+  studio: "kind.modes.studioHint",
+  system: "kind.modes.systemHint",
+} as const satisfies Record<Exclude<MediaModelSource, "favorite">, string>;
+
+const INHERITED_LABEL_KEYS = {
+  ownSkill: "kind.source.skill",
+  skill: "kind.source.skill",
+  studio: "kind.source.studio",
+  system: "kind.source.system",
+} as const satisfies Record<Exclude<MediaModelSource, "favorite">, string>;
+
 export function ModelSelector({
   modelSelection,
   onChange,
   onSelect,
   characterModelSelection,
+  inheritedFrom = "skill",
   readOnly = false,
   locale,
   user,
@@ -2186,7 +2205,7 @@ export function ModelSelector({
               ? t("kind.modes.autoHint")
               : mode === ModelSelectionType.MANUAL
                 ? t("kind.modes.manualHint")
-                : t("kind.modes.skillHint")}
+                : t(INHERITED_HINT_KEYS[inheritedFrom])}
           </Span>
         </Div>
 
@@ -2682,6 +2701,8 @@ export interface ModelSelectorTriggerProps {
   modelSelection: AnyRoleSelection | null | undefined;
   /** Character/skill's model selection (for CHARACTER_BASED fallback display) */
   characterModelSelection?: AnyRoleSelection;
+  /** Where the inherited model comes from; shown when nothing is picked here. */
+  inheritedFrom?: Exclude<MediaModelSource, "favorite">;
   /** When set, resolve best model from this role set instead of LLM models */
   allowedRoles?: ModelRole[];
   /**
@@ -2714,6 +2735,7 @@ export interface ModelSelectorTriggerProps {
 export function ModelSelectorTrigger({
   modelSelection,
   characterModelSelection,
+  inheritedFrom,
   allowedRoles,
   defaultModelSelection,
   placeholder,
@@ -2773,6 +2795,12 @@ export function ModelSelectorTrigger({
     ],
   );
 
+  const inheritedLabel = inheritedFrom && !modelSelection && (
+    <Div className="w-full text-xs text-muted-foreground">
+      {t(INHERITED_LABEL_KEYS[inheritedFrom])}
+    </Div>
+  );
+
   const isClickable = !!onClick;
   const isUnavailable =
     resolvedModel !== null && !isProviderAvailable(resolvedModel, availability);
@@ -2827,6 +2855,7 @@ export function ModelSelectorTrigger({
             {/* Wraps in narrow cards (2-up grid on a phone): the price
                 drops to its own line instead of spilling past the border. */}
             <Div className="flex min-w-0 flex-wrap items-center gap-x-1">
+              {inheritedLabel}
               <Span className="text-xs text-muted-foreground">
                 {modelProviders[resolvedModel.provider]?.name ??
                   resolvedModel.provider}
@@ -2888,6 +2917,7 @@ export function ModelSelectorTrigger({
                 {unservablePick.model.name}
               </Span>
             </Div>
+            {inheritedLabel}
             <Span className="flex items-start gap-1 text-xs text-warning">
               <AlertTriangle className="h-3 w-3 shrink-0 mt-0.5" />
               {unservablePickMessage(unservablePick, t, locale)}

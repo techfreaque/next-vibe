@@ -261,3 +261,36 @@ export function studioVideoModelSelection(
       }
     : undefined;
 }
+
+/** Where the model of a media slot comes from, closest to the use first. */
+export type MediaModelSource =
+  | "favorite"
+  | "ownSkill"
+  | "studio"
+  | "skill"
+  | "system";
+
+/**
+ * The model a favorite without its own pick inherits. What the account chose
+ * itself beats what others chose: the pick in its own skill, then its saved
+ * Studio default, then the pick of a built-in or shared skill, then ours.
+ * One order for the server and for the forms that show the inherited model.
+ */
+export function inheritedMediaModel<T>(picks: {
+  skill: T | null | undefined;
+  /** The active skill belongs to this account. */
+  skillIsOwn: boolean;
+  studio?: T | undefined;
+  system: T;
+}): { selection: T; source: Exclude<MediaModelSource, "favorite"> } {
+  if (picks.skill && picks.skillIsOwn) {
+    return { selection: picks.skill, source: "ownSkill" };
+  }
+  if (picks.studio) {
+    return { selection: picks.studio, source: "studio" };
+  }
+  if (picks.skill) {
+    return { selection: picks.skill, source: "skill" };
+  }
+  return { selection: picks.system, source: "system" };
+}

@@ -65,11 +65,19 @@ export const translations = {
     searchExtrasGroup: "Outside current filters",
   },
   kind: {
+    source: {
+      skill: "From the skill",
+      studio: "Your Studio default",
+      system: "Our standard",
+    },
     modes: {
       skill: "Default",
       auto: "Best match",
       manual: "Pick one",
       skillHint: "Follows the skill's choice, also when the skill changes it.",
+      studioHint:
+        "Your saved Studio default. Change it in the Studio, or pick a model here.",
+      systemHint: "Our standard model. Neither you nor the skill has set one.",
       autoHint:
         "Takes the best model for your filters. New models join on their own.",
       manualHint: "Always uses the model you choose.",

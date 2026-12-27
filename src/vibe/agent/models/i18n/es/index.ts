@@ -70,12 +70,21 @@ export const translations: typeof enTranslations = {
     searchExtrasGroup: "Fuera de los filtros actuales",
   },
   kind: {
+    source: {
+      skill: "Del skill",
+      studio: "Tu predeterminado del Studio",
+      system: "Nuestro estándar",
+    },
     modes: {
       skill: "Predeterminado",
       auto: "Mejor opción",
       manual: "Elegir yo",
       skillHint:
         "Sigue la elección del skill, también cuando el skill la cambia.",
+      studioHint:
+        "Tu modelo predeterminado del Studio. Cámbialo en el Studio o elige uno aquí.",
+      systemHint:
+        "Nuestro modelo estándar. No hay otro elegido por ti ni por el skill.",
       autoHint:
         "Usa el mejor modelo según tus filtros. Los modelos nuevos entran solos.",
       manualHint: "Usa siempre el modelo que elijas.",

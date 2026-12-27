@@ -196,7 +196,9 @@ describe("system prompt tool availability", () => {
     expect(i2vPrompt).toContain(
       "The configured video model (Wan 2.2 Enhanced Uncensored) animates a start image and cannot generate from text alone.",
     );
-    expect(i2vPrompt).toContain('"frameReferences":[{"url":"<exact image URL>","role":"first"}]');
+    expect(i2vPrompt).toContain(
+      '"frameReferences":[{"url":"<exact image URL>","role":"first"}]',
+    );
     expect(i2vPrompt).not.toContain(
       'When calling the tool, send `{"prompt":"a description of the video"}` in `input`.',
     );
@@ -214,7 +216,39 @@ describe("system prompt tool availability", () => {
     expect(t2vPrompt).toContain(
       'When calling the tool, send `{"prompt":"a description of the video"}` in `input`.',
     );
-    expect(t2vPrompt).not.toContain("animates a start image and cannot generate from text alone");
+    expect(t2vPrompt).not.toContain(
+      "animates a start image and cannot generate from text alone",
+    );
+  });
+
+  it("says where the configured media model was chosen (T-38)", async () => {
+    const modelSources = {
+      image: "studio",
+      music: "system",
+      video: "ownSkill",
+    } as const;
+    const { systemPrompt } = await buildSystemPrompt({
+      ...params,
+      mediaCapabilities: {
+        nativeOutputs: ["text"],
+        imageGenModelName: "Chroma",
+        musicGenModelName: null,
+        videoGenModelName: "Veo 3.1",
+        modelSources,
+        imageGenIsSameAsChatModel: false,
+        musicGenIsSameAsChatModel: false,
+        videoGenIsSameAsChatModel: false,
+        videoGenCapabilities: null,
+      },
+    });
+    expect(systemPrompt).toContain(
+      "Images via Chroma Model choice comes from: the default the user saved in the Studio.",
+    );
+    expect(systemPrompt).toContain(
+      "Video via Veo 3.1 Model choice comes from: the user's own skill.",
+    );
+    // No model, no origin.
+    expect(systemPrompt).not.toContain("nothing else is set");
   });
 
   it("names only tools the skill whitelist lets the model call", async () => {
@@ -449,7 +483,9 @@ describe("system prompt tool availability", () => {
     });
 
     expect(systemPrompt).toContain("**Confirm before heavy spend:**");
-    expect(systemPrompt).toContain("**Recommend the right model for the task:**");
+    expect(systemPrompt).toContain(
+      "**Recommend the right model for the task:**",
+    );
     expect(systemPrompt).toContain("/models/guide");
     expect(systemPrompt).toContain(
       `above ${String(PRICE_TIER_STANDARD_MAX_CREDITS)} credits`,
