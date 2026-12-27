@@ -14,7 +14,6 @@ export const translations: typeof enTranslations = {
   emailPlaceholder: "du@beispiel.de",
   invalidEmail: "Gib eine gültige E-Mail-Adresse ein.",
   subscribe: "Abonnieren",
-  alreadyIn: "Du stehst auf der Liste. Schau in dein Postfach.",
   success: "Fast geschafft. Bestätige die E-Mail in deinem Postfach.",
   error: "Das hat nicht geklappt. Versuch es noch einmal.",
   privacy: "Jederzeit mit einem Klick abbestellbar.",

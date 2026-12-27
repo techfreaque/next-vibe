@@ -27,10 +27,6 @@ export const translations: typeof enTranslations = {
       },
       unsubscribeButton: "Berhenti berlangganan",
       unsubscribing: "Menghentikan langganan...",
-      status: {
-        subscribed: "Alamat ini menerima buletin kami.",
-        notSubscribed: "Alamat ini tidak terdaftar di buletin kami.",
-      },
       subscribeText: "Berubah pikiran?",
       subscribeLink: "Berlangganan lagi",
       info: {

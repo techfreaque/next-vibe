@@ -21,10 +21,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { db } from "../../vibe/database";
 import { newsletterSubscriptions } from "../db";
 import { NewsletterSubscriptionStatus } from "../enum";
-import type {
-  StatusGetRequestOutput,
-  StatusGetResponseOutput,
-} from "./definition";
+import type { StatusGetResponseOutput } from "./definition";
 import type { NewsletterStatusT } from "./i18n";
 
 type StatusRow = Pick<
@@ -48,59 +45,18 @@ function rankRow(row: StatusRow): number {
 
 export class NewsletterStatusRepository {
   static async getStatus(
-    data: StatusGetRequestOutput,
     user: JwtPayloadType,
     t: NewsletterStatusT,
     logger: EndpointLogger,
   ): Promise<ResponseType<StatusGetResponseOutput>> {
     try {
-      if (!data.email) {
-        return success(
-          await NewsletterStatusRepository.getOwnStatus(user, logger),
-        );
-      }
-
-      logger.debug("Getting newsletter subscription status", {
-        email: data.email,
-      });
-
-      const [subscription] = await db
-        .select()
-        .from(newsletterSubscriptions)
-        .where(eq(newsletterSubscriptions.email, data.email))
-        .limit(1);
-
-      if (!subscription) {
-        logger.debug("No subscription found for email", {
-          email: data.email,
-        });
-        return success(NOT_SUBSCRIBED);
-      }
-
-      const isSubscribed =
-        subscription.status === NewsletterSubscriptionStatus.SUBSCRIBED;
-
-      logger.debug(
-        isSubscribed
-          ? "User is subscribed to newsletter"
-          : "User is unsubscribed from newsletter",
-        {
-          email: data.email,
-          status: subscription.status,
-          subscriptionId: subscription.id,
-        },
+      return success(
+        await NewsletterStatusRepository.getOwnStatus(user, logger),
       );
-
-      return success({
-        subscribed: isSubscribed,
-        status: subscription.status,
-        confirmed: isSubscribed && subscription.confirmedAt !== null,
-      });
     } catch (error) {
       const parsedError = parseError(error);
       logger.error("Failed to get newsletter status", {
         error: parsedError.message,
-        email: data.email,
       });
 
       return fail({

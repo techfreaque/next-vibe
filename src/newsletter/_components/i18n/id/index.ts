@@ -16,7 +16,6 @@ export const translations: typeof enTranslations = {
   emailPlaceholder: "you@example.com",
   invalidEmail: "Masukkan alamat email yang valid.",
   subscribe: "Berlangganan",
-  alreadyIn: "Anda sudah terdaftar. Nantikan kabar di kotak masuk.",
   success: "Tinggal satu langkah. Cek kotak masuk untuk konfirmasi.",
   error: "Pendaftaran gagal. Coba lagi.",
   privacy: "Berhenti berlangganan kapan saja dengan satu klik.",

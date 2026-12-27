@@ -1,12 +1,11 @@
 /**
  * Newsletter Status API Endpoint Definition
- * Defines the API endpoint for checking newsletter subscription status
+ * The caller's own subscription. Nobody can ask about another address.
  */
 
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import {
   EndpointErrorTypes,
-  FieldDataType,
   LayoutType,
   Methods,
   WidgetType,
@@ -14,7 +13,6 @@ import {
 import { UserRole } from "next-vibe/identity/roles/enum";
 import {
   objectField,
-  requestField,
   responseField,
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
@@ -46,27 +44,10 @@ const { GET } = createEndpoint({
   aliases: [NEWSLETTER_STATUS_ALIAS] as const,
   fields: objectField(scopedTranslation, {
     type: WidgetType.CONTAINER,
-    title: "form.title",
-    description: "form.description",
     layoutType: LayoutType.GRID,
     columns: 12,
-    usage: { request: "data", response: true },
+    usage: { response: true },
     children: {
-      // REQUEST FIELDS
-      email: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.EMAIL,
-        label: "email.label",
-        description: "email.description",
-        placeholder: "email.placeholder",
-        helpText: "email.helpText",
-        columns: 12,
-        // Optional: left empty, the caller's own subscription is looked up
-        // (account email, user id and linked leads, or the guest's lead).
-        schema: z.email().optional(),
-        order: 1,
-      }),
-      // RESPONSE FIELDS
       subscribed: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "response.subscribed",
@@ -132,34 +113,7 @@ const { GET } = createEndpoint({
     description: "success.description",
   },
   examples: {
-    requests: {
-      basic: {
-        email: "user@example.com",
-      },
-      subscribed: {
-        email: "subscribed@example.com",
-      },
-      unsubscribed: {
-        email: "unsubscribed@example.com",
-      },
-      own: {},
-    },
     responses: {
-      basic: {
-        subscribed: true,
-        status: "SUBSCRIBED",
-        confirmed: true,
-      },
-      subscribed: {
-        subscribed: true,
-        status: "SUBSCRIBED",
-        confirmed: true,
-      },
-      unsubscribed: {
-        subscribed: false,
-        status: "UNSUBSCRIBED",
-        confirmed: false,
-      },
       own: {
         subscribed: true,
         status: "SUBSCRIBED",
@@ -170,8 +124,6 @@ const { GET } = createEndpoint({
   },
 });
 
-export type StatusGetRequestInput = typeof GET.types.RequestInput;
-export type StatusGetRequestOutput = typeof GET.types.RequestOutput;
 export type StatusGetResponseInput = typeof GET.types.ResponseInput;
 export type StatusGetResponseOutput = typeof GET.types.ResponseOutput;
 

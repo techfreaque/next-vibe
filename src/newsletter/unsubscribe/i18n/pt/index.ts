@@ -27,10 +27,6 @@ export const translations: typeof enTranslations = {
       },
       unsubscribeButton: "Cancelar assinatura",
       unsubscribing: "Cancelando assinatura...",
-      status: {
-        subscribed: "Este e-mail recebe a nossa newsletter.",
-        notSubscribed: "Este e-mail está fora da nossa lista.",
-      },
       subscribeText: "Mudou de ideia?",
       subscribeLink: "Assinar de novo",
       info: {

@@ -3,21 +3,11 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   title: "Status langganan buletin",
   titleShort: "Status langganan buletin",
-  description: "Cek apakah alamat email tertentu berlangganan buletin",
+  description:
+    "Menampilkan apakah Anda menerima buletin dan apakah alamat Anda sudah dikonfirmasi",
   category: "Buletin",
   tags: {
     status: "Status",
-  },
-  form: {
-    title: "Cek status langganan buletin",
-    description:
-      "Masukkan alamat email untuk mengecek status langganan buletin",
-  },
-  email: {
-    label: "Alamat email",
-    description: "Alamat email yang ingin diperiksa status langganannya",
-    placeholder: "user@example.com",
-    helpText: "Kosongkan kolom untuk mengecek langganan sendiri",
   },
   response: {
     subscribed: "Status langganan",

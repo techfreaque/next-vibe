@@ -52,12 +52,10 @@ describe("E2E: newsletter unsubscribe", () => {
     await subscribe(email);
     cleanup(() => removeSubscription(email));
 
+    const addresses: string[] = [];
+    page.on("request", (request) => addresses.push(decodeURIComponent(request.url())));
     const form = await open(endpoint, { path: PAGE });
     await form.fill({ email });
-    // The page tells the visitor the address is on the list before they act
-    await page
-      .getByText(t("unsubscribe.page.status.subscribed"))
-      .waitFor({ state: "visible" });
 
     const result = await form.submit();
     expect(result.sent).toBe(true);
@@ -68,6 +66,9 @@ describe("E2E: newsletter unsubscribe", () => {
       .getByText(t("subscription.unsubscribe.success"))
       .waitFor({ state: "visible" });
     expect(await statusOf(email)).toBe(NewsletterSubscriptionStatus.UNSUBSCRIBED);
+    // The typed address travels in the body of the submit only.
+    expect(addresses.length).toBeGreaterThan(0);
+    expect(addresses.filter((address) => address.includes(email))).toEqual([]);
   });
 
   e2e.it("the email deep link arrives prefilled and unsubscribes in one click", async ({ open, page, uniqueEmail, cleanup }) => {
@@ -99,16 +100,12 @@ describe("E2E: newsletter unsubscribe", () => {
     expect(await statusOf(email)).toBe(NewsletterSubscriptionStatus.UNSUBSCRIBED);
   });
 
-  e2e.it("records an opt-out for an address that never subscribed", async ({ open, page, uniqueEmail, cleanup }) => {
+  e2e.it("records an opt-out for an address that never subscribed", async ({ open, uniqueEmail, cleanup }) => {
     const email = uniqueEmail("nl-unsub-optout");
     cleanup(() => removeSubscription(email));
 
     const form = await open(endpoint, { path: PAGE });
     await form.fill({ email });
-    await page
-      .getByText(t("unsubscribe.page.status.notSubscribed"))
-      .waitFor({ state: "visible" });
-
     const result = await form.submit();
     expect(result.sent).toBe(true);
     if (!result.sent) return;

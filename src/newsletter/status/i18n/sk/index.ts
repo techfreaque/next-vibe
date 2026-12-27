@@ -3,20 +3,11 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   title: "Stav odberu newslettera",
   titleShort: "Stav odberu newslettera",
-  description: "Overiť stav odberu newslettera pre e-mailovú adresu",
+  description:
+    "Ukáže, či dostávate newsletter a či je vaša adresa potvrdená",
   category: "Newsletter",
   tags: {
     status: "Stav",
-  },
-  form: {
-    title: "Overiť stav odberu newslettera",
-    description: "Zadajte e-mailovú adresu, ktorej stav odberu chcete overiť",
-  },
-  email: {
-    label: "E-mailová adresa",
-    description: "E-mailová adresa na overenie stavu odberu",
-    placeholder: "user@example.com",
-    helpText: "Na overenie vlastného odberu nechaj pole prázdne",
   },
   response: {
     subscribed: "Stav odberu",

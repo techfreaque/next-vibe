@@ -3,20 +3,11 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   title: "न्यूज़लेटर स्टेटस",
   titleShort: "न्यूज़लेटर स्टेटस",
-  description: "किसी ईमेल पते का न्यूज़लेटर सब्सक्रिप्शन स्टेटस देखें",
+  description:
+    "दिखाता है कि आपको न्यूज़लेटर मिलता है या नहीं और आपका पता कन्फ़र्म है या नहीं",
   category: "न्यूज़लेटर",
   tags: {
     status: "स्टेटस",
-  },
-  form: {
-    title: "न्यूज़लेटर स्टेटस देखें",
-    description: "न्यूज़लेटर सब्सक्रिप्शन स्टेटस देखने के लिए ईमेल पता डालें",
-  },
-  email: {
-    label: "ईमेल पता",
-    description: "वह ईमेल पता जिसका सब्सक्रिप्शन स्टेटस देखना है",
-    placeholder: "user@example.com",
-    helpText: "अपना सब्सक्रिप्शन देखने के लिए खाली छोड़ दें",
   },
   response: {
     subscribed: "सब्सक्रिप्शन स्टेटस",

@@ -18,7 +18,7 @@ import { Skeleton } from "next-vibe/ui/components/skeleton";
 import { Span } from "next-vibe/ui/components/span";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
-import { useId, useState } from "react";
+import { useId } from "react";
 
 import { useNewsletterEmail } from "@/newsletter/promo-state";
 import type { StatusGetResponseOutput } from "@/newsletter/status/definition";
@@ -30,7 +30,6 @@ import {
 
 import { scopedTranslation } from "./i18n";
 import {
-  useInlineNewsletterAddressStatus,
   useInlineNewsletterPromo,
   useInlineNewsletterSubscription,
 } from "./use-inline-newsletter";
@@ -79,18 +78,11 @@ export function NewsletterSubscribeInline({
   const promo = useInlineNewsletterPromo(locale, user, initialStatus);
   const manualEmail = useNewsletterEmail((state) => state.email);
   const setManualEmail = useNewsletterEmail((state) => state.setEmail);
-  const [editing, setEditing] = useState(false);
   const validationMessageId = useId();
   const email = userEmail || manualEmail;
   const isLoggedIn = !user.isPublic;
   const { submit, isPending, result, invalidEmail, clearValidationError } =
     useInlineNewsletterSubscription(locale, user, promo.refresh);
-  const isSubscribed = useInlineNewsletterAddressStatus(
-    locale,
-    user,
-    email,
-    editing && promo.state === "none" && !isPending,
-  );
 
   const isCard = variant === "card";
 
@@ -136,8 +128,6 @@ export function NewsletterSubscribeInline({
     notificationMessage = t("error");
   } else if (result === "sent") {
     notificationMessage = t("success");
-  } else if (isSubscribed) {
-    notificationMessage = t("alreadyIn");
   }
 
   return (
@@ -167,10 +157,8 @@ export function NewsletterSubscribeInline({
           autoCorrect="off"
           spellCheck={false}
           value={email}
-          onFocus={() => setEditing(true)}
           onChange={(event) => {
             if (user.isPublic) {
-              setEditing(true);
               clearValidationError();
               setManualEmail(event.target.value);
             }

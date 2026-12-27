@@ -1,21 +1,11 @@
 export const translations = {
   title: "Newsletter Status",
   titleShort: "Newsletter Status",
-  description: "Check newsletter subscription status for an email address",
+  description:
+    "Shows whether you receive the newsletter and whether your address is confirmed",
   category: "Newsletter",
   tags: {
     status: "Status",
-  },
-  form: {
-    title: "Check Newsletter Status",
-    description:
-      "Enter an email address to check its newsletter subscription status",
-  },
-  email: {
-    label: "Email Address",
-    description: "The email address to check subscription status for",
-    placeholder: "user@example.com",
-    helpText: "Leave empty to check your own subscription",
   },
   response: {
     subscribed: "Subscription Status",

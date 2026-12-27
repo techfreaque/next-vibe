@@ -1,6 +1,6 @@
 /**
  * Newsletter Status API Route
- * Get newsletter subscription status for an email
+ * The caller's own newsletter subscription
  */
 
 import "server-only";
@@ -14,7 +14,7 @@ import { NewsletterStatusRepository } from "./repository";
 export const { GET, tools } = endpointsHandler({
   endpoint: endpoints,
   [Methods.GET]: {
-    handler: ({ data, user, t, logger }) =>
-      NewsletterStatusRepository.getStatus(data, user, t, logger),
+    handler: ({ user, t, logger }) =>
+      NewsletterStatusRepository.getStatus(user, t, logger),
   },
 });

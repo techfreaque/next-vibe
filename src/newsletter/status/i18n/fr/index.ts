@@ -4,21 +4,10 @@ export const translations: typeof enTranslations = {
   title: "Statut de la newsletter",
   titleShort: "Statut newsletter",
   description:
-    "Vérifier le statut d'abonnement à la newsletter d'une adresse e-mail",
+    "Indique si vous recevez la newsletter et si votre adresse est confirmée",
   category: "Newsletter",
   tags: {
     status: "Statut",
-  },
-  form: {
-    title: "Vérifier le statut newsletter",
-    description:
-      "Saisissez une adresse e-mail pour vérifier son statut d'abonnement à la newsletter",
-  },
-  email: {
-    label: "Adresse e-mail",
-    description: "L'adresse e-mail dont vérifier le statut d'abonnement",
-    placeholder: "utilisateur@exemple.fr",
-    helpText: "Laissez vide pour vérifier votre propre abonnement",
   },
   response: {
     subscribed: "Statut de l'abonnement",

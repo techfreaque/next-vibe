@@ -3,22 +3,11 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   title: "Status newslettera",
   titleShort: "Status newslettera",
-  description: "Sprawdź status subskrypcji newslettera dla adresu e-mail",
+  description:
+    "Pokazuje, czy dostajesz newsletter i czy Twój adres jest potwierdzony",
   category: "Newsletter",
   tags: {
     status: "Status",
-  },
-  form: {
-    title: "Sprawdź status newslettera",
-    description:
-      "Wprowadź adres e-mail, aby sprawdzić status subskrypcji newslettera",
-  },
-  email: {
-    label: "Adres e-mail",
-    description:
-      "Adres e-mail, dla którego chcesz sprawdzić status subskrypcji",
-    placeholder: "użytkownik@przykład.pl",
-    helpText: "Zostaw puste, aby sprawdzić własną subskrypcję",
   },
   response: {
     subscribed: "Status subskrypcji",

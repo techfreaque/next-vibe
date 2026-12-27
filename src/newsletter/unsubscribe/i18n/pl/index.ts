@@ -26,10 +26,6 @@ export const translations: typeof enTranslations = {
       },
       unsubscribeButton: "Wypisz się",
       unsubscribing: "Wypisywanie...",
-      status: {
-        subscribed: "Ten adres dostaje nasz newsletter.",
-        notSubscribed: "Tego adresu nie ma na naszej liście.",
-      },
       subscribeText: "Zmieniłeś zdanie?",
       subscribeLink: "Subskrybuj ponownie",
       info: {

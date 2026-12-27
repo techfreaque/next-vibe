@@ -26,10 +26,6 @@ export const translations: typeof enTranslations = {
       },
       unsubscribeButton: "Zrušiť odber",
       unsubscribing: "Ruší sa odber…",
-      status: {
-        subscribed: "Na túto adresu posielame newsletter.",
-        notSubscribed: "Pre túto adresu odber neevidujeme.",
-      },
       subscribeText: "Zmenil si názor?",
       subscribeLink: "Znova sa prihlásiť na odber",
       info: {

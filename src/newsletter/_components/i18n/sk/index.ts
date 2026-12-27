@@ -15,7 +15,6 @@ export const translations: typeof enTranslations = {
   emailPlaceholder: "you@example.com",
   invalidEmail: "Zadaj platnú e-mailovú adresu.",
   subscribe: "Prihlásiť sa na odber",
-  alreadyIn: "Žiadosť o odber sme prijali. Skontroluj si e-mailovú schránku.",
   success: "Ešte jeden krok. Potvrď odber v e-mailovej schránke.",
   error: "Nepodarilo sa to. Skús znova.",
   privacy: "Odber môžeš kedykoľvek zrušiť jedným kliknutím.",

@@ -26,16 +26,12 @@ import {
   useWidgetLocale,
   useWidgetPlatform,
   useWidgetTranslation,
-  useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { EmailFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/email-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import React from "react";
-import { z } from "zod";
-
-import { useNewsletterStatus } from "@/newsletter/hooks";
 
 import type definition from "./definition";
 
@@ -43,33 +39,19 @@ interface UnsubscribeWidgetProps {
   field: (typeof definition.POST)["fields"];
 }
 
-const emailSchema = z.email();
-
 export function UnsubscribeWidget({
   field,
 }: UnsubscribeWidgetProps): React.JSX.Element {
   const children = field.children;
   const t = useWidgetTranslation<typeof definition.POST>();
   const locale = useWidgetLocale();
-  const user = useWidgetUser();
   const platform = useWidgetPlatform();
   const isCli = platform === Platform.CLI || platform === Platform.MCP;
   const form = useWidgetForm<typeof definition.POST>();
   const data = useWidgetValue<typeof definition.POST>();
 
-  const email = form?.watch("email") ?? "";
-  const isValidEmail = emailSchema.safeParse(email).success;
   // Seeded via autoPrefillData: the deep link or a logged-in user's profile email
   const hasPrefilledEmail = Boolean(form?.formState.defaultValues?.email);
-
-  // Tell the visitor whether the typed address is actually on the list
-  const status = useNewsletterStatus(user, {
-    email,
-    enabled: !isCli && isValidEmail && !data?.success,
-  });
-  const statusResponse = status.read?.response;
-  const isSubscribed =
-    statusResponse?.success === true ? statusResponse.data.subscribed : null;
 
   const submitButton = (
     <SubmitButtonWidget<typeof definition.POST>
@@ -131,15 +113,6 @@ export function UnsubscribeWidget({
               <Div className="flex flex-col gap-4">
                 <FormAlertWidget field={{}} />
                 <EmailFieldWidget fieldName="email" field={children.email} />
-                {isValidEmail && isSubscribed !== null && (
-                  <Span
-                    className={`text-sm ${isSubscribed ? "text-foreground" : "text-muted-foreground"}`}
-                  >
-                    {isSubscribed
-                      ? t("unsubscribe.page.status.subscribed")
-                      : t("unsubscribe.page.status.notSubscribed")}
-                  </Span>
-                )}
                 {submitButton}
               </Div>
             )}

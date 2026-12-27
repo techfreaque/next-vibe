@@ -4,21 +4,10 @@ export const translations: typeof enTranslations = {
   title: "Stato dell'iscrizione alla newsletter",
   titleShort: "Stato newsletter",
   description:
-    "Controlla lo stato dell'iscrizione alla newsletter per un indirizzo email",
+    "Mostra se ricevi la newsletter e se il tuo indirizzo è confermato",
   category: "Newsletter",
   tags: {
     status: "Stato",
-  },
-  form: {
-    title: "Verifica stato newsletter",
-    description:
-      "Inserisci un indirizzo email per controllare lo stato dell'iscrizione alla newsletter",
-  },
-  email: {
-    label: "Indirizzo email",
-    description: "L'indirizzo email di cui verificare l'iscrizione",
-    placeholder: "tu@esempio.it",
-    helpText: "Lascia vuoto per controllare la tua iscrizione",
   },
   response: {
     subscribed: "Iscritto",

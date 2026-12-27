@@ -4,22 +4,10 @@ export const translations: typeof enTranslations = {
   title: "Estado de la suscripción al boletín",
   titleShort: "Estado del boletín",
   description:
-    "Comprueba el estado de suscripción al boletín de un correo electrónico",
+    "Muestra si recibes el boletín y si tu dirección está confirmada",
   category: "Boletín",
   tags: {
     status: "Estado",
-  },
-  form: {
-    title: "Estado de la suscripción",
-    description:
-      "Introduce un correo electrónico para comprobar su estado de suscripción al boletín",
-  },
-  email: {
-    label: "Correo electrónico",
-    description:
-      "Correo electrónico cuyo estado de suscripción quieres comprobar",
-    placeholder: "tu@correo.com",
-    helpText: "Déjalo vacío para comprobar tu propia suscripción",
   },
   response: {
     subscribed: "Suscrito",

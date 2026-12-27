@@ -25,10 +25,6 @@ export const translations: typeof enTranslations = {
       },
       unsubscribeButton: "अनसब्सक्राइब करें",
       unsubscribing: "अनसब्सक्राइब हो रहा है...",
-      status: {
-        subscribed: "इस पते पर हमारा न्यूज़लेटर आता है।",
-        notSubscribed: "यह पता हमारी लिस्ट में नहीं है।",
-      },
       subscribeText: "मन बदल गया?",
       subscribeLink: "फिर से सब्सक्राइब करें",
       info: {

@@ -10,7 +10,6 @@ import { useLogger } from "next-vibe/ui/hooks/use-logger";
 import { useRef, useState, useSyncExternalStore } from "react";
 
 import {
-  NEWSLETTER_STATUS_QUERY_PREFIX,
   type NewsletterPromoState,
   OWN_NEWSLETTER_STATUS_QUERY_KEY,
   toNewsletterPromoState,
@@ -34,21 +33,14 @@ async function readStatus(
   locale: CountryLanguage,
   user: JwtPayloadType,
   logger: EndpointLogger,
-  email?: string,
-): Promise<ResponseType<StatusGetResponseOutput> | null> {
+): Promise<ResponseType<StatusGetResponseOutput>> {
   const [{ default: endpoints }, { executeQuery }] = await Promise.all([
     import("../status/definition"),
     import("next-vibe/unified-ui/hooks/query-executor"),
   ]);
-  const request = endpoints.GET.requestSchema.safeParse(
-    email === undefined ? {} : { email },
-  );
-  if (!request.success) {
-    return null;
-  }
   return executeQuery({
     endpoint: endpoints.GET,
-    requestData: request.data,
+    requestData: undefined,
     pathParams: undefined,
     locale,
     user,
@@ -76,7 +68,7 @@ export function useInlineNewsletterPromo(
   );
   const verify = needsVerify && hydrated;
   const seed = initialStatus ?? layoutStatus;
-  const status = useQuery<ResponseType<StatusGetResponseOutput> | null>({
+  const status = useQuery<ResponseType<StatusGetResponseOutput>>({
     queryKey: [OWN_NEWSLETTER_STATUS_QUERY_KEY],
     queryFn: () => readStatus(locale, user, logger),
     initialData: seed ? { success: true, data: seed } : undefined,
@@ -87,7 +79,7 @@ export function useInlineNewsletterPromo(
     // fetch on mount only when the server's lookup failed (or was skipped).
     enabled: !seed || verify,
   });
-  const response: ResponseType<StatusGetResponseOutput> | null | undefined =
+  const response: ResponseType<StatusGetResponseOutput> | undefined =
     status.data;
   const data = response?.success ? response.data : seed;
   return {
@@ -100,21 +92,6 @@ export function useInlineNewsletterPromo(
       await status.refetch();
     },
   };
-}
-
-export function useInlineNewsletterAddressStatus(
-  locale: CountryLanguage,
-  user: JwtPayloadType,
-  email: string,
-  enabled: boolean,
-): boolean {
-  const logger = useLogger();
-  const { data } = useQuery({
-    queryKey: [`${NEWSLETTER_STATUS_QUERY_PREFIX}-${email}`],
-    queryFn: () => readStatus(locale, user, logger, email),
-    enabled: enabled && email.includes("@"),
-  });
-  return data?.success === true && data.data.subscribed;
 }
 
 interface InlineSubscription {

@@ -12,7 +12,6 @@ export const translations = {
   emailPlaceholder: "you@example.com",
   invalidEmail: "Enter a valid email address.",
   subscribe: "Subscribe",
-  alreadyIn: "You are on the list. Watch your inbox.",
   success: "Almost there. Check your inbox to confirm.",
   error: "That did not go through. Try again.",
   privacy: "One click to unsubscribe, any time.",

@@ -11,7 +11,6 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { InputChangeEvent } from "next-vibe/ui/components/input";
 import { useLogger } from "next-vibe/ui/hooks/use-logger";
-import type { EndpointReturn } from "next-vibe/unified-ui/hooks/endpoint-types";
 import {
   createCustomStateKey,
   queryClient,
@@ -24,7 +23,6 @@ import { z } from "zod";
 import { useLayoutNewsletterStatus } from "./_components/newsletter-status-provider";
 import { scopedTranslation } from "./i18n";
 import {
-  NEWSLETTER_STATUS_QUERY_PREFIX,
   type NewsletterPromoState,
   OWN_NEWSLETTER_STATUS_QUERY_KEY,
   toNewsletterPromoState,
@@ -46,39 +44,6 @@ const showConfirmUnsubscribeKey = createCustomStateKey<boolean>(
   // eslint-disable-next-line i18next/no-literal-string
   "newsletter_show_confirm_unsubscribe",
 );
-
-/****************************
- * BASIC HOOKS
- ****************************/
-
-/**
- * Hook for newsletter status
- */
-export function useNewsletterStatus(
-  user: JwtPayloadType,
-  params: {
-    email: string;
-    enabled?: boolean;
-  },
-): EndpointReturn<typeof statusEndpoints> {
-  const logger = useLogger();
-
-  return useEndpoint(
-    statusEndpoints,
-    {
-      read: {
-        queryOptions: {
-          enabled: Boolean(user.leadId) && params.enabled !== false,
-          // Per-address cache, separate from the own-status query
-          queryKey: `${NEWSLETTER_STATUS_QUERY_PREFIX}-${params.email}`,
-        },
-        initialState: { email: params.email },
-      },
-    },
-    logger,
-    user,
-  );
-}
 
 /****************************
  * PROMO STATE (shared by every newsletter prompt)
@@ -126,7 +91,6 @@ export function useNewsletterPromo(
           refetchOnWindowFocus: false,
           refetchOnReconnect: false,
         },
-        initialState: {},
         initialData: seedStatus,
       },
     },
@@ -204,9 +168,6 @@ export function useNewsletterManager(
   // Use user email if logged in (and private user), otherwise use manual input
   const email: string = userEmail || manualEmail;
 
-  // Same validator as the status/subscribe request schemas. A looser regex
-  // let half-typed addresses ("max@gmail.c") fire the status query, which then
-  // failed request validation on every keystroke.
   const isValidEmail = useCallback(
     (emailToValidate: string): boolean =>
       newsletterEmailSchema.safeParse(emailToValidate).success,
@@ -229,16 +190,6 @@ export function useNewsletterManager(
     user,
   );
 
-  // Handle email change - only allow changes when not logged in
-  const handleEmailChange = useCallback(
-    (e: InputChangeEvent<"email">): void => {
-      if (user.isPublic) {
-        setManualEmail(e.target.value);
-      }
-    },
-    [user, setManualEmail],
-  );
-
   // Check if any operation is in progress
   const isAnyOperationInProgress = useMemo(() => {
     return (
@@ -250,20 +201,14 @@ export function useNewsletterManager(
     unsubscribeEndpoint.create?.isSubmitting,
   ]);
 
-  // Check status when we have a valid email
-  const statusEndpoint = useNewsletterStatus(user, {
-    email: email || "",
-    enabled:
-      isCurrentEmailValid &&
-      !(subscriptionEndpoint.create?.isSubmitting ?? false) &&
-      !(unsubscribeEndpoint.create?.isSubmitting ?? false),
-  });
-
+  // Only the visitor's own subscription is known. A guest's browser does not
+  // say whose address is typed, so guests get the form and the unsubscribe
+  // page; subscribing twice is harmless.
+  const own = useNewsletterPromo(user);
   const isSubscribed =
-    statusEndpoint.read?.response?.success &&
-    statusEndpoint.read.response.data.subscribed
-      ? statusEndpoint.read.response.data.subscribed
-      : false;
+    !user.isPublic &&
+    (own.state === "pending" || own.state === "confirmed") &&
+    own.email?.toLowerCase() === email.toLowerCase();
 
   // Override subscription status based on recent mutations for immediate UI feedback
   const effectiveIsSubscribed =
@@ -444,7 +389,7 @@ export function useNewsletterManager(
     unsubscribe,
     showConfirmUnsubscribe,
     notification,
-    handleEmailChange,
+    handleEmailChange: (event) => setEmail(event.target.value),
     clearMessages: useCallback((): void => {
       subscriptionEndpoint.create?.reset();
       unsubscribeEndpoint.create?.reset();

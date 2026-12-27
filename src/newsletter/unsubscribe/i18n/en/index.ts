@@ -24,10 +24,6 @@ export const translations = {
       },
       unsubscribeButton: "Unsubscribe",
       unsubscribing: "Unsubscribing...",
-      status: {
-        subscribed: "This address gets our newsletter.",
-        notSubscribed: "This address is not on our list.",
-      },
       subscribeText: "Changed your mind?",
       subscribeLink: "Subscribe again",
       info: {
