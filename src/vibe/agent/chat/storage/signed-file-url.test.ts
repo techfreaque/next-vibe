@@ -125,4 +125,20 @@ describe("client side of signed links", () => {
     expect(verifyChatFileSignature(threadId, filename, query, now)).toEqual({ ok: true });
     expect(mergeSignedFileQuery(path, "/no-query")).toBe(path);
   });
+
+  test("legacy and repaired references share the canonical signed request and playback path", () => {
+    const signed = signChatFileUrl(path, now)?.url ?? "";
+    const references = [
+      path.replace("/en-GLOBAL/vibe/", "/de-DE/"),
+      path.replace("/threads/files/", "/threads/"),
+    ];
+    for (const reference of references) {
+      const source = `${reference}?audioPreview=wav#t=2`;
+      expect(signableChatFilePath(source)).toBe(path);
+      const result = mergeSignedFileQuery(source, signed);
+      expect(result.split("?")[0]).toBe(path);
+      expect(result.endsWith("#t=2")).toBe(true);
+      expect(queryOf(result.split("#")[0] ?? "").get("audioPreview")).toBe("wav");
+    }
+  });
 });

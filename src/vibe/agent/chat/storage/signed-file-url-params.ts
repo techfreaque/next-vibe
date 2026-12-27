@@ -10,7 +10,12 @@
  * parameters so the middleware and the client can recognise them.
  */
 
-import { isStorageThreadUuid, parseStorageFileRef } from "./storage-url";
+import {
+  buildStorageFilePath,
+  isStorageThreadUuid,
+  parseStorageFileRef,
+  toPortableStorageUrl,
+} from "./storage-url";
 
 export const SIGNED_FILE_EXPIRES_PARAM = "fileExpires";
 export const SIGNED_FILE_SIG_PARAM = "fileSig";
@@ -55,7 +60,7 @@ export function withSignedFileParams(
 }
 
 /**
- * The path to sign for a media `src` (query and fragment cut off), or null
+ * The canonical path to sign for a media `src`, or null
  * when it needs no signed link: not one of our stored chat files, an absolute
  * link (another instance's file, which this instance cannot sign), blob/data
  * URLs, or a link that is already signed.
@@ -82,7 +87,7 @@ export function signableChatFilePath(
   ) {
     return null;
   }
-  return src.split(/[?#]/, 1)[0] ?? null;
+  return buildStorageFilePath(ref.threadId, ref.filename);
 }
 
 /**
@@ -100,7 +105,7 @@ export function mergeSignedFileQuery(src: string, signedUrl: string): string {
   if (!expires || !sig) {
     return src;
   }
-  return withSignedFileParams(src, Number(expires), sig);
+  return withSignedFileParams(toPortableStorageUrl(src), Number(expires), sig);
 }
 
 /**
