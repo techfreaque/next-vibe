@@ -77,7 +77,7 @@ export class MojeekSearchRepository {
   private static readonly TIMEOUT = 10000; // 10 seconds
   private static readonly MAX_QUERY_LENGTH = 400;
   private static readonly DEFAULT_MAX_RESULTS = 5;
-  private static readonly API_URL = "https://www.mojeek.com/search";
+  private static readonly API_URL = "https://api.mojeek.com/search";
   private static readonly FRESHNESS_API_MAP: Record<string, string> = {
     past_day: "day",
     past_week: "week",

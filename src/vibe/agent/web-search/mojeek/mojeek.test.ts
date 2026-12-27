@@ -45,7 +45,7 @@ describe("Mojeek request building", () => {
         "k",
       ),
     );
-    expect(url.origin + url.pathname).toBe("https://www.mojeek.com/search");
+    expect(url.origin + url.pathname).toBe("https://api.mojeek.com/search");
     expect(url.searchParams.get("q")).toBe("bun runtime");
     expect(url.searchParams.get("api_key")).toBe("k");
     expect(url.searchParams.get("fmt")).toBe("json");
