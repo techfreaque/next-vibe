@@ -420,12 +420,12 @@ async function sample() {
     readHostPressure(),
   ]);
   const dbProbeStartedAt = new Date().toISOString();
+  const database = databaseAnswers();
   // Sample the VM again on a database miss even when the renderer answers.
   // The driver timer can fire late if the companion itself lost CPU time.
-  const database = databaseAnswers().then(async (probe) => {
+  const databaseDiagnostics = database.then(async (probe) => {
     if (probe.reason === "ready") {
       return {
-        ...probe,
         hostCpuStealPct: undefined,
         pressure: undefined,
         pgDiag: undefined,
@@ -437,7 +437,6 @@ async function sample() {
       readDatabaseDiagnostics(),
     ]);
     return {
-      ...probe,
       hostCpuStealPct: hostCpuStealPct(before, afterCpu),
       pressure: hostPressureDelta(pressureBefore, afterPressure),
       pgDiag,
@@ -448,39 +447,12 @@ async function sample() {
   const probeStartedAt = performance.now();
   const app = await localAppAnswers();
   const probeMs = Math.round(performance.now() - probeStartedAt);
-  const [after, rendererAfter] =
-    app.state === "unavailable"
-      ? await Promise.all([
-          before ? readHostCpu() : undefined,
-          rendererBefore ? readRendererCpuTicks() : undefined,
-        ])
-      : [];
-  const sameRenderer =
-    rendererBefore?.rendererPid === rendererAfter?.rendererPid;
-  const sameProxy = rendererBefore?.proxyPid === rendererAfter?.proxyPid;
-  const rendererCpuPct = rendererCpuPercent(
-    sameRenderer ? rendererBefore?.process : undefined,
-    rendererAfter?.process,
-    probeMs,
-  );
-  const rendererMainThreadCpuPct = rendererCpuPercent(
-    sameRenderer ? rendererBefore?.mainThread : undefined,
-    rendererAfter?.mainThread,
-    probeMs,
-  );
-  const proxyMainThreadCpuPct = rendererCpuPercent(
-    sameProxy ? rendererBefore?.proxyMainThread : undefined,
-    rendererAfter?.proxyMainThread,
-    probeMs,
-  );
-  const rendererRunQueueMs = runQueueMilliseconds(
-    sameRenderer ? rendererBefore?.mainThreadRunQueueNs : undefined,
-    rendererAfter?.mainThreadRunQueueNs,
-  );
-  const proxyRunQueueMs = runQueueMilliseconds(
-    sameProxy ? rendererBefore?.proxyMainThreadRunQueueNs : undefined,
-    rendererAfter?.proxyMainThreadRunQueueNs,
-  );
+  const rendererDiagnostics =
+    app.state === "unavailable" && rendererBefore
+      ? readRendererCpuTicks()
+      : undefined;
+  const after =
+    app.state === "unavailable" && before ? await readHostCpu() : undefined;
   const cpuStealPct = hostCpuStealPct(before, after);
   const dbProbe = await database;
   const db = dbProbe.reason === "ready";
@@ -508,10 +480,49 @@ async function sample() {
   sampledAt = completedAt;
   const status = `db=${db} app=${app.state} readiness=${result} rendererProbe=${app.reason} dbPath=${dbPath} dbProbe=${dbProbe.reason}`;
   // A slow sample can expire the last answer even if both samples agree.
-  if (status !== lastStatus || previousSampleExpired) {
+  const report = status !== lastStatus || previousSampleExpired;
+  const expiredResponses = staleProbeResponses;
+  lastStatus = status;
+  staleProbeResponses = 0;
+  setTimeout(() => {
+    void sample();
+  }, 700);
+  if (report) {
+    // These counters explain a miss but do not determine admission.
+    const reportedAt = new Date().toISOString();
+    const [rendererAfter, dbEvidence] = await Promise.all([
+      rendererDiagnostics,
+      databaseDiagnostics,
+    ]);
+    const sameRenderer =
+      rendererBefore?.rendererPid === rendererAfter?.rendererPid;
+    const sameProxy = rendererBefore?.proxyPid === rendererAfter?.proxyPid;
+    const rendererCpuPct = rendererCpuPercent(
+      sameRenderer ? rendererBefore?.process : undefined,
+      rendererAfter?.process,
+      probeMs,
+    );
+    const rendererMainThreadCpuPct = rendererCpuPercent(
+      sameRenderer ? rendererBefore?.mainThread : undefined,
+      rendererAfter?.mainThread,
+      probeMs,
+    );
+    const proxyMainThreadCpuPct = rendererCpuPercent(
+      sameProxy ? rendererBefore?.proxyMainThread : undefined,
+      rendererAfter?.proxyMainThread,
+      probeMs,
+    );
+    const rendererRunQueueMs = runQueueMilliseconds(
+      sameRenderer ? rendererBefore?.mainThreadRunQueueNs : undefined,
+      rendererAfter?.mainThreadRunQueueNs,
+    );
+    const proxyRunQueueMs = runQueueMilliseconds(
+      sameProxy ? rendererBefore?.proxyMainThreadRunQueueNs : undefined,
+      rendererAfter?.proxyMainThreadRunQueueNs,
+    );
     // eslint-disable-next-line no-console -- standalone edge service, stdout/stderr is its log
     console.log(
-      new Date().toISOString(),
+      reportedAt,
       status,
       `dbProbeMs=${dbProbe.elapsedMs}`,
       `rendererProbeMs=${probeMs}`,
@@ -520,7 +531,7 @@ async function sample() {
         ? [
             `previousSampleAgeMs=${Math.round(previousSampleAgeMs)}`,
             `probeSampleMs=${Math.round(completedAt - sampleStartedAt)}`,
-            `staleProbeResponses=${staleProbeResponses}`,
+            `staleProbeResponses=${expiredResponses}`,
           ]
         : []),
       ...(!db || previousSampleExpired
@@ -530,36 +541,36 @@ async function sample() {
         ? [
             `dbProbeConnectMs=${dbProbe.connectMs}`,
             `dbProbeQueryMs=${dbProbe.queryMs ?? "unmeasured"}`,
-            `dbProbeHostCpuStealPct=${dbProbe.hostCpuStealPct ?? "unmeasured"}`,
-            ...(dbProbe.pressure?.ioSomeMs !== undefined
-              ? [`dbProbeIoSomeMs=${dbProbe.pressure.ioSomeMs}`]
+            `dbProbeHostCpuStealPct=${dbEvidence.hostCpuStealPct ?? "unmeasured"}`,
+            ...(dbEvidence.pressure?.ioSomeMs !== undefined
+              ? [`dbProbeIoSomeMs=${dbEvidence.pressure.ioSomeMs}`]
               : []),
-            ...(dbProbe.pressure?.ioFullMs !== undefined
-              ? [`dbProbeIoFullMs=${dbProbe.pressure.ioFullMs}`]
+            ...(dbEvidence.pressure?.ioFullMs !== undefined
+              ? [`dbProbeIoFullMs=${dbEvidence.pressure.ioFullMs}`]
               : []),
-            ...(dbProbe.pressure?.memSomeMs !== undefined
-              ? [`dbProbeMemSomeMs=${dbProbe.pressure.memSomeMs}`]
+            ...(dbEvidence.pressure?.memSomeMs !== undefined
+              ? [`dbProbeMemSomeMs=${dbEvidence.pressure.memSomeMs}`]
               : []),
-            ...(dbProbe.pressure?.memFullMs !== undefined
-              ? [`dbProbeMemFullMs=${dbProbe.pressure.memFullMs}`]
+            ...(dbEvidence.pressure?.memFullMs !== undefined
+              ? [`dbProbeMemFullMs=${dbEvidence.pressure.memFullMs}`]
               : []),
-            ...(dbProbe.pressure?.allocStalls !== undefined
-              ? [`dbProbeAllocStalls=${dbProbe.pressure.allocStalls}`]
+            ...(dbEvidence.pressure?.allocStalls !== undefined
+              ? [`dbProbeAllocStalls=${dbEvidence.pressure.allocStalls}`]
               : []),
-            ...(dbProbe.pgDiag?.active !== undefined
-              ? [`dbProbePgActive=${dbProbe.pgDiag.active}`]
+            ...(dbEvidence.pgDiag?.active !== undefined
+              ? [`dbProbePgActive=${dbEvidence.pgDiag.active}`]
               : []),
-            ...(dbProbe.pgDiag?.waiting !== undefined
-              ? [`dbProbePgWaiting=${dbProbe.pgDiag.waiting}`]
+            ...(dbEvidence.pgDiag?.waiting !== undefined
+              ? [`dbProbePgWaiting=${dbEvidence.pgDiag.waiting}`]
               : []),
-            ...(dbProbe.pgDiag?.maxQueryMs !== undefined
-              ? [`dbProbePgMaxQueryMs=${dbProbe.pgDiag.maxQueryMs}`]
+            ...(dbEvidence.pgDiag?.maxQueryMs !== undefined
+              ? [`dbProbePgMaxQueryMs=${dbEvidence.pgDiag.maxQueryMs}`]
               : []),
-            ...(dbProbe.pgDiag?.topWait
-              ? [`dbProbePgTopWait=${dbProbe.pgDiag.topWait}`]
+            ...(dbEvidence.pgDiag?.topWait
+              ? [`dbProbePgTopWait=${dbEvidence.pgDiag.topWait}`]
               : []),
-            ...(dbProbe.pgDiag?.oldestApp
-              ? [`dbProbePgOldestApp=${dbProbe.pgDiag.oldestApp}`]
+            ...(dbEvidence.pgDiag?.oldestApp
+              ? [`dbProbePgOldestApp=${dbEvidence.pgDiag.oldestApp}`]
               : []),
           ]
         : []),
@@ -581,11 +592,6 @@ async function sample() {
         : []),
     );
   }
-  lastStatus = status;
-  staleProbeResponses = 0;
-  setTimeout(() => {
-    void sample();
-  }, 700);
 }
 createServer((req, res) => {
   if (req.url !== "/_ha/ready" || !["GET", "HEAD"].includes(req.method)) {

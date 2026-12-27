@@ -37,10 +37,18 @@ async function run() {
   let proxyRunQueueNs = 0;
   let releaseInitialHostStat;
   let scanStarted = false;
+  let delayMissDiagnostics = false;
+  let holdNextRendererStat = false;
+  let releaseMissDiagnostics;
+  let delayDbDiagnostics = false;
+  let releaseDbDiagnostics;
   const diagnostics = [];
   const renderer = http.createServer((...[, res]) => {
     if (rendererReady) {
       res.end("robots");
+    } else if (delayMissDiagnostics) {
+      delayMissDiagnostics = false;
+      holdNextRendererStat = true;
     }
     // A cold renderer accepts a connection and misses the 850 ms deadline.
   });
@@ -73,6 +81,12 @@ async function run() {
           return "bun\0--bun\0/app/node_modules/next/dist/bin/next\0start\0--port\x003100\x00";
         }
         if (path === "/proc/55/stat") {
+          if (holdNextRendererStat) {
+            holdNextRendererStat = false;
+            await new Promise((resolve) => {
+              releaseMissDiagnostics = resolve;
+            });
+          }
           rendererTicks += 150;
           return `55 (bun next) R 1 55 55 0 -1 4194560 0 0 0 0 ${rendererTicks} 0 0 0 20 0 30 0\n`;
         }
@@ -134,6 +148,12 @@ async function run() {
           return {
             query: async (sql, params) => {
               if (sql.includes("pg_stat_activity")) {
+                if (delayDbDiagnostics) {
+                  delayDbDiagnostics = false;
+                  await new Promise((resolve) => {
+                    releaseDbDiagnostics = resolve;
+                  });
+                }
                 return {
                   rows: [
                     {
@@ -248,9 +268,34 @@ async function run() {
   );
   rendererReady = true;
   await until(() => state(200, "v1-ready", null));
+  cpuSteal = false;
+  const diagnosticsBeforeMiss = diagnostics.length;
+  delayMissDiagnostics = true;
+  rendererReady = false;
+  await until(() => releaseMissDiagnostics !== undefined);
+  await until(() => state(503, "v1-renderer-unavailable", "renderer-deadline"));
+  rendererReady = true;
+  await until(() => state(200, "v1-ready", null));
+  releaseMissDiagnostics();
+  await until(() =>
+    diagnostics
+      .slice(diagnosticsBeforeMiss)
+      .some(
+        (line) =>
+          line.includes("readiness=v1-renderer-unavailable") &&
+          line.includes("rendererProbe=deadline") &&
+          /rendererMainThreadCpuPct=\d+/.test(line),
+      ),
+  );
+  cpuSteal = true;
+  delayDbDiagnostics = true;
   dropLargeRequests = true;
+  await until(() => releaseDbDiagnostics !== undefined);
   await until(() => state(503, "v1-db-unavailable", "db-query-ECONNRESET"));
-  assert.ok(
+  dropLargeRequests = false;
+  await until(() => state(200, "v1-ready"));
+  releaseDbDiagnostics();
+  await until(() =>
     diagnostics.some(
       (line) =>
         line.includes("dbProbe=query-ECONNRESET") &&
@@ -270,11 +315,8 @@ async function run() {
         /dbProbeQueryMs=\d+/.test(line) &&
         /dbProbeStartedAt=\S+/.test(line),
     ),
-    diagnostics.join("\n"),
   );
   cpuSteal = false;
-  dropLargeRequests = false;
-  await until(() => state(200, "v1-ready"));
   const diagnosticsBeforeGap = diagnostics.length;
   holdQuery = true;
   await until(() => releaseQuery !== undefined);
