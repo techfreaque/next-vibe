@@ -166,7 +166,8 @@ export const translations: typeof enTranslations = {
     },
     id: {
       label: "ID da conversa",
-      description: "Identificador único da conversa a atualizar",
+      description:
+        "ID exato da conversa, copiado de uma lista de conversas ou de um link. Nunca escreva de memória. Para dar nome ao chat atual, use rename-thread",
       placeholder: "Digite o ID da conversa...",
     },
     sections: {

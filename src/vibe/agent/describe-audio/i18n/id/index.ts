@@ -14,7 +14,8 @@ export const translations: typeof enTranslations = {
       "Mendengarkan file audio dengan model AI yang bisa memproses suara dan memberi deskripsi tertulis: apa yang diucapkan, suara orang, musik, bunyi, plus cek kualitas (suara teredam atau kusam, clipping, noise, artefak, klik, kata terpotong) dengan penanda waktu dan kesimpulan satu baris. Pakai untuk mengecek klip text-to-speech sebelum menggabungkannya dengan concat_audio. Berikan fileUrl: audioUrl persis dari file yang dibuat atau diunggah di sini, atau tautan audio HTTP(S) langsung. Pakai context untuk memberi tahu apa yang perlu didengarkan. Ditagih sesuai harga token model. Salin path file huruf demi huruf dari imageUrl, videoUrl, audioUrl, atau fileUrl yang ditampilkan; jangan pernah mengetik atau menyusun ulang ID file.",
     fileUrl: {
       label: "URL audio",
-      description: "Tautan file audio yang akan didengarkan",
+      description:
+        "File audionya: audioUrl atau path lampiran dari chat ini, atau tautan langsung ke file audio. Halaman dengan pemutar (Spotify, SoundCloud, YouTube) bukan file.",
     },
     context: {
       label: "Apa yang perlu didengarkan",

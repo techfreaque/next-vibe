@@ -262,6 +262,15 @@ async function cortexUnavailableNote(
     : "Cortex tools are not enabled for this skill. Continue with the conversation. The user can switch to a skill with memory access to use memories and documents.";
 }
 
+/** Whether this chat's favorite, skill or folder leaves cortex-write on. */
+async function mayWriteCortex(
+  params: SystemPromptServerParams,
+): Promise<boolean> {
+  const { promptToolFilter } =
+    await import("../ai-stream/system-prompt/tool-availability");
+  return (await promptToolFilter(params))(CORTEX_WRITE_ALIAS);
+}
+
 /**
  * How Cortex works: the same words on every turn. Leading, so the provider
  * keeps it cached; only what is in the files goes behind the history.
@@ -279,6 +288,7 @@ export const cortexGuideFragment: SystemPromptFragment = {
     const { country } = getLanguageAndCountryFromLocale(locale);
     const { getLocaleRoots } = await import("./seeds/templates");
     return renderCortexGuide({
+      canWrite: await mayWriteCortex(params),
       languageName: languageConfig.countryInfo[country]?.langName,
       localeRoots: getLocaleRoots(locale),
       machineAccess:
@@ -484,6 +494,7 @@ export const cortexFragment: SystemPromptFragment = {
       ];
 
       const data: CortexRenderData = {
+        canWrite: await mayWriteCortex(params),
         localeRoots,
         tree,
         threadCounts: counts.threads.byRoot,
@@ -523,6 +534,8 @@ export const cortexFragment: SystemPromptFragment = {
 
 /** Data shape produced internally by cortexFragment.build — testable without full params */
 export interface CortexRenderData {
+  /** cortex-write is on in this chat: nothing asks for a file otherwise. */
+  canWrite: boolean;
   tree: CortexEntry[];
   threadCounts: Record<string, number>;
   totalThreads: number;
@@ -535,6 +548,8 @@ export interface CortexRenderData {
 
 /** What the fixed part depends on: nothing that changes within a chat. */
 export interface CortexGuideData {
+  /** cortex-write is on in this chat: the guide names no writing tool otherwise. */
+  canWrite: boolean;
   languageName: string | undefined;
   localeRoots: { memories: string; documents: string };
   /** Admin-only /ssh machine mount + cortex-exec — hidden from everyone else */
@@ -569,7 +584,7 @@ export function renderCortexFragment(data: CortexRenderData): string {
     !data.hasSearches &&
     !data.hasGenerations;
 
-  const emptyNotice = isEmptyWorkspace
+  const emptyNotice = isEmptyWorkspace && data.canWrite
     ? `\n> Empty workspace - learn the user's name, role, goals. Write to ${memoriesPath}/identity/ right now.\n`
     : "";
 
@@ -585,6 +600,18 @@ export function renderCortexGuide(data: CortexGuideData): string {
   const langNote = data.languageName
     ? `**Cortex file language:** Write Cortex files in the language of your active role/skill or the conversation (UI locale fallback: ${data.languageName}). This applies only to Cortex files, never to override your active role/skill's response language.\n`
     : "";
+
+  // Prod 6at8xL0r 2026-12-25: with cortex-write switched off in the user's
+  // settings the guide still said "write proactively"; every try was refused.
+  if (!data.canWrite) {
+    return `## Cortex (Your Persistent Brain)
+Memories and files the user keeps across conversations. In this chat you can read them, not change them: writing is switched off in the settings of this chat. When the user wants something saved, tell them that.
+
+**Tools:** \`${CORTEX_READ_ALIAS}\` · \`${CORTEX_SEARCH_ALIAS}\` · \`${CORTEX_LIST_ALIAS}\`
+**Read arguments:** Use \`${CORTEX_READ_ALIAS}\` with \`{"path":"${documentsPath}/notes.md","maxLines":100}\`. Omit \`maxLines\` for the whole file. The tree names every file by its full path. Copy that path exactly: a bare filename is not a path.
+**Folders:** ${memoriesPath}/ (knowledge) · ${documentsPath}/ (working files) · /skills/ · /threads/ · /uploads/ · /searches/ · /gens/ · /favorites/ · /tasks/
+**Downloads:** \`${CORTEX_READ_ALIAS}\` returns the file's \`downloadUrl\`. To hand a file to the user, give that link verbatim as a markdown link (\`[name.ext](downloadUrl)\`); never build one yourself.${data.machineAccess ? machineAccessLine : ""}`;
+  }
 
   return `## Cortex (Your Persistent Brain)
 Shared memory between you and the user. Persists across conversations. You read and write files directly.

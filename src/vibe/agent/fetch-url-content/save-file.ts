@@ -180,21 +180,22 @@ function safeName(name: string): string {
 }
 
 /**
- * A file name or a relative folder ("shops.csv", "data/shops.csv") goes into
- * /documents/, the one place a download can be meant for. A path that names
- * another place ("/tmp/x", "/threads/x") stays and is refused.
+ * A file name or a folder that does not exist here ("shops.csv",
+ * "data/shops.csv", "/data/shops.csv") goes into /documents/, the one place a
+ * download can be meant for; the answer names where the file is. A path into
+ * another part of Cortex ("/threads/x") or of a computer ("~/x", "C:/x")
+ * stays and is refused.
  */
 export function underDocuments(saveTo: string, locale: CountryLanguage): string {
   const target = saveTo.trim();
   const path = normalizeToCanonicalPath(normalizePath(target), locale);
   const root = `/${path.split("/")[1] ?? ""}`;
-  const relative = !/^[/~\\]/.test(target) && !target.includes(":");
-  const bareFile = path === root && fileExtension(path) !== undefined;
   return !getCanonicalWritablePrefix(path, locale) &&
     path !== "/" &&
     !target.includes("..") &&
-    !VIRTUAL_MOUNTS.some((mount) => mount === root) &&
-    (relative || (bareFile && !/^[~\\]/.test(target)))
+    !target.includes(":") &&
+    !/^[~\\]/.test(target) &&
+    !VIRTUAL_MOUNTS.some((mount) => mount === root)
     ? `${DOCUMENTS_PREFIX}${path}${target.endsWith("/") ? "/" : ""}`
     : saveTo;
 }

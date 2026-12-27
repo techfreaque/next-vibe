@@ -14,7 +14,8 @@ export const translations: typeof enTranslations = {
       "Jelaskan isi video dengan model visi yang Anda pilih di pengaturan. Salin path file huruf demi huruf dari imageUrl, videoUrl, audioUrl, atau fileUrl yang ditampilkan; jangan pernah mengetik atau menyusun ulang ID file.",
     fileUrl: {
       label: "URL video",
-      description: "URL video yang ingin dijelaskan",
+      description:
+        "File videonya: videoUrl atau path lampiran dari chat ini, atau tautan langsung ke file MP4 atau WebM. Halaman yang menampilkan video (TikTok, YouTube, postingan) bukan file.",
     },
     context: {
       label: "Konteks",

@@ -166,7 +166,8 @@ export const translations: typeof enTranslations = {
     },
     id: {
       label: "थ्रेड ID",
-      description: "जिस थ्रेड को अपडेट करना है उसकी यूनिक पहचान",
+      description:
+        "थ्रेड की सूची या थ्रेड लिंक से कॉपी की गई सही थ्रेड ID। याद से कभी न लिखें। मौजूदा चैट को नाम देने के लिए rename-thread इस्तेमाल करें",
       placeholder: "थ्रेड ID डालें...",
     },
     sections: {

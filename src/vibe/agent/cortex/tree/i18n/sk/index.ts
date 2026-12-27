@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Zobraziť strom",
     titleShort: "Strom súborov",
     description:
-      "Zobrazí štruktúru priečinkov. Pod /ssh/ ukáže počítače a prehľad pripojených úložísk. Do ďalších úrovní prejdeš cez cortex-list alebo cortex-exec.",
+      "Zobrazí celú štruktúru priečinkov. Obsah jedného priečinka ukáže cortex-list.",
     dynamicTitle: "Strom {{path}}",
     status: {
       loading: "Prehľadáva sa…",

@@ -166,7 +166,8 @@ export const translations: typeof enTranslations = {
     },
     id: {
       label: "ID vlákna",
-      description: "Jedinečné ID konverzácie, ktorú chceš upraviť",
+      description:
+        "Presné ID konverzácie zo zoznamu alebo z odkazu. Nikdy ho nepíš spamäti. Aktuálny chat pomenuješ cez rename-thread",
       placeholder: "Zadaj ID konverzácie...",
     },
     sections: {

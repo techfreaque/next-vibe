@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Mostrar árbol",
     titleShort: "Árbol de archivos",
     description:
-      "Vea la estructura completa de carpetas de un vistazo. Para /ssh/ paths, muestra máquinas y resúmenes de montaje: use cortex-list o cortex-exec para navegar más profundo.",
+      "Muestra toda la estructura de carpetas de un vistazo. Para ver el contenido de una carpeta, usa cortex-list.",
     dynamicTitle: "Tree {{path}}",
     status: {
       loading: "Escaneando...",

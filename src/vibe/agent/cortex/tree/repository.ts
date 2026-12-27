@@ -394,7 +394,9 @@ export class CortexTreeRepository {
 
     if (entries.length === 0) {
       lines.push(
-        `${indent}└── (empty or inaccessible — run cortex-exec(path="${path}", command="ls") to check)`,
+        isAdmin
+          ? `${indent}└── (empty or inaccessible — run cortex-exec(path="${path}", command="ls") to check)`
+          : `${indent}└── (no folder here)`,
       );
       return { lines, files, dirs };
     }

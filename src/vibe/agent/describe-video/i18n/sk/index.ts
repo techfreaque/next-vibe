@@ -14,7 +14,8 @@ export const translations: typeof enTranslations = {
       "Opíš video pomocou modelu na analýzu obrazu zvoleného v nastaveniach. Cesty k súborom kopíruj znak po znaku z imageUrl, videoUrl, audioUrl alebo fileUrl, ktorú si dostal; ID súboru nikdy nepíš ani neskladaj z pamäti.",
     fileUrl: {
       label: "URL videa",
-      description: "Adresa videa, ktoré chceš opísať",
+      description:
+        "Video súbor: videoUrl alebo cesta prílohy z tohto chatu, alebo priamy odkaz na súbor MP4 či WebM. Stránka, ktorá video iba zobrazuje (TikTok, YouTube, príspevok), nie je súbor.",
     },
     context: {
       label: "Kontext",

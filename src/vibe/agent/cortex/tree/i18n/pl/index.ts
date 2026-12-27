@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
     title: "Drzewo",
     titleShort: "Drzewo plików",
     description:
-      "Cała struktura folderów na jeden rzut oka. Dla ścieżek /ssh/: maszyny i ich punkty montowania — do nawigacji użyj cortex-list lub cortex-exec.",
+      "Cała struktura folderów na jeden rzut oka. Zawartość jednego folderu pokaże cortex-list.",
     dynamicTitle: "Drzewo: {{path}}",
     status: {
       loading: "Skanowanie...",

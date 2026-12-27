@@ -12,7 +12,8 @@ export const translations = {
       "Listen to an audio file with an audio-capable AI model and get a written description: what is said, voices, music, sounds, plus a quality check (muffled or dull sound, clipping, noise, artifacts, clicks, cut-off words) with timestamps and a one-line verdict. Use it to check text-to-speech clips before joining them with concat_audio. Pass fileUrl: the exact audioUrl of a file made or uploaded here, or a direct HTTP(S) audio link. Use context for what to listen for. Billed by the model's token price. Copy file paths character for character from an imageUrl, videoUrl, audioUrl or fileUrl you were shown; never type or rebuild a file id.",
     fileUrl: {
       label: "Audio URL",
-      description: "Link of the audio file to listen to",
+      description:
+        "The audio file: an audioUrl or attachment path from this chat, or a direct link to an audio file. A page with a player (Spotify, SoundCloud, YouTube) is not a file.",
     },
     context: {
       label: "What to listen for",

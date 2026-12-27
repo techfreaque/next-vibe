@@ -269,12 +269,13 @@ it("puts a bare name under /documents/ and leaves a named place alone", () => {
   for (const [sent, path] of [
     ["shops.csv", "/documents/shops.csv"],
     ["/shops.csv", "/documents/shops.csv"],
+    ["/data/shops.csv", "/documents/data/shops.csv"],
     ["data/shops.csv", "/documents/data/shops.csv"],
     ["data/", "/documents/data/"],
   ] as const) {
     expect(underDocuments(sent, defaultLocale)).toBe(path);
   }
-  for (const kept of ["/documents/a.csv", "documents/a.csv", "/tmp/a.csv", "/threads/a.csv", "threads/a.csv", "../a.csv", "~/a.csv", "C:/a.csv"]) {
+  for (const kept of ["/documents/a.csv", "documents/a.csv", "/threads/a.csv", "threads/a.csv", "../a.csv", "~/a.csv", "C:/a.csv"]) {
     expect(underDocuments(kept, defaultLocale)).toBe(kept);
   }
 });

@@ -166,7 +166,8 @@ export const translations: typeof enTranslations = {
     },
     id: {
       label: "Thread-ID",
-      description: "Eindeutige Kennung für den zu aktualisierenden Thread",
+      description:
+        "Genaue Thread-ID aus einer Thread-Liste oder einem Thread-Link, nie aus dem Gedächtnis. Den aktuellen Chat benennst du mit rename-thread",
       placeholder: "Thread-ID eingeben...",
     },
     sections: {

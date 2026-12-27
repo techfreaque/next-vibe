@@ -3,7 +3,7 @@ export const translations = {
     title: "Show Tree",
     titleShort: "File tree",
     description:
-      "See the full folder structure at a glance. For /ssh/ paths, shows machines and mount summaries — use cortex-list or cortex-exec to navigate deeper.",
+      "See the full folder structure at a glance. Use cortex-list to see what one folder holds.",
     dynamicTitle: "Tree {{path}}",
     status: {
       loading: "Scanning...",

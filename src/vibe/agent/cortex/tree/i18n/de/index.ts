@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
     title: "Baumansicht",
     titleShort: "Dateibaum",
     description:
-      "Gesamte Ordnerstruktur auf einen Blick. Für /ssh/-Pfade: Maschinen und Mount-Übersicht — cortex-list oder cortex-exec zum Navigieren.",
+      "Zeigt die gesamte Ordnerstruktur auf einen Blick. Den Inhalt eines einzelnen Ordners zeigt cortex-list.",
     dynamicTitle: "Baum: {{path}}",
     status: {
       loading: "Scannen...",

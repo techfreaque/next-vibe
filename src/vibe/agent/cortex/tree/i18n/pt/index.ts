@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Mostrar estrutura de pastas",
     titleShort: "Estrutura de pastas",
     description:
-      "Veja a estrutura de pastas completa. Em caminhos /ssh/, a estrutura mostra as máquinas e resume os pontos de montagem. Use cortex-list ou cortex-exec para navegar pelas subpastas.",
+      "Veja a estrutura de pastas completa. Para ver o que há em uma pasta, use cortex-list.",
     dynamicTitle: "Estrutura de {{path}}",
     status: {
       loading: "Lendo pastas…",

@@ -14,7 +14,8 @@ export const translations: typeof enTranslations = {
       "Décrivez une vidéo avec le modèle de vision sélectionné dans vos paramètres. Copiez les chemins de fichier caractère par caractère depuis un imageUrl, videoUrl, audioUrl ou fileUrl affiché ; ne tapez ni ne reconstituez jamais un ID de fichier.",
     fileUrl: {
       label: "URL de la vidéo",
-      description: "URL de la vidéo à décrire",
+      description:
+        "Le fichier vidéo : une videoUrl ou le chemin d'une pièce jointe de cette discussion, ou un lien direct vers un fichier MP4 ou WebM. Une page qui affiche une vidéo (TikTok, YouTube, une publication) n'est pas un fichier.",
     },
     context: {
       label: "Contexte",

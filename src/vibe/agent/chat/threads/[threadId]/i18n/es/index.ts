@@ -167,7 +167,8 @@ export const translations: typeof enTranslations = {
     },
     id: {
       label: "ID del hilo",
-      description: "Unico identificador para el hilo para actualizar",
+      description:
+        "ID exacto del hilo, copiado de una lista de hilos o de un enlace. Nunca lo escribas de memoria. Para poner nombre al chat actual, usa rename-thread",
       placeholder: "Introduce el ID del hilo...",
     },
     sections: {

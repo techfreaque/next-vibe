@@ -12,7 +12,8 @@ export const translations = {
       "Describe a video with the vision model selected in your settings. Copy file paths character for character from an imageUrl, videoUrl, audioUrl or fileUrl you were shown; never type or rebuild a file id.",
     fileUrl: {
       label: "Video URL",
-      description: "URL of the video to describe",
+      description:
+        "The video file: a videoUrl or attachment path from this chat, or a direct link to an MP4 or WebM file. A page that shows a video (TikTok, YouTube, a post) is not a file.",
     },
     context: {
       label: "Context",

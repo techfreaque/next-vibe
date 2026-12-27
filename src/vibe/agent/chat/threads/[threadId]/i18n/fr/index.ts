@@ -166,7 +166,8 @@ export const translations: typeof enTranslations = {
     },
     id: {
       label: "ID du fil",
-      description: "Identifiant unique du fil à modifier",
+      description:
+        "ID exact du fil, copié d'une liste de fils ou d'un lien. Ne l'écrivez jamais de mémoire. Pour nommer la discussion en cours, utilisez rename-thread",
       placeholder: "Saisissez l'ID du fil...",
     },
     sections: {

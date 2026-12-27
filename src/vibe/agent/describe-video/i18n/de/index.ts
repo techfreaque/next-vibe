@@ -13,7 +13,8 @@ export const translations: typeof enTranslations = {
       "Beschreibe ein Video mit dem Vision-Modell aus deinen Einstellungen. Kopiere Dateipfade Zeichen für Zeichen aus einer imageUrl, videoUrl, audioUrl oder fileUrl, die dir gezeigt wurde; tippe oder rekonstruiere nie eine Datei-ID.",
     fileUrl: {
       label: "Video-URL",
-      description: "URL des zu beschreibenden Videos",
+      description:
+        "Die Videodatei: eine videoUrl oder ein Anhangspfad aus diesem Chat oder ein direkter Link zu einer MP4- oder WebM-Datei. Eine Seite, die ein Video zeigt (TikTok, YouTube, ein Beitrag), ist keine Datei.",
     },
     context: {
       label: "Kontext",

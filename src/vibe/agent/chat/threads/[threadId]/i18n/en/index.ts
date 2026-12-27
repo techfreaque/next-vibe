@@ -164,7 +164,8 @@ export const translations = {
     },
     id: {
       label: "Thread ID",
-      description: "Unique identifier for the thread to update",
+      description:
+        "Exact thread ID from a thread list or a thread link. Never type one from memory. To name the current chat, use rename-thread",
       placeholder: "Enter thread ID...",
     },
     sections: {

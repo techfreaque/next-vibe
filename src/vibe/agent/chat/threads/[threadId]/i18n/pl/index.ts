@@ -167,7 +167,8 @@ export const translations: typeof enTranslations = {
     },
     id: {
       label: "ID wątku",
-      description: "Unikalny identyfikator wątku do aktualizacji",
+      description:
+        "Dokładne ID wątku z listy wątków lub z linku. Nigdy nie wpisuj go z pamięci. Bieżący czat nazwiesz przez rename-thread",
       placeholder: "Wprowadź ID wątku...",
     },
     sections: {

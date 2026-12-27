@@ -14,7 +14,8 @@ export const translations: typeof enTranslations = {
       "Fa ascoltare un file audio a un modello AI in grado di gestire il suono e restituisce una descrizione scritta: cosa viene detto, voci, musica, rumori, più un controllo qualità (suono ovattato o spento, distorsione, fruscio, artefatti, click, parole tagliate) con timestamp e un verdetto in una riga. Serve a controllare le clip di sintesi vocale prima di unirle con concat_audio. Passa fileUrl: l'audioUrl esatto di un file creato o caricato qui, oppure un link audio HTTP(S) diretto. Usa context per dire a cosa fare attenzione. Addebitato al prezzo per token del modello. Copia i percorsi dei file carattere per carattere da un imageUrl, videoUrl, audioUrl o fileUrl che ti è stato mostrato; non digitare né ricostruire mai un ID di file.",
     fileUrl: {
       label: "URL audio",
-      description: "Link del file audio da ascoltare",
+      description:
+        "Il file audio: un audioUrl o il percorso di un allegato di questa chat, oppure un link diretto a un file audio. Una pagina con un player (Spotify, SoundCloud, YouTube) non è un file.",
     },
     context: {
       label: "A cosa fare attenzione",

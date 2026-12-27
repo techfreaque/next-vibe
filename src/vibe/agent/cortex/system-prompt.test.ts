@@ -67,6 +67,7 @@ function makeData(
     hasSearches: false,
     hasGenerations: false,
     taskCount: 0,
+    canWrite: true,
     localeRoots: DEFAULT_LOCALE_ROOTS,
     ...partial,
   };
@@ -79,6 +80,7 @@ function buildFragment(partial: Parameters<typeof makeData>[0] = {}): string {
 function buildGuide(partial: Partial<CortexGuideData> = {}): string {
   return renderCortexGuide({
     languageName: undefined,
+    canWrite: true,
     localeRoots: DEFAULT_LOCALE_ROOTS,
     machineAccess: false,
     ...partial,
@@ -528,6 +530,17 @@ describe("renderCortexGuide", () => {
     const out = buildGuide();
     expect(out).toContain("/memories/ (knowledge)");
     expect(out).toContain("/documents/ (working files)");
+  });
+});
+
+describe("writing switched off", () => {
+  it("names no writing tool in the guide and asks for no file", () => {
+    const out = buildGuide({ canWrite: false });
+    expect(out).toContain("cortex-read");
+    expect(out).toContain("writing is switched off");
+    expect(out).not.toMatch(/cortex-(write|edit|pin|protect|undo|save)/);
+    expect(buildFragment()).toContain("Write to /memories/identity/");
+    expect(buildFragment({ canWrite: false })).not.toContain("Write to");
   });
 });
 

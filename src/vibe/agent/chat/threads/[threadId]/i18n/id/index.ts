@@ -166,7 +166,8 @@ export const translations: typeof enTranslations = {
     },
     id: {
       label: "ID utas",
-      description: "Pengenal unik utas yang akan diperbarui",
+      description:
+        "ID utas yang tepat, disalin dari daftar utas atau tautan utas. Jangan pernah menulisnya dari ingatan. Untuk menamai chat ini, pakai rename-thread",
       placeholder: "Masukkan ID utas...",
     },
     sections: {

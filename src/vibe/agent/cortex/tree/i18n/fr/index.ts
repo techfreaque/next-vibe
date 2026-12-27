@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Afficher l'arborescence",
     titleShort: "Arborescence",
     description:
-      "Toute la structure des dossiers d'un coup d'œil. Pour les chemins /ssh/, affiche les machines et un résumé des montages : utilisez cortex-list ou cortex-exec pour aller plus loin.",
+      "Toute la structure des dossiers d'un coup d'œil. Pour voir le contenu d'un seul dossier, utilisez cortex-list.",
     dynamicTitle: "Arborescence {{path}}",
     status: {
       loading: "Analyse...",

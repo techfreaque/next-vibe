@@ -167,7 +167,8 @@ export const translations: typeof enTranslations = {
     },
     id: {
       label: "File ID",
-      description: "Unico identificatore per il thread per aggiornare",
+      description:
+        "ID esatto del thread, copiato da un elenco di thread o da un link. Non scriverlo mai a memoria. Per dare un nome alla chat attuale usa rename-thread",
       placeholder: "Inserire il thread ID...",
     },
     sections: {

@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Tampilkan struktur folder",
     titleShort: "Struktur berkas",
     description:
-      "Lihat struktur folder secara lengkap. Untuk jalur /ssh/, lihat daftar mesin dan ringkasan titik mount. Jelajahi isinya lebih jauh dengan cortex-list atau cortex-exec.",
+      "Lihat struktur folder secara lengkap. Untuk melihat isi satu folder, pakai cortex-list.",
     dynamicTitle: "Struktur {{path}}",
     status: {
       loading: "Memindai…",

@@ -14,7 +14,8 @@ export const translations: typeof enTranslations = {
       "Odsłuchuje plik audio modelem AI, który rozumie dźwięk, i zwraca opis: co pada w nagraniu, głosy, muzyka, odgłosy, a do tego kontrola jakości (stłumiony lub płaski dźwięk, przesterowanie, szum, artefakty, trzaski, ucięte słowa) ze znacznikami czasu i werdyktem w jednym zdaniu. Użyj, żeby sprawdzić klipy z zamiany tekstu na mowę przed połączeniem ich przez concat_audio. Przekaż fileUrl: dokładny audioUrl pliku utworzonego lub wgranego tutaj albo bezpośredni link HTTP(S) do audio. W context napisz, na co zwrócić uwagę. Rozliczane według ceny tokenów modelu. Kopiuj ścieżki plików znak po znaku z pokazanego imageUrl, videoUrl, audioUrl lub fileUrl; nigdy nie wpisuj ani nie odtwarzaj ID pliku z pamięci.",
     fileUrl: {
       label: "URL audio",
-      description: "Link do pliku audio do odsłuchania",
+      description:
+        "Plik audio: audioUrl lub ścieżka załącznika z tego czatu albo bezpośredni link do pliku audio. Strona z odtwarzaczem (Spotify, SoundCloud, YouTube) nie jest plikiem.",
     },
     context: {
       label: "Na co zwrócić uwagę",

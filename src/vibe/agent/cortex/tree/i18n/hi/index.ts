@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "ट्री दिखाएँ",
     titleShort: "फ़ाइल ट्री",
     description:
-      "पूरा फ़ोल्डर ढाँचा एक नज़र में देखें। /ssh/ पाथ के लिए मशीनें और माउंट का सार दिखता है। और गहराई में जाने के लिए cortex-list या cortex-exec इस्तेमाल करें।",
+      "पूरा फ़ोल्डर ढाँचा एक नज़र में देखें। किसी एक फ़ोल्डर के अंदर क्या है, यह देखने के लिए cortex-list इस्तेमाल करें।",
     dynamicTitle: "{{path}} का ट्री",
     status: {
       loading: "स्कैन हो रहा है...",

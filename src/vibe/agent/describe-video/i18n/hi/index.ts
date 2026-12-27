@@ -14,7 +14,8 @@ export const translations: typeof enTranslations = {
       "अपनी सेटिंग में चुने गए विज़न मॉडल से वीडियो का वर्णन करवाएँ। फ़ाइल पाथ को दिखाए गए imageUrl, videoUrl, audioUrl या fileUrl से अक्षरशः कॉपी करें; फ़ाइल ID कभी खुद टाइप या दोबारा न बनाएँ।",
     fileUrl: {
       label: "वीडियो URL",
-      description: "जिस वीडियो का वर्णन करना है उसका URL",
+      description:
+        "वीडियो फ़ाइल: इस चैट का videoUrl या अटैचमेंट पाथ, या MP4 या WebM फ़ाइल का सीधा लिंक। वीडियो दिखाने वाला पेज (TikTok, YouTube, कोई पोस्ट) फ़ाइल नहीं है।",
     },
     context: {
       label: "संदर्भ",
