@@ -29,6 +29,7 @@ import {
   parseEventStreamClose,
   parseEventStreamOpen,
 } from "../core/event-stream";
+import { WS_BROWSER_HEARTBEAT_FRAME } from "../core/types";
 
 const CONNECTING = 0;
 const OPEN = 1;
@@ -707,6 +708,10 @@ export class LongPollEventStreamSocket implements RealtimeSocket {
     while (this.state === OPEN) {
       if (typeof answer === "object") {
         retried = false;
+        if (answer.frames.length === 0 && answer.close === null) {
+          // An empty answer still proves the line, like a heartbeat.
+          this.emit("message", { data: WS_BROWSER_HEARTBEAT_FRAME });
+        }
         this.deliver(answer);
         if (answer.close !== null) {
           this.finish(answer.close.code, answer.close.reason, true);

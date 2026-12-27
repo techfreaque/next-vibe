@@ -1,5 +1,6 @@
-import { expect, it, jest, spyOn } from "bun:test";
+import { afterAll, expect, it, jest, spyOn } from "bun:test";
 
+import { EVENT_STREAM_UNKNOWN } from "../core/event-stream";
 import type { EndpointLogger } from "../../logger/types";
 import { parseWsClientMessage } from "../core/types";
 
@@ -64,6 +65,23 @@ function subscribes(socket: TestSocket, channel: string): Array<{
     .filter((frame) => frame?.type === "subscribe")
     .filter((frame) => frame.channel === channel);
 }
+
+/** The hub answers the line check. */
+const hubAnswer = spyOn(globalThis, "fetch").mockImplementation(
+  Object.assign(
+    () => Promise.resolve(Response.json({ error: EVENT_STREAM_UNKNOWN })),
+    { preconnect: () => undefined },
+  ),
+);
+
+/** Lets the line check's answer reach the client while timers are faked. */
+async function settle(): Promise<void> {
+  for (let i = 0; i < 20; i++) {
+    await Promise.resolve();
+  }
+}
+
+afterAll(() => hubAnswer.mockRestore());
 
 // The client registers its page listeners at import: the fake page must
 // exist before the first import.
@@ -145,6 +163,11 @@ it("asks once when a heartbeat is overdue during an answer, and an idle page ask
     // Running and silent: replaced after the unanswered question, not at 65 s.
     jest.advanceTimersByTime(36_000);
     expect(asked()).toBe(before + 2);
+    // The hub answers over HTTP, the socket stays silent one second more.
+    await settle();
+    expect(socket.closeRequest).toBeNull();
+    jest.advanceTimersByTime(1_000);
+    await settle();
     expect(socket.closeRequest?.reason).toBe("resume-probe-silent");
     releaseAgain();
     unsubscribe();

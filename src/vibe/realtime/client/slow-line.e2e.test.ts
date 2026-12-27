@@ -1,0 +1,493 @@
+/**
+ * E2E: a slow, stalling or lost line, and a hub that restarts. A healthy
+ * connection is not replaced because the line pauses, no text is lost or
+ * doubled, and a page someone looks at is back within seconds.
+ *
+ * Real Chromium, real browser client, real Bun hub behind a line that can be
+ * throttled, stalled and cut. No dev server and no model call.
+ */
+
+import { connect, createServer, type Socket } from "node:net";
+
+import { eq } from "drizzle-orm";
+import type { Browser, Page } from "playwright";
+import { chromium } from "playwright";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import { LEAD_ID_COOKIE_NAME } from "@/env/constants";
+
+import { defaultLocale } from "../../core/i18n/core/config";
+import { db } from "../../database";
+import { leads } from "../../identity/lead/db";
+import { LeadSource, LeadStatus } from "../../identity/lead/enum";
+import { createEndpointLogger } from "../../logger/server";
+import { newTestBrowserPage } from "../../tooling/testing/playwright-test-guard.mjs";
+import {
+  chromiumProductionBlockArgs,
+  protectTestBrowserContext,
+} from "../../tooling/testing/production-guard.mjs";
+import { getLocalBroadcast } from "../core/local-broadcast";
+import { startWebSocketServer, type WebSocketServerHandle } from "../server/server";
+
+const LEAD_ID = crypto.randomUUID();
+const PAGE_ENTRY = `${import.meta.dir}/slow-line.page.ts`;
+
+async function freePort(): Promise<number> {
+  const probe = createServer();
+  await new Promise<void>((resolve) => {
+    probe.listen(0, "127.0.0.1", resolve);
+  });
+  const address = probe.address();
+  await new Promise<void>((resolve) => {
+    probe.close(() => resolve());
+  });
+  return address && typeof address === "object" ? address.port : 0;
+}
+
+/** The visitor's line to the hub: slow, and able to stall without a loss. */
+interface Line {
+  port: number;
+  /** Bytes per second towards the visitor; null is unlimited. */
+  limit: (bytesPerSecond: number | null) => void;
+  /** Nothing passes for this long, then all of it arrives. */
+  stall: (ms: number) => void;
+  /** Every connection ends and new ones are refused, until restored. */
+  cut: () => void;
+  restore: () => void;
+  close: () => void;
+}
+
+const CHUNK_MS = 50;
+async function openLine(hubPort: number): Promise<Line> {
+  let rate: number | null = null;
+  let stalledUntil = 0;
+  let down = false;
+  const ends = new Set<Socket>();
+  const relay = createServer((visitor) => {
+    if (down) {
+      visitor.destroy();
+      return;
+    }
+    const hub = connect(hubPort, "127.0.0.1");
+    for (const [from, to, slow] of [
+      [visitor, hub, false],
+      [hub, visitor, true],
+    ] as const) {
+      ends.add(from);
+      let queue: Buffer[] = [];
+      let ended = false;
+      from.on("data", (chunk) => queue.push(Buffer.from(chunk)));
+      const pump = setInterval(() => {
+        if (Date.now() < stalledUntil) {
+          return;
+        }
+        const all = Buffer.concat(queue);
+        const take =
+          slow && rate !== null
+            ? Math.min(all.length, Math.ceil((rate * CHUNK_MS) / 1000))
+            : all.length;
+        queue = take < all.length ? [all.subarray(take)] : [];
+        if (take > 0) {
+          to.write(all.subarray(0, take));
+        }
+        if (ended && queue.length === 0) {
+          clearInterval(pump);
+          to.destroy();
+        }
+      }, CHUNK_MS);
+      from.on("error", () => from.destroy());
+      from.on("close", () => {
+        ended = true;
+        ends.delete(from);
+      });
+    }
+  });
+  const port = await freePort();
+  await new Promise<void>((resolve) => {
+    relay.listen(port, "127.0.0.1", resolve);
+  });
+  return {
+    port,
+    limit: (bytesPerSecond): void => {
+      rate = bytesPerSecond;
+    },
+    stall: (ms): void => {
+      stalledUntil = Date.now() + ms;
+    },
+    cut: (): void => {
+      down = true;
+      for (const end of ends) {
+        end.destroy();
+      }
+    },
+    restore: (): void => {
+      down = false;
+    },
+    close: (): void => {
+      for (const end of ends) {
+        end.destroy();
+      }
+      relay.close();
+    },
+  };
+}
+
+interface Job {
+  channel: string;
+  status: "pending" | "completed";
+  reads: number;
+  polls: number;
+}
+
+describe("E2E: slow, stalling and lost lines", () => {
+  let browser: Browser;
+  let server: WebSocketServerHandle | null = null;
+  let line: Line | null = null;
+  let origin = "";
+  let hubPort = 0;
+  let bundle = "";
+  const pageErrors: string[] = [];
+
+  beforeAll(async () => {
+    await db.insert(leads).values({
+      id: LEAD_ID,
+      email: null,
+      businessName: "",
+      country: "GLOBAL",
+      language: "en",
+      source: LeadSource.WEBSITE,
+      status: LeadStatus.WEBSITE_USER,
+      metadata: {},
+    });
+    const port = await freePort();
+    hubPort = port;
+    line = await openLine(port);
+    origin = `http://127.0.0.1:${line.port}`;
+    server = startWebSocketServer({
+      port,
+      logger: createEndpointLogger(false, defaultLocale),
+      hostname: "127.0.0.1",
+    });
+    const build = await Bun.build({
+      entrypoints: [PAGE_ENTRY],
+      target: "browser",
+      define: { "process.env.NODE_ENV": '"production"' },
+    });
+    bundle = (await build.outputs[0]?.text()) ?? "";
+    browser = await chromium.launch({
+      args: [
+        ...chromiumProductionBlockArgs(),
+        // The page comes from a route, so Chromium treats it as a public site
+        // and would refuse its WebSocket to the hub on this machine.
+        "--disable-features=LocalNetworkAccessChecks",
+      ],
+    });
+    // The hub's first subscribe loads its authorization modules, which took
+    // 56 s on a busy machine. The cases below time the client, not that.
+    const { page } = await openJobPage(async () => undefined);
+    await page.click("body");
+    while ((await page.getAttribute("body", "data-check")) !== "answered") {
+      await page.waitForTimeout(500);
+      await page.click("body");
+    }
+    await page.context().close();
+  }, 180_000);
+
+  afterAll(async () => {
+    await browser?.close();
+    line?.close();
+    server?.stop();
+    await db.delete(leads).where(eq(leads.id, LEAD_ID));
+  });
+
+  async function openJobPage(
+    prepare: (page: Page, job: Job) => Promise<void>,
+  ): Promise<{ page: Page; job: Job }> {
+    const job: Job = {
+      channel: `user/${LEAD_ID}/ws-recovery-${crypto.randomUUID()}`,
+      status: "pending",
+      reads: 0,
+      polls: 0,
+    };
+    const context = await browser.newContext();
+    await protectTestBrowserContext(context);
+    await context.addCookies([
+      { name: LEAD_ID_COOKIE_NAME, value: LEAD_ID, url: origin },
+    ]);
+    const page = await newTestBrowserPage(context);
+    page.on("pageerror", (error) => pageErrors.push(error.message));
+    await page.route(`${origin}/page`, (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        body: `<body data-channel="${job.channel}">Job<script>globalThis.process = { env: {} };</script><script type="module" src="/page.js"></script></body>`,
+      }),
+    );
+    await page.route(`${origin}/page.js`, (route) =>
+      route.fulfill({ contentType: "text/javascript", body: bundle }),
+    );
+    await page.route(`${origin}/job`, (route) => {
+      job.reads++;
+      return route.fulfill({ json: { status: job.status } });
+    });
+    await page.route(`${origin}/other`, (route) =>
+      route.fulfill({ status: 204 }),
+    );
+    await prepare(page, job);
+    await page.goto(`${origin}/page`);
+    await page.waitForSelector('body[data-status="pending"]');
+    return { page, job };
+  }
+
+  function send(job: Job, token: number, pad = 40): void {
+    getLocalBroadcast()?.broadcastToAll(job.channel, "__event__", {
+      endpointPath: ["recovery-test"],
+      endpointMethod: "GET",
+      eventName: "token",
+      responseData: undefined,
+      requestData: undefined,
+      urlPathParams: {},
+      payload: { token, pad: "x".repeat(pad) },
+      channel: job.channel,
+    });
+  }
+  type Transport = "websocket" | "event-stream" | "long-poll";
+  type Rule = "send-or-stop" | "reading";
+
+  async function run(
+    transport: Transport,
+    rule: Rule,
+    scenario: "throttled" | "stall" | "large",
+  ): Promise<void> {
+    line?.limit(null);
+    let sockets = 0;
+    const { page, job } = await openJobPage(async (target) => {
+      target.on("websocket", () => sockets++);
+      if (transport === "websocket") {
+        // Only the question whether the hub answers passes beside the socket.
+        await target.route(/\/ws\/events\?/, (route) =>
+          route.request().url().includes("streamId=line-check")
+            ? route.continue()
+            : route.abort(),
+        );
+        return;
+      }
+      await target.addInitScript(() => {
+        class Hung extends EventTarget {
+          readyState = 0;
+          send(): void {}
+          close(code = 1000, reason = ""): void {
+            this.readyState = 3;
+            queueMicrotask(() => this.dispatchEvent(new CloseEvent("close", { code, reason })));
+          }
+        }
+        Object.defineProperty(globalThis, "WebSocket", { value: Hung });
+      });
+      await target.route(/\/ws\/events\?/, async (route) => {
+        const url = new URL(route.request().url());
+        if (route.request().method() === "GET") {
+          if (transport === "long-poll" && !url.searchParams.has("lp")) {
+            return; // held: no byte ever reaches the page
+          }
+          if (url.searchParams.has("requestId")) {
+            sockets++;
+          }
+        }
+        await route.continue();
+      });
+    });
+    await page.waitForSelector(transport === "websocket" ? 'body[data-transport="websocket"]' : 'body[data-transport="event-stream"]', { timeout: 40_000 });
+    const until = Date.now() + 15_000;
+    while (getLocalBroadcast()?.isChannelLive(job.channel) !== true && Date.now() < until) await page.waitForTimeout(50);
+    await page.waitForTimeout(1_000);
+    const before = sockets;
+    if (rule === "reading") await page.keyboard.press("a");
+    const act = async (): Promise<void> => { if (rule === "send-or-stop") await page.evaluate(() => document.body.click()); };
+    let next = 0;
+    const t0 = Date.now();
+    let replacedAt = -1;
+    const watch = setInterval(() => { if (sockets > before && replacedAt < 0) replacedAt = Date.now() - t0; }, 100);
+    if (scenario === "throttled") {
+      line?.limit(3_000);
+      while (Date.now() - t0 < 50_000) {
+        send(job, next++);
+        if (next % 40 === 0) await act();
+        await page.waitForTimeout(250);
+      }
+    } else if (scenario === "stall") {
+      // Text pauses (a tool runs); the stall covers one heartbeat.
+      send(job, next++);
+      await page.waitForTimeout(rule === "reading" ? 15_500 : 2_000);
+      line?.stall(rule === "reading" ? 18_000 : 10_000);
+      await act();
+      for (let i = 0; i < 60; i++) { if (i % 5 === 0) send(job, next++); await page.waitForTimeout(500); }
+    } else {
+      line?.limit(6_000);
+      send(job, next++);
+      send(job, next++, 180_000);
+      await page.waitForTimeout(1_000);
+      await act();
+      for (let i = 0; i < 70; i++) { if (i % 5 === 0) send(job, next++); await page.waitForTimeout(500); }
+    }
+    line?.limit(null);
+    const want = Array.from({ length: next }, (_, i) => i).join(",");
+    const end = Date.now() + 40_000;
+    while ((await page.getAttribute("body", "data-tokens")) !== want && Date.now() < end) await page.waitForTimeout(200);
+    clearInterval(watch);
+    const got = ((await page.getAttribute("body", "data-tokens")) ?? "").split(",").map(Number);
+    expect(got).toEqual(Array.from({ length: next }, (_, index) => index));
+    const result = `${transport} ${rule} ${scenario}: replaced ${String(sockets - before)}x, first after ${String(replacedAt)} ms`;
+    // A message the line needs 30 s for can look like a dead socket once.
+    expect(sockets - before, result).toBeLessThanOrEqual(scenario === "large" ? 1 : 0);
+    expect(pageErrors).toEqual([]);
+    await page.context().close();
+  }
+  for (const transport of ["websocket", "event-stream", "long-poll"] as const)
+    for (const rule of ["send-or-stop", "reading"] as const)
+      for (const scenario of ["throttled", "stall", "large"] as const)
+        it(`${transport} ${rule} ${scenario}`, () => run(transport, rule, scenario), 180_000);
+
+  async function openLivePage(): Promise<{ page: Page; job: Job }> {
+    line?.limit(null);
+    const opened = await openJobPage(async () => undefined);
+    const until = Date.now() + 20_000;
+    while (getLocalBroadcast()?.isChannelLive(opened.job.channel) !== true && Date.now() < until) {
+      await opened.page.waitForTimeout(50);
+    }
+    await opened.page.waitForTimeout(500);
+    return opened;
+  }
+  const receives = (page: Page, token: number, timeout: number): Promise<void> =>
+    page.waitForFunction(
+      (wanted) => (document.body.dataset["tokens"] ?? "").split(",").includes(wanted),
+      String(token),
+      { timeout, polling: 50 },
+    ).then(() => undefined);
+
+  it("a quiet, healthy page is never questioned or replaced, on any transport", async () => {
+    line?.limit(null);
+    const transports: Transport[] = ["websocket", "event-stream", "long-poll"];
+    const watched = await Promise.all(
+      transports.map(async (transport) => {
+        let connections = 0;
+        let checks = 0;
+        const sent: string[] = [];
+        const { page, job } = await openJobPage(async (target) => {
+          target.on("websocket", (socket) => {
+            connections++;
+            socket.on("framesent", ({ payload }) => sent.push(String(payload)));
+          });
+          if (transport !== "websocket") {
+            await target.addInitScript(() => {
+              class Hung extends EventTarget {
+                readyState = 0;
+                send(): void {}
+                close(code = 1000, reason = ""): void {
+                  this.readyState = 3;
+                  queueMicrotask(() => this.dispatchEvent(new CloseEvent("close", { code, reason })));
+                }
+              }
+              Object.defineProperty(globalThis, "WebSocket", { value: Hung });
+            });
+          }
+          await target.route(/\/ws\/events\?/, async (route) => {
+            const request = route.request();
+            const url = new URL(request.url());
+            if (url.searchParams.get("streamId") === "line-check") {
+              checks++;
+            } else if (transport === "websocket") {
+              await route.abort();
+              return;
+            } else if (request.method() === "POST") {
+              sent.push(request.postData() ?? "");
+            } else if (transport === "long-poll" && !url.searchParams.has("lp")) {
+              return;
+            } else if (url.searchParams.has("requestId")) {
+              connections++;
+            }
+            await route.continue();
+          });
+        });
+        await page.waitForSelector(
+          transport === "websocket" ? 'body[data-transport="websocket"]' : 'body[data-transport="event-stream"]',
+          { timeout: 40_000 },
+        );
+        const until = Date.now() + 15_000;
+        while (getLocalBroadcast()?.isChannelLive(job.channel) !== true && Date.now() < until) {
+          await page.waitForTimeout(50);
+        }
+        await page.waitForTimeout(3_000);
+        // An answer runs, but nothing is written for minutes: a slow tool.
+        await page.keyboard.press("a");
+        return { transport, page, job, before: { connections, checks, sent: sent.length }, now: () => ({ connections, checks, sent: sent.length }) };
+      }),
+    );
+    await watched[0]?.page.waitForTimeout(240_000);
+    for (const { transport, now, before } of watched) {
+      expect({ transport, ...now() }).toEqual({ transport, ...before });
+    }
+    for (const { job } of watched) {
+      send(job, 1);
+    }
+    await Promise.all(watched.map(({ page }) => receives(page, 1, 5_000)));
+    await Promise.all(watched.map(({ page }) => page.context().close()));
+  }, 330_000);
+
+  it("a page someone looks at is back within 10 s after a long cut", async () => {
+    const { page, job } = await openLivePage();
+    line?.cut();
+    // Long enough to use up every fast retry.
+    await page.waitForTimeout(45_000);
+    send(job, 0);
+    line?.restore();
+    const backAt = Date.now();
+    await receives(page, 0, 60_000);
+    expect(Date.now() - backAt).toBeLessThan(10_000);
+    expect(pageErrors).toEqual([]);
+    await page.context().close();
+  }, 150_000);
+
+  it("a click or key press brings the page back at once", async () => {
+    const { page, job } = await openLivePage();
+    line?.cut();
+    await page.waitForTimeout(45_000);
+    send(job, 0);
+    line?.restore();
+    const backAt = Date.now();
+    await page.keyboard.press("b");
+    await receives(page, 0, 60_000);
+    expect(Date.now() - backAt).toBeLessThan(2_000);
+    await page.context().close();
+  }, 150_000);
+
+  it("after a hub restart every page is back within 10 s, not all at once", async () => {
+    const pages = await Promise.all(Array.from({ length: 10 }, () => openLivePage()));
+    const port = hubPort;
+    server?.stop();
+    line?.cut();
+    await pages[0]?.page.waitForTimeout(45_000);
+    server = startWebSocketServer({
+      port,
+      logger: createEndpointLogger(false, defaultLocale),
+      hostname: "127.0.0.1",
+    });
+    line?.restore();
+    const upAt = Date.now();
+    const backAfter = await Promise.all(
+      pages.map(async ({ page, job }) => {
+        // Back is a page that shows text, not a hub that remembers a channel.
+        for (let token = 0; Date.now() - upAt < 60_000; token++) {
+          send(job, token);
+          await page.waitForTimeout(50);
+          if (await page.getAttribute("body", "data-tokens")) {
+            break;
+          }
+        }
+        return Date.now() - upAt;
+      }),
+    );
+    const times = backAfter.join(", ");
+    expect(Math.max(...backAfter), times).toBeLessThan(10_000);
+    expect(Math.max(...backAfter) - Math.min(...backAfter), times).toBeGreaterThan(1_000);
+    await Promise.all(pages.map(({ page }) => page.context().close()));
+  }, 200_000);
+});

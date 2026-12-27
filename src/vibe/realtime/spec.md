@@ -291,6 +291,10 @@ derives the channel, subscribes to every declared event, and applies payloads to
 the React Query cache via `cache-merger.ts` per the event's `operation`. `onEvent`
 runs after the merge. Reconnect uses exponential backoff (1s→30s; 100-500 ms
 after a 1012 drain) and re-subscribes with the last seq per channel.
+While a visible page has no connection it asks the hub every 3-6 s whether it
+answers (`line-check.ts`) and reconnects as soon as it does; a click or key press
+reconnects at once. The same question decides whether a silent socket is dead
+(the hub answers, the socket does not) or only waits on a slow line.
 
 ---
 

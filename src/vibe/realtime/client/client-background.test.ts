@@ -85,6 +85,8 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
     fakeDocument.dispatchEvent(new Event("visibilitychange"));
   };
   jest.useFakeTimers();
+  // The longest retry waits: the random spread only shortens them.
+  const longestWaits = spyOn(Math, "random").mockReturnValue(1);
   const baseDateNow = Date.now;
   let systemClockOffsetMs = 0;
   const dateNowSpy = spyOn(Date, "now").mockImplementation(
@@ -1163,6 +1165,7 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
   } finally {
     dateNowSpy.mockRestore();
     performanceNowSpy.mockRestore();
+    longestWaits.mockRestore();
     jest.useRealTimers();
     Object.defineProperty(globalThis, "WebSocket", {
       configurable: true,

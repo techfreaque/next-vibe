@@ -69,6 +69,8 @@ it("holds a heartbeat-silent close found on a dark wake when the device sleeps a
     },
   };
   jest.useFakeTimers();
+  // The longest retry waits: the random spread only shortens them.
+  const longestWaits = spyOn(Math, "random").mockReturnValue(1);
   const baseDateNow = Date.now;
   let systemClockOffsetMs = 0;
   const dateNowSpy = spyOn(Date, "now").mockImplementation(
@@ -170,6 +172,7 @@ it("holds a heartbeat-silent close found on a dark wake when the device sleeps a
     expect(errors).toEqual([]);
   } finally {
     dateNowSpy.mockRestore();
+    longestWaits.mockRestore();
     jest.useRealTimers();
     Object.defineProperty(globalThis, "WebSocket", {
       configurable: true,

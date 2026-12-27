@@ -1,5 +1,6 @@
-import { expect, it, jest } from "bun:test";
+import { afterAll, expect, it, jest, spyOn } from "bun:test";
 
+import { EVENT_STREAM_UNKNOWN } from "../core/event-stream";
 import type { EndpointLogger } from "../../logger/types";
 import { parseWsClientMessage } from "../core/types";
 
@@ -67,6 +68,23 @@ function subscribes(socket: TestSocket, channel: string): Array<{
     .filter((frame) => frame?.type === "subscribe")
     .filter((frame) => frame.channel === channel);
 }
+
+/** The hub answers the line check. */
+const hubAnswer = spyOn(globalThis, "fetch").mockImplementation(
+  Object.assign(
+    () => Promise.resolve(Response.json({ error: EVENT_STREAM_UNKNOWN })),
+    { preconnect: () => undefined },
+  ),
+);
+
+/** Lets the line check's answer reach the client while timers are faked. */
+async function settle(): Promise<void> {
+  for (let i = 0; i < 20; i++) {
+    await Promise.resolve();
+  }
+}
+
+afterAll(() => hubAnswer.mockRestore());
 
 // The client registers its page listeners at import: the fake page must
 // exist before the first import.
@@ -186,7 +204,14 @@ it("resubscribes on resume and replaces a socket that stays silent", async () =>
     // Acks on this socket came back at once: the deadline is the 5s floor.
     jest.advanceTimersByTime(4_999);
     expect(socket.closeRequest).toBeNull();
+    expect(hubAnswer).not.toHaveBeenCalled();
     jest.advanceTimersByTime(1);
+    // The hub answers over HTTP, the socket stays silent one second more.
+    await settle();
+    expect(hubAnswer).toHaveBeenCalledTimes(1);
+    expect(socket.closeRequest).toBeNull();
+    jest.advanceTimersByTime(1_000);
+    await settle();
     expect(socket.closeRequest?.reason).toBe("resume-probe-silent");
 
     // The replacement resubscribes from the same cursor.

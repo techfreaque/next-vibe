@@ -69,6 +69,8 @@ it("holds an outage that began right after a wake when the device sleeps again b
     },
   };
   jest.useFakeTimers();
+  // The longest retry waits: the random spread only shortens them.
+  const longestWaits = spyOn(Math, "random").mockReturnValue(1);
   const baseDateNow = Date.now;
   let systemClockOffsetMs = 0;
   const dateNowSpy = spyOn(Date, "now").mockImplementation(
@@ -163,6 +165,7 @@ it("holds an outage that began right after a wake when the device sleeps again b
     expect(errors).toEqual([]);
   } finally {
     dateNowSpy.mockRestore();
+    longestWaits.mockRestore();
     jest.useRealTimers();
     Object.defineProperty(globalThis, "WebSocket", {
       configurable: true,

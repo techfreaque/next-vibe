@@ -69,6 +69,8 @@ it("counts a reconnect inside the post-wake confirm window as recovered, not as 
     },
   };
   jest.useFakeTimers();
+  // The longest retry waits: the random spread only shortens them.
+  const longestWaits = spyOn(Math, "random").mockReturnValue(1);
   const baseDateNow = Date.now;
   let systemClockOffsetMs = 0;
   const dateNowSpy = spyOn(Date, "now").mockImplementation(
@@ -162,6 +164,7 @@ it("counts a reconnect inside the post-wake confirm window as recovered, not as 
     );
   } finally {
     dateNowSpy.mockRestore();
+    longestWaits.mockRestore();
     jest.useRealTimers();
     Object.defineProperty(globalThis, "WebSocket", {
       configurable: true,

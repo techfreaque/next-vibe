@@ -1,4 +1,4 @@
-import { expect, it, jest } from "bun:test";
+import { expect, it, jest, spyOn } from "bun:test";
 
 import { CSRF_TOKEN_COOKIE_NAME } from "@/env/constants";
 
@@ -77,6 +77,8 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
     },
   };
   jest.useFakeTimers();
+  // The longest retry waits: the random spread only shortens them.
+  const longestWaits = spyOn(Math, "random").mockReturnValue(1);
   Object.defineProperty(globalThis, "window", {
     configurable: true,
     value: fakeWindow,
@@ -1051,6 +1053,7 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
     for (const unsubscribe of replayUnsubscribers) {
       unsubscribe();
     }
+    longestWaits.mockRestore();
     jest.useRealTimers();
     Object.defineProperty(globalThis, "WebSocket", {
       configurable: true,

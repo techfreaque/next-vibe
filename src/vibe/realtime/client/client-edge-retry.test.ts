@@ -77,6 +77,8 @@ it("reconnects at once when an HTTP request reaches our edge during the backoff,
     fakeDocument.dispatchEvent(new Event("visibilitychange"));
   };
   jest.useFakeTimers();
+  // The longest retry waits: the random spread only shortens them.
+  const longestWaits = spyOn(Math, "random").mockReturnValue(1);
   const baseDateNow = Date.now;
   const dateNowSpy = spyOn(Date, "now").mockImplementation(() => baseDateNow());
   Object.defineProperty(globalThis, "window", {
@@ -167,6 +169,7 @@ it("reconnects at once when an HTTP request reaches our edge during the backoff,
     );
   } finally {
     dateNowSpy.mockRestore();
+    longestWaits.mockRestore();
     jest.useRealTimers();
     Object.defineProperty(globalThis, "WebSocket", {
       configurable: true,

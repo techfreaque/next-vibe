@@ -100,6 +100,7 @@ import {
   type RealtimeSocket,
   TRANSPORT_RACE_CLOSE_REASON,
 } from "./event-stream-socket";
+import { hubAnswers } from "./line-check";
 
 type WireEvent = Partial<WsWireMessage["data"]>;
 
@@ -207,9 +208,25 @@ const SUBSCRIPTION_RECOVERY_RETRY_MS = 5_000;
 /** Brief settle beat on visibility restore after background park so mobile/OS
  * network stacks finish resuming before opening /ws (mirrors BFCache 150ms). */
 const VISIBILITY_RESUME_SETTLE_MS = 200;
-/** Retry an exhausted connection slowly while the tab is visible and online. */
+/** Retry an exhausted connection slowly; the line check returns sooner. */
 const RECONNECT_COOLDOWN_MS = 60_000;
 const MAX_FAST_RECONNECT_ATTEMPTS = 6;
+/**
+ * A visible page without a connection asks the hub every 3 to 6 s whether the
+ * line works, each time after a new random wait: pages that lost it in the
+ * same second do not all return in the same second.
+ */
+const LINE_CHECK_GAP_MS = 3_000;
+const LINE_CHECK_SPREAD_MS = 3_000;
+const LINE_CHECK_TIMEOUT_MS = 4_000;
+/** The hub answers, yet connecting fails: that is no line problem, slow down. */
+const PROVEN_RETRY_BACKOFF_MS = 5_000;
+/** An upgrade this old, with the hub answering meanwhile, will not open. */
+const PROVEN_LINE_HANDSHAKE_MS = 8_000;
+/** A click or key press reconnects at once, at most this often. */
+const USER_RETRY_GAP_MS = 2_000;
+/** Frames held back by a stall arrive right behind the answer: wait for them. */
+const SILENCE_PROOF_SETTLE_MS = 1_000;
 /**
  * RFC 6455 readyState values, read from the spec instead of the WebSocket
  * global. A page script or extension that swaps window.WebSocket for a
@@ -336,6 +353,14 @@ let reconnectAttempts = 0;
 // Once fast retries run out, an active tab retries at a slower rate.
 let reconnectPaused = false;
 let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+let lineWatchTimer: ReturnType<typeof setTimeout> | null = null;
+let lineCheckRunning = false;
+/** Reconnects started because the hub answered, since the last open. */
+let provenRetries = 0;
+let nextProvenRetryAt = 0;
+let lastUserRetryAt = 0;
+/** When a silent socket was last replaced because the hub answered. */
+let silenceProvenAt: number | null = null;
 /** When the pending reconnect timer fires (null = none scheduled). */
 let reconnectTimerDueAt: number | null = null;
 
@@ -2373,6 +2398,8 @@ function handleOpen(
     sessionCookieSocketOpenedAt = openedAt;
   }
   consecutiveFastRefusals = 0;
+  provenRetries = 0;
+  nextProvenRetryAt = 0;
   lastFrameAt = null;
   lastApplicationEventAt = null;
   if (disconnectedAt !== null) {
@@ -2971,8 +2998,90 @@ function connectBlockedBy(): ReconnectSkipReason | null {
   return holdIdleParkRecovery() ? "idle-park-hold" : null;
 }
 
+/** A visible, online page whose connection is gone and not back yet. */
+function waitsForLine(): boolean {
+  return (
+    pendingDrop !== null &&
+    sharedWs?.readyState !== WS_OPEN &&
+    channels.size > 0 &&
+    !pageUnloading &&
+    !reconnectHeldForCookieLoss &&
+    isTabVisible() &&
+    isOnline()
+  );
+}
+
+/** Ask the hub until the connection is back; ends itself when it is. */
+function watchLine(): void {
+  if (lineWatchTimer !== null || lineCheckRunning || !waitsForLine()) {
+    return;
+  }
+  lineWatchTimer = setTimeout(
+    () => {
+      lineWatchTimer = null;
+      if (!waitsForLine()) {
+        return;
+      }
+      lineCheckRunning = true;
+      const askedAt = Date.now();
+      void hubAnswers(LINE_CHECK_TIMEOUT_MS).then((answered) => {
+        lineCheckRunning = false;
+        if (answered && waitsForLine()) {
+          reconnectOnProvenLine(askedAt);
+        }
+        watchLine();
+        return undefined;
+      });
+    },
+    LINE_CHECK_GAP_MS + Math.floor(Math.random() * LINE_CHECK_SPREAD_MS),
+  );
+}
+
+function reconnectOnProvenLine(askedAt: number): void {
+  const now = Date.now();
+  const handshake = pendingHandshake;
+  if (handshake !== null) {
+    if (
+      !handshake.timedOut &&
+      askedAt > handshake.startedAt &&
+      now - handshake.startedAt >= PROVEN_LINE_HANDSHAKE_MS
+    ) {
+      handshake.timedOut = true;
+      handshake.expire();
+    }
+    return;
+  }
+  if (reconnectTimer === null || !lastLogger || now < nextProvenRetryAt) {
+    return;
+  }
+  nextProvenRetryAt =
+    now +
+    Math.min(
+      PROVEN_RETRY_BACKOFF_MS * Math.pow(2, provenRetries),
+      RECONNECT_COOLDOWN_MS,
+    );
+  provenRetries++;
+  connect(lastLogger);
+}
+
+/** The user acts on a page that waits for its next attempt: try now. */
+function reconnectForUser(): void {
+  const now = Date.now();
+  if (
+    reconnectTimer === null ||
+    !lastLogger ||
+    now - lastUserRetryAt < USER_RETRY_GAP_MS ||
+    !waitsForLine()
+  ) {
+    return;
+  }
+  lastUserRetryAt = now;
+  ensureConnected(lastLogger);
+}
+
 function scheduleReconnect(logger: EndpointLogger, delay: number): void {
   clearReconnectTimer();
+  watchLine();
   const scheduledDrop = pendingDrop;
   const reconnectDueAt = Date.now() + delay;
   reconnectTimerDueAt = reconnectDueAt;
@@ -3058,6 +3167,7 @@ function connect(logger: EndpointLogger): void {
 
   clearReconnectTimer();
   clearVisibilityResumeTimer();
+  watchLine();
   if (upgradeTicketMode && wsTicketProvider !== null && !usesEventStream()) {
     // Tickets are single-use: every WebSocket upgrade asks for its own.
     // The HTTP event stream already carries same-origin cookies and must not
@@ -3647,7 +3757,9 @@ function openSocket(
     // back fast, with jitter so every tab does not reconnect in the same tick.
     // Events emitted during the gap are replayed on resubscribe (bounded
     // buffer); an older gap makes the channel refetch.
-    // Otherwise exponential backoff: 2s, 4s, 8s, 16s, 30s after the first try.
+    // Otherwise exponential backoff: up to 2s, 4s, 8s, 16s, 30s after the
+    // first try, each shortened at random so pages do not retry in step. The
+    // line check cuts these waits short as soon as the hub answers.
     // Any close of a visible, online tab is retried at once too: the user is
     // looking at the page, and a cut connection (1006 from a carrier, NAT or
     // proxy) usually reconnects on the first try. pagehide cancels the retry
@@ -3658,7 +3770,8 @@ function openSocket(
       streamHeld ||
       (fastClose && reconnectAttempts === 0)
         ? 100 + Math.floor(Math.random() * 400)
-        : Math.min(1000 * Math.pow(2, reconnectAttempts), 30000);
+        : Math.min(1000 * Math.pow(2, reconnectAttempts), 30000) *
+          (0.5 + Math.random() * 0.5);
     reconnectAttempts++;
     scheduleReconnect(logger, delay);
   };
@@ -4001,6 +4114,7 @@ function probeSocket(targets: ReadonlyMap<string, ChannelState>): void {
   ) {
     return;
   }
+  const askedAt = Date.now();
   // A probe of other channels still waiting: the new one restarts its clock.
   const pendingChannels = new Set(resumeProbe?.pendingChannels);
   clearResumeProbe();
@@ -4011,18 +4125,61 @@ function probeSocket(targets: ReadonlyMap<string, ChannelState>): void {
     }
   }
   const timer = setTimeout(
-    () => {
-      const probe = resumeProbe;
-      resumeProbe = null;
-      // Only messages actually received during this probe prove the socket. An
-      // earlier frame can share the time of this wake at millisecond precision.
-      if (sharedWs === ws && probe && !probe.observedInbound) {
-        checkSocketHeartbeat?.(Date.now(), true);
-      }
-    },
+    () => void replaceSilentSocket(ws, askedAt),
     resumeProbeDeadlineMs(slowestSubscribeAckMs, browserHeartbeatGapMs),
   );
   resumeProbe = { timer, pendingChannels, observedInbound: false };
+}
+
+/**
+ * The socket did not answer in time. A stalled or slow line looks the same as
+ * a dead socket, and replacing a healthy one only adds work to that line. So
+ * the hub is asked over HTTP: if it answers and the socket stays silent, the
+ * socket is dead. Without an answer the socket gets one heartbeat interval,
+ * in which both the answer and a heartbeat were due.
+ */
+async function replaceSilentSocket(
+  ws: RealtimeSocket,
+  askedAt: number,
+): Promise<void> {
+  const probe = resumeProbe;
+  if (probe === null) {
+    return;
+  }
+  const pause = (ms: number): Promise<void> =>
+    new Promise((resolve) => {
+      probe.timer = setTimeout(resolve, ms);
+    });
+  // Only messages actually received during this probe prove the socket. An
+  // earlier frame can share the time of this wake at millisecond precision.
+  const stillSilent = (): boolean =>
+    resumeProbe === probe && sharedWs === ws && !probe.observedInbound;
+  const giveUpAt = askedAt + HUB_PING_INTERVAL_MS;
+  // One replacement on proof, then patience: a single message larger than
+  // the line carries in seconds would otherwise be cut off again and again.
+  const proofCounts =
+    silenceProvenAt === null ||
+    askedAt - silenceProvenAt >= BROWSER_HEARTBEAT_DEADLINE_MS;
+  let proven = false;
+  while (stillSilent() && !proven && Date.now() < giveUpAt) {
+    const remainingMs = giveUpAt - Date.now();
+    proven =
+      proofCounts &&
+      (await hubAnswers(Math.min(LINE_CHECK_TIMEOUT_MS, remainingMs)));
+    if (stillSilent()) {
+      await pause(Math.min(SILENCE_PROOF_SETTLE_MS, remainingMs));
+    }
+  }
+  const silent = stillSilent();
+  if (resumeProbe === probe) {
+    resumeProbe = null;
+  }
+  if (silent) {
+    if (proven) {
+      silenceProvenAt = Date.now();
+    }
+    checkSocketHeartbeat?.(Date.now(), true);
+  }
 }
 
 function runResyncHandlers(
@@ -4237,6 +4394,8 @@ if (typeof document !== "undefined") {
     refreshHandshakeDeadline();
     resumeReconnect();
   });
+  addWindowListener("pointerdown", reconnectForUser);
+  addWindowListener("keydown", reconnectForUser);
   // Page Lifecycle: a frozen page (Android Chrome background tab) resumes
   // without a visibilitychange when it was already visible again.
   addDocumentListener("resume", () => {

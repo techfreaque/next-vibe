@@ -1,5 +1,6 @@
-import { expect, it, jest, mock } from "bun:test";
+import { afterAll, expect, it, jest, mock, spyOn } from "bun:test";
 
+import { EVENT_STREAM_UNKNOWN } from "../core/event-stream";
 import type { EndpointLogger } from "../../logger/types";
 import {
   parseWsClientMessage,
@@ -78,6 +79,23 @@ function subscribes(
     .filter((frame) => frame?.type === "subscribe")
     .filter((frame) => frame.channel === channel);
 }
+
+/** The hub answers the line check. */
+const hubAnswer = spyOn(globalThis, "fetch").mockImplementation(
+  Object.assign(
+    () => Promise.resolve(Response.json({ error: EVENT_STREAM_UNKNOWN })),
+    { preconnect: () => undefined },
+  ),
+);
+
+/** Lets the line check's answer reach the client while timers are faked. */
+async function settle(): Promise<void> {
+  for (let i = 0; i < 20; i++) {
+    await Promise.resolve();
+  }
+}
+
+afterAll(() => hubAnswer.mockRestore());
 
 // The client registers its page listeners at import: the fake page must
 // exist before the first import.
@@ -226,6 +244,9 @@ it("refetches over HTTP on return from the background and resubscribes from a fr
     expect(refetches).toBe(2);
     expect(subscribes(socket, channel).at(-1)?.since).toBeUndefined();
     jest.advanceTimersByTime(5_000);
+    await settle();
+    jest.advanceTimersByTime(1_000);
+    await settle();
     expect(socket.closeRequest?.reason).toBe("resume-probe-silent");
     jest.advanceTimersByTime(600);
     const replacement = TestSocket.sockets[1];
