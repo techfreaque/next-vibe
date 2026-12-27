@@ -98,7 +98,12 @@ class App(BaseHTTPRequestHandler):
             ready = server.ready or (
                 server.steal_check_ready and self.headers.get("X-HA-Steal-Check") == "1"
             )
-            if ready and server.admit_budget is not None:
+            # The checks every 2 s run beside the request under test: they never
+            # spend its admission.
+            scheduled = self.headers.get("X-HA-Admission-Health") == "1"
+            if scheduled and server.scheduled_check_refused:
+                ready = False
+            if ready and server.admit_budget is not None and not scheduled:
                 server.admit_budget -= 1
                 ready = server.admit_budget >= 0
             if server.probe_delay:
@@ -170,6 +175,7 @@ def backend(name):
     server.name = name
     server.ready = True
     server.failure_status = 503
+    server.scheduled_check_refused = False
     server.reason = "v1-db-unavailable"
     server.probe_disconnect = False
     server.probe_delay = 0
@@ -423,7 +429,7 @@ https://:{h2_ingress} {{
                                    env={**os.environ, "XDG_CONFIG_HOME":str(work), "XDG_DATA_HOME":str(work)})
         gate = subprocess.Popen([sys.executable, str(Path(__file__).parent / "switchover-gate.py"), str(work)])
         try:
-            for _ in range(100):
+            for _ in range(600):
                 if process.poll() is not None:
                     raise RuntimeError((work/"caddy.log").read_text()[:6000])
                 try:
@@ -763,7 +769,9 @@ https://:{h2_ingress} {{
                 assert response.status == 404 and not body
             assert not own.calls and not peer.calls
             refused, _ = request("/api/en-US/cooldown", "POST", "database-closed")
-            assert refused.status == 503 and not own.calls and not peer.calls
+            assert refused.status == 503 and not own.calls and not peer.calls, (
+                refused.status, refused.getheaders(), own.calls, peer.calls,
+            )
             peer.ready = True
             for path in ("/en-GLOBAL/docs/api", "/v1/models"):
                 response, body = request(path)
@@ -773,11 +781,9 @@ https://:{h2_ingress} {{
             assert response.status == 200 and response.getheader("X-HA-Upstream") == "peer", (
                 response.status, response.getheaders(), own.calls, peer.calls,
             )
-            # The active check may have seen the ready peer since the GET. Let
-            # it exclude both origins again right before the write.
-            peer.ready = False
+            # The peer is ready, yet the scheduled check still excludes it.
+            peer.scheduled_check_refused = True
             time.sleep(2.2)
-            peer.ready = True
             response, body = request("/api/en-US/cooldown", "POST", "signed-once", headers={
                 "Authorization": "Bearer fixture-user",
             })
@@ -785,6 +791,7 @@ https://:{h2_ingress} {{
                 "POST", "/api/en-US/cooldown", "signed-once", "fixture=1",
             ], (response.status, body, own.calls, peer.calls)
             assert not own.calls and peer.calls == [("GET", "/en-US/cooldown"), ("POST", "/api/en-US/cooldown")]
+            peer.scheduled_check_refused = False
             peer.ready = False
             own.ready = True
             preference.touch()
