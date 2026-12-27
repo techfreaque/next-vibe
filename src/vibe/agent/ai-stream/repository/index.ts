@@ -28,7 +28,10 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { foreignScriptRejectionOutcome } from "next-vibe/logger/http-refusal";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
-import { httpCallerForLogger } from "next-vibe/logger/security-event";
+import {
+  httpCallerForLogger,
+  httpFailureSource,
+} from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { withLogContext } from "next-vibe/logger/with-log-context";
 import type { CoreTool } from "next-vibe/platforms/ai/tools-loader";
@@ -117,8 +120,8 @@ import {
   backgroundSummaries,
   scheduleBackgroundSummary,
 } from "./compacting/background-summary";
-import { CompactingHandler } from "./compacting/pre-stream";
 import { createCompactionDecision } from "./compacting/notice";
+import { CompactingHandler } from "./compacting/pre-stream";
 import { resolveCompactingModel } from "./compacting/summarizer-model";
 import {
   buildContextRefusal,
@@ -1795,6 +1798,11 @@ export class AiStreamRepository {
                 scriptedOutcome !== null
               ? "info"
               : "warn";
+      const failureSource = httpFailureSource(setupResult);
+      const hold =
+        failureSource?.denialCode === "chat-provider-model-held"
+          ? failureSource.evidence
+          : undefined;
       const occurrence = {
         message: setupResult.message,
         actorContext: {
@@ -1840,6 +1848,10 @@ export class AiStreamRepository {
         refusalDetail: {
           ...(isCreditRefusal ? occurrence : {}),
           setupPhases: timing.snapshot().phases,
+          ...(failureSource?.denialCode && {
+            setupDenialCode: failureSource.denialCode,
+          }),
+          ...(hold && { providerHold: hold }),
         },
         ...(isCreditRefusal ? {} : occurrence),
       });

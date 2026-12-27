@@ -649,6 +649,7 @@ export class CortexEditRepository {
           ) {
             existingFiles = await listChildFilePaths(
               userId,
+              locale,
               parentPath(path),
               12,
             );
@@ -765,13 +766,13 @@ export class CortexEditRepository {
       }
       const written = await resolveVirtualWrite(
         {
-            userId,
-            user,
-            locale,
-            logger,
-            toolExecutionContext,
-            actor: caller.actor,
-          },
+          userId,
+          user,
+          locale,
+          logger,
+          toolExecutionContext,
+          actor: caller.actor,
+        },
         path,
         applied.content,
         mountPrefix,

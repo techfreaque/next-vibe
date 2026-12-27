@@ -7,7 +7,10 @@ import {
 } from "next-vibe/core/execution-context";
 import { ErrorResponseTypes, fail } from "next-vibe/core/route/response.schema";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
-import { httpFailureSource } from "next-vibe/logger/security-event";
+import {
+  httpFailureSource,
+  withRouteFailureSource,
+} from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { ANTIGRAVITY_TOOL_PERMISSION_DENIED } from "../../coding-agent/providers/antigravity/constants";
@@ -436,6 +439,7 @@ it("counts non-cron headless credit setup refusals (including revival) at info w
   const runLogger = createEndpointLogger(false, "en-US");
   const info = spyOn(runLogger, "info").mockImplementation(() => undefined);
   const warn = spyOn(runLogger, "warn").mockImplementation(() => undefined);
+  const error = spyOn(runLogger, "error").mockImplementation(() => undefined);
   const resolve = spyOn(modality, "resolveModelSkill").mockResolvedValue(
     success({
       model: ChatModelId.GPT_6_1_TERRA,
@@ -538,6 +542,50 @@ it("counts non-cron headless credit setup refusals (including revival) at info w
       }),
     );
 
+    const until = Date.now() + 60_000;
+    setupSpy.mockResolvedValueOnce(
+      withRouteFailureSource(
+        fail({
+          message: t("errors.providerModelDown", {
+            model: "Liberty",
+            until: new Date(until).toISOString(),
+          }),
+          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+        }),
+        "handler-result",
+        "chat-provider-model-held",
+        { provider: "freedomgpt", code: "edge-forbidden", until },
+      ),
+    );
+    const providerRefused = await AiStreamRepository.createAiStream({
+      data: { ...baseData, userMessageId: crypto.randomUUID() },
+      locale: "en-US",
+      logger: runLogger,
+      user: publicUser,
+      request: undefined,
+      t,
+      awaitResult: true,
+      subAgentDepth: 1,
+      skipUncensoredConsentGate: true,
+    });
+    expect(providerRefused).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+    });
+    expect(error).toHaveBeenCalledWith(
+      "[AiStream] Setup failed",
+      expect.objectContaining({
+        refusalDetail: expect.objectContaining({
+          setupDenialCode: "chat-provider-model-held",
+          providerHold: {
+            provider: "freedomgpt",
+            code: "edge-forbidden",
+            until,
+          },
+        }),
+      }),
+    );
+
     info.mockClear();
     warn.mockClear();
     setupSpy.mockResolvedValueOnce(
@@ -605,6 +653,7 @@ it("counts non-cron headless credit setup refusals (including revival) at info w
     resolve.mockRestore();
     info.mockRestore();
     warn.mockRestore();
+    error.mockRestore();
   }
 });
 

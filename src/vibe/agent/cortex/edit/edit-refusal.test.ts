@@ -71,7 +71,7 @@ it("shows existing sibling files only when the AI may list the folder", async ()
         evidence: { reason: "no-filename-match", byName: false, suggestedFileCount: 1 },
       });
     }
-    expect(listFiles).toHaveBeenCalledWith(user.id, folder, 12);
+    expect(listFiles).toHaveBeenCalledWith(user.id, defaultLocale, folder, 12);
     const denied = await CortexEditRepository.editFile(edit);
     expect(denied).toMatchObject({ success: false, errorType: ErrorResponseTypes.NOT_FOUND });
     if (!denied.success) {
@@ -337,12 +337,63 @@ it("suggests sibling files under the mount root when an AI byName edit misses", 
         },
       });
     }
-    expect(listFiles).toHaveBeenCalledWith(user.id, "/documents", 12);
+    expect(listFiles).toHaveBeenCalledWith(user.id, defaultLocale, "/documents", 12);
   } finally {
     getNode.mockRestore();
     templates.mockRestore();
     byName.mockRestore();
     listFiles.mockRestore();
     mayList.mockRestore();
+  }
+});
+
+it("includes unwritten templates in missing edit recovery until they are deleted", async () => {
+  const created = await createTestUser(
+    `cortex-edit-templates-${crypto.randomUUID()}@example.invalid`,
+    "Edit Templates",
+  );
+  if (!created.success) {
+    expect.unreachable(created.message);
+  }
+  const { user } = created.data;
+  const mayList = spyOn(ExecuteToolGuards, "isToolCallable").mockResolvedValue(
+    true,
+  );
+  const templatePath = "/memories/context/projects.md";
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  const edit = {
+    user,
+    userId: user.id,
+    locale: defaultLocale,
+    path: "/memories/context/missing-project-note.md",
+    find: "Before",
+    replace: "After",
+    logger: createEndpointLogger(false, defaultLocale),
+    t,
+    toolExecutionContext: makeHeadlessContext(undefined, undefined, "UTC"),
+    platform: Platform.AI,
+  };
+  try {
+    const before = await CortexEditRepository.editFile(edit);
+    expect(before).toMatchObject({ success: false });
+    if (!before.success) {
+      expect(before.message).toContain(templatePath);
+    }
+
+    await db.insert(cortexNodes).values({
+      userId: user.id,
+      path: templatePath,
+      nodeType: CortexNodeType.FILE,
+      isDeleted: true,
+    });
+
+    const after = await CortexEditRepository.editFile(edit);
+    expect(after).toMatchObject({ success: false });
+    if (!after.success) {
+      expect(after.message).not.toContain(templatePath);
+    }
+  } finally {
+    mayList.mockRestore();
+    await deleteTestUser(user.id);
   }
 });

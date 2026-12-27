@@ -434,6 +434,7 @@ export async function listChildren(
 /** A bounded path-only listing for a missing edit target in a known folder. */
 export async function listChildFilePaths(
   userId: string,
+  locale: CountryLanguage,
   dirPath: string,
   limit: number,
 ): Promise<string[]> {
@@ -453,7 +454,19 @@ export async function listChildFilePaths(
     )
     .orderBy(cortexNodes.sortOrder, cortexNodes.path)
     .limit(limit);
-  return rows.map(({ path }) => path);
+  const paths = rows.map(({ path }) => path);
+  if (paths.length === limit) {
+    return paths;
+  }
+  const templates = await getVirtualTemplateEntries(userId, locale, dirPath);
+  const directTemplatePaths = templates
+    .filter(
+      (entry) =>
+        entry.nodeType === CortexNodeType.FILE &&
+        parentPath(entry.path) === dirPath,
+    )
+    .map(({ path }) => path);
+  return [...new Set([...paths, ...directTemplatePaths])].slice(0, limit);
 }
 
 /**
