@@ -8,9 +8,7 @@ import { readFileSync } from "node:fs";
 
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, mock, test } from "bun:test";
-import { and, eq, getTableColumns } from "drizzle-orm";
-import type { PgTable } from "drizzle-orm/pg-core";
-import { getTableConfig } from "drizzle-orm/pg-core";
+import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import {
   formatCustomColumnFilter,
@@ -19,6 +17,7 @@ import {
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 
 import { contactPartners } from "@/contacts/db";
 import { PartnerBulkUpdateRepository } from "@/contacts/partner/bulk-update/repository";
@@ -46,7 +45,11 @@ mock.module("@/contacts/partner/[partnerId]/update/repository", () => ({
       partnerId: string,
     ): Promise<
       | { success: true; data: { id: string } }
-      | { success: false; message: string; errorType: typeof ErrorResponseTypes.FORBIDDEN }
+      | {
+          success: false;
+          message: string;
+          errorType: typeof ErrorResponseTypes.FORBIDDEN;
+        }
     > => {
       partnerUpdates.push(partnerId);
       return Promise.resolve(
@@ -62,18 +65,8 @@ mock.module("@/contacts/partner/[partnerId]/update/repository", () => ({
   },
 }));
 
-
 const logger = createEndpointLogger(false, defaultLocale);
 const locale = defaultLocale;
-
-/** Plain columns of a drizzle table (no constraints): enough for reads. */
-function looseTable(table: PgTable): string {
-  const columns = Object.values(getTableColumns(table)).map(
-    (column) =>
-      `"${column.name}" ${column.getSQLType()}${column.primary ? " PRIMARY KEY" : ""}`,
-  );
-  return `CREATE TABLE "${getTableConfig(table).name}" (${columns.join(", ")});`;
-}
 
 const owner = crypto.randomUUID();
 const member = crypto.randomUUID();
@@ -106,7 +99,10 @@ beforeAll(async () => {
     ${looseTable(contactPartners)}
   `);
   const migration = readFileSync(
-    new URL("../../../drizzle/20261211175504_custom_fields.sql", import.meta.url),
+    new URL(
+      "../../../drizzle/20261211175504_custom_fields.sql",
+      import.meta.url,
+    ),
     "utf8",
   );
   for (const statement of migration.split("--> statement-breakpoint")) {
@@ -128,7 +124,11 @@ beforeAll(async () => {
     { companyId: company, userId: owner, role: CompanyMemberRole.ADMIN },
     { companyId: company, userId: member, role: CompanyMemberRole.MEMBER },
     { companyId: company, userId: viewer, role: CompanyMemberRole.VIEWER },
-    { companyId: otherCompany, userId: outsider, role: CompanyMemberRole.ADMIN },
+    {
+      companyId: otherCompany,
+      userId: outsider,
+      role: CompanyMemberRole.ADMIN,
+    },
   ]);
   for (const [id, companyId, name] of [
     [productA, company, "Alpha"],
@@ -175,29 +175,47 @@ async function createField(
 
 describe("custom field definitions", () => {
   test("admins define typed fields with stable keys", async () => {
-    const region = await createField(owner, "Sales region", CustomFieldType.CHOICE, {
-      optionsText: "North\nSouth\n\nNorth",
+    const region = await createField(
+      owner,
+      "Sales region",
+      CustomFieldType.CHOICE,
+      {
+        optionsText: "North\nSouth\n\nNorth",
+      },
+    );
+    expect(region).toMatchObject({
+      success: true,
+      data: { key: "sales_region" },
     });
-    expect(region).toMatchObject({ success: true, data: { key: "sales_region" } });
-    expect(await createField(owner, "Shelf life days", CustomFieldType.NUMBER)).toMatchObject({
+    expect(
+      await createField(owner, "Shelf life days", CustomFieldType.NUMBER),
+    ).toMatchObject({
       success: true,
       data: { key: "shelf_life_days" },
     });
-    expect(await createField(owner, "Notes", CustomFieldType.TEXT)).toMatchObject({
+    expect(
+      await createField(owner, "Notes", CustomFieldType.TEXT),
+    ).toMatchObject({
       success: true,
     });
   });
 
   test("labels are unique per entity, choices need options, members cannot define", async () => {
-    expect(await createField(owner, "sales REGION", CustomFieldType.TEXT)).toMatchObject({
+    expect(
+      await createField(owner, "sales REGION", CustomFieldType.TEXT),
+    ).toMatchObject({
       success: false,
       errorType: ErrorResponseTypes.CONFLICT,
     });
-    expect(await createField(owner, "Colour", CustomFieldType.CHOICE)).toMatchObject({
+    expect(
+      await createField(owner, "Colour", CustomFieldType.CHOICE),
+    ).toMatchObject({
       success: false,
       errorType: ErrorResponseTypes.VALIDATION_ERROR,
     });
-    expect(await createField(member, "Colour", CustomFieldType.TEXT)).toMatchObject({
+    expect(
+      await createField(member, "Colour", CustomFieldType.TEXT),
+    ).toMatchObject({
       success: false,
       errorType: ErrorResponseTypes.FORBIDDEN,
     });
@@ -211,7 +229,12 @@ describe("custom field values", () => {
     values: Record<string, string | number | boolean | null>,
   ): ReturnType<typeof CustomFieldValuesRepository.save> =>
     CustomFieldValuesRepository.save(
-      { companyId: company, entity: CustomFieldEntity.PRODUCT, recordId, values },
+      {
+        companyId: company,
+        entity: CustomFieldEntity.PRODUCT,
+        recordId,
+        values,
+      },
       userId,
       logger,
       locale,
@@ -219,13 +242,20 @@ describe("custom field values", () => {
 
   test("members save typed values and partial saves keep the rest", async () => {
     expect(
-      await save(member, productA, { sales_region: "North", shelf_life_days: 30 }),
+      await save(member, productA, {
+        sales_region: "North",
+        shelf_life_days: 30,
+      }),
     ).toMatchObject({ success: true });
     expect(await save(member, productA, { notes: "Fragile" })).toMatchObject({
       success: true,
-      data: { saved: { sales_region: "North", shelf_life_days: 30, notes: "Fragile" } },
+      data: {
+        saved: { sales_region: "North", shelf_life_days: 30, notes: "Fragile" },
+      },
     });
-    expect(await save(member, productB, { sales_region: "South" })).toMatchObject({
+    expect(
+      await save(member, productB, { sales_region: "South" }),
+    ).toMatchObject({
       success: true,
     });
     // An empty value clears the key.
@@ -251,13 +281,21 @@ describe("custom field values", () => {
       success: false,
       errorType: ErrorResponseTypes.FORBIDDEN,
     });
-    expect((await save(member, foreignProduct, { notes: "x" })).success).toBe(false);
+    expect((await save(member, foreignProduct, { notes: "x" })).success).toBe(
+      false,
+    );
   });
 
   test("viewers read values; outsiders do not", async () => {
-    const read = (userId: string): ReturnType<typeof CustomFieldValuesRepository.read> =>
+    const read = (
+      userId: string,
+    ): ReturnType<typeof CustomFieldValuesRepository.read> =>
       CustomFieldValuesRepository.read(
-        { companyId: company, entity: CustomFieldEntity.PRODUCT, recordId: productA },
+        {
+          companyId: company,
+          entity: CustomFieldEntity.PRODUCT,
+          recordId: productA,
+        },
         userId,
         logger,
         locale,
@@ -272,10 +310,11 @@ describe("custom field values", () => {
 
 describe("list columns and filters", () => {
   test("columns carry the definitions and per-row values", async () => {
-    const custom = await customColumnsForList(company, CustomFieldEntity.PRODUCT, [
-      productA,
-      productB,
-    ]);
+    const custom = await customColumnsForList(
+      company,
+      CustomFieldEntity.PRODUCT,
+      [productA, productB],
+    );
     expect(custom.columns.map(({ key, kind }) => [key, kind])).toEqual([
       ["sales_region", "choice"],
       ["shelf_life_days", "number"],
@@ -300,14 +339,14 @@ describe("list columns and filters", () => {
         .orderBy(catalogProducts.name);
       return rows.map(({ name }) => name);
     };
-    expect(await matching([formatCustomColumnFilter("sales_region", "South")])).toEqual([
-      "Beta",
-    ]);
+    expect(
+      await matching([formatCustomColumnFilter("sales_region", "South")]),
+    ).toEqual(["Beta"]);
     expect(await matching(["shelf_life_days=30"])).toEqual(["Alpha"]);
     expect(await matching(["shelf_life_days=31"])).toEqual([]);
-    expect(await matching(["sales_region=North", "shelf_life_days=30"])).toEqual([
-      "Alpha",
-    ]);
+    expect(
+      await matching(["sales_region=North", "shelf_life_days=30"]),
+    ).toEqual(["Alpha"]);
     expect(await matching(["nope=1"])).toEqual(["Alpha", "Beta"]);
   });
 });
@@ -330,7 +369,10 @@ describe("bulk edit", () => {
       logger,
       locale,
     );
-    expect(result).toMatchObject({ success: true, data: { updated: 2, failed: 1 } });
+    expect(result).toMatchObject({
+      success: true,
+      data: { updated: 2, failed: 1 },
+    });
     if (!result.success) {
       return;
     }
@@ -353,7 +395,10 @@ describe("bulk edit", () => {
       logger,
       locale,
     );
-    expect(result).toMatchObject({ success: true, data: { updated: 0, failed: 1 } });
+    expect(result).toMatchObject({
+      success: true,
+      data: { updated: 0, failed: 1 },
+    });
     expect(
       await ProductBulkUpdateRepository.bulkUpdate(
         owner,
@@ -361,7 +406,10 @@ describe("bulk edit", () => {
         logger,
         locale,
       ),
-    ).toMatchObject({ success: false, errorType: ErrorResponseTypes.VALIDATION_ERROR });
+    ).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.VALIDATION_ERROR,
+    });
   });
 
   test("contacts: platform accounts fail per row, contacts go through the update", async () => {
@@ -371,7 +419,10 @@ describe("bulk edit", () => {
       logger,
       locale,
     );
-    expect(result).toMatchObject({ success: true, data: { updated: 1, failed: 1 } });
+    expect(result).toMatchObject({
+      success: true,
+      data: { updated: 1, failed: 1 },
+    });
     expect(partnerUpdates).toEqual([partner]);
     const denied = await PartnerBulkUpdateRepository.bulkUpdate(
       member,
@@ -381,7 +432,10 @@ describe("bulk edit", () => {
     );
     expect(denied).toMatchObject({
       success: true,
-      data: { updated: 0, results: [{ id: partner, ok: false, message: "forbidden" }] },
+      data: {
+        updated: 0,
+        results: [{ id: partner, ok: false, message: "forbidden" }],
+      },
     });
   });
 });

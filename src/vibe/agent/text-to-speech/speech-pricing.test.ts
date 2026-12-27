@@ -1,7 +1,10 @@
 /**
  * TTS / STT billing: every voice and transcription route bills its OWN
- * provider rate x the standard markup (rounded up to 0.1 credit), never the
- * old flat Polly / Whisper constants. Real provider costs win when reported.
+ * provider rate x the standard markup, never the old flat Polly / Whisper
+ * constants. Real provider costs win when reported.
+ *
+ * Provider rates are written out here; the funding fee and the markup come from
+ * the price code (retail()), because the markup rises with the price ramp.
  */
 
 import { describe, expect, it } from "bun:test";
@@ -12,6 +15,8 @@ import {
   calculateTtsCreditCost,
   getModelPrice,
   getModelPriceBasis,
+  getProviderFundingFactor,
+  getProviderMarkupFactor,
   PRICE_REFERENCE_TTS_CHARS,
   ttsBilledCharacters,
 } from "../models/models";
@@ -34,54 +39,106 @@ import {
 } from "./models";
 import { PRIMARY_VOICE_CLONE_ROUTE } from "./voices/clone-models";
 
-function ttsRate(id: TtsModelId, apiProvider: ApiProvider): { creditCostPerCharacter: number; apiProvider: ApiProvider } {
-  const option = ttsModelOptions.find((o) => o.id === id && o.apiProvider === apiProvider);
+function ttsRate(
+  id: TtsModelId,
+  apiProvider: ApiProvider,
+): { creditCostPerCharacter: number; apiProvider: ApiProvider } {
+  const option = ttsModelOptions.find(
+    (o) => o.id === id && o.apiProvider === apiProvider,
+  );
   expect(option, `${apiProvider} route for ${id}`).toBeDefined();
-  return { apiProvider, creditCostPerCharacter: option?.creditCostPerCharacter ?? Number.NaN };
+  return {
+    apiProvider,
+    creditCostPerCharacter: option?.creditCostPerCharacter ?? Number.NaN,
+  };
 }
 
-function sttRate(id: SttModelId, apiProvider: ApiProvider): { creditCostPerSecond: number; apiProvider: ApiProvider } {
-  const option = sttModelOptions.find((o) => o.id === id && o.apiProvider === apiProvider);
+function sttRate(
+  id: SttModelId,
+  apiProvider: ApiProvider,
+): { creditCostPerSecond: number; apiProvider: ApiProvider } {
+  const option = sttModelOptions.find(
+    (o) => o.id === id && o.apiProvider === apiProvider,
+  );
   expect(option, `${apiProvider} route for ${id}`).toBeDefined();
-  return { apiProvider, creditCostPerSecond: option?.creditCostPerSecond ?? Number.NaN };
+  return {
+    apiProvider,
+    creditCostPerSecond: option?.creditCostPerSecond ?? Number.NaN,
+  };
+}
+
+/** What a user pays for this many provider credits, at wallet precision. */
+function retail(providerCredits: number, apiProvider: ApiProvider): number {
+  return Number(
+    (
+      providerCredits *
+      getProviderFundingFactor(apiProvider) *
+      getProviderMarkupFactor(apiProvider)
+    ).toFixed(6),
+  );
 }
 
 describe("TTS charge per voice", () => {
-  it("bills an ElevenLabs voice at its own rate (12.9 credits per 1k chars)", () => {
+  it("bills an ElevenLabs voice at its own rate (8 provider credits per 1k chars)", () => {
     const rate = ttsRate(TtsModelId.ELEVENLABS_RACHEL, ApiProvider.ELEVENLABS);
     expect(rate.creditCostPerCharacter).toBe(0.008);
-    expect(calculateTtsCharge(rate, 1000, undefined)).toBe(12.9);
+    expect(calculateTtsCharge(rate, 1000, undefined)).toBeCloseTo(
+      retail(8, rate.apiProvider),
+      5,
+    );
   });
 
   it("bills the same ElevenLabs voice on v4 Turbo at half the v4 rate", () => {
     const v4 = ttsModelOptions.find(
-      (o) => o.id === TtsModelId.ELEVENLABS_RACHEL && o.apiProvider === ApiProvider.ELEVENLABS,
+      (o) =>
+        o.id === TtsModelId.ELEVENLABS_RACHEL &&
+        o.apiProvider === ApiProvider.ELEVENLABS,
     );
     const turbo = ttsModelOptions.find(
-      (o) => o.id === TtsModelId.ELEVENLABS_RACHEL_TURBO && o.apiProvider === ApiProvider.ELEVENLABS,
+      (o) =>
+        o.id === TtsModelId.ELEVENLABS_RACHEL_TURBO &&
+        o.apiProvider === ApiProvider.ELEVENLABS,
     );
     expect(v4?.providerModel).toBe("eleven_v4:21m00Tcm4TlvDq8ikWAM");
     expect(turbo?.providerModel).toBe("eleven_v4_turbo:21m00Tcm4TlvDq8ikWAM");
-    const rate = ttsRate(TtsModelId.ELEVENLABS_RACHEL_TURBO, ApiProvider.ELEVENLABS);
+    const rate = ttsRate(
+      TtsModelId.ELEVENLABS_RACHEL_TURBO,
+      ApiProvider.ELEVENLABS,
+    );
     expect(rate.creditCostPerCharacter).toBe(0.004);
-    expect(calculateTtsCharge(rate, 1000, undefined)).toBe(6.5);
+    expect(calculateTtsCharge(rate, 1000, undefined)).toBeCloseTo(
+      retail(4, rate.apiProvider),
+      5,
+    );
   });
 
-  it("bills a cheap Kokoro voice at its own rate, rounded up to 0.1", () => {
+  it("bills a cheap Kokoro voice at its own rate", () => {
     const rate = ttsRate(TtsModelId.KOKORO_BELLA, ApiProvider.NANO_GPT);
-    expect(calculateTtsCharge(rate, 1000, undefined)).toBe(0.3);
+    expect(calculateTtsCharge(rate, 1000, undefined)).toBeCloseTo(
+      retail(0.17, rate.apiProvider),
+      5,
+    );
   });
 
   it("bills the default OpenAI voice at its own rate", () => {
     const rate = ttsRate(TtsModelId.OPENAI_NOVA, ApiProvider.OPENAI_TTS);
-    expect(calculateTtsCharge(rate, 1000, undefined)).toBe(2.5);
+    expect(calculateTtsCharge(rate, 1000, undefined)).toBeCloseTo(
+      retail(1.5, rate.apiProvider),
+      5,
+    );
   });
 
   it("prefers the provider's real cost (Eden AI) over the list rate", () => {
     const rate = ttsRate(TtsModelId.OPENAI_NOVA, ApiProvider.EDEN_AI_TTS);
-    expect(calculateTtsCharge(rate, 1000, 0.016)).toBe(2.6);
+    expect(calculateTtsCharge(rate, 1000, 0.016)).toBeCloseTo(
+      retail(1.6, rate.apiProvider),
+      5,
+    );
     // Zero or missing cost falls back to the per-character rate.
-    expect(calculateTtsCharge(rate, 1000, 0)).toBe(2.6);
+    expect(calculateTtsCharge(rate, 1000, 0)).toBeCloseTo(
+      retail(1.6, rate.apiProvider),
+      5,
+    );
   });
 
   it("never bills zero characters", () => {
@@ -100,19 +157,26 @@ describe("displayed TTS price equals the TTS charge", () => {
         continue;
       }
       expect(basis.amount).toBe(PRICE_REFERENCE_TTS_CHARS);
-      expect(getModelPrice(option), option.id).toBe(calculateTtsCharge(option, basis.amount, undefined));
-      expect(basis.per1kCharacters, option.id).toBe(calculateTtsCharge(option, 1000, undefined));
+      expect(getModelPrice(option), option.id).toBe(
+        calculateTtsCharge(option, basis.amount, undefined),
+      );
+      expect(basis.per1kCharacters, option.id).toBe(
+        calculateTtsCharge(option, 1000, undefined),
+      );
     }
   });
 
   it("a long ElevenLabs v3 clip bills its characters at the displayed per-1k rate", () => {
-    const option = ttsModelOptions.find((o) => o.id === TtsModelId.ELEVENLABS_JESSICA_V3);
+    const option = ttsModelOptions.find(
+      (o) => o.id === TtsModelId.ELEVENLABS_JESSICA_V3,
+    );
     expect(option).toBeDefined();
     if (!option) {
       return;
     }
     const basis = getModelPriceBasis(option);
-    const per1k = basis.unit === "characters" ? basis.per1kCharacters : Number.NaN;
+    const per1k =
+      basis.unit === "characters" ? basis.per1kCharacters : Number.NaN;
     const charge = calculateTtsCharge(option, 3791, undefined);
     // Each charge rounds up to 0.1 credit once; the per-1k rate rounds too.
     expect(Math.abs(charge - (per1k * 3791) / 1000)).toBeLessThan(0.5);
@@ -130,8 +194,8 @@ describe("streamed TTS (call mode) bills the total once, not per chunk", () => {
     for (let i = 0; i < 20; i++) {
       deducted += meter.addChunk(rate, 50, undefined);
     }
-    expect(Math.round(deducted * 10) / 10).toBe(calculateTtsCharge(rate, 1000, undefined));
-    expect(meter.total).toBe(0.3);
+    expect(deducted).toBeCloseTo(calculateTtsCharge(rate, 1000, undefined), 5);
+    expect(meter.total).toBe(calculateTtsCharge(rate, 1000, undefined));
   });
 
   it("mixes real-cost and rate chunks", () => {
@@ -139,7 +203,7 @@ describe("streamed TTS (call mode) bills the total once, not per chunk", () => {
     const meter = new TtsChargeMeter();
     const a = meter.addChunk(rate, 500, 0.008);
     const b = meter.addChunk(rate, 500, undefined);
-    expect(Math.round((a + b) * 10) / 10).toBe(2.6);
+    expect(a + b).toBeCloseTo(retail(1.6, rate.apiProvider), 5);
   });
 });
 
@@ -157,41 +221,61 @@ describe("read-aloud price hint", () => {
 describe("STT charge per model", () => {
   it("bills Whisper (OpenAI) 60 s at its own rate", () => {
     const rate = sttRate(SttModelId.OPENAI_WHISPER, ApiProvider.OPENAI_STT);
-    expect(calculateSttCharge(rate, [{ duration: 60, providerCostUsd: undefined }]).credits).toBe(1);
+    expect(
+      calculateSttCharge(rate, [{ duration: 60, providerCostUsd: undefined }])
+        .credits,
+    ).toBeCloseTo(retail(0.6, rate.apiProvider), 5);
   });
 
   it("bills Whisper Large V3 (NanoGPT) at its cheap rate, not the flat Whisper rate", () => {
     const rate = sttRate(SttModelId.WHISPER_LARGE_V3, ApiProvider.NANO_GPT);
-    expect(calculateSttCharge(rate, [{ duration: 60, providerCostUsd: undefined }]).credits).toBe(0.1);
+    expect(
+      calculateSttCharge(rate, [{ duration: 60, providerCostUsd: undefined }])
+        .credits,
+    ).toBeCloseTo(retail(60 * rate.creditCostPerSecond, rate.apiProvider), 5);
   });
 
   it("bills Nemotron ASR above its upstream cost", () => {
     const rate = sttRate(SttModelId.NEMOTRON_ASR, ApiProvider.NANO_GPT);
-    const { credits } = calculateSttCharge(rate, [{ duration: 60, providerCostUsd: undefined }]);
-    expect(credits).toBe(2.2);
+    const { credits } = calculateSttCharge(rate, [
+      { duration: 60, providerCostUsd: undefined },
+    ]);
+    expect(credits).toBeCloseTo(
+      retail(60 * rate.creditCostPerSecond, rate.apiProvider),
+      5,
+    );
     expect(credits).toBeGreaterThan(60 * rate.creditCostPerSecond);
   });
 
   it("reserves NanoGPT Whisper's $0.001 request floor, so a short clip's real cost fits its hold", () => {
     const route = sttModelOptions.find(
-      (o) => o.id === SttModelId.WHISPER_LARGE_V3 && o.apiProvider === ApiProvider.NANO_GPT,
+      (o) =>
+        o.id === SttModelId.WHISPER_LARGE_V3 &&
+        o.apiProvider === ApiProvider.NANO_GPT,
     );
     expect(route?.minimumCreditsPerRequest).toBe(0.1);
     if (route) {
-      // Prod 2026-12-18: a 15.4 s clip reserved 0.1 credits, NanoGPT billed $0.001 = 0.2 credits.
-      const reserved = calculateSttCharge(route, [{ duration: 15.4, providerCostUsd: undefined }]).credits;
-      const settled = calculateSttCharge(route, [{ duration: 15.4, providerCostUsd: 0.001 }]).credits;
-      expect(reserved).toBe(0.2);
+      // Prod 2026-12-18: a 15.4 s clip reserved 0.1 credits, NanoGPT billed $0.001, more than the hold.
+      const reserved = calculateSttCharge(route, [
+        { duration: 15.4, providerCostUsd: undefined },
+      ]).credits;
+      const settled = calculateSttCharge(route, [
+        { duration: 15.4, providerCostUsd: 0.001 },
+      ]).credits;
+      const floor = retail(0.1, route.apiProvider);
+      expect(reserved).toBeCloseTo(floor, 5);
       expect(settled).toBeLessThanOrEqual(reserved);
-      expect(calculateSttCreditCost(route, 15.4)).toBe(0.2);
+      expect(calculateSttCreditCost(route, 15.4)).toBeCloseTo(floor, 5);
       expect(calculateSttCreditCost(route, 0)).toBe(0);
     }
   });
 
   it("prefers the provider's real cost (NanoGPT usage.cost, Eden AI cost)", () => {
     const rate = sttRate(SttModelId.WHISPER_LARGE_V3, ApiProvider.NANO_GPT);
-    const charge = calculateSttCharge(rate, [{ duration: 30, providerCostUsd: 0.001 }]);
-    expect(charge.credits).toBe(0.2);
+    const charge = calculateSttCharge(rate, [
+      { duration: 30, providerCostUsd: 0.001 },
+    ]);
+    expect(charge.credits).toBeCloseTo(retail(0.1, rate.apiProvider), 5);
     expect(charge.providerCostChunks).toBe(1);
   });
 
@@ -202,7 +286,10 @@ describe("STT charge per model", () => {
       { duration: 30, providerCostUsd: undefined },
       { duration: 0, providerCostUsd: undefined },
     ]);
-    expect(charge.credits).toBe(1);
+    expect(charge.credits).toBeCloseTo(
+      retail(61 * rate.creditCostPerSecond, rate.apiProvider),
+      5,
+    );
     expect(charge.minimumChunks).toBe(1);
   });
 });
@@ -224,16 +311,29 @@ describe("OpenRouter audio funding", () => {
   });
 
   it("includes the 1.134 funding factor in quotes and settled TTS and STT", () => {
-    const voice = { apiProvider: ApiProvider.OPENROUTER, creditCostPerCharacter: 0.001 };
-    const transcription = { apiProvider: ApiProvider.OPENROUTER, creditCostPerSecond: 0.01 };
+    expect(getProviderFundingFactor(ApiProvider.OPENROUTER)).toBe(1.134);
+    // 1 provider credit in every case below.
+    const price = retail(1, ApiProvider.OPENROUTER);
+    const voice = {
+      apiProvider: ApiProvider.OPENROUTER,
+      creditCostPerCharacter: 0.001,
+    };
+    const transcription = {
+      apiProvider: ApiProvider.OPENROUTER,
+      creditCostPerSecond: 0.01,
+    };
     const meter = new TtsChargeMeter();
     meter.addChunk(voice, 500, undefined);
     meter.addChunk(voice, 500, 0.005);
-    expect(calculateTtsCreditCost(voice, 1000)).toBe(1.9);
-    expect(calculateTtsCharge(voice, 1000, 0.01)).toBe(1.9);
-    expect(meter.total).toBe(1.9);
-    expect(calculateSttCreditCost(transcription, 100)).toBe(1.9);
-    expect(calculateSttCharge(transcription, [{ duration: 100, providerCostUsd: 0.01 }]).credits).toBe(1.9);
+    expect(calculateTtsCreditCost(voice, 1000)).toBeCloseTo(price, 5);
+    expect(calculateTtsCharge(voice, 1000, 0.01)).toBeCloseTo(price, 5);
+    expect(meter.total).toBeCloseTo(price, 5);
+    expect(calculateSttCreditCost(transcription, 100)).toBeCloseTo(price, 5);
+    expect(
+      calculateSttCharge(transcription, [
+        { duration: 100, providerCostUsd: 0.01 },
+      ]).credits,
+    ).toBeCloseTo(price, 5);
   });
 });
 
@@ -247,11 +347,16 @@ describe("no double charge", () => {
 
 describe("TTS and STT upstream cost recording", () => {
   it("bills a verified OpenRouter receipt and prices only the unverified chunks", () => {
-    const voice = { apiProvider: ApiProvider.OPENROUTER, creditCostPerCharacter: 0.0022 };
+    const voice = {
+      apiProvider: ApiProvider.OPENROUTER,
+      creditCostPerCharacter: 0.0022,
+    };
     const meter = new TtsChargeMeter();
     expect(calculateTtsCharge(voice, 1000, 0)).toBe(0);
-    expect(calculateTtsCharge(voice, 1000, 0.015, 100)).toBe(3.3);
-    expect(meter.addChunk(voice, 1000, 0.015, 100)).toBe(3.3);
+    // $0.015 receipt + 100 unverified characters x 0.0022 credits.
+    const price = retail(1.5 + 0.22, voice.apiProvider);
+    expect(calculateTtsCharge(voice, 1000, 0.015, 100)).toBeCloseTo(price, 5);
+    expect(meter.addChunk(voice, 1000, 0.015, 100)).toBeCloseTo(price, 5);
     const cost = meter.consumePendingCost(voice.apiProvider);
     expect(cost?.upstreamCostUsd).toBe(0.015);
     expect(cost?.fallbackCostUsd).toBeCloseTo(0.0022, 9);
@@ -326,13 +431,19 @@ describe("TTS and STT upstream cost recording", () => {
 
 describe("TTS billed characters", () => {
   it("counts Han ideographs twice for MiniMax speech, everything else once", () => {
-    const minimax = { providerModel: "minimax/speech-2.8-hd:English_radiant_girl" };
+    const minimax = {
+      providerModel: "minimax/speech-2.8-hd:English_radiant_girl",
+    };
     const eleven = { providerModel: "elevenlabs/eleven-v4:river" };
     // OpenRouter receipts 12-19: these billed 22, 10, 37 and 38 characters.
     expect(ttsBilledCharacters(minimax, "你好，这是一个语音测试。")).toBe(22);
     expect(ttsBilledCharacters(minimax, "こんにちはありがとう")).toBe(10);
-    expect(ttsBilledCharacters(minimax, "Grüße aus Köln, schön dass Sie hören.")).toBe(37);
-    expect(ttsBilledCharacters(minimax, "Привет, это короткий тест модели речи.")).toBe(38);
+    expect(
+      ttsBilledCharacters(minimax, "Grüße aus Köln, schön dass Sie hören."),
+    ).toBe(37);
+    expect(
+      ttsBilledCharacters(minimax, "Привет, это короткий тест модели речи."),
+    ).toBe(38);
     expect(ttsBilledCharacters(eleven, "你好，这是一个语音测试。")).toBe(12);
   });
 });

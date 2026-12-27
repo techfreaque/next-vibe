@@ -14,21 +14,10 @@ import {
   deleteTestUser,
 } from "next-vibe/tooling/testing/testing-suite/test-users";
 
-import { getEnvAvailability } from "../../env-availability";
-import {
-  filterImageGenModels,
-  ImageGenModelId,
-} from "../../image-generation/models";
+import { ImageGenModelId } from "../../image-generation/models";
 import { ImageGenerationRepository } from "../../image-generation/repository";
-import {
-  filterVideoGenModels,
-  VideoGenModelId,
-} from "../../video-generation/models";
+import { VideoGenModelId } from "../../video-generation/models";
 import { VideoGenerationRepository } from "../../video-generation/repository";
-import {
-  studioImageModelSelection,
-  studioVideoModelSelection,
-} from "./apply";
 import definitions from "./definition";
 
 describe("Studio defaults", () => {
@@ -71,7 +60,10 @@ describe("Studio defaults", () => {
       user,
       toolExecutionContext: undefined,
     });
-    expect(empty).toMatchObject({ success: true, data: { image: {}, video: {} } });
+    expect(empty).toMatchObject({
+      success: true,
+      data: { image: {}, video: {} },
+    });
 
     const wrong = await sendTestRequest({
       endpoint: definitions.POST,
@@ -108,22 +100,15 @@ describe("Studio defaults", () => {
     if (!user) {
       return expect(user).toBeDefined();
     }
-    const availability = await getEnvAvailability();
-    const expectedModel = filterImageGenModels(
-      studioImageModelSelection(ImageGenModelId.CHROMA),
-      user,
-      availability,
-    )[0]?.id;
-
-    // AI call without model or ratio: both come from the saved defaults.
+    // AI call without model or ratio: both come from the saved defaults, also
+    // where this instance has no route for the model. The run then refuses it
+    // by name; it never takes another model.
     const filled = await ImageGenerationRepository.getRequestDefaults(
       ctx(user, Platform.AI),
       { prompt: "a lighthouse" },
     );
-    expect(filled.model).toBe(expectedModel);
-    if (expectedModel === ImageGenModelId.CHROMA) {
-      expect(filled.aspectRatio).toBe("2:3");
-    }
+    expect(filled.model).toBe(ImageGenModelId.CHROMA);
+    expect(filled.aspectRatio).toBe("2:3");
 
     // Explicit ratio wins; "auto" means none, so nothing is filled in.
     for (const aspectRatio of ["16:9", "auto"] as const) {
@@ -194,24 +179,16 @@ describe("Studio defaults", () => {
     if (!user) {
       return expect(user).toBeDefined();
     }
-    const availability = await getEnvAvailability();
-    const expectedModel = filterVideoGenModels(
-      studioVideoModelSelection(VideoGenModelId.VEO_3_1),
-      user,
-      availability,
-    )[0]?.id;
     const filled = await VideoGenerationRepository.getRequestDefaults(
       ctx(user, Platform.MCP),
       { prompt: "waves at dusk" },
     );
-    expect(filled.model).toBe(expectedModel);
-    if (expectedModel === VideoGenModelId.VEO_3_1) {
-      expect(filled).toMatchObject({
-        aspectRatio: "9:16",
-        duration: 8,
-        resolution: "1080p",
-      });
-    }
+    expect(filled).toMatchObject({
+      model: VideoGenModelId.VEO_3_1,
+      aspectRatio: "9:16",
+      duration: 8,
+      resolution: "1080p",
+    });
 
     const explicit = await VideoGenerationRepository.getRequestDefaults(
       ctx(user, Platform.MCP),

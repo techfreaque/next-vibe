@@ -32,6 +32,7 @@ vi.mock("next-vibe/ui/lib/location", () => ({
   getCurrentHost: (): string => location.host,
   getCurrentProtocol: (): string => "http:",
   getCurrentOrigin: (): string => `http://${location.host}`,
+  getCurrentPathname: (): string => "/",
 }));
 
 const LEAD_ID = "6c4d6f2e-1b7a-4c1e-9a55-2d1f6f0b9a11";
@@ -111,7 +112,10 @@ function emitToken(token: number): boolean {
   return true;
 }
 
-async function waitFor(condition: () => boolean, timeoutMs: number): Promise<void> {
+async function waitFor(
+  condition: () => boolean,
+  timeoutMs: number,
+): Promise<void> {
   const start = Date.now();
   while (!condition()) {
     if (Date.now() - start > timeoutMs) {
@@ -330,10 +334,14 @@ describe("WS reconnect catch-up (real client + real server)", () => {
   });
 
   it("WS-REPLAY-3: another user's channel is never replayed (auth runs first)", async () => {
-    const foreign = "user/11111111-2222-3333-4444-555555555555/ws-replay-test-stream";
+    const foreign =
+      "user/11111111-2222-3333-4444-555555555555/ws-replay-test-stream";
     // The foreign channel has replay state and history...
     const { getPubSubAdapter } = await import("./pubsub/index");
-    const { cursor } = await getPubSubAdapter().prepareReplay(foreign, undefined);
+    const { cursor } = await getPubSubAdapter().prepareReplay(
+      foreign,
+      undefined,
+    );
     getLocalBroadcast()?.broadcastToAll(foreign, "__event__", tokenEnvelope(1));
     // ...but this socket is a different identity: no replay, no ack.
     const raw = await openRawSocket();
@@ -344,12 +352,18 @@ describe("WS reconnect catch-up (real client + real server)", () => {
   });
 
   it("WS-REPLAY-4: a deploy drain keeps the process's own loopback hub socket", async () => {
-    const selfHub = await openRawSocket("?selfHub=1&requestId=self-hub-test-0001");
+    const selfHub = await openRawSocket(
+      "?selfHub=1&requestId=self-hub-test-0001",
+    );
     const browser = await openRawSocket();
     const browserClosed = Promise.withResolvers<number>();
-    browser.ws.addEventListener("close", (event) => browserClosed.resolve(event.code), {
-      once: true,
-    });
+    browser.ws.addEventListener(
+      "close",
+      (event) => browserClosed.resolve(event.code),
+      {
+        once: true,
+      },
+    );
     let selfHubClosed = false;
     selfHub.ws.addEventListener("close", () => {
       selfHubClosed = true;
@@ -366,49 +380,56 @@ describe("WS reconnect catch-up (real client + real server)", () => {
   it.each([
     ["without a session cookie", undefined],
     ["with a rejected session cookie", "invalid-test-session"],
-  ])("refreshes a stale same-origin signed-in document %s", async (_label, sessionCookie) => {
-    const accountChannel =
-      "user/7fb79c07-413d-4c0c-9f4b-15dbbc4cd795/ws-replay-test-account";
-    const guestChannel = `user/${LEAD_ID}/ws-replay-test-guest`;
-    const query = `?${WS_DOCUMENT_BUILD_PARAM}=signed-document`;
-    const caller = await openRawSocket(
-      query,
-      new URL(coreEnv.NEXT_PUBLIC_APP_URL).origin,
-      sessionCookie,
-    );
-    const foreign = await openRawSocket(
-      query,
-      "https://different.example.test",
-      sessionCookie,
-    );
-    const notice = JSON.stringify({ type: "guest-identity-changed" });
-    const subscribeAsListener = JSON.stringify({
-      type: "subscribe",
-      channel: accountChannel,
-      locale: defaultLocale,
-      replay: true,
-      browserSubscribeSource: "listener",
-    });
-    try {
-      foreign.send(subscribeAsListener);
-      foreign.send(subscribeFrame(guestChannel, undefined));
-      expect((await foreign.nextAck(guestChannel)).channel).toBe(guestChannel);
-      expect(foreign.frames).not.toContain(notice);
+  ])(
+    "refreshes a stale same-origin signed-in document %s",
+    async (_label, sessionCookie) => {
+      const accountChannel =
+        "user/7fb79c07-413d-4c0c-9f4b-15dbbc4cd795/ws-replay-test-account";
+      const guestChannel = `user/${LEAD_ID}/ws-replay-test-guest`;
+      const query = `?${WS_DOCUMENT_BUILD_PARAM}=signed-document`;
+      const caller = await openRawSocket(
+        query,
+        new URL(coreEnv.NEXT_PUBLIC_APP_URL).origin,
+        sessionCookie,
+      );
+      const foreign = await openRawSocket(
+        query,
+        "https://different.example.test",
+        sessionCookie,
+      );
+      const notice = JSON.stringify({ type: "guest-identity-changed" });
+      const subscribeAsListener = JSON.stringify({
+        type: "subscribe",
+        channel: accountChannel,
+        locale: defaultLocale,
+        replay: true,
+        browserSubscribeSource: "listener",
+      });
+      try {
+        foreign.send(subscribeAsListener);
+        foreign.send(subscribeFrame(guestChannel, undefined));
+        expect((await foreign.nextAck(guestChannel)).channel).toBe(
+          guestChannel,
+        );
+        expect(foreign.frames).not.toContain(notice);
 
-      caller.send(subscribeAsListener);
-      await waitFor(() => caller.frames.includes(notice), 1_000);
-      expect(caller.frames).toEqual([notice]);
+        caller.send(subscribeAsListener);
+        await waitFor(() => caller.frames.includes(notice), 1_000);
+        expect(caller.frames).toEqual([notice]);
 
-      caller.send(subscribeAsListener);
-      caller.send(subscribeFrame(guestChannel, undefined));
-      expect((await caller.nextAck(guestChannel)).channel).toBe(guestChannel);
-      expect(caller.frames.filter((frame) => frame === notice)).toHaveLength(1);
-      expect(getLocalBroadcast()?.isChannelLive(accountChannel)).toBe(false);
-    } finally {
-      caller.ws.close();
-      foreign.ws.close();
-    }
-  });
+        caller.send(subscribeAsListener);
+        caller.send(subscribeFrame(guestChannel, undefined));
+        expect((await caller.nextAck(guestChannel)).channel).toBe(guestChannel);
+        expect(caller.frames.filter((frame) => frame === notice)).toHaveLength(
+          1,
+        );
+        expect(getLocalBroadcast()?.isChannelLive(accountChannel)).toBe(false);
+      } finally {
+        caller.ws.close();
+        foreign.ws.close();
+      }
+    },
+  );
 
   it("refreshes stale guest subscriptions once and binds the new lead on the same socket", async () => {
     const client = await import("../client/client");
@@ -444,13 +465,18 @@ describe("WS reconnect catch-up (real client + real server)", () => {
     try {
       hooks.push(subscribe(staleCredits, () => received.push(-1)));
       hooks.push(subscribe(staleChat, () => received.push(-1)));
-      const connected = (): boolean => getLocalBroadcast()?.isChannelLive(current) === true;
+      const connected = (): boolean =>
+        getLocalBroadcast()?.isChannelLive(current) === true;
       await waitFor(connected, 1_000);
       expect(connected()).toBe(true);
       expect(getLocalBroadcast()?.isChannelLive(staleCredits)).toBe(false);
       expect(getLocalBroadcast()?.isChannelLive(staleChat)).toBe(false);
       expect(server?.clientCount().clients).toBe(1);
-      getLocalBroadcast()?.broadcastToAll(current, "__event__", tokenEnvelope(73));
+      getLocalBroadcast()?.broadcastToAll(
+        current,
+        "__event__",
+        tokenEnvelope(73),
+      );
       await waitFor(() => received.length > 0, 1_000);
       expect(received).toEqual([73]);
       expect(refreshes).toBe(1);
@@ -484,13 +510,21 @@ function subscribeFrame(
   });
 }
 
-async function openRawSocket(query = "", origin?: string, sessionCookie?: string): Promise<{
+async function openRawSocket(
+  query = "",
+  origin?: string,
+  sessionCookie?: string,
+): Promise<{
   ws: WebSocket;
   frames: string[];
   send: (frame: string) => void;
   nextAck: (channel: string) => Promise<SubscribedAck>;
 }> {
-  const ws = socketWithLead(`ws://${location.host}/ws${query}`, origin, sessionCookie);
+  const ws = socketWithLead(
+    `ws://${location.host}/ws${query}`,
+    origin,
+    sessionCookie,
+  );
   const frames: string[] = [];
   ws.addEventListener("message", (event) => {
     if (typeof event.data === "string") {

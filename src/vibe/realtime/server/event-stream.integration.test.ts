@@ -42,6 +42,7 @@ vi.mock("next-vibe/ui/lib/location", () => ({
   getCurrentHost: (): string => location.host,
   getCurrentProtocol: (): string => "http:",
   getCurrentOrigin: (): string => `http://${location.host}`,
+  getCurrentPathname: (): string => "/",
 }));
 
 const LEAD_ID = crypto.randomUUID();
@@ -67,7 +68,10 @@ const delay = (ms: number): Promise<void> =>
     setTimeout(resolve, ms);
   });
 
-async function waitFor(condition: () => boolean, timeoutMs: number): Promise<void> {
+async function waitFor(
+  condition: () => boolean,
+  timeoutMs: number,
+): Promise<void> {
   const start = Date.now();
   while (!condition()) {
     if (Date.now() - start > timeoutMs) {
@@ -77,7 +81,10 @@ async function waitFor(condition: () => boolean, timeoutMs: number): Promise<voi
   }
 }
 
-function tokenEnvelope(channel: string, token: number): AnyEndpointEventEnvelope {
+function tokenEnvelope(
+  channel: string,
+  token: number,
+): AnyEndpointEventEnvelope {
   return {
     endpointPath: ["event-stream-test"],
     endpointMethod: "GET",
@@ -267,8 +274,15 @@ describe("HTTP event stream fallback (real client + real server)", () => {
     expect(ack).toContain(channel);
     expect(server?.clientCount().clients).toBe(1);
 
-    getLocalBroadcast()?.broadcastToAll(channel, "__event__", tokenEnvelope(channel, 7));
-    await waitFor(() => stream.frames.some((f) => f.includes('"token":7')), 2_000);
+    getLocalBroadcast()?.broadcastToAll(
+      channel,
+      "__event__",
+      tokenEnvelope(channel, 7),
+    );
+    await waitFor(
+      () => stream.frames.some((f) => f.includes('"token":7')),
+      2_000,
+    );
     const delivered = stream.frames.find((f) => f.includes('"token":7'));
     expect(delivered).toBeDefined();
     expect(JSON.parse(delivered ?? "{}").channel).toBe(channel);
@@ -281,7 +295,9 @@ describe("HTTP event stream fallback (real client + real server)", () => {
 
     // A page of another site cannot feed the stream.
     expect(
-      await stream.post([subscribeFrame(channel)], { "sec-fetch-site": "cross-site" }),
+      await stream.post([subscribeFrame(channel)], {
+        "sec-fetch-site": "cross-site",
+      }),
     ).toBe(403);
     // An unknown stream (other node, ended) answers 404: the page reconnects.
     const unknown = await withLeadCookie(
@@ -295,7 +311,9 @@ describe("HTTP event stream fallback (real client + real server)", () => {
     // Deploy drain: the stream gets the server-restart frame and close 1012.
     expect(server?.closeClients()).toBe(1);
     await stream.ended;
-    expect(stream.frames.at(-1)).toBe('{"type":"server-restart","reason":"server-draining"}');
+    expect(stream.frames.at(-1)).toBe(
+      '{"type":"server-restart","reason":"server-draining"}',
+    );
     expect(stream.closes).toEqual(['{"code":1012,"reason":"server-draining"}']);
     await waitFor(() => (server?.clientCount().clients ?? 1) === 0, 2_000);
     expect(server?.clientCount().clients).toBe(0);
@@ -305,8 +323,11 @@ describe("HTTP event stream fallback (real client + real server)", () => {
   it("SSE-2: falls back after blocked handshakes and moves back without losing an event", async () => {
     const channel = `user/${LEAD_ID}/ws-event-stream-client`;
     const client = await import("../client/client");
-    const { createEventStreamSocket } = await import("../client/event-stream-socket");
-    const unregister = client.registerEventStreamTransport(createEventStreamSocket);
+    const { createEventStreamSocket } =
+      await import("../client/event-stream-socket");
+    const unregister = client.registerEventStreamTransport(
+      createEventStreamSocket,
+    );
     const received: number[] = [];
     const unsubscribe = client.subscribeToChannel<AnyEndpointEventEnvelope>(
       channel,
@@ -320,7 +341,11 @@ describe("HTTP event stream fallback (real client + real server)", () => {
     let next = 0;
     const publish = (count: number): void => {
       for (let i = 0; i < count; i++) {
-        getLocalBroadcast()?.broadcastToAll(channel, "__event__", tokenEnvelope(channel, next));
+        getLocalBroadcast()?.broadcastToAll(
+          channel,
+          "__event__",
+          tokenEnvelope(channel, next),
+        );
         next++;
       }
     };
@@ -336,7 +361,10 @@ describe("HTTP event stream fallback (real client + real server)", () => {
       expect(fallback?.reason).toBe("handshake-failed");
 
       // Subscribed over the stream (ack creates the replay state).
-      await waitFor(() => client.describeChannelDelivery(channel).channelAcked === true, 10_000);
+      await waitFor(
+        () => client.describeChannelDelivery(channel).channelAcked === true,
+        10_000,
+      );
       expect(client.describeChannelDelivery(channel).channelAcked).toBe(true);
       publish(50);
       await waitFor(() => received.length >= 50, 5_000);
@@ -361,9 +389,14 @@ describe("HTTP event stream fallback (real client + real server)", () => {
       );
       expect(client.describeRealtimeTransport().transport).toBe("websocket");
       expect(
-        outcomes.some((o) => o.message === OperationalOutcome.WS_EVENT_STREAM_UPGRADED),
+        outcomes.some(
+          (o) => o.message === OperationalOutcome.WS_EVENT_STREAM_UPGRADED,
+        ),
       ).toBe(true);
-      await waitFor(() => client.describeChannelDelivery(channel).channelAcked === true, 10_000);
+      await waitFor(
+        () => client.describeChannelDelivery(channel).channelAcked === true,
+        10_000,
+      );
       publish(30);
       await waitFor(() => received.length >= next, 10_000);
       await delay(100);
@@ -376,7 +409,8 @@ describe("HTTP event stream fallback (real client + real server)", () => {
 
   it("LP-1: long-poll mode delivers every event in order, resends a lost answer, closes 1012 on drain", async () => {
     const channel = `user/${LEAD_ID}/ws-event-stream-long-poll`;
-    const { LongPollEventStreamSocket } = await import("../client/event-stream-socket");
+    const { LongPollEventStreamSocket } =
+      await import("../client/event-stream-socket");
     const base = `http://127.0.0.1:${port}${EVENT_STREAM_PATH}?requestId=long-poll-test-0001&rf=1&hb=1`;
 
     // Raw: the first answer opens the stream with the heartbeat; an unknown
@@ -390,7 +424,9 @@ describe("HTTP event stream fallback (real client + real server)", () => {
     const again = await withLeadCookie(
       `http://127.0.0.1:${port}${EVENT_STREAM_PATH}?lp=1&streamId=${first.streamId}&ack=0`,
     );
-    expect(longPollResponseSchema.parse(await again.json()).frames[0]?.seq).toBe(1);
+    expect(
+      longPollResponseSchema.parse(await again.json()).frames[0]?.seq,
+    ).toBe(1);
     const unknown = await withLeadCookie(
       `http://127.0.0.1:${port}${EVENT_STREAM_PATH}?lp=1&streamId=nope-nope-nope-nope&ack=0`,
     );
@@ -419,7 +455,11 @@ describe("HTTP event stream fallback (real client + real server)", () => {
     expect(opens).toBe(1);
     expect(frames[0]).toBe('{"type":"heartbeat"}');
     for (let token = 0; token < 40; token++) {
-      getLocalBroadcast()?.broadcastToAll(channel, "__event__", tokenEnvelope(channel, token));
+      getLocalBroadcast()?.broadcastToAll(
+        channel,
+        "__event__",
+        tokenEnvelope(channel, token),
+      );
       if (token % 10 === 0) {
         await delay(30);
       }
@@ -433,7 +473,9 @@ describe("HTTP event stream fallback (real client + real server)", () => {
 
     expect(server?.closeClients()).toBe(1);
     await waitFor(() => closes.length > 0, 5_000);
-    expect(frames.at(-1)).toBe('{"type":"server-restart","reason":"server-draining"}');
+    expect(frames.at(-1)).toBe(
+      '{"type":"server-restart","reason":"server-draining"}',
+    );
     expect(closes).toEqual([{ code: 1012, reason: "server-draining" }]);
   }, 20_000);
 });

@@ -3,8 +3,17 @@ import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 
+import { creditTransactions, creditWallets } from "@/credits/db";
+import { v1MediaJobs } from "@/v1/db";
+
+import { providerGenerationAttempts } from "../ai-stream/provider-costs/db";
+import { chatThreads } from "../chat/db";
 import { type FileMetadata, getStorageAdapter } from "../chat/storage";
+import { deletedThreadNamespaces } from "../chat/storage/storage-purge/db";
+import { customVoices } from "../text-to-speech/voices/db";
+import { studioGenerations } from "./db";
 
 const pg = new PGlite();
 mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
@@ -15,36 +24,43 @@ afterAll(async () => {
 });
 
 it("restores only the uniquely matched stored video, exactly once, with its split ledger total", async () => {
-  await pg.exec(`
-    CREATE TABLE provider_generation_attempts (generation_id text, thread_id uuid, message_id uuid, ended_at timestamp);
-    CREATE TABLE credit_wallets (id uuid, user_id uuid);
-    CREATE TABLE credit_transactions (wallet_id uuid, provider_job_id text, model_id text, feature text, amount numeric, created_at timestamp, metadata jsonb);
-    CREATE TABLE studio_generations (id uuid PRIMARY KEY, user_id uuid, lead_id uuid, kind text, model text, title text, created_at timestamp, status text, url text, transcript text, credits double precision, provider_job_id text, settings jsonb, client_request_id text);
-    CREATE TABLE v1_media_jobs (id text, provider_job_id text, result_url text);
-    CREATE TABLE chat_threads (id uuid PRIMARY KEY);
-    CREATE TABLE deleted_thread_namespaces (thread_id uuid PRIMARY KEY);
-    CREATE TABLE custom_voices (sample_url text);
-    CREATE TABLE cortex_nodes (content text, is_deleted boolean NOT NULL DEFAULT false);
-  `);
+  await pg.exec(
+    [
+      providerGenerationAttempts,
+      creditWallets,
+      creditTransactions,
+      studioGenerations,
+      v1MediaJobs,
+      chatThreads,
+      deletedThreadNamespaces,
+      customVoices,
+    ]
+      .map(looseTable)
+      .join("\n"),
+  );
+  // Its embedding column needs an extension this in-memory database lacks.
+  await pg.exec(
+    "CREATE TABLE cortex_nodes (content text, is_deleted boolean NOT NULL DEFAULT false)",
+  );
   const ownerId = crypto.randomUUID();
   const walletId = crypto.randomUUID();
   const paidAt = new Date(Date.now() - 120_000);
   const finishedAt = new Date(paidAt.getTime() - 3_000);
   const fileAt = new Date(paidAt.getTime() - 1_000);
-  await pg.query("INSERT INTO credit_wallets VALUES ($1, $2)", [
+  await pg.query("INSERT INTO credit_wallets (id, user_id) VALUES ($1, $2)", [
     walletId,
     ownerId,
   ]);
   await pg.query(
-    "INSERT INTO provider_generation_attempts (generation_id, ended_at) VALUES ('saved-video', $1), ('missing-video', $2), ('refused-video', $1)",
+    "INSERT INTO provider_generation_attempts (id, generation_id, ended_at) VALUES (gen_random_uuid(), 'saved-video', $1), (gen_random_uuid(), 'missing-video', $2), (gen_random_uuid(), 'refused-video', $1)",
     [finishedAt, new Date(paidAt.getTime() + 1_000)],
   );
   await pg.query(
-    `INSERT INTO credit_transactions VALUES
-    ($1, 'saved-video', 'grok-imagine-video-1.5-lite', 'generate_video', -5, $2, '{}'),
-    ($1, 'saved-video', 'grok-imagine-video-1.5-lite', 'generate_video', -3.4, $2, '{}'),
-    ($1, 'missing-video', 'grok-imagine-video-1.5-lite', 'generate_video', -1, $3, '{}'),
-    ($1, 'refused-video', 'grok-imagine-video-1.5-lite', 'generate_video', -31, $2, '{"reason":"provider refusal, billed by provider"}')`,
+    `INSERT INTO credit_transactions (id, wallet_id, provider_job_id, model_id, feature, amount, created_at, metadata) VALUES
+    (gen_random_uuid(), $1, 'saved-video', 'grok-imagine-video-1.5-lite', 'generate_video', -5, $2, '{}'),
+    (gen_random_uuid(), $1, 'saved-video', 'grok-imagine-video-1.5-lite', 'generate_video', -3.4, $2, '{}'),
+    (gen_random_uuid(), $1, 'missing-video', 'grok-imagine-video-1.5-lite', 'generate_video', -1, $3, '{}'),
+    (gen_random_uuid(), $1, 'refused-video', 'grok-imagine-video-1.5-lite', 'generate_video', -31, $2, '{"reason":"provider refusal, billed by provider"}')`,
     [walletId, paidAt, new Date(paidAt.getTime() + 4_000)],
   );
 
@@ -65,9 +81,10 @@ it("restores only the uniquely matched stored video, exactly once, with its spli
   const foreign = { ...file(fileAt), uploadedBy: crypto.randomUUID() };
   const tombstoned = file(fileAt);
   const missing = file(new Date(paidAt.getTime() + 2_000));
-  await pg.query("INSERT INTO deleted_thread_namespaces VALUES ($1)", [
-    tombstoned.threadId,
-  ]);
+  await pg.query(
+    "INSERT INTO deleted_thread_namespaces (thread_id) VALUES ($1)",
+    [tombstoned.threadId],
+  );
   const files = [clip, foreign, tombstoned, missing];
   const adapter = getStorageAdapter();
   spyOn(adapter, "listThreadIds").mockResolvedValue(
