@@ -15,6 +15,7 @@ import {
   type E2ECreditUser,
 } from "next-vibe/agent/ai-stream/testing/e2e-credit-user";
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
+import { isUncensoredContent } from "next-vibe/agent/models/uncensored-consent/constants";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { WidgetData } from "next-vibe/core/utils/json";
@@ -259,12 +260,14 @@ describe("coding-agent formats", () => {
 
   beforeAll(async () => {
     // Frontier models have no OpenRouter route since 2026-12-08: NanoGPT serves them.
-    restoreProviders = mockV1Providers({ nanoGPT: true });
+    restoreProviders = mockV1Providers({ nanoGPT: true, openRouter: false });
     user = await createE2ECreditUser("v1-formats", 500);
     broke = await createE2ECreditUser("v1-formats-broke", 500);
     free = await createE2ECreditUser("v1-formats-free", 0);
     const models = listUserCallableModels(user.user, await getEnvAvailability());
-    toolModelId = models.find((m) => m.supportsTools)?.id ?? "";
+    toolModelId = models.find(
+      (m) => m.supportsTools && !isUncensoredContent(m.content),
+    )?.id ?? "";
     claudeSonnetId = models.find((m) => /^claude-sonnet-\d/.test(m.id))?.id;
   }, 60_000);
 
@@ -307,7 +310,7 @@ describe("coding-agent formats", () => {
       expect(body.usage.input_tokens_details.cached_tokens).toBe(5_000);
       const spent = before - (await balanceOf(user.user));
       expect(spent).toBeGreaterThan(0);
-      expect(spent).toBeCloseTo(body.usage.credits_charged, 1);
+      expect(spent).toBeCloseTo(body.usage.credits_charged, 6);
       expect(capturedRequest()?.tools?.[0]?.name).toBe("read_file");
     });
 
@@ -454,7 +457,7 @@ describe("coding-agent formats", () => {
       expect(body.usage).toMatchObject({ input_tokens: 15_000, cache_read_input_tokens: 5_000, output_tokens: 2_000 });
       const spent = before - (await balanceOf(user.user));
       expect(spent).toBeGreaterThan(0);
-      expect(spent).toBeCloseTo(body.usage.credits_charged, 1);
+      expect(spent).toBeCloseTo(body.usage.credits_charged, 6);
       expect(capturedRequest()?.messages[0]).toEqual({ role: "system", content: "Be brief." });
     });
 

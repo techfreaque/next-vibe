@@ -405,6 +405,7 @@ export class V1EmbeddingsRepository {
 
     const promptTokens = body.usage?.prompt_tokens ?? estimatedTokens;
     const encodeBase64 = data.encoding_format === "base64";
+    const creditsCharged = charged.success ? charged.data.charged : 0;
     return openAiJson(
       {
         object: "list",
@@ -422,10 +423,10 @@ export class V1EmbeddingsRepository {
           prompt_tokens: promptTokens,
           total_tokens: body.usage?.total_tokens ?? promptTokens,
         },
-        credits_charged: charged.success ? credits : 0,
+        credits_charged: creditsCharged,
       },
       200,
-      { "X-Credits-Charged": String(charged.success ? credits : 0) },
+      { "X-Credits-Charged": String(creditsCharged) },
     );
   }
 

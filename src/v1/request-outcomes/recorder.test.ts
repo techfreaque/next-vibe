@@ -1,5 +1,5 @@
 import { PGlite } from "@electric-sql/pglite";
-import { afterAll, beforeEach, expect, it, mock } from "bun:test";
+import { afterAll, beforeAll, beforeEach, expect, it, mock } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 import {
   ChatModelId,
@@ -10,16 +10,13 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 
 import { scopedTranslation } from "../i18n";
 import type { InferenceRunner, InferenceStreamEvent } from "../shared/inference";
+import { v1RequestOutcomes } from "./db";
 
 const pg = new PGlite();
-const realDatabase = await import("next-vibe/database");
-void mock.module("next-vibe/database", () => ({
-  ...realDatabase,
-  db: drizzle(pg),
-}));
 const notifyExhausted = mock(
   async (_provider: string, _logger: EndpointLogger) => undefined,
 );
@@ -28,12 +25,14 @@ void mock.module(
   () => ({ ProviderCapAlertRepository: { notifyExhausted } }),
 );
 
-const { V1Outcome, v1OutcomeFor, withV1Outcome, classifyHttpStatus } =
-  await import("./recorder");
-const { runV1Stream } = await import("../shared/execution");
-const { openAiError, openAiErrorResponse, openAiJson } = await import(
-  "../shared/openai"
-);
+let V1Outcome: typeof import("./recorder").V1Outcome;
+let v1OutcomeFor: typeof import("./recorder").v1OutcomeFor;
+let withV1Outcome: typeof import("./recorder").withV1Outcome;
+let classifyHttpStatus: typeof import("./recorder").classifyHttpStatus;
+let runV1Stream: typeof import("../shared/execution").runV1Stream;
+let openAiError: typeof import("../shared/openai").openAiError;
+let openAiErrorResponse: typeof import("../shared/openai").openAiErrorResponse;
+let openAiJson: typeof import("../shared/openai").openAiJson;
 
 const { t } = scopedTranslation.scopedT(defaultLocale);
 const logger = createEndpointLogger(false, defaultLocale);
@@ -47,18 +46,19 @@ const model = chatModelOptionsPool.find(
   (route) => route.id === ChatModelId.GLM_5_3_FLASH_UNCENSORED,
 );
 
-await pg.exec(`
-  CREATE TABLE v1_request_outcomes (
-    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    api_key_id uuid, user_id uuid, endpoint text NOT NULL, model text,
-    api_provider text, stream boolean NOT NULL, status text NOT NULL,
-    error_class text, error_code text, http_status integer NOT NULL,
-    first_token_ms integer, total_ms integer NOT NULL,
-    retries integer NOT NULL DEFAULT 0,
-    credits_billed double precision NOT NULL DEFAULT 0,
-    created_at timestamp NOT NULL DEFAULT now()
-  );
-`);
+beforeAll(async () => {
+  const realDatabase = await import("next-vibe/database");
+  void mock.module("next-vibe/database", () => ({
+    ...realDatabase,
+    db: drizzle(pg),
+  }));
+  ({ V1Outcome, v1OutcomeFor, withV1Outcome, classifyHttpStatus } = await import(
+    "./recorder"
+  ));
+  ({ runV1Stream } = await import("../shared/execution"));
+  ({ openAiError, openAiErrorResponse, openAiJson } = await import("../shared/openai"));
+  await pg.exec(looseTable(v1RequestOutcomes));
+});
 
 beforeEach(async () => {
   notifyExhausted.mockClear();

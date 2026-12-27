@@ -40,7 +40,7 @@ beforeAll(async () => {
   process.env["VIBE_FIXTURE_REPLAY_ONLY"] = "1";
   // Frontier models have no OpenRouter route since 2026-12-08; NanoGPT serves
   // them under the same provider model ids, so the synthetic fixtures still match.
-  restoreProviders = mockV1Providers({ nanoGPT: true });
+  restoreProviders = mockV1Providers({ nanoGPT: true, openRouter: false });
   payer = await createE2ECreditUser("v1-content-filter", 500);
   const created = await sendTestRequest({
     endpoint: apiKeysEndpoints.POST,

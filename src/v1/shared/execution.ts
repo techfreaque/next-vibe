@@ -1060,7 +1060,7 @@ async function bill(params: {
     cachedInputTokens,
     cacheWriteTokens,
     reasoningTokens: usage?.reasoningTokens ?? 0,
-    credits: isOwnerMetered(user) ? 0 : cost,
+    credits: deducted.success ? deducted.data.charged : 0,
   };
 }
 
@@ -1097,7 +1097,7 @@ async function billCutOffEstimate(params: {
     cachedInputTokens: 0,
     cacheWriteTokens: 0,
     reasoningTokens: 0,
-    credits: isOwnerMetered(user) ? 0 : stepEstimate.credits,
+    credits: 0,
   };
   logger.info(
     `[${params.logTag}] Caller hung up - cut-off call billed by estimate`,
@@ -1145,10 +1145,12 @@ async function billCutOffEstimate(params: {
       model: model.id,
       cost: stepEstimate.credits,
     });
-  } else if (!isOwnerMetered(user)) {
+    return totals;
+  }
+  if (!isOwnerMetered(user)) {
     await recordRequestKeySpend(params.request, stepEstimate.credits, logger);
   }
-  return totals;
+  return { ...totals, credits: deducted.data.charged };
 }
 
 function resultChars(result: InferenceResult): number {

@@ -31,8 +31,10 @@ import { userApiKeys } from "@/api-keys/db";
 import apiKeysEndpoints from "@/api-keys/definition";
 import { generateApiKey } from "@/api-keys/keys";
 import { creditTransactions, creditWallets } from "@/credits/db";
+import { CreditTransactionType } from "@/credits/enum";
 import { scopedTranslation as creditsTranslation } from "@/credits/i18n";
 import { CreditRepository } from "@/credits/repository";
+import { freeCreditCost } from "@/credits/spendable";
 import * as models from "@/vibe/agent/models/models";
 
 import { scopedTranslation } from "../i18n";
@@ -82,13 +84,8 @@ function model(id: string): NonNullable<ReturnType<typeof resolveV1EmbeddingMode
 }
 
 describe("embedding helpers", () => {
-  it("resolves slugs, bare OpenAI names and aliases; rejects unknown ids", () => {
-    expect(resolveV1EmbeddingModel("openai/text-embedding-3-small")?.id).toBe(
-      "openai/text-embedding-3-small",
-    );
-    expect(resolveV1EmbeddingModel("text-embedding-3-small")?.id).toBe(
-      "openai/text-embedding-3-small",
-    );
+  it("resolves provider slugs, bare names and aliases, and rejects unknown ids", () => {
+    expect(resolveV1EmbeddingModel("baai/bge-m3")?.id).toBe("baai/bge-m3");
     expect(resolveV1EmbeddingModel("BGE-M3")?.id).toBe("baai/bge-m3");
     expect(resolveV1EmbeddingModel("mistral-embed")?.id).toBe(
       "mistralai/mistral-embed-2312",
@@ -111,15 +108,15 @@ describe("embedding helpers", () => {
   });
 
   it("bills the reported cost, else tokens at the listed price", () => {
-    const small = model("text-embedding-3-small");
+    const bge = model("bge-m3");
     expect(
-      embeddingUpstreamCostUsd({ usage: { cost: 0.0004 } }, small, 10),
+      embeddingUpstreamCostUsd({ usage: { cost: 0.0004 } }, bge, 10),
     ).toEqual({ costUsd: 0.0004, reported: true });
     expect(
-      embeddingUpstreamCostUsd({ usage: { prompt_tokens: 1_000_000 } }, small, 10),
-    ).toEqual({ costUsd: 0.02, reported: false });
-    expect(embeddingUpstreamCostUsd({}, small, 500_000).costUsd).toBeCloseTo(
-      0.01,
+      embeddingUpstreamCostUsd({ usage: { prompt_tokens: 1_000_000 } }, bge, 10),
+    ).toEqual({ costUsd: bge.usdPerMillionTokens, reported: false });
+    expect(embeddingUpstreamCostUsd({}, bge, 500_000).costUsd).toBeCloseTo(
+      bge.usdPerMillionTokens / 2,
       10,
     );
   });
@@ -213,6 +210,7 @@ describe("POST /v1/embeddings", () => {
               )
             : eq(creditWallets.userId, user.id),
           gte(creditTransactions.createdAt, since),
+          eq(creditTransactions.type, CreditTransactionType.USAGE),
         ),
       );
   }
@@ -233,6 +231,9 @@ describe("POST /v1/embeddings", () => {
               ? input.href
               : input.url;
         if (!url.startsWith("https://openrouter.ai/api/v1/embeddings")) {
+          if (URL.parse(url)?.origin === "https://openrouter.ai") {
+            return Promise.reject(new Error("Unexpected embeddings fixture request"));
+          }
           return real(input, init);
         }
         count++;
@@ -387,14 +388,15 @@ describe("POST /v1/embeddings", () => {
 
   it("embeds a batch in input order and bills the provider's real cost", async () => {
     const since = new Date();
+    const embeddingModel = model("bge-m3");
     const upstream = stubUpstream((body) => {
-      expect(body.model).toBe("openai/text-embedding-3-small");
+      expect(body.model).toBe(embeddingModel.id);
       return vectorsFor(body.input, 0.0004);
     });
     let response: Response;
     try {
       response = await call(aliceKey, {
-        model: "text-embedding-3-small",
+        model: embeddingModel.id,
         input: ["first", "second"],
       });
     } finally {
@@ -402,11 +404,14 @@ describe("POST /v1/embeddings", () => {
     }
     expect(response.status).toBe(200);
     const body = listSchema.parse(await response.json());
-    expect(body.model).toBe("openai/text-embedding-3-small");
+    expect(body.model).toBe(embeddingModel.id);
     expect(body.data.map((d) => d.index)).toEqual([0, 1]);
     expect(body.data[0]?.embedding).toEqual([0.125, -0.5, 0.25]);
     expect(body.usage.prompt_tokens).toBe(14);
-    const expected = listedCostToCredits(0.0004, ApiProvider.OPENROUTER);
+    const expected = freeCreditCost(
+      listedCostToCredits(0.0004, ApiProvider.OPENROUTER),
+      ApiProvider.OPENROUTER,
+    );
     expect(body.credits_charged).toBe(expected);
     expect(response.headers.get("X-Credits-Charged")).toBe(String(expected));
     const rows = await chargedSince(alice.user, since);
@@ -416,7 +421,7 @@ describe("POST /v1/embeddings", () => {
     expect(Number(debited.toFixed(6))).toBe(expected);
     expect(rows.every((row) => row.feature === V1_EMBEDDINGS_ALIAS)).toBe(true);
     expect(
-      rows.every((row) => row.modelId === "openai/text-embedding-3-small"),
+      rows.every((row) => row.modelId === embeddingModel.id),
     ).toBe(true);
     expect(
       rows.every(
@@ -440,7 +445,7 @@ describe("POST /v1/embeddings", () => {
   });
 
   it("answers base64 when asked", async () => {
-    const upstream = stubUpstream((body) => vectorsFor(body.input));
+    const upstream = stubUpstream((body) => vectorsFor(body.input, 0.0004));
     let response: Response;
     try {
       response = await call(aliceKey, {
@@ -495,7 +500,7 @@ describe("POST /v1/embeddings", () => {
       ).response.json(),
     );
     const embedding = openAi.data.filter((m) => m.modality === "embedding");
-    expect(embedding.map((m) => m.id)).toContain("openai/text-embedding-3-small");
+    expect(embedding.map((m) => m.id)).toContain("baai/bge-m3");
     const anthropicReq = request({ "anthropic-version": "2023-06-01" });
     const anthropic = modelsSchema.parse(
       await (
