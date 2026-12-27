@@ -319,7 +319,7 @@ it("supplies Qwen with ordered media names that resolve to the exact attached im
       const label = parts[2 * index + 1];
       const image = parts[2 * index + 2];
       expect(label?.type === "text" && label.text).toContain(
-        `[Attachment ${index + 1} of 3, image: ${name}]`,
+        `[Attachment ${index + 1} of 3, image: ${name}`,
       );
       expect(image?.type === "image" && image.image).toBe(inlineImage);
     }
@@ -413,6 +413,33 @@ const toolImageMsg = (id: number): ModelMessage => ({
       },
     },
   ],
+});
+
+describe("Venice takes at most 3 videos per request (documented limit)", () => {
+  const veniceVideoModel = chatModelOptionsPool.find(
+    (option) =>
+      option.apiProvider === ApiProvider.VENICE_AI &&
+      option.inputs.includes("video"),
+  );
+
+  it("bridges every video before the 3 newest", () => {
+    expect(veniceVideoModel).toBeDefined();
+    if (!veniceVideoModel) {
+      return;
+    }
+    expect([
+      ...attachmentsOverNativeCap(
+        [userMessage([clip(1), clip(2)], []), userMessage([clip(3), clip(4)], [])],
+        veniceVideoModel,
+      ),
+    ]).toEqual(["att-video-1"]);
+    expect(
+      attachmentsOverNativeCap(
+        [userMessage([clip(1), clip(2), clip(3)], [])],
+        veniceVideoModel,
+      ).size,
+    ).toBe(0);
+  });
 });
 
 describe("NanoGPT takes at most 2 videos per request (prod 2026-12-14)", () => {

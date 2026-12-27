@@ -15,11 +15,14 @@ import type { ChatModelOption } from "../../models";
  * Most video parts a route accepts in one request. NanoGPT answers a third
  * video with 400 `video_attachment_limit_exceeded` ("Requests support up to
  * 2 video attachments", prod 2026-12-14 Gemini 4 Argon): the user's turn
- * failed on every retry while the thread held 3 videos.
+ * failed on every retry while the thread held 3 videos. Venice documents
+ * "at most 3 videos per request" for video_url parts (docs.venice.ai chat
+ * completions reference, read 2026-12-27); no prod rejection yet, so the cap
+ * keeps the 4th and older videos as descriptions before the first one.
  */
 const NATIVE_VIDEO_PARTS_PER_REQUEST: Readonly<
   Partial<Record<string, number>>
-> = { [ApiProvider.NANO_GPT]: 2 };
+> = { [ApiProvider.NANO_GPT]: 2, [ApiProvider.VENICE_AI]: 3 };
 
 // Venice Qwen 3.6 Plus and Kimi K3.1 Pro Obliteratus reject requests with
 // more than 10 native image parts (prod 2026-12-15 and 2026-12-16). The
