@@ -352,7 +352,7 @@ export const translations: typeof enTranslations = {
     cookies: {
       title: "Pliki cookie i kody polecające",
       description:
-        "Plik cookie dla gości zawiera losowy identyfikator przeglądarki. Pozwala przypisać do sesji kredyty dla gości i potwierdzenie ukończenia 18 lat oraz chronić bezpłatny dostęp przed nadużyciami. Ustawiamy go na maksymalnie 10 lat. Przeglądarka może usunąć go wcześniej. Inne niezbędne pliki cookie podtrzymują logowanie, zapamiętują język lub chronią przed fałszowaniem żądań (§ 25 ust. 2 pkt 2 niemieckiej ustawy TDDDG). Przy pomiarze wizyt używamy tego identyfikatora, aby przypisać wejścia do rekordu odwiedzającego w tej przeglądarce. Przy rejestracji używamy kodu z linku lub formularza, aby rozliczyć nagrody za polecenie.",
+        "Plik cookie dla gości zawiera losowy identyfikator przeglądarki. Pozwala przypisać do sesji kredyty dla gości i potwierdzenie ukończenia 18 lat oraz chronić bezpłatny dostęp przed nadużyciami. Ustawiamy go na maksymalnie 10 lat. Przeglądarka może usunąć go wcześniej. Inne niezbędne pliki cookie podtrzymują logowanie, zapamiętują język, chronią przed fałszowaniem żądań lub przez 30 dni po wylogowaniu pozwalają otwierać pliki z czatów, które prowadzono w tej przeglądarce jako gość (§ 25 ust. 2 pkt 2 niemieckiej ustawy TDDDG). Przy pomiarze wizyt używamy tego identyfikatora, aby przypisać wejścia do rekordu odwiedzającego w tej przeglądarce. Przy rejestracji używamy kodu z linku lub formularza, aby rozliczyć nagrody za polecenie.",
     },
     visitMeasurement: {
       title: "Pomiar wizyt",

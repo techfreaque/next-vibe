@@ -351,7 +351,7 @@ export const translations = {
     cookies: {
       title: "Cookies and referral codes",
       description:
-        "The guest cookie contains a randomly generated browser ID. We use it to link guest credits and your 18+ confirmation to your browser session and protect free access from abuse. We set the cookie for up to 10 years. Your browser may delete it sooner. Other essential cookies keep you signed in, remember your language or protect requests from forgery (Section 25(2)(2) of Germany’s TDDDG). For visit measurement, we use this browser ID to link arrivals to your browser’s visitor record. When you sign up, we use the referral code from your link or form to account for referral rewards.",
+        "The guest cookie contains a randomly generated browser ID. We use it to link guest credits and your 18+ confirmation to your browser session and protect free access from abuse. We set the cookie for up to 10 years. Your browser may delete it sooner. Other essential cookies keep you signed in, remember your language, protect requests from forgery or, for 30 days after you sign out, open files from chats you had as a guest in this browser (Section 25(2)(2) of Germany’s TDDDG). For visit measurement, we use this browser ID to link arrivals to your browser’s visitor record. When you sign up, we use the referral code from your link or form to account for referral rewards.",
     },
     visitMeasurement: {
       title: "Visit measurement",

@@ -353,7 +353,7 @@ export const translations: typeof enTranslations = {
     cookies: {
       title: "Cookie e codici di invito",
       description:
-        "Il cookie per gli ospiti contiene un identificativo del browser generato a caso. Lo usiamo per associare alla sessione i crediti per gli ospiti e la tua conferma di maggiore età, e per proteggere da abusi l’accesso gratuito. Impostiamo il cookie per un massimo di 10 anni. Il browser può eliminarlo prima. Altri cookie necessari mantengono attivo l’accesso, ricordano la lingua o proteggono le richieste da falsificazioni (§ 25, comma 2, n. 2 della legge tedesca TDDDG). Per misurare le visite usiamo questo identificativo per collegare gli ingressi alla scheda visitatore del tuo browser. Al momento della registrazione usiamo il codice nel link o nel modulo per contabilizzare i premi per gli inviti.",
+        "Il cookie per gli ospiti contiene un identificativo del browser generato a caso. Lo usiamo per associare alla sessione i crediti per gli ospiti e la tua conferma di maggiore età, e per proteggere da abusi l’accesso gratuito. Impostiamo il cookie per un massimo di 10 anni. Il browser può eliminarlo prima. Altri cookie necessari mantengono attivo l’accesso, ricordano la lingua, proteggono le richieste da falsificazioni o, per 30 giorni dopo la disconnessione, permettono di aprire i file delle chat che hai avuto come ospite in questo browser (§ 25, comma 2, n. 2 della legge tedesca TDDDG). Per misurare le visite usiamo questo identificativo per collegare gli ingressi alla scheda visitatore del tuo browser. Al momento della registrazione usiamo il codice nel link o nel modulo per contabilizzare i premi per gli inviti.",
     },
     visitMeasurement: {
       title: "Misurazione delle visite",

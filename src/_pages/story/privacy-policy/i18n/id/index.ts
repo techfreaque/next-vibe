@@ -351,7 +351,7 @@ export const translations: typeof enTranslations = {
     cookies: {
       title: "Cookie dan kode referral",
       description:
-        "Cookie tamu berisi ID browser yang dibuat secara acak. Kami menggunakannya untuk mengaitkan kredit tamu dan konfirmasi 18+ Anda dengan sesi browser Anda serta melindungi akses gratis dari penyalahgunaan. Kami menyimpan cookie ini hingga 10 tahun. Browser Anda dapat menghapusnya lebih awal. Cookie lain yang secara teknis diperlukan membuat Anda tetap masuk, mengingat bahasa Anda, atau melindungi permintaan dari pemalsuan (Pasal 25 ayat (2) angka 2 TDDDG Jerman). Untuk pengukuran kunjungan, kami menggunakan ID browser ini untuk mengaitkan kedatangan dengan catatan pengunjung browser Anda. Saat Anda mendaftar, kami menggunakan kode referral dari tautan atau formulir Anda untuk menghitung hadiah referral.",
+        "Cookie tamu berisi ID browser yang dibuat secara acak. Kami menggunakannya untuk mengaitkan kredit tamu dan konfirmasi 18+ Anda dengan sesi browser Anda serta melindungi akses gratis dari penyalahgunaan. Kami menyimpan cookie ini hingga 10 tahun. Browser Anda dapat menghapusnya lebih awal. Cookie lain yang secara teknis diperlukan membuat Anda tetap masuk, mengingat bahasa Anda, melindungi permintaan dari pemalsuan, atau selama 30 hari setelah Anda keluar membuka file dari chat yang Anda lakukan sebagai tamu di browser ini (Pasal 25 ayat (2) angka 2 TDDDG Jerman). Untuk pengukuran kunjungan, kami menggunakan ID browser ini untuk mengaitkan kedatangan dengan catatan pengunjung browser Anda. Saat Anda mendaftar, kami menggunakan kode referral dari tautan atau formulir Anda untuk menghitung hadiah referral.",
     },
     visitMeasurement: {
       title: "Pengukuran kunjungan",

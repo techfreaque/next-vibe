@@ -353,7 +353,7 @@ export const translations: typeof enTranslations = {
     cookies: {
       title: "Cookies und Empfehlungscodes",
       description:
-        "Das Gast-Cookie enthält eine zufällig erzeugte Browser-ID. Damit ordnen wir Ihrer Browsersitzung Ihre Gast-Credits und Ihre 18+-Bestätigung zu und schützen den kostenlosen Zugang vor Missbrauch. Wir setzen das Cookie für bis zu 10 Jahre. Ihr Browser kann es vorher löschen. Weitere technisch notwendige Cookies halten Sie angemeldet, speichern Ihre Sprache oder schützen Anfragen vor Fälschung (§ 25 Abs. 2 Nr. 2 TDDDG). Bei der Besuchsmessung nutzen wir diese Browser-ID, um Einstiege dem Besucherdatensatz Ihres Browsers zuzuordnen. Bei der Registrierung verwenden wir den Empfehlungscode aus Ihrem Link oder Formular, um Prämien abzurechnen.",
+        "Das Gast-Cookie enthält eine zufällig erzeugte Browser-ID. Damit ordnen wir Ihrer Browsersitzung Ihre Gast-Credits und Ihre 18+-Bestätigung zu und schützen den kostenlosen Zugang vor Missbrauch. Wir setzen das Cookie für bis zu 10 Jahre. Ihr Browser kann es vorher löschen. Weitere technisch notwendige Cookies halten Sie angemeldet, speichern Ihre Sprache, schützen Anfragen vor Fälschung oder öffnen nach dem Abmelden noch 30 Tage lang Dateien aus Chats, die Sie in diesem Browser als Gast geführt haben (§ 25 Abs. 2 Nr. 2 TDDDG). Bei der Besuchsmessung nutzen wir diese Browser-ID, um Einstiege dem Besucherdatensatz Ihres Browsers zuzuordnen. Bei der Registrierung verwenden wir den Empfehlungscode aus Ihrem Link oder Formular, um Prämien abzurechnen.",
     },
     visitMeasurement: {
       title: "Besuchsmessung",

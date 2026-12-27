@@ -351,7 +351,7 @@ export const translations: typeof enTranslations = {
     cookies: {
       title: "Cookies e códigos de indicação",
       description:
-        "O cookie de visitante contém um ID de navegador gerado aleatoriamente. Com ele, vinculamos seus créditos de visitante e sua confirmação de 18+ à sessão do seu navegador e protegemos o acesso gratuito contra abusos. Definimos o cookie por até 10 anos. Seu navegador pode excluí-lo antes. Outros cookies essenciais mantêm você conectado, lembram seu idioma ou protegem solicitações contra falsificação (§ 25, n.º 2, item 2, da TDDDG alemã). Na medição de visitas, usamos esse ID de navegador para vincular as entradas ao registro de visitante do seu navegador. No cadastro, usamos o código de indicação do seu link ou formulário para contabilizar as recompensas de indicação.",
+        "O cookie de visitante contém um ID de navegador gerado aleatoriamente. Com ele, vinculamos seus créditos de visitante e sua confirmação de 18+ à sessão do seu navegador e protegemos o acesso gratuito contra abusos. Definimos o cookie por até 10 anos. Seu navegador pode excluí-lo antes. Outros cookies essenciais mantêm você conectado, lembram seu idioma, protegem solicitações contra falsificação ou, por 30 dias após você sair da conta, abrem arquivos de conversas que você teve como visitante neste navegador (§ 25, n.º 2, item 2, da TDDDG alemã). Na medição de visitas, usamos esse ID de navegador para vincular as entradas ao registro de visitante do seu navegador. No cadastro, usamos o código de indicação do seu link ou formulário para contabilizar as recompensas de indicação.",
     },
     visitMeasurement: {
       title: "Medição de visitas",
