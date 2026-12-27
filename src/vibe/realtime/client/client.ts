@@ -689,12 +689,15 @@ function raceEventStream(proof: EdgeResponse, forcePoll = false): void {
           })?.reason ?? null,
       },
     );
-    if (
-      !race.longPoll &&
-      /^event-stream-network:(?:TypeError|NetworkError)$/.test(event.reason)
-    ) {
-      // The edge already answered a complete request. Try a complete poll
-      // while the upgrade is still pending, once per transport race.
+    const lostOpeningResponse =
+      event.reason === "event-stream-no-open" ||
+      /^event-stream-(?:network|no-open-read-failed):(?:TypeError|NetworkError)$/.test(
+        event.reason,
+      );
+    if (!race.longPoll && lostOpeningResponse) {
+      // A stream that ends before OPEN has not subscribed any channels. The
+      // edge already answered a complete request, so race a complete poll
+      // while the upgrade is still pending.
       handshake.racedEventStream = false;
       raceEventStream(proof, true);
     }

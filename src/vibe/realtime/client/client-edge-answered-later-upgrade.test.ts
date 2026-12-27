@@ -327,6 +327,26 @@ it("races only a current edge-proven upgrade and elects one replay owner", async
         fetchTimingCandidate: expect.objectContaining({ resourceTimingPhase: "unavailable" }),
       }),
     }));
+    const beforeEof = restoreWebSocket();
+    ack(beforeEof, 8);
+    const pendingUpgrade = reconnect(beforeEof);
+    const openingStream = race();
+    expect(openingStream.url).not.toContain("&lp=1");
+    openingStream.drop(1006, "event-stream-no-open");
+    const pollAfterEof = streamSockets.at(-1);
+    expect(pollAfterEof).not.toBe(openingStream);
+    expect(pollAfterEof?.url).toContain("&lp=1");
+    expect(pendingUpgrade.readyState).toBe(FakeSocket.CONNECTING);
+    pollAfterEof?.open();
+    expect(pendingUpgrade.closeRequest?.reason).toBe(TRANSPORT_RACE_CLOSE_REASON);
+    expect(pollAfterEof?.sent).toHaveLength(1);
+    expect(events).toContainEqual(
+      expect.objectContaining({
+        level: "error",
+        message: "[WS Client] Event stream race candidate failed before opening",
+        evidence: expect.objectContaining({ reason: "event-stream-no-open" }),
+      }),
+    );
   } finally {
     unsubscribe();
     unregister();
