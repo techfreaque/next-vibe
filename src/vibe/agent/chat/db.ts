@@ -143,6 +143,8 @@ export type ToolCall = {
   creditsUsed?: number;
   requiresConfirmation?: boolean;
   isConfirmed?: boolean;
+  /** The user said no on the approval card: the call never ran. */
+  isDeclined?: boolean;
   waitingForConfirmation?: boolean; // True when stream is paused waiting for user confirmation
   /** For async remote tools: pending until /report backfills the result */
   status?: "pending" | "completed" | "failed";

@@ -33,6 +33,7 @@ const CortexPreviewWidget = lazyWidget(() =>
 export const CORTEX_CHANGE_PROBLEMS = [
   "missing",
   "noMatch",
+  "notUnique",
   "needsRecursive",
   "targetTaken",
   /** The files are on another instance, and it did not answer. */
@@ -120,13 +121,13 @@ const { POST } = createEndpoint({
         includeInCacheKey: true,
         schema: z.string().optional(),
       }),
-      newContent: requestField(scopedTranslation, {
+      replaceAll: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXTAREA,
-        label: "post.fields.newContent.label" as const,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "post.fields.replaceAll.label" as const,
         columns: 12,
         includeInCacheKey: true,
-        schema: z.string().optional(),
+        schema: z.boolean().optional(),
       }),
       content: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
@@ -135,22 +136,6 @@ const { POST } = createEndpoint({
         columns: 12,
         includeInCacheKey: true,
         schema: z.string().optional(),
-      }),
-      startLine: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.NUMBER,
-        label: "post.fields.startLine.label" as const,
-        columns: 6,
-        includeInCacheKey: true,
-        schema: z.coerce.number().int().min(1).optional(),
-      }),
-      endLine: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.NUMBER,
-        label: "post.fields.endLine.label" as const,
-        columns: 6,
-        includeInCacheKey: true,
-        schema: z.coerce.number().int().min(1).optional(),
       }),
       recursive: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

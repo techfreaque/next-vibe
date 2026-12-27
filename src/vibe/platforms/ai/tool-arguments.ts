@@ -31,6 +31,18 @@ export function runCodeInputExample(toolName?: string): string {
   return JSON.stringify(toolName ? { toolName, input } : input);
 }
 
+/** One complete cortex-edit call, inside execute-tool or on its own. */
+export function cortexEditInputExample(wrapped: boolean): string {
+  const input = {
+    path: "/documents/notes/plan.md",
+    find: "Draft",
+    replace: "Final",
+  };
+  return JSON.stringify(
+    wrapped ? { toolName: CORTEX_EDIT_ALIAS, input } : input,
+  );
+}
+
 export function cortexWriteInputExample(wrapped: boolean): string {
   const input = {
     path: "/documents/notes/plan.md",
@@ -422,7 +434,7 @@ export function unknownToolFields(
         Object.hasOwn(innerInput, "endLine"))
     ) {
       return [
-        `input: For a line-range change, call ${CORTEX_EDIT_ALIAS} once with path, startLine, endLine, and newContent directly in input. ${CORTEX_WRITE_ALIAS} requires the entire file in content.`,
+        `input: To change part of a file, call ${CORTEX_EDIT_ALIAS} once with path, find and replace directly in input. ${CORTEX_WRITE_ALIAS} requires the entire file in content.`,
       ];
     }
     // Two targets may imply different reads or writes. Ask the model to
@@ -444,93 +456,31 @@ export function unknownToolFields(
     )
   ) {
     return [
-      'Put the complete file path, find text and replacement together in input. Remove the nested toolName and input. For example {"toolName":"cortex-edit","input":{"path":"/documents/notes/plan.md","find":"Draft","replace":"Final"}}.',
+      `Put the complete file path, find text and replacement together in input. Remove the nested toolName and input. For example ${cortexEditInputExample(true)}.`,
     ];
   }
-  const cortexEdit =
+  if (
     properties &&
-    ["path", "find", "replace", "startLine", "endLine", "newContent"].every(
-      (field) => Object.hasOwn(properties, field),
-    );
-  if (cortexEdit && path === "arguments" && !Object.hasOwn(value, "path")) {
-    if (typeof value["find"] === "string") {
+    ["path", "find", "replace", "replaceAll"].every((field) =>
+      Object.hasOwn(properties, field),
+    )
+  ) {
+    if (
+      ["startLine", "endLine", "newContent"].some((field) =>
+        Object.hasOwn(value, field),
+      )
+    ) {
       return [
-        `${path}: Send the exact Cortex path with find and replace at the top level. If you have not found the file yet, look it up before calling cortex-edit.`,
+        `${path}: ${CORTEX_EDIT_ALIAS} finds the place by its text, not by line numbers. Copy the text that is in the file now into find and put the text that stands there afterwards into replace. To insert a line, send the line next to it in both and add the new line to replace. Example: ${cortexEditInputExample(path !== "arguments")}. To replace the whole file, call ${CORTEX_WRITE_ALIAS} with path and content.`,
       ];
     }
-    if (typeof value["newContent"] === "string") {
-      return [
-        `${path}: Send the exact Cortex path with startLine, endLine, and newContent at the top level. Find the file before calling cortex-edit if you do not know its path.`,
-      ];
-    }
-  }
-  if (cortexEdit && typeof value["newContent"] === "string") {
     if (
       path === "arguments" &&
-      typeof value["path"] === "string" &&
-      Object.hasOwn(value, "startLine") &&
-      Object.hasOwn(value, "endLine") &&
-      Object.hasOwn(value, "input") &&
-      !Object.hasOwn(properties, "input")
+      !Object.hasOwn(value, "path") &&
+      typeof value["find"] === "string"
     ) {
       return [
-        "Unknown key 'input' in arguments. Send path, startLine, endLine, and newContent at the top level and omit input.",
-      ];
-    }
-    if (
-      typeof value["path"] === "string" &&
-      ["find", "startLine", "endLine"].every(
-        (field) => !Object.hasOwn(value, field),
-      )
-    ) {
-      if (typeof value["replace"] === "string") {
-        return [
-          `${path}: Choose one edit form. For a text edit, read the current file, put the exact old text in find and the intended replacement in replace, and omit newContent. For a line edit, send both line numbers and newContent, and omit replace.`,
-        ];
-      }
-      return [
-        `${path}: Add startLine and endLine to use newContent in a line edit, or send find and replace for a text edit. To replace the whole file, call ${CORTEX_WRITE_ALIAS} with path and content (the complete file text) instead of ${CORTEX_EDIT_ALIAS}.`,
-      ];
-    }
-    if (
-      typeof value["path"] === "string" &&
-      [value["startLine"], value["endLine"]].some(
-        (line) =>
-          (typeof line === "number" || typeof line === "string") &&
-          Number(line) < 1,
-      )
-    ) {
-      // A start of 1 and end of 0 gave the model only a numeric bounds
-      // error, so it had no valid way to put text before the first line.
-      return [
-        `${path}: Line numbers start at 1 and the range includes both endpoints. Copy the full Cortex path from a file lookup. To insert before a line, copy that line into find and send the new text followed by the same line in replace.`,
-      ];
-    }
-    const hasStart = Object.hasOwn(value, "startLine");
-    const hasEnd = Object.hasOwn(value, "endLine");
-    const startLine = value["startLine"];
-    const endLine = value["endLine"];
-    if (
-      typeof value["path"] === "string" &&
-      typeof startLine === "number" &&
-      typeof endLine === "number" &&
-      endLine < startLine &&
-      !Object.hasOwn(value, "find") &&
-      !Object.hasOwn(value, "replace")
-    ) {
-      return [
-        `${path}: The endLine must be at or after startLine. Recheck both line numbers against the file, or use find and replace with the exact text to edit.`,
-      ];
-    }
-    if (
-      typeof value["path"] === "string" &&
-      hasStart !== hasEnd &&
-      !Object.hasOwn(value, "find") &&
-      !Object.hasOwn(value, "replace")
-    ) {
-      const missing = hasStart ? "endLine" : "startLine";
-      return [
-        `${path}: Add ${missing} to complete the inclusive line range. Use the same line number in startLine and endLine to replace a single line.`,
+        `${path}: Send the exact Cortex path with find and replace at the top level. If you have not found the file yet, look it up before calling cortex-edit.`,
       ];
     }
   }
@@ -702,7 +652,7 @@ export function unknownToolFields(
         )
       ) {
         hints.push(
-          `To read the range, omit newContent. To change it, call ${CORTEX_EDIT_ALIAS} with path, startLine, endLine, and newContent if that tool is available`,
+          `To read the range, omit newContent. To change it, call ${CORTEX_EDIT_ALIAS} with path, find and replace if that tool is available`,
         );
       } else if (
         path === "input" &&
@@ -766,12 +716,12 @@ export function unknownToolFields(
         key === "content" &&
         typeof value["path"] === "string" &&
         properties &&
-        ["path", "find", "replace", "startLine", "endLine", "newContent"].every(
-          (fieldName) => Object.hasOwn(properties, fieldName),
+        ["path", "find", "replace", "replaceAll"].every((fieldName) =>
+          Object.hasOwn(properties, fieldName),
         )
       ) {
         hints.push(
-          `If content is the complete replacement file, call ${CORTEX_WRITE_ALIAS} with path and content. For a partial change, keep ${CORTEX_EDIT_ALIAS} and send path with find and replace, or with startLine, endLine, and newContent`,
+          `If content is the complete replacement file, call ${CORTEX_WRITE_ALIAS} with path and content. For a partial change, keep ${CORTEX_EDIT_ALIAS} and send path with find and replace`,
         );
       } else if (
         key === "raw" &&
@@ -1120,7 +1070,7 @@ export function rawToolArgumentSchema(
                 : target === CORTEX_WRITE_ALIAS && typeof input === "string"
                   ? ` Send input as a JSON object with path and content. Escape quotes and line breaks inside content. Example: ${cortexWriteInputExample(true)}. If you only need to change part of an existing file, use cortex-edit.`
                   : target === CORTEX_EDIT_ALIAS && typeof input === "string"
-                    ? ' Supply a JSON object directly in input. Use {"toolName":"cortex-edit","input":{"path":"/documents/notes/plan.md","find":"Draft","replace":"Final"}} with the exact path and old text. For a line edit, send path, startLine, endLine, and newContent inside input.'
+                    ? ` Supply a JSON object directly in input. Use ${cortexEditInputExample(true)} with the exact path and old text.`
                     : target === EXECUTE_TOOL_ALIAS && typeof input === "string"
                       ? " Send the actual target's exact name as toolName. Put the target's fields in input as a JSON object. If a field holds long text, quote that field's value."
                       : typeof input === "string" &&

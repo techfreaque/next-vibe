@@ -97,9 +97,9 @@ describe("validateBeforeConfirmation", () => {
       input: invalidInput,
     });
     expect(blocked?.success).toBe(false);
-    expect(context.toolExecutionContext.stepHasToolsAwaitingConfirmation).not.toBe(
-      true,
-    );
+    expect(
+      context.toolExecutionContext.stepHasToolsAwaitingConfirmation,
+    ).not.toBe(true);
   });
 
   it("CV-5: execute-tool APPROVE rejects invalid cortex-edit input before parking", async () => {
@@ -117,16 +117,12 @@ describe("validateBeforeConfirmation", () => {
           path: "/documents/notes.md",
           find: "old",
           replace: false,
-          startLine: 1,
-          newContent: "new",
         },
       },
       input: {
         path: "/documents/notes.md",
         find: "old",
         replace: false,
-        startLine: 1,
-        newContent: "new",
       },
       instanceId: undefined,
       callbackMode: CallbackMode.APPROVE,

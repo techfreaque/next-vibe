@@ -623,6 +623,8 @@ export const translations = {
       usedToolsIn_other: "Used {{count}} tools in {{duration}}",
       failed_one: "{{count}} failed",
       failed_other: "{{count}} failed",
+      declined_one: "{{count}} declined",
+      declined_other: "{{count}} declined",
       // What a run of tool calls did, by kind and plural form.
       results: {
         filesChecked: {

@@ -31,6 +31,7 @@ import {
 import { readStoredChatMediaResult } from "../../../../storage/tool-media-result";
 import type { CollapseStateStore } from "../hooks/use-collapse-state";
 import { readImageToolRefusal } from "./image-tool-refusal";
+import { isToolDeclined } from "./tool-call-result";
 import {
   toolNeedsUncensoredConsent,
   toolNeedsVoiceConsent,
@@ -652,10 +653,14 @@ export interface StepsSummary {
   thinkingCount: number;
   toolCount: number;
   failedToolCount: number;
+  declinedToolCount: number;
 }
 
 /** A tool call that ended in an error (structured error, failed status or error result). */
 export function isToolFailed(toolCall: ToolCall): boolean {
+  if (isToolDeclined(toolCall)) {
+    return false;
+  }
   if (toolCall.error || toolCall.status === "failed") {
     return true;
   }
@@ -689,6 +694,7 @@ export function summarizeSteps<M extends StepMessage>(
   let thinkingCount = 0;
   let toolCount = 0;
   let failedToolCount = 0;
+  let declinedToolCount = 0;
   for (const step of steps) {
     if (step.kind === "thinking") {
       thinkingCount++;
@@ -696,10 +702,12 @@ export function summarizeSteps<M extends StepMessage>(
       toolCount++;
       if (isToolFailed(step.toolCall)) {
         failedToolCount++;
+      } else if (isToolDeclined(step.toolCall)) {
+        declinedToolCount++;
       }
     }
   }
-  return { thinkingCount, toolCount, failedToolCount };
+  return { thinkingCount, toolCount, failedToolCount, declinedToolCount };
 }
 
 export type LiveStep<M extends StepMessage> =

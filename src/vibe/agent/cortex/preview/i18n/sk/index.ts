@@ -14,9 +14,7 @@ export const translations: typeof enTranslations = {
       to: { label: "Nová cesta" },
       find: { label: "Text na nahradenie" },
       replace: { label: "Nový text" },
-      startLine: { label: "Prvý riadok" },
-      endLine: { label: "Posledný riadok" },
-      newContent: { label: "Nové riadky" },
+      replaceAll: { label: "Zmeniť všade" },
       content: { label: "Nový text súboru" },
       recursive: { label: "Vrátane obsahu priečinka" },
       instanceId: { label: "Inštancia" },
@@ -56,6 +54,8 @@ export const translations: typeof enTranslations = {
         "Súbor je na {{instance}} a táto inštancia neposlala jeho obsah. Zmenu tu nevidno. Ak ju schválite, tam sa aj tak vykoná.",
       missing: "Tento súbor neexistuje. Schválenie nič nezmení.",
       noMatch: "Text na nahradenie v súbore nie je. Schválenie nič nezmení.",
+      notUnique:
+        "Text, ktorý sa má nahradiť, je v súbore viackrát. Schválenie nič nezmení.",
       needsRecursive:
         "Je to priečinok a jeho obsah nie je zahrnutý. Schválenie nič nevymaže.",
       targetTaken: "Na novom mieste už niečo je. Schválenie nič nepresunie.",

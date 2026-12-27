@@ -2,7 +2,7 @@ import "server-only";
 
 /**
  * Cortex Edit Repository
- * Find-and-replace or line-range editing within document workspace files
+ * Edits one place in a file, found by its text
  */
 import {
   rootlessToolExecutionContext,
@@ -38,9 +38,9 @@ import { createEndpointEmitter } from "next-vibe/realtime/core/emitter";
 
 import type { CortexDiff } from "../_shared/content-diff";
 import {
-  applyEdit,
   closestLines,
   diagnoseFindMiss,
+  findReplace,
 } from "../_shared/edit-operations";
 import { listNearbyFilePaths } from "../_shared/nearby-file-paths";
 import { serializeCortexPath } from "../_shared/path-serializer";
@@ -80,31 +80,7 @@ import {
   refuseUnnamed,
 } from "../store";
 import editDefinitions from "./definition";
-import { resolveEditReplacement } from "./edit-params";
 import { type CortexEditT, scopedTranslation } from "./i18n";
-
-/**
- * Names the edit params the caller actually supplied. The error then points at
- * what arrived instead of only restating the contract, which is what an agent
- * needs to correct its next call.
- */
-function listProvidedEditParams(
-  t: CortexEditT,
-  provided: {
-    find?: string;
-    replace?: string;
-    startLine?: number;
-    endLine?: number;
-    newContent?: string;
-  },
-): string {
-  const names = Object.entries(provided)
-    .filter(([, value]) => value !== undefined)
-    .map(([name]) => name);
-  return names.length > 0
-    ? names.join(", ")
-    : t("patch.errors.noParamsProvided");
-}
 
 interface CortexEditResult extends PinStatus {
   responsePath: string;
@@ -135,10 +111,9 @@ export class CortexEditRepository {
   }
 
   /**
-   * The find text is not in the file: answer with the closest lines and
-   * their numbers, so the next call copies real text or edits by line range
-   * (prod 2026-12-19: 22 of 27 misses had no whitespace-only fix; the model
-   * kept guessing from memory).
+   * The find text is not in the file: answer with the closest lines, so the
+   * next call copies real text (prod 2026-12-19: 22 of 27 misses had no
+   * whitespace-only fix; the model kept guessing from memory).
    */
   private static findMissed(
     t: CortexEditT,
@@ -155,8 +130,6 @@ export class CortexEditRepository {
             snippet,
             path,
             closest: closest.text,
-            startLine: closest.startLine,
-            endLine: closest.endLine,
           })
         : t("patch.errors.findNotFound", { snippet, path }),
       "cortex-edit-text-not-found",
@@ -169,102 +142,62 @@ export class CortexEditRepository {
     );
   }
 
-  /** One edit on `current`: find/replace or a line range. Pure, no writes. */
-  private static applyEditStrategy({
+  /** One edit on `current`. Pure, no writes. */
+  private static applyEdit({
     current,
     find,
     replace,
-    startLine,
-    endLine,
-    newContent,
+    replaceAll,
     path,
     logger,
     t,
   }: {
     current: string;
-    find: string | undefined;
-    replace: string | undefined;
-    startLine: number | undefined;
-    endLine: number | undefined;
-    newContent: string | undefined;
+    find: string;
+    replace: string;
+    replaceAll: boolean;
     path: string;
     logger: EndpointLogger;
     t: CortexEditT;
   }): CortexEditApplied {
-    const applied = applyEdit(current, {
-      find,
-      replace,
-      startLine,
-      endLine,
-      newContent,
-    });
-    switch (applied.kind) {
-      case "edited":
-        if (applied.tolerant) {
-          logger.info(
-            "[Cortex] Edit matched after whitespace/quote normalization",
-            { findChars: find?.length },
-          );
-        }
-        if (applied.lineCount !== undefined) {
-          logger.info("[Cortex] Edit clamped endLine to file length", {
-            startLine,
-            endLine,
-            lineCount: applied.lineCount,
-          });
-        }
-        return {
-          ok: true,
-          content: applied.content,
-          replacements: applied.replacements,
-        };
-      case "noMatch":
-        return {
-          ok: false,
-          failure: CortexEditRepository.findMissed(
-            t,
-            current,
-            find ?? "",
-            path,
-          ),
-        };
-      case "outOfBounds": {
-        const range = {
-          startLine: startLine ?? 0,
-          endLine: endLine ?? 0,
-          lineCount: applied.lineCount,
-        };
-        return {
-          ok: false,
-          failure: withRouteFailureSource(
-            fail({
-              message: t("patch.errors.lineRangeOutOfBounds", range),
-              errorType: ErrorResponseTypes.VALIDATION_ERROR,
-            }),
-            "handler-result",
-            "cortex-edit-range-out-of-bounds",
-            range,
-          ),
-        };
-      }
-      default:
-        return {
-          ok: false,
-          failure: fail({
-            message: t("patch.errors.missingEditStrategy", {
-              writeTool: CORTEX_WRITE_ALIAS,
-              provided: listProvidedEditParams(t, {
-                find,
-                replace,
-                startLine,
-                endLine,
-                newContent,
-              }),
+    const result = findReplace(current, find, replace, replaceAll);
+    if (result.kind === "missing") {
+      return {
+        ok: false,
+        failure: CortexEditRepository.findMissed(t, current, find, path),
+      };
+    }
+    if (result.kind === "many") {
+      return {
+        ok: false,
+        failure: withRouteFailureSource(
+          fail({
+            message: t("patch.errors.findMany", {
+              path,
+              count: result.count,
+              places: result.places.join("\n---\n"),
             }),
             errorType: ErrorResponseTypes.VALIDATION_ERROR,
           }),
-        };
+          "handler-result",
+          "cortex-edit-text-not-unique",
+          { count: result.count, findChars: find.length },
+        ),
+      };
     }
+    if (result.tolerant) {
+      logger.info(
+        "[Cortex] Edit matched after whitespace/quote normalization",
+        {
+          findChars: find.length,
+        },
+      );
+    }
+    return {
+      ok: true,
+      content: result.content,
+      replacements: result.replacements,
+    };
   }
 
   static async editFile({
@@ -273,10 +206,8 @@ export class CortexEditRepository {
     locale,
     path: rawPath,
     find,
-    replace: replaceInput,
-    startLine: startLineInput,
-    endLine,
-    newContent: newContentInput,
+    replace,
+    replaceAll = false,
     logger,
     t,
     relayed = false,
@@ -288,11 +219,10 @@ export class CortexEditRepository {
     user: JwtPrivatePayloadType;
     locale: CountryLanguage;
     path: string;
-    find?: string;
-    replace?: string;
-    startLine?: number | null;
-    endLine?: number;
-    newContent?: string;
+    find: string;
+    replace: string;
+    /** Change every place the text is in, not only a single one. */
+    replaceAll?: boolean;
     logger: EndpointLogger;
     t: CortexEditT;
     /**
@@ -326,10 +256,8 @@ export class CortexEditRepository {
             locale,
             path: resolvedPath,
             find,
-            replace: replaceInput,
-            startLine: startLineInput,
-            endLine,
-            newContent: newContentInput,
+            replace,
+            replaceAll,
             logger,
             t,
             relayed,
@@ -338,16 +266,6 @@ export class CortexEditRepository {
             resolveByName: false,
           }),
       });
-    const startLine = startLineInput ?? undefined;
-    const aliased = resolveEditReplacement({
-      find,
-      replace: replaceInput,
-      startLine,
-      endLine,
-      newContent: newContentInput,
-    });
-    const replace = aliased.replace;
-    const newContent = aliased.newContent;
 
     if (!isValidPath(path)) {
       return fail({
@@ -373,9 +291,7 @@ export class CortexEditRepository {
         path,
         find,
         replace,
-        startLine,
-        endLine,
-        newContent,
+        replaceAll,
         logger,
         t,
         toolExecutionContext,
@@ -440,13 +356,11 @@ export class CortexEditRepository {
           );
         }
         const current = existing.content ?? "";
-        const applied = CortexEditRepository.applyEditStrategy({
+        const applied = CortexEditRepository.applyEdit({
           current,
           find,
           replace,
-          startLine,
-          endLine,
-          newContent,
+          replaceAll,
           path,
           logger,
           t,
@@ -483,7 +397,6 @@ export class CortexEditRepository {
     if (!committed.success) {
       if (
         unmatchedText !== undefined &&
-        find &&
         "id" in node &&
         typeof node.id === "string" &&
         unmatchedText === (node.content ?? "") &&
@@ -543,7 +456,7 @@ export class CortexEditRepository {
         logger,
         user,
       )("node-written", {
-        requestData: { path, find, replace, startLine, endLine, newContent },
+        requestData: { path, find, replace, replaceAll },
       });
     }
 
@@ -705,9 +618,7 @@ export class CortexEditRepository {
     path,
     find,
     replace,
-    startLine,
-    endLine,
-    newContent,
+    replaceAll,
     logger,
     t,
     toolExecutionContext,
@@ -715,11 +626,9 @@ export class CortexEditRepository {
     caller: CortexCaller;
     user: JwtPrivatePayloadType;
     path: string;
-    find?: string;
-    replace?: string;
-    startLine?: number;
-    endLine?: number;
-    newContent?: string;
+    find: string;
+    replace: string;
+    replaceAll: boolean;
     logger: EndpointLogger;
     t: CortexEditT;
     toolExecutionContext: ToolExecutionContext;
@@ -755,13 +664,11 @@ export class CortexEditRepository {
       if (!current) {
         return { kind: "missing" as const };
       }
-      const applied = CortexEditRepository.applyEditStrategy({
+      const applied = CortexEditRepository.applyEdit({
         current: current.content,
         find,
         replace,
-        startLine,
-        endLine,
-        newContent,
+        replaceAll,
         path,
         logger,
         t,
@@ -853,9 +760,8 @@ export class CortexEditRepository {
       path: requestData.path,
       find: requestData.find,
       replace: requestData.replace,
-      startLine: requestData.startLine,
-      endLine: requestData.endLine,
-      newContent: requestData.newContent,
+      // An instance on an older release changed every place and says nothing.
+      replaceAll: requestData.replaceAll ?? true,
       logger,
       t,
       relayed: true,
@@ -881,9 +787,7 @@ export class CortexEditRepository {
         path: requestData.path,
         find: requestData.find,
         replace: requestData.replace,
-        startLine: requestData.startLine,
-        endLine: requestData.endLine,
-        newContent: requestData.newContent,
+        replaceAll: requestData.replaceAll,
       },
     });
   }

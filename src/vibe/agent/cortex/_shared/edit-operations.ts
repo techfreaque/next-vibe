@@ -5,21 +5,51 @@ import "server-only";
  * Used by both DB-backed files and virtual mount files.
  */
 
-/**
- * Apply find-and-replace on content string.
- * Replaces ALL occurrences of `find` with `replace`.
- */
-export function applyFindReplace(
-  content: string,
-  find: string,
-  replace: string,
-): { content: string; replacements: number } {
-  const parts = content.split(find);
-  const replacements = parts.length - 1;
-  return {
-    content: parts.join(replace),
-    replacements,
-  };
+interface Match {
+  index: number;
+  length: number;
+}
+
+export type FindReplaceResult =
+  | {
+      kind: "edited";
+      content: string;
+      replacements: number;
+      /** Matched only after whitespace, quotes or escapes were evened out. */
+      tolerant: boolean;
+    }
+  | { kind: "missing" }
+  /** The text is there more than once: each place with the lines around it. */
+  | { kind: "many"; count: number; places: string[] };
+
+/** Places shown when a text is there more than once. */
+const MAX_PLACES = 5;
+const MAX_PLACE_LINE = 200;
+
+function matchExact(content: string, find: string): Match[] {
+  const matches: Match[] = [];
+  if (find.length === 0) {
+    return matches;
+  }
+  for (
+    let index = content.indexOf(find);
+    index !== -1;
+    index = content.indexOf(find, index + find.length)
+  ) {
+    matches.push({ index, length: find.length });
+  }
+  return matches;
+}
+
+/** The lines of a match with the line before and after it. */
+function placeOf(content: string, { index, length }: Match): string {
+  const lines = content.split("\n");
+  const first = content.slice(0, index).split("\n").length - 1;
+  const last = content.slice(0, index + length).split("\n").length - 1;
+  return lines
+    .slice(Math.max(0, first - 1), last + 2)
+    .map((line) => line.slice(0, MAX_PLACE_LINE))
+    .join("\n");
 }
 
 /** Typographic quotes and dashes a model may write for their plain forms (and back). */
@@ -89,66 +119,80 @@ function hasDoubleEscapedWhitespace(content: string, find: string): boolean {
   );
 }
 
-function matchTolerant(content: string, candidate: string): RegExpMatchArray[] {
+function matchTolerant(content: string, candidate: string): Match[] {
   const trimmed = candidate.trim();
   if (trimmed.length === 0) {
     return [];
   }
-  return [...content.matchAll(buildTolerantPattern(trimmed))];
+  return [...content.matchAll(buildTolerantPattern(trimmed))].map((match) => ({
+    index: match.index,
+    length: match[0].length,
+  }));
 }
 
 /**
- * Find-and-replace that also accepts the model's text when it differs from
- * the file only in whitespace (spaces, tabs, line endings, indentation),
- * typographic quotes/dashes/ellipsis, double-escaped `\n`/`\t` literals, or
- * `N: ` line-number prefixes copied from `closestLines`, and only when that
- * tolerant text occurs exactly once.
- * Prod 2026-12-19: 3 of 27 "Text not found" cortex-edit calls matched the
- * file once whitespace was normalized. Exact matches keep replace-all.
+ * Replace the one place where `find` stands. A text that is there more than
+ * once changes nothing and answers with the places, unless `replaceAll` asks
+ * for every one of them.
+ *
+ * The model's text also counts when it differs from the file only in
+ * whitespace (spaces, tabs, line endings, indentation), typographic
+ * quotes/dashes/ellipsis, double-escaped `\n`/`\t` literals, or `N: ` line
+ * numbers copied along.
  */
-export function applyTolerantFindReplace(
+export function findReplace(
   content: string,
   find: string,
   replace: string,
-): { content: string; replacements: number; tolerant: boolean } {
-  const exact = applyFindReplace(content, find, replace);
-  if (exact.replacements > 0) {
-    return { ...exact, tolerant: false };
+  replaceAll: boolean,
+): FindReplaceResult {
+  const exact = matchExact(content, find);
+  let matches = exact;
+  let text = replace;
+  if (matches.length === 0) {
+    matches = matchTolerant(content, find);
   }
-  let effectiveReplace = replace;
-  let matches = matchTolerant(content, find);
   if (matches.length === 0 && hasLineNumberPrefixes(find)) {
     matches = matchTolerant(content, stripLineNumberPrefixes(find));
   }
   if (matches.length === 0 && hasDoubleEscapedWhitespace(content, find)) {
-    const unescapedFind = unescapeLiteralWhitespace(find);
-    matches = matchTolerant(content, unescapedFind);
+    matches = matchTolerant(content, unescapeLiteralWhitespace(find));
     if (
-      matches.length === 1 &&
       !replace.includes("\n") &&
       (replace.includes("\\n") || replace.includes("\\t"))
     ) {
-      effectiveReplace = unescapeLiteralWhitespace(replace);
+      text = unescapeLiteralWhitespace(replace);
     }
   }
-  const only = matches.length === 1 ? matches[0] : undefined;
-  if (only?.index === undefined) {
-    return { content, replacements: 0, tolerant: false };
+  if (matches.length === 0) {
+    return { kind: "missing" };
+  }
+  if (matches.length > 1 && !replaceAll) {
+    return {
+      kind: "many",
+      count: matches.length,
+      places: matches
+        .slice(0, MAX_PLACES)
+        .map((match) => placeOf(content, match)),
+    };
+  }
+  let edited = "";
+  let rest = 0;
+  for (const { index, length } of matches) {
+    edited += content.slice(rest, index) + text;
+    rest = index + length;
   }
   return {
-    content:
-      content.slice(0, only.index) +
-      effectiveReplace +
-      content.slice(only.index + only[0].length),
-    replacements: 1,
-    tolerant: true,
+    kind: "edited",
+    content: edited + content.slice(rest),
+    replacements: matches.length,
+    tolerant: exact.length === 0,
   };
 }
 
 /**
  * Structural, content-free diagnostics explaining why `find` did not match
- * `content` (e.g. ambiguous tolerant match, copied preview `·`, or line-number
- * prefixes). Never includes file or query text.
+ * `content` (e.g. a copied preview `·` or line-number prefixes). Never includes file or query text.
  */
 export function diagnoseFindMiss(
   content: string,
@@ -158,37 +202,21 @@ export function diagnoseFindMiss(
   findLines: number;
   contentChars: number;
   contentLines: number;
-  tolerantMatches: number;
   hasPreviewDot: boolean;
   hasLineNumberPrefix: boolean;
 } {
-  const hasPrefix = hasLineNumberPrefixes(find);
-  let tolerantMatches = matchTolerant(content, find).length;
-  if (tolerantMatches === 0 && hasPrefix) {
-    tolerantMatches = matchTolerant(
-      content,
-      stripLineNumberPrefixes(find),
-    ).length;
-  }
-  if (tolerantMatches === 0 && hasDoubleEscapedWhitespace(content, find)) {
-    tolerantMatches = matchTolerant(
-      content,
-      unescapeLiteralWhitespace(find),
-    ).length;
-  }
   return {
     findChars: find.length,
     findLines: find.length === 0 ? 0 : find.split("\n").length,
     contentChars: content.length,
     contentLines: content.length === 0 ? 0 : content.split("\n").length,
-    tolerantMatches,
     hasPreviewDot: find.includes("\u00B7"),
-    hasLineNumberPrefix: hasPrefix,
+    hasLineNumberPrefix: hasLineNumberPrefixes(find),
   };
 }
 
 /**
- * The lines of `content` closest to `find`, with 1-based line numbers, for a
+ * The lines of `content` closest to `find`, as they stand in the file, for a
  * "text not found" answer: the model's next call copies the real text
  * instead of guessing again. null when no line shares a word with `find`.
  */
@@ -197,9 +225,8 @@ export function closestLines(
   find: string,
   maxLines = 6,
 ): {
-  startLine: number;
-  endLine: number;
   text: string;
+  /** A line is too long to show whole, so its text cannot be copied. */
   truncated?: true;
 } | null {
   const words = new Set(
@@ -235,98 +262,12 @@ export function closestLines(
   if (best < 0) {
     return null;
   }
-  const end = Math.min(lines.length, best + window);
-  const excerpt = lines.slice(best, end);
+  const excerpt = lines.slice(best, best + window);
   const maxLineChars = 300;
   return {
-    startLine: best + 1,
-    endLine: end,
-    text: excerpt
-      .map(
-        (line, index) => `${best + index + 1}: ${line.slice(0, maxLineChars)}`,
-      )
-      .join("\n"),
+    text: excerpt.map((line) => line.slice(0, maxLineChars)).join("\n"),
     ...(excerpt.some((line) => line.length > maxLineChars) && {
       truncated: true,
     }),
-  };
-}
-
-/**
- * Replace a range of lines (1-indexed, inclusive) with new content.
- * Returns the modified content string.
- */
-export function applyLineReplace(
-  content: string,
-  startLine: number,
-  endLine: number,
-  newContent: string,
-): string {
-  const lines = content.split("\n");
-  const before = lines.slice(0, startLine - 1);
-  const after = lines.slice(endLine);
-  return [...before, newContent, ...after].join("\n");
-}
-
-export type AppliedEdit =
-  | {
-      kind: "edited";
-      content: string;
-      replacements: number;
-      /** The text matched only after spaces and quotes were made equal. */
-      tolerant: boolean;
-      /** Set when the range ran past the end of the file. */
-      lineCount?: number;
-    }
-  | { kind: "noMatch" }
-  | { kind: "outOfBounds"; lineCount: number }
-  | { kind: "noEdit" };
-
-/**
- * One edit on `current`: find and replace, or a line range. The save and the
- * preview on the approval card both decide here what an edit does.
- */
-export function applyEdit(
-  current: string,
-  {
-    find,
-    replace,
-    startLine,
-    endLine,
-    newContent,
-  }: {
-    find?: string | undefined;
-    replace?: string | undefined;
-    startLine?: number | undefined;
-    endLine?: number | undefined;
-    newContent?: string | undefined;
-  },
-): AppliedEdit {
-  if (find !== undefined && replace !== undefined) {
-    const result = applyTolerantFindReplace(current, find, replace);
-    return result.replacements === 0
-      ? { kind: "noMatch" }
-      : { kind: "edited", ...result };
-  }
-  if (
-    startLine === undefined ||
-    endLine === undefined ||
-    newContent === undefined
-  ) {
-    return { kind: "noEdit" };
-  }
-  const lineCount = current.split("\n").length;
-  if (startLine > lineCount + 1 || endLine < startLine) {
-    return { kind: "outOfBounds", lineCount };
-  }
-  // Prod 2026-12-22 (52dx-64R6NEk4nt0, 9 occ): models replace to the end with
-  // an endLine past the last line. startLine lineCount + 1 appends.
-  const lastLine = Math.min(endLine, lineCount);
-  return {
-    kind: "edited",
-    content: applyLineReplace(current, startLine, lastLine, newContent),
-    replacements: 1,
-    tolerant: false,
-    ...(lastLine !== endLine && { lineCount }),
   };
 }

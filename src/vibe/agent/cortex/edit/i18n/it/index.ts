@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Modifica file",
     titleShort: "Modifica file",
     description:
-      "Modifica una parte di un file esistente. Indica sempre path. Per sostituire del testo, specifica find e replace insieme. Per sostituire un intervallo di righe, indica startLine, endLine e newContent. Usa cortex-write per creare o sostituire un intero file.",
+      "Modifica una parte di un file esistente: find è il testo che c'è ora, replace quello che prende il suo posto. Usa cortex-write per creare o sostituire un intero file.",
     dynamicTitle: "{{path}} modificato",
     plannedTitle: "Modifica {{path}}",
     status: {
@@ -23,26 +23,17 @@ export const translations: typeof enTranslations = {
       find: {
         label: "Trova",
         description:
-          "Testo esatto di questo file, copiato come lo mostra cortex-read. Le anteprime dei file nelle tue istruzioni sono accorciate e unite con ·, quindi non corrispondono mai. Ogni occorrenza viene sostituita (non serve replace_all)",
+          "Testo esatto di questo file, copiato come lo mostra cortex-read e abbastanza lungo da trovarsi in un solo punto. Le anteprime dei file nelle tue istruzioni sono accorciate e unite con ·, quindi non corrispondono mai",
       },
       replace: {
         label: "Sostituire",
-        description: "Sostituiscilo con questo",
-      },
-      startLine: {
-        label: "Dalla linea",
         description:
-          "Prima linea da sostituire. Invia sempre endLine insieme; lo stesso numero sostituisce una sola linea.",
+          "Il testo che prende il suo posto. Vuoto elimina il testo. Per inserire qualcosa, ripeti il testo di find e aggiungi quello nuovo",
       },
-      endLine: {
-        label: "Per la linea",
+      replaceAll: {
+        label: "Modifica ovunque",
         description:
-          "Ultima linea da sostituire, inclusa. Obbligatoria con startLine; lo stesso numero di startLine sostituisce una linea.",
-      },
-      newContent: {
-        label: "Nuovi contenuti",
-        description:
-          "Testo che sostituisce le righe selezionate. Invia startLine ed endLine insieme a newContent. Per sostituire tutto il file, usa cortex-write.",
+          "Solo se il testo deve cambiare ovunque compare, per esempio un nome. Altrimenti un testo presente più volte viene rifiutato e i punti vengono mostrati",
       },
     },
     submitButton: {
@@ -90,14 +81,11 @@ export const translations: typeof enTranslations = {
           "Nessun file in {{path}}. File con il nome {{name}}: {{candidates}}. Modifica di nuovo con il percorso completo del file che intendi.",
       },
       findNotFoundClosest:
-        'Testo non trovato: "{{snippet}}" in {{path}}. Le righe più simili del file:\n{{closest}}\nRiprova con il testo esatto di queste righe, oppure sostituiscile con startLine {{startLine}} e endLine {{endLine}}.',
+        'Testo non trovato: "{{snippet}}" in {{path}}. Le righe più simili del file:\n{{closest}}\nRiprova con il testo esatto di queste righe.',
+      findMany:
+        "Questo testo compare {{count}} volte in {{path}}. Non è stato modificato nulla. Copia in find più testo intorno al punto giusto, così che corrisponda solo lì, oppure invia replaceAll true per modificarli tutti. I punti:\n{{places}}",
       findNotFound:
         'Testo non trovato: " {{snippet}} " in {{path}}. Leggi il file con cortex-read, poi riprovare con il testo esatto.',
-      lineRangeOutOfBounds:
-        "L'intervallo di righe {{startLine}}-{{endLine}} è fuori dai limiti. Il file ha {{lineCount}} righe.",
-      missingEditStrategy:
-        "Fornire o trovare + sostituire, o startLine + endLine + newContent. Ricevuto: {{provided}}. Per sostituire l’intero file, usa {{writeTool}}.",
-      noParamsProvided: "niente",
       server: { title: "Errore del server", description: "Qualcosa di rotto" },
       unknown: { title: "Errore", description: "Qualcosa è andato storto" },
       unsavedChanges: {

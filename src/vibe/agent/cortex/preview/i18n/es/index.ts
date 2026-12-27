@@ -14,9 +14,7 @@ export const translations: typeof enTranslations = {
       to: { label: "Ruta nueva" },
       find: { label: "Texto que se sustituye" },
       replace: { label: "Texto nuevo" },
-      startLine: { label: "Primera línea" },
-      endLine: { label: "Última línea" },
-      newContent: { label: "Líneas nuevas" },
+      replaceAll: { label: "Cambiar todos los sitios" },
       content: { label: "Texto nuevo del archivo" },
       recursive: { label: "Incluir el contenido de la carpeta" },
       instanceId: { label: "Instancia" },
@@ -58,6 +56,8 @@ export const translations: typeof enTranslations = {
       missing: "Este archivo no existe. Si lo apruebas, no cambia nada.",
       noMatch:
         "El texto que se quiere sustituir no está en el archivo. Si lo apruebas, no cambia nada.",
+      notUnique:
+        "El texto que hay que cambiar aparece varias veces en el archivo. Si lo apruebas, no cambia nada.",
       needsRecursive:
         "Es una carpeta y su contenido no está incluido. Si lo apruebas, no se borra nada.",
       targetTaken:

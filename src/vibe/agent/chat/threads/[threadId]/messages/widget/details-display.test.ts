@@ -57,11 +57,7 @@ function assistant(
   };
 }
 
-function tool(
-  id: string,
-  call: Partial<ToolCall>,
-  second = 0,
-): StepMessage {
+function tool(id: string, call: Partial<ToolCall>, second = 0): StepMessage {
   return {
     id,
     role: ChatMessageRole.TOOL,
@@ -82,9 +78,7 @@ function stepsAt(
 ): { steps: TurnStep<StepMessage>[]; durationMs: number | null } {
   const segment = segments[index];
   expect(segment?.kind).toBe("steps");
-  return segment?.kind === "steps"
-    ? segment
-    : { steps: [], durationMs: null };
+  return segment?.kind === "steps" ? segment : { steps: [], durationMs: null };
 }
 
 const key = { messageId: "m1", sectionType: "tool" as const, sectionIndex: 0 };
@@ -411,13 +405,15 @@ describe("buildTurnSegments", () => {
 
   it("drops synthetic *_gen tool messages and empty assistant steps", () => {
     const segments = buildTurnSegments([
-      assistant("a1", "", 0, { generatedMedia: {
-        type: "image",
-        url: "u",
-        prompt: "p",
-        modelId: "m",
-        creditCost: 1,
-      }, }),
+      assistant("a1", "", 0, {
+        generatedMedia: {
+          type: "image",
+          url: "u",
+          prompt: "p",
+          modelId: "m",
+          creditCost: 1,
+        },
+      }),
       tool("t1", { toolName: "image_gen", ...done }, 1),
       assistant("a2", "", 2),
     ]);
@@ -452,7 +448,8 @@ describe("buildTurnSegments", () => {
         outputFiles: [
           {
             path: "/documents/exports/shops.xlsx",
-            downloadUrl: "https://x/api/cortex/read?download=true&path=%2Fa%2Fshops.xlsx",
+            downloadUrl:
+              "https://x/api/cortex/read?download=true&path=%2Fa%2Fshops.xlsx",
           },
         ],
       },
@@ -523,6 +520,7 @@ describe("summarizeSteps", () => {
       thinkingCount: 1,
       toolCount: 3,
       failedToolCount: 2,
+      declinedToolCount: 0,
     });
     // trailing run without timing on its tools: unknown duration
     expect(steps.durationMs).toBeNull();
@@ -531,9 +529,7 @@ describe("summarizeSteps", () => {
 
 describe("helpers", () => {
   it("lastLineSnippet keeps the newest line without markdown noise", () => {
-    expect(lastLineSnippet("first\n\n- **second** line\n")).toBe(
-      "second line",
-    );
+    expect(lastLineSnippet("first\n\n- **second** line\n")).toBe("second line");
     expect(lastLineSnippet("y".repeat(300))).toHaveLength(140);
   });
   it("splitDuration rounds to at least one second", () => {
@@ -601,13 +597,39 @@ it("keeps the preparing box and a wrapped image refusal visible in Compact mode"
   const image = tool("image", {
     toolName: "execute-tool",
     args: { toolName: "generate_image", input: request },
-    result: { result: {
-      imageUrl: "",
-      refusal: { kind: "contentPolicy", message: "The provider declined the prompt." },
-    } },
+    result: {
+      result: {
+        imageUrl: "",
+        refusal: {
+          kind: "contentPolicy",
+          message: "The provider declined the prompt.",
+        },
+      },
+    },
   });
-  expect(buildTurnSegments([preparing, image]).map((segment) => segment.kind)).toEqual([
-    "pendingTool",
-    "pendingTool",
+  expect(
+    buildTurnSegments([preparing, image]).map((segment) => segment.kind),
+  ).toEqual(["pendingTool", "pendingTool"]);
+});
+
+it("counts a call the user declined apart from a call that failed", () => {
+  const refused = {
+    isConfirmed: false,
+    error: fail({
+      message: scopedTranslation.scopedT("en-US").t("get.errors.server.title"),
+      errorType: ErrorResponseTypes.FORBIDDEN,
+    }),
+  };
+  const segments = buildTurnSegments([
+    assistant("a1", "<think>plan</think>", 0),
+    tool("t1", { ...refused, isDeclined: true }, 1),
+    tool("t2", refused, 2),
   ]);
+  const steps = segments.flatMap((segment) =>
+    segment.kind === "steps" ? segment.steps : [],
+  );
+  expect(summarizeSteps(steps)).toMatchObject({
+    failedToolCount: 1,
+    declinedToolCount: 1,
+  });
 });

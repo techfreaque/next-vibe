@@ -647,7 +647,8 @@ function inferUniqueLocalTarget(envelope: ArgsRecord): string | undefined {
     return THREAD_RENAME_ALIAS;
   }
 
-  // cortex-edit: path + (find & replace) or (newContent & line bound).
+  // cortex-edit: path + (find & replace). An edit by line numbers, which the
+  // tool no longer takes, still means this tool: its answer names the fields.
   if (
     typeof input["path"] === "string" &&
     keys.every(
@@ -655,6 +656,7 @@ function inferUniqueLocalTarget(envelope: ArgsRecord): string | undefined {
         key === "path" ||
         key === "find" ||
         key === "replace" ||
+        key === "replaceAll" ||
         key === "startLine" ||
         key === "endLine" ||
         key === "newContent",
@@ -1483,6 +1485,7 @@ const TOOL_FIELD_ALIASES: Readonly<
     new_string: "replace",
     old: "find",
     old_string: "find",
+    replace_all: "replaceAll",
     // glm-5.3 named the find text after newContent (prod 2026-12-19
     // MLbTaGiC: { path, startLine, oldContent, newContent }).
     oldContent: "find",
@@ -1932,6 +1935,23 @@ export function renameToolFieldAliases(
     }
   }
   if (
+    (toolName === IMAGE_CROP_ALIAS || toolName.endsWith(`__${IMAGE_CROP_ALIAS}`)) &&
+    (schemaFields === null ||
+      (schemaFields.includes("cropWidth") && schemaFields.includes("cropHeight") &&
+        !schemaFields.includes("width") && !schemaFields.includes("height"))) &&
+    (Object.hasOwn(result, "width") || Object.hasOwn(result, "height")) &&
+    !["cropWidth", "cropHeight", "targetWidth", "targetHeight"].some(
+      (key) => Object.hasOwn(result, key),
+    )
+  ) {
+    const { width, height, ...rest } = result;
+    result = {
+      ...rest,
+      ...(width !== undefined && { cropWidth: width }),
+      ...(height !== undefined && { cropHeight: height }),
+    };
+  }
+  if (
     toolName === IMAGE_CROP_ALIAS &&
     (schemaFields === null || schemaFields.includes("aspectRatio")) &&
     result["aspectRatio"] === null
@@ -2003,16 +2023,28 @@ export function renameToolFieldAliases(
     (toolName === CORTEX_EDIT_ALIAS ||
       toolName.endsWith(`__${CORTEX_EDIT_ALIAS}`)) &&
     typeof result["find"] === "string" &&
-    (typeof result["replace"] === "string" || result["replace"] === null)
+    (schemaFields === null || !schemaFields.includes("newContent"))
   ) {
+    const newContent = result["newContent"];
     if (
-      result["newContent"] === null &&
-      typeof result["path"] === "string" &&
-      !Object.hasOwn(result, "startLine") &&
-      !Object.hasOwn(result, "endLine")
+      typeof newContent === "string" &&
+      (result["replace"] ?? null) === null
     ) {
-      // The line-edit field is unset in this complete text edit.
-      result = without(result, "newContent");
+      // The new text under the name the tool had for it before.
+      result = { ...without(result, "newContent"), replace: newContent };
+    }
+    if (typeof result["replace"] === "string") {
+      // The text says where the edit goes; line numbers next to it add nothing.
+      for (const field of ["startLine", "endLine"]) {
+        if (Object.hasOwn(result, field)) {
+          result = without(result, field);
+        }
+      }
+      for (const field of ["newContent", "replaceAll"]) {
+        if (Object.hasOwn(result, field) && (result[field] ?? null) === null) {
+          result = without(result, field);
+        }
+      }
     }
     // kimi-k3 adds a note or hint alongside the full find/replace edit.
     // Neither field changes the explicit replacement.

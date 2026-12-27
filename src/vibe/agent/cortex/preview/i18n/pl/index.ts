@@ -14,9 +14,7 @@ export const translations: typeof enTranslations = {
       to: { label: "Nowa ścieżka" },
       find: { label: "Tekst do zamiany" },
       replace: { label: "Nowy tekst" },
-      startLine: { label: "Pierwszy wiersz" },
-      endLine: { label: "Ostatni wiersz" },
-      newContent: { label: "Nowe wiersze" },
+      replaceAll: { label: "Zmień wszędzie" },
       content: { label: "Nowa treść pliku" },
       recursive: { label: "Razem z zawartością folderu" },
       instanceId: { label: "Instancja" },
@@ -58,6 +56,8 @@ export const translations: typeof enTranslations = {
       missing: "Tego pliku nie ma. Zatwierdzenie niczego nie zmieni.",
       noMatch:
         "W pliku nie ma tekstu do zamiany. Zatwierdzenie niczego nie zmieni.",
+      notUnique:
+        "Tekst do zastąpienia występuje w pliku kilka razy. Zatwierdzenie niczego nie zmieni.",
       needsRecursive:
         "To folder, a jego zawartość nie została uwzględniona. Zatwierdzenie niczego nie usunie.",
       targetTaken:

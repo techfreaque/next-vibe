@@ -2274,7 +2274,7 @@ it("asks for both the target and an object when the dispatcher input is broken J
   ]);
 });
 
-it("rejects a Cortex read without a path before dispatch and links the failed call", async () => {
+it("rejects a Cortex read that is only named inside input before dispatch and links the failed call", async () => {
   const corrected = {
     toolName: "cortex-read",
     input: { path: "/documents/example.md" },
@@ -2292,14 +2292,14 @@ it("rejects a Cortex read without a path before dispatch and links the failed ca
     expect.unreachable("missing rejected Cortex tool result");
   }
   expect(failed.error?.message).toContain(
-    "Use a file path from the conversation or a Cortex result",
+    "The tool name belongs at the top level, not inside input",
   );
 
   const warning = warnings.mock.calls.find(
     ([message]) => message === "[AI Stream] Invalid model tool arguments",
   );
   expect(warning?.[1]).toMatchObject({
-    targetToolName: "cortex-read",
+    issueKind: "wrapper-target-missing",
     toolValidationTurnEvidence: {
       source: "recorded-input",
       historyExpected: false,
@@ -2870,7 +2870,7 @@ it("gives OpenUncensored GLM the required tool fields without changing the execu
   );
   expect((await cortexSearchSchema.jsonSchema).required).toContain("query");
   expect(cortexTools.systemPrompt).toContain(
-    'For a line edit, use {"path":"/documents/notes/plan.md","startLine":8,"endLine":8,"newContent":"Final"}. Line numbers start at 1.',
+    'Call cortex-edit with {"path":"/documents/notes/plan.md","find":"Draft","replace":"Final"}.',
   );
   expect(cortexTools.systemPrompt).not.toContain(
     '{"toolName":"cortex-edit","input":',
@@ -2881,7 +2881,7 @@ it("gives OpenUncensored GLM the required tool fields without changing the execu
     (await cortexSearchSchema.validate?.({ path, query: "Vienna" }))?.success,
   ).toBe(true);
   expect((await editSchema.jsonSchema).properties?.replace).toMatchObject({
-    type: ["string", "null"],
+    type: "string",
   });
   const edit = { path, find: "Vienna", replace: "Graz" };
   expect(

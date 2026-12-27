@@ -613,19 +613,30 @@ describe("normalizeExecuteToolArgs", () => {
       aspectRatio: "16:9",
     };
     const duplicate = { ...input, aspectRatio2: "16:9" };
-    expect(normalizeExecuteToolArgs({ toolName: "generate_image", input: duplicate }))
-      .toEqual({ toolName: "generate_image", input });
-    expect(renameToolFieldAliases("generate_image", Object.keys(input), duplicate))
-      .toEqual(input);
+    expect(
+      normalizeExecuteToolArgs({
+        toolName: "generate_image",
+        input: duplicate,
+      }),
+    ).toEqual({ toolName: "generate_image", input });
+    expect(
+      renameToolFieldAliases("generate_image", Object.keys(input), duplicate),
+    ).toEqual(input);
     for (const ambiguous of [
       { ...input, aspectRatio2: "9:16" },
       { prompt: input.prompt, aspectRatio2: "16:9" },
     ]) {
-      expect(renameToolFieldAliases("generate_image", Object.keys(input), ambiguous))
-        .toBe(ambiguous);
+      expect(
+        renameToolFieldAliases("generate_image", Object.keys(input), ambiguous),
+      ).toBe(ambiguous);
     }
-    expect(renameToolFieldAliases("generate_image", [...Object.keys(input), "aspectRatio2"], duplicate))
-      .toBe(duplicate);
+    expect(
+      renameToolFieldAliases(
+        "generate_image",
+        [...Object.keys(input), "aspectRatio2"],
+        duplicate,
+      ),
+    ).toBe(duplicate);
   });
 
   it("renames a describe tool's media-typed url to fileUrl (prod C9zUL1si)", () => {
@@ -1493,7 +1504,7 @@ describe("unwrapSelfToolEnvelope", () => {
     "path",
     "find",
     "replace",
-    "newContent",
+    "replaceAll",
     "callbackMode",
   ];
 
@@ -1502,17 +1513,17 @@ describe("unwrapSelfToolEnvelope", () => {
       unwrapSelfToolEnvelope("cortex-edit", cortexFields, {
         input: JSON.stringify({
           path: "/memories/a.md",
-          newContent: "Example",
+          find: "Example",
         }),
         callbackMode: "endLoop",
       }),
     ).toEqual({
       path: "/memories/a.md",
-      newContent: "Example",
+      find: "Example",
       callbackMode: "endLoop",
     });
     const broken = {
-      input: '{"path": "/memories/a.md", "newContent": ',
+      input: '{"path": "/memories/a.md", "find": ',
       callbackMode: "endLoop",
     };
     expect(unwrapSelfToolEnvelope("cortex-edit", cortexFields, broken)).toEqual(
@@ -1728,31 +1739,38 @@ describe("renameToolFieldAliases", () => {
     }
   });
 
-  it("omits a null line-edit value from a complete Cortex text edit", () => {
+  it("keeps the text edit when the model adds fields of the old line edit", () => {
     const toolName = "cortex-edit";
     const textEdit = {
       path: "/documents/notes.md",
       find: "draft",
       replace: "",
     };
-    const input = { ...textEdit, newContent: null };
-    expect(normalizeExecuteToolArgs({ toolName, input })).toEqual({
-      toolName,
-      input: textEdit,
-    });
-    const schemaFields = [
-      "path",
-      "find",
-      "replace",
-      "newContent",
-      "startLine",
-      "endLine",
-    ];
-    expect(renameToolFieldAliases(toolName, schemaFields, input)).toEqual(
-      textEdit,
-    );
-    const mixed = { ...input, startLine: 3 };
-    expect(renameToolFieldAliases(toolName, schemaFields, mixed)).toBe(mixed);
+    const schemaFields = ["path", "find", "replace", "replaceAll"];
+    for (const input of [
+      { ...textEdit, newContent: null },
+      { ...textEdit, replaceAll: null },
+      { ...textEdit, newContent: null, startLine: 3, endLine: null },
+      { path: textEdit.path, find: "draft", newContent: "" },
+      { ...textEdit, replace: null, newContent: "", startLine: 3 },
+    ]) {
+      expect(normalizeExecuteToolArgs({ toolName, input })).toEqual({
+        toolName,
+        input: textEdit,
+      });
+      expect(renameToolFieldAliases(toolName, schemaFields, input)).toEqual(
+        textEdit,
+      );
+    }
+    // Two different new texts, or no text to find: the validator answers.
+    for (const input of [
+      { ...textEdit, newContent: "other" },
+      { path: textEdit.path, startLine: 3, endLine: 3, newContent: "x" },
+    ]) {
+      expect(renameToolFieldAliases(toolName, schemaFields, input)).toEqual(
+        input,
+      );
+    }
   });
 
   it("reads exact tool-help pagination values supplied as JSON strings", () => {
@@ -1810,14 +1828,7 @@ describe("renameToolFieldAliases", () => {
     expect(normalizeExecuteToolArgs(remote)).toBe(remote);
   });
 
-  const editFields = [
-    "path",
-    "find",
-    "replace",
-    "startLine",
-    "endLine",
-    "newContent",
-  ];
+  const editFields = ["path", "find", "replace", "replaceAll"];
 
   it("maps old/new editor field names onto cortex-edit's find/replace", () => {
     // prod f36bb09d: glm-5.3 sent { path, find, new }.

@@ -12,9 +12,7 @@ export const translations = {
       to: { label: "New path" },
       find: { label: "Text to replace" },
       replace: { label: "New text" },
-      startLine: { label: "First line" },
-      endLine: { label: "Last line" },
-      newContent: { label: "New lines" },
+      replaceAll: { label: "Change all places" },
       content: { label: "New file text" },
       recursive: { label: "Include folder contents" },
       instanceId: { label: "Instance" },
@@ -51,6 +49,8 @@ export const translations = {
       missing: "This file does not exist. Approving changes nothing.",
       noMatch:
         "The text to replace is not in the file. Approving changes nothing.",
+      notUnique:
+        "The text to replace is in the file more than once. Approving changes nothing.",
       needsRecursive:
         "This is a folder, and its contents were not included. Approving deletes nothing.",
       targetTaken: "The new place is already taken. Approving moves nothing.",

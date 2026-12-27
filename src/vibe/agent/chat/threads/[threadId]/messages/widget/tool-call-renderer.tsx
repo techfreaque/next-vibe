@@ -95,6 +95,7 @@ import {
   hasToolAnswer,
   isParkedInBackground,
   isToolCallDone,
+  isToolDeclined,
   resolveInnerCall,
   unwrapDirectToolResult,
 } from "./tool-call-result";
@@ -593,11 +594,7 @@ export function ToolCallRenderer({
   const isDeferred = Boolean(toolCall.isDeferred) && !toolCall.isConfirmed;
   // confirmed by user (approve mode): tool was manually approved and executed
   const isConfirmedByUser = Boolean(toolCall.isConfirmed);
-  // denied by user (approve mode): user explicitly declined an approve-mode tool
-  const isDeniedByUser =
-    toolCall.callbackMode === "approve" &&
-    toolCall.isConfirmed === false &&
-    hasError;
+  const isDeniedByUser = isToolDeclined(toolCall);
   const isLoading =
     isPartial ||
     (!hasResult &&

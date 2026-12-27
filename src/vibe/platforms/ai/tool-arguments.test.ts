@@ -316,14 +316,14 @@ describe("model tool arguments", () => {
         user,
       ),
     ).toContain(
-      "Send the complete file text in input.content for cortex-write. To change only part of a file, use cortex-edit with a text match or a line range.",
+      "Send the complete file text in input.content for cortex-write. To change only part of a file, use cortex-edit with path, find and replace.",
     );
     expect(
       await modelTargetIssues("cortex-write", { path, content: "Draft" }, user),
     ).toEqual([]);
   });
 
-  it("explains both edit forms when Cortex Edit receives content and a path", async () => {
+  it("explains where the text belongs when Cortex Edit receives content and a path", async () => {
     const user: JwtPrivatePayloadType = {
       isPublic: false,
       id: crypto.randomUUID(),
@@ -335,11 +335,9 @@ describe("model tool arguments", () => {
     const schema = toolInputToJsonSchema(
       z.strictObject({
         path: z.string(),
-        find: z.string().optional(),
-        replace: z.string().nullable().optional(),
-        startLine: z.number().optional(),
-        endLine: z.number().optional(),
-        newContent: z.string().optional(),
+        find: z.string(),
+        replace: z.string(),
+        replaceAll: z.boolean().optional(),
       }),
     );
     const hint = expect.stringContaining(
@@ -489,7 +487,7 @@ describe("model tool arguments", () => {
     );
   });
 
-  it("explains both edit forms when Cortex Edit wraps itself", async () => {
+  it("explains the edit form when Cortex Edit wraps itself", async () => {
     const user: JwtPrivatePayloadType = {
       isPublic: false,
       id: crypto.randomUUID(),
@@ -508,7 +506,7 @@ describe("model tool arguments", () => {
       ),
     ).toContainEqual(
       expect.stringContaining(
-        "Use path, find, and replace for a text edit, or path, startLine, endLine, and newContent for a line edit.",
+        "Put path, find and replace directly in the outer input",
       ),
     );
     expect(
@@ -524,7 +522,9 @@ describe("model tool arguments", () => {
         { path, startLine: 1, endLine: 2, newContent: "Final" },
         user,
       ),
-    ).toEqual([]);
+    ).toContainEqual(
+      expect.stringContaining("by its text, not by line numbers"),
+    );
   });
 
   it("keeps the exception and tool alias when a definition fails to load", async () => {
@@ -1106,15 +1106,13 @@ describe("model tool arguments", () => {
     ).toEqual([]);
   });
 
-  it("explains how to correct a direct Cortex line edit with an extra input field", () => {
+  it("explains how to turn a Cortex line edit into a text edit", () => {
     const schema = toolInputToJsonSchema(
       z.object({
         path: z.string(),
-        startLine: z.number().optional(),
-        endLine: z.number().optional(),
-        newContent: z.string().optional(),
-        find: z.string().optional(),
-        replace: z.string().optional(),
+        find: z.string(),
+        replace: z.string(),
+        replaceAll: z.boolean().optional(),
       }),
     );
     const edit = {
@@ -1124,16 +1122,19 @@ describe("model tool arguments", () => {
       newContent: "Fixture replacement",
     };
 
+    const [direct] = unknownToolFields(schema, edit, "arguments");
+    expect(direct).toContain("by its text, not by line numbers");
+    expect(direct).toContain('Example: {"path":');
+    expect(unknownToolFields(schema, edit, "input")[0]).toContain(
+      'Example: {"toolName":"cortex-edit","input":{"path":',
+    );
     expect(
       unknownToolFields(
         schema,
-        { ...edit, input: "Extra input" },
+        { path: edit.path, find: "Draft", replace: "Final" },
         "arguments",
-      )[0],
-    ).toContain(
-      "Send path, startLine, endLine, and newContent at the top level and omit input",
-    );
-    expect(unknownToolFields(schema, edit, "arguments")).toEqual([]);
+      ),
+    ).toEqual([]);
   });
 
   it("advertises the dispatch envelope and available callback modes", async () => {
@@ -1625,7 +1626,7 @@ describe("model tool arguments", () => {
       "To replace text, call cortex-edit with path, find and replace.",
     );
     expect(accountTools.systemPrompt).toContain(
-      "If find misses, read the current file before choosing new text or line numbers.",
+      "If find misses, read the current file before choosing new text.",
     );
     expect(accountTools.systemPrompt).toContain(
       "If the edit target is missing, call cortex-list on the containing folder and copy the returned file path before retrying.",
@@ -1671,126 +1672,48 @@ describe("model tool arguments", () => {
     expect(nativeEdit).toBeDefined();
     if (nativeEdit) {
       const editSchema = asSchema(nativeEdit.inputSchema);
-      expect((await editSchema.jsonSchema).anyOf).toEqual([
-        { type: "object", required: ["path", "find", "replace"] },
-        {
-          type: "object",
-          required: ["path", "startLine", "endLine", "newContent"],
-        },
-      ]);
-      const editInput = {
-        path: "/documents/notes/plan.md",
-        newContent: "Final",
-      };
-      const missingPath = await editSchema.validate?.({
-        find: "Draft",
-        newContent: "Final",
-      });
-      expect(missingPath).toMatchObject({ success: false });
-      if (missingPath && !missingPath.success) {
-        expect(missingPath.error.message).toContain(
+      const advertised = await editSchema.jsonSchema;
+      expect(advertised.required).toEqual(["path", "find", "replace"]);
+      expect(advertised.anyOf).toBeUndefined();
+      const path = "/documents/notes/plan.md";
+      const lines = { startLine: 1, endLine: 8, newContent: "Final" };
+      for (const [sent, answer] of [
+        [
+          { find: "Draft", newContent: "Final" },
           "Send the exact Cortex path with find and replace at the top level",
-        );
-      }
-      const missingWrappedPath = await editSchema.validate?.({
-        toolName: "cortex-edit",
-        input: JSON.stringify({
-          startLine: 1,
-          endLine: 8,
-          newContent: "Final",
-        }),
-        callbackMode: "wait",
-      });
-      expect(missingWrappedPath).toMatchObject({ success: false });
-      if (missingWrappedPath && !missingWrappedPath.success) {
-        expect(missingWrappedPath.error.message).toContain(
-          "Send the exact Cortex path with startLine, endLine, and newContent at the top level",
-        );
-      }
-      const malformedEdit = await editSchema.validate?.(editInput);
-      expect(malformedEdit).toMatchObject({ success: false });
-      if (malformedEdit && !malformedEdit.success) {
-        expect(malformedEdit.error.message).toContain(
-          "Add startLine and endLine to use newContent in a line edit",
-        );
-        expect(malformedEdit.error.message).toContain(
+        ],
+        [
+          {
+            toolName: "cortex-edit",
+            input: JSON.stringify(lines),
+            callbackMode: "wait",
+          },
+          "by its text, not by line numbers",
+        ],
+        [{ path, ...lines }, "by its text, not by line numbers"],
+        [
+          { path, newContent: "Final" },
           "call cortex-write with path and content",
-        );
-      }
-      expect(
-        await modelTargetIssues("cortex-edit", editInput, account),
-      ).toEqual([
-        expect.stringContaining(
-          "Add startLine and endLine to use newContent in a line edit",
-        ),
-      ]);
-      for (const [range, missing] of [
-        [{ startLine: 3 }, "endLine"],
-        [{ endLine: 3 }, "startLine"],
+        ],
       ] as const) {
-        const partialRange = { ...editInput, ...range };
-        const partialNative = await editSchema.validate?.(partialRange);
-        expect(partialNative).toMatchObject({ success: false });
-        if (partialNative && !partialNative.success) {
-          expect(partialNative.error.message).toContain(
-            `Add ${missing} to complete`,
-          );
+        const refused = await editSchema.validate?.(sent);
+        expect(refused).toMatchObject({ success: false });
+        if (refused && !refused.success) {
+          expect(refused.error.message).toContain(answer);
         }
-        expect(
-          await modelTargetIssues("cortex-edit", partialRange, account),
-        ).toEqual([expect.stringContaining(`Add ${missing} to complete`)]);
-      }
-      const withoutTarget = { ...editInput, replace: "Other replacement" };
-      expect(await editSchema.validate?.(withoutTarget)).toMatchObject({
-        success: false,
-      });
-      expect(
-        await modelTargetIssues("cortex-edit", withoutTarget, account),
-      ).toEqual([expect.stringContaining("put the exact old text in find")]);
-      const invalidRange = {
-        ...editInput,
-        path: "notes",
-        startLine: 1,
-        endLine: 0,
-      };
-      const invalidNative = await editSchema.validate?.(invalidRange);
-      expect(invalidNative).toMatchObject({ success: false });
-      if (invalidNative && !invalidNative.success) {
-        expect(invalidNative.error.message).toContain(
-          "Line numbers start at 1 and the range includes both endpoints",
-        );
       }
       expect(
-        await modelTargetIssues("cortex-edit", invalidRange, account),
-      ).toEqual([expect.stringContaining("copy that line into find")]);
-      const reversedRange = {
-        ...editInput,
-        path: "/documents/example.md",
-        startLine: 10,
-        endLine: 6,
-      };
-      const reversed = await editSchema.validate?.(reversedRange);
-      expect(reversed).toMatchObject({ success: false });
-      if (reversed && !reversed.success) {
-        expect(reversed.error.message).toContain(
-          "The endLine must be at or after startLine",
-        );
+        await modelTargetIssues("cortex-edit", { path, ...lines }, account),
+      ).toContainEqual(expect.stringContaining("by its text"));
+      for (const sent of [
+        { path, find: "Draft", replace: "Final" },
+        { path, find: "Draft", replace: "", replaceAll: true },
+        { path, find: "Draft", newContent: "Final" },
+      ]) {
+        expect(await editSchema.validate?.(sent)).toMatchObject({
+          success: true,
+        });
       }
-      expect(
-        await modelTargetIssues("cortex-edit", reversedRange, account),
-      ).toEqual([
-        expect.stringContaining("The endLine must be at or after startLine"),
-      ]);
-      expect(
-        await editSchema.validate?.({ ...editInput, startLine: 1, endLine: 1 }),
-      ).toMatchObject({
-        success: true,
-      });
-      expect(
-        await editSchema.validate?.({ ...editInput, find: "Draft" }),
-      ).toMatchObject({
-        success: true,
-      });
     }
     expect(imageOnlyVideoTools.systemPrompt).toContain(
       'The selected video model (Wan 2.2 Enhanced Uncensored) requires a first-frame image. Send input.prompt and input.frameReferences with the image URL and role "first".',
@@ -2150,7 +2073,7 @@ describe("model tool arguments", () => {
     }).finally(() => readInferenceState.mockRestore());
 
     expect(result.systemPrompt).toContain(
-      "Send find and replace together for a text change, or startLine, endLine, and newContent together for a line range.",
+      "Change part of an existing file: find names the text that is there now",
     );
     expect(result.systemPrompt).toContain(
       "Use cortex-write to create a file or replace the whole file.",
@@ -2391,7 +2314,9 @@ describe("model tool arguments", () => {
       expect(missingSpeech.error.message).toContain("<text to speak>");
     }
     const besideInput = { toolName: "text-to-speech", text: "Hello" };
-    expect(await schema.validate?.(besideInput)).toMatchObject({ success: true });
+    expect(await schema.validate?.(besideInput)).toMatchObject({
+      success: true,
+    });
     expect(normalizeExecuteToolArgs(besideInput)).toEqual({
       toolName: "text-to-speech",
       input: { text: "Hello" },
@@ -2692,7 +2617,7 @@ describe("model tool arguments", () => {
     ]);
   });
 
-  it("explains how to express a Cortex line edit mistakenly nested in Write", async () => {
+  it("names the edit tool for a line edit nested in Write", async () => {
     const user: JwtPrivatePayloadType = {
       isPublic: false,
       id: crypto.randomUUID(),
@@ -2730,26 +2655,15 @@ describe("model tool arguments", () => {
         { find: "Draft", newContent: "Final" },
         user,
       ),
-    ).toEqual([
+    ).toContainEqual(
       expect.stringContaining(
         '{"toolName":"cortex-edit","input":{"path":"/documents/notes/plan.md","find":"Draft","replace":"Final"}}',
       ),
-    ]);
+    );
     expect(
       await modelTargetIssues(
         "cortex-edit",
         { path: "/documents/notes/plan.md", find: "Draft", replace: "Final" },
-        user,
-      ),
-    ).toEqual([]);
-    expect(
-      await modelTargetIssues(
-        "cortex-edit",
-        {
-          path: "/documents/notes/plan.md",
-          find: "Draft",
-          newContent: "Final",
-        },
         user,
       ),
     ).toEqual([]);
@@ -3186,7 +3100,10 @@ describe("model tool arguments", () => {
       description: z.string().optional(),
       userRequested: z.boolean().optional(),
     });
-    const validator = rawToolArgumentSchema(toolInputToJsonSchema(schema), schema);
+    const validator = rawToolArgumentSchema(
+      toolInputToJsonSchema(schema),
+      schema,
+    );
     const input = {
       title: "Trip plans",
       withToolName: "another tool",
@@ -3198,10 +3115,12 @@ describe("model tool arguments", () => {
     expect(rejected.error?.issues[0]?.message).toContain(
       'put toolName: "rename-thread" and any callbackMode beside input',
     );
-    expect(validator.safeParse({
-      title: input.title,
-      description: input.input2.description,
-    }).success).toBe(true);
+    expect(
+      validator.safeParse({
+        title: input.title,
+        description: input.input2.description,
+      }).success,
+    ).toBe(true);
   });
 
   it("gives a brief-preview correction before dispatching an overlong thread rename", async () => {
@@ -3712,9 +3631,7 @@ describe("model tool arguments", () => {
           { path, startLine: 3, endLine: 5, newContent: "Fixture text" },
           scope,
         )[0],
-      ).toContain(
-        "call cortex-edit with path, startLine, endLine, and newContent",
-      );
+      ).toContain("call cortex-edit with path, find and replace");
       expect(
         unknownToolFields(
           searchSchema,

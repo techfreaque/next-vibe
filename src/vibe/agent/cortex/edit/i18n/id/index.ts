@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Edit berkas",
     titleShort: "Edit berkas",
     description:
-      "Edit sebagian berkas yang sudah ada. Selalu sertakan path. Untuk mengganti teks, kirim find dan replace bersama-sama. Untuk mengganti rentang baris, kirim startLine, endLine, dan newContent. Gunakan cortex-write untuk membuat berkas atau mengganti seluruh isinya.",
+      "Mengubah sebagian berkas yang sudah ada: find adalah teks yang ada sekarang, replace adalah teks penggantinya. Gunakan cortex-write untuk membuat berkas atau mengganti seluruh isinya.",
     dynamicTitle: "{{path}} diedit",
     plannedTitle: "Edit {{path}}",
     status: {
@@ -23,26 +23,17 @@ export const translations: typeof enTranslations = {
       find: {
         label: "Cari",
         description:
-          "Teks persis dari file ini, disalin seperti yang ditampilkan cortex-read. Pratinjau file di instruksimu dipendekkan dan digabung dengan ·, jadi tidak pernah cocok. Semua kecocokan diganti secara otomatis tanpa flag replace_all.",
+          "Teks persis dari file ini, disalin seperti yang ditampilkan cortex-read, dan cukup panjang sehingga hanya cocok di satu tempat. Pratinjau file di instruksi Anda dipendekkan dan digabung dengan ·, jadi tidak pernah cocok",
       },
       replace: {
         label: "Ganti",
-        description: "Teks pengganti",
-      },
-      startLine: {
-        label: "Baris awal",
         description:
-          "Baris pertama yang diganti. Selalu kirim endLine bersamanya; nomor yang sama mengganti satu baris.",
+          "Teks yang akan ada di sana. Kosong berarti teks dihapus. Untuk menyisipkan, ulangi teks dari find lalu tambahkan teks barunya",
       },
-      endLine: {
-        label: "Baris akhir",
+      replaceAll: {
+        label: "Ubah semua tempat",
         description:
-          "Baris terakhir yang diganti, termasuk. Wajib bersama startLine; nomor yang sama dengan startLine mengganti satu baris.",
-      },
-      newContent: {
-        label: "Konten baru",
-        description:
-          "Teks pengganti untuk rentang baris. Sertakan startLine dan endLine bersama newContent. Untuk mengganti seluruh berkas, gunakan cortex-write.",
+          "Hanya jika teks ini harus berubah di semua tempat, misalnya sebuah nama. Jika tidak, teks yang muncul lebih dari sekali ditolak dan tempatnya ditampilkan",
       },
     },
     submitButton: {
@@ -87,14 +78,11 @@ export const translations: typeof enTranslations = {
           "Tidak ada file di {{path}}. File bernama {{name}}: {{candidates}}. Edit lagi dengan jalur lengkap file yang dimaksud.",
       },
       findNotFoundClosest:
-        'Teks tidak ditemukan: "{{snippet}}" di {{path}}. Baris paling mirip di file:\n{{closest}}\nCoba lagi dengan teks persis dari baris ini, atau ganti dengan startLine {{startLine}} dan endLine {{endLine}}.',
+        'Teks tidak ditemukan: "{{snippet}}" di {{path}}. Baris paling mirip di file:\n{{closest}}\nCoba lagi dengan teks persis dari baris ini.',
+      findMany:
+        "Teks ini muncul {{count}} kali di {{path}}. Tidak ada yang diubah. Salin lebih banyak teks di sekitar tempat yang benar ke find agar hanya cocok di sana, atau kirim replaceAll true untuk mengubah semuanya. Tempatnya:\n{{places}}",
       findNotFound:
         'Teks "{{snippet}}" tidak ditemukan di {{path}}. Baca berkas dengan cortex-read, lalu coba lagi dengan teks yang persis sama.',
-      lineRangeOutOfBounds:
-        "Rentang baris {{startLine}}-{{endLine}} melewati batas. Berkas hanya berisi {{lineCount}} baris.",
-      missingEditStrategy:
-        "Sertakan find + replace atau startLine + endLine + newContent. Yang diterima: {{provided}}. Untuk mengganti seluruh berkas, gunakan {{writeTool}}.",
-      noParamsProvided: "tidak ada",
       server: { title: "Kesalahan server", description: "Terjadi kesalahan" },
       unknown: { title: "Kesalahan", description: "Terjadi kesalahan" },
       unsavedChanges: {

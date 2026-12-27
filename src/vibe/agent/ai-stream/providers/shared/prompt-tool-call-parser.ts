@@ -165,9 +165,9 @@ const TOOL_CALL_SHAPE_KEYS = [
   "toolName",
   "callbackMode",
   "path",
-  "startLine",
-  "endLine",
-  "newContent",
+  "content",
+  "find",
+  "replace",
 ];
 
 type EntryResult =

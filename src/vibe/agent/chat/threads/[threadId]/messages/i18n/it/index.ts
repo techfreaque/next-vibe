@@ -629,6 +629,8 @@ export const translations: typeof enTranslations = {
       usedToolsIn_other: "{{count}} strumenti usati in {{duration}}",
       failed_one: "{{count}} non riuscito",
       failed_other: "{{count}} non riusciti",
+      declined_one: "{{count}} rifiutato",
+      declined_other: "{{count}} rifiutati",
       // What a run of tool calls did, by kind and plural form.
       results: {
         filesChecked: {

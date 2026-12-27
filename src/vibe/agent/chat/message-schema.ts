@@ -83,6 +83,7 @@ export const toolCallSchema: z.ZodType<ToolCall> = z.object({
   creditsUsed: z.number().optional(),
   requiresConfirmation: z.boolean().optional(),
   isConfirmed: z.boolean().optional(),
+  isDeclined: tolerant(z.boolean()),
   waitingForConfirmation: z.boolean().optional(),
   status: z.enum(["pending", "completed", "failed"]).optional(),
   remoteTaskId: z.string().optional(),

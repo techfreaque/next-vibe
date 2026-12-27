@@ -487,24 +487,18 @@ describe("renderCortexGuide", () => {
       localeRoots: { memories: "/erinnerungen", documents: "/dokumente" },
     });
     expect(out).toContain('{"path":"/dokumente/notes.md","maxLines":100}');
-    expect(out).toContain("Use `startLine` only for line replacement");
     expect(out).toContain(
       '{"path":"/dokumente/notes.md","content":"New file text"}',
     );
     expect(out).toContain(
       '{"path":"/dokumente/notes.md","find":"old text","replace":"new text"}',
     );
-    expect(out).toContain(
-      "`path`, `startLine`, `endLine`, and `newContent` together",
-    );
-    expect(out).toContain(
-      '{"path":"/dokumente/notes.md","startLine":8,"endLine":8,"newContent":"New line text"}',
-    );
+    expect(out).not.toContain("newContent");
     expect(out).toContain(
       "Only call `cortex-edit` on a path already in the tree",
     );
     expect(out).toContain(
-      'call `cortex-write` with `{"path":"/dokumente/notes.md","content":"New file text"}` (never `cortex-edit` with only `path` and `newContent`)',
+      'call `cortex-write` with `{"path":"/dokumente/notes.md","content":"New file text"}`',
     );
     expect(out).toContain("put the complete file arguments in `input`");
   });

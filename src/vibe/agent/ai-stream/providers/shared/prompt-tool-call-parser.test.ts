@@ -187,7 +187,7 @@ describe("prompt tool-call formats", () => {
     ],
     [
       "GLM native call whose name wraps onto the next line (T-236, prod 2026-12-25)",
-      'Done.<tool_call>web-\nsearch<arg_key>query</arg_key><arg_value>x</arg_value></tool_call>',
+      "Done.<tool_call>web-\nsearch<arg_key>query</arg_key><arg_value>x</arg_value></tool_call>",
       [{ name: "web-search", arguments: { query: "x" } }],
     ],
     [
@@ -225,14 +225,17 @@ describe("prompt tool-call formats", () => {
     it(`parses ${label}`, () => {
       const { textContent, toolCalls } = parse(content);
       expect(toolCalls).toEqual(expected);
-      expect(textContent).toBe(content.startsWith("still") ? "still-working" : "Done.");
+      expect(textContent).toBe(
+        content.startsWith("still") ? "still-working" : "Done.",
+      );
     });
   }
 
   it("still parses the canonical block", () => {
     expect(
-      parse('Ok.<tool_calls>[{"name": "web-search", "arguments": {"query": "x"}}]</tool_calls>')
-        .toolCalls,
+      parse(
+        'Ok.<tool_calls>[{"name": "web-search", "arguments": {"query": "x"}}]</tool_calls>',
+      ).toolCalls,
     ).toEqual([{ name: "web-search", arguments: { query: "x" } }]);
   });
 
@@ -240,8 +243,11 @@ describe("prompt tool-call formats", () => {
     const warn = mock(() => undefined);
     const calls = normalizePromptToolCalls(
       [
-        { name: "execute-tool", arguments: { toolName: "web-search", input: { query: "test" } } },
-        { path: "private path", newContent: "private text", "private key": true },
+        {
+          name: "execute-tool",
+          arguments: { toolName: "web-search", input: { query: "test" } },
+        },
+        { path: "private path", content: "private text", "private key": true },
         null,
       ],
       { ...logger, warn },
@@ -254,7 +260,7 @@ describe("prompt tool-call formats", () => {
         entryCount: 3,
         entryKeys: [],
         droppedEntries: [
-          { shape: "object", keyCount: 3, knownKeys: ["path", "newContent"] },
+          { shape: "object", keyCount: 3, knownKeys: ["path", "content"] },
           { shape: "null", keyCount: 0, knownKeys: [] },
         ],
       },
@@ -296,7 +302,9 @@ describe("prompt tool-call closer order", () => {
     const { toolCalls } = parse(
       'Done.\n[Tool calls]\n[{"name": "web-search", "arguments": {"query": "x"}]}',
     );
-    expect(toolCalls).toEqual([{ name: "web-search", arguments: { query: "x" } }]);
+    expect(toolCalls).toEqual([
+      { name: "web-search", arguments: { query: "x" } },
+    ]);
   });
 
   it("leaves a closer run that does not hold exactly the open closers", () => {
@@ -322,7 +330,8 @@ describe("rejected tool-call JSON evidence", () => {
   // failed with Bun's "Expected '}'" and no offset; the row had no shape.
   it("saves the masked block shape and the offered tool it names", () => {
     const error = mock(() => undefined);
-    const raw = '[{"name":"web-search" "arguments":{"query":"secret plan 42"}}]';
+    const raw =
+      '[{"name":"web-search" "arguments":{"query":"secret plan 42"}}]';
     expect(tryParseToolCallsJson(raw, { ...logger, error }, INDEX)).toBeNull();
     const evidence = error.mock.calls[0] as unknown as
       | [string, Record<string, unknown>]
@@ -335,10 +344,14 @@ describe("rejected tool-call JSON evidence", () => {
     expect(JSON.stringify(error.mock.calls)).not.toContain("secret");
 
     const unoffered = mock(() => undefined);
-    tryParseToolCallsJson('[{"name":"private-word" "x":1}]', {
-      ...logger,
-      error: unoffered,
-    }, INDEX);
+    tryParseToolCallsJson(
+      '[{"name":"private-word" "x":1}]',
+      {
+        ...logger,
+        error: unoffered,
+      },
+      INDEX,
+    );
     expect(JSON.stringify(unoffered.mock.calls)).not.toContain("private");
   });
 
@@ -348,9 +361,7 @@ describe("rejected tool-call JSON evidence", () => {
   });
 
   it("classes any other identifier without naming it", () => {
-    const evidence = evidenceFor(
-      '[{"name":"lookup","arguments":secretValue}]',
-    );
+    const evidence = evidenceFor('[{"name":"lookup","arguments":secretValue}]');
     expect(evidence?.bareWordAtOffset).toBe("identifier");
     expect(JSON.stringify(evidence)).not.toContain("secretValue");
   });
@@ -391,13 +402,16 @@ describe("rejected tool-call JSON evidence", () => {
 
 describe("prompt tool-call false positives", () => {
   const plain: Array<[string, string]> = [
-    ["a JSON answer", 'Here you go:\n\n```json\n{"name": "Alice", "age": 31}\n```'],
+    [
+      "a JSON answer",
+      'Here you go:\n\n```json\n{"name": "Alice", "age": 31}\n```',
+    ],
     ["a bare JSON answer", '{"name": "Alice", "arguments": {"x": 1}}'],
     [
       "a call-shaped example for an unknown tool",
       '```json\n{"name": "intuitive-scan", "arguments": {"target": "x"}}\n```',
     ],
-    ["code with braces", "```ts\nconst a = { name: \"web-search\" };\n```"],
+    ["code with braces", '```ts\nconst a = { name: "web-search" };\n```'],
     [
       "prose mentioning tool calls",
       "Tool calls: cortex-write (document) + rename-thread (endLoop). Both at the end.",
@@ -442,9 +456,7 @@ function upstream(pieces: readonly string[]): Response {
   return new Response(body);
 }
 
-async function stream(
-  pieces: readonly string[],
-): Promise<{
+async function stream(pieces: readonly string[]): Promise<{
   text: string;
   textChunks: string[];
   calls: Array<{ name: string; arguments: string }>;
@@ -510,7 +522,10 @@ describe("streaming prompt tool calls", () => {
   for (const content of formats) {
     it(`splits ${JSON.stringify(content.slice(3, 20))} at every boundary`, async () => {
       for (let cut = 1; cut < content.length; cut++) {
-        const result = await stream([content.slice(0, cut), content.slice(cut)]);
+        const result = await stream([
+          content.slice(0, cut),
+          content.slice(cut),
+        ]);
         expect(result.text.trimEnd()).toBe("Ok.");
         expect(result.calls).toHaveLength(1);
       }
@@ -527,8 +542,7 @@ describe("streaming prompt tool calls", () => {
   });
 
   it("keeps streaming normal text without waiting for the end", async () => {
-    const content =
-      `The tool calls the API.\nThen it returns.\n${"More text. ".repeat(20)}`;
+    const content = `The tool calls the API.\nThen it returns.\n${"More text. ".repeat(20)}`;
     const result = await stream(chunks(content, 10));
     expect(result.text).toBe(content);
     // Text is forwarded as it arrives, not as one chunk at the finish.
@@ -536,7 +550,8 @@ describe("streaming prompt tool calls", () => {
   });
 
   it("releases a call-shaped block naming an unknown tool", async () => {
-    const content = 'Ok.\n[Tool calls]\n[{"name": "not-a-tool", "arguments": {}}]';
+    const content =
+      'Ok.\n[Tool calls]\n[{"name": "not-a-tool", "arguments": {}}]';
     const result = await stream(chunks(content, 5));
     expect(result.text).toBe(content);
     expect(result.calls).toEqual([]);
@@ -546,7 +561,9 @@ describe("streaming prompt tool calls", () => {
     const result = await stream([
       'Ok.\n<tool_call>{"name": "web-search", "arguments": "query x"}</tool_call>',
     ]);
-    expect(result.calls).toEqual([{ name: "web-search", arguments: "query x" }]);
+    expect(result.calls).toEqual([
+      { name: "web-search", arguments: "query x" },
+    ]);
   });
 });
 
@@ -671,21 +688,23 @@ describe("echoed stored call rows (prod 2026-11-30, thread 117f0875)", () => {
   it("continues a call array the model closed after its first call", () => {
     // Prod 2026-12-15 (KrP-SsRXl0byUoWO): UncensoredLM closed the array after
     // one call and appended the next one, ending with a second `]`.
-    const first = '{"name": "crop_image", "arguments": {"x": 1, "label": "a ]{ b"}}';
+    const first =
+      '{"name": "crop_image", "arguments": {"x": 1, "label": "a ]{ b"}}';
     const second = '{"name": "crop_image", "arguments": {"x": 2}}';
     const expected: ParsedToolCall[] = [
       { name: "crop_image", arguments: { x: 1, label: "a ]{ b" } },
       { name: "crop_image", arguments: { x: 2 } },
     ];
-    expect(parse(`<tool_calls>[${first}]${second}]</tool_calls>`).toolCalls).toEqual(
-      expected,
-    );
-    expect(parse(`<tool_calls>[${first}] ${second}</tool_calls>`).toolCalls).toEqual(
-      expected,
-    );
     expect(
-      parse('<tool_calls>[{"name": "crop_image", "arguments": {}}]{"x": 1}]</tool_calls>')
-        .toolCalls,
+      parse(`<tool_calls>[${first}]${second}]</tool_calls>`).toolCalls,
+    ).toEqual(expected);
+    expect(
+      parse(`<tool_calls>[${first}] ${second}</tool_calls>`).toolCalls,
+    ).toEqual(expected);
+    expect(
+      parse(
+        '<tool_calls>[{"name": "crop_image", "arguments": {}}]{"x": 1}]</tool_calls>',
+      ).toolCalls,
     ).toBeNull();
   });
 
@@ -715,7 +734,10 @@ describe("echoed stored call rows (prod 2026-11-30, thread 117f0875)", () => {
       '<tool_calls>{"name": "web-search", "arguments": {"query": "uno"}}, {"name": "rename-thread", "arguments": {"title": "Dos", "description": "Tres"}}]</tool_calls>';
     expect(parse(multi).toolCalls).toEqual([
       { name: "web-search", arguments: { query: "uno" } },
-      { name: "rename-thread", arguments: { title: "Dos", description: "Tres" } },
+      {
+        name: "rename-thread",
+        arguments: { title: "Dos", description: "Tres" },
+      },
     ]);
 
     const withLeadingPrefix =

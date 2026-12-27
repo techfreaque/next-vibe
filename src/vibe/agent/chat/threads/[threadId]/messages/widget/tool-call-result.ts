@@ -134,6 +134,19 @@ export function isToolCallDone(call: ToolCallProgress): boolean {
   );
 }
 
+/**
+ * The user said no on the approval card: the call never ran, so nothing went
+ * wrong either. Calls stored before the mark existed are known by their mode.
+ */
+export function isToolDeclined(call: ToolCall): boolean {
+  return (
+    call.isDeclined === true ||
+    (call.callbackMode === CallbackMode.APPROVE &&
+      call.isConfirmed === false &&
+      Boolean(call.error))
+  );
+}
+
 /** Sent to the background and not back yet: detach never comes back. */
 export function isParkedInBackground({
   callbackMode,

@@ -107,7 +107,7 @@ const { PATCH } = createEndpoint({
         label: "patch.fields.find.label" as const,
         description: "patch.fields.find.description" as const,
         columns: 12,
-        schema: z.string().optional(),
+        schema: z.string().min(1),
       }),
       replace: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
@@ -115,37 +115,16 @@ const { PATCH } = createEndpoint({
         label: "patch.fields.replace.label" as const,
         description: "patch.fields.replace.description" as const,
         columns: 12,
-        // A null placeholder leaves the replacement unspecified. An empty
-        // string is still a deliberate deletion.
-        schema: z
-          .string()
-          .nullish()
-          .transform((value) => value ?? undefined),
+        // An empty text deletes what was found.
+        schema: z.string(),
       }),
-      startLine: requestField(scopedTranslation, {
+      replaceAll: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.NUMBER,
-        label: "patch.fields.startLine.label" as const,
-        description: "patch.fields.startLine.description" as const,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "patch.fields.replaceAll.label" as const,
+        description: "patch.fields.replaceAll.description" as const,
         columns: 6,
-        // Handle the placeholder before coercion would turn null into 0.
-        schema: z.coerce.number<number>().int().min(1).nullish(),
-      }),
-      endLine: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.NUMBER,
-        label: "patch.fields.endLine.label" as const,
-        description: "patch.fields.endLine.description" as const,
-        columns: 6,
-        schema: z.coerce.number().int().min(1).optional(),
-      }),
-      newContent: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXTAREA,
-        label: "patch.fields.newContent.label" as const,
-        description: "patch.fields.newContent.description" as const,
-        columns: 12,
-        schema: z.string().optional(),
+        schema: z.boolean().optional(),
       }),
 
       // === RESPONSE ===
@@ -209,14 +188,7 @@ const { PATCH } = createEndpoint({
       remoteEvent: true as const,
       clientDelivery: false as const,
       allowedRoles: [UserRole.CUSTOMER, UserRole.ADMIN] as const,
-      requestFields: [
-        "path",
-        "find",
-        "replace",
-        "startLine",
-        "endLine",
-        "newContent",
-      ] as const,
+      requestFields: ["path", "find", "replace", "replaceAll"] as const,
       syncDomain: "documents" as const,
     },
   },
@@ -272,11 +244,11 @@ const { PATCH } = createEndpoint({
         find: "TODO",
         replace: "DONE",
       },
-      lineReplace: {
+      replaceAll: {
         path: "/documents/tasks/fix-auth.md",
-        startLine: 3,
-        endLine: 3,
-        newContent: "status: done",
+        find: "login page",
+        replace: "sign-in page",
+        replaceAll: true,
       },
     },
     responses: {

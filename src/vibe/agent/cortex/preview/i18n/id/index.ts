@@ -14,9 +14,7 @@ export const translations: typeof enTranslations = {
       to: { label: "Path baru" },
       find: { label: "Teks yang diganti" },
       replace: { label: "Teks baru" },
-      startLine: { label: "Baris pertama" },
-      endLine: { label: "Baris terakhir" },
-      newContent: { label: "Baris baru" },
+      replaceAll: { label: "Ubah semua tempat" },
       content: { label: "Isi baru file" },
       recursive: { label: "Sertakan isi folder" },
       instanceId: { label: "Instans" },
@@ -53,6 +51,8 @@ export const translations: typeof enTranslations = {
       missing: "File ini tidak ada. Jika Anda setujui, tidak ada yang berubah.",
       noMatch:
         "Teks yang ingin diganti tidak ada di file. Jika Anda setujui, tidak ada yang berubah.",
+      notUnique:
+        "Teks yang akan diganti muncul lebih dari sekali di file ini. Jika Anda setujui, tidak ada yang berubah.",
       needsRecursive:
         "Ini folder, dan isinya tidak disertakan. Jika Anda setujui, tidak ada yang dihapus.",
       targetTaken:

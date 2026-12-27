@@ -19,8 +19,7 @@ import { Platform } from "next-vibe/platforms/platforms";
 import { RemoteConnectionRepository } from "next-vibe/remote-connection/repository";
 
 import { chatThreads } from "../../chat/db";
-import { applyEdit } from "../_shared/edit-operations";
-import { resolveEditReplacement } from "../edit/edit-params";
+import { findReplace } from "../_shared/edit-operations";
 import { CortexNodeType } from "../enum";
 import {
   findEditTarget,
@@ -230,13 +229,11 @@ export class CortexPreviewRepository {
     if (before === null) {
       return unchanged(target, "missing");
     }
-    const edited = applyEdit(before, {
-      ...data,
-      ...resolveEditReplacement(data),
-    });
+    const { find = "", replace = "", replaceAll = false } = data;
+    const edited = findReplace(before, find, replace, replaceAll);
     return edited.kind === "edited"
       ? textChange(target, before, edited.content)
-      : unchanged(target, "noMatch");
+      : unchanged(target, edited.kind === "many" ? "notUnique" : "noMatch");
   }
 
   private static async write(

@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Upraviť súbor",
     titleShort: "Upraviť súbor",
     description:
-      "Uprav časť existujúceho súboru. Vždy zadaj path. Pri výmene textu zadaj find a replace spolu. Ak nahrádzaš rozsah riadkov, zadaj startLine, endLine a newContent. Na vytvorenie alebo úplné prepísanie súboru použi cortex-write.",
+      "Zmení časť existujúceho súboru: find je text, ktorý tam je teraz, replace je text, ktorý ho nahradí. Na vytvorenie alebo úplné prepísanie súboru použi cortex-write.",
     dynamicTitle: "Upravené: {{path}}",
     plannedTitle: "Upraviť {{path}}",
     status: {
@@ -23,26 +23,17 @@ export const translations: typeof enTranslations = {
       find: {
         label: "Nájsť",
         description:
-          "Presný text z tohto súboru, skopírovaný tak, ako ho ukazuje cortex-read. Náhľady súborov v tvojich pokynoch sú skrátené a spojené znakom ·, takže sa nikdy nezhodujú. Nahradí sa každý výskyt (replace_all netreba)",
+          "Presný text z tohto súboru, skopírovaný tak, ako ho ukazuje cortex-read, a taký dlhý, aby sedel len na jednom mieste. Náhľady súborov v tvojich pokynoch sú skrátené a spojené znakom ·, takže sa nikdy nezhodujú",
       },
       replace: {
         label: "Nahradiť",
-        description: "Nový text, ktorý nahradí pôvodný",
-      },
-      startLine: {
-        label: "Od riadka",
         description:
-          "Prvý riadok na nahradenie. Vždy pošlite aj endLine; rovnaké číslo nahradí jeden riadok.",
+          "Text, ktorý tam bude potom. Prázdny text úsek vymaže. Ak chceš niečo vložiť, zopakuj text z find a pridaj k nemu nový",
       },
-      endLine: {
-        label: "Po riadok",
+      replaceAll: {
+        label: "Zmeniť všade",
         description:
-          "Posledný riadok na nahradenie, vrátane. Povinný so startLine; rovnaké číslo ako startLine nahradí jeden riadok.",
-      },
-      newContent: {
-        label: "Nový obsah",
-        description:
-          "Text, ktorý nahradí vybraté riadky. Spolu s newContent zadaj startLine a endLine. Na prepísanie celého súboru použi cortex-write.",
+          "Len keď sa má text zmeniť všade, napríklad meno. Inak sa text, ktorý je v súbore viackrát, odmietne a ukážu sa jeho miesta",
       },
     },
     submitButton: {
@@ -87,14 +78,11 @@ export const translations: typeof enTranslations = {
           "Na ceste {{path}} nie je žiadny súbor. Súbory s názvom {{name}}: {{candidates}}. Uprav znova s celou cestou k správnemu súboru.",
       },
       findNotFoundClosest:
-        "Text sa nenašiel: „{{snippet}}“ v {{path}}. Najpodobnejšie riadky súboru:\n{{closest}}\nSkús to znova s presným textom z týchto riadkov alebo ich nahraď cez startLine {{startLine}} a endLine {{endLine}}.",
+        "Text sa nenašiel: „{{snippet}}“ v {{path}}. Najpodobnejšie riadky súboru:\n{{closest}}\nSkús to znova s presným textom z týchto riadkov.",
+      findMany:
+        "Počet výskytov tohto textu v {{path}}: {{count}}. Nič sa nezmenilo. Skopíruj do find viac textu okolo správneho miesta, aby sedel len tam, alebo pošli replaceAll true a zmenia sa všetky. Miesta:\n{{places}}",
       findNotFound:
         "Text „{{snippet}}“ sa v {{path}} nenašiel. Načítaj súbor cez cortex-read a skús znova s presným textom.",
-      lineRangeOutOfBounds:
-        "Rozsah od riadka {{startLine}} po {{endLine}} je mimo súboru. Počet riadkov v súbore: {{lineCount}}.",
-      missingEditStrategy:
-        "Zadaj find a replace alebo startLine, endLine a newContent. Prijaté polia: {{provided}}. Na nahradenie celého súboru použi {{writeTool}}.",
-      noParamsProvided: "nič",
       server: { title: "Chyba servera", description: "Niečo sa pokazilo." },
       unknown: { title: "Chyba", description: "Niečo sa pokazilo." },
       unsavedChanges: {

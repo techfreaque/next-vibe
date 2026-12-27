@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
     title: "Datei bearbeiten",
     titleShort: "Datei bearbeiten",
     description:
-      "Bearbeite einen Teil einer vorhandenen Datei. Gib immer path an. Zum Ersetzen von Text gib find und replace gemeinsam an. Für einen Zeilenbereich brauchst du startLine, endLine und newContent. Mit cortex-write legst du Dateien an oder ersetzt ihren gesamten Inhalt.",
+      "Ändert einen Teil einer vorhandenen Datei: find nennt den Text, der jetzt dort steht, replace den Text, der an seine Stelle kommt. Mit cortex-write legst du Dateien an oder ersetzt ihren gesamten Inhalt.",
     dynamicTitle: "Bearbeitet: {{path}}",
     plannedTitle: "{{path}} bearbeiten",
     status: {
@@ -22,26 +22,17 @@ export const translations: typeof enTranslations = {
       find: {
         label: "Suchen",
         description:
-          "Exakter Text aus genau dieser Datei, so wie cortex-read ihn zeigt. Die Dateivorschauen in deinen Anweisungen sind gekürzt und mit · verbunden, sie passen nie. Jeder Treffer wird ersetzt (kein replace_all nötig)",
+          "Exakter Text aus genau dieser Datei, so wie cortex-read ihn zeigt, und so lang, dass er nur an einer Stelle passt. Die Dateivorschauen in deinen Anweisungen sind gekürzt und mit · verbunden, sie passen nie",
       },
       replace: {
         label: "Ersetzen",
-        description: "Damit ersetzen",
-      },
-      startLine: {
-        label: "Ab Zeile",
         description:
-          "Erste Zeile, die ersetzt wird. Immer zusammen mit endLine senden; dieselbe Nummer ersetzt genau eine Zeile.",
+          "Was danach dort steht. Leer löscht den Text. Zum Einfügen wiederholst du den Text aus find und ergänzt den neuen",
       },
-      endLine: {
-        label: "Bis Zeile",
+      replaceAll: {
+        label: "Alle Stellen ändern",
         description:
-          "Letzte Zeile, die ersetzt wird, einschließlich. Pflicht zusammen mit startLine; dieselbe Nummer wie startLine ersetzt eine Zeile.",
-      },
-      newContent: {
-        label: "Neuer Inhalt",
-        description:
-          "Neuer Text für einen Zeilenbereich. Gib neben newContent auch startLine und endLine an. Nutze cortex-write für die gesamte Datei.",
+          "Nur wenn sich jede Stelle mit diesem Text ändern soll, zum Beispiel ein Name. Sonst wird ein Text, der mehrmals vorkommt, mit den Fundstellen abgelehnt",
       },
     },
     submitButton: {
@@ -83,14 +74,11 @@ export const translations: typeof enTranslations = {
           "Unter {{path}} liegt keine Datei. Dateien mit dem Namen {{name}}: {{candidates}}. Bearbeite erneut mit dem vollen Pfad der gemeinten Datei.",
       },
       findNotFoundClosest:
-        "Text nicht gefunden: „{{snippet}}“ in {{path}}. Die ähnlichsten Zeilen der Datei:\n{{closest}}\nVersuch es erneut mit dem genauen Text aus diesen Zeilen, oder ersetze sie mit startLine {{startLine}} und endLine {{endLine}}.",
+        "Text nicht gefunden: „{{snippet}}“ in {{path}}. Die ähnlichsten Zeilen der Datei:\n{{closest}}\nVersuch es erneut mit dem genauen Text aus diesen Zeilen.",
+      findMany:
+        "Dieser Text steht {{count}}-mal in {{path}}. Es wurde nichts geändert. Übernimm mehr Text rund um die richtige Stelle in find, damit er nur dort passt, oder sende replaceAll true, um alle Stellen zu ändern. Die Stellen:\n{{places}}",
       findNotFound:
         'Text nicht gefunden: "{{snippet}}" in {{path}}. Datei mit cortex-read lesen und mit dem exakten Text erneut versuchen.',
-      lineRangeOutOfBounds:
-        "Zeilenbereich {{startLine}}-{{endLine}} liegt außerhalb der Datei. Die Datei hat {{lineCount}} Zeilen.",
-      missingEditStrategy:
-        "Entweder find + replace oder startLine + endLine + newContent angeben. Erhalten: {{provided}}. Verwende {{writeTool}}, um die gesamte Datei zu ersetzen.",
-      noParamsProvided: "nichts",
       server: {
         title: "Serverfehler",
         description: "Etwas ist schiefgelaufen",

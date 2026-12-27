@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
     title: "Edytuj plik",
     titleShort: "Edytuj plik",
     description:
-      "Zmień fragment istniejącego pliku. Zawsze podaj path. Aby zamienić tekst, podaj razem find i replace. Aby zastąpić zakres wierszy, podaj startLine, endLine i newContent. Do utworzenia pliku lub zastąpienia całej jego zawartości użyj cortex-write.",
+      "Zmienia fragment istniejącego pliku: find to tekst, który jest tam teraz, replace to tekst, który go zastąpi. Do utworzenia pliku lub zastąpienia całej jego zawartości użyj cortex-write.",
     dynamicTitle: "Edytowano: {{path}}",
     plannedTitle: "Edytuj {{path}}",
     status: {
@@ -22,26 +22,17 @@ export const translations: typeof enTranslations = {
       find: {
         label: "Znajdź",
         description:
-          "Dokładny tekst z tego pliku, skopiowany tak, jak pokazuje go cortex-read. Podglądy plików w instrukcjach są skrócone i połączone znakiem ·, więc nigdy nie pasują. Każde wystąpienie zostanie zastąpione (bez flagi replace_all)",
+          "Dokładny tekst z tego pliku, skopiowany tak, jak pokazuje go cortex-read, i na tyle długi, by pasował tylko w jednym miejscu. Podglądy plików w instrukcjach są skrócone i połączone znakiem ·, więc nigdy nie pasują",
       },
       replace: {
         label: "Zamień",
-        description: "Zamień na to",
-      },
-      startLine: {
-        label: "Od linii",
         description:
-          "Pierwsza linia do zastąpienia. Zawsze wysyłaj z nią endLine; ten sam numer zastępuje jedną linię.",
+          "Tekst, który znajdzie się w tym miejscu. Pusty usuwa fragment. Aby coś wstawić, powtórz tekst z find i dopisz do niego nowy",
       },
-      endLine: {
-        label: "Do linii",
+      replaceAll: {
+        label: "Zmień wszędzie",
         description:
-          "Ostatnia linia do zastąpienia, włącznie. Wymagana razem ze startLine; ten sam numer co startLine zastępuje jedną linię.",
-      },
-      newContent: {
-        label: "Nowa treść",
-        description:
-          "Tekst, który zastąpi wybrane wiersze. Razem z newContent podaj startLine i endLine. Aby zastąpić cały plik, użyj cortex-write.",
+          "Tylko gdy tekst ma się zmienić wszędzie, na przykład imię. W przeciwnym razie tekst, który występuje kilka razy, zostanie odrzucony, a miejsca zostaną pokazane",
       },
     },
     submitButton: {
@@ -86,14 +77,11 @@ export const translations: typeof enTranslations = {
           "Pod {{path}} nie ma pliku. Pliki o nazwie {{name}}: {{candidates}}. Edytuj ponownie, podając pełną ścieżkę właściwego pliku.",
       },
       findNotFoundClosest:
-        "Nie znaleziono tekstu: „{{snippet}}” w {{path}}. Najbardziej podobne wiersze pliku:\n{{closest}}\nSpróbuj ponownie z dokładnym tekstem z tych wierszy albo zastąp je przez startLine {{startLine}} i endLine {{endLine}}.",
+        "Nie znaleziono tekstu: „{{snippet}}” w {{path}}. Najbardziej podobne wiersze pliku:\n{{closest}}\nSpróbuj ponownie z dokładnym tekstem z tych wierszy.",
+      findMany:
+        "Liczba wystąpień tego tekstu w {{path}}: {{count}}. Nic nie zostało zmienione. Skopiuj do find więcej tekstu wokół właściwego miejsca, żeby pasował tylko tam, albo wyślij replaceAll true, aby zmienić wszystkie. Miejsca:\n{{places}}",
       findNotFound:
         'Nie znaleziono tekstu: "{{snippet}}" w {{path}}. Odczytaj plik przez cortex-read i spróbuj ponownie z dokładnym tekstem.',
-      lineRangeOutOfBounds:
-        "Zakres linii {{startLine}}-{{endLine}} wykracza poza plik. Plik ma {{lineCount}} linii.",
-      missingEditStrategy:
-        "Podaj find + replace albo startLine + endLine + newContent. Otrzymano: {{provided}}. Aby zastąpić cały plik, użyj {{writeTool}}.",
-      noParamsProvided: "nic",
       server: { title: "Błąd serwera", description: "Coś poszło nie tak" },
       unknown: { title: "Błąd", description: "Coś poszło nie tak" },
       unsavedChanges: {

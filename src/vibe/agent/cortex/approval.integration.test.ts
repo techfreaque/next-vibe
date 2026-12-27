@@ -128,9 +128,8 @@ describe("cortex preview", () => {
     const shown = await preview({
       change: "edit",
       path: "plan.md",
-      startLine: 1,
-      endLine: 1,
-      newContent: "# New plan",
+      find: "# Plan",
+      replace: "# New plan",
     });
     expect(shown.responsePath).toBe(FILE);
     expect(shown.diff?.added).toBe(1);
@@ -142,6 +141,10 @@ describe("cortex preview", () => {
     expect((await preview({ ...edit, path: `${FOLDER}/no.md` })).problem).toBe(
       "missing",
     );
+    // The text is there twice: the save refuses it too, unless all are meant.
+    const twice = { ...edit, path: FILE, find: "a" };
+    expect((await preview(twice)).problem).toBe("notUnique");
+    expect((await preview({ ...twice, replaceAll: true })).problem).toBeNull();
     expect((await preview({ change: "delete", path: FOLDER })).problem).toBe(
       "needsRecursive",
     );

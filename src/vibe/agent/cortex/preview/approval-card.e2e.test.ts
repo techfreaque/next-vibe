@@ -2,11 +2,13 @@
  * E2E: the card on which a chat asks before it changes files (T-256).
  *
  * Its name and both buttons are free on phone and desktop, what the user
- * adjusts on it is what gets saved, and for files on another instance it shows
- * that instance's file or says plainly that it cannot.
+ * adjusts on it is what gets saved, an approved call runs with the values it
+ * was shown with, whatever their type, a declined one never runs, and for files
+ * on another instance it shows that instance's file or says that it cannot.
  */
 
 import { describe, expect } from "bun:test";
+import { and, desc, eq } from "drizzle-orm";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { WidgetData } from "next-vibe/core/utils/json";
 import { db } from "next-vibe/database";
@@ -25,10 +27,20 @@ import type { Page } from "playwright";
 import { until } from "../../ai-stream/testing/e2e-chat";
 import { createE2ECreditUser } from "../../ai-stream/testing/e2e-credit-user";
 import { STORAGE_KEYS } from "../../chat/constants";
-import { chatMessages, chatThreads } from "../../chat/db";
+import { chatMessages, chatThreads, type ToolCall } from "../../chat/db";
 import { ChatMessageRole } from "../../chat/enum";
+import { CHAT_THREADS_ALIAS } from "../../chat/threads/constants";
 import { NO_SKILL_ID } from "../../skills/constants";
-import { CORTEX_DELETE_ALIAS, CORTEX_EDIT_ALIAS } from "../constants";
+import { isRule } from "../_shared/pinned-rules";
+import {
+  CORTEX_DELETE_ALIAS,
+  CORTEX_EDIT_ALIAS,
+  CORTEX_MKDIR_ALIAS,
+  CORTEX_PIN_ALIAS,
+  CORTEX_RESTORE_ALIAS,
+} from "../constants";
+import { cortexNodeRevisions, cortexNodes } from "../db";
+import { CortexProtectionMode } from "../enum";
 import { getNode } from "../repository";
 import writeEndpoints from "../write/definition";
 import { scopedTranslation } from "./i18n";
@@ -58,6 +70,8 @@ async function waitingChat(
 ): Promise<string> {
   const threadId = crypto.randomUUID();
   const [question, answer] = [crypto.randomUUID(), crypto.randomUUID()];
+  // The answer and its call belong together, as in every real chat.
+  const sequenceId = crypto.randomUUID();
   await db.insert(chatThreads).values({
     id: threadId,
     userId: user.id,
@@ -81,6 +95,7 @@ async function waitingChat(
       id: answer,
       threadId,
       parentId: question,
+      sequenceId,
       role: ChatMessageRole.ASSISTANT,
       isAI: true,
       content: "I need your approval for this.",
@@ -89,6 +104,7 @@ async function waitingChat(
     {
       threadId,
       parentId: answer,
+      sequenceId,
       role: ChatMessageRole.TOOL,
       isAI: true,
       createdAt: new Date(at - 7000),
@@ -131,6 +147,7 @@ async function isFree(page: Page, selector: string): Promise<boolean> {
 
 const CARD = '[id^="approval-"]';
 const CONFIRM = '[data-testid="tool-confirm-button"]';
+const DENY = '[data-testid="tool-deny-button"]';
 const PREVIEW = '[data-testid="cortex-change-preview"]';
 
 describe("E2E: approval card for a file change", () => {
@@ -165,11 +182,7 @@ describe("E2E: approval card for a file change", () => {
         await gotoReady(`/threads/private/${threadId}`, async () => {
           await page.locator(PREVIEW).waitFor();
         });
-        for (const part of [
-          `${CARD} button`,
-          CONFIRM,
-          '[data-testid="tool-deny-button"]',
-        ]) {
+        for (const part of [`${CARD} button`, CONFIRM, DENY]) {
           await until(`${part} free at ${width} px`, () => isFree(page, part));
         }
         // Nothing is deleted yet: no result, no success mark.
@@ -191,7 +204,13 @@ describe("E2E: approval card for a file change", () => {
       await save(owner.user, FILE, "# Travel\n\nHotel up to 120 euros.\n");
       const threadId = await waitingChat(owner.user, {
         toolName: CORTEX_EDIT_ALIAS,
-        input: { path: FILE, find: "120 euros", replace: "140 euros" },
+        // The yes/no field has to arrive as one, or the approved call fails.
+        input: {
+          path: FILE,
+          find: "120 euros",
+          replace: "140 euros",
+          replaceAll: true,
+        },
       });
       await gotoReady(`/threads/private/${threadId}`, async () => {
         await page.locator(PREVIEW).waitFor();
@@ -210,6 +229,134 @@ describe("E2E: approval card for a file change", () => {
       });
       await page.locator(CONFIRM).waitFor({ state: "detached" });
     },
+  );
+
+  e2e.it(
+    "runs what the user approved, and nothing the user declined",
+    async ({ page, context, gotoReady, loginAs, cleanup }) => {
+      const owner = await createE2ECreditUser("approval-run", 200);
+      cleanup(owner.remove);
+      await loginAs(owner.user);
+      await context.addInitScript(
+        (key) => window.localStorage.setItem(key, "true"),
+        STORAGE_KEYS.SELECTOR_ONBOARDING_SHOWN,
+      );
+      const { id: userId } = owner.user;
+      const RULE = "/memories/travel-rule.md";
+      const FOLDER = "/documents/receipts";
+      await save(owner.user, FILE, "# Travel\n\nHotel up to 100 euros.\n");
+      await save(owner.user, FILE, "# Travel\n\nHotel up to 120 euros.\n");
+      await save(owner.user, RULE, "# Travel\n\nAlways by train.\n");
+      await db
+        .update(cortexNodes)
+        .set({ protectionMode: CortexProtectionMode.CONFIRM })
+        .where(eq(cortexNodes.userId, userId));
+      const [version] = await db
+        .select({ id: cortexNodeRevisions.id })
+        .from(cortexNodeRevisions)
+        .where(
+          and(
+            eq(cortexNodeRevisions.userId, userId),
+            eq(cortexNodeRevisions.path, FILE),
+          ),
+        )
+        .orderBy(desc(cortexNodeRevisions.createdAt))
+        .limit(1);
+      const text = async (path: string): Promise<string> =>
+        (await getNode(userId, path))?.content ?? "";
+      const pinned = async (): Promise<boolean> =>
+        isRule((await getNode(userId, RULE))?.frontmatter ?? {});
+
+      /** Clicks through the card and returns the call as it was kept. */
+      const answer = async (
+        args: Record<string, WidgetData>,
+        button: string,
+      ): Promise<ToolCall | undefined> => {
+        const threadId = await waitingChat(owner.user, args);
+        await gotoReady(`/threads/private/${threadId}`, async () => {
+          await page.locator(button).waitFor();
+        });
+        await page.locator(button).click();
+        let call: ToolCall | undefined;
+        await until(`${String(args.toolName)} is answered`, async () => {
+          const [message] = await db
+            .select({ metadata: chatMessages.metadata })
+            .from(chatMessages)
+            .where(
+              and(
+                eq(chatMessages.threadId, threadId),
+                eq(chatMessages.role, ChatMessageRole.TOOL),
+              ),
+            )
+            .orderBy(chatMessages.createdAt)
+            .limit(1);
+          call = message?.metadata?.toolCall;
+          return (
+            call !== undefined &&
+            !call.waitingForConfirmation &&
+            // It is still running until one of the two is there.
+            Boolean(call.result ?? call.error)
+          );
+        });
+        return call;
+      };
+      const approve = async (
+        toolName: string,
+        input: Record<string, WidgetData>,
+      ): Promise<void> => {
+        const call = await answer({ toolName, input }, CONFIRM);
+        expect(call?.error, toolName).toBeUndefined();
+        expect(call?.isConfirmed, toolName).toBe(true);
+        expect(JSON.stringify(call?.result), toolName).not.toContain(
+          "waiting_for_confirmation",
+        );
+        expect(call?.args, toolName).toMatchObject({ input });
+      };
+
+      await approve(CORTEX_PIN_ALIAS, { path: RULE, pinned: true });
+      expect(await pinned()).toBe(true);
+      await approve(CORTEX_PIN_ALIAS, { path: RULE, pinned: false });
+      expect(await pinned()).toBe(false);
+      await approve(CORTEX_MKDIR_ALIAS, { path: FOLDER, createParents: true });
+      expect(await getNode(userId, FOLDER)).not.toBeNull();
+      await approve(CORTEX_RESTORE_ALIAS, {
+        revisionId: version?.id ?? "",
+        beforeChange: true,
+      });
+      expect(await text(FILE)).toContain("Hotel up to 100 euros.");
+      // Any other tool: a yes/no field, and numbers that are not one.
+      await approve(CHAT_THREADS_ALIAS, {
+        rootFolderId: DefaultFolderId.PRIVATE,
+        isPinned: false,
+        page: 1,
+        limit: 1,
+      });
+      await approve("referral_earnings_list_GET", { offset: 0, limit: 1 });
+
+      const declined = await answer(
+        {
+          toolName: CORTEX_EDIT_ALIAS,
+          input: { path: FILE, find: "100 euros", replace: "200 euros" },
+        },
+        DENY,
+      );
+      expect(declined?.isDeclined).toBe(true);
+      expect(declined?.error).toBeDefined();
+      expect(await text(FILE)).toContain("Hotel up to 100 euros.");
+      // The line that folds the calls says so, and counts nothing as failed.
+      await page.getByText("1 declined").first().waitFor();
+      expect(await page.getByText(/\d+ failed/).count()).toBe(0);
+
+      // The user's own file list shows the new folder and the restored text.
+      await gotoReady("/cortex", async () => {
+        await page.getByText("documents", { exact: true }).first().waitFor();
+      });
+      await page.getByText("documents", { exact: true }).first().click();
+      await page.getByText("receipts", { exact: true }).first().waitFor();
+      await page.getByText("travel.md", { exact: true }).first().click();
+      await page.getByText("Hotel up to 100 euros.").first().waitFor();
+    },
+    240_000,
   );
 
   e2e.it(

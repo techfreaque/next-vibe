@@ -404,6 +404,7 @@ class ToolConfirmationHandler {
         ...toolCall,
         args: toolCall.args,
         isConfirmed: false,
+        isDeclined: true,
         waitingForConfirmation: false,
         originalToolCallId: toolCall.toolCallId,
         error: fail({

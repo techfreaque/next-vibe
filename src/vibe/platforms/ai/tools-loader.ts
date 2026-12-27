@@ -154,6 +154,7 @@ import {
   withoutEmptyUnknownFields,
 } from "./chat-arguments";
 import {
+  cortexEditInputExample,
   cortexWriteInputExample,
   EXECUTE_TOOL_ENVELOPE_HINT,
   loggedToolName,
@@ -765,30 +766,18 @@ export function createToolFromEndpoint(
   // while avoiding a second target-schema lookup for the SDK's validated input.
   const validatedCalls = new WeakSet<Record<string, WidgetData>>();
   // The endpoint's widget needs a flat object with optional fields. The model
-  // must choose a complete edit form before it writes, even when it emits a
-  // valid path and replacement text. Keep the existing validator underneath
-  // so partial calls get field-specific recovery and legacy aliases still work.
+  // must choose a complete form before it runs. Keep the existing validator
+  // underneath so partial calls get field-specific recovery.
   const advertisedSchema: JSONSchema7 =
-    toolName === CORTEX_EDIT_ALIAS
+    toolName === AI_RUN_ALIAS
       ? {
           ...jsonSchemaObject,
           anyOf: [
-            { type: "object", required: ["path", "find", "replace"] },
-            {
-              type: "object",
-              required: ["path", "startLine", "endLine", "newContent"],
-            },
+            { type: "object", required: ["skill"] },
+            { type: "object", required: ["favoriteId"] },
           ],
         }
-      : toolName === AI_RUN_ALIAS
-        ? {
-            ...jsonSchemaObject,
-            anyOf: [
-              { type: "object", required: ["skill"] },
-              { type: "object", required: ["favoriteId"] },
-            ],
-          }
-        : jsonSchemaObject;
+      : jsonSchemaObject;
   const inputSchema = jsonSchema<Record<string, WidgetData>>(advertisedSchema, {
     validate: async (value) => {
       const record = z.record(z.string(), WidgetDataSchema).safeParse(value);
@@ -1899,7 +1888,7 @@ export async function modelTargetIssues(
     // The target selected itself again and hid the destination in the inner
     // envelope. Keep the edit unexecuted and ask for one complete form.
     return [
-      'Put the text edit or line edit directly in the outer input and remove the nested toolName and input. Use path, find, and replace for a text edit, or path, startLine, endLine, and newContent for a line edit. For example, send {"toolName":"cortex-edit","input":{"path":"/documents/notes/plan.md","find":"Draft","replace":"Final"}}.',
+      `Put path, find and replace directly in the outer input and remove the nested toolName and input. For example, send ${cortexEditInputExample(true)}.`,
     ];
   }
   const offeredSchema = toolInputToJsonSchema(schema);
@@ -2038,19 +2027,7 @@ export async function modelTargetIssues(
       Object.hasOwn(modelFields, "newContent")
     ) {
       issues.push(
-        "Send the complete file text in input.content for cortex-write. To change only part of a file, use cortex-edit with a text match or a line range.",
-      );
-    } else if (
-      endpoint.aliases.includes(CORTEX_EDIT_ALIAS) &&
-      missingRequiredFields.includes("path") &&
-      Object.hasOwn(suppliedFields, "find") &&
-      Object.hasOwn(suppliedFields, "newContent") &&
-      !Object.hasOwn(suppliedFields, "replace")
-    ) {
-      // When the path is missing, show the canonical find/replace form.
-      // A complete edit may use the existing newContent alias for replace.
-      issues.push(
-        'Send the complete file path and one edit form. With find, put the replacement text in replace. For a line range, use startLine, endLine, and newContent. Example: {"toolName":"cortex-edit","input":{"path":"/documents/notes/plan.md","find":"Draft","replace":"Final"}}',
+        "Send the complete file text in input.content for cortex-write. To change only part of a file, use cortex-edit with path, find and replace.",
       );
     } else if (
       emptyModelInput(inputShape, missingRequiredFields, suppliedFields) &&
@@ -2398,17 +2375,17 @@ function buildToolCatalog(
       );
     } else if (e.preferredName === CORTEX_WRITE_ALIAS) {
       lines.push(
-        "Cortex Write takes the complete file text in content. The newContent field belongs to Cortex Edit.",
+        "Cortex Write takes the complete file text in content.",
         e.native
           ? `Call cortex-write with ${cortexWriteInputExample(false)}. Escape quotes and line breaks inside content.`
           : `Send input as an object with path and content. Escape quotes and line breaks inside content. Use hyphens in file and folder names in place of underscores or percent signs. Example: ${cortexWriteInputExample(true)}.`,
       );
     } else if (e.preferredName === CORTEX_EDIT_ALIAS) {
       lines.push(
-        "Edit an existing file using its exact path. If you have not seen the file's current text, read it before editing. Copy the exact text into find. If find misses, read the current file before choosing new text or line numbers.",
+        "Edit an existing file using its exact path. If you have not seen the file's current text, read it before editing. Copy the exact text into find. If find misses, read the current file before choosing new text. The text in find has to fit only one place: copy enough around it, or send replaceAll true to change every place.",
         e.native
-          ? 'Call cortex-edit with the complete path and one edit form. For a text edit, use {"path":"/documents/notes/plan.md","find":"Draft","replace":"Final"}. For a line edit, use {"path":"/documents/notes/plan.md","startLine":8,"endLine":8,"newContent":"Final"}. Line numbers start at 1. Omit fields from the other edit form.'
-          : 'Send a complete edit in input. Example arguments: {"toolName":"cortex-edit","input":{"path":"/documents/notes/plan.md","find":"Draft","replace":"Final"}}. For a line edit, input must include path, startLine, endLine, and newContent.',
+          ? `Call cortex-edit with ${cortexEditInputExample(false)}.`
+          : `Send a complete edit in input. Example arguments: ${cortexEditInputExample(true)}.`,
       );
       if (
         localEntries.some(

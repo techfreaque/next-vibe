@@ -13,7 +13,6 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
-import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
@@ -58,14 +57,9 @@ export function CortexPreviewWidget({
             <>
               <TextFieldWidget fieldName="find" field={children.find} />
               <TextFieldWidget fieldName="replace" field={children.replace} />
-              <NumberFieldWidget
-                fieldName="startLine"
-                field={children.startLine}
-              />
-              <NumberFieldWidget fieldName="endLine" field={children.endLine} />
-              <TextareaFieldWidget
-                fieldName="newContent"
-                field={children.newContent}
+              <BooleanFieldWidget
+                fieldName="replaceAll"
+                field={children.replaceAll}
               />
             </>
           ) : null}

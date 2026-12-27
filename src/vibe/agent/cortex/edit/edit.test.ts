@@ -10,7 +10,10 @@
 import "server-only";
 
 import { and, eq, like } from "drizzle-orm";
-import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import {
+  ErrorResponseTypes,
+  type ResponseType,
+} from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
@@ -107,28 +110,32 @@ describe("Cortex Edit E2E", () => {
     expect(content).toBe("# Greeting\n\nGoodbye world. Stay sharp.");
   });
 
-  it("find/replace multiple occurrences: replacements===3 and all replaced", async () => {
+  it("a text that is there three times: refused with the places, then all on request", async () => {
     const path = `${TEST_PREFIX}/multi-replace.md`;
-    await writeFile(path, "TOKEN one\nTOKEN two\nTOKEN three\n");
+    const original = "TOKEN one\nTOKEN two\nTOKEN three\n";
+    await writeFile(path, original);
+    const edit = async (
+      replaceAll?: boolean,
+    ): Promise<ResponseType<{ replacements: number }>> =>
+      await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: editEndpoint.PATCH,
+        data: { path, find: "TOKEN", replace: "MARK", replaceAll },
+        user,
+      });
 
-    const res = await sendTestRequest({
-      toolExecutionContext: undefined,
-      endpoint: editEndpoint.PATCH,
-      data: { path, find: "TOKEN", replace: "MARK" },
-      user,
-    });
-    expect(res.success, `edit failed: ${res.success ? "" : res.message}`).toBe(
-      true,
-    );
-    if (!res.success) {
-      return;
+    const refused = await edit();
+    expect(refused.success).toBe(false);
+    if (!refused.success) {
+      expect(refused.message).toContain("3 times");
+      expect(refused.message).toContain("TOKEN one\nTOKEN two\nTOKEN three");
+      expect(refused.message).toContain("replaceAll");
     }
+    expect(await readContent(path)).toBe(original);
 
-    expect(res.data.replacements).toBe(3);
-
-    const content = await readContent(path);
-    expect(content).toBe("MARK one\nMARK two\nMARK three\n");
-    expect(content).not.toContain("TOKEN");
+    const all = await edit(true);
+    expect(all.success && all.data.replacements).toBe(3);
+    expect(await readContent(path)).toBe("MARK one\nMARK two\nMARK three\n");
   });
 
   it("find/replace with no match → NOT_FOUND and content unchanged", async () => {
@@ -153,36 +160,6 @@ describe("Cortex Edit E2E", () => {
     // Content must be untouched.
     const content = await readContent(path);
     expect(content).toBe(original);
-  });
-
-  it("line-range replace: lines 2-3 replaced, surrounding lines intact", async () => {
-    const path = `${TEST_PREFIX}/line-replace.md`;
-    // 5 lines: 1=L1 ... 5=L5
-    await writeFile(path, "L1\nL2\nL3\nL4\nL5");
-
-    const res = await sendTestRequest({
-      toolExecutionContext: undefined,
-      endpoint: editEndpoint.PATCH,
-      data: {
-        path,
-        replace: undefined,
-        startLine: 2,
-        endLine: 3,
-        newContent: "REPLACED",
-      },
-      user,
-    });
-    expect(res.success, `edit failed: ${res.success ? "" : res.message}`).toBe(
-      true,
-    );
-    if (!res.success) {
-      return;
-    }
-    expect(res.data.replacements).toBe(1);
-
-    const content = await readContent(path);
-    // Lines 2 and 3 collapse into the single replacement line; 1, 4, 5 intact.
-    expect(content).toBe("L1\nREPLACED\nL4\nL5");
   });
 
   it("edit recomputes size: response.size and read size equal new byte length", async () => {

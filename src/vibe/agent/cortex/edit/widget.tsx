@@ -1,6 +1,6 @@
 /**
  * Cortex Edit Widget (Web)
- * File editor with find/replace and line-range editing support.
+ * Changes one place in a file, found by its text.
  */
 
 "use client";
@@ -16,7 +16,7 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
+import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
@@ -71,38 +71,16 @@ export function CortexEditWidget({
             path: form?.watch("path") ?? "",
             find: form?.watch("find"),
             replace: form?.watch("replace"),
-            startLine: form?.watch("startLine") ?? undefined,
-            endLine: form?.watch("endLine"),
-            newContent: form?.watch("newContent"),
+            replaceAll: form?.watch("replaceAll"),
           }}
         >
           <Div className="flex flex-col gap-3 p-4 border rounded-lg bg-card mx-4">
             <TextFieldWidget fieldName="path" field={children.path} />
-            <Div className="grid grid-cols-12 gap-4">
-              <Div className="col-span-6">
-                <TextFieldWidget fieldName="find" field={children.find} />
-              </Div>
-              <Div className="col-span-6">
-                <TextFieldWidget fieldName="replace" field={children.replace} />
-              </Div>
-            </Div>
-            <Div className="grid grid-cols-12 gap-4">
-              <Div className="col-span-4">
-                <NumberFieldWidget
-                  fieldName="startLine"
-                  field={children.startLine}
-                />
-              </Div>
-              <Div className="col-span-4">
-                <NumberFieldWidget
-                  fieldName="endLine"
-                  field={children.endLine}
-                />
-              </Div>
-            </Div>
-            <TextareaFieldWidget
-              fieldName="newContent"
-              field={children.newContent}
+            <TextareaFieldWidget fieldName="find" field={children.find} />
+            <TextareaFieldWidget fieldName="replace" field={children.replace} />
+            <BooleanFieldWidget
+              fieldName="replaceAll"
+              field={children.replaceAll}
             />
             <FormAlertWidget field={{}} />
             <Div className="flex gap-2">

@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Editar archivo",
     titleShort: "Editar archivo",
     description:
-      "Edita una parte de un archivo existente. Indica siempre path. Para sustituir texto, envía find y replace juntos. Para reemplazar un intervalo de líneas, envía startLine, endLine y newContent. Usa cortex-write para crear un archivo o reemplazarlo por completo.",
+      "Cambia una parte de un archivo existente: find es el texto que está ahora y replace el que ocupa su lugar. Usa cortex-write para crear un archivo o reemplazarlo por completo.",
     dynamicTitle: "Editado {{path}}",
     plannedTitle: "Editar {{path}}",
     status: {
@@ -23,26 +23,17 @@ export const translations: typeof enTranslations = {
       find: {
         label: "Encontrar",
         description:
-          "Texto exacto de este archivo, copiado tal como lo muestra cortex-read. Las vistas previas de archivos en tus instrucciones están recortadas y unidas con ·, así que nunca coinciden. Se reemplazan todas las coincidencias (no hace falta replace_all)",
+          "Texto exacto de este archivo, copiado tal como lo muestra cortex-read y lo bastante largo para que solo encaje en un sitio. Las vistas previas de archivos en tus instrucciones están recortadas y unidas con ·, así que nunca coinciden",
       },
       replace: {
         label: "Reemplazamiento",
-        description: "Reemplazarlo con esto",
-      },
-      startLine: {
-        label: "Desde la línea",
         description:
-          "Primera línea a reemplazar. Envía siempre endLine con ella; el mismo número reemplaza una sola línea.",
+          "Lo que queda en ese lugar. Vacío borra el texto. Para insertar algo, repite el texto de find y añádele el nuevo",
       },
-      endLine: {
-        label: "To Line",
+      replaceAll: {
+        label: "Cambiar todos los sitios",
         description:
-          "Última línea a reemplazar, incluida. Obligatoria con startLine; el mismo número que startLine reemplaza una línea.",
-      },
-      newContent: {
-        label: "Nuevo contenido",
-        description:
-          "Texto que sustituirá un intervalo de líneas. Envía startLine y endLine junto con newContent. Usa cortex-write para reemplazar el archivo completo.",
+          "Solo si debe cambiar en todos los sitios donde aparece, por ejemplo un nombre. Si no, un texto que aparece varias veces se rechaza y se muestran los sitios",
       },
     },
     submitButton: {
@@ -90,14 +81,11 @@ export const translations: typeof enTranslations = {
           "No hay ningún archivo en {{path}}. Archivos llamados {{name}}: {{candidates}}. Vuelve a editar con la ruta completa del que buscas.",
       },
       findNotFoundClosest:
-        'Texto no encontrado: "{{snippet}}" en {{path}}. Las líneas más parecidas del archivo:\n{{closest}}\nReintenta con el texto exacto de estas líneas o sustitúyelas con startLine {{startLine}} y endLine {{endLine}}.',
+        'Texto no encontrado: "{{snippet}}" en {{path}}. Las líneas más parecidas del archivo:\n{{closest}}\nReintenta con el texto exacto de estas líneas.',
+      findMany:
+        "Este texto aparece {{count}} veces en {{path}}. No se ha cambiado nada. Copia en find más texto de alrededor del sitio correcto para que solo encaje ahí, o envía replaceAll true para cambiarlos todos. Los sitios:\n{{places}}",
       findNotFound:
         'Texto no encontrado: " {{snippet}}" en {{path}}. Lea el archivo con corteza-read, y luego vuelva a entrar con el texto exacto.',
-      lineRangeOutOfBounds:
-        "El rango de líneas {{startLine}}-{{endLine}} está fuera de los límites. El archivo tiene {{lineCount}} líneas.",
-      missingEditStrategy:
-        "Proporcione encontrar + reemplazar, o startLine + endLine + newContent. Recibido: {{provided}}. Para reemplazar todo el archivo, usa {{writeTool}}.",
-      noParamsProvided: "nada",
       server: { title: "Error del servidor", description: "Algo rompió." },
       unknown: { title: "Error", description: "Algo salió mal" },
       unsavedChanges: {

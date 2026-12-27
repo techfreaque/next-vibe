@@ -3,7 +3,7 @@ export const translations = {
     title: "Edit File",
     titleShort: "Edit File",
     description:
-      "Edit part of an existing file. Always give its path. Send find and replace together for a text change, or startLine, endLine, and newContent together for a line range. Use cortex-write to create a file or replace the whole file.",
+      "Change part of an existing file: find names the text that is there now, replace the text that takes its place. Use cortex-write to create a file or replace the whole file.",
     dynamicTitle: "Edited {{path}}",
     plannedTitle: "Edit {{path}}",
     status: {
@@ -21,26 +21,17 @@ export const translations = {
       find: {
         label: "Find",
         description:
-          "Exact text copied from the file as cortex-read shows it, in this file. File previews in your instructions are shortened and joined with ·, so they never match. Every match is replaced (no replace_all flag needed)",
+          "Exact text copied from this file as cortex-read shows it, long enough to fit only one place. File previews in your instructions are shortened and joined with ·, so they never match",
       },
       replace: {
         label: "Replace",
-        description: "Replace it with this",
-      },
-      startLine: {
-        label: "From Line",
         description:
-          "First line to replace. Always send endLine with it; use the same number to replace one line.",
+          "What stands there afterwards. Empty deletes the text. To insert something, repeat the text from find and add the new text to it",
       },
-      endLine: {
-        label: "To Line",
+      replaceAll: {
+        label: "Change all places",
         description:
-          "Last line to replace, inclusive. Required with startLine; use the same number as startLine for one line.",
-      },
-      newContent: {
-        label: "New Content",
-        description:
-          "Replacement text for a line range. Provide startLine and endLine with newContent. For a whole file, use cortex-write.",
+          "Only when every place with this text shall change, for example a name. Otherwise a text that is there more than once is refused with the places",
       },
     },
     submitButton: {
@@ -79,14 +70,11 @@ export const translations = {
           "There is no file at {{path}}. Files named {{name}}: {{candidates}}. Edit again with the full path you mean.",
       },
       findNotFoundClosest:
-        'Text not found: "{{snippet}}" in {{path}}. Closest lines in the file now:\n{{closest}}\nRetry with the exact text from these lines, or replace them with startLine {{startLine}} and endLine {{endLine}}.',
+        'Text not found: "{{snippet}}" in {{path}}. Closest lines in the file now:\n{{closest}}\nRetry with the exact text from these lines.',
+      findMany:
+        "This text is in {{path}} {{count}} times. Nothing was changed. Copy more of the text around the right place into find so that it fits only there, or send replaceAll true to change every place. The places:\n{{places}}",
       findNotFound:
         'Text not found: "{{snippet}}" in {{path}}. Read the file with cortex-read, then retry with the exact text.',
-      lineRangeOutOfBounds:
-        "Line range {{startLine}}-{{endLine}} is out of bounds. The file has {{lineCount}} lines.",
-      missingEditStrategy:
-        "Provide either find + replace, or startLine + endLine + newContent. Received: {{provided}}. For a whole-file replacement, use {{writeTool}}.",
-      noParamsProvided: "nothing",
       server: { title: "Server Error", description: "Something broke" },
       unknown: { title: "Error", description: "Something went wrong" },
       unsavedChanges: {

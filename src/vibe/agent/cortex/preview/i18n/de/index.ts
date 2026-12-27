@@ -14,9 +14,7 @@ export const translations: typeof enTranslations = {
       to: { label: "Neuer Pfad" },
       find: { label: "Zu ersetzender Text" },
       replace: { label: "Neuer Text" },
-      startLine: { label: "Erste Zeile" },
-      endLine: { label: "Letzte Zeile" },
-      newContent: { label: "Neue Zeilen" },
+      replaceAll: { label: "Alle Stellen ändern" },
       content: { label: "Neuer Dateitext" },
       recursive: { label: "Ordnerinhalt einschließen" },
       instanceId: { label: "Instanz" },
@@ -58,6 +56,8 @@ export const translations: typeof enTranslations = {
       missing: "Diese Datei gibt es nicht. Eine Freigabe ändert nichts.",
       noMatch:
         "Der zu ersetzende Text steht nicht in der Datei. Eine Freigabe ändert nichts.",
+      notUnique:
+        "Der zu ersetzende Text steht mehrmals in der Datei. Eine Freigabe ändert nichts.",
       needsRecursive:
         "Das ist ein Ordner, und sein Inhalt ist nicht mit angegeben. Eine Freigabe löscht nichts.",
       targetTaken:
