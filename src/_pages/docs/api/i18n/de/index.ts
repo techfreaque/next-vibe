@@ -110,9 +110,9 @@ export const translations: typeof enTranslations = {
       "Gratis-Credits schalten nie frei: weder das Monatskontingent noch Anmelde- und Newsletter-Boni oder Empfehlungsprovisionen.",
     withoutTitle: "Ohne API-Zugang",
     locked:
-      "Schlüssel lassen sich erst mit freigeschaltetem API-Zugang erstellen. Ist der Schlüssel gültig, aber der Zugang noch gesperrt, meldet `/v1` HTTP 402 `paid_plan_required`.",
+      "Mit einem kostenlosen Konto allein kannst du keine API-Schlüssel erstellen. Dein Konto braucht zuerst eine API-Freischaltung. Mit einem gültigen Schlüssel ohne Freischaltung meldet `/v1` HTTP 402 `paid_plan_required`.",
     topup:
-      "Mehr nötig? Abonnenten legen Credit-Pakete ab {{packPrice}} nach. Paket-Credits verfallen nie.",
+      "Credit-Pakete gibt es nur mit einem aktiven Abo. Sie kosten ab {{packPrice}} und ihre Credits verfallen nie.",
     ctaUnlock: "Tarife ansehen",
     ctaKeys: "API-Schlüssel öffnen",
   },

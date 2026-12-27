@@ -111,9 +111,9 @@ export const translations: typeof enTranslations = {
       "Los créditos gratuitos nunca lo desbloquean: el subsidio mensual, la suscripción y bonificaciones de boletines informativos, los ingresos de remisión.",
     withoutTitle: "Sin acceso a la API",
     locked:
-      "Para crear claves, activa primero el acceso a la API. Si la clave es válida pero la cuenta aún no tiene acceso, `/v1` devuelve HTTP 402 `paid_plan_required`.",
+      "Una cuenta gratuita por sí sola no permite crear claves de API. Primero debes cumplir los requisitos de acceso a la API. Si la clave es válida pero la cuenta no tiene acceso, `/v1` devuelve HTTP 402 `paid_plan_required`.",
     topup:
-      "¿Necesitas más créditos? Con una suscripción puedes recargar con paquetes desde {{packPrice}}. Los créditos de los paquetes nunca vencen.",
+      "Para comprar paquetes de créditos, necesitas una suscripción activa. Los paquetes cuestan desde {{packPrice}} y sus créditos nunca caducan.",
     ctaUnlock: "Ver planes",
     ctaKeys: "Abra las teclas API",
   },

@@ -110,9 +110,9 @@ export const translations: typeof enTranslations = {
       "Bezplatné kredity prístup neodomknú. Platí to pre mesačný limit, bonusy za registráciu a odber newslettera aj odmeny za odporúčania.",
     withoutTitle: "Bez prístupu k API",
     locked:
-      "Kľúče môžeš vytvoriť, keď má účet prístup k API. Ak je kľúč platný, ale účet ešte nemá prístup, `/v1` vráti HTTP 402 `paid_plan_required`.",
+      "Samotný bezplatný účet neumožňuje vytvárať kľúče API. Účet musí najprv splniť podmienky prístupu k API. Ak je kľúč platný, ale účet nemá prístup, `/v1` vráti HTTP 402 `paid_plan_required`.",
     topup:
-      "Potrebuješ viac? Ak máš predplatné, môžeš si dokúpiť balík kreditov od {{packPrice}}. Kredity z balíkov neprepadnú.",
+      "Balíky kreditov si môžeš kúpiť iba s aktívnym predplatným. Stoja od {{packPrice}} a kredity z nich neprepadnú.",
     ctaUnlock: "Zobraziť plány",
     ctaKeys: "Otvoriť kľúče API",
   },

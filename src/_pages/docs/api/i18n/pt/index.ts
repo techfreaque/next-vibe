@@ -110,9 +110,9 @@ export const translations: typeof enTranslations = {
       "Créditos grátis nunca liberam o acesso: a cota mensal, bônus de cadastro e de newsletter, ganhos de indicação.",
     withoutTitle: "Sem acesso à API",
     locked:
-      "Para criar chaves, a conta precisa ter acesso à API. Se a chave for válida e a conta ainda estiver sem acesso, `/v1` retorna HTTP 402 `paid_plan_required`.",
+      "Só ter uma conta gratuita não permite criar chaves de API. A conta precisa primeiro atender aos requisitos de acesso à API. Se a chave for válida mas a conta não tiver acesso, `/v1` retorna HTTP 402 `paid_plan_required`.",
     topup:
-      "Precisa de mais? Assinantes recarregam com pacotes de créditos a partir de {{packPrice}}. Créditos de pacote nunca expiram.",
+      "Para comprar pacotes de créditos, você precisa de uma assinatura ativa. Os pacotes custam a partir de {{packPrice}} e os créditos nunca expiram.",
     ctaUnlock: "Ver planos",
     ctaKeys: "Abrir chaves de API",
   },

@@ -110,9 +110,9 @@ export const translations: typeof enTranslations = {
       "Darmowe kredyty nigdy go nie odblokowują: miesięczny przydział, bonus za rejestrację i newsletter, zarobki z poleceń.",
     withoutTitle: "Bez dostępu do API",
     locked:
-      "Klucze możesz tworzyć po włączeniu dostępu do API. Jeśli klucz jest ważny, ale konto wciąż nie ma dostępu, `/v1` zwraca HTTP 402 `paid_plan_required`.",
+      "Samo darmowe konto nie pozwala tworzyć kluczy API. Konto musi najpierw uzyskać dostęp do API. Jeśli klucz jest ważny, ale konto nie ma dostępu, `/v1` zwraca HTTP 402 `paid_plan_required`.",
     topup:
-      "Potrzebujesz więcej? Subskrybenci dokupują pakiety kredytów od {{packPrice}}. Kredyty z pakietów nigdy nie wygasają.",
+      "Pakiety kredytów można kupić tylko z aktywną subskrypcją. Ceny zaczynają się od {{packPrice}}, a kredyty z pakietów nie wygasają.",
     ctaUnlock: "Zobacz plany",
     ctaKeys: "Otwórz Klucze API",
   },

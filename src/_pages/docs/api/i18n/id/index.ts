@@ -110,9 +110,9 @@ export const translations: typeof enTranslations = {
       "Kredit gratis tidak pernah membukanya: jatah bulanan, bonus pendaftaran dan newsletter, pendapatan referral.",
     withoutTitle: "Tanpa akses API",
     locked:
-      "Akun harus punya akses API untuk membuat key. Jika key valid tetapi akun belum punya akses, `/v1` mengembalikan HTTP 402 `paid_plan_required`.",
+      "Akun gratis saja tidak cukup untuk membuat key API. Akun harus memenuhi syarat akses API terlebih dahulu. Jika key valid tetapi akun tidak punya akses, `/v1` mengembalikan HTTP 402 `paid_plan_required`.",
     topup:
-      "Butuh lebih? Pelanggan bisa isi ulang dengan paket kredit mulai {{packPrice}}. Kredit paket tidak pernah kedaluwarsa.",
+      "Pembelian paket kredit memerlukan langganan aktif. Harga paket mulai dari {{packPrice}} dan kreditnya tidak kedaluwarsa.",
     ctaUnlock: "Lihat langganan",
     ctaKeys: "Buka API keys",
   },

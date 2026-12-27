@@ -110,9 +110,9 @@ export const translations: typeof enTranslations = {
       "Les crédits gratuits ne la débloquent jamais : allocation mensuelle, bonus d'inscription et de newsletter, gains de parrainage.",
     withoutTitle: "Sans accès à l’API",
     locked:
-      "Il faut avoir accès à l’API pour créer des clés. Avec une clé valide sur un compte dont l’accès reste bloqué, `/v1` renvoie HTTP 402 `paid_plan_required`.",
+      "Un compte gratuit seul ne permet pas de créer de clés API. Le compte doit d’abord remplir les conditions d’accès à l’API. Avec une clé valide sur un compte sans accès, `/v1` renvoie HTTP 402 `paid_plan_required`.",
     topup:
-      "Besoin de plus ? Les abonnés rechargent avec des packs de crédits dès {{packPrice}}. Les crédits des packs n'expirent jamais.",
+      "L’achat de packs de crédits nécessite un abonnement actif. Les packs sont proposés à partir de {{packPrice}} et leurs crédits n’expirent jamais.",
     ctaUnlock: "Voir les formules",
     ctaKeys: "Ouvrir les clés API",
   },

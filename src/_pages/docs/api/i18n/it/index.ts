@@ -110,9 +110,9 @@ export const translations: typeof enTranslations = {
       "I crediti gratuiti non lo sbloccano mai: l'indennità mensile, la registrazione e i bonus di newsletter, i guadagni di riferimento.",
     withoutTitle: "Senza accesso all’API",
     locked:
-      "Per creare le chiavi serve un account abilitato all’API. Se la chiave è valida ma l’account non ha ancora accesso, `/v1` restituisce HTTP 402 `paid_plan_required`.",
+      "Un account gratuito da solo non consente di creare chiavi API. Prima deve soddisfare i requisiti per accedere all’API. Se la chiave è valida ma l’account non ha accesso, `/v1` restituisce HTTP 402 `paid_plan_required`.",
     topup:
-      "Ti servono altri crediti? Con un abbonamento puoi ricaricare con pacchetti a partire da {{packPrice}}. I crediti dei pacchetti non scadono mai.",
+      "Puoi acquistare pacchetti di crediti solo con un abbonamento attivo. I pacchetti partono da {{packPrice}} e i crediti non scadono mai.",
     ctaUnlock: "Vedi i piani",
     ctaKeys: "Aprire le chiavi API",
   },

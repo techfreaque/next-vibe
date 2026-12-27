@@ -108,9 +108,9 @@ export const translations = {
       "Free credits never unlock it: the monthly allowance, signup and newsletter bonuses, referral earnings.",
     withoutTitle: "Without API access",
     locked:
-      "The account needs API access to create keys. With a valid key on an account that has yet to unlock the API, `/v1` returns HTTP 402 `paid_plan_required`.",
+      "A free account alone cannot create API keys. The account must first qualify for API access. With a valid key on an account without access, `/v1` returns HTTP 402 `paid_plan_required`.",
     topup:
-      "Need more? Subscribers top up with credit packs from {{packPrice}}. Pack credits never expire.",
+      "Buying a credit pack requires an active subscription. Packs start at {{packPrice}}, and the credits never expire.",
     ctaUnlock: "See plans",
     ctaKeys: "Open API keys",
   },
