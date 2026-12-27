@@ -21,7 +21,6 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import type { Platform } from "next-vibe/platforms/platforms";
 
 import { trackOpenRouterFetch } from "../ai-stream/provider-costs/recorder";
-import { markToolFailureLogged } from "../ai-stream/repository/core/tool-failure-log";
 import { createFixtureFetch } from "../ai-stream/testing/fetch-cache";
 import { getStorageAdapter } from "../chat/storage/index";
 import { isStorageUrl } from "../chat/storage/storage-url";
@@ -431,9 +430,6 @@ export class MusicGenerationRepository {
         // The adapter already recorded the exact provider response. Keep the
         // localized failure while counting this provider attempt only once.
         const providerLogged = isMediaFailureLogged(generationResult);
-        if (providerLogged && toolExecutionContext.callerToolCallId) {
-          markToolFailureLogged(toolExecutionContext.callerToolCallId);
-        }
         return musicProviderFailure(
           {
             message: generationResult.message,

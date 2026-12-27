@@ -24,7 +24,10 @@ import {
 } from "../ai-stream/providers/nano-gpt";
 import { ProviderFactory } from "../ai-stream/repository/core/infra";
 import { ModalityResolver } from "../ai-stream/repository/core/modality-resolver";
-import { logToolCallFailure } from "../ai-stream/repository/core/tool-failure-log";
+import {
+  logToolCallFailure,
+  TOOL_CALL_FAILED,
+} from "../ai-stream/repository/core/tool-failure-log";
 import {
   ImageVisionModelId,
   imageVisionModelOptions,
@@ -140,7 +143,12 @@ it("reports a timed out image download without claiming the file is absent", asy
       model: "fixture-model",
     });
   }
-  expect(error).toHaveBeenCalledTimes(1);
+  // The download evidence, and the row that names the tool and the model.
+  expect(error).toHaveBeenCalledTimes(2);
+  expect(error).toHaveBeenLastCalledWith(
+    TOOL_CALL_FAILED,
+    expect.objectContaining({ targetToolName: "describe_image" }),
+  );
   expect(dispatch).not.toHaveBeenCalled();
   expect(deduct).not.toHaveBeenCalled();
 });
@@ -1163,7 +1171,15 @@ it("classifies foreign HTTP 403 HTML blocks as remote access blocked without log
   }
   expect(dispatch).not.toHaveBeenCalled();
   expect(warn).not.toHaveBeenCalled();
-  expect(error).not.toHaveBeenCalled();
+  // The failed call keeps its own row; the outcome above counts the host.
+  expect(error).toHaveBeenCalledTimes(1);
+  expect(error).toHaveBeenCalledWith(
+    TOOL_CALL_FAILED,
+    expect.objectContaining({
+      targetToolName: "describe_image",
+      denialCode: "describe-image-remote-blocked",
+    }),
+  );
   expect(info).toHaveBeenCalledWith(
     OperationalOutcome.REMOTE_MEDIA_ACCESS_BLOCKED,
     expect.objectContaining({

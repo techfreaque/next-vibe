@@ -39,7 +39,6 @@ import {
 } from "../ai-stream/repository/context/image-media-type";
 import { ProviderFactory } from "../ai-stream/repository/core/infra";
 import { ModalityResolver } from "../ai-stream/repository/core/modality-resolver";
-import { markToolFailureLogged } from "../ai-stream/repository/core/tool-failure-log";
 import { describeWithVisionFallback } from "../ai-stream/repository/handlers/vision-describe";
 import { TokenAccumulator } from "../ai-stream/repository/loop/token-accumulator";
 import { scopedTranslation as aiStreamTranslation } from "../ai-stream/stream/i18n";
@@ -372,9 +371,6 @@ export class DescribeImageRepository {
             status: evidence.status ?? null,
             botChallenge: evidence.botChallenge ?? false,
           });
-          if (toolExecutionContext.callerToolCallId) {
-            markToolFailureLogged(toolExecutionContext.callerToolCallId);
-          }
           return withRouteFailureSource(
             blockedRemoteMediaAnswer(locale),
             "handler-result",
@@ -408,10 +404,6 @@ export class DescribeImageRepository {
           return blockedRemoteMediaAnswer(locale);
         }
         if (downloadTimedOut) {
-          // The download error already records the actual transport failure.
-          if (toolExecutionContext.callerToolCallId) {
-            markToolFailureLogged(toolExecutionContext.callerToolCallId);
-          }
           return withRouteFailureSource(
             fail({
               message: t("post.errors.remoteDownloadTimedOut"),

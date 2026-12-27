@@ -9,11 +9,11 @@
  * TaskCompletion.logFailedOutcome for calls that settle after the turn
  * (DETACH, WAKE_UP, parked WAIT, remote results) and the MCP registry.
  *
- * Only a layer that wrote its own row for this exact call, right before it
- * returns the failure (the argument validator, a media handler with a
- * provider receipt), marks the call id. An unrelated error logged while the
- * tool ran never counts as the call's row: that rule left image provider
- * outages without a row naming the tool, model and mode (prod 2026-12-24).
+ * Only the argument validator (which writes the same evidence for this exact
+ * call) and the skipped repeat of a credit refusal mark the call id. An error
+ * a handler or provider logged while the tool ran never counts as the call's
+ * row: that left media provider outages without a row naming the tool, model
+ * and mode (prod 2026-12-24).
  *
  * Groups: tool + error key + field (validation) or denial code. Never values,
  * user text or ids, so one schema or description gap is one row.
@@ -184,7 +184,7 @@ function baseCallId(toolCallId: string): string {
   return toolCallId.split("::dup")[0] ?? toolCallId;
 }
 
-/** This call's failure already has an error row (validator, handler, ...). */
+/** This exact call's failure already has its own row (argument validator). */
 export function markToolFailureLogged(toolCallId: string): void {
   if (logged.size >= MAX_LOGGED) {
     // Map keeps insertion order: drop the oldest mark.
