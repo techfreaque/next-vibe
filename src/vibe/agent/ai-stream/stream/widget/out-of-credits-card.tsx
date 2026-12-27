@@ -21,7 +21,6 @@ import { X } from "next-vibe/ui/components/icons/X";
 import { Link } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
-import { usePathname } from "next-vibe/ui/hooks/use-navigation";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import {
   useWidgetLogger,
@@ -49,6 +48,7 @@ import { useSubscription } from "@/subscription/hooks";
 import { isLivePlan } from "@/subscription/plan-offers";
 import { VerifyEmailCreditsPrompt } from "@/user/public/verify-email/credits-prompt";
 
+import { useChatReturnPath } from "../../../chat/hooks/use-chat-navigation-store";
 import { useModelSelectorState } from "../../../chat/model-selector-state";
 import { useProviderAvailability } from "../../../env-availability-store";
 import { scopedTranslation } from "../i18n";
@@ -239,7 +239,7 @@ function DailyLimitBody({
   const { t } = scopedTranslation.scopedT(locale);
   const user = useWidgetUser();
   const availability = useProviderAvailability();
-  const pathname = usePathname();
+  const pathname = useChatReturnPath(locale);
   const reset = describeReset(allowance.resetsAt, locale);
   const chatLighter =
     lighterModel === undefined
@@ -434,7 +434,7 @@ function SlotFullBody({
   const { t } = scopedTranslation.scopedT(locale);
   const user = useWidgetUser();
   const logger = useWidgetLogger();
-  const pathname = usePathname();
+  const pathname = useChatReturnPath(locale);
   const funnel = useFreeTierFunnel(user, logger, true);
   const { record, canRecordImpression } = funnel;
   const [now, setNow] = useState(() => new Date());
@@ -605,7 +605,7 @@ function GuestAuthBody({
   signupTestId?: string;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
-  const pathname = usePathname();
+  const pathname = useChatReturnPath(locale);
   // Signup and login both return to this exact chat.
   const callback = `callbackUrl=${encodeURIComponent(pathname)}`;
 

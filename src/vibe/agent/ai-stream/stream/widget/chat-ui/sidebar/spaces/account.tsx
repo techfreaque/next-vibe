@@ -37,8 +37,10 @@ import { useNewsletterPromo } from "@/newsletter/hooks";
 import { FREE_CREDIT_MAX_TOTAL } from "@/products/constants";
 import { useLogout } from "@/user/private/logout/hooks";
 import { useUser } from "@/user/private/me/hooks";
+import { authPageHref } from "@/user/public/login/callback-url";
 
 import { useChatBootContext } from "../../../../../../chat/hooks/context";
+import { useChatReturnPath } from "../../../../../../chat/hooks/use-chat-navigation-store";
 import { scopedTranslation as threads } from "../../../../../../chat/threads/widget/i18n";
 import { TOUR_DATA_ATTRS } from "../../data-attrs";
 import { scopedTranslation } from "./i18n";
@@ -226,6 +228,7 @@ function GroupLabel({ children }: { children: ReactNode }): JSX.Element {
 
 /** Login + signup pair for guests, same buttons as the committed footer. */
 function GuestActions({ locale }: { locale: CountryLanguage }): JSX.Element {
+  const pathname = useChatReturnPath(locale);
   const { t } = threads.scopedT(locale);
   return (
     <Div
@@ -233,13 +236,13 @@ function GuestActions({ locale }: { locale: CountryLanguage }): JSX.Element {
       data-tour={TOUR_DATA_ATTRS.SIDEBAR_LOGIN}
     >
       <Button asChild variant="outline" size="sm">
-        <Link href={`/${locale}/user/login`}>
+        <Link href={authPageHref(locale, "login", pathname)}>
           <LogIn className="size-3.5" />
           {t("components.sidebar.login")}
         </Link>
       </Button>
       <Button asChild size="sm">
-        <Link href={`/${locale}/user/signup`}>
+        <Link href={authPageHref(locale, "signup", pathname)}>
           <UserPlus className="size-3.5" />
           {t("components.sidebar.signup")}
         </Link>
@@ -388,6 +391,7 @@ export function AccountDock({
   onOpenChange: (open: boolean) => void;
 }): JSX.Element {
   const { locale, user } = props;
+  const pathname = useChatReturnPath(locale);
   const { t } = scopedTranslation.scopedT(locale);
   const credits = useCreditState(props);
   const identity = useIdentity(props);
@@ -460,7 +464,7 @@ export function AccountDock({
           size="unset"
           className="shrink-0 flex-col gap-0.5 rounded-xl px-3 text-[11px] font-medium"
         >
-          <Link href={`/${locale}/user/signup`}>
+          <Link href={authPageHref(locale, "signup", pathname)}>
             <UserPlus className="size-4" />
             {threads.scopedT(locale).t("components.sidebar.signup")}
           </Link>

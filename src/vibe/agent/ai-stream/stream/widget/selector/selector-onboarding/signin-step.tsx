@@ -11,10 +11,10 @@ import { Shield } from "next-vibe/ui/components/icons/Shield";
 import { Link } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
 import { H3, P } from "next-vibe/ui/components/typography";
-import { usePathname } from "next-vibe/ui/hooks/use-navigation";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
 
+import { useChatReturnPath } from "../../../../../chat/hooks/use-chat-navigation-store";
 import { scopedTranslation } from "../../../i18n";
 import { useArrivalStore } from "./arrival-store";
 
@@ -40,7 +40,7 @@ export function SignInStep({
 }: SignInStepProps): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
 
-  const pathname = usePathname();
+  const pathname = useChatReturnPath(locale);
   const pendingSkillId = useArrivalStore((s) => s.pendingSkillId);
   const setLeavingForAuth = useArrivalStore((s) => s.setLeavingForAuth);
   const returnTo = pendingSkillId

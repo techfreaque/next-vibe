@@ -23,7 +23,9 @@ import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
 
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
+import { authPageHref } from "@/user/public/login/callback-url";
 
+import { useChatReturnPath } from "../../../chat/hooks/use-chat-navigation-store";
 import { scopedTranslation as aiStreamScopedTranslation } from "../i18n";
 
 interface RecordingModalProps {
@@ -79,6 +81,7 @@ export function RecordingInputArea({
   locale,
 }: RecordingModalProps): JSX.Element | null {
   const { t } = aiStreamScopedTranslation.scopedT(locale);
+  const returnPath = useChatReturnPath(locale);
 
   // Don't render if not recording/processing and no error to show
   if (!isRecording && !isProcessing && !error) {
@@ -199,7 +202,7 @@ export function RecordingInputArea({
                 <>
                   <Button asChild size="default">
                     <Link
-                      href={`/${locale}/user/signup`}
+                      href={authPageHref(locale, "signup", returnPath)}
                       target="_blank"
                       rel="noopener noreferrer"
                     >
@@ -208,7 +211,7 @@ export function RecordingInputArea({
                   </Button>
                   <Button asChild size="default" variant="outline">
                     <Link
-                      href={`/${locale}/user/login`}
+                      href={authPageHref(locale, "login", returnPath)}
                       target="_blank"
                       rel="noopener noreferrer"
                     >

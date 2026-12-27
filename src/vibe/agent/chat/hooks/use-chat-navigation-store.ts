@@ -17,6 +17,8 @@
 "use client";
 
 import { DefaultFolderId } from "next-vibe/core/execution-context";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { usePathname } from "next-vibe/ui/hooks/use-navigation";
 import {
   getCurrentUrl,
   silentPushState,
@@ -165,4 +167,19 @@ export function useChatNavigationStore<T>(
   selector: (state: ChatNavigationState) => T,
 ): T {
   return useStore(useChatNavigationStoreApi(), selector);
+}
+
+/** The current chat may have changed without a router navigation. */
+export function useChatReturnPath(locale: CountryLanguage): string {
+  const pathname = usePathname();
+  return useChatNavigationStore((state) => {
+    const { activeThreadId, currentRootFolderId, currentSubFolderId } = state;
+    if (!activeThreadId || !pathname.startsWith(`/${locale}/threads/`)) {
+      return pathname;
+    }
+    const rootPath = `/${locale}/threads/${currentRootFolderId}`;
+    return currentSubFolderId
+      ? `${rootPath}/${currentSubFolderId}/${activeThreadId}`
+      : `${rootPath}/${activeThreadId}`;
+  });
 }
