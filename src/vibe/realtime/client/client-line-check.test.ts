@@ -2,6 +2,11 @@ import { afterEach, beforeEach, expect, it, jest, spyOn } from "bun:test";
 
 import type { EndpointLogger } from "../../logger/types";
 import { EVENT_STREAM_UNKNOWN } from "../core/event-stream";
+import type {
+  RealtimeCloseEvent,
+  RealtimeMessageEvent,
+  RealtimeSocket,
+} from "./event-stream-socket";
 
 /**
  * A page that lost its connection returns within seconds after the line works
@@ -10,7 +15,9 @@ import { EVENT_STREAM_UNKNOWN } from "../core/event-stream";
  * silent connection is dead or only waits on a slow line.
  */
 
-class TestSocket extends EventTarget {
+type FixtureEvent = RealtimeMessageEvent & RealtimeCloseEvent;
+
+class TestSocket implements RealtimeSocket {
   static readonly CONNECTING = 0;
   static readonly OPEN = 1;
   static readonly CLOSING = 2;
@@ -19,24 +26,48 @@ class TestSocket extends EventTarget {
 
   readyState = TestSocket.CONNECTING;
   closeRequest: { code: number; reason: string } | null = null;
+  private readonly listeners = new Map<
+    string,
+    Set<(event: FixtureEvent) => void>
+  >();
 
   constructor(readonly url: string) {
-    super();
     TestSocket.sockets.push(this);
+  }
+
+  addEventListener(type: "open" | "error", listener: () => void): void;
+  addEventListener(
+    type: "message",
+    listener: (event: RealtimeMessageEvent) => void,
+  ): void;
+  addEventListener(
+    type: "close",
+    listener: (event: RealtimeCloseEvent) => void,
+  ): void;
+  addEventListener(type: string, listener: (event: FixtureEvent) => void): void {
+    const listeners = this.listeners.get(type) ?? new Set();
+    listeners.add(listener);
+    this.listeners.set(type, listeners);
+  }
+
+  private emit(type: string, event: Partial<FixtureEvent> = {}): void {
+    for (const listener of this.listeners.get(type) ?? []) {
+      listener({ code: 0, reason: "", wasClean: false, data: "", ...event });
+    }
   }
 
   send(): void {
     // The tests answer by themselves.
   }
 
-  close(code: number, reason: string): void {
+  close(code = 1000, reason = ""): void {
     this.closeRequest = { code, reason };
     this.drop();
   }
 
   open(): void {
     this.readyState = TestSocket.OPEN;
-    this.dispatchEvent(new Event("open"));
+    this.emit("open");
     this.receive({ type: "heartbeat" });
     this.receive({ type: "subscribed", channel, cursor: 5, complete: true });
   }
@@ -46,19 +77,11 @@ class TestSocket extends EventTarget {
       return;
     }
     this.readyState = TestSocket.CLOSED;
-    this.dispatchEvent(
-      Object.assign(new Event("close"), {
-        code: 1006,
-        reason: "",
-        wasClean: false,
-      }),
-    );
+    this.emit("close", { code: 1006 });
   }
 
   receive(frame: object): void {
-    this.dispatchEvent(
-      Object.assign(new Event("message"), { data: JSON.stringify(frame) }),
-    );
+    this.emit("message", { data: JSON.stringify(frame) });
   }
 }
 
@@ -74,6 +97,7 @@ const logger: EndpointLogger = {
 
 const fakeDocument = Object.assign(new EventTarget(), {
   visibilityState: "visible",
+  cookie: "",
 });
 const fakeWindow = Object.assign(new EventTarget(), {
   location: { protocol: "https:", host: "example.com" },
@@ -122,6 +146,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  // Timers of the shared client end here, not with the fake clock.
+  jest.advanceTimersByTime(10_000);
   clock = Date.now() + 1_000;
   for (const undo of restore.splice(0)) {
     undo();
@@ -251,4 +277,65 @@ it("keeps a silent connection while the line itself is silent, and after a late 
   await pass(8_000);
   expect(socket.closeRequest).toBeNull();
   leave();
+});
+
+it("a busy page hears the answer that waited behind its own timer", async () => {
+  const { socket: first, leave } = await openPage();
+  // A fresh connection: nothing measured yet, the question may take 5 s.
+  first.drop();
+  await pass(600);
+  const socket = latest();
+  socket.open();
+  await pass(200);
+  fakeDocument.dispatchEvent(new Event("resume"));
+  await pass(5_200);
+  // Unanswered, but the hub answers over HTTP.
+  expect(questions).toBe(1);
+  expect(socket.closeRequest).toBeNull();
+  // The page is busy for 3 s: its overdue timer runs before the message that
+  // arrived meanwhile.
+  jest.setSystemTime(Date.now() + 3_000);
+  await pass(1_000);
+  expect(socket.closeRequest).toBeNull();
+  socket.receive({ type: "subscribed", channel, cursor: 5, complete: true });
+  await pass(8_000);
+  expect(socket.closeRequest).toBeNull();
+  leave();
+});
+
+it("a stream request stuck on a dead connection does not hold the page: a WebSocket is tried", async () => {
+  const { describeRealtimeTransport, registerEventStreamTransport } =
+    await import("./client");
+  const streams: TestSocket[] = [];
+  const unregister = registerEventStreamTransport((url) => {
+    const stream = new TestSocket(url);
+    streams.push(stream);
+    return stream;
+  });
+  const { socket, leave } = await openPage();
+  // Upgrades fail until the page uses the stream.
+  socket.drop();
+  await pass(30_000, () => {
+    if (latest().url.startsWith("wss:")) {
+      latest().drop();
+    }
+  });
+  expect(describeRealtimeTransport().transport).toBe("event-stream");
+  streams.at(-1)?.open();
+  await pass(1_000);
+
+  // The connection dies silently; new stream requests never get an answer.
+  streams.at(-1)?.drop();
+  const before = TestSocket.sockets.length;
+  const upgrades = (): TestSocket[] =>
+    TestSocket.sockets.slice(before).filter((s) => s.url.startsWith("wss:"));
+  await pass(6_500);
+  expect(upgrades()).toHaveLength(1);
+  upgrades()[0]?.open();
+  await pass(500);
+  expect(describeRealtimeTransport().transport).toBe("websocket");
+  latest().open();
+  await pass(500);
+  leave();
+  unregister();
 });

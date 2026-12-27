@@ -228,6 +228,11 @@ const USER_RETRY_GAP_MS = 2_000;
 /** Frames held back by a stall arrive right behind the answer: wait for them. */
 const SILENCE_PROOF_SETTLE_MS = 1_000;
 /**
+ * A timer this late means the page was busy or asleep: messages that arrived
+ * meanwhile can still be queued behind it, so that wait proves nothing.
+ */
+const SILENCE_PROOF_LATE_MS = 250;
+/**
  * RFC 6455 readyState values, read from the spec instead of the WebSocket
  * global. A page script or extension that swaps window.WebSocket for a
  * wrapper class can drop the static constants: with `WebSocket.OPEN`
@@ -752,7 +757,7 @@ export function describeRealtimeTransport(): {
   };
 }
 
-/** Test seam: run the background WebSocket probe now instead of on its timer. */
+/** Run the background WebSocket probe now instead of on its timer. */
 export function probeWebSocketNow(logger: EndpointLogger): void {
   if (wsProbeTimer !== null) {
     clearTimeout(wsProbeTimer);
@@ -3042,6 +3047,17 @@ function reconnectOnProvenLine(askedAt: number): void {
   const handshake = pendingHandshake;
   if (handshake !== null) {
     if (
+      usesEventStream() &&
+      askedAt > handshake.startedAt &&
+      wsProbeSocket === null &&
+      lastLogger
+    ) {
+      // The hub answers, our stream request does not: it waits on a dead
+      // HTTP/2 connection that the browser keeps using for about 20 s (prod
+      // 8YJqDpD3i5wDO2Mv 12-27). A WebSocket opens a connection of its own.
+      probeWebSocketNow(lastLogger);
+    }
+    if (
       !handshake.timedOut &&
       askedAt > handshake.startedAt &&
       now - handshake.startedAt >= PROVEN_LINE_HANDSHAKE_MS
@@ -4154,6 +4170,15 @@ async function replaceSilentSocket(
   // earlier frame can share the time of this wake at millisecond precision.
   const stillSilent = (): boolean =>
     resumeProbe === probe && sharedWs === ws && !probe.observedInbound;
+  /** Waits until one pause ends on time, i.e. with nothing queued behind it. */
+  const settleQueuedMessages = async (ms: number): Promise<void> => {
+    let late = true;
+    while (late && stillSilent()) {
+      const dueAt = Date.now() + ms;
+      await pause(ms);
+      late = Date.now() - dueAt > SILENCE_PROOF_LATE_MS;
+    }
+  };
   const giveUpAt = askedAt + HUB_PING_INTERVAL_MS;
   // One replacement on proof, then patience: a single message larger than
   // the line carries in seconds would otherwise be cut off again and again.
@@ -4167,7 +4192,9 @@ async function replaceSilentSocket(
       proofCounts &&
       (await hubAnswers(Math.min(LINE_CHECK_TIMEOUT_MS, remainingMs)));
     if (stillSilent()) {
-      await pause(Math.min(SILENCE_PROOF_SETTLE_MS, remainingMs));
+      await settleQueuedMessages(
+        Math.min(SILENCE_PROOF_SETTLE_MS, remainingMs),
+      );
     }
   }
   const silent = stillSilent();

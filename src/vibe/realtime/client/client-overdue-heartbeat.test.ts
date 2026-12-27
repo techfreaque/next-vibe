@@ -161,14 +161,27 @@ it("asks once when a heartbeat is overdue during an answer, and an idle page ask
     expect(socket.closeRequest).toBeNull();
 
     // Running and silent: replaced after the unanswered question, not at 65 s.
-    jest.advanceTimersByTime(36_000);
+    // Small steps: promises settle between them, never at a point the runtime
+    // picks within one long step.
+    let askedAt: number | null = null;
+    let closedAt: number | null = null;
+    for (let ms = 0; ms < 40_000 && closedAt === null; ms += 100) {
+      jest.advanceTimersByTime(100);
+      await settle();
+      if (askedAt === null && asked() === before + 2) {
+        askedAt = Date.now();
+      }
+      if (socket.closeRequest !== null) {
+        closedAt = Date.now();
+      }
+    }
     expect(asked()).toBe(before + 2);
-    // The hub answers over HTTP, the socket stays silent one second more.
-    await settle();
-    expect(socket.closeRequest).toBeNull();
-    jest.advanceTimersByTime(1_000);
-    await settle();
     expect(socket.closeRequest?.reason).toBe("resume-probe-silent");
+    // 5 s without an answer, then the hub answers over HTTP and the socket
+    // stays silent one second more.
+    const waited = (closedAt ?? 0) - (askedAt ?? 0);
+    expect(waited).toBeGreaterThanOrEqual(5_900);
+    expect(waited).toBeLessThanOrEqual(6_300);
     releaseAgain();
     unsubscribe();
   } finally {
