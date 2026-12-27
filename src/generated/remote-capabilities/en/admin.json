@@ -521494,6 +521494,27 @@
           },
           "schemaType": "primitive"
         },
+        "cardReviewOnly": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Eligible-card review rule only",
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "submit": {
           "schemaType": "widget",
           "usage": {

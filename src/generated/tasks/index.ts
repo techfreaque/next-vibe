@@ -4,7 +4,7 @@
  *
  * Implements: spec.md unified task registry requirements
  * Task files: 62
- * Task runner files: 5
+ * Task runner files: 6
  */
 
 /* eslint-disable prettier/prettier */
@@ -76,9 +76,10 @@ import { tasks as taskModule60 } from "../../vibe/logger/error-monitor/cleanup/t
 import { tasks as taskModule61 } from "../../vibe/tasks/watchdog/task";
 import { taskRunners as runnerModule62 } from "../../contact/tickets/staff-notifications/task-runner";
 import { taskRunners as runnerModule63 } from "../../credits/guest-pool/task-runner";
-import { taskRunners as runnerModule64 } from "../../vibe/logger/error-monitor/alert/task-runner";
-import { taskRunners as runnerModule65 } from "../../vibe/tasks/dev-watcher/task-runner";
-import { taskRunners as runnerModule66 } from "../../vibe/tasks/pulse/task-runner";
+import { taskRunners as runnerModule64 } from "../../payment/risk/hold-review/sweep/task-runner";
+import { taskRunners as runnerModule65 } from "../../vibe/logger/error-monitor/alert/task-runner";
+import { taskRunners as runnerModule66 } from "../../vibe/tasks/dev-watcher/task-runner";
+import { taskRunners as runnerModule67 } from "../../vibe/tasks/pulse/task-runner";
 
 const allTasks: Task[] = [
   ...taskModule0,
@@ -148,6 +149,7 @@ const allTasks: Task[] = [
   ...runnerModule64,
   ...runnerModule65,
   ...runnerModule66,
+  ...runnerModule67,
 ];
 
 const cronTasks = allTasks.filter(

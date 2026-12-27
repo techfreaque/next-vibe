@@ -521529,6 +521529,27 @@
           },
           "schemaType": "primitive"
         },
+        "cardReviewOnly": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Uniquement la règle de contrôle des paiements par carte admissibles",
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "submit": {
           "schemaType": "widget",
           "usage": {

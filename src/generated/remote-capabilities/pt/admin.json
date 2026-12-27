@@ -521524,6 +521524,27 @@
           },
           "schemaType": "primitive"
         },
+        "cardReviewOnly": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Somente a regra de análise de pagamentos elegíveis com cartão",
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "submit": {
           "schemaType": "widget",
           "usage": {

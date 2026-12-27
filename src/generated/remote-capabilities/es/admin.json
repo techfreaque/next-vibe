@@ -521539,6 +521539,27 @@
           },
           "schemaType": "primitive"
         },
+        "cardReviewOnly": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Solo la regla de revisión de pagos con tarjeta elegibles",
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "submit": {
           "schemaType": "widget",
           "usage": {
