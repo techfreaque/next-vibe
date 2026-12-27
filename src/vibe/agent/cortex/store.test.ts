@@ -6,7 +6,7 @@
  */
 import "server-only";
 
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "bun:test";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, spyOn } from "bun:test";
 import { and, asc, eq, like } from "drizzle-orm";
 import {
   DefaultFolderId,
@@ -247,6 +247,34 @@ beforeEach(async () => {
   await must(write(inPerson(), LOCKED, ORIGINAL));
   await must(write(inPerson(), OPEN, ORIGINAL));
   await must(protect(inPerson(), LOCKED, CortexProtectionMode.BLOCK));
+}, TIMEOUT);
+
+it("keeps one file and one creation revision when two sync exchanges deliver it", async () => {
+  const path = `${ROOT}/concurrent-sync.md`;
+  const syncId = crypto.randomUUID();
+  const content = "The same new file in both exchanges";
+  const payload = JSON.stringify([{
+    syncId,
+    path,
+    content,
+    size: Buffer.byteLength(content),
+    frontmatter: {},
+    tags: [],
+    nodeType: CortexNodeType.FILE,
+    updatedAt: new Date().toISOString(),
+  }]);
+  const errors = spyOn(logger, "error");
+  try {
+    expect(await Promise.all([
+      documentsSyncProvider.upsertFromJson(payload, user.id, logger),
+      documentsSyncProvider.upsertFromJson(payload, user.id, logger),
+    ])).toEqual([1, 1]);
+    expect(await row(path)).toMatchObject({ syncId, content, isDeleted: false });
+    expect(await versions(path)).toHaveLength(1);
+    expect(errors).not.toHaveBeenCalled();
+  } finally {
+    errors.mockRestore();
+  }
 }, TIMEOUT);
 
 describe("a locked file stays, whoever writes", () => {

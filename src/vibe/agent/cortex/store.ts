@@ -954,6 +954,21 @@ export class CortexStore {
     );
   }
 
+  /** Read sync candidates while holding this user's Cortex write lock. */
+  async syncCandidates(condition: SQL | undefined): Promise<
+    Pick<CortexNode, "id" | "syncId" | "path" | "updatedAt">[]
+  > {
+    return await this.tx
+      .select({
+        id: cortexNodes.id,
+        syncId: cortexNodes.syncId,
+        path: cortexNodes.path,
+        updatedAt: cortexNodes.updatedAt,
+      })
+      .from(cortexNodes)
+      .where(and(eq(cortexNodes.userId, this.caller.userId), condition));
+  }
+
   /**
    * Apply a node from a connected instance over the local one. It may arrive
    * under another path: both paths count as changed.

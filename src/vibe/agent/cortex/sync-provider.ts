@@ -198,58 +198,31 @@ function makeCortexNodeSyncProvider(
         });
       let synced = 0;
 
-      const existingRows =
-        remoteNodes.length > 0
-          ? await db
-              .select({
-                id: cortexNodes.id,
-                syncId: cortexNodes.syncId,
-                path: cortexNodes.path,
-                updatedAt: cortexNodes.updatedAt,
-              })
-              .from(cortexNodes)
-              .where(
-                and(
-                  eq(cortexNodes.userId, userId),
-                  // Only match rows inside this provider's subtree, so a
-                  // syncId collision can't move/overwrite a node elsewhere.
-                  pathPrefixCondition(pathPrefix),
-                  or(
-                    inArray(
-                      cortexNodes.syncId,
-                      remoteNodes.map((n) => n.syncId),
-                    ),
-                    inArray(
-                      cortexNodes.path,
-                      remoteNodes.map((n) => n.path),
-                    ),
-                  ),
-                ),
-              )
-          : [];
-
-      const existingBySyncId = new Map<
-        string,
-        { id: string; path: string; updatedAt: Date }
-      >();
-      const existingByPath = new Map<
-        string,
-        { id: string; path: string; updatedAt: Date }
-      >();
-      for (const row of existingRows) {
-        if (row.syncId !== null) {
-          existingBySyncId.set(row.syncId, row);
-        }
-        existingByPath.set(row.path, row);
-      }
-
-      const added: SyncedCortexNode[] = [];
       let keptByProtection = 0;
 
       if (remoteNodes.length === 0) {
         return synced;
       }
       await commitCortex(syncCaller(userId, defaultLocale), async (store) => {
+        const existingRows = await store.syncCandidates(
+          and(
+            // Only match rows inside this provider's subtree, so a syncId
+            // collision cannot move or overwrite a node elsewhere.
+            pathPrefixCondition(pathPrefix),
+            or(
+              inArray(cortexNodes.syncId, remoteNodes.map((node) => node.syncId)),
+              inArray(cortexNodes.path, remoteNodes.map((node) => node.path)),
+            ),
+          ),
+        );
+        const existingByPath = new Map(existingRows.map((row) => [row.path, row]));
+        const existingBySyncId = new Map<string, (typeof existingRows)[number]>();
+        for (const row of existingRows) {
+          if (row.syncId !== null) {
+            existingBySyncId.set(row.syncId, row);
+          }
+        }
+        const added: SyncedCortexNode[] = [];
         for (const remoteNode of remoteNodes) {
           const remoteTime = new Date(remoteNode.updatedAt).getTime();
           const existing =
