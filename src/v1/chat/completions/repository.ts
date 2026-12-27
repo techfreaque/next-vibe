@@ -305,7 +305,7 @@ export class V1ChatCompletionsRepository {
     }
 
     // 3. Model: resolution against what THIS user may call
-    const resolved = await resolveV1Model(data.model, payer, t, logger);
+    const resolved = await resolveV1Model(data.model, payer, t, logger, locale);
     if (!resolved.ok) {
       return openAiErrorResponse(resolved.error);
     }

@@ -35,8 +35,10 @@ import {
 import { ApiProvider } from "../../../models/models";
 import {
   type ChatModelOption,
+  getChatModelById,
   getChatModelForUser,
   isChatModelServable,
+  isRetiredChatModel,
   routeLacksImageInput,
 } from "../../models";
 import {
@@ -249,6 +251,14 @@ export async function runModelCreditPhase(params: {
       errorType: ErrorResponseTypes.AUTH_ERROR,
     });
   }
+  if (isRetiredChatModel(data.model)) {
+    return fail({
+      message: aiStreamT("errors.modelRetired", {
+        model: getChatModelById(data.model).name,
+      }),
+      errorType: ErrorResponseTypes.VALIDATION_ERROR,
+    });
+  }
   // Per-user provider: admins may get an admin-only provider (Claude Code)
   // when it is enabled here; everyone else gets the cheapest public one.
   // A route whose upstream stalled recently is passed over for the model's
@@ -406,9 +416,7 @@ export async function runModelCreditPhase(params: {
   // Guard: no route of this model can serve here (e.g. an UNBOTTLED-only
   // model on an instance without an unbottled inference connection). Without
   // it getChatModelForUser hands back the static primary route and the turn
-  // goes to a provider that cannot run that model. Successors were already
-  // applied upstream (resolveChatModelForUser), so this names the model the
-  // user picked and never swaps in another one.
+  // goes to a provider that cannot run the picked model.
   if (!fixtureReplay && !isChatModelServable(data.model, user, availability)) {
     const hold = activeProviderModelHold(
       modelConfig.apiProvider,

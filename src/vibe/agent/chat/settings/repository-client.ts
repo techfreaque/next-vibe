@@ -14,11 +14,7 @@ import { z } from "zod";
 
 import { DEFAULT_CHAT_MODEL_SELECTION } from "../../ai-stream/constants";
 import type { ChatModelId } from "../../ai-stream/models";
-import {
-  getBestChatModel,
-  pickedChatModelId,
-  resolveChatModelForUser,
-} from "../../ai-stream/models";
+import { getBestChatModel, pickedChatModelId } from "../../ai-stream/models";
 import type { AgentEnvAvailability } from "../../env-availability";
 import { getClientAvailability } from "../../env-availability-store";
 import {
@@ -195,10 +191,7 @@ export class ChatSettingsRepositoryClient {
     // Merge overrides with defaults
     // Use 'in' check for nullable fields to distinguish "explicitly set to null" from "not set"
     return {
-      // Stored legacy model ids resolve to their successor at read time.
-      selectedModel: overrides.selectedModel
-        ? resolveChatModelForUser(overrides.selectedModel, user, availability)
-        : defaults.selectedModel,
+      selectedModel: overrides.selectedModel ?? defaults.selectedModel,
       selectedSkill: normalizeSelectedSkill(
         overrides.selectedSkill ?? defaults.selectedSkill,
       ),
@@ -496,7 +489,7 @@ export class ChatSettingsRepositoryClient {
     // stream must name that model so the server refuses it by name instead
     // of the send going out without a model (and running another one).
     return (
-      pickedChatModelId(variant.modelSelection, user, availability) ??
+      pickedChatModelId(variant.modelSelection) ??
       getBestChatModel(variant.modelSelection, user, availability)?.id ??
       null
     );

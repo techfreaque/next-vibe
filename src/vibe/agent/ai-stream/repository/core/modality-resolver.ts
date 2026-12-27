@@ -85,8 +85,6 @@ import {
   getBestChatModel,
   isRetiredChatModel,
   pickedChatModelId,
-  resolveChatModelForUser,
-  resolveChatModelSuccessor,
 } from "../../models";
 import { isOpenRouterTextOnlyCatalogEndpoint } from "../../providers/openrouter/routing";
 import type { AiStreamT } from "../../stream/i18n";
@@ -204,15 +202,11 @@ export function resolveChatModelId(
   user: JwtPayloadType,
   availability: AgentEnvAvailability,
 ): ChatModelId | null {
-  // A MANUAL pick is that model (or its successor), never a filter match:
+  // A MANUAL pick keeps its model:
   // the stream refuses an unservable pick by name before any charge (prod
   // e2e 2026-12-18: the Uncensored variant's uncensored-lm pick ran as
   // glm-5.3-uncensored where uncensored.ai had no key).
-  const favoritePick = pickedChatModelId(
-    favoriteModelSelection,
-    user,
-    availability,
-  );
+  const favoritePick = pickedChatModelId(favoriteModelSelection);
   if (favoritePick) {
     return favoritePick;
   }
@@ -224,11 +218,7 @@ export function resolveChatModelId(
     }
   }
 
-  const variantPick = pickedChatModelId(
-    skillVariantModelSelection,
-    user,
-    availability,
-  );
+  const variantPick = pickedChatModelId(skillVariantModelSelection);
   if (variantPick) {
     return variantPick;
   }
@@ -329,24 +319,12 @@ export async function resolveModelSkill(params: {
 
   // ── 1. Explicit model + its skill id (frontend already resolved both).
   // favoriteConfig rides through untouched as downstream context.
-  // A legacy id (stale settings/thread default, API caller) resolves to its
-  // successor when the successor is servable — otherwise it is kept as-is.
   if (model) {
-    const resolvedModel =
-      resolveChatModelSuccessor(model) === model
-        ? model
-        : resolveChatModelForUser(model, user, await getEnvAvailability());
-    if (isRetiredChatModel(resolvedModel)) {
-      return retiredModelError(resolvedModel, t);
-    }
-    if (resolvedModel !== model) {
-      logger.debug("[resolveModelSkill] Legacy model resolved to successor", {
-        from: model,
-        to: resolvedModel,
-      });
+    if (isRetiredChatModel(model)) {
+      return retiredModelError(model, t);
     }
     return success({
-      model: resolvedModel,
+      model,
       skill: skill ?? NO_SKILL_ID,
       favoriteConfig,
     });
@@ -433,6 +411,9 @@ export async function resolveModelSkill(params: {
         availability,
       );
       if (resolvedModel) {
+        if (isRetiredChatModel(resolvedModel)) {
+          return retiredModelError(resolvedModel, t);
+        }
         return success({
           model: resolvedModel,
           skill: favoriteConfig.skillId,
@@ -525,6 +506,9 @@ export async function resolveModelSkill(params: {
       availability,
     );
     if (resolvedModel) {
+      if (isRetiredChatModel(resolvedModel)) {
+        return retiredModelError(resolvedModel, t);
+      }
       return success({
         model: resolvedModel,
         skill,
@@ -786,11 +770,7 @@ export class ModalityResolver {
       ) {
         return false;
       }
-      const chatId = z.enum(ChatModelId).safeParse(found.pickedId).data;
-      const successorId: string | undefined = chatId
-        ? resolveChatModelSuccessor(chatId)
-        : undefined;
-      return found.firstId !== found.pickedId && found.firstId !== successorId;
+      return found.firstId !== found.pickedId;
     };
     const field =
       modality === "video"
@@ -817,7 +797,7 @@ export class ModalityResolver {
    * and the caller refuses by name with the models that can (Max
    * 2026-12-18: never substitute); before, a MANUAL pick that could not run
    * quietly became its selection's filter match or the system default.
-   * Null when the pick runs (itself or its catalog successor), when a
+   * Null when the pick runs (the original ID), when a
    * filter selection resolves, or when nothing was picked.
    */
   static unservableVisionPick(
@@ -877,13 +857,7 @@ export class ModalityResolver {
       }
       const pickedId: string = selection.manualModelId;
       const chatId = z.enum(ChatModelId).safeParse(pickedId).data;
-      const successorId: string | undefined = chatId
-        ? resolveChatModelSuccessor(chatId)
-        : undefined;
-      if (
-        resolvedId !== undefined &&
-        (resolvedId === pickedId || resolvedId === successorId)
-      ) {
+      if (resolvedId === pickedId) {
         return null;
       }
       if (

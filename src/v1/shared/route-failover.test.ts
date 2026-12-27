@@ -5,6 +5,7 @@
  */
 
 import { afterEach, expect, it, mock } from "bun:test";
+import { ChatModelId } from "next-vibe/agent/ai-stream/models";
 import {
   clearRouteStalls,
   recordRouteStall,
@@ -75,6 +76,7 @@ it("serves the model's next route while its first route is held", async () => {
     payer,
     t,
     logger,
+    defaultLocale,
   );
   // OpenUncensored is Kimi K3.1 Pro Uncensored's preferred route (Max 2026-12-08).
   expect(first.ok && first.model.apiProvider).toBe(ApiProvider.OPENUNCENSORED);
@@ -88,6 +90,7 @@ it("serves the model's next route while its first route is held", async () => {
     payer,
     t,
     logger,
+    defaultLocale,
   );
   // Its failover is the NanoGPT YetaLabs route.
   expect(held.ok && held.model.providerModel).toBe(
@@ -103,4 +106,33 @@ it("serves the model's next route while its first route is held", async () => {
       servingProviderModel: "yetalabs/kimi-k3.1-pro-abliterated",
     },
   );
+});
+
+it("refuses a retired model by name and preserves a working legacy vendor ID", async () => {
+  const { resolveV1Model } = await import("./execution");
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  const logger = createEndpointLogger(false, defaultLocale);
+  const retired = await resolveV1Model(
+    "glm-5-turbo",
+    payer,
+    t,
+    logger,
+    defaultLocale,
+  );
+  expect(retired).toMatchObject({
+    ok: false,
+    error: {
+      code: "model_retired",
+      message:
+        "GLM-5 Turbo has been retired. Choose another model to continue.",
+    },
+  });
+  const working = await resolveV1Model(
+    "claude-sonnet-4-5-20250929",
+    payer,
+    t,
+    logger,
+    defaultLocale,
+  );
+  expect(working.ok && working.model.id).toBe(ChatModelId.CLAUDE_SONNET_4_5);
 });

@@ -15,7 +15,7 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import type { ChatModelId } from "../ai-stream/models";
-import { getBestChatModel, resolveChatModelForUser } from "../ai-stream/models";
+import { getBestChatModel, pickedChatModelId } from "../ai-stream/models";
 import type { BridgeSkill } from "../ai-stream/repository/core/modality-resolver";
 import { isSkillVariantId, isUuid, parseSkillId } from "../chat/slugify";
 import { getEnvAvailability } from "../env-availability";
@@ -456,8 +456,7 @@ export async function resolveSlotModel(
   const sel = favorite.modelSelection;
 
   if (sel && isManualSelection(sel) && "manualModelId" in sel) {
-    // Legacy ids resolve to their successor when it is servable.
-    return resolveChatModelForUser(sel.manualModelId, user, availability);
+    return sel.manualModelId;
   }
   if (sel && isFiltersSelection(sel)) {
     const best = getBestChatModel(sel, user, availability);
@@ -478,7 +477,11 @@ export async function resolveSlotModel(
     });
     const varSel = skillVariant?.modelSelection;
     if (varSel && (isManualSelection(varSel) || isFiltersSelection(varSel))) {
-      return getBestChatModel(varSel, user, availability)?.id ?? null;
+      return (
+        pickedChatModelId(varSel) ??
+        getBestChatModel(varSel, user, availability)?.id ??
+        null
+      );
     }
   }
   return null;

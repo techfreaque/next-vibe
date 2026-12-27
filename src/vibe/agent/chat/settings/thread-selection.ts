@@ -6,7 +6,6 @@ import { ChatModelId } from "../../ai-stream/models";
 import { NO_SKILL_ID } from "../../skills/constants";
 import { pickSlot, type SavedSlot } from "../../skills/favorites/slot-rule";
 import { ChatMessageRole } from "../enum";
-import { parseSkillId } from "../slugify";
 
 export interface ChatSelection {
   activeFavoriteId: string | null;
@@ -50,32 +49,6 @@ export function threadLastSelection(
     return null;
   }
   return { model: latest.model, skill: latest.skill || NO_SKILL_ID };
-}
-
-/**
- * The model that reproduces a thread's latest reply. One that can no longer
- * run falls back to the model of a favorite for that skill.
- */
-function legacyModel(params: {
-  last: { model: ChatModelId; skill: string };
-  favorites: readonly SavedSlot[];
-  isUsableModel: (modelId: ChatModelId) => boolean;
-}): ChatModelId | null {
-  const { last, favorites, isUsableModel } = params;
-  if (isUsableModel(last.model)) {
-    return last.model;
-  }
-  const wanted = parseSkillId(last.skill);
-  const sameBase = favorites.filter(
-    (fav) => parseSkillId(fav.skillId).skillId === wanted.skillId,
-  );
-  return (
-    (
-      sameBase.find(
-        (fav) => parseSkillId(fav.skillId).variantId === wanted.variantId,
-      ) ?? sameBase[0]
-    )?.modelId ?? null
-  );
 }
 
 export function ownsComposerSelection(
@@ -138,9 +111,8 @@ export function resolveComposerSelection(params: {
   account: ChatSelection;
   messages: readonly SelectionSourceMessage[];
   favorites: readonly SavedSlot[];
-  isUsableModel: (model: ChatModelId) => boolean;
 }): ChatSelection {
-  const { thread, account, messages, favorites, isUsableModel } = params;
+  const { thread, account, messages, favorites } = params;
   const rememberedId = thread.defaultFavoriteId;
   if (thread.defaultModel !== null || thread.defaultSkill !== null) {
     const model =
@@ -168,8 +140,7 @@ export function resolveComposerSelection(params: {
   if (!last) {
     return account;
   }
-  const model =
-    legacyModel({ last, favorites, isUsableModel }) ?? account.selectedModel;
+  const model = last.model;
   return {
     activeFavoriteId:
       pickSlot({

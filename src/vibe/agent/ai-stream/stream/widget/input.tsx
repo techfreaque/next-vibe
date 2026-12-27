@@ -88,7 +88,11 @@ import {
   DEFAULT_IMAGE_VISION_MODEL_SELECTION,
   DEFAULT_VIDEO_VISION_MODEL_SELECTION,
 } from "../../constants";
-import { getChatModelForUser } from "../../models";
+import {
+  getChatModelForUser,
+  getChatModelSuccessorSuggestion,
+  isRetiredChatModel,
+} from "../../models";
 import {
   getBestAudioVisionModel,
   getBestImageVisionModel,
@@ -172,6 +176,11 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
   const ttsAutoplay = effectiveSettings.ttsAutoplay;
   const selectedSkill = effectiveSettings.selectedSkill;
   const selectedModel = effectiveSettings.selectedModel;
+  const retiredModel =
+    selectedModel && isRetiredChatModel(selectedModel) ? selectedModel : null;
+  const successor = retiredModel
+    ? getChatModelSuccessorSuggestion(retiredModel, user, availability)
+    : null;
 
   // Draft key - unique per thread/folder context
   const draftKey = getDraftKey(
@@ -435,13 +444,14 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
   const inputMaxLength = getAgentMessageMaxLength(currentModel?.contextWindow);
   // Estimate the minimum credit cost for one turn with the selected model.
   // If the user's balance is below this, block sending before the request even reaches the server.
-  const modelCost = currentModel
-    ? calculateCreditCost(
-        currentModel,
-        DEFAULT_INPUT_TOKENS,
-        DEFAULT_OUTPUT_TOKENS,
-      )
-    : 0;
+  const modelCost =
+    currentModel && !retiredModel
+      ? calculateCreditCost(
+          currentModel,
+          DEFAULT_INPUT_TOKENS,
+          DEFAULT_OUTPUT_TOKENS,
+        )
+      : 0;
   // Allow typing during streaming - queued messages can be sent while AI is active
   const noCredits = messageOps.creditsTotal <= 0;
   const insufficientCredits =
@@ -577,13 +587,15 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
     logger,
     draftKey,
     canSend: (resendOnAgree) =>
-      checkUncensoredConsentBeforeSend(
-        selectedModel,
-        user,
-        logger,
-        locale,
-        resendOnAgree,
-      ),
+      retiredModel
+        ? Promise.resolve(false)
+        : checkUncensoredConsentBeforeSend(
+            selectedModel,
+            user,
+            logger,
+            locale,
+            resendOnAgree,
+          ),
     canSendMedia: (content, files): boolean =>
       checkMedia(content, files).canSend,
   });
@@ -814,7 +826,7 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
       )}
 
       {/* Send refused for lack of credits (402): the way forward, not an error */}
-      {(creditRefusal || outOfCredits) && (
+      {!retiredModel && (creditRefusal || outOfCredits) && (
         <OutOfCreditsCard
           locale={locale}
           isGuest={user.isPublic}
@@ -832,6 +844,33 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
 
       {guestNeedsAccount && (
         <SignInToPostCard locale={locale} className="mb-2 @sm:mb-3" />
+      )}
+
+      {retiredModel && currentModel && (
+        <Div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-border bg-muted/40 px-3 py-2">
+          <P
+            role="alert"
+            accessibilityRole="alert"
+            className="min-w-0 flex-1 basis-56 text-sm"
+          >
+            {t("errors.modelRetired", { model: currentModel.name })}
+          </P>
+          {successor && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={(): void => {
+                void updateSettings({
+                  activeFavoriteId: null,
+                  selectedModel: successor.id,
+                });
+              }}
+            >
+              {t("mediaCompatibility.switchModel", { model: successor.name })}
+            </Button>
+          )}
+        </Div>
       )}
 
       {/* One-time 18+ consent for uncensored models (selection or held send) */}

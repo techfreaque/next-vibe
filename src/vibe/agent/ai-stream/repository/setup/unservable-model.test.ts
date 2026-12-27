@@ -3,9 +3,7 @@
  * GPT-5 Image, GPT-5 Image Mini, GPT-5.4 Image 2) have only the UNBOTTLED
  * route since their OpenRouter routes were removed (2026-12-15). On an
  * instance without an unbottled inference connection they cannot be served:
- * a stored pick resolves to its successor only when that successor serves,
- * otherwise the turn is refused with the picked model's name. Never a silent
- * swap, never a request to a provider that cannot run the model.
+ * the turn is refused with the picked model's name before any credit check.
  */
 
 import { describe, expect, it, spyOn } from "bun:test";
@@ -16,7 +14,7 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { httpFailureSource } from "next-vibe/logger/security-event";
 
-import { resolveRequestedModel } from "@/v1/shared/models";
+import { getUserTextChatRoute } from "@/v1/shared/models";
 
 import { DefaultFolderId } from "../../../../core/execution-context";
 import { ChatMessageRole } from "../../../chat/enum";
@@ -38,7 +36,7 @@ import {
   filterChatModels,
   getChatModelForUser,
   isChatModelServable,
-  resolveChatModelForUser,
+  pickedChatModelId,
 } from "../../models";
 import {
   clearRouteStalls,
@@ -147,22 +145,14 @@ describe("image-output chat models without an unbottled connection", () => {
     }
   });
 
-  it("keep the stored id when the successor cannot serve either", () => {
+  it("keeps the stored ID even when connected to another instance", () => {
     for (const id of IMAGE_CHAT_MODELS) {
-      expect(resolveChatModelForUser(id, customer, prodLike)).toBe(id);
-    }
-  });
-
-  it("move GPT image picks to their successor once it serves", () => {
-    for (const id of [
-      ChatModelId.GPT_5_IMAGE,
-      ChatModelId.GPT_5_IMAGE_MINI,
-      ChatModelId.GPT_5_4_IMAGE_2,
-      ChatModelId.GEMINI_3_1_FLASH_IMAGE_PREVIEW,
-    ]) {
-      expect(resolveChatModelForUser(id, customer, connected)).toBe(
-        ChatModelId.GEMINI_NANO_BANANA_2_1,
-      );
+      const selection = {
+        selectionType: ModelSelectionType.MANUAL,
+        manualModelId: id,
+      };
+      expect(pickedChatModelId(selection)).toBe(id);
+      expect(filterChatModels(selection, customer, connected)[0]?.id).toBe(id);
     }
   });
 
@@ -211,25 +201,38 @@ it("shares a confirmed supplier account hold across the picker, exact API quote 
     until,
     refusal,
   });
-  const providerKey = spyOn(agentEnvironment, "resolveUncensoredAiApiKey")
-    .mockReturnValue("fixture-provider-key");
+  const providerKey = spyOn(
+    agentEnvironment,
+    "resolveUncensoredAiApiKey",
+  ).mockReturnValue("fixture-provider-key");
 
   try {
     const snapshot = await getEnvAvailability();
     const paused = { ...prodLike, heldRoutes: snapshot.heldRoutes };
     expect(snapshot.heldRoutes).toEqual([
-      { apiProvider: ApiProvider.UNCENSORED_AI, until, code: "insufficient-balance" },
+      {
+        apiProvider: ApiProvider.UNCENSORED_AI,
+        until,
+        code: "insufficient-balance",
+      },
     ]);
     expect(isRouteProviderPaused(primary, paused, until)).toBeUndefined();
     expect(resolveManualPick(model, ["llm"], customer, paused)).toBeNull();
-    expect(unservableManualPick(
-      { selectionType: ModelSelectionType.MANUAL, manualModelId: model },
-      null,
-      ["llm"],
-      paused,
-    )).toMatchObject({ model: { id: model }, reason: "providerPaused", until });
-    expect(resolveRequestedModel(model, customer, paused)).toBeUndefined();
-    expect(resolveRequestedModel(model, customer, { ...paused, unbottledSystem: true })).toMatchObject({
+    expect(
+      unservableManualPick(
+        { selectionType: ModelSelectionType.MANUAL, manualModelId: model },
+        null,
+        ["llm"],
+        paused,
+      ),
+    ).toMatchObject({ model: { id: model }, reason: "providerPaused", until });
+    expect(getUserTextChatRoute(model, customer, paused)).toBeUndefined();
+    expect(
+      getUserTextChatRoute(model, customer, {
+        ...paused,
+        unbottledSystem: true,
+      }),
+    ).toMatchObject({
       id: model,
       apiProvider: ApiProvider.UNBOTTLED,
     });
@@ -246,35 +249,73 @@ it("shares a confirmed supplier account hold across the picker, exact API quote 
       logger,
       aiStreamT,
       availability: paused,
-      onCreditRefusal: () => expect.unreachable("A held model does not reach credit admission"),
+      onCreditRefusal: () =>
+        expect.unreachable("A held model does not reach credit admission"),
     });
     expect(result).toMatchObject({
       success: false,
       errorType: ErrorResponseTypes.BAD_REQUEST,
-      message: aiStreamT("route.errors.modelUnavailableHere", { model: primary.name }),
+      message: aiStreamT("route.errors.modelUnavailableHere", {
+        model: primary.name,
+      }),
     });
   } finally {
     providerKey.mockRestore();
     clearRouteStalls();
   }
-  const recovered = { ...prodLike, heldRoutes: (await getEnvAvailability()).heldRoutes };
-  expect(resolveRequestedModel(model, customer, recovered)).toMatchObject({
+  const recovered = {
+    ...prodLike,
+    heldRoutes: (await getEnvAvailability()).heldRoutes,
+  };
+  expect(getUserTextChatRoute(model, customer, recovered)).toMatchObject({
     id: model,
     apiProvider: ApiProvider.UNCENSORED_AI,
   });
 });
 
 it("keeps a model paused until its last applicable provider hold expires", async () => {
-  const route = getChatModelForUser(ChatModelId.UNCENSORED_LM_V1_2, customer, prodLike);
+  const route = getChatModelForUser(
+    ChatModelId.UNCENSORED_LM_V1_2,
+    customer,
+    prodLike,
+  );
   const now = Date.now();
-  const refusal = { status: 503, statusText: "Unavailable", body: "synthetic", contentType: null };
-  recordProviderAccountHold(route.apiProvider, { reason: "spend-cap", until: now + 60_000, refusal }, now);
-  recordProviderModelHold(route.apiProvider, route.providerModel, { code: "tee_verification_unavailable", holdMs: 120_000, refusal }, now);
+  const refusal = {
+    status: 503,
+    statusText: "Unavailable",
+    body: "synthetic",
+    contentType: null,
+  };
+  recordProviderAccountHold(
+    route.apiProvider,
+    { reason: "spend-cap", until: now + 60_000, refusal },
+    now,
+  );
+  recordProviderModelHold(
+    route.apiProvider,
+    route.providerModel,
+    { code: "tee_verification_unavailable", holdMs: 120_000, refusal },
+    now,
+  );
   try {
     const snapshot = await getEnvAvailability();
-    expect(isRouteProviderPaused(route, snapshot, now)?.code).toBe("tee_verification_unavailable");
-    expect(isRouteProviderPaused({ ...route, providerModel: "other-model" }, snapshot, now)?.code).toBe("spend-cap");
-    expect(isRouteProviderPaused({ ...route, apiProvider: ApiProvider.UNBOTTLED }, snapshot, now)).toBeUndefined();
+    expect(isRouteProviderPaused(route, snapshot, now)?.code).toBe(
+      "tee_verification_unavailable",
+    );
+    expect(
+      isRouteProviderPaused(
+        { ...route, providerModel: "other-model" },
+        snapshot,
+        now,
+      )?.code,
+    ).toBe("spend-cap");
+    expect(
+      isRouteProviderPaused(
+        { ...route, apiProvider: ApiProvider.UNBOTTLED },
+        snapshot,
+        now,
+      ),
+    ).toBeUndefined();
   } finally {
     clearRouteStalls();
   }
@@ -283,13 +324,24 @@ it("keeps a model paused until its last applicable provider hold expires", async
 it("reports a held model as a temporary supplier failure before admitting a turn", async () => {
   const model = ChatModelId.QWEN_3_8_27B_UNCENSORED_TEE;
   const route = getChatModelForUser(model, customer, prodLike);
-  const { hold } = recordProviderModelHold(route.apiProvider, route.providerModel, {
-    code: "tee_verification_unavailable",
-    holdMs: 30_000,
-    refusal: { status: 503, statusText: "Unavailable", body: "synthetic", contentType: null },
-  });
-  const providerKey = spyOn(agentEnvironment, "resolveWalletProviderApiKey")
-    .mockReturnValue("fixture-provider-key");
+  const { hold } = recordProviderModelHold(
+    route.apiProvider,
+    route.providerModel,
+    {
+      code: "tee_verification_unavailable",
+      holdMs: 30_000,
+      refusal: {
+        status: 503,
+        statusText: "Unavailable",
+        body: "synthetic",
+        contentType: null,
+      },
+    },
+  );
+  const providerKey = spyOn(
+    agentEnvironment,
+    "resolveWalletProviderApiKey",
+  ).mockReturnValue("fixture-provider-key");
   try {
     const snapshot = await getEnvAvailability();
     const result = await runModelCreditPhase({
@@ -304,7 +356,8 @@ it("reports a held model as a temporary supplier failure before admitting a turn
       logger,
       aiStreamT,
       availability: { ...prodLike, heldRoutes: snapshot.heldRoutes },
-      onCreditRefusal: () => expect.unreachable("A held model does not reach credit admission"),
+      onCreditRefusal: () =>
+        expect.unreachable("A held model does not reach credit admission"),
     });
     expect(result).toMatchObject({
       success: false,
@@ -313,7 +366,11 @@ it("reports a held model as a temporary supplier failure before admitting a turn
     });
     expect(httpFailureSource(result)).toMatchObject({
       denialCode: "chat-provider-model-held",
-      evidence: { provider: route.apiProvider, code: hold.code, until: hold.until },
+      evidence: {
+        provider: route.apiProvider,
+        code: hold.code,
+        until: hold.until,
+      },
     });
   } finally {
     providerKey.mockRestore();

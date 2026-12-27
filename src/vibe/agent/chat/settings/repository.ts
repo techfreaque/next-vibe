@@ -20,7 +20,6 @@ import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { cronTasks } from "next-vibe/tasks/cron/db";
 
-import { resolveChatModelForUser } from "../../ai-stream/models";
 import { getEnvAvailability } from "../../env-availability";
 import { normalizeSelectedSkill } from "../../skills/constants";
 import { getDefaultWebPinnedIdsForUser } from "../constants";
@@ -197,10 +196,7 @@ export class ChatSettingsRepository {
           )
         : (setting.webPinnedTools ?? null);
       const result: ChatSettingsGetResponseOutput = {
-        // Stored legacy model ids resolve to their successor at read time.
-        selectedModel: setting.selectedModel
-          ? resolveChatModelForUser(setting.selectedModel, user, availability)
-          : defaults.selectedModel,
+        selectedModel: setting.selectedModel ?? defaults.selectedModel,
         selectedSkill: normalizeSelectedSkill(
           setting.selectedSkill ?? defaults.selectedSkill,
         ),

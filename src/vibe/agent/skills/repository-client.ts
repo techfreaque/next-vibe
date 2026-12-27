@@ -20,10 +20,8 @@ import {
   type ChatModelOption,
   chatModelOptions,
   getBestChatModel,
-  getChatModelById,
+  filterChatModels,
   isLegacyChatModel,
-  isRetiredChatModel,
-  resolveChatModelSuccessor,
 } from "../ai-stream/models";
 import type {
   AudioVisionModelSelection,
@@ -273,40 +271,7 @@ export class SkillsRepositoryClient {
     availability: AgentEnvAvailability,
   ): ChatModelOption[] {
     if (modelSelection.selectionType === ModelSelectionType.MANUAL) {
-      const isAdmin =
-        !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN);
-      // Fall back to the original model only while it still has a route.
-      const successorId = resolveChatModelSuccessor(
-        modelSelection.manualModelId,
-      );
-      const candidateIds =
-        successorId === modelSelection.manualModelId
-          ? [successorId]
-          : [successorId, modelSelection.manualModelId];
-      for (const candidateId of candidateIds) {
-        if (isRetiredChatModel(candidateId)) {
-          continue;
-        }
-        const model = getChatModelById(candidateId);
-        if (model.adminOnly && !isAdmin) {
-          continue;
-        }
-        if (isModelProviderAvailable(model, availability)) {
-          return [model];
-        }
-      }
-      if (
-        getChatModelById(modelSelection.manualModelId).adminOnly &&
-        !isAdmin
-      ) {
-        return [];
-      }
-      // Fall through to FILTERS using the selection's filter constraints
-      return this.applyHardFilters(
-        { ...modelSelection, selectionType: ModelSelectionType.FILTERS },
-        user,
-        availability,
-      );
+      return filterChatModels(modelSelection, user, availability);
     }
 
     return this.applyHardFilters(modelSelection, user, availability);

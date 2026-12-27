@@ -54,6 +54,7 @@ import {
   getBestChatModel,
   getOwnerChatPriceRoute,
 } from "../../ai-stream/models";
+import { scopedTranslation as streamTranslation } from "../../ai-stream/stream/i18n";
 import {
   AudioVisionModelId,
   filterAudioVisionModels,
@@ -1595,7 +1596,7 @@ export function ModelSelector({
 
   const bestModel = useMemo(() => {
     if (mode === ModelSelectionType.MANUAL && manualModelId) {
-      return lookupModelById(manualModelId, user, availability) ?? null;
+      return lookupModelById(manualModelId) ?? null;
     } else if (mode === ModelSelectionType.CHARACTER_BASED) {
       if (characterModelSelection) {
         return getBestModelByRoleDispatch(
@@ -2268,11 +2269,11 @@ export function ModelSelector({
             <AlertTriangle className="h-4 w-4 shrink-0 text-destructive" />
             <Span className="text-xs font-medium text-destructive">
               {unservableCurrentPick
-                ? `${unservableCurrentPick.model.name}: ${unservablePickMessage(
-                    unservableCurrentPick,
-                    t,
-                    locale,
-                  )}`
+                ? `${
+                    unservableCurrentPick.reason === "retired"
+                      ? ""
+                      : `${unservableCurrentPick.model.name}: `
+                  }${unservablePickMessage(unservableCurrentPick, t, locale)}`
                 : mode === ModelSelectionType.MANUAL
                   ? t("selector.selectModelBelow")
                   : t("selector.noModelsWarning")}
@@ -2677,7 +2678,7 @@ const UNSERVABLE_PICK_MESSAGE_KEY = {
   lacksAudio: "selector.pickCannotRun.lacksAudio",
   lacksRole: "selector.pickCannotRun.lacksRole",
   providerPaused: "selector.pickCannotRun.providerPaused",
-} as const satisfies Record<UnservablePickReason, string>;
+} as const satisfies Record<Exclude<UnservablePickReason, "retired">, string>;
 
 /** The reason line for a saved pick that cannot run, in the viewer's locale. */
 function unservablePickMessage(
@@ -2685,6 +2686,11 @@ function unservablePickMessage(
   t: ReturnType<typeof scopedTranslation.scopedT>["t"],
   locale: CountryLanguage,
 ): string {
+  if (pick.reason === "retired") {
+    return streamTranslation.scopedT(locale).t("errors.modelRetired", {
+      model: pick.model.name,
+    });
+  }
   return t(UNSERVABLE_PICK_MESSAGE_KEY[pick.reason], {
     time:
       pick.until === undefined

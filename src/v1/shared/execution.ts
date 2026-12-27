@@ -13,7 +13,9 @@ import "server-only";
 import type { ModelMessage, ProviderMetadata } from "ai";
 import {
   type ChatModelOption,
+  getChatModelById,
   getChatModelForUser,
+  isRetiredChatModel,
   routeLacksImageInput,
 } from "next-vibe/agent/ai-stream/models";
 import { isRegionRefusal as isRouteRegionRefusal } from "next-vibe/agent/ai-stream/providers/content-refusal-failover";
@@ -130,7 +132,7 @@ import type {
   OpenAiFinishReason,
 } from "./inference";
 import { buildToolSet } from "./inference";
-import { type ModelResolveMode, resolveRequestedModel } from "./models";
+import { getUserTextChatRoute, requestedChatModelId } from "./models";
 import { sseResponse } from "./openai";
 import { CHARS_PER_TOKEN } from "./tokens";
 
@@ -177,17 +179,30 @@ export async function resolveV1Model(
   payer: JwtPrivatePayloadType,
   t: V1T,
   logger: EndpointLogger,
-  mode: ModelResolveMode = "openai",
+  locale: CountryLanguage,
 ): Promise<
   { ok: true; model: ChatModelOption } | { ok: false; error: V1Error }
 > {
+  const modelId = requestedChatModelId(requested);
+  if (modelId && isRetiredChatModel(modelId)) {
+    const { t: streamT } = streamScopedTranslation.scopedT(locale);
+    return {
+      ok: false,
+      error: v1Error(
+        404,
+        streamT("errors.modelRetired", {
+          model: getChatModelById(modelId).name,
+        }),
+        "not_found_error",
+        "model_retired",
+        "model",
+      ),
+    };
+  }
   const availability = await getEnvAvailability();
-  const requestedRoute = resolveRequestedModel(
-    requested,
-    payer,
-    availability,
-    mode,
-  );
+  const requestedRoute = modelId
+    ? getUserTextChatRoute(modelId, payer, availability)
+    : undefined;
   // A route whose upstream stalled recently is passed over for the model's
   // next route, exactly like chat turns (model-credit-phase). Prod 2026-12-07
   // 22:46-22:49: NanoGPT's YetaLabs Kimi route was held after a stall, yet

@@ -59,7 +59,7 @@ export class V1CountTokensRepository {
       gate.user,
       t,
       logger,
-      "anthropic",
+      locale,
     );
     if (!resolved.ok) {
       return anthropicErrorResponse(resolved.error);

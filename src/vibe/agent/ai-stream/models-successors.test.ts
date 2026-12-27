@@ -1,9 +1,7 @@
 /**
  * Legacy → successor resolution.
  *
- * Pure catalogue tests (no DB, no provider calls): stored selections that name a
- * legacy model must transparently resolve to its successor, legacy models must
- * stay hidden from browse/auto-picks but remain resolvable by id.
+ * Catalog tests for exact saved selections, retirement and public successors.
  */
 
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
@@ -28,15 +26,15 @@ import {
   ChatModelId,
   ChatModelIdOptions,
   chatModelOptions,
-  chatModelOptionsPool,
   chatModelSuccessors,
   filterChatModels,
-  filterRoleModelsWithSuccessor,
   getBestChatModel,
   getChatModelById,
   getChatModelForUser,
+  getChatModelSuccessorSuggestion,
   isLegacyChatModel,
-  resolveChatModelForUser,
+  isRetiredChatModel,
+  pickedChatModelId,
   resolveChatModelSuccessor,
 } from "./models";
 import { getBestVideoVisionModel } from "./vision-models";
@@ -96,60 +94,58 @@ const openRouterAndNano: AgentEnvAvailability = {
 
 const allChatIds = Object.values(ChatModelId);
 
-const retiredModels = [
-  [ChatModelId.GPT_5_CODEX, ChatModelId.GPT_6_2_SOL],
-  [ChatModelId.GPT_5_3_CHAT, ChatModelId.GPT_6_1_TERRA],
-  [ChatModelId.GPT_5_2_CHAT, ChatModelId.GPT_6_1_TERRA],
-  [ChatModelId.KIMI_K2, ChatModelId.KIMI_K3],
-  [ChatModelId.KIMI_K2_THINKING, ChatModelId.KIMI_K3],
-  [ChatModelId.MIMO_V2_PRO, ChatModelId.MIMO_V2_6_PRO],
-  [ChatModelId.MIMO_V2_5, ChatModelId.MIMO_V2_6_FLASH],
-  [ChatModelId.MIMO_V2_5_PRO, ChatModelId.MIMO_V2_6_PRO],
-  [ChatModelId.DEEPSEEK_R1_DISTILL, ChatModelId.DEEPSEEK_V4_1_FLASH_1214],
-  [ChatModelId.QWEN_2_5_7B, ChatModelId.QWEN_3_8_FLASH],
-  [ChatModelId.CLAUDE_OPUS_5_FAST, ChatModelId.CLAUDE_OPUS_5_5],
-  [ChatModelId.DRUMMER_ARTEMIS_31B, ChatModelId.GLM_5_3_FLASH_UNCENSORED],
-] as const;
+const retiredModelsFromCatalog = [
+  ChatModelId.GPT_5,
+  ChatModelId.GTP_5_PRO,
+  ChatModelId.GPT_5_NANO,
+  ChatModelId.KIMI_K2,
+  ChatModelId.KIMI_K2_THINKING,
+  ChatModelId.HERMES_4_405B,
+  ChatModelId.LING_3_2_FLASH_UNCENSORED,
+  ChatModelId.GLM_4_5V,
+  ChatModelId.MIMO_V2_PRO,
+  ChatModelId.MIMO_V2_5_PRO,
+  ChatModelId.MIMO_V2_5,
+  ChatModelId.GLM_5_TURBO,
+  ChatModelId.QWEN_2_5_7B,
+  ChatModelId.DEEPSEEK_R1_DISTILL,
+  ChatModelId.SUPERGEMMA_4_26B,
+  ChatModelId.DRUMMER_ARTEMIS_31B,
+];
 
 describe("chat model successor map", () => {
-  it("upgrades an explicit native Astra pick while keeping it on Codex", () => {
-    expect(isLegacyChatModel(ChatModelId.NATIVE_CODEX_ASTRA)).toBe(true);
-    expect(
-      resolveChatModelForUser(
-        ChatModelId.NATIVE_CODEX_ASTRA,
-        adminUser,
-        noProviders,
-      ),
-    ).toBe(ChatModelId.NATIVE_CODEX_ASTRA_63);
-    expect(
-      resolveChatModelForUser(
-        ChatModelId.NATIVE_CODEX_ASTRA,
-        publicUser,
-        noProviders,
-      ),
-    ).toBe(ChatModelId.NATIVE_CODEX_ASTRA);
-  });
-
-  it("keeps retired models readable and resolves old picks without listing their routes", () => {
-    for (const [retired, successor] of retiredModels) {
+  it.each(retiredModelsFromCatalog)(
+    "keeps %s readable and retains a public redirect target",
+    (retired) => {
+      const selection = {
+        selectionType: ModelSelectionType.MANUAL,
+        manualModelId: retired,
+      };
+      expect(isRetiredChatModel(retired)).toBe(true);
       expect(isLegacyChatModel(retired)).toBe(true);
       expect(getChatModelById(retired).id).toBe(retired);
+      expect(pickedChatModelId(selection)).toBe(retired);
+      expect(
+        filterChatModels(selection, publicUser, openRouterAndNano),
+      ).toEqual([]);
       expect(chatModelOptions.some((option) => option.id === retired)).toBe(
-        false,
-      );
-      expect(chatModelOptionsPool.some((option) => option.id === retired)).toBe(
         false,
       );
       expect(
         ChatModelIdOptions.some((option) => option.value === retired),
       ).toBe(false);
-      expect(
-        resolveChatModelForUser(retired, publicUser, {
-          ...openRouterAndNano,
-          nanoGPT: true,
-        }),
-      ).toBe(successor);
-    }
+      expect(resolveChatModelSuccessor(retired)).not.toBe(retired);
+    },
+  );
+
+  it("offers a callable successor as a suggestion", () => {
+    expect(
+      getChatModelSuccessorSuggestion(
+        ChatModelId.GLM_5_TURBO,
+        publicUser,
+        openRouterAndNano,
+      )?.id,
+    ).toBe(ChatModelId.GLM_5_3);
   });
 
   it("maps only legacy models, and only to current models", () => {
@@ -219,7 +215,7 @@ describe("chat model successor map", () => {
 });
 
 describe("MANUAL selections with a legacy model id", () => {
-  it("favorite with a legacy manualModelId resolves to the successor", () => {
+  it("a favorite preserves a working legacy pick and its price", () => {
     const best = getBestChatModelForFavorite(
       {
         selectionType: ModelSelectionType.MANUAL,
@@ -229,10 +225,16 @@ describe("MANUAL selections with a legacy model id", () => {
       publicUser,
       openRouterAndNano,
     );
-    expect(best?.id).toBe(ChatModelId.CLAUDE_SONNET_5_5);
+    expect(best).toEqual(
+      getChatModelForUser(
+        ChatModelId.CLAUDE_SONNET_5,
+        publicUser,
+        openRouterAndNano,
+      ),
+    );
   });
 
-  it("skill-variant selection with a legacy manualModelId resolves to the successor", () => {
+  it("a skill variant preserves its working legacy pick", () => {
     const best = getBestChatModelForFavorite(
       null,
       {
@@ -242,81 +244,30 @@ describe("MANUAL selections with a legacy model id", () => {
       publicUser,
       openRouterAndNano,
     );
-    expect(best?.id).toBe(ChatModelId.KIMI_K3);
+    expect(best?.id).toBe(ChatModelId.KIMI_K2_6);
   });
 
-  it("Claude Code serves the successor, not the pinned legacy model", () => {
-    // Claude Code pins moved to the 5.5 generation: with only the CLI
-    // available, a stored Sonnet 4.6 pick resolves to Sonnet 5.5 via Claude Code.
+  it("keeps a legacy pick even when only its successor has a route", () => {
     const claudeCodeOnly: AgentEnvAvailability = {
       ...noProviders,
       claudeCode: true,
     };
-    const best = getBestChatModel(
-      {
-        selectionType: ModelSelectionType.MANUAL,
-        manualModelId: ChatModelId.CLAUDE_SONNET_4_6,
-      },
-      adminUser,
-      claudeCodeOnly,
-    );
-    expect(best?.id).toBe(ChatModelId.CLAUDE_SONNET_5_5);
-    expect(best?.apiProvider).toBe(ApiProvider.CLAUDE_CODE);
-    expect(best?.providerModel).toBe("claude-sonnet-5-5");
+    const selection = {
+      selectionType: ModelSelectionType.MANUAL,
+      manualModelId: ChatModelId.CLAUDE_SONNET_4_6,
+    };
+    expect(pickedChatModelId(selection)).toBe(ChatModelId.CLAUDE_SONNET_4_6);
+    expect(getBestChatModel(selection, adminUser, claudeCodeOnly)).toBeNull();
     expect(
-      resolveChatModelForUser(
+      getChatModelSuccessorSuggestion(
         ChatModelId.CLAUDE_SONNET_4_6,
         adminUser,
         claudeCodeOnly,
-      ),
+      )?.id,
     ).toBe(ChatModelId.CLAUDE_SONNET_5_5);
   });
 
-  it("keeps the legacy model when its successor cannot be served", () => {
-    // Every real successor is served by a superset of its legacy model's
-    // providers, so model the gap with a pool that lacks the successor.
-    const pool = chatModelOptionsPool.filter(
-      (m) => m.id === ChatModelId.CLAUDE_SONNET_4_6,
-    );
-    const picked = filterRoleModelsWithSuccessor(
-      pool,
-      {
-        selectionType: ModelSelectionType.MANUAL,
-        manualModelId: ChatModelId.CLAUDE_SONNET_4_6,
-      },
-      adminUser,
-      openRouterAndNano,
-    );
-    expect(picked[0]?.id).toBe(ChatModelId.CLAUDE_SONNET_4_6);
-  });
-
-  it("explicit legacy model ids (settings, API callers) resolve to the successor", () => {
-    expect(
-      resolveChatModelForUser(
-        ChatModelId.GPT_5_6_SOL,
-        publicUser,
-        openRouterAndNano,
-      ),
-    ).toBe(ChatModelId.GPT_6_2_SOL);
-    // Legacy Qwen 3.7 Flash now resolves to its successor 3.8 Flash.
-    expect(
-      resolveChatModelForUser(
-        ChatModelId.QWEN_3_7_FLASH,
-        publicUser,
-        openRouterAndNano,
-      ),
-    ).toBe(ChatModelId.QWEN_3_8_FLASH);
-    // Current ids pass straight through.
-    expect(
-      resolveChatModelForUser(
-        ChatModelId.QWEN_3_8_FLASH,
-        publicUser,
-        openRouterAndNano,
-      ),
-    ).toBe(ChatModelId.QWEN_3_8_FLASH);
-  });
-
-  it("vision bridge MANUAL picks resolve to the successor too", () => {
+  it("keeps a working legacy vision bridge pick", () => {
     const best = getBestVideoVisionModel(
       {
         selectionType: ModelSelectionType.MANUAL,
@@ -325,8 +276,6 @@ describe("MANUAL selections with a legacy model id", () => {
       publicUser,
       openRouterAndNano,
     );
-    // Gemini 3.8 Flash took video only on OpenRouter, which no longer carries
-    // Google models, so the legacy pick that still has a video route stays.
     expect(best?.id).toBe(VideoVisionModelId.GEMINI_3_7_FLASH);
   });
 });

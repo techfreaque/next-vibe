@@ -1,7 +1,6 @@
 /**
  * Which chat models an API key's user may call. Single source: the same model
- * pool + per-user filtering the chat UI uses (provider availability, admin-only,
- * legacy -> successor).
+ * pool and per-user filtering the chat UI uses for provider availability and admin access.
  */
 
 import "server-only";
@@ -11,7 +10,7 @@ import {
   type ChatModelOption,
   chatModelOptionsPool,
   filterChatModels,
-  resolveChatModelForUser,
+  isChatModelId,
 } from "next-vibe/agent/ai-stream/models";
 import type { AgentEnvAvailability } from "next-vibe/agent/env-availability";
 import { ApiProvider, filterRoleModels } from "next-vibe/agent/models/models";
@@ -54,23 +53,11 @@ export function listUserCallableModels(
       continue;
     }
     seen.add(candidate.id);
-    const served = resolveExactModel(candidate.id, user, availability);
+    const served = getUserTextChatRoute(candidate.id, user, availability);
     models.push(served?.id === candidate.id ? served : candidate);
   }
   return models;
 }
-
-/**
- * How a request's model string is matched.
- * - openai: our id, or a vendor spelling of the same model
- *   (gpt-5.5 -> gpt-55, claude-sonnet-4-5-20250929 -> claude-sonnet-4.5).
- * - anthropic: the same, plus Claude Code's built-in Claude ids fall back to
- *   the newest Claude of that family this user can call, so Claude Code's
- *   background calls work without extra env vars.
- */
-export type ModelResolveMode = "openai" | "anthropic";
-
-const CLAUDE_FAMILIES = ["opus", "sonnet", "haiku", "fable"] as const;
 
 /**
  * Spellings of the same model other clients send: date-stamped Anthropic ids,
@@ -106,68 +93,24 @@ export function modelIdCandidates(requested: string): string[] {
   return candidates;
 }
 
-/** Version number of a claude-<family>-X.Y id, for picking the newest. */
-function claudeVersion(id: string): number {
-  const match = /^claude-[a-z]+-(\d+)(?:\.(\d+))?/.exec(id);
-  return match ? Number(match[1]) * 100 + Number(match[2] ?? 0) : 0;
+/** Resolve vendor spellings to the same catalog model before checking routes. */
+export function requestedChatModelId(
+  requested: string,
+): ChatModelId | undefined {
+  return modelIdCandidates(requested).find(isChatModelId);
 }
 
-/**
- * Resolution of the `model` string from a request: our id or a known vendor
- * spelling of it (legacy ids map to their successor). Returns undefined when
- * the model is unknown or not servable for this user. Only the anthropic mode
- * maps a Claude id this user cannot call to another Claude of the same family.
- */
-export function resolveRequestedModel(
-  requested: string,
-  user: JwtPayloadType,
-  availability: AgentEnvAvailability,
-  mode: ModelResolveMode = "openai",
-): ChatModelOption | undefined {
-  for (const candidate of modelIdCandidates(requested)) {
-    const match = resolveExactModel(candidate, user, availability);
-    if (match) {
-      return match;
-    }
-  }
-  if (mode !== "anthropic") {
-    return undefined;
-  }
-  const family = CLAUDE_FAMILIES.find((name) =>
-    new RegExp(`^(?:[a-z0-9-]+/)?claude-(?:[\\d-]+-)?${name}(?:-|$)`).test(
-      requested.trim().toLowerCase(),
-    ),
-  );
-  if (!family) {
-    return undefined;
-  }
-  const newest = listUserCallableModels(user, availability)
-    .filter((m) => new RegExp(`^claude-${family}-\\d`).test(m.id))
-    .filter((m) => !m.id.endsWith("-fast"))
-    .toSorted((a, b) => claudeVersion(b.id) - claudeVersion(a.id))[0];
-  return newest;
-}
-
-const chatModelIdByValue = new Map<string, ChatModelId>(
-  Object.values(ChatModelId).map((id) => [id, id]),
-);
-
-function resolveExactModel(
-  requested: string,
+export function getUserTextChatRoute(
+  modelId: ChatModelId,
   user: JwtPayloadType,
   availability: AgentEnvAvailability,
 ): ChatModelOption | undefined {
-  const modelId = chatModelIdByValue.get(requested);
-  if (!modelId) {
-    return undefined;
-  }
-  const resolvedId = resolveChatModelForUser(modelId, user, availability);
   const [match] = filterChatModels(
-    { selectionType: ModelSelectionType.MANUAL, manualModelId: resolvedId },
+    { selectionType: ModelSelectionType.MANUAL, manualModelId: modelId },
     user,
     availability,
   );
-  if (!match || match.id !== resolvedId || !isTextChatModel(match)) {
+  if (!match || match.id !== modelId || !isTextChatModel(match)) {
     return undefined;
   }
   return match;

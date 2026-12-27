@@ -6,7 +6,6 @@ import {
   chatModelOptionsPool,
   getBestChatModel,
   isRetiredChatModel,
-  resolveChatModelSuccessor,
 } from "../../ai-stream/models";
 import {
   AudioVisionModelId,
@@ -53,29 +52,9 @@ import type { AnyRoleModelSelection } from "../selection";
  * Look up a model option by ID across all roles.
  * Local implementation - avoids importing cross-role utility from models.ts.
  */
-export function lookupModelById(
-  id: AnyModelId,
-  user: JwtPayloadType,
-  availability: AgentEnvAvailability,
-): AnyModelOption | undefined {
+export function lookupModelById(id: AnyModelId): AnyModelOption | undefined {
   const chat = chatModelOptionsIndex[id];
-  if (chat && isRetiredChatModel(chat.id)) {
-    const successor = resolveChatModelSuccessor(chat.id);
-    const best = getBestChatModel(
-      { selectionType: ModelSelectionType.MANUAL, manualModelId: chat.id },
-      user,
-      availability,
-    );
-    return best?.id === successor ? best : undefined;
-  }
-  return (
-    chat ??
-    imageGenModelOptions.find((m) => m.id === id) ??
-    musicGenModelOptions.find((m) => m.id === id) ??
-    videoGenModelOptions.find((m) => m.id === id) ??
-    ttsModelOptions.find((m) => m.id === id) ??
-    sttModelOptions.find((m) => m.id === id)
-  );
+  return chat && isRetiredChatModel(chat.id) ? undefined : catalogModelById(id);
 }
 
 /** True when `id` is a model of `role` (catalog membership, no availability). */
@@ -113,10 +92,7 @@ function pickOf<TId extends string>(
 }
 
 /**
- * The route a MANUAL pick runs on for one role: the picked model itself (or a
- * retired chat model's servable successor), or null when it cannot run for
- * this user here. Never another model (Max 2026-12-18): the role filters
- * return only the pick's own routes.
+ * The route of the picked model for one role, or null if it cannot run here.
  */
 function manualPickForRole(
   id: string,
@@ -243,6 +219,7 @@ export function resolveManualPick(
 
 /** Why a saved pick cannot run in this slot. */
 export type UnservablePickReason =
+  | "retired"
   | "noRoute"
   | "providerPaused"
   | "lacksImage"
@@ -325,6 +302,10 @@ export function unservableManualPick(
   const model = catalogModelById(pickedId);
   if (!model) {
     return null;
+  }
+  const chat = chatModelOptionsIndex[pickedId];
+  if (chat && isRetiredChatModel(chat.id)) {
+    return { model, reason: "retired" };
   }
   if (roles.some((role) => modelIdMatchesRole(pickedId, role))) {
     const until = availability

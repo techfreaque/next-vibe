@@ -9,6 +9,7 @@ import {
 } from "next-vibe/agent/models/all-models";
 import { coreClientEnv as envClient } from "next-vibe/core/env-client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { getLanguageFromLocale } from "next-vibe/core/i18n/core/language-utils";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { UserDetailLevel } from "next-vibe/identity/user/enum";
@@ -42,6 +43,7 @@ export async function generateMetadata({
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   const { title, description } = searchTopicCopy("/story", locale);
+  const language = getLanguageFromLocale(locale);
   return metadataGenerator(locale, {
     path: "story",
     title,
@@ -50,6 +52,10 @@ export async function generateMetadata({
     image: `${envClient.NEXT_PUBLIC_APP_URL}/images/home-hero.jpg`,
     keywords: [],
     imageAlt: t("meta.imageAlt", { appName }),
+    additionalMetadata:
+      language === "es" || language === "it"
+        ? { title: t("meta.title", { appName }) }
+        : undefined,
   });
 }
 

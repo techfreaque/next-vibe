@@ -13,7 +13,6 @@ import {
   isModelProviderAvailable,
   isOwnerViewer,
   type ModelDefinition,
-  type ModelOptionBase,
   type ModelOptionCreditBased,
   type ModelOptionTokenBased,
   RECEIPT_SETTLED_PROVIDERS,
@@ -745,9 +744,7 @@ export function isRetiredChatModel(modelId: ChatModelId): boolean {
 /**
  * Follow the legacy → successor chain to the current model. Returns the input
  * id unchanged for current models and for legacy models without a successor.
- * Pure + static: callers that must honour provider availability use
- * filterChatModels / resolveChatModelForUser, which fall back to the legacy id
- * when its successor cannot be served.
+ * Used by public pages and model suggestions.
  */
 export function resolveChatModelSuccessor(modelId: ChatModelId): ChatModelId {
   let current = modelId;
@@ -761,80 +758,28 @@ export function resolveChatModelSuccessor(modelId: ChatModelId): ChatModelId {
   return current;
 }
 
-/**
- * Resolve an explicitly chosen model id for a user: legacy ids map to their
- * successor when the successor is servable for this user/env, otherwise the
- * original id is kept (no silent swap to an unrelated model).
- */
-export function resolveChatModelForUser(
+/** An available successor that the user can explicitly choose. */
+export function getChatModelSuccessorSuggestion(
   modelId: ChatModelId,
   user: JwtPayloadType,
   availability: AgentEnvAvailability,
-): ChatModelId {
+): ChatModelOption | null {
   const successorId = resolveChatModelSuccessor(modelId);
-  if (successorId === modelId) {
-    return modelId;
-  }
-  const best = getBestChatModel(
-    { selectionType: ModelSelectionType.MANUAL, manualModelId: modelId },
-    user,
-    availability,
-  );
-  return best && (best.id === successorId || best.id === modelId)
-    ? best.id
-    : modelId;
-}
-
-// ============================================================
-// CHAT MODEL RESOLUTION
-// ============================================================
-
-/** Selection shape accepted by filterRoleModels (any role). */
-type RoleModelSelection = NonNullable<Parameters<typeof filterRoleModels>[1]>;
-
-/**
- * filterRoleModels with legacy → successor resolution for MANUAL picks.
- * Works for every pool whose ids are chat model ids (chat + vision bridges):
- * a MANUAL pick of a legacy model resolves to its successor when the successor
- * is in this pool and servable; otherwise the legacy model itself when it
- * still runs, else nothing (never another model).
- */
-export function filterRoleModelsWithSuccessor<TOption extends ModelOptionBase>(
-  pool: TOption[],
-  selection: RoleModelSelection | null | undefined,
-  user: JwtPayloadType,
-  availability: AgentEnvAvailability,
-): TOption[] {
-  const manualId =
-    selection?.selectionType === ModelSelectionType.MANUAL
-      ? selection.manualModelId
-      : undefined;
-  const chatId = manualId
-    ? z.enum(ChatModelId).safeParse(manualId).data
-    : undefined;
-  if (selection && chatId) {
-    const successorId = resolveChatModelSuccessor(chatId);
-    const targetId: string = successorId;
-    if (successorId !== chatId && pool.some((m) => m.id === targetId)) {
-      const viaSuccessor = filterRoleModels(
-        pool,
-        { ...selection, manualModelId: successorId },
+  return successorId === modelId
+    ? null
+    : getBestChatModel(
+        {
+          selectionType: ModelSelectionType.MANUAL,
+          manualModelId: successorId,
+        },
         user,
         availability,
       );
-      if (viaSuccessor[0]?.id === targetId) {
-        return viaSuccessor;
-      }
-    }
-  }
-  return filterRoleModels(pool, selection, user, availability);
 }
 
 /**
  * Get all chat models matching a selection. A MANUAL pick yields only its own
  * routes (empty when it cannot run here), never a filter match.
- * MANUAL picks of a legacy model resolve to its successor first; when the
- * successor is not servable the legacy model itself is used if it still is.
  */
 export function filterChatModels(
   selection: ChatModelSelection,
@@ -846,46 +791,24 @@ export function filterChatModels(
         (m) => m.apiProvider === ApiProvider.UNBOTTLED,
       )
     : chatModelOptionsPool;
-  // Native agents run tools on the host: only an explicit pick or its
-  // catalog successor can choose one, never an automatic fallback.
+  // Native agents run tools on the host and require an explicit pick.
   const manualId =
     selection.selectionType === ModelSelectionType.MANUAL
       ? selection.manualModelId
       : undefined;
-  const successorId = manualId
-    ? resolveChatModelSuccessor(manualId)
-    : undefined;
-  return filterRoleModelsWithSuccessor(
-    pool,
-    selection,
-    user,
-    availability,
-  ).filter(
+  return filterRoleModels(pool, selection, user, availability).filter(
     (model) =>
-      model.apiProvider !== ApiProvider.NATIVE_AGENT ||
-      model.id === manualId ||
-      model.id === successorId,
+      model.apiProvider !== ApiProvider.NATIVE_AGENT || model.id === manualId,
   );
 }
 
-/**
- * The model a MANUAL selection names: the pick, or its catalog successor when
- * that one is servable (resolveChatModelForUser). Never another model: a
- * pick that cannot run here is refused downstream by name, not replaced by
- * the selection's filter match (Max 2026-12-18: never substitute). Null for
- * FILTER selections and ids that are not chat models.
- */
+/** Preserve a manual pick even when it cannot run on this instance. */
 export function pickedChatModelId(
   selection: ChatModelSelection | null | undefined,
-  user: JwtPayloadType,
-  availability: AgentEnvAvailability,
 ): ChatModelId | null {
-  if (selection?.selectionType !== ModelSelectionType.MANUAL) {
-    return null;
-  }
-  const picked = z.enum(ChatModelId).safeParse(selection.manualModelId);
-  return picked.success
-    ? resolveChatModelForUser(picked.data, user, availability)
+  return selection?.selectionType === ModelSelectionType.MANUAL &&
+    isChatModelId(selection.manualModelId)
+    ? selection.manualModelId
     : null;
 }
 

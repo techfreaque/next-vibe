@@ -40,7 +40,7 @@ import {
   chatModelSelectionSchema,
   filterChatModels,
   type getBestChatModel,
-  getChatModelById,
+  getChatModelForUser,
   pickedChatModelId,
 } from "../../../ai-stream/models";
 import { ChatModelId, compactTriggerSchema } from "../../../ai-stream/models";
@@ -1524,11 +1524,9 @@ export function getBestChatModelForFavorite(
   // the selection's filter match (Max 2026-12-18: never substitute).
   const picked = pickedChatModelId(
     favoriteModelSelection ?? skillModelSelection,
-    user,
-    availability,
   );
   if (picked) {
-    return getChatModelById(picked);
+    return getChatModelForUser(picked, user, availability);
   }
   return (
     filterChatModelsForFavorite(

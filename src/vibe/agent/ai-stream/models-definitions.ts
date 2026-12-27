@@ -12188,7 +12188,12 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         maxOutputTokens: 262_144,
       },
     ],
-    utilities: [ModelUtility.UNCENSORED, ModelUtility.CHAT, ModelUtility.VISION, ModelUtility.FAST],
+    utilities: [
+      ModelUtility.UNCENSORED,
+      ModelUtility.CHAT,
+      ModelUtility.VISION,
+      ModelUtility.FAST,
+    ],
     supportsTools: true,
     intelligence: IntelligenceLevel.QUICK,
     content: ContentLevel.UNCENSORED,
@@ -12348,7 +12353,12 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         maxOutputTokens: 943_718,
       },
     ],
-    utilities: [ModelUtility.CHAT, ModelUtility.VISION, ModelUtility.REASONING, ModelUtility.FAST],
+    utilities: [
+      ModelUtility.CHAT,
+      ModelUtility.VISION,
+      ModelUtility.REASONING,
+      ModelUtility.FAST,
+    ],
     supportsTools: true,
     intelligence: IntelligenceLevel.QUICK,
     content: ContentLevel.MAINSTREAM,
@@ -12417,7 +12427,12 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         maxOutputTokens: 65_536,
       },
     ],
-    utilities: [ModelUtility.CHAT, ModelUtility.VISION, ModelUtility.REASONING, ModelUtility.FAST],
+    utilities: [
+      ModelUtility.CHAT,
+      ModelUtility.VISION,
+      ModelUtility.REASONING,
+      ModelUtility.FAST,
+    ],
     supportsTools: true,
     intelligence: IntelligenceLevel.QUICK,
     content: ContentLevel.OPEN,
@@ -12448,7 +12463,12 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         maxOutputTokens: 65_536,
       },
     ],
-    utilities: [ModelUtility.CHAT, ModelUtility.VISION, ModelUtility.REASONING, ModelUtility.FAST],
+    utilities: [
+      ModelUtility.CHAT,
+      ModelUtility.VISION,
+      ModelUtility.REASONING,
+      ModelUtility.FAST,
+    ],
     supportsTools: true,
     intelligence: IntelligenceLevel.QUICK,
     content: ContentLevel.OPEN,
@@ -12540,10 +12560,8 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
 
 /**
  * Legacy → successor map. Every key is marked ModelUtility.LEGACY; every value
- * is a current (non-legacy) model. Stored selections (favorites, skills, skill
- * variants, chat settings, API callers) that name a key transparently resolve
- * to its successor — see resolveChatModelSuccessor() in ./models.ts. Legacy ids
- * are NEVER deleted: stored messages and history still reference them.
+ * leads to a current model. Public pages and model suggestions use this map.
+ * Saved selections and message history continue to reference the original ID.
  */
 export const chatModelSuccessors: Partial<Record<ChatModelId, ChatModelId>> = {
   [ChatModelId.GPT_6_1_SOL]: ChatModelId.GPT_6_2_SOL,

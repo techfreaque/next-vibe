@@ -13,7 +13,7 @@ import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { useCallback, useEffect, useState } from "react";
 import { create } from "zustand";
 
-import { type ChatModelId, isRetiredChatModel } from "../../ai-stream/models";
+import type { ChatModelId } from "../../ai-stream/models";
 import { getClientAvailability } from "../../env-availability-store";
 import { useChatFavorites } from "../../skills/favorites/hooks/hooks";
 import { useChatStore } from "../hooks/store";
@@ -226,7 +226,6 @@ export function useThreadSelection(params: {
                 (message) => message.threadId === threadId,
               ) ?? [],
             favorites,
-            isUsableModel: (model) => !isRetiredChatModel(model),
           })
         : account);
 

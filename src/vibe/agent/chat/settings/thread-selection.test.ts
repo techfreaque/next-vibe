@@ -50,7 +50,6 @@ describe("composer selection", () => {
           account: researcher,
           messages,
           favorites,
-          isUsableModel: () => true,
         }),
       ).toEqual(account);
     }
@@ -67,7 +66,6 @@ describe("composer selection", () => {
         account,
         messages: [legacyReply],
         favorites,
-        isUsableModel: () => true,
       }),
     ).toEqual({
       ...account,
@@ -101,7 +99,6 @@ describe("composer selection", () => {
         account,
         messages,
         favorites,
-        isUsableModel: () => true,
       }),
     ).toEqual(researcher);
     expect(
@@ -110,7 +107,6 @@ describe("composer selection", () => {
         account,
         messages: messages.slice(1),
         favorites,
-        isUsableModel: () => true,
       }),
     ).toEqual(account);
   });
@@ -127,7 +123,6 @@ describe("composer selection", () => {
         account,
         messages: [{ ...legacyReply, skill: variant.skillId }],
         favorites: [...favorites, variant],
-        isUsableModel: () => true,
       }),
     ).toEqual({
       // The saved slot runs another model, so nothing says it was used here.
@@ -154,7 +149,6 @@ describe("composer selection", () => {
         },
       ],
       favorites: [...favorites, twin],
-      isUsableModel: () => true,
     };
     const picked = {
       defaultModel: account.selectedModel,
@@ -173,17 +167,16 @@ describe("composer selection", () => {
     }
   });
 
-  it("falls back to the matching favorite for a retired legacy reply model", () => {
-    const model = ChatModelId.GEMINI_4_NEON;
+  it("keeps the retired legacy reply model for explicit reselection", () => {
+    const model = ChatModelId.GLM_5_TURBO;
     expect(
       resolveComposerSelection({
         thread: legacy,
         account,
         messages: [{ ...legacyReply, model }],
         favorites,
-        isUsableModel: (candidate) => candidate !== model,
       }),
-    ).toEqual(researcher);
+    ).toEqual({ ...researcher, activeFavoriteId: null, selectedModel: model });
   });
 });
 

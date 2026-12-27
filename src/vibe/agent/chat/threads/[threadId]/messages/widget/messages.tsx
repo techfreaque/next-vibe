@@ -49,7 +49,6 @@ import { buildMessagePath } from "@/_pages/chat/lib/utils/thread-builder";
 import {
   chatModelDefinitions,
   isRetiredChatModel,
-  resolveChatModelForUser,
 } from "../../../../../ai-stream/models";
 import { useChatInputStore } from "../../../../../ai-stream/stream/hooks/input-store";
 import { useAIStream } from "../../../../../ai-stream/stream/hooks/use-ai-stream";
@@ -818,25 +817,16 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
   const lastReplyModel = realPath.findLast(
     (message) => message.role === ChatMessageRole.ASSISTANT && message.model,
   )?.model;
-  const retiredModel =
-    selectedModel && isRetiredChatModel(selectedModel)
-      ? selectedModel
-      : lastReplyModel && isRetiredChatModel(lastReplyModel)
-        ? lastReplyModel
-        : null;
-  let retiredModelNotice = null;
-  if (retiredModel) {
-    const { t } = aiStreamTranslation.scopedT(locale);
-    const model = chatModelDefinitions[retiredModel].name;
-    const successor = resolveChatModelForUser(retiredModel, user, availability);
-    retiredModelNotice =
-      successor === retiredModel
-        ? t("errors.modelRetired", { model })
-        : t("modelRetiredNotice", {
-            model,
-            successor: chatModelDefinitions[successor].name,
-          });
-  }
+  const retiredModelNotice =
+    lastReplyModel &&
+    isRetiredChatModel(lastReplyModel) &&
+    (!selectedModel ||
+      (currentRootFolderId === DefaultFolderId.SHARED &&
+        selectedModel !== lastReplyModel))
+      ? aiStreamTranslation.scopedT(locale).t("errors.modelRetired", {
+          model: chatModelDefinitions[lastReplyModel].name,
+        })
+      : null;
 
   // Code highlighting budget for the whole list (server render + hydration).
   const budgetMessages = useMemo(
