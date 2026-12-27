@@ -89,6 +89,11 @@ function getPortSuffix(): string {
 const PORT_SUFFIX = getPortSuffix();
 
 export const LEAD_ID_COOKIE_NAME = `lead_id${PORT_SUFFIX}`;
+/**
+ * Signed form of the lead id (identity/lead/visitor-pass.ts). The lead id is
+ * a label that also appears in links; this cookie proves the visitor.
+ */
+export const VISITOR_PASS_COOKIE_NAME = `visitor_pass${PORT_SUFFIX}`;
 
 export const AUTH_TOKEN_COOKIE_MAX_AGE_DAYS = 36500; // 100 years - sessions never expire
 export const AUTH_TOKEN_COOKIE_MAX_AGE_SECONDS =

@@ -16,6 +16,9 @@ const PASS_PURPOSE = "visitor-pass:v1";
 const PASS_PATTERN =
   /^([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\.(0|[1-9]\d{0,8})\.([\w-]{43})$/;
 
+/** Version of a new lead: the default of `leads.pass_version`. */
+export const FIRST_PASS_VERSION = 1;
+
 export interface VisitorPass {
   leadId: string;
   /** Must equal the lead's current version, which the caller looks up. */
