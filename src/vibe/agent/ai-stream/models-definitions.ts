@@ -49,6 +49,7 @@ import {
   MISTRAL_5_SAMPLING,
   MISTRAL_LARGE_4_SAMPLING,
   MISTRAL_MEDIUM_3_5_SAMPLING,
+  MISTRAL_NEMO_SAMPLING,
   type ModelDefinition,
   MUSE_GLIMMER_SAMPLING,
   MUSE_NO_SAMPLING,
@@ -12167,7 +12168,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     },
   },
   [ChatModelId.DEEPSEEK_1214_ARNICT]: {
-    name: "DeepSeek V4.1 Flash 1214 Uncensored (Arnict FP8)",
+    name: "DeepSeek V4.1 Flash 1214 Uncensored (Arnict)",
     by: "arnict",
     description: "chat.models.descriptions.deepSeek1214Arnict",
     parameterCount: undefined,
@@ -12198,7 +12199,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     },
   },
   [ChatModelId.DEEPSEEK_1214_ARNICT_THINKING]: {
-    name: "DeepSeek V4.1 Flash 1214 Uncensored (Arnict FP8 Thinking)",
+    name: "DeepSeek V4.1 Flash 1214 Uncensored Thinking",
     by: "arnict",
     description: "chat.models.descriptions.deepSeek1214ArnictThinking",
     parameterCount: undefined,
@@ -12292,6 +12293,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     features: {
       ...defaultFeatures,
       toolCalling: true,
+      sampling: MISTRAL_NEMO_SAMPLING,
     },
   },
   [ChatModelId.QWEN3_VL_30B_TEE]: {
@@ -12374,6 +12376,9 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 0.3, // updated: 2026-12-27 from nano-gpt-api
         outputTokenCost: 0.9, // updated: 2026-12-27 from nano-gpt-api
         cacheReadTokenCost: 0.06, // updated: 2026-12-27 from nano-gpt-api
+        // NanoGPT lists a shared context budget and no separate output limit.
+        // Its upstream lists max_tokens=262144: https://api.deepinfra.com/models/list
+        maxOutputTokens: 262_144,
       },
     ],
     utilities: [

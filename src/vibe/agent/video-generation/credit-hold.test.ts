@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, mock, spyOn } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it, mock, spyOn } from "bun:test";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import {
   ErrorResponseTypes,
@@ -30,6 +30,16 @@ import { VideoGenerationRepository } from "./repository";
 afterEach(() => mock.restore());
 
 describe("VideoGenerationRepository credit hold lifecycle", () => {
+  beforeEach(async () => {
+    const available = await availability.getEnvAvailability();
+    spyOn(availability, "getEnvAvailability").mockResolvedValue({
+      ...available,
+      aimlApi: true,
+      openRouter: true,
+      modelsLab: true,
+    });
+  });
+
   it.each([
     models.VideoGenModelId.VEO_3_1_LITE,
     models.VideoGenModelId.GEMINI_OMNI_1_2_FLASH,
@@ -80,11 +90,6 @@ describe("VideoGenerationRepository credit hold lifecycle", () => {
       expect.unreachable("missing ModelsLab Kling T2V route");
     }
     spyOn(models, "getVideoGenModelById").mockReturnValue(model);
-    const available = await availability.getEnvAvailability();
-    spyOn(availability, "getEnvAvailability").mockResolvedValue({
-      ...available,
-      modelsLab: true,
-    });
     const { t } = scopedTranslation.scopedT("en-US");
     const { t: tCredits } = creditsTranslation.scopedT("en-US");
     const logger = createEndpointLogger(false, "en-US");

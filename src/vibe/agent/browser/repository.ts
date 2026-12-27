@@ -37,6 +37,10 @@ import { loggerEnv } from "next-vibe/logger/env";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { Platform } from "next-vibe/platforms/platforms";
 import { isCliPlatform } from "next-vibe/platforms/platforms";
+import {
+  abortTest,
+  requireTestPreload,
+} from "next-vibe/tooling/testing/production-guard.mjs";
 import { z } from "zod";
 
 import { CHROME_REMOTE_DEBUG_PORT, getChromeMCPConfig } from "./config";
@@ -450,6 +454,9 @@ function findChromeBinary(): string {
 type ChromeStatus = "ready" | "not-ready" | "missing";
 
 async function ensureChrome(logger: EndpointLogger): Promise<ChromeStatus> {
+  if (requireTestPreload()) {
+    abortTest("Browser tools use the shared Chromium profile. Launch an isolated browser in tests.");
+  }
   if (await isChromeReady()) {
     return "ready";
   }

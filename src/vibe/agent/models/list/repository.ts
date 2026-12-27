@@ -220,21 +220,8 @@ function applyFilters(
     contentLevel?: string;
     intelligence?: string;
   },
-  isAdmin: boolean,
 ): ModelDefinition[] {
   return defs.filter((def) => {
-    // Never show legacy models
-    if (def.utilities.includes(ModelUtility.LEGACY)) {
-      return false;
-    }
-
-    if (!isAdmin) {
-      const hasPublicProvider = def.providers.some((p) => !p.adminOnly);
-      if (!hasPublicProvider) {
-        return false;
-      }
-    }
-
     if (params.modelType) {
       if (getModelType(def) !== params.modelType) {
         return false;
@@ -305,7 +292,13 @@ export const ModelsListRepository = {
     // A voice this server cannot serve (no configured route) is not listed:
     // the model reading this list would pick it and the call could only fail.
     const availability = await getEnvAvailability();
-    const servable = allModelDefinitions.filter((def) => {
+    const catalog = allModelDefinitions.filter((def) => {
+      if (
+        def.utilities.includes(ModelUtility.LEGACY) ||
+        (!isAdmin && def.providers.every((provider) => provider.adminOnly))
+      ) {
+        return false;
+      }
       const voices = ttsModelOptions.filter((opt) => opt.name === def.name);
       return (
         voices.length === 0 ||
@@ -313,26 +306,7 @@ export const ModelsListRepository = {
       );
     });
 
-    const filtered = applyFilters(
-      servable,
-      {
-        query: data.query,
-        modelType: data.modelType,
-        contentLevel: data.contentLevel,
-        intelligence: data.intelligence,
-      },
-      isAdmin,
-    );
-
-    const totalCount = allModelDefinitions.filter((def) => {
-      if (def.utilities.includes(ModelUtility.LEGACY)) {
-        return false;
-      }
-      if (!isAdmin) {
-        return def.providers.some((p) => !p.adminOnly);
-      }
-      return true;
-    }).length;
+    const filtered = applyFilters(catalog, data);
 
     const { t } = agentScopedTranslation.scopedT(locale);
     const { t: listT } = scopedTranslation.scopedT(locale);
@@ -342,7 +316,7 @@ export const ModelsListRepository = {
 
     return success({
       models,
-      totalCount,
+      totalCount: catalog.length,
     });
   },
 };

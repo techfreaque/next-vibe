@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
     model: {
       title: "{{model}} online nutzen: Chat, Preis & API | {{appName}}",
       titleShort: "{{model}} online nutzen: Chat, Preis & API",
-      titleMin: "{{model}} online chatten",
+      titleMin: "{{model}}: Onlinechat",
       titleUncensored: "{{model}} unzensiert: online chatten | {{appName}}",
       titleUncensoredShort: "{{model}} unzensiert: online chatten",
       titleLegacyLab: "{{lab}} {{model}} (jetzt {{successor}}): online testen",

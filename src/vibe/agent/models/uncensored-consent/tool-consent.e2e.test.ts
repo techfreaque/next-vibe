@@ -22,8 +22,15 @@ import { ViewMode } from "../../chat/enum";
 import { chatSettings } from "../../chat/settings/db";
 import { DetailsDisplay } from "../../chat/settings/enum";
 import * as embeddingService from "../../cortex/embeddings/service";
-import { IMAGE_GEN_ALIAS } from "../../image-generation/constants";
+import { agentEnv } from "../../env";
+import * as availability from "../../env-availability";
+import {
+  DEFAULT_IMAGE_GEN_MODEL_SELECTION,
+  IMAGE_GEN_ALIAS,
+} from "../../image-generation/constants";
+import { ImageGenModelId } from "../../image-generation/models";
 import { NO_SKILL_ID } from "../../skills/constants";
+import { ModelSelectionType } from "../../skills/enum";
 import type { FavoriteConfig } from "../../skills/favorites/db";
 import consentEndpoints from "./definition";
 import { scopedTranslation } from "./i18n";
@@ -41,7 +48,11 @@ const favorite: FavoriteConfig = {
   imageVisionModelSelection: null,
   videoVisionModelSelection: null,
   audioVisionModelSelection: null,
-  imageGenModelSelection: null,
+  imageGenModelSelection: {
+    ...DEFAULT_IMAGE_GEN_MODEL_SELECTION,
+    selectionType: ModelSelectionType.MANUAL,
+    manualModelId: ImageGenModelId.CHROMA,
+  },
   musicGenModelSelection: null,
   videoGenModelSelection: null,
   availableTools: [imageTool],
@@ -60,14 +71,34 @@ describe("E2E: consent for a tool in a chat", () => {
     async ({ page, context, loginAs, gotoReady, capture, cleanup }) => {
       // Only the consent HTTP request goes to the shared dev server. The
       // fixture-driven chat turns run in-process with live inference blocked.
+      const currentAvailability = await availability.getEnvAvailability();
       const previousReplayOnly = process.env["VIBE_FIXTURE_REPLAY_ONLY"];
       process.env["VIBE_FIXTURE_REPLAY_ONLY"] = "1";
+      const previousRouterKey = agentEnv.OPENROUTER_API_KEY;
+      const previousVeniceDevKey = agentEnv.VENICE_AI_DEV_API_KEY;
+      const previousVeniceKey = agentEnv.VENICE_AI_API_KEY;
+      agentEnv.OPENROUTER_API_KEY = "local-provider-fixture";
+      agentEnv.VENICE_AI_DEV_API_KEY = "local-provider-fixture";
+      agentEnv.VENICE_AI_API_KEY = "hosted-provider-fixture";
+      const readyProviders = vi
+        .spyOn(availability, "getEnvAvailability")
+        .mockResolvedValue({
+          ...currentAvailability,
+          openRouter: true,
+          veniceAI: true,
+          unbottledSystem: false,
+          unbottledForce: false,
+        });
       // Background indexing includes each generated file's unique storage path.
       const embedding = vi
         .spyOn(embeddingService, "generateEmbeddingWithCost")
         .mockResolvedValue(null);
       cleanup(() => {
         embedding.mockRestore();
+        readyProviders.mockRestore();
+        agentEnv.OPENROUTER_API_KEY = previousRouterKey;
+        agentEnv.VENICE_AI_DEV_API_KEY = previousVeniceDevKey;
+        agentEnv.VENICE_AI_API_KEY = previousVeniceKey;
         if (previousReplayOnly === undefined) {
           delete process.env["VIBE_FIXTURE_REPLAY_ONLY"];
         } else {

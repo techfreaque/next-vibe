@@ -1,8 +1,9 @@
 import { afterAll, beforeAll, describe, expect, spyOn, test } from "bun:test";
+import { Socket } from "node:net";
 import { fileURLToPath } from "node:url";
 
 import { resolveClaudeExecutable } from "../../agent/coding-agent/providers/claude-code/repository";
-import { assertTestEnvironment } from "./production-guard.mjs";
+import { assertTestEnvironment, assertTestTarget } from "./production-guard.mjs";
 import {
   createSeoContractRedirectTransport,
   fetchSeoContractPage,
@@ -288,6 +289,19 @@ describe("test production guard", () => {
     expect(open).toThrow(
       /production guard.*targets production/,
     );
+  });
+
+  test("refuses shared Chromium from browser targets, HTTP and WebSockets", async () => {
+    expect(() =>
+      assertTestTarget("http://127.0.0.1:9222", "Test browser CDP endpoint", true),
+    ).toThrow(/shared Chromium profile/);
+    await expect(fetch("http://shared-chromium.invalid:9222/json/version"))
+      .rejects.toThrow(/shared Chromium profile/);
+    expect(() => new WebSocket("ws://shared-chromium.invalid:9222/devtools/browser"))
+      .toThrow(/shared Chromium profile/);
+    const socket = new Socket();
+    expect(() => socket.connect(9222, "shared-chromium.invalid"))
+      .toThrow(/shared Chromium profile/);
   });
 
   test("blocks production requests and write-preserving redirects before a second hop", async () => {

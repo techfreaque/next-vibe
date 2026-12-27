@@ -85,6 +85,9 @@ describe("E2E: model browser", () => {
         JSON.stringify(loaded.response).slice(0, 500),
       ).toBe(true);
       if (!loaded.response.success) return;
+      expect(loaded.response.data.models).toHaveLength(
+        loaded.response.data.totalCount,
+      );
       const allTypes = new Set(loaded.response.data.models.map((m) => m.type));
       expect(allTypes.size).toBeGreaterThan(1);
       // No raw validation error on first paint
@@ -122,13 +125,15 @@ describe("E2E: model browser", () => {
       await loginAs(await resolveTestAdminUser());
       const form = await open(endpoint);
       await form.firstCall();
-      await form.fill({
-        intelligence: IntelligenceLevel.BRILLIANT,
-        query: "e2e-no-such-model-zzz",
-      });
-      const result = await form.submit();
-      expect(result.sent).toBe(true);
-      if (!result.sent) return;
+      const intelligence = IntelligenceLevel.BRILLIANT;
+      const intelligenceCall = form.nextCall();
+      await form.fill({ intelligence });
+      expect((await intelligenceCall).requestBody).toMatchObject({ intelligence });
+      const query = "e2e-no-such-model-zzz";
+      const searchCall = form.nextCall();
+      await form.fill({ query });
+      const result = await searchCall;
+      expect(result.requestBody).toMatchObject({ intelligence, query });
       expect(result.response.success).toBe(true);
       if (!result.response.success) return;
       expect(result.response.data.models).toEqual([]);

@@ -50,11 +50,13 @@ describe("card-testing watch", () => {
     if (!userId) {
       return;
     }
+    const observedAt = new Date();
+    const attemptedAt = new Date(observedAt.getTime() - 1_000);
     const failed = async (card: string, name: string): Promise<void> => {
       const id = `pay_${crypto.randomUUID().replaceAll("-", "")}`;
       const providerEventId = `whop_failure_${id}`;
       const whopAttempt = {
-        attemptedAt: new Date().toISOString(),
+        attemptedAt: attemptedAt.toISOString(),
         cardNumberKey: card,
         cardholderTokens: cardholderTokenKeys(name),
       };
@@ -67,11 +69,14 @@ describe("card-testing watch", () => {
         mode: CheckoutMode.SUBSCRIPTION,
         status: PaymentStatus.FAILED,
         metadata: { whopAttempt },
+        createdAt: attemptedAt,
+        updatedAt: attemptedAt,
       });
       failedEvents.push(providerEventId);
       await db.insert(paymentWebhooks).values({
         providerEventId,
         eventType: "payment_intent.payment_failed",
+        createdAt: attemptedAt,
         data: {
           data: {
             id,
@@ -85,7 +90,7 @@ describe("card-testing watch", () => {
       });
     };
     const watched = async (): Promise<boolean> =>
-      (await loadSavedCardWatchEmails()).includes(buyerEmail);
+      (await loadSavedCardWatchEmails(observedAt)).includes(buyerEmail);
     await failed("fixture-card-1", "Célia Sutter");
     expect(await watched()).toBe(false);
     await failed("fixture-card-2", "Celia Sutter");
@@ -102,6 +107,8 @@ describe("unused first-period plan watch", () => {
     if (!userId) {
       return;
     }
+    const observedAt = new Date();
+    const grantedAt = new Date(observedAt.getTime() - 60_000);
     const payId = `pay_${crypto.randomUUID().replaceAll("-", "")}`;
     const providerEventId = `whop_payment_${payId}`;
     failedEvents.push(providerEventId);
@@ -145,11 +152,14 @@ describe("unused first-period plan watch", () => {
       mode: CheckoutMode.SUBSCRIPTION,
       status: PaymentStatus.SUCCEEDED,
       metadata: { type: "subscription" },
+      createdAt: grantedAt,
+      updatedAt: grantedAt,
     });
     await db.insert(paymentWebhooks).values({
       providerEventId,
       eventType: "checkout.session.completed",
       data: webhookBody,
+      createdAt: grantedAt,
     });
     const [existingWallet] = await db
       .select({ id: creditWallets.id })
@@ -164,7 +174,6 @@ describe("unused first-period plan watch", () => {
           .values({ userId, balance: 800 })
           .returning({ id: creditWallets.id })
       )[0];
-    const grantedAt = new Date(Date.now() - 60_000);
     await db.insert(creditTransactions).values({
       walletId: wallet.id,
       amount: 800,
@@ -174,7 +183,7 @@ describe("unused first-period plan watch", () => {
       createdAt: grantedAt,
     });
 
-    expect((await loadSavedCardWatchEmails()).includes(buyerEmail)).toBe(true);
+    expect((await loadSavedCardWatchEmails(observedAt)).includes(buyerEmail)).toBe(true);
 
     // Once >= 10% (80 credits) are used, the buyer drops off the unused-plan watch.
     await db.insert(creditTransactions).values({
@@ -184,6 +193,6 @@ describe("unused first-period plan watch", () => {
       type: CreditTransactionType.USAGE,
       createdAt: new Date(grantedAt.getTime() + 10_000),
     });
-    expect((await loadSavedCardWatchEmails()).includes(buyerEmail)).toBe(false);
+    expect((await loadSavedCardWatchEmails(observedAt)).includes(buyerEmail)).toBe(false);
   });
 });

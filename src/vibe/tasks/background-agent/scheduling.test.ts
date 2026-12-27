@@ -21,6 +21,7 @@ import {
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 
 import { cronTaskExecutions, cronTasks } from "../cron/db";
 import { CronTaskStatus } from "../enum";
@@ -120,25 +121,11 @@ beforeAll(async () => {
       total_execution_time_ms integer, result jsonb, errors jsonb, environment text,
       triggered_by text, created_at timestamp DEFAULT now()
     );
-    CREATE TABLE chat_threads (
-      id uuid PRIMARY KEY, user_id uuid REFERENCES users(id), lead_id uuid,
-      title text NOT NULL, title_set_by_user boolean NOT NULL DEFAULT false, root_folder_id text NOT NULL, folder_id uuid, status text,
-      default_model text, default_tone text, system_prompt text, sort_order integer,
-      pinned boolean, archived boolean NOT NULL DEFAULT false, tags jsonb, description text,
-      roles_view jsonb, roles_edit jsonb, roles_post jsonb, roles_moderate jsonb, roles_admin jsonb,
-      published boolean, report_count integer, moderation_status text,
-      streaming_state text NOT NULL DEFAULT 'idle', streaming_run_id text, streaming_heartbeat_at timestamp,
-      origin_instance_id text, loop_instance_id text, parent_thread_id uuid,
-      sync_eligible boolean NOT NULL DEFAULT true, created_at timestamp DEFAULT now(),
-      updated_at timestamp DEFAULT now(), search_vector text
-    );
-    CREATE TABLE chat_messages (
-      id uuid PRIMARY KEY, thread_id uuid NOT NULL REFERENCES chat_threads(id), parent_id uuid REFERENCES chat_messages(id),
-      sequence_id uuid, author_id uuid, author_name text, role text NOT NULL, content text, is_ai boolean,
-      model text, tone text, error_type text, error_message text, error_code integer, metadata jsonb,
-      upvotes integer DEFAULT 0, downvotes integer DEFAULT 0, created_at timestamp NOT NULL DEFAULT now(),
-      updated_at timestamp DEFAULT now(), search_vector text, embedding text, embedding_hash text
-    );
+    ${looseTable(chatThreads)}
+    ALTER TABLE chat_threads ADD FOREIGN KEY (user_id) REFERENCES users(id);
+    ${looseTable(chatMessages).replace(/\bvector\(\d+\)/g, "text")}
+    ALTER TABLE chat_messages ADD FOREIGN KEY (thread_id) REFERENCES chat_threads(id);
+    ALTER TABLE chat_messages ADD FOREIGN KEY (parent_id) REFERENCES chat_messages(id);
     CREATE TABLE cron_tasks (
       id text PRIMARY KEY, short_id text NOT NULL, route_id text NOT NULL, display_name text NOT NULL,
       description text, version text DEFAULT '1.0.0', category text, schedule text NOT NULL,

@@ -23,6 +23,7 @@ import * as creditOffersModule from "@/subscription/create/credit-offers";
 import * as subscriptionHooksModule from "@/subscription/hooks";
 
 import type { AiStreamTranslationKey } from "../i18n";
+import { chatModelDefinitions, ChatModelId } from "../../models-definitions";
 
 const ALL: AgentEnvAvailability = {
   openRouter: true,
@@ -173,8 +174,10 @@ describe("OutOfCreditsCard per refusal reason", () => {
     expect(markup).toContain(t("outOfCredits.dailyLimit.whyCaller"));
     expect(markup).toContain("37.02");
     expect(markup).toContain('data-testid="credit-offers"');
-    // Nothing fits 0 credits left: no lighter-model offer.
-    expect(markup).not.toContain('data-testid="daily-limit-lighter"');
+    expect(markup).toContain('data-testid="daily-limit-lighter"');
+    expect(markup).toContain(
+      chatModelDefinitions[ChatModelId.GLM_5_4_UNCENSORED_PROMO].name,
+    );
     expect(markup).not.toContain(t("outOfCredits.member.shortTitle"));
   });
 

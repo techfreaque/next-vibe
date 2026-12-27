@@ -9,6 +9,7 @@ import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 
 import {
   ApiVerificationKind,
@@ -17,6 +18,7 @@ import {
 import { DisputeStatus, PaymentProvider, PaymentStatus } from "@/payment/enum";
 
 import { RefundAppealStatus } from "../appeal/enum";
+import { paymentRiskAppeals } from "../appeal/db";
 import {
   PaymentRiskAction,
   PaymentRiskLevel,
@@ -43,6 +45,7 @@ const oldWhopId = crypto.randomUUID();
 const unrelatedId = crypto.randomUUID();
 const idAppealId = crypto.randomUUID();
 const refundAppealId = crypto.randomUUID();
+const refundVerificationId = crypto.randomUUID();
 const userId = crypto.randomUUID();
 const stripe = PaymentProvider.STRIPE;
 const whop = PaymentProvider.WHOP;
@@ -97,11 +100,7 @@ beforeAll(async () => {
       id uuid primary key default gen_random_uuid(), user_id uuid not null, status text not null,
       kind text not null, created_at timestamp not null, decided_at timestamp
     );
-    create table payment_risk_appeals (
-      id uuid primary key default gen_random_uuid(), user_id uuid not null, status text not null,
-      payment_transaction_id uuid not null, created_at timestamp not null, decided_at timestamp,
-      deleted_user_ref text
-    );
+    ${looseTable(paymentRiskAppeals)}
     insert into payment_transactions values
       ('${stripeId}', '${stripe}', 'pi_synthetic', 'EUR', '${succeeded}', 20),
       ('${whopId}', '${whop}', 'pay_synthetic', 'USD', '${succeeded}', 18),
@@ -137,9 +136,10 @@ beforeAll(async () => {
       ('pay_held_new', '${whopId}', '${HoldDecision.VOID}', '${HoldReason.SCORE}', '${HoldOutcome.VOIDED}', '2026-01-02');
     insert into api_unlock_verifications values
       ('${idAppealId}', '${userId}', '${ApiVerificationStatus.REJECTED}', '${ApiVerificationKind.APPEAL}', '2026-01-01', '2026-01-02'),
+      ('${refundVerificationId}', '${userId}', '${ApiVerificationStatus.PENDING}', '${ApiVerificationKind.REFUND_APPEAL}', '2026-01-03', null),
       (gen_random_uuid(), '${userId}', '${ApiVerificationStatus.PENDING}', '${ApiVerificationKind.ID_CHECK}', '2026-01-03', null);
-    insert into payment_risk_appeals (id, user_id, status, payment_transaction_id, created_at, decided_at) values
-      ('${refundAppealId}', '${userId}', '${RefundAppealStatus.PENDING}', '${stripeId}', '2026-01-03', null);
+    insert into payment_risk_appeals (id, user_id, status, payment_transaction_id, verification_id, created_at, decided_at) values
+      ('${refundAppealId}', '${userId}', '${RefundAppealStatus.PENDING}', '${stripeId}', '${refundVerificationId}', '2026-01-03', null);
   `);
 });
 

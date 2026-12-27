@@ -384,11 +384,16 @@ export function mediaModelMeta(
 
 const SHORT_COMPARE_NAMES: Partial<Record<ChatModelId, string>> = {
   [ChatModelId.QWEN4_CREEKSIDE]: "Qwen4 35B (Creekside)",
+  [ChatModelId.QWEN4_DEALIGNAI]: "Qwen4 35B (DealignAI)",
   [ChatModelId.DEEPSEEK_V4_1_FLASH_CORALBRICKS]: "CoralBricks V4.1 Flash",
   [ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED]:
     "DeepSeek Flash 1214 Uncensored",
   [ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE]:
     "DeepSeek 1214 Uncensored TEE",
+  [ChatModelId.DEEPSEEK_1214_ARNICT]: "DeepSeek 1214 Arnict",
+  [ChatModelId.DEEPSEEK_1214_ARNICT_THINKING]: "DeepSeek 1214 Arnict Think",
+  [ChatModelId.GLM_5_4_OBLITERATUS]: "GLM 5.4 Obliteratus",
+  [ChatModelId.MISTRAL_NEMO_TEE]: "Mistral Nemo 2407 TEE",
   [ChatModelId.KIMI_K3_1_PRO_UNCENSORED_TEE]: "Kimi K3.1 Uncensored TEE",
   [ChatModelId.KIMI_K3_1_PRO_OBLITERATUS]: "Kimi K3.1 Pro Obliteratus",
   [ChatModelId.GEMMA_4_31B_GEMBRAIN_HERETIC]: "Gembrain 31B Heretic",

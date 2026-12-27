@@ -14,8 +14,9 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import { agentEnv } from "../../../env";
 import { ApiProvider } from "../../../models/models";
-import { chatModelOptionsPool } from "../../models";
+import { ChatModelId, chatModelOptionsPool } from "../../models";
 import { providerGenerationAttempts } from "../../provider-costs/db";
 import { recordBilledProviderRequestIds } from "../loop/provider-request-ids";
 import { ProviderFactory } from "./infra";
@@ -118,9 +119,13 @@ describe("OpenRouter attempts through ProviderFactory", () => {
         { preconnect: (): void => undefined },
       ),
     );
+    const previousKey = agentEnv.OPENROUTER_API_KEY;
+    agentEnv.OPENROUTER_API_KEY = "local-provider-fixture";
     try {
       const model = chatModelOptionsPool.find(
-        (option) => option.apiProvider === ApiProvider.OPENROUTER,
+        (option) =>
+          option.id === ChatModelId.QWEN3_235B_FREE &&
+          option.apiProvider === ApiProvider.OPENROUTER,
       );
       expect(model).toBeDefined();
       if (!model) {
@@ -192,6 +197,7 @@ describe("OpenRouter attempts through ProviderFactory", () => {
         .where(eq(providerGenerationAttempts.generationId, BAD_ID));
       expect(pending?.next.getTime()).toBeGreaterThan(Date.now());
     } finally {
+      agentEnv.OPENROUTER_API_KEY = previousKey;
       fetchSpy.mockRestore();
     }
   });

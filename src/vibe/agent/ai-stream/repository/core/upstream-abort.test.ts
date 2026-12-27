@@ -16,8 +16,9 @@ import { makeHeadlessContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import { agentEnv } from "../../../env";
 import { ApiProvider } from "../../../models/models";
-import { chatModelOptionsPool } from "../../models";
+import { ChatModelId, chatModelOptionsPool } from "../../models";
 import { AbortReason, StreamAbortError } from "./constants";
 import { ProviderFactory } from "./infra";
 
@@ -43,12 +44,12 @@ interface UpstreamCall {
 }
 
 /** Fake upstream: streams forever, errors its body when the signal aborts. */
-function fakeUpstream(calls: UpstreamCall[]): typeof globalThis.fetch {
+function fakeUpstream(onCall: (call: UpstreamCall) => void): typeof globalThis.fetch {
   return Object.assign(
     (_input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
       const signal = init?.signal;
       const streaming = Promise.withResolvers<void>();
-      calls.push({ signal, streaming: streaming.promise });
+      onCall({ signal, streaming: streaming.promise });
       let interval: ReturnType<typeof setInterval> | undefined;
       const body = new ReadableStream<Uint8Array>({
         start(controller): void {
@@ -89,7 +90,9 @@ const providerModels = [
     chatModelOptionsPool
       .filter((model) =>
         model.apiProvider !== ApiProvider.CLAUDE_CODE &&
-        model.apiProvider !== ApiProvider.NATIVE_AGENT
+        model.apiProvider !== ApiProvider.NATIVE_AGENT &&
+        (model.apiProvider !== ApiProvider.OPENROUTER ||
+          model.id === ChatModelId.QWEN3_235B_FREE)
       )
       .map((model) => [model.apiProvider, model] as const),
   ).values(),
@@ -113,11 +116,16 @@ describe("user stop closes the upstream request in the same tick", () => {
   it.each(providerModels.map((m) => [m.apiProvider, m] as const))(
     "%s",
     async (_apiProvider, model) => {
-      const calls: UpstreamCall[] = [];
+      const callStarted = Promise.withResolvers<UpstreamCall>();
       const fetchSpy = spyOn(globalThis, "fetch").mockImplementation(
-        fakeUpstream(calls),
+        fakeUpstream(callStarted.resolve),
       );
       restore.push(() => fetchSpy.mockRestore());
+      const previousKey = agentEnv.OPENROUTER_API_KEY;
+      agentEnv.OPENROUTER_API_KEY = "local-provider-fixture";
+      restore.push(() => {
+        agentEnv.OPENROUTER_API_KEY = previousKey;
+      });
       const logger = createEndpointLogger(false, defaultLocale);
       const controller = new AbortController();
       const provider = ProviderFactory.getProviderForModel(
@@ -145,15 +153,9 @@ describe("user stop closes the upstream request in the same tick", () => {
         }
       })();
 
-      while (calls.length === 0) {
-        await new Promise<void>((resolve) => {
-          setTimeout(resolve, 1);
-        });
-      }
-      const upstream = calls[calls.length - 1];
-      if (!upstream) {
-        throw new Error("no upstream request");
-      }
+      const upstream = await Promise.race([callStarted.promise, drained]);
+      expect(upstream, "provider stream ended before its upstream request").toBeDefined();
+      if (!upstream) return;
       await upstream.streaming;
       expect(upstream.signal?.aborted ?? false).toBe(false);
 

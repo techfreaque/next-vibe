@@ -1,5 +1,5 @@
 // Shared by Bun tests and standalone Node smoke scripts. Errors never echo URLs.
-import { isIPv4 } from "node:net";
+import { isIPv4, Socket } from "node:net";
 import { isMainThread } from "node:worker_threads";
 
 const reservedDatabases = ["postgres", "prod", "production"];
@@ -16,14 +16,42 @@ const targetVariables = [
 /** Set by the preload, read by the worker threads of the same process. */
 const GUARDED_PROCESS_VARIABLE = "VIBE_TEST_GUARDED";
 
+// oxlint-disable-next-line typescript/unbound-method -- Reflect.apply supplies the original socket receiver.
+const nativeSocketConnect = Socket.prototype.connect;
+const sharedBrowserPorts = new Set(["9222"]);
 let testPreloadInstalled = false;
 /** @type {boolean | undefined} */
 let bunTestRuntime;
 
+function rememberConfiguredBrowserPort() {
+  const port = Number.parseInt(process.env["CHROME_REMOTE_DEBUG_PORT"] ?? "", 10);
+  if (port > 0 && port <= 65535) {
+    sharedBrowserPorts.add(String(port));
+  }
+}
+
+rememberConfiguredBrowserPort();
+
 /** @param {() => void} installRequestGuard */
 export function installTestPreload(installRequestGuard) {
+  rememberConfiguredBrowserPort();
   validateTestEnvironment(process.env);
   installRequestGuard();
+  // Playwright's direct CDP client uses Node HTTP and sockets rather than fetch.
+  Socket.prototype.connect = function (...args) {
+    const target = Array.isArray(args[0]) ? args[0][0] : args[0];
+    const port =
+      typeof target === "object" && target !== null && "port" in target
+        ? target.port
+        : target;
+    if (
+      (typeof port === "number" || typeof port === "string") &&
+      sharedBrowserPorts.has(String(Number(port)))
+    ) {
+      abortTest("Connections to the shared Chromium profile are blocked.");
+    }
+    return Reflect.apply(nativeSocketConnect, this, args);
+  };
   testPreloadInstalled = true;
   process.env[GUARDED_PROCESS_VARIABLE] = "1";
 }
@@ -161,6 +189,11 @@ export function isProductionTarget(url, env = process.env) {
   return false;
 }
 
+/** @param {URL} url */
+export function isSharedBrowserTarget(url) {
+  return sharedBrowserPorts.has(url.port);
+}
+
 /** @param {string} value */
 function parseUrl(value) {
   try {
@@ -195,6 +228,9 @@ export function assertTestTarget(
     abortTest(
       `${setting} targets production. Use Atlas or a disposable test server.`,
     );
+  }
+  if (isSharedBrowserTarget(target)) {
+    abortTest(`${setting} targets the shared Chromium profile. Launch an isolated browser.`);
   }
   if (loopbackOnly && !localhost(target.hostname)) {
     abortTest(`${setting} must use a loopback address.`);
@@ -291,7 +327,10 @@ function productionHostPatterns() {
 
 // Chromium applies these rules at connection time, including after redirects.
 export function chromiumProductionBlockArgs() {
-  const rules = productionHostPatterns().map((host) => `MAP ${host} ~NOTFOUND`);
+  const rules = [
+    ...productionHostPatterns().map((host) => `MAP ${host} ~NOTFOUND`),
+    ...[...sharedBrowserPorts].map((port) => `MAP *:${port} ~NOTFOUND`),
+  ];
   return [
     "--no-proxy-server",
     ...(rules.length ? [`--host-resolver-rules=${rules.join(",")}`] : []),
@@ -299,22 +338,29 @@ export function chromiumProductionBlockArgs() {
 }
 
 export function productionCdpRequestPatterns() {
-  return productionHostPatterns().flatMap((host) => [
+  const production = productionHostPatterns().flatMap((host) => [
     { urlPattern: `*://${host}/*` },
     { urlPattern: `*://${host}:*/*` },
   ]);
+  return [
+    ...production,
+    ...[...sharedBrowserPorts].map((port) => ({ urlPattern: `*://*:${port}/*` })),
+  ];
 }
 
-/**
- * @param {import("playwright").BrowserContext} context
- */
+/** @param {URL} url */
+function isBlockedBrowserTarget(url) {
+  return isProductionTarget(url) || isSharedBrowserTarget(url);
+}
+
+/** @param {import("playwright").BrowserContext} context */
 export async function protectTestBrowserContext(context) {
   await context.route(
-    (url) => isProductionTarget(url),
+    isBlockedBrowserTarget,
     (route) => route.abort("blockedbyclient"),
   );
   await context.routeWebSocket(
-    (url) => isProductionTarget(url),
+    isBlockedBrowserTarget,
     (socket) => socket.close({ code: 1008, reason: "Test production guard" }),
   );
 }

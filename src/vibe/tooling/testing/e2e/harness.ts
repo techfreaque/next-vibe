@@ -162,7 +162,8 @@ function randomTestIp(): string {
   return `198.${String(18 + Math.floor(Math.random() * 2))}.${randomOctet()}.${randomOctet()}`;
 }
 
-function launchBrowser(): Promise<Browser> {
+/** Playwright launches a fresh Chromium with its own temporary user data. */
+export function launchTestBrowser(): Promise<Browser> {
   return chromium.launch({
     args: chromiumProductionBlockArgs(),
     headless: process.env["E2E_HEADED"] !== "1",
@@ -197,7 +198,7 @@ export function useE2E(
       `[e2e] ${baseUrl} not reachable (${String(probe)}) — is the server up?`,
     ).toBe(true);
 
-    browser = await launchBrowser();
+    browser = await launchTestBrowser();
     const probeContext = await browser.newContext();
     const probePage = await probeContext.newPage();
     // Evaluated in the browser — the real Chromium UA, suffixed per test below.
@@ -242,7 +243,7 @@ export function useE2E(
           // A test that hits bun's timeout gets its Chromium reaped as a
           // dangling process — relaunch so one hang can't fail the rest.
           if (browser && !browser.isConnected()) {
-            browser = await launchBrowser();
+            browser = await launchTestBrowser();
           }
           if (!browser) {
             // eslint-disable-next-line restricted/restricted-syntax -- test infrastructure failure

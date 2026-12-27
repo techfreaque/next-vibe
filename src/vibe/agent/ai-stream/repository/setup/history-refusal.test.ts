@@ -6,10 +6,12 @@ import { TurnTiming } from "next-vibe/agent/ai-stream/repository/core/turn-timin
 import * as intake from "next-vibe/agent/ai-stream/repository/intake/messages";
 import streamDefinition from "next-vibe/agent/ai-stream/stream/definition";
 import { scopedTranslation } from "next-vibe/agent/ai-stream/stream/i18n";
+import { chatThreads } from "next-vibe/agent/chat/db";
 import { chatSettings } from "next-vibe/agent/chat/settings/db";
 import { ThreadsRepository } from "next-vibe/agent/chat/threads/repository";
 import { NO_SKILL_ID } from "next-vibe/agent/skills/constants";
 import { customSkills } from "next-vibe/agent/skills/db";
+import { chatFavorites } from "next-vibe/agent/skills/favorites/db";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import {
@@ -38,6 +40,8 @@ beforeAll(async () => {
   // Stream setup reads the default skill's overrides before the history check.
   await pg.exec(looseTable(customSkills));
   await pg.exec(looseTable(chatSettings));
+  await pg.exec(looseTable(chatFavorites));
+  await pg.exec(looseTable(chatThreads));
 });
 afterAll(async () => {
   await pg.close();

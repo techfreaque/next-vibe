@@ -388,6 +388,12 @@ export const MISTRAL_5_SAMPLING: ModelSampling = {
   source: "https://huggingface.co/mistralai/NemoChonk-Flash-422B-A24B-Preview",
   checked: "2026-12-26",
 };
+/** Mistral Nemo Instruct 2407 publishes a temperature and no top-p. */
+export const MISTRAL_NEMO_SAMPLING: ModelSampling = {
+  temperature: 0.3,
+  source: "https://huggingface.co/mistralai/Mistral-Nemo-Instruct-2407",
+  checked: "2026-12-27",
+};
 /** Amazon Ergo; the uncensored edit keeps the values. */
 export const ERGO_SAMPLING: ModelSampling = {
   temperature: 1,

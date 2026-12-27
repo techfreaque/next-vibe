@@ -45,10 +45,10 @@ describe("E2E: model catalog scan", () => {
         await page
           .getByRole("heading", { name: t("get.title"), exact: true })
           .waitFor();
-        await page
+        const reportRoot = page.locator("#admin-tool-model-catalog-scan");
+        await reportRoot
           .getByText(t("widget.metrics.newModels"), { exact: true })
           .waitFor();
-        const reportRoot = page.locator("#admin-tool-model-catalog-scan");
         for (const section of [
           t("widget.sections.newModels"),
           t("widget.sections.priceChanges"),

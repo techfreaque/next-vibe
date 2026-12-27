@@ -3,12 +3,19 @@ import {
   paidCallRefusal,
   testPaidCallsAllowed,
 } from "./paid-calls";
-import { abortTest, isProductionTarget } from "./production-guard.mjs";
+import {
+  abortTest,
+  isProductionTarget,
+  isSharedBrowserTarget,
+} from "./production-guard.mjs";
 
 const nativeFetch = globalThis.fetch;
 const MAX_REDIRECTS = 20;
 
 function assertRequestTarget(url: URL | null): void {
+  if (url && isSharedBrowserTarget(url)) {
+    abortTest("Requests to the shared Chromium profile are blocked.");
+  }
   if (url && isProductionTarget(url)) {
     abortTest("HTTP request targets production.");
   }
@@ -114,7 +121,10 @@ async function guardedFetch(
 
 export function installTestFetchGuard(): void {
   globalThis.fetch = Object.assign(guardedFetch, nativeFetch, {
-    preconnect: nativeFetch.preconnect,
+    preconnect: (...args: Parameters<typeof fetch.preconnect>): void => {
+      assertRequestTarget(URL.parse(args[0]));
+      nativeFetch.preconnect(...args);
+    },
   });
   const NativeWebSocket = globalThis.WebSocket;
   globalThis.WebSocket = class extends NativeWebSocket {
@@ -144,6 +154,7 @@ function seoContractTarget(path: string): URL | null {
     !target ||
     !origin ||
     target.origin !== origin.origin ||
+    isSharedBrowserTarget(target) ||
     !/^https?:$/.test(origin.protocol) ||
     target.username ||
     target.password
