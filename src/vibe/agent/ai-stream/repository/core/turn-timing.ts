@@ -44,9 +44,9 @@ import { AI_RUN_ALIAS } from "../../run/constants";
 import type { HistoryPreparationTiming } from "../context/history";
 import type { BridgeTextSource } from "../handlers/bridge-provider-time";
 import { modelDispatchControls } from "../loop/execute-tool-args";
-import { watchOwnLoop } from "./own-loop-stall";
 import type { ReasoningEffort } from "../reasoning-effort";
 import { AbortReason, type StreamAbortError } from "./constants";
+import { watchOwnLoop } from "./own-loop-stall";
 import type {
   LedgerTurnTiming,
   ProviderFailureDetail,
@@ -2770,6 +2770,14 @@ export class TurnTiming {
         slowestBridgeCall: slowBridgeCalls?.[0],
         vendor,
       });
+      const isCompaction =
+        slowPhase === "compaction" || slowPhase === "step-compaction";
+      const compactionProvider =
+        slowPhase === "compaction"
+          ? this.initialCompactionProvider
+          : slowPhase === "step-compaction" && slowStepIndex !== undefined
+            ? this.stepCompactionProvider.get(slowStepIndex)
+            : undefined;
       const slowTurnTiming = {
         runId,
         slowPhaseMs,
@@ -2814,12 +2822,7 @@ export class TurnTiming {
                 ?.toSorted((a, b) => b.elapsedMs - a.elapsedMs)
                 .slice(0, 32)
             : undefined,
-        compactionProvider:
-          slowPhase === "compaction"
-            ? this.initialCompactionProvider
-            : slowPhase === "step-compaction" && slowStepIndex !== undefined
-              ? this.stepCompactionProvider.get(slowStepIndex)
-              : undefined,
+        compactionProvider,
         stepCompactions:
           slowPhase === "step-compaction" &&
           this.stepCompactionProvider.size > 1
@@ -2856,8 +2859,9 @@ export class TurnTiming {
       const slowStep = timing.steps.find(
         (step) => step.index === slowStepIndex,
       );
-      const waitedAttempt =
-        slowAttemptIndex !== undefined
+      const waitedAttempt = isCompaction
+        ? undefined
+        : slowAttemptIndex !== undefined
           ? slowStep?.attempts[slowAttemptIndex]
           : slowStep?.attempts.length === 1
             ? slowStep.attempts[0]
@@ -2868,16 +2872,24 @@ export class TurnTiming {
         upstreamMs: slow.upstreamMs ?? null,
         stepIndex: slowStepIndex ?? null,
         model,
-        providerModel: waitedAttempt?.providerModel ?? null,
+        providerModel:
+          compactionProvider?.providerModel ??
+          waitedAttempt?.providerModel ??
+          null,
         firstOutputMs:
-          waitedAttempt?.firstOutputAtMs === undefined
+          compactionProvider?.sdkTimeToFirstOutputMs ??
+          (waitedAttempt?.firstOutputAtMs === undefined
             ? null
-            : waitedAttempt.firstOutputAtMs - waitedAttempt.sentAtMs,
+            : waitedAttempt.firstOutputAtMs - waitedAttempt.sentAtMs),
         requestBytes: waitedAttempt?.requestBytes ?? null,
         ownStallMs: waitedAttempt ? (waitedAttempt.ownStallMs ?? 0) : null,
         gateWaitMs: waitedAttempt?.providerGateWaitMs ?? null,
-        promptTokens: timing.promptEstimate?.tokens ?? null,
-        outputTokens: slowStep?.providerCompletion?.outputTokens ?? null,
+        promptTokens: isCompaction
+          ? (compactionProvider?.inputTokens ?? null)
+          : (timing.promptEstimate?.tokens ?? null),
+        outputTokens: isCompaction
+          ? (compactionProvider?.outputTokens ?? null)
+          : (slowStep?.providerCompletion?.outputTokens ?? null),
       };
       if (vendor === undefined) {
         logger.warn("[AI Stream] Slow turn phase", {

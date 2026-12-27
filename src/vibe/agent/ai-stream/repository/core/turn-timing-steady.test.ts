@@ -403,6 +403,9 @@ it("keeps receipts for repeated compactions on the same slow turn", () => {
         requestedReasoningEffort: null,
         elapsedMs,
         sdkProviderMs: elapsedMs,
+        sdkTimeToFirstOutputMs: 2000,
+        inputTokens: 25_201,
+        outputTokens: 1_847,
         summaryChars: 4_000,
         midStreamPartition: partition,
       });
@@ -421,6 +424,14 @@ it("keeps receipts for repeated compactions on the same slow turn", () => {
       "[AI Stream] Slow upstream wait: nano-gpt",
       expect.objectContaining({
         slowPhase: "step-compaction",
+        occurrenceEvidence: expect.objectContaining({
+          providerModel: "fixture-model",
+          firstOutputMs: 2000,
+          promptTokens: 25_201,
+          outputTokens: 1_847,
+          requestBytes: null,
+          ownStallMs: null,
+        }),
         slowTurnTiming: expect.objectContaining({
           stepCompactions: {
             total: 2,
