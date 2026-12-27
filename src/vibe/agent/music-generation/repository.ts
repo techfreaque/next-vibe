@@ -555,37 +555,6 @@ export class MusicGenerationRepository {
         durationSeconds: finalDurationSeconds,
       });
 
-      const toolMessageId = toolExecutionContext?.currentToolMessageId;
-      if (toolMessageId && !user.isPublic) {
-        const month = new Date().toISOString().slice(0, 7);
-        const slug = `${data.prompt
-          .toLowerCase()
-          .replaceAll(/[^a-z0-9]+/g, "-")
-          .replaceAll(/^-|-$/g, "")
-          .slice(0, 60)}-${toolMessageId}`;
-        void Promise.all([
-          import("../cortex/mounts/gens"),
-          import("../cortex/embeddings/sync-virtual"),
-        ])
-          .then(([{ readGenPath }, { syncVirtualNodeToEmbedding }]) => {
-            const path = `/gens/audio/${month}/${slug}.md`;
-            return readGenPath(user.id, path)
-              .then(
-                (result) =>
-                  result &&
-                  syncVirtualNodeToEmbedding(
-                    user.id,
-                    path,
-                    result.content,
-                    toolExecutionContext,
-                    logger,
-                  ),
-              )
-              .catch(() => undefined);
-          })
-          .catch(() => undefined);
-      }
-
       return success({
         audioUrl,
         creditCost: finalCreditCost,

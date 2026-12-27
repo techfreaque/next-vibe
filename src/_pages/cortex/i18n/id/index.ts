@@ -76,7 +76,8 @@ export const translations: typeof enTranslations = {
     unsavedBeforeRestore:
       "Simpan atau buang perubahan Anda sebelum memulihkan versi.",
     searchPlaceholder: "Cari di nama dan isi",
-    searchHint: "Tekan Enter untuk mencari. Menemukan nama file dan teks.",
+    searchHint:
+      "Tekan Enter untuk mencari. Menemukan nama, teks dokumen dan memori Anda, serta pesan yang dikirim bersama file.",
     searchNoResults: "Tidak ada hasil",
     searchFailed: "Pencarian gagal: {{message}}",
     fileFailed: "File ini tidak bisa dibuka",

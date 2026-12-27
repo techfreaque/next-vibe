@@ -56,9 +56,10 @@ const STALE = {
     SELECT 1 FROM ${chatMessages} WHERE ${chatMessages.id} = ${id}) AND NOT EXISTS (
     SELECT 1 FROM ${studioGenerations} WHERE ${studioGenerations.id} = ${id})`,
   // Copies of built-in skills under a folder no skill has any more, and skills
-  // named by an id that is gone. A name proves nothing: a skill can be renamed.
+  // named by an id that is gone or has a name (listings use the name, so search
+  // never showed those). A name proves nothing: a skill can be renamed.
   skills: sql`(${under("/skills/default")} OR (${under("/skills")} AND ${id} IS NOT NULL AND NOT EXISTS (
-    SELECT 1 FROM ${customSkills} WHERE ${customSkills.id} = ${id})))`,
+    SELECT 1 FROM ${customSkills} WHERE ${customSkills.id} = ${id} AND ${customSkills.slug} IN ('', ${key}))))`,
   tasks: sql`${under("/tasks")} AND NOT EXISTS (
     SELECT 1 FROM ${cronTasks} WHERE ${cronTasks.id} = ${key})`,
   // The same chat or file has its row under today's name.

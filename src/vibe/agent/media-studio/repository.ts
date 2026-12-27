@@ -9,7 +9,7 @@ import {
   type ResponseType,
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
-import { db } from "next-vibe/database";
+import { db, trackPendingDbWork } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { holdInFlightRequest } from "next-vibe/platforms/web/in-flight-requests";
@@ -18,6 +18,7 @@ import { createEndpointEmitter } from "next-vibe/realtime/core/emitter";
 import type { CreateKind } from "@/_pages/create/_shared/create-kinds";
 import { scopedTranslation } from "@/_pages/create/i18n";
 
+import { syncListedSource } from "../cortex/embeddings/sync-listed";
 import {
   pendingVideoJobId,
   withPendingVideoJob,
@@ -134,7 +135,8 @@ export class MediaStudioRepository {
     params: StudioRunParams<T>,
   ): Promise<ResponseType<T>> {
     const { user, kind, model, title, settings, locale, logger } = params;
-    const { requestId } = params.toolExecutionContext;
+    const { toolExecutionContext } = params;
+    const { requestId } = toolExecutionContext;
     const { t } = scopedTranslation.scopedT(locale);
     const id = crypto.randomUUID();
     type Row = Partial<typeof studioGenerations.$inferInsert>;
@@ -282,6 +284,15 @@ export class MediaStudioRepository {
         });
         return false;
       });
+    if (kind === "video" && result.success && saved && !user.isPublic) {
+      // Studio videos are listed under /gens, so search finds them too.
+      trackPendingDbWork(
+        syncListedSource(
+          { userId: user.id, root: "/gens", ids: [id] },
+          { toolExecutionContext, logger },
+        ),
+      );
+    }
     if (late.credits && result.success && saved) {
       void late.credits
         .then(async (credits) => {

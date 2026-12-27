@@ -3,7 +3,8 @@ export const translations: typeof enTranslations = {
   get: {
     title: "Szukaj",
     titleShort: "Szukaj plików",
-    description: "Znajdź pliki po nazwie lub treści. Przeszukuje wszystko.",
+    description:
+      "Znajduje pliki po nazwie, a dokumenty, wspomnienia i skille także po treści. Czaty znajduje po tytule, przesłane pliki po nazwie i po wiadomości, z którą je wysłano, a nie po tym, co jest w środku.",
     dynamicTitle: "Szukano: {{query}}",
     status: {
       loading: "Wyszukiwanie...",

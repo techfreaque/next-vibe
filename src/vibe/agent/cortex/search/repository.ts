@@ -5,7 +5,7 @@ import "server-only";
  * Hybrid search: FTS (keyword) + vector (semantic) with score-based ranking.
  * Falls back to FTS-only when embeddings are unavailable.
  */
-import { and, eq, isNotNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
@@ -113,6 +113,7 @@ export class CortexSearchRepository {
       const found = await keepExisting(
         userId,
         locale,
+        logger,
         mergeResults(
           ftsResults,
           vectorResults,
@@ -367,6 +368,7 @@ async function resolveExcerpts(
 async function keepExisting(
   userId: string,
   locale: CountryLanguage,
+  logger: EndpointLogger,
   hits: CortexSearchResponseOutput["results"],
 ): Promise<CortexSearchResponseOutput["results"]> {
   const idsByRoot = new Map<LiveRoot, string[]>();
@@ -400,7 +402,8 @@ async function keepExisting(
     ),
   );
   const seen = new Set<string>();
-  return hits.flatMap((hit) => {
+  const unlisted: string[] = [];
+  const existing = hits.flatMap((hit) => {
     const root = getMountPrefix(hit.resultPath, locale);
     const index =
       root !== null && isLiveRoot(root) ? indexes.get(root) : undefined;
@@ -410,12 +413,52 @@ async function keepExisting(
         // Older than the listing reads: still there, keep it as found.
         (index.complete ? null : hit.resultPath))
       : hit.resultPath;
-    if (resultPath === null || seen.has(resultPath)) {
+    if (resultPath === null) {
+      unlisted.push(hit.resultPath);
+      return [];
+    }
+    if (seen.has(resultPath)) {
       return [];
     }
     seen.add(resultPath);
     return [{ ...hit, resultPath }];
   });
+  await reportUnlisted(userId, unlisted, logger);
+  return existing;
+}
+
+/**
+ * A search row the listing does not know. The person misses a hit, so this is
+ * an error: 1,180 of 1,292 upload rows were dropped here for weeks and nobody
+ * saw it. A row that left while the search ran is none: its source was deleted.
+ */
+async function reportUnlisted(
+  userId: string,
+  paths: readonly string[],
+  logger: EndpointLogger,
+): Promise<void> {
+  if (paths.length === 0) {
+    return;
+  }
+  const rows = await db
+    .select({ path: cortexNodes.path })
+    .from(cortexNodes)
+    .where(
+      and(
+        eq(cortexNodes.userId, userId),
+        inArray(cortexNodes.path, [...paths]),
+      ),
+    );
+  // Only the kind and the count: a path holds the person's own words.
+  for (const [root, dropped] of Map.groupBy(
+    rows,
+    (row) => row.path.split("/")[1],
+  )) {
+    logger.error("Cortex search dropped a hit that no listing shows", {
+      root,
+      dropped: dropped.length,
+    });
+  }
 }
 
 const UUID_LENGTH = 36;

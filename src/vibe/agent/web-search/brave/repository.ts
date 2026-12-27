@@ -12,7 +12,6 @@ import {
   type ResponseType,
   success,
 } from "next-vibe/core/route/response.schema";
-import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
@@ -118,7 +117,6 @@ export class BraveSearchRepository {
     },
     logger: EndpointLogger,
     t: BraveT,
-    user: JwtPayloadType,
     toolExecutionContext: ToolExecutionContext,
   ): Promise<ResponseType<BraveSearchGetResponseOutput>> {
     // Guard: key not configured
@@ -167,38 +165,6 @@ export class BraveSearchRepository {
 
     if (!fetchResult.success) {
       return fetchResult;
-    }
-
-    const toolMessageId = toolExecutionContext?.currentToolMessageId;
-    if (toolMessageId && !user.isPublic) {
-      const userId = user.id;
-      const month = new Date().toISOString().slice(0, 7);
-      const slug = `${query
-        .toLowerCase()
-        .replaceAll(/[^a-z0-9]+/g, "-")
-        .replaceAll(/^-|-$/g, "")
-        .slice(0, 60)}-${toolMessageId}`;
-      void Promise.all([
-        import("../../cortex/mounts/searches"),
-        import("../../cortex/embeddings/sync-virtual"),
-      ])
-        .then(([{ readSearchPath }, { syncVirtualNodeToEmbedding }]) => {
-          const path = `/searches/${month}/${slug}.md`;
-          return readSearchPath(userId, path)
-            .then(
-              (result) =>
-                result &&
-                syncVirtualNodeToEmbedding(
-                  userId,
-                  path,
-                  result.content,
-                  toolExecutionContext,
-                  logger,
-                ),
-            )
-            .catch(() => undefined);
-        })
-        .catch(() => undefined);
     }
 
     return success({

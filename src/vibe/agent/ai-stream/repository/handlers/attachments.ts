@@ -198,19 +198,12 @@ export class FileUploadEventHandler {
         }>
       | undefined;
     userMessageId: string | null;
-    userId: string | undefined;
     threadId: string;
     dbWriter: MessageDbWriter;
     logger: EndpointLogger;
   }): void {
-    const {
-      fileUploadPromise,
-      userMessageId,
-      userId,
-      threadId,
-      dbWriter,
-      logger,
-    } = params;
+    const { fileUploadPromise, userMessageId, threadId, dbWriter, logger } =
+      params;
 
     if (fileUploadPromise && userMessageId) {
       dbWriter.attachmentUploadPending = true;
@@ -236,13 +229,6 @@ export class FileUploadEventHandler {
               messageId: result.userMessageId,
               attachmentCount: result.attachments.length,
             });
-
-            // Fire-and-forget: sync upload to cortex_nodes for vector search
-            if (userId && result.attachments?.length) {
-              void dbWriter
-                .syncUploadEmbedding(userId, threadId, result.attachments)
-                .catch(() => undefined);
-            }
           } else {
             // The bubble still says "uploading": end that state with what
             // the row holds (the byte-free placeholders), as a reload shows

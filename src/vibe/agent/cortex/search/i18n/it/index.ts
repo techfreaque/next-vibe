@@ -3,8 +3,9 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   get: {
     title: "Cerca",
-    titleShort: "File di ricerca",
-    description: "Trova i file per nome o per contenuto. Cerca tutto.",
+    titleShort: "Cerca file",
+    description:
+      "Trova i file per nome, e documenti, ricordi e skill anche per testo. Le chat si trovano per titolo, i file caricati per nome e per il messaggio con cui sono stati inviati, non per quello che contengono.",
     dynamicTitle: "Ricerca: {{query}}",
     status: {
       loading: "Cercando...",

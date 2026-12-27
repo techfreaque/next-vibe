@@ -24,6 +24,7 @@ import {
 } from "../../chat/storage/storage-purge/file-deletion";
 import { parseStorageFileRef } from "../../chat/storage/storage-url";
 import { isStorageFileOwner } from "../../chat/storage/url-utils";
+import { removeVirtualRows } from "../../cortex/embeddings/sync-virtual";
 import { studioGenerations } from "../db";
 import {
   apiFilter,
@@ -186,6 +187,10 @@ export class MediaDeleteRepository {
       });
       if (outcome.success) {
         purgeDeletedFiles(purgeJobId, logger);
+        if (!user.isPublic) {
+          // The message stays, its file is gone: search must not find it.
+          await removeVirtualRows(user.id, "/gens", id);
+        }
       }
       return outcome;
     } catch (error) {

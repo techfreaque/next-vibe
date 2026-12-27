@@ -3,13 +3,16 @@ import "server-only";
 /**
  * Searches Virtual Mount
  * Exposes past web search results as markdown files at /searches/<YYYY-MM>/<query-slug>-<messageId>.md
- * Reconstructed from chatMessages where metadata.toolCall.toolName = "web-search"
+ * Reconstructed from the chat messages that hold a web search, called by its
+ * own name or through execute-tool
  */
-import { and, eq, inArray, type SQL, sql } from "drizzle-orm";
+import { and, eq, inArray, or, type SQL, sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
+import { EXECUTE_TOOL_ALIAS } from "next-vibe/execute-tool/constants";
 import { z } from "zod";
 
 import { chatMessages, chatThreads } from "../../chat/db";
+import { unwrapExecutedToolCall } from "../../chat/storage/tool-media-result";
 import type {
   LiveMountIndex,
   VirtualListEntry,
@@ -25,30 +28,23 @@ interface SearchResult {
   source?: string;
 }
 
-const searchToolCallMetaSchema = z.object({
-  toolCall: z
-    .object({
-      toolName: z.string(),
-      args: z.object({ query: z.string().optional() }).optional(),
-      result: z
-        .object({
-          usedProvider: z.string().optional(),
-          output: z.string().optional(),
-          results: z
-            .array(
-              z.object({
-                title: z.string(),
-                url: z.string(),
-                snippet: z.string(),
-                age: z.string().optional(),
-                source: z.string().optional(),
-              }),
-            )
-            .optional(),
-        })
-        .optional(),
-    })
-    .optional(),
+const searchCallSchema = z.object({
+  args: z.object({ query: z.string().min(1) }),
+  result: z.object({
+    usedProvider: z.string().optional(),
+    output: z.string().optional(),
+    results: z
+      .array(
+        z.object({
+          title: z.string(),
+          url: z.string(),
+          snippet: z.string(),
+          age: z.string().optional(),
+          source: z.string().optional(),
+        }),
+      )
+      .optional(),
+  }),
 });
 
 interface SearchRow {
@@ -95,6 +91,9 @@ const SEARCH_TOOL_NAMES = [
   "v1_core_agent_brave-search_GET",
 ] as const;
 
+/** The indexed expression of chat_messages_tool_name_idx. */
+const TOOL_NAME = sql`TRIM(${chatMessages.metadata}->'toolCall'->>'toolName')`;
+
 /** Newest search messages one listing reads. */
 const SEARCH_SCAN_LIMIT = 500;
 
@@ -118,7 +117,7 @@ async function loadUserSearches(
     .innerJoin(chatThreads, eq(chatMessages.threadId, chatThreads.id))
     .where(
       and(
-        searchCandidates(userId),
+        chatSearches(userId),
         ids ? inArray(chatMessages.id, [...ids]) : undefined,
       ),
     )
@@ -128,17 +127,17 @@ async function loadUserSearches(
   const searches: SearchRow[] = [];
 
   for (const row of rows) {
-    const parsedMeta = searchToolCallMetaSchema.safeParse(row.metadata);
-    const meta = parsedMeta.success ? parsedMeta.data : null;
-
-    if (!meta?.toolCall) {
+    const stored = row.metadata?.toolCall;
+    const call = stored
+      ? searchCallSchema.safeParse(unwrapExecutedToolCall(stored)).data
+      : undefined;
+    if (!call) {
       continue;
     }
-    const { args, result } = meta.toolCall;
-    const query = args?.query;
-    if (!query || !result) {
-      continue;
-    }
+    const {
+      args: { query },
+      result,
+    } = call;
 
     searches.push({
       messageId: row.messageId,
@@ -190,8 +189,9 @@ export async function readSearchPath(
   }
   const messageId = uuidMatch[1];
 
-  const { searches: allSearches } = await loadUserSearches(userId);
-  const search = allSearches.find((s) => s.messageId === messageId);
+  const {
+    searches: [search],
+  } = await loadUserSearches(userId, [messageId]);
   if (!search) {
     return null;
   }
@@ -276,14 +276,21 @@ export async function indexSearches(
   return { entries: [...months.values(), ...files], complete };
 }
 
-function searchCandidates(userId: string): SQL | undefined {
+/** The messages of a user that hold a web search. */
+export function chatSearches(userId: string): SQL | undefined {
   return and(
     eq(chatThreads.userId, userId),
     // Match the partial index predicate even in a generic prepared plan.
     sql`${chatMessages.role} = 'tool'`,
-    inArray(
-      sql`TRIM(${chatMessages.metadata}->'toolCall'->>'toolName')`,
-      SEARCH_TOOL_NAMES,
+    or(
+      inArray(TOOL_NAME, SEARCH_TOOL_NAMES),
+      and(
+        eq(TOOL_NAME, EXECUTE_TOOL_ALIAS),
+        inArray(
+          sql`TRIM(${chatMessages.metadata}->'toolCall'->'args'->>'toolName')`,
+          SEARCH_TOOL_NAMES,
+        ),
+      ),
     ),
     sql`(${chatMessages.metadata}->'toolCall'->'result') IS NOT NULL`,
   );
@@ -294,7 +301,7 @@ export function searchExistsExpression(userId: string): SQL {
     .select({ found: sql`1` })
     .from(chatMessages)
     .innerJoin(chatThreads, eq(chatMessages.threadId, chatThreads.id))
-    .where(searchCandidates(userId))
+    .where(chatSearches(userId))
     .limit(1);
   return sql`EXISTS (${query})`;
 }

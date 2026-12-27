@@ -15,6 +15,7 @@ import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { forgetUploads } from "../../../../../../cortex/embeddings/sync-listed";
 import { type ChatMessage, chatMessages, chatThreads } from "../../../../../db";
 import { getPublicMessageModerationRole } from "../../../../../permissions/permissions";
 import { type FileMetadata, getStorageAdapter } from "../../../../../storage";
@@ -286,6 +287,22 @@ export class RemoveAttachmentRepository {
         purgeJobId ? [purgeJobId] : [],
         logger,
       );
+
+      if (thread.userId) {
+        // Search must not name a file that is gone.
+        await forgetUploads(
+          thread.userId,
+          thread.id,
+          result.data.updates.flatMap(({ metadata, removed }) =>
+            messageAttachments(metadata).flatMap(({ id, filename }) =>
+              filename && removed.some((entry) => entry.id === id)
+                ? [filename]
+                : [],
+            ),
+          ),
+          logger,
+        );
+      }
 
       if (result.data.updates.length > 0) {
         const emit = createMessagesGetEmitter(logger, user, {

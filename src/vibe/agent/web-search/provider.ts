@@ -11,7 +11,6 @@ import {
   type ResponseType,
   success,
 } from "next-vibe/core/route/response.schema";
-import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import {
@@ -74,7 +73,6 @@ export interface SearchProviderConfig {
     options: WebSearchOptions,
     logger: EndpointLogger,
     locale: CountryLanguage,
-    user: JwtPayloadType,
     toolExecutionContext: ToolExecutionContext,
   ) => Promise<ResponseType<WebSearchResponse>>;
 }
@@ -87,14 +85,7 @@ const braveProvider: SearchProviderConfig = {
   creditAttribution: TOOL_COST_PROVIDERS.BRAVE,
   isAvailable: (): boolean => agentPublicFlags.NEXT_PUBLIC_AGENT_BRAVE_SEARCH,
   creditCost: FEATURE_COSTS.BRAVE_SEARCH,
-  search: async (
-    query,
-    options,
-    logger,
-    locale,
-    user,
-    toolExecutionContext,
-  ) => {
+  search: async (query, options, logger, locale, toolExecutionContext) => {
     const { BraveSearchRepository } = await import("./brave/repository");
     const { scopedTranslation } = await import("./brave/i18n");
     const { t } = scopedTranslation.scopedT(locale);
@@ -109,7 +100,6 @@ const braveProvider: SearchProviderConfig = {
       },
       logger,
       t,
-      user,
       toolExecutionContext,
     );
 
@@ -132,14 +122,7 @@ const mojeekProvider: SearchProviderConfig = {
   creditAttribution: TOOL_COST_PROVIDERS.MOJEEK,
   isAvailable: (): boolean => agentPublicFlags.NEXT_PUBLIC_AGENT_MOJEEK_SEARCH,
   creditCost: FEATURE_COSTS.MOJEEK_SEARCH,
-  search: async (
-    query,
-    options,
-    logger,
-    locale,
-    user,
-    toolExecutionContext,
-  ) => {
+  search: async (query, options, logger, locale, toolExecutionContext) => {
     const { MojeekSearchRepository } = await import("./mojeek/repository");
     const { scopedTranslation } = await import("./mojeek/i18n");
     const { t } = scopedTranslation.scopedT(locale);
@@ -153,7 +136,6 @@ const mojeekProvider: SearchProviderConfig = {
       },
       logger,
       t,
-      user,
       toolExecutionContext,
     );
 
@@ -176,14 +158,7 @@ const yepProvider: SearchProviderConfig = {
   creditAttribution: TOOL_COST_PROVIDERS.YEP,
   isAvailable: (): boolean => agentPublicFlags.NEXT_PUBLIC_AGENT_YEP_SEARCH,
   creditCost: FEATURE_COSTS.YEP_SEARCH,
-  search: async (
-    query,
-    options,
-    logger,
-    locale,
-    user,
-    toolExecutionContext,
-  ) => {
+  search: async (query, options, logger, locale, toolExecutionContext) => {
     const { YepSearchRepository } = await import("./yep/repository");
     const { scopedTranslation } = await import("./yep/i18n");
     const { t } = scopedTranslation.scopedT(locale);
@@ -197,7 +172,6 @@ const yepProvider: SearchProviderConfig = {
       },
       logger,
       t,
-      user,
       toolExecutionContext,
     );
 
@@ -220,14 +194,7 @@ const kagiProvider: SearchProviderConfig = {
   creditAttribution: TOOL_COST_PROVIDERS.KAGI,
   isAvailable: (): boolean => agentPublicFlags.NEXT_PUBLIC_AGENT_KAGI_SEARCH,
   creditCost: FEATURE_COSTS.KAGI_SEARCH,
-  search: async (
-    query,
-    options,
-    logger,
-    locale,
-    user,
-    toolExecutionContext,
-  ) => {
+  search: async (query, options, logger, locale, toolExecutionContext) => {
     if (options.observeSupplier) {
       logger.debug("Kagi FastGPT does not report supplier evidence");
     }
@@ -239,7 +206,6 @@ const kagiProvider: SearchProviderConfig = {
       { query },
       logger,
       t,
-      user,
       toolExecutionContext,
     );
 

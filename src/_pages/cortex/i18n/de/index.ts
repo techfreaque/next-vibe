@@ -78,7 +78,8 @@ export const translations: typeof enTranslations = {
     unsavedBeforeRestore:
       "Speichere oder verwirf deine Änderungen, bevor du eine Version wiederherstellst.",
     searchPlaceholder: "Namen und Inhalte durchsuchen",
-    searchHint: "Enter startet die Suche. Findet Dateinamen und Text.",
+    searchHint:
+      "Enter startet die Suche. Findet Namen, den Text deiner Dokumente und Erinnerungen und die Nachricht, mit der ein Upload kam.",
     searchNoResults: "Keine Treffer",
     searchFailed: "Suche fehlgeschlagen: {{message}}",
     fileFailed: "Datei konnte nicht geöffnet werden",

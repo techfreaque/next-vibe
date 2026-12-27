@@ -31,19 +31,26 @@ import {
   createE2ECreditUser,
   type E2ECreditUser,
 } from "../../ai-stream/testing/e2e-credit-user";
-import { syncUploadEmbedding } from "../../ai-stream/repository/core/db-writer/embedding-sync";
 import { chatFolders, chatMessages, chatThreads } from "../../chat/db";
 import { ChatMessageRole, ThreadStatus } from "../../chat/enum";
+import { studioGenerations } from "../../media-studio/db";
 import { customSkills } from "../../skills/db";
 import { SkillCategory, SkillOwnershipType } from "../../skills/enum";
 import { cortexNodes } from "../db";
 import { embedNodeNow } from "../embeddings/auto-embed";
 import * as embeddingService from "../embeddings/service";
+import {
+  syncListedSource,
+  syncSkillRows,
+  syncThreadRows,
+} from "../embeddings/sync-listed";
 import { upsertVirtualNode } from "../embeddings/sync-virtual";
 import { CortexNodeType } from "../enum";
 import { indexLiveRoot } from "../workspace-index";
 import writeEndpoint from "../write/definition";
 import searchEndpoint from "./definition";
+import { scopedTranslation as searchT } from "./i18n";
+import { CortexSearchRepository } from "./repository";
 
 const TEST_PREFIX = "/documents/search-test";
 const CLEANUP_PATTERN = `${TEST_PREFIX}%`;
@@ -715,13 +722,10 @@ describe("Cortex Search E2E", () => {
         .toSorted();
       expect(listed).toHaveLength(3);
 
-      await syncUploadEmbedding(
-        user.id,
-        chat.id,
-        attachments,
-        makeHeadlessContext(undefined, undefined, "UTC"),
-        createEndpointLogger(false, "en-US"),
-      );
+      await syncThreadRows(chat.id, {
+        toolExecutionContext: makeHeadlessContext(undefined, undefined, "UTC"),
+        logger: createEndpointLogger(false, "en-US"),
+      });
       const written = await db
         .select({ id: cortexNodes.id, path: cortexNodes.path })
         .from(cortexNodes)
@@ -744,6 +748,186 @@ describe("Cortex Search E2E", () => {
         .set({ path: image.path.replace(/-png\.md$/, ".png.md") })
         .where(eq(cortexNodes.id, image.id));
       expect(await find()).toEqual(listed);
+    },
+    SEARCH_TIMEOUT,
+  );
+
+  it(
+    "finds one of every kind the real code writes, and reports a row no listing shows",
+    async () => {
+      const token = `${UPLOAD_TOKEN}every`;
+      const logger = createEndpointLogger(false, "en-US");
+      const errors = vi
+        .spyOn(logger, "error")
+        .mockImplementation(() => undefined);
+      const context = {
+        toolExecutionContext: makeHeadlessContext(undefined, undefined, "UTC"),
+        logger,
+      };
+      const [chat] = await db
+        .insert(chatThreads)
+        .values({
+          userId: user.id,
+          title: `Chat ${token}`,
+          rootFolderId: DefaultFolderId.PRIVATE,
+          status: ThreadStatus.ACTIVE,
+        })
+        .returning({ id: chatThreads.id });
+      if (!chat) {
+        expect.unreachable("no chat");
+      }
+      const call = { toolCallId: "x", creditsUsed: 0, isDeferred: false };
+      await db.insert(chatMessages).values([
+        {
+          threadId: chat.id,
+          role: ChatMessageRole.USER,
+          content: "",
+          metadata: {
+            attachments: [
+              {
+                id: "a",
+                url: "https://example.com/a.pdf",
+                filename: `My ${token} (1).PDF`,
+                mimeType: "application/pdf",
+                size: 1,
+              },
+            ],
+          },
+        },
+        {
+          threadId: chat.id,
+          role: ChatMessageRole.TOOL,
+          content: null,
+          metadata: {
+            toolCall: {
+              ...call,
+              toolName: "web-search",
+              args: { query: `Search ${token}?` },
+              result: { results: [] },
+            },
+          },
+        },
+        {
+          threadId: chat.id,
+          role: ChatMessageRole.TOOL,
+          content: null,
+          metadata: {
+            toolCall: {
+              ...call,
+              toolName: "execute-tool",
+              args: {
+                toolName: "web-search",
+                input: { query: `Via ${token}` },
+              },
+              result: { result: { results: [] } },
+            },
+          },
+        },
+        {
+          threadId: chat.id,
+          role: ChatMessageRole.TOOL,
+          content: null,
+          metadata: {
+            toolCall: {
+              ...call,
+              toolName: "generate_image",
+              args: { prompt: `Image, ${token}` },
+              result: {
+                imageUrl: "https://example.com/i.png",
+                creditCost: 0,
+                modelUsed: "x",
+              },
+            },
+          },
+        },
+      ]);
+      await syncThreadRows(chat.id, context);
+
+      const [video] = await db
+        .insert(studioGenerations)
+        .values({
+          userId: user.id,
+          kind: "video",
+          model: "x",
+          title: `Video ${token}`,
+          status: "completed",
+          url: "https://example.com/v.mp4",
+        })
+        .returning({ id: studioGenerations.id });
+      await syncListedSource(
+        { userId: user.id, root: "/gens", ids: [video?.id ?? ""] },
+        context,
+      );
+
+      await db
+        .update(customSkills)
+        .set({ systemPrompt: `Rules ${token}` })
+        .where(
+          and(
+            eq(customSkills.userId, user.id),
+            eq(customSkills.slug, SKILL_SLUG),
+          ),
+        );
+      await syncSkillRows(user.id, SKILL_SLUG, context);
+      expect(errors.mock.calls).toEqual([]);
+
+      const written = await db
+        .select({ id: cortexNodes.id, path: cortexNodes.path })
+        .from(cortexNodes)
+        .where(eq(cortexNodes.userId, user.id));
+      for (const row of written) {
+        if (row.path.includes(token) || row.path.includes(SKILL_SLUG)) {
+          await embedNodeNow(row.id, row.path, token);
+        }
+      }
+      const find = async (): Promise<string[]> => {
+        const result = await CortexSearchRepository.search({
+          userId: user.id,
+          user,
+          query: token,
+          path: "/",
+          maxResults: 20,
+          logger,
+          t: searchT.scopedT("en-US").t,
+          locale: "en-US",
+          toolExecutionContext: context.toolExecutionContext,
+        });
+        const paths = result.success
+          ? result.data.results.map((hit) => hit.resultPath)
+          : [result.message];
+        return paths
+          .filter((path) => path.includes(token) || path.includes(SKILL_SLUG))
+          .toSorted();
+      };
+      const slug = token;
+      const kinds = [
+        expect.stringMatching(new RegExp(`^/gens/images/.*image-${slug}-`)),
+        expect.stringMatching(new RegExp(`^/gens/video/.*video-${slug}-`)),
+        expect.stringMatching(new RegExp(`^/searches/.*search-${slug}-`)),
+        expect.stringMatching(new RegExp(`^/searches/.*via-${slug}-`)),
+        `/skills/${SKILL_SLUG}`,
+        `/threads/private/chat-${slug}-${chat.id}.md`,
+        expect.stringMatching(new RegExp(`^/uploads/.*/my-${slug}-1-pdf`)),
+      ];
+      expect(await find()).toEqual(kinds);
+      expect(errors.mock.calls).toEqual([]);
+
+      const [image] = written.filter((row) =>
+        row.path.startsWith("/gens/images"),
+      );
+      await db
+        .update(cortexNodes)
+        .set({
+          path: image.path.replace(/[0-9a-f]{12}\.md$/, "000000000000.md"),
+        })
+        .where(eq(cortexNodes.id, image.id));
+      expect(await find()).toEqual(kinds.slice(1));
+      expect(errors.mock.calls).toEqual([
+        [
+          "Cortex search dropped a hit that no listing shows",
+          { root: "gens", dropped: 1 },
+        ],
+      ]);
     },
     SEARCH_TIMEOUT,
   );

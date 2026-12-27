@@ -16,7 +16,7 @@ import "server-only";
 import { and, eq, inArray, or } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ErrorResponseType } from "next-vibe/core/route/response.schema";
-import { db } from "next-vibe/database";
+import { db, trackPendingDbWork } from "next-vibe/database";
 
 import { formatSkillId, SKILL_VARIANT_SEPARATOR } from "../../chat/slugify";
 import { refuseLoosenedGuardrails } from "../../skills/guardrail-changes";
@@ -401,14 +401,16 @@ export async function writeSkillPath(
     .where(eq(customSkills.userId, ctx.user.id));
 
   let targetId: string | null = null;
+  let targetSlug = "";
   for (const s of rows) {
     const slug = s.slug ?? s.id;
-    if (UUID_RE.test(raw) && s.id === raw) {
+    if (
+      (UUID_RE.test(raw) && s.id === raw) ||
+      raw === slug ||
+      variantSuffixForSlug(raw, slug) !== null
+    ) {
       targetId = s.id;
-      break;
-    }
-    if (raw === slug || variantSuffixForSlug(raw, slug) !== null) {
-      targetId = s.id;
+      targetSlug = slug;
       break;
     }
   }
@@ -432,19 +434,13 @@ export async function writeSkillPath(
     })
     .where(eq(customSkills.id, targetId));
 
-  void (async (): Promise<void> => {
-    const { syncVirtualNodeToEmbedding } =
-      await import("../embeddings/sync-virtual");
-    await syncVirtualNodeToEmbedding(
-      ctx.userId,
-      path,
-      content,
-      ctx.toolExecutionContext,
-      ctx.logger,
-    );
-  })().catch(() => {
-    // Best-effort embedding sync
-  });
+  const { syncSkillRows } = await import("../embeddings/sync-listed");
+  trackPendingDbWork(
+    syncSkillRows(ctx.userId, targetSlug, {
+      toolExecutionContext: ctx.toolExecutionContext,
+      logger: ctx.logger,
+    }),
+  );
 
   return { path, created: false };
 }
@@ -609,23 +605,17 @@ export async function moveSkillPath(
     .set({ slug: baseNewSlug, updatedAt: new Date() })
     .where(eq(customSkills.id, targetId));
 
-  void (async (): Promise<void> => {
-    const { removeVirtualNode, syncVirtualNodeToEmbedding } =
-      await import("../embeddings/sync-virtual");
-    await removeVirtualNode(ctx.userId, fromPath);
-    const readResult = await readSkillPath(ctx.userId, toPath);
-    if (readResult) {
-      await syncVirtualNodeToEmbedding(
-        ctx.userId,
-        toPath,
-        readResult.content,
-        ctx.toolExecutionContext,
-        ctx.logger,
-      );
-    }
-  })().catch(() => {
-    // Best-effort embedding sync
-  });
+  const [{ removeVirtualRows }, { syncSkillRows }] = await Promise.all([
+    import("../embeddings/sync-virtual"),
+    import("../embeddings/sync-listed"),
+  ]);
+  await removeVirtualRows(ctx.userId, "/skills", target.slug ?? target.id);
+  trackPendingDbWork(
+    syncSkillRows(ctx.userId, baseNewSlug, {
+      toolExecutionContext: ctx.toolExecutionContext,
+      logger: ctx.logger,
+    }),
+  );
 
   return { from: fromPath, to: toPath };
 }

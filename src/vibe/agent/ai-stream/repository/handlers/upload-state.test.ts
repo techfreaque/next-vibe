@@ -94,7 +94,6 @@ it("marks the echo uploading while the upload runs and ends it when the upload f
   FileUploadEventHandler.attachFileUploadListener({
     fileUploadPromise: promise,
     userMessageId,
-    userId: undefined,
     threadId,
     dbWriter: ctx.dbWriter,
     logger,
@@ -134,7 +133,6 @@ it("does not re-mark a message whose upload settled before its echo", async () =
   FileUploadEventHandler.attachFileUploadListener({
     fileUploadPromise: done,
     userMessageId,
-    userId: undefined,
     threadId,
     dbWriter: ctx.dbWriter,
     logger,

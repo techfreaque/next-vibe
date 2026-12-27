@@ -14,7 +14,7 @@ import { BraveSearchRepository } from "./repository";
 export const { GET, tools } = endpointsHandler({
   endpoint: braveSearchDefinition,
   [Methods.GET]: {
-    handler: ({ data, user, logger, t, toolExecutionContext }) =>
+    handler: ({ data, logger, t, toolExecutionContext }) =>
       BraveSearchRepository.search(
         data.query,
         {
@@ -24,7 +24,6 @@ export const { GET, tools } = endpointsHandler({
         },
         logger,
         t,
-        user,
         toolExecutionContext,
       ),
   },

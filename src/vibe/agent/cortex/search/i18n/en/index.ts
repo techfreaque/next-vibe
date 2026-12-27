@@ -2,7 +2,8 @@ export const translations = {
   get: {
     title: "Search",
     titleShort: "Search files",
-    description: "Find files by name or content. Searches everything.",
+    description:
+      "Find files by name, and documents, memories and skills by their text. Chats are found by title, uploads by name and by the message they were sent with, not by what is inside the file.",
     dynamicTitle: "Search: {{query}}",
     status: {
       loading: "Searching...",

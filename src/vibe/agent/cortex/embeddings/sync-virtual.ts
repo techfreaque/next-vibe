@@ -11,7 +11,7 @@ import type { ToolExecutionContext } from "next-vibe/core/execution-context";
  * /documents belong to the store (../store.ts), and /ssh and /favorites are
  * never indexed (live, volatile, sensitive).
  */
-import { and, eq, ne, type SQL, sql } from "drizzle-orm";
+import { and, eq, ne, or, type SQL, sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
@@ -177,18 +177,37 @@ export async function syncVirtualNodeWithCachedEmbedding(
 }
 
 /**
- * Remove a virtual mount node from cortex_nodes (e.g. when a skill is deleted).
+ * Remove the rows of a source that is still there but no longer holds what
+ * they name: a renamed skill, a removed attachment, deleted media. When the
+ * source itself is deleted, the database does it (cortex_forget_sources).
  */
-export async function removeVirtualNode(
+export async function removeVirtualRows(
   userId: string,
-  path: string,
+  root: "/skills" | "/uploads" | "/gens",
+  /** The skill's name, the chat's id or the message's id. */
+  key: string,
+  /** Only the rows of these files. */
+  filenames?: readonly string[],
 ): Promise<void> {
-  if (!isEmbeddableMount(path)) {
+  if (filenames?.length === 0) {
     return;
   }
   await db
     .delete(cortexNodes)
-    .where(and(eq(cortexNodes.userId, userId), eq(cortexNodes.path, path)));
+    .where(
+      and(
+        eq(cortexNodes.userId, userId),
+        sql`cortex_source_key(${cortexNodes.path}) = ${key}`,
+        sql`starts_with(${cortexNodes.path}, ${`${root}/`})`,
+        filenames &&
+          or(
+            ...filenames.map(
+              (name) =>
+                sql`cortex_slug(${fileName(sql`${cortexNodes.path}`)}, 50) = cortex_slug(cortex_slug(${name}, 50), 50)`,
+            ),
+          ),
+      ),
+    );
 }
 
 /**

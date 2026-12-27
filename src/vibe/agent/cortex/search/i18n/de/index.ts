@@ -3,7 +3,8 @@ export const translations: typeof enTranslations = {
   get: {
     title: "Suchen",
     titleShort: "Dateien suchen",
-    description: "Dateien nach Name oder Inhalt finden. Durchsucht alles.",
+    description:
+      "Findet Dateien nach Namen, dazu Dokumente, Erinnerungen und Skills nach ihrem Text. Chats findet die Suche über den Titel, Uploads über den Namen und die Nachricht, mit der sie geschickt wurden, nicht über den Inhalt der Datei.",
     dynamicTitle: "Suche: {{query}}",
     status: {
       loading: "Suchen...",

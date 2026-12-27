@@ -75,7 +75,8 @@ export const translations: typeof enTranslations = {
     diffTruncated: "Dlhý diff, skrátený.",
     unsavedBeforeRestore: "Pred obnovením verzie ulož alebo zahoď svoje zmeny.",
     searchPlaceholder: "Hľadať v názvoch a obsahu",
-    searchHint: "Enter spustí hľadanie. Nájde názvy súborov aj text.",
+    searchHint:
+      "Enter spustí hľadanie. Nájde názvy, text vašich dokumentov a spomienok aj správu, s ktorou bol súbor poslaný.",
     searchNoResults: "Žiadne výsledky",
     searchFailed: "Hľadanie zlyhalo: {{message}}",
     fileFailed: "Súbor sa nepodarilo otvoriť",

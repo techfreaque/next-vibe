@@ -29,7 +29,7 @@ import {
   searchItems,
 } from "next-vibe/core/utils/in-memory-search";
 import { parseError } from "next-vibe/core/utils/parse-error";
-import { db } from "next-vibe/database";
+import { db, trackPendingDbWork } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { matchVerifiedCrawlerRule } from "next-vibe/identity/middleware/lead-id/verified-crawler";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
@@ -72,6 +72,7 @@ import {
   parseSkillId,
   resolveIdAlias,
 } from "../chat/slugify";
+import { syncSkillRows } from "../cortex/embeddings/sync-listed";
 import { cortexActor } from "../cortex/store";
 import type { AgentEnvAvailability } from "../env-availability";
 import { getEnvAvailability } from "../env-availability";
@@ -1762,31 +1763,14 @@ export class SkillsRepository {
         });
       }
 
-      // Fire-and-forget: sync embedding for vector search
+      // Search finds the skill by its text
       if (skill) {
-        void (async (): Promise<void> => {
-          const { syncVirtualNodeToEmbedding } =
-            await import("../cortex/embeddings/sync-virtual");
-          const embeddingContent = [
-            `# ${skill.name}`,
-            skill.tagline ? `> ${skill.tagline}` : "",
-            skill.description ?? "",
-            "",
-            skill.systemPrompt ?? "",
-          ]
-            .filter(Boolean)
-            .join("\n");
-          await syncVirtualNodeToEmbedding(
-            userId,
-            `/skills/${skill.id}.md`,
-            embeddingContent,
-            // Caller's stream/fixture context — records/replays in fixture runs.
+        trackPendingDbWork(
+          syncSkillRows(userId, skill.slug ?? skill.id, {
             toolExecutionContext,
             logger,
-          );
-        })().catch(() => {
-          // Best-effort embedding sync
-        });
+          }),
+        );
       }
 
       // This op owns its `skill-created` event: the create request the user
@@ -2103,30 +2087,13 @@ export class SkillsRepository {
         });
       }
 
-      // Fire-and-forget: sync embedding for vector search
-      void (async (): Promise<void> => {
-        const { syncVirtualNodeToEmbedding } =
-          await import("../cortex/embeddings/sync-virtual");
-        const embeddingContent = [
-          `# ${updated.name}`,
-          updated.tagline ? `> ${updated.tagline}` : "",
-          updated.description ?? "",
-          "",
-          updated.systemPrompt ?? "",
-        ]
-          .filter(Boolean)
-          .join("\n");
-        await syncVirtualNodeToEmbedding(
-          userId,
-          `/skills/${updated.id}.md`,
-          embeddingContent,
-          // Caller's stream/fixture context — records/replays in fixture runs.
+      // Search finds the skill by its text
+      trackPendingDbWork(
+        syncSkillRows(userId, updated.slug ?? updated.id, {
           toolExecutionContext,
           logger,
-        );
-      })().catch(() => {
-        // Best-effort embedding sync
-      });
+        }),
+      );
 
       // This op owns its `skill-updated` event. The payload is the updated skill's
       // response fields, keyed by the skill id on the event's urlPathParams. Locally

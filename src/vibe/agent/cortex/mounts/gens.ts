@@ -99,7 +99,11 @@ function toMonthFolder(date: Date): string {
   return date.toISOString().slice(0, 7);
 }
 
-function chatGenFilter(userId: string, type?: GenType): SQL | undefined {
+/** The messages of a user that hold a generated file. */
+export function chatGenerations(
+  userId: string,
+  type?: GenType,
+): SQL | undefined {
   return and(
     eq(chatThreads.userId, userId),
     ne(chatThreads.status, ThreadStatus.DELETED),
@@ -155,7 +159,7 @@ async function loadUserGens(
     .innerJoin(chatThreads, eq(chatMessages.threadId, chatThreads.id))
     .where(
       and(
-        chatGenFilter(userId, type),
+        chatGenerations(userId, type),
         ids ? inArray(chatMessages.id, [...ids]) : undefined,
       ),
     )
@@ -423,7 +427,7 @@ export function generationExistsExpression(userId: string): SQL {
     .select({ found: sql`1` })
     .from(chatMessages)
     .innerJoin(chatThreads, eq(chatMessages.threadId, chatThreads.id))
-    .where(chatGenFilter(userId))
+    .where(chatGenerations(userId))
     .limit(1);
   const studio = db
     .select({ found: sql`1` })

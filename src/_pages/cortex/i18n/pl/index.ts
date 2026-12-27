@@ -77,7 +77,8 @@ export const translations: typeof enTranslations = {
     unsavedBeforeRestore:
       "Zapisz albo odrzuć zmiany, zanim przywrócisz wersję.",
     searchPlaceholder: "Szukaj w nazwach i treści",
-    searchHint: "Enter uruchamia wyszukiwanie. Znajduje nazwy plików i tekst.",
+    searchHint:
+      "Enter uruchamia wyszukiwanie. Znajduje nazwy, treść dokumentów i wspomnień oraz wiadomość, z którą wysłano plik.",
     searchNoResults: "Brak wyników",
     searchFailed: "Wyszukiwanie nie powiodło się: {{message}}",
     fileFailed: "Nie udało się otworzyć pliku",

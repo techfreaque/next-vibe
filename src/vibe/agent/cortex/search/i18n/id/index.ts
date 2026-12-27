@@ -4,7 +4,8 @@ export const translations: typeof enTranslations = {
   get: {
     title: "Cari",
     titleShort: "Cari file",
-    description: "Cari file berdasarkan nama atau isi di semua folder.",
+    description:
+      "Mencari file berdasarkan nama, serta dokumen, memori, dan skill juga berdasarkan teksnya. Chat ditemukan lewat judul, file unggahan lewat nama dan pesan yang menyertainya, bukan lewat isi filenya.",
     dynamicTitle: "Cari: {{query}}",
     status: {
       loading: "Mencari…",

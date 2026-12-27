@@ -48,7 +48,6 @@ import { CortexDeleteRepository } from "./delete/repository";
 import { scopedTranslation as editT } from "./edit/i18n";
 import { CortexEditRepository } from "./edit/repository";
 import {
-  removeVirtualNode,
   syncVirtualNodeToEmbedding,
   upsertVirtualNode,
 } from "./embeddings/sync-virtual";
@@ -453,7 +452,6 @@ describe("a locked file stays, whoever writes", () => {
         headless(),
         logger,
       );
-      await removeVirtualNode(user.id, LOCKED);
       await expectUntouched(LOCKED);
     },
     TIMEOUT,

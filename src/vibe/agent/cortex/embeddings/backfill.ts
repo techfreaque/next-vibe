@@ -192,7 +192,10 @@ export async function materializeVirtualMounts(
         defaultLocale,
       );
       if (result?.content) {
-        await add(entry.path, result.content);
+        await add(
+          entry.path.endsWith(".md") ? entry.path : `${entry.path}.md`,
+          result.content,
+        );
       }
     }
   }

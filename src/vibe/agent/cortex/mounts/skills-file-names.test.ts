@@ -1,6 +1,9 @@
 import { expect, it, mock } from "bun:test";
 
-void mock.module("next-vibe/database", () => ({ db: {} }));
+void mock.module("next-vibe/database", () => ({
+  db: {},
+  trackPendingDbWork: (): void => undefined,
+}));
 
 it("names skill variant files by their merged skill id", async () => {
   const { variantFileName } = await import("./skills");

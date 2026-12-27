@@ -620,7 +620,6 @@ export class WebSearchRepository {
           },
           logger,
           locale,
-          user,
           toolExecutionContext,
         )
         .catch((error) => {

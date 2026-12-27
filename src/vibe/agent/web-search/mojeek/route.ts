@@ -14,7 +14,7 @@ import { MojeekSearchRepository } from "./repository";
 export const { GET, tools } = endpointsHandler({
   endpoint: mojeekSearchDefinition,
   [Methods.GET]: {
-    handler: ({ data, user, logger, t, toolExecutionContext }) =>
+    handler: ({ data, logger, t, toolExecutionContext }) =>
       MojeekSearchRepository.search(
         data.query,
         {
@@ -23,7 +23,6 @@ export const { GET, tools } = endpointsHandler({
         },
         logger,
         t,
-        user,
         toolExecutionContext,
       ),
   },

@@ -38,7 +38,6 @@ import {
   deductAndEmitCredits,
   type DeductAndEmitCreditsParams,
 } from "./db-writer/credits";
-import { syncUploadEmbedding } from "./db-writer/embedding-sync";
 import * as mediaWrites from "./db-writer/media";
 import * as notificationWrites from "./db-writer/notifications";
 import type {
@@ -608,25 +607,6 @@ export class MessageDbWriter {
     refusal?: ProviderFailureDetail;
   }): Promise<void> {
     return notificationWrites.emitErrorMessage(this, params);
-  }
-
-  // ─── embedding sync ────────────────────────────────────────────────────────
-
-  /**
-   * Sync file uploads to cortex_nodes for vector search.
-   */
-  syncUploadEmbedding(
-    userId: string,
-    threadId: string,
-    attachments: Array<{ filename: string; mimeType: string }>,
-  ): Promise<void> {
-    return syncUploadEmbedding(
-      userId,
-      threadId,
-      attachments,
-      this.toolExecutionContext,
-      this.deps.logger,
-    );
   }
 
   // ─── throttle / low-level DB writes ────────────────────────────────────────

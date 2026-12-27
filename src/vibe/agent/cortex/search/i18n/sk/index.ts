@@ -4,7 +4,8 @@ export const translations: typeof enTranslations = {
   get: {
     title: "Hľadať",
     titleShort: "Hľadať súbory",
-    description: "Vyhľadáva vo všetkých súboroch podľa názvu alebo obsahu.",
+    description:
+      "Nájde súbory podľa názvu a dokumenty, spomienky a skilly aj podľa textu. Chaty nájde podľa názvu, nahrané súbory podľa názvu a správy, s ktorou boli poslané, nie podľa toho, čo je v súbore.",
     dynamicTitle: "Hľadať: {{query}}",
     status: {
       loading: "Vyhľadáva sa…",

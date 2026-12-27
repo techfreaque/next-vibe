@@ -76,7 +76,7 @@ export const translations: typeof enTranslations = {
       "Guarda o descarta tus cambios antes de restaurar una versión.",
     searchPlaceholder: "Buscar en nombres y contenido",
     searchHint:
-      "Pulsa Intro para buscar. Encuentra nombres de archivo y texto.",
+      "Pulsa Intro para buscar. Encuentra nombres, el texto de tus documentos y recuerdos y el mensaje con el que se envió un archivo.",
     searchNoResults: "Sin resultados",
     searchFailed: "La búsqueda falló: {{message}}",
     fileFailed: "No se pudo abrir el archivo",

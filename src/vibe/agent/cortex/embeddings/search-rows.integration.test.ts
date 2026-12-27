@@ -329,10 +329,10 @@ it(
       // No file of that name, but the chat has files: not certain.
       `/uploads/images/today-${chat}/c-png.md`,
       `/searches/2026-12/q-${message}.md`,
-      `/skills/${skill}.md`,
       `/skills/${slug}.md`,
     ];
     const leave = [
+      `/skills/${skill}.md`,
       `/threads/private/x-${gone}.md`,
       `/uploads/images/x-${gone}/a-png.md`,
       `/uploads/images/emptied-${emptied}/a-png.md`,
@@ -371,7 +371,7 @@ it(
       chats: 1,
       uploads: 2,
       results: 1,
-      skills: 1,
+      skills: 2,
       tasks: 1,
       renamed: 1,
       earlierNames: 3,

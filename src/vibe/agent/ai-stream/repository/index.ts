@@ -21,7 +21,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import type { WidgetData } from "next-vibe/core/utils/json";
 import { parseError } from "next-vibe/core/utils/parse-error";
-import { db } from "next-vibe/database";
+import { db, trackPendingDbWork } from "next-vibe/database";
 import { CallbackMode } from "next-vibe/execute-tool/constants";
 import { runEndpointByName } from "next-vibe/execute-tool/repository/run-endpoint-by-name";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
@@ -58,6 +58,7 @@ import {
 import { remoteConnections } from "../../../remote-connection/db";
 import { RemoteConnectionRepository } from "../../../remote-connection/repository";
 import { type ChatMessage, chatThreads, type ToolCall } from "../../chat/db";
+import { syncThreadRows } from "../../cortex/embeddings/sync-listed";
 import { ChatMessageRole, ThreadStreamingState } from "../../chat/enum";
 import { createFolderContentsEmitter } from "../../chat/folder-contents/[rootFolderId]/emitter";
 import { scopedTranslation as chatScopedTranslation } from "../../chat/i18n";
@@ -3668,6 +3669,14 @@ export class AiStreamRepository {
                 }
               } finally {
                 deregisterLocalRun();
+                if (!isIncognito && !user.isPublic) {
+                  trackPendingDbWork(
+                    syncThreadRows(threadResultThreadId, {
+                      toolExecutionContext,
+                      logger,
+                    }),
+                  );
+                }
               }
             }
           },

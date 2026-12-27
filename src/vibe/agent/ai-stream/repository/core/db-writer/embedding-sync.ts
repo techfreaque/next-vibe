@@ -1,10 +1,6 @@
 /**
- * Embedding sync - fire-and-forget syncing of uploads, the current thread
- * stub, and per-message embeddings into cortex for vector search.
- * Uses dynamic imports to avoid circular dependencies.
- * Plain functions - MessageDbWriter calls them.
- *
- * Search and gen tool results sync themselves in their own repositories.
+ * The search row of a chat after its title or description changed. Uploads,
+ * searches and generations: cortex/embeddings/sync-listed.ts.
  */
 
 import "server-only";
@@ -18,53 +14,6 @@ import {
 } from "../../../../../core/execution-context";
 import type { EndpointLogger } from "../../../../../logger/types";
 import { buildThinThreadContent } from "./shared";
-
-/**
- * Sync file uploads to cortex_nodes for vector search.
- * Called fire-and-forget from FileUploadEventHandler after upload completes.
- * All data is passed in directly — no DB re-fetch needed.
- */
-export async function syncUploadEmbedding(
-  userId: string,
-  threadId: string,
-  attachments: Array<{ filename: string; mimeType: string }>,
-  toolExecutionContext: ToolExecutionContext,
-  logger: EndpointLogger,
-): Promise<void> {
-  if (attachments.length === 0) {
-    return;
-  }
-
-  const { readUploadPath, uploadPath } =
-    await import("../../../../cortex/mounts/uploads");
-  const { syncVirtualNodeToEmbedding } =
-    await import("../../../../cortex/embeddings/sync-virtual");
-
-  const { chatThreads } = await import("../../../../chat/db");
-  const [thread] = await db
-    .select({ title: chatThreads.title })
-    .from(chatThreads)
-    .where(eq(chatThreads.id, threadId))
-    .limit(1);
-
-  const threadTitle = thread?.title ?? "Untitled";
-  for (const att of attachments) {
-    if (!att.filename) {
-      continue;
-    }
-    const path = uploadPath({ ...att, threadTitle, threadId });
-    const result = await readUploadPath(userId, path).catch(() => null);
-    if (result) {
-      await syncVirtualNodeToEmbedding(
-        userId,
-        path,
-        result.content,
-        toolExecutionContext,
-        logger,
-      ).catch(() => undefined);
-    }
-  }
-}
 
 /**
  * Sync the current thread to cortex_nodes for vector search.

@@ -71,7 +71,8 @@ export const translations: typeof enTranslations = {
     diffTruncated: "लंबा डिफ़, छोटा किया गया।",
     unsavedBeforeRestore: "वर्ज़न रीस्टोर करने से पहले अपने बदलाव सेव करें या हटा दें।",
     searchPlaceholder: "नाम और कंटेंट में खोजें",
-    searchHint: "खोजने के लिए Enter दबाएँ। फ़ाइल के नाम और टेक्स्ट दोनों मिलते हैं।",
+    searchHint:
+      "खोजने के लिए Enter दबाएँ। नाम, आपके दस्तावेज़ों और यादों का टेक्स्ट, और अपलोड के साथ भेजा गया मैसेज मिलता है।",
     searchNoResults: "कुछ नहीं मिला",
     searchFailed: "खोज नहीं हो सकी: {{message}}",
     fileFailed: "यह फ़ाइल नहीं खुल सकी",

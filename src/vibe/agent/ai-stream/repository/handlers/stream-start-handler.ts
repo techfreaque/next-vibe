@@ -322,7 +322,6 @@ export class StreamStartHandler {
     FileUploadEventHandler.attachFileUploadListener({
       fileUploadPromise,
       userMessageId,
-      userId: user.isPublic ? undefined : user.id,
       threadId,
       dbWriter: ctx.dbWriter,
       logger,
