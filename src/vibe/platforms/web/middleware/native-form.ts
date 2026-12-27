@@ -97,6 +97,9 @@ export function answerNativeForm(request: NextRequest): NextResponse | null {
   if (
     method !== "POST" ||
     !FORM_CONTENT_TYPE.test(headers.get("content-type") ?? "") ||
+    // The objection to visit measurement is a plain form on purpose: the
+    // middleware answers it, so it also works without scripts.
+    url.searchParams.has("visit-measurement") ||
     (site !== null && site !== "same-origin")
   ) {
     return null;

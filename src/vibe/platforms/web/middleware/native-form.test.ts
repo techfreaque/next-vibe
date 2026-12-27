@@ -112,3 +112,16 @@ describe("a form the browser posted itself", () => {
     ).toBeNull();
   });
 });
+
+it("leaves the objection to visit measurement to the middleware", () => {
+  const post = (query: string): ReturnType<typeof answerNativeForm> =>
+    open(`/en-GLOBAL/story/privacy-policy${query}`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/x-www-form-urlencoded",
+        "sec-fetch-site": "same-origin",
+      },
+    });
+  expect(post("?visit-measurement=stop")).toBeNull();
+  expect(post("")?.status).toBe(400);
+});
