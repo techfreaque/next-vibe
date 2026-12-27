@@ -47,6 +47,7 @@ import { QuotaProvider } from "../coding-agent/usage/schema";
 import {
   ApiProvider,
   calculateTokenCostUsd,
+  getFreeTierCreditRatio,
   listedCostToCredits,
   upstreamCostToCredits,
 } from "../models/models";
@@ -538,10 +539,13 @@ it(
       const model = ChatModelId.KIMI_K3;
       const reportedUsd = apiRecordedUsd;
       for (const [mode, admin, credits] of [
+        // Enough for the worst case a turn must be able to pay before it starts
+        // (dearest endpoint plus a short answer): 20.6 credits here since the
+        // price step of 2026-12-21, though this turn itself costs 0.2.
         [VibeMode.AGENT, true, 0],
-        [VibeMode.AGENT, false, 20],
-        [VibeMode.CLOUD, true, 20],
-        [VibeMode.CLOUD, false, 20],
+        [VibeMode.AGENT, false, 40],
+        [VibeMode.CLOUD, true, 40],
+        [VibeMode.CLOUD, false, 40],
       ] as const) {
         const settled = await replayOwnerBillingTurn({
           model,
@@ -739,7 +743,10 @@ it("settles the three sources against disposable wallets across local, hosted an
           defaultLocale,
         );
         expect(remoteDebit.success).toBe(true);
-        expect((await wallet(peer)).total).toBeCloseTo(peerBefore.total - 3);
+        // Free credits go first, at the price from before the paid ramp.
+        expect((await wallet(peer)).total).toBeCloseTo(
+          peerBefore.total - 3 * getFreeTierCreditRatio(),
+        );
         expect((await wallet(peer)).debits).toHaveLength(1);
         if (cell.owner) {
           const record = () =>
