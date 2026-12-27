@@ -485,6 +485,7 @@ export function useEdenAISpeech({
   // Completed silence-sealed chunks ready for submission
   const sealedChunksRef = useRef<File[]>([]);
   const streamRef = useRef<MediaStream | null>(null);
+  const microphoneStartRef = useRef<symbol | null>(null);
   // AnalyserNode for silence detection
   const analyserRef = useRef<AnalyserNode | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
@@ -536,6 +537,9 @@ export function useEdenAISpeech({
 
   // Cleanup function
   const cleanup = useCallback((): void => {
+    // A browser permission prompt can settle after the recording was cancelled.
+    microphoneStartRef.current = null;
+
     // Stop silence detection
     if (silenceRafRef.current !== null) {
       cancelAnimationFrame(silenceRafRef.current);
@@ -900,6 +904,11 @@ export function useEdenAISpeech({
 
   const startRecording = useCallback(
     async (signal?: AbortSignal): Promise<void> => {
+      if (signal?.aborted || microphoneStartRef.current || streamRef.current) {
+        return;
+      }
+      const attempt = Symbol();
+      microphoneStartRef.current = attempt;
       try {
         // Clear any previous errors and chunk state
         setError(null);
@@ -923,7 +932,7 @@ export function useEdenAISpeech({
         const microphoneRequestedAt = Date.now();
         const micResult = await requestMicrophoneStream();
         const stream = micResult.stream;
-        if (signal?.aborted) {
+        if (signal?.aborted || microphoneStartRef.current !== attempt) {
           stream?.getTracks().forEach((track) => track.stop());
           closeUnusedContext();
           return;
@@ -936,7 +945,7 @@ export function useEdenAISpeech({
           // "No microphone found".
           const errorName = micResult.errorName ?? "UnknownError";
           const diagnostics = await getMicrophoneDiagnostics();
-          if (signal?.aborted) {
+          if (signal?.aborted || microphoneStartRef.current !== attempt) {
             return;
           }
           const promptDismissed = isMicrophonePromptDismissed({
@@ -994,6 +1003,7 @@ export function useEdenAISpeech({
               policyAllowsMicrophone: diagnostics.microphoneAllowedByPolicy,
               labelledAudioInputCount: diagnostics.labelledAudioInputCount,
               guidanceShownFor: devicePlatform,
+              androidWebView,
             },
             promptDismissed,
             durationMs,
@@ -1251,6 +1261,9 @@ export function useEdenAISpeech({
 
         silenceRafRef.current = requestAnimationFrame(tick);
       } catch (err) {
+        if (microphoneStartRef.current !== attempt) {
+          return;
+        }
         const errorMsg =
           err instanceof DOMException || err instanceof Error
             ? getMicrophoneErrorMessage(err.name, t, {
@@ -1266,6 +1279,10 @@ export function useEdenAISpeech({
         setError(errorMsg);
         onError?.(errorMsg, { errorName, alreadyLogged: true });
         cleanup();
+      } finally {
+        if (microphoneStartRef.current === attempt) {
+          microphoneStartRef.current = null;
+        }
       }
     },
     [logger, t, onError, cleanup, processRecording, sealCurrentChunk],
