@@ -463,7 +463,7 @@ export const translations: typeof enTranslations = {
       "no-microphone":
         "Nenhum microfone encontrado. Conecte um microfone ou fone com microfone e tente de novo.",
       "microphone-in-use":
-        "Outro aplicativo está usando o microfone. Feche esse aplicativo e tente de novo.",
+        "O navegador não conseguiu ativar o microfone. Confira as permissões no navegador e nas configurações do dispositivo, feche os aplicativos que estiverem usando o microfone e tente de novo.",
       "not-supported":
         "Seu navegador não permite acessar o microfone. Tente o Chrome, o Firefox ou o Safari.",
       "transcription-failed": "Não foi possível transcrever o áudio",

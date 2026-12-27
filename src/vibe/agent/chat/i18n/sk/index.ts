@@ -458,7 +458,7 @@ export const translations: typeof enTranslations = {
       "no-microphone":
         "Mikrofón sa nenašiel. Pripojte mikrofón alebo náhlavnú súpravu a skúste znova.",
       "microphone-in-use":
-        "Tvoj mikrofón používa iná aplikácia. Zavri ju a skús znova.",
+        "Prehliadaču sa nepodarilo spustiť mikrofón. Skontroluj povolenia mikrofónu v prehliadači aj v nastaveniach zariadenia, zavri aplikácie, ktoré ho používajú, a skús to znova.",
       "not-supported":
         "Tvoj prehliadač nepodporuje prístup k mikrofónu. Skús Chrome, Firefox alebo Safari.",
       "transcription-failed": "Zvuk sa nepodarilo prepísať",

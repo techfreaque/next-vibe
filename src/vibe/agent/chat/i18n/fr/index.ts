@@ -461,7 +461,7 @@ export const translations: typeof enTranslations = {
       "no-microphone":
         "Aucun micro détecté. Branchez un micro ou un casque et réessayez.",
       "microphone-in-use":
-        "Votre micro est utilisé par une autre application. Fermez-la et réessayez.",
+        "Le navigateur n’a pas pu activer le micro. Vérifiez les autorisations du micro dans le navigateur et les réglages de l’appareil, fermez les applications qui l’utilisent, puis réessayez.",
       "not-supported":
         "Votre navigateur ne permet pas l'accès au micro. Essayez Chrome, Firefox ou Safari.",
       "transcription-failed": "Impossible de transcrire l'audio",

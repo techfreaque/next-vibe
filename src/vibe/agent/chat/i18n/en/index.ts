@@ -457,7 +457,7 @@ export const translations = {
       "no-microphone":
         "No microphone found. Connect a microphone or headset and try again.",
       "microphone-in-use":
-        "Your microphone is being used by another app. Close it and try again.",
+        "The browser couldn’t start the microphone. Check microphone permissions in your browser and device settings, close any apps using the mic, then try again.",
       "not-supported":
         "Your browser doesn't support microphone access. Try Chrome, Firefox, or Safari.",
       "transcription-failed": "Failed to transcribe audio",

@@ -458,7 +458,7 @@ export const translations: typeof enTranslations = {
       "no-microphone":
         "Mikrofon tidak ditemukan. Sambungkan mikrofon atau headset, lalu coba lagi.",
       "microphone-in-use":
-        "Aplikasi lain sedang memakai mikrofon. Tutup aplikasi tersebut, lalu coba lagi.",
+        "Browser tidak dapat mengaktifkan mikrofon. Periksa izin mikrofon di browser dan pengaturan perangkat, tutup aplikasi yang sedang memakai mikrofon, lalu coba lagi.",
       "not-supported":
         "Browser ini tidak mendukung akses mikrofon. Coba Chrome, Firefox, atau Safari.",
       "transcription-failed": "Gagal menyalin rekaman ke teks",
