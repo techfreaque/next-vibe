@@ -76,3 +76,38 @@ export async function readOwnStorageFile(params: {
     filename: metadata.originalFilename || metadata.filename,
   };
 }
+
+/**
+ * The caller's own Cortex file behind a download link of this instance, for
+ * saving a copy: reading such a link works in-process, but saveTo refused it
+ * as private (prod 2026-12-22 to 12-24 JpHT60y7, six calls). null = not a
+ * Cortex link, a guest, or no such file: the usual refusal answers.
+ */
+export async function readOwnCortexFileBytes(params: {
+  path: string | null;
+  user: JwtPayloadType;
+  locale: CountryLanguage;
+  logger: EndpointLogger;
+}): Promise<OwnStorageFile | null> {
+  const { user, locale, logger } = params;
+  if (!params.path || user.isPublic) {
+    return null;
+  }
+  const { getNode, normalizePath, normalizeToCanonicalPath } =
+    await import("../cortex/repository");
+  const path = normalizeToCanonicalPath(normalizePath(params.path), locale);
+  const node = await getNode(user.id, path);
+  if (!node) {
+    return null;
+  }
+  const { loadWorkspaceFileBytes } =
+    await import("../cortex/_shared/workspace-files");
+  const file = await loadWorkspaceFileBytes({ user, locale, node, logger });
+  return file
+    ? {
+        bytes: new Uint8Array(file.bytes),
+        mimeType: file.mimeType.split(";")[0]?.trim().toLowerCase() ?? "",
+        filename: path.split("/").at(-1) ?? "file",
+      }
+    : null;
+}

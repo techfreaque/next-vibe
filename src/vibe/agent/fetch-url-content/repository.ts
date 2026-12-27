@@ -3057,12 +3057,20 @@ export class FetchUrlContentRepository {
     params: FetchUrlSaveParams,
   ): Promise<ResponseType<FetchUrlContentGetResponseOutput>> {
     const ownFileStartedAt = Date.now();
-    const ownFile = await this.loadOwnStorageFile(
-      params.url,
-      params.user,
-      params.locale,
-      params.logger,
-    );
+    const { readOwnCortexFileBytes } = await import("./own-storage-file");
+    const ownFile =
+      (await this.loadOwnStorageFile(
+        params.url,
+        params.user,
+        params.locale,
+        params.logger,
+      )) ??
+      (await readOwnCortexFileBytes({
+        path: cortexReadUrlPath(params.url, coreEnv.NEXT_PUBLIC_APP_URL),
+        user: params.user,
+        locale: params.locale,
+        logger: params.logger,
+      }));
     if (ownFile === "unreadable") {
       return this.ownStorageFileUnreadable(params.t);
     }

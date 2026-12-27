@@ -479,6 +479,9 @@ const imageVisionModelOptionsIndex: Record<
   [ImageVisionModelId.HY4_UNCENSORED]: makeImageVisionOption(
     ImageVisionModelId.HY4_UNCENSORED,
   ),
+  [ImageVisionModelId.GLM_5_4_UNCENSORED]: makeImageVisionOption(
+    ImageVisionModelId.GLM_5_4_UNCENSORED,
+  ),
 };
 
 const videoVisionModelOptionsIndex: Record<

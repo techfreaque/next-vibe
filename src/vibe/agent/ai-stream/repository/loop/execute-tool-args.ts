@@ -44,7 +44,10 @@
 import { AUDIO_CONCAT_ALIAS } from "next-vibe/agent/audio-concat/constants";
 import { mediaUrlSchema } from "next-vibe/agent/chat/storage/storage-url";
 import { CHAT_THREADS_ALIAS } from "next-vibe/agent/chat/threads/constants";
-import { THREAD_RENAME_ALIAS } from "next-vibe/agent/chat/threads/rename/constants";
+import {
+  THREAD_PREVIEW_MAX_CHARS,
+  THREAD_RENAME_ALIAS,
+} from "next-vibe/agent/chat/threads/rename/constants";
 import {
   CORTEX_EDIT_ALIAS,
   CORTEX_MOVE_ALIAS,
@@ -1646,6 +1649,19 @@ export function renameToolFieldAliases(
     result = {
       ...without(result, "negativePrompt"),
       ...(avoid && { prompt: `${imagePrompt.trimEnd()}\nAvoid: ${avoid}` }),
+    };
+  }
+  const preview = result["description"];
+  if (
+    toolName === THREAD_RENAME_ALIAS &&
+    typeof preview === "string" &&
+    preview.length > THREAD_PREVIEW_MAX_CHARS
+  ) {
+    // The sidebar shows the start of the preview, so a longer one keeps it
+    // (prod 2026-12-21 to 12-23 L3SpanlL: five renames refused for length).
+    result = {
+      ...result,
+      description: `${preview.slice(0, THREAD_PREVIEW_MAX_CHARS - 1).trimEnd()}…`,
     };
   }
   if (toolName === MODEL_LIST_ALIAS) {

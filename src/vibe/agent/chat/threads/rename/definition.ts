@@ -24,7 +24,7 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
-import { THREAD_RENAME_ALIAS } from "./constants";
+import { THREAD_PREVIEW_MAX_CHARS, THREAD_RENAME_ALIAS } from "./constants";
 import { scopedTranslation } from "./i18n";
 
 const ThreadRenameContainer = lazyWidget(() =>
@@ -91,7 +91,7 @@ const { PATCH } = createEndpoint({
         label: "patch.preview.label" as const,
         description: "patch.preview.description" as const,
         columns: 12,
-        schema: z.string().max(1000).optional(),
+        schema: z.string().max(THREAD_PREVIEW_MAX_CHARS).optional(),
       }),
 
       // Model calls only: true when the user explicitly asked for this title

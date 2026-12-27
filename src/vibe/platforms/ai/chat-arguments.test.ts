@@ -147,6 +147,14 @@ describe("media a tool call left out or misnamed", () => {
 });
 
 describe("fields with one reading", () => {
+  it("keeps the start of a preview that is too long to store", () => {
+    const { description } = renameToolFieldAliases("rename-thread", null, {
+      title: "Trip",
+      description: "a".repeat(1200),
+    });
+    expect(description).toBe(`${"a".repeat(999)}…`);
+  });
+
   it("drops a count and an order from the complete model list", () => {
     expect(
       renameToolFieldAliases("models", null, {
