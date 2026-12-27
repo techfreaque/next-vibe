@@ -6291,4 +6291,65 @@ describe("Early direct probe", () => {
       list.mockRestore();
     }
   });
+
+  it("goes straight to the premium pool when our own fetch met a challenge, and remembers the host when only the browser passes it (prod 01WZYSiY_a6BbeGc civitai)", async () => {
+    enable(true);
+    const restore = withShortHedge();
+    const list = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue([]);
+    const host = `early-challenge-${crypto.randomUUID()}.test`;
+    const lanes: string[] = [];
+    let premiumPasses = false;
+    const fixture: typeof fetch = Object.assign(
+      async (...[input, init]: [input: RequestInfo | URL, init?: RequestInit]) => {
+        const target = new URL(String(input));
+        if (target.hostname !== "publisher.scrappey.com") {
+          return new Response("<html>Just a moment...</html>", {
+            status: target.pathname === "/robots.txt" ? 404 : 403,
+            headers: { "cf-mitigated": "challenge" },
+          });
+        }
+        const body = String(init?.body);
+        if (!body.includes('"requestType":"request"')) {
+          lanes.push("browser");
+          return premiumPasses
+            ? hanging(init?.signal)
+            : browserAfterHedge("Behind the challenge");
+        }
+        lanes.push(body.includes('"premiumProxy":true') ? "premium" : "request");
+        return premiumPasses
+          ? page("Premium page")
+          : Response.json(
+              {
+                data: "error",
+                error:
+                  "Cloudflare was not solved on requestType request, cookies invalid, solve again: CODE-0004",
+                solution: { verified: false },
+              },
+              { status: 500 },
+            );
+      },
+      { preconnect: fetch.preconnect },
+    );
+    const service = FetchUrlContentRepository.getFetchUrlService();
+    try {
+      expect(await service.fetchUrl(`https://${host}/one`, fixture)).toMatchObject({ ok: true });
+      expect(lanes).toEqual(["browser", "premium"]);
+      expect(await service.fetchUrl(`https://${host}/two`, fixture)).toMatchObject({
+        ok: true,
+        laneMemory: "browser-host",
+      });
+      expect(lanes).toEqual(["browser", "premium", "browser"]);
+
+      premiumPasses = true;
+      lanes.length = 0;
+      expect(
+        await service.fetchUrl(`https://other-${host}/one`, fixture),
+      ).toMatchObject({ ok: true });
+      expect(lanes).toEqual(["browser", "premium"]);
+    } finally {
+      restore();
+      enable(false);
+      list.mockRestore();
+    }
+  });
 });

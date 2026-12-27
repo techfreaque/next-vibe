@@ -71,6 +71,7 @@ import {
   looksLikeText,
   readableContentKind,
   skipsHtmlConversion,
+  targetRefusedByPolicy,
 } from "./direct-fetch";
 import {
   type BotChallengeMarker,
@@ -804,6 +805,22 @@ export function challengeWallBeatScrapers(
   );
 }
 
+/** The value, or undefined when it takes longer than `ms`. */
+async function settledWithin<T>(
+  value: Promise<T>,
+  ms: number,
+): Promise<T | undefined> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<undefined>((resolve) => {
+    timer = setTimeout(() => resolve(undefined), ms);
+  });
+  try {
+    return await Promise.race([value, late]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** A lane that never wins the race: it ends with the race, nothing waits on it. */
 function neverSettles<T>(): Promise<T> {
   return new Promise<T>((): void => {
@@ -847,6 +864,8 @@ class FetchUrlService {
    * scripted fetch answers reach the lane under test.
    */
   readonly EARLY_DIRECT_PROBE = true;
+  /** How long a second vendor waits for our own running fetch's verdict. */
+  readonly OWN_FETCH_VERDICT_MS = 3_000;
   /**
    * Hosts where the request lane just beat a quiet browser. Their other pages
    * start both lanes at once: prod 2026-12-07 (kHcXkg) one turn fetched four
@@ -1352,7 +1371,7 @@ class FetchUrlService {
           await this.learnDirectFirstHost(url);
         }
       } else {
-        if (directFirstResult.evidence.outcome === "policy-blocked") {
+        if (targetRefusedByPolicy(directFirstResult.evidence)) {
           return this.policyBlocked();
         }
         const blocked = isDirectBlock(directFirstResult.evidence);
@@ -1530,6 +1549,30 @@ class FetchUrlService {
       // the hedge stand-in and the fallback after both lanes failed all
       // read the same answer instead of fetching the page again.
       let directStandInRun: Promise<DirectLaneResult> | undefined;
+      // The lanes run side by side, so a refusal has to end all of them. When
+      // our own fetch finds that the page leads somewhere restricted, the
+      // running scraper calls are aborted, none starts after it and no second
+      // vendor gets the address. When a scraper lane settles the call, our
+      // own fetch stops asking the site.
+      const ownFetchCancel = new AbortController();
+      const refused = new AbortController();
+      const targetRefused = Promise.withResolvers<
+        ReturnType<FetchUrlService["policyBlocked"]>
+      >();
+      const vendorFetch: typeof globalThis.fetch = Object.assign(
+        (input: string | URL | Request, init?: RequestInit) =>
+          refused.signal.aborted
+            ? Promise.reject(
+                new DOMException("Target refused by policy", "AbortError"),
+              )
+            : fetchImpl(input, {
+                ...init,
+                signal: init?.signal
+                  ? combineAbortSignals([init.signal, refused.signal])
+                  : refused.signal,
+              }),
+        { preconnect: fetchImpl.preconnect },
+      );
       const directStandIn = (): Promise<DirectLaneResult> => {
         directStandInRun ??= (async (): Promise<DirectLaneResult> => {
           const budgetMs = Math.min(
@@ -1537,7 +1580,7 @@ class FetchUrlService {
             Math.round(this.TIMEOUT - (performance.now() - scraperStartedAt)),
           );
           return budgetMs > 0
-            ? fetchDirect(url, fetchImpl, budgetMs)
+            ? fetchDirect(url, fetchImpl, budgetMs, ownFetchCancel.signal)
             : {
                 ok: false,
                 evidence: {
@@ -1546,23 +1589,39 @@ class FetchUrlService {
                   elapsedMs: 0,
                 },
               };
-        })();
+        })().then((own) => {
+          if (targetRefusedByPolicy(own.evidence)) {
+            refused.abort();
+            targetRefused.resolve(this.policyBlocked());
+          }
+          return own;
+        });
         return directStandInRun;
       };
       scrappeyResult = tryScrappey
-        ? await this.fetchFromScrappey(
-            url,
-            fetchImpl,
-            false,
-            preferRequest,
-            directStandIn,
-          )
+        ? await Promise.race([
+            targetRefused.promise,
+            this.fetchFromScrappey(
+              url,
+              vendorFetch,
+              false,
+              preferRequest,
+              directStandIn,
+            ),
+          ])
         : {
             ok: false,
             error: "Primary render provider unavailable",
             failureStage: "proxy-status",
             upstreamStatus: holdEvidence?.status,
           };
+      // Any other answer may still need our own fetch below as its fallback.
+      if (scrappeyResult.ok || scrappeyResult.blockedByPolicy) {
+        ownFetchCancel.abort();
+      }
+      if (!scrappeyResult.ok && scrappeyResult.blockedByPolicy) {
+        return { ...scrappeyResult, cacheLookup, requestModePreference };
+      }
       [firstAttempt, secondAttempt] = scrappeyResult.scraperAttempts ?? [];
       if (
         preference !== undefined &&
@@ -1618,17 +1677,40 @@ class FetchUrlService {
           await this.rememberRequestMode(urlKey);
           requestModePreference.saved = true;
         }
+        // Our own fetch already runs: let it say what the page is before the
+        // address goes to a second vendor. It answers an ordinary page itself.
         if (
+          useScrapingBee &&
+          scrappeyResult.directStandIn === undefined &&
+          directStandInRun !== undefined &&
+          this.secondaryProviderEligible(scrappeyResult)
+        ) {
+          const own = await settledWithin(
+            directStandInRun,
+            this.OWN_FETCH_VERDICT_MS,
+          );
+          if (targetRefusedByPolicy(own?.evidence)) {
+            return this.policyBlocked();
+          }
+          if (own && (own.ok || robotsForbidsRead(own.evidence))) {
+            scrappeyResult = { ...scrappeyResult, directStandIn: own };
+          }
+        }
+        if (
+          !scrappeyResult.ok &&
           useScrapingBee &&
           scrappeyResult.directStandIn?.ok !== true &&
           !robotsForbidsRead(scrappeyResult.directStandIn?.evidence) &&
           this.secondaryProviderEligible(scrappeyResult)
         ) {
-          const alternate = await this.fetchAlternatePage(
-            url,
-            fetchImpl,
-            Math.round(this.TIMEOUT - (performance.now() - scraperStartedAt)),
-          );
+          const alternate = await Promise.race([
+            targetRefused.promise,
+            this.fetchAlternatePage(
+              url,
+              vendorFetch,
+              Math.round(this.TIMEOUT - (performance.now() - scraperStartedAt)),
+            ),
+          ]);
           if (alternate && !alternate.ok) {
             return alternate;
           }
@@ -1648,7 +1730,7 @@ class FetchUrlService {
         scrappeyResponse = scrappeyResult.data;
       } else {
         const { directStandIn: standIn, ...scraped } = scrappeyResult;
-        if (standIn?.evidence.outcome === "policy-blocked") {
+        if (targetRefusedByPolicy(standIn?.evidence)) {
           return this.policyBlocked();
         }
         const standInAnswered =
@@ -1662,12 +1744,16 @@ class FetchUrlService {
             !standInAnswered &&
             !this.directLaneEligible(url, scraped))
         ) {
+          ownFetchCancel.abort();
           return { ...scraped, cacheLookup, requestModePreference };
         }
         // The direct lane gets what is left of the scraper budget, capped
         // like the request lane, so the tool still answers in time. A
         // stand-in that already ran during the hedge is that lane's answer.
         const direct: DirectLaneResult = standIn ?? (await directStandIn());
+        if (targetRefusedByPolicy(direct.evidence)) {
+          return this.policyBlocked();
+        }
         if (!direct.ok) {
           return {
             ...scraped,
@@ -2102,7 +2188,7 @@ class FetchUrlService {
       const standIn = await direct;
       if (
         standIn.ok ||
-        standIn.evidence.outcome === "policy-blocked" ||
+        targetRefusedByPolicy(standIn.evidence) ||
         standIn.evidence.outcome === "unsupported-content-type" ||
         robotsForbidsRead(standIn.evidence)
       ) {
@@ -2227,6 +2313,12 @@ class FetchUrlService {
       this.recentHostRefusal(url) === undefined
         ? directStandIn()
         : undefined;
+    const challengeSeen = { current: false };
+    void earlyDirect?.then((standIn) => {
+      challengeSeen.current =
+        !standIn.ok && standIn.evidence.challengeMarker !== undefined;
+      return standIn;
+    });
     const directWin: Promise<{ lane: "direct"; standIn: DirectLaneResult }> =
       earlyDirect === undefined
         ? neverSettles()
@@ -2264,6 +2356,11 @@ class FetchUrlService {
       return { ...fallback, scraperAttempts: ordered() };
     }
 
+    // Our own fetch already met the site's anti-bot challenge: the default
+    // request pool cannot pass one, so the hedge starts with the premium pool
+    // at once instead of after that certain refusal (prod 01WZYSiY_a6BbeGc
+    // 2026-12-27: 7.7 s and a second failed call before each recovery).
+    const challenged = challengeSeen.current;
     const requestCancel = new AbortController();
     const hedgeStartedAtMs = Math.round(performance.now() - startedAt);
     const requestRun = this.timedScrappeyAttempt(
@@ -2275,6 +2372,7 @@ class FetchUrlService {
       kept,
       requestCancel.signal,
       hedgeStartedAtMs,
+      challenged,
     );
     const first = await Promise.race([
       browserRun.then((result) => ({ lane: "browser" as const, result })),
@@ -2295,6 +2393,9 @@ class FetchUrlService {
         TERMINAL_VERIFIED_TARGET_STATUSES.has(first.result.targetStatusCode))
     ) {
       (first.lane === "browser" ? requestCancel : browserCancel).abort();
+      if (challenged && first.lane === "browser" && first.result.ok) {
+        await this.rememberBrowserHost(url);
+      }
       return { ...first.result, scraperAttempts: ordered() };
     }
     // The supplier says the default pool could not pass the site's anti-bot
@@ -2309,7 +2410,9 @@ class FetchUrlService {
     // (FEATURE_COSTS.FETCH_URL_CONTENT) is set from the browser price.
     const premiumCancel = new AbortController();
     const premiumRun =
-      first.lane === "request" && this.isUnsolvedRequestChallenge(first.result)
+      !challenged &&
+      first.lane === "request" &&
+      this.isUnsolvedRequestChallenge(first.result)
         ? this.timedScrappeyAttempt(
             url,
             "request",
@@ -2380,7 +2483,7 @@ class FetchUrlService {
         // the caller to its 50 s deadline).
         if (
           standIn.ok ||
-          standIn.evidence.outcome === "policy-blocked" ||
+          targetRefusedByPolicy(standIn.evidence) ||
           standIn.evidence.outcome === "unsupported-content-type" ||
           robotsForbidsRead(standIn.evidence)
         ) {

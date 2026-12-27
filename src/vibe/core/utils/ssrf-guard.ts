@@ -67,6 +67,10 @@ export function allowsPrivateTargets(): boolean {
 /** Refusal for a host name that does not exist in DNS (NXDOMAIN). */
 export const UNKNOWN_HOST_REFUSAL = "URL host does not exist";
 
+/** Refusal text for a host that is, or resolves to, an internal address. */
+export const PRIVATE_ADDRESS_REFUSAL =
+  "URL must not point to a private or loopback address";
+
 /**
  * Validation result for one hop. `pinnedAddress` is the resolved public
  * address the request must connect to, so a second DNS answer (rebinding to
@@ -127,7 +131,7 @@ async function inspectPublicHttpUrl(
   const host = parsed.hostname;
   if (isPrivateAddress(host)) {
     return {
-      refusal: "URL must not point to a private or loopback address",
+      refusal: PRIVATE_ADDRESS_REFUSAL,
       pinnedAddress: null,
     };
   }
@@ -164,7 +168,7 @@ async function inspectPublicHttpUrl(
   }
   if (addresses.some((entry) => isPrivateAddress(entry.address))) {
     return {
-      refusal: "URL must not point to a private or loopback address",
+      refusal: PRIVATE_ADDRESS_REFUSAL,
       pinnedAddress: null,
       dnsOutcome: "resolved",
     };

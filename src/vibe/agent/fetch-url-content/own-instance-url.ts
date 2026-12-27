@@ -1,4 +1,5 @@
 import { parseUrl } from "next-vibe/core/utils/parse-url";
+import { isPublicDocumentPath } from "next-vibe/platforms/web/middleware/public-document";
 
 const bare = (host: string): string => host.replace(/^www\./i, "");
 
@@ -126,6 +127,14 @@ const PUBLIC_PAGE_CATEGORIES: ReadonlySet<OwnInstancePathCategory> = new Set([
 ]);
 
 /**
+ * The plan and price pages. /pricing redirects to them; a fetch carries no
+ * cookies, so it reads what every visitor reads. The credit history is empty
+ * without an account and stays refused (prod RIcBi_2cDA7MEbD4 2026-12-27).
+ */
+const PUBLIC_PRICE_PAGE =
+  /^(?:\/[a-z]{2}(?:-[a-z]{2,6})?)?\/subscription(?:\/(?:overview|buy|prices))?\/?$/i;
+
+/**
  * A public page of this instance. People ask the assistant how the app works,
  * and it looked in the help, docs, pricing and blog pages (prod 2026-12-24
  * A2YDko13, 31 refusals). No query string: it could carry a private value.
@@ -136,6 +145,8 @@ export function isOwnPublicPage(value: string, appUrl: string): boolean {
     url !== null &&
     url.search === "" &&
     isOwnInstanceUrl(value, appUrl) &&
-    PUBLIC_PAGE_CATEGORIES.has(ownInstancePathCategory(value, appUrl))
+    (PUBLIC_PAGE_CATEGORIES.has(ownInstancePathCategory(value, appUrl)) ||
+      PUBLIC_PRICE_PAGE.test(url.pathname) ||
+      isPublicDocumentPath(url.pathname))
   );
 }

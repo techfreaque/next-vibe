@@ -162,12 +162,66 @@ describe("hosted provider routing", () => {
     expect(calls).toEqual([url]);
   });
 
+  const PRIMARY = "publisher.scrappey.com";
+  const SECONDARY = "app.scrapingbee.com";
+
+  /**
+   * One scripted answer per party: both vendors and the site itself, which our
+   * own fetch asks while the primary runs. Every call is recorded, and the
+   * site part answers robots.txt with 404 unless a test says otherwise.
+   */
+  function parties(script: {
+    primary: (signal: AbortSignal | null | undefined) => Response | Promise<Response>;
+    secondary?: () => Response;
+    site: (signal: AbortSignal | null | undefined) => Response | Promise<Response>;
+  }): { calls: URL[]; hosts: () => string[]; fetchImpl: typeof globalThis.fetch } {
+    const calls: URL[] = [];
+    const fetchImpl: typeof globalThis.fetch = Object.assign(
+      async (input: string | URL | Request, init?: RequestInit) => {
+        const address = new URL(String(input));
+        calls.push(address);
+        if (address.host === PRIMARY) {
+          return script.primary(init?.signal);
+        }
+        if (address.host === SECONDARY) {
+          return script.secondary?.() ?? new Response(null, { status: 500 });
+        }
+        return address.pathname === "/robots.txt"
+          ? new Response(null, { status: 404 })
+          : script.site(init?.signal);
+      },
+      { preconnect: globalThis.fetch.preconnect },
+    );
+    return { calls, hosts: () => calls.map(({ host }) => host), fetchImpl };
+  }
+
+  /** Never answers; records when the caller gives up on it. */
+  function silent(aborted: string[], name: string) {
+    return (signal: AbortSignal | null | undefined): Promise<Response> => {
+      const { promise, reject } = Promise.withResolvers<Response>();
+      const stop = (): void => {
+        aborted.push(name);
+        reject(new DOMException("cancelled", "AbortError"));
+      };
+      if (signal?.aborted) {
+        stop();
+      } else {
+        signal?.addEventListener("abort", stop, { once: true });
+      }
+      return promise;
+    };
+  }
+
+  const longPage = (): Response =>
+    new Response(`<main><p>${"An ordinary article sentence. ".repeat(30)}</p></main>`, {
+      headers: { "content-type": "text/html" },
+    });
+
   it("does not return a renderer's restricted destination or forward it to a second vendor", async () => {
-    const calls: string[] = [];
     const url = target("render-redirect");
-    const result = await service.fetchUrl(
-      url,
-      fakeFetch(calls, () =>
+    const aborted: string[] = [];
+    const { calls, hosts, fetchImpl } = parties({
+      primary: () =>
         Response.json({
           data: "success",
           solution: {
@@ -177,58 +231,130 @@ describe("hosted provider routing", () => {
             response: "Fixture",
           },
         }),
-      ),
-    );
+      site: silent(aborted, "own fetch"),
+    });
+    const result = await service.fetchUrl(url, fetchImpl);
     expect(result).toMatchObject({ ok: false, blockedByPolicy: true });
-    expect(calls).toHaveLength(1);
+    expect(hosts().filter((host) => host === PRIMARY)).toHaveLength(1);
+    expect(hosts()).not.toContain(SECONDARY);
+    // Our own fetch only ever asked the public address it was given.
+    expect(
+      calls.every(({ host }) => host === PRIMARY || host === new URL(url).host),
+    ).toBe(true);
+  });
+
+  it.each([
+    ["a restricted page", "/admin"],
+    ["an internal address", "http://169.254.169.254/latest/meta-data/"],
+    ["an internal host", "https://db.internal/"],
+  ])("ends every lane when our own fetch is redirected to %s", async (_, location) => {
+    const url = target("own-redirect");
+    const aborted: string[] = [];
+    const { calls, hosts, fetchImpl } = parties({
+      primary: silent(aborted, "renderer"),
+      site: () => new Response(null, { status: 302, headers: { location } }),
+    });
+    expect(await service.fetchUrl(url, fetchImpl)).toMatchObject({
+      ok: false,
+      blockedByPolicy: true,
+    });
+    expect(aborted).toEqual(["renderer"]);
+    expect(hosts()).toEqual([PRIMARY, new URL(url).host, new URL(url).host]);
+    expect(calls.map(({ href }) => href)).not.toContain(new URL(location, url).href);
+  });
+
+  it("asks no second vendor when our own fetch finds the restriction after the primary failed", async () => {
+    const url = target("late-redirect");
+    const { hosts, fetchImpl } = parties({
+      primary: () => new Response(null, { status: 500 }),
+      site: async () => {
+        await Bun.sleep(30);
+        return new Response(null, { status: 302, headers: { location: "/admin" } });
+      },
+    });
+    expect(await service.fetchUrl(url, fetchImpl)).toMatchObject({
+      ok: false,
+      blockedByPolicy: true,
+    });
+    expect(hosts()).not.toContain(SECONDARY);
   });
 
   it("tries the optional renderer after the primary reports a supplier outage", async () => {
     const cache = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue([]);
-    const calls: string[] = [];
     const url = target("provider-failover");
-    const fetchImpl = fakeFetch(calls, (address, init) => {
-      const outbound = new URL(address);
-      if (outbound.host === "publisher.scrappey.com") {
-        return new Response(null, { status: 500 });
-      }
-      expect(outbound.host).toBe("app.scrapingbee.com");
-      expect(outbound.searchParams.get("url")).toBe(url);
-      expect(outbound.searchParams.get("render_js")).toBe("true");
-      expect(outbound.searchParams.has("api_key")).toBe(false);
-      expect(new Headers(init?.headers).get("authorization")).toBe("Bearer secondary-fixture");
-      return page();
+    const { calls, hosts, fetchImpl } = parties({
+      primary: () => new Response(null, { status: 500 }),
+      secondary: page,
+      site: () => new Response(null, { status: 403 }),
     });
+    const recorded: RequestInit[] = [];
+    const observed: typeof globalThis.fetch = Object.assign(
+      (input: string | URL | Request, init?: RequestInit) => {
+        if (new URL(String(input)).host === SECONDARY && init) {
+          recorded.push(init);
+        }
+        return fetchImpl(input, init);
+      },
+      { preconnect: globalThis.fetch.preconnect },
+    );
     try {
-      expect(await service.fetchUrl(url, fetchImpl)).toMatchObject({
+      expect(await service.fetchUrl(url, observed)).toMatchObject({
         ok: true,
         scrapingBeeMs: expect.any(Number),
         data: { content: expect.stringContaining("Example content") },
       });
-      expect(calls.map((address) => new URL(address).host)).toEqual([
-        "publisher.scrappey.com",
-        "publisher.scrappey.com",
-        "app.scrapingbee.com",
-      ]);
+      expect(hosts().filter((host) => host === PRIMARY)).toHaveLength(2);
+      expect(hosts().at(-1)).toBe(SECONDARY);
+      const outbound = calls.at(-1);
+      expect(outbound?.searchParams.get("url")).toBe(url);
+      expect(outbound?.searchParams.get("render_js")).toBe("true");
+      expect(outbound?.searchParams.has("api_key")).toBe(false);
+      expect(new Headers(recorded[0]?.headers).get("authorization")).toBe(
+        "Bearer secondary-fixture",
+      );
     } finally {
       cache.mockRestore();
     }
   });
 
-  it("keeps a verified target denial out of the failover provider", async () => {
-    const calls: string[] = [];
+  it("needs no second vendor when our own fetch has the page", async () => {
+    const cache = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue([]);
+    const { hosts, fetchImpl } = parties({
+      primary: () => new Response(null, { status: 500 }),
+      site: longPage,
+    });
+    try {
+      expect(await service.fetchUrl(target("own-page"), fetchImpl)).toMatchObject({
+        ok: true,
+        directLane: { outcome: "recovered" },
+      });
+      expect(hosts()).not.toContain(SECONDARY);
+    } finally {
+      cache.mockRestore();
+    }
+  });
+
+  it("keeps a verified target denial out of the failover provider and stops our own fetch", async () => {
     const url = target("verified-denial");
-    const result = await service.fetchUrl(
-      url,
-      fakeFetch(calls, () =>
-        Response.json({
+    const aborted: string[] = [];
+    const siteAsked = Promise.withResolvers<void>();
+    const { hosts, fetchImpl } = parties({
+      primary: async () => {
+        await siteAsked.promise;
+        return Response.json({
           data: "success",
           solution: { currentUrl: url, statusCode: 403, verified: true },
-        }),
-      ),
-    );
+        });
+      },
+      site: (signal) => {
+        siteAsked.resolve();
+        return silent(aborted, "own fetch")(signal);
+      },
+    });
+    const result = await service.fetchUrl(url, fetchImpl);
     expect(result).toMatchObject({ ok: false, targetStatusCode: 403 });
-    expect(calls.map((address) => new URL(address).host)).toEqual(["publisher.scrappey.com"]);
+    expect(hosts()).toEqual([PRIMARY, new URL(url).host, new URL(url).host]);
+    expect(aborted).toEqual(["own fetch"]);
   });
 
   it.each([VibeMode.AGENT, VibeMode.DEV])(

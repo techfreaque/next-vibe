@@ -66,6 +66,10 @@ describe("isOwnPublicPage", () => {
       "/de-DE/pricing",
       "/pl-PL/story/blog/some-post",
       "/en-US/models/guide",
+      "/en-US/subscription",
+      "/en-GLOBAL/subscription/overview",
+      "/subscription/buy/",
+      "/en-US/create/image",
     ]) {
       expect(isOwnPublicPage(`${app}${path}`, app), path).toBe(true);
     }
@@ -74,7 +78,8 @@ describe("isOwnPublicPage", () => {
     for (const url of [
       `${app}/en-US/user/api-keys`,
       `${app}/en-US/threads/private/x`,
-      `${app}/en-US/subscription/overview`,
+      `${app}/en-US/subscription/history`,
+      `${app}/en-US/subscription/overview?payment=success`,
       `${app}/en-US/tools/x`,
       `${app}/api/en-US/vibe/agent/user/me`,
       `${app}/en-US/help?token=1`,

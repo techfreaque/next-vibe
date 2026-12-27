@@ -17,8 +17,10 @@ import "server-only";
 
 import { createHash } from "node:crypto";
 
+import { combineAbortSignals } from "next-vibe/core/utils/combine-abort-signals";
 import {
   fetchPublicUrl,
+  PRIVATE_ADDRESS_REFUSAL,
   type PublicUrlCheckProgress,
 } from "next-vibe/core/utils/ssrf-guard";
 
@@ -47,8 +49,7 @@ export async function hostedRenderRedirectBlocked(
         signal: AbortSignal.timeout(3_000),
       },
       ({ refusal }) => {
-        blocked ||=
-          refusal === "URL must not point to a private or loopback address";
+        blocked ||= refusal === PRIVATE_ADDRESS_REFUSAL;
       },
       (hop) => {
         blocked ||= hostedFetchBlock(hop) !== null;
@@ -342,6 +343,25 @@ export function isRobotsPolicyReset(
   );
 }
 
+/**
+ * Our own fetch established that the page must not be read by any lane: a
+ * redirect led to a restricted page, or the host (or a redirect) is an
+ * internal address. A robots.txt that redirects somewhere restricted says
+ * nothing about the page itself.
+ */
+export function targetRefusedByPolicy(
+  evidence: DirectLaneEvidence | undefined,
+): boolean {
+  if (evidence?.outcome === "policy-blocked") {
+    return true;
+  }
+  return (
+    evidence?.outcome === "ssrf-refused" &&
+    evidence.refusal === PRIVATE_ADDRESS_REFUSAL &&
+    (evidence.phase === "target-request" || !evidence.robotsRedirectHops)
+  );
+}
+
 export type DirectLaneResult =
   | {
       ok: true;
@@ -600,6 +620,8 @@ export async function fetchDirect(
   url: string,
   fetchImpl: typeof globalThis.fetch,
   deadlineMs: number,
+  /** Another lane settled the call: stop asking the site. */
+  cancel?: AbortSignal,
 ): Promise<DirectLaneResult> {
   const startedAt = performance.now();
   const evidence: DirectLaneEvidence = {
@@ -620,7 +642,8 @@ export async function fetchDirect(
   if (!target) {
     return finish("ssrf-refused");
   }
-  const signal = AbortSignal.timeout(deadlineMs);
+  const deadline = AbortSignal.timeout(deadlineMs);
+  const signal = cancel ? combineAbortSignals([deadline, cancel]) : deadline;
   const init: RequestInit = {
     signal,
     credentials: "omit",
@@ -666,6 +689,10 @@ export async function fetchDirect(
     const mime = contentType?.split(";")[0]?.trim().toLowerCase();
     evidence.contentType = mime;
     if (response.status < 200 || response.status >= 300) {
+      // Cloudflare names its own challenge in a header, whatever the page says.
+      if (response.headers.get("cf-mitigated") === "challenge") {
+        evidence.challengeMarker = "cloudflare-challenge";
+      }
       await response.body?.cancel().catch(() => undefined);
       return finish("http-status");
     }
