@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
   onThisPage: "Nesta página",
   printButton: "Imprimir",
   title: "Termos de Uso",
-  lastUpdated: "Última atualização: 18 de dezembro de 2026",
+  lastUpdated: "Última atualização: 27 de dezembro de 2026",
   bindingVersionNotice:
     "Esta tradução serve apenas para informação. A versão em alemão deste documento é a juridicamente vinculante.",
   introduction:
@@ -163,6 +163,8 @@ export const translations: typeof enTranslations = {
         "Se você publicar imagens, vídeos ou áudios realistas gerados ou alterados por IA de pessoas, lugares ou eventos reais, identifique-os como gerados por IA quando a lei exigir (por exemplo, nos termos do art. 50 do Regulamento de IA da UE).",
       enforcement:
         "Se tomarmos conhecimento desse tipo de uso, podemos remover o conteúdo e encerrar a conta sem aviso prévio. Quando a lei exigir, em especial no caso de material de abuso sexual infantil, comunicamos o fato às autoridades.",
+      monitoringAndEnforcement:
+        "Não monitoramos conversas privadas de forma rotineira. As publicações abertas ao público podem ser denunciadas, e nós analisamos essas denúncias. Verificamos os pagamentos e a atividade das contas para detectar fraudes e abusos. Se houver indícios concretos de uma violação, podemos investigá-la e tomar medidas para interrompê-la.",
     },
     aiOutput: {
       title: "Conteúdo Gerado por IA",

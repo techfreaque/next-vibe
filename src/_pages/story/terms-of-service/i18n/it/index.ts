@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
   onThisPage: "In questa pagina",
   printButton: "Stampa",
   title: "Condizioni di servizio",
-  lastUpdated: "Ultimo aggiornamento: 18 dicembre 2026",
+  lastUpdated: "Ultimo aggiornamento: 27 dicembre 2026",
   bindingVersionNotice:
     "Questa traduzione è fornita a titolo informativo. Fa fede la versione in lingua tedesca.",
   introduction:
@@ -163,6 +163,8 @@ export const translations: typeof enTranslations = {
         "Se pubblichi immagini, video o audio realistici generati o modificati dall'IA che ritraggono persone, luoghi o eventi reali, indica che sono generati dall'IA quando la legge lo richiede (per esempio ai sensi dell'articolo 50 del regolamento UE sull'IA, AI Act).",
       enforcement:
         "Se veniamo a conoscenza di un uso di questo tipo, possiamo rimuovere i contenuti e chiudere l'account senza preavviso. Quando la legge lo impone, in particolare per il materiale pedopornografico, lo segnaliamo alle autorità.",
+      monitoringAndEnforcement:
+        "Non monitoriamo regolarmente le chat private. I post pubblici possono essere segnalati e noi esaminiamo le segnalazioni. Controlliamo i pagamenti e l’attività degli account per individuare frodi e abusi. In presenza di indizi concreti di una violazione, possiamo indagare e intervenire per farla cessare.",
     },
     aiOutput: {
       title: "Contenuti generati dall'IA",

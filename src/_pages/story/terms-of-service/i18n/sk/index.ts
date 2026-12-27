@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
   onThisPage: "Na tejto stránke",
   printButton: "Vytlačiť",
   title: "Podmienky používania",
-  lastUpdated: "Posledná aktualizácia: 18. decembra 2026",
+  lastUpdated: "Posledná aktualizácia: 27. decembra 2026",
   bindingVersionNotice:
     "Preklad je určený na uľahčenie porozumenia. Právne záväzné je nemecké znenie tohto dokumentu.",
   introduction:
@@ -163,6 +163,8 @@ export const translations: typeof enTranslations = {
         "Ak zverejníte realistické obrázky, videá alebo zvukové záznamy skutočných osôb, miest alebo udalostí vytvorené alebo upravené pomocou AI, označte ich ako vytvorené pomocou AI tam, kde to vyžaduje zákon (napríklad podľa článku 50 Aktu EÚ o umelej inteligencii).",
       enforcement:
         "Ak sa o takom použití dozvieme, môžeme obsah odstrániť a účet bez upozornenia zrušiť. Ak to vyžaduje zákon, najmä pri materiáli zobrazujúcom sexuálne zneužívanie detí, oznámime to orgánom.",
+      monitoringAndEnforcement:
+        "Súkromné konverzácie priebežne nesledujeme. Verejné príspevky možno nahlásiť a tieto hlásenia preverujeme. Platby a aktivitu na účtoch kontrolujeme s cieľom odhaliť podvody a zneužívanie. Ak existujú konkrétne indície, že došlo k porušeniu pravidiel, môžeme ho prešetriť a zakročiť proti nemu.",
     },
     aiOutput: {
       title: "Výstupy vytvorené AI",

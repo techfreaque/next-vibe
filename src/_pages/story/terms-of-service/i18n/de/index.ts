@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
   onThisPage: "Auf dieser Seite",
   printButton: "Drucken",
   title: "Nutzungsbedingungen",
-  lastUpdated: "Zuletzt aktualisiert: 18. Dezember 2026",
+  lastUpdated: "Zuletzt aktualisiert: 27. Dezember 2026",
   bindingVersionNotice:
     "Diese Übersetzung dient nur der Information. Rechtsverbindlich ist die deutsche Fassung dieses Dokuments.",
   introduction:
@@ -162,6 +162,8 @@ export const translations: typeof enTranslations = {
         "Veröffentlichen Sie realistische KI-generierte oder mit KI veränderte Bilder, Videos oder Tonaufnahmen realer Personen, Orte oder Ereignisse, kennzeichnen Sie diese als KI-generiert, soweit das Gesetz dies verlangt (zum Beispiel nach Art. 50 der KI-Verordnung der EU).",
       enforcement:
         "Erfahren wir von einer solchen Nutzung, können wir die Inhalte entfernen und das Konto ohne Vorankündigung schließen. Soweit gesetzlich vorgeschrieben, insbesondere bei Darstellungen sexuellen Missbrauchs von Kindern, melden wir dies den Behörden.",
+      monitoringAndEnforcement:
+        "Private Chats überwachen wir nicht laufend. Öffentliche Beiträge können gemeldet werden, und wir prüfen diese Meldungen. Zahlungen und Kontoaktivität prüfen wir auf Betrug und Missbrauch. Bei konkreten Hinweisen auf Verstöße dürfen wir diese untersuchen und unterbinden.",
     },
     aiOutput: {
       title: "KI-generierte Ausgaben",

@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
   onThisPage: "Di halaman ini",
   printButton: "Cetak",
   title: "Ketentuan Layanan",
-  lastUpdated: "Terakhir diperbarui: 18 Desember 2026",
+  lastUpdated: "Terakhir diperbarui: 27 Desember 2026",
   bindingVersionNotice:
     "Terjemahan ini hanya untuk informasi. Versi bahasa Jerman dari dokumen ini adalah versi yang mengikat secara hukum.",
   introduction:
@@ -162,6 +162,8 @@ export const translations: typeof enTranslations = {
         "Jika Anda memublikasikan gambar, video, atau audio realistis yang dibuat atau diubah dengan AI tentang orang, tempat, atau peristiwa nyata, beri label sebagai buatan AI jika diwajibkan oleh hukum (misalnya berdasarkan Pasal 50 Undang-Undang AI Uni Eropa).",
       enforcement:
         "Jika kami mengetahui penggunaan semacam itu, kami dapat menghapus konten dan menutup akun tanpa pemberitahuan. Jika diwajibkan oleh hukum, terutama untuk materi pelecehan seksual anak, kami melaporkannya kepada pihak berwenang.",
+      monitoringAndEnforcement:
+        "Kami tidak memantau percakapan pribadi secara rutin. Postingan publik dapat dilaporkan, dan kami meninjau laporan tersebut. Kami memeriksa pembayaran dan aktivitas akun untuk mendeteksi penipuan dan penyalahgunaan. Jika ada indikasi konkret pelanggaran, kami dapat menyelidikinya dan mengambil tindakan untuk menghentikannya.",
     },
     aiOutput: {
       title: "Hasil Buatan AI",

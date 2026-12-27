@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
   onThisPage: "Sur cette page",
   printButton: "Imprimer",
   title: "Conditions d'utilisation",
-  lastUpdated: "Dernière mise à jour : 18 décembre 2026",
+  lastUpdated: "Dernière mise à jour : 27 décembre 2026",
   bindingVersionNotice:
     "Cette traduction est fournie à titre informatif. Seule la version allemande de ce document fait foi.",
   introduction:
@@ -163,6 +163,8 @@ export const translations: typeof enTranslations = {
         "Si vous publiez des images, vidéos ou enregistrements audio réalistes générés ou modifiés par l'IA représentant des personnes, des lieux ou des événements réels, signalez-les comme générés par l'IA lorsque la loi l'exige (par exemple en vertu de l'article 50 du règlement européen sur l'IA).",
       enforcement:
         "Si nous avons connaissance d'un tel usage, nous pouvons supprimer le contenu et fermer le compte sans préavis. Lorsque la loi l'exige, en particulier pour les contenus pédopornographiques, nous le signalons aux autorités.",
+      monitoringAndEnforcement:
+        "Nous ne surveillons pas les conversations privées de façon régulière. Vous pouvez signaler les publications accessibles au public. Nous examinons ces signalements. Nous contrôlons les paiements et l’activité des comptes pour déceler les fraudes et les abus. En présence d’indices concrets d’une infraction, nous pouvons enquêter et prendre des mesures pour y mettre fin.",
     },
     aiOutput: {
       title: "Contenus générés par l'IA",

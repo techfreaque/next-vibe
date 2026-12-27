@@ -245,6 +245,9 @@ export function TanstackPage({
               />
               <LegalP>{t("sections.illegalUse.labelling")}</LegalP>
               <LegalP>{t("sections.illegalUse.enforcement")}</LegalP>
+              <LegalP>
+                {t("sections.illegalUse.monitoringAndEnforcement")}
+              </LegalP>
             </>
           ),
         },

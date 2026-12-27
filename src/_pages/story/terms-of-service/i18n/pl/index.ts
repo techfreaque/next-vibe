@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
   onThisPage: "Na tej stronie",
   printButton: "Drukuj",
   title: "Warunki korzystania z usługi",
-  lastUpdated: "Ostatnia aktualizacja: 18 grudnia 2026",
+  lastUpdated: "Ostatnia aktualizacja: 27 grudnia 2026",
   bindingVersionNotice:
     "Tłumaczenie ma charakter wyłącznie informacyjny. Wiążąca prawnie jest niemiecka wersja tego dokumentu.",
   introduction:
@@ -162,6 +162,8 @@ export const translations: typeof enTranslations = {
         "Jeśli publikujesz realistyczne obrazy, wideo lub nagrania audio prawdziwych osób, miejsc lub wydarzeń, wygenerowane lub zmienione przez AI, oznacz je jako wygenerowane przez AI tam, gdzie wymaga tego prawo (na przykład zgodnie z art. 50 unijnego aktu w sprawie sztucznej inteligencji).",
       enforcement:
         "Jeśli dowiemy się o takim użyciu, możemy usunąć treść i zamknąć konto bez uprzedzenia. Tam, gdzie wymaga tego prawo, w szczególności w przypadku materiałów przedstawiających seksualne wykorzystywanie dzieci, zgłaszamy to organom ścigania.",
+      monitoringAndEnforcement:
+        "Nie monitorujemy prywatnych rozmów na bieżąco. Publiczne wpisy można zgłaszać, a my rozpatrujemy te zgłoszenia. Sprawdzamy płatności i aktywność na kontach pod kątem oszustw i nadużyć. Jeśli istnieją konkretne przesłanki wskazujące na naruszenie, możemy je zbadać i podjąć działania, aby je powstrzymać.",
     },
     aiOutput: {
       title: "Treści generowane przez AI",

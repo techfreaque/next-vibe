@@ -18,7 +18,7 @@ export const translations = {
   onThisPage: "On this page",
   printButton: "Print",
   title: "Terms of Service",
-  lastUpdated: "Last updated: 18 December 2026",
+  lastUpdated: "Last updated: 27 December 2026",
   bindingVersionNotice:
     "Translation provided for convenience. The German version of this document is the legally binding one.",
   introduction:
@@ -160,6 +160,8 @@ export const translations = {
         "If you publish realistic AI-generated or AI-altered images, video or audio of real people, places or events, label them as AI-generated where the law requires it (for example under Article 50 of the EU AI Act).",
       enforcement:
         "If we become aware of such use, we may remove the content and close the account without notice. Where the law requires it, in particular for child sexual abuse material, we report it to the authorities.",
+      monitoringAndEnforcement:
+        "We do not routinely monitor private chats. Users can report public posts, and we review those reports. We check payments and account activity for fraud and abuse. If there are specific indications of a violation, we may investigate and take action to stop it.",
     },
     aiOutput: {
       title: "AI-Generated Output",
