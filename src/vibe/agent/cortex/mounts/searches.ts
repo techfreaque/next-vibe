@@ -5,7 +5,7 @@ import "server-only";
  * Exposes past web search results as markdown files at /searches/<YYYY-MM>/<query-slug>-<messageId>.md
  * Reconstructed from chatMessages where metadata.toolCall.toolName = "web-search"
  */
-import { and, desc, eq, inArray, type SQL, sql } from "drizzle-orm";
+import { and, eq, inArray, type SQL, sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import { z } from "zod";
 
@@ -15,6 +15,7 @@ import type {
   VirtualListEntry,
   VirtualReadResult,
 } from "./resolver";
+import { newestMessagesFirst } from "./newest-first";
 
 interface SearchResult {
   title: string;
@@ -121,7 +122,7 @@ async function loadUserSearches(
         ids ? inArray(chatMessages.id, [...ids]) : undefined,
       ),
     )
-    .orderBy(desc(chatMessages.createdAt))
+    .orderBy(newestMessagesFirst())
     .limit(SEARCH_SCAN_LIMIT);
 
   const searches: SearchRow[] = [];

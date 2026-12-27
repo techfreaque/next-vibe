@@ -8,7 +8,6 @@ import "server-only";
  */
 import {
   and,
-  desc,
   eq,
   inArray,
   isNotNull,
@@ -26,6 +25,7 @@ import type {
   VirtualListEntry,
   VirtualReadResult,
 } from "./resolver";
+import { newestMessagesFirst } from "./newest-first";
 
 const TYPE_FOLDERS = [
   "images",
@@ -167,7 +167,7 @@ async function loadUserAttachments(
         sql`${chatMessages.metadata}->'attachments' <> '[]'::jsonb`,
       ),
     )
-    .orderBy(desc(chatMessages.createdAt))
+    .orderBy(newestMessagesFirst())
     .limit(UPLOAD_SCAN_LIMIT);
 
   const attachments: AttachmentRow[] = [];

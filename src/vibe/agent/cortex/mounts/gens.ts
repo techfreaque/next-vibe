@@ -40,6 +40,7 @@ import type {
   VirtualListEntry,
   VirtualReadResult,
 } from "./resolver";
+import { newestMessagesFirst } from "./newest-first";
 
 /**
  * Generation tool names and their media types
@@ -158,7 +159,7 @@ async function loadUserGens(
         ids ? inArray(chatMessages.id, [...ids]) : undefined,
       ),
     )
-    .orderBy(desc(chatMessages.createdAt))
+    .orderBy(newestMessagesFirst())
     .limit(GEN_SCAN_LIMIT);
 
   const studio =

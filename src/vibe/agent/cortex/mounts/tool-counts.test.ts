@@ -9,10 +9,12 @@ import type { LiveRoot } from "../workspace-index";
 
 const pg = new PGlite();
 const queries: string[] = [];
+const statements: { query: string; params: string[] }[] = [];
 const db = drizzle(pg, {
   logger: {
-    logQuery(query: string): void {
+    logQuery(query, params): void {
       queries.push(query);
+      statements.push({ query, params: params.map(String) });
     },
   },
 });
@@ -226,4 +228,38 @@ it("lists stored videos from execute-tool completions, native chat and Studio", 
     "durationSeconds: 10",
   );
   expect(await readGenPath(otherUser, path)).toBeNull();
+});
+
+it("reads the user's own chats first, never all messages by date", async () => {
+  await pg.exec(
+    `CREATE INDEX messages_by_date ON chat_messages (created_at);
+     SET enable_sort = off;`,
+  );
+  const plan = async (query: string, params: string[]): Promise<string> =>
+    (
+      await pg.query<{ "QUERY PLAN": string }>(`EXPLAIN ${query}`, params)
+    ).rows
+      .map((entry) => entry["QUERY PLAN"])
+      .join("\n");
+  // What the planner picks for the bare column.
+  expect(
+    await plan(
+      "SELECT id FROM chat_messages ORDER BY created_at DESC LIMIT 5",
+      [],
+    ),
+  ).toContain("messages_by_date");
+
+  for (const root of ["/searches", "/gens", "/uploads"] as const) {
+    statements.length = 0;
+    await fileCount(owner, root);
+    const listings = statements.filter(
+      ({ query }) =>
+        query.includes('from "chat_messages"') && query.includes("limit"),
+    );
+    expect(listings.length).toBeGreaterThan(0);
+    for (const { query, params } of listings) {
+      expect(await plan(query, params)).not.toContain("messages_by_date");
+    }
+  }
+  await pg.exec("DROP INDEX messages_by_date; SET enable_sort = on;");
 });
