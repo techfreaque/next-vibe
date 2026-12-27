@@ -6,6 +6,7 @@ import { eq } from "drizzle-orm";
 import { simpleParser } from "mailparser";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
+import { httpFailureSource } from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -256,6 +257,11 @@ describe("Thea mail operations", () => {
         message: t("errors.replyAlreadySent", { subject: priorSubject, time: previousDate.toISOString() }),
         errorType: { errorCode: 409 },
       });
+      expect(httpFailureSource(result)).toEqual({
+        stage: "handler-result",
+        denialCode: "mail-reply-already-sent",
+        evidence: { source: "sent-record" },
+      });
     } finally {
       await db.delete(emails).where(eq(emails.inReplyTo, messageId));
     }
@@ -296,6 +302,9 @@ describe("Thea mail operations", () => {
       { ...input, allowSecondReply: true, secondReplyReason: " " }, undefined, logger, t,
     );
     expect(missingReason).toMatchObject({ success: false, message: t("errors.secondReplyReasonRequired") });
+    expect(httpFailureSource(missingReason)?.denialCode).toBe(
+      "mail-second-reply-reason-missing",
+    );
     expect(sent).toHaveLength(1);
     const override = await SystemMailboxRepository.reply(
       { ...input, allowSecondReply: true, secondReplyReason: "Correcting my earlier answer" }, undefined, logger, t,

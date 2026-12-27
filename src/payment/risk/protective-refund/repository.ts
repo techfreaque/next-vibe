@@ -8,6 +8,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserRole } from "next-vibe/identity/roles/enum";
+import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
@@ -36,14 +37,27 @@ export async function executeProtectiveRefund(
   const paymentIds = paymentIdsSchema.safeParse(
     data.paymentIds?.split(/[\s,]+/u).filter(Boolean),
   );
+  const selectedFields = {
+    selectsAccount: Boolean(data.userId),
+    selectsPayments: Boolean(data.paymentIds),
+    selectsCase: Boolean(data.caseId),
+  };
+  const fieldCount = Object.values(selectedFields).filter(Boolean).length;
   if (
-    [data.userId, data.paymentIds, data.caseId].filter(Boolean).length !== 1 ||
-    (data.paymentIds && !paymentIds.success)
+    fieldCount !== 1 ||
+    (selectedFields.selectsPayments && !paymentIds.success)
   ) {
-    return fail({
-      message: t("validation"),
-      errorType: ErrorResponseTypes.VALIDATION_ERROR,
-    });
+    return withRouteFailureSource(
+      fail({
+        message: t("validation"),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      }),
+      "handler-result",
+      fieldCount !== 1
+        ? "protective-refund-scope-count"
+        : "protective-refund-invalid-payment-ids",
+      selectedFields,
+    );
   }
   const result = await runProtectiveRefund(
     {

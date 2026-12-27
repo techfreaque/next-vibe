@@ -3,7 +3,9 @@ import { afterAll, beforeAll, expect, mock, spyOn, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { UserRole } from "next-vibe/identity/roles/enum";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
+import { httpFailureSource } from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { CreditRevokeReason } from "@/credits/admin-revoke/enum";
@@ -24,6 +26,7 @@ import {
   protectiveRefundPayments,
 } from "./db";
 import type * as Engine from "./engine";
+import { scopedTranslation } from "./i18n";
 import { isProtectiveRefundCandidate } from "./policy";
 import { type ProtectiveRefundProvider, type RefundInspection, protectiveRefundProvider } from "./providers";
 
@@ -515,6 +518,41 @@ test("reconciles an ambiguous mutation without repeating it and reports unsuppor
   expect(calls).toBe(1);
 });
 
+test("records why the refund scope was refused without recording identifiers", async () => {
+  const { executeProtectiveRefund } = await import("./repository");
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  const actor = {
+    id: crypto.randomUUID(),
+    leadId: crypto.randomUUID(),
+    isPublic: false,
+    roles: [UserRole.ADMIN],
+  } satisfies Parameters<typeof executeProtectiveRefund>[1];
+  const mixed = await executeProtectiveRefund(
+    { userId: actor.id, caseId: crypto.randomUUID() },
+    actor,
+    logger,
+    t,
+  );
+  expect(mixed).toMatchObject({ success: false, errorType: { errorCode: 400 } });
+  expect(httpFailureSource(mixed)).toEqual({
+    stage: "handler-result",
+    denialCode: "protective-refund-scope-count",
+    evidence: { selectsAccount: true, selectsCase: true, selectsPayments: false },
+  });
+  const invalid = await executeProtectiveRefund(
+    { paymentIds: "invalid" },
+    actor,
+    logger,
+    t,
+  );
+  expect(invalid).toMatchObject({ success: false, errorType: { errorCode: 400 } });
+  expect(httpFailureSource(invalid)).toEqual({
+    stage: "handler-result",
+    denialCode: "protective-refund-invalid-payment-ids",
+    evidence: { selectsAccount: false, selectsCase: false, selectsPayments: true },
+  });
+});
+
 test("requires same-account list ownership and verified quarantine for the webhook entry point", async () => {
   const userId = await account();
   const other = await account();
@@ -539,6 +577,9 @@ test("requires same-account list ownership and verified quarantine for the webho
     provider,
   );
   expect(mismatched.success).toBe(false);
+  expect(httpFailureSource(mismatched)?.denialCode).toBe(
+    "protective-refund-claim-payments-ineligible",
+  );
   expect(
     (
       await engine.runBlockedCardProtectiveRefund(

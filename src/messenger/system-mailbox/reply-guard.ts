@@ -12,6 +12,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { ticketMailSyncEnv } from "@/contact/tickets/mail-sync/env";
@@ -55,25 +56,37 @@ export function validateReplyOverride(
 ): ResponseType<void> {
   const reason = override.secondReplyReason?.trim();
   return override.allowSecondReply && (!reason || reason.length > 1000)
-    ? fail({
-        message: t("errors.secondReplyReasonRequired"),
-        errorType: ErrorResponseTypes.VALIDATION_ERROR,
-      })
+    ? withRouteFailureSource(
+        fail({
+          message: t("errors.secondReplyReasonRequired"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        }),
+        "handler-result",
+        reason
+          ? "mail-second-reply-reason-too-long"
+          : "mail-second-reply-reason-missing",
+      )
     : success(undefined);
 }
 
 function duplicate(
   t: SystemMailboxT,
   earlier: { subject: string; date: Date },
+  source: "reservation" | "sent-record" | "sent-mailbox" | "ticket-history",
   unconfirmed = false,
 ): ErrorResponseType {
-  return fail({
-    message: t(
-      unconfirmed ? "errors.replyReserved" : "errors.replyAlreadySent",
-      { subject: earlier.subject, time: earlier.date.toISOString() },
-    ),
-    errorType: ErrorResponseTypes.CONFLICT,
-  });
+  return withRouteFailureSource(
+    fail({
+      message: t(
+        unconfirmed ? "errors.replyReserved" : "errors.replyAlreadySent",
+        { subject: earlier.subject, time: earlier.date.toISOString() },
+      ),
+      errorType: ErrorResponseTypes.CONFLICT,
+    }),
+    "handler-result",
+    unconfirmed ? "mail-reply-delivery-unconfirmed" : "mail-reply-already-sent",
+    { source },
+  );
 }
 
 /** All support and mailbox transports use this reservation before delivery. */
@@ -101,6 +114,7 @@ export async function reserveReply(
         return duplicate(
           t,
           { subject: existing.subject, date: existing.sentAt ?? existing.date },
+          "reservation",
           !existing.sentAt,
         );
       }
@@ -125,22 +139,23 @@ export async function reserveReply(
           .orderBy(asc(emails.sentAt))
           .limit(1);
         if (recorded?.date) {
-          return duplicate(t, {
-            subject: recorded.subject,
-            date: recorded.date,
-          });
+          return duplicate(
+            t,
+            { subject: recorded.subject, date: recorded.date },
+            "sent-record",
+          );
         }
         if (!isMailSinkActive()) {
           for (const mailbox of replyMailboxes(config)) {
             const sent = await findSentReply(mailbox.imap, target.messageId);
             if (sent) {
-              return duplicate(t, sent);
+              return duplicate(t, sent, "sent-mailbox");
             }
           }
         }
       }
       if (target.previous) {
-        return duplicate(t, target.previous);
+        return duplicate(t, target.previous, "ticket-history");
       }
     }
 
@@ -167,6 +182,7 @@ export async function reserveReply(
       ? duplicate(
           t,
           { subject: winner.subject, date: winner.sentAt ?? winner.date },
+          "reservation",
           !winner.sentAt,
         )
       : fail({

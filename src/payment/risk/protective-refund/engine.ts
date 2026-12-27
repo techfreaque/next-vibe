@@ -12,6 +12,7 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { users } from "next-vibe/identity/user/db";
+import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
@@ -120,12 +121,26 @@ const ACTIVE = [
 
 function caseError(
   errorType: typeof ErrorResponseTypes.NOT_FOUND,
+  reason:
+    | "invalid-case-id"
+    | "case-missing"
+    | "invalid-payment-ids"
+    | "owner-unavailable"
+    | "payments-ineligible"
+    | "quarantine-changed"
+    | "no-claimable-selection"
+    | "payments-already-claimed"
+    | "subscription-identity-missing",
 ): ErrorResponseType {
   const { t } = scopedTranslation.scopedT(defaultLocale);
-  return fail({
-    message: t("checkout.errors.conflict.description"),
-    errorType,
-  });
+  return withRouteFailureSource(
+    fail({
+      message: t("checkout.errors.conflict.description"),
+      errorType,
+    }),
+    "handler-result",
+    `protective-refund-claim-${reason}`,
+  );
 }
 
 function membershipProviderId(payment: Payment): string | null {
@@ -216,7 +231,10 @@ async function claimCase(input: CaseInput): Promise<ResponseType<OwnerCase>> {
   return db.transaction(async (tx) => {
     if (scope.kind === "case") {
       if (!uuid.safeParse(scope.caseId).success) {
-        return caseError(ErrorResponseTypes.VALIDATION_ERROR);
+        return caseError(
+          ErrorResponseTypes.VALIDATION_ERROR,
+          "invalid-case-id",
+        );
       }
       const [existing] = await tx
         .select()
@@ -224,7 +242,7 @@ async function claimCase(input: CaseInput): Promise<ResponseType<OwnerCase>> {
         .where(eq(protectiveRefundCases.id, scope.caseId));
       return existing?.userId
         ? success({ caseId: existing.id, userId: existing.userId })
-        : caseError(ErrorResponseTypes.NOT_FOUND);
+        : caseError(ErrorResponseTypes.NOT_FOUND, "case-missing");
     }
 
     const paymentIds =
@@ -238,7 +256,10 @@ async function claimCase(input: CaseInput): Promise<ResponseType<OwnerCase>> {
       (!paymentIds.length ||
         paymentIds.some((id) => !uuid.safeParse(id).success))
     ) {
-      return caseError(ErrorResponseTypes.VALIDATION_ERROR);
+      return caseError(
+        ErrorResponseTypes.VALIDATION_ERROR,
+        "invalid-payment-ids",
+      );
     }
     const [first] =
       scope.kind === "user"
@@ -256,7 +277,7 @@ async function claimCase(input: CaseInput): Promise<ResponseType<OwnerCase>> {
       (input.riskRule && input.riskRule.userId !== userId) ||
       !(await lockOwner(tx, userId))
     ) {
-      return caseError(ErrorResponseTypes.NOT_FOUND);
+      return caseError(ErrorResponseTypes.NOT_FOUND, "owner-unavailable");
     }
 
     const rows = await tx
@@ -290,7 +311,7 @@ async function claimCase(input: CaseInput): Promise<ResponseType<OwnerCase>> {
             !isProtectiveRefundCandidate(payment, { kind: "manual" }),
         ))
     ) {
-      return caseError(ErrorResponseTypes.CONFLICT);
+      return caseError(ErrorResponseTypes.CONFLICT, "payments-ineligible");
     }
     if (
       quarantine &&
@@ -302,7 +323,7 @@ async function claimCase(input: CaseInput): Promise<ResponseType<OwnerCase>> {
           !isBlockedCardQuarantined(payment.metadata),
       )
     ) {
-      return caseError(ErrorResponseTypes.CONFLICT);
+      return caseError(ErrorResponseTypes.CONFLICT, "quarantine-changed");
     }
     const claimed = rows.flatMap(({ marker }) =>
       marker ? [marker.caseId] : [],
@@ -348,12 +369,12 @@ async function claimCase(input: CaseInput): Promise<ResponseType<OwnerCase>> {
           return success({ caseId: claimed[0], userId });
         }
       }
-      return caseError(ErrorResponseTypes.CONFLICT);
+      return caseError(ErrorResponseTypes.CONFLICT, "no-claimable-selection");
     }
     // A second pack on the same unused plan: the plan payment already sits in
     // the first pack's case, this case refunds the new pack alone.
     if (scope.kind !== "user" && claimed.length && !input.riskRule) {
-      return caseError(ErrorResponseTypes.CONFLICT);
+      return caseError(ErrorResponseTypes.CONFLICT, "payments-already-claimed");
     }
     const [existing] =
       scope.kind === "user"
@@ -389,7 +410,10 @@ async function claimCase(input: CaseInput): Promise<ResponseType<OwnerCase>> {
       !local.providerSubscriptionId &&
       !local.currentPeriodStart
     ) {
-      return caseError(ErrorResponseTypes.CONFLICT);
+      return caseError(
+        ErrorResponseTypes.CONFLICT,
+        "subscription-identity-missing",
+      );
     }
     const caseId = crypto.randomUUID();
     const owner = { caseId, userId };
