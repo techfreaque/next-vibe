@@ -378616,6 +378616,677 @@
         "response": true
       },
       "children": {
+        "collectionSubscription": {
+          "type": "text",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "channel": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "descriptor": {
+                      "def": {
+                        "type": "object",
+                        "shape": {
+                          "endpointPath": {
+                            "def": {
+                              "type": "array",
+                              "element": {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              }
+                            },
+                            "type": "array",
+                            "element": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            }
+                          },
+                          "method": {
+                            "def": {
+                              "type": "enum",
+                              "entries": {
+                                "GET": "GET",
+                                "POST": "POST",
+                                "PUT": "PUT",
+                                "PATCH": "PATCH",
+                                "DELETE": "DELETE"
+                              }
+                            },
+                            "type": "enum",
+                            "enum": {
+                              "GET": "GET",
+                              "POST": "POST",
+                              "PUT": "PUT",
+                              "PATCH": "PATCH",
+                              "DELETE": "DELETE"
+                            },
+                            "options": ["GET", "POST", "PUT", "PATCH", "DELETE"]
+                          },
+                          "urlPathParams": {
+                            "def": {
+                              "type": "record",
+                              "keyType": {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              },
+                              "valueType": {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              }
+                            },
+                            "type": "record",
+                            "keyType": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            "valueType": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            }
+                          },
+                          "requestData": {
+                            "def": {
+                              "type": "record",
+                              "keyType": {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              },
+                              "valueType": {
+                                "def": {
+                                  "type": "union",
+                                  "options": [
+                                    {
+                                      "def": {
+                                        "type": "string"
+                                      },
+                                      "type": "string"
+                                    },
+                                    {
+                                      "def": {
+                                        "type": "number",
+                                        "checks": []
+                                      },
+                                      "type": "number",
+                                      "isFinite": true
+                                    },
+                                    {
+                                      "def": {
+                                        "type": "boolean"
+                                      },
+                                      "type": "boolean"
+                                    },
+                                    {
+                                      "def": {
+                                        "type": "null"
+                                      },
+                                      "type": "null"
+                                    },
+                                    {
+                                      "def": {
+                                        "type": "array",
+                                        "element": {
+                                          "def": {
+                                            "type": "union",
+                                            "options": [
+                                              {
+                                                "def": {
+                                                  "type": "string"
+                                                },
+                                                "type": "string"
+                                              },
+                                              {
+                                                "def": {
+                                                  "type": "number",
+                                                  "checks": []
+                                                },
+                                                "type": "number",
+                                                "isFinite": true
+                                              },
+                                              {
+                                                "def": {
+                                                  "type": "boolean"
+                                                },
+                                                "type": "boolean"
+                                              }
+                                            ]
+                                          },
+                                          "type": "union",
+                                          "options": [
+                                            {
+                                              "def": {
+                                                "type": "string"
+                                              },
+                                              "type": "string"
+                                            },
+                                            {
+                                              "def": {
+                                                "type": "number",
+                                                "checks": []
+                                              },
+                                              "type": "number",
+                                              "isFinite": true
+                                            },
+                                            {
+                                              "def": {
+                                                "type": "boolean"
+                                              },
+                                              "type": "boolean"
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      "type": "array",
+                                      "element": {
+                                        "def": {
+                                          "type": "union",
+                                          "options": [
+                                            {
+                                              "def": {
+                                                "type": "string"
+                                              },
+                                              "type": "string"
+                                            },
+                                            {
+                                              "def": {
+                                                "type": "number",
+                                                "checks": []
+                                              },
+                                              "type": "number",
+                                              "isFinite": true
+                                            },
+                                            {
+                                              "def": {
+                                                "type": "boolean"
+                                              },
+                                              "type": "boolean"
+                                            }
+                                          ]
+                                        },
+                                        "type": "union",
+                                        "options": [
+                                          {
+                                            "def": {
+                                              "type": "string"
+                                            },
+                                            "type": "string"
+                                          },
+                                          {
+                                            "def": {
+                                              "type": "number",
+                                              "checks": []
+                                            },
+                                            "type": "number",
+                                            "isFinite": true
+                                          },
+                                          {
+                                            "def": {
+                                              "type": "boolean"
+                                            },
+                                            "type": "boolean"
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                },
+                                "type": "union",
+                                "options": [
+                                  {
+                                    "def": {
+                                      "type": "string"
+                                    },
+                                    "type": "string"
+                                  },
+                                  {
+                                    "def": {
+                                      "type": "number",
+                                      "checks": []
+                                    },
+                                    "type": "number",
+                                    "isFinite": true
+                                  },
+                                  {
+                                    "def": {
+                                      "type": "boolean"
+                                    },
+                                    "type": "boolean"
+                                  },
+                                  {
+                                    "def": {
+                                      "type": "null"
+                                    },
+                                    "type": "null"
+                                  },
+                                  {
+                                    "def": {
+                                      "type": "array",
+                                      "element": {
+                                        "def": {
+                                          "type": "union",
+                                          "options": [
+                                            {
+                                              "def": {
+                                                "type": "string"
+                                              },
+                                              "type": "string"
+                                            },
+                                            {
+                                              "def": {
+                                                "type": "number",
+                                                "checks": []
+                                              },
+                                              "type": "number",
+                                              "isFinite": true
+                                            },
+                                            {
+                                              "def": {
+                                                "type": "boolean"
+                                              },
+                                              "type": "boolean"
+                                            }
+                                          ]
+                                        },
+                                        "type": "union",
+                                        "options": [
+                                          {
+                                            "def": {
+                                              "type": "string"
+                                            },
+                                            "type": "string"
+                                          },
+                                          {
+                                            "def": {
+                                              "type": "number",
+                                              "checks": []
+                                            },
+                                            "type": "number",
+                                            "isFinite": true
+                                          },
+                                          {
+                                            "def": {
+                                              "type": "boolean"
+                                            },
+                                            "type": "boolean"
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "type": "array",
+                                    "element": {
+                                      "def": {
+                                        "type": "union",
+                                        "options": [
+                                          {
+                                            "def": {
+                                              "type": "string"
+                                            },
+                                            "type": "string"
+                                          },
+                                          {
+                                            "def": {
+                                              "type": "number",
+                                              "checks": []
+                                            },
+                                            "type": "number",
+                                            "isFinite": true
+                                          },
+                                          {
+                                            "def": {
+                                              "type": "boolean"
+                                            },
+                                            "type": "boolean"
+                                          }
+                                        ]
+                                      },
+                                      "type": "union",
+                                      "options": [
+                                        {
+                                          "def": {
+                                            "type": "string"
+                                          },
+                                          "type": "string"
+                                        },
+                                        {
+                                          "def": {
+                                            "type": "number",
+                                            "checks": []
+                                          },
+                                          "type": "number",
+                                          "isFinite": true
+                                        },
+                                        {
+                                          "def": {
+                                            "type": "boolean"
+                                          },
+                                          "type": "boolean"
+                                        }
+                                      ]
+                                    }
+                                  }
+                                ]
+                              }
+                            },
+                            "type": "record",
+                            "keyType": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            "valueType": {
+                              "def": {
+                                "type": "union",
+                                "options": [
+                                  {
+                                    "def": {
+                                      "type": "string"
+                                    },
+                                    "type": "string"
+                                  },
+                                  {
+                                    "def": {
+                                      "type": "number",
+                                      "checks": []
+                                    },
+                                    "type": "number",
+                                    "isFinite": true
+                                  },
+                                  {
+                                    "def": {
+                                      "type": "boolean"
+                                    },
+                                    "type": "boolean"
+                                  },
+                                  {
+                                    "def": {
+                                      "type": "null"
+                                    },
+                                    "type": "null"
+                                  },
+                                  {
+                                    "def": {
+                                      "type": "array",
+                                      "element": {
+                                        "def": {
+                                          "type": "union",
+                                          "options": [
+                                            {
+                                              "def": {
+                                                "type": "string"
+                                              },
+                                              "type": "string"
+                                            },
+                                            {
+                                              "def": {
+                                                "type": "number",
+                                                "checks": []
+                                              },
+                                              "type": "number",
+                                              "isFinite": true
+                                            },
+                                            {
+                                              "def": {
+                                                "type": "boolean"
+                                              },
+                                              "type": "boolean"
+                                            }
+                                          ]
+                                        },
+                                        "type": "union",
+                                        "options": [
+                                          {
+                                            "def": {
+                                              "type": "string"
+                                            },
+                                            "type": "string"
+                                          },
+                                          {
+                                            "def": {
+                                              "type": "number",
+                                              "checks": []
+                                            },
+                                            "type": "number",
+                                            "isFinite": true
+                                          },
+                                          {
+                                            "def": {
+                                              "type": "boolean"
+                                            },
+                                            "type": "boolean"
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "type": "array",
+                                    "element": {
+                                      "def": {
+                                        "type": "union",
+                                        "options": [
+                                          {
+                                            "def": {
+                                              "type": "string"
+                                            },
+                                            "type": "string"
+                                          },
+                                          {
+                                            "def": {
+                                              "type": "number",
+                                              "checks": []
+                                            },
+                                            "type": "number",
+                                            "isFinite": true
+                                          },
+                                          {
+                                            "def": {
+                                              "type": "boolean"
+                                            },
+                                            "type": "boolean"
+                                          }
+                                        ]
+                                      },
+                                      "type": "union",
+                                      "options": [
+                                        {
+                                          "def": {
+                                            "type": "string"
+                                          },
+                                          "type": "string"
+                                        },
+                                        {
+                                          "def": {
+                                            "type": "number",
+                                            "checks": []
+                                          },
+                                          "type": "number",
+                                          "isFinite": true
+                                        },
+                                        {
+                                          "def": {
+                                            "type": "boolean"
+                                          },
+                                          "type": "boolean"
+                                        }
+                                      ]
+                                    }
+                                  }
+                                ]
+                              },
+                              "type": "union",
+                              "options": [
+                                {
+                                  "def": {
+                                    "type": "string"
+                                  },
+                                  "type": "string"
+                                },
+                                {
+                                  "def": {
+                                    "type": "number",
+                                    "checks": []
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                },
+                                {
+                                  "def": {
+                                    "type": "boolean"
+                                  },
+                                  "type": "boolean"
+                                },
+                                {
+                                  "def": {
+                                    "type": "null"
+                                  },
+                                  "type": "null"
+                                },
+                                {
+                                  "def": {
+                                    "type": "array",
+                                    "element": {
+                                      "def": {
+                                        "type": "union",
+                                        "options": [
+                                          {
+                                            "def": {
+                                              "type": "string"
+                                            },
+                                            "type": "string"
+                                          },
+                                          {
+                                            "def": {
+                                              "type": "number",
+                                              "checks": []
+                                            },
+                                            "type": "number",
+                                            "isFinite": true
+                                          },
+                                          {
+                                            "def": {
+                                              "type": "boolean"
+                                            },
+                                            "type": "boolean"
+                                          }
+                                        ]
+                                      },
+                                      "type": "union",
+                                      "options": [
+                                        {
+                                          "def": {
+                                            "type": "string"
+                                          },
+                                          "type": "string"
+                                        },
+                                        {
+                                          "def": {
+                                            "type": "number",
+                                            "checks": []
+                                          },
+                                          "type": "number",
+                                          "isFinite": true
+                                        },
+                                        {
+                                          "def": {
+                                            "type": "boolean"
+                                          },
+                                          "type": "boolean"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "type": "array",
+                                  "element": {
+                                    "def": {
+                                      "type": "union",
+                                      "options": [
+                                        {
+                                          "def": {
+                                            "type": "string"
+                                          },
+                                          "type": "string"
+                                        },
+                                        {
+                                          "def": {
+                                            "type": "number",
+                                            "checks": []
+                                          },
+                                          "type": "number",
+                                          "isFinite": true
+                                        },
+                                        {
+                                          "def": {
+                                            "type": "boolean"
+                                          },
+                                          "type": "boolean"
+                                        }
+                                      ]
+                                    },
+                                    "type": "union",
+                                    "options": [
+                                      {
+                                        "def": {
+                                          "type": "string"
+                                        },
+                                        "type": "string"
+                                      },
+                                      {
+                                        "def": {
+                                          "type": "number",
+                                          "checks": []
+                                        },
+                                        "type": "number",
+                                        "isFinite": true
+                                      },
+                                      {
+                                        "def": {
+                                          "type": "boolean"
+                                        },
+                                        "type": "boolean"
+                                      }
+                                    ]
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        }
+                      },
+                      "type": "object"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "optional"
+          },
+          "hidden": true,
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "threadId": {
           "type": "form_field",
           "fieldType": "text",
