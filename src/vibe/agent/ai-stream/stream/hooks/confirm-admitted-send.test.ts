@@ -12,6 +12,7 @@ import {
   holdLostWriteReport,
   type LostWriteSettlement,
 } from "next-vibe/unified-ui/hooks/lost-write-report";
+import { apiClient } from "next-vibe/unified-ui/hooks/store";
 
 import { DefaultFolderId } from "../../../../core/execution-context";
 import { ChatMessageRole } from "../../../chat/enum";
@@ -896,6 +897,35 @@ describe("refusal of a send whose answer the browser lost (prod MC8EMYt1tqiS9GYk
       expect(refusals).toEqual([ErrorResponseTypes.PAYMENT_REQUIRED.errorKey]);
     },
   );
+
+  it("checks the exact send refusal even if its thread was never created", async () => {
+    const fetch = spyOn(apiClient, "fetch").mockResolvedValue(
+      failInline({
+        message: "Thread not found",
+        errorType: ErrorResponseTypes.NOT_FOUND,
+      }),
+    );
+    const refusals: string[] = [];
+    try {
+      const admitted = await confirmSendAdmitted({
+        data: { ...send, rootFolderId: DefaultFolderId.PRIVATE },
+        user,
+        logger,
+        locale: defaultLocale,
+        isThreadPendingCreate: notPending,
+        readMessage: async ({ onRefusal }) => {
+          onRefusal?.(refusal);
+          return false;
+        },
+        onRefusal: (answer) => refusals.push(answer.errorType.errorKey),
+      });
+      expect(fetch).toHaveBeenCalledTimes(1);
+      expect(admitted).toBe(false);
+      expect(refusals).toEqual([ErrorResponseTypes.PAYMENT_REQUIRED.errorKey]);
+    } finally {
+      fetch.mockRestore();
+    }
+  });
 
   it("does not resend a refused send and counts the loss as answered", async () => {
     const attempt: SendAttempt = {};

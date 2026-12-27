@@ -583,16 +583,24 @@ export async function confirmSendAdmitted({
     if (hasCachedAdmission(data, logger)) {
       return true;
     }
-    if (!response.success) {
-      return false;
-    }
-    if (
-      response.data.messages.some((message) => message.id === userMessageId)
-    ) {
-      return true;
-    }
-    if (!response.data.nextBefore && !onRefusal) {
-      return false;
+    if (response.success) {
+      if (
+        response.data.messages.some((message) => message.id === userMessageId)
+      ) {
+        return true;
+      }
+      if (!response.data.nextBefore && !onRefusal) {
+        return false;
+      }
+    } else {
+      // A refused first send may leave no thread. The exact-message check can
+      // still recover its refusal by the send's message ID.
+      if (
+        !onRefusal ||
+        response.errorType.errorKey !== ErrorResponseTypes.NOT_FOUND.errorKey
+      ) {
+        return false;
+      }
     }
     // A suspended document can return after later turns have pushed this
     // message off the latest page. Check its exact ID before a replay; the
