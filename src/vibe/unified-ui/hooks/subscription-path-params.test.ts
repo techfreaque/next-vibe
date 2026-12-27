@@ -10,6 +10,9 @@ it("names a path parameter the subscription lacks", () => {
   expect(missingSubscriptionPathParams(messagesPath, { threadId: "" })).toEqual([
     "threadId",
   ]);
+  expect(
+    missingSubscriptionPathParams(messagesPath, { threadId: "undefined" }),
+  ).toEqual(["threadId"]);
 });
 
 it("keeps an unbound folder read from naming a subscription resource", () => {

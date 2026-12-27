@@ -13,6 +13,52 @@ const getClientRouteHandler = mock<typeof generatedGetClientRouteHandler>(
 );
 void mock.module("@/generated/routes/client", () => ({ getClientRouteHandler }));
 
+it("keeps a stringified missing thread id out of HTTP and client routes", async () => {
+  const { callApi } = await import("./call-api");
+  const originalFetch = globalThis.fetch;
+  const fetchCalls = mock(() =>
+    Promise.resolve(Response.json({ success: false }, { status: 404 })),
+  );
+  globalThis.fetch = Object.assign(fetchCalls, {
+    preconnect: originalFetch.preconnect,
+  });
+  const logger = createEndpointLogger(false, defaultLocale);
+  const error = spyOn(logger, "error").mockImplementation(() => undefined);
+  getClientRouteHandler.mockClear();
+  try {
+    for (const rootFolderId of [
+      DefaultFolderId.PRIVATE,
+      DefaultFolderId.INCOGNITO,
+    ]) {
+      for (const threadId of ["", "undefined", "null"]) {
+        const result = await callApi(
+          messages.GET,
+          logger,
+          {
+            isPublic: false,
+            id: "00000000-0000-4000-8000-000000000001",
+            leadId: "00000000-0000-4000-8000-000000000002",
+            roles: [],
+          },
+          defaultLocale,
+          { rootFolderId },
+          { threadId },
+        );
+        expect(result).toMatchObject({
+          success: false,
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
+      }
+    }
+    expect(fetchCalls).not.toHaveBeenCalled();
+    expect(getClientRouteHandler).not.toHaveBeenCalled();
+  } finally {
+    getClientRouteHandler.mockClear();
+    error.mockRestore();
+    globalThis.fetch = originalFetch;
+  }
+});
+
 it("keeps a local-only message list off the wire when its client handler is missing", async () => {
   const { callApi } = await import("./call-api");
   const originalFetch = globalThis.fetch;

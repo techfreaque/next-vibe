@@ -26,6 +26,7 @@ import type { WidgetData } from "../../core/utils/json";
 import type { JwtPayloadType } from "../../identity/auth/types";
 import type { EndpointLogger } from "../../logger/types";
 import { hasChildren } from "../_shared/type-guards";
+import { findMissingEndpointPathParam } from "./endpoint-path-params";
 import { scopedTranslation as hooksScopedTranslation } from "./i18n";
 import { onLostReadPageReturn } from "./lost-read-report";
 import { onNextNetworkReachable } from "./network-reachable";
@@ -33,12 +34,7 @@ import { noteReadStart } from "./page-read-time";
 import { executeQuery, isQueryRequestValid } from "./query-executor";
 import { buildKey } from "./query-key-builder";
 import { consumeServerRefetch } from "./server-refetch";
-import {
-  deserializeQueryParams,
-  type FormQueryParams,
-  queryClient,
-  useApiStore,
-} from "./store";
+import { deserializeQueryParams, queryClient, useApiStore } from "./store";
 import type { ApiQueryReturn } from "./types";
 
 function toEndpointRequestData<TEndpoint extends CreateApiEndpointAny>(
@@ -59,26 +55,6 @@ function toEndpointRequestData<TEndpoint extends CreateApiEndpointAny>(
   | TEndpoint["types"]["RequestOutput"]
   | undefined {
   return value;
-}
-
-/**
- * True when every `[param]` / `:param` segment of the endpoint path has a
- * non-empty value in urlPathParams (same rule callApi's buildUrl enforces).
- */
-function hasRequiredPathParams(
-  path: readonly string[],
-  urlPathParams: FormQueryParams | undefined,
-): boolean {
-  return path.every((segment) => {
-    const isBracketParam = segment.startsWith("[") && segment.endsWith("]");
-    const isColonParam = segment.startsWith(":");
-    if (!isBracketParam && !isColonParam) {
-      return true;
-    }
-    const paramName = isBracketParam ? segment.slice(1, -1) : segment.slice(1);
-    const value = urlPathParams?.[paramName];
-    return value !== undefined && value !== null && String(value) !== "";
-  });
 }
 
 /** Reads again after network-loss failures, per streak of such failures. */
@@ -187,7 +163,8 @@ export function useApiQuery<TEndpoint extends CreateApiEndpointAny>({
   // URL path parameter"): hold the query until every path param has a value,
   // e.g. while the id it depends on is still loading.
   const hasAllPathParams = useMemo(
-    () => hasRequiredPathParams(endpoint.path, urlPathParams),
+    () =>
+      findMissingEndpointPathParam(endpoint.path, urlPathParams) === undefined,
     [endpoint, urlPathParams],
   );
   // Same for request fields: a GET whose required inputs are still empty or

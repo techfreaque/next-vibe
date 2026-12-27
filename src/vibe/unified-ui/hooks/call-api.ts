@@ -133,6 +133,12 @@ import {
   isThirdPartyHtmlPortalResponse,
   isUnattributedEmptyJsonResponse,
 } from "./call-api-report-policy";
+import {
+  endpointPathParamName,
+  endpointPathParamText,
+  findMissingEndpointPathParam,
+  readEndpointPathParam,
+} from "./endpoint-path-params";
 import { scopedTranslation as hooksTranslation } from "./i18n";
 import {
   holdLostReadReport,
@@ -289,44 +295,19 @@ function buildUrl<TEndpoint extends CreateApiEndpointAny>(
   locale: CountryLanguage,
   requestData: TEndpoint["types"]["RequestOutput"],
   pathParams: TEndpoint["types"]["UrlVariablesOutput"],
-  logger: EndpointLogger,
-): { url: string; missingParam?: string; readBody?: string } {
+): { url: string; readBody?: string } {
   let url = `${envClient.NEXT_PUBLIC_APP_URL}/api/${locale}`;
 
   for (const segment of endpoint.path) {
-    const isBracketParam = segment.startsWith("[") && segment.endsWith("]");
-    const isColonParam = segment.startsWith(":");
-    if (isBracketParam || isColonParam) {
-      const paramName = isBracketParam
-        ? segment.slice(1, -1)
-        : segment.slice(1);
-      const paramValue = pathParams?.[paramName as keyof typeof pathParams];
-      // An empty/null id must fail here: `/skills/` silently resolves to the
-      // LIST route, whose response then fails the by-id schema with a
-      // confusing "icon/name/tagline: expected string" validation error.
-      if (
-        paramValue === undefined ||
-        paramValue === null ||
-        String(paramValue) === ""
-      ) {
-        logger.error("callApi: Missing URL path parameter", {
-          paramName,
-          endpoint: endpoint.path.join("/"),
-          availableParams: pathParams ? Object.keys(pathParams) : [],
-          receivedValue:
-            paramValue === undefined ? "undefined" : JSON.stringify(paramValue),
-          // Which widget fired the call - the bug is always in the caller.
-          callerStack: new Error().stack?.slice(0, 800),
-          // Minified prod stacks rarely name the widget; the page does.
-          pagePath: platform.isBrowser ? getCurrentPathname() : null,
-          method: endpoint.method,
-        });
-        return { url, missingParam: paramName };
-      }
-      url += `/${encodeURIComponent(String(paramValue))}`;
-    } else {
-      url += `/${segment}`;
-    }
+    const name = endpointPathParamName(segment);
+    const value =
+      name === undefined
+        ? segment
+        : encodeURIComponent(
+            endpointPathParamText(readEndpointPathParam(pathParams, name)) ??
+              "",
+          );
+    url += `/${value}`;
   }
 
   if (endpoint.method === Methods.GET) {
@@ -3162,6 +3143,30 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
     pathParams,
   });
 
+  const missingParam = findMissingEndpointPathParam(endpoint.path, pathParams);
+  if (missingParam !== undefined) {
+    const value = readEndpointPathParam(pathParams, missingParam);
+    diag.alreadyLogged = true;
+    logger.error("callApi: Missing URL path parameter", {
+      paramName: missingParam,
+      endpoint: endpoint.path.join("/"),
+      availableParams: pathParams ? Object.keys(pathParams) : [],
+      receivedValue: value === undefined ? "undefined" : JSON.stringify(value),
+      callerStack: new Error().stack?.slice(0, 800),
+      pagePath: platform.isBrowser ? getCurrentPathname() : null,
+      method: endpoint.method,
+    });
+    return fail({
+      message: hooksTranslation
+        .scopedT(locale)
+        .t("apiUtils.errors.missingUrlParam", {
+          param: missingParam,
+          path: endpoint.path.join("/"),
+        }),
+      errorType: ErrorResponseTypes.VALIDATION_ERROR,
+    });
+  }
+
   let requiresClientRoute = false;
 
   if (endpoint.useClientRoute) {
@@ -3229,26 +3234,7 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
     );
   }
 
-  const { url, missingParam, readBody } = buildUrl(
-    endpoint,
-    locale,
-    requestData,
-    pathParams,
-    logger,
-  );
-  if (missingParam) {
-    // buildUrl already logged it with caller stack + page path
-    diag.alreadyLogged = true;
-    return fail({
-      message: hooksTranslation
-        .scopedT(locale)
-        .t("apiUtils.errors.missingUrlParam", {
-          param: missingParam,
-          path: endpoint.path.join("/"),
-        }),
-      errorType: ErrorResponseTypes.VALIDATION_ERROR,
-    });
-  }
+  const { url, readBody } = buildUrl(endpoint, locale, requestData, pathParams);
 
   let recordDeadline: AbortSignal | undefined;
   let readingJsonResponse: Response | undefined;
