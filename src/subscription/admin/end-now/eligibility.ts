@@ -95,6 +95,19 @@ const unresolvedReversal = sql`
       )
   )`;
 
+// NOWPayments uses one invoice per prepaid plan period. The session ID is the
+// period's provider reference, and PAYMENT mode also serves credit packs.
+export const exactPrepaidInvoice = sql<boolean>`(
+  ${subscriptions.provider} = ${PaymentProvider.NOWPAYMENTS}
+  and ${paymentTransactions.providerSessionId} = ${subscriptions.providerSubscriptionId}
+  and (
+    (${paymentTransactions.mode} = ${CheckoutMode.PAYMENT}
+      and ${paymentTransactions.metadata}->>'type' = 'subscription')
+    or (${paymentTransactions.mode} = ${CheckoutMode.SUBSCRIPTION}
+      and (${paymentTransactions.metadata}->>'type') is distinct from 'credit_pack')
+  )
+)`;
+
 /** Check the latest settled charge for this exact membership before looking at reversal evidence. */
 export const terminationPaymentId = sql<string | null>`(
   select case when ${fullRefund} or ${disputed} or (${unresolvedReversal})
@@ -102,14 +115,14 @@ export const terminationPaymentId = sql<string | null>`(
   from ${paymentTransactions}
   where ${paymentTransactions.userId} = ${subscriptions.userId}
     and ${paymentTransactions.provider} = ${subscriptions.provider}
-    and ${paymentTransactions.mode} = ${CheckoutMode.SUBSCRIPTION}
     and ${paymentTransactions.status} in (${PaymentStatus.SUCCEEDED}, ${PaymentStatus.REFUNDED})
     and ${paymentTransactions.amount} > 0
     and (
-      ${paymentTransactions.metadata}->>'subscriptionId' = ${subscriptions.providerSubscriptionId}
-      or (${subscriptions.provider} = ${PaymentProvider.NOWPAYMENTS}
-        and ${paymentTransactions.providerSessionId} = ${subscriptions.providerSubscriptionId})
-      or (${legacyWhopMembership})
+      ${exactPrepaidInvoice}
+      or (${subscriptions.provider} <> ${PaymentProvider.NOWPAYMENTS}
+        and ${paymentTransactions.mode} = ${CheckoutMode.SUBSCRIPTION}
+        and (${paymentTransactions.metadata}->>'subscriptionId' = ${subscriptions.providerSubscriptionId}
+          or (${legacyWhopMembership})))
     )
   order by ${paymentTransactions.createdAt} desc,
     (${paymentTransactions.status} = ${PaymentStatus.SUCCEEDED}) desc,

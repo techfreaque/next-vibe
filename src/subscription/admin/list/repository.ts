@@ -47,6 +47,7 @@ import {
 } from "@/subscription/recurring-revenue";
 
 import {
+  exactPrepaidInvoice,
   isImmediatelyEnded,
   terminationPaymentId,
 } from "../end-now/eligibility";
@@ -90,7 +91,11 @@ const providerMap = {
 };
 
 const exactSubscription = sql<boolean>`coalesce(
-  ${paymentTransactions.metadata}->>'subscriptionId' = ${subscriptions.providerSubscriptionId},
+  ${exactPrepaidInvoice} or (
+    ${subscriptions.provider} <> ${PaymentProvider.NOWPAYMENTS}
+    and ${paymentTransactions.mode} = ${CheckoutMode.SUBSCRIPTION}
+    and ${paymentTransactions.metadata}->>'subscriptionId' = ${subscriptions.providerSubscriptionId}
+  ),
   false
 )`;
 
@@ -107,9 +112,10 @@ const lastPaymentSql = sql<{
             where ${paymentTransactions.userId} = ${subscriptions.userId}
               and ${paymentTransactions.provider} = ${subscriptions.provider}
               and ${paymentTransactions.status} = ${PaymentStatus.SUCCEEDED}
-              and ${paymentTransactions.mode} = ${CheckoutMode.SUBSCRIPTION}
               and (${exactSubscription} or (
-                ${paymentTransactions.metadata}->>'subscriptionId' is null
+                ${subscriptions.provider} <> ${PaymentProvider.NOWPAYMENTS}
+                and ${paymentTransactions.mode} = ${CheckoutMode.SUBSCRIPTION}
+                and ${paymentTransactions.metadata}->>'subscriptionId' is null
                 and regexp_replace(${paymentTransactions.metadata}->>'planId', '^app[.]api[.]subscription[.]', '') =
                     regexp_replace(${subscriptions.planId}, '^app[.]api[.]subscription[.]', '')
                 and regexp_replace(${paymentTransactions.metadata}->>'billingInterval', '^app[.]api[.]subscription[.]', '') = ${subscriptions.billingInterval}
@@ -385,8 +391,7 @@ export class SubscriptionAdminListRepository {
             string | null
           >`case when not ${isImmediatelyEnded(new Date())}
             then ${terminationPaymentId} end`,
-          // Latest successful charge for this subscription (falls back to the
-          // customer's latest subscription charge when the row has no link).
+          // Latest successful charge for the exact invoice or membership.
           lastPayment: lastPaymentSql,
         })
         .from(subscriptions)

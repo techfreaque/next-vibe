@@ -84,7 +84,8 @@ beforeAll(async () => {
   ({ terminationPaymentId } = await import("./eligibility"));
   ({ SubscriptionRepository } = await import("@/subscription/repository"));
   await pg.exec(`
-    create table users (id uuid primary key, email text, private_name text);
+    create table users (id uuid primary key, email text, private_name text, public_name text);
+    create table user_roles (user_id uuid, role text);
     create table subscriptions (
       id uuid primary key, user_id uuid unique, deleted_user_ref text, status text, plan_id text, billing_interval text,
       current_period_start timestamptz, current_period_end timestamptz, cancel_at_period_end boolean,
@@ -119,11 +120,23 @@ beforeAll(async () => {
       id uuid primary key default gen_random_uuid(), provider_event_id text unique, event_type text,
       processed boolean, data jsonb, created_at timestamp default now(), processed_at timestamp
     );
+    create table subscription_provider_switches (
+      id uuid primary key, user_id uuid, status text, to_provider text,
+      from_provider text, from_subscription_id text, completed_at timestamptz,
+      new_period_start timestamptz, new_period_end timestamptz
+    );
+    create table payment_accounting_evidence (
+      provider text, source_kind text, payment_intent_id text, source_date timestamp
+    );
+    create table exchange_rates (
+      base_currency text, quote_currency text, rate numeric, rate_date date,
+      source text, company_id uuid
+    );
   `);
 });
 beforeEach(() =>
   pg.exec(
-    "truncate subscriptions, payment_transactions, payment_refunds, payment_disputes, payment_webhooks",
+    "truncate users, subscriptions, payment_transactions, payment_refunds, payment_disputes, payment_webhooks",
   ),
 );
 afterAll(() => pg.close());
@@ -141,16 +154,23 @@ async function fixture(provider: typeof PaymentProviderValue) {
     providerPaymentIntentId: intentId,
     providerSessionId:
       provider === PaymentProvider.NOWPAYMENTS ? membershipId : "checkout",
-    mode: CheckoutMode.SUBSCRIPTION,
+    mode:
+      provider === PaymentProvider.NOWPAYMENTS
+        ? CheckoutMode.PAYMENT
+        : CheckoutMode.SUBSCRIPTION,
     status: PaymentStatus.SUCCEEDED,
     amount: "20",
     currency: "EUR",
     metadata:
       provider === PaymentProvider.NOWPAYMENTS
-        ? null
+        ? { type: "subscription", planId: SubscriptionPlan.SUBSCRIPTION }
         : { subscriptionId: membershipId },
     createdAt: old,
   } satisfies typeof paymentTransactions.$inferInsert;
+  await pg.query("insert into users (id, email) values ($1, $2)", [
+    userId,
+    `${userId}@recurring-fixture.test`,
+  ]);
   await db.insert(subscriptions).values({
     id: subscriptionId,
     userId,
@@ -477,6 +497,19 @@ it("keeps local access after a provider failure and reconciles an already ended 
 
 it("ends a fully refunded NOWPayments prepaid period without sending a recurring cancellation", async () => {
   const target = await fixture(PaymentProvider.NOWPAYMENTS);
+  const unrelatedPaymentId = crypto.randomUUID();
+  await db.insert(paymentTransactions).values({
+    ...target.payment,
+    id: unrelatedPaymentId,
+    providerSessionId: "another-invoice",
+    metadata: {
+      type: "credit_pack",
+      subscriptionId: target.membershipId,
+    },
+    amount: "50",
+    createdAt: now,
+  });
+  await refund(unrelatedPaymentId, "50");
   const listSubscriptions = () =>
     runEndpoint({
       definition: listDefinitions.GET,
@@ -493,12 +526,23 @@ it("ends a fully refunded NOWPayments prepaid period without sending a recurring
     data: {
       response: {
         subscriptions: [
-          { id: target.subscriptionId, terminationPaymentId: null },
+          {
+            id: target.subscriptionId,
+            terminationPaymentId: null,
+            lastPaymentAmount: 20,
+            lastPaymentCurrency: "EUR",
+            lastPaymentEstimated: false,
+          },
         ],
       },
     },
   });
-  await refund(target.paymentId, "20");
+  await refund(target.paymentId, "10");
+  expect(await endNow(target, admin, Platform.NEXT_API)).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.CONFLICT,
+  });
+  await refund(target.paymentId, "10");
   expect(await listSubscriptions()).toMatchObject({
     success: true,
     data: {
@@ -516,6 +560,7 @@ it("ends a fully refunded NOWPayments prepaid period without sending a recurring
   try {
     expect(await endNow(target, admin, Platform.NEXT_API)).toMatchObject({
       success: true,
+      data: { endedSubscriptionId: target.subscriptionId },
     });
     expect(providerCancel).not.toHaveBeenCalled();
     expect(await listSubscriptions()).toMatchObject({
