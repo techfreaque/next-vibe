@@ -100,7 +100,15 @@ const retiredModels = [
   [ChatModelId.GPT_5_CODEX, ChatModelId.GPT_6_2_SOL],
   [ChatModelId.GPT_5_3_CHAT, ChatModelId.GPT_6_1_TERRA],
   [ChatModelId.GPT_5_2_CHAT, ChatModelId.GPT_6_1_TERRA],
+  [ChatModelId.KIMI_K2, ChatModelId.KIMI_K3],
+  [ChatModelId.KIMI_K2_THINKING, ChatModelId.KIMI_K3],
+  [ChatModelId.MIMO_V2_PRO, ChatModelId.MIMO_V2_6_PRO],
+  [ChatModelId.MIMO_V2_5, ChatModelId.MIMO_V2_6_FLASH],
+  [ChatModelId.MIMO_V2_5_PRO, ChatModelId.MIMO_V2_6_PRO],
+  [ChatModelId.DEEPSEEK_R1_DISTILL, ChatModelId.DEEPSEEK_V4_1_FLASH_1214],
+  [ChatModelId.QWEN_2_5_7B, ChatModelId.QWEN_3_8_FLASH],
   [ChatModelId.CLAUDE_OPUS_5_FAST, ChatModelId.CLAUDE_OPUS_5_5],
+  [ChatModelId.DRUMMER_ARTEMIS_31B, ChatModelId.GLM_5_3_FLASH_UNCENSORED],
 ] as const;
 
 describe("chat model successor map", () => {
@@ -163,34 +171,20 @@ describe("chat model successor map", () => {
     }
   });
 
-  it.each([
-    ChatModelId.GTP_5_PRO,
-    ChatModelId.GPT_5,
-    ChatModelId.GPT_5_NANO,
-    ChatModelId.KIMI_K2,
-    ChatModelId.KIMI_K2_THINKING,
-    ChatModelId.GLM_5_TURBO,
-    ChatModelId.GLM_4_5V,
-    ChatModelId.MIMO_V2_PRO,
-    ChatModelId.DEEPSEEK_R1_DISTILL,
-    ChatModelId.QWEN_2_5_7B,
-    ChatModelId.MIMO_V2_5,
-    ChatModelId.MIMO_V2_5_PRO,
-    ChatModelId.DRUMMER_ARTEMIS_31B,
-    ChatModelId.HERMES_4_405B,
-    ChatModelId.SUPERGEMMA_4_26B,
-    ChatModelId.LING_3_2_FLASH_UNCENSORED,
-  ])("keeps a saved %s pick without dispatching a substitute", (id) => {
-    expect(isLegacyChatModel(id)).toBe(true);
-    expect(getChatModelById(id).id).toBe(id);
-    expect(resolveChatModelForUser(id, publicUser, openRouterAndNano)).toBe(id);
-    expect(
-      filterChatModels(
-        { selectionType: ModelSelectionType.MANUAL, manualModelId: id },
-        publicUser,
-        openRouterAndNano,
-      ),
-    ).toEqual([]);
+  it("every legacy model has a successor", () => {
+    // Hidden from browsing since Venice delisted it, but Venice still serves
+    // it: saved selections keep it until calls fail (see its catalog note).
+    const stillServed: ReadonlySet<ChatModelId> = new Set([
+      ChatModelId.GEMMA_4_UNCENSORED,
+    ]);
+    for (const id of allChatIds) {
+      if (isLegacyChatModel(id) && !stillServed.has(id)) {
+        expect(
+          chatModelSuccessors[id],
+          `${id} is LEGACY without successor`,
+        ).toBeDefined();
+      }
+    }
   });
 
   it("leaves current models and successor-less legacy models unchanged", () => {

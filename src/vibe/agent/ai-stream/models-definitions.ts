@@ -2786,7 +2786,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     },
   },
   [ChatModelId.KIMI_K2_5]: {
-    // OpenRouter lists this route through 2027-01-26. Saved picks keep K2.5.
+    // OpenRouter lists this route through 2027-01-26.
     name: "Kimi K2.5",
     by: "moonshotAI",
     description: "chat.models.descriptions.kimiK2_5",
@@ -11876,6 +11876,7 @@ export const chatModelSuccessors: Partial<Record<ChatModelId, ChatModelId>> = {
   [ChatModelId.CLAUDE_HAIKU_4_5]: ChatModelId.CLAUDE_HAIKU_5_5,
   [ChatModelId.CLAUDE_FABLE_5]: ChatModelId.CLAUDE_FABLE_5_2,
   [ChatModelId.CLAUDE_FABLE_5_1]: ChatModelId.CLAUDE_FABLE_5_2,
+  [ChatModelId.GPT_5]: ChatModelId.GPT_6_2_SOL,
   [ChatModelId.GPT_5_1]: ChatModelId.GPT_6_2_SOL,
   [ChatModelId.GPT_5_2]: ChatModelId.GPT_6_2_SOL,
   [ChatModelId.GPT_5_4]: ChatModelId.GPT_6_2_SOL,
@@ -11892,6 +11893,7 @@ export const chatModelSuccessors: Partial<Record<ChatModelId, ChatModelId>> = {
   [ChatModelId.GPT_5_5]: ChatModelId.GPT_6_2_SOL,
   [ChatModelId.GPT_5_6_SOL]: ChatModelId.GPT_6_2_SOL,
   [ChatModelId.GPT_5_6_SOL_PRO]: ChatModelId.GPT_6_2_SOL,
+  [ChatModelId.GTP_5_PRO]: ChatModelId.GPT_6_3_ASTRA,
   [ChatModelId.GPT_5_2_PRO]: ChatModelId.GPT_6_3_ASTRA,
   [ChatModelId.GPT_5_4_PRO]: ChatModelId.GPT_6_3_ASTRA,
   [ChatModelId.GPT_5_5_PRO]: ChatModelId.GPT_6_3_ASTRA,
@@ -11903,6 +11905,7 @@ export const chatModelSuccessors: Partial<Record<ChatModelId, ChatModelId>> = {
   [ChatModelId.GPT_5_4_MINI]: ChatModelId.GPT_6_LUNA,
   [ChatModelId.GPT_5_6_LUNA]: ChatModelId.GPT_6_LUNA,
   [ChatModelId.GPT_5_6_LUNA_PRO]: ChatModelId.GPT_6_LUNA,
+  [ChatModelId.GPT_5_NANO]: ChatModelId.GPT_6_LUNA,
   [ChatModelId.GPT_5_CODEX]: ChatModelId.GPT_6_2_SOL,
   [ChatModelId.GPT_5_1_CODEX]: ChatModelId.GPT_6_2_SOL,
   [ChatModelId.GEMINI_2_5_PRO]: ChatModelId.GEMINI_4_ARGON,
@@ -11922,7 +11925,10 @@ export const chatModelSuccessors: Partial<Record<ChatModelId, ChatModelId>> = {
   [ChatModelId.GROK_4_20]: ChatModelId.GROK_4_7,
   [ChatModelId.GROK_4_5]: ChatModelId.GROK_4_7,
   [ChatModelId.GROK_4_6]: ChatModelId.GROK_4_7,
+  [ChatModelId.KIMI_K2]: ChatModelId.KIMI_K3,
+  [ChatModelId.KIMI_K2_5]: ChatModelId.KIMI_K3,
   [ChatModelId.KIMI_K2_6]: ChatModelId.KIMI_K3,
+  [ChatModelId.KIMI_K2_THINKING]: ChatModelId.KIMI_K3,
   [ChatModelId.DEEPSEEK_V4_1_FLASH]: ChatModelId.DEEPSEEK_V4_1_FLASH_1214,
   [ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED]:
     ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
@@ -11930,6 +11936,8 @@ export const chatModelSuccessors: Partial<Record<ChatModelId, ChatModelId>> = {
   [ChatModelId.DEEPSEEK_V4_1_FLASH_CORALBRICKS]:
     ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
   [ChatModelId.QWEN4_CREEKSIDE]: ChatModelId.QWEN_4_35B_UNCENSORED,
+  // No provider serves it anymore. Open and smart like GLM 5.3, not uncensored.
+  [ChatModelId.HERMES_4_405B]: ChatModelId.GLM_5_3,
   [ChatModelId.DEEPSEEK_V31]: ChatModelId.DEEPSEEK_V4_1_FLASH,
   [ChatModelId.DEEPSEEK_V32]: ChatModelId.DEEPSEEK_V4_1_FLASH,
   [ChatModelId.DEEPSEEK_V4_FLASH]: ChatModelId.DEEPSEEK_V4_1_FLASH,
@@ -11938,9 +11946,15 @@ export const chatModelSuccessors: Partial<Record<ChatModelId, ChatModelId>> = {
   [ChatModelId.GLM_5]: ChatModelId.GLM_5_3,
   [ChatModelId.GLM_5_1]: ChatModelId.GLM_5_3,
   [ChatModelId.GLM_5_2]: ChatModelId.GLM_5_3,
+  [ChatModelId.LING_3_2_FLASH_UNCENSORED]:
+    ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
+  [ChatModelId.GLM_4_5V]: ChatModelId.GLM_5_3_FLASH,
   [ChatModelId.GLM_4_7_FLASH]: ChatModelId.GLM_5_3_FLASH,
   [ChatModelId.MINIMAX_M2_7]: ChatModelId.MINIMAX_M3_1_FLASH,
   [ChatModelId.MINIMAX_M3]: ChatModelId.MINIMAX_M4,
+  [ChatModelId.MIMO_V2_PRO]: ChatModelId.MIMO_V2_6_PRO,
+  [ChatModelId.MIMO_V2_5_PRO]: ChatModelId.MIMO_V2_6_PRO,
+  [ChatModelId.MIMO_V2_5]: ChatModelId.MIMO_V2_6_FLASH,
   [ChatModelId.META_MUSE_SPARK_1_2]: ChatModelId.META_MUSE_SPARK_1_3,
   // Qwen 4 Max (2026-11-16): newer flagship, cheaper than 3.8 Max.
   [ChatModelId.QWEN_3_8_MAX]: ChatModelId.QWEN_4_MAX,
@@ -11951,11 +11965,18 @@ export const chatModelSuccessors: Partial<Record<ChatModelId, ChatModelId>> = {
   [ChatModelId.CLAUDE_CODE_FABLE]: ChatModelId.CLAUDE_FABLE_5_2,
   [ChatModelId.GLM_4_7_FLASH_HERETIC]: ChatModelId.GLM_5_3_FLASH_UNCENSORED,
   [ChatModelId.GLM_4_5_AIR]: ChatModelId.GLM_5_3_FLASH,
+  [ChatModelId.GLM_5_TURBO]: ChatModelId.GLM_5_3,
+  [ChatModelId.QWEN_2_5_7B]: ChatModelId.QWEN_3_8_FLASH,
   [ChatModelId.QWEN_3_7_FLASH]: ChatModelId.QWEN_3_8_FLASH,
   [ChatModelId.DEEPSEEK_R1]: ChatModelId.DEEPSEEK_V4_1_FLASH,
+  // Removed upstream: OpenRouter no longer lists the R1 Qwen-32B distill.
+  [ChatModelId.DEEPSEEK_R1_DISTILL]: ChatModelId.DEEPSEEK_V4_1_FLASH,
   [ChatModelId.MISTRAL_MEDIUM_3_5]: ChatModelId.MISTRAL_LARGE_4,
   [ChatModelId.GPT_5_4_NANO]: ChatModelId.GPT_6_LUNA,
   [ChatModelId.GPT_5_3_CODEX]: ChatModelId.GPT_6_2_SOL,
+  // Retired upstream 2026-12-01; NanoGPT itself suggests GLM 5.3 Flash Uncensored.
+  [ChatModelId.SUPERGEMMA_4_26B]: ChatModelId.GLM_5_3_FLASH_UNCENSORED,
+  [ChatModelId.DRUMMER_ARTEMIS_31B]: ChatModelId.GLM_5_3_FLASH_UNCENSORED,
   // 2026-12-11: Meta's Muse Ember 1.1 replaces Muse Ember at 30% less.
   [ChatModelId.META_MUSE_EMBER]: ChatModelId.META_MUSE_EMBER_1_1,
 };

@@ -184,9 +184,6 @@ const imageVisionModelOptionsIndex: Record<
   [ImageVisionModelId.CLAUDE_OPUS_4_7]: makeImageVisionOption(
     ImageVisionModelId.CLAUDE_OPUS_4_7,
   ),
-  [ImageVisionModelId.GLM_4_5V]: makeImageVisionOption(
-    ImageVisionModelId.GLM_4_5V,
-  ),
   [ImageVisionModelId.KIMI_K2_5]: makeImageVisionOption(
     ImageVisionModelId.KIMI_K2_5,
   ),
