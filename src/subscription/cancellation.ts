@@ -25,11 +25,12 @@ import {
   inArray,
   isNotNull,
   isNull,
+  or,
   sql,
 } from "drizzle-orm";
 import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { trackBackgroundWork } from "next-vibe/core/utils/background-work";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { Environment } from "next-vibe/env/env-util";
@@ -53,9 +54,9 @@ import {
 } from "./cancellation-details";
 import {
   type ChurnExperience,
-  renderChurnExperience,
   tryBuildChurnExperience,
 } from "./cancellation-experience";
+import { type CancellationAlert, composeChurnMail } from "./churn-mail/compose";
 import { type Subscription, subscriptions } from "./db";
 import {
   CancellationSource,
@@ -66,7 +67,6 @@ import {
   NON_CHURN_CANCELLATION_TRIGGERS,
   SubscriptionStatus,
 } from "./enum";
-import { scopedTranslation, type SubscriptionTranslationKey } from "./i18n";
 
 /** Ops inboxes only (platform system mail). Never a personal address. */
 export const CANCELLATION_ALERT_RECIPIENTS = [
@@ -82,8 +82,6 @@ export const cancellationAlertConfig = {
   mailEnabled: (): boolean =>
     coreEnv.NODE_ENV === Environment.PRODUCTION && !coreEnv.IS_PREVIEW_MODE,
 };
-
-const DAY_MS = 86_400_000;
 
 /** Ended because the card issuer flagged or disputed the payment. */
 export function isDisputeTrigger(
@@ -142,7 +140,7 @@ export async function recordProviderCancellation(
         CancellationSource.PROVIDER,
       );
     }
-    await sendCancellationAlertOnce(subscriptionId, logger);
+    queueCancellationAlert(subscriptionId, logger);
   } catch (error) {
     logger.error("Failed to record provider cancellation", {
       error: parseError(error),
@@ -390,140 +388,25 @@ async function latestIssuerAlertRefund(
     : null;
 }
 
-export interface CancellationAlert {
-  subject: string;
-  body: string;
-}
-
-/** Subject and plain-text body for the operator's cancellation notice. */
+/** Localized subject, summary, and both parts of the operator notice. */
 export function composeCancellationAlert(
   subscription: Subscription,
-  revenue: RevenueLine[],
+  revenue: RevenueLine[] | null,
   now: Date,
   issuerRefund: IssuerAlertRefund | null = null,
   protectiveRefund: ProtectiveRefundCancellation | null = null,
   experience: ChurnExperience | null = null,
   locale: CountryLanguage = getInternalMailLocale(),
 ): CancellationAlert {
-  const { t } = scopedTranslation.scopedT(locale);
-  const intlLocale = stableIntlLocale(locale);
-  const number = new Intl.NumberFormat(intlLocale);
-  const time = new Intl.DateTimeFormat(intlLocale, {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone: "UTC",
-  });
-  const date = (value: Date): string => `${time.format(value)} UTC`;
-  const money = (value: string, currency: string): string =>
-    new Intl.NumberFormat(intlLocale, {
-      style: "currency",
-      currency,
-      currencyDisplay: "code",
-    }).format(Number(value));
-  const revenueText = (key: "gross" | "refunded" | "net"): string =>
-    revenue.map((line) => money(line[key], line.currency)).join(" + ") ||
-    number.format(0);
-  const label = (value: SubscriptionTranslationKey | null): string =>
-    value ? t(value) : "-";
-  const row = (key: SubscriptionTranslationKey, value: string): string =>
-    `${t(key)}: ${value}`;
-  const ended =
-    subscription.status === SubscriptionStatus.CANCELED ||
-    (!subscription.cancelAtPeriodEnd && !subscription.cancelAt);
-  const accessEnds = ended
-    ? (subscription.endedAt ?? now)
-    : (subscription.cancelAt ?? subscription.currentPeriodEnd);
-  const tenureDays = Math.max(
-    0,
-    Math.round((now.getTime() - subscription.createdAt.getTime()) / DAY_MS),
+  return composeChurnMail(
+    subscription,
+    revenue,
+    now,
+    issuerRefund,
+    protectiveRefund,
+    experience,
+    locale,
   );
-  const plan = `${label(subscription.planId)} ${label(subscription.billingInterval).toLocaleLowerCase(intlLocale)}`;
-  const provider = label(subscription.provider);
-  const protective =
-    protectiveRefund !== null ||
-    isProtectiveRefundTrigger(subscription.cancellationTrigger);
-  const disputed =
-    !protective && isDisputeTrigger(subscription.cancellationTrigger);
-  const protectiveActor =
-    protectiveRefund && !protectiveRefund.actorUserId
-      ? protectiveRefund.trigger === "blocked_card"
-        ? t("churnMail.actorCard")
-        : protectiveRefund.trigger === "risk_rule"
-          ? t("churnMail.actorRule")
-          : t("churnMail.actorAdmin")
-      : t("churnMail.actorAdmin");
-  const protectiveTriggerText = `${t("churnMail.protective")}, ${protectiveActor}`;
-  const refundMoney = issuerRefund
-    ? money(issuerRefund.amount, issuerRefund.currency)
-    : null;
-  const refundText = issuerRefund
-    ? `${refundMoney}, ${issuerRefund.providerRefundId}`
-    : null;
-  const why = protective
-    ? `${protectiveTriggerText}${protectiveRefund ? ` (${row("churnMail.case", protectiveRefund.caseId)})` : ""}`
-    : disputed
-      ? `${label(subscription.cancellationTrigger)}${refundText ? ` (${refundText})` : ""}`
-      : subscription.cancellationReason || subscription.cancellationTrigger
-        ? label(
-            subscription.cancellationReason ?? subscription.cancellationTrigger,
-          )
-        : t("churnMail.unknown");
-  const status = t(
-    ended || protective ? "churnMail.canceled" : "churnMail.scheduled",
-  );
-  const subject = `[unbottled ${protective ? "protective refund" : "churn"}] ${plan} (${provider}) ${status}: ${why}`;
-  const body = [
-    protective
-      ? t("churnMail.protectiveIntro")
-      : disputed
-        ? t("churnMail.disputedIntro")
-        : `${plan}: ${status}.`,
-    "",
-    row("churnMail.plan", plan),
-    row(
-      "churnMail.provider",
-      `${provider} (${subscription.providerSubscriptionId ?? "-"})`,
-    ),
-    row(
-      "churnMail.status",
-      `${label(subscription.status)}${ended ? "" : ` (${t("churnMail.active")})`}`,
-    ),
-    row("churnMail.accessEnds", accessEnds ? date(accessEnds) : "-"),
-    row(
-      "churnMail.subscribed",
-      `${date(subscription.createdAt)} (${t("churnMail.days", { count: number.format(tenureDays) })})`,
-    ),
-    row("churnMail.gross", revenueText("gross")),
-    row("churnMail.refunded", revenueText("refunded")),
-    row("churnMail.net", revenueText("net")),
-    "",
-    row(
-      "churnMail.trigger",
-      protective
-        ? protectiveTriggerText
-        : label(subscription.cancellationTrigger),
-    ),
-    row("churnMail.reason", label(subscription.cancellationReason)),
-    row("churnMail.feedback", subscription.cancellationFeedback ?? "-"),
-    row("churnMail.comment", subscription.cancellationComment ?? "-"),
-    row("churnMail.source", label(subscription.cancellationSource)),
-    ...(protectiveRefund
-      ? [row("churnMail.case", protectiveRefund.caseId)]
-      : []),
-    ...(issuerRefund
-      ? [
-          row(
-            "churnMail.refund",
-            `${refundMoney} (${issuerRefund.providerRefundId}) · ${date(issuerRefund.refundedAt)}`,
-          ),
-        ]
-      : []),
-    ...(experience ? ["", ...renderChurnExperience(experience, locale)] : []),
-    "",
-    row("churnMail.user", subscription.userId ?? "-"),
-    row("churnMail.subscription", subscription.id),
-  ].join("\n");
-  return { subject, body };
 }
 
 /**
@@ -540,6 +423,36 @@ async function sendCustomerCancellationNotice(
   await CustomerNoticeRepository.sendCancellation(subscription, logger, now);
 }
 
+/** Register delivery before returning from the cancellation request. */
+export function queueCancellationAlert(
+  subscriptionId: string,
+  logger: EndpointLogger,
+): void {
+  trackBackgroundWork(
+    (async (): Promise<void> => {
+      await sendCancellationAlertOnce(subscriptionId, logger);
+    })(),
+  );
+}
+
+async function readAlertSource<T>(
+  name: string,
+  subscriptionId: string,
+  logger: EndpointLogger,
+  read: () => Promise<T>,
+): Promise<T | null> {
+  try {
+    return await read();
+  } catch (error) {
+    logger.error("Cancellation alert source failed", {
+      source: name,
+      subscriptionId,
+      error: parseError(error),
+    });
+    return null;
+  }
+}
+
 /**
  * Claim + send. On total send failure the claim is released, so the next
  * webhook for this subscription retries.
@@ -550,6 +463,11 @@ export async function sendCancellationAlertOnce(
   logger: EndpointLogger,
   now: Date = new Date(),
 ): Promise<boolean> {
+  const ownsClaim = and(
+    eq(subscriptions.id, subscriptionId),
+    eq(subscriptions.cancellationAlertedAt, now),
+  );
+  let releaseOnFailure = false;
   try {
     const [firstClaim] = await db
       .update(subscriptions)
@@ -559,17 +477,30 @@ export async function sendCancellationAlertOnce(
           eq(subscriptions.id, subscriptionId),
           isNotNull(subscriptions.userId),
           isNull(subscriptions.cancellationAlertedAt),
+          or(
+            eq(subscriptions.cancelAtPeriodEnd, true),
+            isNotNull(subscriptions.cancelAt),
+            isNotNull(subscriptions.canceledAt),
+            eq(subscriptions.status, SubscriptionStatus.CANCELED),
+            eq(subscriptions.status, SubscriptionStatus.INCOMPLETE_EXPIRED),
+          ),
         ),
       )
       .returning();
     if (!firstClaim?.userId) {
       return false;
     }
+    const { userId } = firstClaim;
+    releaseOnFailure = true;
     // A protective refund case or an issuer-alert refund already on file names
     // the cause, even when the provider's cancel webhook carried no reason.
     const [protectiveRefund, issuerRefund] = await Promise.all([
-      findProtectiveRefundCase(firstClaim),
-      latestIssuerAlertRefund(firstClaim.userId, firstClaim.createdAt),
+      readAlertSource("protective refund", subscriptionId, logger, () =>
+        findProtectiveRefundCase(firstClaim),
+      ),
+      readAlertSource("issuer refund", subscriptionId, logger, () =>
+        latestIssuerAlertRefund(userId, firstClaim.createdAt),
+      ),
     ]);
     let claimed = firstClaim;
     if (
@@ -603,15 +534,21 @@ export async function sendCancellationAlertOnce(
     if (isNonChurnTrigger(claimed.cancellationTrigger)) {
       // The confirmed monetary reversal owns the ops mail, even when
       // there is no local subscription to cancel.
+      releaseOnFailure = false;
       await sendCustomerCancellationNotice(claimed, logger, now);
       return true;
     }
     // Built after the claim: a failure logs and the base alert still goes out.
-    const experience = await tryBuildChurnExperience(claimed, logger, now);
     const locale = getInternalMailLocale();
+    const [experience, revenue] = await Promise.all([
+      tryBuildChurnExperience(claimed, logger, now, locale),
+      readAlertSource("revenue", subscriptionId, logger, () =>
+        revenueToDate(userId),
+      ),
+    ]);
     const alert = composeCancellationAlert(
       claimed,
-      await revenueToDate(firstClaim.userId),
+      revenue,
       now,
       protectiveRefund ? null : issuerRefund,
       protectiveRefund,
@@ -623,6 +560,7 @@ export async function sendCancellationAlertOnce(
         subscriptionId,
         subject: alert.subject,
       });
+      releaseOnFailure = false;
       await sendCustomerCancellationNotice(claimed, logger, now);
       return true;
     }
@@ -630,14 +568,14 @@ export async function sendCancellationAlertOnce(
     const { EmailSendingRepository } =
       await import("@/messenger/providers/email/smtp-client/email-sending/repository");
     const { CampaignType } = await import("@/messenger/accounts/enum");
-    const { CancellationAlertMail } = await import("./cancellation-alert-mail");
+    const { renderChurnMail } = await import("./churn-mail/email");
+    const mail = renderChurnMail(alert, locale);
     let sent = false;
     for (const to of CANCELLATION_ALERT_RECIPIENTS) {
       const result = await EmailSendingRepository.sendEmail(
         {
-          jsx: CancellationAlertMail({ ...alert, locale }),
+          ...mail,
           subject: alert.subject,
-          text: alert.body,
           toEmail: to,
           toName: to,
           locale,
@@ -648,6 +586,7 @@ export async function sendCancellationAlertOnce(
         locale,
       );
       if (result.success) {
+        releaseOnFailure = false;
         sent = true;
       } else {
         logger.error("Cancellation alert mail failed", {
@@ -661,7 +600,7 @@ export async function sendCancellationAlertOnce(
       await db
         .update(subscriptions)
         .set({ cancellationAlertedAt: null })
-        .where(eq(subscriptions.id, subscriptionId));
+        .where(ownsClaim);
       return false;
     }
     logger.info("Cancellation alert sent", {
@@ -678,6 +617,18 @@ export async function sendCancellationAlertOnce(
       error: parseError(error),
       subscriptionId,
     });
+    if (releaseOnFailure) {
+      await db
+        .update(subscriptions)
+        .set({ cancellationAlertedAt: null })
+        .where(ownsClaim)
+        .catch((claimError) => {
+          logger.error("Cancellation alert claim release failed", {
+            subscriptionId,
+            error: parseError(claimError),
+          });
+        });
+    }
     return false;
   }
 }

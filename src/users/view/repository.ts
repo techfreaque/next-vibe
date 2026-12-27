@@ -67,11 +67,8 @@ import {
 } from "@/payment/risk/repository";
 import { referralCodes, referralEarnings, userReferrals } from "@/referral/db";
 import { ReferralEarningStatus } from "@/referral/enum";
-import { isNonChurnTrigger } from "@/subscription/cancellation";
-import {
-  renderChurnExperience,
-  tryBuildChurnExperience,
-} from "@/subscription/cancellation-experience";
+import { composeChurnMail } from "@/subscription/churn-mail/compose";
+import { tryBuildChurnExperience } from "@/subscription/cancellation-experience";
 import { subscriptions } from "@/subscription/db";
 import { SubscriptionStatus } from "@/subscription/enum";
 
@@ -160,6 +157,7 @@ export class UserViewRepository {
 
       const churnExperience = await UserViewRepository.getChurnExperience(
         userId,
+        payments,
         logger,
         locale,
       );
@@ -565,6 +563,7 @@ export class UserViewRepository {
    */
   private static async getChurnExperience(
     userId: string,
+    payments: UserViewResponseOutput["payments"],
     logger: EndpointLogger,
     locale: CountryLanguage,
   ): Promise<string[] | undefined> {
@@ -583,11 +582,31 @@ export class UserViewRepository {
       )
       .orderBy(desc(subscriptions.createdAt))
       .limit(1);
-    if (!row || isNonChurnTrigger(row.cancellationTrigger)) {
+    if (!row) {
       return undefined;
     }
-    const experience = await tryBuildChurnExperience(row, logger);
-    return experience ? renderChurnExperience(experience, locale) : undefined;
+    const now = new Date();
+    const experience = await tryBuildChurnExperience(
+      row,
+      logger,
+      now,
+      locale,
+      true,
+    );
+    const alert = composeChurnMail(
+      row,
+      null,
+      now,
+      null,
+      null,
+      experience,
+      locale,
+      payments,
+    );
+    return [
+      ...alert.body.split("\n"),
+      ...(alert.context.length ? ["", ...alert.context] : []),
+    ];
   }
 
   private static async getSubscriptions(

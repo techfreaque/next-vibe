@@ -10,6 +10,7 @@
  * or not a subscription ended. The mailer is replaced, nothing is sent.
  */
 
+import { drainBackgroundWork } from "next-vibe/core/utils/background-work";
 import "server-only";
 
 import {
@@ -226,6 +227,7 @@ describe("Payment dispute notice", () => {
       },
       logger,
     );
+    expect(await drainBackgroundWork(10_000)).toBe(true);
     mailEnabled.mockRestore();
     expect(notice).toEqual({ planEnded: true, mailed: true });
     const [ended] = await db

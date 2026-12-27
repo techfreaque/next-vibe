@@ -16,7 +16,7 @@ import {
   fail,
   success,
 } from "next-vibe/core/route/response.schema";
-import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { drainBackgroundWork } from "next-vibe/core/utils/background-work";
 import { db } from "next-vibe/database";
 import { pgliteReady } from "next-vibe/database/client";
 import { createEndpointLogger } from "next-vibe/logger/server";
@@ -80,10 +80,6 @@ import {
 } from "./enum";
 import { scopedTranslation } from "./i18n";
 import { SubscriptionRepository } from "./repository";
-import {
-  derivePainPoints,
-  renderChurnExperience,
-} from "./cancellation-experience";
 
 const logger = createEndpointLogger(false, "en-US");
 
@@ -353,6 +349,7 @@ describe("persist + alert", () => {
           logger,
           "en-US",
         );
+        expect(await drainBackgroundWork(10_000)).toBe(true);
         expect(result.success).toBe(true);
         expect(cancel).toHaveBeenCalledWith(providerId, logger, "en-US", true, {
           stripeFeedback: undefined,
@@ -392,11 +389,13 @@ describe("persist + alert", () => {
         logger,
         "en-US",
       );
+      expect(await drainBackgroundWork(10_000)).toBe(true);
       await SubscriptionRepository.handleProviderSubscriptionState(
         mapped.event.data,
         logger,
         "en-US",
       );
+      expect(await drainBackgroundWork(10_000)).toBe(true);
       const row = await rowOf(id);
       expect(row.cancelAtPeriodEnd).toBe(true);
       expect(row.cancellationReason).toBe(CancellationReason.MISSING_FEATURES);
@@ -427,7 +426,7 @@ describe("persist + alert", () => {
       const subject = mail.mock.calls[0]?.[0].subject ?? "";
       expect(subject).toContain("Missing Features");
       expect(subject).not.toContain("@");
-      expect(mail.mock.calls[0]?.[0].text).toContain(row.userId);
+      expect(mail.mock.calls[0]?.[0].text).toContain(row.userId?.slice(0, 8));
 
       // Period over: membership deactivated -> canceled, no second alert.
       await SubscriptionRepository.handleProviderSubscriptionState(
@@ -435,6 +434,7 @@ describe("persist + alert", () => {
         logger,
         "en-US",
       );
+      expect(await drainBackgroundWork(10_000)).toBe(true);
       expect((await rowOf(id)).status).toBe(SubscriptionStatus.CANCELED);
       expect(mail).toHaveBeenCalledTimes(
         CANCELLATION_ALERT_RECIPIENTS.length + 1,
@@ -463,11 +463,13 @@ describe("persist + alert", () => {
         logger,
         "en-US",
       );
+      expect(await drainBackgroundWork(10_000)).toBe(true);
       await SubscriptionRepository.handleProviderSubscriptionState(
         { ...base, cancel_at_period_end: false },
         logger,
         "en-US",
       );
+      expect(await drainBackgroundWork(10_000)).toBe(true);
       const cleared = await rowOf(id);
       expect(cleared.cancellationReason).toBeNull();
       expect(cleared.cancellationAlertedAt).toBeNull();
@@ -483,6 +485,7 @@ describe("persist + alert", () => {
         logger,
         "en-US",
       );
+      expect(await drainBackgroundWork(10_000)).toBe(true);
       expect((await rowOf(id)).cancellationReason).toBe(
         CancellationReason.TOO_EXPENSIVE,
       );
@@ -508,10 +511,12 @@ describe("persist + alert", () => {
         providerId,
         logger,
       );
+      expect(await drainBackgroundWork(10_000)).toBe(true);
       await SubscriptionRepository.handleSubscriptionUpdated(
         providerId,
         logger,
       );
+      expect(await drainBackgroundWork(10_000)).toBe(true);
       const row = await rowOf(id);
       expect(row.cancelAt?.getTime()).toBe(stripePortalCancel.cancel_at * 1000);
       expect(row.canceledAt?.getTime()).toBe(
@@ -531,6 +536,7 @@ describe("persist + alert", () => {
         "en-US",
         stripeCancellationDetails(stripePortalCancel.cancellation_details),
       );
+      expect(await drainBackgroundWork(10_000)).toBe(true);
       expect((await rowOf(id)).status).toBe(SubscriptionStatus.CANCELED);
       expect(mail).toHaveBeenCalledTimes(CANCELLATION_ALERT_RECIPIENTS.length);
     });
@@ -549,6 +555,7 @@ describe("persist + alert", () => {
           reason: "payment_failed",
         }),
       );
+      expect(await drainBackgroundWork(10_000)).toBe(true);
       const row = await rowOf(id);
       expect(row.status).toBe(SubscriptionStatus.CANCELED);
       expect(row.cancellationTrigger).toBe(CancellationTrigger.PAYMENT_FAILED);
@@ -590,6 +597,7 @@ describe("persist + alert", () => {
           logger,
           "en-US",
         );
+        expect(await drainBackgroundWork(10_000)).toBe(true);
         expect(result.success).toBe(true);
         const params = new URLSearchParams(calls[0]?.body);
         expect(calls[0]?.method).toBe("POST");
@@ -606,6 +614,7 @@ describe("persist + alert", () => {
           providerId,
           logger,
         );
+        expect(await drainBackgroundWork(10_000)).toBe(true);
 
         const row = await rowOf(id);
         expect(row.cancelAtPeriodEnd).toBe(true);
@@ -631,6 +640,7 @@ describe("persist + alert", () => {
         "en-US",
         undefined,
       );
+      expect(await drainBackgroundWork(10_000)).toBe(true);
       expect((await rowOf(id)).cancellationAlertedAt).not.toBeNull();
       expect(mail).not.toHaveBeenCalled();
     });
@@ -653,6 +663,7 @@ describe("persist + alert", () => {
         "en-US",
         undefined,
       );
+      expect(await drainBackgroundWork(10_000)).toBe(true);
       expect((await rowOf(id)).cancellationAlertedAt).toBeNull();
     });
   });
@@ -698,13 +709,12 @@ it("composes a subject without the customer's email", () => {
     now,
   );
   expect(alert.subject).toBe(
-    "[unbottled churn] Pro yearly (Whop) cancels at period end: Not Using It Enough",
+    "[unbottled churn] Pro yearly · USD 100.00 · Not Using It Enough",
   );
-  expect(alert.body).toContain("(30 days)");
-  expect(alert.body).toContain("Gross paid: USD\u00a0100.00");
-  expect(alert.body).toContain("Refunded: USD\u00a00.00");
-  expect(alert.body).toContain("Net revenue: USD\u00a0100.00");
-  expect(alert.body).toContain("Access ends: Dec 29, 2026, 12:00 PM UTC");
+  expect(alert.body).toContain("after 30 days");
+  expect(alert.body).toContain("Paid after refunds: USD 100.00");
+  expect(alert.body).toContain("Access until December 29, 2026.");
+  expect(alert.body).not.toContain("Customer Request");
 });
 
 it("names an issuer-alert refund in subject and body, never as a normal churn", () => {
@@ -753,22 +763,11 @@ it("names an issuer-alert refund in subject and body, never as a normal churn", 
     },
   );
   expect(alert.subject).toBe(
-    "[unbottled churn] Plus monthly (Whop) canceled: Refunded after card issuer dispute alert (USD\u00a020.00, rf_fixture)",
+    "[unbottled churn] Plus monthly · USD 0.00 · Refunded after card issuer dispute alert",
   );
-  expect(alert.subject).not.toContain("no reason given");
-  expect(alert.body).toContain(
-    "The card issuer flagged or disputed the payment",
-  );
-  expect(alert.body).toContain(
-    "Trigger: Refunded after card issuer dispute alert",
-  );
-  expect(alert.body).toContain("Gross paid: USD\u00a020.00");
-  expect(alert.body).toContain("Refunded: USD\u00a020.00");
-  expect(alert.body).toContain("Net revenue: USD\u00a00.00");
-  expect(alert.body).toContain(
-    "Issuer dispute refund: USD\u00a020.00 (rf_fixture)",
-  );
-  expect(alert.body).not.toContain("\u2014");
+  expect(alert.body).toContain("Refunded: USD 20.00");
+  expect(alert.body).toContain("No follow-up needed.");
+  expect(alert.body).not.toContain("rf_fixture");
 });
 
 it("labels protective-refund cancellations as non-churn with trigger, case id and per-currency gross/refunded/net", () => {
@@ -822,23 +821,10 @@ it("labels protective-refund cancellations as non-churn with trigger, case id an
       createdAt: now,
     },
   );
-  expect(adminAlert.subject).toBe(
-    `[unbottled protective refund] Plus monthly (Whop) canceled: protective refund (card fraud protection), by admin (Case ID: ${caseId})`,
-  );
-  expect(adminAlert.subject).not.toContain("[unbottled churn]");
-  expect(adminAlert.body).toContain("Exclude it from churn");
-  expect(adminAlert.body).toContain(
-    "Gross paid: EUR\u00a010.00 + USD\u00a020.00",
-  );
-  expect(adminAlert.body).toContain("Refunded: EUR\u00a00.00 + USD\u00a020.00");
-  expect(adminAlert.body).toContain(
-    "Net revenue: EUR\u00a010.00 + USD\u00a00.00",
-  );
-  expect(adminAlert.body).toContain(
-    "Trigger: protective refund (card fraud protection), by admin",
-  );
+  expect(adminAlert.subject).toContain("[unbottled protective refund]");
+  expect(adminAlert.body).toContain("No follow-up needed.");
   expect(adminAlert.body).toContain("Reported via: Admin");
-  expect(adminAlert.body).toContain(`Case ID: ${caseId}`);
+  expect(adminAlert.body).not.toContain(caseId);
 
   const autoAlert = composeCancellationAlert(
     { ...base, cancellationSource: CancellationSource.SYSTEM },
@@ -852,7 +838,7 @@ it("labels protective-refund cancellations as non-churn with trigger, case id an
       createdAt: now,
     },
   );
-  expect(autoAlert.subject).toContain("automatic blocked card");
+  expect(autoAlert.subject).toContain("protective refund");
   expect(autoAlert.body).toContain("Reported via: System");
 });
 
@@ -970,6 +956,7 @@ it("keeps refund cancellations separate from renewal and customer cancellation m
           logger,
           "en-US",
         );
+        expect(await drainBackgroundWork(10_000)).toBe(true);
 
         const row = await rowOf(id);
         expect(row.cancellationTrigger).toBe(
@@ -1156,36 +1143,21 @@ describe("churn enrichment: what this user experienced", () => {
           logger,
           "en-US",
         );
+        expect(await drainBackgroundWork(10_000)).toBe(true);
         expect(result.success).toBe(true);
 
         const text =
           mail.mock.calls.find(([sent]) =>
             sent.subject.startsWith("[unbottled churn]"),
           )?.[0].text ?? "";
-        expect(text).toContain("WHAT THIS USER EXPERIENCED");
-        expect(text).toContain("Incognito usage (billing metadata only)");
-        expect(text).toContain("Threads with a recorded ID: 1");
-        expect(text).toContain("Messages (charged turns): 1");
-        expect(text).toContain("Likely pain points");
-        expect(text).toContain("2 failed video generation(s) (0 succeeded)");
-        expect(text).toContain("2 chat turns ended in TIMEOUT_ERROR");
-        expect(text).toContain(
-          "1 turn(s) stopped by a provider content filter",
-        );
-        expect(text).toContain("ran out of credits");
-        expect(text).toContain("support ticket T-");
-        expect(text).toContain(
-          `mostly used ${MODEL}, which appears in an error entry`,
-        );
-        expect(text).toContain("What we already fixed");
-        expect(text).toContain("Video route returned 500");
-        expect(text).toContain("error group now resolved");
-        expect(text).toContain(`${MODEL} 1`);
-        expect(text).toContain("generate_image");
-        expect(text).toContain("image 1 ok / 0 failed");
-        expect(text).toContain(`users-view --userId=${userId}`);
-        // Sections of the existing alert stay.
-        expect(text).toContain("Net revenue:");
+        expect(text).toContain("What went wrong");
+        expect(text).toContain("Failed media generations: 2");
+        expect(text).toContain("Answers that failed: 2");
+        expect(text).toContain("Answers cut short: 1");
+        expect(text).toContain("Marked resolved");
+        expect(text).toContain("Paid after refunds:");
+        expect(text).not.toContain("Video route returned 500");
+        expect(text).not.toContain(userId);
         // Metadata only: no prompt, title, answer or ticket text.
         expect(text).not.toContain(PRIVATE_PROMPT);
         expect(text).not.toContain(PRIVATE_ANSWER);
@@ -1230,6 +1202,7 @@ describe("churn enrichment: what this user experienced", () => {
         logger,
         "en-US",
       );
+      expect(await drainBackgroundWork(10_000)).toBe(true);
       expect(result.success).toBe(true);
       executeSpy.mockRestore();
       const alerts = mail.mock.calls.filter(([sent]) =>
@@ -1237,10 +1210,8 @@ describe("churn enrichment: what this user experienced", () => {
       );
       expect(alerts).toHaveLength(CANCELLATION_ALERT_RECIPIENTS.length);
       const text = alerts[0]?.[0].text ?? "";
-      expect(text).toContain("Net revenue:");
-      expect(text).toContain(
-        "Unavailable (query failed, see error log): credits, chat, incognito, errors",
-      );
+      expect(text).toContain("Paid after refunds:");
+      expect(text).toContain("Some activity records were unavailable.");
       expect(text).not.toContain("Turn errors:");
       expect(errorSpy).toHaveBeenCalledWith(
         "Churn enrichment section failed",
@@ -1248,70 +1219,4 @@ describe("churn enrichment: what this user experienced", () => {
       );
     });
   });
-});
-
-it("derives and renders pain points purely from signals", () => {
-  const friction = {
-    turnErrors: [{ key: "STREAM_ERROR", count: 3 }],
-    contentFilteredTurns: 0,
-    p95TtftSeconds: 31.2,
-    errorGroups: [],
-    errorGroupsTotal: 0,
-    errorGroupsUnresolved: 0,
-    tierLimitHits: 5,
-    failedPayments: 1,
-    highestRisk: null,
-    tickets: [],
-  };
-  const points = derivePainPoints({
-    tenureDays: 30,
-    credits: null,
-    usage: {
-      turnsSinceSignup: 4,
-      turnsSinceSubscribing: 2,
-      threads: 1,
-      lastActiveAt: null,
-      topModelsByTurns: [],
-      skills: [],
-      tools: [],
-      failedTools: [{ key: "web-search", count: 2 }],
-    },
-    media: null,
-    friction,
-  });
-  expect(points).toEqual([
-    "3 chat turns ended in STREAM_ERROR",
-    "slow answers: p95 time to first token 31.2 s",
-    "hit the free-tier cap 5x as a guest or free user",
-    "1 failed payment(s)",
-    "2 failed web-search tool call(s)",
-    "barely used the plan: 2 turn(s) since subscribing",
-  ]);
-  const lines = renderChurnExperience(
-    {
-      userId: "u",
-      tenureDays: 30,
-      account: null,
-      credits: null,
-      usage: null,
-      incognito: {
-        threads: 2,
-        messages: 5,
-        messagesWithoutThread: 1,
-        messagesPerThread: 2,
-        threadSizes: [{ messages: 2, threads: 2 }],
-        models: [],
-        lastUsedAt: null,
-      },
-      media: null,
-      friction,
-      painPoints: points,
-      alreadyFixed: [],
-      unavailable: [],
-    },
-    defaultLocale,
-  );
-  expect(lines[0]).toBe("WHAT THIS USER EXPERIENCED");
-  expect(lines.join("\n")).toContain("no chat content was read");
-  expect(lines.join("\n")).toContain("Messages (charged turns): 5");
 });

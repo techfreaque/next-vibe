@@ -72,7 +72,7 @@ import type {
 import {
   clearCancellation,
   recordProviderCancellation,
-  sendCancellationAlertOnce,
+  queueCancellationAlert,
   storeCancellation,
 } from "./cancellation";
 import {
@@ -1523,7 +1523,7 @@ export class SubscriptionRepository {
         });
       }
 
-      await sendCancellationAlertOnce(subscription.id, logger);
+      queueCancellationAlert(subscription.id, logger);
 
       return success({
         success: true,
