@@ -115,6 +115,63 @@ describe("queueEmbedding fires non-blocking", () => {
 });
 
 describe("deductEmbeddingCredits", () => {
+  it("preserves the underlying debit refusal and generation receipt", async () => {
+    const deductSpy = vi.spyOn(CreditRepository, "deductCreditsForFeature");
+    const { t } = creditsTranslation.scopedT("en-US");
+    const logger = createEndpointLogger(false, "en-US");
+    const errorSpy = vi.spyOn(logger, "error").mockImplementation(() => undefined);
+    deductSpy.mockResolvedValue(
+      fail({
+        message: t("errors.deductionFailed", { cost: 0.01 }),
+        errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+        cause: fail({
+          message: t("errors.deductionFailed", { cost: 0.01 }),
+          errorType: ErrorResponseTypes.INTERNAL_ERROR,
+        }),
+      }),
+    );
+    try {
+      const { deductEmbeddingCredits } = await import("./auto-embed");
+      await deductEmbeddingCredits(
+        {
+          user: {
+            isPublic: false,
+            id: "user-1",
+            leadId: "lead-1",
+            roles: [UserPermissionRole.CUSTOMER],
+          },
+          locale: "en-US",
+          logger,
+          toolExecutionContext: rootlessToolExecutionContext(),
+        },
+        {
+          costUsd: 0.00015,
+          reportedCostUsd: 0.00015,
+          fallbackCostUsd: 0,
+          providerJobIds: ["gen-test"],
+        },
+        ["test-hold"],
+        "test-cap",
+      );
+      expect(errorSpy).toHaveBeenCalledWith(
+        "Embedding charge was refused after generation",
+        expect.objectContaining({
+          errorKey: ErrorResponseTypes.PAYMENT_REQUIRED.errorKey,
+          causeKey: ErrorResponseTypes.INTERNAL_ERROR.errorKey,
+          causeStatus: ErrorResponseTypes.INTERNAL_ERROR.errorCode,
+          credits: embeddingCreditsForCost(0.00015),
+          providerJobId: "gen-test",
+          providerJobCount: 1,
+          walletHoldCount: 1,
+          reservedDailyAllowance: true,
+        }),
+      );
+    } finally {
+      errorSpy.mockRestore();
+      deductSpy.mockRestore();
+    }
+  });
+
   it("records OpenRouter attribution and upstream/fallback cost without changing billed credits", async () => {
     const deductSpy = vi
       .spyOn(CreditRepository, "deductCreditsForFeature")

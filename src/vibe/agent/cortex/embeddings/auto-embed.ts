@@ -375,16 +375,18 @@ export async function deductEmbeddingCredits(
       await import("@/credits/i18n");
     const { t: tCredits } = creditsScopedTranslation.scopedT(options.locale!);
     const featureKey = options.feature ?? CortexCreditFeature.EMBEDDING;
+    const credits = embeddingCreditsForCost(result.costUsd);
+    const attribution = embeddingAttribution(result);
 
     // Ledger stores a stable feature id; it is translated when shown.
     const debit = await CreditRepository.deductCreditsForFeature(
       options.user!,
-      embeddingCreditsForCost(result.costUsd),
+      credits,
       CORTEX_CREDIT_FEATURE[featureKey],
       options.logger,
       tCredits,
       options.locale!,
-      embeddingAttribution(result),
+      attribution,
       embeddingUpstreamCost(result),
       holdIds,
       publicCapReservationId,
@@ -393,6 +395,15 @@ export async function deductEmbeddingCredits(
       options.logger.error("Embedding charge was refused after generation", {
         feature: CORTEX_CREDIT_FEATURE[featureKey],
         errorKey: debit.errorType.errorKey,
+        causeKey: debit.cause?.errorType.errorKey ?? null,
+        causeStatus: debit.cause?.errorType.errorCode ?? null,
+        credits,
+        reportedCostUsd: result.reportedCostUsd,
+        fallbackCostUsd: result.fallbackCostUsd,
+        providerJobId: attribution.providerJobId ?? null,
+        providerJobCount: result.providerJobIds?.length ?? 0,
+        walletHoldCount: holdIds?.length ?? 0,
+        reservedDailyAllowance: publicCapReservationId !== undefined,
       });
     }
   } catch (error) {
