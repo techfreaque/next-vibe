@@ -9,13 +9,16 @@ import { LEAD_ID_COOKIE_NAME, VISITOR_PASS_COOKIE_NAME } from "@/env/constants";
 import { defaultLocale } from "../../../core/i18n/core/config";
 import { db } from "../../../database";
 import { leads } from "../../lead/db";
+import { awaitPendingIpLink } from "../../lead/middleware-ops";
 import { readVisitorPass } from "../../lead/visitor-pass";
 import { createLeadId, leadCookieResponse } from "./index";
 
-const created: string[] = [];
+const created = new Set<string>();
 
 afterAll(async () => {
-  await db.delete(leads).where(inArray(leads.id, created));
+  // Provisioning returns before the same-IP link writer finishes locking leads.
+  await Promise.all([...created].map(awaitPendingIpLink));
+  await db.delete(leads).where(inArray(leads.id, [...created]));
 });
 
 async function visit(path: string): Promise<{
@@ -34,7 +37,9 @@ async function visit(path: string): Promise<{
     performance.now() + 20_000,
   );
   const leadId = response.cookies.get(LEAD_ID_COOKIE_NAME)?.value ?? "";
-  created.push(leadId);
+  if (leadId) {
+    created.add(leadId);
+  }
   return { leadId, pass: response.cookies.get(VISITOR_PASS_COOKIE_NAME) };
 }
 

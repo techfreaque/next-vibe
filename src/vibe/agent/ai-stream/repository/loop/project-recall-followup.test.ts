@@ -2,14 +2,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import { tool } from "ai";
 import { afterAll, afterEach, expect, it, mock, spyOn } from "bun:test";
-import {
-  eq,
-  getTableColumns,
-  getTableName,
-  sql,
-  type SQL,
-  type SQLWrapper,
-} from "drizzle-orm";
+import { eq, sql, type SQL, type SQLWrapper } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import {
   DefaultFolderId,
@@ -20,6 +13,7 @@ import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { userRoles, users } from "next-vibe/identity/user/db";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 import { z } from "zod";
 
 import { scopedTranslation as creditsTranslation } from "@/credits/i18n";
@@ -39,6 +33,7 @@ import { createProjectRecallCache } from "../../../chat/folders/subfolders/[subF
 import { knowledgePath } from "../../../chat/folders/subfolders/[subFolderId]/project/repository";
 import { cortexNodes } from "../../../cortex/db";
 import { CortexNodeType } from "../../../cortex/enum";
+import { cortexRuleRecords } from "../../../cortex/rules/db";
 import { cortexPinnedRulesFragment } from "../../../cortex/system-prompt";
 import { ApiProvider } from "../../../models/models";
 import { ChatModelId, getChatModelById } from "../../models";
@@ -106,24 +101,19 @@ const wire = z.object({
 });
 
 it("refreshes SHARED project instructions on the SDK wire after tools, compaction, queueing and revocation", async () => {
-  // Real project queries and permissions run on an isolated database. Only the
-  // columns matter to the fixture; the project vectors are absent on purpose.
+  // The prompt reads row timestamps and records which rule revisions it used.
+  // This fixture does no vector ranking, so it only needs a placeholder type.
   for (const table of [
     chatFolders,
     chatThreads,
     chatMessages,
     cortexNodes,
+    cortexRuleRecords,
     userRoles,
     users,
     chatPublicBans,
   ]) {
-    const columns = Object.values(getTableColumns(table)).map((column) => {
-      const type = column.getSQLType();
-      return `"${column.name}" ${type.startsWith("vector") ? "text" : type}`;
-    });
-    await pg.exec(
-      `CREATE TABLE ${getTableName(table)} (${columns.join(", ")})`,
-    );
+    await pg.exec(looseTable(table).replace(/\bvector\(\d+\)/g, "text"));
   }
 
   const rootFolderId = DefaultFolderId.SHARED;
