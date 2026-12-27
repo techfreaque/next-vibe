@@ -90,16 +90,29 @@ function canReadTurnCost(
 /** Drop the credits a turn cost from one stored message. */
 function redactTurnCost(message: ChatMessage, visible: boolean): ChatMessage {
   const metadata = message.metadata;
-  if (
-    visible ||
-    !metadata ||
-    (metadata.creditCost === undefined && metadata.stepCreditCost === undefined)
-  ) {
+  if (visible || !metadata) {
     return message;
   }
   return {
     ...message,
-    metadata: { ...metadata, creditCost: undefined, stepCreditCost: undefined },
+    metadata: {
+      ...metadata,
+      creditCost: undefined,
+      stepCreditCost: undefined,
+      turnMeter: undefined,
+      turnCreditLimit: undefined,
+      generatedMedia: metadata.generatedMedia
+        ? { ...metadata.generatedMedia, creditCost: undefined }
+        : undefined,
+      pipelineSteps: metadata.pipelineSteps?.map((step) => ({
+        ...step,
+        creditCost: undefined,
+      })),
+      variants: metadata.variants?.map((variant) => ({
+        ...variant,
+        creditCost: undefined,
+      })),
+    },
   };
 }
 
@@ -184,36 +197,82 @@ const SHARED_WIRE_PRIVATE_KEYS = [
   "voteDetails",
 ] as const;
 
+const PRIVATE_TURN_COST_KEYS = [
+  "creditCost",
+  "stepCreditCost",
+  "turnMeter",
+  "turnCreditLimit",
+] as const;
+
+const NESTED_COST_KEYS = ["generatedMedia", "pipelineSteps", "variants"] as const;
+
+function withoutNestedCost(value: WidgetData): WidgetData {
+  if (Array.isArray(value)) {
+    const next = value.map(withoutNestedCost);
+    return next.some((entry, index) => entry !== value[index]) ? next : value;
+  }
+  if (!isWidgetRecord(value) || value.creditCost === undefined) {
+    return value;
+  }
+  const rest = { ...value };
+  delete rest.creditCost;
+  return rest;
+}
+
 function stripWireMessage(entry: WidgetData): WidgetData {
   if (!isWidgetRecord(entry) || !isWidgetRecord(entry.metadata)) {
     return entry;
   }
-  const { metadata } = entry;
-  if (SHARED_WIRE_PRIVATE_KEYS.every((key) => metadata[key] === undefined)) {
-    return entry;
+  const metadata = { ...entry.metadata };
+  for (const key of [...SHARED_WIRE_PRIVATE_KEYS, ...PRIVATE_TURN_COST_KEYS]) {
+    delete metadata[key];
   }
-  return {
-    ...entry,
-    metadata: {
-      ...metadata,
-      usageMeter: undefined,
-      usageChannel: undefined,
-      voterIds: undefined,
-      voteDetails: undefined,
-    },
-  };
+  for (const key of NESTED_COST_KEYS) {
+    const original = metadata[key];
+    const redacted = withoutNestedCost(original);
+    if (redacted !== original) {
+      metadata[key] = redacted;
+    }
+  }
+  return { ...entry, metadata };
 }
 
-/**
- * Live events on a public or shared thread's channel reach every reader, so
- * the receipt and voter identities are stripped from `messages[].metadata`
- * before local delivery.
- */
+/** Remove payer metadata before delivery on the resource channel. */
 export function stripPrivateMetadataFromWire(data: WidgetData): WidgetData {
   if (!isWidgetRecord(data) || !Array.isArray(data.messages)) {
     return data;
   }
   return { ...data, messages: data.messages.map(stripWireMessage) };
+}
+
+/** Project only costs into a second, payer-only merge event. */
+export function projectPrivateTurnCosts(data: WidgetData): WidgetData {
+  if (!isWidgetRecord(data) || !Array.isArray(data.messages)) {
+    return undefined;
+  }
+  const messages = data.messages.flatMap((entry) => {
+    if (
+      !isWidgetRecord(entry) ||
+      typeof entry.id !== "string" ||
+      !isWidgetRecord(entry.metadata)
+    ) {
+      return [];
+    }
+    const metadata: Record<string, WidgetData> = {};
+    for (const key of PRIVATE_TURN_COST_KEYS) {
+      if (entry.metadata[key] !== undefined) {
+        metadata[key] = entry.metadata[key];
+      }
+    }
+    for (const key of NESTED_COST_KEYS) {
+      const value = entry.metadata[key];
+      if (withoutNestedCost(value) !== value) {
+        metadata[key] = value;
+      }
+    }
+    return Object.keys(metadata).length > 0 ? [{ id: entry.id, metadata }] : [];
+  });
+  return messages.length > 0 ? { messages } : undefined;
 }
 
 /**

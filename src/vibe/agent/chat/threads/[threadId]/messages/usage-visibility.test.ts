@@ -6,13 +6,21 @@
  * Real DB for the read-path case; every row created here is removed afterwards.
  */
 import { expect, it } from "bun:test";
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type {
   JwtPayloadType,
   JwtPrivatePayloadType,
 } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
+import { buildUserWsChannel, buildWsChannel } from "next-vibe/realtime/core/channel";
+import {
+  clearLocalBroadcast,
+  getLocalBroadcast,
+  registerLocalBroadcast,
+} from "next-vibe/realtime/core/local-broadcast";
 import { db } from "next-vibe/database";
 import { leads } from "next-vibe/identity/lead/db";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
@@ -34,12 +42,14 @@ import {
   seedThread,
 } from "../../../testing/e2e-seed";
 import definitions from "./definition";
+import { createMessagesEmitter } from "./emitter";
 import {
   canSeeTurnBilling,
   informativeUsageChannel,
   redactMessageForViewer,
   showsOwnerMetering,
   showsTurnCost,
+  projectPrivateTurnCosts,
   stripPrivateMetadataFromWire,
   usageViewSurface,
 } from "./usage-visibility";
@@ -193,10 +203,95 @@ it("strips the receipt from live events on a shared channel", () => {
   });
   expect(JSON.stringify(stripped)).not.toContain(meterId);
   expect(JSON.stringify(stripped)).not.toContain(CreditUsageChannel.WEB);
-  expect(JSON.stringify(stripped)).toContain('"creditCost":1');
+  expect(JSON.stringify(stripped)).not.toContain('"creditCost"');
   const untouched = { threads: [{ id: "t1" }] };
   expect(stripPrivateMetadataFromWire(untouched)).toBe(untouched);
 });
+
+it("keeps live media visible while projecting its cost only into the payer patch", () => {
+  const update = {
+    messages: [
+      {
+        id: "m1",
+        metadata: {
+          generatedMedia: { url: "/image", creditCost: 7 },
+          turnMeter: { turnCreditsCharged: 7 },
+          stepCreditCost: 7,
+          promptTokens: 10,
+        },
+      },
+    ],
+  };
+  expect(stripPrivateMetadataFromWire(update)).toEqual({
+    messages: [
+      {
+        id: "m1",
+        metadata: { generatedMedia: { url: "/image" }, promptTokens: 10 },
+      },
+    ],
+  });
+  expect(projectPrivateTurnCosts(update)).toEqual({
+    messages: [
+      {
+        id: "m1",
+        metadata: {
+          generatedMedia: { url: "/image", creditCost: 7 },
+          turnMeter: { turnCreditsCharged: 7 },
+          stepCreditCost: 7,
+        },
+      },
+    ],
+  });
+});
+
+it.each([DefaultFolderId.PUBLIC, DefaultFolderId.SHARED])(
+  "publishes the charge only on the asker's user channel in %s",
+  (rootFolderId) => {
+    const threadId = crypto.randomUUID();
+    const logger = createEndpointLogger(false, defaultLocale);
+    const previous = getLocalBroadcast();
+    const published = new Map<string, string>();
+    registerLocalBroadcast({
+      broadcastToAll: (channel, _event, data) => {
+        published.set(channel, JSON.stringify(data));
+      },
+      broadcastBatch: () => undefined,
+      closeConnectorSocket: () => undefined,
+      isChannelLive: () => true,
+    });
+    try {
+      const emit = createMessagesEmitter(
+        logger,
+        owner,
+        { threadId, rootFolderId },
+        { fanOut: false },
+      );
+      emit("tokens-updated", {
+        responseData: {
+          messages: [
+            { id: crypto.randomUUID(), metadata: { promptTokens: 10, creditCost: 7 } },
+          ],
+        },
+      });
+      const endpoint = definitions.GET;
+      const params = { threadId };
+      const request = { rootFolderId };
+      const resource = buildWsChannel(endpoint, params, request, logger);
+      const payer = buildUserWsChannel(endpoint, ownerId, params, request, logger);
+      expect(published.size).toBe(2);
+      expect(published.get(resource)).toContain('"promptTokens":10');
+      expect(published.get(resource)).not.toContain("creditCost");
+      expect(published.get(payer)).toContain('"creditCost":7');
+      expect(published.get(payer)).not.toContain("promptTokens");
+    } finally {
+      if (previous) {
+        registerLocalBroadcast(previous);
+      } else {
+        clearLocalBroadcast();
+      }
+    }
+  },
+);
 
 it("strips voter identities from live events on a shared channel", () => {
   const voterId = crypto.randomUUID();

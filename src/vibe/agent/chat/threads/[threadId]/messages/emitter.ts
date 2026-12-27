@@ -15,7 +15,10 @@ import type {
 
 import { messagesUseResourceChannel } from "./constants";
 import messagesDefinitions from "./definition";
-import { stripPrivateMetadataFromWire } from "./usage-visibility";
+import {
+  projectPrivateTurnCosts,
+  stripPrivateMetadataFromWire,
+} from "./usage-visibility";
 
 export type MessagesWsEmit = EmitEventNamed<
   (typeof messagesDefinitions.GET)["types"]["EventResponsePayloads"],
@@ -40,11 +43,12 @@ export interface MessagesChannelRouting {
  * The channel binding for a messages emitter: threadId routes the channel,
  * rootFolderId scopes it, and the folder decides owner-private vs shared delivery
  * (messages GET is `scope:"resolved"`, so the kind is resolved here).
- * A shared channel reaches every reader, so a turn's billing receipt and voter
- * identities are stripped before delivery (same rule as the read paths, usage-visibility.ts).
+ * Shared channels carry public metadata. A separate merge patch delivers
+ * the turn cost to the payer's user channel.
  */
 function messagesChannelBinding(
   routing: MessagesChannelRouting,
+  user: JwtPayloadType,
 ): ChannelBinding<typeof messagesDefinitions.GET> {
   const shared = messagesUseResourceChannel(routing.rootFolderId);
   return {
@@ -52,6 +56,9 @@ function messagesChannelBinding(
     requestData: { rootFolderId: routing.rootFolderId },
     kindOverride: shared ? "resource" : "user",
     redactLocalResponse: shared ? stripPrivateMetadataFromWire : undefined,
+    privateLocalResponse: shared && !user.isPublic
+      ? { eventName: "tokens-updated", project: projectPrivateTurnCosts }
+      : undefined,
   };
 }
 
@@ -78,7 +85,7 @@ export function createMessagesGetEmitter(
   routing: MessagesChannelRouting,
 ): MessagesWsEmit {
   return createEndpointEmitter(messagesDefinitions.GET, logger, user, {
-    ...messagesChannelBinding(routing),
+    ...messagesChannelBinding(routing, user),
     fanOut: messagesFanOut(routing, undefined, undefined),
     resolvedRelayContext: routing.resolvedRelayContext,
   });
@@ -109,7 +116,7 @@ export function createMessagesEmitter(
   },
 ): MessagesWsEmit {
   return createEndpointEmitter(messagesDefinitions.GET, logger, user, {
-    ...messagesChannelBinding(routing),
+    ...messagesChannelBinding(routing, user),
     fanOut: messagesFanOut(routing, options?.fanOut, options?.relayToCaller),
     resolvedRelayContext: routing.resolvedRelayContext,
     observePublish: options?.observePublish,
@@ -123,7 +130,7 @@ export function createCreditRefusalEmitter(
   routing: MessagesChannelRouting,
 ): MessagesWsEmit {
   return createEndpointEmitter(messagesDefinitions.GET, logger, user, {
-    ...messagesChannelBinding(routing),
+    ...messagesChannelBinding(routing, user),
     kindOverride: "user",
     fanOut: false,
   });

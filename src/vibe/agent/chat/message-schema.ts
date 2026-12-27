@@ -117,7 +117,7 @@ const generatedMediaSchema = z.object({
   height: z.number().optional(),
   durationSeconds: z.number().optional(),
   mimeType: z.string().optional(),
-  creditCost: z.number(),
+  creditCost: z.number().optional(),
   status: z.enum(["pending", "complete", "failed"]).optional(),
 });
 
@@ -134,7 +134,7 @@ const messageVariantSchema: z.ZodType<MessageVariant> = z.object({
 const pipelineStepSchema = z.object({
   type: z.enum(["stt", "tts", "vision", "translation", "routing", "gap-fill"]),
   modelId: legacyToleratedId<ChatModelId>(),
-  creditCost: z.number(),
+  creditCost: z.number().optional(),
   durationMs: z.number().optional(),
 });
 

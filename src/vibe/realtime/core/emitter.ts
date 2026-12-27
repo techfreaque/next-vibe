@@ -328,6 +328,11 @@ interface EmitterOptions {
    * connected instances, whose read paths apply their own visibility rules.
    */
   readonly redactLocalResponse?: (responseData: WidgetData) => WidgetData;
+  /** Optional merge patch sent only to the emitter's own user channel. */
+  readonly privateLocalResponse?: {
+    eventName: string;
+    project: (responseData: WidgetData) => WidgetData;
+  };
 }
 
 export type ChannelBinding<TEndpoint extends CreateApiEndpointAny> =
@@ -449,16 +454,19 @@ export function createEndpointEmitter(
   // For scope:"resolved" the repository passes the resolved kind via kindOverride;
   // otherwise the definition's static scope decides.
   const kind = resolveEmitKind(endpoint, erasedBinding.kindOverride);
-  const deliveryChannel =
-    kind === "resource"
-      ? pathChannel
-      : buildUserWsChannel(
+  const privateResponse =
+    kind === "resource" ? options.privateLocalResponse : undefined;
+  const userChannel =
+    kind === "user" || privateResponse
+      ? buildUserWsChannel(
           erasedEndpoint,
           userId,
           boundUrlParams,
           erasedBinding.requestData,
           logger,
-        );
+        )
+      : pathChannel;
+  const deliveryChannel = kind === "resource" ? pathChannel : userChannel;
 
   // `data` is omitted for a side-effect event that declares no request/response
   // fields (e.g. `favorite-deleted`, whose only payload is the channel's
@@ -499,10 +507,10 @@ export function createEndpointEmitter(
     // from it. Observing never changes where an event is actually delivered.
     notifyEventObservers(localEnvelope);
 
+    const event =
+      data?.clientEventVersion === 2 ? WS_ENDPOINT_EVENT_V2 : "__event__";
     let delivered = false;
     if (!knownEmpty) {
-      const event =
-        data?.clientEventVersion === 2 ? WS_ENDPOINT_EVENT_V2 : "__event__";
       if (options.batcher) {
         options.batcher.emit(deliveryChannel, event, localEnvelope);
       } else {
@@ -518,6 +526,28 @@ export function createEndpointEmitter(
         );
       }
       delivered = true;
+    }
+
+    if (privateResponse && (!local || local.isChannelLive(userChannel))) {
+      const responseData = privateResponse.project(envelope.responseData);
+      if (responseData !== undefined) {
+        const privateEnvelope: AnyEndpointEventEnvelope = {
+          ...envelope,
+          eventName: privateResponse.eventName,
+          responseData,
+          channel: userChannel,
+        };
+        if (options.batcher) {
+          options.batcher.emit(userChannel, event, privateEnvelope);
+        } else {
+          publishWsEvent(
+            { channel: userChannel, event, data: privateEnvelope },
+            logger,
+            user,
+          );
+        }
+        delivered = true;
+      }
     }
 
     // 2. Cross-instance relay — ONLY remoteEvents cross the wire.

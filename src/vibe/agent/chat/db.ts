@@ -370,7 +370,7 @@ export type MessageMetadata = {
     /** Duration in seconds (video only) */
     durationSeconds?: number;
     mimeType?: string;
-    creditCost: number;
+    creditCost?: number;
     /** Async generation status (video only) */
     status?: "pending" | "complete" | "failed";
   };
@@ -383,7 +383,7 @@ export type MessageMetadata = {
   pipelineSteps?: Array<{
     type: "stt" | "tts" | "vision" | "translation" | "routing" | "gap-fill";
     modelId: ChatModelId;
-    creditCost: number;
+    creditCost?: number;
     durationMs?: number;
   }>;
 
