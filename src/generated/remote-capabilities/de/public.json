@@ -42949,7 +42949,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "URL",
-          "description": "Die vollständige externe öffentliche URL zum Abrufen (muss http:// oder https:// enthalten). Gib niemals Links zu dieser App, relative Pfade oder private bzw. lokale Adressen (wie localhost oder LAN-IPs) an; nutze stattdessen das passende App-Tool.",
+          "description": "Die vollständige URL, beginnend mit http:// oder https://. Der Link einer Datei aus diesem Chat beginnt mit /api/: übernimm ihn genau so und setze keine Domain davor. Private und lokale Adressen (etwa localhost oder LAN-IPs) sind nicht erreichbar.",
           "placeholder": "https://beispiel.de",
           "columns": 12,
           "schema": {

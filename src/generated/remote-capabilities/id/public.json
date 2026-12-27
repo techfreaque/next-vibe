@@ -42949,7 +42949,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "URL",
-          "description": "URL publik eksternal lengkap yang ingin diambil (harus diawali http:// atau https://). Jangan kirim tautan ke aplikasi ini, path relatif, atau alamat privat maupun lokal (seperti localhost atau IP LAN); gunakan alat aplikasi yang sesuai.",
+          "description": "URL lengkap yang diawali http:// atau https://. Tautan file di chat ini diawali /api/: salin persis seperti yang tampil dan jangan tambahkan domain. Alamat privat dan lokal (seperti localhost atau IP LAN) tidak bisa diakses.",
           "placeholder": "https://example.com",
           "columns": 12,
           "schema": {

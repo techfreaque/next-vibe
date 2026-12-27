@@ -379621,6 +379621,26 @@
             "response": true
           },
           "schemaType": "primitive"
+        },
+        "complete": {
+          "type": "badge",
+          "text": "get.response.complete.text",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
         }
       },
       "type": "custom-widget",
@@ -383145,6 +383165,26 @@
           },
           "schemaType": "primitive"
         },
+        "complete": {
+          "type": "badge",
+          "text": "get.response.complete.text",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "searchMode": {
           "type": "badge",
           "text": "get.response.searchMode.text",
@@ -383305,6 +383345,26 @@
             },
             "type": "number",
             "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "complete": {
+          "type": "badge",
+          "text": "get.response.complete.text",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "response": true
@@ -384239,7 +384299,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "URL",
-          "description": "Pełny zewnętrzny publiczny adres URL do pobrania (musi zawierać http:// lub https://). Nie podawaj linków do tej aplikacji, ścieżek względnych ani prywatnych lub lokalnych adresów (np. localhost albo adresów IP sieci LAN); użyj odpowiedniego narzędzia aplikacji.",
+          "description": "Pełny adres URL zaczynający się od http:// lub https://. Link do pliku z tego czatu zaczyna się od /api/: skopiuj go dokładnie tak i nie dopisuj domeny. Adresy prywatne i lokalne (np. localhost albo IP w sieci LAN) są niedostępne.",
           "placeholder": "https://przyklad.pl",
           "columns": 12,
           "schema": {

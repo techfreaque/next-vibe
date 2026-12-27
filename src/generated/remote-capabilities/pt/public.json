@@ -42949,7 +42949,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "URL",
-          "description": "URL pública externa completa para consulta (inclua http:// ou https://). Nunca passe links para este app, caminhos relativos nem endereços privados ou locais (como localhost ou IPs de rede local); use a ferramenta correspondente do app.",
+          "description": "A URL completa, começando com http:// ou https://. O link de um arquivo deste chat começa com /api/: copie exatamente como aparece, sem acrescentar domínio. Endereços privados e locais (como localhost ou IPs de rede local) não estão disponíveis.",
           "placeholder": "https://example.com",
           "columns": 12,
           "schema": {

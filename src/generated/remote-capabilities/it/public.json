@@ -42957,7 +42957,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "URL",
-          "description": "L'URL pubblica esterna completa da acquisire (deve includere http:// o https://). Non passare mai link a questa app, percorsi relativi o indirizzi privati o locali (come localhost o IP locali); usa invece lo strumento dell'app appropriato.",
+          "description": "L'URL completo, che inizia con http:// o https://. Il link di un file di questa chat inizia con /api/: copialo così com'è, senza aggiungere un dominio. Gli indirizzi privati e locali (come localhost o IP di rete locale) non sono raggiungibili.",
           "placeholder": "https://example.com",
           "columns": 12,
           "schema": {

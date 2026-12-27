@@ -527809,6 +527809,518 @@
     "credits": 0
   },
   {
+    "toolName": "payment-refund-notices",
+    "title": "Problémy s mailmi o vrátení peňazí",
+    "titleShort": "Problémy s mailmi o vrátení peňazí",
+    "description": "Zákazníci, ktorým sme vrátili peniaze na ochranu pred podvodom a stále o tom nevedia: mail sa vrátil, odosielanie sa prerušilo alebo nikdy nezačalo.",
+    "fields": {
+      "usage": {
+        "response": true
+      },
+      "children": {
+        "cases": {
+          "type": "text",
+          "label": "Problémy s mailmi o vrátení peňazí",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "caseId": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "userId": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "reason": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "problem.bounced": "problem.bounced",
+                          "problem.abandoned": "problem.abandoned",
+                          "problem.notSent": "problem.notSent",
+                          "problem.unfinished": "problem.unfinished"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "problem.bounced": "problem.bounced",
+                        "problem.abandoned": "problem.abandoned",
+                        "problem.notSent": "problem.notSent",
+                        "problem.unfinished": "problem.unfinished"
+                      },
+                      "options": [
+                        "problem.bounced",
+                        "problem.abandoned",
+                        "problem.notSent",
+                        "problem.unfinished"
+                      ]
+                    },
+                    "since": {
+                      "def": {
+                        "type": "pipe",
+                        "in": {
+                          "def": {
+                            "type": "union",
+                            "options": [
+                              {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              },
+                              {
+                                "def": {
+                                  "type": "date"
+                                },
+                                "type": "date"
+                              },
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "coerce": true,
+                                  "checks": []
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            ]
+                          },
+                          "type": "union",
+                          "options": [
+                            {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            {
+                              "def": {
+                                "type": "date"
+                              },
+                              "type": "date"
+                            },
+                            {
+                              "def": {
+                                "type": "number",
+                                "coerce": true,
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          ]
+                        },
+                        "out": {
+                          "def": {
+                            "type": "transform"
+                          },
+                          "type": "transform"
+                        }
+                      },
+                      "type": "pipe",
+                      "in": {
+                        "def": {
+                          "type": "union",
+                          "options": [
+                            {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            {
+                              "def": {
+                                "type": "date"
+                              },
+                              "type": "date"
+                            },
+                            {
+                              "def": {
+                                "type": "number",
+                                "coerce": true,
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          ]
+                        },
+                        "type": "union",
+                        "options": [
+                          {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          {
+                            "def": {
+                              "type": "date"
+                            },
+                            "type": "date"
+                          },
+                          {
+                            "def": {
+                              "type": "number",
+                              "coerce": true,
+                              "checks": []
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
+                      "out": {
+                        "def": {
+                          "type": "transform"
+                        },
+                        "type": "transform"
+                      }
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "object",
+                "shape": {
+                  "caseId": {
+                    "def": {
+                      "type": "string",
+                      "format": "uuid",
+                      "check": "string_format",
+                      "abort": false,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  },
+                  "userId": {
+                    "def": {
+                      "type": "string",
+                      "format": "uuid",
+                      "check": "string_format",
+                      "abort": false,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  },
+                  "reason": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "problem.bounced": "problem.bounced",
+                        "problem.abandoned": "problem.abandoned",
+                        "problem.notSent": "problem.notSent",
+                        "problem.unfinished": "problem.unfinished"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "problem.bounced": "problem.bounced",
+                      "problem.abandoned": "problem.abandoned",
+                      "problem.notSent": "problem.notSent",
+                      "problem.unfinished": "problem.unfinished"
+                    },
+                    "options": [
+                      "problem.bounced",
+                      "problem.abandoned",
+                      "problem.notSent",
+                      "problem.unfinished"
+                    ]
+                  },
+                  "since": {
+                    "def": {
+                      "type": "pipe",
+                      "in": {
+                        "def": {
+                          "type": "union",
+                          "options": [
+                            {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            {
+                              "def": {
+                                "type": "date"
+                              },
+                              "type": "date"
+                            },
+                            {
+                              "def": {
+                                "type": "number",
+                                "coerce": true,
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          ]
+                        },
+                        "type": "union",
+                        "options": [
+                          {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          {
+                            "def": {
+                              "type": "date"
+                            },
+                            "type": "date"
+                          },
+                          {
+                            "def": {
+                              "type": "number",
+                              "coerce": true,
+                              "checks": []
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
+                      "out": {
+                        "def": {
+                          "type": "transform"
+                        },
+                        "type": "transform"
+                      }
+                    },
+                    "type": "pipe",
+                    "in": {
+                      "def": {
+                        "type": "union",
+                        "options": [
+                          {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          {
+                            "def": {
+                              "type": "date"
+                            },
+                            "type": "date"
+                          },
+                          {
+                            "def": {
+                              "type": "number",
+                              "coerce": true,
+                              "checks": []
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
+                      "type": "union",
+                      "options": [
+                        {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        {
+                          "def": {
+                            "type": "date"
+                          },
+                          "type": "date"
+                        },
+                        {
+                          "def": {
+                            "type": "number",
+                            "coerce": true,
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      ]
+                    },
+                    "out": {
+                      "def": {
+                        "type": "transform"
+                      },
+                      "type": "transform"
+                    }
+                  }
+                }
+              },
+              "type": "object"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "payments",
+    "tags": ["Problémy s mailmi o vrátení peňazí"],
+    "aliases": ["payment-refund-notices"],
+    "credits": 0
+  },
+  {
+    "toolName": "payment-refund-notice-settle",
+    "title": "Vyriešiť mail o vrátení peňazí",
+    "titleShort": "Vyriešiť mail o vrátení peňazí",
+    "description": "Zapíš mail odoslaný ručne alebo pošli štandardnú správu znova. Mail, ktorý už odišiel, sa nikdy nepošle dvakrát.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "caseId": {
+          "type": "form_field",
+          "fieldType": "uuid",
+          "label": "Prípad vrátenia",
+          "prefillDisplay": {
+            "variant": "card"
+          },
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "action": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Čo urobiť",
+          "description": "Na zápis potrebuješ ID odoslanej správy. Opätovné odoslanie použije štandardný text v jazyku zákazníka.",
+          "options": [
+            {
+              "value": "action.record",
+              "label": "action.record"
+            },
+            {
+              "value": "action.resend",
+              "label": "action.resend"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "action.record": "action.record",
+                "action.resend": "action.resend"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "action.record": "action.record",
+              "action.resend": "action.resend"
+            },
+            "options": ["action.record", "action.resend"]
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "messageId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "ID správy",
+          "description": "Nájdeš ho v odpovedi mailového nástroja. Mail musel ísť tomuto zákazníkovi a nesmel sa vrátiť.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "submit": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "submit_button",
+          "text": "settle.submit",
+          "loadingText": "settle.submit",
+          "variant": "default",
+          "size": "default"
+        },
+        "settled": {
+          "type": "text",
+          "label": "Mail je vyriešený.",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "payments",
+    "tags": ["Problémy s mailmi o vrátení peňazí"],
+    "aliases": ["payment-refund-notice-settle"],
+    "credits": 0
+  },
+  {
     "toolName": "mark-refund-protective",
     "title": "Označiť vrátenie ako ochranné",
     "titleShort": "Označiť vrátenie ako ochranné",
@@ -743704,6 +744216,26 @@
             "response": true
           },
           "schemaType": "primitive"
+        },
+        "complete": {
+          "type": "badge",
+          "text": "get.response.complete.text",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
         }
       },
       "type": "custom-widget",
@@ -747228,6 +747760,26 @@
           },
           "schemaType": "primitive"
         },
+        "complete": {
+          "type": "badge",
+          "text": "get.response.complete.text",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "searchMode": {
           "type": "badge",
           "text": "get.response.searchMode.text",
@@ -747798,6 +748350,26 @@
             },
             "type": "number",
             "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "complete": {
+          "type": "badge",
+          "text": "get.response.complete.text",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "response": true
@@ -751445,7 +752017,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "URL",
-          "description": "Úplná externá verejná adresa URL vrátane http:// alebo https://. Nikdy neposielaj odkazy na túto aplikáciu, relatívne cesty ani súkromné či lokálne adresy (napr. localhost alebo lokálne IP); použi príslušný nástroj aplikácie.",
+          "description": "Úplná adresa URL, ktorá sa začína na http:// alebo https://. Odkaz na súbor z tohto chatu sa začína na /api/: skopíruj ho presne tak a nepridávaj doménu. Súkromné a lokálne adresy (napr. localhost alebo IP v sieti LAN) nie sú dostupné.",
           "placeholder": "https://example.com",
           "columns": 12,
           "schema": {

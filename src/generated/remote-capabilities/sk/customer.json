@@ -379580,6 +379580,26 @@
             "response": true
           },
           "schemaType": "primitive"
+        },
+        "complete": {
+          "type": "badge",
+          "text": "get.response.complete.text",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
         }
       },
       "type": "custom-widget",
@@ -383104,6 +383124,26 @@
           },
           "schemaType": "primitive"
         },
+        "complete": {
+          "type": "badge",
+          "text": "get.response.complete.text",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "searchMode": {
           "type": "badge",
           "text": "get.response.searchMode.text",
@@ -383264,6 +383304,26 @@
             },
             "type": "number",
             "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "complete": {
+          "type": "badge",
+          "text": "get.response.complete.text",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "response": true
@@ -384198,7 +384258,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "URL",
-          "description": "Úplná externá verejná adresa URL vrátane http:// alebo https://. Nikdy neposielaj odkazy na túto aplikáciu, relatívne cesty ani súkromné či lokálne adresy (napr. localhost alebo lokálne IP); použi príslušný nástroj aplikácie.",
+          "description": "Úplná adresa URL, ktorá sa začína na http:// alebo https://. Odkaz na súbor z tohto chatu sa začína na /api/: skopíruj ho presne tak a nepridávaj doménu. Súkromné a lokálne adresy (napr. localhost alebo IP v sieti LAN) nie sú dostupné.",
           "placeholder": "https://example.com",
           "columns": 12,
           "schema": {

@@ -134,6 +134,7 @@ export enum ImageVisionModelId {
   HY4_UNCENSORED = "hy4-uncensored",
   KIMI_K3_1_PRO_UNCENSORED_TEE = "kimi-k3.1-pro-uncensored-tee",
   DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE = "deepseek-v4.1-flash-1214-uncensored-tee",
+  GLM_5_4_UNCENSORED = "glm-5.4-uncensored",
 }
 
 export enum VideoVisionModelId {

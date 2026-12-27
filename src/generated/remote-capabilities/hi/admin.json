@@ -527806,6 +527806,518 @@
     "credits": 0
   },
   {
+    "toolName": "payment-refund-notices",
+    "title": "रिफ़ंड की सूचना में दिक्कत",
+    "titleShort": "रिफ़ंड की सूचना में दिक्कत",
+    "description": "वे ग्राहक जिन्हें धोखाधड़ी से बचाने के लिए पैसे लौटाए गए, पर सूचना अब तक नहीं मिली: मेल लौट आया, भेजना बीच में रुक गया या मेल कभी गया ही नहीं।",
+    "fields": {
+      "usage": {
+        "response": true
+      },
+      "children": {
+        "cases": {
+          "type": "text",
+          "label": "रिफ़ंड की सूचना में दिक्कत",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "caseId": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "userId": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "reason": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "problem.bounced": "problem.bounced",
+                          "problem.abandoned": "problem.abandoned",
+                          "problem.notSent": "problem.notSent",
+                          "problem.unfinished": "problem.unfinished"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "problem.bounced": "problem.bounced",
+                        "problem.abandoned": "problem.abandoned",
+                        "problem.notSent": "problem.notSent",
+                        "problem.unfinished": "problem.unfinished"
+                      },
+                      "options": [
+                        "problem.bounced",
+                        "problem.abandoned",
+                        "problem.notSent",
+                        "problem.unfinished"
+                      ]
+                    },
+                    "since": {
+                      "def": {
+                        "type": "pipe",
+                        "in": {
+                          "def": {
+                            "type": "union",
+                            "options": [
+                              {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              },
+                              {
+                                "def": {
+                                  "type": "date"
+                                },
+                                "type": "date"
+                              },
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "coerce": true,
+                                  "checks": []
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            ]
+                          },
+                          "type": "union",
+                          "options": [
+                            {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            {
+                              "def": {
+                                "type": "date"
+                              },
+                              "type": "date"
+                            },
+                            {
+                              "def": {
+                                "type": "number",
+                                "coerce": true,
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          ]
+                        },
+                        "out": {
+                          "def": {
+                            "type": "transform"
+                          },
+                          "type": "transform"
+                        }
+                      },
+                      "type": "pipe",
+                      "in": {
+                        "def": {
+                          "type": "union",
+                          "options": [
+                            {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            {
+                              "def": {
+                                "type": "date"
+                              },
+                              "type": "date"
+                            },
+                            {
+                              "def": {
+                                "type": "number",
+                                "coerce": true,
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          ]
+                        },
+                        "type": "union",
+                        "options": [
+                          {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          {
+                            "def": {
+                              "type": "date"
+                            },
+                            "type": "date"
+                          },
+                          {
+                            "def": {
+                              "type": "number",
+                              "coerce": true,
+                              "checks": []
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
+                      "out": {
+                        "def": {
+                          "type": "transform"
+                        },
+                        "type": "transform"
+                      }
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "object",
+                "shape": {
+                  "caseId": {
+                    "def": {
+                      "type": "string",
+                      "format": "uuid",
+                      "check": "string_format",
+                      "abort": false,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  },
+                  "userId": {
+                    "def": {
+                      "type": "string",
+                      "format": "uuid",
+                      "check": "string_format",
+                      "abort": false,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  },
+                  "reason": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "problem.bounced": "problem.bounced",
+                        "problem.abandoned": "problem.abandoned",
+                        "problem.notSent": "problem.notSent",
+                        "problem.unfinished": "problem.unfinished"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "problem.bounced": "problem.bounced",
+                      "problem.abandoned": "problem.abandoned",
+                      "problem.notSent": "problem.notSent",
+                      "problem.unfinished": "problem.unfinished"
+                    },
+                    "options": [
+                      "problem.bounced",
+                      "problem.abandoned",
+                      "problem.notSent",
+                      "problem.unfinished"
+                    ]
+                  },
+                  "since": {
+                    "def": {
+                      "type": "pipe",
+                      "in": {
+                        "def": {
+                          "type": "union",
+                          "options": [
+                            {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            {
+                              "def": {
+                                "type": "date"
+                              },
+                              "type": "date"
+                            },
+                            {
+                              "def": {
+                                "type": "number",
+                                "coerce": true,
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          ]
+                        },
+                        "type": "union",
+                        "options": [
+                          {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          {
+                            "def": {
+                              "type": "date"
+                            },
+                            "type": "date"
+                          },
+                          {
+                            "def": {
+                              "type": "number",
+                              "coerce": true,
+                              "checks": []
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
+                      "out": {
+                        "def": {
+                          "type": "transform"
+                        },
+                        "type": "transform"
+                      }
+                    },
+                    "type": "pipe",
+                    "in": {
+                      "def": {
+                        "type": "union",
+                        "options": [
+                          {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          {
+                            "def": {
+                              "type": "date"
+                            },
+                            "type": "date"
+                          },
+                          {
+                            "def": {
+                              "type": "number",
+                              "coerce": true,
+                              "checks": []
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
+                      "type": "union",
+                      "options": [
+                        {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        {
+                          "def": {
+                            "type": "date"
+                          },
+                          "type": "date"
+                        },
+                        {
+                          "def": {
+                            "type": "number",
+                            "coerce": true,
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      ]
+                    },
+                    "out": {
+                      "def": {
+                        "type": "transform"
+                      },
+                      "type": "transform"
+                    }
+                  }
+                }
+              },
+              "type": "object"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "payments",
+    "tags": ["रिफ़ंड की सूचना में दिक्कत"],
+    "aliases": ["payment-refund-notices"],
+    "credits": 0
+  },
+  {
+    "toolName": "payment-refund-notice-settle",
+    "title": "रिफ़ंड की सूचना निपटाएँ",
+    "titleShort": "रिफ़ंड की सूचना निपटाएँ",
+    "description": "खुद भेजा गया मेल दर्ज करें या तय सूचना दोबारा भेजें। जो सूचना जा चुकी है, वह दो बार नहीं जाती।",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "caseId": {
+          "type": "form_field",
+          "fieldType": "uuid",
+          "label": "रिफ़ंड केस",
+          "prefillDisplay": {
+            "variant": "card"
+          },
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "action": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "क्या करना है",
+          "description": "दर्ज करने के लिए भेजे गए मेल का मैसेज ID चाहिए। दोबारा भेजने पर तय टेक्स्ट ग्राहक की भाषा में जाता है।",
+          "options": [
+            {
+              "value": "action.record",
+              "label": "action.record"
+            },
+            {
+              "value": "action.resend",
+              "label": "action.resend"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "action.record": "action.record",
+                "action.resend": "action.resend"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "action.record": "action.record",
+              "action.resend": "action.resend"
+            },
+            "options": ["action.record", "action.resend"]
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "messageId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "मैसेज ID",
+          "description": "यह मेल टूल के जवाब में मिलता है। मेल इसी ग्राहक को गया हो और लौटा न हो।",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "submit": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "submit_button",
+          "text": "settle.submit",
+          "loadingText": "settle.submit",
+          "variant": "default",
+          "size": "default"
+        },
+        "settled": {
+          "type": "text",
+          "label": "सूचना निपट गई।",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "payments",
+    "tags": ["रिफ़ंड की सूचना में दिक्कत"],
+    "aliases": ["payment-refund-notice-settle"],
+    "credits": 0
+  },
+  {
     "toolName": "mark-refund-protective",
     "title": "रिफंड को सुरक्षा रिफंड के रूप में चिह्नित करें",
     "titleShort": "रिफंड को सुरक्षा रिफंड के रूप में चिह्नित करें",
@@ -743701,6 +744213,26 @@
             "response": true
           },
           "schemaType": "primitive"
+        },
+        "complete": {
+          "type": "badge",
+          "text": "get.response.complete.text",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
         }
       },
       "type": "custom-widget",
@@ -747225,6 +747757,26 @@
           },
           "schemaType": "primitive"
         },
+        "complete": {
+          "type": "badge",
+          "text": "get.response.complete.text",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "searchMode": {
           "type": "badge",
           "text": "get.response.searchMode.text",
@@ -747795,6 +748347,26 @@
             },
             "type": "number",
             "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "complete": {
+          "type": "badge",
+          "text": "get.response.complete.text",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "response": true
@@ -751442,7 +752014,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "URL",
-          "description": "बाहरी पब्लिक वेबसाइट का पूरा URL (http:// या https:// ज़रूरी है)। इस ऐप के लिंक, रिलेटिव पाथ, या प्राइवेट/लोकल पते (जैसे localhost या LAN IP) कभी न दें; उनके लिए सही ऐप टूल इस्तेमाल करें।",
+          "description": "पूरा URL, जो http:// या https:// से शुरू हो। इस चैट की फ़ाइल का लिंक /api/ से शुरू होता है: उसे जैसा है वैसा ही कॉपी करें और आगे कोई डोमेन न जोड़ें। प्राइवेट और लोकल पते (जैसे localhost या LAN IP) उपलब्ध नहीं हैं।",
           "placeholder": "https://example.com",
           "columns": 12,
           "schema": {
