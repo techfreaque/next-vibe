@@ -40,7 +40,6 @@ const workspaceWhitelists: Partial<Record<string, SkillToolConfigItem[]>> = {
     tool(CORTEX_EDIT_ALIAS),
     tool(CORTEX_DELETE_ALIAS, true),
   ],
-  "uncensored-coder": workspaceTools("organize"),
   "vibe-coder": [...workspaceTools("edit"), tool(CORTEX_DELETE_ALIAS, true)],
 };
 
@@ -157,6 +156,12 @@ describe("default skill Cortex tools", () => {
       expect((skill.availableTools ?? []).filter(isCortex)).toEqual(
         workspaceWhitelists[skill.id] ?? [],
       );
+      if (skill.id === "uncensored-coder") {
+        expect(skill.availableTools).toBeUndefined();
+        for (const { toolId } of workspaceTools("organize")) {
+          expect(skillListAllowsTool(skill.availableTools, toolId)).toBe(true);
+        }
+      }
       expect((skill.pinnedTools ?? []).filter(isCortex)).toEqual(
         workspacePins[skill.id] ?? [],
       );

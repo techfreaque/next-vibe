@@ -1,8 +1,12 @@
 import { describe, expect, it } from "bun:test";
 import { getPreferredName } from "next-vibe/core/core-utils/path";
-import { DefaultFolderId } from "next-vibe/core/execution-context";
+import {
+  DefaultFolderId,
+  rootlessToolExecutionContext,
+} from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { AWAIT_TASK_ALIAS } from "next-vibe/execute-tool/await-task/constants";
+import { ExecuteToolGuards } from "next-vibe/execute-tool/repository/guards";
 import { TOOL_HELP_ALIAS } from "next-vibe/help-tool/constants";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
@@ -11,6 +15,7 @@ import { CONTACT_FORM_ALIAS } from "@/contact/constants";
 
 import { THREAD_RENAME_ALIAS } from "../chat/threads/rename/constants";
 import { MODEL_LIST_ALIAS } from "../models/list/constants";
+import { workspaceTools } from "./default-skills/_shared/workspace-tools";
 import { buildFavoriteConfig } from "./favorites/repository";
 import { resolveAgentContext } from "./resolve-context";
 
@@ -51,9 +56,54 @@ describe("resolveAgentContext housekeeping tools", () => {
 describe("resolveAgentContext contact-form on every skill (T-146)", () => {
   const logger = createEndpointLogger(false, defaultLocale);
 
+  it("inherits tool permissions and confirmation settings for Uncensored Coder", async () => {
+    const params = {
+      skillId: "uncensored-coder",
+      skillFavoriteContext: emptySkillFavoriteContext,
+      user: publicUser,
+      rootFolderId: DefaultFolderId.PRIVATE,
+      logger,
+    };
+    const inherited = await resolveAgentContext(params);
+    expect(inherited.availableTools).toBeNull();
+    const toolExecutionContext = {
+      ...rootlessToolExecutionContext(),
+      headless: false,
+    };
+    for (const { toolId, requiresConfirmation } of [
+      { toolId: CONTACT_FORM_ALIAS, requiresConfirmation: true },
+      ...workspaceTools("organize"),
+    ]) {
+      expect(ExecuteToolGuards.checkToolPermission(toolId, inherited)).toBeNull();
+      expect(
+        await ExecuteToolGuards.isConfirmationRequired({
+          toolName: toolId,
+          data: {},
+          toolExecutionContext,
+          logger,
+        }),
+      ).toBe(requiresConfirmation);
+    }
+
+    const favorite = buildFavoriteConfig({
+      id: "00000000-0000-4000-8000-0000000000f3",
+      skillId: params.skillId,
+      deniedTools: [{ toolId: CONTACT_FORM_ALIAS, requiresConfirmation: false }],
+    });
+    const denied = await resolveAgentContext({
+      ...params,
+      favoriteConfig: favorite,
+      skillFavoriteContext: { ...emptySkillFavoriteContext, favorite },
+    });
+    expect(denied.availableTools).toBeNull();
+    expect(
+      ExecuteToolGuards.checkToolPermission(CONTACT_FORM_ALIAS, denied),
+    ).toBe("denied");
+  });
+
   it("adds contact-form behind confirmation to a skill whose whitelist leaves it out", async () => {
     const result = await resolveAgentContext({
-      skillId: "uncensored-coder__deepseek",
+      skillId: "research-agent",
       skillFavoriteContext: emptySkillFavoriteContext,
       user: publicUser,
       rootFolderId: DefaultFolderId.PRIVATE,
@@ -70,11 +120,11 @@ describe("resolveAgentContext contact-form on every skill (T-146)", () => {
   it("keeps contact-form out when the favorite denies it", async () => {
     const favorite = buildFavoriteConfig({
       id: "00000000-0000-4000-8000-0000000000f1",
-      skillId: "uncensored-coder",
+      skillId: "research-agent",
       deniedTools: [{ toolId: CONTACT_FORM_ALIAS, requiresConfirmation: false }],
     });
     const result = await resolveAgentContext({
-      skillId: "uncensored-coder",
+      skillId: "research-agent",
       favoriteConfig: favorite,
       skillFavoriteContext: { favorite, skill: null, customSkill: null },
       user: publicUser,
@@ -359,7 +409,7 @@ describe("resolveAgentContext saved tool lists", () => {
   ): ReturnType<typeof resolveAgentContext> => {
     const favorite = slot && buildFavoriteConfig(slot);
     return resolveAgentContext({
-      skillId: "uncensored-coder",
+      skillId: "research-agent",
       favoriteConfig: favorite,
       skillFavoriteContext: { favorite, skill: null, customSkill: null },
       user: publicUser,
@@ -369,7 +419,7 @@ describe("resolveAgentContext saved tool lists", () => {
   };
   const slot = {
     id: "00000000-0000-4000-8000-0000000000f2",
-    skillId: "uncensored-coder",
+    skillId: "research-agent",
   };
 
   it("maps a renamed tool, drops a dead one and counts a tool once", async () => {
