@@ -1681,6 +1681,10 @@ export function createNanoGPT(
               ...(gatewayFailure && {
                 gatewayEvidence: {
                   ...gatewayTiming,
+                  requestBytes:
+                    typeof init?.body === "string"
+                      ? Buffer.byteLength(init.body)
+                      : null,
                   bodyPresent: body.interrupted ? null : !emptyGateway,
                   server: response.headers
                     .get("server")
@@ -1689,6 +1693,10 @@ export function createNanoGPT(
                   proxyStatusHeaderPresent:
                     response.headers.has("proxy-status"),
                   retryAfterMs: response.headers.get("retry-after-ms"),
+                  ...(inlineImageShape &&
+                    inlineImageShape.mediaTypes.length > 0 && {
+                      inlineImageShape,
+                    }),
                   ...(inlineVideoShape && { inlineVideoShape }),
                 },
               }),
@@ -1807,9 +1815,19 @@ export function createNanoGPT(
       const streamed =
         response.body &&
         response.headers.get("content-type")?.includes("text/event-stream");
+      // SDK retries can change the wire body (for example a lower Terra token
+      // cap). Keep the accepted gateway retry's own media shape for comparison.
+      const replacementRequest =
+        lastHeld?.summary.status === 502 && typeof init?.body === "string"
+          ? {
+              requestBytes: Buffer.byteLength(init.body),
+              ...(await describeRequestShape(init.body)),
+            }
+          : undefined;
       if (lastHeld && !streamed) {
         logRetriedRequest(true, {
           status: response.status,
+          ...(replacementRequest && { request: replacementRequest }),
           providerRequestId: readNanoGptRequestId(
             response.headers.get("x-request-id"),
           ),
@@ -1837,6 +1855,7 @@ export function createNanoGPT(
             ? (outcome) => {
                 logRetriedRequest(outcome.recovered, {
                   status: response.status,
+                  ...(replacementRequest && { request: replacementRequest }),
                   ...outcome,
                 });
               }

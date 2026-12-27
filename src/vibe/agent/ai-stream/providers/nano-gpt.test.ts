@@ -1618,7 +1618,7 @@ describe("NanoGPT provider account hold", () => {
     expect(request).toHaveBeenCalledTimes(2);
   });
 
-  it("records gateway elapsed duration and inline video shape on an empty 502", async () => {
+  it("records gateway duration and inline media shape on an empty 502", async () => {
     const reporter = createEndpointLogger(false, "en-US");
     const error = spyOn(reporter, "error").mockImplementation(() => undefined);
     const request = mock(async () =>
@@ -1645,6 +1645,10 @@ describe("NanoGPT provider account hold", () => {
                 type: "video_url",
                 video_url: { url: "data:video/mp4;base64,AAAA" },
               },
+              {
+                type: "image_url",
+                image_url: { url: "data:image/png;base64,BBBB" },
+              },
             ],
           },
         ],
@@ -1660,6 +1664,11 @@ describe("NanoGPT provider account hold", () => {
           gatewayEvidence: expect.objectContaining({
             server: "Caddy",
             attemptElapsedMs: expect.any(Number),
+            requestBytes: expect.any(Number),
+            inlineImageShape: {
+              mediaTypes: ["image/png"],
+              maxEncodedChars: 4,
+            },
             inlineVideoShape: {
               inline: 1,
               remote: 0,
@@ -1840,7 +1849,15 @@ describe("NanoGPT provider account hold", () => {
       ).chat("deepseek/deepseek-v4.1-flash-uncensored");
       const recovered = await generateText({
         model: recoverModel,
-        prompt: "Offline fixture",
+        messages: [
+          {
+            role: "user",
+            content: [
+              { type: "text", text: "Offline fixture" },
+              { type: "file", data: "AAAA", mediaType: "image/png" },
+            ],
+          },
+        ],
       });
       expect(recovered.text).toBe("Complete");
       expect(recoverFetch).toHaveBeenCalledTimes(2);
@@ -1850,7 +1867,19 @@ describe("NanoGPT provider account hold", () => {
           status: 502,
           upstreamResponseKind: "empty-gateway",
           recovered: true,
-          retryEvidence: expect.objectContaining({ failedAttempts: 1 }),
+          retryEvidence: expect.objectContaining({
+            failedAttempts: 1,
+            replacementReceipt: expect.objectContaining({
+              request: expect.objectContaining({
+                requestBytes: expect.any(Number),
+                requestShape: expect.objectContaining({ images: 1 }),
+                inlineImageShape: {
+                  mediaTypes: ["image/png"],
+                  maxEncodedChars: 4,
+                },
+              }),
+            }),
+          }),
         }),
       );
 
