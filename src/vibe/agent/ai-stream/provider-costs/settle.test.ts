@@ -550,7 +550,7 @@ describe("ProviderCostsRepository.settle", () => {
 
   // Prod 2026-12-18 cLYn: a NanoGPT receipt that answers 404 for its whole
   // window is no cost proof either way; the UTC day's usage rollup decides.
-  it("leaves a NanoGPT 404 to the day total and reconciles it per model per UTC day", async () => {
+  it("reconciles missing NanoGPT receipts without counting a previous unbilled attempt", async () => {
     // A period of its own, on a random day: the run reads every waiting day
     // of the last 30, and a dev database holds real ones.
     const now =
@@ -588,11 +588,21 @@ describe("ProviderCostsRepository.settle", () => {
       });
       return id;
     };
-    // Two debited requests and two receipts that never came.
+    // Two debited requests, one already proved unbilled, and three unresolved.
     await insertNano(`req_${stamp}-DayDebitA`, { lookupState: "settled", ledgered: true });
     await insertNano(`req_${stamp}-DayDebitB`, { lookupState: "settled", ledgered: true });
+    await insertNano(`req_${stamp}-DayUnbilled`, {
+      lookupState: "not-found",
+      providerCostUsd: 0,
+      costSource: "day-total",
+      ledgered: false,
+    });
     const unresolved = [
       await insertNano(`req_${stamp}-Day404A`, { lookupState: "failed", lastLookupFailure: "HTTP 404" }),
+      await insertNano(`req_${stamp}-DayTransportFailure`, {
+        lookupState: "failed",
+        lastLookupFailure: "receipt-transport-error",
+      }),
       await insertNano(null, {
         lookupState: "settled",
         endedBy: "cancelled",
@@ -627,13 +637,14 @@ describe("ProviderCostsRepository.settle", () => {
       expect(result.success).toBe(true);
     };
     try {
-      // The day billed 3 requests: one of the two unresolved was billed.
+      // The day billed three requests: one of the unresolved attempts was billed.
       await run(3);
       const billed = await db.select().from(providerGenerationAttempts)
         .where(inArray(providerGenerationAttempts.id, unresolved));
       expect(billed.map((row) => [row.lookupState, row.providerCostUsd, row.costSource])).toEqual([
-        ["settled", 0.005, "day-total"],
-        ["settled", 0.005, "day-total"],
+        ["settled", 0.00333333, "day-total"],
+        ["settled", 0.00333333, "day-total"],
+        ["settled", 0.00333333, "day-total"],
       ]);
       expect(errors.filter((message) => message.includes("NanoGPT"))).toEqual([]);
 
@@ -643,11 +654,12 @@ describe("ProviderCostsRepository.settle", () => {
         .where(inArray(providerGenerationAttempts.id, unresolved));
       await db.update(providerGenerationAttempts)
         .set({ lookupState: "settled", providerCostUsd: 0.216114, costSource: "estimate" })
-        .where(inArray(providerGenerationAttempts.id, unresolved.slice(1)));
+        .where(inArray(providerGenerationAttempts.id, unresolved.slice(2)));
       await run(2);
       const proven = await db.select().from(providerGenerationAttempts)
         .where(inArray(providerGenerationAttempts.id, unresolved));
       expect(proven.map((row) => [row.lookupState, row.providerCostUsd])).toEqual([
+        ["not-found", 0],
         ["not-found", 0],
         ["not-found", 0],
       ]);

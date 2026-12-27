@@ -43,6 +43,7 @@ const receiptSchema = z.object({
 });
 export const NANO_GPT_RECEIPT_WINDOW_MS = 24 * 60 * 60_000;
 export const NANO_GPT_RECEIPT_LATE_BACKOFF_MS = 6 * 60 * 60_000;
+export const NANO_GPT_RECEIPT_TRANSPORT_ERROR = "receipt-transport-error";
 // Leave room for a 15-minute claim lease to expire and the 10-minute
 // settlement cron to pick up the receipt before the supplier stops serving it.
 export const NANO_GPT_FINAL_LOOKUP_AGE_MS =
@@ -448,7 +449,7 @@ export async function lookupNanoGptReceipt(
     const transportError = error instanceof Error ? error : undefined;
     return {
       kind: "retry",
-      reason: "receipt-transport-error",
+      reason: NANO_GPT_RECEIPT_TRANSPORT_ERROR,
       retryAt: NaN,
       lookupReceipt: {
         ...lookupReceipt,

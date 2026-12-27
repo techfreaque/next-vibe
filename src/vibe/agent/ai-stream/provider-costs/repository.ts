@@ -28,6 +28,7 @@ import {
   isNull,
   lt,
   lte,
+  ne,
   or,
   sql,
 } from "drizzle-orm";
@@ -80,6 +81,7 @@ import {
   lookupNanoGptReceipt,
   NANO_GPT_FINAL_LOOKUP_AGE_MS,
   NANO_GPT_RECEIPT_LATE_BACKOFF_MS,
+  NANO_GPT_RECEIPT_TRANSPORT_ERROR,
   NANO_GPT_RECEIPT_WINDOW_MS,
   type NanoGptLookupReceipt,
   nanoGptReceiptExpired,
@@ -631,6 +633,7 @@ export class ProviderCostsRepository {
     for (const row of waiting) {
       if (
         row.costSource !== "estimate" &&
+        row.lastLookupFailure !== NANO_GPT_RECEIPT_TRANSPORT_ERROR &&
         !awaitsNanoGptDayTotal(row.lastLookupFailure)
       ) {
         continue;
@@ -705,6 +708,9 @@ export class ProviderCostsRepository {
                 eq(attempts.ledgered, true),
                 and(
                   isNotNull(attempts.providerCostUsd),
+                  // A previous day-total pass already proved these unbilled.
+                  // Counting them as receipts can hide a remaining charge.
+                  ne(attempts.lookupState, "not-found"),
                   sql`${attempts.costSource} is distinct from 'estimate'`,
                 ),
               ),
@@ -878,7 +884,7 @@ export class ProviderCostsRepository {
           eq(attempts.apiProvider, NANO_GPT_PROVIDER_ID),
           inArray(attempts.lastLookupFailure, [
             "HTTP 404",
-            "receipt-transport-error",
+            NANO_GPT_RECEIPT_TRANSPORT_ERROR,
           ]),
           isNull(attempts.providerCostUsd),
           isNotNull(attempts.generationId),
