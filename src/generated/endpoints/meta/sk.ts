@@ -53978,7 +53978,7 @@ const chunk5: EndpointMeta[] = [
     title: "Hľadať",
     titleShort: "Hľadať súbory",
     description:
-      "Nájde súbory podľa názvu a dokumenty, spomienky a skilly aj podľa textu. Chaty nájde podľa názvu, nahrané súbory podľa názvu a správy, s ktorou boli poslané, nie podľa toho, čo je v súbore.",
+      "Vyhľadajte súbory podľa názvu, chaty podľa názvu a dokumenty, spomienky a skilly podľa textu. Pri nahraných súboroch sa prehľadáva aj sprievodná správa a text v podporovaných formátoch.",
     icon: "search",
     category: "cortex",
     subCategory: "",

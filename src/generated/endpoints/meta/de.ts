@@ -54020,7 +54020,7 @@ const chunk5: EndpointMeta[] = [
     title: "Suchen",
     titleShort: "Dateien suchen",
     description:
-      "Findet Dateien nach Namen, dazu Dokumente, Erinnerungen und Skills nach ihrem Text. Chats findet die Suche über den Titel, Uploads über den Namen und die Nachricht, mit der sie geschickt wurden, nicht über den Inhalt der Datei.",
+      "Die Suche findet Dateien nach Namen, Chats nach Titel und Dokumente, Erinnerungen und Skills nach ihrem Text. Bei Uploads durchsucht sie auch die zugehörige Nachricht und den Text in unterstützten Dateien.",
     icon: "search",
     category: "cortex",
     subCategory: "",

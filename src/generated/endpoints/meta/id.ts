@@ -53980,7 +53980,7 @@ const chunk5: EndpointMeta[] = [
     title: "Cari",
     titleShort: "Cari file",
     description:
-      "Mencari file berdasarkan nama, serta dokumen, memori, dan skill juga berdasarkan teksnya. Chat ditemukan lewat judul, file unggahan lewat nama dan pesan yang menyertainya, bukan lewat isi filenya.",
+      "Cari file berdasarkan nama, chat berdasarkan judul, serta dokumen, memori, dan skill berdasarkan teks. Pencarian juga mencakup pesan yang menyertai unggahan dan teks di dalam file dengan format yang didukung.",
     icon: "search",
     category: "cortex",
     subCategory: "",
