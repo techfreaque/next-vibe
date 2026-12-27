@@ -94,6 +94,19 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    checkoutConversion: {
+      title: "Konwersja płatności Whop według urządzenia",
+      hint: "Liczy się pierwsza otwarta płatność Whop danego kupującego w danym dniu UTC. Płatność uznaje się za opłaconą, gdy Whop potwierdzi ją w ciągu {{hours}} godz. Wybrany i poprzedni okres obejmują wszystkie zakupy Whop.",
+      device: "Urządzenie",
+      noComparison: "Brak okresu porównania",
+      counts: "{{paid}} opłaconych / {{opened}} otwartych",
+      devices: {
+        mobile: "Telefon",
+        desktop: "Komputer",
+        tablet: "Tablet",
+        unknown: "Nieznane",
+      },
+    },
     costs: {
       title: "Wpływy według operatora płatności",
       subtitle:

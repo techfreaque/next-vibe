@@ -92,6 +92,19 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    checkoutConversion: {
+      title: "Konversi pembayaran Whop menurut perangkat",
+      hint: "Yang dihitung adalah checkout Whop pertama setiap pembeli per hari UTC. Pembayaran dihitung jika Whop mengonfirmasinya dalam {{hours}} jam. Periode yang dipilih dan periode sebelumnya mencakup semua pembelian melalui Whop.",
+      device: "Perangkat",
+      noComparison: "Tidak ada periode pembanding",
+      counts: "{{paid}} dibayar / {{opened}} dibuka",
+      devices: {
+        mobile: "Ponsel",
+        desktop: "Komputer",
+        tablet: "Tablet",
+        unknown: "Tidak diketahui",
+      },
+    },
     costs: {
       title: "Penerimaan menurut pemroses pembayaran",
       subtitle:

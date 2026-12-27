@@ -90,6 +90,19 @@ export const translations = {
     },
   },
   widget: {
+    checkoutConversion: {
+      title: "Whop checkout conversion by device",
+      hint: "First Whop checkout per buyer per UTC day. Paid means Whop confirmed payment within {{hours}} hours. The selected dates and preceding period cover all Whop purchases.",
+      device: "Device",
+      noComparison: "No comparison period",
+      counts: "{{paid}} paid / {{opened}} opened",
+      devices: {
+        mobile: "Mobile",
+        desktop: "Desktop",
+        tablet: "Tablet",
+        unknown: "Unknown",
+      },
+    },
     costs: {
       title: "Collections by processor",
       subtitle:

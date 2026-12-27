@@ -178,6 +178,11 @@ export const recentPaymentSchema = z.object({
   createdAt: z.string(),
 });
 
+const checkoutCountSchema = z.object({
+  opened: z.int().nonnegative(),
+  paid: z.int().nonnegative(),
+});
+
 const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
@@ -343,6 +348,19 @@ const { GET } = createEndpoint({
         type: WidgetType.TEXT,
         label: "widget.costs.priorPeriod",
         schema: z.array(revenueProcessorCostSchema).optional(),
+      }),
+      checkoutConversion: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "widget.checkoutConversion.title",
+        schema: z
+          .array(
+            z.object({
+              device: z.enum(["mobile", "desktop", "tablet", "unknown"]),
+              current: checkoutCountSchema,
+              previous: checkoutCountSchema.nullable(),
+            }),
+          )
+          .optional(),
       }),
       collectionsTrend: responseField(scopedTranslation, {
         type: WidgetType.TEXT,

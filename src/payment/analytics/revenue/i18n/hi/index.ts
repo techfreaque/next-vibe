@@ -92,6 +92,19 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    checkoutConversion: {
+      title: "डिवाइस के हिसाब से Whop चेकआउट की सफलता",
+      hint: "हर खरीदार के लिए हर UTC दिन का पहला Whop चेकआउट गिना जाता है। भुगतान तभी गिना जाता है जब Whop {{hours}} घंटे के भीतर उसकी पुष्टि करे। चुनी गई और पिछली अवधि में Whop की सभी खरीदारी शामिल हैं।",
+      device: "डिवाइस",
+      noComparison: "तुलना की अवधि नहीं है",
+      counts: "{{paid}} भुगतान हुए / {{opened}} चेकआउट खुले",
+      devices: {
+        mobile: "मोबाइल",
+        desktop: "कंप्यूटर",
+        tablet: "टैबलेट",
+        unknown: "अज्ञात",
+      },
+    },
     costs: {
       title: "पेमेंट प्रोसेसर के हिसाब से वसूली",
       subtitle:

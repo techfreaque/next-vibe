@@ -93,6 +93,19 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    checkoutConversion: {
+      title: "Miera dokončenia platieb Whop podľa zariadenia",
+      hint: "Počíta sa prvá otvorená platba Whop na kupujúceho za deň podľa UTC. Platba sa počíta ako zaplatená, ak ju Whop potvrdí do {{hours}} hodín. Vybrané aj predchádzajúce obdobie zahŕňajú všetky nákupy cez Whop.",
+      device: "Zariadenie",
+      noComparison: "Bez porovnávacieho obdobia",
+      counts: "{{paid}} zaplatených / {{opened}} otvorených",
+      devices: {
+        mobile: "Mobil",
+        desktop: "Počítač",
+        tablet: "Tablet",
+        unknown: "Neznáme",
+      },
+    },
     costs: {
       title: "Príjmy podľa poskytovateľa platieb",
       subtitle:

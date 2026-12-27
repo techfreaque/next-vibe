@@ -96,6 +96,19 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    checkoutConversion: {
+      title: "Conversion des paiements Whop par appareil",
+      hint: "Seul le premier passage en caisse Whop par acheteur et par jour UTC compte. Un paiement est comptabilisé si Whop le confirme sous {{hours}} heures. La période sélectionnée et la précédente couvrent tous les achats Whop.",
+      device: "Appareil",
+      noComparison: "Aucune période de comparaison",
+      counts: "{{paid}} payés / {{opened}} ouverts",
+      devices: {
+        mobile: "Mobile",
+        desktop: "Ordinateur",
+        tablet: "Tablette",
+        unknown: "Inconnu",
+      },
+    },
     costs: {
       title: "Encaissements par prestataire de paiement",
       subtitle:

@@ -104,7 +104,7 @@ import {
   PaymentStatus,
   type PaymentStatusValue,
 } from "../../enum";
-import { rollingRevenueDays } from "./constants";
+import { CHECKOUT_CONVERSION_HOURS, rollingRevenueDays } from "./constants";
 import definitions, {
   type RevenueReportRequestOutput,
   type RevenueReportResponseOutput,
@@ -2026,6 +2026,70 @@ export function RevenueReportWidget({
                 </Div>
               )}
             </ResultBanner>
+          )}
+          {value.checkoutConversion && (
+            <Div
+              className="flex flex-col gap-3 rounded-lg border bg-card p-4"
+              data-testid="checkout-conversion"
+            >
+              <H2 className="text-sm font-semibold">
+                {t("widget.checkoutConversion.title")}
+              </H2>
+              <P className="text-xs text-muted-foreground">
+                {t("widget.checkoutConversion.hint", {
+                  hours: formatCount(CHECKOUT_CONVERSION_HOURS),
+                })}
+              </P>
+              <Div className="grid grid-cols-3 gap-2 text-xs">
+                <Span className="font-medium">
+                  {t("widget.checkoutConversion.device")}
+                </Span>
+                <Span className="font-medium">
+                  {formatRevenueWindow(win.from, win.to, locale)}
+                </Span>
+                <Span className="font-medium">
+                  {win.previousFrom && win.previousTo
+                    ? formatRevenueWindow(
+                        win.previousFrom,
+                        win.previousTo,
+                        locale,
+                      )
+                    : t("widget.checkoutConversion.noComparison")}
+                </Span>
+                {value.checkoutConversion.map(
+                  ({ device, current, previous }) => (
+                    <Div
+                      key={device}
+                      className="col-span-3 grid grid-cols-3 gap-2 border-t pt-2 tabular-nums"
+                    >
+                      <Span>
+                        {t(`widget.checkoutConversion.devices.${device}`)}
+                      </Span>
+                      <Div className="flex flex-col">
+                        <Span>{percent(current.paid, current.opened)}</Span>
+                        <Span className="text-muted-foreground">
+                          {t("widget.checkoutConversion.counts", {
+                            paid: formatCount(current.paid),
+                            opened: formatCount(current.opened),
+                          })}
+                        </Span>
+                      </Div>
+                      {previous && (
+                        <Div className="flex flex-col">
+                          <Span>{percent(previous.paid, previous.opened)}</Span>
+                          <Span className="text-muted-foreground">
+                            {t("widget.checkoutConversion.counts", {
+                              paid: formatCount(previous.paid),
+                              opened: formatCount(previous.opened),
+                            })}
+                          </Span>
+                        </Div>
+                      )}
+                    </Div>
+                  ),
+                )}
+              </Div>
+            </Div>
           )}
           {collections &&
             grossSeries &&

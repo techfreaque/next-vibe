@@ -94,6 +94,19 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    checkoutConversion: {
+      title: "Whop-Zahlungsabschluss nach Gerät",
+      hint: "Pro Käufer und UTC-Tag zählt der erste Whop-Checkout. Als bezahlt gilt, was Whop innerhalb von {{hours}} Stunden bestätigt hat. Der gewählte Zeitraum und der vorherige Zeitraum umfassen alle Whop-Käufe.",
+      device: "Gerät",
+      noComparison: "Kein Vergleichszeitraum",
+      counts: "{{paid}} bezahlt / {{opened}} geöffnet",
+      devices: {
+        mobile: "Smartphone",
+        desktop: "Desktop",
+        tablet: "Tablet",
+        unknown: "Unbekannt",
+      },
+    },
     costs: {
       title: "Einnahmen nach Zahlungsanbieter",
       subtitle:

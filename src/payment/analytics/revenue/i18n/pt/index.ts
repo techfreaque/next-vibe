@@ -95,6 +95,19 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    checkoutConversion: {
+      title: "Conversão de pagamentos Whop por dispositivo",
+      hint: "Conta o primeiro checkout da Whop por comprador a cada dia UTC. O pagamento conta quando a Whop o confirma em até {{hours}} horas. O período selecionado e o anterior incluem todas as compras pela Whop.",
+      device: "Dispositivo",
+      noComparison: "Sem período de comparação",
+      counts: "{{paid}} pagos / {{opened}} abertos",
+      devices: {
+        mobile: "Celular",
+        desktop: "Computador",
+        tablet: "Tablet",
+        unknown: "Desconhecido",
+      },
+    },
     costs: {
       title: "Recebimentos por processador",
       subtitle:

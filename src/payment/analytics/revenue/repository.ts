@@ -57,6 +57,7 @@ import {
   reportingUserSql,
   utcTs,
 } from "../money-sql";
+import { readCheckoutConversion } from "./checkout-conversion";
 import {
   recentPaymentSchema,
   type RevenueReportRequestOutput,
@@ -877,6 +878,7 @@ export class RevenueReportRepository {
       costs,
       prevCosts,
       refundCohort,
+      checkoutConversion,
     ] = await Promise.all([
       RevenueReportRepository.paymentTotals(filters, win.from, cutoff),
       prevFrom && prevTo
@@ -945,6 +947,7 @@ export class RevenueReportRepository {
         ? RevenueReportRepository.processorCosts(filters, prevFrom, prevTo)
         : Promise.resolve(null),
       RevenueReportRepository.refundCohort(win.from, cutoff, now, filters),
+      readCheckoutConversion(win, cutoff, now, filters.includeInternal),
     ]);
     const active: number[] = [];
     const mrr: number[] = [];
@@ -1125,6 +1128,7 @@ export class RevenueReportRepository {
       previousProcessorCosts: prevCosts
         ? providerCosts(prevCosts).map(toProcessorCost)
         : undefined,
+      checkoutConversion,
       collectionsTrend: {
         buckets: win.buckets,
         series: [

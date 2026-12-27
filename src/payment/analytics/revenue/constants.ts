@@ -1,5 +1,7 @@
 import { toDayKey, utcDay } from "next-vibe/unified-ui/analytics/window";
 
+export const CHECKOUT_CONVERSION_HOURS = 2;
+
 export const REVENUE_REPORT_ALIAS = "revenue-report" as const;
 
 /** Inclusive UTC calendar days, including the current day. */

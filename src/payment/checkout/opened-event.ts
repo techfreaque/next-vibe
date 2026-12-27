@@ -9,10 +9,11 @@
 
 import "server-only";
 
+import { eq } from "drizzle-orm";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
-import { leadEngagements } from "next-vibe/identity/lead/db";
-import { EngagementTypes } from "next-vibe/identity/lead/enum";
+import { leadEngagements, leads } from "next-vibe/identity/lead/db";
+import { DeviceType, EngagementTypes } from "next-vibe/identity/lead/enum";
 import { firstVisitorOf } from "next-vibe/identity/lead/first-visitor";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
@@ -21,6 +22,7 @@ import type { PaymentProviderValue } from "../enum";
 /** Metadata keys of a CHECKOUT_OPENED engagement (analytics read them). */
 export const CHECKOUT_OPENED_META = {
   kind: "kind",
+  device: "device",
   provider: "provider",
   requestedProvider: "requestedProvider",
   productId: "productId",
@@ -76,10 +78,18 @@ export async function recordCheckoutOpened(
   logger: EndpointLogger,
 ): Promise<void> {
   try {
+    const [visitor] = await db
+      .select({ device: leads.deviceType })
+      .from(leads)
+      .where(eq(leads.id, event.leadId))
+      .limit(1);
     await db.insert(leadEngagements).values({
       leadId: await firstVisitorOf(event.leadId),
       engagementType: EngagementTypes.CHECKOUT_OPENED,
-      metadata: checkoutOpenedMetadata(event),
+      metadata: {
+        ...checkoutOpenedMetadata(event),
+        [CHECKOUT_OPENED_META.device]: visitor?.device ?? DeviceType.UNKNOWN,
+      },
     });
   } catch (error) {
     logger.error("Failed to record checkout.opened", parseError(error), {
