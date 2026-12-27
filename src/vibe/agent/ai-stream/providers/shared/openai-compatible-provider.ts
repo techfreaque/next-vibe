@@ -41,6 +41,10 @@ import { logProviderRequest } from "./debug-file-logger";
 import { failOkErrorBody } from "./ok-error-body";
 import type { ClientPromptCache } from "./prompt-cache";
 import { markResponseFailureLogged } from "./provider-failure-receipt";
+import {
+  MAX_INLINE_PROVIDER_JSON_CHARS,
+  processProviderJsonOffThread,
+} from "./provider-request-json";
 import { surfaceRefusalField } from "./refusal-field";
 import {
   type OpenAIResponse,
@@ -49,6 +53,7 @@ import {
   RESPONSE_SHAPE_METADATA_KEY,
   streamResponseSchema,
 } from "./streaming-tool-call-processor";
+import { withBufferedToolCalls } from "./tool-call-delta-buffer";
 import {
   convertDeveloperToSystemMessages,
   convertToolMessagesToUserMessages,
@@ -56,7 +61,6 @@ import {
   keepLastUserTurnLast,
   openAiRequestBodySchema,
 } from "./tool-calling-prompt-engineering";
-import { withBufferedToolCalls } from "./tool-call-delta-buffer";
 import { readVeniceCostUsd, upstreamCostMetadata } from "./upstream-cost";
 import {
   parseContentPolicyRefusal,
@@ -284,7 +288,17 @@ export function createPromptEngineeredProvider(
       );
     }
 
-    const rawValue = parseJsonValue(init.body);
+    // Capture the current call before dispatching any work.
+    const costCapture = config.upstreamCostProvider
+      ? upstreamCostCalls.getStore()
+      : undefined;
+    const offThread = init.body.length > MAX_INLINE_PROVIDER_JSON_CHARS;
+    const rawValue = offThread
+      ? await processProviderJsonOffThread(
+          { kind: "parse", json: init.body },
+          init.signal,
+        )
+      : parseJsonValue(init.body);
     if (!isJsonRecord(rawValue)) {
       logger.error(`[${config.label}] Invalid request body`);
       return new Response(JSON.stringify({ error: "Invalid request body" }), {
@@ -294,11 +308,8 @@ export function createPromptEngineeredProvider(
     if (config.clientCache) {
       applyClientCache(rawValue, config.clientCache);
     }
-    // Read the call store before awaiting. Function tools bypass the SDK's
-    // native normalization while Venice's response still uses its billing parser.
-    const costCapture = config.upstreamCostProvider
-      ? upstreamCostCalls.getStore()
-      : undefined;
+    // Function tools bypass the SDK's native normalization while Venice's
+    // response still uses its billing parser.
     const promptTools = costCapture?.promptTools
       ?.filter((tool) => tool.type === "function")
       .map((tool) => ({
@@ -361,7 +372,17 @@ export function createPromptEngineeredProvider(
       ...(config.extraBodyFields?.(parsedBody) ?? {}),
     };
 
-    const bodyString = JSON.stringify(requestBody);
+    const bodyString = offThread
+      ? await processProviderJsonOffThread(
+          { kind: "encode", body: requestBody },
+          init.signal,
+        )
+      : JSON.stringify(requestBody);
+    if (typeof bodyString !== "string") {
+      return Promise.reject(
+        new Error("Provider JSON worker did not encode the request"),
+      );
+    }
     logProviderRequest(config.logTag, bodyString);
 
     const requestStartedAt = new Date();
