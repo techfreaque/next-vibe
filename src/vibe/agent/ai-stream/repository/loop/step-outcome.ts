@@ -30,6 +30,8 @@ export type StepOutcome =
 /** The latest finished step of a turn. */
 export interface FinishedStep {
   outcome: StepOutcome;
+  /** When its request started (`ctx.stepPricingStartedAt` at the time). */
+  startedAt: number | undefined;
   /** The provider's id of the request that ended the step. */
   requestId: string | null;
   finishReason: string | null;

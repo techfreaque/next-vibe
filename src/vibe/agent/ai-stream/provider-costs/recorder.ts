@@ -30,7 +30,6 @@ import {
   type NewProviderGenerationAttempt,
   providerGenerationAttempts,
 } from "./db";
-import { replacedAnswerReason } from "./replaced-answer";
 
 /** First time the task may look at an attempt: settle delay + jitter. */
 export function firstLookupAt(
@@ -100,11 +99,6 @@ async function upsertAttempt(
         costSource: row.costSource,
         lookupState: row.lookupState,
         settledAt: row.settledAt,
-        // Known only when the request ends: its answer was replaced.
-        ...(row.absorptionReason && {
-          absorptionReason: row.absorptionReason,
-          ledgered: row.ledgered,
-        }),
         // A job already known to be uncharged (settleRefusedJobSoon) keeps
         // its early lookup when this write lands after it.
         nextLookupAt: sql`case when ${providerGenerationAttempts.ledgered} = false then ${providerGenerationAttempts.nextLookupAt} else excluded.next_lookup_at end`,
@@ -151,18 +145,12 @@ export async function writeKeptAttempt(
 export function createDbGenerationAttemptRecorder(
   logger: EndpointLogger,
   absorptionReason?: NewProviderGenerationAttempt["absorptionReason"],
-  /** The abort of the run these requests serve. */
-  runSignal?: AbortSignal,
 ): GenerationAttemptRecorder {
   const write = async (
     stage: "started" | "ended",
     record: Readonly<GenerationAttemptRecord>,
   ): Promise<void> => {
-    const row = attemptRow(
-      record,
-      Math.random,
-      absorptionReason ?? replacedAnswerReason(runSignal, record.endedBy),
-    );
+    const row = attemptRow(record, Math.random, absorptionReason);
     try {
       await upsertAttempt(row);
     } catch (error) {

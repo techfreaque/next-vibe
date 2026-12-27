@@ -72,6 +72,7 @@ import {
   usesPlainHeadlessPrompt,
 } from "../../system-prompt/builder";
 import { withUserWords } from "../compacting/user-words";
+import { controlAbort } from "../core/constants";
 import { registerOwnedRun } from "../core/run-heartbeat";
 import { StreamControl } from "../core/stream-control";
 import { emitSetupError } from "../errors/errors";
@@ -740,8 +741,8 @@ export async function runRelayBranch(
   const stopPeer = new AbortController();
   const runId = params.lease.claim?.runId ?? crypto.randomUUID();
   const control = StreamControl.subscribe(localThreadId, runId, user, logger);
-  void control.signal.then(() => {
-    stopPeer.abort();
+  void control.signal.then(({ source }) => {
+    stopPeer.abort(controlAbort(source));
     return undefined;
   });
   toolExecutionContext.peerStopSignal = stopPeer.signal;
@@ -963,12 +964,15 @@ export async function runRelayBranch(
   // A remote-folder run bills its own instance. An inference relay bills the
   // caller's wallet at this hop's markup on the provider's whole run.
   const relayAssistantId = z.uuid().safeParse(relayResult.data.messageId);
+  const deliveredAnswer = Boolean(
+    stripThinkTags(relayResult.data.lastAiMessageContent ?? "").trim() ||
+    relayResult.data.lastGeneratedMediaUrl,
+  );
   const assistantMessageId =
     !isIncognito &&
     !skipLocalWrites &&
     relayAssistantId.success &&
-    (stripThinkTags(relayResult.data.lastAiMessageContent ?? "").trim() ||
-      relayResult.data.lastGeneratedMediaUrl)
+    deliveredAnswer
       ? relayAssistantId.data
       : undefined;
   const billedCredits = ownerOutbound
@@ -982,11 +986,7 @@ export async function runRelayBranch(
           providerCredits: relayResult.data.totalCreditsDeducted ?? 0,
           listedCost: originatorModelCost,
           deliveredOutput:
-            relayResult.data.finishReason !== "error" &&
-            Boolean(
-              relayResult.data.lastAiMessageContent?.trim() ||
-              relayResult.data.lastGeneratedMediaUrl,
-            ),
+            relayResult.data.finishReason !== "error" && deliveredAnswer,
           assistantMessageId,
           instanceId: remoteTarget.instanceId,
           logger,

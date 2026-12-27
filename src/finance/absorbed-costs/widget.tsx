@@ -116,17 +116,6 @@ export function AbsorbedCostsWidget(): JSX.Element {
               description={t("widget.unsettledHint")}
               variant="muted"
             />
-            <MetricCard
-              label={t("response.replacedAnswers")}
-              value={data.replacedAnswers}
-              variant="muted"
-            />
-            <MetricCard
-              label={t("response.replacedAnswerUsd")}
-              value={usd(data.replacedAnswerUsd, locale)}
-              description={t("widget.replacedHint")}
-              variant="muted"
-            />
           </MetricGrid>
           <SectionGroup title={t("response.days")}>
             {data.daily.length === 0 ? (

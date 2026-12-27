@@ -494,6 +494,21 @@ export async function billCompletedSteps(
   return { messageId, creditCost: turnCreditCost };
 }
 
+/**
+ * Whether the request in flight has written no answer text and no image so
+ * far. A run that metered itself (native) is billed for what it measured.
+ */
+function stepWroteNothing({ p }: StreamLoopState): boolean {
+  const { ctx } = p;
+  return (
+    !p.nativeMeter &&
+    ctx.stepPricingStartedAt !== undefined &&
+    ctx.lastStep?.startedAt !== ctx.stepPricingStartedAt &&
+    !ctx.stepHasAnswerText &&
+    ctx.stepImageCount === 0
+  );
+}
+
 /** ONE abort-handler invocation shared by the pump-return and catch paths
  *  (previously duplicated verbatim). Bills finished steps first: every path
  *  that reaches here skipped complete(). */
@@ -517,6 +532,21 @@ export async function runAbortHandler(
   }
   const alreadyHandled = state.p.ctx.abortHandled;
   const cutOffStepSettled = state.settleFinishedModelCall?.() ?? false;
+  const cutWithoutText =
+    !alreadyHandled &&
+    !cutOffStepSettled &&
+    isStreamAbort(error) &&
+    error.endedByCaller &&
+    stepWroteNothing(state);
+  if (cutWithoutText) {
+    // Every route that prices its own requests leaves this one out.
+    state.p.ctx.unchargedRequests.push({
+      reason: "cut-without-text",
+      requestId: state.p.ctx.activeProviderRequestId,
+      startedAt: state.p.ctx.stepPricingStartedAt,
+      finishedAt: Date.now(),
+    });
+  }
   const completedCharge = await billCompletedSteps(state, error);
   if (state.p.nativeSession && state.p.streamAbortController.signal.aborted) {
     await state.p.ctx.dbWriter.flushAll();
@@ -581,6 +611,7 @@ export async function runAbortHandler(
     openUncensoredSettled: Boolean(await state.takeWireCharge?.()),
     cutOffStepFailedOver,
     cutOffStepSettled,
+    cutWithoutText,
     settledNativeUsage: state.p.nativeMeter?.reading(),
     logger: state.p.logger,
     threadId: state.p.threadId,
@@ -595,14 +626,16 @@ export async function runAbortHandler(
   // token (our provider timeout), or its response body failed mid-stream
   // (thrown as an APICallError on the 2xx response). The handler billed
   // nothing for it; the request is absorbed provider cost. A user stop or a
-  // client disconnect keeps its own billing in the handler. An answer a retry
-  // or an edit replaced is not charged either.
-  const replaced = isReplaced(error);
+  // client disconnect, a retry and an edit are billed in the handler for the
+  // text the step wrote; a step without any is absorbed here too.
   const providerCut = isStreamAbort(error)
     ? isProviderTimeoutAbort(error)
     : !result.wasHandled && isResponseBodyFailure(error);
   if (
-    (providerCut || replaced) &&
+    (providerCut ||
+      (cutWithoutText &&
+        (ctx.stepStreamedOutputChars > 0 ||
+          ctx.activeProviderRequestId !== null))) &&
     !alreadyHandled &&
     !cutOffStepSettled &&
     !cutOffStepFailedOver &&
@@ -611,8 +644,8 @@ export async function runAbortHandler(
     absorbProviderCutStep(
       state.p.modelConfig,
       {
-        cause: replaced
-          ? "replaced"
+        cause: cutWithoutText
+          ? "cut-without-text"
           : isStreamAbort(error)
             ? "provider-timeout"
             : "stream-failed",

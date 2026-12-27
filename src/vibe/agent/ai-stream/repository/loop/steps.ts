@@ -1085,6 +1085,7 @@ export function onStepFinish(
   });
   const finished: FinishedStep = {
     outcome,
+    startedAt: ctx.stepPricingStartedAt,
     requestId: null,
     finishReason: stepResult.finishReason ?? null,
     toolCallCount: stepResult.toolCallCount,
@@ -1131,7 +1132,8 @@ export function onStepFinish(
       ctx.emptyStepAfterTools.providerRequestId = requestId;
     }
     if (emptyContinuation) {
-      ctx.emptyToolContinuations.push({
+      ctx.unchargedRequests.push({
+        reason: "empty-after-tools",
         requestId,
         startedAt: ctx.stepPricingStartedAt,
         finishedAt: Date.now(),

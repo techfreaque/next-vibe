@@ -28,14 +28,29 @@ import {
 import executeDefinition from "../definition";
 import { toolCancelledError } from "../tool-cancel";
 
-export type ControlAction = "cancel" | "detach" | "wakeUp";
+/** "replace": a cancel because a retry or an edit took the call's place. */
+export type ControlAction = "cancel" | "replace" | "detach" | "wakeUp";
 
 const CONTROL_EVENT = "tool-control" as const;
 
 const ControlSignalPayloadSchema = z.object({
   callId: z.string(),
   action: z.enum(["cancel", "detach", "wakeUp"]),
+  answerReplaced: z.boolean().optional(),
 });
+
+type ControlPayload = z.infer<typeof ControlSignalPayloadSchema>;
+
+/** An instance from before "replace" still reads the cancel. */
+function toWire(callId: string, action: ControlAction): ControlPayload {
+  return action === "replace"
+    ? { callId, action: "cancel", answerReplaced: true }
+    : { callId, action };
+}
+
+function fromWire({ action, answerReplaced }: ControlPayload): ControlAction {
+  return action === "cancel" && answerReplaced ? "replace" : action;
+}
 
 /** Narrow a wire payload to a control action for the given callId. */
 function parseFor(
@@ -46,7 +61,7 @@ function parseFor(
     if (!parsed.success || parsed.data.callId !== callId) {
       return null;
     }
-    return parsed.data.action;
+    return fromWire(parsed.data);
   };
 }
 
@@ -85,12 +100,12 @@ export class ControlSignals {
    * running call's subscription reacts.
    */
   static relayFromPeer(props: {
-    payload: { callId: string; action: ControlAction };
+    payload: ControlPayload;
     user: JwtPayloadType;
     logger: EndpointLogger;
   }): void {
     const { payload, user, logger } = props;
-    ControlSignals.deliver(payload.callId, payload.action, user, logger);
+    ControlSignals.deliver(payload.callId, fromWire(payload), user, logger);
   }
 
   /**
@@ -105,11 +120,15 @@ export class ControlSignals {
   ): () => void {
     const subscription = ControlSignals.subscribe(callId, user, logger);
     void subscription.signal.then((action) => {
-      if (action === "cancel" && !controller.signal.aborted) {
+      if (
+        (action === "cancel" || action === "replace") &&
+        !controller.signal.aborted
+      ) {
         logger.info("[ControlSignals] remote caller cancelled the call", {
           callId,
+          action,
         });
-        controller.abort(toolCancelledError());
+        controller.abort(toolCancelledError(action === "replace"));
       }
       return undefined;
     });
@@ -129,7 +148,7 @@ export class ControlSignals {
         eventName: CONTROL_EVENT,
         key: callId,
       },
-      payload: { callId, action },
+      payload: toWire(callId, action),
       user,
       ...(targetInstanceId ? { targetInstanceId } : {}),
       logger,

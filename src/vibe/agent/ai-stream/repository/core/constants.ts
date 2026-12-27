@@ -299,6 +299,19 @@ export function cutOffFinish(
     : STEP_INTERRUPTED;
 }
 
+/** The abort of a run that a control signal ends (stream-control.ts). */
+export function controlAbort(
+  source: NonNullable<StreamAbortError["cancelSource"]>,
+): StreamAbortError {
+  return new StreamAbortError(
+    source === "replacement"
+      ? AbortReason.SUPERSEDED
+      : AbortReason.USER_CANCELLED,
+    undefined,
+    source,
+  );
+}
+
 /** A newer run of the thread took this one's place. */
 export function isReplaced(abort: Error | null | undefined): boolean {
   return Boolean(

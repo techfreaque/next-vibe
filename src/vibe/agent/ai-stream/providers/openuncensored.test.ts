@@ -873,6 +873,7 @@ describe("OpenUncensored chat model", () => {
       undefined,
       [
         {
+          reason: "empty-after-tools",
           requestId: "empty-step",
           startedAt: undefined,
           finishedAt: Date.now(),

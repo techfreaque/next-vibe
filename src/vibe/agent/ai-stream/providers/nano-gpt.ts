@@ -52,7 +52,7 @@ import {
   parseJsonValue,
 } from "./openrouter/routing";
 import {
-  type EmptyToolContinuation,
+  type UnchargedRequest,
   type RouteChatRequest,
   RouteFailoverAttempts,
   type RouteFailoverCharge,
@@ -733,9 +733,9 @@ class NanoGptChatModel extends OpenAICompatibleChatLanguageModel {
 
   takeRouteFailoverCharges(
     operation: UsageRequestType,
-    emptyContinuations?: readonly EmptyToolContinuation[],
+    uncharged?: readonly UnchargedRequest[],
   ): RouteFailoverCharge[] {
-    return this.failover?.take(operation, emptyContinuations) ?? [];
+    return this.failover?.take(operation, uncharged) ?? [];
   }
 
   /** Failover requests started so far (never reset by take). */
@@ -746,9 +746,9 @@ class NanoGptChatModel extends OpenAICompatibleChatLanguageModel {
   /** Credits of the failover requests finished so far, not yet settled. */
   routeFailoverCredits(
     operation: UsageRequestType,
-    emptyContinuations?: readonly EmptyToolContinuation[],
+    uncharged?: readonly UnchargedRequest[],
   ): number {
-    return this.failover?.finishedCredits(operation, emptyContinuations) ?? 0;
+    return this.failover?.finishedCredits(operation, uncharged) ?? 0;
   }
 }
 
@@ -760,10 +760,10 @@ class NanoGptChatModel extends OpenAICompatibleChatLanguageModel {
 export function nanoGptRouteFailoverCredits(
   model: string | { provider: string } | undefined,
   operation: UsageRequestType,
-  emptyContinuations?: readonly EmptyToolContinuation[],
+  uncharged?: readonly UnchargedRequest[],
 ): number {
   return model instanceof NanoGptChatModel
-    ? model.routeFailoverCredits(operation, emptyContinuations)
+    ? model.routeFailoverCredits(operation, uncharged)
     : 0;
 }
 
@@ -781,10 +781,10 @@ export function nanoGptRouteFailoversStarted(
 export function takeNanoGptRouteFailoverCharges(
   model: string | { provider: string },
   operation: UsageRequestType,
-  emptyContinuations?: readonly EmptyToolContinuation[],
+  uncharged?: readonly UnchargedRequest[],
 ): RouteFailoverCharge[] {
   return model instanceof NanoGptChatModel
-    ? model.takeRouteFailoverCharges(operation, emptyContinuations)
+    ? model.takeRouteFailoverCharges(operation, uncharged)
     : [];
 }
 
@@ -825,8 +825,6 @@ export function createNanoGPT(
   failoverRoute?: NanoGptFailoverRoute,
   /** The caller can switch to a different provider on overload. */
   preferAlternateOnOverload = false,
-  /** The abort of the run these requests serve. */
-  runSignal?: AbortSignal,
 ): {
   chat: (modelId: string) => OpenAICompatibleChatLanguageModel;
   /**
@@ -870,7 +868,6 @@ export function createNanoGPT(
         response.status,
         startedAt,
         logger,
-        runSignal,
       );
       // The response body id is a completion id. Use the billing header for
       // the SDK's non-streaming response and for callers that stop mid-stream.

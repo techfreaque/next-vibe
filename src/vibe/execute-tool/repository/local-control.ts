@@ -159,7 +159,7 @@ export class LocalControl {
     const raced = await Promise.race([
       execPromise.then(() => ({ action: null }) as const),
       control.signal.then((action) => {
-        if (action === "cancel") {
+        if (action === "cancel" || action === "replace") {
           perCallAbort.abort(toolCancelledError());
         }
         return { action } as const;
@@ -175,7 +175,7 @@ export class LocalControl {
     // interruption: the stream is untouched (perCallAbort is chained INTO the
     // tool's context only, never the stream signal), the turn and sibling calls
     // keep running, and the AI reads this error as the call's result and continues.
-    if (controlAction === "cancel") {
+    if (controlAction === "cancel" || controlAction === "replace") {
       void execPromise.catch(() => undefined); // swallow the background rejection
       logger.debug("[RouteExecute] Tool call cancelled via control tool", {
         toolName,

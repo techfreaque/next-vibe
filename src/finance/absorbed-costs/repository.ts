@@ -55,8 +55,6 @@ interface Totals {
   attempts: number;
   attemptCostUsd: number;
   unsettledAttempts: number;
-  replacedAnswers: number;
-  replacedAnswerUsd: number;
 }
 
 function add(target: Totals, row: AbsorbedCostGroup): void {
@@ -65,8 +63,6 @@ function add(target: Totals, row: AbsorbedCostGroup): void {
   target.attempts += row.attempts;
   target.attemptCostUsd += row.attemptCostUsd;
   target.unsettledAttempts += row.unsettledAttempts;
-  target.replacedAnswers += row.replacedAnswers;
-  target.replacedAnswerUsd += row.replacedAnswerUsd;
 }
 
 const empty = (): Totals => ({
@@ -75,8 +71,6 @@ const empty = (): Totals => ({
   attempts: 0,
   attemptCostUsd: 0,
   unsettledAttempts: 0,
-  replacedAnswers: 0,
-  replacedAnswerUsd: 0,
 });
 
 /** Pure shaping of the grouped rows (tested). */
@@ -121,8 +115,6 @@ export function shapeAbsorbedCosts(
     totalAttempts: total.attempts,
     sharePct: share(total),
     unsettledAttempts: total.unsettledAttempts,
-    replacedAnswers: total.replacedAnswers,
-    replacedAnswerUsd: round4(total.replacedAnswerUsd),
     daily: [...byDay.values()]
       // Days with only unchecked attempts are counted in unsettledAttempts.
       .filter((day) => day.attempts > 0)

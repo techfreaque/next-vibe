@@ -251,6 +251,8 @@ const { POST } = createEndpoint({
       payloadType: z.object({
         callId: z.string(),
         action: z.enum(["cancel", "detach", "wakeUp"]),
+        /** On a cancel: a retry or an edit took the call's place. */
+        answerReplaced: z.boolean().optional(),
       }),
     },
     // The peer runs a long call and will not refuse it any more

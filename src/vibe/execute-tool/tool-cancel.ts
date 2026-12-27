@@ -34,8 +34,24 @@ export function toolCancelledResult(
   });
 }
 
-export function toolCancelledError(): Error {
-  return new Error(TOOL_CANCELLED_REASON);
+export function toolCancelledError(answerReplaced = false): Error {
+  return new Error(
+    TOOL_CANCELLED_REASON,
+    answerReplaced ? { cause: ANSWER_REPLACED } : undefined,
+  );
+}
+
+/** The caller ended the call because a retry or an edit took its place. */
+const ANSWER_REPLACED = "answer-replaced";
+
+/** True when a call was cancelled for an answer that takes its place. */
+export function isAnswerReplaced(signal: AbortSignal | undefined): boolean {
+  return (
+    signal?.aborted === true &&
+    signal.reason instanceof Error &&
+    signal.reason.message === TOOL_CANCELLED_REASON &&
+    signal.reason.cause === ANSWER_REPLACED
+  );
 }
 
 /** True when `error` is the cancel reason `signal` aborted with. */

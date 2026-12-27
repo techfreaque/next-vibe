@@ -21,6 +21,7 @@ import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 
 import { getEndpoint } from "@/generated/endpoints/endpoint";
 
+import { isReplaced } from "../../agent/ai-stream/repository/core/constants";
 import { chatMediaNames } from "../../agent/chat/storage/chat-media-names";
 import { getPreferredName } from "../../core/core-utils/path";
 import {
@@ -911,6 +912,7 @@ export class RemoteDispatch {
     const resultSub = ResultSignals.subscribe(callId, user, logger);
 
     const callerSignal = toolExecutionContext.abortSignal;
+    const peerStop = toolExecutionContext.peerStopSignal;
     const callerAborted = Promise.withResolvers<"caller-aborted">();
     // Once the request may have left, a caller abort (user stop) also stops
     // the peer's execution, in the same tick: a relayed AI turn otherwise
@@ -920,14 +922,21 @@ export class RemoteDispatch {
     const stopPeer = (): void => {
       if (requestSent && !peerCancelled) {
         peerCancelled = true;
-        ControlSignals.deliver(callId, "cancel", user, logger, instanceId);
+        ControlSignals.deliver(
+          callId,
+          isReplaced(callerSignal.reason) || isReplaced(peerStop?.reason)
+            ? "replace"
+            : "cancel",
+          user,
+          logger,
+          instanceId,
+        );
       }
     };
     const onCallerAbort = (): void => {
       callerAborted.resolve("caller-aborted");
       stopPeer();
     };
-    const peerStop = toolExecutionContext.peerStopSignal;
     peerStop?.addEventListener("abort", stopPeer, { once: true });
     const stopCancelledWait = (
       stage: "before-dispatch" | "awaiting-result",

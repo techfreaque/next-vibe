@@ -17,8 +17,6 @@ export const translations = {
     totalAttempts: "Uncharged attempts",
     sharePct: "Share of attempt cost",
     unsettledAttempts: "Awaiting ledger check",
-    replacedAnswers: "Replaced answers",
-    replacedAnswerUsd: "Cost of replaced answers",
     days: "Per day and provider",
     models: "Models behind it",
   },
@@ -28,8 +26,6 @@ export const translations = {
     window: "{{from}} to {{to}} (UTC)",
     shareHint: "Absorbed cost divided by the cost of every checked attempt",
     unsettledHint: "Checked by the settle task about 2 hours after they end",
-    replacedHint:
-      "A retry or an edit cut the answer short. Never charged; partly estimated",
     columns: {
       day: "Day (UTC)",
       provider: "Provider",

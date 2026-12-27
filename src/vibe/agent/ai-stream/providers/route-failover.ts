@@ -57,23 +57,25 @@ import {
 } from "./shared/upstream-cost";
 
 /** Request boundary captured by the SDK when a tool continuation ends empty. */
-export interface EmptyToolContinuation {
+/** A request of the turn the person does not pay for, and why. */
+export interface UnchargedRequest {
+  reason: "empty-after-tools" | "cut-without-text";
   requestId: string | null;
   startedAt: number | undefined;
   finishedAt: number;
 }
 
-export function isEmptyToolContinuation(
+export function unchargedReason(
   attempt: { requestId: string | null; startedAt: number },
-  continuations: readonly EmptyToolContinuation[],
-): boolean {
-  return continuations.some(
+  uncharged: readonly UnchargedRequest[],
+): UnchargedRequest["reason"] | undefined {
+  return uncharged.find(
     ({ requestId, startedAt, finishedAt }) =>
       (requestId !== null && requestId === attempt.requestId) ||
       (startedAt !== undefined &&
         attempt.startedAt >= startedAt &&
         attempt.startedAt <= finishedAt),
-  );
+  )?.reason;
 }
 
 /** One charge row for a request the next route served. */
@@ -463,13 +465,13 @@ export class RouteFailoverAttempts {
    */
   finishedCredits(
     operation: UsageRequestType,
-    emptyContinuations: readonly EmptyToolContinuation[] = [],
+    uncharged: readonly UnchargedRequest[] = [],
   ): number {
     let credits = 0;
     for (const attempt of this.attempts) {
       if (attempt.endedAt !== null) {
         credits +=
-          this.price(attempt, operation, emptyContinuations, false)?.credits ??
+          this.price(attempt, operation, uncharged, false)?.credits ??
           0;
       }
     }
@@ -479,13 +481,13 @@ export class RouteFailoverAttempts {
   /** One charge row per failover request with charge evidence; clears them. */
   take(
     operation: UsageRequestType,
-    emptyContinuations: readonly EmptyToolContinuation[] = [],
+    uncharged: readonly UnchargedRequest[] = [],
   ): RouteFailoverCharge[] {
     const attempts = this.attempts;
     this.attempts = [];
     const charges: RouteFailoverCharge[] = [];
     for (const attempt of attempts) {
-      const charge = this.price(attempt, operation, emptyContinuations);
+      const charge = this.price(attempt, operation, uncharged);
       if (charge) {
         charges.push(charge);
       }
@@ -497,7 +499,7 @@ export class RouteFailoverAttempts {
   private price(
     attempt: FailoverAttempt,
     operation: UsageRequestType,
-    emptyContinuations: readonly EmptyToolContinuation[],
+    uncharged: readonly UnchargedRequest[],
     settle = true,
   ): RouteFailoverCharge | null {
     const { route } = this;
@@ -607,7 +609,7 @@ export class RouteFailoverAttempts {
     // A provider can report usage and a clean stop without delivering any
     // output. The replacement still failed to answer (including after a
     // tool result), so its reported cost belongs to the provider ledger.
-    const waived = isEmptyToolContinuation(attempt, emptyContinuations);
+    const waived = unchargedReason(attempt, uncharged);
     const emptyStop = attempt.sawStop && attempt.outputChars === 0;
     if (
       attempt.sawErrorEvent ||
@@ -615,7 +617,7 @@ export class RouteFailoverAttempts {
       prematureEof ||
       incompleteOpenUncensored ||
       emptyStop ||
-      waived
+      waived !== undefined
     ) {
       if (!settle) {
         return null;
@@ -646,7 +648,7 @@ export class RouteFailoverAttempts {
               : attempt.endedBy === "cancelled"
                 ? "cancelled"
                 : "body",
-          ...(waived && { absorptionReason: "empty-after-tools" }),
+          ...(waived && { absorptionReason: waived }),
           finishReason: attempt.sawErrorEvent
             ? "error"
             : emptyStop

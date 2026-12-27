@@ -8,7 +8,15 @@
 
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import { APICallError, streamText } from "ai";
-import { afterEach, describe, expect, it, mock, spyOn } from "bun:test";
+import {
+  afterEach,
+  describe,
+  expect,
+  it,
+  type Mock,
+  mock,
+  spyOn,
+} from "bun:test";
 import {
   DefaultFolderId,
   rootlessToolExecutionContext,
@@ -1651,57 +1659,68 @@ describe("cut-off step on abort", () => {
     expect(errorContents()).toEqual([]);
   });
 
-  // A retry or an edit puts a new run in this one's place.
+  // Stop, a retry and an edit end an answer by one rule: charged for the part
+  // used, nothing before its first text. NanoGPT's own request row carries an
+  // uncharged request; other providers get one.
   it.each([
-    [ChatModelId.GLM_5_3_UNCENSORED, 0, ApiProvider.NANO_GPT],
-    [ChatModelId.UNCENSORED_LM_V1_2, 1, ApiProvider.UNCENSORED_AI],
-    [ChatModelId.CLAUDE_SONNET_5_5, 1, ApiProvider.AIMLAPI],
+    [AbortReason.USER_CANCELLED, "stopped", ChatModelId.GLM_5_3_UNCENSORED, 0, ApiProvider.NANO_GPT],
+    [AbortReason.USER_CANCELLED, "stopped", ChatModelId.UNCENSORED_LM_V1_2, 1, ApiProvider.UNCENSORED_AI],
+    [AbortReason.SUPERSEDED, "replaced", ChatModelId.GLM_5_3_UNCENSORED, 0, ApiProvider.NANO_GPT],
+    [AbortReason.SUPERSEDED, "replaced", ChatModelId.UNCENSORED_LM_V1_2, 1, ApiProvider.UNCENSORED_AI],
+    [AbortReason.SUPERSEDED, "replaced", ChatModelId.CLAUDE_SONNET_5_5, 1, ApiProvider.AIMLAPI],
   ] as const)(
-    "a replaced %s answer keeps its text and its end, and costs the person nothing",
-    async (model, absorbedRows, routeProvider) => {
-      const { loop, ctx, charges, absorbedCharges, interruptionTypes } = setup(
-        model,
-        "",
-        undefined,
-        routeProvider,
-      );
-      loop.p.isIncognito = false;
-      const messageId = crypto.randomUUID();
-      ctx.currentAssistantMessageId = messageId;
-      ctx.currentAssistantContent = "Partial answer";
-      ctx.stepHasAnswerText = true;
-      ctx.stepPricingStartedAt = Date.now();
-      ctx.estimatedInputTokens = 4000;
-      const partial = spyOn(ctx.dbWriter, "emitContentDone");
-      const metadata = spyOn(ctx.dbWriter, "writeTokenMetadataOnly");
-      const error = new StreamAbortError(
-        AbortReason.SUPERSEDED,
-        undefined,
-        "replacement",
-      );
-      loop.p.streamAbortController.abort(error);
+    "%s: a %s %s answer is charged once for its text, and not without any",
+    async (reason, finishReason, model, absorbedRows, routeProvider) => {
+      const cut = async (
+        content: string,
+        answerText: boolean,
+      ): Promise<
+        Harness & {
+          finish: Mock<Harness["ctx"]["dbWriter"]["writeTokenMetadataOnly"]>;
+        }
+      > => {
+        const harness = setup(model, "", undefined, routeProvider);
+        const { loop, ctx } = harness;
+        loop.p.isIncognito = false;
+        ctx.currentAssistantMessageId = crypto.randomUUID();
+        ctx.currentAssistantContent = content;
+        ctx.stepStreamedOutputChars = content.length;
+        ctx.stepHasAnswerText = answerText;
+        ctx.stepPricingStartedAt = Date.now();
+        ctx.estimatedInputTokens = 4000;
+        const finish = spyOn(ctx.dbWriter, "writeTokenMetadataOnly");
+        const error = new StreamAbortError(reason);
+        loop.p.streamAbortController.abort(error);
+        expect(await runAbortHandler(loop, error)).toEqual({
+          wasHandled: true,
+        });
+        expect(harness.interruptionTypes()).toEqual([]);
+        return { ...harness, finish };
+      };
 
-      expect(await runAbortHandler(loop, error)).toEqual({ wasHandled: true });
-      expect(charges()).toBe(0);
-      expect(interruptionTypes()).toEqual([]);
-      expect(partial.mock.calls.at(-1)?.[0]).toMatchObject({
-        messageId,
-        content: "Partial answer",
-      });
-      expect(metadata.mock.calls.at(-1)?.[1]).toMatchObject({
-        finishReason: "replaced",
+      const written = await cut("Partial answer", true);
+      expect(written.charges()).toBe(1);
+      expect(written.billed()).toBeGreaterThan(0);
+      expect(written.absorbedCharges()).toHaveLength(0);
+      const shown = written.finish.mock.calls.at(-1)?.[1];
+      expect(shown).toMatchObject({ finishReason });
+      expect(shown?.creditCost).toBeCloseTo(written.billed() ?? 0, 6);
+
+      const thinking = await cut("<think>still thinking", false);
+      expect(thinking.charges()).toBe(0);
+      expect(thinking.finish.mock.calls.at(-1)?.[1]).toMatchObject({
+        finishReason,
         creditCost: 0,
       });
-      // NanoGPT's own request row carries the cost; other providers get one.
-      expect(absorbedCharges()).toHaveLength(absorbedRows);
-      for (const charge of absorbedCharges()) {
+      expect(thinking.absorbedCharges()).toHaveLength(absorbedRows);
+      for (const charge of thinking.absorbedCharges()) {
         expect(charge).toMatchObject({
-          absorptionReason: "answer-replaced",
+          absorptionReason: "cut-without-text",
           endedBy: "cancelled",
-          messageId,
         });
         expect(charge.costUsd).toBeGreaterThan(0);
       }
+      expect(thinking.ctx.unchargedRequests).toHaveLength(1);
     },
   );
 

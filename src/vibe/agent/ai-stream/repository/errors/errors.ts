@@ -652,6 +652,8 @@ export class AbortErrorHandler {
      * it was billed from its real usage with the completed steps.
      */
     cutOffStepSettled?: boolean;
+    /** The person ended the run before the step wrote any text: not billed. */
+    cutWithoutText?: boolean;
     settledNativeUsage?: NativeMeteredTokens | undefined;
     logger: EndpointLogger;
     threadId: string;
@@ -699,8 +701,7 @@ export class AbortErrorHandler {
     const isLoopStop = streamAbort?.isLoopStop ?? false;
     // A retry or an edit put a new run in this one's place. That run owns the
     // thread's state; what this one wrote is still its own message and keeps
-    // its text, its tokens and its end. The person is not charged for the step
-    // that was cut: its request is absorbed provider cost (runAbortHandler).
+    // its text, its tokens, its end and its charge, like a stopped one.
     const replaced = isReplaced(streamAbort);
     // isNoErrorStop: save partial content but do NOT emit an error message bubble.
     // CLIENT_DISCONNECTED: user closed the tab - partial content is preserved but no
@@ -786,7 +787,7 @@ export class AbortErrorHandler {
             !params.openUncensoredSettled &&
             !params.cutOffStepFailedOver &&
             !providerTimedOut &&
-            !replaced;
+            !params.cutWithoutText;
           if (params.cutOffStepFailedOver) {
             logger.info(
               "[AI Stream] Cut-off step was served by the failover route - billed as its own charge row",
@@ -803,8 +804,8 @@ export class AbortErrorHandler {
             !params.cutOffStepSettled
           ) {
             logger.info(
-              replaced
-                ? "[AI Stream] Answer replaced mid-step - cut-off step not billed, absorbed as provider cost"
+              params.cutWithoutText
+                ? "[AI Stream] Step cut before any answer text - not billed, absorbed as provider cost"
                 : "[AI Stream] Provider timed out mid-step - cut-off step not billed, absorbed as provider cost",
               {
                 model,

@@ -22,7 +22,6 @@ import {
   createDbGenerationAttemptRecorder,
   recordAbsorbedProviderCharge,
 } from "../../provider-costs/recorder";
-import { replacedAnswerReason } from "../../provider-costs/replaced-answer";
 import { createAimlApi } from "../../providers/aiml-api";
 import { createComputeCheap } from "../../providers/compute-cheap";
 import { createFreedomGPT } from "../../providers/freedomgpt";
@@ -142,7 +141,6 @@ export class ProviderFactory {
     // fails over to): a cancel before response headers is stored as an
     // estimated attempt (cancelled-before-headers.ts).
     // A refused request keeps the provider's reason (provider-failure-detail.ts).
-    const runSignal = toolExecutionContext.abortSignal;
     const rawFetchImpl = withProviderRequestBudget(
       withProviderFailureDetail(
         withCancelledBeforeHeadersEstimate(
@@ -152,7 +150,6 @@ export class ProviderFactory {
           {
             threadId: toolExecutionContext.threadId,
             messageId: toolExecutionContext.aiMessageId,
-            runSignal,
           },
         ),
       ),
@@ -162,15 +159,7 @@ export class ProviderFactory {
     // Requests a provider billed that no wallet pays (rejections, provider
     // cuts) are stored as absorbed provider cost.
     const recordAbsorbedCharge: AbsorbedChargeRecorder = (charge) =>
-      recordAbsorbedProviderCharge(
-        {
-          ...charge,
-          absorptionReason:
-            charge.absorptionReason ??
-            replacedAnswerReason(runSignal, charge.endedBy),
-        },
-        logger,
-      );
+      recordAbsorbedProviderCharge(charge, logger);
     const bridge =
       mode === "bridge"
         ? {
@@ -235,7 +224,6 @@ export class ProviderFactory {
           createUnreportedChatAttemptRecorder(modelOption, logger, {
             threadId: toolExecutionContext.threadId,
             messageId: toolExecutionContext.aiMessageId,
-            runSignal,
           }),
         );
 
@@ -248,7 +236,6 @@ export class ProviderFactory {
             modelOption.id,
             undefined,
             failoverRoute !== undefined,
-            runSignal,
           );
         }
         const send =
@@ -286,7 +273,6 @@ export class ProviderFactory {
               }
             : undefined,
           mode === "chat-stream" && failoverRoute !== undefined,
-          runSignal,
         );
       }
 
@@ -317,11 +303,7 @@ export class ProviderFactory {
         // Records every chat-completion attempt (resends included) the
         // moment its headers arrive, with its streamed cost.
         const generationAttempts = new OpenRouterGenerationAttempts({
-          recorder: createDbGenerationAttemptRecorder(
-            logger,
-            undefined,
-            runSignal,
-          ),
+          recorder: createDbGenerationAttemptRecorder(logger),
           modelId: modelOption.id,
           context: (): {
             threadId: string | undefined;

@@ -582,7 +582,7 @@ export class StreamLoop implements StreamLoopState {
     this.failoverCharges ??= takeNanoGptRouteFailoverCharges(
       this.failoverBillingModel,
       this.turnRequestType(),
-      this.p.ctx.emptyToolContinuations,
+      this.p.ctx.unchargedRequests,
     );
     return Promise.resolve(this.failoverCharges);
   }
@@ -605,7 +605,7 @@ export class StreamLoop implements StreamLoopState {
       this.wireBillingModel,
       requestType,
       this.p.ctx.measuredPrompt,
-      this.p.ctx.emptyToolContinuations,
+      this.p.ctx.unchargedRequests,
     );
     return this.wireCharge;
   }
@@ -704,12 +704,12 @@ export class StreamLoop implements StreamLoopState {
       nanoGptRouteFailoverCredits(
         this.failoverBillingModel,
         operation,
-        this.p.ctx.emptyToolContinuations,
+        this.p.ctx.unchargedRequests,
       ) +
       openUncensoredRouteFailoverCredits(
         this.wireBillingModel,
         operation,
-        this.p.ctx.emptyToolContinuations,
+        this.p.ctx.unchargedRequests,
       )
     );
   }

@@ -100,8 +100,8 @@ import type { MediaCapabilitiesParams } from "../../system-prompt/types";
 import { buildMessageContext } from "../context/history";
 import {
   AbortReason,
+  controlAbort,
   isStreamAbort,
-  StreamAbortError,
 } from "../core/constants";
 import type { SetupCreditRefusal } from "../core/credit-validator-handler";
 import { wireEscalateToTask } from "../core/escalation-handler";
@@ -894,13 +894,7 @@ async function prepareAiStream(
     );
     void control.signal.then(({ source }) => {
       streamAbortController.abort(
-        new StreamAbortError(
-          source === "replacement"
-            ? AbortReason.SUPERSEDED
-            : AbortReason.USER_CANCELLED,
-          undefined,
-          source,
-        ),
+        controlAbort(source),
       );
       return undefined;
     });

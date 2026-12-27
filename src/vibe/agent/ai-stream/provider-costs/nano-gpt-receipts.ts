@@ -28,7 +28,6 @@ import {
   providerGenerationAttempts,
 } from "./db";
 import { firstLookupAt } from "./recorder";
-import { replacedAnswerReason } from "./replaced-answer";
 
 const requestIdSchema = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/);
 const receiptSchema = z.object({
@@ -246,13 +245,11 @@ export async function recordNanoGptRequestEnd(
   end: NanoGptRequestEnd,
   endedAt: Date,
   logger: EndpointLogger,
-  absorptionReason?: ReturnType<typeof replacedAnswerReason>,
 ): Promise<void> {
   try {
     await db
       .update(providerGenerationAttempts)
       .set({
-        ...(absorptionReason && { absorptionReason, ledgered: false }),
         endedBy: end.endedBy,
         finishReason: end.finishReason,
         // A looked-up receipt's accounting time stays the row's end.
@@ -297,8 +294,6 @@ export function recordNanoGptRequest(
   httpStatus: number,
   startedAt: Date,
   logger: EndpointLogger,
-  /** The abort of the run this request serves. */
-  runSignal?: AbortSignal,
 ): ((end: NanoGptRequestEnd) => Promise<void>) | undefined {
   if (coreEnv.NODE_ENV !== Environment.PRODUCTION) {
     return undefined;
@@ -355,15 +350,8 @@ export function recordNanoGptRequest(
   trackPendingDbWork(pending);
   return (end) => {
     const endedAt = new Date();
-    const absorptionReason = replacedAnswerReason(runSignal, end.endedBy);
     const ending = pending.then(() =>
-      recordNanoGptRequestEnd(
-        generationId,
-        end,
-        endedAt,
-        logger,
-        absorptionReason,
-      ),
+      recordNanoGptRequestEnd(generationId, end, endedAt, logger),
     );
     trackPendingDbWork(ending);
     return ending;

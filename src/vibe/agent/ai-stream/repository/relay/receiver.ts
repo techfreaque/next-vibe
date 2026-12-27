@@ -20,6 +20,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { EXECUTE_TOOL_ALIAS } from "next-vibe/execute-tool/constants";
 import { AcceptSignals } from "next-vibe/execute-tool/repository/accept-signals";
+import { isAnswerReplaced } from "next-vibe/execute-tool/tool-cancel";
 import type {
   JwtPayloadType,
   JwtPrivatePayloadType,
@@ -53,7 +54,7 @@ import { usesPlainHeadlessPrompt } from "../../system-prompt/builder";
 import { hasActiveFixtureReplay } from "../../testing/fetch-cache";
 import type { CreateAiStreamParams } from "../index";
 import type { AcceptedTurn } from "../intake/turn-admission";
-import { AbortReason, StreamAbortError } from "../core/constants";
+import { controlAbort } from "../core/constants";
 import { getMissingProviderKeyMessage } from "../setup/model-credit-phase";
 import {
   RELAY_RECEIVER_NO_PROVIDER_KEY,
@@ -624,10 +625,8 @@ export async function runWsProviderStream(params: {
     const stopped = new AbortController();
     const stopRun = (): void =>
       stopped.abort(
-        new StreamAbortError(
-          AbortReason.USER_CANCELLED,
-          undefined,
-          "cancel-request",
+        controlAbort(
+          isAnswerReplaced(params.callerStop) ? "replacement" : "cancel-request",
         ),
       );
     if (params.callerStop?.aborted) {

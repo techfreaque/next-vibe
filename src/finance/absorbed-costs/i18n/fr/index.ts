@@ -19,8 +19,6 @@ export const translations: typeof enTranslations = {
     totalAttempts: "Tentatives non facturées",
     sharePct: "Part du coût des tentatives",
     unsettledAttempts: "En attente du contrôle du registre",
-    replacedAnswers: "Réponses remplacées",
-    replacedAnswerUsd: "Coût des réponses remplacées",
     days: "Par jour et par fournisseur",
     models: "Modèles concernés",
   },
@@ -32,8 +30,6 @@ export const translations: typeof enTranslations = {
       "Coûts à notre charge divisés par le coût de toutes les tentatives contrôlées",
     unsettledHint:
       "La tâche de règlement les contrôle environ 2 heures après leur fin",
-    replacedHint:
-      "Relance ou modification avant la fin de la réponse. Jamais facturé, en partie estimé",
     columns: {
       day: "Jour (UTC)",
       provider: "Fournisseur",

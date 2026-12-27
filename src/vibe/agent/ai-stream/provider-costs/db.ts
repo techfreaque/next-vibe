@@ -81,9 +81,9 @@ export const providerGenerationAttempts = pgTable(
         // A history summary made after a reply that no turn used
         // (compacting/background-summary.ts): our cost, never billed.
         "background-summary-unused",
-        // A retry or an edit replaced the answer while it was written
-        // (replaced-answer.ts): not charged.
-        "answer-replaced",
+        // The answer was stopped, or replaced by a retry or an edit, before
+        // the request wrote any text (loop/finalize.ts): not charged.
+        "cut-without-text",
       ],
     }),
     startedAt: timestamp("started_at").notNull(),

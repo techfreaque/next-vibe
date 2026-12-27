@@ -19,8 +19,6 @@ export const translations: typeof enTranslations = {
     totalAttempts: "Nieobciążone próby",
     sharePct: "Udział w koszcie prób",
     unsettledAttempts: "Czekają na sprawdzenie w rejestrze",
-    replacedAnswers: "Zastąpione odpowiedzi",
-    replacedAnswerUsd: "Koszt zastąpionych odpowiedzi",
     days: "Na dobę i dostawcę",
     models: "Modele, których to dotyczy",
   },
@@ -31,8 +29,6 @@ export const translations: typeof enTranslations = {
     shareHint:
       "Koszty pokryte przez nas podzielone przez koszt wszystkich sprawdzonych prób",
     unsettledHint: "Zadanie rozliczeń sprawdza je ok. 2 godziny po zakończeniu",
-    replacedHint:
-      "Ponowienie lub edycja, zanim odpowiedź była gotowa. Nie obciążamy za to; część kwot to szacunki",
     columns: {
       day: "Doba (UTC)",
       provider: "Dostawca",

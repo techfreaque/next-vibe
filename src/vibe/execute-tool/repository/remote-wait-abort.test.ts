@@ -1,5 +1,9 @@
 import { expect, it, mock, spyOn } from "bun:test";
 
+import {
+  AbortReason,
+  StreamAbortError,
+} from "../../agent/ai-stream/repository/core/constants";
 import { makeHeadlessContext } from "../../core/execution-context";
 import { defaultLocale } from "../../core/i18n/core/config";
 import { ErrorResponseTypes } from "../../core/route/response.schema";
@@ -13,7 +17,8 @@ import type { KeyedSignalLoss } from "../../realtime/server/keyed-signal";
 import { PeerPresenceRepository } from "../../remote-connection/peer-presence";
 import { RemoteConnectionRepository } from "../../remote-connection/repository";
 import { CallbackMode } from "../constants";
-import { ControlSignals } from "./control-signals";
+import { isAnswerReplaced } from "../tool-cancel";
+import { type ControlAction, ControlSignals } from "./control-signals";
 import { PendingCalls } from "./pending-calls";
 import { RemoteDispatch } from "./remote";
 import { ResultSignals } from "./result-signals";
@@ -367,7 +372,10 @@ it("counts a model naming a tool absent from a populated remote snapshot and poi
   }
 });
 
-it("stops the peer's run and still returns its receipt", async () => {
+it.each([
+  ["cancel", AbortReason.USER_CANCELLED],
+  ["replace", AbortReason.SUPERSEDED],
+] as const)("sends %s to the peer's run and still returns its receipt", async (action, reason) => {
   const stop = new AbortController();
   const emitted = Promise.withResolvers<string>();
   const reply = Promise.withResolvers<{
@@ -435,9 +443,9 @@ it("stops the peer's run and still returns its receipt", async () => {
       instanceId: "fixture-peer",
     });
     const id = await emitted.promise;
-    stop.abort();
+    stop.abort(new StreamAbortError(reason));
     expect(deliver.mock.calls.map((call) => call.slice(0, 2))).toEqual([
-      [id, "cancel"],
+      [id, action],
     ]);
     reply.resolve({
       status: "completed",
@@ -457,10 +465,13 @@ it("stops the peer's run and still returns its receipt", async () => {
   }
 });
 
-it("aborts a received WAIT call when its remote caller cancels", async () => {
+it.each([
+  ["cancel", { action: "cancel" }, false],
+  ["replace", { action: "cancel", answerReplaced: true }, true],
+] as const)("aborts a received WAIT call when its remote caller sends %s", async (action, wire, replaced) => {
   const logger = createEndpointLogger(false, defaultLocale);
   const info = spyOn(logger, "info").mockImplementation(() => undefined);
-  const signal = Promise.withResolvers<"cancel" | "detach" | "wakeUp">();
+  const signal = Promise.withResolvers<ControlAction>();
   const cancel = mock();
   const subscribe = spyOn(ControlSignals, "subscribe").mockReturnValue({
     ready: Promise.resolve(),
@@ -484,16 +495,17 @@ it("aborts a received WAIT call when its remote caller cancels", async () => {
     // The bridge hands the peer's event to the route, which re-publishes it
     // on this instance's bus for the running call's subscription.
     ControlSignals.relayFromPeer({
-      payload: { callId: "call-1", action: "cancel" },
+      payload: { callId: "call-1", ...wire },
       user,
       logger,
     });
-    expect(deliver).toHaveBeenCalledWith("call-1", "cancel", user, logger);
+    expect(deliver).toHaveBeenCalledWith("call-1", action, user, logger);
 
-    signal.resolve("cancel");
+    signal.resolve(action);
     await signal.promise;
     await Promise.resolve();
     expect(controller.signal.aborted).toBe(true);
+    expect(isAnswerReplaced(controller.signal)).toBe(replaced);
     stop();
     expect(cancel).toHaveBeenCalledTimes(1);
   } finally {
