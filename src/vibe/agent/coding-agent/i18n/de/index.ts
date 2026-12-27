@@ -93,6 +93,7 @@ export const translations: typeof enTranslations = {
     },
     run: {
       post: {
+        standaloneNotice: "Der Agent lief eigenständig. Die App hat für diesen Lauf weder einen Chat gespeichert noch die Nutzung erfasst.",
         title: "Coding-Agent ausführen",
         titleShort: "Coding-Agent",
         dynamicTitle: "Coding-Agent: {{prompt}}",

@@ -95,6 +95,7 @@ export const translations: typeof enTranslations = {
     },
     run: {
       post: {
+        standaloneNotice: "El agente se ejecutó en modo independiente. La aplicación no guardó la conversación ni registró el uso de esta ejecución.",
         title: "Ejecutar agente de programación",
         titleShort: "Agente de programación",
         dynamicTitle: "Agente de programación: {{prompt}}",

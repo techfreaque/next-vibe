@@ -95,6 +95,7 @@ export const translations: typeof enTranslations = {
     },
     run: {
       post: {
+        standaloneNotice: "L’agent a fonctionné en mode autonome. L’application n’a enregistré ni conversation ni données d’utilisation pour cette exécution.",
         title: "Lancer l'agent de code",
         titleShort: "Agent de code",
         dynamicTitle: "Agent de code : {{prompt}}",

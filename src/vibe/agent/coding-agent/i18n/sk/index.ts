@@ -94,6 +94,7 @@ export const translations: typeof enTranslations = {
     },
     run: {
       post: {
+        standaloneNotice: "Agent bežal samostatne. Aplikácia pri tomto spustení neuložila konverzáciu ani nezaznamenala využitie.",
         title: "Spustiť programátorského agenta",
         titleShort: "Programátorský agent",
         dynamicTitle: "Programátorský agent: {{prompt}}",

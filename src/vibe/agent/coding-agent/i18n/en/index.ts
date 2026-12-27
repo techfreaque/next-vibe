@@ -91,6 +91,7 @@ export const translations = {
     },
     run: {
       post: {
+        standaloneNotice: "This agent ran in standalone mode. The app did not save a chat or record usage for this run.",
         title: "Run Coding Agent",
         titleShort: "Coding Agent",
         dynamicTitle: "Coding Agent: {{prompt}}",

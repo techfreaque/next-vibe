@@ -1371,6 +1371,40 @@ export async function dispatchCodingAgent(
     }
   }
 
+  const result = await dispatchStandaloneCodingAgent(
+    data,
+    provider,
+    prompt,
+    user.id,
+    logger,
+    t,
+    cronTaskId,
+    toolExecutionContext,
+  );
+  if (!nativeContext || data.interactiveMode || !result.success) {
+    return result;
+  }
+
+  const notice = t("codingAgent.run.post.standaloneNotice");
+  return {
+    ...result,
+    data: {
+      ...result.data,
+      hint: result.data.hint ? `${notice} ${result.data.hint}` : notice,
+    },
+  };
+}
+
+function dispatchStandaloneCodingAgent(
+  data: RunRequestOutput,
+  provider: NonNullable<RunRequestOutput["provider"]>,
+  prompt: string,
+  userId: string,
+  logger: EndpointLogger,
+  t: CodingAgentT,
+  cronTaskId: string | undefined,
+  toolExecutionContext: ToolExecutionContext,
+): Promise<ResponseType<RunResponseOutput>> {
   if (
     provider === CodingAgentProvider.CLAUDE_CODE &&
     data.name &&
@@ -1400,7 +1434,7 @@ export async function dispatchCodingAgent(
         taskTitle: data.taskTitle,
         cwd: data.cwd,
       },
-      user.id,
+      userId,
       logger,
       t,
       cronTaskId,
@@ -1422,7 +1456,7 @@ export async function dispatchCodingAgent(
         taskTitle: data.taskTitle,
         cwd: data.cwd,
       },
-      user.id,
+      userId,
       logger,
       t,
       cronTaskId,

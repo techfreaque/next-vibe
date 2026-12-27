@@ -94,6 +94,7 @@ export const translations: typeof enTranslations = {
     },
     run: {
       post: {
+        standaloneNotice: "Agen berjalan dalam mode mandiri. Aplikasi tidak menyimpan percakapan atau mencatat penggunaan untuk sesi ini.",
         title: "Jalankan agen coding",
         titleShort: "Agen coding",
         dynamicTitle: "Agen coding: {{prompt}}",

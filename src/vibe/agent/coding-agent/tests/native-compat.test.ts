@@ -40,6 +40,7 @@ const user = {
 } satisfies Parameters<typeof nativeCompat.nativeCodingContext>[0]["user"];
 const savedEnv = {
   PCV_SUBAGENTS_HOME: process.env.PCV_SUBAGENTS_HOME,
+  PCV_CODEX_BIN: process.env.PCV_CODEX_BIN,
   PCV_SUBAGENTS_OFFLINE: process.env.PCV_SUBAGENTS_OFFLINE,
   CODEX_MODEL: process.env.CODEX_MODEL,
   CODEX_EFFORT: process.env.CODEX_EFFORT,
@@ -187,6 +188,30 @@ it("uses the standalone runtime for a new offline CLI session", async () => {
   expect(serveControl.mock.calls.at(-1)?.[0]).toBe(dir);
 });
 
+it("reports a standalone run launched outside a repository", async () => {
+  const fixture = join(import.meta.dirname, "fake-codex.fixture.mjs");
+  const bin = join(dir, "fake-codex");
+  writeFileSync(bin, `#!/bin/sh\nexec node "${fixture}" "$@"\n`, { mode: 0o755 });
+  process.env.PCV_CODEX_BIN = bin;
+
+  const result = await submit({
+    name: "standalone",
+    provider: CodingAgentProvider.CODEX,
+    cwd: dir,
+    prompt: "Review this folder",
+  });
+
+  expect(result).toMatchObject({
+    success: true,
+    data: {
+      status: "completed",
+      output: expect.stringContaining("Review this folder"),
+      hint: t("codingAgent.run.post.standaloneNotice"),
+    },
+  });
+  expect(runAi).not.toHaveBeenCalled();
+});
+
 for (const [provider, model] of [
   [CodingAgentProvider.CODEX, ChatModelId.NATIVE_CODEX_SOL],
   [CodingAgentProvider.ANTIGRAVITY, ChatModelId.NATIVE_AGY_HYDROGEN],
@@ -214,6 +239,7 @@ for (const [provider, model] of [
     if (!original.success) {
       return;
     }
+    expect(original.data.hint).toBeUndefined();
     expect(runAi.mock.calls[0]?.[0]).toMatchObject({
       data: {
         model,

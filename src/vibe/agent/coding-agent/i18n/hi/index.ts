@@ -93,6 +93,7 @@ export const translations: typeof enTranslations = {
     },
     run: {
       post: {
+        standaloneNotice: "एजेंट अलग से चला। ऐप ने इस बार न तो चैट सहेजी, न ही इस्तेमाल का हिसाब दर्ज किया।",
         title: "कोडिंग एजेंट चलाएँ",
         titleShort: "कोडिंग एजेंट",
         dynamicTitle: "कोडिंग एजेंट: {{prompt}}",

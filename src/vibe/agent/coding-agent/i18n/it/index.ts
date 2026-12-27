@@ -94,6 +94,7 @@ export const translations: typeof enTranslations = {
     },
     run: {
       post: {
+        standaloneNotice: "L’agente è stato eseguito in modalità autonoma. L’app non ha salvato una chat né registrato i dati di utilizzo per questa esecuzione.",
         title: "Avvia agente di programmazione",
         titleShort: "Agente di programmazione",
         dynamicTitle: "Agente di programmazione: {{prompt}}",

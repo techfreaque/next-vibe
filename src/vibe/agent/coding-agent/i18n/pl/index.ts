@@ -93,6 +93,7 @@ export const translations: typeof enTranslations = {
     },
     run: {
       post: {
+        standaloneNotice: "Agent działał samodzielnie. Aplikacja nie zapisała rozmowy ani danych o użyciu z tego uruchomienia.",
         title: "Uruchom agenta kodowania",
         titleShort: "Agent kodowania",
         dynamicTitle: "Agent kodowania: {{prompt}}",

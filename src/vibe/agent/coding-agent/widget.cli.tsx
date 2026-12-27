@@ -67,6 +67,10 @@ function renderCli(value: RunResponseOutput): string {
     return lines.join("\n");
   }
 
+  if (value.hint) {
+    lines.push(value.hint);
+  }
+
   if (value.nameOut) {
     lines.push(`${chalk.dim("Agent")}      ${chalk.bold(value.nameOut)}`);
   }
@@ -118,6 +122,10 @@ function renderMcp(value: RunResponseOutput): string {
       lines.push(value.hint);
     }
     return lines.join("\n");
+  }
+
+  if (value.hint) {
+    lines.push(value.hint);
   }
 
   if (value.nameOut) {
