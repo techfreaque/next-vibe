@@ -194,6 +194,32 @@ it("counts and bounds a backfill, finds upload contents, and respects file delet
       eligible: 0,
     });
 
+    const invalidDocx = await seedThreadFile(owner, threadId, {
+      name: "invalid.docx",
+      mimeType:
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      bytes: Buffer.from("Not an Office archive"),
+    });
+    await seedMessage(owner, threadId, "A mislabeled file", {
+      attachment: invalidDocx,
+    });
+    const indexError = spyOn(logger, "error").mockImplementation(() => undefined);
+    try {
+      expect(await backfillUploadText({ ...budget, dryRun: false }, logger))
+        .toMatchObject({ attempted: 1, failed: 1 });
+      expect(indexError).toHaveBeenCalledWith(
+        "Upload contents could not be indexed",
+        {
+          mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          stage: "extract",
+          errorName: "Error",
+          errorCode: 13,
+        },
+      );
+    } finally {
+      indexError.mockRestore();
+    }
+
     const text = attached[0];
     if (!text) {
       expect.unreachable("Missing the test file");

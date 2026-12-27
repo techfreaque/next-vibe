@@ -2,8 +2,8 @@ import "server-only";
 
 import { and, eq, inArray, ne, or, sql } from "drizzle-orm";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
-import type { EndpointLogger } from "next-vibe/logger/types";
 import { db } from "next-vibe/database";
+import type { EndpointLogger } from "next-vibe/logger/types";
 
 import {
   extractDocumentText,
@@ -240,6 +240,8 @@ export async function indexThreadUploadText(
       return;
     }
     run.attempted++;
+    let stage: "storage-size" | "storage-read" | "extract" | "write-index" =
+      "storage-size";
     try {
       const size = await storage.getFileSize(ref.threadId, ref.filename);
       if (size === null) {
@@ -256,6 +258,7 @@ export async function indexThreadUploadText(
         return;
       }
       run.inputBytes += size;
+      stage = "storage-read";
       const stored = await storage.readFileContent(ref.threadId, ref.filename);
       if (!stored || stored.length !== size) {
         await stored?.body.cancel();
@@ -264,6 +267,7 @@ export async function indexThreadUploadText(
         continue;
       }
       const bytes = await bufferStoredFile(stored, logger);
+      stage = "extract";
       const decoded = bytes ? await extract(bytes, mime, logger) : null;
       if (decoded === null) {
         run.failed++;
@@ -276,6 +280,7 @@ export async function indexThreadUploadText(
         .replaceAll("\0", "")
         .trim()
         .slice(0, MAX_SEARCH_CHARACTERS);
+      stage = "write-index";
       await db
         .insert(cortexUploadText)
         .values({
@@ -294,9 +299,24 @@ export async function indexThreadUploadText(
       }
     } catch (error) {
       run.failed++;
+      const cause =
+        error instanceof Error && error.cause instanceof Error
+          ? error.cause
+          : error;
+      const nativeCode =
+        cause instanceof Error && "code" in cause ? cause.code : undefined;
+      // Storage, ZIP and PostgreSQL errors can include the file or SQL
+      // parameter values. Keep only the stage and the machine-readable code.
+      const errorCode =
+        (typeof nativeCode === "number" && Number.isInteger(nativeCode)) ||
+        (typeof nativeCode === "string" && /^[A-Z0-9_]{2,32}$/.test(nativeCode))
+          ? nativeCode
+          : undefined;
       logger.error("Upload contents could not be indexed", {
         mime,
+        stage,
         errorName: error instanceof Error ? error.name : "UnknownError",
+        errorCode,
       });
     }
   }
