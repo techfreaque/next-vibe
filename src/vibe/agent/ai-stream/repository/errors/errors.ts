@@ -24,12 +24,13 @@ import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { REQUEST_ID_HEADER_NAME } from "next-vibe/logger/with-log-context";
 
 import type { UsageUpstreamCost } from "@/credits/db";
 import { reportProviderCreditsExhausted } from "@/finance/provider-exhausted";
 
 import { DefaultFolderId } from "../../../../core/execution-context";
-import { chatMessages } from "../../../chat/db";
+import { chatMessages, type MessageMetadata } from "../../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../../chat/enum";
 import {
   creditRefusalAuthor,
@@ -123,6 +124,7 @@ class ErrorRouter {
     content: string;
     errorType: string;
     stage: "setup" | "stream-creation";
+    streamError?: MessageMetadata["streamError"];
     rootFolderId: DefaultFolderId;
     user: JwtPayloadType;
     /** True only for authenticated users whose thread row may already exist. */
@@ -184,6 +186,7 @@ class ErrorRouter {
             parentId,
             user,
             sequenceId: null,
+            streamError: params.streamError,
             logger,
           });
         } catch (dbErr) {
@@ -222,6 +225,9 @@ class ErrorRouter {
                 ? creditRefusalAuthor(user)
                 : (user.id ?? null),
               errorType,
+              ...(params.streamError
+                ? { metadata: { streamError: params.streamError } }
+                : {}),
               ...(repeated ? { createdAt: repeated.createdAt } : {}),
             }),
           ],
@@ -290,7 +296,8 @@ async function findRepeatedErrorRow(
  * Emit a setup-phase failure to the chat thread. Setup failures (insufficient
  * credits, bad model, …) should surface as error bubbles, not silently fail.
  * Persists for non-incognito, non-credit-error authenticated threads; always
- * WS-emits via the ErrorRouter. Best-effort.
+ * WS-emits via the ErrorRouter. Callers report the failure before emitting
+ * the card. Best-effort.
  */
 export async function emitSetupError(params: {
   setupResult: ErrorResponseType;
@@ -299,6 +306,7 @@ export async function emitSetupError(params: {
   logger: EndpointLogger;
   cronTaskId?: string;
   threadUncreated?: boolean;
+  requestHeaders?: Headers;
 }): Promise<void> {
   const { setupResult, data, user, logger, cronTaskId } = params;
   const threadId = data.threadId;
@@ -330,9 +338,19 @@ export async function emitSetupError(params: {
   const isCreditError =
     isPaymentRequired ||
     setupResult.errorType?.errorCode === ErrorResponseTypes.FORBIDDEN.errorCode;
+  const requestId = params.requestHeaders?.get(REQUEST_ID_HEADER_NAME);
+  const streamError =
+    requestId && /^[A-Za-z0-9_-]{8,64}$/.test(requestId)
+      ? {
+          key: setupResult.errorType.errorKey,
+          status: setupResult.errorType.errorCode,
+          reportedSetupRequestId: requestId,
+        }
+      : undefined;
   await ErrorRouter.route({
     threadId,
     stage: "setup",
+    streamError,
     // Chain as child of the previous branch tip. Do NOT use userMessageId — the
     // user message is not persisted yet at setup time (invalid parent FK).
     parentId: data.parentMessageId || null,
@@ -557,22 +575,19 @@ export async function lateCutOffCostLookup(params: {
     sleep: sleepWhileOpen,
   });
   if (late.kind === "reconciled") {
-    params.logger.info(
-      "[AI Stream] Cut-off step cost read after the stop",
-      {
-        ...params.evidence,
-        generationId: late.generationId,
-        upstreamProvider: late.upstreamProvider,
-        costUsd: late.costUsd,
-        estimatedCredits: params.estimatedCredits,
-        estimatedUsd: params.estimatedUsd,
-        nativePromptTokens: late.nativePromptTokens,
-        nativeCompletionTokens: late.nativeCompletionTokens,
-        providerCancelled: late.providerCancelled,
-        lookupAttempts: late.attempts,
-        lookupElapsedMs: late.elapsedMs,
-      },
-    );
+    params.logger.info("[AI Stream] Cut-off step cost read after the stop", {
+      ...params.evidence,
+      generationId: late.generationId,
+      upstreamProvider: late.upstreamProvider,
+      costUsd: late.costUsd,
+      estimatedCredits: params.estimatedCredits,
+      estimatedUsd: params.estimatedUsd,
+      nativePromptTokens: late.nativePromptTokens,
+      nativeCompletionTokens: late.nativeCompletionTokens,
+      providerCancelled: late.providerCancelled,
+      lookupAttempts: late.attempts,
+      lookupElapsedMs: late.elapsedMs,
+    });
     return late;
   }
   params.logger.warn(CUT_OFF_ESTIMATE_MESSAGES[late.reason], {

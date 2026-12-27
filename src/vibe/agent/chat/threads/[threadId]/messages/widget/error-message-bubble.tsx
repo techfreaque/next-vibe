@@ -308,6 +308,13 @@ function VisibleErrorMessageBubble({
       errorText: errorText.slice(0, 300),
     };
     const clientFailure = message.metadata?.clientStreamFailure;
+    const streamError = message.metadata?.streamError;
+    const serverSetupReport = streamError?.reportedSetupRequestId
+      ? {
+          requestId: streamError.reportedSetupRequestId,
+          status: streamError.status,
+        }
+      : undefined;
     // Credit refusals render as OutOfCreditsCard; server-persisted provider
     // content-filter refusals are already logged server-side and unbilled;
     // verified third-party network-portal intercepts are counted once by callApi.
@@ -318,6 +325,8 @@ function VisibleErrorMessageBubble({
       isExpectedClientFailure: clientFailure?.expected === true,
       isReportedByTransport: clientFailure?.reportedByTransport === true,
       hasClientRequestId: typeof clientFailure?.requestId === "string",
+      clientFailureRequestId: clientFailure?.requestId,
+      serverSetupReport,
       streamErrorCause: message.metadata?.streamError?.cause,
     });
     const logPayload = {
@@ -361,12 +370,14 @@ function VisibleErrorMessageBubble({
       ...(isServerLoggedRefusal ? {} : occurrence),
       ...(isServerLoggedRefusal ||
       message.metadata?.streamError?.runId ||
+      serverSetupReport ||
       clientFailure
         ? {
             refusalDetail: {
               ...(isServerLoggedRefusal ? occurrence : {}),
               runId: message.metadata?.streamError?.runId,
-              requestId: clientFailure?.requestId,
+              requestId:
+                clientFailure?.requestId ?? serverSetupReport?.requestId,
             },
           }
         : {}),

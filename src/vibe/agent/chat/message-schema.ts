@@ -193,6 +193,9 @@ export const messageMetadataSchema: z.ZodType<MessageMetadata> = z.object({
       key: z.string(),
       status: z.number(),
       allowance: tolerant(allowanceRefusalSchema),
+      reportedSetupRequestId: tolerant(
+        z.string().regex(/^[A-Za-z0-9_-]{8,64}$/),
+      ),
       runId: tolerant(z.uuid()),
       cause: tolerant(z.string().max(120)),
       refusal: tolerant(providerFailureDetailSchema),

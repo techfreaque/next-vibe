@@ -119,6 +119,55 @@ it("keeps one card when the identical failure repeats right below it", async () 
   }
 });
 
+it("puts the same setup report on the stored and broadcast cards", async () => {
+  const { emitSetupError } = await import("./errors");
+  const create = spyOn(
+    MessagesRepository,
+    "createErrorMessage",
+  ).mockResolvedValue(undefined);
+  const requestId = "test-setup-request";
+  const broadcast =
+    mock<Parameters<typeof registerLocalBroadcast>[0]["broadcastToAll"]>();
+  registerLocalBroadcast({
+    broadcastToAll: broadcast,
+    broadcastBatch: () => undefined,
+    isChannelLive: () => true,
+    closeConnectorSocket: () => undefined,
+  });
+  const failure = fail({
+    message: t("post.errors.audioRejected"),
+    errorType: ErrorResponseTypes.VALIDATION_ERROR,
+  });
+  try {
+    await emitSetupError({
+      setupResult: failure,
+      data: request({ parentMessageId: null, audio: false }),
+      user,
+      logger,
+      requestHeaders: new Headers({ "x-request-id": requestId }),
+    });
+    const streamError = {
+      key: failure.errorType.errorKey,
+      status: failure.errorType.errorCode,
+      reportedSetupRequestId: requestId,
+    };
+    expect(create.mock.calls[0]?.[0]).toMatchObject({ streamError });
+    expect(broadcast.mock.calls[0]?.[2]).toMatchObject({
+      responseData: {
+        messages: [
+          {
+            id: create.mock.calls[0]?.[0].messageId,
+            metadata: { streamError },
+          },
+        ],
+      },
+    });
+  } finally {
+    clearLocalBroadcast();
+    create.mockRestore();
+  }
+});
+
 it("leaves no thread card for a recording the speech provider refused", async () => {
   const { emitSetupError } = await import("./errors");
   const create = spyOn(

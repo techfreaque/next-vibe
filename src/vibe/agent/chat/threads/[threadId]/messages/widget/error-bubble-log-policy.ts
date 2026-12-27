@@ -103,6 +103,8 @@ export function canContinueFromError({
  *   error row (prod mgGUNQ9DPDvn8fNy 76 rows, iJL9ThUGgrdtXajb,
  *   UHmaxfxkWu11OrUY, HHoRYcnhbG_BoFMo: upstream drop, empty answer, busy
  *   provider, each already an error or provider row on the server).
+ * - A setup failure with a server report is counted once per presentation.
+ *   An HTTP failure can reuse a previous card, so its request must match.
  * - All other errors stay at `error` (or `warn` for a local-only refusal):
  *   local-only bubbles and stream errors without a server cause have no
  *   server row behind them.
@@ -115,6 +117,8 @@ export function classifyErrorBubbleLog({
   isReportedByTransport = false,
   hasClientRequestId = false,
   streamErrorCause = null,
+  serverSetupReport,
+  clientFailureRequestId,
 }: {
   errorType: string | null | undefined;
   isCreditRefusal: boolean;
@@ -123,6 +127,8 @@ export function classifyErrorBubbleLog({
   isReportedByTransport?: boolean;
   hasClientRequestId?: boolean;
   streamErrorCause?: string | null;
+  serverSetupReport?: { requestId: string; status: number };
+  clientFailureRequestId?: string;
 }): ErrorBubbleLogClassification {
   if (isCreditRefusal) {
     return {
@@ -138,6 +144,18 @@ export function classifyErrorBubbleLog({
     return {
       level: "info",
       message: "Chat: Error message bubble shown to user",
+    };
+  }
+  if (
+    !isLocalOnly &&
+    serverSetupReport &&
+    (errorType === "HTTP_ERROR" || clientFailureRequestId !== undefined
+      ? clientFailureRequestId === serverSetupReport.requestId
+      : errorType === String(serverSetupReport.status))
+  ) {
+    return {
+      level: "info",
+      message: OperationalOutcome.SERVER_LOGGED_STREAM_ERROR_BUBBLE_SHOWN,
     };
   }
   // The server counted it (PROVIDER_ACCOUNT_HOLD_REFUSAL) only while its

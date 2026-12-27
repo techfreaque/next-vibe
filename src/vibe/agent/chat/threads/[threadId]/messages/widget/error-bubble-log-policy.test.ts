@@ -18,6 +18,42 @@ import {
 } from "./error-bubble-log-policy";
 
 describe("classifyErrorBubbleLog", () => {
+  it("counts a reported setup failure in both the sender and listener tabs", () => {
+    const serverSetupReport = { requestId: "request-123", status: 400 };
+    const common = {
+      isCreditRefusal: false,
+      isLocalOnly: false,
+      serverSetupReport,
+    };
+    const counted: ReturnType<typeof classifyErrorBubbleLog> = {
+      level: "info",
+      message: OperationalOutcome.SERVER_LOGGED_STREAM_ERROR_BUBBLE_SHOWN,
+    };
+    expect(classifyErrorBubbleLog({ ...common, errorType: "400" })).toEqual(
+      counted,
+    );
+    expect(
+      classifyErrorBubbleLog({
+        ...common,
+        errorType: "HTTP_ERROR",
+        clientFailureRequestId: serverSetupReport.requestId,
+      }),
+    ).toEqual(counted);
+    // A later failure can replace the content of this same server card.
+    expect(
+      classifyErrorBubbleLog({
+        ...common,
+        errorType: "HTTP_ERROR",
+        clientFailureRequestId: "request-456",
+      }).level,
+    ).toBe("error");
+    expect(
+      classifyErrorBubbleLog({
+        ...common,
+        errorType: "HTTP_ERROR",
+      }).level,
+    ).toBe("error");
+  });
   it("counts server-persisted CONTENT_FILTERED bubbles as a client operational outcome", () => {
     expect(
       classifyErrorBubbleLog({

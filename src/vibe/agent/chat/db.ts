@@ -262,6 +262,8 @@ export type MessageMetadata = {
     key: string;
     status: number;
     allowance?: AllowanceRefusal;
+    /** Request whose setup failure was already reported by the server. */
+    reportedSetupRequestId?: string;
     runId?: string;
     /** Stable id of the cause (translation key or abort reason). */
     cause?: string;

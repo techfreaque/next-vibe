@@ -58,7 +58,6 @@ import {
 import { remoteConnections } from "../../../remote-connection/db";
 import { RemoteConnectionRepository } from "../../../remote-connection/repository";
 import { type ChatMessage, chatThreads, type ToolCall } from "../../chat/db";
-import { syncThreadRows } from "../../cortex/embeddings/sync-listed";
 import { ChatMessageRole, ThreadStreamingState } from "../../chat/enum";
 import { createFolderContentsEmitter } from "../../chat/folder-contents/[rootFolderId]/emitter";
 import { sentParentId, walkToLeaf } from "../../chat/live-history";
@@ -79,6 +78,7 @@ import {
 } from "../../chat/threads/emitter";
 import { ThreadsRepository } from "../../chat/threads/repository";
 import { isValidAgentName } from "../../coding-agent/constants";
+import { syncThreadRows } from "../../cortex/embeddings/sync-listed";
 import { agentEnv } from "../../env";
 import { getEnvAvailability } from "../../env-availability";
 import type { ImageGenModelSelection } from "../../image-generation/models";
@@ -1107,6 +1107,7 @@ export class AiStreamRepository {
           data,
           user: params.user,
           logger: params.logger,
+          requestHeaders: params.request?.headers,
         });
         return failure;
       });
@@ -1881,6 +1882,7 @@ export class AiStreamRepository {
           logger,
           cronTaskId,
           threadUncreated,
+          requestHeaders: request?.headers,
         });
       }
       return setupResult;
