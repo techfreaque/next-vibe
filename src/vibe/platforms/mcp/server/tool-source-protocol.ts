@@ -1,6 +1,7 @@
 import "server-only";
 
 import { z } from "zod";
+import { combineAbortSignals } from "next-vibe/core/utils/combine-abort-signals";
 
 import type { WidgetData } from "../../../core/utils/json";
 import { parseError } from "../../../core/utils/parse-error";
@@ -290,7 +291,7 @@ export class MCPToolSourceProtocol {
         params,
         callId,
         signal
-          ? AbortSignal.any([signal, abortController.signal])
+          ? combineAbortSignals([signal, abortController.signal])
           : abortController.signal,
       );
 

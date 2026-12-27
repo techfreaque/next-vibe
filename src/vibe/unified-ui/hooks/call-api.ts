@@ -1,3 +1,4 @@
+import { combineAbortSignals } from "next-vibe/core/utils/combine-abort-signals";
 import { CREDIT_USAGE_NATIVE_HEADER } from "next-vibe/platforms/platforms";
 import { toast } from "next-vibe/ui/hooks/use-toast";
 import { getCookie } from "next-vibe/ui/lib/cookies";
@@ -3393,10 +3394,7 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
       recordDeadline = AbortSignal.timeout(15_000);
     }
     if (recordDeadline && signal) {
-      options.signal =
-        typeof AbortSignal.any === "function"
-          ? AbortSignal.any([recordDeadline, signal])
-          : signal;
+      options.signal = combineAbortSignals([recordDeadline, signal]);
     } else if (recordDeadline) {
       options.signal = recordDeadline;
     } else if (signal) {

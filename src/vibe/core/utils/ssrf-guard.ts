@@ -14,6 +14,7 @@ import "server-only";
 
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
+import { combineAbortSignals } from "next-vibe/core/utils/combine-abort-signals";
 
 import { Environment } from "../../env/env-util";
 import { coreEnv } from "../env";
@@ -97,7 +98,7 @@ function inspectPublicHttpUrlBeforeAbort(
   }
   // Bun can cancel a timeout when its last listener is removed. Observe a
   // derived signal so the original deadline still applies to the HTTP body.
-  const dnsSignal = AbortSignal.any([signal]);
+  const dnsSignal = combineAbortSignals([signal]);
   return new Promise<PublicTargetCheck>((resolve, reject) => {
     const abort = (): void => reject(publicUrlAbortError());
     dnsSignal.addEventListener("abort", abort, { once: true });

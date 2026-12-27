@@ -16,6 +16,7 @@ import {
   type ResponseType,
   success,
 } from "next-vibe/core/route/response.schema";
+import { combineAbortSignals } from "next-vibe/core/utils/combine-abort-signals";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { runEndpointRemote } from "next-vibe/execute-tool/repository/run-endpoint-remote";
@@ -371,7 +372,7 @@ export async function runRelayBranch(
   // relay still needs the receipt here to settle the calling wallet.
   if (isRemoteFolderRelay && requestSignal) {
     toolExecutionContext.abortSignal = parentAbortSignal
-      ? AbortSignal.any([parentAbortSignal, requestSignal])
+      ? combineAbortSignals([parentAbortSignal, requestSignal])
       : requestSignal;
   }
   if (toolExecutionContext.abortSignal.aborted) {

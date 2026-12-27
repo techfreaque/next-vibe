@@ -1,6 +1,7 @@
 import "server-only";
 
 import { z } from "zod";
+import { combineAbortSignals } from "next-vibe/core/utils/combine-abort-signals";
 
 import { ApiProvider } from "../../../models/models";
 import {
@@ -322,7 +323,7 @@ export function observeMediaProviderFetch(
         {
           ...init,
           signal: requestSignal
-            ? AbortSignal.any([requestSignal, parentSignal])
+            ? combineAbortSignals([requestSignal, parentSignal])
             : parentSignal,
         },
         { route, progress },

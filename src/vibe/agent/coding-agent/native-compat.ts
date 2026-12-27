@@ -10,6 +10,7 @@ import {
 } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ErrorResponseType } from "next-vibe/core/route/response.schema";
+import { combineAbortSignals } from "next-vibe/core/utils/combine-abort-signals";
 import { db } from "next-vibe/database";
 import type {
   JwtPayloadType,
@@ -425,7 +426,7 @@ export async function runNativeCodingAgent(params: {
   }
 
   const controller = new AbortController();
-  const signal = AbortSignal.any([
+  const signal = combineAbortSignals([
     toolExecutionContext.abortSignal,
     controller.signal,
   ]);

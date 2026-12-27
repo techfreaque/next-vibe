@@ -9,6 +9,7 @@ import {
   type ResponseType,
   success,
 } from "next-vibe/core/route/response.schema";
+import { combineAbortSignals } from "next-vibe/core/utils/combine-abort-signals";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { Environment } from "next-vibe/env/env-util";
@@ -372,7 +373,7 @@ export class GuestMediaCleanupRepository {
         const timeout = AbortSignal.timeout(10_000);
         await adapter.deleteFileContent(
           file,
-          abortSignal ? AbortSignal.any([abortSignal, timeout]) : timeout,
+          abortSignal ? combineAbortSignals([abortSignal, timeout]) : timeout,
         );
         metadataDeleteAttempted = true;
         await adapter.deleteFileMetadata(file);

@@ -8,6 +8,7 @@ import {
   type ResponseType,
   success,
 } from "next-vibe/core/route/response.schema";
+import { combineAbortSignals } from "next-vibe/core/utils/combine-abort-signals";
 import { isCliPlatform, type Platform } from "next-vibe/platforms/platforms";
 
 import type { CodingAgentT } from "../i18n";
@@ -34,7 +35,7 @@ async function stream(
   const disconnect = (): void => {
     output.abort();
   };
-  const running = AbortSignal.any([signal, output.signal]);
+  const running = combineAbortSignals([signal, output.signal]);
   process.stdout.on("error", disconnect);
   try {
     await writeLine({ cursor });

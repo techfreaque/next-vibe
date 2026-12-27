@@ -13,6 +13,7 @@ import {
   DefaultFolderId,
   type ToolExecutionContext,
 } from "next-vibe/core/execution-context";
+import { combineAbortSignals } from "next-vibe/core/utils/combine-abort-signals";
 import { z } from "zod";
 
 import { CONTACT_FORM_ALIAS } from "@/contact/constants";
@@ -832,7 +833,7 @@ export function createToolFromEndpoint(
       const callSignal = options?.abortSignal;
       const abortSignal =
         streamSignal && callSignal
-          ? AbortSignal.any([streamSignal, callSignal])
+          ? combineAbortSignals([streamSignal, callSignal])
           : (streamSignal ?? callSignal);
       const executeToolInline = async (): Promise<WidgetData> => {
         // Detach and wakeUp need task creation + backfill + resume-stream scheduling.

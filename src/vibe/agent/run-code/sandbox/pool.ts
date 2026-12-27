@@ -23,6 +23,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { delimiter, join } from "node:path";
 import { clearTimeout, setImmediate, setTimeout } from "node:timers";
 
+import { combineAbortSignals } from "next-vibe/core/utils/combine-abort-signals";
 import { type JsonValue, parseJsonData } from "next-vibe/core/utils/json";
 import { LineFrameBuffer } from "next-vibe/core/utils/line-frame-buffer";
 import { parseError } from "next-vibe/core/utils/parse-error";
@@ -552,7 +553,7 @@ export async function runInSandbox(
       : AbortSignal.timeout(remainingAnswerMs);
   const admissionSignal =
     signal && answerDeadline
-      ? AbortSignal.any([signal, answerDeadline])
+      ? combineAbortSignals([signal, answerDeadline])
       : (signal ?? answerDeadline);
   const queueStartedAt = performance.now();
   const acquired = await acquireSlot((position) => {

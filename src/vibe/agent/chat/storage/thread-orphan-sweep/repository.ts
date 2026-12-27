@@ -20,6 +20,7 @@ import {
   type ResponseType,
   success,
 } from "next-vibe/core/route/response.schema";
+import { combineAbortSignals } from "next-vibe/core/utils/combine-abort-signals";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -279,7 +280,7 @@ export class ThreadOrphanSweepRepository {
       const deleteError = await adapter
         .deleteFileContent(
           file,
-          abortSignal ? AbortSignal.any([abortSignal, timeout]) : timeout,
+          abortSignal ? combineAbortSignals([abortSignal, timeout]) : timeout,
         )
         .then(() => adapter.deleteFileMetadata(file))
         .then(() => null)

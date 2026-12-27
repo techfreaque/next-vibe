@@ -15,6 +15,7 @@ import {
   type ResponseType,
   success,
 } from "next-vibe/core/route/response.schema";
+import { combineAbortSignals } from "next-vibe/core/utils/combine-abort-signals";
 import { type WidgetData, WidgetDataSchema } from "next-vibe/core/utils/json";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -418,7 +419,7 @@ export async function startRunToolGateway({
         callSignal,
       ): Promise<MCPToolCallResult> => {
         const executionSignal = signal
-          ? AbortSignal.any([signal, callSignal])
+          ? combineAbortSignals([signal, callSignal])
           : callSignal;
         if (executionSignal.aborted || socket.destroyed) {
           return toolError("Tool call cancelled.");

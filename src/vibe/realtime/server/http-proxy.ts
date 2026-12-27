@@ -22,6 +22,7 @@
 
 import { lookup } from "node:dns/promises";
 import http from "node:http";
+import { combineAbortSignals } from "next-vibe/core/utils/combine-abort-signals";
 
 import { LEAD_ID_COOKIE_NAME, REQUEST_ID_HEADER_NAME } from "@/env/constants";
 
@@ -597,7 +598,7 @@ export async function handleHttpProxy(
           req.headers,
           initialAdmission,
           Number.isFinite(timeoutMs)
-            ? AbortSignal.any([
+            ? combineAbortSignals([
                 req.signal,
                 AbortSignal.timeout(Math.max(0, Math.ceil(timeoutMs))),
               ])

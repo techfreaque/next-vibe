@@ -5,6 +5,7 @@
  */
 
 import "server-only";
+import { linkAbortSignals } from "next-vibe/core/utils/combine-abort-signals";
 
 import type { CountryLanguage } from "../../core/i18n/core/config";
 import type { ResponseType } from "../../core/route/response.schema";
@@ -295,9 +296,10 @@ export class UnifiedTaskRunnerRepository {
           `Starting task runner: ${task.name}`,
         );
 
+        // The process signal outlives every runner.
+        const taskController = new AbortController();
+        const runnerSignal = linkAbortSignals([signal, taskController.signal]);
         try {
-          // Create abort controller for this specific task runner
-          const taskController = new AbortController();
           UnifiedTaskRunnerRepository.runningProcesses.set(
             task.name,
             taskController,
@@ -311,7 +313,7 @@ export class UnifiedTaskRunnerRepository {
 
           // Start the task runner
           await task.run({
-            signal: AbortSignal.any([signal, taskController.signal]),
+            signal: runnerSignal.signal,
             logger: UnifiedTaskRunnerRepository.logger!,
             systemLocale: UnifiedTaskRunnerRepository.systemLocale!,
             userLocale: UnifiedTaskRunnerRepository.systemLocale!,
@@ -343,6 +345,8 @@ export class UnifiedTaskRunnerRepository {
               cronUser: UnifiedTaskRunnerRepository.systemCronUser,
             });
           }
+        } finally {
+          runnerSignal.release();
         }
       });
 

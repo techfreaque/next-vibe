@@ -24,6 +24,7 @@ import {
   type ResponseType,
   success,
 } from "next-vibe/core/route/response.schema";
+import { combineAbortSignals } from "next-vibe/core/utils/combine-abort-signals";
 import {
   checkPublicHttpUrl,
   UNKNOWN_HOST_REFUSAL,
@@ -2444,7 +2445,7 @@ class FetchUrlService {
     const headersDeadline = AbortSignal.timeout(deadlineMs);
     const attemptDeadline = new AbortController();
     const deadline = attemptDeadline.signal;
-    const signal = cancel ? AbortSignal.any([deadline, cancel]) : deadline;
+    const signal = cancel ? combineAbortSignals([deadline, cancel]) : deadline;
     const headersAtStart = { ...this.scraperHeadersReceived };
     // Measure callback delivery separately from when the fetch settles.
     let deadlineAbortMs: number | undefined;

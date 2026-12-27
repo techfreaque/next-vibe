@@ -21,6 +21,7 @@ import {
   type ResponseType,
   success,
 } from "next-vibe/core/route/response.schema";
+import { combineAbortSignals } from "next-vibe/core/utils/combine-abort-signals";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
@@ -1972,7 +1973,7 @@ async function transcribeAudioAttachment(params: {
     ModalityResolver.resolveSttSelection(params.bridgeContext),
     {
       ...params.toolExecutionContext,
-      abortSignal: AbortSignal.any([
+      abortSignal: combineAbortSignals([
         params.toolExecutionContext.abortSignal,
         params.abortSignal,
       ]),

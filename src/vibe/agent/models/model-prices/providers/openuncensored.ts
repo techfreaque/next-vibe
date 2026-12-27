@@ -18,6 +18,7 @@
 
 import "server-only";
 
+import { combineAbortSignals } from "next-vibe/core/utils/combine-abort-signals";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
@@ -185,7 +186,7 @@ async function fetchModelCatalog(
   const url = `${OPENUNCENSORED_BASE_URL}/models/${encodeURIComponent(providerModel)}`;
   const timeout = AbortSignal.timeout(timeoutMs);
   const signal = requestSignal
-    ? AbortSignal.any([timeout, requestSignal])
+    ? combineAbortSignals([timeout, requestSignal])
     : timeout;
   let httpStatus: number | null = null;
   try {

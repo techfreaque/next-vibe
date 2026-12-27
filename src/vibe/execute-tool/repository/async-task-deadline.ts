@@ -1,3 +1,5 @@
+import { combineAbortSignals } from "next-vibe/core/utils/combine-abort-signals";
+
 /**
  * A timed-out handler must stop using the task's resources. Its completion
  * path still needs the task signal to deliver the failure and revive waiters.
@@ -13,7 +15,7 @@ export async function runWithAsyncTaskDeadline<T>(
   }
 
   const handlerAbort = new AbortController();
-  const handlerSignal = AbortSignal.any([taskSignal, handlerAbort.signal]);
+  const handlerSignal = combineAbortSignals([taskSignal, handlerAbort.signal]);
   const timedOut = Symbol("async-task-deadline");
   let timer: ReturnType<typeof setTimeout> | undefined;
   const deadline = new Promise<typeof timedOut>((resolve) => {

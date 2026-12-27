@@ -3,6 +3,7 @@ import { mkdtemp, rmdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import { combineAbortSignals } from "next-vibe/core/utils/combine-abort-signals";
 import { externalProcessEnv } from "next-vibe/env/derived-env";
 import { z } from "zod";
 
@@ -59,7 +60,7 @@ export async function probeCodexQuota(
 ): Promise<Snapshot | QuotaProbeFailure> {
   const cwd = await mkdtemp(join(tmpdir(), CODEX_QUOTA_PROBE_PREFIX));
   const timeout = AbortSignal.timeout(PROBE_TIMEOUT_MS);
-  const probeSignal = AbortSignal.any([signal, timeout]);
+  const probeSignal = combineAbortSignals([signal, timeout]);
   try {
     if (probeSignal.aborted) {
       return { probeFailure: "command-aborted" };

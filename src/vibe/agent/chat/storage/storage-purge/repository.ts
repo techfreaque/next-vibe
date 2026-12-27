@@ -18,6 +18,7 @@ import {
   type ResponseType,
   success,
 } from "next-vibe/core/route/response.schema";
+import { combineAbortSignals } from "next-vibe/core/utils/combine-abort-signals";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -621,7 +622,7 @@ export class StoragePurgeRepository {
   } | null> {
     const timeout = AbortSignal.timeout(10_000);
     const signal = abortSignal
-      ? AbortSignal.any([abortSignal, timeout])
+      ? combineAbortSignals([abortSignal, timeout])
       : timeout;
     try {
       await adapter.deleteFileContent(file, signal);

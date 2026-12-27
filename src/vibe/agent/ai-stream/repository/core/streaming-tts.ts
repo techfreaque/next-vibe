@@ -15,6 +15,7 @@ import {
   ErrorResponseTypes,
   type ResponseType,
 } from "next-vibe/core/route/response.schema";
+import { combineAbortSignals } from "next-vibe/core/utils/combine-abort-signals";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
@@ -342,7 +343,7 @@ export class StreamingTTSHandler {
     });
 
     const audioSignal = this.cancellation.signal;
-    const signal = AbortSignal.any([this.abortSignal, audioSignal]);
+    const signal = combineAbortSignals([this.abortSignal, audioSignal]);
     const reservation: { current?: MediaBalanceCheckResult } = {};
     const reserve: ReserveVoiceCredits = async (model) => {
       await reservation.current?.releaseHold?.();

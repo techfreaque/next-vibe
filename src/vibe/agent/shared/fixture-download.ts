@@ -3,6 +3,7 @@ import "server-only";
 import type { Experimental_DownloadFunction } from "ai";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import { MAX_UPLOAD_BYTES } from "next-vibe/core/route/body-limit";
+import { combineAbortSignals } from "next-vibe/core/utils/combine-abort-signals";
 import { fetchPublicUrl } from "next-vibe/core/utils/ssrf-guard";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import {
@@ -353,7 +354,7 @@ export async function downloadVisionMedia(
     options.deadlineMs === undefined
       ? undefined
       : setTimeout(() => deadline.abort(), options.deadlineMs);
-  const signal = AbortSignal.any([
+  const signal = combineAbortSignals([
     toolExecutionContext.abortSignal,
     deadline.signal,
   ]);

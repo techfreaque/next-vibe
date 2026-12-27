@@ -1,5 +1,6 @@
 import "server-only";
 
+import { combineAbortSignals } from "next-vibe/core/utils/combine-abort-signals";
 import {
   isAccountSuspended,
   watchForAccessRevocation,
@@ -59,7 +60,7 @@ function watchInference(
   const controller = new AbortController();
   const requestSignal = call.inference.abortSignal;
   const signal = requestSignal
-    ? AbortSignal.any([requestSignal, controller.signal])
+    ? combineAbortSignals([requestSignal, controller.signal])
     : controller.signal;
   const stop = watchForAccessRevocation(
     () => isAccountSuspended(accountId),

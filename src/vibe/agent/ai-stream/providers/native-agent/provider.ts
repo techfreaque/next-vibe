@@ -9,6 +9,7 @@ import type {
   LanguageModelV4StreamPart,
   LanguageModelV4StreamResult,
 } from "@ai-sdk/provider";
+import { combineAbortSignals } from "next-vibe/core/utils/combine-abort-signals";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import type { ToolExecutionContext } from "../../../../core/execution-context";
@@ -182,7 +183,7 @@ class NativeAgentLanguageModel implements LanguageModelV4 {
     const useSupervision = this.options.claudeBin === undefined;
     const claudeBin = this.options.claudeBin ?? "claude";
     const cancelled = new AbortController();
-    const abortSignal = AbortSignal.any([
+    const abortSignal = combineAbortSignals([
       cancelled.signal,
       ...(options.abortSignal ? [options.abortSignal] : []),
       ...(nativeRun.meter ? [nativeRun.meter.signal] : []),
