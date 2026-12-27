@@ -217,9 +217,11 @@ describe("useApiQuery read lost offline", () => {
   it("reads again on the next HTTP answer when the reconnect read fails too", async () => {
     const { act } = await import("react");
     const { createRoot } = await import("react-dom/client");
-    const { QueryClientProvider } = await import("@tanstack/react-query");
+    const { defaultScheduler, notifyManager, QueryClientProvider } =
+      await import("@tanstack/react-query");
     const { useApiQuery } = await import("./use-api-query");
     const { queryClient } = await import("./store");
+    const { setConcurrentDropRetryDelaysForTests } = await import("./call-api");
     const { onNextNetworkReachable } = await import("./network-reachable");
     const { default: creditsDefinition } = await import(
       "../../../credits/definition"
@@ -242,6 +244,10 @@ describe("useApiQuery read lost offline", () => {
     errorRows.length = 0;
     browserOnline = false;
     networkUp = false;
+    const cache = queryClient.getQueryCache();
+    notifyManager.setScheduler(queueMicrotask);
+    // Keep both transport attempts available without sleeping for backoff.
+    setConcurrentDropRetryDelaysForTests([0, 0]);
     const root = createRoot(dom.window.document.createElement("div"));
     try {
       await act(async () => {
@@ -251,20 +257,33 @@ describe("useApiQuery read lost offline", () => {
           </QueryClientProvider>,
         );
       });
-      await settle();
       expect(latestSuccess).toBeUndefined();
+
+      const [balanceQuery] = cache.getAll();
+      expect(balanceQuery).toBeDefined();
+      function balanceReadSettled(): Promise<void> {
+        return new Promise((resolve) => {
+          const unsubscribe = cache.subscribe((event) => {
+            if (
+              event.type === "updated" &&
+              event.action.type === "success" &&
+              event.query === balanceQuery
+            ) {
+              unsubscribe();
+              resolve();
+            }
+          });
+        });
+      }
 
       // prod 42EF_zBN: Firefox fires online before the link works, so the
       // reconnect read (and callApi's retry) fail as well.
       browserOnline = true;
       await act(async () => {
+        const failedRead = balanceReadSettled();
         dom.window.dispatchEvent(new dom.window.Event("online"));
+        await failedRead;
       });
-      // The query cache can finish before React renders the failed read.
-      // Wait for that render before letting another request succeed.
-      for (let i = 0; i < 100 && latestSuccess === undefined; i++) {
-        await act(settle);
-      }
       const afterReconnect = fetchedUrls.length;
       expect(afterReconnect).toBeGreaterThan(1);
       expect(latestSuccess).toBe(false);
@@ -285,20 +304,27 @@ describe("useApiQuery read lost offline", () => {
         });
         return null;
       }
+      const recoveredRead = balanceReadSettled();
       const otherRoot = createRoot(dom.window.document.createElement("div"));
-      await act(async () => {
-        otherRoot.render(
-          <QueryClientProvider client={queryClient}>
-            <OtherView />
-          </QueryClientProvider>,
-        );
-      });
-      await settle();
-      await act(async () => {
-        otherRoot.unmount();
-      });
-      off();
-      await settle();
+      try {
+        await act(async () => {
+          otherRoot.render(
+            <QueryClientProvider client={queryClient}>
+              <OtherView />
+            </QueryClientProvider>,
+          );
+        });
+        // The second root mounts during act's render flush, so register this
+        // before it mounts and await it in its own act.
+        await act(async () => {
+          await recoveredRead;
+        });
+      } finally {
+        await act(async () => {
+          otherRoot.unmount();
+        });
+        off();
+      }
       expect(woke).toBe(true);
       expect(fetchedUrls.length).toBeGreaterThanOrEqual(afterReconnect + 2);
       expect(latestSuccess).toBe(true);
@@ -312,6 +338,8 @@ describe("useApiQuery read lost offline", () => {
         root.unmount();
       });
       queryClient.clear();
+      notifyManager.setScheduler(defaultScheduler);
+      setConcurrentDropRetryDelaysForTests();
     }
   });
 
