@@ -114,6 +114,25 @@ def container_failures(events, is_app):
     return failures
 
 
+def container_events(names, start, end):
+    """Fetch one Docker event window for the entire monitored roster."""
+    events = {name: [] for name in names}
+    if not events:
+        return events
+    filters = ["--filter=container=" + name for name in events]
+    output = command(
+        "docker", "events", "--since", str(start), "--until", str(end),
+        "--filter=type=container", "--filter=event=oom", "--filter=event=die",
+        "--filter=event=stop", *filters, "--format", "{{json .}}",
+    )
+    for raw in output.splitlines():
+        event = json.loads(raw)
+        name = event["Actor"]["Attributes"]["name"]
+        if name in events:
+            events[name].append(event)
+    return events
+
+
 def clean_restart(old, new, failures):
     """An operator `docker restart` of a helper: same container, started again,
     every exit code 0, no OOM, no automatic restart counted, nothing unhealthy.
@@ -2610,6 +2629,7 @@ def monitor(env, cfg, db, private, start, end, replacement):
         )
 
     roster = monitored_containers(env, cfg)
+    events = container_events([name for _, name, _ in roster], start, end)
     present_for_logs = []
     for role, name, required in roster:
         new = snapshot(name)
@@ -2617,28 +2637,8 @@ def monitor(env, cfg, db, private, start, end, replacement):
         if not required and old is None and new["status"] == "missing":
             continue
         # Docker clears OOMKilled after a successful automatic restart.
-        events = command(
-            "docker",
-            "events",
-            "--since",
-            str(start),
-            "--until",
-            str(end),
-            "--filter",
-            "type=container",
-            "--filter",
-            "container=" + name,
-            "--filter",
-            "event=oom",
-            "--filter",
-            "event=die",
-            "--filter",
-            "event=stop",
-            "--format",
-            "{{json .}}",
-        )
         failures = container_failures(
-            [json.loads(raw) for raw in events.splitlines()],
+            events[name],
             name == env["HA_APP_CONTAINER"],
         )
         if (

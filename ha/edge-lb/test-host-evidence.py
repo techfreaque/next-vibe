@@ -2456,6 +2456,30 @@ class Evidence(unittest.TestCase):
         self.assertTrue(host.changed(ok, {**ok, "id": "b"}))
         self.assertTrue(host.changed(None, {"status": "missing"}))
 
+    def test_one_docker_window_preserves_event_order_and_separates_named_containers(self):
+        def event(name, action, code):
+            return {"Action": action, "Actor": {"Attributes": {
+                "name": name, "exitCode": code,
+            }}}
+
+        edge_stop = event("edge", "stop", None)
+        edge_die = event("edge", "die", "137")
+        app_die = event("app", "die", "137")
+        other_die = event("outside-roster", "die", "137")
+        output = "\n".join(map(json.dumps, [edge_stop, app_die, other_die, edge_die]))
+        with patch.object(host, "command", return_value=output.encode()) as docker:
+            events = host.container_events(["edge", "app", "db"], 50, 100)
+
+        docker.assert_called_once_with(
+            "docker", "events", "--since", "50", "--until", "100",
+            "--filter=type=container", "--filter=event=oom", "--filter=event=die",
+            "--filter=event=stop", "--filter=container=edge", "--filter=container=app",
+            "--filter=container=db", "--format", "{{json .}}",
+        )
+        self.assertEqual(events, {"edge": [edge_stop, edge_die], "app": [app_die], "db": []})
+        self.assertEqual(host.container_failures(events["edge"], False), [])
+        self.assertEqual(host.container_failures(events["app"], True), [("die", "137")])
+
     def test_only_exact_canary_verified_replacement_is_archived_without_an_alert(self):
         old = {"status": "running", "id": "old", "restarts": 0, "oom": False, "exit": 0}
         new = {**old, "id": "new"}
@@ -2479,7 +2503,9 @@ class Evidence(unittest.TestCase):
                 db.execute("CREATE TABLE lines(day,source,line)")
 
                 def event_command(*args):
-                    if "container=app" in args:
+                    if "--filter=container=app" in args:
+                        for event in events:
+                            event.setdefault("Actor", {}).setdefault("Attributes", {})["name"] = "app"
                         return b"\n".join(json.dumps(event).encode() for event in events)
                     return b""
 
