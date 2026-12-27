@@ -43,7 +43,7 @@ import { type JSX, useEffect, useMemo, useRef } from "react";
 import { useToolCompanyId } from "@/companies/_shared/workspace-company-context";
 
 import { formatJournalUnits } from "../shared/journal-validation";
-import definition, { type YearEndPreviewResponse } from "./definition";
+import definition, { type YearEndPreviewResponse, yearSchema } from "./definition";
 import { scopedTranslation } from "./i18n";
 import {
   amountUnits,
@@ -272,18 +272,32 @@ export function YearEndPreviewWidget({
   const responseOnly = useWidgetResponseOnly();
   const activeCompany = useToolCompanyId();
   const companyId = form?.watch("companyId");
-  const year = form?.watch("year");
+  const yearInput = form?.watch("year");
+  const year = yearSchema.safeParse(yearInput).data;
   const showForm = interactive && !responseOnly;
   useEffect(() => {
-    if (showForm && activeCompany) {
+    if (showForm && activeCompany && activeCompany !== companyId) {
       form?.setValue("companyId", activeCompany);
+      if (!form?.getFieldState("year").isDirty) {
+        form?.setValue("year", undefined);
+      }
     }
-  }, [activeCompany, form, showForm]);
+  }, [activeCompany, companyId, form, showForm]);
+  useEffect(() => {
+    if (
+      showForm &&
+      year === undefined &&
+      data?.companyScope === (activeCompany ?? companyId) &&
+      data?.yearScope !== undefined
+    ) {
+      form?.setValue("year", data.yearScope);
+    }
+  }, [activeCompany, companyId, data, form, showForm, year]);
   const matching =
     data &&
     (!showForm ||
       (data.companyScope === (activeCompany ?? companyId) &&
-        data.yearScope === year));
+        (yearInput === undefined || data.yearScope === year)));
 
   return (
     <WidgetShell layout="page">
@@ -301,7 +315,9 @@ export function YearEndPreviewWidget({
               field={children.companyId}
             />
           )}
-          <IntFieldWidget fieldName="year" field={children.year} />
+          {yearInput !== undefined && (
+            <IntFieldWidget fieldName="year" field={children.year} />
+          )}
           <SubmitButtonWidget<typeof definition.GET>
             field={{ text: "preview" }}
           />
@@ -344,7 +360,8 @@ export function YearEndConfirmWidget({
   const responseOnly = useWidgetResponseOnly();
   const activeCompany = useToolCompanyId();
   const companyId = form?.watch("companyId");
-  const year = form?.watch("year");
+  const yearInput = form?.watch("year");
+  const year = yearSchema.safeParse(yearInput).data;
   const reviewToken = form?.watch("previewToken");
   const selectedCompany = activeCompany ?? companyId;
   const receipt =
@@ -361,7 +378,7 @@ export function YearEndConfirmWidget({
     () => ({
       read: {
         queryOptions: { enabled: ready },
-        initialState: { companyId: selectedCompany ?? "", year: year ?? 0 },
+        initialState: { companyId: selectedCompany ?? "", year },
       },
     }),
     [ready, selectedCompany, year],

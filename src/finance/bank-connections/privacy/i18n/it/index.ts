@@ -1,6 +1,9 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  decisionHelp:
+    "Indica direttamente sul movimento bancario se è aziendale o privato.",
+  openInbox: "Distingui i movimenti aziendali da quelli privati",
   title: "Riservatezza bancaria",
   description:
     "Controlla i movimenti dei conti misti prima di inviarli alla contabilità.",

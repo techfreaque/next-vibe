@@ -120,6 +120,13 @@ const { GET } = createEndpoint({
         label: "connection",
         schema: z.uuid().optional(),
       }),
+      companyIdFilter: requestField(scopedTranslation, {
+        includeInCacheKey: true,
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        schema: z.uuid().optional(),
+        hidden: true,
+      }),
       connections: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "connection",

@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   title: "Subir factura de proveedor",
-  titleShort: "Subir factura",
+  titleShort: "Subir factura en PDF",
   description:
     "Sube la factura en PDF de un proveedor. Se lee, se guarda como borrador y se enlaza con el pago bancario que la saldó.",
   tags: {

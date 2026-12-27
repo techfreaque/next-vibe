@@ -34,6 +34,9 @@ export function InvoiceSendWidget(_props: {
   const data = useWidgetValue<typeof definition.POST>();
   const navigation = useWidgetNavigation();
   const t = useWidgetTranslation<typeof definition.POST>();
+  const form = useWidgetForm<typeof definition.POST>();
+  const invoiceId = form.watch("invoiceId");
+  const interactive = useWidgetIsInteractive();
   const sent = data?.success === true;
 
   const backButton = navigation.canGoBack ? (
@@ -68,6 +71,19 @@ export function InvoiceSendWidget(_props: {
           message={t("widget.sent")}
         >
           {data.viewUrl && <InvoiceShareLink viewUrl={data.viewUrl} />}
+          {interactive && invoiceId && (
+            <Button
+              type="button"
+              onClick={() =>
+                navigation.replace(definition.GET, {
+                  urlPathParams: { invoiceId },
+                  renderInModal: true,
+                })
+              }
+            >
+              {t("delivery.share")}
+            </Button>
+          )}
           {navigation.canGoBack && (
             <Button
               type="button"

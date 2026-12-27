@@ -1,6 +1,9 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  decisionHelp:
+    "Na própria movimentação bancária, indique se ela é da empresa ou pessoal.",
+  openInbox: "Separar movimentações da empresa e pessoais",
   title: "Privacidade bancária",
   description:
     "Separe as transações pessoais das empresariais antes de enviar os dados à contabilidade.",

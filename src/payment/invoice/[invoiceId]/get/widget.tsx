@@ -346,11 +346,6 @@ export function InvoiceGetWidget({
         </Button>
       )}
       {canShare && (
-        <Button type="button" variant="outline" onClick={openEmailDeliver}>
-          {deliveryI18n.t("deliver.sendAction")}
-        </Button>
-      )}
-      {canShare && (
         <Button type="button" variant="outline" onClick={openDeliveryLog}>
           {deliveryI18n.t("deliver.logTitle")}
         </Button>
@@ -503,9 +498,15 @@ export function InvoiceGetWidget({
                 {t("widget.issueInvoice")}
               </Button>
             )}
+            {isInteractive && canShare && (
+              <Button type="button" onClick={openEmailDeliver}>
+                {deliveryI18n.t("deliver.sendAction")}
+              </Button>
+            )}
             {canRecord && (
               <Button
                 type="button"
+                variant="outline"
                 className="w-full @sm:w-auto"
                 onClick={handleRecordPayment}
               >

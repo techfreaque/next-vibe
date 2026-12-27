@@ -1,10 +1,10 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "Calendário de Obrigações Fiscais",
-  titleShort: "Calendário Fiscal",
+  title: "Prazos fiscais",
+  titleShort: "Prazos fiscais",
   description:
-    "Prazos fiscais legais guiados pelo perfil do país, verificação de declarações registradas e atalhos diretos para rascunhos.",
+    "Veja o que precisa ser entregue, até quando e onde preparar cada declaração.",
   companyId: {
     label: "Empresa",
     description: "Empresa para gerar o calendário fiscal",

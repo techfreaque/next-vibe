@@ -109,11 +109,14 @@ export class YearEndRepository {
           if (!auth.success) {
             return auth;
           }
-          const history = await this.findHistory(tx, data);
+          const { companyId } = data;
+          const year = data.year ?? (await this.latestEndedYear(tx, companyId));
+          const scope = { companyId, year };
+          const history = await this.findHistory(tx, scope);
           if (history) {
             return success({
               companyScope: data.companyId,
-              yearScope: data.year,
+              yearScope: year,
               ...history.snapshot,
               blockers: [],
               missingAccounts: [],
@@ -121,10 +124,10 @@ export class YearEndRepository {
               receipt: this.receipt(history),
             });
           }
-          const next = await this.prepare(tx, data, user.id, false);
+          const next = await this.prepare(tx, scope, user.id, false);
           return success({
             companyScope: data.companyId,
-            yearScope: data.year,
+            yearScope: year,
             ...next.snapshot,
             blockers: [...next.blockers],
             missingAccounts: next.missingAccounts,
@@ -412,9 +415,26 @@ export class YearEndRepository {
     }
   }
 
+  private static async latestEndedYear(
+    tx: LedgerTransaction,
+    companyId: string,
+  ): Promise<number> {
+    const [company] = await tx
+      .select({ month: companies.fiscalYearStart })
+      .from(companies)
+      .where(eq(companies.id, companyId));
+    const month = company?.month ?? 1;
+    const startMonth = month >= 1 && month <= 12 ? month : 1;
+    const today = accountingDay(new Date());
+    const currentYear = today.getUTCFullYear();
+    return today.getUTCMonth() + 1 >= startMonth
+      ? currentYear - 1
+      : currentYear - 2;
+  }
+
   private static async findHistory(
     tx: LedgerTransaction,
-    { companyId, year }: YearEndPreviewRequest,
+    { companyId, year }: Pick<YearEndConfirmRequest, "companyId" | "year">,
   ): Promise<typeof accountingYearClosings.$inferSelect | undefined> {
     const [history] = await tx
       .select()
@@ -443,7 +463,7 @@ export class YearEndRepository {
 
   private static async prepare(
     tx: LedgerTransaction,
-    { companyId, year }: YearEndPreviewRequest,
+    { companyId, year }: Pick<YearEndConfirmRequest, "companyId" | "year">,
     actorId: string,
     lockForPosting: boolean,
   ): Promise<PreparedClosing> {

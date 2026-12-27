@@ -69,14 +69,10 @@ export const category: CategoryDefinition = {
   group: "business",
   icon: "file-text",
   order: 1,
-  appHome: ["payment-dashboard", "payment-invoice-list"],
+  appHome: ["payment-invoice-list", "payment-dashboard"],
   launcher: { group: "money", order: 1 },
   adminPathPrefixes: ["payment/dashboard"],
-  createActions: [
-    "payment_invoice_create_POST",
-    "payment_bill_create_POST",
-    "payment_estimate_create_POST",
-  ],
+  createActions: ["payment_invoice_create_POST"],
   landing: {
     overview: {
       alias: "payment-dashboard",
@@ -90,11 +86,7 @@ export const category: CategoryDefinition = {
       "mail-bill-reviews",
       "company-payment-settings",
     ],
-    actions: [
-      "payment_invoice_create_POST",
-      "payment_bill_create_POST",
-      "payment_estimate_create_POST",
-    ],
+    actions: ["payment_invoice_create_POST"],
     destinationDescriptions: {
       "payment-invoice-list": {
         "en-US": "Customer invoices by number, customer and status.",

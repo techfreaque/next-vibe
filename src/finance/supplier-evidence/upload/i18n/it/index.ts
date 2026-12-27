@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   title: "Carica fattura fornitore",
-  titleShort: "Carica fattura",
+  titleShort: "Carica fattura PDF",
   description:
     "Carica la fattura PDF di un fornitore. Viene letta, salvata come bozza e abbinata al pagamento bancario che l'ha saldata.",
   tags: {

@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   title: "Nahrať faktúru dodávateľa",
-  titleShort: "Nahrať faktúru",
+  titleShort: "Nahrať faktúru v PDF",
   description:
     "Nahrajte PDF faktúru dodávateľa. Prečíta sa, uloží ako koncept a spáruje s bankovou platbou, ktorou bola uhradená.",
   tags: {

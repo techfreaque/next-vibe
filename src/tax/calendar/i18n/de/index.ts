@@ -1,10 +1,10 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "Steuerterminkalender",
-  titleShort: "Steuerkalender",
+  title: "Steuertermine",
+  titleShort: "Steuertermine",
   description:
-    "Länderprofil-gesteuerte gesetzliche Steuerfristen, Abgleich mit eingereichten Meldungen und Direktlinks zu den Entwürfen.",
+    "Sehen Sie, was fällig ist, bis wann es einzureichen ist und wo Sie die Meldung vorbereiten können.",
   companyId: {
     label: "Unternehmen",
     description: "Unternehmen für den gesetzlichen Steuerterminkalender",

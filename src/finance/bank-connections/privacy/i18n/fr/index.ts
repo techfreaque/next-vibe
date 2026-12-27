@@ -1,6 +1,9 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  decisionHelp:
+    "Indiquez sur chaque opération bancaire si elle est professionnelle ou personnelle.",
+  openInbox: "Trier les opérations pro et perso",
   title: "Confidentialité bancaire",
   description:
     "Vérifiez les opérations des comptes mixtes avant leur transfert en comptabilité.",

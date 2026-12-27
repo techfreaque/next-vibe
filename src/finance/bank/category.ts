@@ -5,7 +5,7 @@
  */
 
 import type { CategoryDefinition } from "next-vibe/help-tool/category-types";
-import { appMenuWords, menuLabel } from "next-vibe/help-tool/menu-label";
+import { menuLabel } from "next-vibe/help-tool/menu-label";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
 import { USER_ME_ALIAS } from "@/user/private/me/constants";
@@ -183,28 +183,6 @@ export const category: CategoryDefinition = {
         id: "Kompensasi",
       }),
       items: ["payment-offsetting-list"],
-    },
-    appMenuSettings: {
-      icon: "settings",
-      order: 4,
-      label: appMenuWords.settings,
-      items: [
-        {
-          alias: "bank-privacy",
-          label: menuLabel({
-            en: "Bank data privacy",
-            de: "Datenschutz für Bankdaten",
-            pl: "Prywatność danych bankowych",
-            fr: "Confidentialité bancaire",
-            it: "Privacy dei dati bancari",
-            es: "Privacidad bancaria",
-            sk: "Ochrana bankových údajov",
-            hi: "बैंक डेटा प्राइवेसी",
-            pt: "Privacidade bancária",
-            id: "Privasi data bank",
-          }),
-        },
-      ],
     },
   },
 };

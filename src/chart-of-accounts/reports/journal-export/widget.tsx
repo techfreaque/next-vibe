@@ -39,8 +39,10 @@ import { type JSX, useEffect, useMemo, useState } from "react";
 
 import { useToolCompanyId } from "@/companies/_shared/workspace-company-context";
 import companyDefinition from "@/companies/[companyId]/get/definition";
+import { scopedTranslation as archiveTranslation } from "@/finance/document-archive/i18n";
 import { DocumentScopePicker } from "@/finance/document-list-ui";
 import { DocumentTextExportButton } from "@/finance/document-text-export";
+import { reportDay, reportPeriodRange } from "@/finance/report-period";
 import { ReportRangeControl } from "@/finance/report-period-control";
 
 import { formatAccountingDateInput } from "../../shared/calendar-date";
@@ -54,6 +56,7 @@ export function JournalExportWidget(): JSX.Element {
   const navigation = useWidgetNavigation();
   const onSubmit = useWidgetOnSubmit();
   const locale = useWidgetLocale();
+  const { t: archiveT } = archiveTranslation.scopedT(locale);
   const logger = useWidgetLogger();
   const user = useWidgetUser();
   const response = useWidgetResponse();
@@ -92,8 +95,13 @@ export function JournalExportWidget(): JSX.Element {
     }
   }, [companyCurrency, currency, form, otherCurrency]);
 
-  const from = formatAccountingDateInput(form.watch("dateFrom"));
-  const to = formatAccountingDateInput(form.watch("dateTo"));
+  const defaultRange = reportPeriodRange("lastMonth");
+  const from =
+    formatAccountingDateInput(form.watch("dateFrom")) ??
+    reportDay(defaultRange.from);
+  const to =
+    formatAccountingDateInput(form.watch("dateTo")) ??
+    reportDay(defaultRange.to);
   const ready =
     response?.success !== false &&
     !!data?.filename &&
@@ -102,6 +110,14 @@ export function JournalExportWidget(): JSX.Element {
         data.currencyOut === currency &&
         data.fromOut === from &&
         data.toOut === to));
+  const openBillArchive = (): void => {
+    void import("@/finance/document-archive/definition").then(
+      ({ default: archive }) =>
+        navigation.push(archive.GET, {
+          data: { companyId: companyId || data?.companyIdOut },
+        }),
+    );
+  };
   const openJournal = (): void => {
     void import("../../journal/list/definition").then((mod) =>
       navigation.push(mod.default.GET, {
@@ -152,6 +168,16 @@ export function JournalExportWidget(): JSX.Element {
                     }}
                   />
                 )
+              )}
+              {companyId && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={openBillArchive}
+                >
+                  {archiveT("list.title")}
+                </Button>
               )}
               <ReportMenu
                 current="journalExport"
@@ -301,14 +327,6 @@ export function JournalExportWidget(): JSX.Element {
             className="rounded-md border border-dashed"
             title={companyId ? t("readyToPrepare") : t("selectCompany")}
             message={companyId ? t("readyToPrepareHint") : undefined}
-            action={
-              companyId && onSubmit
-                ? {
-                    label: t("prepare"),
-                    onClick: () => onSubmit(),
-                  }
-                : undefined
-            }
           />
         )
       )}

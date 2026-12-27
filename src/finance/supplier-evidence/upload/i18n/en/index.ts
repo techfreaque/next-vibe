@@ -1,6 +1,6 @@
 export const translations = {
   title: "Upload supplier invoice",
-  titleShort: "Upload invoice",
+  titleShort: "Upload bill PDF",
   description:
     "Upload a supplier's PDF invoice. It is read, saved as a draft bill and matched to the bank payment that settled it.",
   tags: {

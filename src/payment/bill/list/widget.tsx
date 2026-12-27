@@ -59,6 +59,7 @@ import {
   DocumentStatusTabs,
 } from "@/finance/document-list-ui";
 import { documentStatusVariant } from "@/finance/document-status";
+import { scopedTranslation as uploadTranslation } from "@/finance/supplier-evidence/upload/i18n";
 
 import { BillStatusDB } from "../../enum";
 import { BillDuplicateEvidence } from "../duplicate-evidence";
@@ -70,6 +71,38 @@ import {
 import definition from "./definition";
 
 type Row = (typeof definition.GET.types.ResponseOutput)["bills"][number];
+
+function BillEntryActions({
+  companyId,
+  onCreate,
+}: {
+  companyId?: string;
+  onCreate: () => void;
+}): JSX.Element {
+  const { push } = useWidgetNavigation();
+  const t = useWidgetTranslation<typeof definition.GET>();
+  const { t: uploadT } = uploadTranslation.scopedT(useWidgetLocale());
+  const openUpload = (): void => {
+    void import("@/finance/supplier-evidence/upload/definition").then(
+      ({ default: upload }) =>
+        push(upload.POST, {
+          data: companyId ? { companyId } : undefined,
+        }),
+    );
+  };
+
+  return (
+    <Div className="flex flex-wrap gap-2">
+      <Button type="button" size="sm" onClick={openUpload}>
+        {uploadT("titleShort")}
+      </Button>
+      <Button type="button" variant="outline" size="sm" onClick={onCreate}>
+        <FilePlus className="h-4 w-4" />
+        {t("widget.newBill")}
+      </Button>
+    </Div>
+  );
+}
 
 export function BillListWidget(): JSX.Element {
   const data = useWidgetValue<typeof definition.GET>();
@@ -387,15 +420,10 @@ export function BillListWidget(): JSX.Element {
             {t("widget.incomingBills")}
           </Button>
         )}
-        <Button
-          type="button"
-          size="sm"
-          onClick={createDocument}
-          className="gap-1.5 whitespace-normal"
-        >
-          <FilePlus className="h-4 w-4" />
-          {t("widget.newBill")}
-        </Button>
+        <BillEntryActions
+          companyId={data?.selectedCompanyId ?? companyId}
+          onCreate={createDocument}
+        />
       </Div>
     ) : undefined;
 
@@ -874,17 +902,7 @@ export function BillCollectionControls({
     !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN);
   return (
     <CollectionSlots
-      buttons={
-        <Button
-          type="button"
-          size="sm"
-          onClick={createBill}
-          className="shrink-0 gap-1.5"
-        >
-          <FilePlus className="h-4 w-4" />
-          {t("widget.newBill")}
-        </Button>
-      }
+      buttons={<BillEntryActions companyId={companyId} onCreate={createBill} />}
       toolbarLeading={
         <ControlPanelActionsMenu
           locale={locale}

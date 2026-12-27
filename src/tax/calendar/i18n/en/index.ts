@@ -1,8 +1,8 @@
 export const translations = {
-  title: "Tax Obligation Calendar",
-  titleShort: "Tax Calendar",
+  title: "Tax deadlines",
+  titleShort: "Tax deadlines",
   description:
-    "Profile-driven statutory tax deadlines, filing status cross-checks, and direct links to draft screens.",
+    "See what’s due, when it’s due, and where to prepare each return.",
   companyId: {
     label: "Company",
     description: "Company to build the statutory tax calendar for",

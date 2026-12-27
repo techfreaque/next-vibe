@@ -679,6 +679,7 @@ export function privacyImportLogger(logger: EndpointLogger): EndpointLogger {
 
 async function ownerConnections(
   actorId: string,
+  companyId?: string,
 ): Promise<{ id: string; bank: string }[]> {
   return db
     .select({
@@ -699,6 +700,7 @@ async function ownerConnections(
         eq(enableBankingConsents.actorId, actorId),
         eq(bankFeedMappings.actorId, actorId),
         eq(enableBankingConsents.companyId, bankFeedMappings.companyId),
+        companyId ? eq(bankFeedMappings.companyId, companyId) : undefined,
       ),
     );
 }
@@ -817,7 +819,7 @@ export class BankPrivacyRepository {
   ): Promise<ResponseType<typeof definitions.GET.types.ResponseOutput>> {
     const { t } = scopedTranslation.scopedT(locale);
     try {
-      const connections = await ownerConnections(actorId);
+      const connections = await ownerConnections(actorId, data.companyIdFilter);
       const connectionId =
         data.connectionId ??
         (connections.length === 1 ? connections[0]?.id : undefined);
@@ -830,7 +832,11 @@ export class BankPrivacyRepository {
         });
       }
       const mapping = await findMapping(connectionId, actorId);
-      if (!mapping || !(await getDocumentAccess(actorId, mapping))?.canManage) {
+      if (
+        !mapping ||
+        (data.companyIdFilter && mapping.companyId !== data.companyIdFilter) ||
+        !(await getDocumentAccess(actorId, mapping))?.canManage
+      ) {
         return fail({
           message: t("errors.forbidden"),
           errorType: ErrorResponseTypes.FORBIDDEN,

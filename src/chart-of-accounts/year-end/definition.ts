@@ -43,13 +43,24 @@ const companyId = requestField(scopedTranslation, {
   labelField: "name",
 });
 
-const year = requestField(scopedTranslation, {
+export const yearSchema = z.coerce.number<number>().int().min(1901).max(9998);
+
+const yearField = {
   type: WidgetType.FORM_FIELD,
   fieldType: FieldDataType.INT,
   includeInCacheKey: true,
   label: "year",
   description: "yearHelp",
-  schema: z.coerce.number<number>().int().min(1901).max(9998),
+} as const;
+
+const year = requestField(scopedTranslation, {
+  ...yearField,
+  schema: yearSchema,
+});
+
+const previewYear = requestField(scopedTranslation, {
+  ...yearField,
+  schema: yearSchema.optional(),
 });
 
 type TranslationKey = (typeof scopedTranslation)["ScopedTranslationKey"];
@@ -152,7 +163,7 @@ const { GET } = createEndpoint({
     render: PreviewWidget,
     children: {
       companyId,
-      year,
+      year: previewYear,
       companyScope: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "company",

@@ -1,6 +1,9 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  decisionHelp:
+    "Przy danej operacji wybierz, czy dotyczy firmy, czy wydatków prywatnych.",
+  openInbox: "Rozdziel operacje firmowe i prywatne",
   title: "Prywatność rachunku bankowego",
   description:
     "Sprawdź mieszane operacje bankowe, zanim trafią do księgowości.",

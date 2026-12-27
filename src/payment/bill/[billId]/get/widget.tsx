@@ -44,6 +44,7 @@ import { scopedTranslation as vendorCreditCopy } from "@/payment/vendor-credit/i
 import { BillDuplicateEvidence } from "../../duplicate-evidence";
 import { scopedTranslation as duplicateCopy } from "../../list/i18n";
 import { scopedTranslation as billApprovalCopy } from "../approve/i18n";
+import { scopedTranslation as payTranslation } from "../pay/i18n";
 import type definition from "./definition";
 import { ExistingBookingState } from "./enum";
 
@@ -84,6 +85,7 @@ export function BillGetWidget({
   const { push: navigate, pop, canGoBack } = useWidgetNavigation();
   const t = useWidgetTranslation<typeof definition.GET>();
   const locale = useWidgetLocale();
+  const { t: payT } = payTranslation.scopedT(locale);
   const logger = useWidgetLogger();
   const user = useWidgetUser();
   const platformAdmin =
@@ -361,6 +363,30 @@ export function BillGetWidget({
             </Button>
           )
         }
+        actions={
+          isInteractive &&
+          data.canManage && (
+            <Div className="flex flex-wrap gap-2">
+              {canAdvance &&
+                (data.status === BillStatus.DRAFT ||
+                  data.status === BillStatus.RECEIVED) && (
+                  <Button type="button" size="sm" onClick={handleApproveBill}>
+                    {t(
+                      data.status === BillStatus.DRAFT
+                        ? "widget.markReceived"
+                        : "widget.approveBill",
+                    )}
+                  </Button>
+                )}
+              {data.status === BillStatus.APPROVED && (
+                <Button type="button" size="sm" onClick={handlePayBill}>
+                  {payT("post.widget.submit")}
+                </Button>
+              )}
+              <BillArchiveLink companyId={data.companyId} billId={data.id} />
+            </Div>
+          )
+        }
         facts={[
           {
             key: "gross",
@@ -426,11 +452,6 @@ export function BillGetWidget({
             : []),
         ]}
       >
-        {isInteractive && data.canManage && (
-          <Div className="flex flex-row">
-            <BillArchiveLink companyId={data.companyId} billId={data.id} />
-          </Div>
-        )}
         {Boolean(data.duplicateCandidates?.length) &&
           data.duplicateCandidates && (
             <Div className="flex flex-col gap-2">
@@ -705,28 +726,11 @@ export function BillGetWidget({
             data.status === BillStatus.APPROVED ||
             (platformAdmin && data.bankSupplierDocument === "missing")) && (
             <Div className="flex flex-wrap gap-2">
-              {!data.taxPending &&
-                (data.status === BillStatus.DRAFT ||
-                  data.status === BillStatus.RECEIVED) && (
-                  <>
-                    <Button type="button" onClick={handleApproveBill}>
-                      {t(
-                        data.status === BillStatus.DRAFT
-                          ? "widget.markReceived"
-                          : "widget.approveBill",
-                      )}
-                    </Button>
-                    {data.canEditLines && (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={handleAddLine}
-                      >
-                        {t("widget.addLine")}
-                      </Button>
-                    )}
-                  </>
-                )}
+              {canAdvance && data.canEditLines && (
+                <Button type="button" variant="outline" onClick={handleAddLine}>
+                  {t("widget.addLine")}
+                </Button>
+              )}
 
               {(data.status === BillStatus.DRAFT ||
                 data.status === BillStatus.RECEIVED) && (
@@ -736,12 +740,6 @@ export function BillGetWidget({
                   onClick={handleVoidBill}
                 >
                   {t("widget.voidBill")}
-                </Button>
-              )}
-
-              {data.status === BillStatus.APPROVED && (
-                <Button type="button" onClick={handlePayBill}>
-                  {t("widget.payBill")}
                 </Button>
               )}
 

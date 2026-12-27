@@ -25,7 +25,7 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
-import type { JSX } from "react";
+import { type JSX, useEffect, useRef } from "react";
 
 import { DocumentScopePicker } from "@/finance/document-list-ui";
 
@@ -67,9 +67,30 @@ export function BankAutoMatchWidget(): JSX.Element {
 
   const companyId = form.watch("companyId");
   const accountId = form.watch("accountId");
+  const dryRun = form.watch("dryRun");
+  const initialPreview = useRef(false);
+  useEffect(() => {
+    if (
+      !initialPreview.current &&
+      interactive &&
+      companyId &&
+      accountId &&
+      dryRun &&
+      onSubmit
+    ) {
+      initialPreview.current = true;
+      if (!data) {
+        onSubmit();
+      }
+    }
+  }, [accountId, companyId, data, dryRun, interactive, onSubmit]);
+  const previewReady =
+    data?.preview &&
+    data.selectedAccountId === accountId &&
+    data.matchedCount > 0;
 
-  const runMode = (dryRun: boolean): void => {
-    form.setValue("dryRun", dryRun, { shouldDirty: true });
+  const runMode = (previewOnly: boolean): void => {
+    form.setValue("dryRun", previewOnly, { shouldDirty: true });
     onSubmit?.();
   };
 
@@ -86,7 +107,6 @@ export function BankAutoMatchWidget(): JSX.Element {
       id: `${item.lineId}-${item.targetId}`,
       cells: {
         date: formatDocDate(item.bookedDate, locale),
-        transactionId: item.transactionId,
         targetType: targetBadge,
         targetLabel: item.targetLabel,
         basis: t(`autoMatch.basis.${item.basis}`),
@@ -101,6 +121,31 @@ export function BankAutoMatchWidget(): JSX.Element {
       <BankPageHeader
         title={t("autoMatch.title")}
         subtitle={t("autoMatch.description")}
+        actions={
+          interactive && (
+            <Div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant={previewReady ? "outline" : "default"}
+                size="sm"
+                disabled={isSubmitting || !companyId || !accountId}
+                onClick={() => runMode(true)}
+              >
+                {t("autoMatch.previewAction")}
+              </Button>
+              {previewReady && (
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={isSubmitting || !companyId}
+                  onClick={() => runMode(false)}
+                >
+                  {t("autoMatch.applyAction")}
+                </Button>
+              )}
+            </Div>
+          )
+        }
       />
       {interactive && (
         <Div className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-lg border bg-card p-3">
@@ -123,25 +168,6 @@ export function BankAutoMatchWidget(): JSX.Element {
                 form.setValue("accountId", id, { shouldDirty: true });
               }}
             />
-          </Div>
-          <Div className="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={isSubmitting || !companyId || !accountId}
-              onClick={() => runMode(true)}
-            >
-              {t("autoMatch.previewAction")}
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              disabled={isSubmitting || !companyId || !accountId}
-              onClick={() => runMode(false)}
-            >
-              {t("autoMatch.applyAction")}
-            </Button>
           </Div>
         </Div>
       )}
@@ -184,7 +210,6 @@ export function BankAutoMatchWidget(): JSX.Element {
               label={t("autoMatch.items")}
               columns={[
                 { id: "date", label: t("fields.bookedDate") },
-                { id: "transactionId", label: t("fields.transactionId") },
                 { id: "targetType", label: t("autoMatch.targetType") },
                 { id: "targetLabel", label: t("autoMatch.targetLabel") },
                 { id: "basis", label: t("autoMatch.basisLabel") },

@@ -206,8 +206,14 @@ export function InvoiceCollectionControls({
   const data = useWidgetValue<typeof definition.GET>();
   const form = useWidgetForm<typeof definition.GET>();
   const onSubmit = useWidgetOnSubmit();
+  const t = useWidgetTranslation<typeof definition.GET>();
   const tDocument = useDocumentListCopy();
   const locale = useWidgetLocale();
+  const status = form.watch("status");
+  const quickFilters = [
+    { value: InvoiceStatus.OPEN, label: t("unpaid") },
+    { value: OVERDUE_INVOICE_FILTER, label: t("widget.overdue") },
+  ] as const;
   const invoices = useMemo(
     () => new Map<string, Row>(data?.invoices.map((row) => [row.id, row])),
     [data?.invoices],
@@ -251,6 +257,34 @@ export function InvoiceCollectionControls({
             companyId={data.selectedCompanyId ?? undefined}
           />
         ) : undefined
+      }
+      toolbarLeading={
+        onSubmit && (
+          <Div className="flex flex-wrap gap-1">
+            {quickFilters.map(({ value, label }) => (
+              <Button
+                key={value}
+                type="button"
+                variant={status === value ? "default" : "outline"}
+                size="sm"
+                aria-pressed={status === value}
+                onClick={() => {
+                  form.setValue(
+                    "status",
+                    status === value ? undefined : value,
+                    {
+                      shouldDirty: true,
+                    },
+                  );
+                  form.setValue("page", 1, { shouldDirty: true });
+                  onSubmit();
+                }}
+              >
+                {label}
+              </Button>
+            ))}
+          </Div>
+        )
       }
       scope={data?.selectedCompanyName ? [data.selectedCompanyName] : undefined}
       filterFields={{
@@ -396,7 +430,7 @@ export function InvoiceListWidget(): JSX.Element {
               { status: OVERDUE_INVOICE_FILTER, label: t("widget.overdue") },
               ...InvoiceStatusDB.map((option) => ({
                 status: option,
-                label: t(option),
+                label: option === InvoiceStatus.OPEN ? t("unpaid") : t(option),
               })),
             ]}
             onSelect={(value) => {

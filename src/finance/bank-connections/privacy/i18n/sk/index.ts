@@ -1,6 +1,8 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  decisionHelp: "Priamo pri pohybe vyberte, či je firemný alebo súkromný.",
+  openInbox: "Roztriediť firemné a súkromné pohyby",
   title: "Súkromie bankového účtu",
   description: "Skontrolujte pohyby na zmiešaných účtoch pred zaúčtovaním.",
   connection: "Bankové prepojenie",

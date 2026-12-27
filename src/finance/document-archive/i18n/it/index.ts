@@ -1,6 +1,7 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  attachBillFile: "Allega il file o la foto della fattura",
   list: {
     title: "Archivio fatture",
     description:

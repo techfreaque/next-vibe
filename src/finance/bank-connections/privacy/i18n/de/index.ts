@@ -1,6 +1,9 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  decisionHelp:
+    "Wählen Sie direkt beim Kontoumsatz aus, ob er geschäftlich oder privat ist.",
+  openInbox: "Geschäftlich oder privat zuordnen",
   title: "Privatsphäre bei Bankkonten",
   description:
     "Prüfen Sie gemischte Kontobewegungen vor der Übernahme in die Buchhaltung.",

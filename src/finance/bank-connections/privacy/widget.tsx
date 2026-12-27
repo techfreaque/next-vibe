@@ -31,13 +31,13 @@ import {
   useWidgetLocale,
   useWidgetLogger,
   useWidgetNavigation,
+  useWidgetResponseOnly,
   useWidgetTranslation,
   useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
-import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
@@ -513,7 +513,25 @@ export function PrivacyInbox(): JSX.Element {
         </Div>
       )}
       {!scope ? (
-        <EmptyBlock title={t("selectConnection")} />
+        data && (
+          <EmptyBlock
+            title={data.connections.length ? t("selectConnection") : feedT("empty")}
+            action={
+              interactive && data.connections.length === 0
+                ? {
+                    label: feedT("connect"),
+                    onClick: () => {
+                      void import("../definition").then(({ default: banks }) =>
+                        push(banks.GET, {
+                          data: { companyId: form?.getValues("companyIdFilter") },
+                        }),
+                      );
+                    },
+                  }
+                : undefined
+            }
+          />
+        )
       ) : (
         <Div className="grid min-w-0 max-w-3xl gap-6">
           {interactive ? (
@@ -792,14 +810,17 @@ export function PrivacyPolicy({
           </Button>
         </Div>
       ) : (
-        interactive && (
+        interactive &&
+        (!form?.watch("connectionId") ? (
+          <Button
+            type="button"
+            className="self-start"
+            onClick={() => push(definitions.GET)}
+          >
+            {t("inbox")}
+          </Button>
+        ) : (
           <Div className="flex max-w-xl flex-col gap-4">
-            {!form?.watch("connectionId") && (
-              <TextFieldWidget
-                field={children.connectionId}
-                fieldName="connectionId"
-              />
-            )}
             {!firstSetup && (
               <SelectFieldWidget
                 field={children.operation}
@@ -894,73 +915,35 @@ export function PrivacyPolicy({
               field={{ text: "apply", className: "self-end min-h-11" }}
             />
           </Div>
-        )
+        ))
       )}
     </WidgetShell>
   );
 }
 
-export function PrivacyDecision({
-  field: { children },
-}: {
-  field: typeof definitions.POST.fields;
-}): JSX.Element {
+export function PrivacyDecision(): JSX.Element {
   const t = useWidgetTranslation<typeof definitions.POST>();
   const value = useWidgetValue<typeof definitions.POST>();
   const form = useWidgetForm<typeof definitions.POST>();
-  const { pop, canGoBack } = useWidgetNavigation();
+  const { replace } = useWidgetNavigation();
   const interactive = useWidgetIsInteractive();
+  const responseOnly = useWidgetResponseOnly();
+  const connectionId = form?.watch("connectionId");
   return (
     <WidgetShell layout="page">
-      <WidgetHeader
-        size="page"
-        title={t("decision")}
-        subtitle={t("decisionDescription")}
-      />
-      <FormAlertWidget field={{}} />
-      {value?.result ? (
-        <Div className="space-y-3">
-          <P>{t(`outcomes.${value.result}`)}</P>
-          {form?.watch("always") && (
-            <P>{t(value.ruleSaved ? "ruleSaved" : "ruleFailed")}</P>
-          )}
-          <Button
-            type="button"
-            variant="outline"
-            disabled={!canGoBack}
-            onClick={() => pop()}
-          >
-            {t("inbox")}
-          </Button>
-        </Div>
-      ) : (
-        interactive && (
-          <Div className="flex max-w-xl flex-col gap-4">
-            {!form?.watch("connectionId") && (
-              <TextFieldWidget
-                field={children.connectionId}
-                fieldName="connectionId"
-              />
-            )}
-            {!form?.watch("identity") && (
-              <TextFieldWidget field={children.identity} fieldName="identity" />
-            )}
-            <SelectFieldWidget
-              field={children.disposition}
-              fieldName="disposition"
-            />
-            <BooleanFieldWidget field={children.always} fieldName="always" />
-            {form?.watch("always") && (
-              <TextFieldWidget
-                field={children.ruleLiteral}
-                fieldName="ruleLiteral"
-              />
-            )}
-            <SubmitButtonWidget<typeof definitions.POST>
-              field={{ text: "apply", className: "self-end min-h-11" }}
-            />
-          </Div>
-        )
+      <WidgetHeader size="page" title={t("inbox")} />
+      {value?.result && <P>{t(`outcomes.${value.result}`)}</P>}
+      {interactive && !responseOnly && (
+        <EmptyBlock
+          title={t("decisionHelp")}
+          action={{
+            label: t("openInbox"),
+            onClick: () =>
+              replace(definitions.GET, {
+                data: connectionId ? { connectionId } : undefined,
+              }),
+          }}
+        />
       )}
     </WidgetShell>
   );

@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   title: "Wgraj fakturę dostawcy",
-  titleShort: "Wgraj fakturę",
+  titleShort: "Prześlij PDF faktury",
   description:
     "Wgraj fakturę dostawcy w PDF. Zostanie odczytana, zapisana jako szkic i połączona z przelewem, którym ją opłacono.",
   tags: {

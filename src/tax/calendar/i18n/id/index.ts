@@ -1,10 +1,10 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "Kalender Kewajiban Pajak",
-  titleShort: "Kalender Pajak",
+  title: "Tenggat pajak",
+  titleShort: "Tenggat pajak",
   description:
-    "Jadwal tenggat pajak berdasarkan profil negara, pencocokan status pelaporan, dan tautan langsung ke layar draf.",
+    "Lihat apa yang harus dilaporkan, kapan tenggatnya, dan tempat menyiapkan laporannya.",
   companyId: {
     label: "Perusahaan",
     description: "Perusahaan untuk menyusun kalender kewajiban pajak",

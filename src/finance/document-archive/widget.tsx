@@ -45,16 +45,30 @@ export function BillArchiveLink({
   const { t } = scopedTranslation.scopedT(useWidgetLocale());
   const navigation = useWidgetNavigation();
   return (
-    <Button
-      type="button"
-      variant="outline"
-      size="sm"
-      onClick={() =>
-        navigation.push(definition.GET, { data: { companyId, billId } })
-      }
-    >
-      {t("list.title")}
-    </Button>
+    <Div className="flex flex-wrap gap-2">
+      {supportsTextFileDownload && (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() =>
+            navigation.push(definition.POST, { data: { companyId, billId } })
+          }
+        >
+          {t("attachBillFile")}
+        </Button>
+      )}
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        onClick={() =>
+          navigation.push(definition.GET, { data: { companyId, billId } })
+        }
+      >
+        {t("list.title")}
+      </Button>
+    </Div>
   );
 }
 
@@ -118,7 +132,7 @@ export function ArchiveListWidget({
                     }
                   }}
                 >
-                  {t("register.title")}
+                  {t("attachBillFile")}
                 </Button>
               )}
               <Button
@@ -305,7 +319,7 @@ export function ArchiveRegisterWidget({
     <WidgetShell layout="page">
       <WidgetHeader
         size="page"
-        title={t("register.title")}
+        title={t("attachBillFile")}
         subtitle={t("register.description")}
         backButton={<ArchiveBackButton />}
       />

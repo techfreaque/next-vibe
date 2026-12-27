@@ -1,4 +1,7 @@
 export const translations = {
+  openInbox: "Review business or private",
+  decisionHelp:
+    "Choose Business or Private on the bank movement in the review inbox.",
   title: "Bank privacy",
   description: "Screen mixed bank activity before it reaches your books.",
   connection: "Bank connection",

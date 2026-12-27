@@ -32,6 +32,7 @@ import { proposeOpeningMonth } from "@/companies/[companyId]/onboard/first-perio
 import { DocumentScopePicker } from "@/finance/document-list-ui";
 
 import { JournalEntryStatus } from "../enum";
+import { scopedTranslation as yearEndTranslation } from "../year-end/i18n";
 import type definition from "./definition";
 
 interface AccountingDashboardWidgetProps {
@@ -90,6 +91,7 @@ export function AccountingDashboardWidget(
   const data = useWidgetValue<typeof definition.GET>();
   const t = useWidgetTranslation<typeof definition.GET>();
   const locale = useWidgetLocale();
+  const { t: yearEndT } = yearEndTranslation.scopedT(locale);
   const navigation = useWidgetNavigation();
   const form = useWidgetForm<typeof definition.GET>();
   const response = useWidgetResponse();
@@ -235,6 +237,7 @@ export function AccountingDashboardWidget(
     () => import("../exchange-rates/list/definition"),
     false,
   );
+  const handleNavYearEnd = handleNavGet(() => import("../year-end/definition"));
   const handleNavJournalExport = (): void => {
     void import("../reports/journal-export/definition").then((mod) =>
       navigation.push(mod.default.GET, {
@@ -275,9 +278,6 @@ export function AccountingDashboardWidget(
   const handleNavCreateJournal = handleNavPost(
     () => import("../journal/create/definition"),
   );
-  const handleNavCreateInvoice = handleNavPost(
-    () => import("@/payment/invoice/create/definition"),
-  );
   const handleNavCompanies = handleNavGet(
     () => import("@/companies/list/definition"),
     false,
@@ -312,27 +312,36 @@ export function AccountingDashboardWidget(
           size="page"
           title={t("dashboard.title")}
           actions={
-            isInteractive &&
-            hasCompany &&
-            data?.hasSetup &&
-            (data?.canPost ||
-              data?.canConfigure ||
-              data?.primaryActionAlias === "coa-journal-create") ? (
+            isInteractive && hasCompany && data?.hasSetup ? (
               <Div className="flex flex-wrap items-center gap-2">
-                {(data?.canPost ?? data?.canConfigure) && (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={handleNavCreateInvoice}
-                  >
-                    {t("dashboard.widget.newInvoice")}
-                  </Button>
+                <Button type="button" size="sm" onClick={handleNavProfitLoss}>
+                  {t("dashboard.widget.profitLoss")}
+                </Button>
+                {data.canPost && (
+                  <>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={handleNavJournalExport}
+                    >
+                      {t("dashboard.widget.journalExport")}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={handleNavYearEnd}
+                    >
+                      {yearEndT("title")}
+                    </Button>
+                  </>
                 )}
                 {data?.primaryActionAlias === "coa-journal-create" && (
                   <Button
                     type="button"
                     size="sm"
+                    variant="outline"
                     onClick={handleNavCreateJournal}
                   >
                     {t("dashboard.widget.newEntry")}

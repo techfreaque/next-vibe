@@ -1,6 +1,9 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  decisionHelp:
+    "Tentukan apakah transaksi itu untuk usaha atau keperluan pribadi langsung pada barisnya.",
+  openInbox: "Pisahkan transaksi usaha dan pribadi",
   title: "Privasi rekening bank",
   description: "Pilah transaksi pribadi dan bisnis sebelum masuk ke pembukuan.",
   connection: "Koneksi bank",

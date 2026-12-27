@@ -1,10 +1,10 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "Kalendarz Zobowiązań Podatkowych",
-  titleShort: "Kalendarz Podatkowy",
+  title: "Terminy podatkowe",
+  titleShort: "Terminy podatkowe",
   description:
-    "Ustawowe terminy podatkowe według profilu kraju, weryfikacja złożonych deklaracji i bezpośrednie przejście do roboczych formularzy.",
+    "Sprawdź, co i do kiedy trzeba złożyć oraz gdzie przygotować deklarację.",
   companyId: {
     label: "Firma",
     description: "Firma, dla której budowany jest kalendarz podatkowy",

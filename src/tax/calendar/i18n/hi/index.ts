@@ -1,10 +1,9 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "कर दायित्व कैलेंडर",
-  titleShort: "कर कैलेंडर",
-  description:
-    "देश प्रोफ़ाइल आधारित वैधानिक कर समय-सीमाएँ, दर्ज फाइलिंग से मिलान और ड्राफ़्ट स्क्रीन के सीधे लिंक।",
+  title: "टैक्स की अंतिम तारीखें",
+  titleShort: "टैक्स की अंतिम तारीखें",
+  description: "देखें कि क्या जमा करना है, कब तक और हर रिटर्न कहाँ तैयार करना है।",
   companyId: {
     label: "कंपनी",
     description: "वैधानिक कर कैलेंडर बनाने के लिए कंपनी चुनें",

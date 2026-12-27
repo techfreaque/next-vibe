@@ -1,6 +1,9 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  decisionHelp:
+    "Indica en el propio movimiento bancario si es del negocio o personal.",
+  openInbox: "Separar movimientos del negocio y personales",
   title: "Privacidad bancaria",
   description:
     "Revisa los movimientos de cuentas mixtas antes de enviarlos a contabilidad.",

@@ -10,7 +10,6 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { USER_ME_ALIAS } from "@/user/private/me/constants";
 
 import { EC_SALES_ALIAS } from "./ec-sales/constants";
-import { TAX_RATE_LIST_ALIAS } from "./rate/list/constants";
 
 export const category: CategoryDefinition = {
   toolCopy: {
@@ -125,10 +124,11 @@ export const category: CategoryDefinition = {
   icon: "scale",
   order: 65,
   launcher: { group: "money", order: 5 },
-  appHome: ["tax-vat-return"],
+  appHome: ["tax-calendar"],
   createActions: ["tax_rate_create_POST"],
   landing: {
     destinations: [
+      "tax-calendar",
       "tax-vat-return",
       EC_SALES_ALIAS,
       "company-tax-regime-view",
@@ -251,8 +251,8 @@ export const category: CategoryDefinition = {
     },
   },
   defaultEntry: {
-    [UserPermissionRole.ADMIN]: TAX_RATE_LIST_ALIAS,
-    [UserPermissionRole.CUSTOMER]: TAX_RATE_LIST_ALIAS,
+    [UserPermissionRole.ADMIN]: "tax-calendar",
+    [UserPermissionRole.CUSTOMER]: "tax-calendar",
     [UserPermissionRole.PUBLIC]: USER_ME_ALIAS,
   },
   subcategories: {
@@ -272,7 +272,6 @@ export const category: CategoryDefinition = {
         "pt-BR": "Alíquotas",
         "id-ID": "Tarif pajak",
       },
-      // inherits parent defaultEntry (tax/rate/list)
     },
     "Tax Reports": {
       icon: "bar-chart-2",
@@ -293,7 +292,7 @@ export const category: CategoryDefinition = {
     },
     appMenuVatReturn: {
       icon: "receipt",
-      order: 0,
+      order: 1,
       label: menuLabel({
         en: "VAT",
         de: "Umsatzsteuer",
@@ -310,7 +309,7 @@ export const category: CategoryDefinition = {
     },
     appMenuDeadlines: {
       icon: "calendar",
-      order: 1,
+      order: 0,
       label: menuLabel({
         en: "Deadlines",
         de: "Fristen",

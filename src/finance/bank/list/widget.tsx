@@ -47,6 +47,7 @@ import type { JSX } from "react";
 import { DocumentScopePicker } from "@/finance/document-list-ui";
 
 import bankConnectionsDefinition from "../../bank-connections/definition";
+import { scopedTranslation as privacyTranslation } from "../../bank-connections/privacy/i18n";
 import { BankAccountPicker } from "../account-picker";
 import { BankPageHeader } from "../page-header";
 import {
@@ -76,6 +77,7 @@ export function BankListWidget(): JSX.Element {
   const accountId = requestedAccountId ?? data?.selectedAccountId ?? undefined;
   const activeStatus = form.watch("status") ?? "open";
   const { t: panelT } = panelTranslation.scopedT(locale);
+  const { t: privacyT } = privacyTranslation.scopedT(locale);
   const preference = useSenseView(`bank-statement-lines/${accountId ?? ""}`, {
     companyId: data?.selectedCompanyId ?? undefined,
   });
@@ -139,8 +141,20 @@ export function BankListWidget(): JSX.Element {
   const openAutoMatch = (): void => {
     void import("../auto-match/definition").then(({ default: routes }) =>
       push(routes.POST, {
-        data: { companyId, accountId, dryRun: true },
+        data: {
+          companyId: data?.selectedCompanyId ?? companyId,
+          accountId,
+          dryRun: true,
+        },
       }),
+    );
+  };
+  const openPrivateReview = (): void => {
+    void import("../../bank-connections/privacy/definition").then(
+      ({ default: routes }) =>
+        push(routes.GET, {
+          data: { companyIdFilter: data?.selectedCompanyId ?? undefined },
+        }),
     );
   };
   const openConnections = (): void => {
@@ -373,9 +387,19 @@ export function BankListWidget(): JSX.Element {
             : data?.selectedAccountName) ?? t("list.description")
         }
         actions={
-          interactive && !companyWide && !noBankAccounts ? (
+          interactive && !companyWide && (!noBankAccounts || platformAdmin) ? (
             <Div className="flex flex-wrap gap-2">
-              {canConnectBank && (
+              {platformAdmin && data?.selectedCompanyId && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={openPrivateReview}
+                >
+                  {privacyT("openInbox")}
+                </Button>
+              )}
+              {canConnectBank && !noBankAccounts && (
                 <Button
                   type="button"
                   variant="outline"

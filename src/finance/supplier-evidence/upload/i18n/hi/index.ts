@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   title: "सप्लायर का बिल अपलोड करें",
-  titleShort: "बिल अपलोड करें",
+  titleShort: "बिल की PDF अपलोड करें",
   description:
     "सप्लायर का PDF बिल अपलोड करें। उसे पढ़कर ड्राफ़्ट बिल के रूप में सेव किया जाता है और उस बैंक भुगतान से जोड़ा जाता है जिससे वह चुकाया गया।",
   tags: {

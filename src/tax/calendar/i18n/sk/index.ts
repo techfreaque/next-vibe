@@ -1,10 +1,10 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "Daňový kalendár povinností",
-  titleShort: "Daňový kalendár",
+  title: "Daňové termíny",
+  titleShort: "Daňové termíny",
   description:
-    "Zákonné daňové termíny podľa profilu krajiny, párovanie so zaevidovanými podaniami a priame odkazy na návrhy.",
+    "Zistite, čo a dokedy treba podať a kde pripraviť jednotlivé priznania.",
   companyId: {
     label: "Spoločnosť",
     description: "Spoločnosť, pre ktorú sa zostavuje daňový kalendár",

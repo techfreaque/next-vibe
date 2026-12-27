@@ -1,4 +1,5 @@
 export const translations = {
+  attachBillFile: "Attach bill file or photo",
   list: {
     title: "Bill archive",
     description:

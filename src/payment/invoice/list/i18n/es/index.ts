@@ -1,6 +1,7 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  unpaid: "Pendientes de pago",
   category: "Facturación",
   tags: {
     payment: "pago",

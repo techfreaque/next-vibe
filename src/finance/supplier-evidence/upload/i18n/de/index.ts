@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   title: "Lieferantenrechnung hochladen",
-  titleShort: "Rechnung hochladen",
+  titleShort: "Rechnung als PDF hochladen",
   description:
     "Lade die PDF-Rechnung eines Lieferanten hoch. Sie wird ausgelesen, als Rechnungsentwurf gespeichert und der Bankzahlung zugeordnet, mit der sie bezahlt wurde.",
   tags: {

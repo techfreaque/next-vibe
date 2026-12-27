@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   title: "Unggah tagihan pemasok",
-  titleShort: "Unggah tagihan",
+  titleShort: "Unggah PDF tagihan",
   description:
     "Unggah tagihan PDF dari pemasok. Tagihan dibaca, disimpan sebagai draf, dan dicocokkan dengan pembayaran bank yang melunasinya.",
   tags: {

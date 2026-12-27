@@ -1,6 +1,8 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  decisionHelp: "बैंक लेनदेन की समीक्षा करते समय उसी पर कारोबारी या निजी चुनें।",
+  openInbox: "कारोबारी और निजी लेनदेन छाँटें",
   title: "बैंक गोपनीयता",
   description: "मिक्स्ड बैंक गतिविधियों को अकाउंटिंग में जाने से पहले फ़िल्टर करें।",
   connection: "बैंक कनेक्शन",

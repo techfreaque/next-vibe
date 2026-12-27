@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   title: "Enviar fatura de fornecedor",
-  titleShort: "Enviar fatura",
+  titleShort: "Enviar conta em PDF",
   description:
     "Envie a fatura em PDF de um fornecedor. Ela é lida, salva como rascunho e ligada ao pagamento bancário que a quitou.",
   tags: {
