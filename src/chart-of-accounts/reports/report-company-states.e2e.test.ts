@@ -8,6 +8,7 @@ import { userRoles } from "next-vibe/identity/user/db";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { saveAdminReviewScreenshots } from "next-vibe/tooling/testing/e2e/admin-review-screenshots";
 import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
+import { scopedTranslation as analyticsTranslation } from "next-vibe/unified-ui/analytics/i18n";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { readFields } from "next-vibe/tooling/testing/e2e/endpoint-form";
 import {
@@ -341,11 +342,6 @@ describe("Ledger report company selection", () => {
             .waitFor();
           const view = page.locator(`#admin-tool-${reportSlug}`);
           const prompt = view.getByText(t(report.prompt), { exact: true });
-          const toolbar = page.locator("#admin-tools-toolbar");
-          await toolbar
-            .getByText("Disposable Alternative Ledger", { exact: true })
-            .filter({ visible: true })
-            .waitFor();
           expect(
             await view
               .getByRole("button", {
@@ -357,6 +353,13 @@ describe("Ledger report company selection", () => {
           await toolsShellNavigation(page, locale)
             .getByRole("button", { name: shell("you"), exact: true })
             .click();
+          await page
+            .getByRole("menuitemradio", {
+              name: "Disposable Alternative Ledger",
+              exact: true,
+              checked: true,
+            })
+            .waitFor();
           const reportResponse = (): Promise<Response> =>
             page.waitForResponse(
               (reply) => {
@@ -433,9 +436,10 @@ describe("Ledger report company selection", () => {
                 },
               ],
             });
-            await toolbar
+            await view
               .getByText(companyName, { exact: true })
               .filter({ visible: true })
+              .first()
               .waitFor();
             const payable = view.getByRole("heading", {
               name: t("taxReport.response.netVatPayable"),
@@ -474,9 +478,12 @@ describe("Ledger report company selection", () => {
             });
           }
 
-          await view
-            .getByText(`${t("reports.currency")} EUR`, { exact: true })
-            .waitFor();
+          const currency = isTax
+            ? view.getByText(`${t("reports.currency")} EUR`, { exact: true })
+            : view
+                .locator('[data-ui-read-caption="true"]')
+                .getByText("EUR", { exact: true });
+          await currency.filter({ visible: true }).first().waitFor();
           expect(await prompt.count()).toBe(0);
           expect(
             await page
@@ -525,18 +532,31 @@ describe("Ledger report company selection", () => {
         if (locale === "en-US") {
           const { t: reportT } = reportTranslation.scopedT(locale);
           const width = page.viewportSize()?.width ?? 1440;
-          for (const [definition, account, expected, rowAmounts] of [
-            [balance.GET, /1000.*Fixture bank/u, 85.5, [120, -30, -6, 1.5]],
-            [profit.GET, /4000.*Fixture sales/u, 95, [100, -5]],
-            [trial.GET, /1000.*Fixture bank/u, 85.5, [120, -30, -6, 1.5]],
+          for (const [definition, account, code, expected, rowAmounts] of [
+            [balance.GET, "Fixture bank", "1000", 85.5, [120, -30, -6, 1.5]],
+            [profit.GET, "Fixture sales", "4000", 95, [100, -5]],
+            [trial.GET, "Fixture bank", "1000", 85.5, [120, -30, -6, 1.5]],
           ] as const) {
             const alias = endpointToUrlSegment(definition);
             await goto(`/tools/${alias}?arg.companyId=${companyId}`, locale);
             const current = page.locator(`#admin-tool-${alias}`);
             if (definition === profit.GET) {
               await page.setViewportSize({ width: 390, height: 844 });
-              await current.getByRole("button", { name: account }).waitFor();
               const month = reportPeriodRange("thisMonth");
+              await current
+                .getByRole("button", {
+                  name: analyticsTranslation
+                    .scopedT(locale)
+                    .t("analytics.chart.filters"),
+                  exact: true,
+                })
+                .click();
+              await current
+                .getByRole("combobox", {
+                  name: t("reports.widget.quickDates"),
+                  exact: true,
+                })
+                .click();
               await Promise.all([
                 page.waitForResponse((reply) => {
                   const url = new URL(reply.url());
@@ -554,8 +574,8 @@ describe("Ledger report company selection", () => {
                       ?.includes(reportDay(month.to)) === true
                   );
                 }),
-                current
-                  .getByRole("radio", {
+                page
+                  .getByRole("option", {
                     name: t("reports.widget.thisMonth"),
                     exact: true,
                   })
@@ -567,7 +587,12 @@ describe("Ledger report company selection", () => {
                 "/chart-of-accounts/ledger/",
               ),
             );
-            await current.getByRole("button", { name: account }).click();
+            await current
+              .getByRole("button", {
+                name: `${account} ${reportT("accountCode", { code })}`,
+                exact: true,
+              })
+              .click();
             expect((await ledger).ok()).toBe(true);
             const dialog = page.getByRole("dialog");
             await dialog
