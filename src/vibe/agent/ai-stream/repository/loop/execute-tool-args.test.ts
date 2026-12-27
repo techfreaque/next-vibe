@@ -62,12 +62,14 @@ describe("normalizeExecuteToolArgs", () => {
         toolName,
         input: { ...input, rootFolderId: DefaultFolderId.BACKGROUND },
       });
-      expect(renameToolFieldAliases(toolName, Object.keys(input), input))
-        .toMatchObject({ rootFolderId: DefaultFolderId.BACKGROUND });
+      expect(
+        renameToolFieldAliases(toolName, Object.keys(input), input),
+      ).toMatchObject({ rootFolderId: DefaultFolderId.BACKGROUND });
     }
     const unrelated = { rootFolderId: "background" };
-    expect(renameToolFieldAliases("chat-threads", null, unrelated))
-      .toEqual(unrelated);
+    expect(renameToolFieldAliases("chat-threads", null, unrelated)).toEqual(
+      unrelated,
+    );
   });
 
   it("uses the supplied video URL in the mux tool's source field", () => {
@@ -75,13 +77,22 @@ describe("normalizeExecuteToolArgs", () => {
     const audioUrl = "https://example.test/track.mp3";
     const input = { videoUrl, audioUrl };
     const fields = ["inputVideoUrl", "audioUrl"];
-    expect(normalizeExecuteToolArgs({ toolName: VIDEO_AUDIO_MUX_ALIAS, input }))
-      .toEqual({ toolName: VIDEO_AUDIO_MUX_ALIAS, input: { inputVideoUrl: videoUrl, audioUrl } });
-    expect(renameToolFieldAliases(VIDEO_AUDIO_MUX_ALIAS, fields, input))
-      .toEqual({ inputVideoUrl: videoUrl, audioUrl });
-    const conflicting = { ...input, inputVideoUrl: "https://example.test/other.mp4" };
-    expect(renameToolFieldAliases(VIDEO_AUDIO_MUX_ALIAS, fields, conflicting))
-      .toBe(conflicting);
+    expect(
+      normalizeExecuteToolArgs({ toolName: VIDEO_AUDIO_MUX_ALIAS, input }),
+    ).toEqual({
+      toolName: VIDEO_AUDIO_MUX_ALIAS,
+      input: { inputVideoUrl: videoUrl, audioUrl },
+    });
+    expect(
+      renameToolFieldAliases(VIDEO_AUDIO_MUX_ALIAS, fields, input),
+    ).toEqual({ inputVideoUrl: videoUrl, audioUrl });
+    const conflicting = {
+      ...input,
+      inputVideoUrl: "https://example.test/other.mp4",
+    };
+    expect(
+      renameToolFieldAliases(VIDEO_AUDIO_MUX_ALIAS, fields, conflicting),
+    ).toBe(conflicting);
   });
 
   it("wraps run_code code sent as the plain-text input (prod 2026-12-19 msbEktNrJTEsqBY4)", () => {
@@ -120,14 +131,23 @@ describe("normalizeExecuteToolArgs", () => {
   });
 
   it("unwraps a complete local call sent inside dispatcher arguments", () => {
-    const inner = { toolName: "generate_image", input: { prompt: "A paper kite" } };
+    const inner = {
+      toolName: "generate_image",
+      input: { prompt: "A paper kite" },
+    };
     const wrapped = { toolName: "execute-tool", arguments: inner };
     expect(normalizeExecuteToolArgs(wrapped)).toEqual(inner);
 
-    const remote = { ...wrapped, arguments: { ...inner, toolName: "peer__generate_image" } };
+    const remote = {
+      ...wrapped,
+      arguments: { ...inner, toolName: "peer__generate_image" },
+    };
     const conflict = { ...wrapped, input: { toolName: "rename-thread" } };
     const remoteControl = { ...wrapped, instanceId: "peer" };
-    const nestedControl = { ...wrapped, arguments: { ...inner, callbackMode: "endLoop" } };
+    const nestedControl = {
+      ...wrapped,
+      arguments: { ...inner, callbackMode: "endLoop" },
+    };
     for (const ambiguous of [remote, conflict, remoteControl, nestedControl]) {
       const normalized = normalizeExecuteToolArgs(ambiguous);
       expect(normalized["toolName"]).not.toBe("generate_image");
@@ -382,31 +402,42 @@ describe("normalizeExecuteToolArgs", () => {
       expected,
     );
     const conflicting = { ...input, to: "/documents/other.md" };
-    expect(
-      renameToolFieldAliases(toolName, ["from", "to"], conflicting),
-    ).toBe(conflicting);
+    expect(renameToolFieldAliases(toolName, ["from", "to"], conflicting)).toBe(
+      conflicting,
+    );
   });
 
-  it.each(["false", "true"])("uses a literal quoted %s for Cortex Write createParents", (createParents) => {
-    const toolName = "cortex-write";
-    const input = {
-      path: "/documents/draft.md",
-      content: "Draft",
-      createParents,
-    };
-    const expected = { ...input, createParents: createParents === "true" };
-    expect(normalizeExecuteToolArgs({ toolName, input })).toEqual({
-      toolName,
-      input: expected,
-    });
-    expect(
-      renameToolFieldAliases(toolName, ["path", "content", "createParents"], input),
-    ).toEqual(expected);
-    const ambiguous = { ...input, createParents: "yes" };
-    expect(
-      renameToolFieldAliases(toolName, ["path", "content", "createParents"], ambiguous),
-    ).toBe(ambiguous);
-  });
+  it.each(["false", "true"])(
+    "uses a literal quoted %s for Cortex Write createParents",
+    (createParents) => {
+      const toolName = "cortex-write";
+      const input = {
+        path: "/documents/draft.md",
+        content: "Draft",
+        createParents,
+      };
+      const expected = { ...input, createParents: createParents === "true" };
+      expect(normalizeExecuteToolArgs({ toolName, input })).toEqual({
+        toolName,
+        input: expected,
+      });
+      expect(
+        renameToolFieldAliases(
+          toolName,
+          ["path", "content", "createParents"],
+          input,
+        ),
+      ).toEqual(expected);
+      const ambiguous = { ...input, createParents: "yes" };
+      expect(
+        renameToolFieldAliases(
+          toolName,
+          ["path", "content", "createParents"],
+          ambiguous,
+        ),
+      ).toBe(ambiguous);
+    },
+  );
 
   it("preserves Python code and omits the null optional files list", () => {
     const toolName = "run_code";
@@ -496,7 +527,9 @@ describe("normalizeExecuteToolArgs", () => {
         toolName,
         input: { ...input, resolution: "1080p" },
       }),
-    ).toMatchObject({ input: { resolution: "1080p", targetResolution: "720p" } });
+    ).toMatchObject({
+      input: { resolution: "1080p", targetResolution: "720p" },
+    });
     const remote = { toolName, input, instanceId: "remote" };
     expect(normalizeExecuteToolArgs(remote)).toBe(remote);
   });
@@ -561,9 +594,11 @@ describe("normalizeExecuteToolArgs", () => {
       toolName,
       input: { videoUrl: fileUrl },
     });
-    expect(renameToolFieldAliases(toolName, ["videoUrl"], { fileUrl })).toEqual({
-      videoUrl: fileUrl,
-    });
+    expect(renameToolFieldAliases(toolName, ["videoUrl"], { fileUrl })).toEqual(
+      {
+        videoUrl: fileUrl,
+      },
+    );
 
     const conflicting = {
       toolName,
@@ -591,7 +626,9 @@ describe("normalizeExecuteToolArgs", () => {
       toolName,
       input: { id: "f1" },
     });
-    expect(renameToolFieldAliases(toolName, ["id"], input)).toEqual({ id: "f1" });
+    expect(renameToolFieldAliases(toolName, ["id"], input)).toEqual({
+      id: "f1",
+    });
 
     const conflicting = { ...input, id: "f2" };
     expect(normalizeExecuteToolArgs({ toolName, input: conflicting })).toEqual({
@@ -788,7 +825,10 @@ describe("normalizeExecuteToolArgs", () => {
     expect(normalizeExecuteToolArgs(request)).toEqual({
       toolName: "rename-thread",
       callbackMode: "endLoop",
-      input: { title: "Weekend plans", description: 'Comparing "local" trains.' },
+      input: {
+        title: "Weekend plans",
+        description: 'Comparing "local" trains.',
+      },
     });
 
     const unfinished = { ...request, input: request.input.slice(0, -1) };
@@ -829,17 +869,28 @@ describe("normalizeExecuteToolArgs", () => {
     const toolName = "web-search";
     const input = { query: "fixture", provider: "auto", maxResults: 4 };
     const nested = { toolName, arguments: input };
-    expect(normalizeExecuteToolArgs({ input: nested })).toEqual({ toolName, input });
-    expect(normalizeExecuteToolArgs({ toolName: "execute-tool", input: nested })).toEqual({
+    expect(normalizeExecuteToolArgs({ input: nested })).toEqual({
       toolName,
       input,
     });
-    expect(normalizeExecuteToolArgs({ input: { ...nested, instanceId: "peer" } })).toEqual({
+    expect(
+      normalizeExecuteToolArgs({ toolName: "execute-tool", input: nested }),
+    ).toEqual({
+      toolName,
+      input,
+    });
+    expect(
+      normalizeExecuteToolArgs({ input: { ...nested, instanceId: "peer" } }),
+    ).toEqual({
       toolName,
       input: { arguments: input },
       instanceId: "peer",
     });
-    expect(normalizeExecuteToolArgs({ input: { ...nested, input: { query: "other" } } })).toEqual({
+    expect(
+      normalizeExecuteToolArgs({
+        input: { ...nested, input: { query: "other" } },
+      }),
+    ).toEqual({
       toolName,
       input: { arguments: input, query: "other" },
     });
@@ -957,16 +1008,23 @@ describe("normalizeExecuteToolArgs", () => {
   it("unwraps a repeated local rename only when the two previews agree", () => {
     const toolName = "rename-thread";
     const input = { title: "Weekend plans", description: "Trip ideas" };
-    const repeated = { toolName, input: { toolName, input, description: input.description } };
+    const repeated = {
+      toolName,
+      input: { toolName, input, description: input.description },
+    };
     expect(normalizeExecuteToolArgs(repeated)).toEqual({ toolName, input });
-    expect(normalizeExecuteToolArgs({
-      ...repeated,
-      input: { ...repeated.input, description: "Different preview" },
-    })).toEqual({
+    expect(
+      normalizeExecuteToolArgs({
+        ...repeated,
+        input: { ...repeated.input, description: "Different preview" },
+      }),
+    ).toEqual({
       toolName,
       input: { input, description: "Different preview" },
     });
-    expect(normalizeExecuteToolArgs({ ...repeated, instanceId: "peer" })).toEqual({
+    expect(
+      normalizeExecuteToolArgs({ ...repeated, instanceId: "peer" }),
+    ).toEqual({
       toolName,
       input: { input, description: input.description },
       instanceId: "peer",
@@ -1232,17 +1290,23 @@ describe("normalizeExecuteToolArgs: XML-host residue (prod 2026-11-30)", () => {
       cropHeight: 450,
     };
     const input = { ...box, aspectRatio: null };
-    expect(normalizeExecuteToolArgs({ toolName: "crop_image", input })).toEqual({
-      toolName: "crop_image",
-      input: box,
-    });
-    expect(renameToolFieldAliases("crop_image", Object.keys(input), input)).toEqual(box);
+    expect(normalizeExecuteToolArgs({ toolName: "crop_image", input })).toEqual(
+      {
+        toolName: "crop_image",
+        input: box,
+      },
+    );
+    expect(
+      renameToolFieldAliases("crop_image", Object.keys(input), input),
+    ).toEqual(box);
 
     const withRatio = { ...box, aspectRatio: "4:3" };
-    expect(normalizeExecuteToolArgs({
-      toolName: "crop_image",
-      input: withRatio,
-    }).input).toEqual(withRatio);
+    expect(
+      normalizeExecuteToolArgs({
+        toolName: "crop_image",
+        input: withRatio,
+      }).input,
+    ).toEqual(withRatio);
   });
 
   it("moves target fields sent beside the envelope into input", () => {
@@ -1307,16 +1371,23 @@ describe("unwrapSelfToolEnvelope", () => {
     };
     const fields = ["path", "find", "replace"];
     expect(
-      unwrapSelfToolEnvelope("cortex-edit", fields, { ...input, toolName: "cortex-edit" }),
+      unwrapSelfToolEnvelope("cortex-edit", fields, {
+        ...input,
+        toolName: "cortex-edit",
+      }),
     ).toEqual(input);
     for (const inputWithName of [
       { ...input, toolName: "cortex-read" },
       { ...input, toolName: "cortex-edit", other: true },
     ]) {
-      expect(unwrapSelfToolEnvelope("cortex-edit", fields, inputWithName)).toBe(inputWithName);
+      expect(unwrapSelfToolEnvelope("cortex-edit", fields, inputWithName)).toBe(
+        inputWithName,
+      );
     }
     const ownsName = { ...input, toolName: "cortex-edit" };
-    expect(unwrapSelfToolEnvelope("cortex-edit", [...fields, "toolName"], ownsName)).toBe(ownsName);
+    expect(
+      unwrapSelfToolEnvelope("cortex-edit", [...fields, "toolName"], ownsName),
+    ).toBe(ownsName);
   });
 
   const cortexFields = [
@@ -1449,29 +1520,53 @@ describe("renameToolFieldAliases", () => {
 
   it("accepts one exact media reference repeated inside an extra input", () => {
     const fileUrl = "https://example.test/fixture.png";
-    for (const toolName of ["describe_image", "describe_video", "describe_audio"]) {
+    for (const toolName of [
+      "describe_image",
+      "describe_video",
+      "describe_audio",
+    ]) {
       const expected = { fileUrl };
       const input = { fileUrl, input: { fileUrl } };
       expect(normalizeExecuteToolArgs({ toolName, input })).toEqual({
         toolName,
         input: expected,
       });
-      expect(renameToolFieldAliases(toolName, ["fileUrl"], input)).toEqual(expected);
-      const conflicting = { ...input, input: { fileUrl: "https://example.test/other.png" } };
-      expect(renameToolFieldAliases(toolName, ["fileUrl"], conflicting)).toBe(conflicting);
+      expect(renameToolFieldAliases(toolName, ["fileUrl"], input)).toEqual(
+        expected,
+      );
+      const conflicting = {
+        ...input,
+        input: { fileUrl: "https://example.test/other.png" },
+      };
+      expect(renameToolFieldAliases(toolName, ["fileUrl"], conflicting)).toBe(
+        conflicting,
+      );
     }
   });
 
   it("omits a null line-edit value from a complete Cortex text edit", () => {
     const toolName = "cortex-edit";
-    const textEdit = { path: "/documents/notes.md", find: "draft", replace: "" };
+    const textEdit = {
+      path: "/documents/notes.md",
+      find: "draft",
+      replace: "",
+    };
     const input = { ...textEdit, newContent: null };
     expect(normalizeExecuteToolArgs({ toolName, input })).toEqual({
       toolName,
       input: textEdit,
     });
-    const schemaFields = ["path", "find", "replace", "newContent", "startLine", "endLine"];
-    expect(renameToolFieldAliases(toolName, schemaFields, input)).toEqual(textEdit);
+    const schemaFields = [
+      "path",
+      "find",
+      "replace",
+      "newContent",
+      "startLine",
+      "endLine",
+    ];
+    expect(renameToolFieldAliases(toolName, schemaFields, input)).toEqual(
+      textEdit,
+    );
     const mixed = { ...input, startLine: 3 };
     expect(renameToolFieldAliases(toolName, schemaFields, mixed)).toBe(mixed);
   });
@@ -1480,15 +1575,21 @@ describe("renameToolFieldAliases", () => {
     const toolName = "tool-help";
     const input = { query: "video", page: "2", pageSize: "10" };
     const expected = { query: "video", page: 2, pageSize: 10 };
-    expect(normalizeExecuteToolArgs({ input: { toolName }, ...input })).toEqual({
-      toolName,
-      input: expected,
-    });
-    expect(renameToolFieldAliases(toolName, Object.keys(expected), input)).toEqual(expected);
+    expect(normalizeExecuteToolArgs({ input: { toolName }, ...input })).toEqual(
+      {
+        toolName,
+        input: expected,
+      },
+    );
+    expect(
+      renameToolFieldAliases(toolName, Object.keys(expected), input),
+    ).toEqual(expected);
 
     for (const badPage of ["", "0", "1.5", "1e2", "9999999999999999"]) {
       const invalid = { ...input, page: badPage };
-      expect(renameToolFieldAliases(toolName, Object.keys(expected), invalid)).toEqual({
+      expect(
+        renameToolFieldAliases(toolName, Object.keys(expected), invalid),
+      ).toEqual({
         ...expected,
         page: badPage,
       });
@@ -1505,15 +1606,22 @@ describe("renameToolFieldAliases", () => {
       toolName,
       input: expected,
     });
-    expect(renameToolFieldAliases(toolName, Object.keys(expected), rootInput)).toEqual(expected);
+    expect(
+      renameToolFieldAliases(toolName, Object.keys(expected), rootInput),
+    ).toEqual(expected);
 
-    const savedFolder = { folderId: "355e006d-b527-47c6-885a-671065ce966f", pageSize: 10 };
+    const savedFolder = {
+      folderId: "355e006d-b527-47c6-885a-671065ce966f",
+      pageSize: 10,
+    };
     expect(normalizeExecuteToolArgs({ toolName, input: savedFolder })).toEqual({
       toolName,
       input: { folderId: savedFolder.folderId, limit: 10 },
     });
     const conflict = { ...rootInput, rootFolderId: "shared", limit: 20 };
-    expect(renameToolFieldAliases(toolName, Object.keys(expected), conflict)).toBe(conflict);
+    expect(
+      renameToolFieldAliases(toolName, Object.keys(expected), conflict),
+    ).toBe(conflict);
     const remote = { toolName, input: rootInput, instanceId: "remote" };
     expect(normalizeExecuteToolArgs(remote)).toBe(remote);
   });
@@ -1608,7 +1716,16 @@ describe("normalizeExecuteToolArgs: inputtoolName and null inputMediaUrl (prod 2
   });
 
   it("strips explicit null and empty-sentinel inputMediaUrl inside execute-tool generate_image input (prod T3WgBpmNrUKzS7oA / 0XaqUIPLnedGMyjA)", () => {
-    for (const empty of [null, "", "  ", "none", "None", "null", "N/A", "undefined"]) {
+    for (const empty of [
+      null,
+      "",
+      "  ",
+      "none",
+      "None",
+      "null",
+      "N/A",
+      "undefined",
+    ]) {
       expect(
         normalizeExecuteToolArgs({
           toolName: "generate_image",
@@ -1688,11 +1805,20 @@ describe("normalizeExecuteToolArgs: hand-written JSON around a source file (prod
 
   it("decodes a local rename input with one surplus closing brace", () => {
     const body = { title: "Weekend plans", description: "Train routes" };
-    const request = { toolName: "rename-thread", input: `${JSON.stringify(body)}}` };
-    expect(normalizeExecuteToolArgs(request)).toEqual({ ...request, input: body });
+    const request = {
+      toolName: "rename-thread",
+      input: `${JSON.stringify(body)}}`,
+    };
+    expect(normalizeExecuteToolArgs(request)).toEqual({
+      ...request,
+      input: body,
+    });
     const remote = { ...request, instanceId: "fixture-peer" };
     expect(normalizeExecuteToolArgs(remote)).toEqual(remote);
-    const withControl = { ...request, input: `${JSON.stringify({ ...body, callbackMode: "endLoop" })}}` };
+    const withControl = {
+      ...request,
+      input: `${JSON.stringify({ ...body, callbackMode: "endLoop" })}}`,
+    };
     expect(normalizeExecuteToolArgs(withControl)).toEqual(withControl);
   });
 
@@ -2108,16 +2234,25 @@ describe("normalizeExecuteToolArgs: unified local target inference for cortex-ed
       endLine: 4,
       newContent: "Updated section",
     };
-    expect(normalizeExecuteToolArgs(input)).toEqual({ toolName: "cortex-edit", input });
-    expect(normalizeExecuteToolArgs({ ...input, callbackMode: "endLoop" })).toEqual({
-      toolName: "cortex-edit", callbackMode: "endLoop", input,
+    expect(normalizeExecuteToolArgs(input)).toEqual({
+      toolName: "cortex-edit",
+      input,
+    });
+    expect(
+      normalizeExecuteToolArgs({ ...input, callbackMode: "endLoop" }),
+    ).toEqual({
+      toolName: "cortex-edit",
+      callbackMode: "endLoop",
+      input,
     });
     const crossInstance = { ...input, instanceId: "peer" };
     const namedOtherTool = { ...input, toolName: "other-tool" };
     const ambiguous = { ...input, overwrite: true };
     const explicitInput = { ...input, input: { path: "/documents/other.md" } };
     expect(normalizeExecuteToolArgs(crossInstance)).toBe(crossInstance);
-    expect(normalizeExecuteToolArgs(namedOtherTool).toolName).toBe("other-tool");
+    expect(normalizeExecuteToolArgs(namedOtherTool).toolName).toBe(
+      "other-tool",
+    );
     expect(normalizeExecuteToolArgs(ambiguous)).toBe(ambiguous);
     expect(normalizeExecuteToolArgs(explicitInput)).toBe(explicitInput);
   });
@@ -2363,37 +2498,43 @@ describe("renameToolFieldAliases: one meaning under another name (prod 2026-12-2
 });
 
 describe("renameToolFieldAliases: cortex-edit replacement commentary", () => {
-  it.each(["replace_note", "replace_hint"])("strips %s from a complete replacement", (field) => {
-    expect(
-      normalizeExecuteToolArgs({
+  it.each(["replace_note", "replace_hint"])(
+    "strips %s from a complete replacement",
+    (field) => {
+      expect(
+        normalizeExecuteToolArgs({
+          toolName: "cortex-edit",
+          input: {
+            path: "/documents/notes.md",
+            find: "old",
+            replace: "new",
+            [field]: "Updated phrasing",
+          },
+        }),
+      ).toEqual({
         toolName: "cortex-edit",
         input: {
           path: "/documents/notes.md",
           find: "old",
           replace: "new",
+        },
+      });
+    },
+  );
+
+  it.each(["replace_note", "replace_hint"])(
+    "preserves %s when find/replace are incomplete",
+    (field) => {
+      const incomplete = {
+        toolName: "cortex-edit",
+        input: {
+          path: "/documents/notes.md",
           [field]: "Updated phrasing",
         },
-      }),
-    ).toEqual({
-      toolName: "cortex-edit",
-      input: {
-        path: "/documents/notes.md",
-        find: "old",
-        replace: "new",
-      },
-    });
-  });
-
-  it.each(["replace_note", "replace_hint"])("preserves %s when find/replace are incomplete", (field) => {
-    const incomplete = {
-      toolName: "cortex-edit",
-      input: {
-        path: "/documents/notes.md",
-        [field]: "Updated phrasing",
-      },
-    };
-    expect(normalizeExecuteToolArgs(incomplete)).toEqual(incomplete);
-  });
+      };
+      expect(normalizeExecuteToolArgs(incomplete)).toEqual(incomplete);
+    },
+  );
 });
 
 describe("renameToolFieldAliases: skill-create / skill-update top-level modelSelection (prod 2026-12-23 _cYbyXGf3bbEbveD)", () => {
@@ -2504,13 +2645,17 @@ describe("renameToolFieldAliases: skill-create / skill-update top-level modelSel
       { id: "flexible", modelSelection: filterModelSelection },
       variants[2],
     ];
-    expect(normalizeExecuteToolArgs({
-      toolName: "skill-create",
-      input: { variants },
-    })).toEqual({ toolName: "skill-create", input: { variants: normalized } });
-    expect(renameToolFieldAliases("skill-update", ["variants"], {
-      variants,
-    })).toEqual({ variants: normalized });
+    expect(
+      normalizeExecuteToolArgs({
+        toolName: "skill-create",
+        input: { variants },
+      }),
+    ).toEqual({ toolName: "skill-create", input: { variants: normalized } });
+    expect(
+      renameToolFieldAliases("skill-update", ["variants"], {
+        variants,
+      }),
+    ).toEqual({ variants: normalized });
   });
 });
 
@@ -2527,9 +2672,9 @@ describe("normalizeExecuteToolArgs: targetless web-search (prod 2026-12-24 66Xrw
   });
 
   it("leaves a bare query or unknown fields ambiguous", () => {
-    expect(
-      normalizeExecuteToolArgs({ input: { query: "ai news" } }),
-    ).toEqual({ input: { query: "ai news" } });
+    expect(normalizeExecuteToolArgs({ input: { query: "ai news" } })).toEqual({
+      input: { query: "ai news" },
+    });
     expect(
       normalizeExecuteToolArgs({
         input: { query: "ai news", freshness: "week", url: "https://x.y" },
@@ -2628,5 +2773,27 @@ describe("normalizeExecuteToolArgs: run_code text that is still JSON-escaped (pr
     });
     const dict = 'x = {"a": "b"}';
     expect(run(dict)).toEqual({ toolName: "run_code", input: { code: dict } });
+  });
+});
+
+describe("normalizeExecuteToolArgs: a complete call under arguments (prod 2026-12-27 rNimmhmGSzMmRUAk)", () => {
+  const call = {
+    toolName: "generate_image",
+    input: { prompt: "A red kite", inputMediaUrl: "https://x.y/kite.png" },
+  };
+
+  it("keeps the callback mode sent beside it", () => {
+    expect(
+      normalizeExecuteToolArgs({
+        toolName: "execute-tool",
+        arguments: call,
+        callbackMode: "wait",
+      }),
+    ).toEqual({ ...call, callbackMode: "wait" });
+  });
+
+  it("leaves a call with any other field for validation", () => {
+    const args = { toolName: "execute-tool", arguments: call, note: "x" };
+    expect(normalizeExecuteToolArgs(args)["toolName"]).toBe("execute-tool");
   });
 });
