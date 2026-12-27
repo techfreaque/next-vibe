@@ -143,6 +143,7 @@ export const translations: typeof enTranslations = {
         unknownFieldType: "Jenis kolom tidak dikenal",
       },
       entityPicker: {
+        clear: "Hapus pilihan {{label}}",
         change: "Ubah",
         loading: "Memuat...",
         noItems: "Tidak ada item yang ditemukan",

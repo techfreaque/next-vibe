@@ -19,7 +19,6 @@ import { paymentInvoices } from "@/payment/db";
 import { InvoiceStatus } from "@/payment/enum";
 
 import { scopedTranslation } from "./i18n";
-import { scopedTranslation as shellTranslation } from "./shell/i18n";
 import { selectToolsCompany } from "./shell/test-helpers";
 
 describe("Fixed company on authorized ERP records", () => {
@@ -104,7 +103,6 @@ describe("Fixed company on authorized ERP records", () => {
           },
         );
         const { t } = scopedTranslation.scopedT(locale);
-        const { t: shellT } = shellTranslation.scopedT(locale);
         const toolbar = page.locator(
           '#admin-tools-toolbar[data-admin-ready="true"]',
         );
@@ -114,29 +112,16 @@ describe("Fixed company on authorized ERP records", () => {
         const workspaceCompanyLabel = t("erp.companySwitch.current", {
           name: workspaceName,
         });
-        const fixedCompany = toolbar.getByText(recordName, { exact: true });
+        const fixedCompany = toolbar.getByTitle(recordCompanyLabel, {
+          exact: true,
+        });
         const savedSwitcher = page.getByRole("button", {
           name: workspaceCompanyLabel,
           exact: true,
         });
         const fixedCompanyReady = async (): Promise<void> => {
-          if ((page.viewportSize()?.width ?? 0) < 768) {
-            await page
-              .getByRole("button", { name: shellT("you"), exact: true })
-              .click();
-            await page
-              .getByRole("menu")
-              .getByText(recordCompanyLabel, { exact: true })
-              .waitFor();
-            await page.keyboard.press("Escape");
-            return;
-          }
           await fixedCompany.waitFor();
-          expect(
-            await toolbar
-              .getByText(recordCompanyLabel, { exact: true })
-              .count(),
-          ).toBe(1);
+          expect(await fixedCompany.innerText()).toBe(recordName);
           expect(
             await toolbar
               .getByRole("button", { name: recordCompanyLabel, exact: true })

@@ -140,6 +140,7 @@ export const translations = {
         unknownFieldType: "Unknown field type",
       },
       entityPicker: {
+        clear: "Clear {{label}}",
         change: "Change",
         loading: "Loading...",
         noItems: "No items found",

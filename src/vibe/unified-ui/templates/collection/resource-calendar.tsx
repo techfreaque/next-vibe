@@ -122,6 +122,14 @@ export function ResourceCalendar({
     .toSorted();
   const firstMonth = dated[0]?.slice(0, 7);
   const lastMonth = dated.at(-1)?.slice(0, 7);
+  const [today] = useState(() => dateKey(new Date()));
+  const currentMonth = today.slice(0, 7);
+  const initialMonth =
+    firstMonth && lastMonth && currentMonth >= firstMonth
+      ? currentMonth <= lastMonth
+        ? currentMonth
+        : lastMonth
+      : firstMonth;
   const month =
     selection.month &&
     firstMonth &&
@@ -129,12 +137,19 @@ export function ResourceCalendar({
     selection.month >= firstMonth &&
     selection.month <= lastMonth
       ? selection.month
-      : firstMonth;
+      : initialMonth;
+  const daysInMonth = month
+    ? dated.filter((date) => date.startsWith(month))
+    : [];
+  const initialDay =
+    selection.month && selection.month === month
+      ? daysInMonth[0]
+      : (daysInMonth.find((date) => date >= today) ?? daysInMonth.at(-1));
   const selectedDay =
     !selection.all && month
       ? selection.day?.startsWith(month) && dates.has(selection.day)
         ? selection.day
-        : dated.find((date) => date.startsWith(month))
+        : initialDay
       : undefined;
   const visibleDates = selection.all ? dated : selectedDay ? [selectedDay] : [];
   const undated = dates.get(undefined);

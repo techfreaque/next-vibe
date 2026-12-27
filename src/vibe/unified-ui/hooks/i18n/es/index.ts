@@ -144,6 +144,7 @@ export const translations: typeof enTranslations = {
         unknownFieldType: "Tipo de campo desconocido",
       },
       entityPicker: {
+        clear: "Quitar la selección de {{label}}",
         change: "Cambiar",
         loading: "Cargando...",
         noItems: "No se encontraron elementos",

@@ -241,7 +241,10 @@ export function ToolsShell({
       <Div
         id="admin-tools-toolbar"
         data-admin-ready={hydrated ? "true" : undefined}
-        className="relative z-30 shrink-0 border-b bg-muted/40 print:hidden"
+        className={cn(
+          "relative z-30 shrink-0 border-b bg-muted/40 print:hidden",
+          company && "pb-9 sm:pb-0",
+        )}
       >
         <Nav
           aria-label={t("navigation")}
@@ -275,11 +278,7 @@ export function ToolsShell({
               >
                 <Icon
                   icon={app.icon}
-                  className={cn(
-                    "size-5 shrink-0",
-                    company && "hidden sm:block",
-                    appGlyphTone(app.key),
-                  )}
+                  className={cn("size-5 shrink-0", appGlyphTone(app.key))}
                 />
                 <Span className="min-w-0 truncate">{app.label}</Span>
               </Button>
@@ -384,7 +383,7 @@ export function ToolsShell({
               (companyFixed ? (
                 <Span
                   title={companyLabel ?? company.name}
-                  className="inline-flex min-w-0 max-w-32 flex-row items-center gap-1 px-1 text-sm sm:max-w-48 sm:gap-1.5 sm:px-2"
+                  className="absolute inset-x-0 top-12 inline-flex h-9 min-w-0 flex-row items-center gap-1.5 border-t px-3 text-sm sm:static sm:max-w-48 sm:border-0 sm:px-2"
                 >
                   {companyChip}
                 </Span>
@@ -396,13 +395,13 @@ export function ToolsShell({
                       variant="ghost"
                       size="unset"
                       disabled={!hydrated}
-                      className="h-10 min-w-0 max-w-32 gap-1 px-1 text-sm font-normal hover:bg-muted sm:h-9 sm:max-w-52 sm:gap-1.5 sm:px-2"
+                      className="absolute inset-x-0 top-12 h-9 min-w-0 justify-start gap-1.5 rounded-none border-t px-3 text-sm font-normal hover:bg-muted sm:static sm:max-w-52 sm:rounded-md sm:border-0 sm:px-2"
                       aria-label={companyLabel ?? t("company")}
                       title={companyLabel ?? company.name}
                     >
                       {companyChip}
                       <ChevronDown
-                        className="hidden size-3.5 shrink-0 text-muted-foreground sm:block"
+                        className="ms-auto size-3.5 shrink-0 text-muted-foreground"
                         aria-hidden="true"
                       />
                     </Button>

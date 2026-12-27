@@ -799,28 +799,6 @@ export function ResourceWorkspace({
     ) : (
       search
     );
-  const end = (
-    <>
-      {pager && (
-        <ControlPanelPager
-          locale={locale}
-          from={pager.from}
-          to={pager.to}
-          total={pager.total}
-          onPrevious={pager.onPrevious}
-          onNext={pager.onNext}
-          disabled={disabled}
-        />
-      )}
-      <ControlPanelViewSwitcher
-        locale={locale}
-        modes={modes}
-        active={mode}
-        onChange={onModeChange}
-      />
-    </>
-  );
-
   const columnToggle = columns.length > 2 && (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -828,7 +806,7 @@ export function ResourceWorkspace({
           type="button"
           variant="ghost"
           size="unset"
-          className="size-8 p-0 text-muted-foreground @max-2xl/rw:size-11"
+          className="size-8 p-0 text-muted-foreground @max-lg/cp:size-11"
           aria-label={t("optionalColumns")}
           title={t("optionalColumns")}
         >
@@ -860,6 +838,29 @@ export function ResourceWorkspace({
           ))}
       </DropdownMenuContent>
     </DropdownMenu>
+  );
+
+  const end = (
+    <>
+      {pager && (
+        <ControlPanelPager
+          locale={locale}
+          from={pager.from}
+          to={pager.to}
+          total={pager.total}
+          onPrevious={pager.onPrevious}
+          onNext={pager.onNext}
+          disabled={disabled}
+        />
+      )}
+      <ControlPanelViewSwitcher
+        locale={locale}
+        modes={modes}
+        active={mode}
+        onChange={onModeChange}
+      />
+      {mode === "list" && rows.length > 0 && columnToggle}
+    </>
   );
 
   const renderRow = (row: ResourceRowView): JSX.Element => {
@@ -1093,9 +1094,7 @@ export function ResourceWorkspace({
                   {column.label}
                 </TableHead>
               ))}
-              <TableHead className="w-10 px-1 text-end">
-                {columnToggle}
-              </TableHead>
+              <TableHead className="w-10 px-1 text-end" />
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -1122,11 +1121,6 @@ export function ResourceWorkspace({
         className="flex min-w-0 flex-col gap-2 @2xl/rw:hidden print:block print:space-y-2"
         data-resource-list-compact=""
       >
-        {columnToggle && (
-          <Div className="flex flex-row justify-end print:hidden">
-            {columnToggle}
-          </Div>
-        )}
         {listGroups
           ? listGroups.map(({ group, items }) => (
               <Div

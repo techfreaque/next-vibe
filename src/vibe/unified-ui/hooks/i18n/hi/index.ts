@@ -141,6 +141,7 @@ export const translations: typeof enTranslations = {
         unknownFieldType: "अज्ञात फ़ील्ड प्रकार",
       },
       entityPicker: {
+        clear: "{{label}} का चयन हटाएँ",
         change: "बदलें",
         loading: "लोड हो रहा है...",
         noItems: "कोई आइटम नहीं मिला",

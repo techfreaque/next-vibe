@@ -29,6 +29,7 @@ import {
   FormLabel,
   FormMessage,
 } from "next-vibe/ui/components/form/form";
+import { X } from "next-vibe/ui/components/icons/X";
 import { Span } from "next-vibe/ui/components/span";
 import { type JSX, useEffect, useState } from "react";
 
@@ -82,6 +83,7 @@ export function EntityPickerFieldWidget<
   listData,
   selectedLabel,
   showLabel = true,
+  showPrefilled = false,
 }: ReactFormFieldProps<
   TEndpoint,
   TUsage,
@@ -93,6 +95,8 @@ export function EntityPickerFieldWidget<
   selectedLabel?: string;
   /** False when the surrounding layout already renders the field label. */
   showLabel?: boolean;
+  /** Show a prefilled selection once its human-readable label is available. */
+  showPrefilled?: boolean;
 }): JSX.Element | null {
   const form = useWidgetForm<CreateApiEndpointAny>();
   const navigation = useWidgetNavigation();
@@ -116,13 +120,16 @@ export function EntityPickerFieldWidget<
   );
 
   // Human-readable label for the selected item (set when user picks from list).
-  const [pickedLabelState, setPickedLabel] = useState<string | undefined>(
-    undefined,
-  );
+  const [pickedLabelState, setPickedLabel] = useState<{
+    id: string;
+    label: string | undefined;
+  }>();
   // Closing the picker modal can remount this field: fall back to the label
   // remembered for the picked id so the badge never degrades to a raw uuid.
   const pickedLabel =
-    pickedLabelState ??
+    (pickedLabelState?.id === currentValue
+      ? pickedLabelState?.label
+      : undefined) ??
     (isFilled ? pickedLabelsById.get(String(currentValue)) : undefined) ??
     (isFilled ? selectedLabel : undefined);
 
@@ -152,13 +159,15 @@ export function EntityPickerFieldWidget<
     };
   }, [listEndpoint]);
 
-  if (initiallyFilled) {
+  if (initiallyFilled && (!showPrefilled || (isFilled && !pickedLabel))) {
     return null;
   }
 
   const name: string = fieldName;
   const labelField = field.labelField ?? "name";
   const valueField = fieldName;
+  const isNullable = field.schema.isNullable();
+  const canClear = field.schema.isOptional() || isNullable;
 
   const handleOpen = (): void => {
     void resolveListEndpoint(field.listEndpoint).then((ep) => {
@@ -183,7 +192,7 @@ export function EntityPickerFieldWidget<
             readPickedString(value, "name") ??
             readPickedString(value, "title") ??
             readPickedString(value, "label");
-          setPickedLabel(label ?? undefined);
+          setPickedLabel({ id: pickedId, label: label ?? undefined });
           if (label) {
             pickedLabelsById.set(pickedId, label);
           }
@@ -249,27 +258,49 @@ export function EntityPickerFieldWidget<
       </Button>
     );
     const control = ref ? <FormControl>{button}</FormControl> : button;
-    return isFilled ? (
-      <Div className="flex items-center gap-2 min-w-0">
-        <Div className="flex items-center gap-1.5 min-w-0 flex-1">
+    return (
+      <Div className={cn("min-w-0", isFilled && "flex items-center gap-2")}>
+        {isFilled && (
           <Badge
             variant="secondary"
-            className="bg-primary/8 text-primary border-primary/20 font-medium max-w-[260px] truncate"
+            className="min-w-0 max-w-[260px] truncate border-primary/20 bg-primary/8 font-medium text-primary"
           >
             {pickedLabel ?? String(currentValue)}
           </Badge>
-        </Div>
+        )}
         {control}
+        {isFilled && canClear && form && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="shrink-0 text-muted-foreground"
+            aria-label={widgetT("widgets.formFields.entityPicker.clear", {
+              label: resolvedLabel,
+            })}
+            title={widgetT("widgets.formFields.entityPicker.clear", {
+              label: resolvedLabel,
+            })}
+            onClick={() => {
+              form.setFocus(name);
+              setPickedLabel(undefined);
+              form.setValue(name, isNullable ? null : undefined, {
+                shouldDirty: true,
+                shouldValidate: true,
+              });
+            }}
+          >
+            <X className="size-4" aria-hidden="true" />
+          </Button>
+        )}
       </Div>
-    ) : (
-      control
     );
   };
 
   if (!form) {
     return renderControl();
   }
-  const isRequired = !field.schema.isOptional();
+  const isRequired = !canClear;
 
   // FormItem registers the field like every other input: a validation error
   // (required id never picked) renders under the picker instead of vanishing.

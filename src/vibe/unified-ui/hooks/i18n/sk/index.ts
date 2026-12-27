@@ -143,6 +143,7 @@ export const translations: typeof enTranslations = {
         unknownFieldType: "Neznámy typ poľa",
       },
       entityPicker: {
+        clear: "Zrušiť výber v poli {{label}}",
         change: "Zmeniť",
         loading: "Načítava sa…",
         noItems: "Nenašli sa žiadne položky",
