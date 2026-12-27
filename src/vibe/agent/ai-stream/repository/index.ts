@@ -1617,6 +1617,8 @@ export class AiStreamRepository {
           turnCreditLimit,
           aiStreamT,
           subAgentDepth,
+          isRevival,
+          favoriteIdOverride,
           availableToolsOverride,
           pinnedToolsOverride,
         }),

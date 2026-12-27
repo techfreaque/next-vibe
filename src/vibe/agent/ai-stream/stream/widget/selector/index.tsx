@@ -171,6 +171,7 @@ export function Selector({
             <FavoriteSelectProvider
               activeSkillId={modelId ? skillId : null}
               activeModelId={modelId ?? null}
+              activeFavoriteId={composer.selection.activeFavoriteId}
               onSelectFavorite={(item) => {
                 void composer.selectFavorite(item);
               }}

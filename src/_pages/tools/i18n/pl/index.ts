@@ -12,6 +12,9 @@ export const translations: typeof enTranslations = {
       "Zarządzaj dostępnymi narzędziami AI. Przypnij narzędzia, aby zawsze były w kontekście.",
   },
   widget: {
+    toolBlocked:
+      "Wyłączone dla AI: zablokowane w tym slocie albo wyłączone w Twojej bibliotece narzędzi",
+    toolAlwaysOn: "Zawsze dostępne dla AI",
     tools: "Narzędzia",
     overrideForSlot: "Nadpisz ustawienia narzędzi dla tego slotu",
     inheritedDefaults:

@@ -15,6 +15,7 @@ import { DEFAULT_SKILLS, NO_SKILL, type SkillVariant } from "./config";
 import { NO_SKILL_ID } from "./constants";
 import { SkillOwnershipType } from "./enum";
 import { scopedTranslation } from "./i18n";
+import { storedTools } from "./stored-tools";
 
 export function buildDefaultSkillGetResponse(
   rawSkillId: string | undefined,
@@ -39,18 +40,8 @@ export function buildDefaultSkillGetResponse(
       systemPrompt: defaultSkill.systemPrompt,
       skillOwnership: SkillOwnershipType.SYSTEM,
       compactTrigger: getBuiltInCompactTrigger(rawSkillId),
-      availableTools: defaultSkill.availableTools
-        ? defaultSkill.availableTools.map((tool) => ({
-            toolId: tool.toolId,
-            requiresConfirmation: tool.requiresConfirmation ?? false,
-          }))
-        : null,
-      pinnedTools: defaultSkill.pinnedTools
-        ? defaultSkill.pinnedTools.map((tool) => ({
-            toolId: tool.toolId,
-            requiresConfirmation: tool.requiresConfirmation ?? false,
-          }))
-        : null,
+      availableTools: storedTools(defaultSkill.availableTools),
+      pinnedTools: storedTools(defaultSkill.pinnedTools),
       toolGuardrails: defaultSkill.toolGuardrails ?? null,
       variants: defaultSkill.variants.map((v) => ({
         id: v.id,

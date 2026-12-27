@@ -40,6 +40,7 @@ import {
 } from "next-vibe/ui/components/tooltip";
 import { P } from "next-vibe/ui/components/typography";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
+import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import type { JSX } from "react";
 import { useMemo, useState } from "react";
 
@@ -48,10 +49,10 @@ import type { CountryLanguage } from "@/vibe/core/i18n/core/config";
 
 import { getDefaultToolIdsForUser } from "../../chat/constants";
 import type { EnabledTool } from "../../chat/hooks/store";
+import settingsDefinition from "../../chat/settings/definition";
 import {
+  effectiveTools,
   fromEnabledTools,
-  inheritedEnabledTools,
-  toEnabledTools,
   type ToolEntry,
   type ToolsConfigValue,
 } from "./tools-config-value";
@@ -75,6 +76,8 @@ export interface ToolsConfigEditProps {
    */
   skillAvailableTools?: ToolEntry[] | null;
   skillPinnedTools?: ToolEntry[] | null;
+  /** Tools blocked for this slot: the AI cannot use them, listed or not. */
+  deniedTools?: ToolEntry[] | null;
 }
 
 // ─── Label helpers ──────────────────────────────────────────────────────────
@@ -110,6 +113,18 @@ function getSubcategory(toolName: string): string {
     .join(" / ");
 }
 
+function allOn(
+  tools: readonly HelpToolMetadataSerialized[],
+  configured: readonly EnabledTool[],
+  alwaysOn: ReadonlySet<string>,
+): boolean {
+  const on = new Set(configured.map(({ id }) => id));
+  return tools.every((tool) => {
+    const id = tool.id ?? tool.name;
+    return on.has(id) || alwaysOn.has(id);
+  });
+}
+
 // ─── Main component ──────────────────────────────────────────────────────────
 
 export function ToolsConfigEdit({
@@ -121,6 +136,7 @@ export function ToolsConfigEdit({
   className,
   skillAvailableTools,
   skillPinnedTools,
+  deniedTools,
   locale,
 }: ToolsConfigEditProps): JSX.Element {
   const { t: toolsT } = scopedTranslation.scopedT(locale);
@@ -132,38 +148,55 @@ export function ToolsConfigEdit({
 
   const availableTools = useToolList("allowed", user, logger);
 
-  // Convert stored value → EnabledTool[] for UI
-  const enabledTools = useMemo(
-    () => toEnabledTools(value.availableTools, value.pinnedTools),
-    [value.availableTools, value.pinnedTools],
+  const settings = useEndpoint(
+    settingsDefinition,
+    {
+      read: {
+        queryOptions: { enabled: !user.isPublic, refetchOnWindowFocus: false },
+      },
+    },
+    logger,
+    user,
+  ).read?.data;
+  const personalTools = settings?.toolPreferences?.aiEnabled;
+
+  const { configured, callable, alwaysOn, blocked, kept } = useMemo(
+    () =>
+      effectiveTools({
+        value,
+        skill: {
+          availableTools: skillAvailableTools ?? null,
+          pinnedTools: skillPinnedTools ?? null,
+        },
+        catalog: availableTools.map((tool) => ({
+          id: tool.id ?? tool.name,
+          aliases: tool.aliases,
+          requiresConfirmation: tool.requiresConfirmation ?? false,
+        })),
+        defaultPinnedIds: getDefaultToolIdsForUser(user),
+        blockedIds: [
+          ...(deniedTools ?? []).map(({ toolId }) => toolId),
+          ...Object.entries(personalTools ?? {})
+            .filter(([, enabled]) => !enabled)
+            .map(([id]) => id),
+        ],
+      }),
+    [
+      value,
+      skillAvailableTools,
+      skillPinnedTools,
+      deniedTools,
+      personalTools,
+      availableTools,
+      user,
+    ],
   );
 
-  // Effective tools for display and for materializing an override.
-  const effectiveEnabledTools = useMemo((): EnabledTool[] => {
-    if (enabledTools !== null) {
-      return enabledTools;
-    }
-    return inheritedEnabledTools({
-      skillAvailableTools: skillAvailableTools ?? null,
-      skillPinnedTools: skillPinnedTools ?? null,
-      tools: availableTools.map((tool) => ({
-        id: tool.id ?? tool.name,
-        requiresConfirmation: tool.requiresConfirmation ?? false,
-      })),
-      defaultPinnedIds: getDefaultToolIdsForUser(user),
-    });
-  }, [
-    enabledTools,
-    skillAvailableTools,
-    skillPinnedTools,
-    availableTools,
-    user,
-  ]);
-
-  const isInherited = enabledTools === null;
+  const isInherited =
+    value.availableTools === null && value.pinnedTools === null;
 
   const handleSetEnabledTools = (tools: EnabledTool[] | null): void => {
-    onChange(fromEnabledTools(tools));
+    onChange(fromEnabledTools(tools, kept));
   };
 
   const filteredTools = useMemo((): HelpToolMetadataSerialized[] => {
@@ -210,33 +243,27 @@ export function ToolsConfigEdit({
     return grouped;
   }, [filteredTools]);
 
-  const stats = useMemo(() => {
-    const pinned = effectiveEnabledTools.filter((t) => t.pinned).length;
-    const enabled = effectiveEnabledTools.length;
-    return { pinned, enabled, total: availableTools.length };
-  }, [effectiveEnabledTools, availableTools]);
+  const stats = {
+    pinned: callable.filter((tool) => tool.pinned).length,
+    enabled: callable.length,
+    total: availableTools.length,
+  };
 
-  const allVisibleEnabled = useMemo(
-    () =>
-      filteredTools.length > 0 &&
-      filteredTools.every((tool) =>
-        effectiveEnabledTools.some((t) => t.id === (tool.id ?? tool.name)),
-      ),
-    [filteredTools, effectiveEnabledTools],
-  );
+  const allVisibleEnabled =
+    filteredTools.length > 0 && allOn(filteredTools, configured, alwaysOn);
 
   // ── Handlers ─────────────────────────────────────────────────────────────
 
   const handleToggleEnabled = (toolName: string): void => {
-    const existing = effectiveEnabledTools.find((t) => t.id === toolName);
+    const existing = configured.find((t) => t.id === toolName);
     if (existing) {
       handleSetEnabledTools(
-        effectiveEnabledTools.filter((t) => t.id !== toolName),
+        configured.filter((t) => t.id !== toolName),
       );
     } else {
       const tool = availableTools.find((t) => t.id === toolName);
       handleSetEnabledTools([
-        ...effectiveEnabledTools,
+        ...configured,
         {
           id: toolName,
           requiresConfirmation: tool?.requiresConfirmation ?? false,
@@ -248,7 +275,7 @@ export function ToolsConfigEdit({
 
   const handleTogglePinned = (toolName: string): void => {
     handleSetEnabledTools(
-      effectiveEnabledTools.map((t) =>
+      configured.map((t) =>
         t.id === toolName ? { ...t, pinned: !t.pinned } : t,
       ),
     );
@@ -256,7 +283,7 @@ export function ToolsConfigEdit({
 
   const handleToggleConfirmation = (toolName: string): void => {
     handleSetEnabledTools(
-      effectiveEnabledTools.map((t) =>
+      configured.map((t) =>
         t.id === toolName
           ? { ...t, requiresConfirmation: !t.requiresConfirmation }
           : t,
@@ -266,25 +293,23 @@ export function ToolsConfigEdit({
 
   const handleEnableAll = (): void => {
     const allIds = filteredTools.map((tool) => tool.id ?? tool.name);
-    const allEnabled = allIds.every((id) =>
-      effectiveEnabledTools.some((t) => t.id === id),
-    );
+    const allEnabled = allVisibleEnabled;
     if (allEnabled) {
       handleSetEnabledTools(
-        effectiveEnabledTools.filter((t) => !allIds.includes(t.id)),
+        configured.filter((t) => !allIds.includes(t.id)),
       );
     } else {
       const toAdd = filteredTools
         .filter(
           (tool) =>
-            !effectiveEnabledTools.some((t) => t.id === (tool.id ?? tool.name)),
+            !configured.some((t) => t.id === (tool.id ?? tool.name)),
         )
         .map((tool) => ({
           id: tool.id ?? tool.name,
           requiresConfirmation: tool.requiresConfirmation ?? false,
           pinned: true,
         }));
-      handleSetEnabledTools([...effectiveEnabledTools, ...toAdd]);
+      handleSetEnabledTools([...configured, ...toAdd]);
     }
   };
 
@@ -304,26 +329,34 @@ export function ToolsConfigEdit({
 
   const toggleCategoryTools = (tools: HelpToolMetadataSerialized[]): void => {
     const ids = tools.map((t) => t.id ?? t.name);
-    const allEnabled = ids.every((id) =>
-      effectiveEnabledTools.some((t) => t.id === id),
-    );
+    const allEnabled = allOn(tools, configured, alwaysOn);
     if (allEnabled) {
       handleSetEnabledTools(
-        effectiveEnabledTools.filter((t) => !ids.includes(t.id)),
+        configured.filter((t) => !ids.includes(t.id)),
       );
     } else {
       const toAdd = tools
         .filter(
           (tool) =>
-            !effectiveEnabledTools.some((t) => t.id === (tool.id ?? tool.name)),
+            !configured.some((t) => t.id === (tool.id ?? tool.name)),
         )
         .map((tool) => ({
           id: tool.id ?? tool.name,
           requiresConfirmation: tool.requiresConfirmation ?? false,
           pinned: true,
         }));
-      handleSetEnabledTools([...effectiveEnabledTools, ...toAdd]);
+      handleSetEnabledTools([...configured, ...toAdd]);
     }
+  };
+
+  const fixedReason = (
+    tool: HelpToolMetadataSerialized,
+  ): string | undefined => {
+    const id = tool.id ?? tool.name;
+    if (blocked.has(id)) {
+      return toolsT("widget.toolBlocked");
+    }
+    return alwaysOn.has(id) ? toolsT("widget.toolAlwaysOn") : undefined;
   };
 
   // ── Render ────────────────────────────────────────────────────────────────
@@ -397,7 +430,7 @@ export function ToolsConfigEdit({
               onCheckedChange={(checked) => {
                 if (checked) {
                   // Materialize defaults into explicit list
-                  handleSetEnabledTools(effectiveEnabledTools);
+                  handleSetEnabledTools(configured);
                 } else {
                   handleResetToDefault();
                 }
@@ -512,15 +545,18 @@ export function ToolsConfigEdit({
                         const isCatExpanded = expandedCategories.has(category);
                         const categoryIds = tools.map((t) => t.id);
                         const enabledCount = categoryIds.filter((id) =>
-                          effectiveEnabledTools.some((t) => t.id === id),
+                          callable.some((t) => t.id === id),
                         ).length;
                         const activeCount = categoryIds.filter((id) =>
-                          effectiveEnabledTools.some(
+                          callable.some(
                             (t) => t.id === id && t.pinned,
                           ),
                         ).length;
-                        const allCategoryEnabled =
-                          enabledCount === tools.length;
+                        const allCategoryEnabled = allOn(
+                          tools,
+                          configured,
+                          alwaysOn,
+                        );
                         const hasSubcategories =
                           Object.keys(subcategories).length > 1;
                         const sortedSubcategories = Object.entries(
@@ -589,9 +625,8 @@ export function ToolsConfigEdit({
                                             <ToolConfigRow
                                               key={`${tool.id ?? tool.name}-${idx}`}
                                               tool={tool}
-                                              effectiveEnabledTools={
-                                                effectiveEnabledTools
-                                              }
+                                              callable={callable}
+ fixedReason={fixedReason(tool)}
                                               onToggleEnabled={
                                                 handleToggleEnabled
                                               }
@@ -613,9 +648,8 @@ export function ToolsConfigEdit({
                                       <ToolConfigRow
                                         key={`${tool.id ?? tool.name}-${idx}`}
                                         tool={tool}
-                                        effectiveEnabledTools={
-                                          effectiveEnabledTools
-                                        }
+                                        callable={callable}
+ fixedReason={fixedReason(tool)}
                                         onToggleEnabled={handleToggleEnabled}
                                         onTogglePinned={handleTogglePinned}
                                         onToggleConfirmation={
@@ -666,19 +700,22 @@ export function ToolsConfigEdit({
 
 function ToolConfigRow({
   tool,
-  effectiveEnabledTools,
+  callable,
+  fixedReason,
   onToggleEnabled,
   onTogglePinned,
   onToggleConfirmation,
 }: {
   tool: HelpToolMetadataSerialized;
-  effectiveEnabledTools: EnabledTool[];
+  callable: EnabledTool[];
+  /** Why this list cannot switch the tool; undefined when it can. */
+  fixedReason: string | undefined;
   onToggleEnabled: (toolName: string) => void;
   onTogglePinned: (toolName: string) => void;
   onToggleConfirmation: (toolName: string) => void;
 }): JSX.Element {
   const toolKey = tool.id ?? tool.name;
-  const enabledTool = effectiveEnabledTools.find((et) => et.id === toolKey);
+  const enabledTool = callable.find((et) => et.id === toolKey);
   const isEnabled = !!enabledTool;
   const isPinned = enabledTool?.pinned ?? false;
   const requiresConfirmation = enabledTool?.requiresConfirmation ?? false;
@@ -694,6 +731,7 @@ function ToolConfigRow({
       <Div className="flex items-center gap-2">
         <Switch
           checked={isEnabled}
+          disabled={fixedReason !== undefined}
           onCheckedChange={() => onToggleEnabled(toolKey)}
           className="h-4 w-7 shrink-0"
         />
@@ -710,10 +748,10 @@ function ToolConfigRow({
             )}
           </Div>
           <P className="text-xs text-muted-foreground/70 truncate">
-            {tool.description}
+            {fixedReason ?? tool.description}
           </P>
         </Div>
-        {isEnabled && (
+        {isEnabled && fixedReason === undefined && (
           <TooltipProvider>
             <Tooltip>
               <TooltipTrigger asChild>
@@ -747,7 +785,7 @@ function ToolConfigRow({
             </Tooltip>
           </TooltipProvider>
         )}
-        {isEnabled && (
+        {isEnabled && fixedReason === undefined && (
           <TooltipProvider>
             <Tooltip>
               <TooltipTrigger asChild>

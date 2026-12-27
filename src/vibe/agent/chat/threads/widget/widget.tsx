@@ -745,6 +745,7 @@ export function ThreadsList({
         status: thread.status,
         defaultModel: null,
         defaultSkill: null,
+        defaultFavoriteId: null,
         systemPrompt: null,
         sortOrder: 0,
         pinned: thread.pinned,

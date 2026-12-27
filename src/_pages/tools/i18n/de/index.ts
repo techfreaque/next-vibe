@@ -12,6 +12,9 @@ export const translations: typeof enTranslations = {
       "Verwalte, welche Werkzeuge der KI zur Verfügung stehen. Pinne Werkzeuge an, um sie immer im Kontext zu haben.",
   },
   widget: {
+    toolBlocked:
+      "Für die KI aus: für diesen Slot blockiert oder in deiner Werkzeugübersicht ausgeschaltet",
+    toolAlwaysOn: "Steht der KI immer zur Verfügung",
     tools: "Werkzeuge",
     overrideForSlot: "Werkzeugregeln für diesen Slot überschreiben",
     inheritedDefaults:

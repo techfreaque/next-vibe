@@ -589,6 +589,10 @@ export const chatThreads = pgTable(
     // Settings
     defaultModel: text("default_model").$type<ChatModelId | null>(), // ModelId
     defaultSkill: text("default_tone"), // Skill ID (can be default character or custom UUID)
+    // Saved slot (chat_favorites row id) this chat uses, beside its skill and
+    // model. The owner's only: never synced, exported or shown to readers.
+    // Text without a foreign key: a guest's slots live in the browser.
+    defaultFavoriteId: text("default_favorite_id"),
     systemPrompt: text("system_prompt"),
 
     // Ordering within a folder (alongside sibling folders)

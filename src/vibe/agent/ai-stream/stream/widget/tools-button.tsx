@@ -10,11 +10,13 @@ import {
   useWidgetLogger,
   useWidgetUser,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
+import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
 import type { JSX } from "react";
 import { useMemo, useSyncExternalStore } from "react";
 
 import type { EnabledTool } from "../../../chat/hooks/store";
+import { useChatNavigationStore } from "../../../chat/hooks/use-chat-navigation-store";
+import { useChatSettings } from "../../../chat/settings/hooks";
 import { useToolsModalStore } from "../../../tools/store";
 import { scopedTranslation as aiStreamScopedTranslation } from "../i18n";
 
@@ -47,26 +49,36 @@ export function ToolsButton({
   const openToolsModal = useToolsModalStore((state) => state.open);
   const needsCatalog = Boolean(user.leadId) && !disabled && !enabledToolsProp;
 
+  // Ask for the chat's own slot, not for the one active in the account.
+  const { settings } = useChatSettings(user, logger);
+  const chatRootFolderId = useChatNavigationStore(
+    (state) => state.currentRootFolderId,
+  );
+  const chatFavoriteId = settings?.activeFavoriteId ?? undefined;
+  const chatSkillId = settings?.selectedSkill ?? undefined;
+
   // Public crawler documents render the button without a lead for the API read.
-  const helpEndpoint = useEndpoint(
-    helpDefinitions,
-    useMemo(
-      () => ({
-        read: {
-          queryOptions: {
-            enabled: needsCatalog,
-            staleTime: 5 * 60 * 1000,
-            refetchOnWindowFocus: false,
-          },
-        },
-      }),
-      [needsCatalog],
-    ),
+  const help = useApiQuery({
+    endpoint: helpDefinitions.GET,
+    // The same request the tools modal opens with: they share the cache entry.
+    requestData: {
+      statsFilter: "chatPinned",
+      page: undefined,
+      pageSize: undefined,
+      chatRootFolderId,
+      chatFavoriteId,
+      chatSkillId,
+    },
     logger,
     user,
-  );
+    options: {
+      enabled: needsCatalog,
+      staleTime: 5 * 60 * 1000,
+      refetchOnWindowFocus: false,
+    },
+  });
 
-  const catalog = helpEndpoint.read?.data;
+  const catalog = help.data;
   const totalToolCount =
     catalog?.aiAvailableToolIds?.length ?? catalog?.totalCount ?? 0;
 

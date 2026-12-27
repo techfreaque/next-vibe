@@ -256,6 +256,7 @@ export function useThreadSelection(params: {
         const defaults = {
           defaultModel: chosen.selectedModel,
           defaultSkill: chosen.selectedSkill,
+          defaultFavoriteId: chosen.activeFavoriteId,
         };
         if (useChatStore.getState().deletedThreadIds.has(threadId)) {
           return null;

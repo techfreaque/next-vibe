@@ -31,6 +31,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { Platform } from "next-vibe/platforms/platforms";
 import { createEndpointEmitter } from "next-vibe/realtime/core/emitter";
 
+import { shownSlotId, storableSlotId } from "../../../skills/turn-slot";
 import { chatFolders, chatThreads } from "../../db";
 import { ThreadStatus, ThreadStreamingState } from "../../enum";
 import { createFolderContentsEmitter } from "../../folder-contents/[rootFolderId]/emitter";
@@ -233,6 +234,9 @@ export class ThreadByIdRepository {
         status: thread.status,
         defaultModel: thread.defaultModel,
         defaultSkill: thread.defaultSkill,
+        defaultFavoriteId: ownsThread
+          ? await shownSlotId(thread.defaultFavoriteId, user)
+          : null,
         systemPrompt: thread.systemPrompt,
         pinned: thread.pinned,
         archived: thread.archived,
@@ -346,7 +350,9 @@ export class ThreadByIdRepository {
       }
 
       const updatesDefaults =
-        data.defaultModel !== undefined || data.defaultSkill !== undefined;
+        data.defaultModel !== undefined ||
+        data.defaultSkill !== undefined ||
+        data.defaultFavoriteId !== undefined;
       if (updatesDefaults && !ownsComposerSelection(user, existingThread)) {
         return withRouteFailureSource(
           fail({
@@ -364,12 +370,24 @@ export class ThreadByIdRepository {
           (key) =>
             key === "rootFolderId" ||
             key === "defaultModel" ||
-            key === "defaultSkill",
+            key === "defaultSkill" ||
+            key === "defaultFavoriteId",
         );
       if (selectionOnly) {
         // The root routes the request. A picker save must never move a thread
         // that another client already moved.
         data = { ...data, rootFolderId: existingThread.rootFolderId };
+      }
+      if (updatesDefaults) {
+        // A pick that names no slot (an older page, a peer's update) leaves
+        // none: the one stored with the previous skill must not stay behind.
+        data = {
+          ...data,
+          defaultFavoriteId: await storableSlotId(
+            data.defaultFavoriteId ?? null,
+            user,
+          ),
+        };
       }
 
       // Guard against empty updates (Drizzle throws "No values to set" if data is empty)
@@ -451,6 +469,7 @@ export class ThreadByIdRepository {
             ? {
                 defaultModel: data.defaultModel,
                 defaultSkill: data.defaultSkill,
+                defaultFavoriteId: data.defaultFavoriteId,
                 updatedAt: new Date(),
               }
             : {
@@ -906,6 +925,8 @@ export class ThreadByIdRepository {
       // instance owns (including a named or scheduled run).
       defaultModel: acceptsDefaults ? parsed.data.defaultModel : undefined,
       defaultSkill: acceptsDefaults ? parsed.data.defaultSkill : undefined,
+      // Saved slots are rows of one instance: a peer's id means nothing here.
+      defaultFavoriteId: undefined,
       folderId: undefined,
       rootFolderId: existingThread?.rootFolderId ?? parsed.data.rootFolderId,
       // Mirrors take the owner's flag verbatim. On our OWN thread a peer may

@@ -61,6 +61,10 @@ export const translations: typeof enTranslations = {
           title:
             "{{toolName}} tidak termasuk alat skill {{skill}}, meskipun tadi sempat dipakai di chat ini. Skill ini bisa memakai: {{tools}}. Hanya pengguna yang bisa mengubahnya: pilih skill lain, atau edit skill ini, nyalakan alatnya di \"Alat\", lalu tekan \"Simpan dan gunakan\". Sampaikan itu kepadanya, jangan mencoba jalan lain.",
         },
+        toolNotInSlot: {
+          title:
+            "{{toolName}} dimatikan di pengaturan alat yang disimpan pengguna untuk skill {{skill}} (\"Ubah pengaturan alat untuk slot ini\"). Chat ini bisa memakai: {{tools}}. Hanya pengguna yang bisa mengubahnya: edit skill yang tersimpan, nyalakan alatnya di \"Alat\", lalu tekan \"Simpan dan gunakan\". Sampaikan itu kepadanya, jangan mencoba jalan lain.",
+        },
         toolNotInRun: {
           title:
             "{{toolName}} tidak termasuk alat untuk proses ini. Proses ini bisa memakai: {{tools}}.",

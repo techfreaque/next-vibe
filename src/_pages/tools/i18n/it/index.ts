@@ -12,6 +12,9 @@ export const translations: typeof enTranslations = {
       "Gestire quali strumenti sono disponibili per l'utilizzo di AI. Strumenti Pin per includerli sempre in contesto.",
   },
   widget: {
+    toolBlocked:
+      "Disattivato per l'IA: bloccato in questa slot o spento nella tua libreria di strumenti",
+    toolAlwaysOn: "Sempre disponibile per l'IA",
     tools: "Strumenti",
     overrideForSlot: "Impostazioni degli strumenti di override per questa slot",
     inheritedDefaults:

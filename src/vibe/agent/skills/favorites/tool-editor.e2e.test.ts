@@ -9,11 +9,13 @@
  */
 
 import { and, eq } from "drizzle-orm";
+import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import type { E2EFixtures } from "next-vibe/tooling/testing/e2e/harness";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
+import type { Locator, Page } from "playwright";
 import { describe, expect } from "vitest";
 
 import { scopedTranslation as toolsT } from "@/_pages/tools/i18n";
@@ -23,9 +25,16 @@ import {
   TOUR_DATA_ATTRS,
 } from "../../ai-stream/stream/widget/chat-ui/data-attrs";
 import { createE2ECreditUser } from "../../ai-stream/testing/e2e-credit-user";
+import { chatThreads } from "../../chat/db";
+import { chatSettings } from "../../chat/settings/db";
 import { scopedTranslation as settingsT } from "../../chat/settings/i18n";
 import { ChatSettingsRepository } from "../../chat/settings/repository";
-import { suppressOnboarding } from "../../chat/testing/e2e-seed";
+import {
+  chatReady,
+  seedPublicChatConsent,
+  seedThread,
+  suppressOnboarding,
+} from "../../chat/testing/e2e-seed";
 import { chatFavorites } from "./db";
 import { scopedTranslation as favoritesT } from "./i18n";
 
@@ -47,11 +56,24 @@ async function storedTools(userId: string): Promise<string[] | null> {
   return row?.tools?.map(({ toolId }) => toolId) ?? null;
 }
 
-/** Opens the favorite's settings in the chat and flips the tool; returns the tool count shown. */
-async function flipTool({
-  page,
-  gotoReady,
-}: Pick<E2EFixtures, "page" | "gotoReady">): Promise<number> {
+/** The slot's row in the open picker, which folds further slots of a skill. */
+async function showSlot(page: Page, slug: string): Promise<Locator> {
+  const row = page.locator(`[data-favorite-row="${slug}"]`);
+  const more = page.getByText(/^\d+ more models$/);
+  await row.or(more).first().waitFor({ timeout: READY_TIMEOUT_MS });
+  if (!(await row.isVisible())) {
+    await more.click();
+  }
+  await row.waitFor({ state: "visible", timeout: READY_TIMEOUT_MS });
+  return row;
+}
+
+/** Opens the slot's tool editor from the chat at `path`, override switched on. */
+async function openEditor(
+  { page, gotoReady }: Pick<E2EFixtures, "page" | "gotoReady">,
+  path: string,
+  slug: string,
+): Promise<Locator> {
   const open = page
     .locator(`${getTourSelector(TOUR_DATA_ATTRS.MODEL_SELECTOR)}:enabled`)
     .first();
@@ -59,7 +81,7 @@ async function flipTool({
   const composerRead = page.waitForResponse((response) =>
     new URL(response.url()).pathname.endsWith("/help-tool"),
   );
-  await gotoReady("/threads/private/new", async () => {
+  await gotoReady(path, async () => {
     await page.locator("[data-hydrated]").first().waitFor({
       state: "attached",
       timeout: READY_TIMEOUT_MS,
@@ -68,13 +90,13 @@ async function flipTool({
   });
   await (await composerRead).finished();
   await open.click();
-  const row = page.locator(`[data-favorite-row="${SLUG}"]`);
+  const row = await showSlot(page, slug);
   await row.hover();
   await row.getByRole("button", { name: t("get.actions.menu") }).click();
   const loaded = page.waitForResponse(
     (response) =>
       response.request().method() !== "PATCH" &&
-      new URL(response.url()).pathname.endsWith(`/skills/favorites/${SLUG}`),
+      new URL(response.url()).pathname.endsWith(`/skills/favorites/${slug}`),
   );
   await page.getByRole("menuitem", { name: t("get.actions.edit") }).click();
   await (await loaded).finished();
@@ -95,6 +117,25 @@ async function flipTool({
   if (!(await search.isVisible())) {
     await override.click();
   }
+  return search;
+}
+
+async function save(page: Page, slug: string): Promise<void> {
+  const saved = page.waitForResponse(
+    (response) =>
+      response.request().method() === "PATCH" &&
+      new URL(response.url()).pathname.endsWith(`/skills/favorites/${slug}`),
+  );
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await (await saved).finished();
+}
+
+/** Flips the tool in the favorite's settings; returns the tool count shown. */
+async function flipTool(
+  fixtures: Pick<E2EFixtures, "page" | "gotoReady">,
+): Promise<number> {
+  const { page } = fixtures;
+  const search = await openEditor(fixtures, "/threads/private/new", SLUG);
   const total = await page.getByText(/^\d+ total$/).innerText();
 
   await search.fill(TOOL);
@@ -106,13 +147,7 @@ async function flipTool({
     .getByRole("switch")
     .first()
     .click();
-  const saved = page.waitForResponse(
-    (response) =>
-      response.request().method() === "PATCH" &&
-      new URL(response.url()).pathname.endsWith(`/skills/favorites/${SLUG}`),
-  );
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await (await saved).finished();
+  await save(page, SLUG);
   return Number.parseInt(total, 10);
 }
 
@@ -147,6 +182,106 @@ describe("E2E: favorite tool editor", () => {
       expect(await storedTools(userId)).not.toContain(TOOL);
       expect(await flipTool(fixtures)).toBeGreaterThan(100);
       expect(await storedTools(userId)).toContain(TOOL);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  e2e.it(
+    "a chat keeps the slot picked in it, and all tools on is the whole list (T-251, T-255)",
+    async (fixtures) => {
+      const { page, context, loginAs, cleanup } = fixtures;
+      await page.setViewportSize({ width: 1280, height: 1000 });
+      const customer = await createE2ECreditUser("tool-editor-chat", 0);
+      cleanup(customer.remove);
+      await loginAs(customer.user);
+      await suppressOnboarding(context);
+      const userId = customer.user.id;
+      const twins = ["coder", "coder-2"].map((slug, position) => ({
+        id: crypto.randomUUID(),
+        userId,
+        slug,
+        // Its own list names fetch-url by an old alias.
+        skillId: "uncensored-coder",
+        variantId: "deepseek",
+        position,
+      }));
+      await db
+        .insert(chatFavorites)
+        .values([
+          ...twins,
+          { userId, slug: SLUG, skillId: SKILL_ID, position: 2 },
+        ]);
+      const active = await ChatSettingsRepository.upsertSettings(
+        { activeFavoriteId: SLUG, selectedSkill: SKILL_ID },
+        customer.user,
+        logger,
+        settingsT.scopedT(defaultLocale).t,
+      );
+      expect(active.success).toBe(true);
+      const account = {
+        user: customer.user,
+        email: customer.email,
+        publicName: "Buyer",
+      };
+      await seedPublicChatConsent(account);
+      const threadId = await seedThread(
+        account,
+        { rootFolderId: DefaultFolderId.PRIVATE, title: "Synthetic open chat" },
+      );
+      const path = `/threads/private/${threadId}`;
+
+      await fixtures.gotoReady(path, chatReady(page));
+      const selector = page
+        .locator(`${getTourSelector(TOUR_DATA_ATTRS.MODEL_SELECTOR)}:enabled`)
+        .first();
+      await selector.click();
+      await showSlot(page, "coder-2");
+      const picked = page.waitForResponse(
+        (response) =>
+          response.request().method() === "PATCH" &&
+          new URL(response.url()).pathname.endsWith(
+            `/chat/threads/${threadId}`,
+          ),
+      );
+      await page
+        .locator('[data-favorite-row="coder-2"] button')
+        .first()
+        .click();
+      expect((await picked).ok()).toBe(true);
+      const [thread] = await db
+        .select({ slot: chatThreads.defaultFavoriteId })
+        .from(chatThreads)
+        .where(eq(chatThreads.id, threadId));
+      expect(thread?.slot).toBe(twins[1]?.id);
+
+      await openEditor(fixtures, path, "coder-2");
+      const total = page.getByText(/^\d+ total$/);
+      const count = Number.parseInt(await total.innerText(), 10);
+      const selectAll = page.getByRole("button", {
+        name: tTools("widget.selectAll"),
+      });
+      await selectAll.click();
+      await page.getByText(`${count} enabled`, { exact: true }).waitFor();
+      const categories = total
+        .locator("xpath=ancestor::*[.//input][1]")
+        .getByRole("switch");
+      expect(await categories.count()).toBeGreaterThan(5);
+      for (const category of await categories.all()) {
+        expect(await category.getAttribute("aria-checked")).toBe("true");
+      }
+      await save(page, "coder-2");
+
+      // The composer of the open chat counts the same tools as the editor.
+      await page
+        .locator("button")
+        .filter({ hasText: new RegExp(`^Tools\\s*${count}$`) })
+        .first()
+        .waitFor({ state: "attached", timeout: READY_TIMEOUT_MS });
+      const [settings] = await db
+        .select({ slot: chatSettings.activeFavoriteId })
+        .from(chatSettings)
+        .where(eq(chatSettings.userId, userId));
+      expect(settings?.slot).toBe(SLUG);
     },
     TEST_TIMEOUT_MS,
   );

@@ -6,7 +6,7 @@
 import "server-only";
 
 import type { ModelMessage } from "ai";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { getPreferredName } from "next-vibe/core/core-utils/path";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
@@ -48,8 +48,6 @@ import {
 import { chatMessages, chatThreads, type ToolCall } from "../../../chat/db";
 import type { ChatMessageRole } from "../../../chat/enum";
 import { ThreadStreamingState } from "../../../chat/enum";
-import { chatSettings } from "../../../chat/settings/db";
-import { isSkillVariantId, isUuid, parseSkillId } from "../../../chat/slugify";
 import {
   purgeDeletedThreadFiles,
   recordThreadDeletion,
@@ -78,14 +76,12 @@ import {
   NO_SKILL_ID,
   normalizeSelectedSkill,
 } from "../../../skills/constants";
-import {
-  chatFavorites,
-  FAVORITE_CONFIG_COLUMNS,
-  type FavoriteConfig,
-} from "../../../skills/favorites/db";
-import { buildFavoriteConfig } from "../../../skills/favorites/repository";
 import { resolveAgentContext } from "../../../skills/resolve-context";
 import { resolveSkillFavoriteContext } from "../../../skills/resolver";
+import {
+  rememberThreadSlot,
+  resolveTurnSlot,
+} from "../../../skills/turn-slot";
 import type { VoiceModelSelection } from "../../../text-to-speech/models";
 import { bindOwnerUsageRun } from "../../../usage-meter/stream-meter";
 import {
@@ -138,89 +134,7 @@ import {
 import { emitStreamFinished } from "../revival/revival";
 import { resolveEffectiveCompactTrigger } from "./compact-trigger";
 import { runConfirmationsPhase } from "./confirmations-phase";
-import { dropFavoriteForOtherSkill } from "./favorite-skill-match";
 import { runModelCreditPhase } from "./model-credit-phase";
-
-/**
- * Load the active favorite ONCE per stream setup.
- * Priority: 1) client-provided favoriteConfig, 2) DB lookup via activeFavoriteId, 3) null.
- * Returns a FavoriteConfig that all downstream resolution blocks can use.
- */
-async function loadFavoriteOnce(
-  userId: string | undefined,
-  clientFavoriteConfig: FavoriteConfig | null | undefined,
-  favoriteIdOverride: string | undefined,
-  logger: EndpointLogger,
-): Promise<FavoriteConfig | null> {
-  // 1. Client-provided config takes precedence (public users, or pre-loaded by client)
-  if (clientFavoriteConfig) {
-    logger.debug("[Setup] Using client-provided favoriteConfig", {
-      favoriteId: clientFavoriteConfig.id,
-      skillId: clientFavoriteConfig.skillId,
-    });
-    const { skillId, variantId } = parseSkillId(clientFavoriteConfig.skillId);
-    return buildFavoriteConfig({
-      ...clientFavoriteConfig,
-      skillId,
-      variantId: variantId ?? clientFavoriteConfig.variantId,
-    });
-  }
-
-  // 2. For authenticated users, load from DB
-  if (userId) {
-    // favoriteIdOverride (from headless callers) takes precedence over settings
-    let effectiveFavoriteId = favoriteIdOverride;
-    if (!effectiveFavoriteId) {
-      const [settingsRow] = await db
-        .select({ activeFavoriteId: chatSettings.activeFavoriteId })
-        .from(chatSettings)
-        .where(eq(chatSettings.userId, userId))
-        .limit(1);
-      effectiveFavoriteId = settingsRow?.activeFavoriteId ?? undefined;
-    }
-
-    if (effectiveFavoriteId) {
-      const favIdCondition = isUuid(effectiveFavoriteId)
-        ? eq(chatFavorites.id, effectiveFavoriteId)
-        : isSkillVariantId(effectiveFavoriteId)
-          ? ((): ReturnType<typeof and> => {
-              const { skillId, variantId } = parseSkillId(effectiveFavoriteId);
-              return and(
-                eq(chatFavorites.skillId, skillId),
-                variantId !== null
-                  ? eq(chatFavorites.variantId, variantId)
-                  : sql`${chatFavorites.variantId} IS NULL`,
-              );
-            })()
-          : eq(chatFavorites.slug, effectiveFavoriteId);
-      const [favRow] = await db
-        .select(FAVORITE_CONFIG_COLUMNS)
-        .from(chatFavorites)
-        .where(and(favIdCondition, eq(chatFavorites.userId, userId)))
-        .limit(1);
-
-      if (favRow) {
-        logger.debug("[Setup] Loaded favorite from DB", {
-          favoriteId: favRow.id,
-          skillId: favRow.skillId,
-        });
-        return favRow;
-      }
-
-      logger.debug("[Setup] Favorite not found in DB", {
-        effectiveFavoriteId,
-        userId,
-      });
-    }
-
-    logger.debug("[Setup] No activeFavoriteId set for authenticated user", {
-      userId,
-    });
-  }
-
-  // 3. No favorite available - downstream cascade resolves skill → system defaults
-  return null;
-}
 
 /**
  * Resolve bridge model selections via cascade: favorite → skill variant → system default.
@@ -845,6 +759,8 @@ async function prepareAiStream(
     params.request,
   );
   const isIncognito = data.rootFolderId === DefaultFolderId.INCOGNITO;
+  const isInteractive =
+    !params.headless && !params.isRevival && params.subAgentDepth === 0;
 
   // Server threads read their history from the database; only incognito
   // chats carry it in the request. The real client never sends it for a
@@ -1063,16 +979,16 @@ async function prepareAiStream(
   }
 
   // ── Load favorite ONCE for all downstream resolution
-  const loadedFavoriteConfig = await loadFavoriteOnce(
-    userId,
-    data.favoriteConfig,
-    params.favoriteIdOverride,
-    logger,
-  );
-  const resolvedFavoriteConfig = dropFavoriteForOtherSkill({
-    favorite: loadedFavoriteConfig,
-    turnSkill: data.skill,
+  const resolvedFavoriteConfig = await resolveTurnSlot({
+    user,
     favoriteIdOverride: params.favoriteIdOverride,
+    clientFavorite: data.favoriteConfig,
+    threadId: data.threadId,
+    isIncognito,
+    hasHistory: (data.messageHistory?.length ?? 0) > 0,
+    interactive: isInteractive,
+    skill: data.skill,
+    model: data.model,
     logger,
   });
 
@@ -1309,6 +1225,19 @@ async function prepareAiStream(
   }
 
   params.onThreadEnsured?.();
+  // A run's named slot is remembered only by the chat that run created.
+  if (
+    userId &&
+    resolvedFavoriteConfig &&
+    !isIncognito &&
+    (isInteractive || threadResult.data.isNew)
+  ) {
+    await rememberThreadSlot({
+      threadId: threadResult.data.threadId,
+      userId,
+      slot: resolvedFavoriteConfig,
+    });
+  }
 
   // For "answer-as-ai" and "wakeup-resume", we don't create a user message
   // The AI message uses parentMessageId as its parent

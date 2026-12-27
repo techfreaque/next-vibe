@@ -63,6 +63,7 @@ export class ChatThreadByIdRepositoryClient {
           typeof thread.defaultModel === "string" ? thread.defaultModel : null,
         defaultSkill:
           (thread.defaultSkill as string | null | undefined) ?? null,
+        defaultFavoriteId: thread.defaultFavoriteId ?? null,
         systemPrompt:
           (thread.systemPrompt as string | null | undefined) ?? null,
         pinned: thread.pinned ?? false,
@@ -122,6 +123,9 @@ export class ChatThreadByIdRepositoryClient {
       }
       if (data.defaultSkill !== undefined) {
         updates.defaultSkill = data.defaultSkill;
+      }
+      if (data.defaultModel !== undefined || data.defaultSkill !== undefined) {
+        updates.defaultFavoriteId = data.defaultFavoriteId ?? null;
       }
       if (data.pinned !== undefined) {
         updates.pinned = data.pinned;

@@ -28,12 +28,8 @@ import "server-only";
 import { getPreferredName } from "next-vibe/core/core-utils/path";
 import type { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import { AWAIT_TASK_ALIAS } from "next-vibe/execute-tool/await-task/constants";
-import { TOOL_HELP_ALIAS } from "next-vibe/help-tool/constants";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
-
-import { CONTACT_FORM_ALIAS } from "@/contact/constants";
 
 import type { ChatModelId } from "../ai-stream/models";
 import { FOLDER_DENIED_TOOL_IDS } from "../chat/config";
@@ -44,58 +40,14 @@ import {
 import type { ToolConfigItem } from "../chat/settings/definition";
 import type { ToolPreferences } from "../chat/settings/tool-preferences";
 import { parseSkillId } from "../chat/slugify";
-import { THREAD_RENAME_ALIAS } from "../chat/threads/rename/constants";
 import type { AgentEnvAvailability } from "../env-availability";
-import { IMAGE_GEN_ALIAS } from "../image-generation/constants";
-import { MODEL_LIST_ALIAS } from "../models/list/constants";
-import { MUSIC_GEN_ALIAS } from "../music-generation/constants";
-import { TRANSCRIBE_AUDIO_ALIAS } from "../speech-to-text/constants";
-import { TEXT_TO_SPEECH_ALIAS } from "../text-to-speech/constants";
-import { VIDEO_GEN_ALIAS } from "../video-generation/constants";
 import { DEFAULT_SKILLS } from "./config";
 import { NO_SKILL_ID } from "./constants";
 import type { FavoriteConfig } from "./favorites/db";
+import { platformTools } from "./platform-tools";
 import type { CustomSkillConfig, SkillFavoriteContext } from "./resolver";
 import { resolveSkillFavoriteContext } from "./resolver";
-
-/**
- * Tools the platform's own system prompt and runtime tell the model to call
- * (not the user's tool choice) - always callable through an availableTools
- * restriction unless explicitly denied (e.g. await-task in INCOGNITO).
- * tool-help filters its output through resolveAgentContext, so it never
- * exposes tools outside the caller's whitelist.
- */
-const HOUSEKEEPING_TOOL_IDS: readonly string[] = [
-  THREAD_RENAME_ALIAS,
-  TOOL_HELP_ALIAS,
-  AWAIT_TASK_ALIAS,
-];
-
-/**
- * Tools every skill may call through an availableTools restriction, always
- * behind the user's confirmation, unless explicitly denied. Reaching support
- * must never depend on which skill a thread runs (T-146: uncensored-coder's
- * whitelist refused contact-form; the user had to start a new thread).
- */
-const CONFIRMED_EVERYWHERE_TOOL_IDS: readonly string[] = [CONTACT_FORM_ALIAS];
-
-/**
- * Media tools whose schemas explicitly instruct the model to call `models`
- * (`MODEL_LIST_ALIAS`) to inspect supported models, capabilities, and voices.
- * Whenever an availableTools whitelist includes any of these, `models`
- * (read-only, public/customer/admin) must also be callable unless explicitly
- * denied; otherwise the model obeys the schema and hits `not_in_whitelist`
- * (prod 2026-12-23: uncensored-agent__kimi on generate_image).
- */
-const MEDIA_MODEL_LOOKUP_TRIGGER_TOOL_IDS = new Set<string>(
-  [
-    IMAGE_GEN_ALIAS,
-    VIDEO_GEN_ALIAS,
-    MUSIC_GEN_ALIAS,
-    TEXT_TO_SPEECH_ALIAS,
-    TRANSCRIBE_AUDIO_ALIAS,
-  ].map((toolId) => getPreferredName(toolId)),
-);
+import { storedTools } from "./stored-tools";
 
 /** A normalized tool config entry (requiresConfirmation always boolean). */
 type NormalizedTools = Array<{
@@ -276,6 +228,14 @@ export async function resolveAgentContext(
     ? parseSkillId(rawSkillId).skillId
     : NO_SKILL_ID;
   const skillCfg = resolveSkillToolConfig(effectiveSkillId, ctx.customSkill);
+  const skillTools = {
+    available: storedTools(skillCfg.availableTools),
+    pinned: storedTools(skillCfg.pinnedTools),
+  };
+  const slotTools = {
+    available: storedTools(ctx.favorite?.availableTools),
+    pinned: storedTools(ctx.favorite?.pinnedTools),
+  };
 
   const personalDenies =
     params.applyAiPreferences === false
@@ -284,10 +244,10 @@ export async function resolveAgentContext(
           params.toolPreferences ?? (await readToolPreferences(user)),
         );
   const deniedToolIds = new Set(personalDenies);
-  for (const t of skillCfg.deniedTools ?? []) {
+  for (const t of storedTools(skillCfg.deniedTools) ?? []) {
     deniedToolIds.add(getPreferredName(t.toolId));
   }
-  for (const t of ctx.favorite?.deniedTools ?? []) {
+  for (const t of storedTools(ctx.favorite?.deniedTools) ?? []) {
     deniedToolIds.add(getPreferredName(t.toolId));
   }
   for (const toolId of FOLDER_DENIED_TOOL_IDS[rootFolderId] ?? []) {
@@ -302,16 +262,8 @@ export async function resolveAgentContext(
     params.pinnedToolsOverride !== undefined;
 
   // ── Cascade bases: request override > favorite > skill (pre-union) ────────
-  const favoriteOrSkillPinned =
-    ctx.favorite?.pinnedTools !== null &&
-    ctx.favorite?.pinnedTools !== undefined
-      ? ctx.favorite.pinnedTools
-      : skillCfg.pinnedTools;
-  const favoriteOrSkillAvailable =
-    ctx.favorite?.availableTools !== null &&
-    ctx.favorite?.availableTools !== undefined
-      ? ctx.favorite.availableTools
-      : skillCfg.availableTools;
+  const favoriteOrSkillPinned = slotTools.pinned ?? skillTools.pinned;
+  const favoriteOrSkillAvailable = slotTools.available ?? skillTools.available;
 
   // When a request restricts availableTools without also passing pinnedTools,
   // do not inherit wider favorite/skill/default pins (they would leak
@@ -342,55 +294,29 @@ export async function resolveAgentContext(
     // requiresConfirmation flags the list carries. `null` (no restriction at any
     // level) still means "all allowed for the role".
     availableTools = unionTools(cascadeBase, pinnedBase);
+    // A saved list whose tools are all gone is still a list with tools, not
+    // the empty one that asks for a text-only run.
+    const hasListedTools =
+      availableTools.length > 0 ||
+      (!hasAvailableOverride &&
+        ((slotTools.available
+          ? ctx.favorite?.availableTools
+          : skillCfg.availableTools
+        )?.length ?? 0) > 0);
     // System housekeeping the platform itself instructs the model to call every
     // turn (thread-rename fragment). Skip for empty text-only runs where no
     // tools are enabled and the rename fragment is suppressed.
-    if (availableTools.length > 0) {
-      for (const toolId of HOUSEKEEPING_TOOL_IDS) {
-        if (
-          !deniedToolIds.has(toolId) &&
-          !availableTools.some(
-            (tool) => getPreferredName(tool.toolId) === toolId,
-          )
-        ) {
-          availableTools.push({ toolId, requiresConfirmation: false });
-        }
-      }
-      // Media tools tell the model in their schema to inspect capabilities via
-      // the read-only `models` tool. Allow it whenever any media tool is in
-      // the callable set unless explicitly denied.
-      const modelListId = getPreferredName(MODEL_LIST_ALIAS);
-      if (
-        availableTools.some((tool) =>
-          MEDIA_MODEL_LOOKUP_TRIGGER_TOOL_IDS.has(
-            getPreferredName(tool.toolId),
-          ),
-        ) &&
-        !deniedToolIds.has(modelListId) &&
-        !availableTools.some(
-          (tool) => getPreferredName(tool.toolId) === modelListId,
-        )
-      ) {
-        availableTools.push({
-          toolId: MODEL_LIST_ALIAS,
-          requiresConfirmation: false,
-        });
-      }
-      // Only a skill/favorite whitelist gets them: a request override
-      // (ai-run, headless callers) is the caller's own explicit list and has
-      // no confirmation UI behind it.
-      for (const toolId of hasAvailableOverride
-        ? []
-        : CONFIRMED_EVERYWHERE_TOOL_IDS) {
-        if (
-          !deniedToolIds.has(toolId) &&
-          !availableTools.some(
-            (tool) => getPreferredName(tool.toolId) === toolId,
-          )
-        ) {
-          availableTools.push({ toolId, requiresConfirmation: true });
-        }
-      }
+    if (hasListedTools) {
+      const listed = new Set(
+        availableTools.map(({ toolId }) => getPreferredName(toolId)),
+      );
+      availableTools.push(
+        ...platformTools({
+          listed,
+          withConfirmed: !hasAvailableOverride,
+          nameOf: getPreferredName,
+        }).filter(({ toolId }) => !deniedToolIds.has(toolId)),
+      );
     }
   }
 

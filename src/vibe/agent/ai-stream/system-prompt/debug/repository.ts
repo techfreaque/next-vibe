@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -25,8 +25,6 @@ import {
   chatThreads,
 } from "../../../chat/db";
 import { canViewThread } from "../../../chat/permissions/permissions";
-import { chatSettings } from "../../../chat/settings/db";
-import { isSkillVariantId, isUuid, parseSkillId } from "../../../chat/slugify";
 import { loadRawEmbeddingScores } from "../../../cortex/system-prompt";
 import { getEnvAvailability } from "../../../env-availability";
 import {
@@ -43,18 +41,15 @@ import {
   type MusicGenModelSelection,
 } from "../../../music-generation/models";
 import { getMusicPromptLimit } from "../../../music-generation/prompt-limits";
-import {
-  chatFavorites,
-  FAVORITE_CONFIG_COLUMNS,
-  type FavoriteConfig,
-} from "../../../skills/favorites/db";
 import { resolveSkillFavoriteContext } from "../../../skills/resolver";
+import { resolveTurnSlot } from "../../../skills/turn-slot";
 import {
   getBestVideoGenModel,
   videoGenModelRequiresImage,
   type VideoGenModelSelection,
 } from "../../../video-generation/models";
 import { getVideoPromptLimit } from "../../../video-generation/prompt-limits";
+import type { ChatModelId } from "../../models";
 import {
   type BridgeContext,
   ModalityResolver,
@@ -62,39 +57,6 @@ import {
 import { buildSystemPrompt, createMetadataSystemMessage } from "../builder";
 import type { SystemPromptDebugResponseOutput } from "./definition";
 import { scopedTranslation } from "./i18n";
-
-async function loadActiveFavorite(
-  userId: string,
-): Promise<FavoriteConfig | null> {
-  const [settingsRow] = await db
-    .select({ activeFavoriteId: chatSettings.activeFavoriteId })
-    .from(chatSettings)
-    .where(eq(chatSettings.userId, userId))
-    .limit(1);
-  const effectiveFavoriteId = settingsRow?.activeFavoriteId;
-  if (!effectiveFavoriteId) {
-    return null;
-  }
-  const { skillId: sid, variantId } = isSkillVariantId(effectiveFavoriteId)
-    ? parseSkillId(effectiveFavoriteId)
-    : { skillId: null, variantId: null };
-  const favIdCondition = isUuid(effectiveFavoriteId)
-    ? eq(chatFavorites.id, effectiveFavoriteId)
-    : sid !== null
-      ? and(
-          eq(chatFavorites.skillId, sid),
-          variantId !== null
-            ? eq(chatFavorites.variantId, variantId)
-            : sql`${chatFavorites.variantId} IS NULL`,
-        )
-      : eq(chatFavorites.slug, effectiveFavoriteId);
-  const [favRow] = await db
-    .select(FAVORITE_CONFIG_COLUMNS)
-    .from(chatFavorites)
-    .where(and(favIdCondition, eq(chatFavorites.userId, userId)))
-    .limit(1);
-  return favRow ?? null;
-}
 
 export async function buildDebugSystemPrompt({
   rootFolderId,
@@ -128,6 +90,7 @@ export async function buildDebugSystemPrompt({
   try {
     // A thread's messages feed the response (messageContextLines) — only for
     // threads the caller may read, never someone else's by guessing an id.
+    let threadModel: ChatModelId | undefined;
     if (threadId) {
       const [thread] = await db
         .select()
@@ -150,12 +113,24 @@ export async function buildDebugSystemPrompt({
           errorType: ErrorResponseTypes.NOT_FOUND,
         });
       }
+      threadModel = thread.defaultModel ?? undefined;
     }
 
-    // Load user's active favorite for cascade resolution (same as stream setup)
+    // The slot the next message in this chat would run with.
     const userId = user.isPublic ? undefined : user.id;
     const [favorite, availability] = await Promise.all([
-      userId ? loadActiveFavorite(userId) : Promise.resolve(null),
+      resolveTurnSlot({
+        user,
+        favoriteIdOverride: undefined,
+        clientFavorite: null,
+        threadId,
+        isIncognito: false,
+        hasHistory: false,
+        interactive: true,
+        skill: skillId,
+        model: threadModel,
+        logger,
+      }),
       getEnvAvailability(),
     ]);
 

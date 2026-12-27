@@ -143,6 +143,51 @@ it("names the skill whose whitelist missed, so a later skill does not repeat the
   }
 });
 
+it("names the saved slot when its own list refused, not the skill (T-251)", async () => {
+  const logger = createEndpointLogger(false, defaultLocale);
+  spyOn(logger, "warn").mockImplementation(() => undefined);
+  const permissions = spyOn(
+    ExecuteToolGuards,
+    "resolveToolPermissions",
+  ).mockResolvedValue({
+    availableTools: [{ toolId: "web-search", requiresConfirmation: false }],
+    availableToolsSource: "favorite",
+    deniedToolIds: new Set(),
+  });
+  try {
+    const toolExecutionContext = {
+      ...makeHeadlessContext(undefined, undefined, "UTC"),
+      skillId: "uncensored-coder__deepseek",
+    };
+    const blocked = await ExecuteToolGuards.preflight({
+      ctx: {
+        toolName: "run_code",
+        user,
+        locale: defaultLocale,
+        logger,
+        t: aiTranslation.scopedT(defaultLocale).t,
+        toolExecutionContext,
+        platform: Platform.AI,
+      },
+      callbackMode: null,
+      instanceId: undefined,
+      input: {},
+    });
+    expect(blocked?.success).toBe(false);
+    expect(blocked && !blocked.success ? blocked.message : "").toBe(
+      aiTranslation
+        .scopedT(defaultLocale)
+        .t("executeTool.post.errors.toolNotInSlot.title", {
+          toolName: "run_code",
+          skill: "uncensored-coder",
+          tools: "web-search",
+        }),
+    );
+  } finally {
+    permissions.mockRestore();
+  }
+});
+
 it("answers an invented name with the tools there are, not with a setting to change", async () => {
   // Prod dYTyrABe: `run_code" type="string"` was "not in the list, the user
   // can turn it on"; n3PyH9A2: nine shell names in a row, run_code at hand.

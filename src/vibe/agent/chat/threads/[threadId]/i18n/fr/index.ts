@@ -74,6 +74,9 @@ export const translations: typeof enTranslations = {
         defaultTone: {
           content: "Compétence par défaut",
         },
+        defaultFavorite: {
+          content: "Compétence enregistrée",
+        },
         systemPrompt: {
           content: "Prompt système",
         },
@@ -196,6 +199,10 @@ export const translations: typeof enTranslations = {
     defaultTone: {
       label: "Compétence par défaut",
       description: "Compétence par défaut pour ce fil",
+    },
+    defaultFavorite: {
+      label: "Compétence enregistrée",
+      description: "Compétence enregistrée dont ce chat utilise les réglages",
     },
     systemPrompt: {
       label: "Prompt système",

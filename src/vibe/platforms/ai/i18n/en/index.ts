@@ -59,6 +59,10 @@ export const translations = {
           title:
             "{{toolName}} is not in the tool list of the {{skill}} skill, even if an earlier turn of this chat used it. This skill can use: {{tools}}. Only the user can change that: pick another skill, or edit this one, turn the tool on under \"Tools\" and press \"Save & Use\". Tell them that instead of trying another way.",
         },
+        toolNotInSlot: {
+          title:
+            "{{toolName}} is switched off in the tool settings the user saved for the {{skill}} skill (\"Override tool settings for this slot\"). This chat can use: {{tools}}. Only the user can change that: edit the saved skill, turn the tool on under \"Tools\" and press \"Save & Use\". Tell them that instead of trying another way.",
+        },
         toolNotInRun: {
           title:
             "{{toolName}} is not in this run's tool list. This run can use: {{tools}}.",

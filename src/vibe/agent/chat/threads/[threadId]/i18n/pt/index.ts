@@ -74,6 +74,9 @@ export const translations: typeof enTranslations = {
         defaultTone: {
           content: "Skill padrão",
         },
+        defaultFavorite: {
+          content: "Skill salva",
+        },
         systemPrompt: {
           content: "Prompt do sistema",
         },
@@ -196,6 +199,10 @@ export const translations: typeof enTranslations = {
     defaultTone: {
       label: "Skill padrão",
       description: "Skill padrão para esta conversa",
+    },
+    defaultFavorite: {
+      label: "Skill salva",
+      description: "Skill salva cujas configurações este chat usa",
     },
     systemPrompt: {
       label: "Prompt do sistema",

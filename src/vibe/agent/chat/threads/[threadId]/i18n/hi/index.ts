@@ -74,6 +74,9 @@ export const translations: typeof enTranslations = {
         defaultTone: {
           content: "डिफ़ॉल्ट स्किल",
         },
+        defaultFavorite: {
+          content: "सेव की गई स्किल",
+        },
         systemPrompt: {
           content: "सिस्टम प्रॉम्प्ट",
         },
@@ -196,6 +199,10 @@ export const translations: typeof enTranslations = {
     defaultTone: {
       label: "डिफ़ॉल्ट स्किल",
       description: "इस थ्रेड की डिफ़ॉल्ट स्किल",
+    },
+    defaultFavorite: {
+      label: "सेव की गई स्किल",
+      description: "सेव की गई स्किल, जिसकी सेटिंग यह चैट इस्तेमाल करता है",
     },
     systemPrompt: {
       label: "सिस्टम प्रॉम्प्ट",

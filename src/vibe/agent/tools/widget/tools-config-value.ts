@@ -1,10 +1,12 @@
 /**
- * Pure conversions between the stored tool config (availableTools =
- * allow list, pinnedTools = pins; null = inherit) and the editor's
- * EnabledTool[] list.
+ * The tool editor's view of a stored tool config (availableTools = allow
+ * list, pinnedTools = pins; null = inherit). It follows resolveAgentContext:
+ * slot over skill over "everything", field by field, so the editor shows what
+ * the next message can call.
  */
 
 import type { EnabledTool } from "../../chat/hooks/store";
+import { platformTools } from "../../skills/platform-tools";
 
 export interface ToolEntry {
   toolId: string;
@@ -16,86 +18,148 @@ export interface ToolsConfigValue {
   pinnedTools: ToolEntry[] | null;
 }
 
-export function toEnabledTools(
-  availableTools: ToolEntry[] | null,
-  pinnedTools: ToolEntry[] | null,
-): EnabledTool[] | null {
-  if (availableTools === null && pinnedTools === null) {
-    return null; // null = inherit default
-  }
-  const allIds = new Set([
-    ...(availableTools ?? []).map((t) => t.toolId),
-    ...(pinnedTools ?? []).map((t) => t.toolId),
-  ]);
-  return [...allIds].map((id) => {
-    const allowed = availableTools?.find((t) => t.toolId === id);
-    const pinned = pinnedTools?.find((t) => t.toolId === id);
-    return {
-      id,
-      requiresConfirmation:
-        allowed?.requiresConfirmation ?? pinned?.requiresConfirmation ?? false,
-      pinned:
-        pinnedTools !== null ? pinnedTools.some((t) => t.toolId === id) : true,
-    };
-  });
+/** A tool the AI may be given for this user. */
+export interface CatalogTool {
+  id: string;
+  aliases?: readonly string[];
+  requiresConfirmation: boolean;
 }
 
+export interface EffectiveTools {
+  /** Catalog tools this config switches on, under their present names. */
+  configured: EnabledTool[];
+  /** What the next message can call: never more than the catalog holds. */
+  callable: EnabledTool[];
+  /** Callable whatever the list says (help, chat title, support). */
+  alwaysOn: ReadonlySet<string>;
+  /** Never callable, listed or not. */
+  blocked: ReadonlySet<string>;
+  /** Entries for tools outside the catalog. Not counted, but kept on save. */
+  kept: ToolsConfigValue;
+}
+
+function catalogNames(catalog: readonly CatalogTool[]): Map<string, string> {
+  const names = new Map<string, string>();
+  for (const { id, aliases } of catalog) {
+    for (const alias of aliases ?? []) {
+      names.set(alias, id);
+    }
+  }
+  for (const { id } of catalog) {
+    names.set(id, id);
+  }
+  return names;
+}
+
+export function effectiveTools(params: {
+  value: ToolsConfigValue;
+  /** The skill's own lists, used where the value inherits. */
+  skill: ToolsConfigValue;
+  catalog: readonly CatalogTool[];
+  defaultPinnedIds: readonly string[];
+  /** Blocked for the slot or switched off in the user's tool library. */
+  blockedIds: readonly string[];
+}): EffectiveTools {
+  const { value, skill, catalog, defaultPinnedIds, blockedIds } = params;
+  const names = catalogNames(catalog);
+  const byName = (list: readonly ToolEntry[]): Map<string, boolean> => {
+    const entries = new Map<string, boolean>();
+    for (const { toolId, requiresConfirmation } of list) {
+      const id = names.get(toolId);
+      if (id !== undefined) {
+        entries.set(id, requiresConfirmation || (entries.get(id) ?? false));
+      }
+    }
+    return entries;
+  };
+
+  const allowList = value.availableTools ?? skill.availableTools;
+  const pinList = value.pinnedTools ?? skill.pinnedTools;
+  const allowed = allowList && byName(allowList);
+  const pinned = byName(
+    pinList ??
+      defaultPinnedIds.map((toolId) => ({
+        toolId,
+        requiresConfirmation: false,
+      })),
+  );
+
+  const configured = catalog
+    // Without an allow list every tool is allowed: pins never narrow it
+    // (saving the pins as the allow list cut the AI off from every unpinned
+    // tool, prod RmQEpIvCykGcXWwQ 12-18). With one, an explicit pin allows
+    // its tool too; a default pin does not.
+    .filter(
+      ({ id }) =>
+        allowed === null ||
+        allowed.has(id) ||
+        (pinList !== null && pinned.has(id)),
+    )
+    .map(({ id, requiresConfirmation }) => {
+      const flags = [
+        allowed?.get(id),
+        pinList === null ? undefined : pinned.get(id),
+      ].filter((flag) => flag !== undefined);
+      return {
+        id,
+        requiresConfirmation:
+          flags.length > 0 ? flags.some(Boolean) : requiresConfirmation,
+        pinned: pinned.has(id),
+      };
+    });
+
+  const blocked = new Set(
+    blockedIds.map((toolId) => names.get(toolId) ?? toolId),
+  );
+  const listed = new Set(configured.map(({ id }) => id));
+  const extra =
+    allowList === null || allowList.length + (pinList?.length ?? 0) === 0
+      ? []
+      : platformTools({
+          listed,
+          withConfirmed: true,
+          nameOf: (alias) => names.get(alias) ?? alias,
+        }).filter(({ toolId }) => names.has(toolId) && !blocked.has(toolId));
+
+  const outside = (list: ToolEntry[] | null): ToolEntry[] | null =>
+    list && list.filter(({ toolId }) => !names.has(toolId));
+
+  return {
+    configured,
+    callable: [
+      ...configured.filter(({ id }) => !blocked.has(id)),
+      ...extra.map(({ toolId, requiresConfirmation }) => ({
+        id: toolId,
+        requiresConfirmation,
+        pinned: false,
+      })),
+    ],
+    alwaysOn: new Set(extra.map(({ toolId }) => toolId)),
+    blocked,
+    kept: {
+      availableTools: outside(value.availableTools),
+      pinnedTools: outside(value.pinnedTools),
+    },
+  };
+}
+
+function entry({ id, requiresConfirmation }: EnabledTool): ToolEntry {
+  return { toolId: id, requiresConfirmation };
+}
+
+/** The editor's list as it is stored; null puts the slot back to inherit. */
 export function fromEnabledTools(
-  tools: EnabledTool[] | null,
+  tools: readonly EnabledTool[] | null,
+  kept: ToolsConfigValue,
 ): ToolsConfigValue {
   if (tools === null) {
     return { availableTools: null, pinnedTools: null };
   }
   return {
-    availableTools: tools.map(({ id, requiresConfirmation }) => ({
-      toolId: id,
-      requiresConfirmation,
-    })),
-    pinnedTools: tools
-      .filter((t) => t.pinned)
-      .map(({ id, requiresConfirmation }) => ({
-        toolId: id,
-        requiresConfirmation,
-      })),
+    availableTools: [...tools.map(entry), ...(kept.availableTools ?? [])],
+    pinnedTools: [
+      ...tools.filter(({ pinned }) => pinned).map(entry),
+      ...(kept.pinnedTools ?? []),
+    ],
   };
-}
-
-/**
- * The tool list an inherited config resolves to, which is also what turning
- * on an override saves. Without a skill allow list every tool is allowed:
- * pins only mark which ones are pinned and never narrow the allowed set
- * (saving the pins as the allow list cut the AI off from every unpinned
- * tool, prod RmQEpIvCykGcXWwQ 12-18).
- */
-export function inheritedEnabledTools({
-  skillAvailableTools,
-  skillPinnedTools,
-  tools,
-  defaultPinnedIds,
-}: {
-  skillAvailableTools: ToolEntry[] | null;
-  skillPinnedTools: ToolEntry[] | null;
-  /** Every tool the caller may allow. */
-  tools: ReadonlyArray<{ id: string; requiresConfirmation: boolean }>;
-  defaultPinnedIds: readonly string[];
-}): EnabledTool[] {
-  if (skillAvailableTools !== null) {
-    return toEnabledTools(skillAvailableTools, skillPinnedTools) ?? [];
-  }
-  const pinnedSet = new Set<string>(
-    skillPinnedTools !== null
-      ? skillPinnedTools.map((entry) => entry.toolId)
-      : defaultPinnedIds,
-  );
-  const confirmation = new Map(
-    (skillPinnedTools ?? []).map((entry) => [
-      entry.toolId,
-      entry.requiresConfirmation,
-    ]),
-  );
-  return tools.map(({ id, requiresConfirmation }) => ({
-    id,
-    requiresConfirmation: confirmation.get(id) ?? requiresConfirmation,
-    pinned: pinnedSet.has(id),
-  }));
 }

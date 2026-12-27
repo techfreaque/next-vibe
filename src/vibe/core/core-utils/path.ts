@@ -164,6 +164,28 @@ export function getPreferredName(nameOrAlias: string): string {
     : nameOrAlias;
 }
 
+/** Routes saved before the framework moved under this prefix. */
+const LEGACY_PATH_PREFIX = "vibe_";
+
+/**
+ * The present name of a tool id read from a saved list, or null when no such
+ * tool exists any more. A tool of a connected instance ("instance__tool") is
+ * not in the local map and stays as it is.
+ */
+export function getStoredToolName(toolId: string): string | null {
+  if (toolId.includes("__")) {
+    return toolId;
+  }
+  const aliases = getAliasMap();
+  for (const name of [toolId, `${LEGACY_PATH_PREFIX}${toolId}`]) {
+    if (Object.hasOwn(aliases, name)) {
+      return aliases[name] ?? null;
+    }
+  }
+  // Without the generated map (first generator run) nothing can be judged.
+  return Object.keys(aliases).length === 0 ? toolId : null;
+}
+
 const methodSuffix = /_(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)$/u;
 
 /** Diagnostic for a method appended to an alias. Never used for dispatch. */

@@ -75,6 +75,9 @@ export const translations: typeof enTranslations = {
         defaultTone: {
           content: "Abilità predefinita",
         },
+        defaultFavorite: {
+          content: "Abilità salvata",
+        },
         systemPrompt: {
           content: "Prompt di sistema",
         },
@@ -198,6 +201,10 @@ export const translations: typeof enTranslations = {
     defaultTone: {
       label: "Abilità predefinita",
       description: "Abilità predefinita per questo thread",
+    },
+    defaultFavorite: {
+      label: "Abilità salvata",
+      description: "Abilità salvata di cui questa chat usa le impostazioni",
     },
     systemPrompt: {
       label: "Prompt di sistema",

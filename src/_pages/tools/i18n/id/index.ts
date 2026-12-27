@@ -12,6 +12,9 @@ export const translations: typeof enTranslations = {
       "Pilih alat yang bisa dipakai AI. Sematkan alat agar selalu tersedia dalam konteks.",
   },
   widget: {
+    toolBlocked:
+      "Mati untuk AI: diblokir di slot ini atau dimatikan di pustaka alatmu",
+    toolAlwaysOn: "Selalu tersedia untuk AI",
     tools: "Alat",
     overrideForSlot: "Ubah pengaturan alat untuk slot ini",
     inheritedDefaults:

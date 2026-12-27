@@ -61,6 +61,10 @@ export const translations: typeof enTranslations = {
           title:
             "{{toolName}} não faz parte das ferramentas da skill {{skill}}, mesmo que já tenha sido usada neste chat. Esta skill pode usar: {{tools}}. Só o usuário pode mudar isso: escolher outra skill, ou editar esta, ligar a ferramenta em \"Ferramentas\" e tocar em \"Salvar e usar\". Diga isso a ele em vez de tentar outro caminho.",
         },
+        toolNotInSlot: {
+          title:
+            "{{toolName}} está desligada nas configurações de ferramentas que o usuário salvou para a skill {{skill}} (\"Personalizar ferramentas deste slot\"). Este chat pode usar: {{tools}}. Só o usuário pode mudar isso: editar a skill salva, ligar a ferramenta em \"Ferramentas\" e tocar em \"Salvar e usar\". Diga isso a ele em vez de tentar outro caminho.",
+        },
         toolNotInRun: {
           title:
             "{{toolName}} não faz parte das ferramentas desta execução. Esta execução pode usar: {{tools}}.",

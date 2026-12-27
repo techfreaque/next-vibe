@@ -74,6 +74,9 @@ export const translations: typeof enTranslations = {
         defaultTone: {
           content: "Predvolená zručnosť",
         },
+        defaultFavorite: {
+          content: "Uložená zručnosť",
+        },
         systemPrompt: {
           content: "Systémový prompt",
         },
@@ -196,6 +199,10 @@ export const translations: typeof enTranslations = {
     defaultTone: {
       label: "Predvolená zručnosť",
       description: "Predvolená zručnosť pre túto konverzáciu",
+    },
+    defaultFavorite: {
+      label: "Uložená zručnosť",
+      description: "Uložená zručnosť, ktorej nastavenia používa tento chat",
     },
     systemPrompt: {
       label: "Systémový prompt",

@@ -74,6 +74,9 @@ export const translations: typeof enTranslations = {
         defaultTone: {
           content: "Skill bawaan",
         },
+        defaultFavorite: {
+          content: "Skill tersimpan",
+        },
         systemPrompt: {
           content: "Prompt sistem",
         },
@@ -196,6 +199,10 @@ export const translations: typeof enTranslations = {
     defaultTone: {
       label: "Skill bawaan",
       description: "Skill bawaan untuk utas ini",
+    },
+    defaultFavorite: {
+      label: "Skill tersimpan",
+      description: "Skill tersimpan yang pengaturannya dipakai chat ini",
     },
     systemPrompt: {
       label: "Prompt sistem",

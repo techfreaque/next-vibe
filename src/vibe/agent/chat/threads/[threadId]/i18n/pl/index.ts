@@ -75,6 +75,9 @@ export const translations: typeof enTranslations = {
         defaultTone: {
           content: "Domyślny ton",
         },
+        defaultFavorite: {
+          content: "Zapisany skill",
+        },
         systemPrompt: {
           content: "Prompt systemowy",
         },
@@ -198,6 +201,10 @@ export const translations: typeof enTranslations = {
     defaultTone: {
       label: "Domyślny ton",
       description: "Domyślny skill/ton dla tego wątku",
+    },
+    defaultFavorite: {
+      label: "Zapisany skill",
+      description: "Zapisany skill, z którego ustawień korzysta ten czat",
     },
     systemPrompt: {
       label: "Prompt systemowy",

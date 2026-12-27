@@ -562,6 +562,16 @@ const { PATCH } = createEndpoint({
           },
           { urlPathParams: { id: pathParams.id } },
         );
+
+        if (
+          requestData.availableTools !== undefined ||
+          requestData.pinnedTools !== undefined ||
+          requestData.deniedTools !== undefined
+        ) {
+          // The chat's tool count and tool list come from the help reads.
+          const help = await import("next-vibe/help-tool/definition");
+          await apiClient.refetchEndpointVariants(help.default.GET, logger);
+        }
       },
     },
   },

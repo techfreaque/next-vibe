@@ -12,6 +12,9 @@ export const translations: typeof enTranslations = {
       "Choisissez les outils que l'IA peut utiliser. Épinglez des outils pour les inclure toujours dans le contexte.",
   },
   widget: {
+    toolBlocked:
+      "Désactivé pour l'IA : bloqué pour cet emplacement ou coupé dans ta bibliothèque d'outils",
+    toolAlwaysOn: "Toujours disponible pour l'IA",
     tools: "Outils",
     overrideForSlot: "Personnaliser les outils pour cet emplacement",
     inheritedDefaults:

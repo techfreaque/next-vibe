@@ -1039,12 +1039,15 @@ export function FavoritesListContainer(): React.JSX.Element {
     if (!favoriteSelectOverride) {
       return rawFavoritesList;
     }
-    const { activeSkillId, activeModelId } = favoriteSelectOverride;
+    const { activeSkillId, activeModelId, activeFavoriteId } =
+      favoriteSelectOverride;
     return rawFavoritesList.map((fav) => {
       const favModelId: string | null = fav.modelId;
       const isActive =
-        fav.skillId === activeSkillId &&
-        (activeModelId === null || favModelId === activeModelId);
+        activeFavoriteId === undefined
+          ? fav.skillId === activeSkillId &&
+            (activeModelId === null || favModelId === activeModelId)
+          : fav.id === activeFavoriteId;
       return {
         ...fav,
         activeBadge: isActive ? "active" : null,

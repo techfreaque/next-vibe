@@ -130,6 +130,7 @@ import {
 import type { SkillsT } from "./i18n";
 import { scopedTranslation } from "./i18n";
 import { skillsListForPageBuild } from "./list-response-compat";
+import { storedTools } from "./stored-tools";
 import { getStoredSkillMediaDefaults } from "./media-defaults";
 import { pickSkillVariant } from "./pick-variant";
 import { SkillsRepositoryClient } from "./repository-client";
@@ -1391,16 +1392,8 @@ export class SkillsRepository {
             ? SkillOwnershipType.USER
             : customSkill.ownershipType,
         compactTrigger: customSkill.compactTrigger ?? null,
-        availableTools:
-          customSkill.availableTools?.map((tool) => ({
-            toolId: tool.toolId,
-            requiresConfirmation: tool.requiresConfirmation ?? false,
-          })) ?? null,
-        pinnedTools:
-          customSkill.pinnedTools?.map((tool) => ({
-            toolId: tool.toolId,
-            requiresConfirmation: tool.requiresConfirmation ?? false,
-          })) ?? null,
+        availableTools: storedTools(customSkill.availableTools),
+        pinnedTools: storedTools(customSkill.pinnedTools),
         toolGuardrails: customSkill.toolGuardrails ?? null,
         variants: SkillsRepository.safeParseVariants(variants),
         longContent: customSkill.longContent ?? null,

@@ -12,6 +12,9 @@ export const translations: typeof enTranslations = {
       "Escolha as ferramentas que a IA pode usar. Fixe as que devem ficar sempre no contexto.",
   },
   widget: {
+    toolBlocked:
+      "Desligada para a IA: bloqueada neste slot ou desativada na sua biblioteca de ferramentas",
+    toolAlwaysOn: "Sempre disponível para a IA",
     tools: "Ferramentas",
     overrideForSlot: "Personalizar ferramentas deste slot",
     inheritedDefaults:

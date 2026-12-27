@@ -12,6 +12,9 @@ export const translations: typeof enTranslations = {
       "Administrar qué herramientas están disponibles para el AI para usar. Pin herramientas para incluirlas siempre en contexto.",
   },
   widget: {
+    toolBlocked:
+      "Desactivada para la IA: bloqueada en esta ranura o apagada en tu biblioteca de herramientas",
+    toolAlwaysOn: "Siempre disponible para la IA",
     tools: "Herramientas",
     overrideForSlot:
       "Resuelve la configuración de la herramienta para esta ranura",

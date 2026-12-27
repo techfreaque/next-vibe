@@ -130,10 +130,47 @@ describe("composer selection", () => {
         isUsableModel: () => true,
       }),
     ).toEqual({
-      activeFavoriteId: variant.id,
+      // The saved slot runs another model, so nothing says it was used here.
+      activeFavoriteId: null,
       selectedSkill: variant.skillId,
       selectedModel: researcher.selectedModel,
     });
+  });
+
+  it("shows the slot the chat remembers, not the first one that looks alike", () => {
+    const twin = {
+      id: "coder-2",
+      rowId: "row-2",
+      skillId: account.selectedSkill,
+      modelId: account.selectedModel,
+    };
+    const base = {
+      account: researcher,
+      messages: [
+        {
+          ...legacyReply,
+          model: account.selectedModel,
+          skill: account.selectedSkill,
+        },
+      ],
+      favorites: [...favorites, twin],
+      isUsableModel: () => true,
+    };
+    const picked = {
+      defaultModel: account.selectedModel,
+      defaultSkill: account.selectedSkill,
+    };
+    for (const thread of [picked, legacy]) {
+      const slot = (defaultFavoriteId: string | null): string | null =>
+        resolveComposerSelection({
+          ...base,
+          thread: { ...thread, defaultFavoriteId },
+        }).activeFavoriteId;
+      expect(slot("row-2")).toBe("coder-2");
+      expect(slot("coder")).toBe("coder");
+      // Two alike and none remembered: the run uses neither, so none is shown.
+      expect(slot(null)).toBeNull();
+    }
   });
 
   it("falls back to the matching favorite for a retired legacy reply model", () => {

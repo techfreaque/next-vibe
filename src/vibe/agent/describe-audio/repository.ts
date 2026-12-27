@@ -89,7 +89,10 @@ export class DescribeAudioRepository {
     // Resolve favorite on demand from favoriteId - picks up latest DB state
     const favorite =
       (await resolveFavoriteConfig(favoriteId, userId)) ??
-      (await resolveActiveFavoriteConfig(userId));
+      // A run without a slot has none; the account's pick is not its own.
+      (toolExecutionContext.skillId
+        ? null
+        : await resolveActiveFavoriteConfig(userId));
 
     const availability = await getEnvAvailability();
     const visionModel = ModalityResolver.resolveAudioVisionModel(

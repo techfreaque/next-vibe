@@ -10,6 +10,8 @@ interface FavoriteSelectContextValue {
   activeSkillId: string | null;
   /** Current modelId in the local form - used to compute active state client-side */
   activeModelId: string | null;
+  /** The slot in use: two of one skill and model differ only here (null = none). */
+  activeFavoriteId?: string | null;
   /** When true, hides the tab bar and settings gear (for embedding in other panels) */
   hideChrome: boolean;
 }
@@ -22,18 +24,26 @@ export function FavoriteSelectProvider({
   onSelectFavorite,
   activeSkillId,
   activeModelId,
+  activeFavoriteId,
   hideChrome = false,
   children,
 }: {
   onSelectFavorite: (item: FavoriteCard) => void;
   activeSkillId: string | null;
   activeModelId: string | null;
+  activeFavoriteId?: string | null;
   hideChrome?: boolean;
   children: ReactNode;
 }): React.JSX.Element {
   return (
     <FavoriteSelectContext.Provider
-      value={{ onSelectFavorite, activeSkillId, activeModelId, hideChrome }}
+      value={{
+        onSelectFavorite,
+        activeSkillId,
+        activeModelId,
+        activeFavoriteId,
+        hideChrome,
+      }}
     >
       {children}
     </FavoriteSelectContext.Provider>

@@ -61,6 +61,10 @@ export const translations: typeof enTranslations = {
           title:
             "{{toolName}} ne fait pas partie des outils du skill {{skill}}, même s'il a déjà servi plus haut dans ce chat. Ce skill peut utiliser : {{tools}}. Seul l'utilisateur peut changer cela : choisir un autre skill, ou modifier celui-ci, activer l'outil sous « Outils », puis « Enregistrer et utiliser ». Dis-le-lui au lieu de chercher un détour.",
         },
+        toolNotInSlot: {
+          title:
+            "{{toolName}} est désactivé dans les réglages d'outils que l'utilisateur a enregistrés pour le skill {{skill}} (« Personnaliser les outils pour cet emplacement »). Ce chat peut utiliser : {{tools}}. Seul l'utilisateur peut changer cela : modifier le skill enregistré, activer l'outil sous « Outils », puis « Enregistrer et utiliser ». Dis-le-lui au lieu de chercher un détour.",
+        },
         toolNotInRun: {
           title:
             "{{toolName}} ne fait pas partie des outils de cette exécution. Elle peut utiliser : {{tools}}.",

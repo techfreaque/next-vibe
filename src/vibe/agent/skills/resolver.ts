@@ -431,41 +431,9 @@ export async function resolveFavorite(
   }
 
   const skill = favorite.skillId || NO_SKILL_ID;
-  const availability = await getEnvAvailability();
-
-  const sel = favorite.modelSelection;
-
-  if (sel && isManualSelection(sel) && "manualModelId" in sel) {
-    return {
-      // Legacy ids resolve to their successor when it is servable.
-      model: resolveChatModelForUser(sel.manualModelId, user, availability),
-      skill,
-      favoriteConfig: favorite,
-    };
-  }
-  if (sel && isFiltersSelection(sel)) {
-    const best = getBestChatModel(sel, user, availability);
-    if (best) {
-      return { model: best.id, skill, favoriteConfig: favorite };
-    }
-  }
-
-  if (skill !== NO_SKILL_ID) {
-    // Skill-variant model resolution via the shared skills-domain resolver.
-    // The favorite is already resolved - passed through, never re-queried.
-    const { skill: skillVariant } = await resolveSkillFavoriteContext({
-      favoriteId,
-      skillId: skill,
-      userId,
-      favorite,
-    });
-    const varSel = skillVariant?.modelSelection;
-    if (varSel && (isManualSelection(varSel) || isFiltersSelection(varSel))) {
-      const best = getBestChatModel(varSel, user, availability);
-      if (best) {
-        return { model: best.id, skill, favoriteConfig: favorite };
-      }
-    }
+  const model = await resolveSlotModel(favorite, userId, user);
+  if (model) {
+    return { model, skill, favoriteConfig: favorite };
   }
 
   logger.warn(
@@ -475,6 +443,44 @@ export async function resolveFavorite(
       skillId: skill,
     },
   );
+  return null;
+}
+
+/** The model a saved slot runs: its own pick, else its skill variant's. */
+export async function resolveSlotModel(
+  favorite: FavoriteConfig,
+  userId: string,
+  user: JwtPayloadType,
+): Promise<ChatModelId | null> {
+  const availability = await getEnvAvailability();
+  const sel = favorite.modelSelection;
+
+  if (sel && isManualSelection(sel) && "manualModelId" in sel) {
+    // Legacy ids resolve to their successor when it is servable.
+    return resolveChatModelForUser(sel.manualModelId, user, availability);
+  }
+  if (sel && isFiltersSelection(sel)) {
+    const best = getBestChatModel(sel, user, availability);
+    if (best) {
+      return best.id;
+    }
+  }
+
+  const skill = favorite.skillId || NO_SKILL_ID;
+  if (skill !== NO_SKILL_ID) {
+    // Skill-variant model resolution via the shared skills-domain resolver.
+    // The favorite is already resolved - passed through, never re-queried.
+    const { skill: skillVariant } = await resolveSkillFavoriteContext({
+      favoriteId: favorite.id,
+      skillId: skill,
+      userId,
+      favorite,
+    });
+    const varSel = skillVariant?.modelSelection;
+    if (varSel && (isManualSelection(varSel) || isFiltersSelection(varSel))) {
+      return getBestChatModel(varSel, user, availability)?.id ?? null;
+    }
+  }
   return null;
 }
 

@@ -10,6 +10,9 @@ export const translations = {
       "Manage which tools are available for the AI to use. Pin tools to always include them in context.",
   },
   widget: {
+    toolBlocked:
+      "Off for the AI: blocked for this slot or switched off in your tool library",
+    toolAlwaysOn: "Always available to the AI",
     tools: "Tools",
     overrideForSlot: "Override tool settings for this slot",
     inheritedDefaults:

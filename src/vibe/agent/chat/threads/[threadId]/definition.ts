@@ -109,6 +109,12 @@ const { GET } = createEndpoint({
         label: "get.response.thread.defaultTone.content" as const,
         schema: z.string().nullable(),
       }),
+      defaultFavoriteId: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.response.thread.defaultFavorite.content" as const,
+        // Absent in answers of a server from before 2026-12-27.
+        schema: z.string().nullable().optional(),
+      }),
       systemPrompt: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "get.response.thread.systemPrompt.content" as const,
@@ -405,6 +411,14 @@ const { PATCH: patchEndpoint } = createEndpoint({
         description: "patch.defaultTone.description" as const,
         columns: 6,
         schema: z.string().nullable().optional(),
+      }),
+      defaultFavoriteId: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "patch.defaultFavorite.label" as const,
+        description: "patch.defaultFavorite.description" as const,
+        columns: 6,
+        schema: z.string().max(200).nullable().optional(),
       }),
       systemPrompt: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

@@ -766,11 +766,14 @@ export class ExecuteToolGuards {
                   tools,
                 })
               : tools && refusedSkill
-                ? t("executeTool.post.errors.toolNotInSkill.title", {
-                    toolName,
-                    skill: refusedSkill,
-                    tools,
-                  })
+                ? t(
+                    // Name the list that decided, or the user edits the skill
+                    // while their own saved copy keeps refusing.
+                    permissions.availableToolsSource === "favorite"
+                      ? "executeTool.post.errors.toolNotInSlot.title"
+                      : "executeTool.post.errors.toolNotInSkill.title",
+                    { toolName, skill: refusedSkill, tools },
+                  )
                 : t("executeTool.post.errors.toolDeniedHere.title", {
                     toolName,
                   }),

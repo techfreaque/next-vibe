@@ -345,3 +345,84 @@ describe("resolveAgentContext media model lookup (models tool)", () => {
     ).toBe(false);
   });
 });
+
+describe("resolveAgentContext saved tool lists", () => {
+  const logger = createEndpointLogger(false, defaultLocale);
+  const entry = (
+    toolId: string,
+  ): { toolId: string; requiresConfirmation: boolean } => ({
+    toolId,
+    requiresConfirmation: false,
+  });
+  const resolve = (
+    slot: Parameters<typeof buildFavoriteConfig>[0] | null,
+  ): ReturnType<typeof resolveAgentContext> => {
+    const favorite = slot && buildFavoriteConfig(slot);
+    return resolveAgentContext({
+      skillId: "uncensored-coder",
+      favoriteConfig: favorite,
+      skillFavoriteContext: { favorite, skill: null, customSkill: null },
+      user: publicUser,
+      rootFolderId: DefaultFolderId.PRIVATE,
+      logger,
+    });
+  };
+  const slot = {
+    id: "00000000-0000-4000-8000-0000000000f2",
+    skillId: "uncensored-coder",
+  };
+
+  it("maps a renamed tool, drops a dead one and counts a tool once", async () => {
+    const { cascadeBase, pinnedTools } = await resolve({
+      ...slot,
+      availableTools: [
+        entry("fetch-url"),
+        { toolId: "fetch-url-content", requiresConfirmation: true },
+        entry("agent_chat_public-feed_GET"),
+        entry("no-such-tool"),
+        entry("hermes__health"),
+      ],
+      pinnedTools: [entry("no-such-tool")],
+    });
+    expect(cascadeBase).toEqual([
+      { toolId: "fetch-url-content", requiresConfirmation: true },
+      entry("forum-threads"),
+      entry("hermes__health"),
+    ]);
+    expect(pinnedTools).toEqual([]);
+  });
+
+  it("gives a tool the slot turned on and keeps one it turned off away", async () => {
+    const own = await resolve(null);
+    const names = own.availableTools?.map(({ toolId }) => toolId) ?? [];
+    expect(names).toContain("web-search");
+    expect(names).not.toContain("generate_image");
+    const changed = await resolve({
+      ...slot,
+      availableTools: [entry("generate_image")],
+      pinnedTools: [],
+    });
+    const after = changed.availableTools?.map(({ toolId }) => toolId) ?? [];
+    expect(after).toContain("generate_image");
+    expect(after).not.toContain("web-search");
+  });
+
+  it("denies a tool saved under its old name", async () => {
+    const { deniedToolIds } = await resolve({
+      ...slot,
+      deniedTools: [entry("fetch-url")],
+    });
+    expect(deniedToolIds.has("fetch-url-content")).toBe(true);
+  });
+
+  it("keeps the platform's own tools when every saved tool is gone", async () => {
+    const { availableTools } = await resolve({
+      ...slot,
+      availableTools: [entry("no-such-tool")],
+      pinnedTools: [],
+    });
+    expect(availableTools?.map(({ toolId }) => toolId)).toContain(
+      TOOL_HELP_ALIAS,
+    );
+  });
+});

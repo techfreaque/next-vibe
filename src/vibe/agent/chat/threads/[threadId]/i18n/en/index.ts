@@ -72,6 +72,9 @@ export const translations = {
         defaultTone: {
           content: "Default Skill",
         },
+        defaultFavorite: {
+          content: "Saved skill",
+        },
         systemPrompt: {
           content: "System Prompt",
         },
@@ -194,6 +197,10 @@ export const translations = {
     defaultTone: {
       label: "Default Skill",
       description: "Default skill for this thread",
+    },
+    defaultFavorite: {
+      label: "Saved skill",
+      description: "Saved skill whose settings this chat uses",
     },
     systemPrompt: {
       label: "System Prompt",

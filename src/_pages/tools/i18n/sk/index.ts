@@ -12,6 +12,9 @@ export const translations: typeof enTranslations = {
       "Vyber, ktoré nástroje môže AI používať. Pripnuté nástroje zostanú v kontexte každého rozhovoru.",
   },
   widget: {
+    toolBlocked:
+      "Pre AI vypnutý: zablokovaný v tejto konfigurácii alebo vypnutý v tvojej knižnici nástrojov",
+    toolAlwaysOn: "Pre AI vždy dostupný",
     tools: "Nástroje",
     overrideForSlot: "Upraviť nástroje pre túto pozíciu",
     inheritedDefaults:

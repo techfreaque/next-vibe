@@ -1329,6 +1329,7 @@ export function FavoriteEditContainer({
                   label={t("patch.slotOverride.label")}
                   skillAvailableTools={characterData?.availableTools ?? null}
                   skillPinnedTools={characterData?.pinnedTools ?? null}
+                  deniedTools={watchedDeniedTools}
                 />
               )}
 

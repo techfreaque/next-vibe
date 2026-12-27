@@ -75,6 +75,9 @@ export const translations: typeof enTranslations = {
         defaultTone: {
           content: "Habilidad predeterminada",
         },
+        defaultFavorite: {
+          content: "Habilidad guardada",
+        },
         systemPrompt: {
           content: "Prompt del sistema",
         },
@@ -198,6 +201,10 @@ export const translations: typeof enTranslations = {
     defaultTone: {
       label: "Habilidad predeterminada",
       description: "Debilidad predeterminada para este hilo",
+    },
+    defaultFavorite: {
+      label: "Habilidad guardada",
+      description: "Habilidad guardada cuyos ajustes usa este chat",
     },
     systemPrompt: {
       label: "Prompt del sistema",

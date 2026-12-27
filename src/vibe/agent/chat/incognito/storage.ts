@@ -1443,6 +1443,7 @@ export async function createIncognitoThread(
     status: ThreadStatus.ACTIVE,
     defaultModel: null,
     defaultSkill: null,
+    defaultFavoriteId: null,
     systemPrompt: null,
     pinned: false,
     archived: false,

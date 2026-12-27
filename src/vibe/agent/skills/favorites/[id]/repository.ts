@@ -41,6 +41,7 @@ import { scopedTranslation as charactersScopedTranslation } from "../../i18n";
 import { pickSkillVariant } from "../../pick-variant";
 import { SkillsRepository } from "../../repository";
 import { resolveSkillGuardrails } from "../../resolver";
+import { storedTools } from "../../stored-tools";
 import { FavoritesCreateRepository } from "../create/repository";
 import { chatFavorites } from "../db";
 import { ChatFavoritesRepository } from "../repository";
@@ -210,9 +211,9 @@ export class SingleFavoriteRepository {
         modelSelection,
         characterModelSelection,
         compactTrigger: favorite.compactTrigger ?? null,
-        availableTools: favorite.availableTools ?? null,
-        pinnedTools: favorite.pinnedTools ?? null,
-        deniedTools: favorite.deniedTools ?? null,
+        availableTools: storedTools(favorite.availableTools),
+        pinnedTools: storedTools(favorite.pinnedTools),
+        deniedTools: storedTools(favorite.deniedTools),
         promptAppend: favorite.promptAppend ?? null,
         memoryLimit: favorite.memoryLimit ?? null,
       });
@@ -496,9 +497,9 @@ export class SingleFavoriteRepository {
             videoGenModelSelection: updated.videoGenModelSelection ?? null,
             modelSelection: updated.modelSelection ?? null,
             compactTrigger: updated.compactTrigger ?? null,
-            availableTools: updated.availableTools ?? null,
-            pinnedTools: updated.pinnedTools ?? null,
-            deniedTools: updated.deniedTools ?? null,
+            availableTools: storedTools(updated.availableTools),
+            pinnedTools: storedTools(updated.pinnedTools),
+            deniedTools: storedTools(updated.deniedTools),
             promptAppend: updated.promptAppend ?? null,
             memoryLimit: updated.memoryLimit ?? null,
           },

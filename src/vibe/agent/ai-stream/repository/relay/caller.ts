@@ -8,7 +8,10 @@ import "server-only";
 
 import { type JSONSchema7 } from "ai";
 import { and, asc, eq, isNull } from "drizzle-orm";
-import { getPreferredToolName } from "next-vibe/core/core-utils/path";
+import {
+  getPreferredName,
+  getPreferredToolName,
+} from "next-vibe/core/core-utils/path";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -48,6 +51,8 @@ import { openingTitle } from "../../../chat/threads/rename/opening-title";
 import type { SyncedFolderRow } from "../../../chat/threads/sync-provider";
 import { getEnvAvailability } from "../../../env-availability";
 import { ApiProvider } from "../../../models/models";
+import { resolveAgentContext } from "../../../skills/resolve-context";
+import { rememberThreadSlot, resolveTurnSlot } from "../../../skills/turn-slot";
 import { stripThinkTags } from "../../../text-to-speech/content-processing";
 import { isOwnerMetered } from "../../../usage-meter/policy";
 import { recordOwnerRemoteUsage } from "../../../usage-meter/remote";
@@ -137,6 +142,9 @@ export interface RelayBranchParams {
   maxToolCalls?: number;
   aiStreamT: AiStreamT;
   subAgentDepth: number;
+  isRevival?: boolean;
+  /** Saved slot the caller of a headless run names. */
+  favoriteIdOverride?: string;
   availableToolsOverride?: Array<{
     toolId: string;
     requiresConfirmation: boolean;
@@ -176,6 +184,8 @@ export async function runRelayBranch(
     maxToolCalls,
     aiStreamT,
     subAgentDepth,
+    isRevival,
+    favoriteIdOverride,
     availableToolsOverride,
     pinnedToolsOverride,
   } = params;
@@ -383,6 +393,29 @@ export async function runRelayBranch(
       errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
     });
   }
+  // The same slot and the same tool list a local run of this turn would use.
+  const interactive = !headless && !isRevival && subAgentDepth === 0;
+  const slot = await resolveTurnSlot({
+    user,
+    favoriteIdOverride,
+    clientFavorite: data.favoriteConfig,
+    threadId: localThreadId,
+    isIncognito,
+    hasHistory: (data.messageHistory?.length ?? 0) > 0,
+    interactive,
+    skill: data.skill,
+    model: data.model,
+    logger,
+  });
+  const agentContext = await resolveAgentContext({
+    favoriteConfig: slot,
+    skillId: data.skill,
+    user,
+    rootFolderId: data.rootFolderId,
+    logger,
+    availableToolsOverride,
+    pinnedToolsOverride,
+  });
   const shipClientPromptAndTools = !isRemoteFolderRelay;
   let relaySystemPrompt: string | undefined;
   let relayToolSchemas:
@@ -406,44 +439,27 @@ export async function runRelayBranch(
       }),
       buildRelayToolSchemas(
         ((): string[] => {
-          // The favorite's PINNED tools are the catalog for the remote loop
-          // (remote-folder mode: the loop runs on the remote with these
-          // tools; the tools themselves execute back on the caller). The
-          // availableTools whitelist and deniedTools only FILTER the set —
-          // the caller-side permission gate (guards.ts) enforces them at
-          // execution, and advertising a tool that gate will block sends the
-          // relayed model into 403 retry loops.
-          const denied = new Set(
-            (data.favoriteConfig?.deniedTools ?? []).map((t) => t.toolId),
-          );
-          const hasAvailableOverride =
-            availableToolsOverride !== null &&
-            availableToolsOverride !== undefined;
-          const hasPinnedOverride =
-            pinnedToolsOverride !== null && pinnedToolsOverride !== undefined;
-          const whitelist = hasAvailableOverride
-            ? availableToolsOverride
-            : data.favoriteConfig?.availableTools;
-          const whitelistIds =
-            whitelist !== null && whitelist !== undefined
-              ? new Set(whitelist.map((t) => t.toolId))
-              : null;
-          if (hasPinnedOverride) {
-            return pinnedToolsOverride
-              .map((t) => t.toolId)
-              .filter((id) => !denied.has(id));
-          }
-          const base = hasAvailableOverride
-            ? availableToolsOverride.map((t) => t.toolId)
-            : data.favoriteConfig?.pinnedTools !== null &&
-                data.favoriteConfig?.pinnedTools !== undefined
-              ? data.favoriteConfig.pinnedTools.map((t) => t.toolId)
-              : [...getDefaultToolIdsForUser(user)];
-          return base.filter(
-            (id) =>
-              !denied.has(id) &&
-              (whitelistIds === null || whitelistIds.has(id)),
-          );
+          // The PINNED tools are the catalog for the remote loop; the tools
+          // themselves execute back on the caller, whose permission gate
+          // (guards.ts) reads the same lists. Advertising a tool that gate
+          // refuses sends the relayed model into 403 retry loops.
+          const callable =
+            agentContext.availableTools &&
+            new Set(
+              agentContext.availableTools.map(({ toolId }) =>
+                getPreferredName(toolId),
+              ),
+            );
+          const pinned =
+            agentContext.pinnedTools?.map(({ toolId }) => toolId) ??
+            getDefaultToolIdsForUser(user);
+          return pinned.filter((id) => {
+            const name = getPreferredName(id);
+            return (
+              !agentContext.deniedToolIds.has(name) &&
+              (callable === null || callable.has(name))
+            );
+          });
         })(),
         user,
         locale,
@@ -457,13 +473,11 @@ export async function runRelayBranch(
   const relayConfirmationOverrides:
     | Array<{ toolId: string; requiresConfirmation: boolean }>
     | undefined = (() => {
-    const effectiveAvailable =
-      availableToolsOverride ?? data.favoriteConfig?.availableTools ?? [];
-    const effectivePinned =
-      pinnedToolsOverride ?? data.favoriteConfig?.pinnedTools ?? [];
-    const fromConfig = [...effectiveAvailable, ...effectivePinned].filter(
-      (t) => t.requiresConfirmation,
-    );
+    const fromConfig = (
+      agentContext.availableTools ??
+      agentContext.pinnedTools ??
+      []
+    ).filter((t) => t.requiresConfirmation);
 
     return fromConfig.length > 0 ? fromConfig : undefined;
   })();
@@ -539,6 +553,9 @@ export async function runRelayBranch(
       .onConflictDoNothing()
       .returning({ id: chatThreads.id });
     insertedThread = inserted !== undefined;
+  }
+  if (userId && slot && !skipLocalWrites && (interactive || insertedThread)) {
+    await rememberThreadSlot({ threadId: localThreadId, userId, slot });
   }
   if (!skipLocalWrites) {
     if (viaLoopRouting) {
@@ -656,7 +673,7 @@ export async function runRelayBranch(
       // inference-provider: the caller's favorite drives media-model
       // resolution. REMOTE-FOLDER relay: the executor resolves its OWN
       // skill/favorite — remote prompt, remote tools, remote identity.
-      favoriteConfig: isRemoteFolderRelay ? null : data.favoriteConfig,
+      favoriteConfig: isRemoteFolderRelay ? null : slot,
       timezone: data.timezone,
       threadId: localThreadId,
       userMessageId: localUserMessageId,

@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { ChatModelId } from "../../ai-stream/models";
 import { NO_SKILL_ID } from "../../skills/constants";
+import { pickSlot, type SavedSlot } from "../../skills/favorites/slot-rule";
 import { ChatMessageRole } from "../enum";
 import { parseSkillId } from "../slugify";
 
@@ -21,13 +22,6 @@ export interface SelectionSourceMessage {
   createdAt: Date | string;
   errorType?: string | null;
   metadata?: { isOptimistic?: boolean; isStreaming?: boolean } | null;
-}
-
-/** The favorite card fields used to map a skill + model back to a favorite. */
-export interface SelectionFavoriteCard {
-  id: string;
-  skillId: string;
-  modelId: ChatModelId | null;
 }
 
 /** Skill + model of the thread's latest AI reply, null when it has none. */
@@ -59,36 +53,29 @@ export function threadLastSelection(
 }
 
 /**
- * The selection that reproduces a thread's latest reply: the favorite for
- * that skill (preferring the one pinned to the same model), the skill and the
- * model. A model that can no longer run falls back to the favorite's model.
+ * The model that reproduces a thread's latest reply. One that can no longer
+ * run falls back to the model of a favorite for that skill.
  */
-export function resolveThreadSelection(params: {
+function legacyModel(params: {
   last: { model: ChatModelId; skill: string };
-  favorites: readonly SelectionFavoriteCard[];
+  favorites: readonly SavedSlot[];
   isUsableModel: (modelId: ChatModelId) => boolean;
-}): ChatSelection {
+}): ChatModelId | null {
   const { last, favorites, isUsableModel } = params;
+  if (isUsableModel(last.model)) {
+    return last.model;
+  }
   const wanted = parseSkillId(last.skill);
   const sameBase = favorites.filter(
     (fav) => parseSkillId(fav.skillId).skillId === wanted.skillId,
   );
-  const exact = sameBase.filter(
-    (fav) => parseSkillId(fav.skillId).variantId === wanted.variantId,
+  return (
+    (
+      sameBase.find(
+        (fav) => parseSkillId(fav.skillId).variantId === wanted.variantId,
+      ) ?? sameBase[0]
+    )?.modelId ?? null
   );
-  const candidates = exact.length > 0 ? exact : sameBase;
-  const favorite =
-    candidates.find((fav) => fav.modelId === last.model) ??
-    candidates[0] ??
-    null;
-  const model = isUsableModel(last.model)
-    ? last.model
-    : (favorite?.modelId ?? null);
-  return {
-    activeFavoriteId: favorite?.id ?? null,
-    selectedSkill: last.skill,
-    selectedModel: model,
-  };
 }
 
 export function ownsComposerSelection(
@@ -143,39 +130,56 @@ export const composerSelectionSchema = z.object({
 });
 
 export function resolveComposerSelection(params: {
-  thread: { defaultModel: string | null; defaultSkill: string | null };
+  thread: {
+    defaultModel: string | null;
+    defaultSkill: string | null;
+    defaultFavoriteId?: string | null;
+  };
   account: ChatSelection;
   messages: readonly SelectionSourceMessage[];
-  favorites: readonly SelectionFavoriteCard[];
+  favorites: readonly SavedSlot[];
   isUsableModel: (model: ChatModelId) => boolean;
 }): ChatSelection {
   const { thread, account, messages, favorites, isUsableModel } = params;
+  const rememberedId = thread.defaultFavoriteId;
   if (thread.defaultModel !== null || thread.defaultSkill !== null) {
-    const model = composerSelectionSchema.shape.selectedModel.safeParse(
-      thread.defaultModel,
-    ).data;
+    const model =
+      thread.defaultModel === null
+        ? undefined
+        : (composerSelectionSchema.shape.selectedModel.safeParse(
+            thread.defaultModel,
+          ).data ?? null);
     const skill = thread.defaultSkill ?? account.selectedSkill;
-    const matchingFavorite = favorites.find(
-      (item) =>
-        item.skillId === skill &&
-        (thread.defaultModel === null || item.modelId === model),
-    );
+    const slot = pickSlot({
+      slots: favorites,
+      rememberedId,
+      accountId: null,
+      skill,
+      modelId: model,
+    });
     return {
       selectedModel:
-        thread.defaultModel === null
-          ? (matchingFavorite?.modelId ?? account.selectedModel)
-          : (model ?? null),
+        model === undefined ? (slot?.modelId ?? account.selectedModel) : model,
       selectedSkill: skill,
-      activeFavoriteId: matchingFavorite?.id ?? null,
+      activeFavoriteId: slot?.id ?? null,
     };
   }
   const last = threadLastSelection(messages);
   if (!last) {
     return account;
   }
-  const legacy = resolveThreadSelection({ last, favorites, isUsableModel });
+  const model =
+    legacyModel({ last, favorites, isUsableModel }) ?? account.selectedModel;
   return {
-    ...legacy,
-    selectedModel: legacy.selectedModel ?? account.selectedModel,
+    activeFavoriteId:
+      pickSlot({
+        slots: favorites,
+        rememberedId,
+        accountId: null,
+        skill: last.skill,
+        modelId: model,
+      })?.id ?? null,
+    selectedSkill: last.skill,
+    selectedModel: model,
   };
 }
