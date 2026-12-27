@@ -8,8 +8,9 @@
  * Requires the dev DB, like the other credits repository tests.
  */
 
-import { and, eq, gte, inArray, isNull, like, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, isNull, sql } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { success } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import {
@@ -34,7 +35,8 @@ import * as models from "@/vibe/agent/models/models";
 import { creditTransactions, creditWallets } from "../db";
 import { FreeCreditsStatus } from "../enum";
 import { scopedTranslation } from "../i18n";
-import { publicFreeTierDailyCap } from "../public-cap/db";
+import { scopedTranslation as publicCapTranslation } from "../public-cap/i18n";
+import { PublicCapRepository } from "../public-cap/repository";
 import { CreditRepository } from "../repository";
 import { FREE_POOL_CLAIMS_START } from "./config";
 import { antiFarmingEvents, freePoolClaims } from "./db";
@@ -196,32 +198,24 @@ async function poolLeadWalletIds(userId: string): Promise<string[]> {
   return wallets.map((w) => w.id);
 }
 
-let savedCapSpend: { id: string; spendToday: number } | undefined;
-
-beforeAll(async () => {
-  const [row] = await db
-    .select({
-      id: publicFreeTierDailyCap.id,
-      spendToday: publicFreeTierDailyCap.spendToday,
-    })
-    .from(publicFreeTierDailyCap)
-    .limit(1);
-  if (row) {
-    savedCapSpend = row;
-    await db
-      .update(publicFreeTierDailyCap)
-      .set({ spendToday: 0 })
-      .where(eq(publicFreeTierDailyCap.id, row.id));
-  }
+// These cases test the free pool shared by related visitors. The public
+// service-wide cap has separate coverage and must stay read-only here.
+const { t: capT } = publicCapTranslation.scopedT(defaultLocale);
+const capGate = vi.spyOn(PublicCapRepository, "gate");
+const incrementCapSpend = vi.spyOn(PublicCapRepository, "incrementSpend");
+beforeAll(() => {
+  capGate.mockImplementation(async ({ expectedCost }) =>
+    success({
+      remaining: expectedCost,
+      limitMessage: capT("repository.leadCapExceeded"),
+    }),
+  );
+  incrementCapSpend.mockResolvedValue(undefined);
 });
 
 afterAll(async () => {
-  if (savedCapSpend) {
-    await db
-      .update(publicFreeTierDailyCap)
-      .set({ spendToday: savedCapSpend.spendToday })
-      .where(eq(publicFreeTierDailyCap.id, savedCapSpend.id));
-  }
+  capGate.mockRestore();
+  incrementCapSpend.mockRestore();
   for (const userId of createdUserIds) {
     await deleteTestUser(userId);
   }
@@ -240,9 +234,6 @@ afterAll(async () => {
       .delete(antiFarmingEvents)
       .where(eq(antiFarmingEvents.subnet, subnet));
   }
-  await db
-    .delete(freePoolClaims)
-    .where(like(freePoolClaims.subnet, "2001:db8:%"));
   // Deleting every account and lead takes longer than the 5 s hook default.
   // A cut-off cleanup leaves guests behind that the next run's same-subnet
   // pools would join.
@@ -288,7 +279,12 @@ describe("guest pools by IP", () => {
       expect((await balance(guestUser(safari))).free).toBe(guest - 7);
 
       const hextet = Math.floor(Math.random() * 0xffff).toString(16);
-      const v6a = await visit(`2001:db8:${hextet}:7::1`, "v6-a");
+      const v6Ip = `2001:db8:${hextet}:7::1`;
+      const v6Subnet = ipSubnetKey(v6Ip);
+      if (v6Subnet) {
+        subnets.push(v6Subnet);
+      }
+      const v6a = await visit(v6Ip, "v6-a");
       expect((await balance(guestUser(v6a))).free).toBe(guest);
       await spend(guestUser(v6a), 4);
       const v6b = await visit(`2001:db8:${hextet}:7:ffff::2`, "v6-b");
